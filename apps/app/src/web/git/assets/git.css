@@ -567,9 +567,56 @@ button.git-pill[data-drop-target] {
   background: var(--surface-active);
 }
 
+.git-change-tree-wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .git-change-tree {
   flex: 1;
   min-height: 0;
+}
+
+.git-change-tree-wrap[data-multi-selected] .git-change-tree {
+  --trees-selected-bg-override: var(--info-soft);
+}
+
+.git-change-tree-wrap > .git-selection-bar {
+  margin-top: var(--space-1);
+}
+
+.git-selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-block: 1px solid var(--info-border);
+  background: var(--info-soft);
+  font-size: var(--text-xs);
+}
+
+.git-selection-count {
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.git-selection-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.git-selection-actions > .icon-button {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
 }
 
 .git-change-lists {
@@ -608,12 +655,27 @@ button.git-pill[data-drop-target] {
   padding: 0 var(--space-3);
   font-family: var(--mono);
   font-size: var(--text-sm);
+  cursor: default;
+  user-select: none;
   outline: none;
 }
 
 .git-change-row[data-hovered],
 .git-change-row[data-focus-visible] {
   background: var(--surface-hover);
+}
+
+.git-change-row[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.git-change-list:not([data-opened]) .git-change-row[data-selected] {
+  background: var(--info-soft);
+}
+
+.git-change-list:not([data-opened]) .git-change-row[data-selected][data-hovered] {
+  background: color-mix(in srgb, var(--info) 16%, transparent);
 }
 
 .git-change-name {

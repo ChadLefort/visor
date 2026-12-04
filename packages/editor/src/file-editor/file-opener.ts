@@ -40,7 +40,13 @@ export type EditorDialog =
     }
   | { kind: 'diff'; ticketKey: string; file: string };
 
-type FileConnection = { open: FileOpener; files: () => readonly string[] };
+export type HistoryDirection = 'back' | 'forward';
+
+type FileConnection = {
+  open: FileOpener;
+  files: () => readonly string[];
+  stepHistory?: (direction: HistoryDirection) => boolean;
+};
 
 export const createEditorNavigation = () => {
   let connection: FileConnection | undefined;
@@ -67,6 +73,7 @@ export const createEditorNavigation = () => {
 
       return connection?.open(path, line) ?? false;
     },
+    stepHistory: (direction: HistoryDirection) => connection?.stepHistory?.(direction) ?? false,
     listedFiles: () => connection?.files() ?? [],
     arrivalColumn: (path: string, line: number) =>
       arrival?.path === path && arrival.line === line ? arrival.column : 1,

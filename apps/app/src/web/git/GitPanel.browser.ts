@@ -502,3 +502,74 @@ test('arrow keys and Vim h/l walk the changes toolbar across compare and layout 
   await page.keyboard.press('h');
   await expect(compare).toBeFocused();
 });
+
+test('multi-selecting tree rows shows bulk actions and stages them without opening files', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = await open(page, openFixture);
+  const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
+  const row = (path: string) => page.locator(`[data-item-path="${path}"]`);
+
+  await row('Unstaged/index.html').click({ modifiers: [modifier] });
+  await row('Unstaged/notes.md').click({ modifiers: [modifier] });
+
+  const bar = panel(page).getByRole('group', { name: 'Selected files' });
+
+  await expect(bar).toContainText('2 selected');
+  expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([]);
+
+  await row('Unstaged/notes.md').click({ button: 'right' });
+
+  const items = page.getByRole('menu', { name: 'Actions' }).getByRole('menuitem');
+
+  await expect(items).toHaveText(['Stage 2 files', 'Discard 2 files']);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu', { name: 'Actions' })).toHaveCount(0);
+  await expect(bar).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(bar).toHaveCount(0);
+
+  await row('Unstaged/index.html').click({ modifiers: [modifier] });
+  await row('Unstaged/notes.md').click({ modifiers: ['Shift'] });
+  await expect(bar).toContainText('2 selected');
+  await bar.getByRole('button', { name: 'Stage' }).click();
+
+  await expect(row('Staged/index.html')).toBeVisible();
+  await expect(row('Staged/notes.md')).toBeVisible();
+  expect(actions(backend)).toEqual([
+    {
+      action: { kind: 'stage', selection: { paths: ['index.html', 'notes.md'] } },
+      override: false,
+    },
+  ]);
+});
+
+test('clicking an untracked file in the chat Git panel opens a direct change preview', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?panel=chat');
+
+  const row = (path: string) => page.locator(`[data-item-path="${path}"]`);
+
+  expect(await rowMenu(page, 'Unstaged/notes.md')).toEqual([
+    'View file',
+    'Copy path',
+    'Stage',
+    'Discard changes',
+  ]);
+
+  await row('Unstaged/notes.md').click();
+  await row('Unstaged/index.html').click();
+
+  const opened = await page.evaluate(() =>
+    (window as unknown as { opened: string[] }).opened.map((entry) => JSON.parse(entry) as unknown),
+  );
+
+  expect(opened).toEqual([
+    { kind: 'change', side: 'unstaged', path: 'notes.md' },
+    { kind: 'diff', scope: 'working', file: 'index.html' },
+  ]);
+});

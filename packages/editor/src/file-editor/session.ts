@@ -680,6 +680,8 @@ export const walkJumps = (session: FileSession, direction: JumpDirection) => {
     setWalking(directory, false);
   }
 
+  if (session.navigation.stepHistory(direction)) return;
+
   session.announce(direction === 'back' ? 'No earlier jump' : 'No later jump');
 };
 

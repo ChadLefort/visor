@@ -25,6 +25,25 @@ const linkedChat: Ticket = {
   },
 };
 
+const ticketChat: Ticket = {
+  ...generalTicket,
+  key: 'chat-i18n',
+  kind: 'chat',
+  summary: "Let's look into this issue",
+  linkedTicket: {
+    key: 'AP-5457',
+    summary:
+      'CI i18n job silently fails to commit translations since the @formatjs/cli-lib 9 upgrade',
+  },
+};
+
+const plainChat: Ticket = {
+  ...generalTicket,
+  key: 'chat-plain',
+  kind: 'chat',
+  summary: 'Quick question',
+};
+
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
 const Fixture = () => (
@@ -35,6 +54,14 @@ const Fixture = () => (
     <h2 aria-label="Phone title" style={{ width: 'min(300px, 100%)', margin: 16 }}>
       <RunTitle ticket={linkedChat} />
     </h2>
+    <div className="zen-mode">
+      <h2 aria-label="Focus title" style={{ width: 860, margin: 16, fontSize: 14 }}>
+        <RunTitle ticket={ticketChat} />
+      </h2>
+      <h2 aria-label="Focus plain title" style={{ width: 600, margin: 16, fontSize: 14 }}>
+        <RunTitle ticket={plainChat} />
+      </h2>
+    </div>
   </main>
 );
 

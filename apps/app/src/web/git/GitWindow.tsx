@@ -1,16 +1,19 @@
+import { useQuery } from '@tanstack/react-query';
 import { OPEN_GIT, SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import { commitScope } from '@visor/shared/git/diff-scopes';
+import type { GitStatus } from '@visor/shared/git/git';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
-import { IconButton, Modal, ToggleIconButton } from '@visor/ui/controls/controls';
+import { Button, IconButton, Modal, ToggleIconButton } from '@visor/ui/controls/controls';
 import { morph } from '@visor/ui/controls/disclosure-motion';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { jumpOnceShown } from '@visor/ui/vim/pending-jump';
 import {
+  ArrowLeft,
   GitBranch,
   History,
   Maximize2,
@@ -34,15 +37,39 @@ import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 import { jumpTo } from '~/web/vim/usePaneJump';
 
+import { ChangeView } from './ChangeView';
 import { ChatGitPanel } from './ChatGitPanel';
 import type { ChatGitView } from './ChatGitPanel';
 import { CommitView } from './CommitView';
 import { CompareWithWorkingTree } from './compare-context';
+import { statusQuery } from './git-api';
 import type { GitPanelTab } from './GitPanel';
 import { GraphView } from './GraphView';
 import { ScopePicker } from './ScopePicker';
 import '@visor/editor/code-view/assets/diff.css';
 import './assets/git.css';
+
+const resolvedChangeView = (
+  view: Extract<ChatGitView, { kind: 'change' }>,
+  status: GitStatus | undefined,
+): ChatGitView => {
+  if (!status) return view;
+
+  const inUnstaged = status.unstaged.some((file) => file.path === view.path);
+  const inStaged = status.staged.some((file) => file.path === view.path);
+
+  if (view.side === 'unstaged' && !inUnstaged) {
+    return { kind: 'diff', scope: 'working', ...(inStaged ? { file: view.path } : {}) };
+  }
+
+  if (view.side === 'staged' && !inStaged) {
+    return inUnstaged
+      ? { kind: 'change', path: view.path, side: 'unstaged' }
+      : { kind: 'diff', scope: 'working' };
+  }
+
+  return view;
+};
 
 type CenterProps = {
   ticketKey: string;
@@ -53,20 +80,22 @@ type CenterProps = {
 
 const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
   const target = { key: ticketKey };
+  const status = useQuery({ ...statusQuery(target), enabled: view.kind === 'change' }).data;
+  const active = view.kind === 'change' ? resolvedChangeView(view, status) : view;
 
-  if (view.kind === 'diff') {
+  if (active.kind === 'diff') {
     return (
       <DiffViewer
-        key={view.file}
+        key={active.file}
         ticketKey={ticketKey}
-        file={view.file}
+        file={active.file}
         fullScreen={fullScreen}
-        scope={view.scope}
+        scope={active.scope}
         onScope={(scope) => onView({ kind: 'diff', scope })}
         scopePicker={
           <ScopePicker
             ticketKey={ticketKey}
-            scope={view.scope}
+            scope={active.scope}
             onScope={(scope) => onView({ kind: 'diff', scope })}
           />
         }
@@ -74,8 +103,28 @@ const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
     );
   }
 
-  if (view.kind === 'commit') {
-    return <CommitView target={target} id={view.id} fullScreen={fullScreen} />;
+  if (active.kind === 'change') {
+    return (
+      <ChangeView
+        target={target}
+        path={active.path}
+        side={active.side}
+        onSide={(side) => onView({ kind: 'change', path: active.path, side })}
+        leading={
+          <Button
+            className="button button-quiet"
+            onPress={() => onView({ kind: 'diff', scope: 'working' })}
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            Working tree
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (active.kind === 'commit') {
+    return <CommitView target={target} id={active.id} fullScreen={fullScreen} />;
   }
 
   return (

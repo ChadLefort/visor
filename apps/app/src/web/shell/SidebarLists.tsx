@@ -191,6 +191,7 @@ const SidebarLists = ({
   attentionKeys,
 }: SidebarListsProps) => {
   const archivedFold = useSectionFold('archivedCollapsed');
+  const workingFold = useSectionFold('workingCollapsed');
   const splits = useLinkedSplits(dashboard?.chats ?? []);
 
   if (!dashboard) return <ListsSkeleton view={view} />;
@@ -202,19 +203,22 @@ const SidebarLists = ({
     attentionKeys,
   );
 
+  const workingItems = [...priority.working, ...remote.working];
+
+  const shownAbove = workingFold.collapsed
+    ? undefined
+    : new Set(workingItems.map((item) => item.key));
+
   return (
     <>
-      <PriorityList
-        working={[...priority.working, ...remote.working].map(itemNeed)}
-        selected={selected}
-        onSelect={onSelect}
-      />
+      <PriorityList working={workingItems.map(itemNeed)} selected={selected} onSelect={onSelect} />
       <PinnedList dashboard={{ ...dashboard, pins }} selected={selected} onSelect={onSelect} />
       {(view === 'chat' || view === 'projects') && (
         <ChatSidebarList
           view={view}
           dashboard={dashboard}
           excluded={excluded}
+          shownAbove={shownAbove}
           splits={splits}
           selected={selected}
           onSelect={onSelect}

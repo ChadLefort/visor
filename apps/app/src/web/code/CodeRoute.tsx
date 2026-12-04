@@ -1,13 +1,14 @@
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { CodeBrowser } from '@visor/editor/browser/CodeBrowser';
 
 import { useTerminalLayout } from '~/web/router/workspace-state';
 
-import { useCloseCode, useCodeDirectory, useRememberDirectory } from './hooks';
+import { stepRouterHistory, useCloseCode, useCodeDirectory, useRememberDirectory } from './hooks';
 
 export const CodeRoute = () => {
   const search = useSearch({ from: '/_workspace/code' });
   const navigate = useNavigate({ from: '/code' });
+  const router = useRouter();
   const close = useCloseCode();
   const { folder: directory, folders: directories } = useCodeDirectory();
   const [docked, setDocked] = useTerminalLayout();
@@ -23,6 +24,7 @@ export const CodeRoute = () => {
           replace: options?.replace,
         })
       }
+      stepHistory={(direction) => stepRouterHistory(router.history, direction)}
       directory={directory}
       directories={directories}
       close={close}

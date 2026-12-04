@@ -24,6 +24,19 @@
   background: color-mix(in srgb, var(--project-color) 8%, var(--panel-light));
 }
 
+.sidebar .ticket-item.selected.chat-item-also-above:not([data-selected]),
+.sidebar .conversation-list[data-opened] .ticket-item.selected.chat-item-also-above {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--panel-light) 55%, transparent);
+}
+
+@media (hover: hover) {
+  .sidebar .ticket-item.selected.chat-item-also-above:not([data-selected]):hover,
+  .sidebar .conversation-list[data-opened] .ticket-item.selected.chat-item-also-above:hover {
+    background: var(--surface-hover);
+  }
+}
+
 .chat-project {
   display: inline-flex;
   margin-right: var(--space-2);

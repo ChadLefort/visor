@@ -56,3 +56,76 @@ test.describe('on a phone', () => {
     await expect(title.getByRole('status')).toHaveText("GLaDOS isn't answering.");
   });
 });
+
+test('desktop focus mode lays the title and linked ticket inline and truncates the ticket summary first', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  const heading = page.locator('[aria-label="Focus title"]');
+  const summary = heading.locator('[data-run-title]');
+  const meta = heading.locator('.run-title-meta');
+  const detail = meta.locator('.run-title-detail');
+
+  await expect(meta).toHaveAttribute(
+    'title',
+    'AP-5457 · CI i18n job silently fails to commit translations since the @formatjs/cli-lib 9 upgrade',
+  );
+  await expect(page.locator('[aria-label="Focus plain title"] .run-title-meta')).toHaveCount(0);
+
+  const metrics = () =>
+    heading.evaluate((node) => {
+      const measure = (selector: string) => {
+        const element = node.querySelector<HTMLElement>(selector)!;
+        const rect = element.getBoundingClientRect();
+
+        return {
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          clipped: element.scrollWidth > element.clientWidth + 1,
+        };
+      };
+
+      return {
+        headingRight: node.getBoundingClientRect().right,
+        summary: measure('[data-run-title]'),
+        key: measure('.run-title-meta .mono'),
+        detail: measure('.run-title-detail'),
+      };
+    });
+
+  const wide = await metrics();
+
+  expect(Math.abs(wide.summary.bottom - wide.key.bottom)).toBeLessThan(6);
+  expect(wide.summary.right).toBeLessThan(wide.key.left);
+  expect(wide.summary.clipped).toBe(false);
+  expect(wide.key.clipped).toBe(false);
+  expect(wide.detail.clipped).toBe(false);
+
+  await heading.evaluate((node: HTMLElement) => {
+    node.style.width = '420px';
+  });
+
+  const medium = await metrics();
+
+  expect(medium.summary.clipped).toBe(false);
+  expect(medium.key.clipped).toBe(false);
+  expect(medium.detail.clipped).toBe(true);
+
+  await heading.evaluate((node: HTMLElement) => {
+    node.style.width = '180px';
+  });
+
+  const narrow = await metrics();
+
+  expect(narrow.summary.clipped).toBe(true);
+  expect(narrow.key.clipped).toBe(false);
+  expect(narrow.key.right).toBeLessThanOrEqual(narrow.headingRight + 1);
+  await expect(detail).toHaveAttribute(
+    'title',
+    'AP-5457 · CI i18n job silently fails to commit translations since the @formatjs/cli-lib 9 upgrade',
+  );
+  await expect(detail).toHaveCSS('text-overflow', 'ellipsis');
+  await expect(summary).toHaveCSS('text-overflow', 'ellipsis');
+});

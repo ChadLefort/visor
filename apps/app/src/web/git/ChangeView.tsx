@@ -9,7 +9,7 @@ import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Minus, Plus, Undo2 } from 'lucide-react';
 import { use, useState } from 'react';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { SharedElementTransition, Toolbar } from 'react-aria-components';
 
 import { ToolbarEnd } from '~/web/diff/toolbar-end';
@@ -31,9 +31,10 @@ type HunkBarProps = {
   hunk: GitHunk;
   run: (action: GitAction) => unknown;
   conflicted: boolean;
+  untracked: boolean;
 };
 
-const HunkBar: FC<HunkBarProps> = ({ path, side, hunk, run, conflicted }) => {
+const HunkBar: FC<HunkBarProps> = ({ path, side, hunk, run, conflicted, untracked }) => {
   const selection = { path, hunk: hunk.id };
 
   if (conflicted) {
@@ -47,7 +48,7 @@ const HunkBar: FC<HunkBarProps> = ({ path, side, hunk, run, conflicted }) => {
   return (
     <div className="git-hunk-bar">
       <code>{hunk.header}</code>
-      {side === 'unstaged' && (
+      {side === 'unstaged' && !untracked && (
         <Button className="button button-quiet" onPress={() => run({ kind: 'discard', selection })}>
           <Undo2 size={14} aria-hidden="true" />
           Discard
@@ -97,6 +98,9 @@ const LAYOUTS: Record<Layout, string> = { unified: 'Unified', split: 'Side by si
 
 type ChangeBarProps = {
   conflicted: boolean;
+  untracked: boolean;
+  showSideChoice: boolean;
+  leading?: ReactNode;
   path: string;
   side: GitSide;
   onSide: (side: GitSide) => void;
@@ -113,13 +117,26 @@ const ChangeBar: FC<ChangeBarProps> = ({
   onLayout,
   run,
   conflicted,
+  untracked,
+  showSideChoice,
+  leading,
 }) => (
   <Toolbar className="git-view-bar" aria-label="Diff">
+    {leading}
     <span className="mono git-view-path" title={path}>
       {path}
     </span>
-    {!conflicted && <Choice label="Side" value={side} choices={SIDES} onChange={onSide} />}
+    {showSideChoice && <Choice label="Side" value={side} choices={SIDES} onChange={onSide} />}
     <Choice label="Diff layout" value={layout} choices={LAYOUTS} onChange={onLayout} />
+    {untracked && side === 'unstaged' && (
+      <Button
+        className="button button-quiet"
+        onPress={() => run({ kind: 'discard', selection: { paths: [path] } })}
+      >
+        <Undo2 size={14} aria-hidden="true" />
+        Discard
+      </Button>
+    )}
     <Button
       className="button"
       onPress={() =>
@@ -142,16 +159,23 @@ type ChangeViewProps = {
   side: GitSide;
   onSide: (side: GitSide) => void;
   hosted?: boolean;
+  leading?: ReactNode;
 };
 
-export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, hosted }) => {
+export const ChangeView: FC<ChangeViewProps> = ({
+  target,
+  path,
+  side,
+  onSide,
+  hosted,
+  leading,
+}) => {
   const diff = useQuery(fileDiffQuery(target, path, side));
-
-  const conflicted = Boolean(
-    useQuery(statusQuery(target)).data?.unstaged.some(
-      (file) => file.path === path && file.change === 'conflicted',
-    ),
-  );
+  const status = useQuery(statusQuery(target)).data;
+  const unstagedChange = status?.unstaged.find((file) => file.path === path)?.change;
+  const conflicted = unstagedChange === 'conflicted';
+  const untracked = unstagedChange === 'untracked';
+  const staged = Boolean(status?.staged.some((file) => file.path === path));
 
   const actions = useGitActions(target);
   const [layout, setLayout] = useState<Layout>('unified');
@@ -171,6 +195,9 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, ho
       {!hosted && (
         <ChangeBar
           conflicted={conflicted}
+          untracked={untracked}
+          showSideChoice={!conflicted && (!untracked || staged)}
+          leading={leading}
           path={path}
           side={side}
           onSide={onSide}
@@ -188,7 +215,11 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, ho
           <p className="git-note">A binary file; there's nothing to show line by line.</p>
         )}
         {diff.data && !diff.data.binary && !patches.length && (
-          <p className="git-note">Nothing {side} in this file.</p>
+          <p className="git-note">
+            {untracked && side === 'unstaged'
+              ? 'This untracked file is empty.'
+              : `Nothing ${side} in this file.`}
+          </p>
         )}
         <DiffWorkerPool>
           {diff.data?.hunks.map((hunk, index) => (
@@ -199,6 +230,7 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, ho
                 hunk={hunk}
                 run={actions.run}
                 conflicted={conflicted}
+                untracked={untracked}
               />
               {patches[index] && (
                 <PatchDiff className="themed-diff" patch={patches[index]} options={options} />

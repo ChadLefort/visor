@@ -11,6 +11,7 @@ type ChatSidebarListProps = {
   dashboard: Dashboard;
   view: 'chat' | 'projects';
   excluded: ReadonlySet<string>;
+  shownAbove?: ReadonlySet<string>;
   splits?: ProjectSplit<RemoteItem>[];
   selected: string;
   onSelect: (key: string) => void;
@@ -20,6 +21,7 @@ export const ChatSidebarList = ({
   dashboard,
   view,
   excluded,
+  shownAbove,
   splits,
   selected,
   onSelect,
@@ -49,6 +51,7 @@ export const ChatSidebarList = ({
       selected={selected}
       activeProject={activeProject}
       excluded={excluded}
+      shownAbove={shownAbove}
       splits={splits}
       onSelect={onSelect}
     />

@@ -10,12 +10,10 @@ import { slidePanel } from '@visor/ui/controls/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Empty } from '@visor/ui/feedback/ui';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
-import { matchesAction } from '@visor/ui/keys/keymap';
 import { useNavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { toast } from '@visor/ui/toasts/toast';
-import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { useVimPreference } from '@visor/ui/vim/preference';
+import { lightNode, VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { focusPane } from '@visor/ui/vim/regions';
 import {
   FileSearch,
@@ -33,6 +31,7 @@ import { useStore } from 'zustand';
 import { TreeResize } from '../code-view/TreeResize';
 import { draftKey, useDirtyDrafts } from '../file-editor/drafts';
 import { EditorDialogs } from '../file-editor/EditorDialogs';
+import type { HistoryDirection } from '../file-editor/file-opener';
 import { setViewPreference, useViewPreference } from '../file-editor/view-preferences';
 import { gitJumpCommands } from '../git-jump';
 import { useEditorHost } from '../host';
@@ -54,6 +53,7 @@ import { DirectoryTree } from '../tree/DirectoryTree';
 import { NewFile } from '../tree/NewFile';
 import type { PaneName } from '../workspace/store';
 import { focusCodePane, useCodeSplit } from './code-split';
+import type { PaneMove } from './code-split';
 import { CodeTreeContext } from './code-tree';
 import { CodeContentSkeleton, DirectoryPickerBone } from './CodeDirectorySkeleton';
 import { CodePanes } from './CodePanes';
@@ -69,7 +69,7 @@ import { rememberCodeView } from './memory';
 import type { CodeViewSearch } from './search';
 import { useCodePanes } from './useCodePanes';
 import type { CodePanesState } from './useCodePanes';
-import { paneKeysAvailable, useSplitKeys } from './useSplitKeys';
+import { useSplitKeys } from './useSplitKeys';
 import './assets/code.css';
 
 const README = /^readme(?:\.md|\.markdown|\.txt)?$/i;
@@ -81,7 +81,7 @@ type CodeToolbarProps = {
 };
 
 const CodeToolbar: FC<CodeToolbarProps> = ({ showTree, onToggleTree, children }) => (
-  <div className="code-toolbar">
+  <div className="code-toolbar" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
     {useNavigationSheet()}
     <Button
       className="button button-quiet diff-tree-toggle"
@@ -142,10 +142,10 @@ const DirectoryControls: FC<DirectoryControlsProps> = ({
   );
 };
 
-const useGitPanel = (search: CodeViewSearch, navigate: (change: CodeViewSearch) => void) => {
+const useGitPanel = (search: CodeViewSearch, navigate: CodeNavigate) => {
   const host = useEditorHost();
   const git = host.git;
-  const toggle = () => navigate({ git: search.git ? undefined : 'changes' });
+  const toggle = () => navigate({ git: search.git ? undefined : 'changes' }, { replace: true });
 
   useCommands(
     git
@@ -164,7 +164,7 @@ const useGitPanel = (search: CodeViewSearch, navigate: (change: CodeViewSearch) 
             replaces: OPEN_GIT,
             run: toggle,
           },
-          ...gitJumpCommands((tab) => navigate({ git: tab })),
+          ...gitJumpCommands((tab) => navigate({ git: tab }, { replace: true })),
         ]
       : [],
   );
@@ -215,53 +215,50 @@ const usePaneFocus = () => {
 
 type PaneFocus = Pick<ReturnType<typeof usePaneFocus>, 'focusTree' | 'focusCode'>;
 
-// The tree, the code and the symbols, left to right. Past them, like into Git beside the code, the
-// page's panes take over, and Git beside the code moves as the page does.
-const movePane = (event: KeyboardEvent<HTMLElement>, showTree: boolean, panes: PaneFocus) => {
-  const target = event.target instanceof Element ? event.target : undefined;
-  const inSymbols = target?.closest('[data-symbol-panel]');
-  const inCode = target?.closest('[data-code-file-pane]');
-  const inTree = target?.closest('.code-tree-pane');
-
-  if (matchesAction(event, 'nav.pane-left')) {
-    if (inSymbols) panes.focusCode();
-    else if (inCode && showTree) panes.focusTree();
-    else return;
-
-    event.preventDefault();
-  } else if (matchesAction(event, 'nav.pane-right')) {
-    if (inTree) panes.focusCode();
-    else if (!target || !inCode || !(focusSymbolPanel() || focusPane(target, 'right'))) return;
-
-    event.preventDefault();
-  }
-};
-
-const handlePaneKeys = (
-  event: KeyboardEvent<HTMLElement>,
-  close: () => void,
+const leaveCodePane = (
+  target: Element,
+  direction: PaneMove,
   showTree: boolean,
   panes: PaneFocus,
-  vim: boolean,
 ) => {
+  const node = lightNode(target);
+  const light = node instanceof Element ? node : target;
+  const inSymbols = Boolean(light.closest('[data-symbol-panel]'));
+  const inCode = Boolean(light.closest('[data-code-file-pane]'));
+  const inTree = Boolean(light.closest('.code-tree-pane'));
+
+  if (direction === 'left') {
+    if (inSymbols) {
+      panes.focusCode();
+
+      return true;
+    }
+
+    if (inCode && showTree) {
+      panes.focusTree();
+
+      return true;
+    }
+  } else if (direction === 'right') {
+    if (inTree) {
+      panes.focusCode();
+
+      return true;
+    }
+
+    if (inCode && focusSymbolPanel()) return true;
+  }
+
+  return focusPane(target, direction);
+};
+
+const handlePaneKeys = (event: KeyboardEvent<HTMLElement>, close: () => void) => {
   // A shell keeps its own keys, Escape most of all.
   if (event.target instanceof Element && event.target.closest('[data-terminal-pane]')) return;
 
   if (event.key === 'Escape' && !event.defaultPrevented) {
     event.preventDefault();
     close();
-
-    return;
-  }
-
-  if (
-    vim &&
-    !event.defaultPrevented &&
-    !event.nativeEvent.isComposing &&
-    event.target instanceof Element &&
-    paneKeysAvailable(event.target)
-  ) {
-    movePane(event, showTree, panes);
   }
 };
 
@@ -295,9 +292,11 @@ const useFileOpener = (
   directory: string | undefined,
   setPane: (pane: 'tree' | 'code') => void,
   showFile: CodePanesState['showFile'],
+  stepHistory?: (direction: HistoryDirection) => boolean,
 ) => {
   const client = useQueryClient();
   const { navigation } = useEditorHost();
+  const step = useEffectEvent((direction: HistoryDirection) => stepHistory?.(direction) ?? false);
 
   useEffect(
     () =>
@@ -316,6 +315,7 @@ const useFileOpener = (
           client
             .getQueryData(codeTreeOptions(directory ?? '').queryKey)
             ?.files.map(({ path }) => path) ?? [],
+        stepHistory: step,
       }),
     [client, directory, navigation, setPane, showFile],
   );
@@ -365,6 +365,7 @@ type CodeNavigate = (change: CodeViewSearch, options?: { replace?: boolean }) =>
 type CodeBrowserProps = {
   search: CodeViewSearch;
   navigate: CodeNavigate;
+  stepHistory?: (direction: HistoryDirection) => boolean;
   directory: string | undefined;
   directories: UseQueryResult<CodeDirectory[]>;
   close: () => void;
@@ -432,7 +433,7 @@ const useCodeFiles = ({ directory, directories, search, navigate }: CodeBrowserP
   const show = (next: { folder?: string; file?: string; line?: number }) => {
     if (isMobile) toggleTree(false);
 
-    navigate({ line: undefined, ...next });
+    navigate({ line: undefined, ...next }, { replace: true });
   };
 
   return {
@@ -483,9 +484,11 @@ const useCodeBrowser = (
     moveTo: panes.moveTo,
     focusTree,
     focusCode,
+    leave: (target, direction) =>
+      leaveCodePane(target, direction, files.showTree, { focusTree, focusCode }),
   });
 
-  useFileOpener(directory, setPane, panes.showFile);
+  useFileOpener(directory, setPane, panes.showFile, props.stepHistory);
 
   const open = (path: string) => {
     setPane('code');
@@ -517,7 +520,6 @@ type CodeBrowserState = ReturnType<typeof useCodeBrowser>;
 export const CodeBrowser: FC<CodeBrowserProps> = (props) => {
   const panes = usePaneFocus();
   const code = useCodeBrowser(props, panes);
-  const vim = useVimPreference();
 
   return (
     <section
@@ -526,7 +528,7 @@ export const CodeBrowser: FC<CodeBrowserProps> = (props) => {
       {...{ [VIM.scope]: true }}
       style={cssVars({ '--diff-tree-width': `${code.treeWidth}px` })}
       onKeyDownCapture={code.onKeyDownCapture}
-      onKeyDown={(event) => handlePaneKeys(event, code.close, code.showTree, panes, vim)}
+      onKeyDown={(event) => handlePaneKeys(event, code.close)}
     >
       <PathRevealContext value={code.revealInTree}>
         <CodeBrowserBody code={code} panes={panes} />
@@ -705,7 +707,7 @@ const CodeGitPanel: FC<CodeGitPanelProps> = ({ code, directory, tab }) => {
         <git.Panel
           directory={directory}
           tab={tab}
-          onTab={(next) => code.navigate({ git: next })}
+          onTab={(next) => code.navigate({ git: next }, { replace: true })}
           onOpen={(...open: Parameters<typeof code.open>) => {
             // A phone shows Git in the code's place, so a file opened from it brings the code back.
             if (code.isMobile) code.navigate({ git: undefined });

@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
+import type { RouterHistory } from '@tanstack/react-router';
 import { useLeaveGuard } from '@visor/editor/file-editor/drafts';
+import type { HistoryDirection } from '@visor/editor/file-editor/file-opener';
 import { codeDirectoriesOptions } from '@visor/editor/queries';
 import { workspace } from '@visor/editor/workspace/store';
 import { useEffect } from 'react';
@@ -25,6 +27,26 @@ const useTrackOutsideCode = () => {
 export const useCodeEverywhere = () => {
   useTrackOutsideCode();
   useLeaveGuard();
+};
+
+export const stepRouterHistory = (
+  routeHistory: Pick<RouterHistory, 'back' | 'forward' | 'canGoBack' | 'length' | 'location'>,
+  direction: HistoryDirection,
+  browserHistoryLength = window.history.length,
+) => {
+  if (direction === 'back') {
+    if (!routeHistory.canGoBack() && browserHistoryLength < 2) return false;
+
+    routeHistory.back();
+
+    return true;
+  }
+
+  if (routeHistory.location.state.__TSR_index >= routeHistory.length - 1) return false;
+
+  routeHistory.forward();
+
+  return true;
 };
 
 export const useCloseCode = () => {

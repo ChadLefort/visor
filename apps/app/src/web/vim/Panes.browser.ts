@@ -450,3 +450,24 @@ test('nothing dims on a phone’s layout', async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 900 });
   await undimmed(page);
 });
+
+test('Ctrl+O and Ctrl+I walk history from a Markdown editor in normal mode', async ({ page }) => {
+  await page.evaluate(() => {
+    const base = location.pathname + location.search;
+
+    history.replaceState(null, '', `${base}#first`);
+    history.pushState(null, '', `${base}#second`);
+  });
+
+  const editor = page.locator('#composer .cm-content');
+
+  await editor.click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#composer [data-vim="normal"]')).toBeAttached();
+
+  await page.keyboard.press('Control+o');
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#first');
+
+  await page.keyboard.press('Control+i');
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#second');
+});

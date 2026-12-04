@@ -1,3 +1,5 @@
+import { useRouter } from '@tanstack/react-router';
+import type { RouterHistory } from '@tanstack/react-router';
 import { definition, keyActions, parseSequence } from '@visor/shared/navigation/keybindings';
 import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { available } from '@visor/ui/commands/registry';
@@ -8,6 +10,7 @@ import {
   isMac,
   isModifierOnly,
   keysFor,
+  matchesAction,
   subscribeKeybindings,
 } from '@visor/ui/keys/keymap';
 import type { KeyPress } from '@visor/ui/keys/keymap';
@@ -47,12 +50,12 @@ export const offered = (action: KeyAction, commands: readonly Command[]) => {
 const SPACE_CONTROL =
   '[role="checkbox"], input[type="checkbox"], [role="radio"], input[type="radio"], [role="switch"], [role="slider"], [role="option"]';
 
-const run = (action: KeyAction) => {
+const run = (action: KeyAction, routeHistory: Pick<RouterHistory, 'back' | 'forward'>) => {
   liftPane();
 
-  if (action === 'leader.back') return history.back();
+  if (action === 'leader.back') return routeHistory.back();
 
-  if (action === 'leader.forward') return history.forward();
+  if (action === 'leader.forward') return routeHistory.forward();
 
   return leaderCommand(action, available())?.run();
 };
@@ -107,6 +110,16 @@ const startsLeader = (event: KeyboardEvent) =>
       .some((chords) => chords && chords.length >= 2 && chordMatches(chords[0], event, isMac())),
   );
 
+const fieldCtrlLeader = (event: KeyboardEvent, target: Element) => {
+  if (!event.ctrlKey || target.closest(KEY_OVERLAY)) return false;
+
+  if (target.closest(VIM_SELECTOR.composer)) return true;
+
+  if (target.closest(VIM_SELECTOR.fileEditor)) return false;
+
+  return matchesAction(event, 'leader.back') || matchesAction(event, 'leader.forward');
+};
+
 // The composer's normal mode takes Space as the leader, as a Vim buffer does; its other keys stay
 // Vim's, so f there still finds a character.
 const composerLeader = (
@@ -116,12 +129,12 @@ const composerLeader = (
 ) =>
   target instanceof Element &&
   vimFieldTakesLeader(target, [...(pending ?? []), event]) &&
-  (Boolean(pending) ||
-    startsLeader(event) ||
-    (event.ctrlKey && Boolean(target.closest(VIM_SELECTOR.composer))));
+  (Boolean(pending) || startsLeader(event) || fieldCtrlLeader(event, target));
 
 export const useLeaderKeys = () => {
   const enabled = useVimPreference();
+  const router = useRouter({ warn: false }) as { history?: RouterHistory } | undefined;
+  const routeHistory = router?.history ?? history;
 
   const [read] = useState(() =>
     createKeyReader(() => LEADER.filter((action) => offered(action, available())), Infinity),
@@ -174,7 +187,7 @@ export const useLeaderKeys = () => {
 
     setPending(action === 'pending' ? read.presses() : undefined);
 
-    if (action && action !== 'pending') run(action);
+    if (action && action !== 'pending') run(action, routeHistory);
   });
 
   // Capture runs first, so Space starts a leader key before the page scrolls, and this goes before

@@ -63,7 +63,22 @@ const currentStage = (ticket: Ticket) => {
 
 type Switcher = { onOpen: () => void; unseen: number };
 
+const titleMetaParts = (ticket: Ticket) => {
+  const linked = isChat(ticket) ? ticket.linkedTicket : undefined;
+  const key = linked?.key ?? headerKey(ticket);
+  const detail = linked?.summary ?? currentStage(ticket);
+  const title = [key, detail].filter(Boolean).join(' · ') || undefined;
+
+  return { key, detail, title };
+};
+
 export const RunTitle = ({ ticket, switcher }: { ticket: Ticket; switcher?: Switcher }) => {
+  const meta = titleMetaParts(ticket);
+
+  const hasMeta =
+    ticket.lane === 'split' ||
+    Boolean(meta.key || meta.detail || ticket.linkedFrom || ticket.runOf || switcher?.unseen);
+
   const summary = (
     <span title={ticket.summary} data-run-title={ticket.key}>
       {ticket.summary}
@@ -80,34 +95,47 @@ export const RunTitle = ({ ticket, switcher }: { ticket: Ticket; switcher?: Swit
       ) : (
         summary
       )}
-      <span className="run-title-meta">
-        <TitleMeta ticket={ticket} />
-        {Boolean(switcher?.unseen) && (
-          <span className="run-title-unseen">
-            <span className="mono">{switcher?.unseen}</span> unseen
-          </span>
-        )}
-      </span>
+      {hasMeta && (
+        <span className="run-title-meta" title={meta.title}>
+          <TitleMeta ticket={ticket} meta={meta} />
+          {Boolean(switcher?.unseen) && (
+            <span className="run-title-unseen">
+              <span className="mono">{switcher?.unseen}</span> unseen
+            </span>
+          )}
+        </span>
+      )}
     </span>
   );
 };
 
-const TitleMeta = ({ ticket }: { ticket: Ticket }) => {
-  const linked = isChat(ticket) ? ticket.linkedTicket : undefined;
-  const key = linked?.key ?? headerKey(ticket);
-  const detail = linked?.summary ?? currentStage(ticket);
-
-  return (
-    <>
-      {ticket.lane === 'split' && <OrchestratorBadge />}
-      {!key && !detail && ticket.linkedFrom ? (
-        <LinkedFromLink from={ticket.linkedFrom} />
-      ) : (
-        <>
-          {ticket.runOf ? <RunOfLink runOf={ticket.runOf} /> : <span className="mono">{key}</span>}
-          {detail && ` · ${detail}`}
-        </>
-      )}
-    </>
-  );
-};
+const TitleMeta = ({
+  ticket,
+  meta: { key, detail, title },
+}: {
+  ticket: Ticket;
+  meta: ReturnType<typeof titleMetaParts>;
+}) => (
+  <>
+    {ticket.lane === 'split' && <OrchestratorBadge />}
+    {!key && !detail && ticket.linkedFrom ? (
+      <LinkedFromLink from={ticket.linkedFrom} />
+    ) : (
+      <>
+        {ticket.runOf ? (
+          <RunOfLink runOf={ticket.runOf} />
+        ) : (
+          <span className="mono" title={title}>
+            {key}
+          </span>
+        )}
+        {detail && (
+          <span className="run-title-detail" title={title}>
+            {' '}
+            · {detail}
+          </span>
+        )}
+      </>
+    )}
+  </>
+);

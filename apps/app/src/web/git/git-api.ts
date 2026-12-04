@@ -131,4 +131,7 @@ export const gitCalls = (target: GitTarget) => ({
 });
 
 export const refreshGit = (client: QueryClient, target: GitTarget) =>
-  client.invalidateQueries({ queryKey: gitKey(target) });
+  Promise.all([
+    client.invalidateQueries({ queryKey: gitKey(target) }),
+    ...('key' in target ? [client.invalidateQueries({ queryKey: ['diff', target.key] })] : []),
+  ]);

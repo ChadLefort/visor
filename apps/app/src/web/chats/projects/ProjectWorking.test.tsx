@@ -45,13 +45,23 @@ const banner = (name: string) => {
   return row;
 };
 
-const renderProjects = (chats: Ticket[], excluded?: ReadonlySet<string>) =>
+type RenderOptions = {
+  selected?: string;
+  excluded?: ReadonlySet<string>;
+  shownAbove?: ReadonlySet<string>;
+};
+
+const renderProjects = (
+  chats: Ticket[],
+  { selected = '', excluded, shownAbove }: RenderOptions = {},
+) =>
   renderWebComponent(
     <ProjectList
       projects={[site, plain]}
       chats={chats}
-      selected=""
+      selected={selected}
       excluded={excluded}
+      shownAbove={shownAbove}
       onSelect={() => {}}
     />,
     { dashboard: { ...dashboard, projects: [site, plain], chats } },
@@ -71,14 +81,57 @@ it("counts a folded project's running chats on its banner, those Working lists a
   const chats = [chat('a', site.path), chat('b', site.path), chat('c', site.path, false)];
 
   act(() => setProjectFolded(site.path, true));
-  await renderProjects(chats, new Set(['b']));
+  await renderProjects(chats, { excluded: new Set(['b']) });
 
   const row = banner('site');
 
   expect(row.dataset.working).toBe('true');
   expect(row.querySelector('.project-working')?.textContent).toBe('2 working2 chats working');
   expect(within(row).getByText('2 chats working').className).toBe('sr-only');
-  expect(row.querySelector('.project-working .working-pet, .project-working .spin')).not.toBeNull();
+  expect(row.querySelector('.project-working .spin')).not.toBeNull();
+  expect(row.querySelector('.project-working .working-pet')).toBeNull();
+});
+
+it('skips peeking the open chat under a folded project when Working shows it above', async () => {
+  const chats = [chat('a', site.path), chat('b', site.path, false)];
+
+  act(() => setProjectFolded(site.path, true));
+
+  const first = await renderProjects(chats, { selected: 'a', shownAbove: new Set(['a']) });
+
+  expect(within(screen.getByRole('region', { name: 'site' })).queryByText('Chat a')).toBeNull();
+  first.unmount();
+
+  const second = await renderProjects(chats, { selected: 'a' });
+
+  expect(within(screen.getByRole('region', { name: 'site' })).getByText('Chat a')).toBeDefined();
+  second.unmount();
+
+  await renderProjects(chats, { selected: 'b', shownAbove: new Set(['a']) });
+  expect(within(screen.getByRole('region', { name: 'site' })).getByText('Chat b')).toBeDefined();
+});
+
+it('softens the open chat under an expanded project when Working shows it above', async () => {
+  const chats = [chat('a', site.path)];
+
+  const first = await renderProjects(chats, { selected: 'a', shownAbove: new Set(['a']) });
+
+  const duplicate = within(screen.getByRole('region', { name: 'site' })).getByRole('row', {
+    name: 'Chat a',
+  });
+
+  expect(duplicate.classList.contains('selected')).toBe(true);
+  expect(duplicate.classList.contains('chat-item-also-above')).toBe(true);
+  first.unmount();
+
+  await renderProjects(chats, { selected: 'a' });
+
+  const solo = within(screen.getByRole('region', { name: 'site' })).getByRole('row', {
+    name: 'Chat a',
+  });
+
+  expect(solo.classList.contains('selected')).toBe(true);
+  expect(solo.classList.contains('chat-item-also-above')).toBe(false);
 });
 
 it('says one chat in the singular', async () => {

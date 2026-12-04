@@ -1,4 +1,5 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
+import { useQueryClient } from '@tanstack/react-query';
 import type { GitFileChange, GitGraphRow } from '@visor/shared/git/git';
 import type { DiffScope } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
@@ -10,6 +11,8 @@ import { scopeLabels } from '~/web/diff/scopes';
 import { useWorkspaceDiff } from '~/web/diff/useWorkspaceDiff';
 
 import { ScopeChanges } from './ChangesTab';
+import { statusQuery } from './git-api';
+import type { GitSide } from './git-api';
 import type { GitView } from './git-views';
 import { GitEmpty } from './GitEmpty';
 import { GitPanel, GitTab } from './GitPanel';
@@ -17,8 +20,7 @@ import type { GitPanelTab } from './GitPanel';
 import { TreeBones } from './GitSkeletons';
 import { ScopePicker } from './ScopePicker';
 
-export type ChatGitView =
-  { kind: 'diff'; scope: DiffScope; file?: string } | Exclude<GitView, { kind: 'change' }>;
+export type ChatGitView = { kind: 'diff'; scope: DiffScope; file?: string } | GitView;
 
 type ScopeFilesProps = { ticketKey: string; scope: DiffScope; onOpen: (file: string) => void };
 
@@ -82,29 +84,44 @@ type ChatGitTabProps = ChatGitPanelProps & {
   onDraft?: (draft: string) => void;
 };
 
-const forChat = ({ ticketKey, scope, onScope, onOpen, showing }: ChatGitPanelProps) => ({
-  target: { key: ticketKey },
-  onOpenFile: (path: string) => onOpen({ kind: 'diff', scope: 'working', file: path }),
-  onOpenCommit: (row: GitGraphRow) => onOpen({ kind: 'commit', id: row.id }),
-  selectedCommit: showing?.kind === 'commit' ? showing.id : undefined,
-  changesBar: <ScopePicker ticketKey={ticketKey} scope={scope} onScope={onScope} />,
-  changes:
-    scope === 'working' ? undefined : (
-      <ScopeFiles
-        ticketKey={ticketKey}
-        scope={scope}
-        onOpen={(file) => onOpen({ kind: 'diff', scope, file })}
-      />
-    ),
-});
+const useChatGit = ({ ticketKey, scope, onScope, onOpen, showing }: ChatGitPanelProps) => {
+  const client = useQueryClient();
+  const target = { key: ticketKey };
+
+  return {
+    target,
+    onOpenFile: (path: string, side: GitSide) => {
+      const status = client.getQueryData(statusQuery(target).queryKey);
+
+      const untracked =
+        side === 'unstaged' &&
+        status?.unstaged.some((file) => file.path === path && file.change === 'untracked');
+
+      onOpen(
+        untracked ? { kind: 'change', side, path } : { kind: 'diff', scope: 'working', file: path },
+      );
+    },
+    onOpenCommit: (row: GitGraphRow) => onOpen({ kind: 'commit', id: row.id }),
+    selectedCommit: showing?.kind === 'commit' ? showing.id : undefined,
+    changesBar: <ScopePicker ticketKey={ticketKey} scope={scope} onScope={onScope} />,
+    changes:
+      scope === 'working' ? undefined : (
+        <ScopeFiles
+          ticketKey={ticketKey}
+          scope={scope}
+          onOpen={(file) => onOpen({ kind: 'diff', scope, file })}
+        />
+      ),
+  };
+};
 
 export const ChatGitPanel: FC<ChatGitPanelProps> = (props) => (
-  <GitPanel {...forChat(props)} tab={props.tab} onTab={props.onTab} />
+  <GitPanel {...useChatGit(props)} tab={props.tab} onTab={props.onTab} />
 );
 
 export const ChatGitTab: FC<ChatGitTabProps> = (props) => (
   <GitTab
-    {...forChat(props)}
+    {...useChatGit(props)}
     tab={props.tab}
     onTab={props.onTab}
     draft={props.draft}

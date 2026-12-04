@@ -5,7 +5,7 @@ import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
-import { StatusIcon } from '@visor/ui/feedback/ui';
+import { StatusGlyph } from '@visor/ui/feedback/ui';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -38,6 +38,7 @@ type ProjectListProps = {
   selected: string;
   activeProject?: string;
   excluded?: ReadonlySet<string>;
+  shownAbove?: ReadonlySet<string>;
   splits?: ProjectSplit<RemoteItem>[];
   onSelect: (key: string) => void;
 };
@@ -47,7 +48,7 @@ type ProjectRowProps = {
   onNew: (path: string) => void;
   onRemove?: (project: Project) => void;
   fold?: { collapsed: boolean; controls: string; onToggle: () => void };
-  working?: Ticket[];
+  working?: number;
 };
 
 type ProjectMenuProps = Pick<ProjectRowProps, 'project' | 'onNew' | 'onRemove'>;
@@ -140,19 +141,15 @@ const ProjectActions: FC<ProjectActionsProps> = ({ onOpenChange, ...props }) => 
   );
 };
 
-type WorkingBadgeProps = { working: Ticket[] };
+type WorkingBadgeProps = { count: number };
 
-// How many of its chats are running, with the mark the first of them shows in its row. A narrow
-// banner shows only the number; screen readers always hear the whole count.
-const WorkingBadge: FC<WorkingBadgeProps> = ({ working: [first, ...rest] }) => {
-  if (!first) return null;
-
-  const count = rest.length + 1;
+const WorkingBadge: FC<WorkingBadgeProps> = ({ count }) => {
+  if (count === 0) return null;
 
   return (
     <span className="project-working">
       <span aria-hidden="true">
-        <StatusIcon status="running" label="" pet={{ key: first.key, provider: first.provider }} />
+        <StatusGlyph status="running" label="" />
       </span>
       <span aria-hidden="true">
         {count}
@@ -170,7 +167,7 @@ export const ProjectRow: FC<ProjectRowProps> = ({
   onNew,
   onRemove,
   fold,
-  working = [],
+  working = 0,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -179,11 +176,11 @@ export const ProjectRow: FC<ProjectRowProps> = ({
       className="project-row"
       style={projectStyle(project)}
       data-colored={Boolean(project.color && project.color !== 'default') || undefined}
-      data-working={working.length > 0 || undefined}
+      data-working={working > 0 || undefined}
       data-menu-open={menuOpen || undefined}
     >
       <ProjectName project={project} fold={fold} />
-      <WorkingBadge working={working} />
+      <WorkingBadge count={working} />
       <TooltipTrigger>
         <Button
           className="sidebar-toggle project-new"
@@ -210,6 +207,7 @@ type ProjectGroupProps = Omit<ProjectRowProps, 'fold'> & {
   chats: Ticket[];
   splits: RemoteItem[];
   selected: string;
+  shownAbove?: ReadonlySet<string>;
   active: boolean;
   onSelect: (key: string) => void;
 };
@@ -219,6 +217,7 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   chats,
   splits,
   selected,
+  shownAbove,
   active,
   onSelect,
   onNew,
@@ -229,10 +228,11 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   const menu = useProjectMenu({ project, onNew, onRemove });
   const collapsed = useStore(layout, (state) => Object.hasOwn(state.foldedProjects, project.path));
   const chatsId = useId();
-  const shown = collapsed ? chats.filter((chat) => chat.key === selected) : chats;
+  const peek = !shownAbove?.has(selected);
+  const shown = collapsed ? chats.filter((chat) => peek && chat.key === selected) : chats;
 
   const shownSplits = collapsed
-    ? splits.filter((row) => row.runs?.some((run) => run.instance?.key === selected))
+    ? splits.filter((row) => peek && row.runs?.some((run) => run.instance?.key === selected))
     : splits;
 
   return (
@@ -247,7 +247,7 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
         project={project}
         onNew={onNew}
         onRemove={onRemove}
-        working={collapsed ? working : []}
+        working={collapsed ? working : 0}
         fold={{
           collapsed,
           controls: chatsId,
@@ -272,6 +272,7 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
             key={chat.key}
             chat={chat}
             selected={selected === chat.key}
+            alsoAbove={selected === chat.key && Boolean(shownAbove?.has(chat.key))}
             onSelect={onSelect}
           />
         ))}
@@ -327,6 +328,7 @@ export const ProjectList: FC<ProjectListProps> = ({
   selected,
   activeProject,
   excluded,
+  shownAbove,
   splits = [],
   onSelect,
 }) => {
@@ -355,10 +357,13 @@ export const ProjectList: FC<ProjectListProps> = ({
                 repository === project.path ? [row] : [],
               )}
               // Counted from every chat, since Pinned lists its own apart.
-              working={chats.filter(
-                (chat) => chat.status === 'running' && chat.repository === project.path,
-              )}
+              working={
+                chats.filter(
+                  (chat) => chat.status === 'running' && chat.repository === project.path,
+                ).length
+              }
               selected={selected}
+              shownAbove={shownAbove}
               active={activeProject === project.path}
               onSelect={onSelect}
               onNew={startNew}

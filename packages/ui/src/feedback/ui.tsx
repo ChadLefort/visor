@@ -20,7 +20,7 @@ type StatusIconProps = {
   pet?: { key: string; provider?: string };
 };
 
-const StatusGlyph = ({ status, label }: Omit<StatusIconProps, 'pet'>) => {
+export const StatusGlyph = ({ status, label }: Omit<StatusIconProps, 'pet'>) => {
   const Icon = TICKET_STATUS[status].icon;
 
   return (

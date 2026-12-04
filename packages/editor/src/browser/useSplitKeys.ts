@@ -1,8 +1,8 @@
 import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { objectKeys } from '@visor/shared/object-keys';
-import { runCommand } from '@visor/ui/commands/registry';
+import { hasShortcut, runCommand } from '@visor/ui/commands/registry';
 import { createKeyReader, matchesAction } from '@visor/ui/keys/keymap';
-import { KEY_OVERLAY, VIM_ATTRIBUTE, VIM_SELECTOR } from '@visor/ui/vim/dom';
+import { KEY_OVERLAY, lightNode, VIM_ATTRIBUTE, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { isEditable } from '@visor/ui/vim/keys';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { useState } from 'react';
@@ -43,24 +43,32 @@ const WAIT_MS = 2000;
 
 const isMove = (action: SplitAction): action is keyof typeof MOVES => action in MOVES;
 
+const lightElement = (target: Element) => {
+  const node = lightNode(target);
+
+  return node instanceof Element ? node : target;
+};
+
 const paneOf = (target: Element) => {
-  const pane = target.closest('[data-pane]')?.getAttribute('data-pane');
+  const pane = lightElement(target).closest('[data-pane]')?.getAttribute('data-pane');
 
   return PANE_NAMES.find((name) => name === pane);
 };
 
 // In normal or visual mode these are window keys. While typing Ctrl-W deletes a word, as it does at
 // the command box, and in the middle of a command Vim's waiting for the key itself.
-export const paneKeysAvailable = (target: Element) => {
-  if (target.closest(KEY_OVERLAY)) return false;
+const paneKeysAvailable = (target: Element) => {
+  const light = lightElement(target);
+
+  if (light.closest(KEY_OVERLAY)) return false;
 
   if (!target.matches('.cm-content')) return !isEditable(target);
 
-  const mode = target.closest('[data-file-editor]')?.getAttribute(VIM_ATTRIBUTE.editor);
+  const mode = light.closest('[data-file-editor]')?.getAttribute(VIM_ATTRIBUTE.editor);
 
   return (
     (mode === 'normal' || Boolean(mode?.startsWith('visual'))) &&
-    !target.closest(VIM_SELECTOR.pending)
+    !light.closest(VIM_SELECTOR.pending)
   );
 };
 
@@ -69,6 +77,7 @@ type SplitKeys = {
   moveTo: (pane: PaneName) => void;
   focusTree: () => void;
   focusCode: () => void;
+  leave?: (target: Element, move: PaneMove) => boolean;
 };
 
 const moveToward = ({ split, moveTo }: SplitKeys, target: Element, move: PaneMove) => {
@@ -109,11 +118,15 @@ const runAction = (keys: SplitKeys, action: SplitAction, target: Element, sequen
     return true;
   }
 
-  const moved = moveToward(keys, target, MOVES[action]);
+  const direction = MOVES[action];
 
-  if (!moved && sequence) moveOut(keys, MOVES[action]);
+  if (moveToward(keys, target, direction)) return true;
 
-  return moved || sequence;
+  if (keys.leave) return keys.leave(target, direction) || sequence;
+
+  if (sequence) moveOut(keys, direction);
+
+  return sequence;
 };
 
 export const useSplitKeys = (keys: SplitKeys) => {
@@ -121,7 +134,8 @@ export const useSplitKeys = (keys: SplitKeys) => {
   const [read] = useState(() => createKeyReader(ACTIONS, WAIT_MS));
 
   return (event: KeyboardEvent<HTMLElement>) => {
-    const { target } = event;
+    const [raw] = event.nativeEvent.composedPath();
+    const target = raw instanceof Element ? raw : event.target;
 
     if (
       !vim ||
@@ -134,7 +148,7 @@ export const useSplitKeys = (keys: SplitKeys) => {
       return;
     }
 
-    if (target.closest('[data-terminal-pane]')) {
+    if (lightElement(target).closest('[data-terminal-pane]')) {
       terminalKeys(keys, event, target);
 
       return;
@@ -147,6 +161,13 @@ export const useSplitKeys = (keys: SplitKeys) => {
     }
 
     const sequence = read.presses().length > 0;
+
+    if (!sequence && hasShortcut(event.nativeEvent)) {
+      read.reset();
+
+      return;
+    }
+
     const action = read(event.nativeEvent);
 
     if (action && (action === 'pending' || runAction(keys, action, target, sequence))) claim(event);

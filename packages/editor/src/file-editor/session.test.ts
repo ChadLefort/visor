@@ -52,6 +52,7 @@ const openEditor = (directory: string, path: string) => {
       connect: () => () => {},
       connectDialogs: () => () => {},
       openFile: () => true,
+      stepHistory: () => false,
       listedFiles: () => [],
       arrivalColumn: () => 1,
       showEditorDialog: () => false,

@@ -63,8 +63,9 @@ const readFilePatch = async (git: Git, path: string, side: 'staged' | 'unstaged'
       { timeout: READ_TIMEOUT_MS },
     );
 
-    // --no-index exits 1 when the files differ, which a new file always does.
-    if (result.code !== 1) {
+    // oxlint-disable-next-line visor/comments
+    // --no-index exits 1 when the files differ and 0 when an untracked file is empty.
+    if (result.code !== 0 && result.code !== 1) {
       throw new WorkflowControlError('unavailable', "Git couldn't read that file.");
     }
 
