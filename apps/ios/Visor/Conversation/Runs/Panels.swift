@@ -313,7 +313,10 @@ struct TicketDetailsView: View {
         }
       }
 
-      if let artifacts = model.snapshot?.artifacts, !artifacts.isEmpty {
+      let artifacts = model.snapshot?.artifacts ?? []
+      let claudeArtifacts = model.snapshot?.claudeArtifacts ?? []
+
+      if !artifacts.isEmpty || !claudeArtifacts.isEmpty {
         Section("Artifacts") {
           ForEach(artifacts) { item in
             Button {
@@ -323,6 +326,15 @@ struct TicketDetailsView: View {
                 item.kind.symbol, item.title,
                 [item.kindLabel, item.updated?.ago].compactMap { $0 }.joined(separator: " · "))
             }
+          }
+
+          ForEach(claudeArtifacts) { item in
+            Button {
+              if let url = item.destination { openURL(url) }
+            } label: {
+              linkRow("chevron.left.forwardslash.chevron.right", item.title, "claude.ai").externalMark()
+            }
+            .disabled(item.destination == nil)
           }
         }
         .listRowBackground(Palette.panel)

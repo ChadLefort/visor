@@ -14,12 +14,21 @@ struct TimelineRow: View {
       model.voiceRoles[message.id] == nil ? nil : voice?.listening(to: message.id, on: model.client)
     }
 
+    let artifacts = item.claudeArtifacts(latest: model.snapshot?.latestClaudeArtifacts ?? [:])
+
     switch item {
     case .batch(_, let calls):
       ToolBatchView(calls: calls, working: lastBatch && model.working, onAsk: ask)
     case .tool(let call):
       if let saved = SavedArtifact(call) {
         ArtifactCard(saved: saved).underAssistant()
+      } else if !artifacts.isEmpty {
+        VStack(alignment: .leading, spacing: 8) {
+          StandaloneTool(call: call, onAsk: ask)
+          ForEach(artifacts) { artifact in
+            ClaudeArtifactCard(artifact: artifact).underAssistant()
+          }
+        }
       } else {
         StandaloneTool(call: call, onAsk: ask)
       }
@@ -51,6 +60,10 @@ struct TimelineRow: View {
       case .tool:
         if let report = message.stageReport {
           StageReportCard(report: report, ticket: model.ticket)
+        } else if !artifacts.isEmpty {
+          ForEach(artifacts) { artifact in
+            ClaudeArtifactCard(artifact: artifact).underAssistant()
+          }
         } else if message.isToolCall {
           ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], working: false, onAsk: ask)
         }

@@ -13,6 +13,8 @@ import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { readTurnPending, turnTools } from '~/server/antigravity/messages';
 import { HandOffsDoc, visibleHandOffs } from '~/server/chats/hand-offs';
+import { mergeClaudeArtifacts, readClaudeArtifacts } from '~/server/claude-artifacts/documents';
+import { attachClaudeArtifacts } from '~/server/claude-artifacts/extract';
 import { SHELL_ENTRY, ShellCommandDoc } from '~/server/conversation-shell/documents';
 import { readTicket } from '~/server/conversations/tickets';
 import { readCouncilView } from '~/server/council/view';
@@ -62,8 +64,11 @@ const readMessages = async (
     shells[String(entry.id)] = shell.status === 'running' ? initial : shell;
   }
 
+  const known = await readClaudeArtifacts(tx, id);
+  const { messages } = attachClaudeArtifacts(snapshotMessages(entries, shells, options), known);
+
   return {
-    messages: snapshotMessages(entries, shells, options),
+    messages,
     ...(page.next ? { earlier: true as const } : {}),
     ...(Object.keys(running).length ? { shells: running } : {}),
   };
@@ -178,6 +183,12 @@ export const readSnapshot = async (
   const agents = Object.values((await tx.doc(AgentsDoc, id)).agents);
   const split = publicSplit(await tx.doc(SplitDoc, id), workflowOf);
   const council = await readCouncilView(tx, id);
+  const transcript = await readTranscript(tx, id, { thinking });
+
+  const claudeArtifacts = mergeClaudeArtifacts(
+    await readClaudeArtifacts(tx, id),
+    transcript.messages,
+  );
 
   return {
     ...(live.run ? { responseActivity: await responseActivity(tx, live) } : {}),
@@ -192,12 +203,13 @@ export const readSnapshot = async (
       ...item,
       versions: [...item.versions],
     })),
+    ...(claudeArtifacts.length > 0 ? { claudeArtifacts } : {}),
     handOffs: visibleHandOffs((await tx.doc(HandOffsDoc, id)).items),
     ...(split ? { split } : {}),
     ...(council.proposal || council.runs.length ? { council } : {}),
     agent: await readAgentStatus(tx, id, models, contextTokens, providerUsage),
     ticket,
-    ...(await readTranscript(tx, id, { thinking })),
+    ...transcript,
     pending: inbox.items.filter(isOwnerMessage).map(pendingMessage),
     usage: await readSessionUsage(tx, id),
   };

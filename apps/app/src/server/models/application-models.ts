@@ -6,6 +6,7 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 import { modelReference } from '@visor/shared/types';
 import type { AgentSettings } from '@visor/shared/types';
 
+import { gateClaudeArtifactTool } from '~/server/claude-artifacts/availability';
 import { gateImageTool } from '~/server/images/availability';
 import { modelOption } from '~/server/models/agent';
 import type { FastMode } from '~/server/models/fast-mode';
@@ -317,6 +318,7 @@ export const createApplicationModelState = (
 
 export type ApplicationModelState = Awaited<ReturnType<typeof createApplicationModelState>>;
 
+// oxlint-disable-next-line visor/comments
 /**
  * The models the Harness streams from. Each layer changes only `streamSimple` and passes the rest
  * through, from the outside in:
@@ -324,10 +326,11 @@ export type ApplicationModelState = Awaited<ReturnType<typeof createApplicationM
  * 1. The phase log times each response from its request, around everything else.
  * 2. The stall guard ends a stream whose fetch goes quiet, around everything else the stream does.
  * 3. The image gate drops `generate_image` from a request while no image login exists.
- * 4. Fast mode asks for the fast tier on the payload of a fast conversation's request.
- * 5. The native tools gate turns a sandboxed conversation away from providers whose own tools run
+ * 4. The Claude artifact gate drops `claude_artifact` outside Claude providers or without a Claude Code login.
+ * 5. Fast mode asks for the fast tier on the payload of a fast conversation's request.
+ * 6. The native tools gate turns a sandboxed conversation away from providers whose own tools run
  *    outside the sandbox.
- * 6. The runtime models, which follow Pi's models as they reload, so every layer sees the reload.
+ * 7. The runtime models, which follow Pi's models as they reload, so every layer sees the reload.
  */
 export const harnessModels = (
   state: ApplicationModelState,
@@ -335,5 +338,7 @@ export const harnessModels = (
   nativeTools: Pick<NativeToolsGate, 'models'>,
 ) =>
   logResponsePhases(
-    guardStalls(gateImageTool(fast.models(nativeTools.models(state.runtimeModels)))),
+    guardStalls(
+      gateImageTool(gateClaudeArtifactTool(fast.models(nativeTools.models(state.runtimeModels)))),
+    ),
   );

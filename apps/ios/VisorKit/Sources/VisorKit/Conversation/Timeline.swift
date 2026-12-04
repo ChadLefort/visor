@@ -29,6 +29,17 @@ public enum TimelineItem: Sendable, Hashable, Identifiable {
     case .tool(let call): "tool:\(call.id)"
     }
   }
+
+  public func claudeArtifacts(latest: [String: ClaudeArtifact]) -> [ClaudeArtifact] {
+    let raw: [ClaudeArtifact]? =
+      switch self {
+      case .tool(let call): call.result?.artifacts
+      case .message(let message) where message.role == .tool: message.artifacts
+      default: nil
+      }
+
+    return (raw ?? []).map { latest[$0.id] ?? $0 }
+  }
 }
 
 public enum Timeline {

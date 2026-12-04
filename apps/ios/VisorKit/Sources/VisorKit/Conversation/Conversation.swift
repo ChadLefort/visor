@@ -298,6 +298,7 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var agents: [StageAgent]?
   public var todos: [ConversationTodo]?
   public var artifacts: [ArtifactSummary]?
+  public var claudeArtifacts: [ClaudeArtifact]?
   public var split: Split?
   public var council: Council?
   public var agent: AgentStatus
@@ -312,6 +313,10 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var usage: SessionUsage?
 
   public var responding: Bool { responseActivity != nil || !partial.isEmpty || !tools.isEmpty }
+
+  public var latestClaudeArtifacts: [String: ClaudeArtifact] {
+    Dictionary((claudeArtifacts ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+  }
 }
 
 public struct ProviderUsage: Decodable, Sendable, Hashable {

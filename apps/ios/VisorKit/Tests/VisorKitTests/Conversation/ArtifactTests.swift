@@ -85,3 +85,26 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
   #expect(updated.artifacts == snapshot.artifacts)
   #expect(updated.messages.first?.artifacts?.first?.id == "abc123")
 }
+
+@Test func resolvesLatestConversationClaudeArtifactsAndSupportsCodeArtifactPath() throws {
+  let latest = ClaudeArtifact(
+    id: "code_1",
+    title: "Renamed walkthrough",
+    url: "https://claude.ai/code/artifact/code_1")
+  let stale = ClaudeArtifact(
+    id: "code_1",
+    title: "Draft walkthrough",
+    url: "https://claude.ai/code/artifact/code_1")
+  let items = Timeline.items(
+    [
+      Message(id: "c1", role: .tool, text: "", toolName: "claude_artifact", toolCallId: "1", toolPhase: "call"),
+      Message(
+        id: "r1", role: .tool, text: "ok", toolName: "claude_artifact", toolCallId: "1", toolPhase: "result",
+        artifacts: [stale]),
+    ], tools: [])
+  let item = try #require(items.first)
+
+  #expect(latest.destination?.absoluteString == "https://claude.ai/code/artifact/code_1")
+  #expect(item.claudeArtifacts(latest: [latest.id: latest]) == [latest])
+  #expect(item.claudeArtifacts(latest: [:]) == [stale])
+}

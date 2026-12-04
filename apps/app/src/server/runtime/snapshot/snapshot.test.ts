@@ -5,6 +5,11 @@ import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import { sendEntry } from '@visor/shared/composer/send-notes';
 
+import {
+  mergeClaudeArtifacts,
+  readClaudeArtifacts,
+  recordClaudeArtifact,
+} from '~/server/claude-artifacts/documents';
 import { WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import { workflowContext } from '~/server/workflow/transitions';
 
@@ -196,6 +201,93 @@ it('shows thinking only to a reader that asks for it, never a redacted block', a
       { text: 'They pass.', thinking: undefined },
     ]);
     expect(shown.partialThinking).toBe('Now the docs.');
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+  }
+});
+
+it('attaches Claude artifact cards across earlier and latest pages using the latest persisted title', async () => {
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry: createRegistry() },
+    BACKGROUND_CONTEXT,
+  );
+
+  try {
+    const conversation = await harness.root(BACKGROUND_CONTEXT);
+    const { id } = conversation;
+
+    await conversation.commit(async (tx) => {
+      await tx.appendEntry(id, {
+        kind: 'fixture.tool',
+        model: [
+          {
+            role: 'toolResult',
+            toolCallId: 'call-1',
+            toolName: 'claude_artifact',
+            content: [
+              {
+                type: 'text',
+                text: 'Published Claude artifact "Draft v1" at https://claude.ai/code/artifact/art1.',
+              },
+            ],
+            isError: false,
+            timestamp: 1,
+          },
+        ],
+      });
+
+      for (let index = 0; index < 205; index++) {
+        await tx.appendEntry(id, {
+          kind: 'fixture.message',
+          model: [{ role: 'user', content: `filler ${index}`, timestamp: index + 2 }],
+        });
+      }
+
+      await tx.appendEntry(id, {
+        kind: 'fixture.tool',
+        model: [
+          {
+            role: 'toolResult',
+            toolCallId: 'call-2',
+            toolName: 'bash',
+            content: [
+              {
+                type: 'text',
+                text: 'Published artifact "From bash" at https://claude.ai/artifact/art2.',
+              },
+            ],
+            isError: false,
+            timestamp: 300,
+          },
+        ],
+      });
+
+      await recordClaudeArtifact(tx, id, {
+        id: 'art1',
+        title: 'Renamed v2',
+        url: 'https://claude.ai/code/artifact/art1',
+      });
+    }, BACKGROUND_CONTEXT);
+
+    const latest = await conversation.commit((tx) => readTranscript(tx, id), BACKGROUND_CONTEXT);
+    const earlier = await conversation.commit((tx) => readEarlier(tx, id, 1), BACKGROUND_CONTEXT);
+
+    const stored = await conversation.commit(
+      (tx) => readClaudeArtifacts(tx, id),
+      BACKGROUND_CONTEXT,
+    );
+
+    expect(earlier.messages[0]?.artifacts).toEqual([
+      { id: 'art1', title: 'Renamed v2', url: 'https://claude.ai/code/artifact/art1' },
+    ]);
+    expect(latest.messages.at(-1)?.artifacts).toEqual([
+      { id: 'art2', title: 'From bash', url: 'https://claude.ai/artifact/art2' },
+    ]);
+    expect(mergeClaudeArtifacts(stored, latest.messages)).toEqual([
+      { id: 'art1', title: 'Renamed v2', url: 'https://claude.ai/code/artifact/art1' },
+      { id: 'art2', title: 'From bash', url: 'https://claude.ai/artifact/art2' },
+    ]);
   } finally {
     await harness.close(BACKGROUND_CONTEXT);
   }

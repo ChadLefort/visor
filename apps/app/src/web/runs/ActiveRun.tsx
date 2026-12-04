@@ -13,10 +13,13 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Globe, PanelRight, Smartphone } from 'lucide-react';
 import { lazy, Suspense, use, useState } from 'react';
+import type { ReactNode } from 'react';
 import { MenuItem, Separator, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { ArtifactsProvider } from '~/web/artifacts/ArtifactsContext';
+import { useOpenClaudeArtifact } from '~/web/artifacts/claude-artifact-open';
+import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { useStartNewChat } from '~/web/chats/hooks';
 import { unseenChats } from '~/web/chats/unseen-chats';
 import { ConversationSkeleton, RunSkeleton } from '~/web/conversation/ConversationSkeleton';
@@ -446,6 +449,39 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
   );
 };
 
+type RunProvidersProps = {
+  ticketKey: string;
+  browser?: Ticket['browser'];
+  panel: RunState['panel'];
+  snapshot?: ConversationSnapshot;
+  children: ReactNode;
+};
+
+const RunProviders = ({ ticketKey, browser, panel, snapshot, children }: RunProvidersProps) => {
+  const openClaudeArtifact = useOpenClaudeArtifact({ key: ticketKey, browser });
+
+  return (
+    <RunPanelContext value={panel}>
+      <ArtifactsProvider ticketKey={ticketKey} artifacts={snapshot?.artifacts ?? []}>
+        <ClaudeArtifactsProvider
+          artifacts={snapshot?.claudeArtifacts ?? []}
+          onOpen={openClaudeArtifact}
+        >
+          <ConversationMentions
+            value={{
+              ticketKey,
+              handOffs: snapshot?.handOffs ?? [],
+              agents: snapshot?.agents ?? [],
+            }}
+          >
+            {children}
+          </ConversationMentions>
+        </ClaudeArtifactsProvider>
+      </ArtifactsProvider>
+    </RunPanelContext>
+  );
+};
+
 export const ActiveRun = (props: ActiveRunProps) => {
   const { ticketKey, zen } = props;
   const { observe, workspace, width, narrow } = useRunSpace();
@@ -480,37 +516,32 @@ export const ActiveRun = (props: ActiveRunProps) => {
   }
 
   return (
-    <RunPanelContext value={run.panel}>
-      <ArtifactsProvider ticketKey={ticketKey} artifacts={snapshot.data?.artifacts ?? []}>
-        <ConversationMentions
-          value={{
-            ticketKey,
-            handOffs: snapshot.data?.handOffs ?? [],
-            agents: snapshot.data?.agents ?? [],
-          }}
+    <RunProviders
+      ticketKey={ticketKey}
+      browser={run.listed?.browser ?? ticket.browser}
+      panel={run.panel}
+      snapshot={snapshot.data}
+    >
+      <section ref={seenRoot} className="active-run" aria-label={`Run ${ticketKey}`}>
+        {!zen && <RunHeader ticket={ticket} />}
+        {snapshot.error && !snapshot.data && (
+          <ErrorNotice
+            retry={() => {
+              void snapshot.refetch();
+            }}
+          >
+            {errorText(snapshot.error)}
+          </ErrorNotice>
+        )}
+        <div
+          className="run-workspace"
+          ref={observe}
+          data-details={!run.panel.open || narrow ? 'hidden' : undefined}
+          {...run.panes.workspaceProps}
         >
-          <section ref={seenRoot} className="active-run" aria-label={`Run ${ticketKey}`}>
-            {!zen && <RunHeader ticket={ticket} />}
-            {snapshot.error && !snapshot.data && (
-              <ErrorNotice
-                retry={() => {
-                  void snapshot.refetch();
-                }}
-              >
-                {errorText(snapshot.error)}
-              </ErrorNotice>
-            )}
-            <div
-              className="run-workspace"
-              ref={observe}
-              data-details={!run.panel.open || narrow ? 'hidden' : undefined}
-              {...run.panes.workspaceProps}
-            >
-              <RunBody {...props} ticket={ticket} run={run} />
-            </div>
-          </section>
-        </ConversationMentions>
-      </ArtifactsProvider>
-    </RunPanelContext>
+          <RunBody {...props} ticket={ticket} run={run} />
+        </div>
+      </section>
+    </RunProviders>
   );
 };

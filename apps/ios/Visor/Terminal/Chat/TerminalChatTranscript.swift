@@ -137,7 +137,7 @@ struct TerminalChatTranscript: View {
           TerminalChatRow(
             item: item, assistantName: assistantName, program: program,
             working: working && item.id == lastId,
-            artifacts: Self.resolvedArtifacts(for: item, latest: latestArtifacts), onAsk: onAsk
+            artifacts: item.claudeArtifacts(latest: latestArtifacts), onAsk: onAsk
           )
           .equatable()
           .id(item.id)
@@ -159,19 +159,6 @@ struct TerminalChatTranscript: View {
         .accessibilityElement(children: .combine)
       }
     }
-  }
-
-  private static func resolvedArtifacts(
-    for item: TimelineItem, latest: [String: ClaudeArtifact]
-  ) -> [ClaudeArtifact] {
-    let raw: [ClaudeArtifact]? =
-      switch item {
-      case .tool(let call): call.result?.artifacts
-      case .message(let message) where message.role == .tool: message.artifacts
-      default: nil
-      }
-
-    return (raw ?? []).map { latest[$0.id] ?? $0 }
   }
 
   private var hasRunningTool: Bool {

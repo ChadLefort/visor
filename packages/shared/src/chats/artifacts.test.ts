@@ -35,6 +35,14 @@ it('validates canonical claude.ai artifact links', () => {
     title: 'Design canvas',
     url: 'https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf',
   });
+
+  const codeUrl = claudeArtifactUrl(id, 'code');
+
+  expect(ClaudeArtifactSchema.parse({ id, title: 'Code canvas', url: codeUrl })).toEqual({
+    id,
+    title: 'Code canvas',
+    url: 'https://claude.ai/code/artifact/Pegyn9nkfvQ1RM5TEmgawf',
+  });
   expect(
     ClaudeArtifactSchema.safeParse({
       id,

@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 
 import { EvidencePanel } from './RunDetails';
@@ -134,4 +135,52 @@ test("a finished part's pull request opens in the app", async () => {
 
   expect(html).toContain('href="/github/example/site/pull/7"');
   expect(html).not.toContain('href="https://github.com/example/site/pull/7"');
+});
+
+test('lists claude.ai artifacts alongside Visor artifacts with a combined count', async () => {
+  const snapshot = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
+
+  snapshot.artifacts = [
+    {
+      id: 'local-1',
+      title: 'Local summary',
+      kind: 'markdown',
+      versions: [1],
+      updatedAt: '2026-01-01T00:00:00Z',
+      bytes: 120,
+    },
+  ];
+  snapshot.claudeArtifacts = [
+    {
+      id: 'cloud_1',
+      title: 'Cloud canvas',
+      url: 'https://claude.ai/code/artifact/cloud_1',
+    },
+  ];
+
+  const root = createRootRoute({
+    component: () => (
+      <ClaudeArtifactsProvider artifacts={snapshot.claudeArtifacts ?? []}>
+        <EvidencePanel snapshot={snapshot} />
+      </ClaudeArtifactsProvider>
+    ),
+  });
+
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+
+  await router.load();
+
+  const html = renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+
+  expect(html).toContain('<span class="subtle-count">2</span>');
+  expect(html).toContain('Local summary');
+  expect(html).toContain('Cloud canvas');
+  expect(html).toContain('href="https://claude.ai/code/artifact/cloud_1"');
 });

@@ -32,6 +32,7 @@ import {
 import { Fragment } from 'react';
 
 import { ArtifactCard } from '~/web/artifacts/ArtifactsContext';
+import { ClaudeArtifactCard } from '~/web/artifacts/ClaudeArtifactCard';
 import { pullOf } from '~/web/ci/link-targets';
 import { usePhone } from '~/web/ci/phone';
 import { ticketLinksOptions } from '~/web/ci/queries';
@@ -83,7 +84,12 @@ export const EvidencePanel = ({
       <TicketDetails ticket={ticket} />
       <LinkedPlanning conversation={ticket.key} />
       {hasPlanningStep(ticket) && <StageResults ticket={ticket} />}
-      {(snapshot.artifacts?.length ?? 0) > 0 && <ArtifactsSection artifacts={snapshot.artifacts} />}
+      {(snapshot.artifacts?.length ?? 0) + (snapshot.claudeArtifacts?.length ?? 0) > 0 && (
+        <ArtifactsSection
+          artifacts={snapshot.artifacts}
+          claudeArtifacts={snapshot.claudeArtifacts}
+        />
+      )}
       <SessionUsage usage={snapshot.usage} ticket={ticket} context={snapshot.agent.context} />
       {supportsRepository(ticket) && <SetupNotices dashboard={dashboard} />}
     </aside>
@@ -317,14 +323,19 @@ const PartPull = ({ pull }: PartPullProps) => {
   );
 };
 
-type ArtifactsSectionProps = { artifacts: ConversationSnapshot['artifacts'] };
+type ArtifactsSectionProps = {
+  artifacts: ConversationSnapshot['artifacts'];
+  claudeArtifacts: ConversationSnapshot['claudeArtifacts'];
+};
 
-const ArtifactsSection = ({ artifacts }: ArtifactsSectionProps) => (
+const ArtifactsSection = ({ artifacts, claudeArtifacts }: ArtifactsSectionProps) => (
   <details className="context-section context-disclosure" open data-details-section="artifacts">
     <summary className="section-title">
       <Presentation size={15} />
       <h2>Artifacts</h2>
-      <span className="subtle-count">{artifacts?.length}</span>
+      <span className="subtle-count">
+        {(artifacts?.length ?? 0) + (claudeArtifacts?.length ?? 0)}
+      </span>
       <ChevronRight size={14} />
     </summary>
     <div className="artifact-cards">
@@ -335,6 +346,9 @@ const ArtifactsSection = ({ artifacts }: ArtifactsSectionProps) => (
           title={artifact.title}
           version={artifact.versions[0]}
         />
+      ))}
+      {claudeArtifacts?.map((artifact) => (
+        <ClaudeArtifactCard key={`claude:${artifact.id}`} artifact={artifact} />
       ))}
     </div>
   </details>

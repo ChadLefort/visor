@@ -1,6 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { CLAUDE_ARTIFACT_ID_SOURCE, CLAUDE_ARTIFACT_ORIGIN } from '@visor/shared/chats/artifacts';
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
 import { call } from '@visor/ui/api';
 import { IconButton, ToggleIconButton } from '@visor/ui/controls/controls';
@@ -12,10 +10,8 @@ import { Maximize2, Minimize2, Power, SquareTerminal, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { FC, PointerEvent } from 'react';
 
-import { useDesktopBrowser } from '~/web/browser/hooks';
-import { openInDesktopBrowser } from '~/web/browser/open-url';
+import { useOpenClaudeArtifact } from '~/web/artifacts/claude-artifact-open';
 import type { BrowserTarget } from '~/web/browser/open-url';
-import { drawsHere } from '~/web/browser/views';
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 
 import { shellRoutes } from './api';
@@ -25,17 +21,6 @@ import { TerminalChatView } from './TerminalChatView';
 import { useTerminalChatHarness } from './useTerminalChat';
 
 import './assets/terminal.css';
-
-const CLAUDE_ARTIFACT_PATH = new RegExp(`^/artifact/(${CLAUDE_ARTIFACT_ID_SOURCE})/?$`);
-
-const sameClaudeArtifactTab = (tabUrl: string, id: string) => {
-  const parsed = URL.parse(tabUrl);
-
-  return (
-    parsed?.origin === CLAUDE_ARTIFACT_ORIGIN &&
-    CLAUDE_ARTIFACT_PATH.exec(parsed.pathname)?.[1] === id
-  );
-};
 
 // Ghostty's WebAssembly ships inside its script, so it loads only when a terminal opens.
 const TerminalView = lazy(() =>
@@ -294,28 +279,12 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
   // A shell opened before its worktree existed stays where it started until the owner ends it.
   const [shell, setShell] = useState<{ id: string; folder: string }>();
   const { harness, chatOpen, toggleChat, closeChat } = useTerminalChatToggle(id);
-  const client = useQueryClient();
-  const { desktop, elsewhere } = useDesktopBrowser();
   const shown = shell?.id === id ? shell.folder : directory;
 
-  const canOpenInPane = Boolean(
-    browserTarget &&
-    desktop &&
-    (!browserTarget.browser || drawsHere(browserTarget.browser, elsewhere)),
+  const onOpenArtifact = useOpenClaudeArtifact(
+    browserTarget,
+    full ? () => onFullChange(false) : undefined,
   );
-
-  const onOpenArtifact =
-    canOpenInPane && browserTarget
-      ? (artifact: ClaudeArtifact) => {
-          void openInDesktopBrowser({
-            target: browserTarget,
-            url: artifact.url,
-            client,
-            sameTab: (tabUrl) => sameClaudeArtifactTab(tabUrl, artifact.id),
-            onReveal: full ? () => onFullChange(false) : undefined,
-          });
-        }
-      : undefined;
 
   return (
     <section

@@ -8,6 +8,7 @@ import type { FC, MouseEvent } from 'react';
 import { Dialog, ModalOverlay } from 'react-aria-components';
 
 import { ArtifactsProvider } from '~/web/artifacts/ArtifactsContext';
+import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { openConversation } from '~/web/code/open-conversation';
 import { Conversation } from '~/web/conversation/Conversation';
 import { ConversationSkeleton } from '~/web/conversation/ConversationSkeleton';
@@ -91,19 +92,21 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
           {!data && !snapshot.error && <ConversationSkeleton label="Opening the side chat" chat />}
           {data && (
             <ArtifactsProvider ticketKey={chatKey} artifacts={data.artifacts ?? []}>
-              <ConversationMentions
-                value={{
-                  ticketKey: chatKey,
-                  handOffs: data.handOffs ?? [],
-                  agents: data.agents ?? [],
-                }}
-              >
-                <Conversation
-                  snapshot={data}
-                  title={data.ticket.summary}
-                  controls={<SideChatControls chatKey={chatKey} />}
-                />
-              </ConversationMentions>
+              <ClaudeArtifactsProvider artifacts={data.claudeArtifacts ?? []}>
+                <ConversationMentions
+                  value={{
+                    ticketKey: chatKey,
+                    handOffs: data.handOffs ?? [],
+                    agents: data.agents ?? [],
+                  }}
+                >
+                  <Conversation
+                    snapshot={data}
+                    title={data.ticket.summary}
+                    controls={<SideChatControls chatKey={chatKey} />}
+                  />
+                </ConversationMentions>
+              </ClaudeArtifactsProvider>
             </ArtifactsProvider>
           )}
         </Dialog>

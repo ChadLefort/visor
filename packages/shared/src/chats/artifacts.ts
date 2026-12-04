@@ -50,10 +50,12 @@ export const artifactPath = (ticketKey: string, id: string, version?: number) =>
 
 export const CLAUDE_ARTIFACT_ORIGIN = 'https://claude.ai';
 export const CLAUDE_ARTIFACT_ID_SOURCE = '[A-Za-z0-9][A-Za-z0-9_-]{0,127}';
+export const CLAUDE_ARTIFACT_PATH_SOURCE = `(?:/code)?/artifact/(${CLAUDE_ARTIFACT_ID_SOURCE})`;
 
 const CLAUDE_ARTIFACT_ID = new RegExp(`^${CLAUDE_ARTIFACT_ID_SOURCE}$`);
 
-export const claudeArtifactUrl = (id: string) => `${CLAUDE_ARTIFACT_ORIGIN}/artifact/${id}`;
+export const claudeArtifactUrl = (id: string, kind: 'artifact' | 'code' = 'artifact') =>
+  `${CLAUDE_ARTIFACT_ORIGIN}${kind === 'code' ? '/code' : ''}/artifact/${id}`;
 
 export const ClaudeArtifactSchema = z
   .strictObject({
@@ -61,6 +63,10 @@ export const ClaudeArtifactSchema = z
     title: z.string().check(z.minLength(1), z.maxLength(200)),
     url: z.string().check(z.minLength(1), z.maxLength(256)),
   })
-  .check(z.refine(({ id, url }) => url === claudeArtifactUrl(id)));
+  .check(
+    z.refine(
+      ({ id, url }) => url === claudeArtifactUrl(id) || url === claudeArtifactUrl(id, 'code'),
+    ),
+  );
 
 export type ClaudeArtifact = z.infer<typeof ClaudeArtifactSchema>;

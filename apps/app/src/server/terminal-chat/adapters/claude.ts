@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 import { LooseFlagSchema, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { attachClaudeArtifacts } from '~/server/claude-artifacts/extract';
+
 import {
   cleanUserText,
   COMMAND_ARGS_TAG,
@@ -21,7 +23,6 @@ import {
   trimTitle,
 } from '../normalize';
 import { assertSafeTranscriptFile, readBoundedTail } from '../safe-fs';
-import { attachClaudeArtifacts } from './claude-artifacts';
 import { claudeScreenParts, claudeScreenQuestion } from './claude-screen';
 import {
   applyLiveSettings,

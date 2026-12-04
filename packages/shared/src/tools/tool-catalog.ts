@@ -124,6 +124,12 @@ export const TOOL_CATALOG = {
     },
   },
   create_artifact: { attachment: true },
+  claude_artifact: {
+    label: 'Claude artifact',
+    kind: 'web',
+    icon: 'globe',
+    deferred: true,
+  },
   web_search: {
     label: 'Search',
     kind: 'web',

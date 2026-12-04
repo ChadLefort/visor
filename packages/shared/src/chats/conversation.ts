@@ -25,7 +25,7 @@ import {
 } from '../types';
 import { SplitSchema } from '../workflow/orchestration';
 import { WorkflowModeSchema } from '../workflow/workflow-policy';
-import { ArtifactSummarySchema } from './artifacts';
+import { ArtifactSummarySchema, ClaudeArtifactSchema } from './artifacts';
 import { saysSomething } from './chats';
 import { HandOffInputSchema, HandOffSchema } from './hand-offs';
 import { MAX_MESSAGE_LENGTH } from './messages';
@@ -118,6 +118,7 @@ export const ConversationSnapshotSchema = z.object({
   agents: z.optional(z.array(StageAgentProgressSchema)),
   todos: z.optional(ConversationTodosSchema),
   artifacts: z.optional(z.array(ArtifactSummarySchema)),
+  claudeArtifacts: z.optional(z.array(ClaudeArtifactSchema)),
   handOffs: z.optional(z.array(HandOffSchema)),
   split: z.optional(SplitSchema),
   council: z.optional(CouncilSchema),

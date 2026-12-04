@@ -1,6 +1,6 @@
 import {
-  CLAUDE_ARTIFACT_ID_SOURCE,
   CLAUDE_ARTIFACT_ORIGIN,
+  CLAUDE_ARTIFACT_PATH_SOURCE,
   ClaudeArtifactSchema,
   claudeArtifactUrl,
 } from '@visor/shared/chats/artifacts';
@@ -10,14 +10,12 @@ import { toolOutputText } from '@visor/shared/tools/tool-output';
 import type { Message } from '@visor/shared/types';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
 
-import { trimTitle } from '../normalize';
+export type DetectedClaudeArtifact = { id: string; url: string; title?: string };
 
-type DetectedArtifact = { id: string; title?: string };
+type JsonDetection = DetectedClaudeArtifact & { bare?: boolean };
 
-type JsonDetection = DetectedArtifact & { bare?: boolean };
+export const DEFAULT_CLAUDE_ARTIFACT_TITLE = 'Claude artifact';
 
-const DEFAULT_CLAUDE_ARTIFACT_TITLE = 'Claude artifact';
-const ARTIFACT_MARKER = 'claude.ai/artifact/';
 const ORIGIN_PATTERN = CLAUDE_ARTIFACT_ORIGIN.replaceAll('.', String.raw`\.`);
 
 const IGNORED_ARTIFACT_TOOLS = new Set<string>([
@@ -29,16 +27,16 @@ const IGNORED_ARTIFACT_TOOLS = new Set<string>([
 ]);
 
 const BARE_ARTIFACT_URL = new RegExp(
-  `^${ORIGIN_PATTERN}/artifact/(${CLAUDE_ARTIFACT_ID_SOURCE})/?(?:[?#]\\S*)?$`,
+  `^${ORIGIN_PATTERN}${CLAUDE_ARTIFACT_PATH_SOURCE}/?(?:[?#]\\S*)?$`,
 );
 
 const ARTIFACT_LINK = new RegExp(
-  `(?<![A-Za-z0-9])${ORIGIN_PATTERN}/artifact/(${CLAUDE_ARTIFACT_ID_SOURCE})/?(?=$|[\\s"'\`<>\\)\\]},.;:!?#\\\\])`,
+  `(?<![A-Za-z0-9])${ORIGIN_PATTERN}${CLAUDE_ARTIFACT_PATH_SOURCE}/?(?=$|[\\s"'\`<>\\)\\]},.;:!?#\\\\])`,
   'g',
 );
 
 const MARKDOWN_LINK = new RegExp(
-  `\\[([^\\]\\n]+)\\]\\(\\s*${ORIGIN_PATTERN}/artifact/(${CLAUDE_ARTIFACT_ID_SOURCE})/?(?:[?#][^)\\s]*)?\\s*\\)`,
+  `\\[([^\\]\\n]+)\\]\\(\\s*${ORIGIN_PATTERN}${CLAUDE_ARTIFACT_PATH_SOURCE}/?(?:[?#][^)\\s]*)?\\s*\\)`,
   'g',
 );
 
@@ -53,18 +51,30 @@ const STANDALONE_TITLE_LINE =
 
 const MAX_JSON_DEPTH = 12;
 
+const hasArtifactMarker = (value: string) =>
+  value.includes('claude.ai/artifact/') || value.includes('claude.ai/code/artifact/');
+
+const canonicalUrl = (matched: string, id: string) =>
+  claudeArtifactUrl(id, matched.includes('/code/artifact/') ? 'code' : 'artifact');
+
 const cleanTitle = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined;
 
-  const stripped = Bun.stripANSI(value).trim();
+  const line = Bun.stripANSI(value).trim().split('\n')[0]?.trim();
 
-  if (!stripped || /^https?:\/\//i.test(stripped)) return undefined;
+  if (!line || /^https?:\/\//i.test(line)) return undefined;
 
-  return trimTitle(stripped);
+  return line.length > 100 ? `${line.slice(0, 99)}…` : line;
 };
 
-const bareArtifactId = (value: unknown): string | undefined =>
-  typeof value === 'string' ? BARE_ARTIFACT_URL.exec(Bun.stripANSI(value).trim())?.[1] : undefined;
+const bareArtifact = (value: unknown): { id: string; url: string } | undefined => {
+  if (typeof value !== 'string') return undefined;
+
+  const match = BARE_ARTIFACT_URL.exec(Bun.stripANSI(value).trim());
+  const id = match?.[1];
+
+  return id ? { id, url: canonicalUrl(match[0], id) } : undefined;
+};
 
 const unquote = (raw: string) => {
   const trimmed = raw.trim().replace(/,$/, '').trim();
@@ -90,23 +100,22 @@ const tryParseJson = (raw: string): unknown => {
 const parseTrailingJson = (line: string): unknown => {
   const brace = line.indexOf('{');
 
-  if (brace === -1) return undefined;
-
-  return tryParseJson(line.slice(brace));
+  return brace === -1 ? undefined : tryParseJson(line.slice(brace));
 };
 
-const stripBare = ({ id, title }: JsonDetection): DetectedArtifact => ({
+const stripBare = ({ id, url, title }: JsonDetection): DetectedClaudeArtifact => ({
   id,
+  url,
   ...(title ? { title } : {}),
 });
 
-const mergeDetections = (items: readonly DetectedArtifact[]): DetectedArtifact[] => {
-  const byId = new Map<string, DetectedArtifact>();
+const mergeDetections = (items: readonly DetectedClaudeArtifact[]): DetectedClaudeArtifact[] => {
+  const byId = new Map<string, DetectedClaudeArtifact>();
 
   for (const item of items) {
     const title = item.title ?? byId.get(item.id)?.title;
 
-    byId.set(item.id, { id: item.id, ...(title ? { title } : {}) });
+    byId.set(item.id, { id: item.id, url: item.url, ...(title ? { title } : {}) });
   }
 
   return [...byId.values()];
@@ -116,11 +125,11 @@ const extractFromJson = (value: unknown, depth = MAX_JSON_DEPTH): JsonDetection[
   if (depth <= 0 || value === null || value === undefined) return [];
 
   if (typeof value === 'string') {
-    if (!value.includes(ARTIFACT_MARKER)) return [];
+    if (!hasArtifactMarker(value)) return [];
 
-    const bareId = bareArtifactId(value);
+    const bare = bareArtifact(value);
 
-    if (bareId) return [{ id: bareId, bare: true }];
+    if (bare) return [{ ...bare, bare: true }];
 
     const nested = tryParseJson(value);
 
@@ -142,7 +151,7 @@ const extractFromJson = (value: unknown, depth = MAX_JSON_DEPTH): JsonDetection[
   const ownTitle = cleanTitle(record.title);
 
   const entries = Object.values(record).map((field) => ({
-    direct: bareArtifactId(field) !== undefined,
+    direct: bareArtifact(field) !== undefined,
     found: extractFromJson(field, depth - 1),
   }));
 
@@ -153,8 +162,12 @@ const extractFromJson = (value: unknown, depth = MAX_JSON_DEPTH): JsonDetection[
   const singleId = new Set(all.map(({ id }) => id)).size === 1;
 
   return entries.flatMap(({ direct, found }) =>
-    found.map(({ id, title, bare }) =>
-      stripBare({ id, title: title ?? (bare && (direct || singleId) ? ownTitle : undefined) }),
+    found.map(({ id, url, title, bare }) =>
+      stripBare({
+        id,
+        url,
+        title: title ?? (bare && (direct || singleId) ? ownTitle : undefined),
+      }),
     ),
   );
 };
@@ -181,7 +194,7 @@ const adjacentLineTitle = (lines: readonly string[], index: number): string | un
   for (const offset of [-1, 1]) {
     const neighbor = lines[index + offset];
 
-    if (!neighbor || neighbor.includes(ARTIFACT_MARKER)) continue;
+    if (!neighbor || hasArtifactMarker(neighbor)) continue;
 
     const match = STANDALONE_TITLE_LINE.exec(neighbor)?.[1];
     const title = match ? cleanTitle(unquote(match)) : undefined;
@@ -192,10 +205,10 @@ const adjacentLineTitle = (lines: readonly string[], index: number): string | un
   return undefined;
 };
 
-const extractFromLine = (lines: readonly string[], index: number): DetectedArtifact[] => {
+const extractFromLine = (lines: readonly string[], index: number): DetectedClaudeArtifact[] => {
   const line = lines[index] ?? '';
 
-  if (!line.includes(ARTIFACT_MARKER)) return [];
+  if (!hasArtifactMarker(line)) return [];
 
   const json = tryParseJson(line) ?? parseTrailingJson(line);
 
@@ -226,19 +239,19 @@ const extractFromLine = (lines: readonly string[], index: number): DetectedArtif
       lineTitle(line, match.index ?? 0, links.length) ??
       (links.length === 1 ? adjacentLineTitle(lines, index) : undefined);
 
-    return [{ id, ...(title ? { title } : {}) }];
+    return [{ id, url: canonicalUrl(match[0], id), ...(title ? { title } : {}) }];
   });
 };
 
-const extractLines = (text: string): DetectedArtifact[] => {
-  if (!text.includes(ARTIFACT_MARKER)) return [];
+const extractLines = (text: string): DetectedClaudeArtifact[] => {
+  if (!hasArtifactMarker(text)) return [];
 
   const lines = text.split('\n');
 
   return lines.flatMap((_, index) => extractFromLine(lines, index));
 };
 
-const extractJsonSpan = (plain: string): DetectedArtifact[] | undefined => {
+const extractJsonSpan = (plain: string): DetectedClaudeArtifact[] | undefined => {
   const start = plain.indexOf('{');
   const end = plain.lastIndexOf('}');
 
@@ -255,8 +268,8 @@ const extractJsonSpan = (plain: string): DetectedArtifact[] | undefined => {
   return [...extractLines(plain.slice(0, start)), ...inside, ...extractLines(plain.slice(end + 1))];
 };
 
-const extractFromText = (raw: string): DetectedArtifact[] => {
-  if (!raw.includes(ARTIFACT_MARKER)) return [];
+const extractFromText = (raw: string): DetectedClaudeArtifact[] => {
+  if (!hasArtifactMarker(raw)) return [];
 
   const plain = Bun.stripANSI(raw);
   const whole = tryParseJson(plain);
@@ -273,23 +286,38 @@ const extractFromText = (raw: string): DetectedArtifact[] => {
 const argsTitle = (callArgs: unknown): string | undefined =>
   cleanTitle(JsonObjectSchema.safeParse(callArgs).data?.title);
 
-export const extractClaudeArtifacts = (output: string, callArgs?: unknown): DetectedArtifact[] => {
+export const extractClaudeArtifacts = (
+  output: string,
+  callArgs?: unknown,
+): DetectedClaudeArtifact[] => {
   const merged = mergeDetections(extractFromText(output));
 
   if (merged.length === 1 && merged[0] && !merged[0].title) {
     const fallback = argsTitle(callArgs);
 
-    if (fallback) return [{ id: merged[0].id, title: fallback }];
+    if (fallback) return [{ id: merged[0].id, url: merged[0].url, title: fallback }];
   }
 
   return merged;
 };
 
+const resolveArtifact = (
+  entry: DetectedClaudeArtifact,
+  knownById: ReadonlyMap<string, ClaudeArtifact>,
+) =>
+  knownById.get(entry.id) ??
+  ClaudeArtifactSchema.safeParse({
+    id: entry.id,
+    title: entry.title ?? DEFAULT_CLAUDE_ARTIFACT_TITLE,
+    url: entry.url,
+  }).data;
+
 export const attachClaudeArtifacts = (
   messages: Message[],
+  known: readonly ClaudeArtifact[] = [],
 ): { messages: Message[]; artifacts: ClaudeArtifact[] } => {
   const callArgsById = new Map<string, string>();
-  const latest = new Map<string, DetectedArtifact>();
+  const latest = new Map<string, DetectedClaudeArtifact>();
   const byMessage = new Map<string, string[]>();
 
   for (const message of messages) {
@@ -320,7 +348,7 @@ export const attachClaudeArtifacts = (
     for (const item of found) {
       const title = item.title ?? latest.get(item.id)?.title;
 
-      latest.set(item.id, { id: item.id, ...(title ? { title } : {}) });
+      latest.set(item.id, { id: item.id, url: item.url, ...(title ? { title } : {}) });
     }
 
     byMessage.set(
@@ -331,16 +359,13 @@ export const attachClaudeArtifacts = (
 
   if (latest.size === 0) return { messages, artifacts: [] };
 
+  const knownById = new Map(known.map((item) => [item.id, item]));
   const resolved = new Map<string, ClaudeArtifact>();
 
   for (const entry of latest.values()) {
-    const parsed = ClaudeArtifactSchema.safeParse({
-      id: entry.id,
-      title: entry.title ?? DEFAULT_CLAUDE_ARTIFACT_TITLE,
-      url: claudeArtifactUrl(entry.id),
-    });
+    const artifact = resolveArtifact(entry, knownById);
 
-    if (parsed.success) resolved.set(entry.id, parsed.data);
+    if (artifact) resolved.set(entry.id, artifact);
   }
 
   if (resolved.size === 0) return { messages, artifacts: [] };
