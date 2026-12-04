@@ -654,6 +654,7 @@ const READ_ONLY: Record<string, Check> = {
   rg: writingOption(['--pre']),
   sed: unless(sedReads),
   shasum: READS,
+  sleep: READS,
   // --compress-program runs a program on its temporary files.
   sort: writingOption(['--output', '--compress-program'], 'o', 'ktST'),
   stat: READS,

@@ -26,7 +26,7 @@ const SECTION_LABELS: Record<string, string> = {
   codemode: 'Code mode tools',
   codemode_use: 'Code mode guidance',
   targets: 'Models and instances',
-  suggest_replies: 'Suggested replies',
+  ask: 'Ask guidance',
   'owner-planning': 'Todos and calendar',
   home: 'Home Assistant',
 };

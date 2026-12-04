@@ -25,7 +25,6 @@ const ReplyChips: React.FC<ReplyChipsProps> = ({ suggestions, draft: { send, aut
     return null;
   }
 
-  // Headed by the question they answer, or plainly for replies offered before it was asked for.
   // The question is read as their description, as their name says what they are.
   // The dismiss button sits outside the toolbar, so the arrow keys and Shift+Tab from the composer
   // land on the replies, and before it, so it's drawn in the card's corner.

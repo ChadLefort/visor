@@ -3,8 +3,6 @@ import type { Ticket } from '../types';
 import { runsWaitingReason } from '../workflow/orchestration';
 import type { RemoteItem } from './priority';
 
-// A blocker a tool's failure made carries the harness's block for the model, like
-// "<harness>\n[error] Tool screen_open is not available\n</harness>"; people read just the words.
 const plainBlocker = (blocker: string) =>
   blocker
     .replaceAll(/<\/?harness>/g, '')

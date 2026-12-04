@@ -34,7 +34,7 @@ const messages: Message[] = [
     role: 'system',
     content: '',
     sections: { memory: null },
-    toolsAdded: [{ name: 'screen_open', description: 'Open a page.', parameters: obj({}) }],
+    toolsAdded: [{ name: 'screen', description: 'Open a page.', parameters: obj({}) }],
     timestamp: at,
   },
   {
@@ -75,7 +75,7 @@ it('splits the context into instructions, tools and the conversation, largest fi
     'Connected tabs',
     'Persona',
   ]);
-  expect(tools?.items.map((item) => item.label)).toEqual(['bash', 'read', 'screen_open']);
+  expect(tools?.items.map((item) => item.label)).toEqual(['bash', 'read', 'screen']);
   expect(conversation?.items.map((item) => item.label)).toEqual([
     'Tool results',
     'Thinking',

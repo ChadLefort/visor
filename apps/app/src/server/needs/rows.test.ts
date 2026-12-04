@@ -398,7 +398,7 @@ describe('dismissals', () => {
 });
 
 test("a blocker a tool's failure made reads as its words, without the harness block", () => {
-  const blocker = '<harness>\n[error] Tool screen_open is not available\n</harness>';
+  const blocker = '<harness>\n[error] Tool screen is not available\n</harness>';
 
   const found = rows(
     input({
@@ -408,7 +408,5 @@ test("a blocker a tool's failure made reads as its words, without the harness bl
     }),
   );
 
-  expect(found.find((row) => row.id === 'TEST-433')?.detail).toBe(
-    'Tool screen_open is not available',
-  );
+  expect(found.find((row) => row.id === 'TEST-433')?.detail).toBe('Tool screen is not available');
 });

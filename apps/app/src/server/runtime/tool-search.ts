@@ -29,6 +29,9 @@ const notFound = (offered: readonly string[]) =>
           'A workspace’s services, containers and dev servers start with prepare_workspace, and its result says how to manage them.',
         ]
       : []),
+    ...(offered.includes(TOOL_NAMES.codemode)
+      ? ['Script-only MCP tools are found inside `codemode` with `searchTools()`.']
+      : []),
   ].join(' ');
 
 const answer = (loaded: readonly string[], agent: Agent) => {

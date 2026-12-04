@@ -66,11 +66,9 @@ test('says what an agent waits on the owner for, the most pressing first', () =>
 });
 
 test('words a blocker as people read it, without the harness block the model gets', () => {
-  const blocker = '<harness>\n[error] Tool screen_open is not available\n</harness>';
+  const blocker = '<harness>\n[error] Tool screen is not available\n</harness>';
 
-  expect(waitingWords(ticket({ status: 'blocked', blocker }))).toBe(
-    'Tool screen_open is not available',
-  );
+  expect(waitingWords(ticket({ status: 'blocked', blocker }))).toBe('Tool screen is not available');
   expect(waitingWords(ticket({ status: 'blocked', blocker: '<harness></harness>' }))).toBe(
     'Blocked',
   );

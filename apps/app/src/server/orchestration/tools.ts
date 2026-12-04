@@ -169,6 +169,7 @@ export const createRunTool = (dependencies: RunToolDependencies) =>
     ...toolRegistration('run'),
     description: DESCRIPTION,
     parameters: PARAMETERS,
+    callers: ['model'],
     replay: 'unsafe',
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'run', context);

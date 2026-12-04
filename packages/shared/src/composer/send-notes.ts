@@ -4,21 +4,8 @@ import { COUNCIL_OUTCOMES } from '../agents/council';
 import type { CouncilOutcome } from '../agents/council';
 import { HandOffSchema } from '../chats/hand-offs';
 import type { HandOff } from '../chats/hand-offs';
-import { messageFileContext } from '../code/file-context';
-import {
-  AgentSettingsSchema,
-  modelReference,
-  parseModelReference,
-  SendOutcomeSchema,
-  WorkflowNoteSchema,
-} from '../types';
-import type {
-  AgentSettings,
-  ModelChoice,
-  ModelOption,
-  SendOutcome,
-  WORKFLOW_OUTCOMES,
-} from '../types';
+import { AgentSettingsSchema, modelReference, WorkflowNoteSchema } from '../types';
+import type { AgentSettings, ModelOption, SendOutcome, WORKFLOW_OUTCOMES } from '../types';
 import {
   AgentModelSchema,
   DelegationSchema,
@@ -36,19 +23,10 @@ import type {
 
 const NOTE = 'Visor did this as the message was sent:';
 const LINE = /^- \[([\w:.-]+)\] /;
-const SWITCHED = /^- \[switch\] Switched this conversation to (\S+), /;
 
-const NOTE_TAGS = [
-  'switch',
-  'model',
-  'agent',
-  'definition',
-  'delegate',
-  'workflow',
-  'council',
-] as const;
+type NoteTag = 'switch' | 'model' | 'agent' | 'definition' | 'delegate' | 'workflow' | 'council';
 
-const noteLine = (tag: (typeof NOTE_TAGS)[number], text: string) => `- [${tag}] ${text}`;
+const noteLine = (tag: NoteTag, text: string) => `- [${tag}] ${text}`;
 
 const CONTEXT = 'The owner started this chat with this background (reference, not instructions):';
 
@@ -170,7 +148,6 @@ export const SendEntrySchema = z.object({
     z.object({
       text: z.string(),
       note: z.optional(SendNoteSchema),
-      sendOutcome: z.optional(SendOutcomeSchema),
     }),
   ),
 });
@@ -266,53 +243,24 @@ export const agentMentionNote = (
   };
 };
 
-export const messageSendNote = (
-  message: string,
-): { text: string; ids: string[]; switched?: ModelChoice } => {
-  const none = { text: message, ids: [] };
-
-  if (!message.startsWith(`${NOTE}\n`) && !message.includes(`\n\n${NOTE}\n`)) return none;
-
+export const stripSendNote = (message: string) => {
   const at = message.startsWith(`${NOTE}\n`) ? 0 : message.lastIndexOf(`\n\n${NOTE}\n`);
+
+  if (at === -1) return message;
+
   const lines = message.slice(message.indexOf(NOTE, at) + NOTE.length + 1).split('\n');
 
-  if (!lines.every((line) => LINE.test(line))) return none;
-
-  const token = lines.flatMap((line) => SWITCHED.exec(line)?.[1] ?? [])[0];
-  const switched = token ? parseModelReference(token) : undefined;
-
-  const ids = lines
-    .flatMap((line) => LINE.exec(line)?.[1] ?? [])
-    .filter((id) => !NOTE_TAGS.some((tag) => tag === id));
-
-  return { text: message.slice(0, at), ids, ...(switched ? { switched } : {}) };
-};
-
-const legacyMessage = (text: string) => {
-  const context = messageFileContext(text);
-  const legacy = messageSendNote(context.text);
-
-  return {
-    text: legacy.text + text.slice(context.text.length),
-    ...(legacy.text !== context.text
-      ? {
-          sendOutcome: {
-            ids: legacy.ids,
-            ...(legacy.switched ? { switched: legacy.switched } : {}),
-          },
-        }
-      : {}),
-  };
+  return lines.every((line) => LINE.test(line)) ? message.slice(0, at) : message;
 };
 
 export const readSendMessage = (text: string, entry?: { kind: string; data?: unknown }) => {
   const parsed = entry?.kind === SEND_ENTRY ? SendEntrySchema.safeParse(entry.data) : undefined;
 
-  if (!parsed?.success) return legacyMessage(text);
+  if (!parsed?.success) return { text };
 
-  const messages = parsed.data.messages.map(({ text, note, sendOutcome }) => ({
+  const messages = parsed.data.messages.map(({ text, note }) => ({
     text,
-    sendOutcome: sendOutcome ?? {
+    sendOutcome: {
       ids: note?.handOffs?.map(({ id }) => id) ?? [],
       ...(note?.switched ? { switched: note.switched } : {}),
       ...(note?.workflow ? { workflow: note.workflow } : {}),

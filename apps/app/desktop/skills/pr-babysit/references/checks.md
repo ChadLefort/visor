@@ -20,13 +20,21 @@ List the checks. `bucket` sorts each `state` into `pass`, `fail`, `pending`, `sk
 gh pr checks <pr> --json name,state,bucket,workflow,link
 ```
 
-Read the rollup too, because check runs and legacy status contexts use different fields:
+Read the rollup too, because check runs and legacy status contexts use different fields. Filter with `--jq` so large rollups stay under the 50KB shell limit:
 
 ```bash
-gh pr view <pr> --json headRefOid,statusCheckRollup
+gh pr view <pr> --json headRefOid,statusCheckRollup --jq '{
+  headRefOid,
+  checks: [.statusCheckRollup[] | {
+    type: .__typename,
+    name: (.name // .context),
+    workflow: .workflowName,
+    status,
+    result: (.conclusion // .state),
+    link: (.detailsUrl // .targetUrl)
+  }]
+}'
 ```
-
-Reshape it in code mode and keep each entry's type (`__typename`), name, workflow, status, result and link. A check run carries `name`, `workflowName`, `status`, `conclusion` and `detailsUrl`. A status context carries `context`, `state` and `targetUrl` instead.
 
 List the workflow runs for the head SHA:
 

@@ -160,7 +160,7 @@ HTML artifacts render in a sandboxed iframe with an opaque origin, so they have 
 
 ## Visor's browser and devices
 
-Agents interact with dedicated browser pages and local mobile devices through the `screen` tool, whose `action` picks what it does. Calls saved under the older `screen_` and `chrome_` names still show as `screen`. With [code mode](#code-mode-and-deferred-tools) enabled, the tool is loaded from the start, so code mode scripts can chain page steps and the agent can call `screenshot` itself. With code mode off, one `tool_search` loads it.
+Agents interact with dedicated browser pages and local mobile devices through the `screen` tool, whose `action` picks what it does. With [code mode](#code-mode-and-deferred-tools) enabled, the tool is loaded from the start, so code mode scripts can chain page steps and the agent can call `screenshot` itself. With code mode off, staged runs still load it from the start; other chats load it with one `tool_search`.
 
 `list` lists both browser pages in the [desktop browser pane](/docs/settings/desktop/#conversation-browser) or a private context in configured Chrome, and local [iOS simulators and Android emulators](/docs/using/devices/).
 

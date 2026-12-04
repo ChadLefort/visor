@@ -97,13 +97,14 @@
       "icon": "flag"
     },
     "hand_off": {
-      "label": "Delegate to agent",
+      "label": "Hand off",
       "icon": "agent",
       "batch": "agent",
       "attachmentActions": [
         "chat"
       ],
       "actionLabels": {
+        "subagent": "Delegate to agent",
         "chat": "Start a chat"
       }
     },

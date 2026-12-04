@@ -53,9 +53,7 @@ const offer = (id: string, replies: string[], question?: string): Message => ({
   }),
 });
 
-// Two turns that each ended on an offer; the owner already answered the first. A `legacy` offer is
-// one from before the agent named the question it answers.
-const initial = (legacy: boolean): ConversationSnapshot => ({
+const initial = (withoutQuestion: boolean): ConversationSnapshot => ({
   ...base,
   ticket: { ...base.ticket, kind: 'chat', status: 'waiting' },
   messages: [
@@ -67,7 +65,7 @@ const initial = (legacy: boolean): ConversationSnapshot => ({
     offer(
       'latest-offer',
       ['Add a test first', 'Open the pull request', 'Stop here'],
-      legacy ? undefined : 'Tests or a pull request next?',
+      withoutQuestion ? undefined : 'Tests or a pull request next?',
     ),
   ],
 });
@@ -137,10 +135,13 @@ export const suggestedRepliesBackend = (hold = false) => {
   return { sent, handleRequest, release: () => held.shift()?.() };
 };
 
-type FixtureProps = { legacy?: boolean; kept?: boolean };
+type FixtureProps = { withoutQuestion?: boolean; kept?: boolean };
 
-export const SuggestedRepliesFixture = ({ legacy = false, kept = false }: FixtureProps) => {
-  const [snapshot, setSnapshot] = useState(() => (kept ? keptTurn() : initial(legacy)));
+export const SuggestedRepliesFixture = ({
+  withoutQuestion = false,
+  kept = false,
+}: FixtureProps) => {
+  const [snapshot, setSnapshot] = useState(() => (kept ? keptTurn() : initial(withoutQuestion)));
 
   useVimNavigation();
 

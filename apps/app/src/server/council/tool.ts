@@ -232,6 +232,7 @@ export const createCouncilTool = (dependencies: CouncilDependencies, start: Star
     ...toolRegistration('council'),
     description: DESCRIPTION,
     parameters: PARAMETERS,
+    callers: ['model'],
     replay: 'unsafe',
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'council', context);

@@ -271,11 +271,15 @@ const startOnWith =
       );
     }
 
-    await remote.record(request.origin.key, {
-      url: instance.url,
-      name: instance.name,
-      ...chat.data,
-    });
+    await remote.record(
+      request.origin.key,
+      {
+        url: instance.url,
+        name: instance.name,
+        ...chat.data,
+      },
+      Boolean(request.continue),
+    );
 
     return { ...chat.data, instance };
   };

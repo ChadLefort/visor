@@ -90,9 +90,9 @@ const alwaysSent = async (kind: Kind, codemode: boolean) => {
 };
 
 const BUDGETS: Record<Kind, { codemode: number; plain: number }> = {
-  general: { codemode: 8950, plain: 4150 },
-  project: { codemode: 10_450, plain: 5450 },
-  staged: { codemode: 10_050, plain: 6100 },
+  general: { codemode: 6300, plain: 4150 },
+  project: { codemode: 7600, plain: 5450 },
+  staged: { codemode: 7250, plain: 6100 },
 };
 
 const SUBAGENT_BUDGET = 1200;
@@ -395,5 +395,50 @@ describe('what the model is offered', () => {
       TOOL_NAMES.bash,
     ]);
     expect(bashDescription(seen[0] ?? [])).not.toContain('codemode');
+  });
+
+  it('keeps turn-ending tools and model globals out of code mode', async () => {
+    const { app, faux, root } = await open(true);
+    let output = '';
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall('codemode', {
+          code: 'return { tools: ALL_TOOLS.map((tool) => tool.name), hasModels: typeof models !== "undefined" };',
+        }),
+        { stopReason: 'toolUse' },
+      ),
+      (transcript) => {
+        const result = transcript.messages.at(-1);
+
+        if (result?.role === 'toolResult') {
+          output = result.content
+            .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+            .join('');
+        }
+
+        return fauxAssistantMessage('Done.');
+      },
+    ]);
+
+    await settleChat(app, await start(app, root, 'project'));
+
+    expect(output).toStartWith('Script completed\n');
+
+    const body = output.slice(output.indexOf('Output:\n') + 'Output:\n'.length);
+    const reported = JSON.parse(body) as { tools: string[]; hasModels: boolean };
+
+    expect(reported.hasModels).toBe(false);
+    expect(reported.tools).toContain(TOOL_NAMES.bash);
+
+    for (const name of [
+      TOOL_NAMES.ask,
+      TOOL_NAMES.stage,
+      TOOL_NAMES.nothing_to_add,
+      TOOL_NAMES.council,
+      TOOL_NAMES.run,
+    ]) {
+      expect(reported.tools, name).not.toContain(name);
+    }
   });
 });

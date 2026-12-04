@@ -81,6 +81,7 @@ export const askTool = defineTool({
     ),
     command: opt(label(4000)),
   }),
+  callers: ['model'],
   replay: 'safe',
   execute: async (args, api, context) => {
     await refuseSubagent(api, api.conversationId, 'ask', context);
@@ -185,7 +186,7 @@ export const askHook = hook(ToolTask, {
 
 const GUIDANCE = `When you end a turn by asking the owner what to do next, like which approach to take or whether to go on, call \`${TOOL_NAMES.ask}\` with \`waiting: false\`, the likely answers as its \`options\` and that question in a few words as its \`question\`, rather than only asking in prose.`;
 
-export const askSection = section('suggest_replies', async (input, context) =>
+export const askSection = section('ask', async (input, context) =>
   input.agent.tools.some((tool) => tool.name === TOOL_NAMES.ask) &&
   (await readOwner(input.read, input.conversationId, context)) === input.conversationId
     ? GUIDANCE

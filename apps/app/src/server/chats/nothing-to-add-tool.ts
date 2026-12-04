@@ -9,6 +9,7 @@ export const nothingToAddTool = defineTool({
   description:
     "End your turn without a reply. Use it only when a report from a chat on another instance woke you and you have nothing to add to it: the owner already reads the report as that instance's own message. Call it on its own, with no text before it.",
   parameters: obj({}),
+  callers: ['model'],
   replay: 'safe',
   execute: async (_args, api, context) => {
     // A subagent's turn ends in its report, which its primary is waiting on.

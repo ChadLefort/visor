@@ -110,7 +110,7 @@ Use **Open as a conversation** to view it full-screen, or close the drawer and f
 
 ### Pick a suggested reply
 
-When Visor ends a turn with a decision, it can show 2 to 4 reply buttons above the composer under the question, or "Suggested replies" in older chats. Clicking a button sends it as your message. Buttons hide while you type in the composer and disappear once anyone sends a message.
+When Visor ends a turn with a decision, it can show 2 to 4 reply buttons above the composer under the question, or "Suggested replies" when no question is set. Clicking a button sends it as your message. Buttons hide while you type in the composer and disappear once anyone sends a message.
 
 Reach them with Shift+Tab and arrow keys, or in Vim normal mode with Ctrl+J from the conversation or Ctrl+K from the composer, then `h`, `l`, and Enter. Blocking questions replace the composer instead. Suggested replies appear in the app only, not on Discord or in voice replies.
 

@@ -206,6 +206,25 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
     hooks: [askHook, repeatedBlocksHook],
   });
 
+const createServiceExtensions = (dependencies: ExtensionDependencies): Extension[] => [
+  createDiscordExtension({
+    replyTask: dependencies.discordReplyTask,
+    connected: dependencies.discordConnected,
+  }),
+  createMemoryExtension(dependencies.memory),
+  createHomeAssistantExtension(dependencies.home),
+  createGoogleExtension({
+    gws: dependencies.gws,
+    configured: async () => Boolean(await dependencies.googleConfig.read()),
+  }),
+  createScriptsExtension(dependencies.scripts),
+  createVoiceNoteExtension(dependencies.speech),
+  createImageExtension({
+    directory: generatedImagesDirectory(dependencies.config),
+    rules: dependencies.rules,
+  }),
+];
+
 const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffTools) => {
   const { config, readSettings, desktopBrowsers, panes, mcp, codeFinders, rules } = dependencies;
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
@@ -243,22 +262,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     defineExtension({ name: 'durable.heartbeat', tasks: [dependencies.heartbeatTask] }),
     defineExtension({ name: 'durable.memory-review', tasks: [dependencies.memoryReviewTask] }),
     defineExtension({ name: 'durable.chat-prune', tasks: [dependencies.chatPruner] }),
-    createDiscordExtension({
-      replyTask: dependencies.discordReplyTask,
-      connected: dependencies.discordConnected,
-    }),
-    createMemoryExtension(dependencies.memory),
-    createHomeAssistantExtension(dependencies.home),
-    createGoogleExtension({
-      gws: dependencies.gws,
-      configured: async () => Boolean(await dependencies.googleConfig.read()),
-    }),
-    createScriptsExtension(dependencies.scripts),
-    createVoiceNoteExtension(dependencies.speech),
-    createImageExtension({
-      directory: generatedImagesDirectory(config),
-      rules,
-    }),
+    ...createServiceExtensions(dependencies),
     defineExtension({ name: 'durable.web', tools: createWebTools({ preferences: readSettings }) }),
     defineExtension({
       name: 'durable.code',
@@ -281,6 +285,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
       createCodemodeExtension({
         sandbox: dependencies.codemodeSandbox,
         namespaces: mcp.namespaces(),
+        models: false,
       }),
     ),
     codemodeGuidanceExtension,

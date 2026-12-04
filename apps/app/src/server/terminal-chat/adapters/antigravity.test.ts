@@ -77,7 +77,7 @@ describe('parseAntigravityTranscript', () => {
         response: 'Searching now.',
         tool_calls: [
           { id: 'ag-1', name: 'find_by_name', args: { pattern: '*.json' } },
-          { id: 'ag-2', name: 'mcp__visor__todo_list', args: {} },
+          { id: 'ag-2', name: 'mcp__visor__todos', args: {} },
         ],
       },
       { type: 'TOOL_RESULT', tool_call_id: 'ag-1', output: 'package.json' },
@@ -108,7 +108,7 @@ describe('parseAntigravityTranscript', () => {
         id: 'agy-1:call:1',
         role: 'tool',
         text: '',
-        toolName: 'mcp__visor__todo_list',
+        toolName: 'mcp__visor__todos',
         toolCallId: 'ag-2',
         toolPhase: 'call',
         toolArguments: '{}',
@@ -123,7 +123,7 @@ describe('parseAntigravityTranscript', () => {
       },
     ]);
     expect(parsed.tools).toEqual([
-      { id: 'ag-2', name: 'mcp__visor__todo_list', arguments: '{}', output: '' },
+      { id: 'ag-2', name: 'mcp__visor__todos', arguments: '{}', output: '' },
     ]);
   });
 

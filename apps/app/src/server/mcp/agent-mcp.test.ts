@@ -34,18 +34,18 @@ const who = (identity: McpIdentity) =>
   identity.kind === 'chat' ? `chat ${String(identity.conversationId)}` : identity.client.name;
 
 const toolsFor = (identity: McpIdentity) => [
-  tool('todo_list', async ({ count }) => ({
+  tool('todos', async ({ count }) => ({
     content: [{ type: 'text', text: `${JSON.stringify(count)} todos for ${who(identity)}` }],
     isError: false,
   })),
-  tool('cron_delete', async () => ({
+  tool('cron', async () => ({
     content: [{ type: 'text', text: 'No such cron.' }],
     isError: true,
   })),
   ...(identity.tier === 'read'
     ? []
     : [
-        tool('todo_add', async () => ({
+        tool('calendar', async () => ({
           content: [{ type: 'text', text: 'Added.' }],
           isError: false,
         })),
@@ -114,19 +114,19 @@ it.each([
 
   const { tools } = await client.listTools();
 
-  expect(tools.map(({ name }) => name)).toEqual(['todo_list', 'cron_delete', 'todo_add']);
+  expect(tools.map(({ name }) => name)).toEqual(['todos', 'cron', 'calendar']);
 
-  expect(tools.find(({ name }) => name === 'todo_list')).toMatchObject({
-    title: 'The todo_list',
+  expect(tools.find(({ name }) => name === 'todos')).toMatchObject({
+    title: 'The todos',
     annotations: { readOnlyHint: true, destructiveHint: false },
     inputSchema: { properties: { count: { type: 'integer', minimum: 1 } }, required: ['count'] },
   });
 
-  expect(await client.callTool({ name: 'todo_list', arguments: { count: 3 } })).toMatchObject({
+  expect(await client.callTool({ name: 'todos', arguments: { count: 3 } })).toMatchObject({
     content: [{ type: 'text', text: '3 todos for Claude Code' }],
   });
 
-  expect(await client.callTool({ name: 'cron_delete', arguments: { count: 1 } })).toMatchObject({
+  expect(await client.callTool({ name: 'cron', arguments: { count: 1 } })).toMatchObject({
     isError: true,
     content: [{ type: 'text', text: 'No such cron.' }],
   });
@@ -137,12 +137,9 @@ it("gives a token only its own tier's tools, to list or to call by name", async 
   const { token } = await app.tokens.clients.create({ name: 'Reader', tier: 'read' });
   const client = await connect(serve(app), token);
 
-  expect((await client.listTools()).tools.map(({ name }) => name)).toEqual([
-    'todo_list',
-    'cron_delete',
-  ]);
+  expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['todos', 'cron']);
 
-  const refused = await client.callTool({ name: 'todo_add', arguments: { count: 1 } }).then(
+  const refused = await client.callTool({ name: 'calendar', arguments: { count: 1 } }).then(
     (result) => result.isError === true,
     () => true,
   );
@@ -156,7 +153,7 @@ it("answers a chat's token and a client's each as the caller its token names", a
   const chat = await connect(url, app.tokens.openChat(7 as ConversationId));
   const { token } = await app.tokens.clients.create({ name: 'Codex', tier: 'act' });
   const codex = await connect(url, token);
-  const call = { name: 'todo_list', arguments: { count: 1 } };
+  const call = { name: 'todos', arguments: { count: 1 } };
 
   expect(await chat.callTool(call)).toMatchObject({ content: [{ text: '1 todos for chat 7' }] });
   expect(await codex.callTool(call)).toMatchObject({ content: [{ text: '1 todos for Codex' }] });
@@ -279,7 +276,7 @@ it('releases a request answered as a stream once the stream was read, or dropped
   expect(read.headers.get('content-type')).toBe('text/event-stream');
   expect(app.finished).toHaveLength(0);
 
-  expect(await read.text()).toContain('todo_list');
+  expect(await read.text()).toContain('todos');
   expect(app.finished).toHaveLength(1);
 
   const dropped = await post(app, { token, body });

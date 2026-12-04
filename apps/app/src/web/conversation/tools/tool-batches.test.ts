@@ -198,7 +198,7 @@ it('sums up the batches the phone shares the same here', () => {
   }
 });
 
-it('stands calls alone as the phone does, reading a saved name as the action it implied', () => {
+it('stands calls alone as the phone does', () => {
   for (const { name, toolName, toolArguments, standsAlone: alone } of fixtures.standsAlone) {
     expect([name, standsAlone(call(name, toolName, { toolPhase: 'call', toolArguments }))]).toEqual(
       [name, alone],
@@ -221,7 +221,7 @@ it('shows a finished result on its own by its call, as the phone does', () => {
   }
 });
 
-it('labels a call by its action as the phone does, reading a saved name as its action', () => {
+it('labels a call by its action as the phone does', () => {
   for (const { name, toolName, toolArguments, label } of fixtures.labels) {
     expect([name, toolPresentation(toolName, toolArguments, '').label]).toEqual([name, label]);
   }

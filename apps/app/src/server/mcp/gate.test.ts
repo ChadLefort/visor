@@ -69,8 +69,8 @@ const settled = () =>
 
 it("runs a chat's sequential tools one at a time, and its others at once", async () => {
   const { calls, run } = open();
-  const first = run('screen_click', true);
-  const second = run('screen_type', true);
+  const first = run('screen', true);
+  const second = run('connected_tab', true);
   const search = run('web_search', false);
 
   await settled();
@@ -80,17 +80,17 @@ it("runs a chat's sequential tools one at a time, and its others at once", async
   const settle = (name: string, text: string) =>
     calls.find((call) => call.name === name)?.settle(text);
 
-  expect(started()).toEqual(['screen_click', 'web_search']);
+  expect(started()).toEqual(['screen', 'web_search']);
 
-  settle('screen_click', 'clicked');
+  settle('screen', 'clicked');
 
   expect(await first).toEqual({ content: [{ type: 'text', text: 'clicked' }], isError: false });
 
   await settled();
 
-  expect(started()).toEqual(['screen_click', 'screen_type', 'web_search']);
+  expect(started()).toEqual(['connected_tab', 'screen', 'web_search']);
 
-  settle('screen_type', 'typed');
+  settle('connected_tab', 'typed');
   settle('web_search', 'found');
 
   expect(await second).toMatchObject({ content: [{ text: 'typed' }] });

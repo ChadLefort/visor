@@ -17,6 +17,10 @@ import {
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
+import { ParentDoc } from './documents';
+import { createHandOffTools } from './hand-off';
+import { AgentsDoc } from './subagents/documents';
+
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -159,4 +163,38 @@ test.each([
 
   expect(results).toEqual([expect.stringContaining(refusal)]);
   expect((await app.dashboard()).chats ?? []).toHaveLength(1);
+});
+
+test("a council's member cannot hand off to a subagent", async () => {
+  const { local } = createHandOffTools(
+    {} as never,
+    async () => {
+      throw new Error('started');
+    },
+    async () => {
+      throw new Error('started remote');
+    },
+    async () => () => DEFAULT_WORKFLOW,
+  );
+
+  const api = {
+    conversationId: 'child',
+    snapshot: async (doc: unknown, id: string) => {
+      if (doc === ParentDoc && id === 'child') return { owner: 'parent' };
+
+      if (doc === AgentsDoc && id === 'parent') {
+        return { agents: { 'agent-1': { conversationId: 'child', council: 'run-1' } } };
+      }
+
+      return undefined;
+    },
+  } as unknown as ToolExecutionApi;
+
+  await expect(
+    local.execute(
+      { action: 'subagent', role: 'investigator', prompt: BRIEF },
+      api,
+      BACKGROUND_CONTEXT,
+    ),
+  ).rejects.toThrow("council's members");
 });

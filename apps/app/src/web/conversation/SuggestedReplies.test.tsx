@@ -23,7 +23,7 @@ const replies = () =>
 
 const card = () => screen.getByRole('toolbar', { name: 'Suggested replies' });
 
-const open = async (fixture: { legacy?: boolean; kept?: boolean } = {}) => {
+const open = async (fixture: { withoutQuestion?: boolean; kept?: boolean } = {}) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false } },
   });
@@ -61,7 +61,7 @@ it('shows only the latest turn’s replies, and a click sends exactly that one',
   expect(replies()).toEqual([]);
 });
 
-it('heads the replies with the question they answer, or plainly for an older offer', async () => {
+it('heads the replies with the question they answer', async () => {
   await open();
 
   expect(within(card()).getByRole('heading', { level: 3 }).textContent).toBe(
@@ -73,8 +73,8 @@ it('heads the replies with the question they answer, or plainly for an older off
   );
 });
 
-it('names an offer from before the question was asked for plainly', async () => {
-  await open({ legacy: true });
+it('falls back to a plain heading when an offer omits question', async () => {
+  await open({ withoutQuestion: true });
 
   expect(within(card()).getByRole('heading', { level: 3 }).textContent).toBe('Suggested replies');
   expect(replies()).toEqual(['Add a test first', 'Open the pull request', 'Stop here']);

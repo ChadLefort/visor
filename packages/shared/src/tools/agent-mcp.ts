@@ -76,6 +76,7 @@ type Hints = {
 
 // Unspecified hints default to the worst case so MCP clients don't skip confirmation.
 const HINTS: { readonly [Name in ToolName]?: Hints } = {
+  hand_off: { title: 'Start a chat' },
   web_search: { title: 'Search the web', idempotent: true },
   web_fetch: { title: 'Read a web page', idempotent: true },
   memory: { title: 'Visor memory', local: true },

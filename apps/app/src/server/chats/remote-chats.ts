@@ -193,13 +193,15 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
     record: async (
       key: string,
       chat: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary'>,
+      continued = false,
     ) => {
       await changeChats(key, (chats) => {
         const kept = chats.find(sameChat(chat.url, chat.key));
 
         if (kept) {
           kept.summary = chat.summary;
-          kept.pending = now();
+
+          if (continued) kept.pending = now();
         } else chats.push({ ...chat, pending: now() });
       });
     },

@@ -114,11 +114,14 @@ export const TOOL_CATALOG = {
     scope: 'development',
   },
   hand_off: {
-    label: 'Delegate to agent',
+    label: 'Hand off',
     icon: 'agent',
     batch: 'agent',
     attachmentActions: ['chat'],
-    actions: { subagent: {}, chat: { label: 'Start a chat', mcp: 'automation' } },
+    actions: {
+      subagent: { label: 'Delegate to agent' },
+      chat: { label: 'Start a chat', mcp: 'automation' },
+    },
   },
   create_artifact: { attachment: true },
   web_search: {

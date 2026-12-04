@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { readOnlyCommand, readOnlyRefusal } from './read-only-commands';
 
 const READ_ONLY = [
-  'rg -n stage_report src > /tmp/hits.txt',
+  'rg -n stage src > /tmp/hits.txt',
   'psql -Atc "select count(*) from users"',
   String.raw`psql postgres://localhost/app -c "\dt"`,
   "psql --command='WITH x AS (SELECT 1) SELECT * FROM x'",
@@ -11,11 +11,12 @@ const READ_ONLY = [
   'docker --context colima container ls -a',
   'curl -s http://localhost:3000/health',
   'curl -fsSL "http://localhost:$PORT/api/status"',
-  'rg -n stage_report src',
+  'rg -n stage src',
   'git log --oneline -5 && git status',
   'cat package.json | jq .scripts',
   'gh pr view 12 --json state',
   'gh pr checks 12',
+  'sleep 15',
   'gh api repos/o/r/pulls/1/comments',
   'gh api /repos/o/r/pulls/1/comments --paginate --slurp',
   'gh api -X GET repos/o/r/pulls/1/comments',

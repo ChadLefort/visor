@@ -497,7 +497,7 @@ const EVERYDAY = [
   'gh pr edit 12 --body-file /tmp/body.md',
   'for f in a.ts b.ts; do wc -l "$f"; done',
   'find src -name "*.ts" -type f',
-  'rg -n "stage_report" src',
+  'rg -n "stage" src',
   'bun test src/server/workflow',
   'bun run lint 2>&1 | tail -20',
   'bunx tsc --noEmit',

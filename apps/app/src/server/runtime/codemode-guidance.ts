@@ -1,16 +1,18 @@
 import type { Message } from '@earendil-works/pi-ai';
 import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
-import { renderToolSample } from '@earendil-works/pi-codemode/declarations';
 import { defineExtension, GenerationTask, hook, section } from '@earendil-works/pi-durable';
 import type { Extension, PromptInput } from '@earendil-works/pi-durable';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 const GUIDANCE = [
-  'Scripts can call every tool, including bash (it resolves to { output, truncated, exitCode }), read and grep. Use one when commands depend on each other, when output needs filtering or reshaping (JSON with plain JS instead of jq), to loop over items like gh or jira per pull request or ticket, and to wait or poll (bash with sleep, since scripts have no timers).',
-  'One independent command is a direct call; loops, three or more dependent steps, JSON munging and polling are one script, like:',
+  'Codemode scripts can call every tool you have as `tools.<name>(args)` with the same arguments, including bash (it resolves to { output, truncated, exitCode }), read and grep. The codemode section lists bash, read and the tools only scripts can call. Use one when commands depend on each other, when output needs filtering or reshaping (JSON with plain JS instead of jq), to loop over items like gh or jira per pull request or ticket, and to wait or poll (bash with sleep, since scripts have no timers).',
+  'One independent command is a direct call; loops, three or more dependent steps, JSON munging and polling are one codemode script, like:',
   "const prs = JSON.parse((await tools.bash({ command: 'gh pr list --json number,title' })).output);",
-  'const checks = await Promise.all(prs.map((pr) => tools.bash({ command: `gh pr checks ${pr.number} --json state` })));',
-  "return prs.filter((pr, at) => JSON.parse(checks[at].output).some((check) => check.state === 'FAILURE'));",
+  'const checks = await Promise.all(prs.map((pr) => tools.bash({ command: `gh pr checks ${pr.number} --json bucket` })));',
+  'return prs.filter((pr, at) => {',
+  '  const out = checks[at].output.trimStart();',
+  "  return out.startsWith('[') && JSON.parse(out).some((check) => check.bucket === 'fail');",
+  '});',
 ].join('\n');
 
 const offersCodemode = (input: PromptInput) =>
@@ -46,32 +48,29 @@ export const codemodeGuidanceExtension = defineExtension({
   ],
 });
 
-const BASH_HEADING = `### \`${TOOL_NAMES.bash}\``;
+const STRUCTURED_TOOLS = new Set<string>([TOOL_NAMES.bash, TOOL_NAMES.read]);
 
-// oxlint-disable-next-line visor/comments
-// Pi Durable fills its listing cheapest tool first, which leaves bash out of most conversations.
-const withBash = (listing: string | undefined, input: PromptInput) => {
-  const bash = input.agent.callable.find((tool) => tool.name === TOOL_NAMES.bash);
+const listingInput = (input: PromptInput): PromptInput => {
+  const offered = new Set(input.agent.tools.map((tool) => tool.name));
 
-  if (!listing || !bash || listing.includes(BASH_HEADING)) return listing;
-
-  const sample = renderToolSample({
-    name: bash.name,
-    description: bash.description,
-    inputSchema: { ...bash.parameters },
-    outputSchema: { ...(bash.structuredOutputSchema ?? { type: 'string' }) },
-  });
-
-  return `${listing}\n\n${BASH_HEADING}\n${sample.trim()}`;
+  return {
+    ...input,
+    agent: {
+      ...input.agent,
+      callable: input.agent.callable.filter(
+        (tool) => !offered.has(tool.name) || STRUCTURED_TOOLS.has(tool.name),
+      ),
+    },
+  };
 };
 
 // oxlint-disable-next-line visor/comments
-// Pi Durable renders code mode's section of script-callable tools whether or not codemode is offered.
+// Pi Durable lists every non-deferred tool whether or not codemode is offered, repeating schemas the model already holds.
 export const codemodeListing = (extension: Extension): Extension => ({
   ...extension,
   sections: extension.sections?.map((item) => ({
     ...item,
     render: async (input, context) =>
-      offersCodemode(input) ? withBash(await item.render(input, context), input) : undefined,
+      offersCodemode(input) ? item.render(listingInput(input), context) : undefined,
   })),
 });

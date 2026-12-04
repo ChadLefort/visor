@@ -10,7 +10,7 @@ import type {
   TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { TurnDetailsSchema } from '@visor/shared/agents/agent-turn';
-import { readSendMessage } from '@visor/shared/composer/send-notes';
+import { stripSendNote } from '@visor/shared/composer/send-notes';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import type { TurnRequest } from './turn';
@@ -33,7 +33,7 @@ const imagesOf = (content: Content) =>
         block.type === 'image' ? [{ mimeType: block.mimeType, data: block.data }] : [],
       );
 
-const ownerText = (content: Content) => readSendMessage(textOf(content)).text;
+const ownerText = (content: Content) => stripSendNote(textOf(content));
 
 const fingerprint = (texts: string[]) =>
   createHash('sha256').update(JSON.stringify(texts)).digest('hex');

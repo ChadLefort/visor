@@ -160,6 +160,7 @@ export const createStageTool = (readWorkflows: ReadWorkflows, engine: () => Engi
       reason: opt(text(4000)),
       nextBranch: opt(str({ pattern: BRANCH_NAME.source })),
     }),
+    callers: ['model'],
     // oxlint-disable-next-line visor/comments
     // A rerun after the move committed is refused by the state it left: the stage it finished is no
     // longer current, and a stage can't go back to itself.

@@ -59,6 +59,9 @@ it("lists what the chat's own tools and the token's tier both allow, and nothing
   expect(await names('read')).toEqual(['web_search', 'todos']);
   expect(await names('act')).toEqual(['web_search', 'todos']);
   expect(await names('automation')).toEqual(['web_search', 'hand_off', 'vault', 'todos']);
+  expect((await listed('automation')).find(({ name }) => name === 'hand_off')?.title).toBe(
+    'Start a chat',
+  );
 });
 
 it("runs a call in the caller's chat through the gate, saying which tools take turns", async () => {

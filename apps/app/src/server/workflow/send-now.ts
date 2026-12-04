@@ -7,7 +7,7 @@ import type {
   TaskId,
   UserInput,
 } from '@earendil-works/pi-durable';
-import { readSendMessage, SEND_ENTRY, SendEntrySchema } from '@visor/shared/composer/send-notes';
+import { SEND_ENTRY, SendEntrySchema } from '@visor/shared/composer/send-notes';
 import type { SendEntryData } from '@visor/shared/composer/send-notes';
 import { WorkflowControlError } from '@visor/shared/responses';
 
@@ -39,9 +39,7 @@ const combinedEntry = (messages: Exclude<InboxItem, { mode: 'write' }>[]) => ({
           ? SendEntrySchema.safeParse(message.entry.data)
           : undefined;
 
-      if (parsed?.success) return parsed.data.messages;
-
-      return [readSendMessage(userText(message.content))];
+      return parsed?.success ? parsed.data.messages : [{ text: userText(message.content) }];
     }),
   },
 });

@@ -290,7 +290,7 @@ const prepareWorkspaceTool = (
   defineTool({
     ...toolRegistration('prepare_workspace'),
     description:
-      'Prepare the workspace initially: create or reuse its worktree, install dependencies, start selected services and move into it. Pass the IDs of the dev services the work needs, or none: an ID the repository lacks is refused with the ones it can run, and without services the result lists them. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it once, not to restart services; its result says how to manage them.',
+      'Prepare the workspace initially: create or reuse its worktree, install dependencies, start selected services and move into it. Pass the IDs of the dev services the work needs, or an empty list (`[]`): an ID the repository lacks is refused with the ones it can run, and with an empty list the result lists them. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it once, not to restart services; its result says how to manage them.',
     parameters: obj({
       branch: str({ pattern: BRANCH_NAME.source }),
       services: arr(str({ maxLength: 60 }), { maxItems: 10 }),
@@ -309,13 +309,20 @@ const prepareWorkspaceTool = (
         throw new Error("This chat's directory isn't a git repository, so it has no worktrees.");
       }
 
+      const services = await workspaces().listServices(item.sourceRepo, context);
+
       const refusal = hasStages(item)
         ? stageRefusal(item, 'prepareWorkspace', itemWorkflow(await readWorkflows(), item))
         : undefined;
 
-      if (refusal) throw new Error(refusal);
+      if (refusal) {
+        const available = services.length
+          ? `This repository can run ${serviceWords(services)}.`
+          : 'This repository runs no services.';
 
-      const services = await workspaces().listServices(item.sourceRepo, context);
+        throw new Error(`${refusal} ${available}`);
+      }
+
       const unknown = unknownServices(args.services, services);
 
       if (unknown) throw new Error(unknown);

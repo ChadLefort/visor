@@ -8,6 +8,7 @@ import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { startChatFor } from '~/server/chats/start-chat-tool';
 import type { ChatArgs, StartChat, StartChatOn } from '~/server/chats/start-chat-tool';
+import { isCouncilMember } from '~/server/council/access';
 
 import { refuseOtherActions } from './action-arguments';
 import { delegateTo, ROLES } from './subagents/delegation';
@@ -74,6 +75,12 @@ const handOff =
       refuseOtherActions(args, 'chat', ['role', 'agent', 'background']);
 
       return chat(args, api, context);
+    }
+
+    if (await isCouncilMember(api, api.conversationId, context)) {
+      throw new Error(
+        "A council's members don't start subagents. Say in your answer what else needs doing.",
+      );
     }
 
     refuseOtherActions(args, 'subagent', ['workspace', 'instance', 'chat']);

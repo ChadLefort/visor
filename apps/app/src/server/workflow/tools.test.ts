@@ -202,7 +202,43 @@ test("prepare_workspace waits for a stage that can change files in the item's ow
   };
 
   await expect(prepare('hands-on')).rejects.toThrow('Prepared.');
-  await expect(prepare()).rejects.toThrow('The worktree is created when');
+  await expect(prepare()).rejects.toThrow(
+    'The worktree is created when Reproduce or Implement begins. This repository runs no services.',
+  );
+});
+
+test('prepare_workspace names runnable services when refused in a read-only stage', async () => {
+  const prepared: unknown[] = [];
+
+  const workspaces = {
+    listServices: async () => SERVICES,
+    prepare: async (input: unknown) => {
+      prepared.push(input);
+      throw new Error('Prepared.');
+    },
+  } as unknown as Workspaces;
+
+  const api = {
+    conversationId: 'ticket',
+    snapshot: async (doc: unknown) =>
+      doc === ItemDoc
+        ? { item: { kind: 'coding', sourceRepo: '/repo', stage: 'branch', status: 'running' } }
+        : undefined,
+  } as unknown as ToolExecutionApi;
+
+  const [tool] = createWorkspaceTools(
+    () => workspaces,
+    async () => loadConfig({}),
+    async () => [],
+    async () => () => DEFAULT_WORKFLOW,
+  );
+
+  await expect(
+    tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT),
+  ).rejects.toThrow(
+    'The worktree is created when Reproduce or Implement begins. This repository can run `site-client` (client, needs site-api); `site-api` (api).',
+  );
+  expect(prepared).toEqual([]);
 });
 
 const choosingAgent =
