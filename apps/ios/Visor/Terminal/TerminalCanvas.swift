@@ -23,7 +23,12 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   private var font = UIFont.monospacedSystemFont(ofSize: CGFloat(TerminalSettings.defaultFontSize), weight: .regular)
   private var boldFont = UIFont.monospacedSystemFont(ofSize: CGFloat(TerminalSettings.defaultFontSize), weight: .bold)
+  private var italicFont = UIFont.monospacedSystemFont(
+    ofSize: CGFloat(TerminalSettings.defaultFontSize), weight: .regular)
+  private var boldItalicFont = UIFont.monospacedSystemFont(
+    ofSize: CGFloat(TerminalSettings.defaultFontSize), weight: .bold)
   private(set) var cell = CGSize(width: 8, height: 16)
+  private var needsRedraw = false
   private var grid = (columns: 0, rows: 0)
   private var scrollRemainder: CGFloat = 0
   private var velocity: CGFloat = 0
@@ -72,6 +77,12 @@ final class TerminalCanvas: UIView, UIKeyInput {
     return CGSize(width: ceil(width * 100) / 100, height: ceil(font.lineHeight))
   }
 
+  private static func italic(of face: UIFont, size: CGFloat) -> UIFont {
+    let traits = face.fontDescriptor.symbolicTraits.union(.traitItalic)
+
+    return face.fontDescriptor.withSymbolicTraits(traits).map { UIFont(descriptor: $0, size: size) } ?? face
+  }
+
   private func fontChanged() {
     let face = Self.monoFace(size: fontSize)
 
@@ -84,9 +95,30 @@ final class TerminalCanvas: UIView, UIKeyInput {
           ]),
           size: fontSize)
       } ?? .monospacedSystemFont(ofSize: fontSize, weight: .bold)
+    italicFont = Self.italic(of: font, size: fontSize)
+    boldItalicFont = Self.italic(of: boldFont, size: fontSize)
 
     cell = Self.cellSize(for: font)
     resized(force: true)
+  }
+
+  override var isHidden: Bool {
+    didSet {
+      if !isHidden, needsRedraw {
+        needsRedraw = false
+        setNeedsDisplay()
+      }
+    }
+  }
+
+  func markDirty() {
+    if isHidden {
+      needsRedraw = true
+      return
+    }
+
+    needsRedraw = false
+    setNeedsDisplay()
   }
 
   override func didMoveToWindow() {
@@ -114,7 +146,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
     let fits = TerminalSize(columns: Int(bounds.width / cell.width), rows: Int(bounds.height / cell.height))
     let (columns, rows) = (fits.cols, fits.rows)
 
-    guard force || columns != grid.columns || rows != grid.rows else { return setNeedsDisplay() }
+    guard force || columns != grid.columns || rows != grid.rows else { return markDirty() }
 
     grid = (columns, rows)
 
@@ -123,7 +155,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
     }
 
     onResize(columns, rows)
-    setNeedsDisplay()
+    markDirty()
   }
 
   // MARK: Drawing
@@ -131,187 +163,48 @@ final class TerminalCanvas: UIView, UIKeyInput {
   override func draw(_ rect: CGRect) {
     guard let terminal, let context = UIGraphicsGetCurrentContext() else { return }
 
-    let frame = terminal.frame()
+    if let preview {
+      let frame = terminal.frame()
+
+      context.setFillColor(frame.background.cgColor)
+      context.fill(bounds)
+
+      return drawPreview(frame, phoneColumns: preview.phoneColumns, in: context)
+    }
+
+    let gridSize = terminal.gridSize
+
+    if fixedGrid {
+      let height = CGFloat(gridSize.rows) * cell.height
+
+      offsetX = min(offsetX, max(CGFloat(gridSize.columns) * cell.width - bounds.width, 0))
+      offsetY = max(height - bounds.height, 0)
+    }
+
+    let shown = rect.offsetBy(dx: offsetX, dy: offsetY)
+    let firstRow = max(Int(floor(shown.minY / cell.height)), 0)
+    let lastRow = min(max(Int(ceil(shown.maxY / cell.height)), firstRow), gridSize.rows)
+    let firstColumn = max(Int(floor(shown.minX / cell.width)) - 1, 0)
+    let lastColumn = min(max(Int(ceil(shown.maxX / cell.width)), firstColumn), gridSize.columns)
+    let frame = terminal.frame(rows: firstRow..<lastRow)
 
     context.setFillColor(frame.background.cgColor)
     context.fill(bounds)
 
-    if let preview { return drawPreview(frame, phoneColumns: preview.phoneColumns, in: context) }
+    if fixedGrid { context.translateBy(x: -offsetX, y: -offsetY) }
 
-    if fixedGrid {
-      let height = CGFloat(frame.rows.count) * cell.height
+    let columns = firstColumn..<lastColumn
 
-      offsetX = min(offsetX, max(CGFloat(frame.columns) * cell.width - bounds.width, 0))
-      offsetY = max(height - bounds.height, 0)
-      context.translateBy(x: -offsetX, y: -offsetY)
-    }
+    for (index, cells) in frame.rows.enumerated() {
+      let y = CGFloat(frame.rowOffset + index) * cell.height
 
-    let shown = rect.offsetBy(dx: offsetX, dy: offsetY)
-
-    for (row, cells) in frame.rows.enumerated() {
-      let y = CGFloat(row) * cell.height
-
-      guard y < shown.maxY, y + cell.height > shown.minY else { continue }
-
-      drawBackgrounds(cells, y: y, frame: frame, in: context)
-      drawText(cells, y: y, frame: frame, in: context)
+      drawBackgrounds(cells, columns: columns, y: y, frame: frame, in: context)
+      drawText(cells, columns: columns, y: y, frame: frame, in: context)
     }
 
     if let cursor = frame.cursor { drawCursor(cursor, frame: frame, in: context) }
 
     drawHandles(in: context)
-  }
-
-  // Drawn at the terminal's own cell size and scaled as a whole, so the card shows exactly the
-  // preview's columns across its width.
-  private func drawPreview(_ frame: TerminalFrame, phoneColumns: Int?, in context: CGContext) {
-    guard
-      let shown = TerminalPreview(
-        card: bounds.size, cell: cell, pane: (frame.columns, frame.rows.count), phoneColumns: phoneColumns,
-        lastRow: frame.lastUsedRow)
-    else { return }
-
-    context.translateBy(x: 0, y: shown.top)
-    context.scaleBy(x: shown.scale, y: shown.scale)
-    context.translateBy(x: 0, y: -CGFloat(shown.rows.lowerBound) * cell.height)
-
-    for row in shown.rows {
-      let cells = Array(frame.rows[row].prefix(shown.columns))
-      let y = CGFloat(row) * cell.height
-
-      drawBackgrounds(cells, y: y, frame: frame, in: context)
-      drawText(cells, y: y, frame: frame, in: context)
-    }
-
-    if let cursor = frame.cursor { drawCursor(cursor, frame: frame, in: context) }
-  }
-
-  private func colors(
-    of cell: TerminalCell, in frame: TerminalFrame
-  ) -> (foreground: TerminalColor, background: TerminalColor?) {
-    var foreground = cell.foreground ?? frame.foreground
-    var background = cell.background
-
-    if cell.inverse {
-      (foreground, background) = (background ?? frame.background, foreground)
-    }
-
-    if cell.selected, let selectionColor { background = selectionColor }
-
-    return (foreground, background)
-  }
-
-  private func drawBackgrounds(_ cells: [TerminalCell], y: CGFloat, frame: TerminalFrame, in context: CGContext) {
-    for (column, item) in cells.enumerated() {
-      guard let background = colors(of: item, in: frame).background else { continue }
-
-      context.setFillColor(background.cgColor)
-      context.fill(CGRect(x: CGFloat(column) * cell.width, y: y, width: cell.width + 0.5, height: cell.height))
-    }
-  }
-
-  // Runs of plain ASCII cells in one style draw as one string; anything wider draws in its own
-  // cell, so a wide character or a symbol from a fallback font can't push the grid out of line.
-  private func drawText(_ cells: [TerminalCell], y: CGFloat, frame: TerminalFrame, in context: CGContext) {
-    var column = 0
-
-    while column < cells.count {
-      let first = cells[column]
-
-      if first.text.isEmpty || first.invisible {
-        column += 1
-
-        continue
-      }
-
-      if let parts = BlockElement.parts(of: first.text) {
-        context.fill(
-          parts, in: CGRect(x: CGFloat(column) * cell.width, y: y, width: cell.width, height: cell.height),
-          color: textColor(of: first, in: frame).cgColor)
-        column += 1
-
-        continue
-      }
-
-      var text = first.text
-      var end = column + 1
-
-      if first.text.allSatisfy(\.isASCII) {
-        while end < cells.count, Self.sameRun(first, cells[end]) {
-          text += cells[end].text.isEmpty ? " " : cells[end].text
-          end += 1
-        }
-      }
-
-      NSAttributedString(string: Self.asText(text), attributes: attributes(for: first, frame: frame))
-        .draw(at: CGPoint(x: CGFloat(column) * cell.width, y: y))
-      column = end
-    }
-  }
-
-  // A symbol that's text unless asked otherwise, like Claude Code's ⏺, draws as text, as a desktop
-  // terminal shows it; an emoji like ✅, or one a program asked for in colour, keeps its colour.
-  private static func asText(_ text: String) -> String {
-    guard text.unicodeScalars.count == 1, let scalar = text.unicodeScalars.first, !scalar.isASCII,
-      scalar.properties.isEmoji, !scalar.properties.isEmojiPresentation
-    else { return text }
-
-    return text + "\u{FE0E}"
-  }
-
-  private static func sameRun(_ first: TerminalCell, _ next: TerminalCell) -> Bool {
-    (next.text.isEmpty || next.text.allSatisfy(\.isASCII)) && next.foreground == first.foreground
-      && next.background == first.background && next.bold == first.bold && next.italic == first.italic
-      && next.underline == first.underline && next.strikethrough == first.strikethrough
-      && next.inverse == first.inverse && next.faint == first.faint && next.selected == first.selected
-      && !next.invisible
-  }
-
-  private func textColor(of item: TerminalCell, in frame: TerminalFrame) -> UIColor {
-    colors(of: item, in: frame).foreground.uiColor.withAlphaComponent(item.faint ? 0.6 : 1)
-  }
-
-  private func attributes(for item: TerminalCell, frame: TerminalFrame) -> [NSAttributedString.Key: Any] {
-    let color = textColor(of: item, in: frame)
-    var face = item.bold ? boldFont : font
-
-    if item.italic, let italic = face.fontDescriptor.withSymbolicTraits(.traitItalic) {
-      face = UIFont(descriptor: italic, size: fontSize)
-    }
-
-    var attributes: [NSAttributedString.Key: Any] = [.font: face, .foregroundColor: color]
-
-    if item.underline { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
-    if item.strikethrough { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
-
-    return attributes
-  }
-
-  private func drawCursor(_ cursor: TerminalCursor, frame: TerminalFrame, in context: CGContext) {
-    let box = CGRect(
-      x: CGFloat(cursor.column) * cell.width, y: CGFloat(cursor.row) * cell.height, width: cell.width,
-      height: cell.height)
-    let color = (frame.cursorColor ?? frame.foreground).cgColor
-
-    context.setFillColor(color)
-    context.setStrokeColor(color)
-
-    switch isFirstResponder ? cursor.shape : .hollow {
-    case .bar: context.fill(CGRect(x: box.minX, y: box.minY, width: 2, height: box.height))
-    case .underline: context.fill(CGRect(x: box.minX, y: box.maxY - 2, width: box.width, height: 2))
-    case .hollow: context.stroke(box.insetBy(dx: 0.5, dy: 0.5), width: 1)
-    case .block:
-      context.fill(box)
-
-      let row = frame.rows.indices.contains(cursor.row) ? frame.rows[cursor.row] : []
-
-      if row.indices.contains(cursor.column), !row[cursor.column].text.isEmpty {
-        NSAttributedString(
-          string: row[cursor.column].text, attributes: [.font: font, .foregroundColor: frame.background.uiColor]
-        )
-        .draw(at: box.origin)
-      }
-    }
   }
 
   // MARK: Gestures
@@ -554,6 +447,174 @@ final class TerminalCanvas: UIView, UIKeyInput {
     else { return nil }
 
     return (.character(character), modifiers)
+  }
+}
+
+extension TerminalCanvas {
+  // Drawn at the terminal's own cell size and scaled as a whole, so the card shows exactly the
+  // preview's columns across its width.
+  private func drawPreview(_ frame: TerminalFrame, phoneColumns: Int?, in context: CGContext) {
+    guard
+      let shown = TerminalPreview(
+        card: bounds.size, cell: cell, pane: (frame.columns, frame.rows.count), phoneColumns: phoneColumns,
+        lastRow: frame.lastUsedRow)
+    else { return }
+
+    context.translateBy(x: 0, y: shown.top)
+    context.scaleBy(x: shown.scale, y: shown.scale)
+    context.translateBy(x: 0, y: -CGFloat(shown.rows.lowerBound) * cell.height)
+
+    for row in shown.rows {
+      let cells = frame.rows[row]
+      let columns = 0..<min(shown.columns, cells.count)
+      let y = CGFloat(row) * cell.height
+
+      drawBackgrounds(cells, columns: columns, y: y, frame: frame, in: context)
+      drawText(cells, columns: columns, y: y, frame: frame, in: context)
+    }
+
+    if let cursor = frame.cursor { drawCursor(cursor, frame: frame, in: context) }
+  }
+
+  private func colors(
+    of cell: TerminalCell, in frame: TerminalFrame
+  ) -> (foreground: TerminalColor, background: TerminalColor?) {
+    var foreground = cell.foreground ?? frame.foreground
+    var background = cell.background
+
+    if cell.inverse {
+      (foreground, background) = (background ?? frame.background, foreground)
+    }
+
+    if cell.selected, let selectionColor { background = selectionColor }
+
+    return (foreground, background)
+  }
+
+  private func drawBackgrounds(
+    _ cells: [TerminalCell], columns: Range<Int>, y: CGFloat, frame: TerminalFrame, in context: CGContext
+  ) {
+    let lower = max(columns.lowerBound, 0)
+    let upper = min(columns.upperBound, cells.count)
+
+    guard lower < upper else { return }
+
+    for column in lower..<upper {
+      guard let background = colors(of: cells[column], in: frame).background else { continue }
+
+      context.setFillColor(background.cgColor)
+      context.fill(CGRect(x: CGFloat(column) * cell.width, y: y, width: cell.width + 0.5, height: cell.height))
+    }
+  }
+
+  // Runs of plain ASCII cells in one style draw as one string; anything wider draws in its own
+  // cell, so a wide character or a symbol from a fallback font can't push the grid out of line.
+  private func drawText(
+    _ cells: [TerminalCell], columns: Range<Int>, y: CGFloat, frame: TerminalFrame, in context: CGContext
+  ) {
+    var column = max(columns.lowerBound, 0)
+    let upper = min(columns.upperBound, cells.count)
+
+    while column < upper {
+      let first = cells[column]
+
+      if first.text.isEmpty || first.invisible {
+        column += 1
+
+        continue
+      }
+
+      if let parts = BlockElement.parts(of: first.text) {
+        context.fill(
+          parts, in: CGRect(x: CGFloat(column) * cell.width, y: y, width: cell.width, height: cell.height),
+          color: textColor(of: first, in: frame).cgColor)
+        column += 1
+
+        continue
+      }
+
+      var text = first.text
+      var end = column + 1
+
+      if first.text.allSatisfy(\.isASCII) {
+        while end < upper, Self.sameRun(first, cells[end]) {
+          text += cells[end].text.isEmpty ? " " : cells[end].text
+          end += 1
+        }
+      }
+
+      NSAttributedString(string: Self.asText(text), attributes: attributes(for: first, frame: frame))
+        .draw(at: CGPoint(x: CGFloat(column) * cell.width, y: y))
+      column = end
+    }
+  }
+
+  // A symbol that's text unless asked otherwise, like Claude Code's ⏺, draws as text, as a desktop
+  // terminal shows it; an emoji like ✅, or one a program asked for in colour, keeps its colour.
+  private static func asText(_ text: String) -> String {
+    guard text.unicodeScalars.count == 1, let scalar = text.unicodeScalars.first, !scalar.isASCII,
+      scalar.properties.isEmoji, !scalar.properties.isEmojiPresentation
+    else { return text }
+
+    return text + "\u{FE0E}"
+  }
+
+  private static func sameRun(_ first: TerminalCell, _ next: TerminalCell) -> Bool {
+    (next.text.isEmpty || next.text.allSatisfy(\.isASCII)) && next.foreground == first.foreground
+      && next.background == first.background && next.bold == first.bold && next.italic == first.italic
+      && next.underline == first.underline && next.strikethrough == first.strikethrough
+      && next.inverse == first.inverse && next.faint == first.faint && next.selected == first.selected
+      && !next.invisible
+  }
+
+  private func textColor(of item: TerminalCell, in frame: TerminalFrame) -> UIColor {
+    colors(of: item, in: frame).foreground.uiColor.withAlphaComponent(item.faint ? 0.6 : 1)
+  }
+
+  private func attributes(for item: TerminalCell, frame: TerminalFrame) -> [NSAttributedString.Key: Any] {
+    let color = textColor(of: item, in: frame)
+    let face =
+      switch (item.bold, item.italic) {
+      case (true, true): boldItalicFont
+      case (true, false): boldFont
+      case (false, true): italicFont
+      case (false, false): font
+      }
+
+    var attributes: [NSAttributedString.Key: Any] = [.font: face, .foregroundColor: color]
+
+    if item.underline { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+    if item.strikethrough { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+
+    return attributes
+  }
+
+  private func drawCursor(_ cursor: TerminalCursor, frame: TerminalFrame, in context: CGContext) {
+    let box = CGRect(
+      x: CGFloat(cursor.column) * cell.width, y: CGFloat(cursor.row) * cell.height, width: cell.width,
+      height: cell.height)
+    let color = (frame.cursorColor ?? frame.foreground).cgColor
+
+    context.setFillColor(color)
+    context.setStrokeColor(color)
+
+    switch isFirstResponder ? cursor.shape : .hollow {
+    case .bar: context.fill(CGRect(x: box.minX, y: box.minY, width: 2, height: box.height))
+    case .underline: context.fill(CGRect(x: box.minX, y: box.maxY - 2, width: box.width, height: 2))
+    case .hollow: context.stroke(box.insetBy(dx: 0.5, dy: 0.5), width: 1)
+    case .block:
+      context.fill(box)
+
+      let localRow = cursor.row - frame.rowOffset
+      let row = frame.rows.indices.contains(localRow) ? frame.rows[localRow] : []
+
+      if row.indices.contains(cursor.column), !row[cursor.column].text.isEmpty {
+        NSAttributedString(
+          string: row[cursor.column].text, attributes: [.font: font, .foregroundColor: frame.background.uiColor]
+        )
+        .draw(at: box.origin)
+      }
+    }
   }
 }
 

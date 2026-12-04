@@ -56,6 +56,8 @@ public struct TerminalCursor: Hashable, Sendable {
 public struct TerminalFrame: Sendable {
   public var columns: Int
   public var rows: [[TerminalCell]]
+  public var rowOffset: Int
+  public var totalRows: Int
   public var foreground: TerminalColor
   public var background: TerminalColor
   public var cursorColor: TerminalColor?
@@ -66,7 +68,7 @@ public struct TerminalFrame: Sendable {
       row.contains { $0.background != nil || $0.inverse || (!$0.invisible && !$0.text.allSatisfy(\.isWhitespace)) }
     }
 
-    return max(drawn ?? 0, cursor?.row ?? 0)
+    return max(drawn.map { $0 + rowOffset } ?? 0, cursor?.row ?? 0)
   }
 }
 
@@ -499,7 +501,14 @@ public final class Terminal {
     return String(decoding: UnsafeBufferPointer(start: pointer, count: length), as: UTF8.self)
   }
 
-  public func frame() -> TerminalFrame {
+  public var gridSize: (columns: Int, rows: Int) {
+    (
+      columns: Int(value(GHOSTTY_TERMINAL_DATA_COLS, as: UInt16.self) ?? 0),
+      rows: Int(value(GHOSTTY_TERMINAL_DATA_ROWS, as: UInt16.self) ?? 0)
+    )
+  }
+
+  public func frame(rows visibleRows: Range<Int>? = nil) -> TerminalFrame {
     ghostty_render_state_update(renderState, handle)
 
     var colors = GhosttyRenderStateColors()
@@ -510,18 +519,36 @@ public final class Terminal {
     ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_COLORS, &colors)
     ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_CURSOR, &cursorState)
 
+    let size = gridSize
+    let slice = visibleRows.map { max($0.lowerBound, 0)..<max($0.upperBound, max($0.lowerBound, 0)) }
     var rows: [[TerminalCell]] = []
 
+    rows.reserveCapacity(slice.map { min($0.count, size.rows) } ?? size.rows)
     ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR, &rowIterator)
 
-    while ghostty_render_state_row_iterator_next(rowIterator) {
-      ghostty_render_state_row_get(rowIterator, GHOSTTY_RENDER_STATE_ROW_DATA_CELLS, &rowCells)
+    var rowIndex = 0
 
-      var row: [TerminalCell] = []
+    withUnsafeTemporaryAllocation(of: UInt32.self, capacity: 16) { scalars in
+      while ghostty_render_state_row_iterator_next(rowIterator) {
+        if let slice {
+          if rowIndex >= slice.upperBound { break }
+          if rowIndex < slice.lowerBound {
+            rowIndex += 1
+            continue
+          }
+        }
 
-      while ghostty_render_state_row_cells_next(rowCells) { row.append(cell()) }
+        ghostty_render_state_row_get(rowIterator, GHOSTTY_RENDER_STATE_ROW_DATA_CELLS, &rowCells)
 
-      rows.append(row)
+        var row: [TerminalCell] = []
+
+        row.reserveCapacity(size.columns)
+
+        while ghostty_render_state_row_cells_next(rowCells) { row.append(cell(using: scalars)) }
+
+        rows.append(row)
+        rowIndex += 1
+      }
     }
 
     ghostty_render_state_clean(renderState)
@@ -534,8 +561,10 @@ public final class Terminal {
       : nil
 
     return TerminalFrame(
-      columns: rows.first?.count ?? 0,
+      columns: rows.first?.count ?? size.columns,
       rows: rows,
+      rowOffset: slice?.lowerBound ?? 0,
+      totalRows: max(size.rows, rowIndex),
       foreground: TerminalColor(colors.foreground),
       background: TerminalColor(colors.background),
       cursorColor: colors.cursor_has_value ? TerminalColor(colors.cursor) : nil,
@@ -552,21 +581,31 @@ public final class Terminal {
     }
   }
 
-  private func cell() -> TerminalCell {
+  private func cell(using scalars: UnsafeMutableBufferPointer<UInt32>) -> TerminalCell {
     var length: UInt32 = 0
     var cell = TerminalCell(text: "")
 
     ghostty_render_state_row_cells_get(rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_LEN, &length)
 
     if length > 0 {
-      var scalars = [UInt32](repeating: 0, count: 16)
+      var graphemes = GhosttyCodepointBuffer(ptr: scalars.baseAddress, cap: scalars.count, len: 0)
 
-      scalars.withUnsafeMutableBufferPointer { buffer in
-        var graphemes = GhosttyCodepointBuffer(ptr: buffer.baseAddress, cap: buffer.count, len: 0)
+      ghostty_render_state_row_cells_get(rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_BUF, &graphemes)
 
-        ghostty_render_state_row_cells_get(rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_BUF, &graphemes)
-        cell.text = String(
-          String.UnicodeScalarView(buffer.prefix(min(graphemes.len, buffer.count)).compactMap(Unicode.Scalar.init)))
+      let count = min(graphemes.len, scalars.count)
+
+      if count == 1, let scalar = Unicode.Scalar(scalars[0]) {
+        cell.text = String(scalar)
+      } else if count > 0 {
+        var view = String.UnicodeScalarView()
+
+        view.reserveCapacity(count)
+
+        for index in 0..<count {
+          if let scalar = Unicode.Scalar(scalars[index]) { view.append(scalar) }
+        }
+
+        cell.text = String(view)
       }
     }
 

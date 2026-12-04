@@ -65,7 +65,7 @@ final class TerminalSession {
     palette = .visor(theme)
     selection = TerminalPalette.selection(theme)
     terminal.setPalette(palette)
-    canvas?.setNeedsDisplay()
+    canvas?.markDirty()
   }
 
   func start() {
@@ -119,7 +119,7 @@ final class TerminalSession {
     case .exit: status = .ended
     }
 
-    canvas?.setNeedsDisplay()
+    canvas?.markDirty()
   }
 
   private func restore(_ bytes: [UInt8]) {

@@ -371,6 +371,7 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.fixedGrid = session.transport.mirrored
     canvas.acceptsInput = !ended
     canvas.focusesOnAppear = !keyboard.panelOpen && !choosing && !suppressed
+    canvas.isHidden = suppressed || choosing
     canvas.onKeyboard = { [weak keyboard] in keyboard?.keyboardShown = $0 }
     session.canvas = canvas
 
@@ -383,6 +384,7 @@ private struct TerminalSurface: UIViewRepresentable {
     let choosing = if case .rex(let workspace) = host.place { workspace.switching } else { false }
 
     canvas.focusesOnAppear = !host.keyboard.panelOpen && !choosing && !suppressed
+    canvas.isHidden = suppressed || choosing
     canvas.acceptsInput = !ended
     canvas.onTap = composing && !suppressed && !ended ? { focus.wrappedValue = true } : nil
   }

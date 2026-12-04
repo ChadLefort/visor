@@ -165,14 +165,11 @@ test("holds the pane tall while a chat view is open, then gives it the phone's l
   const closeSecond = bridge.openChat(rex.session, rex.block);
 
   closeFirst();
-  await eventually(() => sizes().length === 4);
-  expect(sizes().at(-1)).toEqual(tall);
-
   closeSecond();
-  await eventually(() => sizes().length === 5);
+  await eventually(() => sizes().length === 3);
   stop();
 
-  expect(sizes().at(-1)).toEqual({ columns: 44, rows: 18 });
+  expect(sizes()).toEqual([tall, tall, { columns: 44, rows: 18 }]);
 });
 
 test('types into a terminal', async () => {

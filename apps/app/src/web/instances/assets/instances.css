@@ -77,6 +77,11 @@
 /* iOS colors the status bar from what's at the top of this page, not from inside the frame. */
 @media (--phone) {
   .instance-frame {
+    padding-top: env(safe-area-inset-top);
+    background: var(--sidebar);
+  }
+
+  .instance-frame .full-loading {
     background: var(--sidebar);
   }
 
@@ -120,6 +125,12 @@
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   visibility: hidden;
   pointer-events: none;
+}
+
+@media (--phone) {
+  .instance-frame-insets {
+    padding-top: max(0px, calc(var(--safe-top) - env(safe-area-inset-top)));
+  }
 }
 
 .instance-frame iframe {

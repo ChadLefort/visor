@@ -204,3 +204,20 @@ private let escape: UInt8 = 0x1B
 
   #expect(terminal.frame().lastUsedRow == 7)
 }
+
+@MainActor @Test func slicesOnlyTheRequestedRowsAndPreservesOffsets() throws {
+  let terminal = try Terminal(columns: 12, rows: 6)
+
+  for line in 0..<6 { terminal.write("row \(line)\(line < 5 ? "\r\n" : "")") }
+  terminal.write("\u{1B}[1;1H")
+
+  let slice = terminal.frame(rows: 2..<5)
+
+  #expect(terminal.gridSize == (columns: 12, rows: 6))
+  #expect(slice.rowOffset == 2)
+  #expect(slice.totalRows == 6)
+  #expect(slice.rows.count == 3)
+  #expect(slice.rows[0].prefix(5).map(\.text).joined() == "row 2")
+  #expect(slice.rows[2].prefix(5).map(\.text).joined() == "row 4")
+  #expect(slice.lastUsedRow == 4)
+}

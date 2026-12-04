@@ -133,6 +133,7 @@ struct ThinkingRow<Avatar: View>: View {
   let retrying: Bool
   let avatar: Avatar
   @State private var started = Date.now
+  @State private var visible = true
 
   init(
     assistantName: String = "Visor", since: Date? = nil, retrying: Bool = false, @ViewBuilder avatar: () -> Avatar
@@ -150,7 +151,7 @@ struct ThinkingRow<Avatar: View>: View {
     HStack(spacing: 12) {
       avatar.frame(width: 26)
 
-      TimelineView(.animation(minimumInterval: shimmers ? nil : 1)) { context in
+      TimelineView(.animation(minimumInterval: shimmers ? nil : 1, paused: !visible)) { context in
         HStack(spacing: 8) {
           Text(assistantName).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
 
@@ -172,6 +173,7 @@ struct ThinkingRow<Avatar: View>: View {
         }
       }
     }
+    .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
     // Read once as what it is; the time counting up would be read out every second.
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(assistantName) \(label)")

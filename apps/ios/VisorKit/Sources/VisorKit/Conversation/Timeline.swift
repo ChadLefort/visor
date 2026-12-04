@@ -87,8 +87,10 @@ public enum Timeline {
         continue
       }
 
-      if case .batch(let id, let calls) = items.last {
-        items[items.count - 1] = .batch(id: id, calls: calls + [call])
+      if case .batch(let id, var calls) = items.last {
+        items.removeLast()
+        calls.append(call)
+        items.append(.batch(id: id, calls: calls))
       } else {
         items.append(.batch(id: message.toolCallId ?? message.id, calls: [call]))
       }

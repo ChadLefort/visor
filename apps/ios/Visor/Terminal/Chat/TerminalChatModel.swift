@@ -1,6 +1,41 @@
 import Foundation
 import Observation
+import Synchronization
 import VisorKit
+
+private nonisolated struct PreparedSnapshot: Sendable {
+  let snapshot: TerminalChatSnapshot
+  let history: TerminalChatHistory
+  let items: [TimelineItem]
+  let itemsChanged: Bool
+  let prepended: Bool
+}
+
+private nonisolated final class StreamTimeline: Sendable {
+  private let state: Mutex<(history: TerminalChatHistory, items: [TimelineItem])>
+
+  init(history: TerminalChatHistory, items: [TimelineItem]) {
+    state = Mutex((history, items))
+  }
+
+  func prepare(_ snapshot: TerminalChatSnapshot) -> PreparedSnapshot {
+    state.withLock { current in
+      let previousFirst = current.items.first?.id
+
+      current.history.receive(snapshot)
+
+      let nextItems = Timeline.items(current.history.messages, tools: snapshot.tools)
+      let itemsChanged = nextItems != current.items
+      let prepended = current.history.addedEarlier && nextItems.first?.id != previousFirst
+
+      if itemsChanged { current.items = nextItems }
+
+      return PreparedSnapshot(
+        snapshot: snapshot, history: current.history, items: nextItems, itemsChanged: itemsChanged, prepended: prepended
+      )
+    }
+  }
+}
 
 @MainActor
 @Observable
@@ -18,6 +53,7 @@ final class TerminalChatModel {
   private var history = TerminalChatHistory()
 
   @ObservationIgnored private var stream: LiveStream?
+  @ObservationIgnored private var replacing: LiveStream?
   @ObservationIgnored private var connection = 0
   @ObservationIgnored private var target: (client: VisorClient, session: String, block: String)?
 
@@ -52,9 +88,15 @@ final class TerminalChatModel {
   }
 
   func stop() {
+    dropReplacing()
     stream?.stop()
     stream = nil
     loadingEarlier = false
+  }
+
+  private func dropReplacing() {
+    replacing?.stop()
+    replacing = nil
   }
 
   func reconnect() {
@@ -126,17 +168,31 @@ final class TerminalChatModel {
   }
 
   private func connect(keepStatus: Bool = false) {
-    stream?.stop()
+    if keepStatus {
+      let held = replacing ?? stream
+
+      if stream !== held { stream?.stop() }
+
+      replacing = held
+    } else {
+      dropReplacing()
+      stream?.stop()
+    }
+
     stream = nil
     // What the replaced stream already sent is still on its way here, and would land as this one's.
     connection += 1
 
-    guard let target else { return }
+    guard let target else {
+      dropReplacing()
+      return
+    }
 
     error = nil
     if !keepStatus { status = .connecting }
 
     let current = connection
+    let timeline = StreamTimeline(history: history, items: items)
     let next = RexConnection.chatStream(
       target.client, session: target.session, block: target.block, sessionId: selectedSessionId,
       agentId: selectedAgentId, limit: history.limit)
@@ -145,6 +201,8 @@ final class TerminalChatModel {
       status: { [weak self] status in
         await MainActor.run {
           guard let self, self.connection == current else { return }
+
+          if status == .connected { self.dropReplacing() }
 
           // Avoid flashing the connection banner while silently re-opening SSE for pagination.
           if self.loadingEarlier && status == .connecting { return }
@@ -162,10 +220,12 @@ final class TerminalChatModel {
       handle: { [weak self] event in
         guard let snapshot = RexConnection.chatSnapshot(from: event) else { return }
 
+        let prepared = timeline.prepare(snapshot)
+
         await MainActor.run {
           guard let self, self.connection == current else { return }
 
-          self.apply(snapshot)
+          self.apply(prepared)
         }
       })
     stream = next
@@ -176,12 +236,11 @@ final class TerminalChatModel {
     error = problem.message
   }
 
-  private func apply(_ next: TerminalChatSnapshot) {
+  private func apply(_ prepared: PreparedSnapshot) {
+    let next = prepared.snapshot
     let sessionChanged = serverSnapshot?.sessionId != next.sessionId || serverSnapshot?.agentId != next.agentId
 
-    history.receive(next)
-
-    let nextItems = Timeline.items(history.messages, tools: next.tools)
+    history = prepared.history
 
     if sessionChanged || (pendingModel != nil && next.model != pendingModelFrom) {
       pendingModel = nil
@@ -189,8 +248,8 @@ final class TerminalChatModel {
     }
 
     serverSnapshot = next
-    if history.addedEarlier && nextItems.first?.id != items.first?.id { earlierPages += 1 }
-    if nextItems != items { items = nextItems }
+    if prepared.prepended { earlierPages += 1 }
+    if prepared.itemsChanged { items = prepared.items }
     error = next.error
     loadingEarlier = false
   }

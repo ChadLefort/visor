@@ -430,16 +430,22 @@ const followedPanes = (path: () => Promise<string>) => {
       latest(`${session} ${block}`)?.fit(size),
     openChat: (session: string, block: string) => {
       const key = `${session} ${block}`;
+      const previous = chats.get(key) ?? 0;
 
-      chats.set(key, (chats.get(key) ?? 0) + 1);
-      latest(key)?.refit();
+      chats.set(key, previous + 1);
+
+      if (previous === 0) latest(key)?.refit();
 
       return () => {
         const left = (chats.get(key) ?? 1) - 1;
 
-        if (left) chats.set(key, left);
-        else chats.delete(key);
+        if (left) {
+          chats.set(key, left);
 
+          return;
+        }
+
+        chats.delete(key);
         latest(key)?.refit();
       };
     },
