@@ -114,17 +114,33 @@ test('Ctrl+H/J/K/L escape Code across the rail, tree, editor, toolbar, and docke
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.tagName.toLowerCase()))
     .toBe(FILE_TREE_TAG_NAME);
+  await expect(page.locator('.code-tree-pane')).toHaveAttribute('data-vim-landed');
+  await expect
+    .poll(() =>
+      page.locator('.code-main').evaluate((element) => Number(getComputedStyle(element).opacity)),
+    )
+    .toBeLessThan(1);
 
   await page.keyboard.press('Control+h');
   await expect(page.locator('#rail button')).toBeFocused();
+  await expect(page.locator('#rail')).toHaveAttribute('data-vim-landed');
 
   await page.keyboard.press('Control+l');
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.tagName.toLowerCase()))
     .toBe(FILE_TREE_TAG_NAME);
+  await expect(page.locator('.code-tree-pane')).toHaveAttribute('data-vim-landed');
 
   await page.keyboard.press('Control+l');
   await expect(editor).toBeFocused();
+  await expect(page.locator('.code-file-pane')).toHaveAttribute('data-vim-landed');
+  await expect
+    .poll(() =>
+      page
+        .locator('.code-tree-pane')
+        .evaluate((element) => Number(getComputedStyle(element).opacity)),
+    )
+    .toBeLessThan(1);
 
   await page.keyboard.press('Control+k');
   await expect

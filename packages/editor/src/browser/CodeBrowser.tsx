@@ -14,6 +14,7 @@ import { useNavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { toast } from '@visor/ui/toasts/toast';
 import { lightNode, VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { deepActiveElement } from '@visor/ui/vim/keys';
 import { focusPane } from '@visor/ui/vim/regions';
 import {
   FileSearch,
@@ -39,7 +40,6 @@ import { useEditorLayout } from '../layout';
 import { OpenInEditor } from '../open-in/OpenInEditor';
 import { codeTreeOptions } from '../queries';
 import { editorSettings } from '../settings/store';
-import { focusSymbolPanel } from '../symbols/outline-feed';
 import { PathRevealContext } from '../symbols/path-reveal';
 import { SymbolMap } from '../symbols/SymbolMap';
 import { FIND_FILES, GIT_PANEL, OPEN_GIT, SEARCH_CODE, SYMBOL_MAP } from '../tab-commands';
@@ -213,43 +213,22 @@ const usePaneFocus = () => {
   return { pane, setPane, treePane, codePane, focusTree, focusCode };
 };
 
-type PaneFocus = Pick<ReturnType<typeof usePaneFocus>, 'focusTree' | 'focusCode'>;
-
 const leaveCodePane = (
   target: Element,
   direction: PaneMove,
-  showTree: boolean,
-  panes: PaneFocus,
+  setPane: (pane: 'tree' | 'code') => void,
 ) => {
-  const node = lightNode(target);
-  const light = node instanceof Element ? node : target;
-  const inSymbols = Boolean(light.closest('[data-symbol-panel]'));
-  const inCode = Boolean(light.closest('[data-code-file-pane]'));
-  const inTree = Boolean(light.closest('.code-tree-pane'));
+  if (!focusPane(target, direction)) return false;
 
-  if (direction === 'left') {
-    if (inSymbols) {
-      panes.focusCode();
+  const active = deepActiveElement();
+  const light = active ? lightNode(active) : undefined;
 
-      return true;
-    }
-
-    if (inCode && showTree) {
-      panes.focusTree();
-
-      return true;
-    }
-  } else if (direction === 'right') {
-    if (inTree) {
-      panes.focusCode();
-
-      return true;
-    }
-
-    if (inCode && focusSymbolPanel()) return true;
+  if (light instanceof Element) {
+    if (light.closest('.code-tree-pane')) setPane('tree');
+    else if (light.closest('[data-code-file-pane]')) setPane('code');
   }
 
-  return focusPane(target, direction);
+  return true;
 };
 
 const handlePaneKeys = (event: KeyboardEvent<HTMLElement>, close: () => void) => {
@@ -484,8 +463,7 @@ const useCodeBrowser = (
     moveTo: panes.moveTo,
     focusTree,
     focusCode,
-    leave: (target, direction) =>
-      leaveCodePane(target, direction, files.showTree, { focusTree, focusCode }),
+    leave: (target, direction) => leaveCodePane(target, direction, setPane),
   });
 
   useFileOpener(directory, setPane, panes.showFile, props.stepHistory);
