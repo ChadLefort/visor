@@ -30,8 +30,10 @@ final class PerformanceTests: DemoTestCase {
 
   private var homeRow: XCUIElement { app.buttons.matching(identifier: "need-row").firstMatch }
 
+  // oxlint-disable-next-line visor/comments
+  // SelectableLine wraps a non-editable UITextView, so XCTest exposes its text in `value`.
   private var latestTurn: XCUIElement {
-    app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", lastReply)).firstMatch
+    app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", lastReply)).firstMatch
   }
 
   private func openChats() {

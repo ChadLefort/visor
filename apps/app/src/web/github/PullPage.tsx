@@ -368,6 +368,7 @@ export const PullPage: FC = () => {
       {data && (
         <>
           <PullHeader
+            route={route}
             data={data}
             status={status}
             pending={pending}
@@ -432,6 +433,7 @@ const MERGE_VERBS = {
 } as const satisfies Record<GithubPullDetail['pull']['state'], string>;
 
 type PullHeaderProps = {
+  route: PullRoute;
   data: GithubPullDetail;
   status: PullPageState['status'];
   pending: number;
@@ -443,6 +445,7 @@ type PullHeaderProps = {
 };
 
 const PullHeader: FC<PullHeaderProps> = ({
+  route,
   data: { pull },
   status,
   pending,
@@ -451,65 +454,77 @@ const PullHeader: FC<PullHeaderProps> = ({
   onOpenGithub,
   onReview,
   chat,
-}) => (
-  <header className="pull-header">
-    <div className="pull-header-text">
-      <h1 id="pull-title">
-        <span className="pull-number">#{pull.number}</span> {pull.title}
-      </h1>
-      <div className="pull-header-meta">
-        {/* Phones put refresh beside the status, where the title leaves room, so the actions fit. */}
-        <div className="pull-status-row">
-          <PullStatusMenu data={{ pull }} status={status} />
-          <span className="pull-refresh-phone">
-            <RefreshButton
-              label="Refresh pull request"
-              fetching={refreshing}
-              onRefresh={onRefresh}
+}) => {
+  const meta = useRef<HTMLDivElement>(null);
+
+  useRememberPull(meta, pullKey(route.owner, route.repo, route.number), 'meta');
+
+  return (
+    <header className="pull-header">
+      <div className="pull-header-text">
+        <h1 id="pull-title">
+          <span className="pull-number">#{pull.number}</span> {pull.title}
+        </h1>
+        <div ref={meta} className="pull-header-meta">
+          {/* Phones put refresh beside the status, where the title leaves room, so the actions fit. */}
+          <div className="pull-status-row">
+            <PullStatusMenu data={{ pull }} status={status} />
+            <span className="pull-refresh-phone">
+              <RefreshButton
+                label="Refresh pull request"
+                fetching={refreshing}
+                onRefresh={onRefresh}
+              />
+            </span>
+          </div>
+          <span className="issue-key">
+            <CopyButton label="Copy pull request number" value={`#${pull.number}`} />
+            <CopyButton
+              label="Copy pull request link"
+              value={pull.url}
+              icon={<Link2 size={15} aria-hidden="true" />}
             />
           </span>
+          <span>
+            <strong>{pull.author}</strong> {MERGE_VERBS[pull.state]}{' '}
+            <code className="branch-chip">{pull.branch}</code> into{' '}
+            <code className="branch-chip">{pull.base}</code>
+          </span>
+          <DiffStat additions={pull.additions} deletions={pull.deletions} />
+          {pull.stack && <StackPlace stack={pull.stack} />}
+          <time dateTime={pull.updatedAt} title={displayTime(pull.updatedAt)}>
+            updated {relativeTime(pull.updatedAt)}
+          </time>
         </div>
-        <span className="issue-key">
-          <CopyButton label="Copy pull request number" value={`#${pull.number}`} />
-          <CopyButton
-            label="Copy pull request link"
-            value={pull.url}
-            icon={<Link2 size={15} aria-hidden="true" />}
-          />
-        </span>
-        <span>
-          <strong>{pull.author}</strong> {MERGE_VERBS[pull.state]}{' '}
-          <code className="branch-chip">{pull.branch}</code> into{' '}
-          <code className="branch-chip">{pull.base}</code>
-        </span>
-        <DiffStat additions={pull.additions} deletions={pull.deletions} />
-        {pull.stack && <StackPlace stack={pull.stack} />}
-        <time dateTime={pull.updatedAt} title={displayTime(pull.updatedAt)}>
-          updated {relativeTime(pull.updatedAt)}
-        </time>
       </div>
-    </div>
-    <div className="page-actions">
-      <span className="pull-refresh-wide">
-        <RefreshButton label="Refresh pull request" fetching={refreshing} onRefresh={onRefresh} />
-      </span>
-      <Button className="button" isDisabled={chat.pending} onPress={chat.chat}>
-        <MessageSquare size={16} />
-        Ask Visor
-      </Button>
-      <a className="button" href={pull.url} target="_blank" rel="noreferrer" onClick={onOpenGithub}>
-        <GithubIcon size={16} />
-        GitHub
-      </a>
-      {pull.state === 'open' && (
-        <Button className="button button-primary" onPress={() => onReview()}>
-          <PencilLine size={16} />
-          Review{pending ? ` (${pending})` : ''}
+      <div className="page-actions">
+        <span className="pull-refresh-wide">
+          <RefreshButton label="Refresh pull request" fetching={refreshing} onRefresh={onRefresh} />
+        </span>
+        <Button className="button" isDisabled={chat.pending} onPress={chat.chat}>
+          <MessageSquare size={16} />
+          Ask Visor
         </Button>
-      )}
-    </div>
-  </header>
-);
+        <a
+          className="button"
+          href={pull.url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={onOpenGithub}
+        >
+          <GithubIcon size={16} />
+          GitHub
+        </a>
+        {pull.state === 'open' && (
+          <Button className="button button-primary" onPress={() => onReview()}>
+            <PencilLine size={16} />
+            Review{pending ? ` (${pending})` : ''}
+          </Button>
+        )}
+      </div>
+    </header>
+  );
+};
 
 type PullTabsProps = {
   route: PullRoute;

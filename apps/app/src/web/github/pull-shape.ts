@@ -15,9 +15,12 @@ export type AsideSection = z.infer<typeof AsideSectionSchema>;
 
 const PullShapeSchema = z.object({
   pull: z.string(),
+  meta: z.optional(z.number()),
   sections: z.optional(z.array(AsideSectionSchema)),
   feed: z.optional(z.array(z.number())),
 });
+
+export type RememberedPull = Omit<z.infer<typeof PullShapeSchema>, 'pull'>;
 
 type PullShape = z.infer<typeof PullShapeSchema>;
 
@@ -48,7 +51,7 @@ const remember = (shape: PullShape) => {
 export const pullKey = (owner: string, repo: string, number: string) =>
   `${owner}/${repo}#${number}`;
 
-export const useRememberedPull = (pull: string): Omit<PullShape, 'pull'> | undefined =>
+export const useRememberedPull = (pull: string): RememberedPull | undefined =>
   useStore(pullShapes, ({ pulls }) => pulls.find((item) => item.pull === pull) ?? pulls[0]);
 
 const heightOf = (element: Element) => sizeOf(element);
@@ -67,7 +70,7 @@ const feedOf = (feed: Element) =>
 export const useRememberPull = (
   element: RefObject<HTMLElement | null>,
   pull: string,
-  part: 'sections' | 'feed',
+  part: 'meta' | 'sections' | 'feed',
 ) => {
   useEffect(() => {
     const shown = element.current;
@@ -75,11 +78,17 @@ export const useRememberPull = (
     if (!shown) return;
 
     const keep = () => {
+      const height = heightOf(shown);
+
       // Hidden behind another tab, it keeps the shape it last showed.
-      if (!heightOf(shown)) return;
+      if (!height) return;
 
       remember(
-        part === 'feed' ? { pull, feed: feedOf(shown) } : { pull, sections: asideOf(shown) },
+        part === 'meta'
+          ? { pull, meta: height }
+          : part === 'feed'
+            ? { pull, feed: feedOf(shown) }
+            : { pull, sections: asideOf(shown) },
       );
     };
 

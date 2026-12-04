@@ -82,17 +82,23 @@ export const PageRowsSkeleton: FC<PageRowsSkeletonProps> = ({ label, groups = [3
 
 type DetailHeaderBoneProps = {
   meta: ReactNode;
+  metaHeight?: number;
   actions: ReactNode;
 };
 
-export const DetailHeaderBone: FC<DetailHeaderBoneProps> = ({ meta, actions }) => (
+export const DetailHeaderBone: FC<DetailHeaderBoneProps> = ({ meta, metaHeight, actions }) => (
   <header className="pull-header">
     <div className="pull-header-text">
       <h1 className="bone-lines">
         <Bone width="58%" />
         <Bone width="36%" className="bone-phone-line" />
       </h1>
-      <div className="pull-header-meta">{meta}</div>
+      <div
+        className="pull-header-meta"
+        style={metaHeight ? { minBlockSize: metaHeight } : undefined}
+      >
+        {meta}
+      </div>
     </div>
     <div className="page-actions">{actions}</div>
   </header>

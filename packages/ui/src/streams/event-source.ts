@@ -227,6 +227,12 @@ type MultiplexRuntime = {
   nextChannelId: number;
 };
 
+const discardBody = (response: Response) => {
+  // oxlint-disable-next-line visor/comments
+  // Chrome keeps a request whose answer is never read alive for as long as the page lives.
+  void response.body?.cancel().catch(() => {});
+};
+
 const postJson = (
   fetcher: StreamFetch,
   url: string,
@@ -491,6 +497,8 @@ const sendCloses = async (
       return runtime.active === state;
     }
 
+    discardBody(response);
+
     if (runtime.active !== state) {
       return false;
     }
@@ -555,6 +563,10 @@ const sendOpens = async (
       }
 
       return;
+    }
+
+    if (runtime.active !== state || !response.ok) {
+      discardBody(response);
     }
 
     if (runtime.active !== state) {

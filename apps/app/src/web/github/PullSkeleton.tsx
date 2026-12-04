@@ -12,7 +12,7 @@ import {
 } from '~/web/panels/PageSkeletons';
 
 import { pullKey, useRememberedPull } from './pull-shape';
-import type { AsideSection } from './pull-shape';
+import type { AsideSection, RememberedPull } from './pull-shape';
 
 import '~/web/panels/assets/panels.css';
 import './assets/github.css';
@@ -26,8 +26,9 @@ const StatusPillBone: FC = () => (
   </span>
 );
 
-const PullHeaderBone: FC = () => (
+const PullHeaderBone: FC<{ metaHeight?: number }> = ({ metaHeight }) => (
   <DetailHeaderBone
+    metaHeight={metaHeight}
     meta={
       <>
         <div className="pull-status-row">
@@ -171,7 +172,40 @@ const feedLines = (height: number) => Math.min(8, Math.max(0, Math.floor((height
 // The conversation as this pull request showed it last time on this device, each card as tall as
 // it was; for one never shown here, the usual: the description, a comment, a comment on a line and
 // a review. Then the reply box, and the column beside.
-const ConversationBone: FC = () => {
+const ConversationBone: FC<{ shape?: RememberedPull }> = ({ shape }) => (
+  <div className="page-columns">
+    <div className="feed">
+      {shape?.feed ? (
+        shape.feed.map((height, index) => (
+          <FeedCardBone
+            // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Bones have nothing else to tell them apart.
+            key={index}
+            lines={feedLines(height)}
+            paragraphs={index === 0}
+            height={height}
+            index={index}
+          />
+        ))
+      ) : (
+        <>
+          <FeedCardBone lines={4} paragraphs index={0} />
+          <FeedCardBone lines={1} index={1} />
+          <ThreadBone />
+          <FeedCardBone lines={0} index={3} />
+        </>
+      )}
+      <ComposerBone />
+    </div>
+    <PullAsideBone sections={shape?.sections} />
+  </div>
+);
+
+type PullSkeletonProps = {
+  tabs: ReactNode;
+  children?: ReactNode;
+};
+
+export const PullSkeleton: FC<PullSkeletonProps> = ({ tabs, children }) => {
   const {
     owner = '',
     repo = '',
@@ -183,43 +217,10 @@ const ConversationBone: FC = () => {
   const shape = useRememberedPull(pullKey(owner, repo, number));
 
   return (
-    <div className="page-columns">
-      <div className="feed">
-        {shape?.feed ? (
-          shape.feed.map((height, index) => (
-            <FeedCardBone
-              // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Bones have nothing else to tell them apart.
-              key={index}
-              lines={feedLines(height)}
-              paragraphs={index === 0}
-              height={height}
-              index={index}
-            />
-          ))
-        ) : (
-          <>
-            <FeedCardBone lines={4} paragraphs index={0} />
-            <FeedCardBone lines={1} index={1} />
-            <ThreadBone />
-            <FeedCardBone lines={0} index={3} />
-          </>
-        )}
-        <ComposerBone />
-      </div>
-      <PullAsideBone sections={shape?.sections} />
+    <div className="page-skeleton" {...skeleton('Reading the pull request')}>
+      <PullHeaderBone metaHeight={shape?.meta} />
+      {tabs}
+      {children ?? <ConversationBone shape={shape} />}
     </div>
   );
 };
-
-type PullSkeletonProps = {
-  tabs: ReactNode;
-  children?: ReactNode;
-};
-
-export const PullSkeleton: FC<PullSkeletonProps> = ({ tabs, children }) => (
-  <div className="page-skeleton" {...skeleton('Reading the pull request')}>
-    <PullHeaderBone />
-    {tabs}
-    {children ?? <ConversationBone />}
-  </div>
-);

@@ -803,3 +803,55 @@ test('default openEventSource multiplexes known stream paths and passes other pa
   direct.close();
   await flush();
 });
+
+test('cancels unread response bodies on close and failed open requests', async () => {
+  const cancelled: string[] = [];
+
+  const trackedResponse = (label: string, status = 200) =>
+    new Response(
+      new ReadableStream({
+        cancel: () => {
+          cancelled.push(label);
+        },
+      }),
+      { status, headers: { 'Content-Type': 'application/json' } },
+    );
+
+  let openCalls = 0;
+
+  const mux = createStreamMultiplexer({
+    createSource: (url) => new FakeParent(url) as unknown as EventSource,
+    fetch: async (url) => {
+      if (url.endsWith('/open')) {
+        openCalls += 1;
+
+        return openCalls === 1
+          ? trackedResponse('open-error', 500)
+          : Response.json({ ok: true, rejected: [] });
+      }
+
+      return trackedResponse('close-ok');
+    },
+  });
+
+  vi.useFakeTimers();
+
+  const first = mux.open('/api/events');
+  const second = mux.open('/api/push/notices');
+
+  FakeParent.opened[0]?.emit(MULTIPLEX_EVENTS.session, 'session-cancel');
+  await flush();
+  expect(cancelled).toEqual(['open-error']);
+
+  vi.advanceTimersByTime(1000);
+  await flush();
+  FakeParent.opened[0]?.emit(MULTIPLEX_EVENTS.channelOpen, { id: '1' });
+  FakeParent.opened[0]?.emit(MULTIPLEX_EVENTS.channelOpen, { id: '2' });
+
+  first.close();
+  await flush();
+  expect(cancelled).toEqual(['open-error', 'close-ok']);
+
+  second.close();
+  mux.reset();
+});

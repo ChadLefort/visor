@@ -170,10 +170,9 @@ const CONNECTORS: ConnectorBones[] = [
   {
     name: 'Discord',
     icon: <DiscordIcon size={20} colored />,
-    description: [2, 4],
+    description: [3, 5],
     fields: [
       [2, 3],
-      [2, 4],
       [2, 2],
     ],
   },
