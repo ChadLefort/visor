@@ -206,3 +206,29 @@ test("once the other computer's window closes, this instance's own window has th
   expect(own.tabs).toEqual(['7']);
   expect(calls.map((call) => call.operation)).toEqual(['open']);
 });
+
+test('pickInBrowser forwards the requested tab and reports when that tab is not ready yet', async () => {
+  const seen: (string | undefined)[] = [];
+  const { panes } = relayedPanesFixture(() => ({ browser: paneBrowser() }));
+
+  const own = {
+    available: () => true,
+    get: () => paneBrowser(),
+    debuggerUrl: async (_id: string, _signal: AbortSignal, tab?: string) => {
+      seen.push(tab);
+
+      return undefined;
+    },
+  } as unknown as DesktopBrowsers;
+
+  const actions = createBrowserActions({
+    harness: {} as Harness,
+    engine: { conversationFor: async () => ({ id: 7 }) } as unknown as Engine,
+    tools: { desktopBrowsers: own, panes: createChatPanes(own, panes) },
+  });
+
+  await expect(
+    actions.pickInBrowser('chat', 'element', AbortSignal.timeout(1000), 'tab-2'),
+  ).rejects.toThrow('That browser tab is not ready yet. Try again.');
+  expect(seen).toEqual(['tab-2']);
+});

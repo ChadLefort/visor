@@ -288,7 +288,19 @@ export const pickElement = async (url: URL, signal: AbortSignal) => {
     await cdp.send('Overlay.enable');
     await cdp.send('Overlay.setInspectMode', { mode: 'searchForNode', highlightConfig: HIGHLIGHT });
 
+    let picking = true;
+
+    cdp.on('DOM.documentUpdated', () => {
+      if (!picking || waiting.aborted) return;
+
+      void cdp
+        .send('Overlay.setInspectMode', { mode: 'searchForNode', highlightConfig: HIGHLIGHT })
+        .catch(() => {});
+    });
+
     const picked = await untilPicked(cdp, waiting);
+
+    picking = false;
 
     await cdp.send('Overlay.setInspectMode', { mode: 'none' }).catch(() => {
       // The target can disappear before its inspection overlay is cleared.

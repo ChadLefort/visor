@@ -56,7 +56,12 @@ export const useBrowserTabs = (ticketKey: string, browser: Browser) => {
     error: error ?? pageFailure,
     select: (tab: string) => {
       setChosen({ tab, over: serverActive });
-      settle(changeDesktopTab(ticketKey, { action: 'select', tab }));
+      settle(
+        changeDesktopTab(ticketKey, { action: 'select', tab }).catch((error: unknown) => {
+          setChosen((current) => (current?.tab === tab ? undefined : current));
+          throw error;
+        }),
+      );
     },
     add: () => {
       const tab = openDesktopTab(ticketKey, browser.id, viewHandlers(client));

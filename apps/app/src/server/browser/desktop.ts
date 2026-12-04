@@ -485,9 +485,14 @@ export const createDesktopBrowsers = (
 
       return page ? fetchPageIcon(url, page, signal) : undefined;
     },
-    debuggerUrl: async (owner: string, signal: AbortSignal) => {
+    debuggerUrl: async (owner: string, signal: AbortSignal, tab?: string) => {
       const entry = browsers.get(owner);
-      const targetId = entry && activeTab(entry)?.targetId;
+
+      const chosen =
+        entry &&
+        (tab === undefined ? activeTab(entry) : entry.tabs.find((item) => item.id === tab));
+
+      const targetId = chosen?.targetId;
       const live = targetId ? await listTargets(registry.origin, signal) : [];
 
       return live.find((target) => target.id === targetId)?.debuggerUrl;

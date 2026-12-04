@@ -53,11 +53,8 @@ export const createConversationBrowserRoutes = (app: ConversationBrowser) =>
       return c.json({ reply: reply ?? null });
     })
     .post(`${TICKET}/browser-pick`, jsonBody(BrowserPickInputSchema), async (c) => {
-      const pick = await app.pickInBrowser(
-        c.req.param('key'),
-        c.req.valid('json').mode,
-        c.req.raw.signal,
-      );
+      const { mode, tab } = c.req.valid('json');
+      const pick = await app.pickInBrowser(c.req.param('key'), mode, c.req.raw.signal, tab);
 
       return c.json({ pick: pick ?? null });
     });

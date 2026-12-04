@@ -30,8 +30,9 @@ const MEASURED = {
 
 type Message = { id: number; method: string; params?: Record<string, unknown> };
 
-const fakePage = ({ click = true } = {}) => {
+const fakePage = ({ click = true, reload = false } = {}) => {
   const commands: Message[] = [];
+  let inspectCalls = 0;
 
   const server = Bun.serve({
     hostname: '127.0.0.1',
@@ -57,19 +58,27 @@ const fakePage = ({ click = true } = {}) => {
 
         socket.send(JSON.stringify({ id: message.id, result: results[message.method] ?? {} }));
 
-        if (
-          click &&
-          message.method === 'Overlay.setInspectMode' &&
-          message.params?.mode !== 'none'
-        ) {
-          setTimeout(() => {
-            socket.send(
-              JSON.stringify({
-                method: 'Overlay.inspectNodeRequested',
-                params: { backendNodeId: 7 },
-              }),
-            );
-          }, 10);
+        if (message.method === 'Overlay.setInspectMode' && message.params?.mode !== 'none') {
+          inspectCalls += 1;
+
+          if (reload && inspectCalls === 1) {
+            setTimeout(() => {
+              socket.send(JSON.stringify({ method: 'DOM.documentUpdated', params: {} }));
+            }, 10);
+
+            return;
+          }
+
+          if (click) {
+            setTimeout(() => {
+              socket.send(
+                JSON.stringify({
+                  method: 'Overlay.inspectNodeRequested',
+                  params: { backendNodeId: 7 },
+                }),
+              );
+            }, 10);
+          }
         }
       },
     },
@@ -151,4 +160,17 @@ test('capturing the view takes what the pane shows, with no element', async () =
   });
   expect(pick.element).toBeUndefined();
   expect(pick.box).toBeUndefined();
+});
+
+test('re-arms inspect mode after a document reload while waiting for a click', async () => {
+  const page = fakePage({ reload: true });
+  const pick = await pickElement(page.url, AbortSignal.timeout(5000));
+
+  expect(pick?.kind).toBe('element');
+  expect(
+    page.commands.filter(
+      (command) =>
+        command.method === 'Overlay.setInspectMode' && command.params?.mode === 'searchForNode',
+    ),
+  ).toHaveLength(2);
 });

@@ -8,22 +8,35 @@ import { addPick } from './picks';
 
 type Mode = BrowserPick['kind'];
 
-const requestPick = async (ticketKey: string, mode: Mode, signal: AbortSignal) =>
+const requestPick = async (
+  ticketKey: string,
+  mode: Mode,
+  tab: string | undefined,
+  signal: AbortSignal,
+) =>
   (
     await call(
       conversation['browser-pick'].$post(
-        { ...keyed(ticketKey), json: { mode } },
+        { ...keyed(ticketKey), json: { mode, ...(tab ? { tab } : {}) } },
         { init: { signal } },
       ),
     )
   ).pick;
 
-export const usePicker = (ticketKey: string) => {
+export const usePicker = (ticketKey: string, tab?: string) => {
   const controller = useRef<AbortController>(undefined);
   const [mode, setMode] = useState<Mode>();
   const [error, setError] = useState<string>();
 
-  const cancel = () => controller.current?.abort();
+  const cancel = () => {
+    const active = controller.current;
+
+    if (!active) return;
+
+    controller.current = undefined;
+    setMode(undefined);
+    active.abort();
+  };
 
   const run = (next: Mode) => {
     if (controller.current) {
@@ -37,7 +50,7 @@ export const usePicker = (ticketKey: string) => {
     controller.current = abort;
     setMode(next);
     setError(undefined);
-    void requestPick(ticketKey, next, abort.signal)
+    void requestPick(ticketKey, next, tab, abort.signal)
       .then((pick) => {
         if (pick) addPick(ticketKey, pick);
       })
@@ -45,8 +58,10 @@ export const usePicker = (ticketKey: string) => {
         if (!abort.signal.aborted) setError(errorText(error));
       })
       .finally(() => {
-        controller.current = undefined;
-        setMode(undefined);
+        if (controller.current === abort) {
+          controller.current = undefined;
+          setMode(undefined);
+        }
       });
   };
 
@@ -55,7 +70,7 @@ export const usePicker = (ticketKey: string) => {
     if (mode !== 'element') return;
 
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') controller.current?.abort();
+      if (event.key === 'Escape') cancel();
     };
 
     window.addEventListener('keydown', escape);
@@ -63,7 +78,7 @@ export const usePicker = (ticketKey: string) => {
     return () => window.removeEventListener('keydown', escape);
   }, [mode]);
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => cancel, [ticketKey, tab]);
 
   return { mode, error, run };
 };

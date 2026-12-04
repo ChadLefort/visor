@@ -74,14 +74,26 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
 
       return desktopBrowsers.frameMessage(id, input, signal);
     },
-    pickInBrowser: async (key: string, mode: 'element' | 'view', signal: AbortSignal) => {
+    pickInBrowser: async (
+      key: string,
+      mode: 'element' | 'view',
+      signal: AbortSignal,
+      tab?: string,
+    ) => {
       const id = await idOf(key);
 
       ownOnly(id, "Picking doesn't work in a pane on another computer yet.");
 
-      const url = await desktopBrowsers.debuggerUrl(id, signal);
+      const url = await desktopBrowsers.debuggerUrl(id, signal, tab);
 
-      if (!url) throw new WorkflowControlError('unavailable', 'Open the browser pane first.');
+      if (!url) {
+        throw new WorkflowControlError(
+          'unavailable',
+          tab && desktopBrowsers.get(id)
+            ? 'That browser tab is not ready yet. Try again.'
+            : 'Open the browser pane first.',
+        );
+      }
 
       return mode === 'view' ? captureView(url, signal) : pickElement(url, signal);
     },

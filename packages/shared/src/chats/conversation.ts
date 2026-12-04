@@ -215,6 +215,7 @@ export type BrowserFrameInput = z.infer<typeof BrowserFrameInputSchema>;
 
 export const BrowserPickInputSchema = z.object({
   mode: z.catch(z.enum(['element', 'view']), 'element'),
+  tab: z.optional(z.string()),
 });
 
 export const RepositoryInputSchema = z.object({ path: z.string() });

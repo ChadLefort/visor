@@ -383,6 +383,8 @@ test('tabs join the browser, the open one takes tools and opens, and closing the
   expect(browsers.get('item-a')).toMatchObject({ active: second, tabs: [{ id }, { id: second }] });
   expect(browsers.pages('item-a')).toEqual(new Set([`target-${id}`, `target-${second}`]));
   expect(String(await browsers.debuggerUrl('item-a', signal))).toEndWith(`target-${second}`);
+  expect(String(await browsers.debuggerUrl('item-a', signal, id))).toEndWith(`target-${id}`);
+  expect(await browsers.debuggerUrl('item-a', signal, 'not-a-tab')).toBeUndefined();
 
   expect(await browsers.open('item-a', `${site}/second`, signal)).toBe(`target-${second}`);
 

@@ -45,7 +45,7 @@ export const BrowserPane: FC<BrowserPaneProps> = ({
   const tabs = useBrowserTabs(ticketKey, browser);
   const slot = usePlacement(ticketKey, tabs.active);
   const view = () => desktopBrowserView(ticketKey, tabs.active);
-  const picker = usePicker(ticketKey);
+  const picker = usePicker(ticketKey, tabs.active);
   const open = tabs.tabs.find((tab) => tab.id === tabs.active);
   const url = open?.url ?? '';
   const linked = browser.host !== undefined;
