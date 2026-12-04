@@ -76,6 +76,7 @@ const client = new QueryClient({
 });
 
 client.setQueryData(DASHBOARD_KEY, data);
+client.setQueryData(['jira-assigned'], data.jira.candidates);
 seedAgentNeeds(client, data);
 client.setQueryData(
   [...boardIssuesOptions().queryKey],

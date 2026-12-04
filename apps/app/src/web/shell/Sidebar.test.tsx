@@ -141,102 +141,45 @@ it('offers explicit refresh with automatic intake off and makes no network reque
     expect(html).not.toContain('>Refresh assigned tickets</button>');
     expect(html).toContain('Start PROJ-5011: Assigned fixture');
     expect(html).toMatch(/class="jira-candidates-heading"><button[^>]*aria-expanded="true"/);
-    expect(html).toContain('Assigned</button></h2>');
+    expect(html).toContain('Assigned<span class="subtle-count">1</span></button></h2>');
     expect(fetch).not.toHaveBeenCalled();
   } finally {
     fetch.mockRestore();
   }
 });
 
-it('uses manually refreshed candidates even without a watcher baseline and excludes admitted tickets', async () => {
-  const client = new QueryClient();
-
-  client.setQueryData(
-    ['jira-assigned'],
-    [
-      { key: 'PROJ-5011', summary: 'Fresh assigned fixture' },
-      { key: 'PROJ-5012', summary: 'Already started fixture' },
-    ],
-  );
-
-  const html = await renderSidebar(
-    '/',
-    {
-      ...dashboard,
-      tickets: [
-        {
-          key: 'PROJ-5012',
-          summary: 'Existing',
-          status: 'stopped',
-          stage: 'research',
-          stages: [],
-          mode: 'manual',
-          description: '',
-          source: 'jira',
-          kind: 'coding',
-          conversationId: 'conversation',
-          createdAt: '',
-          updatedAt: '',
-          results: [],
-        },
+it('shows persisted candidates even without a watcher baseline and excludes admitted tickets', async () => {
+  const html = await renderSidebar('/', {
+    ...dashboard,
+    jira: {
+      ...dashboard.jira,
+      candidates: [
+        { key: 'PROJ-5011', summary: 'Fresh assigned fixture' },
+        { key: 'PROJ-5012', summary: 'Already started fixture' },
       ],
     },
-    client,
-  );
+    tickets: [
+      {
+        key: 'PROJ-5012',
+        summary: 'Existing',
+        status: 'stopped',
+        stage: 'research',
+        stages: [],
+        mode: 'manual',
+        description: '',
+        source: 'jira',
+        kind: 'coding',
+        conversationId: 'conversation',
+        createdAt: '',
+        updatedAt: '',
+        results: [],
+      },
+    ],
+  });
 
   expect(html).toContain('Start PROJ-5011: Fresh assigned fixture');
   expect(html).not.toContain('Start PROJ-5012');
-});
-
-it("shows the server's newer poll over an older manual refresh", async () => {
-  const client = new QueryClient();
-  const refreshedAt = Date.parse('2026-05-01T10:00:00.000Z');
-
-  client.setQueryData(['jira-assigned'], [{ key: 'PROJ-5011', summary: 'Refreshed fixture' }], {
-    updatedAt: refreshedAt,
-  });
-
-  const jira = {
-    enabled: true,
-    baseline: true,
-    candidates: [{ key: 'PROJ-5013', summary: 'Newly assigned fixture' }],
-  };
-
-  const newer = await renderSidebar(
-    '/',
-    { ...dashboard, jira: { ...jira, lastPoll: '2026-05-01T10:05:00.000Z' } },
-    client,
-  );
-
-  expect(newer).toContain('Start PROJ-5013: Newly assigned fixture');
-  expect(newer).not.toContain('Start PROJ-5011');
-
-  client.setQueryData(['jira-assigned'], [{ key: 'PROJ-5011', summary: 'Refreshed fixture' }], {
-    updatedAt: refreshedAt,
-  });
-
-  const older = await renderSidebar(
-    '/',
-    { ...dashboard, jira: { ...jira, lastPoll: '2026-05-01T09:55:00.000Z' } },
-    client,
-  );
-
-  expect(older).toContain('Start PROJ-5011: Refreshed fixture');
-
-  client.setQueryData(['jira-assigned'], [{ key: 'PROJ-5011', summary: 'Refreshed fixture' }], {
-    updatedAt: refreshedAt,
-  });
-
-  const failing = await renderSidebar(
-    '/',
-    {
-      ...dashboard,
-      jira: { ...jira, lastPoll: '2026-05-01T10:05:00.000Z', error: 'Jira polling failed.' },
-    },
-    client,
-  );
-
-  expect(failing).toContain('Start PROJ-5011: Refreshed fixture');
+  expect(html).toContain('Assigned<span class="subtle-count">1</span></button></h2>');
 });
 
 it('shows loading, empty, and actionable failure states for manual refresh', async () => {
@@ -246,16 +189,25 @@ it('shows loading, empty, and actionable failure states for manual refresh', asy
     .getQueryCache()
     .build(loading, { queryKey: ['jira-assigned'] })
     .setState({ fetchStatus: 'fetching' });
-  expect(await renderSidebar('/', dashboard, loading)).toContain(
-    'aria-label="Refreshing assigned tickets"',
-  );
 
-  const empty = new QueryClient();
+  const loadingHtml = await renderSidebar('/', dashboard, loading);
 
-  empty.setQueryData(['jira-assigned'], []);
-  expect(await renderSidebar('/', dashboard, empty)).toContain(
+  expect(loadingHtml).toContain('aria-label="Refreshing assigned tickets"');
+  expect(loadingHtml).toMatch(/ticket-refresh[\s\S]*class="[^"]*\bspin\b/);
+
+  const unreadHtml = await renderSidebar('/', dashboard);
+
+  expect(unreadHtml).toContain('Assigned</button></h2>');
+
+  const emptyHtml = await renderSidebar('/', {
+    ...dashboard,
+    jira: { ...dashboard.jira, candidates: [] },
+  });
+
+  expect(emptyHtml).toContain(
     'No unstarted tickets assigned to you in In Progress. Move one there in Jira, then refresh.',
   );
+  expect(emptyHtml).toContain('Assigned<span class="subtle-count">0</span></button></h2>');
 
   const failed = new QueryClient();
 

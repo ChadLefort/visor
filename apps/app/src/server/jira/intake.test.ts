@@ -160,6 +160,27 @@ it('says why a read failed as far as how the CLI ended can tell', async () => {
     message:
       "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
   });
+  await expect(refreshAssignedTickets(signal, failing('rest'))).rejects.toMatchObject({
+    status: 503,
+    message: 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.',
+  });
+});
+
+it('uses direct single-issue lookup when provided instead of the JQL list reader', async () => {
+  const { read, intake, signal } = fixture();
+  const readOne = mock(async () => ticket as CreateTicket | undefined);
+
+  expect(
+    await startAssignedTicket(ticket.key, intake, signal, read, DEFAULT_JIRA_BOARD, readOne),
+  ).toEqual(ticket);
+  expect(readOne).toHaveBeenCalledWith(ticket.key, DEFAULT_JIRA_BOARD, signal);
+  expect(read).not.toHaveBeenCalled();
+
+  readOne.mockResolvedValue(undefined);
+  await expect(
+    startAssignedTicket(ticket.key, intake, signal, read, DEFAULT_JIRA_BOARD, readOne),
+  ).rejects.toThrow('no longer assigned');
+  expect(intake).toHaveBeenCalledTimes(1);
 });
 
 it('does not start a run after the requesting client cancels its lookup', async () => {

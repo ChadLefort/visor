@@ -35,6 +35,7 @@
   "packages/shared/src/jira/jira-backlog.fixtures.json",
   "packages/shared/src/jira/jira-board-list.fixtures.json",
   "packages/shared/src/jira/jira-reachable.fixtures.json",
+  "packages/shared/src/jira/jira-startable.fixtures.json",
   "packages/shared/src/jira/ticket-description.fixtures.json",
   "packages/shared/src/models/model-reference.fixtures.json",
   "packages/shared/src/models/model-settings.fixtures.json",

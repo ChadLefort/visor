@@ -12,7 +12,8 @@ import {
 import { lenient, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { createJiraPanel, JIRA_READ_FAILED, JiraError, JiraNotFound } from './panel';
+import { JIRA_READ_FAILED } from './jira';
+import { createJiraPanel, JiraError, JiraNotFound } from './panel';
 import type { JiraRest, ReadJiraBoard } from './panel';
 
 // Jira pages boards 50 at a time; past this many, the list is long enough to search.

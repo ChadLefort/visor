@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -10,42 +10,69 @@ import { Info, LoaderCircle, Play, RefreshCw } from 'lucide-react';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { conversations } from '~/web/data/conversations';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { updateDashboard } from '~/web/data/update-dashboard';
 import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
 import { useStartJira } from '~/web/jira/useStartJira';
 import { emptyListText } from '~/web/pins/hooks';
+import { layout, setFold } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { WorkspaceRuntimeChoice } from '~/web/runs/WorkspaceRuntimeChoice';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 
 import { TicketItem } from './TicketItem';
 
+const ASSIGNED_FRESH_MS = 60_000;
+
 const useSidebarTickets = (dashboard: Dashboard, excluded: ReadonlySet<string>) => {
+  const client = useQueryClient();
   const tickets = dashboard.tickets.filter((ticket) => !excluded.has(ticket.key));
+  const autoRefresh = Boolean(dashboard.jira.panel);
 
   const assigned = useQuery({
     queryKey: ['jira-assigned'],
-    queryFn: ({ signal }) =>
-      call(conversations.jira.assigned.$get(undefined, { init: { signal } })),
-    enabled: false,
+    queryFn: async ({ signal }) => {
+      const list = await call(conversations.jira.assigned.$get(undefined, { init: { signal } }));
+
+      updateDashboard(client, (current) => ({
+        ...current,
+        jira: { ...current.jira, candidates: list, error: undefined },
+      }));
+
+      return list;
+    },
+    enabled: autoRefresh,
+    staleTime: ASSIGNED_FRESH_MS,
+    refetchInterval: autoRefresh ? ASSIGNED_FRESH_MS : false,
+    refetchOnWindowFocus: autoRefresh,
     retry: false,
   });
 
-  // A failing poll has no new assignments, so it must not replace a manual refresh.
-  const polled = dashboard.jira.error ? 0 : Date.parse(dashboard.jira.lastPoll ?? '') || 0;
-  const refreshed = assigned.data && assigned.dataUpdatedAt > polled ? assigned.data : undefined;
-
   const admitted = new Set(conversationsOf(dashboard).map((item) => item.key));
 
-  const candidates = (refreshed ?? dashboard.jira.candidates ?? []).filter(
+  const candidates = (dashboard.jira.candidates ?? []).filter(
     (candidate) => !admitted.has(candidate.key),
   );
 
   const groupedTickets = dashboard.tickets.length - tickets.length;
 
-  // A refresh or the running watcher's clean poll has read Jira, so an empty list means nothing's there.
-  const read = assigned.isSuccess || (dashboard.jira.enabled && polled > 0);
+  const read =
+    assigned.isSuccess || (!dashboard.jira.error && dashboard.jira.candidates !== undefined);
 
-  return { tickets, assigned, candidates, read, groupedTickets };
+  const refresh = async () => {
+    const result = await assigned.refetch();
+
+    if (!layout.getState().assignedCollapsed || !result.data?.length) return;
+
+    const current = client.getQueryData<Dashboard>(DASHBOARD_KEY) ?? dashboard;
+    const known = new Set(conversationsOf(current).map((item) => item.key));
+
+    if (result.data.some((candidate) => !known.has(candidate.key))) {
+      setFold('assignedCollapsed', false);
+    }
+  };
+
+  return { tickets, assigned, candidates, read, groupedTickets, refresh };
 };
 
 type SidebarTickets = ReturnType<typeof useSidebarTickets>;
@@ -53,12 +80,20 @@ type SidebarTickets = ReturnType<typeof useSidebarTickets>;
 type TicketHeadingProps = {
   total: number;
   assigned: SidebarTickets['assigned'];
+  onRefresh: () => void;
   collapsed: boolean;
   listId: string;
   onToggle: () => void;
 };
 
-const TicketHeading = ({ total, assigned, collapsed, listId, onToggle }: TicketHeadingProps) => (
+const TicketHeading = ({
+  total,
+  assigned,
+  onRefresh,
+  collapsed,
+  listId,
+  onToggle,
+}: TicketHeadingProps) => (
   <div className="ticket-heading">
     <SectionToggle
       label="Tickets"
@@ -75,12 +110,10 @@ const TicketHeading = ({ total, assigned, collapsed, listId, onToggle }: TicketH
             assigned.isFetching ? 'Refreshing assigned tickets' : 'Refresh assigned tickets'
           }
           aria-busy={assigned.isFetching}
-          onPress={() => {
-            void assigned.refetch();
-          }}
+          onPress={onRefresh}
           isDisabled={assigned.isFetching}
         >
-          <RefreshCw size={17} />
+          <RefreshCw size={17} className={assigned.isFetching ? 'spin' : undefined} />
         </Button>
         <Tooltip placement="bottom">Refresh assigned tickets</Tooltip>
       </TooltipTrigger>
@@ -114,6 +147,7 @@ const JiraCandidates = ({
       <h2 className="jira-candidates-heading">
         <SectionToggle
           label="Assigned"
+          count={read || candidates.length > 0 ? candidates.length : undefined}
           collapsed={collapsed}
           controls={listId}
           onToggle={onToggle}
@@ -159,7 +193,7 @@ export const TicketsPanel = ({
   onSelect,
   onNavigate,
 }: TicketsPanelProps) => {
-  const { tickets, assigned, candidates, read, groupedTickets } = useSidebarTickets(
+  const { tickets, assigned, candidates, read, groupedTickets, refresh } = useSidebarTickets(
     dashboard,
     excluded,
   );
@@ -171,6 +205,9 @@ export const TicketsPanel = ({
       <TicketHeading
         total={tickets.length}
         assigned={assigned}
+        onRefresh={() => {
+          void refresh();
+        }}
         collapsed={collapsed}
         listId={listId}
         onToggle={onToggle}

@@ -80,6 +80,7 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
 
   public let issue: JiraIssue
   public let viewer: String
+  public let started: Bool
   public let description: String
   public let descriptionEditable: Bool
   public let descriptionLocked: String?
@@ -90,7 +91,8 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
   public let comments: [JiraComment]
 
   private enum CodingKeys: String, CodingKey {
-    case viewer, description, descriptionEditable, descriptionLocked, reporter, created, labels, subtasks, comments
+    case viewer, started, description, descriptionEditable, descriptionLocked, reporter, created, labels, subtasks,
+      comments
   }
 
   // The issue's own fields sit beside the rest, as the server spreads them.
@@ -99,6 +101,7 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
 
     issue = try JiraIssue(from: decoder)
     viewer = try container.decode(String.self, forKey: .viewer)
+    started = try container.decodeIfPresent(Bool.self, forKey: .started) ?? false
     description = try container.decode(String.self, forKey: .description)
     descriptionEditable = try container.decodeIfPresent(Bool.self, forKey: .descriptionEditable) ?? false
     descriptionLocked = try container.decodeIfPresent(String.self, forKey: .descriptionLocked)
@@ -144,9 +147,25 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
 
   public let id: Int?
   public let name: String
+  public let projectKeys: [String]
   public let columns: [Column]
   public let stages: [String: String]
   public let backlog: String?
+
+  private enum CodingKeys: String, CodingKey {
+    case id, name, projectKeys, columns, stages, backlog
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+
+    id = try container.decodeIfPresent(Int.self, forKey: .id)
+    name = try container.decode(String.self, forKey: .name)
+    projectKeys = try container.decodeIfPresent([String].self, forKey: .projectKeys) ?? []
+    columns = try container.decode([Column].self, forKey: .columns)
+    stages = try container.decode([String: String].self, forKey: .stages)
+    backlog = try container.decodeIfPresent(String.self, forKey: .backlog)
+  }
 
   public var lanes: [Lane] {
     columns.flatMap { column in
@@ -179,6 +198,26 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
   }
 
   public func column(of issue: JiraIssue) -> String? { column(status: issue.status, statusId: issue.statusId) }
+
+  public func boardStage(status: String, statusId: String?) -> String? {
+    lanes.first { holds($0, status: status, statusId: statusId) }?.stage
+  }
+
+  public func isStartable(
+    key: String, status: String, statusId: String?, assigneeAccountId: String?, viewer: String, started: Bool = false
+  ) -> Bool {
+    guard !started, !viewer.isEmpty, assigneeAccountId == viewer, JiraKey.matches(key) else { return false }
+
+    let project = String(key.split(separator: "-", maxSplits: 1).first ?? "")
+
+    return projectKeys.contains(project) && boardStage(status: status, statusId: statusId) == "building"
+  }
+
+  public func isStartable(_ detail: JiraIssueDetail, admitted: Bool = false) -> Bool {
+    isStartable(
+      key: detail.issue.key, status: detail.issue.status, statusId: detail.issue.statusId,
+      assigneeAccountId: detail.issue.assignee?.accountId, viewer: detail.viewer, started: detail.started || admitted)
+  }
 
   public static func reachableStatuses(
     _ statuses: [String], from current: String, transitions: [JiraTransition]?
@@ -261,6 +300,8 @@ public struct JiraBoards: Sendable, Hashable {
 
     boards = ([chosen] + opened).filter { seen.insert($0.id).inserted }
   }
+
+  public var defaultBoard: JiraBoard? { boards.first }
 
   public var defaultId: Int? { boards.first?.id }
 

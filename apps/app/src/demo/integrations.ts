@@ -5,9 +5,9 @@ import * as z from 'zod';
 import type { GhCommand } from '~/server/github/commands';
 import { AdfNodeSchema } from '~/server/jira/adf';
 import type { AdfNode } from '~/server/jira/adf';
-import { parseJiraIssues } from '~/server/jira/jira';
+import { JIRA_READ_FAILED, parseJiraIssues } from '~/server/jira/jira';
 import type { JiraReader } from '~/server/jira/jira';
-import { JIRA_READ_FAILED, JiraNotFound } from '~/server/jira/panel';
+import { JiraNotFound } from '~/server/jira/panel';
 import type { JiraRest } from '~/server/jira/panel';
 
 import type { DemoJob } from './github';

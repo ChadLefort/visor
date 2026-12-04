@@ -65,7 +65,8 @@ const signIn = async (
 
 const start = async (
   env: NodeJS.ProcessEnv = {},
-  jiraReader = mock(async (_signal: AbortSignal): Promise<CreateTicket[]> => []),
+  jiraReader?: (signal: AbortSignal) => Promise<CreateTicket[]>,
+  integrationCommands?: Parameters<typeof openApplication>[0]['integrationCommands'],
 ) => {
   const repository = await mkdtemp(join(tmpdir(), 'visor-jira-repo-'));
   const config = loadConfig({ JIRA_WORKSPACE: repository, ...env });
@@ -79,7 +80,13 @@ const start = async (
     modelOptions: createFixtureModels().options,
     owner: fixture.owner,
     piForkRoot: join(dirname(fixture.database), 'pi-exports'),
-    jiraReader,
+    ...(integrationCommands ? { integrationCommands } : {}),
+    ...(jiraReader || !integrationCommands
+      ? {
+          jiraReader:
+            jiraReader ?? mock(async (_signal: AbortSignal): Promise<CreateTicket[]> => []),
+        }
+      : {}),
   });
 
   await seedProjects(app, [repository]);
@@ -416,6 +423,151 @@ const assignedRefreshAndStartTests = () => {
     expect(reader).toHaveBeenCalledTimes(1);
     expect(await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT)).toEqual(before);
     expect((await app.dashboard()).tickets).toEqual([]);
+    expect(await app.harness.snapshot(JiraDoc, app.root.id, BACKGROUND_CONTEXT)).toEqual({
+      baseline: false,
+      seen: [],
+      candidates: [{ key: source.key, summary: source.summary }],
+    });
+  });
+
+  it('prevents an older out-of-order assigned refresh from overwriting a newer one', async () => {
+    const first = Promise.withResolvers<CreateTicket[]>();
+    let call = 0;
+
+    const reader = mock(async () => {
+      call += 1;
+
+      if (call === 1) return first.promise;
+
+      return [source];
+    });
+
+    const { request, login, app } = await start({}, reader);
+    const { cookie } = await login();
+    const headers = { Cookie: cookie };
+    const slow = request('/api/jira/assigned', { headers });
+    const fast = await request('/api/jira/assigned', { headers });
+
+    expect(fast.status).toBe(200);
+    expect(await fast.json()).toEqual([{ key: source.key, summary: source.summary }]);
+
+    first.resolve([]);
+
+    const stale = await slow;
+
+    expect(stale.status).toBe(200);
+    expect(await stale.json()).toEqual([{ key: source.key, summary: source.summary }]);
+    expect((await app.dashboard()).jira.candidates).toEqual([
+      { key: source.key, summary: source.summary },
+    ]);
+  });
+
+  it('syncs candidates with reconcileIssues after in-app writes, starts by key, and marks started issues', async () => {
+    const site = 'https://jira.example';
+    let assignee: { accountId: string; displayName: string } | null = null;
+    let status = 'To Do';
+    const searches: unknown[] = [];
+
+    const payload = () => ({
+      id: '42001',
+      key: 'PROJ-42',
+      fields: {
+        summary: 'Moved inside Visor',
+        description: 'Ready to build.',
+        issuetype: { name: 'Story', subtask: false },
+        status: { name: status, statusCategory: { key: 'indeterminate' } },
+        priority: { name: 'Medium' },
+        assignee,
+        updated: '2026-12-03T10:00:00.000Z',
+        labels: [],
+        subtasks: [],
+        comment: { comments: [] },
+      },
+      editmeta: { fields: {} },
+    });
+
+    const jiraRest = {
+      site: async () => site,
+      avatar: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
+      attachment: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
+      request: async (path: string, options: { method?: string; body?: unknown } = {}) => {
+        if (path === '/myself') return { accountId: 'me', displayName: 'Owner' };
+
+        if (path === '/issue/PROJ-42/assignee' && options.method === 'PUT') {
+          assignee = { accountId: 'me', displayName: 'Owner' };
+
+          return {};
+        }
+
+        if (path === '/issue/PROJ-42/transitions' && options.method === 'POST') {
+          status = 'In Progress';
+
+          return {};
+        }
+
+        if (path === '/search/jql') {
+          searches.push(options.body);
+
+          return {
+            issues: assignee?.accountId === 'me' && status === 'In Progress' ? [payload()] : [],
+          };
+        }
+
+        if (path.startsWith('/issue/PROJ-42?')) return payload();
+
+        throw new Error(`Unexpected Jira path: ${path}`);
+      },
+    };
+
+    const { request, login, app } = await start({}, undefined, { jiraRest });
+    const { cookie } = await login();
+    const headers = { Cookie: cookie };
+
+    const before = await (await request('/api/jira/issues/PROJ-42', { headers })).json();
+
+    expect(before.started).toBeUndefined();
+
+    expect(
+      (
+        await request('/api/jira/issues/PROJ-42/assignee', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ accountId: 'me' }),
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await request('/api/jira/issues/PROJ-42/transitions', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ id: '21' }),
+        })
+      ).status,
+    ).toBe(200);
+
+    await eventually(async () => (await app.dashboard()).jira.candidates?.[0]?.key === 'PROJ-42');
+    expect(searches.at(-1)).toMatchObject({ reconcileIssues: [42_001] });
+
+    const searchCount = searches.length;
+    const started = await request('/api/jira/PROJ-42/start', { method: 'POST', headers });
+
+    expect(started.status).toBe(201);
+    expect(searches).toHaveLength(searchCount);
+
+    expect(
+      (
+        await request('/api/conversations/archive', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ key: 'PROJ-42', archived: true }),
+        })
+      ).status,
+    ).toBe(200);
+
+    const after = await (await request('/api/jira/issues/PROJ-42', { headers })).json();
+
+    expect(after.started).toBe(true);
   });
 
   it("answers an empty list when the Jira CLI finds nothing in the board's building lanes", async () => {

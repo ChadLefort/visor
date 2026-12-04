@@ -85,7 +85,7 @@ struct JiraIssueView: View {
       }
       .padding(.vertical, 4)
 
-      if app.dashboard?.jira?.candidates?.contains(where: { $0.key == key }) == true { start }
+      if canStart(detail) { start }
     }
     .listRowBackground(Palette.panel)
   }
@@ -302,10 +302,22 @@ struct JiraIssueView: View {
 
   private var detail: JiraIssueDetail? { issue.value }
 
+  private func canStart(_ detail: JiraIssueDetail) -> Bool {
+    guard let defaultBoard = board.boards?.defaultBoard else { return false }
+
+    let admitted =
+      app.dashboard?.tickets.contains { $0.key == key } == true
+      || app.dashboard?.chats?.contains { $0.key == key } == true
+
+    return defaultBoard.isStartable(detail, admitted: admitted)
+  }
+
   private func load() async {
-    await issue.load(app.client) { try await $0.jiraIssue(key) }
+    async let detailRead: Void = issue.load(app.client) { try await $0.jiraIssue(key) }
 
     if board.boards == nil { await board.loadBoards(app.client) }
+
+    await detailRead
   }
 
   private func startWork() async -> String? {

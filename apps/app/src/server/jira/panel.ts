@@ -9,9 +9,11 @@ import {
   parseJiraIssueDetail,
 } from '@visor/shared/jira/jira-issues';
 import {
+  isStartableJiraIssue,
   JIRA_KEY,
   jiraBoardJql,
   jiraBoardSubtasksJql,
+  jiraInProgressJql,
   jiraProjectJql,
 } from '@visor/shared/jira/jira-panel';
 import type {
@@ -23,6 +25,7 @@ import type {
 } from '@visor/shared/jira/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { SUGGESTED } from '@visor/shared/search';
+import type { CreateTicket } from '@visor/shared/types';
 import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -31,6 +34,8 @@ import { readImageResponse } from '~/server/images/remote-image';
 
 import { markdownToAdf } from './adf';
 import { descriptionEdit, descriptionMedia } from './description';
+import { JIRA_PAGE_LIMIT, JIRA_READ_FAILED, JiraReadFailure, parseJiraIssueRecord } from './jira';
+import { createIssueReconciler } from './reconcile';
 
 export type JiraRest = {
   request: (
@@ -64,7 +69,6 @@ export class JiraRefusal extends JiraError {
   }
 }
 
-export const JIRA_READ_FAILED = 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.';
 const MAX_JSON = 8 * 1024 * 1024;
 const MAX_AVATAR = 512 * 1024;
 const MAX_ATTACHMENT = 10 * 1024 * 1024;
@@ -246,6 +250,8 @@ const FIELDS = [
 ];
 
 const DESCRIPTION_FIELDS = ['description', 'attachment'];
+const INTAKE_FIELDS = ['summary', 'description', 'issuetype'];
+const ASSIGNED_ISSUE_FIELDS = [...INTAKE_FIELDS, 'status', 'assignee'].join(',');
 
 const DETAIL_FIELDS = [...FIELDS, 'reporter', 'labels', ...DESCRIPTION_FIELDS, 'comment'].join(',');
 
@@ -276,6 +282,7 @@ type PanelContext = {
   rest: JiraRest;
   board: ReadJiraBoard;
   me: ReturnType<typeof createPromiseCache<undefined, string>>;
+  reconciler: ReturnType<typeof createIssueReconciler>;
 };
 
 const read = async <T>(load: () => Promise<T>) => {
@@ -290,27 +297,36 @@ const read = async <T>(load: () => Promise<T>) => {
 
 // Jira answers up to 100 issues a page, so more follows its token for the next one.
 const searchPages = async (
-  rest: JiraRest,
+  panel: PanelContext,
   jql: string,
   limit: number,
+  fields: readonly string[],
   signal?: AbortSignal,
 ): Promise<unknown[]> => {
+  const reconcileIssues = await panel.reconciler.ids(
+    (key) => panel.rest.request(`/issue/${key}?fields=summary`, { signal }),
+    signal,
+  );
+
   const issues: unknown[] = [];
   let token = '';
 
   do {
     const value = SearchSchema.parse(
-      await rest.request('/search/jql', {
+      await panel.rest.request('/search/jql', {
         method: 'POST',
         body: {
           jql,
-          fields: FIELDS,
+          fields,
           maxResults: Math.min(100, limit - issues.length),
+          ...(reconcileIssues.length ? { reconcileIssues } : {}),
           ...(token ? { nextPageToken: token } : {}),
         },
         signal,
       }),
     );
+
+    for (const issue of value.issues) panel.reconciler.remember(issue);
 
     issues.push(...value.issues);
     token = value.nextPageToken;
@@ -319,8 +335,11 @@ const searchPages = async (
   return issues;
 };
 
-const search = async (rest: JiraRest, jql: string, limit: number, signal?: AbortSignal) => {
-  const [site, issues] = await Promise.all([rest.site(), searchPages(rest, jql, limit, signal)]);
+const search = async (panel: PanelContext, jql: string, limit: number, signal?: AbortSignal) => {
+  const [site, issues] = await Promise.all([
+    panel.rest.site(),
+    searchPages(panel, jql, limit, FIELDS, signal),
+  ]);
 
   return issues.flatMap((issue) => parseJiraIssue(issue, site) ?? []);
 };
@@ -329,6 +348,81 @@ const myself = (panel: PanelContext, signal?: AbortSignal) =>
   panel.me.read(undefined, () =>
     panel.rest.request('/myself', { signal }).then((value) => AccountSchema.parse(value).accountId),
   );
+
+const isTimeoutError = (error: unknown) =>
+  error instanceof JiraError && error.cause instanceof Error && error.cause.name === 'TimeoutError';
+
+const readIntake = async <T>(signal: AbortSignal | undefined, load: () => Promise<T>) => {
+  signal?.throwIfAborted();
+
+  try {
+    const result = await load();
+
+    signal?.throwIfAborted();
+
+    return result;
+  } catch (error) {
+    signal?.throwIfAborted();
+
+    if (error instanceof JiraReadFailure) throw error;
+
+    throw new JiraReadFailure(isTimeoutError(error) ? 'slow' : 'rest', { cause: error });
+  }
+};
+
+const readAssigned = (panel: PanelContext, signal?: AbortSignal): Promise<CreateTicket[]> =>
+  readIntake(signal, async () => {
+    const jql = jiraInProgressJql(await panel.board());
+
+    if (!jql) return [];
+
+    const [site, issues] = await Promise.all([
+      panel.rest.site(),
+      searchPages(panel, `${jql} ORDER BY updated DESC`, JIRA_PAGE_LIMIT, INTAKE_FIELDS, signal),
+    ]);
+
+    return issues.map((issue) => parseJiraIssueRecord(issue, site));
+  });
+
+const readAssignedIssue = (
+  panel: PanelContext,
+  key: string,
+  board: JiraBoard,
+  signal?: AbortSignal,
+): Promise<CreateTicket | undefined> =>
+  readIntake(signal, async () => {
+    let value: unknown;
+    let site: string | undefined;
+    let viewer: string;
+
+    try {
+      [site, value, viewer] = await Promise.all([
+        panel.rest.site(),
+        panel.rest.request(`/issue/${key}?fields=${ASSIGNED_ISSUE_FIELDS}`, { signal }),
+        myself(panel, signal),
+      ]);
+    } catch (error) {
+      if (error instanceof JiraNotFound) return undefined;
+
+      throw error;
+    }
+
+    panel.reconciler.remember(value);
+
+    const issue = parseJiraIssue(value, site);
+
+    if (!issue || issue.key !== key) throw new JiraReadFailure('rest');
+
+    const startable = isStartableJiraIssue(board, {
+      key: issue.key,
+      status: issue.status,
+      ...(issue.statusId ? { statusId: issue.statusId } : {}),
+      ...(issue.assignee ? { assigneeAccountId: issue.assignee.accountId } : {}),
+      viewer,
+    });
+
+    return startable ? parseJiraIssueRecord(value, site) : undefined;
+  });
 
 type BoardSearch = (board: JiraBoard) => Promise<JiraIssue[]>;
 
@@ -348,19 +442,14 @@ const readBoardIssues = (
   });
 
 const readBoard = (panel: PanelContext, id?: number, signal?: AbortSignal) =>
-  readBoardIssues(
-    panel,
-    (board) => search(panel.rest, jiraBoardJql(board), 1000, signal),
-    id,
-    signal,
-  );
+  readBoardIssues(panel, (board) => search(panel, jiraBoardJql(board), 1000, signal), id, signal);
 
 const readSuggestions = (panel: PanelContext, id?: number, signal?: AbortSignal) =>
   readBoardIssues(
     panel,
     async (board) => {
       const tiers = await Promise.all(
-        jiraLinkSuggestionsJql(board).map((jql) => search(panel.rest, jql, SUGGESTED, signal)),
+        jiraLinkSuggestionsJql(board).map((jql) => search(panel, jql, SUGGESTED, signal)),
       );
 
       return tiers.flat().slice(0, SUGGESTED);
@@ -376,7 +465,7 @@ const readSubtasks = (panel: PanelContext, id?: number, signal?: AbortSignal) =>
     panel,
     async (board) => {
       try {
-        const subtasks = await search(panel.rest, jiraBoardSubtasksJql(board), 1000, signal);
+        const subtasks = await search(panel, jiraBoardSubtasksJql(board), 1000, signal);
 
         return subtasks.filter((issue) => issue.parent);
       } catch (error) {
@@ -404,7 +493,7 @@ const searchIssues = (panel: PanelContext, query: string, signal?: AbortSignal) 
       ? `key = ${term.toUpperCase()}`
       : `${jiraProjectJql(await panel.board())} AND text ~ "${term.replaceAll(/["\\]/g, String.raw`\$&`)}" ORDER BY updated DESC`;
 
-    return search(panel.rest, jql, 40, signal);
+    return search(panel, jql, 40, signal);
   });
 };
 
@@ -419,6 +508,8 @@ const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
       panel.rest.request(`/issue/${key}?fields=${DETAIL_FIELDS}&expand=editmeta`, { signal }),
       myself(panel, signal),
     ]);
+
+    panel.reconciler.remember(value);
 
     const detail = parseJiraIssueDetail(value, site);
 
@@ -517,9 +608,9 @@ const readTransitions = (rest: JiraRest, key: string, signal?: AbortSignal) =>
   );
 
 // The owner moving their issue; the agent never calls this.
-const transition = async (rest: JiraRest, key: string, id: string) => {
+const transition = async (panel: PanelContext, key: string, id: string) => {
   try {
-    await rest.request(`/issue/${key}/transitions`, {
+    await panel.rest.request(`/issue/${key}/transitions`, {
       method: 'POST',
       body: { transition: { id } },
     });
@@ -529,18 +620,22 @@ const transition = async (rest: JiraRest, key: string, id: string) => {
       "Jira didn't accept that status change. Check the issue's workflow.",
     );
   }
+
+  panel.reconciler.markWritten(key);
 };
 
 // The owner assigning the issue, or unassigning it with null; the agent never calls this.
-const assign = async (rest: JiraRest, key: string, accountId: string | null) => {
+const assign = async (panel: PanelContext, key: string, accountId: string | null) => {
   try {
-    await rest.request(`/issue/${key}/assignee`, { method: 'PUT', body: { accountId } });
+    await panel.rest.request(`/issue/${key}/assignee`, { method: 'PUT', body: { accountId } });
   } catch (error) {
     throw changeFailure(
       error,
       "Jira didn't accept that assignee. Check they can work on the issue.",
     );
   }
+
+  panel.reconciler.markWritten(key);
 };
 
 // Whether Jira has the issue; a key it doesn't know, like TEST-2026 in a release branch, isn't one.
@@ -557,12 +652,20 @@ const exists = async (rest: JiraRest, key: string, signal?: AbortSignal) => {
 };
 
 export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
-  const panel: PanelContext = { rest, board, me: createPromiseCache() };
+  const panel: PanelContext = {
+    rest,
+    board,
+    me: createPromiseCache(),
+    reconciler: createIssueReconciler(),
+  };
 
   return {
     board: (id?: number, signal?: AbortSignal) => readBoard(panel, id, signal),
     subtasks: (id?: number, signal?: AbortSignal) => readSubtasks(panel, id, signal),
     suggestions: (id?: number, signal?: AbortSignal) => readSuggestions(panel, id, signal),
+    assigned: (signal?: AbortSignal) => readAssigned(panel, signal),
+    assignedIssue: (key: string, target: JiraBoard, signal?: AbortSignal) =>
+      readAssignedIssue(panel, key, target, signal),
     search: (query: string, signal?: AbortSignal) => searchIssues(panel, query, signal),
     issue: (key: string, signal?: AbortSignal) => readIssue(panel, key, signal),
     users: (key: string, query: string, signal?: AbortSignal) =>
@@ -570,8 +673,8 @@ export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
     comment: (key: string, markdown: string) => comment(rest, key, markdown),
     describe: (key: string, input: JiraDescriptionInput) => describe(rest, key, input),
     transitions: (key: string, signal?: AbortSignal) => readTransitions(rest, key, signal),
-    transition: (key: string, id: string) => transition(rest, key, id),
-    assign: (key: string, accountId: string | null) => assign(rest, key, accountId),
+    transition: (key: string, id: string) => transition(panel, key, id),
+    assign: (key: string, accountId: string | null) => assign(panel, key, accountId),
     avatar: (url: string, signal?: AbortSignal) => rest.avatar(url, signal),
     attachment: (id: string, signal?: AbortSignal) => rest.attachment(id, signal),
     exists: (key: string, signal?: AbortSignal) => exists(rest, key, signal),

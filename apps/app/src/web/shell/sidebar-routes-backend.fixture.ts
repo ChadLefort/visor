@@ -123,6 +123,10 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
 
     if (request.method === 'GET' && path === '/api/settings') return Response.json(settingsFixture);
 
+    if (request.method === 'GET' && path === '/api/jira/assigned') {
+      return Response.json(data.jira.candidates ?? []);
+    }
+
     if (path.startsWith('/api/')) {
       return Response.json({ error: 'No live services in this fixture' }, { status: 404 });
     }

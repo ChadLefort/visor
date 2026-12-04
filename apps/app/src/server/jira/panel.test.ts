@@ -4,7 +4,8 @@ import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import * as z from 'zod/mini';
 
-import { createJiraPanel, createJiraRest, JiraRefusal } from './panel';
+import { JiraReadFailure } from './jira';
+import { createJiraPanel, createJiraRest, JiraNotFound, JiraRefusal } from './panel';
 import type { JiraRest } from './panel';
 
 const SITE = 'https://example.atlassian.net';
@@ -567,4 +568,122 @@ test('a missing token fails without calling Jira', async () => {
 
   await expect(rest.request('/myself')).rejects.toThrow('JIRA_API_TOKEN');
   expect(called).toBe(false);
+});
+
+test('assign and transition reconcile written issue IDs on subsequent JQL searches', async () => {
+  const { calls, panel } = fake((path) => {
+    if (path === '/myself') return user('me', 'Chell');
+
+    if (path === '/search/jql') {
+      return {
+        issues: [
+          { id: '10042', ...issue('PROJ-1', user('me', 'Chell')) },
+          { id: '10043', ...issue('PROJ-2') },
+        ],
+      };
+    }
+
+    return {};
+  });
+
+  await panel.board();
+  expect(calls.find((call) => call.path === '/search/jql')?.body).not.toHaveProperty(
+    'reconcileIssues',
+  );
+
+  await panel.assign('PROJ-2', 'me');
+  await panel.transition('PROJ-1', '31');
+  calls.length = 0;
+
+  await panel.assigned();
+  expect(calls.find((call) => call.path === '/search/jql')?.body).toMatchObject({
+    jql: 'project = PROJ AND assignee = currentUser() AND status = "In Progress" ORDER BY updated DESC',
+    fields: ['summary', 'description', 'issuetype'],
+    reconcileIssues: [10_043, 10_042],
+  });
+});
+
+test('assignedIssue checks a single issue directly against the board and viewer', async () => {
+  const jiraBoard: JiraBoard = {
+    id: 1,
+    name: 'Sprint',
+    projectKeys: ['TEST'],
+    columns: [
+      { name: 'To Do', statuses: [{ id: '10', name: 'To Do' }] },
+      { name: 'Developing', statuses: [{ id: '20', name: 'Developing' }] },
+    ],
+    stages: { 10: 'new', 20: 'building' },
+  };
+
+  let response: unknown = {
+    id: '20001',
+    key: 'TEST-5',
+    fields: {
+      summary: 'Direct lookup',
+      description: 'Fresh body',
+      issuetype: { name: 'Story', subtask: false },
+      status: { id: '20', name: 'Developing' },
+      assignee: user('me', 'Chell'),
+    },
+  };
+
+  const { calls, panel } = fake((path) => {
+    if (path === '/myself') return user('me', 'Chell');
+
+    if (path.startsWith('/issue/TEST-404?')) throw new JiraNotFound('missing');
+
+    return response;
+  }, jiraBoard);
+
+  expect(await panel.assignedIssue('TEST-5', jiraBoard)).toEqual({
+    key: 'TEST-5',
+    summary: 'Direct lookup',
+    description: 'Fresh body',
+  });
+  expect(calls.some((call) => call.path === '/search/jql')).toBe(false);
+
+  expect(await panel.assignedIssue('TEST-404', jiraBoard)).toBeUndefined();
+
+  response = {
+    ...(response as object),
+    fields: {
+      ...(response as { fields: object }).fields,
+      status: { id: '10', name: 'To Do' },
+    },
+  };
+  expect(await panel.assignedIssue('TEST-5', jiraBoard)).toBeUndefined();
+});
+
+test('REST intake wraps timeouts as slow and other failures as rest errors', async () => {
+  const timeout = new DOMException('timed out', 'TimeoutError');
+
+  const slowRest = createJiraRest({
+    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
+    token: () => 'secret',
+    fetch: (async () => {
+      throw timeout;
+    }) as unknown as typeof fetch,
+  });
+
+  const slowPanel = createJiraPanel(slowRest, async () => DEFAULT_JIRA_BOARD);
+
+  expect(await slowPanel.assigned().catch((error: unknown) => error)).toMatchObject({
+    name: JiraReadFailure.name,
+    kind: 'slow',
+  });
+
+  const broken = fake(() => {
+    throw new Error('offline');
+  });
+
+  expect(await broken.panel.assigned().catch((error: unknown) => error)).toMatchObject({
+    name: JiraReadFailure.name,
+    kind: 'rest',
+  });
+
+  const idleBoard: JiraBoard = { ...DEFAULT_JIRA_BOARD, stages: { 1: 'new', 4: 'done' } };
+  const idle = fake(() => ({ issues: [] }), idleBoard);
+
+  expect(await idle.panel.assigned()).toEqual([]);
+  expect(idle.calls).toHaveLength(0);
 });

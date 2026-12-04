@@ -85,6 +85,29 @@ const heldBack = new WeakSet<CreateTicket>();
 
 const startsOnItsOwn = (ticket: CreateTicket) => !heldBack.has(ticket);
 
+export const parseJiraIssueRecord = (value: unknown, server?: string): CreateTicket => {
+  const issue = parseOrThrow(
+    IssueSchema,
+    value,
+    () => new Error('Jira returned an invalid issue; cursor was not advanced.'),
+  );
+
+  const ticket: CreateTicket = {
+    key: issue.key,
+    summary: issue.fields.summary,
+    description:
+      typeof issue.fields.description === 'string'
+        ? issue.fields.description
+        : JSON.stringify(issue.fields.description ?? 'No description supplied.'),
+  };
+
+  rememberJiraSource(ticket, issue, server);
+
+  if (isPartOrContainer(issue.fields.issuetype)) heldBack.add(ticket);
+
+  return ticket;
+};
+
 export const parseJiraIssues = (raw: string): CreateTicket[] => {
   const issues = parseOrThrow(
     IssuesSchema,
@@ -92,35 +115,17 @@ export const parseJiraIssues = (raw: string): CreateTicket[] => {
     () => new Error('Unexpected Jira response; cursor was not advanced.'),
   );
 
-  return issues.map((value) => {
-    const issue = parseOrThrow(
-      IssueSchema,
-      value,
-      () => new Error('Jira returned an invalid issue; cursor was not advanced.'),
-    );
-
-    const ticket: CreateTicket = {
-      key: issue.key,
-      summary: issue.fields.summary,
-      description:
-        typeof issue.fields.description === 'string'
-          ? issue.fields.description
-          : JSON.stringify(issue.fields.description ?? 'No description supplied.'),
-    };
-
-    rememberJiraSource(ticket, issue);
-
-    if (isPartOrContainer(issue.fields.issuetype)) heldBack.add(ticket);
-
-    return ticket;
-  });
+  return issues.map((value) => parseJiraIssueRecord(value));
 };
 
+export const JIRA_READ_FAILED = 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.';
+
+// oxlint-disable-next-line visor/comments
 /**
- * How a Jira CLI read failed, told apart only by how the command ended. jira exits 1 for a refused
+ * How a Jira read failed, told apart only by how the call ended. jira exits 1 for a refused
  * token, no network and a bad query alike, and what it prints can hold credentials.
  */
-export type JiraReadFailureKind = 'missing' | 'slow' | 'other';
+export type JiraReadFailureKind = 'missing' | 'slow' | 'rest' | 'other';
 
 export class JiraReadFailure extends Error {
   constructor(
@@ -135,6 +140,7 @@ export class JiraReadFailure extends Error {
 const READ_FAILED: Record<JiraReadFailureKind, string> = {
   missing: "Visor can't find the Jira CLI, jira. Install it and run `jira init`.",
   slow: "Jira didn't answer in time.",
+  rest: JIRA_READ_FAILED,
   other:
     "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
 };
@@ -184,6 +190,12 @@ const readIssues = async (jira: string, jql: string, signal: AbortSignal) => {
 };
 
 export type JiraReader = (signal: AbortSignal) => Promise<CreateTicket[]>;
+
+export type JiraTicketReader = (
+  key: string,
+  board: JiraBoard,
+  signal: AbortSignal,
+) => Promise<CreateTicket | undefined>;
 
 export const createInProgressReader =
   (readBoard: () => Promise<JiraBoard>, jira = 'jira'): JiraReader =>

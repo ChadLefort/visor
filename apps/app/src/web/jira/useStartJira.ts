@@ -1,4 +1,5 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import type { WorkspaceRuntime } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
@@ -6,6 +7,8 @@ import { useState } from 'react';
 
 import { conversations, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+
+import { issueOptions } from './queries';
 
 export const useStartJira = (key: string, onStarted: (ticket: string) => void) => {
   const client = useQueryClient();
@@ -20,6 +23,9 @@ export const useStartJira = (key: string, onStarted: (ticket: string) => void) =
     // No Try again: starting is work, and the Start control is still there for another go.
     onError: (error) => toast.error(`Couldn't start ${key}`, { error }),
     onSuccess: (ticket) => {
+      client.setQueryData<JiraIssueDetail>(issueOptions(key).queryKey, (issue) =>
+        issue ? { ...issue, started: true } : issue,
+      );
       // A new item opens at once, so the sidebar reads it now rather than at the next tick.
       void refreshDashboard(client);
       onStarted(ticket.key);

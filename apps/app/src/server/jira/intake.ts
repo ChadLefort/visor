@@ -1,9 +1,14 @@
-import { boardProjects, boardStatuses, orList } from '@visor/shared/jira/jira-panel';
+import {
+  boardProjects,
+  boardStatuses,
+  isBoardTicketKey,
+  orList,
+} from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type { CreateTicket } from '@visor/shared/types';
 
 import { JIRA_PAGE_LIMIT, jiraReadMessage } from './jira';
-import type { JiraReader } from './jira';
+import type { JiraReader, JiraTicketReader } from './jira';
 
 export class JiraIntakeError extends Error {
   constructor(
@@ -15,18 +20,23 @@ export class JiraIntakeError extends Error {
   }
 }
 
-const readAssignedTickets = async (signal: AbortSignal, read: JiraReader) => {
+const readSafely = async <T>(signal: AbortSignal, load: () => Promise<T>) => {
   signal.throwIfAborted();
-  let tickets: CreateTicket[];
 
   try {
-    tickets = await read(signal);
+    const result = await load();
+
+    signal.throwIfAborted();
+
+    return result;
   } catch (error) {
     signal.throwIfAborted();
     throw new JiraIntakeError(jiraReadMessage(error), 503);
   }
+};
 
-  signal.throwIfAborted();
+const readAssignedTickets = async (signal: AbortSignal, read: JiraReader) => {
+  const tickets = await readSafely(signal, () => read(signal));
 
   if (tickets.length >= JIRA_PAGE_LIMIT) {
     throw new JiraIntakeError('Jira reached the page limit. Narrow the query before trying again.');
@@ -44,14 +54,16 @@ export const startAssignedTicket = async <T>(
   signal: AbortSignal,
   read: JiraReader,
   board: JiraBoard,
+  readOne?: JiraTicketReader,
 ): Promise<T> => {
-  if (!board.projectKeys.some((project) => new RegExp(`^${project}-\\d+$`).test(key))) {
+  if (!isBoardTicketKey(board, key)) {
     throw new JiraIntakeError(`Select an assigned ${boardProjects(board)} ticket.`);
   }
 
   // A saved baseline is not authority to start a ticket whose assignment or status changed.
-  const candidates = await readAssignedTickets(signal, read);
-  const ticket = candidates.find((candidate) => candidate.key === key);
+  const ticket = readOne
+    ? await readSafely(signal, () => readOne(key, board, signal))
+    : (await readAssignedTickets(signal, read)).find((candidate) => candidate.key === key);
 
   if (!ticket) {
     throw new JiraIntakeError(

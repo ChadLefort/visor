@@ -99,7 +99,11 @@ import { createIntegrations, createPanels } from '~/server/integrations/runtime'
 import type { Integrations } from '~/server/integrations/runtime';
 import { createTicketCiReaders } from '~/server/integrations/ticket-ci';
 import { createJiraWatcher } from '~/server/jira/jira';
-import { createTicketAdmission, ensureJiraWatcher } from '~/server/jira/runtime';
+import {
+  createJiraCandidateStore,
+  createTicketAdmission,
+  ensureJiraWatcher,
+} from '~/server/jira/runtime';
 import type { TicketAdmission } from '~/server/jira/runtime';
 import {
   createApplicationLink,
@@ -1263,7 +1267,32 @@ const backupsOf = (core: ApplicationCore) =>
     build: startupBuild,
   });
 
-const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) => {
+const createJiraFeature = (core: ApplicationCore, shutdown: AbortSignal) => {
+  const { harness, root } = core;
+  const candidates = createJiraCandidateStore(harness, root);
+
+  const jira = {
+    createTicket: core.createTicket,
+    readAssignedJiraTickets: core.integrations.jiraReader,
+    ...(core.integrations.jiraTicketReader
+      ? { readAssignedJiraTicket: core.integrations.jiraTicketReader }
+      : {}),
+    beginAssignedRefresh: candidates.begin,
+    saveAssignedJiraCandidates: candidates.save,
+    syncAssigned: () => candidates.sync((signal) => jira.readAssignedJiraTickets(signal), shutdown),
+    readJiraBoard: () => core.integrations.jiraBoard(),
+    findTicket: core.integrations.findTicket,
+    boardKeys: () => readBoardKeys(harness, root),
+  };
+
+  return jira;
+};
+
+const createApplicationReads = (
+  core: ApplicationCore,
+  parts: ApplicationParts,
+  jiraSyncSignal: AbortSignal,
+) => {
   const { harness, root } = core;
   const { usage } = parts;
   const models = createModelReads(core, usage);
@@ -1284,13 +1313,7 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     piFork: createPiFork(core, parts.lifecycle),
     root,
     repositoryProvider: core.integrations.repositoryProvider,
-    jira: {
-      createTicket: core.createTicket,
-      readAssignedJiraTickets: core.integrations.jiraReader,
-      readJiraBoard: () => core.integrations.jiraBoard(),
-      findTicket: core.integrations.findTicket,
-      boardKeys: () => readBoardKeys(harness, root),
-    },
+    jira: createJiraFeature(core, jiraSyncSignal),
     dashboard: parts.dashboard,
     archived: (query: ArchivedQuery) =>
       readArchivedPage(
@@ -1430,7 +1453,12 @@ const ownerChatOptions = (
   };
 };
 
-const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts) => {
+const createApplicationActions = (
+  core: ApplicationCore,
+  parts: ApplicationParts,
+  jira: ReturnType<typeof createJiraFeature>,
+  stopJiraSync: () => void,
+) => {
   // What closes the servers a provider keeps running, which hold the account that was signed in.
   const agentServers: Readonly<Record<string, () => Promise<void>>> = {
     [antigravityProvider.id]: core.antigravity.close,
@@ -1482,11 +1510,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
         now: options.now,
         readSettings,
         startChat: (link, how) => todoChatStarter(chatOptions, link, how),
-        jira: {
-          createTicket: core.createTicket,
-          readAssignedJiraTickets: core.integrations.jiraReader,
-          readJiraBoard: () => core.integrations.jiraBoard(),
-        },
+        jira,
         startLocalTask: localTasks.startLocalTask,
         agentFor: (model) => chosenAgentSettings(core.modelState, model),
         peers: todoPeers(core, parts),
@@ -1507,6 +1531,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     pins: createPinContext(core.late, projects.readProjects),
     notices: createNoticeContext(core.late, parts.dashboard, parts.dismissals),
     close: () => {
+      stopJiraSync();
       lifecycle.closing ??= closeApplication(core, parts);
 
       return lifecycle.closing;
@@ -1582,9 +1607,12 @@ export const openApplication = async (options: ApplicationOptions) => {
   try {
     await startApplicationServices(options, core, parts);
 
+    const jiraSync = new AbortController();
+    const reads = createApplicationReads(core, parts, jiraSync.signal);
+
     const opened = {
-      ...createApplicationReads(core, parts),
-      ...createApplicationActions(core, parts),
+      ...reads,
+      ...createApplicationActions(core, parts, reads.jira, () => jiraSync.abort()),
     };
 
     const profile = profilePaths(options.config.database);

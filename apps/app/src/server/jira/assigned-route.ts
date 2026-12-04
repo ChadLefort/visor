@@ -9,19 +9,27 @@ import * as z from 'zod';
 import { jsonBody, noQuery, paramOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { JiraIntakeError, refreshAssignedTickets } from '~/server/jira/intake.ts';
-import type { JiraReader } from '~/server/jira/jira';
+import type { JiraReader, JiraTicketReader } from '~/server/jira/jira';
 import { startJiraTicket } from '~/server/jira/runtime';
 import type { TicketAdmission } from '~/server/jira/runtime';
 
 type AssignedJira = {
   createTicket: TicketAdmission;
   readAssignedJiraTickets: JiraReader;
+  readAssignedJiraTicket?: JiraTicketReader;
+  beginAssignedRefresh: () => number;
+  saveAssignedJiraCandidates: (
+    run: number,
+    candidates: { key: string; summary: string }[],
+  ) => Promise<{ key: string; summary: string }[]>;
   readJiraBoard: () => Promise<JiraBoard>;
   boardKeys: () => Promise<ReadonlySet<string>>;
 };
 
 // A ticket already on the board, archived or not, isn't offered to start again.
 const assignedRefresh = async (app: AssignedJira, c: Context<ApiEnv>) => {
+  const run = app.beginAssignedRefresh();
+
   const candidates = await refreshAssignedTickets(c.req.raw.signal, (signal) =>
     app.readAssignedJiraTickets(signal),
   );
@@ -30,9 +38,11 @@ const assignedRefresh = async (app: AssignedJira, c: Context<ApiEnv>) => {
     return c.json({ error: 'Sign in to read assigned tickets.' }, 401);
   }
 
+  const saved = await app.saveAssignedJiraCandidates(run, candidates);
+
   const started = await app.boardKeys();
 
-  return c.json(candidates.filter((candidate) => !started.has(candidate.key)));
+  return c.json(saved.filter((candidate) => !started.has(candidate.key)));
 };
 
 const assignedStart = async (

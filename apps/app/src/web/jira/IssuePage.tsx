@@ -1,6 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { MAX_JIRA_TEXT, mentionMarkdown } from '@visor/shared/jira/jira-panel';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import {
+  isStartableJiraIssue,
+  MAX_JIRA_TEXT,
+  mentionMarkdown,
+} from '@visor/shared/jira/jira-panel';
 import type { JiraComment, JiraIssueDetail, JiraPerson } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
 import { Button, CopyButton, RefreshButton } from '@visor/ui/controls/controls';
@@ -27,16 +32,26 @@ import { IssueSkeleton } from './IssueSkeleton';
 import { JiraStatus } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { issueOptions, issues, readAssignable } from './queries';
+import { useDefaultJiraBoard } from './useJiraBoard';
 import { useStartJira } from './useStartJira';
 import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 
-// Starting runs the staged workflow; only unstarted tickets assigned to you in an in-progress lane
-// can start.
 const StartTicket: FC<{ issue: JiraIssueDetail }> = ({ issue }) => {
-  const startable = useDashboardPart(({ jira }) =>
-    Boolean(jira.candidates?.some((candidate) => candidate.key === issue.key)),
+  const board = useDefaultJiraBoard();
+
+  const admitted = useDashboardPart((dashboard) =>
+    conversationsOf(dashboard).some((item) => item.key === issue.key),
   ).data;
+
+  const startable = isStartableJiraIssue(board, {
+    key: issue.key,
+    status: issue.status,
+    ...(issue.statusId ? { statusId: issue.statusId } : {}),
+    ...(issue.assignee ? { assigneeAccountId: issue.assignee.accountId } : {}),
+    viewer: issue.viewer,
+    started: Boolean(issue.started || admitted),
+  });
 
   const [, select] = useSelectedTicket();
   const start = useStartJira(issue.key, select);

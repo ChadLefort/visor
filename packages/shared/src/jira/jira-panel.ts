@@ -259,6 +259,7 @@ export type JiraComment = z.infer<typeof JiraCommentSchema>;
 export const JiraIssueDetailSchema = z.object({
   ...ISSUE_FIELDS,
   viewer: z.string(),
+  started: z.optional(z.boolean()),
   description: z.string(),
   descriptionEditable: z.boolean(),
   /** Why Visor can't edit it as Markdown without losing something, like its images. */
@@ -332,6 +333,25 @@ export const JiraAssigneeInputSchema = z.object({
 export const JIRA_KEY = /^[A-Z][A-Z0-9]*-\d+$/;
 
 export const ticketProjectKey = (key: string) => key.split('-', 1)[0] ?? key;
+
+export const isBoardTicketKey = (board: Pick<JiraBoard, 'projectKeys'>, key: string) =>
+  JIRA_KEY.test(key) && board.projectKeys.includes(ticketProjectKey(key));
+
+export type StartableJiraIssue = {
+  key: string;
+  status: string;
+  statusId?: string;
+  assigneeAccountId?: string;
+  viewer: string;
+  started?: boolean;
+};
+
+export const isStartableJiraIssue = (board: JiraBoard, issue: StartableJiraIssue) =>
+  !issue.started &&
+  Boolean(issue.viewer) &&
+  issue.assigneeAccountId === issue.viewer &&
+  isBoardTicketKey(board, issue.key) &&
+  boardStage(board, issue) === 'building';
 
 /** How the comment editor writes a mention; the server turns it into a Jira mention. */
 export const mentionMarkdown = (person: Pick<JiraPerson, 'accountId' | 'name'>) =>

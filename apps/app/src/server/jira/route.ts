@@ -14,7 +14,7 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { ok, panelFailure, search, ticket } from '~/server/integrations/panel-http';
 import type { Panels } from '~/server/integrations/panel-http';
 
-import { JIRA_READ_FAILED } from './panel';
+import { JIRA_READ_FAILED } from './jira';
 
 const ISSUE = '/jira/issues/:key';
 const BOARD_ID = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -60,7 +60,16 @@ export const createJiraImageRoutes = ({ jira }: Panels) =>
       image(() => jira().attachment(c.req.valid('param').id, c.req.raw.signal)),
     );
 
-export const createJiraRoutes = (panels: Panels, wrote: () => void) => {
+type JiraRouteOptions = {
+  assignmentChanged?: () => void;
+  started?: (key: string) => Promise<boolean>;
+};
+
+export const createJiraRoutes = (
+  panels: Panels,
+  wrote: () => void,
+  options: JiraRouteOptions = {},
+) => {
   const { jira, jiraBoards: boards } = panels;
 
   return new Hono<ApiEnv>()
@@ -96,9 +105,16 @@ export const createJiraRoutes = (panels: Panels, wrote: () => void) => {
     .get('/jira/issues/search', search, async (c) =>
       c.json(await jira().search(c.req.valid('query').q, c.req.raw.signal)),
     )
-    .get(ISSUE, ticket, async (c) =>
-      c.json(await jira().issue(c.req.valid('param').key, c.req.raw.signal)),
-    )
+    .get(ISSUE, ticket, async (c) => {
+      const { key } = c.req.valid('param');
+
+      const [detail, started] = await Promise.all([
+        jira().issue(key, c.req.raw.signal),
+        options.started ? options.started(key) : false,
+      ]);
+
+      return c.json({ ...detail, ...(started ? { started: true } : {}) });
+    })
     .get(`${ISSUE}/users`, ticket, search, async (c) =>
       c.json(
         await jira().users(c.req.valid('param').key, c.req.valid('query').q, c.req.raw.signal),
@@ -119,11 +135,13 @@ export const createJiraRoutes = (panels: Panels, wrote: () => void) => {
     })
     .post(`${ISSUE}/transitions`, ticket, jsonBody(JiraTransitionInputSchema), async (c) => {
       await jira().transition(c.req.valid('param').key, c.req.valid('json').id);
+      options.assignmentChanged?.();
 
       return c.json(ok);
     })
     .post(`${ISSUE}/assignee`, ticket, jsonBody(JiraAssigneeInputSchema), async (c) => {
       await jira().assign(c.req.valid('param').key, c.req.valid('json').accountId);
+      options.assignmentChanged?.();
 
       return c.json(ok);
     });

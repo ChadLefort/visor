@@ -1,0 +1,225 @@
+[
+  {
+    "name": "assigned to viewer in building lane by status id",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST", "CORE"],
+      "columns": [
+        { "name": "To Do", "statuses": [{ "id": "10", "name": "To Do" }] },
+        { "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] },
+        { "name": "Review", "statuses": [{ "id": "30", "name": "Code Review" }] },
+        { "name": "Done", "statuses": [{ "id": "40", "name": "Done" }] }
+      ],
+      "stages": { "10": "new", "20": "building", "30": "review", "40": "ignore" }
+    },
+    "issue": {
+      "key": "TEST-42",
+      "status": "In Progress",
+      "statusId": "20",
+      "assigneeAccountId": "me",
+      "viewer": "me"
+    },
+    "expected": true
+  },
+  {
+    "name": "matches renamed status by id on a Jira board",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST", "CORE"],
+      "columns": [{ "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] }],
+      "stages": { "20": "building" }
+    },
+    "issue": {
+      "key": "CORE-7",
+      "status": "Actively Building",
+      "statusId": "20",
+      "assigneeAccountId": "me",
+      "viewer": "me"
+    },
+    "expected": true
+  },
+  {
+    "name": "falls back to status name right after a local move before refetch supplies statusId",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [{ "name": "Developing", "statuses": [{ "id": "20", "name": "Developing" }] }],
+      "stages": { "20": "building" }
+    },
+    "issue": {
+      "key": "TEST-19",
+      "status": "Developing",
+      "assigneeAccountId": "me",
+      "viewer": "me"
+    },
+    "expected": true
+  },
+  {
+    "name": "rejects matching status name when statusId belongs to another lane",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [{ "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] }],
+      "stages": { "20": "building" }
+    },
+    "issue": {
+      "key": "TEST-42",
+      "status": "In Progress",
+      "statusId": "99",
+      "assigneeAccountId": "me",
+      "viewer": "me"
+    },
+    "expected": false
+  },
+  {
+    "name": "matches built-in board by status name even when statusId differs",
+    "board": {
+      "name": "Default board",
+      "projectKeys": ["PROJ"],
+      "columns": [{ "name": "In Progress", "statuses": [{ "id": "2", "name": "In Progress" }] }],
+      "stages": { "2": "building" }
+    },
+    "issue": {
+      "key": "PROJ-9",
+      "status": "In Progress",
+      "statusId": "999",
+      "assigneeAccountId": "me",
+      "viewer": "me"
+    },
+    "expected": true
+  },
+  {
+    "name": "rejects an issue already admitted to Visor",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [{ "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] }],
+      "stages": { "20": "building" }
+    },
+    "issue": {
+      "key": "TEST-42",
+      "status": "In Progress",
+      "statusId": "20",
+      "assigneeAccountId": "me",
+      "viewer": "me",
+      "started": true
+    },
+    "expected": false
+  },
+  {
+    "name": "rejects an issue assigned to someone else",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [{ "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] }],
+      "stages": { "20": "building" }
+    },
+    "issue": {
+      "key": "TEST-42",
+      "status": "In Progress",
+      "statusId": "20",
+      "assigneeAccountId": "someone-else",
+      "viewer": "me"
+    },
+    "expected": false
+  },
+  {
+    "name": "rejects an unassigned issue",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [{ "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] }],
+      "stages": { "20": "building" }
+    },
+    "issue": {
+      "key": "TEST-42",
+      "status": "In Progress",
+      "statusId": "20",
+      "viewer": "me"
+    },
+    "expected": false
+  },
+  {
+    "name": "rejects when viewer is empty",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [{ "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] }],
+      "stages": { "20": "building" }
+    },
+    "issue": {
+      "key": "TEST-42",
+      "status": "In Progress",
+      "statusId": "20",
+      "assigneeAccountId": "",
+      "viewer": ""
+    },
+    "expected": false
+  },
+  {
+    "name": "rejects a project key outside the default board",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [{ "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] }],
+      "stages": { "20": "building" }
+    },
+    "issue": {
+      "key": "OTHER-42",
+      "status": "In Progress",
+      "statusId": "20",
+      "assigneeAccountId": "me",
+      "viewer": "me"
+    },
+    "expected": false
+  },
+  {
+    "name": "rejects a malformed key",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [{ "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] }],
+      "stages": { "20": "building" }
+    },
+    "issue": {
+      "key": "TEST-",
+      "status": "In Progress",
+      "statusId": "20",
+      "assigneeAccountId": "me",
+      "viewer": "me"
+    },
+    "expected": false
+  },
+  {
+    "name": "rejects a status outside building",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [
+        { "name": "Developing", "statuses": [{ "id": "20", "name": "In Progress" }] },
+        { "name": "Review", "statuses": [{ "id": "30", "name": "Code Review" }] },
+        { "name": "Done", "statuses": [{ "id": "40", "name": "Done" }] }
+      ],
+      "stages": { "20": "building", "30": "review", "40": "ignore" }
+    },
+    "issue": {
+      "key": "TEST-42",
+      "status": "Code Review",
+      "statusId": "30",
+      "assigneeAccountId": "me",
+      "viewer": "me"
+    },
+    "expected": false
+  }
+]

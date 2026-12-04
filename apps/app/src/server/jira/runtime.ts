@@ -8,8 +8,8 @@ import type { AgentSettings, CreateTicket, WorkspaceRuntime } from '@visor/share
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { projectDirectories } from '~/server/chats/projects';
-import { JiraIntakeError, startAssignedTicket } from '~/server/jira/intake';
-import type { createJiraWatcher, JiraReader } from '~/server/jira/jira';
+import { JiraIntakeError, refreshAssignedTickets, startAssignedTicket } from '~/server/jira/intake';
+import type { createJiraWatcher, JiraReader, JiraTicketReader } from '~/server/jira/jira';
 import { JiraDoc } from '~/server/jira/jira';
 import { recordJiraAdmission } from '~/server/jira/source-links';
 import { NoTicketProject, ticketProjects } from '~/server/jira/ticket-projects';
@@ -96,7 +96,64 @@ export const createTicketAdmission =
 type AssignedJira = {
   createTicket: TicketAdmission;
   readAssignedJiraTickets: JiraReader;
+  readAssignedJiraTicket?: JiraTicketReader;
   readJiraBoard: () => Promise<JiraBoard>;
+};
+
+const SYNC_TIMEOUT_MS = 15_000;
+
+export const createJiraCandidateStore = (harness: Harness, root: Conversation) => {
+  let latest = 0;
+
+  const begin = () => {
+    latest += 1;
+
+    return latest;
+  };
+
+  const save = async (run: number, candidates: { key: string; summary: string }[]) => {
+    const previous = await harness.snapshot(JiraDoc, root.id, context);
+
+    if (run !== latest) return previous?.candidates ?? candidates;
+
+    if (
+      previous?.candidates !== undefined &&
+      Bun.deepEquals(previous.candidates, candidates) &&
+      !previous.error
+    ) {
+      return candidates;
+    }
+
+    let stored = candidates;
+
+    await root.commit(async (tx) => {
+      const watch = await tx.doc(JiraDoc, root.id);
+
+      if (run !== latest) {
+        stored = watch.candidates ?? candidates;
+
+        return;
+      }
+
+      watch.candidates = candidates;
+      delete watch.error;
+    }, context);
+
+    return stored;
+  };
+
+  const sync = (read: JiraReader, shutdown: AbortSignal) => {
+    if (shutdown.aborted) return;
+
+    const run = begin();
+    const signal = AbortSignal.any([shutdown, AbortSignal.timeout(SYNC_TIMEOUT_MS)]);
+
+    void refreshAssignedTickets(signal, read)
+      .then((candidates) => save(run, candidates))
+      .catch(() => undefined);
+  };
+
+  return { begin, save, sync };
 };
 
 /**
@@ -125,6 +182,7 @@ export const startJiraTicket = async (
     run.signal,
     (signal) => jira.readAssignedJiraTickets(signal),
     await jira.readJiraBoard(),
+    jira.readAssignedJiraTicket,
   );
 
 // The watcher follows the Jira setting at startup: on, it runs (again, if an old one ended); off,

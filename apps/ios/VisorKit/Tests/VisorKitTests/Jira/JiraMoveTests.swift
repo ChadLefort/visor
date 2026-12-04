@@ -13,6 +13,24 @@ private struct ReachableCase: Decodable, Sendable, CustomTestStringConvertible {
   var testDescription: String { name }
 }
 
+private struct StartableCase: Decodable, Sendable, CustomTestStringConvertible {
+  struct Issue: Decodable, Sendable {
+    let key: String
+    let status: String
+    let statusId: String?
+    let assigneeAccountId: String?
+    let viewer: String
+    let started: Bool?
+  }
+
+  let name: String
+  let board: JiraBoard
+  let issue: Issue
+  let expected: Bool
+
+  var testDescription: String { name }
+}
+
 private func transition(_ id: String, _ status: String) -> JiraTransition {
   JiraTransition(id: id, name: "Move to \(status)", status: status, statusCategory: nil)
 }
@@ -21,6 +39,15 @@ private func transition(_ id: String, _ status: String) -> JiraTransition {
 private func reachesLikeTypeScript(_ item: ReachableCase) {
   #expect(
     JiraBoard.reachableStatuses(item.statuses, from: item.current, transitions: item.transitions) == item.expected)
+}
+
+@Test(arguments: try sharedFixture("packages/shared/src/jira/jira-startable.fixtures.json", as: [StartableCase].self))
+private func startsLikeTypeScript(_ item: StartableCase) {
+  #expect(
+    item.board.isStartable(
+      key: item.issue.key, status: item.issue.status, statusId: item.issue.statusId,
+      assigneeAccountId: item.issue.assigneeAccountId, viewer: item.issue.viewer,
+      started: item.issue.started ?? false) == item.expected)
 }
 
 @Test func picksTheDropsTransitionAsTheWebDoes() throws {

@@ -294,7 +294,10 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     )
     .route(
       '/',
-      createJiraRoutes(app.panels, () => app.needs.forget('issues')),
+      createJiraRoutes(app.panels, () => app.needs.forget('issues'), {
+        assignmentChanged: () => app.jira.syncAssigned(),
+        started: async (key) => (await app.jira.boardKeys()).has(key),
+      }),
     );
 
 const codeRoutes = (app: Application, hooks: Hooks) =>

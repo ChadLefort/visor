@@ -11,8 +11,9 @@ const observed = new WeakMap<CreateTicket, ExternalLink>();
 export const rememberJiraSource = (
   ticket: CreateTicket,
   issue: { key?: unknown; url?: unknown; self?: unknown },
+  server?: unknown,
 ) => {
-  const link = jiraBrowseLink(ticket.key, issue);
+  const link = jiraBrowseLink(ticket.key, issue, server);
 
   if (link.state === 'available') observed.set(ticket, link);
 };

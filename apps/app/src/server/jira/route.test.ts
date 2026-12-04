@@ -9,7 +9,8 @@ import { createPanelRoutes } from '~/server/integrations/panel-http.fixture';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { memoryJira } from './boards.fixture';
-import { JIRA_READ_FAILED, JiraError } from './panel';
+import { JIRA_READ_FAILED } from './jira';
+import { JiraError } from './panel';
 
 const routes = () => {
   const { view, boards } = memoryJira(demoJiraRest, {

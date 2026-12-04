@@ -81,7 +81,16 @@ export const createIntegrations = (
       };
     },
     jiraView,
-    jiraReader: options.jiraReader ?? createInProgressReader(() => jiraBoard()),
+    jiraReader:
+      options.jiraReader ??
+      (jiraView
+        ? (signal) => jiraView.assigned(signal)
+        : createInProgressReader(() => jiraBoard())),
+    jiraTicketReader:
+      !options.jiraReader && jiraView
+        ? (key: string, board: Awaited<ReturnType<typeof jiraBoard>>, signal: AbortSignal) =>
+            jiraView.assignedIssue(key, board, signal)
+        : undefined,
     findTicket: createTicketFinder({
       keys: async () => {
         const { jiraBoard: board, jiraBoards = [] } = await readSettings();

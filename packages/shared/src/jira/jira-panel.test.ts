@@ -8,6 +8,7 @@ import {
   boardStage,
   boardStatusNames,
   DEFAULT_JIRA_BOARD,
+  isStartableJiraIssue,
   JIRA_BROWSE_PATH,
   JIRA_KEY,
   JIRA_KEY_PREFIX,
@@ -20,6 +21,7 @@ import {
 } from './jira-panel';
 import type { JiraBoard } from './jira-panel';
 import { DELIVERY_BOARD } from './jira-panel.fixture';
+import startableCases from './jira-startable.fixtures.json';
 
 test('Jira and task keys share the existing uppercase project grammar', () => {
   for (const key of ['PROJ-1', 'A1-002', 'A-0']) {
@@ -199,3 +201,24 @@ test('a board from Jira places sub-tasks by status id, so a renamed status still
     ).map(({ key }) => key),
   ).toEqual(['PROJ-3']);
 });
+
+const StartableCaseSchema = z.object({
+  name: z.string(),
+  board: JiraBoardSchema,
+  issue: z.object({
+    key: z.string(),
+    status: z.string(),
+    statusId: z.optional(z.string()),
+    assigneeAccountId: z.optional(z.string()),
+    viewer: z.string(),
+    started: z.optional(z.boolean()),
+  }),
+  expected: z.boolean(),
+});
+
+test.each(z.array(StartableCaseSchema).parse(startableCases))(
+  'startable rule: $name',
+  ({ board, issue, expected }) => {
+    expect(isStartableJiraIssue(board, issue)).toBe(expected);
+  },
+);
