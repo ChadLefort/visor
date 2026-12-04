@@ -156,6 +156,7 @@ export const InstanceFrame: FC = () => {
   return (
     <div className="instance-frame">
       <div ref={insets} className="instance-frame-insets" aria-hidden="true" />
+      {framed.state !== 'offline' && <div className="instance-frame-bar" aria-hidden="true" />}
       {/* A whole Visor app with its own sign-in, scripts, forms and popups, from an instance
           the owner added, so any sandbox would only break it. */}
       {/* oxlint-disable-next-line react-doctor/iframe-missing-sandbox */}

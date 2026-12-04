@@ -356,6 +356,7 @@ body:has(.settings-page),
 .settings-section
   > :not(
     legend,
+    .mac-permissions-heading,
     template,
     p,
     .settings-control-help,
@@ -367,6 +368,7 @@ body:has(.settings-page),
   )
   ~ :not(
     legend,
+    .mac-permissions-heading,
     template,
     p,
     .settings-control-help,

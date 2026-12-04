@@ -134,6 +134,9 @@ test('guides permission setup and verifies changes on return, including revocati
   }
 
   await expect(page.locator('.mac-permissions')).toHaveClass(/(?:^|\s)settings-section(?:\s|$)/);
+  await expect(page.locator('.mac-permissions-list')).toHaveCSS('border-top-width', '0px');
+  await expect(page.locator('.mac-permissions-list')).toHaveCSS('padding-top', '0px');
+  await expect(page.locator('.mac-permission-row').first()).toHaveCSS('border-top-width', '1px');
   await expect(body(page)).toContainText('Can’t confirm');
   await expect(body(page)).toContainText(
     'Quitting Visor or closing its window leaves the backend running.',
