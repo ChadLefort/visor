@@ -48,9 +48,13 @@
 }
 
 .form-modal-header h2 {
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   font-size: var(--text-lg);
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .form-modal-header > .icon-button:last-child {

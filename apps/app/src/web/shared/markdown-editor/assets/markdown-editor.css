@@ -434,7 +434,7 @@
 .markdown-focus .markdown-editor-bar {
   flex: none;
   flex-wrap: nowrap;
-  min-height: 56px;
+  min-height: var(--bar-height);
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--panel);

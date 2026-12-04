@@ -4,7 +4,8 @@ import { mentionInstances } from '@visor/shared/composer/mentions';
 import type { FrameChat } from '@visor/shared/frame/frame';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HomeWeather } from '@visor/shared/integrations/home-assistant';
-import type { LinkedNow, LinkView } from '@visor/shared/link/link';
+import type { LinkView } from '@visor/shared/link/link';
+import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import type { Message } from '@visor/shared/types';
 
 import { readActiveTheme } from '~/server/appearance/appearance';
@@ -28,7 +29,7 @@ type FrameHomeAssistant = Pick<
 export type FrameApplication = {
   dashboard: () => Promise<Dashboard>;
   link: {
-    linkedNow: () => Promise<LinkedNow>;
+    linkedNow: () => Promise<LinkedNeedsNow>;
     frameChatOn: (url: string, key: string) => Promise<FrameChat | undefined>;
     view: () => LinkView;
   };

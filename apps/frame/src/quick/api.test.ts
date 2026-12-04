@@ -105,6 +105,6 @@ it('posts a photo choice, and says so when it fails', async () => {
     url: '/api/frame/photo-source',
     body: { source: { kind: 'album', id: 'a1' } },
   });
-  expect(await choosePhotos({ order: 'random' }, store)).toBe(false);
+  expect(await choosePhotos({ order: 'shuffle' }, store)).toBe(false);
   expect(store.get('notice')?.text).toBe("Couldn't change the photos. They stay as they were.");
 });

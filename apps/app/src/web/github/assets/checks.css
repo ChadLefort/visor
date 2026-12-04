@@ -64,17 +64,20 @@
 .checks-heading > div:first-child {
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
   gap: var(--space-2) var(--space-3);
   min-width: 0;
+  overflow: hidden;
 }
 
 .checks-identity {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
   gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -84,14 +87,20 @@
 }
 
 .checks-heading h2 {
+  flex-shrink: 0;
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .checks-heading .mono {
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .checks-heading-actions {

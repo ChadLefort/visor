@@ -574,19 +574,13 @@ export const FrameForecastSchema = z.object({
 
 export type FrameForecast = z.infer<typeof FrameForecastSchema>;
 
-/**
- * How the frame goes through the album: in its own order, shuffled (each photo once, reshuffled
- * after the last) or random (any photo each time, never the same twice in a row). The server
- * always sends the album's order; each client shuffles or picks, and starts over on a new list.
- */
-export const FramePhotoOrderSchema = z.enum(['album', 'shuffle', 'random']);
+export const FramePhotoOrderSchema = z.enum(['album', 'shuffle']);
 
 export type FramePhotoOrder = z.infer<typeof FramePhotoOrderSchema>;
 
 export const FRAME_PHOTO_ORDERS = [
   { id: 'album', label: 'In order' },
   { id: 'shuffle', label: 'Shuffled' },
-  { id: 'random', label: 'Random' },
 ] as const satisfies readonly { id: FramePhotoOrder; label: string }[];
 
 /**

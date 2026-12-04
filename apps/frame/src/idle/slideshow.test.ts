@@ -74,7 +74,7 @@ const settle = () =>
 const start = (
   urls: string[],
   fit: 'fit' | 'fill' = 'fit',
-  order: 'album' | 'shuffle' | 'random' = 'album',
+  order: 'album' | 'shuffle' = 'album',
   random: () => number = Math.random,
   focus: (Focus | undefined)[] = [],
   paused = false,
@@ -298,7 +298,7 @@ it('goes back to the photo actually shown before, in a shuffle', async () => {
 
 it('pairs two portraits in a row in any order', async () => {
   const urls = ['/q1w600h800', '/q2w600h800', '/q3w600h800', '/q4w600h800'];
-  const { shown, front } = start(urls, 'fit', 'random', numbers(0.2, 0.7, 0.4));
+  const { shown, front } = start(urls, 'fit', 'shuffle', numbers(0.2, 0.7, 0.4));
 
   await settle();
   expect(shown()).toHaveLength(2);

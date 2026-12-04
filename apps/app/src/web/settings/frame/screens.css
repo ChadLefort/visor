@@ -14,7 +14,7 @@
   flex: none;
   align-items: center;
   gap: 14px;
-  height: 56px;
+  min-height: var(--bar-height);
   box-sizing: border-box;
   padding: 0 20px;
   border-bottom: 1px solid var(--border-subtle);

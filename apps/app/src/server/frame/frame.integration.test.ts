@@ -829,7 +829,7 @@ describe('the frame API', () => {
       ...json({
         photoSeconds: 45,
         night: { start: '23:00', end: '06:30' },
-        photoOrder: 'random',
+        photoOrder: 'shuffle',
       }),
       headers: { cookie: owner },
     });
@@ -837,7 +837,7 @@ describe('the frame API', () => {
     expect(await saved.json()).toMatchObject({
       photoSeconds: 45,
       night: { start: '23:00', end: '06:30' },
-      photoOrder: 'random',
+      photoOrder: 'shuffle',
       immich: { configured: false },
     });
 

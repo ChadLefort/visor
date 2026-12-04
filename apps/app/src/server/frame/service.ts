@@ -38,7 +38,8 @@ import { NO_FRAME_SERVERS } from '@visor/shared/frame/frame-servers';
 import type { FrameServers } from '@visor/shared/frame/frame-servers';
 import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { LinkedNow, LinkMember } from '@visor/shared/link/link';
+import type { LinkMember } from '@visor/shared/link/link';
+import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import { dayOf, dayStart } from '@visor/shared/needs-you/needs-you-calendar';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Message, Ticket } from '@visor/shared/types';
@@ -138,7 +139,7 @@ export type FrameDependencies = {
   dashboard: () => Promise<Dashboard>;
   commits: () => number;
   weather: () => Promise<FrameWeather | null>;
-  linked?: () => Promise<LinkedNow>;
+  linked?: () => Promise<LinkedNeedsNow>;
   linkedChat?: (url: string, key: string) => Promise<FrameChat | undefined>;
   archived?: (keys: string[]) => Promise<readonly Ticket[]>;
   messages: (key: string) => Promise<readonly Message[]>;
@@ -264,7 +265,7 @@ const clockOf = ({ dependencies, now }: Parts) => ({
  * that's asleep or gone; Today's watch asks again every few seconds, and says when it changed.
  */
 const createLinkedReader = (linked: FrameDependencies['linked']) => {
-  let latest: LinkedNow = [];
+  let latest: LinkedNeedsNow = [];
   let seen = JSON.stringify(latest);
 
   return {
@@ -287,7 +288,7 @@ const createLinkedReader = (linked: FrameDependencies['linked']) => {
   };
 };
 
-const needsOf = (parts: Parts, dashboard: Dashboard, linked: LinkedNow) => {
+const needsOf = (parts: Parts, dashboard: Dashboard, linked: LinkedNeedsNow) => {
   const clock = clockOf(parts);
   const tickets = frameNeeds(dashboard, clock, () => [], linked);
 
@@ -769,7 +770,8 @@ export const createFrame = (dependencies: FrameDependencies) => {
   const actions = createFrameActions({
     operations: dependencies.operations,
     dashboard: dependencies.dashboard,
-    needs: (dashboard, offered) => frameNeeds(dashboard, clockOf(parts), offered),
+    needs: (dashboard, offered) =>
+      frameNeeds(dashboard, clockOf(parts), offered, parts.linked.latest()),
     answers: parts.answers,
     now,
     timeZone: dependencies.timeZone,

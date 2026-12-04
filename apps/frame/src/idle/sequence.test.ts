@@ -22,22 +22,12 @@ it('shuffles every photo once a round, and never opens a round with the last one
     expect(rounds[1]?.[0]).not.toBe(rounds[0]?.[5]);
     expect(rounds[2]?.[0]).not.toBe(rounds[1]?.[5]);
   }
-});
 
-it('picks any photo at random but never the same one twice in a row', () => {
-  const sequence = createSequence(3, 'random');
-  const picks = take(sequence, 300);
-
-  for (let index = 1; index < picks.length; index++) {
-    expect(picks[index]).not.toBe(picks[index - 1]);
-  }
-
-  expect(new Set(picks)).toEqual(new Set([0, 1, 2]));
-  expect(take(createSequence(1, 'random'), 3)).toEqual([0, 0, 0]);
+  expect(take(createSequence(1, 'shuffle'), 3)).toEqual([0, 0, 0]);
 });
 
 it('lets the next photo be looked at without taking it', () => {
-  const sequence = createSequence(5, 'random', () => 0.6);
+  const sequence = createSequence(5, 'shuffle', () => 0.6);
   const next = sequence.peek();
 
   expect(sequence.peek()).toBe(next);

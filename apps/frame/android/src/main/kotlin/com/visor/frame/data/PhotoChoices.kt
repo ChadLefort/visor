@@ -37,7 +37,6 @@ data class PhotoChoices(val connected: Boolean, val source: PhotoSource?, val or
       null
     }
 
-    /** `FramePhotoOrderSchema`: the album's own order, shuffled, or at random. */
     val ORDERS = FrameLayoutContract.PHOTO_ORDERS.map { it.first }
   }
 }

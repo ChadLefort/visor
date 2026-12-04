@@ -18,7 +18,7 @@ Brightness syncs across all frames and Settings, Frame. **Stay awake** and **Nig
 ## Photos
 
 - **Source list.** Choose **Recent photos** (last 120) or any Immich album to switch every frame. See [Photos](/docs/frame/photos/#where-the-photos-come-from).
-- **Order.** Switch between **In order**, **Shuffled** and **Random** (see [Photos](/docs/frame/photos/)).
+- **Order.** Switch between **In order** and **Shuffled** (see [Photos](/docs/frame/photos/)).
 - **Pause slideshow.** Holds the current photo on this frame only, surviving reloads.
 
 ## Frame info

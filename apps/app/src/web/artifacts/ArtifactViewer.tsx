@@ -264,8 +264,10 @@ const ArtifactToolbar: React.FC<ArtifactToolbarProps> = ({
 }) => (
   <header className="artifact-toolbar">
     <div className="artifact-heading">
-      <Heading slot="title">{artifact.title}</Heading>
-      <span>
+      <Heading slot="title" title={artifact.title}>
+        {artifact.title}
+      </Heading>
+      <span title={`${ARTIFACT_KIND_LABELS[artifact.kind]} · ${displayTime(artifact.updatedAt)}`}>
         {ARTIFACT_KIND_LABELS[artifact.kind]} · {displayTime(artifact.updatedAt)}
       </span>
     </div>

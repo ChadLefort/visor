@@ -476,6 +476,66 @@ describe("the frame's Today", () => {
     expect(linkedChatOf(today.working[0]?.chat ?? '', [other])).toBeUndefined();
   });
 
+  test('includes shared Needs you items from linked instances with their badge and Dismiss action', () => {
+    const peer = {
+      url: 'https://m3.local:3141',
+      name: 'Mac M3',
+      color: '#1e4d8c',
+      icon: 'laptop' as const,
+    };
+
+    const board = dashboard({
+      todos: [todo({ id: 'todo-local', title: 'Local todo', dueAt: '2026-11-11T11:00:00Z' })],
+    });
+
+    const needs = frameNeeds(board, CLOCK, () => [], [
+      {
+        instance: peer,
+        items: [],
+        needs: [
+          {
+            id: 'github:review:42',
+            kind: 'review',
+            state: 'review',
+            title: 'Fix flaky CI',
+            label: 'PR #42',
+            action: 'Review requested',
+            reason: 'Ready to check',
+            pulls: ['org/repo#42'],
+            target: { kind: 'pull', repository: 'org/repo', number: 42 },
+          },
+          {
+            id: 'todo:remote-1',
+            kind: 'todo',
+            state: 'due',
+            title: 'Remote todo',
+            label: '11:30 AM',
+            action: 'Due today',
+            reason: '',
+            pulls: [],
+            target: { kind: 'todo', id: 'remote-1' },
+          },
+        ],
+      },
+    ]);
+
+    const today = buildToday(board, undefined, needs, CLOCK);
+
+    expect(
+      today.needs.map(({ title, kind, instance, actions }) => ({
+        title,
+        kind,
+        instance: instance?.name,
+        actions: actions.map(({ id }) => id),
+      })),
+    ).toEqual([
+      { title: 'Local todo', kind: 'todo', instance: undefined, actions: ['done', 'dismiss'] },
+      { title: 'Remote todo', kind: 'todo', instance: 'Mac M3', actions: ['dismiss'] },
+      { title: 'Fix flaky CI', kind: 'review', instance: 'Mac M3', actions: ['dismiss'] },
+    ]);
+    expect(() => FrameTodaySchema.parse(today)).not.toThrow();
+  });
+
   test("gives a todo its links: chats by title, the frame's own when it may show them, then sites", () => {
     const board = dashboard({
       tickets: [ticket()],

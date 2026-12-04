@@ -522,7 +522,7 @@ object Sections {
       album = j.stringOrNull("album"),
       seconds = j.number("seconds"),
       ids = photos.map { it.first },
-      order = j.stringOrNull("order")?.takeIf { it == "shuffle" || it == "random" } ?: "album",
+      order = j.stringOrNull("order")?.takeIf { it == "shuffle" } ?: "album",
       focus = photos.mapNotNull { (id, focus) -> focus?.let { id to it } }.toMap(),
     )
   }

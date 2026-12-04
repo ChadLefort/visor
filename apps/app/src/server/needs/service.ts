@@ -14,7 +14,14 @@ import { createPromiseCache, within } from '~/server/cache/promises';
 import { BRIEF_CALL_MS } from '~/server/link/peer-call';
 
 import { createAnswerCache } from './answers';
-import { needDismissals, needRow, needRows, sharedNeeds, unlistedDismissedTodos } from './rows';
+import {
+  needDismissals,
+  needRow,
+  needRows,
+  sharedBy,
+  sharedNeeds,
+  unlistedDismissedTodos,
+} from './rows';
 import type { NeedEntry } from './rows';
 
 export type NeedsDependencies = {
@@ -143,9 +150,6 @@ const readSources = async (dependencies: NeedsDependencies, reads: Reads, dashbo
     loaded: (!gh || prs.value !== undefined) && (!jira || tickets.value !== undefined),
   };
 };
-
-const sharedBy = (linked: LinkedNeedsNow) =>
-  linked.flatMap(({ instance, needs = [] }) => needs.map((need) => ({ ...need, instance })));
 
 const hidingBy = (linked: LinkedNeedsNow) => linked.flatMap(({ hiding = [] }) => hiding);
 

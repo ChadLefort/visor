@@ -150,4 +150,16 @@ describe('frame settings', () => {
     expect((await settings.save({ photoOrder: 'shuffle' })).photoOrder).toBe('shuffle');
     expect((await settings.save({ photoSeconds: 12 })).photoOrder).toBe('shuffle');
   });
+
+  test('reads a retired random photo order as shuffle', async () => {
+    const row = createMemorySecretRows()('frame-settings');
+
+    await row.write({
+      photoSeconds: 30,
+      night: { start: '22:00', end: '07:00' },
+      photoOrder: 'random',
+    });
+
+    expect((await createFrameSettings(row).read()).photoOrder).toBe('shuffle');
+  });
 });

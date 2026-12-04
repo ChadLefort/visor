@@ -6,7 +6,6 @@ import {
   FrameBrightnessSchema,
   FrameLayoutSchema,
   FrameNightSchema,
-  FramePhotoOrderSchema,
   FramePhotoSourceSchema,
 } from '@visor/shared/frame/frame';
 import type {
@@ -53,7 +52,7 @@ const StoredSchema = z.strictObject({
   // A record saved before Recent photos named only its album, which reads as that album's source.
   album: z.string().min(1).max(200).optional(),
   // A record saved before the order could be chosen reads as the album's own order.
-  photoOrder: z.optional(FramePhotoOrderSchema),
+  photoOrder: z.enum(['album', 'shuffle', 'random']).optional(),
   layout: z.unknown().optional(),
 });
 
@@ -85,7 +84,7 @@ const parseStored = (stored: unknown): FrameSettings => {
 
   return {
     ...rest,
-    photoOrder: photoOrder ?? 'album',
+    photoOrder: photoOrder === 'random' ? 'shuffle' : (photoOrder ?? 'album'),
     brightness: part(FrameBrightnessSchema, brightness) ?? DEFAULTS.brightness,
     ...(chosen ? { source: chosen } : {}),
     layout: tidy ? tidyLayout(tidy) : DEFAULTS.layout,

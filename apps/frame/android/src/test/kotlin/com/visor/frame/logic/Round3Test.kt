@@ -70,16 +70,7 @@ class Round3Test {
     val secondRound = mutableListOf(at)
     repeat(4) { at = shuffle.next(at).also { secondRound += it } }
     assertEquals((0 until 5).toSet(), secondRound.toSet())
-
-    val random = PhotoOrder(Random(3)).apply { reset(3, "random") }
-    var shown = random.first()
-    repeat(200) {
-      val peek = random.peek(shown)
-      val next = random.next(shown)
-      assertEquals(peek, next)
-      assertNotEquals(shown, next)
-      shown = next
-    }
+    assertEquals("album", PhotoOrder().apply { reset(3, "random") }.mode)
     assertEquals("album", PhotoOrder().apply { reset(3, "sideways") }.mode)
   }
 

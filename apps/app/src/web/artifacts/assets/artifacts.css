@@ -156,12 +156,17 @@
 }
 
 .artifact-heading {
-  display: grid;
+  display: flex;
   flex: 1;
+  align-items: baseline;
+  gap: var(--space-2);
   min-width: 0;
+  overflow: hidden;
 }
 
 .artifact-heading h2 {
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   font-size: var(--text-md);
@@ -170,8 +175,13 @@
 }
 
 .artifact-heading span {
+  flex: 0 999 auto;
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Agent pages bring their own background; white matches a page with none set. */
@@ -223,7 +233,10 @@
   }
 
   .artifact-heading {
+    display: grid;
     flex: 1 1 calc(100% - 52px);
+    gap: 0;
+    order: -2;
   }
 
   .artifact-heading h2 {
@@ -236,10 +249,6 @@
   .artifact-toolbar > :last-child {
     order: -1;
     margin-left: auto;
-  }
-
-  .artifact-heading {
-    order: -2;
   }
 
   .artifact-toolbar > .button {

@@ -220,3 +220,35 @@ test('scrolls a markdown artifact, dims sibling panes, and folds the list with V
   await page.keyboard.press('e');
   await expect(list).toBeVisible();
 });
+
+test('keeps the artifact title and metadata inline on desktop with hover tooltips', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await openViewer(page, openFixture, '?several&initial=markdown');
+
+  const heading = page.locator('.artifact-heading');
+  const title = heading.locator('h2');
+  const meta = heading.locator('span');
+
+  await expect(title).toHaveAttribute('title', 'Login redirect notes');
+  await expect(meta).toHaveAttribute('title', /^Document · /);
+
+  const boxes = await heading.evaluate((node) => {
+    const h2 = node.querySelector('h2')!.getBoundingClientRect();
+    const span = node.querySelector('span')!.getBoundingClientRect();
+
+    return {
+      titleRight: h2.right,
+      titleBottom: h2.bottom,
+      metaLeft: span.left,
+      metaBottom: span.bottom,
+      barHeight: node.closest('.artifact-toolbar')!.getBoundingClientRect().height,
+    };
+  });
+
+  expect(boxes.titleRight).toBeLessThan(boxes.metaLeft);
+  expect(Math.abs(boxes.titleBottom - boxes.metaBottom)).toBeLessThan(6);
+  expect(boxes.barHeight).toBeLessThanOrEqual(56);
+});

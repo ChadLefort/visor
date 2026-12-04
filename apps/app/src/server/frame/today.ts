@@ -5,6 +5,7 @@ import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { LinkedNow, LinkMember } from '@visor/shared/link/link';
+import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import { sidebarLayout, viewOn } from '@visor/shared/navigation/views';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import {
@@ -23,7 +24,7 @@ import type { Ticket } from '@visor/shared/types';
 import { clip } from '~/server/chats/text';
 import { badgeOf } from '~/server/frame/badge';
 import { frameReadable } from '~/server/frame/readable';
-import { needViews } from '~/server/needs/rows';
+import { needViews, sharedBy } from '~/server/needs/rows';
 import type { Clock } from '~/server/needs/rows';
 
 export type NeedSource =
@@ -104,26 +105,35 @@ const frameNeed = ({ entry, offered, view }: View, members: readonly LinkMember[
     };
   }
 
+  const instance = entry.need.instance;
+
   return {
-    need: { id: `need:${signature(entry.need.id)}`, ...view },
+    need: {
+      id: `need:${signature(entry.need.id)}`,
+      ...view,
+      ...(instance ? { instance: badgeOf(instance.url, instance.name, members) } : {}),
+    },
     source: { kind: 'item', item: entry.need },
   };
 };
 
-/**
- * Needs you as the sidebar orders it, without Jira and GitHub handoffs, since the frame doesn't
- * read those. Rows the owner dismissed stay hidden.
- */
 export const frameNeeds = (
   dashboard: Dashboard,
   clock: Clock,
   answers: Answers,
-  linked: LinkedNow = [],
+  linked: readonly LinkedNeedsNow[number][] = [],
 ): TodayNeed[] => {
   const members = linked.map(({ instance }) => instance);
 
   return needViews(
-    { dashboard, clock, linked, jira: false, board: DEFAULT_JIRA_BOARD },
+    {
+      dashboard,
+      clock,
+      linked: [...linked],
+      shared: sharedBy(linked),
+      jira: false,
+      board: DEFAULT_JIRA_BOARD,
+    },
     answers,
     TITLE,
   ).map((view) => frameNeed(view, members));

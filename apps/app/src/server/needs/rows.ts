@@ -6,6 +6,7 @@ import { serverNeeds } from '@visor/shared/integrations/beszel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import { withInstanceColor } from '@visor/shared/link/instances';
 import type { LinkedNow } from '@visor/shared/link/link';
+import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import { modelNeeds } from '@visor/shared/models/model-availability';
 import { byUrgency, needMark, needPage, needsYouItems } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
@@ -83,6 +84,9 @@ export const sharedNeeds = (input: OwnInput) => {
       .filter((key) => listed.has(key)),
   };
 };
+
+export const sharedBy = (linked: readonly LinkedNeedsNow[number][]) =>
+  linked.flatMap(({ instance, needs = [] }) => needs.map((need) => ({ ...need, instance })));
 
 const fromNeed = (need: NeedsYouItem): NeedEntry => ({ kind: 'need', need });
 

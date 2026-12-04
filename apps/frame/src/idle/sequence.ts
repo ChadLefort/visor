@@ -36,21 +36,13 @@ export const createSequence = (
       return index;
     }
 
-    if (order === 'shuffle') {
-      if (!deck.length) {
-        deck = shuffled(count, random);
+    if (!deck.length) {
+      deck = shuffled(count, random);
 
-        if (count > 1 && deck[0] === last) deck.push(deck.shift() ?? 0);
-      }
-
-      return deck.shift() ?? 0;
+      if (count > 1 && deck[0] === last) deck.push(deck.shift() ?? 0);
     }
 
-    if (count < 2) return 0;
-
-    const pick = Math.floor(random() * (count - 1));
-
-    return last !== undefined && pick >= last ? pick + 1 : pick;
+    return deck.shift() ?? 0;
   };
 
   return {

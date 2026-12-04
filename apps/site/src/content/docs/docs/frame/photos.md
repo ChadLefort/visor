@@ -7,11 +7,10 @@ When idle, the [wall frame](/docs/frame/overview/) cycles through your recent [I
 
 Configure source, order and display duration (5 seconds to 1 hour) under Settings, Frame, **Photos**. The frame's [quick controls](/docs/frame/quick-controls/#photos) also change source and order and can pause the slideshow locally.
 
-| Order    | Behavior                                                 |
-| -------- | -------------------------------------------------------- |
-| In order | Plays photos in the source's original order              |
-| Shuffled | Plays every photo once in random order, then reshuffles  |
-| Random   | Picks any photo each time, avoiding back-to-back repeats |
+| Order    | Behavior                                                |
+| -------- | ------------------------------------------------------- |
+| In order | Plays photos in the source's original order             |
+| Shuffled | Plays every photo once in random order, then reshuffles |
 
 Swipe across a photo to move forward or back, or tap to open the tabs.
 
