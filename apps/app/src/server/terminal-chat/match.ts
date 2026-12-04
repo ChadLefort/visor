@@ -53,14 +53,17 @@ export const parseLsofPaths = (output: string, canonicalRoot: string): string[] 
   return matched;
 };
 
-const lsofOpenFiles: OpenFilesReader = async (pid, rootDir) => {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return [];
+export const readProcessLsof = (pid: number): Promise<string | undefined> =>
+  Number.isSafeInteger(pid) && pid > 0
+    ? runBoundedCommand(['lsof', '-nP', '-Fn', '-p', String(pid)])
+    : Promise.resolve(undefined);
 
+const lsofOpenFiles: OpenFilesReader = async (pid, rootDir) => {
   const canonicalRoot = await realpath(rootDir).catch(() => undefined);
 
   if (!canonicalRoot) return [];
 
-  const output = await runBoundedCommand(['lsof', '-Fn', '-p', String(pid)]);
+  const output = await readProcessLsof(pid);
 
   return output ? parseLsofPaths(output, canonicalRoot) : [];
 };
@@ -151,7 +154,9 @@ const matchProcessSession = async (
 ) => {
   const id = pid ? await adapter.processSession?.(pid, home) : undefined;
 
-  return id ? { own: candidates.find((candidate) => candidate.id === id) } : undefined;
+  if (id === undefined) return undefined;
+
+  return { own: id ? candidates.find((candidate) => candidate.id === id) : undefined };
 };
 
 const createdAfterLaunch = (candidate: TranscriptCandidate, startedAtMs: number): boolean => {
@@ -378,14 +383,29 @@ const pickUnbound = async (
 
   if (eligible.length === 0) {
     const resumedInTui =
-      (claim ? matchResumedActivity(waitingSeen, paneKey, candidates, claimed) : undefined) ??
-      (await matchScreenContent(snippets, adapter, candidates, claimed, home, readScreen));
+      (await matchScreenContent(snippets, adapter, candidates, claimed, home, readScreen)) ??
+      (claim ? matchResumedActivity(waitingSeen, paneKey, candidates, claimed) : undefined);
 
     return resumedInTui && { selected: resumedInTui, state: 'ready' };
   }
 
   const unclaimed = eligible.filter((candidate) => !claimed.has(candidate.id));
-  const [newest] = unclaimed.length > 0 ? unclaimed : eligible;
+  const pool = unclaimed.length > 0 ? unclaimed : eligible;
+
+  if (pool.length > 1) {
+    const fromScreen = await matchScreenContent(
+      snippets,
+      adapter,
+      pool,
+      unclaimed.length > 0 ? claimed : new Set(),
+      home,
+      readScreen,
+    );
+
+    if (fromScreen) return { selected: fromScreen, state: 'ready' };
+  }
+
+  const [newest] = pool;
 
   if (!newest) return undefined;
 

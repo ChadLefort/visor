@@ -64,7 +64,7 @@ type TranscriptAdapterBase = {
   screenParts?: (screen: string) => ScreenPart[];
   subagents?: (session: TranscriptCandidate, home: string) => Promise<SubagentListing>;
   /** The session a running CLI process is in, for a harness that records it per process. */
-  processSession?: (pid: number, home: string) => Promise<string | undefined>;
+  processSession?: (pid: number, home: string) => Promise<string | null | undefined>;
 };
 
 export type FileTranscriptAdapter = TranscriptAdapterBase & {

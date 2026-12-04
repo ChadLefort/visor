@@ -331,6 +331,234 @@ describe('createSessionMatcher', () => {
     expect((await matcher.resolve(pane)).selected?.id).toBe('sess-busy');
   });
 
+  test('keeps a pane waiting when its process confirms no active session, even while another writes or starts', async () => {
+    const startedAtMs = 1_700_000_100_000;
+
+    const busy: TranscriptCandidate = {
+      id: 'sess-busy',
+      filePath: '/tmp/home/.gemini/antigravity-cli/brain/sess-busy/transcript.jsonl',
+      createdAt: startedAtMs - 600_000,
+      updatedAt: startedAtMs,
+    };
+
+    const siblingFresh: TranscriptCandidate = {
+      id: 'sess-sibling',
+      filePath: '/tmp/home/.gemini/antigravity-cli/brain/sess-sibling/transcript.jsonl',
+      createdAt: startedAtMs + 3000,
+      updatedAt: startedAtMs + 3000,
+    };
+
+    let files: TranscriptCandidate[] = [busy];
+    let session: string | null | undefined = null;
+
+    const matcher = createSessionMatcher({
+      openFiles: async () => [],
+      processLaunch: async () => ({ startedAtMs, resumed: false }),
+    });
+
+    const adapter: TranscriptAdapter = {
+      ...makeAdapter(() => files),
+      processSession: async (pid) => (pid === 400 ? session : undefined),
+    };
+
+    const pane = { paneKey: 'pane-agy-new', adapter, home: '/tmp/home', pid: 400 };
+
+    expect((await matcher.resolve(pane)).state).toBe('waiting');
+
+    files = [{ ...busy, updatedAt: startedAtMs + 2000 }];
+    expect((await matcher.resolve(pane)).state).toBe('waiting');
+
+    files = [siblingFresh, ...files];
+    expect((await matcher.resolve(pane)).state).toBe('waiting');
+
+    const own: TranscriptCandidate = {
+      id: 'sess-own',
+      filePath: '/tmp/home/.gemini/antigravity-cli/brain/sess-own/transcript.jsonl',
+      createdAt: startedAtMs + 5000,
+      updatedAt: startedAtMs + 5000,
+    };
+
+    session = 'sess-own';
+    expect((await matcher.resolve(pane)).state).toBe('waiting');
+
+    files = [own, ...files];
+
+    const attached = await matcher.resolve(pane);
+
+    expect(attached.state).toBe('ready');
+    expect(attached.selected?.id).toBe('sess-own');
+
+    session = null;
+    expect((await matcher.resolve(pane)).state).toBe('waiting');
+  });
+
+  test('prefers rendered screen content over a busier sibling when multiple eligible transcripts exist', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'visor-match-multi-'));
+
+    try {
+      const startedAtMs = 1_700_000_100_000;
+      const idlePath = join(dir, 'idle.jsonl');
+      const runningPath = join(dir, 'running.jsonl');
+
+      await writeFile(
+        idlePath,
+        `${JSON.stringify({ type: 'session', id: 'sess-idle', cwd: '/work/project' })}\n${JSON.stringify(
+          {
+            type: 'message',
+            id: 'm1',
+            message: {
+              role: 'assistant',
+              content: [
+                { type: 'text', text: 'Deployed the status bar top strip cleanly to cake.' },
+              ],
+            },
+          },
+        )}\n`,
+      );
+
+      await writeFile(
+        runningPath,
+        `${JSON.stringify({ type: 'session', id: 'sess-running', cwd: '/work/project' })}\n${JSON.stringify(
+          {
+            type: 'message',
+            id: 'm2',
+            message: {
+              role: 'assistant',
+              content: [{ type: 'text', text: 'Streaming background artifact parser output now.' }],
+            },
+          },
+        )}\n`,
+      );
+
+      const candidates: TranscriptCandidate[] = [
+        {
+          id: 'sess-running',
+          filePath: runningPath,
+          createdAt: startedAtMs + 20_000,
+          updatedAt: startedAtMs + 90_000,
+        },
+        {
+          id: 'sess-idle',
+          filePath: idlePath,
+          createdAt: startedAtMs + 1000,
+          updatedAt: startedAtMs + 5000,
+        },
+      ];
+
+      const adapter: TranscriptAdapter = {
+        ...piAdapter,
+        discover: async () => candidates,
+      };
+
+      const matcher = createSessionMatcher({
+        openFiles: async () => [],
+        processLaunch: async () => ({ startedAtMs, resumed: false }),
+      });
+
+      const resolved = await matcher.resolve({
+        paneKey: 'pane-idle',
+        adapter,
+        home: dir,
+        pid: 500,
+        readScreen: () => 'Deployed the status bar top strip cleanly to cake.\r\n> ',
+      });
+
+      expect(resolved.state).toBe('ready');
+      expect(resolved.selected?.id).toBe('sess-idle');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('prefers rendered screen content over background transcript writes while waiting', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'visor-match-waiting-'));
+
+    try {
+      const startedAtMs = 1_700_000_100_000;
+      const busyPath = join(dir, 'busy.jsonl');
+      const resumedPath = join(dir, 'resumed.jsonl');
+
+      await writeFile(
+        busyPath,
+        `${JSON.stringify({ type: 'session', id: 'sess-busy', cwd: '/work/project' })}\n${JSON.stringify(
+          {
+            type: 'message',
+            id: 'm1',
+            message: {
+              role: 'assistant',
+              content: [
+                { type: 'text', text: 'Working through unrelated background build checks.' },
+              ],
+            },
+          },
+        )}\n`,
+      );
+
+      await writeFile(
+        resumedPath,
+        `${JSON.stringify({ type: 'session', id: 'sess-resumed', cwd: '/work/project' })}\n${JSON.stringify(
+          {
+            type: 'message',
+            id: 'm2',
+            message: {
+              role: 'assistant',
+              content: [
+                { type: 'text', text: 'Reopened the permissions single divider thread here.' },
+              ],
+            },
+          },
+        )}\n`,
+      );
+
+      let candidates: TranscriptCandidate[] = [
+        {
+          id: 'sess-busy',
+          filePath: busyPath,
+          createdAt: startedAtMs - 100_000,
+          updatedAt: startedAtMs - 10_000,
+        },
+        {
+          id: 'sess-resumed',
+          filePath: resumedPath,
+          createdAt: startedAtMs - 200_000,
+          updatedAt: startedAtMs - 50_000,
+        },
+      ];
+
+      let screen = 'Welcome to Pi\r\n> ';
+
+      const adapter: TranscriptAdapter = {
+        ...piAdapter,
+        discover: async () => candidates,
+      };
+
+      const matcher = createSessionMatcher({
+        openFiles: async () => [],
+        processLaunch: async () => ({ startedAtMs, resumed: false }),
+      });
+
+      const pane = {
+        paneKey: 'pane-resuming',
+        adapter,
+        home: dir,
+        pid: 501,
+        readScreen: () => screen,
+      };
+
+      expect((await matcher.resolve(pane)).state).toBe('waiting');
+
+      candidates = [{ ...candidates[0], updatedAt: startedAtMs + 5000 }, candidates[1]];
+      screen = 'Reopened the permissions single divider thread here.\r\n> ';
+
+      const resolved = await matcher.resolve(pane);
+
+      expect(resolved.state).toBe('ready');
+      expect(resolved.selected?.id).toBe('sess-resumed');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   test('matches an interactively resumed session from rendered terminal screen content', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'visor-match-screen-'));
 
