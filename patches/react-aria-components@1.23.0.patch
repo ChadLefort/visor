@@ -1,8 +1,8 @@
 diff --git a/dist/private/Sheet.cjs b/dist/private/Sheet.cjs
-index 85bf08be8bbbf9a816fe31376f848216896e4b2c..ecd854ee7b84ebbe286746e9592d4f3c5995528c 100644
+index 38b28271dd9799531cdc50137933828872fc80c0..4c8b7a21a90c4fba571409250eaee1594b47d2cf 100644
 --- a/dist/private/Sheet.cjs
 +++ b/dist/private/Sheet.cjs
-@@ -124,6 +124,7 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
+@@ -126,6 +126,7 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
      ]);
      let [isExpanded, setExpanded] = (0, $cvivY$react.useState)(false);
      let isVisible = (0, $cvivY$react.useRef)(false);
@@ -10,7 +10,7 @@ index 85bf08be8bbbf9a816fe31376f848216896e4b2c..ecd854ee7b84ebbe286746e9592d4f3c
      let ref = (0, $cvivY$react.useCallback)((element)=>{
          if (!element) return;
          // Sheets that rest at scroll 0 (top/left) mount already entered. Move them to the exit position
-@@ -142,7 +143,8 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
+@@ -144,7 +145,8 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
          let rootMargin = `0px 0px ${$9579386d37d5da6e$var$calcToPx($9579386d37d5da6e$var$viewportPadding(after, axis))} 0px`;
          let hasEntered = false;
          let observer = new IntersectionObserver((entries)=>{
@@ -20,7 +20,7 @@ index 85bf08be8bbbf9a816fe31376f848216896e4b2c..ecd854ee7b84ebbe286746e9592d4f3c
              // Expose whether the sheet is resting at its fully-entered detent (all of it revealed). Apps
              // can use `[data-expanded]` to only make the sheet's inner content scrollable once expanded,
              // so that at a partial detent a swipe on the content expands the sheet instead (like iOS).
-@@ -150,8 +152,10 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
+@@ -152,8 +154,10 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
              isVisible.current = entry.intersectionRatio > 0;
              hasEntered ||= entry.intersectionRatio > 0;
              if (hasEntered && entry.intersectionRatio <= 0) {
@@ -32,31 +32,27 @@ index 85bf08be8bbbf9a816fe31376f848216896e4b2c..ecd854ee7b84ebbe286746e9592d4f3c
                  element.dispatchEvent(new CustomEvent('react-aria-sheet-close'));
              }
          }, {
-@@ -215,6 +219,7 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
+@@ -217,6 +221,7 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
          UNSTABLE_overrideFocus: true,
          ...sheetProps,
          onEnter: (element)=>{
 +            isEntered.current = false;
              // The overlay is the document-anchored wrapper; the swipe gesture scrolls the inner container.
              let scroller = element.querySelector('[data-sheet-scroll]');
-             let vp = axis === 'y' ? window.innerHeight + parseFloat($9579386d37d5da6e$var$calcToPx($9579386d37d5da6e$var$viewportPadding(after, axis))) : window.innerWidth;
-@@ -233,7 +238,10 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
-             } else scrollToRest(true);
-             return new Promise((resolve)=>{
-                 // eslint-disable-next-line rsp-rules/no-non-composing-event-listener
--                scroller.addEventListener('scrollend', ()=>resolve(), {
-+                scroller.addEventListener('scrollend', ()=>{
-+                    isEntered.current = true;
-+                    resolve();
-+                }, {
-                     once: true
-                 });
-             });
+             let content = element.querySelector('[data-sheet-content]');
+@@ -239,6 +244,7 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
+                     // eslint-disable-next-line rsp-rules/no-non-composing-event-listener
+                     scroller.addEventListener('scrollend', ()=>{
+                         if (skipped) scroller.style.scrollSnapType = snapType;
++                        isEntered.current = true;
+                         resolve();
+                     }, {
+                         once: true
 diff --git a/dist/private/Sheet.js b/dist/private/Sheet.js
-index 8cc1b03215f5d1ef74ebcb570298a7e62d30fc34..bb2b5e29c847f9395e435c5631ecf4d37fe06847 100644
+index 334bb2435e8cb15df4c2ddcd6efb194f548dff10..021b68a7bd0705ef21de331db706b16a40afcd10 100644
 --- a/dist/private/Sheet.js
 +++ b/dist/private/Sheet.js
-@@ -111,6 +111,7 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
+@@ -113,6 +113,7 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
      ]);
      let [isExpanded, setExpanded] = (0, $d0bvy$useState)(false);
      let isVisible = (0, $d0bvy$useRef)(false);
@@ -64,7 +60,7 @@ index 8cc1b03215f5d1ef74ebcb570298a7e62d30fc34..bb2b5e29c847f9395e435c5631ecf4d3
      let ref = (0, $d0bvy$useCallback)((element)=>{
          if (!element) return;
          // Sheets that rest at scroll 0 (top/left) mount already entered. Move them to the exit position
-@@ -129,7 +130,8 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
+@@ -131,7 +132,8 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
          let rootMargin = `0px 0px ${$393b9725ff54df2c$var$calcToPx($393b9725ff54df2c$var$viewportPadding(after, axis))} 0px`;
          let hasEntered = false;
          let observer = new IntersectionObserver((entries)=>{
@@ -74,7 +70,7 @@ index 8cc1b03215f5d1ef74ebcb570298a7e62d30fc34..bb2b5e29c847f9395e435c5631ecf4d3
              // Expose whether the sheet is resting at its fully-entered detent (all of it revealed). Apps
              // can use `[data-expanded]` to only make the sheet's inner content scrollable once expanded,
              // so that at a partial detent a swipe on the content expands the sheet instead (like iOS).
-@@ -137,8 +139,10 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
+@@ -139,8 +141,10 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
              isVisible.current = entry.intersectionRatio > 0;
              hasEntered || (hasEntered = entry.intersectionRatio > 0);
              if (hasEntered && entry.intersectionRatio <= 0) {
@@ -86,31 +82,27 @@ index 8cc1b03215f5d1ef74ebcb570298a7e62d30fc34..bb2b5e29c847f9395e435c5631ecf4d3
                  element.dispatchEvent(new CustomEvent('react-aria-sheet-close'));
              }
          }, {
-@@ -202,6 +206,7 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
+@@ -204,6 +208,7 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
          UNSTABLE_overrideFocus: true,
          ...sheetProps,
          onEnter: (element)=>{
 +            isEntered.current = false;
              // The overlay is the document-anchored wrapper; the swipe gesture scrolls the inner container.
              let scroller = element.querySelector('[data-sheet-scroll]');
-             let vp = axis === 'y' ? window.innerHeight + parseFloat($393b9725ff54df2c$var$calcToPx($393b9725ff54df2c$var$viewportPadding(after, axis))) : window.innerWidth;
-@@ -220,7 +225,10 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
-             } else scrollToRest(true);
-             return new Promise((resolve)=>{
-                 // eslint-disable-next-line rsp-rules/no-non-composing-event-listener
--                scroller.addEventListener('scrollend', ()=>resolve(), {
-+                scroller.addEventListener('scrollend', ()=>{
-+                    isEntered.current = true;
-+                    resolve();
-+                }, {
-                     once: true
-                 });
-             });
+             let content = element.querySelector('[data-sheet-content]');
+@@ -226,6 +231,7 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
+                     // eslint-disable-next-line rsp-rules/no-non-composing-event-listener
+                     scroller.addEventListener('scrollend', ()=>{
+                         if (skipped) scroller.style.scrollSnapType = snapType;
++                        isEntered.current = true;
+                         resolve();
+                     }, {
+                         once: true
 diff --git a/dist/private/Sheet.mjs b/dist/private/Sheet.mjs
-index 02b94be839beadb5c6fed8d1dbb9b5d89ccd30f6..f8dfb95d951f6965281a4afc559684a06d176b03 100644
+index 568d7443c960d7d28ee4790c95f1c016fb89152b..f64597e3c8eb3045b42c7702c13a55e6a31e62ed 100644
 --- a/dist/private/Sheet.mjs
 +++ b/dist/private/Sheet.mjs
-@@ -110,6 +110,7 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
+@@ -112,6 +112,7 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
      ]);
      let [isExpanded, setExpanded] = (0, $dnWcj$useState)(false);
      let isVisible = (0, $dnWcj$useRef)(false);
@@ -118,7 +110,7 @@ index 02b94be839beadb5c6fed8d1dbb9b5d89ccd30f6..f8dfb95d951f6965281a4afc559684a0
      let ref = (0, $dnWcj$useCallback)((element)=>{
          if (!element) return;
          // Sheets that rest at scroll 0 (top/left) mount already entered. Move them to the exit position
-@@ -128,7 +129,8 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
+@@ -130,7 +131,8 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
          let rootMargin = `0px 0px ${$f44b3686778108d5$var$calcToPx($f44b3686778108d5$var$viewportPadding(after, axis))} 0px`;
          let hasEntered = false;
          let observer = new IntersectionObserver((entries)=>{
@@ -128,7 +120,7 @@ index 02b94be839beadb5c6fed8d1dbb9b5d89ccd30f6..f8dfb95d951f6965281a4afc559684a0
              // Expose whether the sheet is resting at its fully-entered detent (all of it revealed). Apps
              // can use `[data-expanded]` to only make the sheet's inner content scrollable once expanded,
              // so that at a partial detent a swipe on the content expands the sheet instead (like iOS).
-@@ -136,8 +138,10 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
+@@ -138,8 +140,10 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
              isVisible.current = entry.intersectionRatio > 0;
              hasEntered ||= entry.intersectionRatio > 0;
              if (hasEntered && entry.intersectionRatio <= 0) {
@@ -140,23 +132,19 @@ index 02b94be839beadb5c6fed8d1dbb9b5d89ccd30f6..f8dfb95d951f6965281a4afc559684a0
                  element.dispatchEvent(new CustomEvent('react-aria-sheet-close'));
              }
          }, {
-@@ -201,6 +205,7 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
+@@ -203,6 +207,7 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
          UNSTABLE_overrideFocus: true,
          ...sheetProps,
          onEnter: (element)=>{
 +            isEntered.current = false;
              // The overlay is the document-anchored wrapper; the swipe gesture scrolls the inner container.
              let scroller = element.querySelector('[data-sheet-scroll]');
-             let vp = axis === 'y' ? window.innerHeight + parseFloat($f44b3686778108d5$var$calcToPx($f44b3686778108d5$var$viewportPadding(after, axis))) : window.innerWidth;
-@@ -219,7 +224,10 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
-             } else scrollToRest(true);
-             return new Promise((resolve)=>{
-                 // eslint-disable-next-line rsp-rules/no-non-composing-event-listener
--                scroller.addEventListener('scrollend', ()=>resolve(), {
-+                scroller.addEventListener('scrollend', ()=>{
-+                    isEntered.current = true;
-+                    resolve();
-+                }, {
-                     once: true
-                 });
-             });
+             let content = element.querySelector('[data-sheet-content]');
+@@ -225,6 +230,7 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
+                     // eslint-disable-next-line rsp-rules/no-non-composing-event-listener
+                     scroller.addEventListener('scrollend', ()=>{
+                         if (skipped) scroller.style.scrollSnapType = snapType;
++                        isEntered.current = true;
+                         resolve();
+                     }, {
+                         once: true

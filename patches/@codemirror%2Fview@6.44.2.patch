@@ -1,0 +1,30 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index a16387f46d565aa3716de5650757b6d593683207..885ae499654c85fe47f8f2d397461cec81d1b321 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -4154,6 +4154,10 @@ class DOMReader {
+                         else
+                             this.append(i.value);
+                     }
++                    // Patched: upstream 6.44.0 (fd14c3dc) omits tile.breakAfter on overrideDOMText tiles,
++                    // dropping the trailing newline when editing a line directly above a side: 1 block widget.
++                    if (tile.breakAfter)
++                        this.lineBreak();
+                 }
+                 else if (isText(cur)) {
+                     this.readTextNode(cur);
+diff --git a/dist/index.js b/dist/index.js
+index 66dd7d59910ead8521b4f287baa4d51b0ae2632b..fe9d44d5ff4338416177253ee5c14469ae3d505a 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -4150,6 +4150,10 @@ class DOMReader {
+                         else
+                             this.append(i.value);
+                     }
++                    // Patched: upstream 6.44.0 (fd14c3dc) omits tile.breakAfter on overrideDOMText tiles,
++                    // dropping the trailing newline when editing a line directly above a side: 1 block widget.
++                    if (tile.breakAfter)
++                        this.lineBreak();
+                 }
+                 else if (isText(cur)) {
+                     this.readTextNode(cur);

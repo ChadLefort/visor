@@ -14,8 +14,7 @@ const DIRECTORY_OPEN = icon(
 // oxlint-disable-next-line visor/comments
 /**
  * Styles for inside a file tree's shadow root. Directories get a directory icon after their chevron, which
- * the tree doesn't draw itself. And a cut name ends in a real ellipsis: the tree's own marker covers
- * the cut with the tree's background, which is transparent here, so the text showed through it.
+ * the tree doesn't draw itself.
  */
 export const TREE_CSS = `
   [data-item-type='folder'] > [data-item-section='icon'] {
@@ -33,14 +32,5 @@ export const TREE_CSS = `
 
   [data-item-type='folder'][aria-expanded='true'] > [data-item-section='icon']::after {
     mask-image: ${DIRECTORY_OPEN};
-  }
-
-  [data-truncate-marker] {
-    display: none;
-  }
-
-  [data-truncate-content='visible'] {
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 `;

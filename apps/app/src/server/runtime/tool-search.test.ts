@@ -67,8 +67,15 @@ const conversation = (
   } as unknown as ToolExecutionApi;
 };
 
-const search = (query: string, api = conversation()) =>
-  toolSearchTool.execute({ query }, api, BACKGROUND_CONTEXT);
+const search = async (query: string, api = conversation()): Promise<ToolExecutionResult> => {
+  const result = await toolSearchTool.execute({ query }, api, BACKGROUND_CONTEXT);
+
+  if ('kind' in result && (result.kind === 'sleep' || result.kind === 'wait')) {
+    throw new Error(`Unexpected tool park: ${result.kind}`);
+  }
+
+  return result;
+};
 
 const loadedBy = async (query: string, api?: ToolExecutionApi) =>
   (await search(query, api)).control?.addTools ?? [];

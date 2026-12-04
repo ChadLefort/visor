@@ -353,25 +353,39 @@ const syncServers = async (context: McpServersContext, disabled: readonly string
   await Promise.allSettled(started);
 };
 
-const connectedTools = (connections: Map<string, Connection>, codemode: boolean) =>
-  [...connections.values()].flatMap((connection) =>
-    connection.status === 'connected' && connection.client
-      ? connection.tools.flatMap((tool) => {
-          const client = connection.client;
+const serverTools = (connection: Connection, codemode: boolean): ToolRegistration[] => {
+  const { client } = connection;
 
-          const registration =
-            client &&
-            mcpToolRegistration(
-              connection.config,
-              tool,
-              (name, args, signal) => client.callTool(name, args, signal ? { signal } : {}),
-              codemode,
-            );
+  if (connection.status !== 'connected' || !client) return [];
 
-          return registration ? [registration] : [];
-        })
-      : [],
-  );
+  return connection.tools.flatMap((tool) => {
+    const registration = mcpToolRegistration(
+      connection.config,
+      tool,
+      (name, args, signal) => client.callTool(name, args, signal ? { signal } : {}),
+      codemode,
+    );
+
+    return registration ? [registration] : [];
+  });
+};
+
+const serverExtensions = (connections: Map<string, Connection>, codemode: boolean) =>
+  [...connections.values()].flatMap((connection) => {
+    const tools = serverTools(connection, codemode);
+
+    if (tools.length === 0) return [];
+
+    const { name, description } = connection.config;
+
+    return [
+      defineExtension({
+        name: `${MCP_EXTENSION}.${name}`,
+        namespace: { name, description: description ?? '' },
+        tools,
+      }),
+    ];
+  });
 
 const serverInfo = ({ options, connections, disabled }: McpServersContext): McpServerInfo[] =>
   options.servers().map((server) => {
@@ -399,14 +413,7 @@ export const createMcpServers = (options: McpServersOptions) => {
 
   return {
     sync: (disabled: readonly string[] = []) => syncServers(context, disabled),
-    extension: (codemode: boolean) =>
-      defineExtension({ name: MCP_EXTENSION, tools: connectedTools(connections, codemode) }),
-    namespaces: () =>
-      options.servers().map((server) => ({
-        name: server.name,
-        prefix: mcpToolName(server.name, ''),
-        ...(server.description ? { description: server.description } : {}),
-      })),
+    extensions: (codemode: boolean) => serverExtensions(connections, codemode),
     info: () => serverInfo(context),
     close: async () => {
       const open = [...connections.values()];

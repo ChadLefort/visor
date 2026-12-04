@@ -33,7 +33,7 @@ type BottomSheetContentProps = {
   describedBy?: string;
   children: DialogProps['children'];
   contentClassName?: string;
-  ready: boolean;
+  entering: boolean;
 };
 
 const BottomSheetContent: FC<BottomSheetContentProps> = ({
@@ -41,13 +41,19 @@ const BottomSheetContent: FC<BottomSheetContentProps> = ({
   describedBy,
   children,
   contentClassName,
-  ready,
+  entering,
 }) => {
   const content = useRef<HTMLDivElement>(null);
   const menuContext = useContext(MenuContext);
-  const [entered, setEntered] = useState(false);
+  // oxlint-disable-next-line visor/comments
+  // SheetOverlay reports isEntering false on its initial mount render before onEnter begins;
+  // focusing then starts a smooth scroll that collides with React Aria's off-screen jump.
+  const [phase, setPhase] = useState<'mounting' | 'entering' | 'entered'>('mounting');
 
-  if (ready && !entered) setEntered(true);
+  if (phase === 'mounting' && entering) setPhase('entering');
+  else if (phase === 'entering' && !entering) setPhase('entered');
+
+  const entered = phase === 'entered';
 
   useEffect(() => {
     if (entered) focusSheetContent(content.current);
@@ -157,7 +163,7 @@ const keepAtRest = (overlay: HTMLDivElement | null) => {
   };
 };
 
-type BottomSheetProps = Omit<BottomSheetContentProps, 'ready'> & {
+type BottomSheetProps = Omit<BottomSheetContentProps, 'entering'> & {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 };
@@ -178,7 +184,7 @@ export const BottomSheet: FC<BottomSheetProps> = ({ isOpen, onOpenChange, ...con
         <>
           <SheetBackdrop className="bottom-sheet-backdrop" />
           <Sheet className="bottom-sheet" data-popup>
-            <BottomSheetContent {...content} ready={!isEntering} />
+            <BottomSheetContent {...content} entering={isEntering} />
           </Sheet>
         </>
       )}

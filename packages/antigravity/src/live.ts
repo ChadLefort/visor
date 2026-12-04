@@ -18,7 +18,9 @@ export type LiveSession = {
   mcp?: McpServer;
 };
 
-export type ConnectionHandlers = Required<NonNullable<AntigravityConnectionOptions['handlers']>>;
+export type ConnectionHandlers = Required<
+  Pick<NonNullable<AntigravityConnectionOptions['handlers']>, 'onUpdate' | 'onPermission'>
+>;
 
 const IDLE_MS = 5 * 60_000;
 

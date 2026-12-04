@@ -6,8 +6,8 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 495 |
-| Apache-2.0 | 71 |
+| MIT | 490 |
+| Apache-2.0 | 77 |
 | ISC | 34 |
 | BSD-3-Clause | 21 |
 | BlueOak-1.0.0 | 5 |
@@ -18,6 +18,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | OFL-1.1 | 2 |
 | Unlicense | 2 |
 | CC0-1.0 | 1 |
+| LGPL-3.0-or-later | 1 |
 | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | 1 |
 | MIT AND LGPL-2.0-only AND LGPL-2.1-only | 1 |
 | UNKNOWN | 1 |
@@ -26,7 +27,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Component | Version | Licence | Copyright |
 | --- | --- | --- | --- |
-| @agentclientprotocol/sdk (copied whole) | 2.6.0 | Apache-2.0 | Copyright 2025 Zed Industries, Inc. and contributors |
+| @agentclientprotocol/sdk (copied whole) | 2.12.0 | Apache-2.0 | Copyright 2025 Zed Industries, Inc. and contributors |
 | @anthropic-ai/sdk (copied whole) | 0.129.0 | MIT | Copyright 2023 Anthropic, PBC. |
 | @aws-sdk/client-bedrock-runtime (copied whole) | 3.1127.0 | Apache-2.0 | Copyright 2018-2023 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @aws-sdk/core (copied whole) | 3.981.0 | Apache-2.0 | Copyright 2018 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
@@ -34,6 +35,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @aws-sdk/credential-provider-http (copied whole) | 3.972.86 | Apache-2.0 | Copyright (c) AWS SDK for JavaScript Team |
 | @aws-sdk/credential-provider-ini (copied whole) | 3.973.30 | Apache-2.0 | Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @aws-sdk/credential-provider-login (copied whole) | 3.972.92 | Apache-2.0 | Copyright (c) AWS SDK for JavaScript Team |
+| @aws-sdk/credential-provider-node (copied whole) | 3.972.82 | Apache-2.0 | Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @aws-sdk/credential-provider-node (copied whole) | 3.972.97 | Apache-2.0 | Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @aws-sdk/credential-provider-process (copied whole) | 3.972.84 | Apache-2.0 | Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @aws-sdk/credential-provider-sso (copied whole) | 3.973.28 | Apache-2.0 | Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
@@ -49,18 +51,18 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @aws-sdk/xml-builder (copied whole) | 3.972.43 | Apache-2.0 | Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @aws/lambda-invoke-store (copied whole) | 0.3.0 | Apache-2.0 | Copyright (c) Amazon Web Services |
 | @babel/runtime (copied whole) | 7.29.14 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors |
-| @better-auth/core (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/drizzle-adapter (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/kysely-adapter (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/memory-adapter (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/mongo-adapter (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/passkey | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/prisma-adapter (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/telemetry (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/core (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/drizzle-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/kysely-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/memory-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/mongo-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/passkey | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/prisma-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/telemetry (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
 | @better-auth/utils (copied whole) | 0.5.1 | MIT | Copyright (c) 2024 - present, Bereket Engida |
 | @better-fetch/fetch (copied whole) | 1.3.3 | MIT | Copyright (c) Bereket Engida |
 | @codemirror/autocomplete | 6.20.4 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
-| @codemirror/commands | 6.11.1 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
+| @codemirror/commands | 6.11.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/lang-angular | 0.1.4 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/lang-cpp | 6.0.3 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/lang-css | 6.3.1 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
@@ -72,7 +74,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @codemirror/lang-json | 6.0.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/lang-less | 6.0.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/lang-liquid | 6.3.3 | MIT | Copyright (C) 2018-2023 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
-| @codemirror/lang-markdown | 6.5.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
+| @codemirror/lang-markdown | 6.5.3 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/lang-php | 6.0.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/lang-python | 6.2.1 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/lang-rust | 6.0.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
@@ -86,13 +88,13 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @codemirror/language-data | 6.5.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/legacy-modes | 6.5.5 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/lint | 6.9.8 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
-| @codemirror/lsp-client | 6.3.0 | MIT | Copyright (C) 2025 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
-| @codemirror/merge | 6.12.3 | MIT | Copyright (C) 2018-2022 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
-| @codemirror/search | 6.7.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
+| @codemirror/lsp-client | 6.3.1 | MIT | Copyright (C) 2025 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
+| @codemirror/merge | 6.13.0 | MIT | Copyright (C) 2018-2022 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
+| @codemirror/search | 6.7.3 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/state | 6.7.6 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/streamparser | 6.0.0 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
-| @codemirror/view | 6.43.15 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
-| @devcontainers/cli (copied whole) | 0.90.0 | MIT | Copyright (c) Microsoft Corporation. |
+| @codemirror/view | 6.44.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
+| @devcontainers/cli (copied whole) | 0.91.0 | MIT | Copyright (c) Microsoft Corporation. |
 | @discordjs/builders (copied whole) | 1.15.0 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2021 Vlad Frangu |
 | @discordjs/collection (copied whole) | 1.5.3 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2015 Amish Shah |
 | @discordjs/collection (copied whole) | 2.1.1 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2015 Amish Shah |
@@ -100,31 +102,37 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @discordjs/rest (copied whole) | 2.6.3 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2021 Vlad Frangu; Copyright 2021 Aura Román |
 | @discordjs/util (copied whole) | 1.2.0 | Apache-2.0 | Copyright 2022 Noel Buechler |
 | @discordjs/ws (copied whole) | 1.2.3 | Apache-2.0 | Copyright 2022 Noel Buechler; Copyright 2022 Denis Cristea |
-| @earendil-works/chord (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-agent-core (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-ai (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/chord (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-agent-core (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-ai (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @earendil-works/pi-claude-code (copied whole) | 0.1.0 | MIT | Copyright (c) 2026 Armin Ronacher |
-| @earendil-works/pi-codemode (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-coding-agent (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-durable (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-mcp (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-schema (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-telemetry (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-tui (copied whole) | 1.5.2 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-codemode (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-coding-agent (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-durable (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-images (copied whole) | 0.1.1 | MIT | Copyright (c) 2026 Earendil Inc. |
+| @earendil-works/pi-mcp (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-schema (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-telemetry (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-tui (copied whole) | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @fastify/busboy (copied whole) | 3.2.5 | MIT | Copyright Brian White. All rights reserved.; Copyright (c) 2021-present The Fastify team <https://github.com/fastify/fastify#team> |
 | @ff-labs/fff-bin-darwin-arm64 (darwin-arm64 only) (copied whole) | 0.11.0 | MIT | Not stated |
 | @ff-labs/fff-bin-linux-x64-gnu (linux-x64 only) (copied whole) | 0.11.0 | MIT | Not stated |
 | @ff-labs/fff-bun (copied whole) | 0.11.0 | MIT | Copyright (c) Dmitry Kovalenko |
-| @google/genai (copied whole) | 2.21.0 | Apache-2.0 | Not stated |
+| @google/genai (copied whole) | 3.6.1 | Apache-2.0 | Not stated |
 | @hexagon/base64 | 1.1.28 | MIT | Copyright (c) 2021-2022 Hexagon <github.com/Hexagon> |
 | @hono/node-server (copied whole) | 2.1.11 | MIT | Copyright (c) 2022 - present, Yusuke Wada and Hono contributors |
 | @hono/standard-validator | 0.4.1 | MIT | Copyright (c) 2022 - present, Yusuke Wada and Hono contributors |
+| @img/colour (copied whole) | 1.1.0 | MIT | Copyright (c) 2012 Heather Arthur; Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>.; Copyright (c) 2016-2021 Josh Junon <josh@junon.me>.; Copyright (c) 2011 Heather Arthur <fayearthur@gmail.com>; Copyright (c) 2015 Dmitry Ivanov |
+| @img/sharp-darwin-arm64 (darwin-arm64 only) (copied whole) | 0.35.6 | Apache-2.0 | Copyright (c) Lovell Fuller |
+| @img/sharp-libvips-darwin-arm64 (darwin-arm64 only) (copied whole) | 1.3.5 | LGPL-3.0-or-later | Copyright (c) Lovell Fuller |
+| @img/sharp-libvips-linux-x64 (linux-x64 only) (copied whole) | 1.3.5 | Apache-2.0 | Copyright (c) Lovell Fuller |
+| @img/sharp-linux-x64 (linux-x64 only) (copied whole) | 0.35.6 | Apache-2.0 | Copyright (c) Lovell Fuller |
 | @internationalized/date (copied whole) | 3.12.4 | Apache-2.0 | Copyright 2019 Adobe |
-| @internationalized/number | 3.6.9 | Apache-2.0 | Copyright 2019 Adobe |
+| @internationalized/number | 3.6.10 | Apache-2.0 | Copyright 2019 Adobe |
 | @internationalized/string | 3.2.10 | Apache-2.0 | Copyright 2019 Adobe |
 | @isaacs/nonrecursive-glob-match (copied whole) | 1.1.0 | BlueOak-1.0.0 | Not stated |
 | @levischuck/tiny-cbor | 0.2.11 | MIT | Copyright (c) 2025 Levi |
-| @lezer/common | 1.5.5 | MIT | Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
+| @lezer/common | 1.5.7 | MIT | Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @lezer/cpp | 1.1.6 | MIT | Copyright (C) 2020 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @lezer/css | 1.3.9 | MIT | Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @lezer/go | 1.0.1 | MIT | Copyright (C) 2020 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
@@ -141,26 +149,25 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @lezer/sass | 1.1.0 | MIT | Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @lezer/xml | 1.0.6 | MIT | Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @lezer/yaml | 1.0.4 | MIT | Copyright (C) 2024 by Marijn Haverbeke <marijnh@gmail.com> and others |
-| @logtape/logtape (copied whole) | 2.4.2 | MIT | Copyright 2024–2026 Hong Minhee; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER |
-| @logtape/redaction (copied whole) | 2.4.2 | MIT | Copyright 2024–2026 Hong Minhee; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER |
+| @logtape/logtape (copied whole) | 2.4.3 | MIT | Copyright 2024–2026 Hong Minhee; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER |
+| @logtape/redaction (copied whole) | 2.4.3 | MIT | Copyright 2024–2026 Hong Minhee; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER |
 | @marijn/find-cluster-break | 1.0.4 | MIT | Copyright (C) 2024 by Marijn Haverbeke <marijn@haverbeke.berlin> |
 | @modelcontextprotocol/core | 2.4.0 | Apache-2.0 | Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC. |
 | @modelcontextprotocol/sdk (copied whole) | 1.32.2 | MIT | Copyright (c) 2024 Anthropic, PBC |
 | @modelcontextprotocol/server | 2.4.0 | Apache-2.0 | Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC. |
-| @narumitw/pi-tui-kit | 0.70.1 | MIT | Copyright (c) 2026 narumiruna |
-| @narumitw/pi-usage | 0.69.3 | MIT | Copyright (c) 2026 narumiruna |
+| @narumitw/pi-tui-kit | 0.75.1 | MIT | Copyright (c) 2026 narumiruna |
+| @narumitw/pi-usage | 0.70.5 | MIT | Copyright (c) 2026 narumiruna |
 | @neodrag/core | 3.0.0-next.11 | MIT | Copyright (c) 2021-2022 Puru Vijay |
-| @neodrag/solid | 3.0.0-next.11 | MIT | Copyright (c) 2021-2022 Puru Vijay |
 | @noble/ciphers (copied whole) | 2.4.0 | MIT | Copyright (c) 2022 Paul Miller (https://paulmillr.com); Copyright (c) 2016 Thomas Pornin <pornin@bolet.org> |
 | @noble/hashes (copied whole) | 2.4.0 | MIT | Copyright (c) 2022 Paul Miller (https://paulmillr.com) |
 | @node-datachannel/darwin-arm64 (darwin-arm64 only) (copied whole) | 0.33.6 | MPL-2.0 | Not stated |
 | @node-datachannel/linux-x64-gnu (linux-x64 only) (copied whole) | 0.33.6 | MPL-2.0 | Not stated |
 | @one-ini/wasm (copied whole) | 0.2.3 | MIT | Copyright (c) 2019 Jed Mao |
 | @opentelemetry/api | 1.10.0 | Apache-2.0 | Copyright (c) OpenTelemetry Authors |
-| @opentui/core | 0.8.4 | MIT | Copyright (c) 2025 opentui |
-| @opentui/core-darwin-arm64 (darwin-arm64 only) | 0.8.4 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc.; Copyright (c) 2023 Marti Maria Saguer |
-| @opentui/core-linux-x64 (linux-x64 only) | 0.8.4 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc.; Copyright (c) 2023 Marti Maria Saguer |
-| @opentui/react | 0.8.4 | MIT | Copyright (c) 2025 opentui |
+| @opentui/core | 0.9.13 | MIT | Copyright (c) 2025 opentui |
+| @opentui/core-darwin-arm64 (darwin-arm64 only) | 0.9.13 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
+| @opentui/core-linux-x64 (linux-x64 only) | 0.9.13 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
+| @opentui/react | 0.9.13 | MIT | Copyright (c) 2025 opentui |
 | @peculiar/asn1-android | 2.11.1 | MIT | Copyright (c) 2020 |
 | @peculiar/asn1-cms | 2.11.1 | MIT | Copyright (c) 2020 |
 | @peculiar/asn1-csr | 2.11.1 | MIT | Copyright (c) 2020 |
@@ -174,11 +181,12 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @peculiar/asn1-x509-attr | 2.11.1 | MIT | Copyright (c) 2020 |
 | @peculiar/utils | 2.0.3 | MIT | Copyright (c) 2017-2026 Peculiar Ventures, LLC |
 | @peculiar/x509 | 1.14.3 | MIT | Copyright (c) Peculiar Ventures. All rights reserved. |
-| @pierre/diffs | 1.6.4 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
-| @pierre/highlights | 0.4.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
-| @pierre/theme | 2.0.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
+| @pierre/diffs | 1.7.2 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
+| @pierre/highlights | 0.6.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
+| @pierre/patches | 0.0.1 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
+| @pierre/theme | 2.1.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
 | @pierre/theming | 1.0.2 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
-| @pierre/trees | 1.0.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
+| @pierre/trees | 1.1.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
 | @protobufjs/aspromise (copied whole) | 1.1.2 | BSD-3-Clause | Copyright (c) 2016, Daniel Wirtz  All rights reserved. |
 | @protobufjs/base64 (copied whole) | 1.1.2 | BSD-3-Clause | Copyright (c) 2016, Daniel Wirtz  All rights reserved. |
 | @protobufjs/codegen (copied whole) | 2.0.5 | BSD-3-Clause | Copyright (c) 2016, Daniel Wirtz  All rights reserved. |
@@ -194,18 +202,18 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @sapphire/shapeshift (copied whole) | 4.0.0 | MIT | Copyright © `2021` `The Sapphire Community and its contributors` |
 | @sapphire/snowflake (copied whole) | 3.5.5 | MIT | Copyright (c) @sapphire |
 | @sec-ant/readable-stream | 0.4.1 | MIT | Copyright (c) 2022 Ze-Zheng Wu |
-| @sentry/browser | 11.17.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry |
-| @sentry/browser-utils | 11.17.0 | MIT | Copyright (c) 2020 Functional Software, Inc. dba Sentry |
-| @sentry/bun | 11.17.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
-| @sentry/conventions | 0.35.0 | MIT | Copyright (c) 2023-2025 Functional Software, Inc. dba Sentry |
-| @sentry/core | 11.17.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry |
-| @sentry/feedback | 11.17.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
-| @sentry/node | 11.17.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
-| @sentry/opentelemetry | 11.17.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
-| @sentry/replay | 11.17.0 | MIT | Copyright (c) 2022 Functional Software, Inc. dba Sentry |
-| @sentry/replay-canvas | 11.17.0 | MIT | Copyright (c) 2024 Functional Software, Inc. dba Sentry |
-| @sentry/server-runtime-injection | 11.17.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry |
-| @sentry/server-utils | 11.17.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry |
+| @sentry/browser | 11.23.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry |
+| @sentry/browser-utils | 11.23.0 | MIT | Copyright (c) 2020 Functional Software, Inc. dba Sentry |
+| @sentry/bun | 11.23.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
+| @sentry/conventions | 0.37.0 | MIT | Copyright (c) 2023-2025 Functional Software, Inc. dba Sentry |
+| @sentry/core | 11.23.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry |
+| @sentry/feedback | 11.23.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
+| @sentry/node | 11.23.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
+| @sentry/opentelemetry | 11.23.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
+| @sentry/replay | 11.23.0 | MIT | Copyright (c) 2022 Functional Software, Inc. dba Sentry |
+| @sentry/replay-canvas | 11.23.0 | MIT | Copyright (c) 2024 Functional Software, Inc. dba Sentry |
+| @sentry/server-runtime-injection | 11.23.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry |
+| @sentry/server-utils | 11.23.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry |
 | @shikijs/core | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
 | @shikijs/engine-javascript | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
 | @shikijs/engine-oniguruma | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
@@ -216,7 +224,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @shikijs/vscode-textmate | 10.1.0 | MIT | Copyright (c) Microsoft Corporation |
 | @silvia-odwyer/photon (copied whole) | 0.3.3 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
 | @silvia-odwyer/photon-node (copied whole) | 0.3.4 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
-| @simplewebauthn/browser | 13.3.0 | MIT | Copyright (c) 2020 Matthew Miller |
+| @simplewebauthn/browser | 14.0.0 | MIT | Copyright (c) 2020 Matthew Miller |
 | @simplewebauthn/server | 13.3.3 | MIT | Copyright (c) 2020 Matthew Miller |
 | @sindresorhus/merge-streams | 4.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | @smithy/core (copied whole) | 3.40.0 | Apache-2.0 | Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
@@ -226,50 +234,42 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @smithy/node-http-handler (copied whole) | 4.14.2 | Apache-2.0 | Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @smithy/signature-v4 (copied whole) | 5.7.5 | Apache-2.0 | Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @smithy/types (copied whole) | 4.20.0 | Apache-2.0 | Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
-| @solid-primitives/event-listener | 2.4.6 | MIT | Copyright (c) 2021 Solid Primitives Working Group |
-| @solid-primitives/keyboard | 1.3.7 | MIT | Copyright (c) 2021 Solid Primitives Working Group |
-| @solid-primitives/resize-observer | 2.2.0 | MIT | Copyright (c) 2021 Solid Primitives Working Group |
-| @solid-primitives/rootless | 1.5.4 | MIT | Copyright (c) 2021 Solid Primitives Working Group |
-| @solid-primitives/static-store | 0.1.4 | MIT | Copyright (c) 2021 Solid Primitives Working Group |
-| @solid-primitives/utils | 6.4.1 | MIT | Copyright (c) 2021 Solid Primitives Working Group |
 | @stablelib/base64 (copied whole) | 1.0.1 | MIT | Copyright (C) 2016 Dmitry Chestnykh |
 | @standard-schema/spec (copied whole) | 1.1.0 | MIT | Copyright (c) 2024 Colin McDonnell |
 | @swc/helpers (copied whole) | 0.5.24 | Apache-2.0 | Copyright 2024 SWC contributors. |
 | @tanstack/charts | 1.5.0 | MIT | Copyright (c) 2026-present Tanner Linsley |
-| @tanstack/devtools | 0.16.0 | MIT | Copyright (c) 2025 TanStack |
+| @tanstack/devtools | 0.17.0 | MIT | Copyright (c) 2025 TanStack |
 | @tanstack/devtools-client | 0.0.8 | MIT | Copyright (c) 2025 TanStack |
 | @tanstack/devtools-event-bus | 0.4.3 | MIT | Copyright (c) 2025 TanStack |
-| @tanstack/devtools-event-client | 0.4.4 | MIT | Copyright (c) 2025 TanStack |
 | @tanstack/devtools-event-client | 0.5.1 | MIT | Copyright (c) 2025 TanStack |
 | @tanstack/devtools-ui | 0.5.3 | MIT | Copyright (c) 2025 TanStack |
 | @tanstack/devtools-ui | 0.7.1 | MIT | Copyright (c) 2025 TanStack |
-| @tanstack/devtools-ui | 0.7.2 | MIT | Copyright (c) 2025 TanStack |
 | @tanstack/devtools-utils | 0.4.0 | MIT | Copyright (c) 2025 TanStack |
 | @tanstack/devtools-utils | 0.7.2 | MIT | Copyright (c) 2025 TanStack |
-| @tanstack/form-core | 1.33.5 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/form-devtools | 0.2.34 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/form-core | 1.33.6 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/form-devtools | 0.2.35 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/history | 1.162.5 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/markdown | 1.2.0 | MIT | Not stated |
+| @tanstack/markdown | 1.2.1 | MIT | Not stated |
 | @tanstack/pacer | 0.23.1 | MIT | Copyright (c) 2025 Tanner Linsley |
 | @tanstack/pacer-devtools | 1.6.0 | MIT | Copyright (c) 2025 Tanner Linsley |
 | @tanstack/pacer-lite | 0.1.1 | MIT | Copyright (c) 2025 Tanner Linsley |
-| @tanstack/query-core | 5.107.1 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/query-devtools | 5.107.1 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-devtools | 0.10.14 | MIT | Copyright (c) 2025 TanStack |
-| @tanstack/react-form | 1.33.5 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-form-devtools | 0.2.34 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/query-core | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/query-devtools | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-devtools | 0.10.15 | MIT | Copyright (c) 2025 TanStack |
+| @tanstack/react-form | 1.33.6 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-form-devtools | 0.2.35 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-pacer | 0.24.1 | MIT | Copyright (c) 2025 Tanner Linsley |
 | @tanstack/react-pacer-devtools | 0.9.1 | MIT | Copyright (c) 2025 Tanner Linsley |
-| @tanstack/react-query | 5.107.1 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-query-devtools | 5.107.1 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-query | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-query-devtools | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-router | 1.170.46 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-router-devtools | 1.167.3 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-start | 1.169.5 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-router-devtools | 1.167.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-start | 1.170.0 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-start-client | 1.168.45 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-start-server | 1.167.52 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
 | @tanstack/router-core | 1.171.39 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/router-devtools-core | 1.168.3 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/router-devtools-core | 1.168.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/solid-store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
 | @tanstack/start-client-core | 1.170.39 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/start-fn-stubs | 1.162.0 | MIT | Copyright (c) 2021-present Tanner Linsley |
@@ -278,13 +278,13 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @tanstack/store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
 | @types/dom-mediacapture-transform (copied whole) | 0.1.12 | MIT | Copyright (c) Microsoft Corporation. |
 | @types/dom-webcodecs (copied whole) | 0.1.13 | MIT | Copyright (c) Microsoft Corporation. |
-| @types/node (copied whole) | 26.6.6 | MIT | Copyright (c) Microsoft Corporation. |
+| @types/node (copied whole) | 26.6.11 | MIT | Copyright (c) Microsoft Corporation. |
 | @types/retry (copied whole) | 0.12.0 | MIT | Copyright (c) Microsoft Corporation. All rights reserved. |
 | @types/ws (copied whole) | 8.18.2 | MIT | Copyright (c) Microsoft Corporation. |
 | @ungap/structured-clone | 1.4.0 | ISC | Copyright (c) 2021, Andrea Giammarchi, @WebReflection |
 | @vladfrangu/async_event_emitter (copied whole) | 2.4.7 | MIT | Copyright © `2022` `Vlad Frangu` |
-| @xyflow/react | 12.12.1 | MIT | Copyright (c) 2019-2025 webkid GmbH |
-| @xyflow/system | 0.0.84 | MIT | Copyright (c) 2019-2025 webkid GmbH |
+| @xyflow/react | 13.0.3 | MIT | Copyright (c) 2019-2025 webkid GmbH |
+| @xyflow/system | 1.0.1 | MIT | Copyright (c) 2019-2025 webkid GmbH |
 | accepts (copied whole) | 2.0.0 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | agent-base (copied whole) | 7.1.4 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
 | agent-base (copied whole) | 9.0.0 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
@@ -296,8 +296,8 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | asn1js | 3.1.0 | BSD-3-Clause | Copyright (c) 2014, GMO GlobalSign; Copyright (c) 2015-2022, Peculiar Ventures |
 | balanced-match (copied whole) | 4.0.4 | MIT | Not stated |
 | base64-js (copied whole) | 1.5.1 | MIT | Copyright (c) 2014 Jameson Little |
-| better-auth (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| better-call (copied whole) | 1.4.5 | MIT | Copyright (c) 2025 Bereket Engida |
+| better-auth (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| better-call (copied whole) | 1.4.6 | MIT | Copyright (c) 2025 Bereket Engida |
 | bignumber.js (copied whole) | 9.3.1 | MIT | Copyright © `<2025>` `Michael Mclaughlin` |
 | bluebird (copied whole) | 3.7.2 | MIT | Copyright (c) 2013-2018 Petka Antonov |
 | bn.js | 4.12.5 | MIT | Copyright Fedor Indutny, 2015. |
@@ -334,6 +334,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | cors (copied whole) | 2.8.6 | MIT | Copyright (c) 2013 Troy Goode <troygoode@gmail.com> |
 | crelt | 1.0.7 | MIT | Copyright (C) 2020 by Marijn Haverbeke <marijn@haverbeke.berlin> |
 | cross-spawn (copied whole) | 7.0.6 | MIT | Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio> |
+| cross-spawn (copied whole) | 7.1.2 | MIT | Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio> |
 | d3-array | 3.2.4 | ISC | Copyright 2010-2023 Mike Bostock |
 | d3-color | 3.1.1 | ISC | Copyright 2010-2026 Mike Bostock |
 | d3-dispatch | 3.0.2 | ISC | Copyright 2010-2026 Mike Bostock |
@@ -366,9 +367,9 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | dunder-proto (copied whole) | 1.0.1 | MIT | Copyright (c) 2024 ECMAScript Shims |
 | duplexer2 (copied whole) | 0.1.4 | BSD-3-Clause | Copyright (c) 2013, Deoxxa Development |
 | ecdsa-sig-formatter (copied whole) | 1.0.11 | Apache-2.0 | Copyright 2015 D2L Corporation |
-| editorconfig (copied whole) | 4.0.0 | MIT | Copyright © 2012 EditorConfig Team |
+| editorconfig (copied whole) | 4.0.3 | MIT | Copyright © 2012 EditorConfig Team |
 | ee-first (copied whole) | 1.1.1 | MIT | Copyright (c) 2014 Jonathan Ong me@jongleberry.com |
-| Electrobun | 2.0.6 | MIT | Copyright (c) 2024 Blackboard Technologies inc. |
+| Electrobun | 2.0.8 | MIT | Copyright (c) 2024 Blackboard Technologies inc. |
 | encodeurl (copied whole) | 2.0.3 | MIT | Copyright (c) 2016 Douglas Christopher Wilson |
 | entities | 9.0.0 | BSD-2-Clause | Copyright (c) Felix Böhm |
 | es-define-property (copied whole) | 1.0.1 | MIT | Copyright (c) 2024 Jordan Harband |
@@ -382,7 +383,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | eventsource-parser (copied whole) | 3.1.1 | MIT | Copyright (c) 2026 Espen Hovlandsdal <espen@hovlandsdal.com> |
 | eventsource-parser | 4.1.3 | MIT | Copyright (c) 2026 Espen Hovlandsdal <espen@hovlandsdal.com> |
 | execa | 10.2.1 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
-| expo-device-hub (copied whole) | 0.23.2 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); Copyright 2026 serve-emu contributors; Copyright 2026 Evan Bacon |
+| expo-device-hub (copied whole) | 0.26.2 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); Copyright 2026 serve-emu contributors; Copyright 2026 Evan Bacon |
 | express (copied whole) | 5.3.0 | MIT | Copyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>; Copyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>; Copyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | express-rate-limit (copied whole) | 8.7.5 | MIT | Copyright 2023 Nathan Friedly, Vedant K |
 | extend (copied whole) | 3.0.2 | MIT | Copyright (c) 2014 Stefan Thomas |
@@ -425,15 +426,15 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | hast-util-phrasing | 3.0.1 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 | hast-util-sanitize | 5.0.2 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | hast-util-to-html | 9.0.5 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
-| hast-util-to-html | 9.0.6 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
+| hast-util-to-html | 9.0.7 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | hast-util-to-jsx-runtime | 2.3.7 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
-| hast-util-to-mdast | 10.1.3 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com>; Copyright (c) Seth Vincent <sethvincent@gmail.com> |
-| hast-util-to-text | 4.0.3 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
+| hast-util-to-mdast | 10.1.4 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com>; Copyright (c) Seth Vincent <sethvincent@gmail.com> |
+| hast-util-to-text | 4.0.5 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | hast-util-whitespace | 3.0.0 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 | hastscript | 9.0.3 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | highlight.js (copied whole) | 10.7.3 | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev. |
 | highlight.js | 11.12.0 | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev. |
-| hono (copied whole) | 4.13.18 | MIT | Copyright (c) 2021 - present, Yusuke Wada and Hono contributors |
+| hono (copied whole) | 4.13.23 | MIT | Copyright (c) 2021 - present, Yusuke Wada and Hono contributors |
 | hosted-git-info (copied whole) | 9.0.3 | ISC | Copyright (c) 2015, Rebecca Turner |
 | html-void-elements | 3.0.0 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 | http_ece | 1.2.1 | MIT | Copyright (c) Martin Thomson |
@@ -476,8 +477,8 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | longest-streak | 3.1.0 | MIT | Copyright (c) 2015 Titus Wormer <mailto:tituswormer@gmail.com> |
 | lovely-mermaid (copied whole) | 0.3.3 | Apache-2.0 | Copyright 2023-2026 SpaceXAI; Copyright 2026 Alexey Zaytsev |
 | lru_map | 0.4.1 | MIT | Copyright (c) Rasmus Andersson |
-| lru-cache (copied whole) | 11.5.3 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
-| lucide-react | 1.73.0 | ISC | Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis |
+| lru-cache (copied whole) | 11.5.4 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
+| lucide-react | 1.87.0 | ISC | Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis |
 | magic-bytes.js (copied whole) | 1.13.1 | MIT | Copyright (c) 2022 Lars Kölpin |
 | markdown-table | 3.1.0 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | marked (copied whole) | 15.0.12 | MIT | Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/); Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/); Copyright © 2004, John Gruber |
@@ -493,12 +494,12 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | mdast-util-gfm-table | 2.0.1 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | mdast-util-gfm-task-list-item | 2.0.1 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | mdast-util-phrasing | 4.1.0 | MIT | Copyright (c) 2017 Titus Wormer <tituswormer@gmail.com>; Copyright (c) 2017 Victor Felder <victor@draft.li> |
-| mdast-util-to-markdown | 2.2.3 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
+| mdast-util-to-markdown | 2.2.5 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | mdast-util-to-string | 4.0.0 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
 | media-typer (copied whole) | 1.1.1 | MIT | Copyright (c) 2014-2017 Douglas Christopher Wilson |
 | mediabunny (copied whole) | 1.55.3 | MPL-2.0 | Copyright (c) Vanilagy |
 | merge-descriptors (copied whole) | 2.0.0 | MIT | Copyright (c) Jonathan Ong <me@jongleberry.com>; Copyright (c) Douglas Christopher Wilson <doug@somethingdoug.com>; Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
-| mermaid | 11.17.2 | MIT | Copyright (c) 2014 - 2022 Knut Sveidqvist |
+| mermaid | 12.4.1 | MIT | Copyright (c) 2014 - 2022 Knut Sveidqvist |
 | micromark | 4.0.3 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | micromark-core-commonmark | 2.0.4 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | micromark-extension-gfm | 3.0.0 | MIT | Copyright (c) 2020 Titus Wormer <tituswormer@gmail.com> |
@@ -529,8 +530,8 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | mime-db (copied whole) | 1.54.0 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015-2022 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | mime-types (copied whole) | 3.0.2 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | minimalistic-assert | 1.0.1 | ISC | Copyright 2015 Calvin Metcalf |
-| minimatch (copied whole) | 11.0.3 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
-| minimatch (copied whole) | 11.0.8 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
+| minimatch (copied whole) | 11.0.10 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
+| minimatch (copied whole) | 11.0.9 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
 | ms (copied whole) | 2.1.3 | MIT | Copyright (c) 2020 Vercel, Inc. |
 | nanostores (copied whole) | 1.5.5 | MIT | Copyright 2020 Andrey Sitnik <andrey@sitnik.es>; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER |
 | negotiator (copied whole) | 1.1.0 | MIT | Copyright (c) 2012-2014 Federico Romero; Copyright (c) 2012-2014 Isaac Z. Schlueter; Copyright (c) 2014-2015 Douglas Christopher Wilson |
@@ -546,7 +547,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | once (copied whole) | 1.4.0 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors |
 | oniguruma-parser | 0.12.2 | MIT | Copyright (c) 2025-2026 Steven Levithan |
 | oniguruma-to-es | 4.3.6 | MIT | Copyright (c) 2024-2026 Steven Levithan |
-| openai (copied whole) | 7.19.0 | Apache-2.0 | Copyright 2026 OpenAI |
+| openai (copied whole) | 7.59.0 | Apache-2.0 | Copyright 2026 OpenAI |
 | p-retry (copied whole) | 4.6.2 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) |
 | parse-ms | 4.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | parse5 | 8.1.1 | MIT | Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin) |
@@ -555,7 +556,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | path-key (copied whole) | 3.1.1 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) |
 | path-key | 4.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | path-to-regexp (copied whole) | 8.4.2 | MIT | Copyright (c) 2014 Blake Embrey (hello@blakeembrey.com) |
-| pi-antigravity-acp-provider (copied whole) | 0.1.22 | MIT | Copyright (c) 2026 pi-gemini-acp-provider contributors |
+| pi-antigravity-acp-provider (copied whole) | 0.1.25 | MIT | Copyright (c) 2026 pi-gemini-acp-provider contributors |
 | pkce-challenge (copied whole) | 5.0.2 | MIT | Copyright (c) 2019 |
 | preact | 11.0.0-beta.0 | MIT | Copyright (c) 2015-present Jason Miller |
 | preact-render-to-string | 6.6.5 | MIT | Copyright (c) 2015 Jason Miller |
@@ -573,12 +574,13 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | range-parser (copied whole) | 1.3.0 | MIT | Copyright (c) 2012-2014 TJ Holowaychuk <tj@vision-media.ca>; Copyright (c) 2015-2016 Douglas Christopher Wilson <doug@somethingdoug.com |
 | raw-body (copied whole) | 3.0.2 | MIT | Copyright (c) 2013-2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2014-2022 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | react | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
-| react-aria | 3.53.1 | Apache-2.0 | Copyright 2019 Adobe |
-| react-aria-components | 1.22.1 | Apache-2.0 | Copyright 2019 Adobe |
+| react-aria | 3.54.0 | Apache-2.0 | Copyright 2019 Adobe |
+| react-aria-components | 1.23.0 | Apache-2.0 | Copyright 2019 Adobe |
+| react-compiler-runtime | 1.0.0 | MIT | Not stated |
 | react-devtools-core | 7.0.1 | MIT | Not stated |
 | react-dom | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | react-reconciler | 0.33.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
-| react-stately | 3.51.0 | Apache-2.0 | Copyright 2019 Adobe |
+| react-stately | 3.52.0 | Apache-2.0 | Copyright 2019 Adobe |
 | readable-stream (copied whole) | 2.3.8 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. |
 | reflect-metadata | 0.2.2 | Apache-2.0 | Copyright (c) Ron Buckton |
 | regex | 6.1.0 | MIT | Copyright (c) 2025 Steven Levithan |
@@ -604,6 +606,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | serve-static (copied whole) | 2.2.1 | MIT | Copyright (c) 2010 Sencha Inc.; Copyright (c) 2011 LearnBoost; Copyright (c) 2011 TJ Holowaychuk; Copyright (c) 2014-2016 Douglas Christopher Wilson |
 | set-cookie-parser (copied whole) | 3.2.2 | MIT | Copyright (c) 2015 Nathan Friedly <nathan@nfriedly.com> (http://nfriedly.com/) |
 | setprototypeof (copied whole) | 1.2.0 | ISC | Copyright (c) 2015, Wes Todd |
+| sharp (copied whole) | 0.35.6 | Apache-2.0 | Copyright (c) Lovell Fuller |
 | shebang-command (copied whole) | 2.0.0 | MIT | Copyright (c) Kevin Mårtensson <kevinmartensson@gmail.com> (github.com/kevva) |
 | shebang-regex (copied whole) | 3.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) |
 | shiki | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
@@ -631,9 +634,9 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | tsyringe | 4.10.0 | MIT | Copyright (c) Microsoft Corporation. All rights reserved. |
 | type-is (copied whole) | 2.1.0 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | typebox (copied whole) | 1.3.27 | MIT | Copyright (c) 2017-2026 Haydn Paterson |
-| unbash | 6.0.4 | ISC | Copyright (c) Lars Kappert |
+| unbash | 6.0.5 | ISC | Copyright (c) Lars Kappert |
 | undici (copied whole) | 6.29.1 | MIT | Copyright (c) Matteo Collina and Undici contributors |
-| undici (copied whole) | 8.12.3 | MIT | Copyright (c) Matteo Collina and Undici contributors |
+| undici (copied whole) | 8.12.4 | MIT | Copyright (c) Matteo Collina and Undici contributors |
 | undici-types (copied whole) | 8.9.0 | MIT | Copyright (c) Matteo Collina and Undici contributors |
 | unicorn-magic | 0.3.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | unist-util-is | 6.0.1 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
@@ -649,6 +652,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | use-sync-external-store | 1.7.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | util-deprecate (copied whole) | 1.0.2 | MIT | Copyright (c) 2014 Nathan Rajlich <nathan@tootallnate.net> |
 | vary (copied whole) | 1.1.2 | MIT | Copyright (c) 2014-2017 Douglas Christopher Wilson |
+| verkit (copied whole) | 0.5.0 | MIT | Copyright © 2026-PRESENT Kevin Deng (https://github.com/sxzz) |
 | vfile | 6.0.3 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
 | vfile-location | 5.0.4 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | vfile-message | 4.0.4 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
@@ -668,13 +672,12 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | yoctocolors | 2.2.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | zod (copied whole) | 4.6.7 | MIT | Copyright (c) 2025 Colin McDonnell |
 | zod-to-json-schema (copied whole) | 3.25.2 | ISC | Copyright (c) 2020, Stefan Terdell |
-| zustand | 4.5.7 | MIT | Copyright (c) 2019 Paul Henschel |
 | zustand (copied whole) | 5.1.0 | MIT | Copyright (c) 2019 Paul Henschel |
 | zwitch | 2.0.4 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 
 ## Licences without their text
 
-These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.11.0 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.11.0 (MIT), @ff-labs/fff-bun 0.11.0 (MIT), @node-datachannel/darwin-arm64 0.33.6 (MPL-2.0), @node-datachannel/linux-x64-gnu 0.33.6 (MPL-2.0), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.0 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), react-devtools-core 7.0.1 (MIT), standardwebhooks 1.1.1 (MIT).
+These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.11.0 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.11.0 (MIT), @ff-labs/fff-bun 0.11.0 (MIT), @img/sharp-libvips-darwin-arm64 1.3.5 (LGPL-3.0-or-later), @node-datachannel/darwin-arm64 0.33.6 (MPL-2.0), @node-datachannel/linux-x64-gnu 0.33.6 (MPL-2.0), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.1 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), react-compiler-runtime 1.0.0 (MIT), react-devtools-core 7.0.1 (MIT), standardwebhooks 1.1.1 (MIT).
 
 ## Notes
 
@@ -690,7 +693,7 @@ These state a licence but ship no text of it, so none is reproduced here: @aws-s
 
 ## Licence texts
 
-### @agentclientprotocol/sdk 2.6.0
+### @agentclientprotocol/sdk 2.12.0
 
 LICENSE:
 
@@ -1317,7 +1320,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @aws-sdk/credential-provider-env 3.972.84, @aws-sdk/credential-provider-ini 3.973.30, @aws-sdk/credential-provider-node 3.972.97, @aws-sdk/middleware-eventstream 3.972.38, @aws-sdk/token-providers 3.1127.0, @aws-sdk/token-providers 3.1166.0, @aws-sdk/types 3.975.1, @aws-sdk/xml-builder 3.972.43, @smithy/credential-provider-imds 4.5.2, @smithy/fetch-http-handler 5.8.1, @smithy/node-http-handler 4.12.1, @smithy/node-http-handler 4.14.2, @smithy/signature-v4 5.7.5
+### @aws-sdk/credential-provider-env 3.972.84, @aws-sdk/credential-provider-ini 3.973.30, @aws-sdk/credential-provider-node 3.972.82, @aws-sdk/credential-provider-node 3.972.97, @aws-sdk/middleware-eventstream 3.972.38, @aws-sdk/token-providers 3.1127.0, @aws-sdk/token-providers 3.1166.0, @aws-sdk/types 3.975.1, @aws-sdk/xml-builder 3.972.43, @smithy/credential-provider-imds 4.5.2, @smithy/fetch-http-handler 5.8.1, @smithy/node-http-handler 4.12.1, @smithy/node-http-handler 4.14.2, @smithy/signature-v4 5.7.5
 
 LICENSE:
 
@@ -1943,7 +1946,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @better-auth/core 1.7.23, @better-auth/drizzle-adapter 1.7.23, @better-auth/kysely-adapter 1.7.23, @better-auth/memory-adapter 1.7.23, @better-auth/mongo-adapter 1.7.23, @better-auth/passkey 1.7.23, @better-auth/prisma-adapter 1.7.23, @better-auth/telemetry 1.7.23, better-auth 1.7.23
+### @better-auth/core 1.7.29, @better-auth/drizzle-adapter 1.7.29, @better-auth/kysely-adapter 1.7.29, @better-auth/memory-adapter 1.7.29, @better-auth/mongo-adapter 1.7.29, @better-auth/passkey 1.7.29, @better-auth/prisma-adapter 1.7.29, @better-auth/telemetry 1.7.29, better-auth 1.7.29
 
 LICENSE.md:
 
@@ -2026,7 +2029,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @codemirror/autocomplete 6.20.4, @codemirror/commands 6.11.1, @codemirror/lang-angular 0.1.4, @codemirror/lang-cpp 6.0.3, @codemirror/lang-css 6.3.1, @codemirror/lang-html 6.4.12, @codemirror/lang-java 6.0.2, @codemirror/lang-javascript 6.2.5, @codemirror/lang-json 6.0.2, @codemirror/lang-less 6.0.2, @codemirror/lang-markdown 6.5.2, @codemirror/lang-php 6.0.2, @codemirror/lang-python 6.2.1, @codemirror/lang-rust 6.0.2, @codemirror/lang-sass 6.0.2, @codemirror/lang-sql 6.10.0, @codemirror/lang-vue 0.1.3, @codemirror/lang-wast 6.0.2, @codemirror/lang-xml 6.1.0, @codemirror/language 6.13.1, @codemirror/language-data 6.5.2, @codemirror/legacy-modes 6.5.5, @codemirror/lint 6.9.8, @codemirror/search 6.7.2, @codemirror/state 6.7.6, @codemirror/streamparser 6.0.0, @codemirror/view 6.43.15
+### @codemirror/autocomplete 6.20.4, @codemirror/commands 6.11.2, @codemirror/lang-angular 0.1.4, @codemirror/lang-cpp 6.0.3, @codemirror/lang-css 6.3.1, @codemirror/lang-html 6.4.12, @codemirror/lang-java 6.0.2, @codemirror/lang-javascript 6.2.5, @codemirror/lang-json 6.0.2, @codemirror/lang-less 6.0.2, @codemirror/lang-markdown 6.5.3, @codemirror/lang-php 6.0.2, @codemirror/lang-python 6.2.1, @codemirror/lang-rust 6.0.2, @codemirror/lang-sass 6.0.2, @codemirror/lang-sql 6.10.0, @codemirror/lang-vue 0.1.3, @codemirror/lang-wast 6.0.2, @codemirror/lang-xml 6.1.0, @codemirror/language 6.13.1, @codemirror/language-data 6.5.2, @codemirror/legacy-modes 6.5.5, @codemirror/lint 6.9.8, @codemirror/search 6.7.3, @codemirror/state 6.7.6, @codemirror/streamparser 6.0.0, @codemirror/view 6.44.2
 
 LICENSE:
 
@@ -2082,7 +2085,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### @codemirror/lang-jinja 6.0.1, @codemirror/lsp-client 6.3.0
+### @codemirror/lang-jinja 6.0.1, @codemirror/lsp-client 6.3.1
 
 LICENSE:
 
@@ -2138,7 +2141,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### @codemirror/merge 6.12.3
+### @codemirror/merge 6.13.0
 
 LICENSE:
 
@@ -2166,7 +2169,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### @devcontainers/cli 0.90.0
+### @devcontainers/cli 0.91.0
 
 LICENSE.txt:
 
@@ -3383,7 +3386,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @earendil-works/chord 1.5.2, @earendil-works/pi-agent-core 1.5.2, @earendil-works/pi-ai 1.5.2, @earendil-works/pi-codemode 1.5.2, @earendil-works/pi-coding-agent 1.5.2, @earendil-works/pi-durable 1.5.2, @earendil-works/pi-mcp 1.5.2, @earendil-works/pi-schema 1.5.2, @earendil-works/pi-telemetry 1.5.2, @earendil-works/pi-tui 1.5.2
+### @earendil-works/chord 1.8.0, @earendil-works/pi-agent-core 1.8.0, @earendil-works/pi-ai 1.8.0, @earendil-works/pi-codemode 1.8.0, @earendil-works/pi-coding-agent 1.8.0, @earendil-works/pi-durable 1.8.0, @earendil-works/pi-mcp 1.8.0, @earendil-works/pi-schema 1.8.0, @earendil-works/pi-telemetry 1.8.0, @earendil-works/pi-tui 1.8.0
 
 Pi-MIT.txt:
 
@@ -3439,6 +3442,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
+### @earendil-works/pi-images 0.1.1
+
+LICENSE:
+
+~~~~text
+MIT License
+
+Copyright (c) 2026 Earendil Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
 ### @fastify/busboy 3.2.5
 
 LICENSE:
@@ -3468,7 +3499,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @google/genai 2.21.0, @opentelemetry/api 1.10.0, agent-desktop 0.10.1, agent-desktop skill skill, gaxios 7.3.1, gcp-metadata 8.1.2, google-auth-library 10.9.1, google-logging-utils 1.1.3, long 5.3.2
+### @google/genai 3.6.1, @opentelemetry/api 1.10.0, agent-desktop 0.10.1, agent-desktop skill skill, gaxios 7.3.1, gcp-metadata 8.1.2, google-auth-library 10.9.1, google-logging-utils 1.1.3, long 5.3.2
 
 LICENSE:
 
@@ -3732,7 +3763,294 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @internationalized/date 3.12.4, @internationalized/number 3.6.9, @internationalized/string 3.2.10, react-aria 3.53.1, react-aria-components 1.22.1, react-stately 3.51.0
+### @img/colour 1.1.0
+
+LICENSE.md:
+
+~~~~text
+# Licensing
+
+## color
+
+Copyright (c) 2012 Heather Arthur
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## color-convert
+
+Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>.
+Copyright (c) 2016-2021 Josh Junon <josh@junon.me>.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## color-string
+
+Copyright (c) 2011 Heather Arthur <fayearthur@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## color-name
+
+The MIT License (MIT)
+Copyright (c) 2015 Dmitry Ivanov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
+### @img/sharp-darwin-arm64 0.35.6, @img/sharp-libvips-linux-x64 1.3.5, @img/sharp-linux-x64 0.35.6, sharp 0.35.6
+
+LICENSE:
+
+~~~~text
+Apache License
+Version 2.0, January 2004
+http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+"License" shall mean the terms and conditions for use, reproduction, and
+distribution as defined by Sections 1 through 9 of this document.
+
+"Licensor" shall mean the copyright owner or entity authorized by the copyright
+owner that is granting the License.
+
+"Legal Entity" shall mean the union of the acting entity and all other entities
+that control, are controlled by, or are under common control with that entity.
+For the purposes of this definition, "control" means (i) the power, direct or
+indirect, to cause the direction or management of such entity, whether by
+contract or otherwise, or (ii) ownership of fifty percent (50%) or more of the
+outstanding shares, or (iii) beneficial ownership of such entity.
+
+"You" (or "Your") shall mean an individual or Legal Entity exercising
+permissions granted by this License.
+
+"Source" form shall mean the preferred form for making modifications, including
+but not limited to software source code, documentation source, and configuration
+files.
+
+"Object" form shall mean any form resulting from mechanical transformation or
+translation of a Source form, including but not limited to compiled object code,
+generated documentation, and conversions to other media types.
+
+"Work" shall mean the work of authorship, whether in Source or Object form, made
+available under the License, as indicated by a copyright notice that is included
+in or attached to the work (an example is provided in the Appendix below).
+
+"Derivative Works" shall mean any work, whether in Source or Object form, that
+is based on (or derived from) the Work and for which the editorial revisions,
+annotations, elaborations, or other modifications represent, as a whole, an
+original work of authorship. For the purposes of this License, Derivative Works
+shall not include works that remain separable from, or merely link (or bind by
+name) to the interfaces of, the Work and Derivative Works thereof.
+
+"Contribution" shall mean any work of authorship, including the original version
+of the Work and any modifications or additions to that Work or Derivative Works
+thereof, that is intentionally submitted to Licensor for inclusion in the Work
+by the copyright owner or by an individual or Legal Entity authorized to submit
+on behalf of the copyright owner. For the purposes of this definition,
+"submitted" means any form of electronic, verbal, or written communication sent
+to the Licensor or its representatives, including but not limited to
+communication on electronic mailing lists, source code control systems, and
+issue tracking systems that are managed by, or on behalf of, the Licensor for
+the purpose of discussing and improving the Work, but excluding communication
+that is conspicuously marked or otherwise designated in writing by the copyright
+owner as "Not a Contribution."
+
+"Contributor" shall mean Licensor and any individual or Legal Entity on behalf
+of whom a Contribution has been received by Licensor and subsequently
+incorporated within the Work.
+
+2. Grant of Copyright License.
+
+Subject to the terms and conditions of this License, each Contributor hereby
+grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free,
+irrevocable copyright license to reproduce, prepare Derivative Works of,
+publicly display, publicly perform, sublicense, and distribute the Work and such
+Derivative Works in Source or Object form.
+
+3. Grant of Patent License.
+
+Subject to the terms and conditions of this License, each Contributor hereby
+grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free,
+irrevocable (except as stated in this section) patent license to make, have
+made, use, offer to sell, sell, import, and otherwise transfer the Work, where
+such license applies only to those patent claims licensable by such Contributor
+that are necessarily infringed by their Contribution(s) alone or by combination
+of their Contribution(s) with the Work to which such Contribution(s) was
+submitted. If You institute patent litigation against any entity (including a
+cross-claim or counterclaim in a lawsuit) alleging that the Work or a
+Contribution incorporated within the Work constitutes direct or contributory
+patent infringement, then any patent licenses granted to You under this License
+for that Work shall terminate as of the date such litigation is filed.
+
+4. Redistribution.
+
+You may reproduce and distribute copies of the Work or Derivative Works thereof
+in any medium, with or without modifications, and in Source or Object form,
+provided that You meet the following conditions:
+
+You must give any other recipients of the Work or Derivative Works a copy of
+this License; and
+You must cause any modified files to carry prominent notices stating that You
+changed the files; and
+You must retain, in the Source form of any Derivative Works that You distribute,
+all copyright, patent, trademark, and attribution notices from the Source form
+of the Work, excluding those notices that do not pertain to any part of the
+Derivative Works; and
+If the Work includes a "NOTICE" text file as part of its distribution, then any
+Derivative Works that You distribute must include a readable copy of the
+attribution notices contained within such NOTICE file, excluding those notices
+that do not pertain to any part of the Derivative Works, in at least one of the
+following places: within a NOTICE text file distributed as part of the
+Derivative Works; within the Source form or documentation, if provided along
+with the Derivative Works; or, within a display generated by the Derivative
+Works, if and wherever such third-party notices normally appear. The contents of
+the NOTICE file are for informational purposes only and do not modify the
+License. You may add Your own attribution notices within Derivative Works that
+You distribute, alongside or as an addendum to the NOTICE text from the Work,
+provided that such additional attribution notices cannot be construed as
+modifying the License.
+You may add Your own copyright statement to Your modifications and may provide
+additional or different license terms and conditions for use, reproduction, or
+distribution of Your modifications, or for any such Derivative Works as a whole,
+provided Your use, reproduction, and distribution of the Work otherwise complies
+with the conditions stated in this License.
+
+5. Submission of Contributions.
+
+Unless You explicitly state otherwise, any Contribution intentionally submitted
+for inclusion in the Work by You to the Licensor shall be under the terms and
+conditions of this License, without any additional terms or conditions.
+Notwithstanding the above, nothing herein shall supersede or modify the terms of
+any separate license agreement you may have executed with Licensor regarding
+such Contributions.
+
+6. Trademarks.
+
+This License does not grant permission to use the trade names, trademarks,
+service marks, or product names of the Licensor, except as required for
+reasonable and customary use in describing the origin of the Work and
+reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty.
+
+Unless required by applicable law or agreed to in writing, Licensor provides the
+Work (and each Contributor provides its Contributions) on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied,
+including, without limitation, any warranties or conditions of TITLE,
+NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE. You are
+solely responsible for determining the appropriateness of using or
+redistributing the Work and assume any risks associated with Your exercise of
+permissions under this License.
+
+8. Limitation of Liability.
+
+In no event and under no legal theory, whether in tort (including negligence),
+contract, or otherwise, unless required by applicable law (such as deliberate
+and grossly negligent acts) or agreed to in writing, shall any Contributor be
+liable to You for damages, including any direct, indirect, special, incidental,
+or consequential damages of any character arising as a result of this License or
+out of the use or inability to use the Work (including but not limited to
+damages for loss of goodwill, work stoppage, computer failure or malfunction, or
+any and all other commercial damages or losses), even if such Contributor has
+been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability.
+
+While redistributing the Work or Derivative Works thereof, You may choose to
+offer, and charge a fee for, acceptance of support, warranty, indemnity, or
+other liability obligations and/or rights consistent with this License. However,
+in accepting such obligations, You may act only on Your own behalf and on Your
+sole responsibility, not on behalf of any other Contributor, and only if You
+agree to indemnify, defend, and hold each Contributor harmless for any liability
+incurred by, or claims asserted against, such Contributor by reason of your
+accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+APPENDIX: How to apply the Apache License to your work
+
+To apply the Apache License to your work, attach the following boilerplate
+notice, with the fields enclosed by brackets "[]" replaced with your own
+identifying information. (Don't include the brackets!) The text should be
+enclosed in the appropriate comment syntax for the file format. We also
+recommend that a file or class name and description of purpose be included on
+the same "printed page" as the copyright notice for easier identification within
+third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+~~~~
+
+### @internationalized/date 3.12.4, @internationalized/number 3.6.10, @internationalized/string 3.2.10, react-aria 3.54.0, react-aria-components 1.23.0, react-stately 3.52.0
 
 LICENSE:
 
@@ -3940,7 +4258,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @isaacs/nonrecursive-glob-match 1.1.0, graceful-fs 4.2.12, lru-cache 11.5.3
+### @isaacs/nonrecursive-glob-match 1.1.0, graceful-fs 4.2.12, lru-cache 11.5.4
 
 LICENSE.md:
 
@@ -4030,7 +4348,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @lezer/common 1.5.5, @lezer/css 1.3.9, @lezer/highlight 1.2.5, @lezer/html 1.3.13, @lezer/javascript 1.5.6, @lezer/lr 1.4.12, @lezer/php 1.0.6, @lezer/rust 1.0.3, @lezer/sass 1.1.0, @lezer/xml 1.0.6
+### @lezer/common 1.5.7, @lezer/css 1.3.9, @lezer/highlight 1.2.5, @lezer/html 1.3.13, @lezer/javascript 1.5.6, @lezer/lr 1.4.12, @lezer/php 1.0.6, @lezer/rust 1.0.3, @lezer/sass 1.1.0, @lezer/xml 1.0.6
 
 LICENSE:
 
@@ -4142,7 +4460,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### @logtape/logtape 2.4.2, @logtape/redaction 2.4.2
+### @logtape/logtape 2.4.3, @logtape/redaction 2.4.3
 
 LICENSE:
 
@@ -4448,7 +4766,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @narumitw/pi-tui-kit 0.70.1, @narumitw/pi-usage 0.69.3
+### @narumitw/pi-tui-kit 0.75.1, @narumitw/pi-usage 0.70.5
 
 LICENSE:
 
@@ -4476,7 +4794,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @neodrag/core 3.0.0-next.11, @neodrag/solid 3.0.0-next.11
+### @neodrag/core 3.0.0-next.11
 
 LICENSE.txt:
 
@@ -4589,7 +4907,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @opentui/core 0.8.4, @opentui/react 0.8.4
+### @opentui/core 0.9.13, @opentui/react 0.9.13
 
 LICENSE:
 
@@ -4617,7 +4935,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @opentui/core-darwin-arm64 0.8.4, @opentui/core-linux-x64 0.8.4
+### @opentui/core-darwin-arm64 0.9.13, @opentui/core-linux-x64 0.9.13
 
 LICENSE:
 
@@ -5152,6 +5470,37 @@ necessary.  Here is a sample; alter the names:
 That's all there is to it!
 ~~~~
 
+LICENSE-GDTOA:
+
+~~~~text
+The gdtoa number conversion code in MinGW-w64's runtime (mingw-w64-crt/gdtoa), which OpenTUI's
+Windows libraries contain, carries this notice:
+
+The author of this software is David M. Gay.
+
+Copyright (C) 1998, 1999 by Lucent Technologies
+All Rights Reserved
+
+Permission to use, copy, modify, and distribute this software and
+its documentation for any purpose and without fee is hereby
+granted, provided that the above copyright notice appear in all
+copies and that both that the copyright notice and this
+permission notice and warranty disclaimer appear in supporting
+documentation, and that the name of Lucent or any of its entities
+not be used in advertising or publicity pertaining to
+distribution of the software without specific, written prior
+permission.
+
+LUCENT DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE,
+INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS.
+IN NO EVENT SHALL LUCENT OR ANY OF ITS ENTITIES BE LIABLE FOR ANY
+SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER
+IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+~~~~
+
 LICENSE-GHOSTTY:
 
 ~~~~text
@@ -5333,6 +5682,370 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+~~~~
+
+LICENSE-LLVM:
+
+~~~~text
+==============================================================================
+The LLVM Project is under the Apache License v2.0 with LLVM Exceptions:
+==============================================================================
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+    TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+    1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+    2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+    3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+    4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+    5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+    6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+    7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+    8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+    9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+    END OF TERMS AND CONDITIONS
+
+    APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+    Copyright [yyyy] [name of copyright owner]
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+
+---- LLVM Exceptions to the Apache 2.0 License ----
+
+As an exception, if, as a result of your compiling your source code, portions
+of this Software are embedded into an Object form of such source code, you
+may redistribute such embedded portions in such Object form without complying
+with the conditions of Sections 4(a), 4(b) and 4(d) of the License.
+
+In addition, if you combine or link compiled forms of this Software with
+software that is licensed under the GPLv2 ("Combined Software") and if a
+court of competent jurisdiction determines that the patent provision (Section
+3), the indemnity provision (Section 9) or other Section of the License
+conflicts with the conditions of the GPLv2, you may retroactively and
+prospectively choose to deem waived or otherwise exclude such Section(s) of
+the License, but only in their entirety and only with respect to the Combined
+Software.
+
+==============================================================================
+Software from third parties included in the LLVM Project:
+==============================================================================
+The LLVM Project contains third party software which is under different license
+terms. All such code will be identified clearly using at least one of two
+mechanisms:
+1) It will be in a separate directory tree with its own `LICENSE.txt` or
+   `LICENSE` file at the top containing the specific license and restrictions
+   which apply to that software, or
+2) It will contain specific license and restriction terms at the top of every
+   file.
+
+==============================================================================
+Legacy LLVM License (https://llvm.org/docs/DeveloperPolicy.html#legacy):
+==============================================================================
+
+The libc++ library is dual licensed under both the University of Illinois
+"BSD-Like" license and the MIT license.  As a user of this code you may choose
+to use it under either license.  As a contributor, you agree to allow your code
+to be used under both.
+
+Full text of the relevant licenses is included below.
+
+==============================================================================
+
+University of Illinois/NCSA
+Open Source License
+
+Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT
+
+All rights reserved.
+
+Developed by:
+
+    LLVM Team
+
+    University of Illinois at Urbana-Champaign
+
+    http://llvm.org
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal with
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimers.
+
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimers in the
+      documentation and/or other materials provided with the distribution.
+
+    * Neither the names of the LLVM Team, University of Illinois at
+      Urbana-Champaign, nor the names of its contributors may be used to
+      endorse or promote products derived from this Software without specific
+      prior written permission.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+SOFTWARE.
+
+==============================================================================
+
+Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+~~~~
+
+LICENSE-MINGW-W64:
+
+~~~~text
+With exception of certain parts that are prominently marked as being
+in the Public Domain, BSD, or LGPL this Software is provided under the
+Zope Public License (ZPL) Version 2.1.
+
+Copyright (c) 2009 - 2013 by the mingw-w64 project
+
+See the AUTHORS file for the list of contributors to the mingw-w64 project.
+
+This license has been certified as open source. It has also been designated
+as GPL compatible by the Free Software Foundation (FSF).
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+   1. Redistributions in source code must retain the accompanying copyright
+      notice, this list of conditions, and the following disclaimer.
+   2. Redistributions in binary form must reproduce the accompanying
+      copyright notice, this list of conditions, and the following disclaimer
+      in the documentation and/or other materials provided with the
+      distribution.
+   3. Names of the copyright holders must not be used to endorse or promote
+      products derived from this software without prior written permission
+      from the copyright holders.
+   4. The right to distribute this software or to use it for any purpose does
+      not give you the right to use Servicemarks (sm) or Trademarks (tm) of
+      the copyright holders.  Use of them is covered by separate agreement
+      with the copyright holders.
+   5. If any files are modified, you must cause the modified files to carry
+      prominent notices stating that you changed the files and the date of
+      any change.
+
+Disclaimer
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ``AS IS'' AND ANY EXPRESSED
+OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO
+EVENT SHALL THE COPYRIGHT HOLDERS BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, 
+OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 LICENSE-STB:
@@ -5558,6 +6271,58 @@ Apache License
    END OF TERMS AND CONDITIONS
 ~~~~
 
+LICENSE-YOGA:
+
+~~~~text
+MIT License
+
+Copyright (c) Facebook, Inc. and its affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+LICENSE-ZIG:
+
+~~~~text
+The MIT License (Expat)
+
+Copyright (c) Zig contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+~~~~
+
 LICENSE-ZLIB:
 
 ~~~~text
@@ -5697,7 +6462,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @pierre/diffs 1.6.4, @pierre/theming 1.0.2
+### @pierre/diffs 1.7.2, @pierre/theming 1.0.2
 
 LICENSE.md:
 
@@ -5893,7 +6658,7 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 ~~~~
 
-### @pierre/highlights 0.4.0
+### @pierre/highlights 0.6.0
 
 LICENSE.md:
 
@@ -6251,7 +7016,246 @@ individual themes and prunes unused Zed style properties. The full Apache-2.0
 text is included in the package's [`LICENSE.md`](./LICENSE.md).
 ~~~~
 
-### @pierre/theme 2.0.0
+### @pierre/patches 0.0.1
+
+LICENSE.md:
+
+~~~~text
+Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1.  Definitions.
+
+    "License" shall mean the terms and conditions for use, reproduction, and
+    distribution as defined by Sections 1 through 9 of this document.
+
+    "Licensor" shall mean the copyright owner or entity authorized by the
+    copyright owner that is granting the License.
+
+    "Legal Entity" shall mean the union of the acting entity and all other
+    entities that control, are controlled by, or are under common control with
+    that entity. For the purposes of this definition, "control" means (i) the
+    power, direct or indirect, to cause the direction or management of such
+    entity, whether by contract or otherwise, or (ii) ownership of fifty percent
+    (50%) or more of the outstanding shares, or (iii) beneficial ownership of
+    such entity.
+
+    "You" (or "Your") shall mean an individual or Legal Entity exercising
+    permissions granted by this License.
+
+    "Source" form shall mean the preferred form for making modifications,
+    including but not limited to software source code, documentation source, and
+    configuration files.
+
+    "Object" form shall mean any form resulting from mechanical transformation
+    or translation of a Source form, including but not limited to compiled
+    object code, generated documentation, and conversions to other media types.
+
+    "Work" shall mean the work of authorship, whether in Source or Object form,
+    made available under the License, as indicated by a copyright notice that is
+    included in or attached to the work (an example is provided in the Appendix
+    below).
+
+    "Derivative Works" shall mean any work, whether in Source or Object form,
+    that is based on (or derived from) the Work and for which the editorial
+    revisions, annotations, elaborations, or other modifications represent, as a
+    whole, an original work of authorship. For the purposes of this License,
+    Derivative Works shall not include works that remain separable from, or
+    merely link (or bind by name) to the interfaces of, the Work and Derivative
+    Works thereof.
+
+    "Contribution" shall mean any work of authorship, including the original
+    version of the Work and any modifications or additions to that Work or
+    Derivative Works thereof, that is intentionally submitted to Licensor for
+    inclusion in the Work by the copyright owner or by an individual or Legal
+    Entity authorized to submit on behalf of the copyright owner. For the
+    purposes of this definition, "submitted" means any form of electronic,
+    verbal, or written communication sent to the Licensor or its
+    representatives, including but not limited to communication on electronic
+    mailing lists, source code control systems, and issue tracking systems that
+    are managed by, or on behalf of, the Licensor for the purpose of discussing
+    and improving the Work, but excluding communication that is conspicuously
+    marked or otherwise designated in writing by the copyright owner as "Not a
+    Contribution."
+
+    "Contributor" shall mean Licensor and any individual or Legal Entity on
+    behalf of whom a Contribution has been received by Licensor and subsequently
+    incorporated within the Work.
+
+2.  Grant of Copyright License. Subject to the terms and conditions of this
+    License, each Contributor hereby grants to You a perpetual, worldwide,
+    non-exclusive, no-charge, royalty-free, irrevocable copyright license to
+    reproduce, prepare Derivative Works of, publicly display, publicly perform,
+    sublicense, and distribute the Work and such Derivative Works in Source or
+    Object form.
+
+3.  Grant of Patent License. Subject to the terms and conditions of this
+    License, each Contributor hereby grants to You a perpetual, worldwide,
+    non-exclusive, no-charge, royalty-free, irrevocable (except as stated in
+    this section) patent license to make, have made, use, offer to sell, sell,
+    import, and otherwise transfer the Work, where such license applies only to
+    those patent claims licensable by such Contributor that are necessarily
+    infringed by their Contribution(s) alone or by combination of their
+    Contribution(s) with the Work to which such Contribution(s) was submitted.
+    If You institute patent litigation against any entity (including a
+    cross-claim or counterclaim in a lawsuit) alleging that the Work or a
+    Contribution incorporated within the Work constitutes direct or contributory
+    patent infringement, then any patent licenses granted to You under this
+    License for that Work shall terminate as of the date such litigation is
+    filed.
+
+4.  Redistribution. You may reproduce and distribute copies of the Work or
+    Derivative Works thereof in any medium, with or without modifications, and
+    in Source or Object form, provided that You meet the following conditions:
+
+    (a) You must give any other recipients of the Work or Derivative Works a
+    copy of this License; and
+
+    (b) You must cause any modified files to carry prominent notices stating
+    that You changed the files; and
+
+    (c) You must retain, in the Source form of any Derivative Works that You
+    distribute, all copyright, patent, trademark, and attribution notices from
+    the Source form of the Work, excluding those notices that do not pertain to
+    any part of the Derivative Works; and
+
+    (d) If the Work includes a "NOTICE" text file as part of its distribution,
+    then any Derivative Works that You distribute must include a readable copy
+    of the attribution notices contained within such NOTICE file, excluding
+    those notices that do not pertain to any part of the Derivative Works, in at
+    least one of the following places: within a NOTICE text file distributed as
+    part of the Derivative Works; within the Source form or documentation, if
+    provided along with the Derivative Works; or, within a display generated by
+    the Derivative Works, if and wherever such third-party notices normally
+    appear. The contents of the NOTICE file are for informational purposes only
+    and do not modify the License. You may add Your own attribution notices
+    within Derivative Works that You distribute, alongside or as an addendum to
+    the NOTICE text from the Work, provided that such additional attribution
+    notices cannot be construed as modifying the License.
+
+    You may add Your own copyright statement to Your modifications and may
+    provide additional or different license terms and conditions for use,
+    reproduction, or distribution of Your modifications, or for any such
+    Derivative Works as a whole, provided Your use, reproduction, and
+    distribution of the Work otherwise complies with the conditions stated in
+    this License.
+
+5.  Submission of Contributions. Unless You explicitly state otherwise, any
+    Contribution intentionally submitted for inclusion in the Work by You to the
+    Licensor shall be under the terms and conditions of this License, without
+    any additional terms or conditions. Notwithstanding the above, nothing
+    herein shall supersede or modify the terms of any separate license agreement
+    you may have executed with Licensor regarding such Contributions.
+
+6.  Trademarks. This License does not grant permission to use the trade names,
+    trademarks, service marks, or product names of the Licensor, except as
+    required for reasonable and customary use in describing the origin of the
+    Work and reproducing the content of the NOTICE file.
+
+7.  Disclaimer of Warranty. Unless required by applicable law or agreed to in
+    writing, Licensor provides the Work (and each Contributor provides its
+    Contributions) on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied, including, without limitation, any
+    warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or
+    FITNESS FOR A PARTICULAR PURPOSE. You are solely responsible for determining
+    the appropriateness of using or redistributing the Work and assume any risks
+    associated with Your exercise of permissions under this License.
+
+8.  Limitation of Liability. In no event and under no legal theory, whether in
+    tort (including negligence), contract, or otherwise, unless required by
+    applicable law (such as deliberate and grossly negligent acts) or agreed to
+    in writing, shall any Contributor be liable to You for damages, including
+    any direct, indirect, special, incidental, or consequential damages of any
+    character arising as a result of this License or out of the use or inability
+    to use the Work (including but not limited to damages for loss of goodwill,
+    work stoppage, computer failure or malfunction, or any and all other
+    commercial damages or losses), even if such Contributor has been advised of
+    the possibility of such damages.
+
+9.  Accepting Warranty or Additional Liability. While redistributing the Work or
+    Derivative Works thereof, You may choose to offer, and charge a fee for,
+    acceptance of support, warranty, indemnity, or other liability obligations
+    and/or rights consistent with this License. However, in accepting such
+    obligations, You may act only on Your own behalf and on Your sole
+    responsibility, not on behalf of any other Contributor, and only if You
+    agree to indemnify, defend, and hold each Contributor harmless for any
+    liability incurred by, or claims asserted against, such Contributor by
+    reason of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+Copyright 2025 Pierre Computer Company
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+~~~~
+
+NOTICE.md:
+
+~~~~text
+This project includes code ported from
+[jsdiff](https://github.com/kpdecker/jsdiff). The Myers diff, the tokenizers,
+and the patch format in `src/` follow jsdiff's logic, so that the results match
+it.
+
+Original license for `jsdiff`:
+
+```
+BSD 3-Clause License
+
+Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+~~~~
+
+### @pierre/theme 2.1.0
 
 LICENSE:
 
@@ -6484,7 +7488,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 ~~~~
 
-### @pierre/trees 1.0.0
+### @pierre/trees 1.1.0
 
 LICENSE.md:
 
@@ -6840,7 +7844,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/browser 11.17.0, @sentry/core 11.17.0
+### @sentry/browser 11.23.0, @sentry/core 11.23.0
 
 LICENSE:
 
@@ -6868,7 +7872,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/browser-utils 11.17.0
+### @sentry/browser-utils 11.23.0
 
 LICENSE:
 
@@ -6896,7 +7900,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/bun 11.17.0, @sentry/node 11.17.0
+### @sentry/bun 11.23.0, @sentry/node 11.23.0
 
 LICENSE:
 
@@ -6933,7 +7937,7 @@ Functional Source License, Version 1.1, Apache 2.0 Future License
 (FSL-1.1-Apache-2.0): https://github.com/getsentry/cli/blob/main/LICENSE.md
 ~~~~
 
-### @sentry/conventions 0.35.0
+### @sentry/conventions 0.37.0
 
 LICENSE:
 
@@ -6961,7 +7965,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/feedback 11.17.0, @sentry/opentelemetry 11.17.0
+### @sentry/feedback 11.23.0, @sentry/opentelemetry 11.23.0
 
 LICENSE:
 
@@ -6989,7 +7993,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/replay 11.17.0
+### @sentry/replay 11.23.0
 
 LICENSE:
 
@@ -7017,7 +8021,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/replay-canvas 11.17.0
+### @sentry/replay-canvas 11.23.0
 
 LICENSE:
 
@@ -7045,7 +8049,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/server-runtime-injection 11.17.0, @sentry/server-utils 11.17.0
+### @sentry/server-runtime-injection 11.23.0, @sentry/server-utils 11.23.0
 
 LICENSE:
 
@@ -7348,7 +8352,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @simplewebauthn/browser 13.3.0, @simplewebauthn/server 13.3.3
+### @simplewebauthn/browser 14.0.0, @simplewebauthn/server 13.3.3
 
 LICENSE.md:
 
@@ -7387,34 +8391,6 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-~~~~
-
-### @solid-primitives/event-listener 2.4.6, @solid-primitives/keyboard 1.3.7, @solid-primitives/resize-observer 2.2.0, @solid-primitives/rootless 1.5.4, @solid-primitives/static-store 0.1.4, @solid-primitives/utils 6.4.1
-
-LICENSE:
-
-~~~~text
-MIT License
-
-Copyright (c) 2021 Solid Primitives Working Group
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ~~~~
 
 ### @stablelib/base64 1.0.1
@@ -7709,7 +8685,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @tanstack/devtools 0.16.0, @tanstack/devtools-client 0.0.8, @tanstack/devtools-event-bus 0.4.3, @tanstack/devtools-event-client 0.4.4, @tanstack/devtools-event-client 0.5.1, @tanstack/devtools-ui 0.5.3, @tanstack/devtools-ui 0.7.1, @tanstack/devtools-ui 0.7.2, @tanstack/devtools-utils 0.4.0, @tanstack/devtools-utils 0.7.2, @tanstack/react-devtools 0.10.14
+### @tanstack/devtools 0.17.0, @tanstack/devtools-client 0.0.8, @tanstack/devtools-event-bus 0.4.3, @tanstack/devtools-event-client 0.5.1, @tanstack/devtools-ui 0.5.3, @tanstack/devtools-ui 0.7.1, @tanstack/devtools-utils 0.4.0, @tanstack/devtools-utils 0.7.2, @tanstack/react-devtools 0.10.15
 
 LICENSE:
 
@@ -7737,7 +8713,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @tanstack/form-core 1.33.5, @tanstack/form-devtools 0.2.34, @tanstack/history 1.162.5, @tanstack/query-core 5.107.1, @tanstack/query-devtools 5.107.1, @tanstack/react-form 1.33.5, @tanstack/react-form-devtools 0.2.34, @tanstack/react-query 5.107.1, @tanstack/react-query-devtools 5.107.1, @tanstack/react-router 1.170.46, @tanstack/react-router-devtools 1.167.3, @tanstack/react-start 1.169.5, @tanstack/react-start-client 1.168.45, @tanstack/react-start-server 1.167.52, @tanstack/router-core 1.171.39, @tanstack/router-devtools-core 1.168.3, @tanstack/start-client-core 1.170.39, @tanstack/start-fn-stubs 1.162.0, @tanstack/start-server-core 1.169.45, @tanstack/start-storage-context 1.167.41
+### @tanstack/form-core 1.33.6, @tanstack/form-devtools 0.2.35, @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/query-devtools 5.108.4, @tanstack/react-form 1.33.6, @tanstack/react-form-devtools 0.2.35, @tanstack/react-query 5.108.4, @tanstack/react-query-devtools 5.108.4, @tanstack/react-router 1.170.46, @tanstack/react-router-devtools 1.167.4, @tanstack/react-start 1.170.0, @tanstack/react-start-client 1.168.45, @tanstack/react-start-server 1.167.52, @tanstack/router-core 1.171.39, @tanstack/router-devtools-core 1.168.4, @tanstack/start-client-core 1.170.39, @tanstack/start-fn-stubs 1.162.0, @tanstack/start-server-core 1.169.45, @tanstack/start-storage-context 1.167.41
 
 LICENSE:
 
@@ -7821,7 +8797,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @types/dom-mediacapture-transform 0.1.12, @types/dom-webcodecs 0.1.13, @types/node 26.6.6, @types/ws 8.18.2
+### @types/dom-mediacapture-transform 0.1.12, @types/dom-webcodecs 0.1.13, @types/node 26.6.11, @types/ws 8.18.2
 
 LICENSE:
 
@@ -7930,7 +8906,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @xyflow/react 12.12.1, @xyflow/system 0.0.84
+### @xyflow/react 13.0.3, @xyflow/system 1.0.1
 
 LICENSE:
 
@@ -8196,7 +9172,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### better-call 1.4.5
+### better-call 1.4.6
 
 LICENSE:
 
@@ -9027,7 +10003,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### cross-spawn 7.0.6, proper-lockfile 4.1.2
+### cross-spawn 7.0.6, cross-spawn 7.1.2, proper-lockfile 4.1.2
 
 LICENSE:
 
@@ -9244,7 +10220,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### decode-named-character-reference 1.3.0, hast-util-from-html 2.1.0, hast-util-from-parse5 8.0.4, hast-util-sanitize 5.0.2, hast-util-to-html 9.0.5, hast-util-to-html 9.0.6, hast-util-to-jsx-runtime 2.3.7, hast-util-to-text 4.0.3, hastscript 9.0.3, markdown-table 3.1.0, mdast-util-find-and-replace 3.0.4, mdast-util-from-markdown 2.1.0, mdast-util-gfm 3.1.0, mdast-util-gfm-autolink-literal 2.1.0, mdast-util-gfm-footnote 2.1.0, mdast-util-gfm-strikethrough 2.0.1, mdast-util-gfm-table 2.0.1, mdast-util-gfm-task-list-item 2.0.1, mdast-util-to-markdown 2.2.3, micromark 4.0.3, micromark-core-commonmark 2.0.4, micromark-extension-gfm-table 2.1.2, micromark-factory-destination 2.0.1, micromark-factory-label 2.0.1, micromark-factory-space 2.1.0, micromark-factory-title 2.0.1, micromark-factory-whitespace 2.0.1, micromark-util-character 2.1.1, micromark-util-chunked 2.0.1, micromark-util-classify-character 2.0.1, micromark-util-combine-extensions 2.0.1, micromark-util-decode-numeric-character-reference 2.0.2, micromark-util-decode-string 2.0.1, micromark-util-edit-map 1.0.0, micromark-util-encode 2.0.1, micromark-util-html-tag-name 2.0.1, micromark-util-normalize-identifier 2.0.1, micromark-util-resolve-all 2.0.1, micromark-util-sanitize-uri 2.0.1, micromark-util-subtokenize 2.1.0, unist-util-visit 5.2.0, unist-util-visit-parents 6.1.0, vfile-location 5.0.4, vfile-message 4.0.4
+### decode-named-character-reference 1.3.0, hast-util-from-html 2.1.0, hast-util-from-parse5 8.0.4, hast-util-sanitize 5.0.2, hast-util-to-html 9.0.5, hast-util-to-html 9.0.7, hast-util-to-jsx-runtime 2.3.7, hast-util-to-text 4.0.5, hastscript 9.0.3, markdown-table 3.1.0, mdast-util-find-and-replace 3.0.4, mdast-util-from-markdown 2.1.0, mdast-util-gfm 3.1.0, mdast-util-gfm-autolink-literal 2.1.0, mdast-util-gfm-footnote 2.1.0, mdast-util-gfm-strikethrough 2.0.1, mdast-util-gfm-table 2.0.1, mdast-util-gfm-task-list-item 2.0.1, mdast-util-to-markdown 2.2.5, micromark 4.0.3, micromark-core-commonmark 2.0.4, micromark-extension-gfm-table 2.1.2, micromark-factory-destination 2.0.1, micromark-factory-label 2.0.1, micromark-factory-space 2.1.0, micromark-factory-title 2.0.1, micromark-factory-whitespace 2.0.1, micromark-util-character 2.1.1, micromark-util-chunked 2.0.1, micromark-util-classify-character 2.0.1, micromark-util-combine-extensions 2.0.1, micromark-util-decode-numeric-character-reference 2.0.2, micromark-util-decode-string 2.0.1, micromark-util-edit-map 1.0.0, micromark-util-encode 2.0.1, micromark-util-html-tag-name 2.0.1, micromark-util-normalize-identifier 2.0.1, micromark-util-resolve-all 2.0.1, micromark-util-sanitize-uri 2.0.1, micromark-util-subtokenize 2.1.0, unist-util-visit 5.2.0, unist-util-visit-parents 6.1.0, vfile-location 5.0.4, vfile-message 4.0.4
 
 license:
 
@@ -9872,7 +10848,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### editorconfig 4.0.0
+### editorconfig 4.0.3
 
 LICENSE:
 
@@ -9926,7 +10902,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### Electrobun 2.0.6
+### Electrobun 2.0.8
 
 LICENSE:
 
@@ -10147,7 +11123,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### expo-device-hub 0.23.2
+### expo-device-hub 0.26.2
 
 LICENSE:
 
@@ -11452,7 +12428,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### hast-util-to-mdast 10.1.3
+### hast-util-to-mdast 10.1.4
 
 license:
 
@@ -11518,7 +12494,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-### hono 4.13.18
+### hono 4.13.23
 
 LICENSE:
 
@@ -12583,7 +13559,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### lucide-react 1.73.0
+### lucide-react 1.87.0
 
 LICENSE:
 
@@ -13169,7 +14145,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### mermaid 11.17.2
+### mermaid 12.4.1
 
 LICENSE:
 
@@ -13276,7 +14252,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ~~~~
 
-### minimatch 11.0.3, minimatch 11.0.8
+### minimatch 11.0.10, minimatch 11.0.9
 
 LICENSE.md:
 
@@ -14041,7 +15017,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### openai 7.19.0
+### openai 7.59.0
 
 LICENSE:
 
@@ -14377,7 +15353,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### pi-antigravity-acp-provider 0.1.22
+### pi-antigravity-acp-provider 0.1.25
 
 LICENSE:
 
@@ -15645,7 +16621,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### unbash 6.0.4
+### unbash 6.0.5
 
 LICENSE:
 
@@ -15667,7 +16643,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ~~~~
 
-### undici 6.29.1, undici 8.12.3, undici-types 8.9.0
+### undici 6.29.1, undici 8.12.4, undici-types 8.9.0
 
 LICENSE:
 
@@ -15870,6 +16846,34 @@ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
+### verkit 0.5.0
+
+LICENSE:
+
+~~~~text
+The MIT License (MIT)
+
+Copyright © 2026-PRESENT Kevin Deng (https://github.com/sxzz)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~~
 
 ### vfile 6.0.3
@@ -16300,7 +17304,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ~~~~
 
-### zustand 4.5.7, zustand 5.1.0
+### zustand 5.1.0
 
 LICENSE:
 

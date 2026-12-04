@@ -35,23 +35,29 @@ const PNG =
 
 const api = {} as ToolExecutionApi;
 
-const invoke = (
+const invoke = async (
   tools: ToolRegistration[],
   name: string,
   args: Record<string, unknown> = {},
   signal?: AbortSignal,
   toolApi = api,
-) => {
+): Promise<ToolExecutionResult> => {
   const tool = tools.find((item) => item.name === name);
 
   if (!tool) {
     throw new Error('Missing test tool.');
   }
 
-  return tool.execute(args, toolApi, {
+  const result = await tool.execute(args, toolApi, {
     ...BACKGROUND_CONTEXT,
     ...(signal ? { abortSignal: signal } : {}),
   });
+
+  if ('kind' in result && (result.kind === 'sleep' || result.kind === 'wait')) {
+    throw new Error(`Unexpected tool park: ${result.kind}`);
+  }
+
+  return result;
 };
 
 const parsed = (result: ToolExecutionResult): unknown => {

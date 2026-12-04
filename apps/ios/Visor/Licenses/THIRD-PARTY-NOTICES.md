@@ -17,7 +17,7 @@ This file lists the third-party software in the Visor iPhone app, with the licen
 | JetBrains Mono | font | OFL-1.1 | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono); Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, |
 | libghostty-vt (Ghostty) | 9ad3c422222e | MIT | Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
 | Nerd Fonts glyphs | font | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | Not stated |
-| Sentry Cocoa | 9.35.0 | MIT | Copyright (c) 2015 Sentry |
+| Sentry Cocoa | 9.36.1 | MIT | Copyright (c) 2015 Sentry |
 | whisper.cpp and ggml | 1.9.2 | MIT | Copyright (c) 2023-2024 The ggml authors |
 
 ## Notes
@@ -265,7 +265,7 @@ including Material Design Icons (Apache 2.0), Codicons (CC BY 4.0), Font Awesome
 Octicons (MIT) and Devicons (MIT). JetBrains Mono is SIL OFL 1.1; see JetBrainsMono-OFL.txt.
 ~~~~
 
-### Sentry Cocoa 9.35.0
+### Sentry Cocoa 9.36.1
 
 SentryCocoa-MIT.txt:
 

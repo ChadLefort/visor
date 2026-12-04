@@ -10,6 +10,6 @@
     "test": "cd ../.. && bun test apps/home-assistant/"
   },
   "devDependencies": {
-    "@types/bun": "1.4.4"
+    "@types/bun": "1.4.5"
   }
 }

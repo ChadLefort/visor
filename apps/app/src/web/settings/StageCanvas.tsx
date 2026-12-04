@@ -2,9 +2,9 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import type {
   AriaLabelConfig,
-  EdgeChange,
+  EdgeChangeset,
   FitViewOptions,
-  NodeChange,
+  NodeChangeset,
   OnConnectStart,
   ReactFlowProps,
   XYPosition,
@@ -208,7 +208,7 @@ const useFlowGraph = ({
     setDragged(new Map());
   };
 
-  const onNodesChange = (changes: NodeChange<CanvasNode>[]) => {
+  const onNodesChange = (changes: NodeChangeset<CanvasNode>) => {
     const { sizes, moving, ended, picked: chosen } = readNodeChanges(changes);
 
     if (sizes.size) setMeasured(new Map([...measured, ...sizes]));
@@ -219,7 +219,7 @@ const useFlowGraph = ({
     else if (moving.size) setDragged(new Map([...dragged, ...moving]));
   };
 
-  const onEdgesChange = (changes: EdgeChange<CanvasEdge>[]) => {
+  const onEdgesChange = (changes: EdgeChangeset<CanvasEdge>) => {
     for (const change of changes) {
       if (change.type === 'select') setChosenLine(change.selected ? change.id : undefined);
     }

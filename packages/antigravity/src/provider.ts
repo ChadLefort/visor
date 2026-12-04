@@ -50,7 +50,7 @@ const connectionOptions = (options: AntigravityConnectionOptions) => ({
 const createBackend = async () => {
   const [
     { AntigravityAcpConnection },
-    { KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE },
+    { KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE, providerAcpEnvironment },
     { AntigravityAcpError },
     { AcpSessionStore },
     { ensureAntigravityAcpReady },
@@ -99,7 +99,9 @@ const createBackend = async () => {
   }
 
   const connect = (options: AntigravityConnectionOptions) =>
-    new StartingConnection(connectionOptions(options));
+    new StartingConnection(
+      connectionOptions({ ...options, env: providerAcpEnvironment(options.env) }),
+    );
 
   const connectInWorkDirectory = (options: AntigravityConnectionOptions) => {
     ensureWorkDirectory();

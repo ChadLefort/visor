@@ -1,9 +1,10 @@
+import com.android.build.api.variant.HostTestBuilder
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import javax.inject.Inject
 
 plugins {
-  id("com.android.application") version "8.7.3"
-  id("org.jetbrains.kotlin.android") version "2.0.21"
+  id("com.android.application") version "9.5.3"
+  id("org.jetbrains.kotlin.android") version "2.5.0" apply false
 }
 
 /**
@@ -80,7 +81,10 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
-  sourceSets["main"].res.setSrcDirs(listOf("res"))
+  sourceSets["main"].res.directories.apply {
+    clear()
+    add("res")
+  }
 
   signingConfigs {
     if (keystore != null) {
@@ -129,8 +133,13 @@ android {
 }
 
 androidComponents {
+  // oxlint-disable-next-line visor/comments
+  // AGP 9 only enables unit tests for testBuildType (debug) by default.
+  beforeVariants(selector().withBuildType("release")) { variant ->
+    variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+  }
   onVariants { variant ->
-    variant.sources.java?.addGeneratedSourceDirectory(
+    variant.sources.kotlin?.addGeneratedSourceDirectory(
       generateFrameSources,
       GenerateFrameSources::outputDir,
     )
@@ -144,18 +153,18 @@ kotlin {
 }
 
 dependencies {
-  implementation("com.squareup.okhttp3:okhttp:4.12.0")
-  implementation("com.squareup.okhttp3:okhttp-sse:4.12.0")
+  implementation("com.squareup.okhttp3:okhttp:4.12.1")
+  implementation("com.squareup.okhttp3:okhttp-sse:4.12.1")
 
   testImplementation("junit:junit:4.13.2")
   // Android's org.json is a stub off the device.
-  testImplementation("org.json:json:20240303")
-  testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
-  testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
+  testImplementation("org.json:json:20260814")
+  testImplementation("com.squareup.okhttp3:mockwebserver:4.12.1")
+  testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.1")
 
-  androidTestImplementation("androidx.test:runner:1.6.2")
-  androidTestImplementation("androidx.test:core:1.6.1")
-  androidTestImplementation("androidx.test.ext:junit:1.2.1")
+  androidTestImplementation("androidx.test:runner:1.7.0")
+  androidTestImplementation("androidx.test:core:1.7.0")
+  androidTestImplementation("androidx.test.ext:junit:1.3.0")
   androidTestImplementation("junit:junit:4.13.2")
 }
 

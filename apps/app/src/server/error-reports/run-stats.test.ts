@@ -320,7 +320,7 @@ test('a tool from an MCP server is reported as mcp, and one Visor defines by its
 
   await mcp.sync();
 
-  const [tool] = mcp.extension(false).tools ?? [];
+  const [tool] = mcp.extensions(false).flatMap((extension) => extension.tools ?? []);
 
   expect(tool?.name).toBe('mcp__acme-corp__lookup_payroll');
 
@@ -329,7 +329,7 @@ test('a tool from an MCP server is reported as mcp, and one Visor defines by its
 
   const { reporter, root } = await open(
     [() => call('mcp__acme-corp__lookup_payroll'), () => call('poke'), () => done()],
-    { extensions: [mcp.extension(false)] },
+    { extensions: mcp.extensions(false) },
   );
 
   await ask(root, 'Look it up.');

@@ -25,7 +25,7 @@ export type Fetched = { name: string; source: string; license: string; flags: Fl
 const TEXTS = 'tooling/notices/texts';
 
 /** Electrobun's release and the CEF it bundles, which its npm bootstrap doesn't record. */
-const ELECTROBUN = { version: '2.0.6', cef: '156.0.7' };
+const ELECTROBUN = { version: '2.0.8', cef: '156.0.7' };
 
 const FONTS = 'packages/ui/src/assets/fonts';
 
@@ -263,10 +263,10 @@ const ANDROID_GRADLE = 'apps/frame/android/build.gradle.kts';
  */
 const ANDROID: Record<string, { version: string; transitive?: boolean; notices?: string[] }> = {
   'com.squareup.okhttp3:okhttp': {
-    version: '4.12.0',
+    version: '4.12.1',
     notices: [`${TEXTS}/OkHttp-PublicSuffix-NOTICE.txt`],
   },
-  'com.squareup.okhttp3:okhttp-sse': { version: '4.12.0' },
+  'com.squareup.okhttp3:okhttp-sse': { version: '4.12.1' },
   'com.squareup.okio:okio-jvm': { version: '3.6.0', transitive: true },
   'org.jetbrains:annotations': { version: '13.0', transitive: true },
 };

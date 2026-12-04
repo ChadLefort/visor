@@ -17,6 +17,7 @@ import type {
 } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
 import { sessionModes } from 'pi-antigravity-acp-provider/src/acp/session-state.ts';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
+import { credentialIdentity } from 'pi-antigravity-acp-provider/src/auth.ts';
 
 import type { ConnectionHandlers, LiveSession, LiveSessions } from './live';
 
@@ -491,6 +492,7 @@ export const runTurn = async (
       piSessionId: request.sessionKey,
       acpSessionId: session.sessionId,
       acpModelId: request.model,
+      credentialId: credentialIdentity(undefined),
       cwd: request.cwd,
       messageCount: 0,
       historyFingerprint: request.history.after,

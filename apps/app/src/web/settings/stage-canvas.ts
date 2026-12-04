@@ -306,7 +306,7 @@ export const tabStop = (
 
 type Dimensions = { width: number; height: number };
 
-export const readNodeChanges = (changes: readonly NodeChange<CanvasNode>[]) => {
+export const readNodeChanges = (changes: Iterable<NodeChange<CanvasNode>>) => {
   const sizes = new Map<string, Dimensions>();
   const moving = new Map<string, XYPosition>();
   const ended = new Map<string, XYPosition>();

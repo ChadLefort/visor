@@ -52,6 +52,14 @@ it('leaves turned-off tools out, keeps required ones and brings them back on sav
   installExtensions(registry, extensions, []);
   expect(offered(registry)).toEqual(['read', 'bash', 'stage', 'web_search', 'tool_search']);
   expect(registry.snapshot().installed()).toHaveLength(3);
+
+  installExtensions(registry, extensions.slice(0, 2), []);
+  expect(
+    registry
+      .snapshot()
+      .installed()
+      .map((extension) => extension.name),
+  ).toEqual(['one', 'two']);
 });
 
 it('ignores a turned-off tool Visor no longer has', () => {

@@ -226,7 +226,7 @@ const createServiceExtensions = (dependencies: ExtensionDependencies): Extension
 ];
 
 const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffTools) => {
-  const { config, readSettings, desktopBrowsers, panes, mcp, codeFinders, rules } = dependencies;
+  const { config, readSettings, desktopBrowsers, panes, codeFinders, rules } = dependencies;
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
   const extensions: Extension[] = [
@@ -284,7 +284,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     codemodeListing(
       createCodemodeExtension({
         sandbox: dependencies.codemodeSandbox,
-        namespaces: mcp.namespaces(),
         models: false,
       }),
     ),
@@ -365,7 +364,7 @@ export const createToolRegistry = async (
       codemode,
     );
 
-    installExtensions(registry, [...offered, mcp.extension(codemode)], disabledTools);
+    installExtensions(registry, [...offered, ...mcp.extensions(codemode)], disabledTools);
   };
 
   install();

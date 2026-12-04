@@ -1,0 +1,42 @@
+diff --git a/dist/private/interactions/usePress.cjs b/dist/private/interactions/usePress.cjs
+index 96dbb01c7f3530c187f8a7ac1b4da67bcdba0c91..8b0ef86603efe7d119cca19dfe5670f5bbf4cf1a 100644
+--- a/dist/private/interactions/usePress.cjs
++++ b/dist/private/interactions/usePress.cjs
+@@ -353,6 +353,9 @@ function $1d003dcb6308cd89$export$45712eceda6fad21(props) {
+         };
+         if (typeof PointerEvent !== 'undefined') {
+             pressProps.onPointerDown = (e)=>{
++                // Patched: a disabled button never starts a press. Chrome still fires pointer events on a
++                // disabled one, and the press it started stayed stuck once the button was enabled again.
++                if (isDisabled) return;
+                 // Only handle left clicks, and ignore events that bubbled through portals.
+                 if (e.button !== 0 || !(0, $da02ee888921bc9e$exports.nodeContains)(e.currentTarget, (0, $da02ee888921bc9e$exports.getEventTarget)(e))) return;
+                 // iOS safari fires pointer events from VoiceOver with incorrect coordinates/target.
+diff --git a/dist/private/interactions/usePress.js b/dist/private/interactions/usePress.js
+index 5d9914c9c47d9ac71e23e0de5bf29e6a4abcfa0a..5126a08799efb5a0b742f8cb3fbfd02be0fc79b7 100644
+--- a/dist/private/interactions/usePress.js
++++ b/dist/private/interactions/usePress.js
+@@ -363,6 +363,9 @@ function $a87f4c40785e693b$export$45712eceda6fad21(props) {
+         };
+         if (typeof PointerEvent !== 'undefined') {
+             pressProps.onPointerDown = (e)=>{
++                // Patched: a disabled button never starts a press. Chrome still fires pointer events on a
++                // disabled one, and the press it started stayed stuck once the button was enabled again.
++                if (isDisabled) return;
+                 // Only handle left clicks, and ignore events that bubbled through portals.
+                 if (e.button !== 0 || !(0, $d8ac7ed472840322$export$4282f70798064fe0)(e.currentTarget, (0, $d8ac7ed472840322$export$e58f029f0fbfdb29)(e))) return;
+                 // iOS safari fires pointer events from VoiceOver with incorrect coordinates/target.
+diff --git a/dist/private/interactions/usePress.mjs b/dist/private/interactions/usePress.mjs
+index efab330225999e4e642c7ca79f200568a831aa8b..df4cc30eeb46e48617c95a344d51ac6f6a2b94a4 100644
+--- a/dist/private/interactions/usePress.mjs
++++ b/dist/private/interactions/usePress.mjs
+@@ -347,6 +347,9 @@ function $d27d541f9569d26d$export$45712eceda6fad21(props) {
+         };
+         if (typeof PointerEvent !== 'undefined') {
+             pressProps.onPointerDown = (e)=>{
++                // Patched: a disabled button never starts a press. Chrome still fires pointer events on a
++                // disabled one, and the press it started stayed stuck once the button was enabled again.
++                if (isDisabled) return;
+                 // Only handle left clicks, and ignore events that bubbled through portals.
+                 if (e.button !== 0 || !(0, $23f2114a1b82827e$export$4282f70798064fe0)(e.currentTarget, (0, $23f2114a1b82827e$export$e58f029f0fbfdb29)(e))) return;
+                 // iOS safari fires pointer events from VoiceOver with incorrect coordinates/target.

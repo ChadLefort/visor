@@ -8,12 +8,12 @@ import { WorkflowControlError } from '@visor/shared/responses';
 
 // copilot.test.ts keeps these in step with bun.lock.
 export const COPILOT_SERVER = {
-  version: '1.570.0',
+  version: '1.576.0',
   integrity: {
     'darwin-arm64':
-      'sha512-PpZwUayu6G75jsRA2rnjkueOvuDdB1Kl7/3Cfhfgy7ElSaFicRrP+S6ITHGIe8G1SfFn5pKgDv7FS1WHMlqhZg==',
+      'sha512-yu/w802wL4p1OZ6/EBG5kcqdy+C6jITWiicY40Un57skr/buy7n+xywJYzLkdkWgZq1w+rdAsbdfLoEaaqqKWQ==',
     'linux-x64':
-      'sha512-oGEb0LaTYgnhptTDcSR/Jv66cukO+h9U/hUWVfTBtWQzrjlvDz6VBi+YqiSh52Fdcv1PCogMiqEUS6YUkIfCZg==',
+      'sha512-6q2nrGaNXj/EmfkZIbbShvUvCrI1KJ3cUjvBeglukBXk4dX2KTOFGV/MGBjMmogb6P/PQb56+n6+gxpeukZzjA==',
   } as Record<string, string>,
 };
 

@@ -1,20 +1,17 @@
 diff --git a/src/acp/connection.ts b/src/acp/connection.ts
-index f8251b5..4d9bd2e 100644
+index 1a65990790978fab5b20e161dd6ca3df16695e72..186a441c43c2ba1b4e1f6b0f075ff284de018f22 100644
 --- a/src/acp/connection.ts
 +++ b/src/acp/connection.ts
-@@ -430,24 +430,32 @@ export class AntigravityAcpConnection {
+@@ -491,7 +491,7 @@ export class AntigravityAcpConnection {
  		watchdog.arm();
  		try {
- 			return await Promise.race([
+ 			return await this.diagnostics.operation("session/prompt", () => Promise.race([
 -				this.connection.agent.request(methods.agent.session.prompt, request).catch((error: unknown) => { throw classifyError(error); }),
 +				this.connection.agent.request(methods.agent.session.prompt, request).catch((error: unknown) => this.rejectRequest(error)),
  				this.protocolFailure, this.processFailure, stalled,
- 			]);
+ 			]));
  		} finally {
- 			watchdog.dispose();
- 			exhaustion.dispose();
- 			this.watchdogs.delete(request.sessionId);
- 			this.exhaustion.delete(request.sessionId);
+@@ -502,13 +502,21 @@ export class AntigravityAcpConnection {
  		}
  	}
  
@@ -28,10 +25,10 @@ index f8251b5..4d9bd2e 100644
 +		throw classifyError(error);
 +	}
 +
- 	private async withDeadline<T>(promise: Promise<T>, timeoutMs: number, phase: string): Promise<T> {
+ 	private async withDeadline<T>(promise: Promise<T>, timeoutMs: number, phase: AcpOperation): Promise<T> {
  		let timer: ReturnType<typeof setTimeout> | undefined;
  		try {
- 			return await Promise.race([
+ 			return await this.diagnostics.operation(phase, () => Promise.race([
 -				promise.catch((error: unknown) => {
 -					throw classifyError(error);
 -				}),
@@ -66,19 +63,19 @@ index b0b00ab0b0f5cc57c05b4650da798969af16db7c..6d4e41ebd3400500c5a17e6acf7d2953
  
  const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as const;
 diff --git a/src/runtime.ts b/src/runtime.ts
-index 10e030b..2d3c467 100644
+index d0a4284327e8165f0f7f0082ae2c6c720895da47..7f596e47243540d2d74e97ae6886479215da69ae 100644
 --- a/src/runtime.ts
 +++ b/src/runtime.ts
-@@ -325,7 +325,11 @@ export class AntigravityRuntime {
+@@ -346,7 +346,11 @@ export class AntigravityRuntime {
  		const epoch = this.bindingEpoch;
- 		if (this.ensureAgent) await ensureAntigravityAcpReady(onProgress);
- 		this.assertEpoch(epoch);
+ 		const env = { ...process.env };
+ 		delete env.GEMINI_API_KEY;
 -		const useManualOAuth = manualInteraction !== undefined && shouldUseHeadlessOAuth();
 +		// Visor's backend may have no browser of its own, so the link is shown unless the owner's
 +		// environment asks for the browser.
 +		const useManualOAuth =
 +			manualInteraction !== undefined &&
 +			shouldUseHeadlessOAuth({ PI_ANTIGRAVITY_ACP_OAUTH_MODE: "manual", ...process.env });
- 		const relay = useManualOAuth ? new HeadlessOAuthRelay() : undefined;
- 		const cwd = process.cwd();
- 		const connection = this.createConnection({
+ 		const relay = useManualOAuth ? new HeadlessOAuthRelay(env) : undefined;
+ 		let connection: AntigravityAcpConnection | undefined;
+ 		try {

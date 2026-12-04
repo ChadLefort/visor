@@ -64,8 +64,18 @@ class MemoryText : TextStore {
 class NetTest {
   private val server = MockWebServer()
 
+  private fun sameJson(a: Any?, b: Any?): Boolean =
+    when {
+      a is org.json.JSONObject && b is org.json.JSONObject ->
+        a.length() == b.length() && a.keys().asSequence().all { b.has(it) && sameJson(a.get(it), b.get(it)) }
+      a is org.json.JSONArray && b is org.json.JSONArray ->
+        a.length() == b.length() && (0 until a.length()).all { sameJson(a.get(it), b.get(it)) }
+      a is Number && b is Number -> a.toDouble() == b.toDouble()
+      else -> a == b
+    }
+
   private fun assertJson(expected: String, actual: String) =
-    assertTrue("expected $expected, got $actual", org.json.JSONObject(expected).similar(org.json.JSONObject(actual)))
+    assertTrue("expected $expected, got $actual", sameJson(org.json.JSONObject(expected), org.json.JSONObject(actual)))
 
   @After
   fun stop() = server.shutdown()

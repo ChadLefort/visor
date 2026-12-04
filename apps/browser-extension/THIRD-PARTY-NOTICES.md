@@ -16,25 +16,25 @@ This file lists the third-party software in the Visor browser extension, with th
 | Component | Version | Licence | Copyright |
 | --- | --- | --- | --- |
 | @internationalized/date | 3.12.4 | Apache-2.0 | Copyright 2019 Adobe |
-| @internationalized/number | 3.6.9 | Apache-2.0 | Copyright 2019 Adobe |
+| @internationalized/number | 3.6.10 | Apache-2.0 | Copyright 2019 Adobe |
 | @internationalized/string | 3.2.10 | Apache-2.0 | Copyright 2019 Adobe |
-| @tanstack/devtools-event-client | 0.4.4 | MIT | Copyright (c) 2025 TanStack |
-| @tanstack/form-core | 1.33.5 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/devtools-event-client | 0.5.1 | MIT | Copyright (c) 2025 TanStack |
+| @tanstack/form-core | 1.33.6 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/pacer-lite | 0.1.1 | MIT | Copyright (c) 2025 Tanner Linsley |
-| @tanstack/query-core | 5.107.1 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-form | 1.33.5 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-query | 5.107.1 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/query-core | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-form | 1.33.6 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-query | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
 | @tanstack/store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
 | client-only | 0.0.1 | MIT | Not stated |
 | clsx | 2.1.1 | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
 | JetBrains Mono | font | OFL-1.1 | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono); Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, |
-| lucide-react | 1.73.0 | ISC | Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis |
+| lucide-react | 1.87.0 | ISC | Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis |
 | react | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
-| react-aria | 3.53.1 | Apache-2.0 | Copyright 2019 Adobe |
-| react-aria-components | 1.22.1 | Apache-2.0 | Copyright 2019 Adobe |
+| react-aria | 3.54.0 | Apache-2.0 | Copyright 2019 Adobe |
+| react-aria-components | 1.23.0 | Apache-2.0 | Copyright 2019 Adobe |
 | react-dom | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
-| react-stately | 3.51.0 | Apache-2.0 | Copyright 2019 Adobe |
+| react-stately | 3.52.0 | Apache-2.0 | Copyright 2019 Adobe |
 | Roboto | font | OFL-1.1 | Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic); Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, |
 | scheduler | 0.28.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | use-sync-external-store | 1.7.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
@@ -47,7 +47,7 @@ These state a licence but ship no text of it, so none is reproduced here: client
 
 ## Licence texts
 
-### @internationalized/date 3.12.4, @internationalized/number 3.6.9, @internationalized/string 3.2.10, react-aria 3.53.1, react-aria-components 1.22.1, react-stately 3.51.0
+### @internationalized/date 3.12.4, @internationalized/number 3.6.10, @internationalized/string 3.2.10, react-aria 3.54.0, react-aria-components 1.23.0, react-stately 3.52.0
 
 LICENSE:
 
@@ -255,7 +255,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @tanstack/devtools-event-client 0.4.4
+### @tanstack/devtools-event-client 0.5.1
 
 LICENSE:
 
@@ -283,7 +283,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @tanstack/form-core 1.33.5, @tanstack/query-core 5.107.1, @tanstack/react-form 1.33.5, @tanstack/react-query 5.107.1
+### @tanstack/form-core 1.33.6, @tanstack/query-core 5.108.4, @tanstack/react-form 1.33.6, @tanstack/react-query 5.108.4
 
 LICENSE:
 
@@ -483,7 +483,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ~~~~
 
-### lucide-react 1.73.0
+### lucide-react 1.87.0
 
 LICENSE:
 

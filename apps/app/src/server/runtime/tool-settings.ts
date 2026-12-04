@@ -22,6 +22,11 @@ export const installExtensions = (
   disabled: readonly string[] = [],
 ) => {
   const off = turnedOff(disabled);
+  const wanted = new Set(extensions.map((extension) => extension.name));
+
+  for (const installed of registry.snapshot().installed()) {
+    if (!wanted.has(installed.name)) registry.uninstall(installed);
+  }
 
   for (const extension of extensions) {
     registry.install(

@@ -4,7 +4,12 @@ import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 type Bounds = { bottom: number; lastBottom: number; top: number; lastTop: number };
 
-type Tree = { expanded: string | null; icon: string; marker: string | null };
+type Tree = {
+  expanded: string | null;
+  icon: string;
+  marker: string | null;
+  ellipsis: boolean;
+};
 
 const LAST_FILE = '[aria-label="Expand src/file-11.spec.ts"]';
 
@@ -66,11 +71,14 @@ test.describe('at 1280 by 800', () => {
         if (!root || !directory || !icon) return undefined;
 
         const marker = root.querySelector('[data-truncate-marker]');
+        const name = root.querySelector('[data-truncate-container]');
+        const style = name && getComputedStyle(name);
 
         return {
           expanded: directory.getAttribute('aria-expanded'),
           icon: getComputedStyle(icon, '::after').maskImage,
           marker: marker && getComputedStyle(marker).display,
+          ellipsis: style?.overflow === 'hidden' && style.textOverflow === 'ellipsis',
         };
       });
 
@@ -80,7 +88,8 @@ test.describe('at 1280 by 800', () => {
 
     expect(shown?.expanded).toBe('true');
     expect(shown?.icon).toContain('svg');
-    expect(shown?.marker).toBe('none');
+    expect(shown?.marker).toBeNull();
+    expect(shown?.ellipsis).toBe(true);
   });
 });
 

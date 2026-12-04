@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 import type { Connect, Plugin, UserConfig } from 'vite';
 
 import { cssOptions } from './src/build/css.ts';
-import { diffHighlightsHighlighter, diffWorkerSingleCopy } from './src/build/diff-highlighter.ts';
+import { diffHighlightsHighlighter } from './src/build/diff-highlighter.ts';
 import { ghosttyWebFixes } from './src/build/ghostty-web.ts';
 import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
@@ -244,7 +244,6 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
       tanstackStart(),
       react({ compiler: reactCompilerOptions }),
       diffHighlightsHighlighter(),
-      diffWorkerSingleCopy(),
       ghosttyWebFixes(),
       sqlText(),
       textImports(),

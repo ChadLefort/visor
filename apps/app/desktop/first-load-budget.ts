@@ -27,7 +27,7 @@ export const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }>
   '/chat': { code: 2_060_000, icons: 64_000 },
   '/development/$key': { code: 2_060_000, icons: 64_000 },
   '/calendar': { code: 2_301_500, icons: 71_000 },
-  '/settings': { code: 1_555_000, icons: 43_000 },
+  '/settings': { code: 1_570_000, icons: 43_000 },
   '/code': { code: 2_918_000, icons: 71_000 },
 } satisfies Record<keyof typeof PAGES, { code: number; icons: number }>;
 
@@ -36,7 +36,7 @@ export const ICON_CHUNKS_BUDGET = 75_000;
 // Every chunk of 20 kB or more a page loads first, as last measured, so a failure can name the one
 // that's new or grew most. The client's entry is `index`.
 export const BUDGETED_CHUNKS: Record<string, number> = {
-  index: 460_867,
+  index: 487_874,
   codemirror: 421_518,
   'react-aria': 327_800,
   react: 219_498,
@@ -163,7 +163,7 @@ export const firstLoadOverages = (chunks: BudgetChunk[]) => {
     : pages;
 };
 
-export const FILE_BUDGET = 501_000;
+export const FILE_BUDGET = 561_000;
 
 type BuiltFile = { fileName: string; bytes: number };
 

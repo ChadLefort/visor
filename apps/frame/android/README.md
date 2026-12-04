@@ -25,11 +25,11 @@ Live `layout` updates from Settings, Frame arrange tabs and idle cards on a 16x1
 
 ## Build
 
-Requires JDK 17 and the Android SDK command-line tools (`build-tools;34.0.0` and `platforms;android-34`). Gradle uses the wrapper, and Bun runs code generation before compiling.
+Requires JDK 17 and the Android SDK command-line tools (`build-tools;36.0.0` and `platforms;android-34`). Gradle uses the wrapper, and Bun runs code generation before compiling.
 
 ```sh
 brew install --cask android-commandlinetools
-sdkmanager --sdk_root="$ANDROID_HOME" "build-tools;34.0.0" "platforms;android-34"
+sdkmanager --sdk_root="$ANDROID_HOME" "build-tools;36.0.0" "platforms;android-34"
 bun run --cwd apps/frame build:apk
 ```
 

@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite';
 
 const HIGHLIGHTER_CHOICE =
-  /\/node_modules\/@pierre\/diffs\/dist\/(?:highlighter\/shared_highlighter|worker\/worker)\.js$/;
+  /\/node_modules\/@pierre\/diffs\/dist\/(?:highlighter\/shared_highlighter|worker\/workerHandlers-[\w-]+)\.js$/;
 
 const SHIKI_IMPORT = /await import\("\.\/(?:backends\/shiki|shiki-[\w-]+)\.js"\)/;
 
@@ -49,25 +49,5 @@ export const diffHighlightsHighlighter = (): Plugin => ({
         };
       }
     },
-  },
-});
-
-const WORKER_CHUNK =
-  /\/node_modules\/@pierre\/diffs\/dist\/worker\/(?:shiki|highlights|stream-tokenizer)-[\w-]+\.js(?:\?|$)/;
-
-// The dev server names the worker `worker.js?worker_file`, so a chunk importing plain `worker.js`
-// runs a second copy of it. That one listens for messages too, but it arrives after the first
-// `initialize`, so it answers every request with an error about a theme it never got. A build has
-// one name for both.
-export const diffWorkerSingleCopy = (): Plugin => ({
-  name: 'visor-diff-worker-single-copy',
-  apply: 'serve',
-  enforce: 'pre',
-  transform: {
-    filter: { id: WORKER_CHUNK },
-    handler: (source) => ({
-      code: source.replace('from "./worker.js"', 'from "./worker.js?worker_file&type=module"'),
-      map: null,
-    }),
   },
 });

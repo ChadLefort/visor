@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { defineExtension, section } from '@earendil-works/pi-durable';
-import type { PromptInput } from '@earendil-works/pi-durable';
+import type { Extension, PromptInput } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 
 import { codemodeGuidanceExtension, codemodeListing } from './codemode-guidance';
@@ -28,8 +28,14 @@ const READ = schemaTool('read', 'Read a file.', {
 const EDIT = schemaTool('edit', 'Edit a file.');
 const MCP = schemaTool('mcp__docs__search', 'Search docs.');
 
-const inputWith = (tools: string[], callable = [BASH, READ, EDIT, MCP]) =>
-  ({ agent: { tools: tools.map((name) => ({ name })), callable } }) as unknown as PromptInput;
+const inputWith = (
+  tools: string[],
+  callable = [BASH, READ, EDIT, MCP],
+  extensions: Extension[] = [],
+) =>
+  ({
+    agent: { tools: tools.map((name) => ({ name })), callable, extensions },
+  }) as unknown as PromptInput;
 
 const render = (tools: string[]) => {
   const [section] = codemodeGuidanceExtension.sections ?? [];
@@ -65,16 +71,21 @@ it('lists the tools scripts can call only where the conversation is offered code
 });
 
 it('lists only un-offered script tools plus bash and read, placing bash before MCP namespaces', async () => {
+  const docsExtension = defineExtension({
+    name: 'durable.mcp.docs',
+    namespace: { name: 'docs', description: 'Project documentation.' },
+    tools: [MCP as never],
+  });
+
   const listing = codemodeListing(
     createCodemodeExtension({
       sandbox: {} as never,
       models: false,
-      namespaces: [{ name: 'docs', prefix: 'mcp__docs__' }],
     }),
   ).sections?.[0];
 
   const text = await listing?.render(
-    inputWith(['codemode', 'bash', 'read', 'edit'], [EDIT, MCP, READ, BASH]),
+    inputWith(['codemode', 'bash', 'read', 'edit'], [EDIT, MCP, READ, BASH], [docsExtension]),
     BACKGROUND_CONTEXT,
   );
 
@@ -82,7 +93,7 @@ it('lists only un-offered script tools plus bash and read, placing bash before M
   expect(text).not.toContain('### `edit`');
   expect(text).toContain('### `bash`');
   expect(text).toContain('### `read`');
-  expect(text).toContain('## docs');
+  expect(text).toContain('## docs\nProject documentation.');
   expect(text).toContain('mcp__docs__search');
   expect(text!.indexOf('### `bash`')).toBeLessThan(text!.indexOf('## docs'));
 });

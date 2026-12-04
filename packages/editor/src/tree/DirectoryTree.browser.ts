@@ -753,11 +753,19 @@ test('directories show a directory icon, open while they are', async ({ page, op
 
 const shownName = (page: Page, path: string) =>
   row(page, path).evaluate((item) => {
-    const parts = [...item.querySelectorAll('[data-truncate-content="visible"]')];
+    const parts = [
+      ...item.querySelectorAll('[data-truncate-container]:not(:has([data-truncate-container]))'),
+    ];
 
-    const boxes = parts.map((part) =>
-      (part.closest('[data-truncate-container]') ?? part).getBoundingClientRect(),
-    );
+    const boxes = parts.map((part) => part.getBoundingClientRect());
+
+    const ellipsis =
+      parts.length > 0 &&
+      parts.every((part) => {
+        const style = getComputedStyle(part);
+
+        return style.overflow === 'hidden' && style.textOverflow === 'ellipsis';
+      });
 
     const markers = [...item.querySelectorAll('[data-truncate-marker]')].filter(
       (marker) =>
@@ -766,6 +774,7 @@ const shownName = (page: Page, path: string) =>
 
     return {
       text: parts.map((part) => part.textContent).join(''),
+      ellipsis,
       markers: markers.length,
       overlap: boxes.some(
         (box, index) => index > 0 && box.left < (boxes[index - 1]?.right ?? 0) - 0.5,
@@ -793,7 +802,7 @@ test('a long name in a narrow tree cuts cleanly at every width', async ({ page, 
     for (const name of names) {
       await expect
         .poll(() => shownName(page, name))
-        .toEqual({ text: name, markers: 0, overlap: false });
+        .toEqual({ text: name, ellipsis: true, markers: 0, overlap: false });
     }
   }
 });

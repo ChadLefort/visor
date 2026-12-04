@@ -135,21 +135,32 @@ it('connects enabled servers and offers their tools by exposure', async () => {
   let changes = 0;
 
   const mcp = createMcpServers({
-    servers: () => [config('grafana'), config('docs', { exposure: 'deferred' }), config('off')],
+    servers: () => [
+      config('grafana', { description: 'Metrics and logs.' }),
+      config('docs', { exposure: 'deferred' }),
+      config('off'),
+    ],
     onChange: () => changes++,
     transport: (server) => fakeServer(server.name === 'grafana' ? ['search', 'query'] : ['read'])(),
   });
 
   await mcp.sync(['off']);
 
-  const withCodemode = mcp.extension(true).tools ?? [];
+  const extensions = mcp.extensions(true);
+  const withCodemode = extensions.flatMap((extension) => extension.tools ?? []);
 
+  expect(extensions.map((extension) => [extension.name, extension.namespace])).toEqual([
+    ['durable.mcp.grafana', { name: 'grafana', description: 'Metrics and logs.' }],
+    ['durable.mcp.docs', { name: 'docs', description: '' }],
+  ]);
   expect(withCodemode.map((tool) => [tool.name, tool.callers, tool.deferred])).toEqual([
     ['mcp__grafana__search', ['tools'], undefined],
     ['mcp__grafana__query', ['tools'], undefined],
     ['mcp__docs__read', undefined, true],
   ]);
-  expect(mcp.extension(false).tools?.[0]).toMatchObject({ deferred: true });
+  expect(mcp.extensions(false).flatMap((extension) => extension.tools ?? [])[0]).toMatchObject({
+    deferred: true,
+  });
   expect(mcp.info().map((server) => [server.name, server.status, server.tools])).toEqual([
     ['grafana', 'connected', 2],
     ['docs', 'connected', 1],
@@ -168,10 +179,13 @@ it('connects enabled servers and offers their tools by exposure', async () => {
   ]);
 
   await mcp.sync(['off', 'docs']);
-  expect(mcp.extension(true).tools?.map((tool) => tool.name)).toEqual([
-    'mcp__grafana__search',
-    'mcp__grafana__query',
-  ]);
+  expect(mcp.extensions(true).map((extension) => extension.name)).toEqual(['durable.mcp.grafana']);
+  expect(
+    mcp
+      .extensions(true)
+      .flatMap((extension) => extension.tools ?? [])
+      .map((tool) => tool.name),
+  ).toEqual(['mcp__grafana__search', 'mcp__grafana__query']);
   expect(mcp.info().map((server) => [server.name, server.status])).toEqual([
     ['grafana', 'connected'],
     ['docs', 'off'],
