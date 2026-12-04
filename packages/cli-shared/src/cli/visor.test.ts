@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 
 import { readCliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import { ManagedReplySchema } from '@visor/shared/cli/managed-protocol';
+import { SkillStatusReportSchema } from '@visor/shared/skills/managed-skills';
 
 const entry = resolve(import.meta.dir, 'visor.fixture.ts');
 
@@ -45,7 +46,7 @@ it('answers capabilities with its id, name, version and what its hooks add', asy
   expect(readCliCapabilities(JSON.parse(stdout))).toEqual({
     status: 'ready',
     cli: { id: 'outside', version: '9.1.0', name: 'Acme' },
-    capabilities: ['workspaces', 'deploy', 'environment-check', 'phone'],
+    capabilities: ['workspaces', 'deploy', 'environment-check', 'skills', 'phone'],
     others: [],
   });
 });
@@ -80,4 +81,27 @@ it('runs its own command and its deploy hook', async () => {
 
   expect(deploy.exitCode).toBe(0);
   expect(JSON.parse(deploy.stdout)).toEqual({ type: 'done', from: 'outside' });
+});
+
+it('merges its own skills alongside Visor bundled skills in visor skill', async () => {
+  const status = await run(['skill', 'status', '--json']);
+
+  expect(status.exitCode).toBe(0);
+
+  const report = SkillStatusReportSchema.parse(JSON.parse(status.stdout));
+
+  expect(report.cli).toEqual({ id: 'outside', name: 'Acme' });
+  expect(report.skills.find((item) => item.name === 'visor-cli')).toMatchObject({
+    origin: 'visor',
+    status: 'missing',
+  });
+  expect(report.skills.find((item) => item.name === 'outside-cli')).toMatchObject({
+    origin: 'cli',
+    status: 'missing',
+    description: 'Use the Acme visor.',
+  });
+
+  const shown = await run(['skill', 'show', 'outside-cli', 'references/extra.md']);
+
+  expect(shown).toMatchObject({ exitCode: 0, stdout: 'Acme details.\n' });
 });

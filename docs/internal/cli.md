@@ -12,13 +12,13 @@ The app queries `visor capabilities` instead of checking which CLI is installed,
 {
   "version": 1,
   "cli": { "id": "default", "name": "Visor", "version": "0.1.0" },
-  "capabilities": ["workspaces", "environment-check"]
+  "capabilities": ["workspaces", "environment-check", "skills"]
 }
 ```
 
 - Extend v1 with new fields and capabilities (older readers ignore them). Bump `version` only for breaking changes.
 - The app checks `version` first. Other versions resolve as `unsupported`, and errors or help text resolve as `missing`; either disables everything beyond the managed protocol.
-- `runVisor` auto-adds `workspaces`, `environment-check`, and `deploy` (when the entry defines `deployJson`). Entries declare extra capabilities like `phone` ([phone mode](managed-protocol.md#phone-mode)).
+- `runVisor` auto-adds `workspaces`, `environment-check`, `skills`, and `deploy` (when the entry defines `deployJson`). Entries declare extra capabilities like `phone` ([phone mode](managed-protocol.md#phone-mode)).
 - `cli.name` is optional (single plain line, max 32 chars; invalid values are dropped). Unknown capabilities are ignored.
 - The backend probes once per binary path, size, and mtime (`apps/app/src/server/cli/capabilities.ts`), with a 5 s timeout and no caching on failure. `/api/tools` passes the result to the web, where `useCliOffers` gates the Deploy tab.
 
@@ -62,6 +62,7 @@ Visor invokes these subcommands with stable arguments and JSON shapes:
 - `visor durable <start|status|stop|share|unshare|instances|usage>` for backend control and JSON output, and `visor durable appearance [--theme ID]` for JSON appearance output
 - `visor durable mcp token <create NAME [--tier TIER]|list|revoke NAME> [--json]` and `visor durable mcp status [--json]` for the owner's MCP clients over the control socket. `visor mcp` forwards to these and adds `connect`, which writes a harness's own config ([Visor's MCP server](mcp.md#other-harnesses))
 - `visor deploy-json` for Deploy tab planning and dispatch when `deployJson` is defined (schemas in `packages/shared/src/cli/deploy.ts`)
+- `visor skill <status|setup|remove|show>` for checking, installing, updating, removing, and printing bundled skills in `~/.agents/skills` (or `--project` / `--dir`, with `--json` for Setup and Settings; external CLIs contribute extra skills via `skills` on `runVisor`)
 
 Workflow agents cannot deploy. `visorDeploys` (`apps/app/src/server/workflow/command-analysis.ts`) blocks `deploy` or `deploy-json` as the first argument after:
 

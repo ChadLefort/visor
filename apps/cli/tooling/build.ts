@@ -1,7 +1,9 @@
+import { readFileSync, realpathSync } from 'node:fs';
 import { rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 
 import { PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
+import { readSkillDirectory } from '@visor/shared/skills/managed-skills.node';
 import { minify } from 'rolldown/utils';
 import { z } from 'zod';
 
@@ -47,7 +49,7 @@ const sharedOptions = (entrypoint: string) =>
 
 export const cliBuildOptions = (entrypoint: string, outfile: string): Bun.BuildConfig => ({
   ...sharedOptions(entrypoint),
-  plugins: [standIns],
+  plugins: [embedBundledSkills, standIns],
   compile: { outfile },
   minify: { whitespace: true, syntax: true },
   // Precompiled bytecode spares each start parsing the whole bundle, most of visor's startup.
@@ -137,13 +139,41 @@ const besideBundle = (outdir: string): Bun.BunPlugin => ({
   },
 });
 
+const ReleaseSkillsSchema = z.object({ skills: z.array(z.string()) });
+
+const embedBundledSkills: Bun.BunPlugin = {
+  name: 'embed-bundled-skills',
+  setup(build) {
+    const target = realpathSync(
+      resolve(root, 'packages/cli-shared/src/features/skills/bundled.ts'),
+    );
+
+    build.onLoad({ filter: /features\/skills\/bundled\.ts$/ }, ({ path }) => {
+      if (realpathSync(path) !== target) return undefined;
+
+      const desktop = resolve(root, 'apps/app/desktop');
+
+      const release = ReleaseSkillsSchema.parse(
+        JSON.parse(readFileSync(join(desktop, 'release.json'), 'utf8')),
+      );
+
+      const skills = readSkillDirectory(join(desktop, 'skills'), release.skills, 'visor');
+
+      return {
+        loader: 'js',
+        contents: `const SKILLS = ${JSON.stringify(skills)};\nexport const loadBundledSkills = () => SKILLS;\n`,
+      };
+    });
+  },
+};
+
 // For the desktop app, which runs it on its own Bun rather than ship a second one inside a compiled
 // visor. Bun has no ESM bytecode without `compile`, so each start parses the bundle.
 const cliBundleOptions = (entrypoint: string, outdir: string): Bun.BuildConfig => ({
   ...sharedOptions(entrypoint),
   outdir,
   naming: { entry: 'visor.js' },
-  plugins: [otherPlatforms, standIns, besideBundle(outdir)],
+  plugins: [embedBundledSkills, otherPlatforms, standIns, besideBundle(outdir)],
 });
 
 // Packages whose module state visor's code and an entry's own have to share, so a second copy of one

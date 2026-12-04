@@ -50,7 +50,7 @@ it('registers shared command groups and nested worktree help', async () => {
 
   expect(main.code).toBe(0);
 
-  for (const command of ['menu', 'wt', 'kill', 'ports', 'status', 'config', 'timeline']) {
+  for (const command of ['menu', 'wt', 'kill', 'ports', 'status', 'skill', 'config', 'timeline']) {
     expect(main.stdout).toContain(command);
   }
 
@@ -83,7 +83,7 @@ it('answers the capabilities probe', async () => {
   expect(readCliCapabilities(JSON.parse(probe.stdout))).toEqual({
     status: 'ready',
     cli: { id: 'default', name: 'Visor', version: expect.any(String) },
-    capabilities: ['workspaces', 'environment-check'],
+    capabilities: ['workspaces', 'environment-check', 'skills'],
     others: [],
   });
 });

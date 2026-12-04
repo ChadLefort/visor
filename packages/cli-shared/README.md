@@ -24,6 +24,7 @@ An external CLI is an entry file that passes its configuration to `runVisor` fro
 - `definition`, `loadConfig`, and `status` configure the terminal UI, config loading, and `visor status`.
 - `providers` configures `claimed` providers (checked in order for matching repositories) and a `generic` fallback. `managed/generic-provider` exports the default generic provider.
 - `commands` registers extra subcommands alongside the shared ones.
+- `skills` adds extra bundled skills (`SkillBundle[]` from `@visor/shared/skills/managed-skills`) to `visor skill` alongside Visor's own bundled skills.
 - `deployJson` implements `visor deploy-json` and adds `deploy` to capabilities so Visor shows the GitHub Deploy tab.
 - `capabilities` declares any extra capabilities exposed to Visor.
 

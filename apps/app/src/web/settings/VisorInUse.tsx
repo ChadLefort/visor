@@ -16,6 +16,7 @@ const OFFERS: Record<CliCapability, string> = {
   deploy: 'Deploys',
   'environment-check': 'Environment check',
   phone: 'Phone',
+  skills: 'Skills',
 };
 
 const SOURCES = { bundled: 'Bundled with Visor', checkout: "This checkout's build" };

@@ -61,14 +61,20 @@ test('model sign-in takes a provider id and a way to sign in, and answers of up 
 });
 
 test('linking answers with the link itself, and installing takes a list of skill names', async () => {
-  const installed: string[][] = [];
+  const installed: [string[], boolean | undefined][] = [];
+  const removed: [string[], boolean | undefined][] = [];
 
   const routes = mountRoutes(
     '/api',
     createSetupRoutes({
       linkTool: async () => ({ path: '/home/.local/bin/visor' }),
-      installSkills: async (names: string[]) => {
-        installed.push(names);
+      installSkills: async (names: string[], force?: boolean) => {
+        installed.push([names, force]);
+
+        return { folder: '/home/.agents/skills', skills: [] };
+      },
+      removeSkills: async (names: string[], force?: boolean) => {
+        removed.push([names, force]);
 
         return { folder: '/home/.agents/skills', skills: [] };
       },
@@ -83,10 +89,15 @@ test('linking answers with the link itself, and installing takes a list of skill
   expect((await send('/api/setup/skills/install', { names: ['pr-description'] }))?.status).toBe(
     200,
   );
+  expect(
+    (await send('/api/setup/skills/remove', { names: ['pr-description'], force: true }))?.status,
+  ).toBe(200);
 
   for (const names of [undefined, 'pr-description', ['../evil'], [5]]) {
     expect((await send('/api/setup/skills/install', { names }))?.status).toBe(400);
+    expect((await send('/api/setup/skills/remove', { names }))?.status).toBe(400);
   }
 
-  expect(installed).toEqual([['pr-description']]);
+  expect(installed).toEqual([[['pr-description'], undefined]]);
+  expect(removed).toEqual([[['pr-description'], true]]);
 });

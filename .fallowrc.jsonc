@@ -148,6 +148,10 @@
       "exports": ["statusColor", "statusIcon"],
     },
     {
+      "file": "packages/cli-shared/src/features/rex/rex.ts",
+      "exports": ["RexLayout", "insideRex", "openRexTab", "rexSplit", "rexTerminal"],
+    },
+    {
       "file": "packages/cli-shared/src/features/worktrees/git.ts",
       "exports": ["getWorktreePaths"],
     },
@@ -286,6 +290,7 @@
     },
     { "file": "packages/shared/src/cli/managed-services.ts", "exports": ["ManagedEndpoint"] },
     { "file": "packages/shared/src/network.ts", "exports": ["LOOPBACK_HOSTS"] },
+    { "file": "packages/shared/src/skills/managed-skills.ts", "exports": ["SkillBundle"] },
     {
       "file": "packages/shared/src/terminal/shell-quote.ts",
       "exports": ["shellWord", "singleQuote"],

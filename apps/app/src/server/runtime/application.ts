@@ -171,6 +171,7 @@ import type { ReadSettings } from '~/server/settings/repository';
 import { createSettingsFeature, openSettings } from '~/server/settings/runtime';
 import { createCapabilitiesReader } from '~/server/setup/capabilities';
 import { createSetup } from '~/server/setup/setup';
+import { createCliSkills } from '~/server/setup/skills';
 import { createSharingService } from '~/server/sharing/service';
 import type { SharingService } from '~/server/sharing/service';
 import { createServiceKinds } from '~/server/sites/service-kinds';
@@ -1453,6 +1454,36 @@ const ownerChatOptions = (
   };
 };
 
+const ownerSetupActions = (
+  core: ApplicationCore,
+  agentServers: Readonly<Record<string, () => Promise<void>>>,
+) => {
+  const { readSettings, options } = core;
+  const cliSkills = createCliSkills(core.integrations.cliCapabilities);
+
+  const setup = createSetup(options.setup, readSettings, {
+    signedIn: (provider) => {
+      void core.modelAvailability.clearProvider(provider).catch((error: unknown) => {
+        logger.warning("A provider's refused models couldn't be cleared: {error}", { error });
+      });
+
+      void agentServers[provider]?.();
+    },
+    signedOut: async (provider) => {
+      await agentServers[provider]?.();
+    },
+    reloadModels: () => core.modelState.reload(),
+    cliSkills,
+  });
+
+  return {
+    ...setup,
+    capabilities: createCapabilitiesReader(core, undefined, () => setup.skills()),
+    setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
+      setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),
+  };
+};
+
 const createApplicationActions = (
   core: ApplicationCore,
   parts: ApplicationParts,
@@ -1481,24 +1512,7 @@ const createApplicationActions = (
     browser,
     sites: parts.sites,
     devices: parts.devices,
-    setup: {
-      ...createSetup(options.setup, readSettings, {
-        signedIn: (provider) => {
-          void core.modelAvailability.clearProvider(provider).catch((error: unknown) => {
-            logger.warning("A provider's refused models couldn't be cleared: {error}", { error });
-          });
-
-          void agentServers[provider]?.();
-        },
-        signedOut: async (provider) => {
-          await agentServers[provider]?.();
-        },
-        reloadModels: () => core.modelState.reload(),
-      }),
-      capabilities: createCapabilitiesReader(core),
-      setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
-        setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),
-    },
+    setup: ownerSetupActions(core, agentServers),
     workspaces: createWorkspaceActions(core, parts.views.snapshot),
     localTasks,
     calendar: createCalendarFeature(core),

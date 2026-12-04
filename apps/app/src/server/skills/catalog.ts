@@ -10,6 +10,7 @@ import type { Skill } from '@earendil-works/pi-coding-agent';
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
+import { withSlashOnly } from '@visor/shared/skills/managed-skills';
 import type { SkillInfo } from '@visor/shared/tools/capabilities';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
@@ -55,23 +56,6 @@ export const skillInfo = (skill: Skill, bundled = false): SkillInfo => ({
 });
 
 const SLASH_ONLY = 'disable-model-invocation';
-const SLASH_ONLY_LINE = /^disable-model-invocation\s*:/u;
-
-// The file's front matter with the skills spec's own field set or taken out, and nothing else
-// touched, so the file reads the same to every tool that loads it.
-const withSlashOnly = (text: string, slashOnly: boolean) => {
-  const header = /^---(\r?\n)([\s\S]*?)\r?\n---/u.exec(text);
-
-  if (!header) return undefined;
-
-  const [whole, newline = '\n', fields = ''] = header;
-
-  const kept = fields.split(/\r?\n/u).filter((line) => !SLASH_ONLY_LINE.test(line));
-
-  const lines = slashOnly ? [...kept, `${SLASH_ONLY}: true`] : kept;
-
-  return `---${newline}${lines.join(newline)}${newline}---${text.slice(whole.length)}`;
-};
 
 export const setSkillSlashOnly = async (root: string, name: string, slashOnly: boolean) => {
   const skill = readSkills(root).find((item) => item.name === name);

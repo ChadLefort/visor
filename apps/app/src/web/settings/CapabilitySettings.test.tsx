@@ -3,6 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, waitFor, within } from '@testing-library/react';
+import type { SkillCheck } from '@visor/shared/setup';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { defaultSettings } from '~/server/settings/settings';
@@ -253,5 +254,96 @@ it("a skill's details set whether it runs on its slash command only, in its own 
   await waitFor(() => expect(sent).toEqual([{ name: 'bug-hunter', slashOnly: false }]));
   await waitFor(() =>
     expect(within(row()).getByRole('switch', { name: 'bug-hunter' })).toBeTruthy(),
+  );
+});
+
+it('shows bundled skill actions for missing, outdated, and installed skills', async () => {
+  const requests: { path: string; body: unknown }[] = [];
+  const settings = fakeSettings(settingsFixture);
+
+  let bundledSkills: SkillCheck[] = [
+    {
+      name: 'agent-desktop',
+      description: 'Operate desktop applications.',
+      installed: true,
+      status: 'outdated',
+      origin: 'visor',
+    },
+    {
+      name: 'pr-babysit',
+      description: 'Drive a pull request to green.',
+      installed: true,
+      status: 'current',
+      origin: 'visor',
+    },
+    {
+      name: 'visor-private-cli',
+      description: 'Use the DESSA visor commands.',
+      installed: false,
+      status: 'missing',
+      origin: 'cli',
+      cliName: 'DESSA',
+    },
+  ];
+
+  const page = await renderSettings('/settings/tools?part=skills', async (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/settings') return settings.handleRequest(request);
+
+    if (pathname === '/api/setup/skills/install' || pathname === '/api/setup/skills/remove') {
+      const body = (await request.json()) as { names: string[]; force?: boolean };
+
+      requests.push({ path: pathname, body });
+      bundledSkills = bundledSkills.map((skill) =>
+        body.names.includes(skill.name)
+          ? {
+              ...skill,
+              installed: pathname.endsWith('/install'),
+              status: pathname.endsWith('/install') ? ('current' as const) : ('missing' as const),
+            }
+          : skill,
+      );
+
+      return Response.json({ folder: '~/.agents/skills', skills: bundledSkills });
+    }
+
+    return pathname.startsWith('/api/capabilities')
+      ? Response.json({ ...capabilitiesFixture, bundledSkills })
+      : Response.json({ error: 'Not here' }, { status: 404 });
+  });
+
+  const panel = await page.findByRole('region', { name: 'Bundled skills' });
+
+  expect(panel.textContent).toContain('DESSA');
+  expect(panel.textContent).toContain('1 not installed · 1 update available');
+
+  await page.user.click(within(panel).getByRole('button', { name: 'Install visor-private-cli' }));
+  await waitFor(() =>
+    expect(requests).toEqual([
+      { path: '/api/setup/skills/install', body: { names: ['visor-private-cli'] } },
+    ]),
+  );
+
+  await page.user.click(within(panel).getByRole('button', { name: 'Update agent-desktop' }));
+  await waitFor(() =>
+    expect(requests.at(-1)).toEqual({
+      path: '/api/setup/skills/install',
+      body: { names: ['agent-desktop'] },
+    }),
+  );
+
+  const prRow = page.element('[aria-label="Skills"] [data-name="pr-babysit"]');
+
+  await page.user.click(prRow.querySelector('.capability-row-name') as Element);
+
+  const detail = await page.findByRole('region', { name: 'pr-babysit' });
+
+  await page.user.click(within(detail).getByRole('button', { name: 'Remove' }));
+  await waitFor(() =>
+    expect(requests.at(-1)).toEqual({
+      path: '/api/setup/skills/remove',
+      body: { names: ['pr-babysit'] },
+    }),
   );
 });

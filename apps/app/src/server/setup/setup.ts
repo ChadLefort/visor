@@ -8,7 +8,8 @@ import { runningBundle } from '~/server/runtime/app-bundle';
 import { readAppManifest } from './app-manifest';
 import { createModelLogin } from './model-login';
 import { checkPermissions } from './permissions';
-import { checkSkills, installSkills } from './skills';
+import { createSkillManager } from './skills';
+import type { createCliSkills } from './skills';
 import { checkTools, linkTool } from './tool-check';
 import type { ToolRunner } from './tool-check';
 
@@ -27,6 +28,7 @@ type SetupHooks = {
   signedOut?: (provider: string) => Promise<void>;
   notes?: Readonly<Record<string, () => Promise<string | undefined>>>;
   reloadModels?: () => Promise<void>;
+  cliSkills?: ReturnType<typeof createCliSkills>;
 };
 
 export const createSetup = (
@@ -34,9 +36,10 @@ export const createSetup = (
   readSettings: () => Promise<SettingsValues>,
   hooks: SetupHooks = {},
 ) => {
-  const { signedIn, signedOut, notes, reloadModels } = hooks;
+  const { signedIn, signedOut, notes, reloadModels, cliSkills } = hooks;
   const manifest = readAppManifest();
   const bundle = runningBundle();
+  const skills = createSkillManager(bundle.skills, cliSkills);
 
   const tools = memoPromise(
     () => checkTools({ run: options.toolRunner, manifest, bundled: bundle.tools }),
@@ -68,10 +71,12 @@ export const createSetup = (
         tools.clear();
       }
     },
-    skills: async () => checkSkills((await readSettings()).skillsRoot, bundle.skills),
+    skills: async () => skills.check((await readSettings()).skillsRoot),
     permissions: () => (options.permissions ?? checkPermissions)(),
-    installSkills: async (names: string[]) =>
-      installSkills((await readSettings()).skillsRoot, bundle.skills, names),
+    installSkills: async (names: string[], force?: boolean) =>
+      skills.install((await readSettings()).skillsRoot, names, force),
+    removeSkills: async (names: string[], force?: boolean) =>
+      skills.remove((await readSettings()).skillsRoot, names, force),
     refresh: async () => {
       await (options.refreshEnvironment ?? refreshBackendEnvironment)();
       tools.clear();

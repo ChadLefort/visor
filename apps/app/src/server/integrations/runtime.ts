@@ -60,6 +60,7 @@ export const createIntegrations = (
   const jiraView = jiraRest ? createJiraView(jiraRest, jiraBoard) : undefined;
 
   return {
+    cliCapabilities,
     githubFetch,
     repositoryProvider: options.repositoryProvider ?? createRepositoryProvider(),
     jiraBoard,

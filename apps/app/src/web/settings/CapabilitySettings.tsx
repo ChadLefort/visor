@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { WEB_FETCH_PROVIDERS, WEB_SEARCH_PROVIDERS } from '@visor/shared/settings/settings';
 import type { SettingsValues } from '@visor/shared/settings/settings';
+import type { SkillCheck } from '@visor/shared/setup';
 import type { Capabilities, McpServerInfo } from '@visor/shared/tools/capabilities';
 import { toolInfo } from '@visor/shared/tools/tool-catalog';
 import { errorText } from '@visor/ui/api';
@@ -10,6 +11,7 @@ import { Fragment } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 
+import { BundledSkillsPanel, BundledSkillStatus } from './BundledSkills';
 import { compact, SCOPES, summary, useListViews } from './capability-list';
 import type { CapabilityGroup, Fact, ListViews, Scope } from './capability-list';
 import { CapabilityList } from './CapabilityList';
@@ -156,8 +158,24 @@ const toolGroups = (tools: Tool[], off: readonly string[] = []): CapabilityGroup
 
 type Skill = Capabilities['skills'][number];
 
-const skillFacts = (skill: Skill, on: boolean): Fact[] => [
-  { label: 'Comes from', value: skill.bundled ? 'Bundled with Visor' : 'Your skills directory' },
+const bundledOriginLabel = (check: SkillCheck | undefined, bundled: boolean) => {
+  if (check?.origin === 'cli') {
+    return `Bundled with ${check.cliName ?? 'custom'} CLI`;
+  }
+
+  return bundled || check ? 'Bundled with Visor' : 'Your skills directory';
+};
+
+const skillFacts = (
+  skill: Skill,
+  on: boolean,
+  check: SkillCheck | undefined,
+  disabled: boolean,
+): Fact[] => [
+  { label: 'Comes from', value: bundledOriginLabel(check, skill.bundled) },
+  ...(check?.status
+    ? [{ label: 'Bundled copy', value: <BundledSkillStatus check={check} disabled={disabled} /> }]
+    : []),
   {
     label: 'Loaded',
     value: skill.manualOnly
@@ -178,8 +196,15 @@ const skillFacts = (skill: Skill, on: boolean): Fact[] => [
   { label: 'On slash command only', value: <SkillSlashOnly skill={skill} /> },
 ];
 
-const skillGroups = (skills: Skill[], off: readonly string[] = []): CapabilityGroup[] =>
-  [
+const skillGroups = (
+  skills: Skill[],
+  off: readonly string[] = [],
+  bundledChecks: readonly SkillCheck[] = [],
+  disabled = false,
+): CapabilityGroup[] => {
+  const checksByName = new Map(bundledChecks.map((check) => [check.name, check]));
+
+  return [
     { id: 'bundled', title: 'Bundled with Visor', bundled: true },
     { id: 'own', title: 'Your own', bundled: false },
   ].flatMap(({ id, title, bundled }) => {
@@ -187,10 +212,13 @@ const skillGroups = (skills: Skill[], off: readonly string[] = []): CapabilityGr
       .filter((skill) => skill.bundled === bundled)
       .map((skill) => {
         const on = !skill.manualOnly && !off.includes(skill.name);
+        const check = checksByName.get(skill.name);
+        const text = summary(skill.description);
+        const brief = check?.status === 'outdated' ? `Update available · ${text}` : text;
 
         return {
           name: skill.name,
-          brief: summary(skill.description),
+          brief,
           description: skill.description,
           on,
           ...(skill.manualOnly
@@ -202,12 +230,13 @@ const skillGroups = (skills: Skill[], off: readonly string[] = []): CapabilityGr
               }
             : {}),
           tokens: skill.tokens,
-          facts: skillFacts(skill, on),
+          facts: skillFacts(skill, on, check, disabled),
         };
       });
 
     return items.length ? [{ id, title, items }] : [];
   });
+};
 
 // One server a row, with no groups: a server's tools aren't listed, so there's nothing to sum.
 const serverGroups = (servers: McpServerInfo[], off: readonly string[] = []): CapabilityGroup[] => [
@@ -334,11 +363,19 @@ const SkillsSection: FC<CapabilitySectionProps> = ({
           onView={(change) => views.change('Skills', change)}
           noun={['skill', 'skills']}
           disabled={disabled}
-          groups={skillGroups(capabilities.skills, value.disabledSkills)}
+          groups={skillGroups(
+            capabilities.skills,
+            value.disabledSkills,
+            capabilities.bundledSkills,
+            disabled,
+          )}
           onToggle={(name, on) =>
             changes.list('disabledSkills', name, !on, turnFailure(on, `the ${name} skill`))
           }
         />
+      )}
+      {capabilities?.bundledSkills && (
+        <BundledSkillsPanel skills={capabilities.bundledSkills} disabled={disabled} />
       )}
     </fieldset>
   );

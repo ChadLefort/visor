@@ -1,9 +1,16 @@
 import { afterEach, expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { checkSkills, installSkills } from './skills';
+import {
+  checkSkills,
+  createCliSkills,
+  createSkillManager,
+  installSkills,
+  removeInstalledSkills,
+} from './skills';
 
 const roots: string[] = [];
 
@@ -37,18 +44,36 @@ test('setup installs the missing skills into the owner directory and leaves thei
 
   const owner = await directory([['pr-description', 'My own copy.']]);
 
-  expect(checkSkills(owner, bundled).skills).toEqual([
-    { name: 'docs-cli', description: 'Run the docs commands.', installed: false },
-    { name: 'gh-stack', description: 'Manage stacked pull requests.', installed: false },
-    { name: 'pr-description', description: 'The app copy.', installed: true },
+  expect((await checkSkills(owner, bundled)).skills).toEqual([
+    {
+      name: 'docs-cli',
+      description: 'Run the docs commands.',
+      installed: false,
+      status: 'missing',
+      origin: 'visor',
+    },
+    {
+      name: 'gh-stack',
+      description: 'Manage stacked pull requests.',
+      installed: false,
+      status: 'missing',
+      origin: 'visor',
+    },
+    {
+      name: 'pr-description',
+      description: 'The app copy.',
+      installed: true,
+      status: 'foreign',
+      origin: 'visor',
+    },
   ]);
 
   const after = await installSkills(owner, bundled, ['gh-stack', 'pr-description']);
 
-  expect(after.skills.map((skill) => [skill.name, skill.installed])).toEqual([
-    ['docs-cli', false],
-    ['gh-stack', true],
-    ['pr-description', true],
+  expect(after.skills.map((skill) => [skill.name, skill.installed, skill.status])).toEqual([
+    ['docs-cli', false, 'missing'],
+    ['gh-stack', true, 'current'],
+    ['pr-description', true, 'foreign'],
   ]);
   expect(await readFile(join(owner, 'gh-stack', 'references', 'notes.md'), 'utf8')).toBe(
     'Manage stacked pull requests.\n',
@@ -56,6 +81,18 @@ test('setup installs the missing skills into the owner directory and leaves thei
   expect(await readFile(join(owner, 'pr-description', 'SKILL.md'), 'utf8')).toContain(
     'My own copy.',
   );
+
+  await expect(removeInstalledSkills(owner, bundled, ['pr-description'])).rejects.toThrow(
+    "wasn't installed by Visor",
+  );
+
+  const removed = await removeInstalledSkills(owner, bundled, ['gh-stack']);
+
+  expect(removed.skills.find((skill) => skill.name === 'gh-stack')).toMatchObject({
+    installed: false,
+    status: 'missing',
+  });
+  expect(existsSync(join(owner, 'gh-stack'))).toBe(false);
 });
 
 test('a leftover directory that is not a skill is named instead of silently skipped', async () => {
@@ -72,15 +109,15 @@ test('a leftover directory that is not a skill is named instead of silently skip
     'already has gh-stack',
   );
   expect(
-    checkSkills(owner, bundled).skills.find((skill) => skill.name === 'pr-babysit'),
-  ).toMatchObject({ installed: true });
+    (await checkSkills(owner, bundled)).skills.find((skill) => skill.name === 'pr-babysit'),
+  ).toMatchObject({ installed: true, status: 'current' });
 });
 
 test('a checkout carries no skills, so there is nothing to install', async () => {
   const owner = await directory([]);
 
-  expect(checkSkills(owner, undefined, '/nowhere')).toEqual({ folder: owner, skills: [] });
-  expect(checkSkills(join(owner, 'skills'), undefined, owner).folder).toBe('~/skills');
+  expect(await checkSkills(owner, undefined, '/nowhere')).toEqual({ folder: owner, skills: [] });
+  expect((await checkSkills(join(owner, 'skills'), undefined, owner)).folder).toBe('~/skills');
   await expect(installSkills(owner, undefined, ['gh-stack'])).rejects.toThrow("doesn't carry");
 });
 
@@ -88,5 +125,111 @@ test('installing creates the skills directory when the owner has none yet', asyn
   const bundled = await directory([['gh-stack', 'Manage stacked pull requests.']]);
   const owner = join(await directory([]), 'missing', 'skills');
 
-  expect((await installSkills(owner, bundled, ['gh-stack'])).skills[0]?.installed).toBe(true);
+  expect((await installSkills(owner, bundled, ['gh-stack'])).skills[0]).toMatchObject({
+    installed: true,
+    status: 'current',
+  });
+});
+
+test('delegates to visor skill when the CLI advertises skills, including external CLI skills', async () => {
+  const calls: string[][] = [];
+  const owner = '/tmp/skills';
+
+  const cli = createCliSkills(
+    async () => ({
+      status: 'ready',
+      cli: { id: 'dessa', version: '0.1.0', name: 'DESSA' },
+      capabilities: ['workspaces', 'environment-check', 'skills'],
+      others: [],
+    }),
+    () => '/opt/dessa/visor',
+    async (command) => {
+      calls.push(command);
+
+      if (command[2] === 'status') {
+        return {
+          ok: true,
+          stderr: '',
+          stdout: JSON.stringify({
+            directory: owner,
+            folder: owner,
+            cli: { id: 'dessa', name: 'DESSA' },
+            skills: [
+              {
+                name: 'visor-private-cli',
+                description: 'DESSA commands.',
+                origin: 'cli',
+                status: 'missing',
+                installed: false,
+                files: ['SKILL.md'],
+                path: `${owner}/visor-private-cli`,
+              },
+            ],
+          }),
+        };
+      }
+
+      return {
+        ok: true,
+        stderr: '',
+        stdout: JSON.stringify({
+          directory: owner,
+          folder: owner,
+          cli: { id: 'dessa', name: 'DESSA' },
+          dryRun: false,
+          results: [
+            {
+              name: 'visor-private-cli',
+              origin: 'cli',
+              before: 'missing',
+              action: 'installed',
+              path: `${owner}/visor-private-cli`,
+            },
+          ],
+          skills: [
+            {
+              name: 'visor-private-cli',
+              description: 'DESSA commands.',
+              origin: 'cli',
+              status: 'current',
+              installed: true,
+              files: ['SKILL.md'],
+              path: `${owner}/visor-private-cli`,
+            },
+          ],
+        }),
+      };
+    },
+  );
+
+  const manager = createSkillManager(undefined, cli);
+
+  expect((await manager.check(owner)).skills).toEqual([
+    {
+      name: 'visor-private-cli',
+      description: 'DESSA commands.',
+      installed: false,
+      status: 'missing',
+      origin: 'cli',
+      cliName: 'DESSA',
+    },
+  ]);
+
+  await manager.install(owner, []);
+  await manager.install(owner, ['visor-private-cli'], true);
+
+  expect(calls).toEqual([
+    ['/opt/dessa/visor', 'skill', 'status', '--dir', owner, '--json'],
+    ['/opt/dessa/visor', 'skill', 'status', '--dir', owner, '--json'],
+    [
+      '/opt/dessa/visor',
+      'skill',
+      'setup',
+      'visor-private-cli',
+      '--dir',
+      owner,
+      '--force',
+      '--json',
+    ],
+  ]);
 });

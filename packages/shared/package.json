@@ -203,6 +203,8 @@
     "./shown-text": "./src/shown-text.ts",
     "./site": "./src/site.ts",
     "./sites/sites": "./src/sites/sites.ts",
+    "./skills/managed-skills": "./src/skills/managed-skills.ts",
+    "./skills/managed-skills.node": "./src/skills/managed-skills.node.ts",
     "./speech/speech": "./src/speech/speech.ts",
     "./speech/voice-roles": "./src/speech/voice-roles.ts",
     "./streams/multiplex": "./src/streams/multiplex.ts",

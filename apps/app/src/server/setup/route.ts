@@ -36,7 +36,20 @@ export const createSetupRoutes = (setup: ReturnType<typeof createSetup>) =>
     .post(
       '/skills/install',
       jsonBody(SkillInstallSchema, { message: 'Choose the skills to install.' }),
-      (c) => attempt(c, () => setup.installSkills(c.req.valid('json').names)),
+      (c) => {
+        const { names, force } = c.req.valid('json');
+
+        return attempt(c, () => setup.installSkills(names, force));
+      },
+    )
+    .post(
+      '/skills/remove',
+      jsonBody(SkillInstallSchema, { message: 'Choose the skills to remove.' }),
+      (c) => {
+        const { names, force } = c.req.valid('json');
+
+        return attempt(c, () => setup.removeSkills(names, force));
+      },
     )
     .get('/models', async (c) => c.json(await setup.models.status()))
     .post('/models/login', jsonBody(ModelLoginStartSchema), (c) => {

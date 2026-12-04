@@ -12,7 +12,13 @@ export const CLI_CAPABILITIES_VERSION = 1;
  * `deploy-json`, `environment-check` checks a repository's env files and `phone` serves a client
  * to a phone.
  */
-export const CLI_CAPABILITIES = ['workspaces', 'deploy', 'environment-check', 'phone'] as const;
+export const CLI_CAPABILITIES = [
+  'workspaces',
+  'deploy',
+  'environment-check',
+  'phone',
+  'skills',
+] as const;
 
 export type CliCapability = (typeof CLI_CAPABILITIES)[number];
 

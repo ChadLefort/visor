@@ -1,5 +1,6 @@
 import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli/cli-capabilities';
 import type { CliCapabilitiesReply, CliCapability } from '@visor/shared/cli/cli-capabilities';
+import type { SkillBundle } from '@visor/shared/skills/managed-skills';
 import type { SubCommandsDef } from 'citty';
 
 import type { AppDefinition } from '../app/definition';
@@ -26,6 +27,7 @@ export type VisorCli<Config extends CliConfig> = {
   loadConfig: () => Config;
   status: (config: Config, root: string) => { agentDirs: string[]; envFiles: EnvCheckGroup[] };
   commands?: (context: CommandContext<Config>) => Promise<SubCommandsDef>;
+  skills?: () => Promise<readonly SkillBundle[]> | readonly SkillBundle[];
   providers: CliProviders;
   deployJson?: () => Promise<number>;
   capabilities?: CliCapability[];
@@ -41,6 +43,7 @@ const cliCapabilities = <Config extends CliConfig>(
       'workspaces',
       ...(cli.deployJson ? (['deploy'] as const) : []),
       'environment-check',
+      'skills',
       ...(cli.capabilities ?? []),
     ]),
   ],

@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { SkillCheckSchema } from '../setup';
+
 export const ToolInfoSchema = z.object({
   name: z.string(),
   description: z.string(),
@@ -42,6 +44,7 @@ export type McpServerInfo = z.infer<typeof McpServerInfoSchema>;
 export const CapabilitiesSchema = z.object({
   tools: z.array(ToolInfoSchema),
   skills: z.array(SkillInfoSchema),
+  bundledSkills: z.optional(z.array(SkillCheckSchema)),
   mcpServers: z.array(McpServerInfoSchema),
   /** Which web keys the backend's environment has, never their values. */
   webKeys: z.object({ brave: z.boolean(), firecrawl: z.boolean() }),

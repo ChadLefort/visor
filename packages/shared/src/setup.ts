@@ -1,5 +1,10 @@
 import * as z from 'zod/mini';
 
+import {
+  ManagedSkillStatusSchema,
+  SKILL_NAME_PATTERN,
+  SkillOriginSchema,
+} from './skills/managed-skills';
 import { ModelOptionSchema, ThinkingLevelSchema } from './types';
 
 const PROVIDER_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -142,6 +147,11 @@ export const SkillCheckSchema = z.object({
   name: z.string(),
   description: z.string(),
   installed: z.boolean(),
+  status: z.optional(ManagedSkillStatusSchema),
+  origin: z.optional(SkillOriginSchema),
+  cliName: z.optional(z.string()),
+  linkTarget: z.optional(z.string()),
+  error: z.optional(z.string()),
 });
 
 export type SkillCheck = z.infer<typeof SkillCheckSchema>;
@@ -154,5 +164,6 @@ export const SkillChecksSchema = z.object({
 export type SkillChecks = z.infer<typeof SkillChecksSchema>;
 
 export const SkillInstallSchema = z.object({
-  names: z.array(z.string().check(z.regex(/^[\w-]{1,64}$/))).check(z.maxLength(100)),
+  names: z.array(z.string().check(z.regex(SKILL_NAME_PATTERN))).check(z.maxLength(100)),
+  force: z.optional(z.boolean()),
 });

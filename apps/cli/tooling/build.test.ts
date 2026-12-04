@@ -394,3 +394,46 @@ it('bundles the generic provider and one copy of each shared package', async () 
   ).toBe(true);
   expect(duplicatePackages(modules)).toEqual([]);
 });
+
+it('embeds bundled skills into bundled CLI output independent of the checkout', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'pi-cli-skills-'));
+
+  try {
+    const outdir = join(scratch, 'visor-cli');
+    const entrypoint = join(scratch, 'entry.ts');
+
+    await writeFile(
+      entrypoint,
+      `import { loadBundledSkills } from ${JSON.stringify(resolve(root, 'packages/cli-shared/src/features/skills/bundled.ts'))};
+      console.log(JSON.stringify(loadBundledSkills().map(({ name, files }) => ({ name, files: Object.keys(files).sort() }))));`,
+    );
+
+    await bundleCli({ entrypoint, outdir });
+
+    const child = Bun.spawn([process.execPath, join(outdir, 'visor.js')], {
+      cwd: scratch,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+
+    const [stdout, stderr, exitCode] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    expect(stderr).toBe('');
+    expect(exitCode).toBe(0);
+
+    const embedded = JSON.parse(stdout) as { name: string; files: string[] }[];
+
+    expect(embedded.map(({ name }) => name)).toContain('visor-cli');
+    expect(embedded.find(({ name }) => name === 'visor-cli')?.files).toEqual([
+      'SKILL.md',
+      'references/commands.md',
+      'references/worktrees.md',
+    ]);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+});

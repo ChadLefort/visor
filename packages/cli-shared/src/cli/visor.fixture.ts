@@ -28,6 +28,16 @@ await runVisor({
       },
     }),
   }),
+  skills: () => [
+    {
+      name: 'outside-cli',
+      files: {
+        'SKILL.md':
+          '---\nname: outside-cli\ndescription: Use the Acme visor.\n---\n\n# outside-cli\n',
+        'references/extra.md': 'Acme details.\n',
+      },
+    },
+  ],
   providers: {
     claimed: [
       {
