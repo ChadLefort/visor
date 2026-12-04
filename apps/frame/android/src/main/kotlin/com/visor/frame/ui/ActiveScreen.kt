@@ -8,6 +8,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.view.ViewGroup
 import com.visor.frame.Actions
+import com.visor.frame.calendar.CalendarCard
 import com.visor.frame.data.Area
 import com.visor.frame.data.Card as LayoutCard
 import com.visor.frame.data.Grid
@@ -40,6 +41,7 @@ enum class DetailKind {
   CHAT,
   EVENT,
   TODO,
+  CALENDAR_ITEM,
   WEATHER,
   SERVER,
   SHEET,
@@ -59,6 +61,7 @@ fun makeCard(deps: CardDeps, card: LayoutCard, idle: Boolean, cell: Int = FrameL
 private fun kindOf(deps: CardDeps, card: LayoutCard, idle: Boolean, cell: Int): CardView = when (card.kind) {
   "needs" -> if (!idle) NeedsCard(deps) else if (CardSizes.needsList(card.w, card.h)) NeedsCard(deps, idle) else NeedsPill(deps)
   "events" -> if (CardSizes.nextUp(card.w, card.h)) NextUpCard(deps, idle) else EventsCard(deps, idle, !idle || CardSizes.titled(card.h))
+  "calendar" -> CalendarCard(deps)
   "working" -> WorkingCard(deps)
   "todos" -> TodosCard(deps, idle, !idle || CardSizes.titled(card.h))
   "clock" -> ClockCard(deps, card, idle)
@@ -334,7 +337,18 @@ class ActiveScreen(
   private val body = SwipeFrame(ui) { swipe(it) }
   private val notice = ui.text(18f, "text", lines = 2)
   private val confirm = ConfirmDialog(ui, actions)
-  private val deps = CardDeps(ui, store, formats, actions) { show(it) }
+  private val calendarOverlays: FrameLayout = ui.layer()
+  private val deps = CardDeps(
+    ui,
+    store,
+    formats,
+    actions,
+    overlayHost = calendarOverlays,
+    onCalendarItem = { item, onTodo ->
+      today.modal.openCalendar(item, onTodo)
+      show(Screen(screen.tab, Detail(DetailKind.CALENDAR_ITEM, item.id)))
+    },
+  ) { show(it) }
   private val screens = LinkedHashMap<String, TabScreen>()
   private val light = LightDetail(ui, store, actions) { show(Screen(screen.tab)) }
   private val climate = ClimateDetail(ui, store, actions) { show(Screen(screen.tab)) }
@@ -378,6 +392,7 @@ class ActiveScreen(
       body.addView(detail.view, ui.frame(ui.match(), ui.match()))
     }
     view.addView(column, ui.frame(ui.match(), ui.match()))
+    view.addView(calendarOverlays, ui.frame(ui.match(), ui.match()))
     view.addView(today.modal.view, ui.frame(ui.match(), ui.match()))
     view.addView(sheet.view, ui.frame(ui.match(), ui.match()))
     view.addView(quick.view, ui.frame(ui.match(), ui.match()))
@@ -538,7 +553,7 @@ class ActiveScreen(
         DetailKind.SENSOR -> sensor.open(it.id)
         DetailKind.MEDIA -> media.open(it.id)
         DetailKind.SHEET -> sheet.open(it.id)
-        DetailKind.CHAT, DetailKind.EVENT, DetailKind.TODO, DetailKind.WEATHER, DetailKind.SERVER -> Unit
+        DetailKind.CHAT, DetailKind.EVENT, DetailKind.TODO, DetailKind.CALENDAR_ITEM, DetailKind.WEATHER, DetailKind.SERVER -> Unit
       }
     }
     val fades = view.isShown && Fades.on(ui.context)

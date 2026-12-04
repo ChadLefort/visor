@@ -583,6 +583,36 @@ const Busiest: FC<FaceProps> = ({ card, live }) => (
   </span>
 );
 
+const CALENDAR_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+
+const CALENDAR_CELLS = Array.from({ length: 35 }, (_, index) => index + 1);
+
+const CalendarPreview: FC<FaceProps> = (props) => (
+  <span className="fc-cal">
+    <span className="fc-cal-grid">
+      {CALENDAR_DAYS.map((day) => (
+        <span key={day} className="fc-cal-head">
+          {day}
+        </span>
+      ))}
+      {CALENDAR_CELLS.map((cell) => (
+        <span key={cell} className="fc-cal-cell" data-today={cell === 11 ? '' : undefined}>
+          <span className="fc-cal-num">{cell <= 31 ? cell : ''}</span>
+          {(cell === 4 || cell === 11 || cell === 17 || cell === 24) && (
+            <span className="fc-cal-chip" />
+          )}
+          {cell === 11 && <span className="fc-cal-chip is-alt" />}
+        </span>
+      ))}
+    </span>
+    {props.card.w >= 10 && (
+      <span className="fc-cal-side">
+        <Rows {...props} card={{ ...props.card, kind: 'events' }} />
+      </span>
+    )}
+  </span>
+);
+
 const BODIES: Partial<Record<CardLook, FC<FaceProps>>> = {
   'server-meters': (props) => <ServerMeters {...props} />,
   'server-details': (props) => <ServerMeters {...props} />,
@@ -600,6 +630,7 @@ const BODIES: Partial<Record<CardLook, FC<FaceProps>>> = {
   'climate-dial': (props) => <Dial entity={entityOf(props)} card={props.card} />,
   list: (props) =>
     props.card.kind === 'containers' ? <Busiest {...props} /> : <Rows {...props} />,
+  calendar: (props) => <CalendarPreview {...props} />,
   'camera-event': () => <span className="fc-muted">Motion, 2 min ago</span>,
   'camera-video': () => <Camera />,
   clock: () => <Clock />,

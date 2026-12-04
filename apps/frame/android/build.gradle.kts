@@ -50,6 +50,7 @@ val generateFrameSources = tasks.register<GenerateFrameSources>("generateFrameSo
     repo.resolve("apps/frame/build/tokens.ts"),
     repo.resolve("apps/frame/src/today/markdown-cases.ts"),
     repo.resolve("apps/frame/src/today/qr-cases.ts"),
+    repo.resolve("packages/shared/src/calendar/calendar-sources.ts"),
     // Every shared frame module the script reads, and those they import.
     fileTree(repo.resolve("packages/shared/src/frame")) {
       include("*.ts")

@@ -41,4 +41,12 @@ class SharedCasesTest {
       assertEquals(case.name, case.down, WeatherText.down(case.sunrise, case.sunset, case.now))
     }
   }
+
+  @Test
+  fun hitsTimelineBlocksAsTheSharedRulesDo() {
+    for (case in FrameCardRules.TIMELINE_HIT_CASES) {
+      val blocks = case.blocks.map { Agenda.Block(it.id, it.id, it.from, it.to) }
+      assertEquals(case.name, case.hit, Agenda.hitBlock(blocks, case.x, case.y, case.width, case.touchWidth, case.maxY))
+    }
+  }
 }

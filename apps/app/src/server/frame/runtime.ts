@@ -17,6 +17,7 @@ import type { SettingsRepository } from '~/server/settings/repository';
 import type { TodoActions } from '~/server/todos/actions';
 
 import type { FrameAuthoritiesSource } from './authorities';
+import type { FrameCalendarReader } from './calendar';
 import type { FrameLan } from './pairing';
 import { createFrame } from './service';
 import type { FrameDependencies, FramePhotoLibrary, FrameServersSource } from './service';
@@ -47,6 +48,10 @@ export type FrameApplication = {
     snapshot: (key: string) => Promise<{ messages: Message[] }>;
   };
   todos: Pick<TodoActions, 'completeTodo' | 'reopenTodo'>;
+  calendar?: {
+    listCalendarSources: FrameCalendarReader['read'];
+    listCalendars: FrameCalendarReader['calendars'];
+  };
   notices: NoticeContext;
   settings: { appearance: SettingsRepository['appearance'] };
   homeAssistant: { weather: () => Promise<HomeWeather | null>; frame?: FrameHomeAssistant };
@@ -89,6 +94,14 @@ export const openFrame = (
     ...app.homeAssistant.frame,
     ...(app.immich ? { photos: app.immich } : {}),
     ...(app.beszel ? { servers: app.beszel.frame } : {}),
+    ...(app.calendar
+      ? {
+          calendar: {
+            read: app.calendar.listCalendarSources,
+            calendars: app.calendar.listCalendars,
+          },
+        }
+      : {}),
     operations: {
       approve: (key) => app.conversations.approve(key),
       reply: async (key, content, requestId) => {

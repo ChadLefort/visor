@@ -65,6 +65,16 @@ test('an event opens as a card over Today, closed by its button or a tap outside
   await page.mouse.click(40, 760);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
+
+  await page.locator('.card.events .day-block[data-event="dentist"]').tap();
+  await expect(page.getByRole('dialog', { name: 'Dentist' })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Dentist' }).getByRole('button', { name: 'Close' }).tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.locator('.card.events .day-block[data-event="standup"]').tap();
+  await expect(page.getByRole('dialog', { name: 'Standup' })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Standup' }).getByRole('button', { name: 'Close' }).tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('a todo opens as a card and is marked done there; its box still ticks it', async ({

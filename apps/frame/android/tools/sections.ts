@@ -12,7 +12,7 @@ const NOW = Date.UTC(2026, 10, 12, 15);
 
 setSystemTime(NOW);
 
-const { fixtureChat, fixtureSections, fixtureTheme } =
+const { fixtureCalendar, fixtureChat, fixtureSections, fixtureTheme } =
   await import('@visor/frame/src/testing/sections.fixture');
 
 const folder = join(import.meta.dir, '../src/test/resources/sections');
@@ -21,6 +21,7 @@ const files: Record<string, unknown> = {
   ...fixtureSections(NOW),
   theme: fixtureTheme('one-dark'),
   chat: fixtureChat(),
+  calendar: fixtureCalendar(NOW, 'UTC'),
 };
 
 const check = process.argv.includes('--check');

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import com.visor.frame.generated.FrameCalendarIcons
 import com.visor.frame.generated.FrameGlyphs
 import com.visor.frame.generated.FrameIcons
 import android.graphics.Paint
@@ -121,7 +122,7 @@ class IconView(context: Context, name: String, size: Float, private val stroke: 
      */
     fun paths(name: String, size: Float): List<Path> = cache.getOrPut("$name@$size") {
       val scale = android.graphics.Matrix().apply { setScale(size / 24f, size / 24f) }
-      (FrameGlyphs.SHAPES[name] ?: FrameIcons.SHAPES[name] ?: emptyList()).map { d -> AndroidPathSink().also { SvgPath.draw(d, it) }.path.apply { transform(scale) } }
+      (FrameGlyphs.SHAPES[name] ?: FrameIcons.SHAPES[name] ?: FrameCalendarIcons.SHAPES[name] ?: emptyList()).map { d -> AndroidPathSink().also { SvgPath.draw(d, it) }.path.apply { transform(scale) } }
     }
   }
 }

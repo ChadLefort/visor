@@ -20,6 +20,7 @@ export const FRAME_ROUTES = {
   brightness: '/brightness',
   photoSource: '/photo-source',
   photo: '/photos/:id',
+  calendar: '/calendar/:start/:end',
   todo: '/todos/:id',
   need: '/needs/:id',
   chat: '/chats/:key',
@@ -657,6 +658,7 @@ export const FRAME_GRID = { columns: 16, rows: 10, cell: 80 } as const;
 export const FrameCardKindSchema = z.enum([
   'needs',
   'events',
+  'calendar',
   'working',
   'todos',
   'clock',
@@ -800,6 +802,12 @@ export const DEFAULT_FRAME_LAYOUT = {
           ],
         },
       ],
+    },
+    {
+      id: 'calendar',
+      title: 'Calendar',
+      areaChips: false,
+      pages: [{ cards: [{ id: 'calendar', kind: 'calendar', x: 0, y: 1, w: 16, h: 9 }] }],
     },
     { id: 'home', title: 'Home', areaChips: true, pages: [{ cards: [] }] },
     {

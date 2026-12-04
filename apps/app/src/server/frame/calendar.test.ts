@@ -1,0 +1,268 @@
+import { describe, expect, it } from 'bun:test';
+
+import { mixHex } from '@visor/shared/appearance/themes';
+import { ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
+import type { CalendarList, CalendarSources } from '@visor/shared/calendar/calendar-sources';
+import type { FrameTheme } from '@visor/shared/frame/frame';
+import {
+  FrameCalendarRangeParamsSchema,
+  FrameCalendarSchema,
+} from '@visor/shared/frame/frame-calendar';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import * as z from 'zod/mini';
+
+import { buildFrameCalendar } from './calendar';
+
+const THEME: FrameTheme = {
+  id: 'one-dark',
+  name: 'One Dark',
+  scheme: 'dark',
+  tokens: {
+    'bg-solid': '#1e2127',
+    sidebar: '#1b1e23',
+    panel: '#282c34',
+    'panel-dark': '#21252b',
+    blue: '#61afef',
+    orange: '#d19a66',
+    green: '#98c379',
+    cyan: '#56b6c2',
+    red: '#e06c75',
+    purple: '#c678dd',
+    yellow: '#e5c07b',
+    teal: '#4ec9b0',
+  },
+};
+
+const CLOCK = { now: Date.parse('2026-12-04T15:00:00.000Z'), timeZone: 'UTC' };
+const RANGE = { start: '2026-11-30', end: '2026-12-07', timeZone: 'UTC' };
+
+const baseDashboard = (overrides: Partial<Dashboard> = {}): Dashboard =>
+  ({
+    tickets: [],
+    chats: [],
+    todos: [],
+    crons: [],
+    ...overrides,
+  }) as unknown as Dashboard;
+
+describe('buildFrameCalendar', () => {
+  it('merges Visor, Home Assistant, Google, todos, snoozed chats, and cron runs with resolved colors', () => {
+    const sources: CalendarSources = {
+      reminder: '15m',
+      events: [
+        {
+          id: 'event-11111111-1111-4111-8111-111111111111',
+          revision: 1,
+          createdAt: '2026-12-01T00:00:00.000Z',
+          updatedAt: '2026-12-01T00:00:00.000Z',
+          title: 'Overnight deploy',
+          body: '<p>Join https://meet.example.com/secret passcode: 123456</p>',
+          location: 'Server room',
+          reminder: '30m',
+          time: {
+            kind: 'timed',
+            start: '2026-12-04T23:00:00.000Z',
+            end: '2026-12-05T02:00:00.000Z',
+            timeZone: 'UTC',
+          },
+        },
+        {
+          id: 'event-22222222-2222-4222-8222-222222222222',
+          revision: 1,
+          createdAt: '2026-12-01T00:00:00.000Z',
+          updatedAt: '2026-12-01T00:00:00.000Z',
+          title: 'Default reminder standup',
+          body: '',
+          reminder: '15m',
+          time: {
+            kind: 'timed',
+            start: '2026-12-04T16:00:00.000Z',
+            end: '2026-12-04T16:30:00.000Z',
+            timeZone: 'UTC',
+          },
+        },
+      ],
+      home: [
+        {
+          id: 'trash-1',
+          calendar: { id: 'calendar.garbage', name: 'Garbage Pickup' },
+          title: 'Bins out',
+          time: { kind: 'all-day', startDate: '2026-12-03', endDate: '2026-12-04' },
+          reminder: 'none',
+        },
+      ],
+      google: [
+        {
+          id: 'g-1',
+          calendar: { id: 'fam@group.calendar.google.com', name: 'Family' },
+          title: 'Dentist',
+          location: '12 Main St',
+          description: 'Bring card',
+          time: {
+            kind: 'timed',
+            start: '2026-12-04T18:00:00.000Z',
+            end: '2026-12-04T19:00:00.000Z',
+          },
+        },
+      ],
+      homeError: 'One sensor timed out',
+    };
+
+    const list: CalendarList = {
+      newEvents: 'pi',
+      errors: ['Google rate notice'],
+      calendars: [
+        { key: 'pi', source: 'pi', name: 'Visor', writable: true, hidden: false },
+        {
+          key: 'home-assistant:calendar.garbage',
+          source: 'home-assistant',
+          name: 'Garbage Pickup',
+          writable: false,
+          hidden: false,
+          style: { color: 'green' },
+        },
+        {
+          key: 'google:fam@group.calendar.google.com',
+          source: 'google',
+          name: 'Family',
+          writable: true,
+          hidden: false,
+          color: '#111111',
+        },
+        {
+          key: 'google:hidden@group.calendar.google.com',
+          source: 'google',
+          name: 'Hidden',
+          writable: false,
+          hidden: true,
+        },
+      ],
+    };
+
+    const dashboard = baseDashboard({
+      todos: [
+        {
+          id: 'todo-1',
+          title: 'Renew license',
+          dueAt: '2026-12-02T12:00:00.000Z',
+          notes: 'Check https://dmv.example.com/renew',
+          repeat: { kind: 'yearly' },
+          revision: 1,
+          createdAt: '2026-11-01T00:00:00.000Z',
+          updatedAt: '2026-11-01T00:00:00.000Z',
+        },
+      ] as unknown as Dashboard['todos'],
+      chats: [
+        {
+          key: 'chat-11111111-1111-4111-8111-111111111111',
+          kind: 'chat',
+          summary: 'Follow up with plumber',
+          status: 'idle',
+          snoozedUntil: '2026-12-05T14:00:00.000Z',
+          updatedAt: '2026-12-04T10:00:00.000Z',
+        },
+      ] as unknown as Dashboard['chats'],
+      crons: [
+        {
+          id: 'cron-frequent',
+          name: 'Health ping',
+          enabled: true,
+          schedule: { kind: 'interval', every: 2, unit: 'hours' },
+          timeZone: 'UTC',
+          nextRunAt: '2026-12-04T16:00:00.000Z',
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+        {
+          id: 'cron-off',
+          name: 'Paused cron',
+          enabled: false,
+          schedule: { kind: 'interval', every: 1, unit: 'hours' },
+          timeZone: 'UTC',
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      ] as unknown as Dashboard['crons'],
+    });
+
+    const result = z.parse(
+      FrameCalendarSchema,
+      buildFrameCalendar({ range: RANGE, sources, list, dashboard, theme: THEME, clock: CLOCK }),
+    );
+
+    expect(result.today).toBe('2026-12-04');
+    expect(result.kindColors.google).toBe(mixHex('#c678dd', '#e06c75', ROSE_RED_SHARE));
+    expect(result.calendars.map((c) => c.key)).toEqual([
+      'pi',
+      'home-assistant:calendar.garbage',
+      'google:fam@group.calendar.google.com',
+    ]);
+    expect(result.calendars[1]).toMatchObject({ color: '#98c379', icon: 'trash' });
+    expect(result.calendars[2]?.icon).toBe('users');
+    expect(result.calendars[2]?.color).not.toBe('#111111');
+    expect(result.schedules).toHaveLength(1);
+    expect(result.schedules[0]?.id).toBe('cron-frequent');
+
+    const overnight = result.items.filter((item) => item.title === 'Overnight deploy');
+
+    expect(overnight.map((item) => [item.day, Boolean(item.continues)])).toEqual([
+      ['2026-12-04', false],
+      ['2026-12-05', true],
+    ]);
+    expect(overnight[0]?.notes).toBe('Join meet.example.com link passcode hidden');
+    expect(overnight[0]?.reminder).toBe('30m');
+
+    const standup = result.items.find((item) => item.title === 'Default reminder standup');
+
+    expect(standup?.reminder).toBeUndefined();
+
+    const bins = result.items.find((item) => item.title === 'Bins out');
+
+    expect(bins).toMatchObject({
+      kind: 'home',
+      allDay: true,
+      icon: 'trash',
+      reminder: 'Off',
+      reminderOff: true,
+    });
+
+    const todo = result.items.find((item) => item.kind === 'todo');
+
+    expect(todo?.todo).toMatchObject({
+      id: 'todo-1',
+      due: '2026-12-02',
+      overdue: true,
+      done: false,
+      repeats: true,
+      notes: 'Check dmv.example.com link',
+    });
+
+    const snoozed = result.items.find((item) => item.kind === 'snoozed');
+
+    expect(snoozed).toMatchObject({
+      day: '2026-12-05',
+      chat: { key: 'chat-11111111-1111-4111-8111-111111111111', readable: false },
+    });
+
+    const groupedRun = result.items.find(
+      (item) => item.kind === 'run' && item.day === '2026-12-05',
+    );
+
+    expect(groupedRun?.cron?.runTimes?.length).toBeGreaterThan(4);
+    expect(groupedRun?.cron?.runsLabel).toContain('runs');
+    expect(result.errors).toEqual(['One sensor timed out', 'Google rate notice']);
+  });
+
+  it('rejects reversed or oversized calendar range parameters', () => {
+    expect(
+      z.safeParse(FrameCalendarRangeParamsSchema, { start: '2026-11-30', end: '2027-01-11' })
+        .success,
+    ).toBe(true);
+    expect(
+      z.safeParse(FrameCalendarRangeParamsSchema, { start: '2026-12-05', end: '2026-12-05' })
+        .success,
+    ).toBe(false);
+    expect(
+      z.safeParse(FrameCalendarRangeParamsSchema, { start: '2026-01-01', end: '2026-04-01' })
+        .success,
+    ).toBe(false);
+  });
+});

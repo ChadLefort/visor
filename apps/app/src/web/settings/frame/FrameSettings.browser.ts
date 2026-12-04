@@ -315,7 +315,7 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   await page.getByRole('button', { name: "Use Home Assistant's" }).click();
   await expect.poll(() => lastLayout(saved)?.areaIcons).toEqual({});
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
-  await expect(page.getByText(/^Tab 2 of 3, with 3 cards/)).toBeVisible();
+  await expect(page.getByText(/^Tab 3 of 4, with 3 cards/)).toBeVisible();
 
   await grid.getByRole('button', { name: /^Study desk, 4 by 2 cells at column 7, row 6/ }).focus();
   await page.keyboard.press('ArrowRight');
@@ -346,7 +346,7 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   await tab(page, 'Weather').dragTo(tab(page, 'Today'), { targetPosition: { x: 4, y: 30 } });
   await expect
     .poll(() => lastLayout(saved)?.tabs.map((item) => item.id))
-    .toEqual(['weather', 'today', 'home']);
+    .toEqual(['weather', 'today', 'calendar', 'home']);
 });
 
 for (const size of [
@@ -704,7 +704,7 @@ test('the screen, page and picked card are in the address, so going back keeps t
   await page.evaluate(
     `router.navigate({ to: '/settings/frame/screens', search: { screen: '${'x'.repeat(41)}', page: -1 } })`,
   );
-  await expect(page.getByText(/^Tab 1 of 3, with \d+ cards?\./)).toBeVisible();
+  await expect(page.getByText(/^Tab 1 of 4, with \d+ cards?\./)).toBeVisible();
 });
 
 // Everything a finger or a screen reader reaches, outside the rows that scroll sideways on purpose.

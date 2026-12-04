@@ -71,10 +71,11 @@ class LayoutTest {
     assertNull(Layout.parse("""{"tabs":[]}"""))
     assertNull(Layout.parse("not json"))
     val tabs = Layout.DEFAULT_TABS
-    assertEquals(listOf("today", "home", "weather"), tabs.map { it.id })
+    assertEquals(listOf("today", "calendar", "home", "weather"), tabs.map { it.id })
     assertEquals(listOf("events", "weather-now", "needs", "todos", "working"), tabs[0].cards.map { it.kind })
-    assertTrue(tabs[1].cards.isEmpty())
-    assertTrue(tabs[1].areaChips)
+    assertEquals(listOf("calendar"), tabs[1].cards.map { it.kind })
+    assertTrue(tabs[2].cards.isEmpty())
+    assertTrue(tabs[2].areaChips)
     for (tab in tabs) {
       for ((i, a) in tab.cards.withIndex()) for (b in tab.cards.drop(i + 1)) assertTrue(!a.overlaps(b))
       assertTrue(tab.cards.all { it.y >= 1 && it.y + it.h <= Grid.ROWS })

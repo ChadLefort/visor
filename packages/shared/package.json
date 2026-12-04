@@ -92,6 +92,7 @@
     "./error-reports/error-reports": "./src/error-reports/error-reports.ts",
     "./frame/frame": "./src/frame/frame.ts",
     "./frame/frame-authorities": "./src/frame/frame-authorities.ts",
+    "./frame/frame-calendar": "./src/frame/frame-calendar.ts",
     "./frame/frame-camera": "./src/frame/frame-camera.ts",
     "./frame/frame-cards": "./src/frame/frame-cards.ts",
     "./frame/frame-conditions": "./src/frame/frame-conditions.ts",

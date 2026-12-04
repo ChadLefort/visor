@@ -111,19 +111,28 @@ describe('the screen strip', () => {
   test('adds, renames, reorders and removes tabs, always keeping one', () => {
     const added = addTab(addTab(layout()));
 
-    expect(added.tabs.map((tab) => tab.id)).toEqual(['today', 'home', 'weather', 'tab-1', 'tab-2']);
-    expect(changeTab(added, 'tab-1', { title: 'Cameras' }).tabs[3]?.title).toBe('Cameras');
+    expect(added.tabs.map((tab) => tab.id)).toEqual([
+      'today',
+      'calendar',
+      'home',
+      'weather',
+      'tab-1',
+      'tab-2',
+    ]);
+    expect(changeTab(added, 'tab-1', { title: 'Cameras' }).tabs[4]?.title).toBe('Cameras');
 
     const ids = (moved: ReturnType<typeof layout>) => moved.tabs.map((tab) => tab.id);
 
     expect(ids(moveTabs(added, new Set(['weather']), 'today', 'before'))).toEqual([
       'weather',
       'today',
+      'calendar',
       'home',
       'tab-1',
       'tab-2',
     ]);
     expect(ids(moveTabs(added, new Set(['today']), 'tab-2', 'after'))).toEqual([
+      'calendar',
       'home',
       'weather',
       'tab-1',

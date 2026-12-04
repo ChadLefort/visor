@@ -7,6 +7,8 @@ import {
   dialRange,
   eventsVariant,
   FRAME_SIZE_CASES,
+  FRAME_TIMELINE_HIT_CASES,
+  hitTimelineBlock,
   hoursShown,
   lightVariant,
   needsVariant,
@@ -83,4 +85,13 @@ test('sizes the weather now by its card: the temperature and readings by what fi
   expect(short.temperature).toBeLessThanOrEqual(224 - 2 * short.pad);
 
   expect(nowLook({ w: 4, h: 9 })).toMatchObject({ perRow: 1, readings: 5 });
+});
+
+test('timeline block hit testing matches every shared case', () => {
+  for (const item of FRAME_TIMELINE_HIT_CASES) {
+    expect({
+      name: item.name,
+      hit: hitTimelineBlock(item.blocks, item.x, item.y, item.width, item.touchWidth, item.maxY),
+    }).toEqual({ name: item.name, hit: item.hit });
+  }
 });

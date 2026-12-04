@@ -36,6 +36,7 @@ export const NIGHT_SCREEN = 'night';
 export const CARD_LABELS: Record<FrameCardKind, string> = {
   needs: 'Needs you',
   events: 'Events',
+  calendar: 'Calendar',
   working: 'Working',
   todos: 'Todos',
   clock: 'Clock',
@@ -78,6 +79,7 @@ export const cardPresets = (card: Pick<FrameCard, 'kind' | 'entity'>): Preset[] 
   const presets: Record<Exclude<FrameCardKind, 'entity'>, Preset[]> = {
     needs: LIST,
     events: LIST,
+    calendar: preset([8, 6], [12, 7], [16, 9]),
     working: LIST,
     todos: LIST,
     clock: preset([3, 2], [5, 3], [8, 4]),
@@ -105,6 +107,7 @@ export type CardLook =
   | 'weather-condition'
   | 'weather-details'
   | 'list'
+  | 'calendar'
   | 'camera-event'
   | 'camera-video'
   | 'clock'
@@ -142,6 +145,8 @@ export const cardLook = ({ kind, entity, w, h }: FrameCard): CardLook => {
 
   if (kind === 'clock') return 'clock';
 
+  if (kind === 'calendar') return 'calendar';
+
   if (kind === 'weather-hourly') return 'hourly';
 
   if (kind === 'weather-daily') return 'daily';
@@ -164,6 +169,7 @@ const LOOK_TEXT: Record<CardLook, string | undefined> = {
   'weather-condition': 'Condition, high, low',
   'weather-details': 'Details too',
   list: undefined,
+  calendar: 'Month, week and agenda',
   'camera-event': 'Last event',
   'camera-video': 'Live video',
   clock: undefined,

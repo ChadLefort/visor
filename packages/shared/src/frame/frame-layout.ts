@@ -23,6 +23,7 @@ const ENTITY_SIZES: Record<string, Size> = {
 const KIND_SIZES: Record<Exclude<FrameCardKind, 'entity'>, Size> = {
   needs: { w: 5, h: 6 },
   events: { w: 5, h: 4 },
+  calendar: { w: 16, h: 9 },
   working: { w: 5, h: 3 },
   todos: { w: 5, h: 6 },
   clock: { w: 5, h: 3 },

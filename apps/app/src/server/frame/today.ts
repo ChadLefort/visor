@@ -320,7 +320,7 @@ const todoLinks = (todo: Todo, dashboard: Dashboard, archived: readonly Ticket[]
   return links.length ? { links } : {};
 };
 
-const todoDetails = (
+export const todoDetails = (
   todo: Todo,
   dashboard: Dashboard,
   archived: readonly Ticket[],

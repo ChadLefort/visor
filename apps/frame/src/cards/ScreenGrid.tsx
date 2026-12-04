@@ -11,7 +11,13 @@ import { fitted, gridArea } from '../data/layout';
 import { useFrame } from '../data/store';
 import { Tile } from '../home/Tiles';
 import { loadServers } from '../servers/load';
-import { EventsSection, NeedsSection, TodosSection, WorkingSection } from '../today/TodayTab';
+import {
+  CalendarSection,
+  EventsSection,
+  NeedsSection,
+  TodosSection,
+  WorkingSection,
+} from '../today/TodayTab';
 import { useModule } from '../useModule';
 import { loadWeather } from '../weather/load';
 import { CameraSlot } from './CameraSlot';
@@ -122,6 +128,8 @@ const ScreenCard = ({ card, size, tab, onView, weather, servers }: ScreenCardPro
       return <NeedsSection {...label} opens={opens} />;
     case 'events':
       return <EventsSection {...label} opens={opens} size={size} />;
+    case 'calendar':
+      return <CalendarSection {...label} size={size} />;
     case 'working':
       return <WorkingSection {...label} opens={opens} />;
     case 'todos':

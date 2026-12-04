@@ -94,7 +94,7 @@ test("follows the owner's tabs, cards and idle cards, live", async ({ page, fram
   expect((await box(page.locator('.card.todos'))).width).toBe(784);
 
   layout(frame, {});
-  await expect(nav.getByRole('button')).toHaveText(['Today', 'Home', 'Weather']);
+  await expect(nav.getByRole('button')).toHaveText(['Today', 'Calendar', 'Home', 'Weather']);
   await expect(page.locator('.card.needs')).toBeVisible();
 });
 

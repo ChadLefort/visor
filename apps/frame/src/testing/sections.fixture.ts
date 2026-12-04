@@ -13,6 +13,7 @@ import type {
   FrameToday,
   FrameVoice,
 } from '@visor/shared/frame/frame';
+import type { FrameCalendar } from '@visor/shared/frame/frame-calendar';
 import type { FrameCameraToday } from '@visor/shared/frame/frame-camera';
 import { FRAME_SENSOR_RANGES } from '@visor/shared/frame/frame-devices';
 import type { FrameMediaQueue, FrameSensorHistory } from '@visor/shared/frame/frame-devices';
@@ -996,3 +997,115 @@ export const fixtureCameraToday = (now = Date.now()): FrameCameraToday => ({
     { kind: 'motion', at: new Date(now - 3 * 3_600_000).toISOString() },
   ],
 });
+
+export const fixtureCalendar = (now = Date.now(), timeZone?: string): FrameCalendar => {
+  const today = day(now, 0, timeZone);
+
+  return {
+    start: day(now, -3, timeZone),
+    end: day(now, 39, timeZone),
+    timeZone: timeZone ?? 'UTC',
+    today,
+    kindColors: {
+      event: '#61afef',
+      home: '#d19a66',
+      google: '#d471a4',
+      todo: '#e5c07b',
+      snoozed: '#c678dd',
+      run: '#4ec9b0',
+    },
+    calendars: [
+      { key: 'pi', source: 'pi', name: 'Visor', color: '#61afef', icon: 'calendar' },
+      {
+        key: 'home-assistant:calendar.garbage',
+        source: 'home-assistant',
+        name: 'Garbage',
+        color: '#98c379',
+        icon: 'trash',
+      },
+      {
+        key: 'google:family@group.calendar.google.com',
+        source: 'google',
+        name: 'Family',
+        color: '#d19a66',
+        icon: 'users',
+      },
+    ],
+    schedules: [{ id: 'cron-sync', name: 'Sync check', schedule: 'Every 2 hours', enabled: true }],
+    items: [
+      {
+        id: `ha:trash:${today}`,
+        kind: 'home',
+        title: 'Bins out',
+        day: today,
+        allDay: true,
+        color: '#98c379',
+        icon: 'trash',
+        calendarKey: 'home-assistant:calendar.garbage',
+        calendar: 'Garbage',
+        reminder: 'Off',
+        reminderLabel: 'No reminder',
+        reminderOff: true,
+      },
+      {
+        id: `google:dentist:${today}`,
+        kind: 'google',
+        title: 'Dentist',
+        day: today,
+        start: at(now, 4),
+        end: at(now, 5),
+        color: '#d19a66',
+        icon: 'users',
+        calendarKey: 'google:family@group.calendar.google.com',
+        calendar: 'Family',
+        location: 'Maple Dental, 12 Main St',
+        notes: 'Bring the insurance card.',
+        reminder: '30m',
+        reminderLabel: '30 min before',
+      },
+      {
+        id: 'todo:plumber',
+        kind: 'todo',
+        title: 'Call the plumber',
+        day: today,
+        start: at(now, 1),
+        color: '#e5c07b',
+        todo: {
+          id: 'plumber',
+          due: today,
+          overdue: false,
+          done: false,
+          notes: 'Ask about Thursday morning.',
+          repeats: true,
+          links: [{ kind: 'chat', label: 'Porch lights at sunset', chat: FIXTURE_CHAT }],
+        },
+      },
+      {
+        id: 'snoozed:chat-1',
+        kind: 'snoozed',
+        title: 'Review release notes',
+        day: day(now, 1, timeZone),
+        start: at(now, 26),
+        color: '#c678dd',
+        chat: { key: FIXTURE_CHAT, readable: true },
+      },
+      {
+        id: `run:cron-sync:${day(now, 1, timeZone)}`,
+        kind: 'run',
+        title: 'Sync check',
+        day: day(now, 1, timeZone),
+        start: at(now, 24),
+        color: '#4ec9b0',
+        cron: {
+          id: 'cron-sync',
+          schedule: 'Every 2 hours',
+          timeZone: 'UTC',
+          nextRun: at(now, 24),
+          runsLabel: 'Every 2 hours, 6 runs',
+          runTimes: [at(now, 24), at(now, 26), at(now, 28), at(now, 30), at(now, 32), at(now, 34)],
+        },
+      },
+    ],
+    errors: [],
+  };
+};

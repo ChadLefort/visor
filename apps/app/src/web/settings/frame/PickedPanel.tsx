@@ -122,6 +122,10 @@ const sizeHint = (card: FrameCard, screen: string) => {
     return 'From 4 by 3, the condition, high and low; from 6 tall, details.';
   }
 
+  if (look === 'calendar') {
+    return 'Full month, week and agenda on the Android frame app; best at 16 by 9.';
+  }
+
   if (look === 'list') return 'Taller shows more rows.';
 
   return undefined;

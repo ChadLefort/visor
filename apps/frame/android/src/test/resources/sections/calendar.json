@@ -1,0 +1,136 @@
+{
+  "start": "2026-11-09",
+  "end": "2026-12-21",
+  "timeZone": "UTC",
+  "today": "2026-11-12",
+  "kindColors": {
+    "event": "#61afef",
+    "home": "#d19a66",
+    "google": "#d471a4",
+    "todo": "#e5c07b",
+    "snoozed": "#c678dd",
+    "run": "#4ec9b0"
+  },
+  "calendars": [
+    {
+      "key": "pi",
+      "source": "pi",
+      "name": "Visor",
+      "color": "#61afef",
+      "icon": "calendar"
+    },
+    {
+      "key": "home-assistant:calendar.garbage",
+      "source": "home-assistant",
+      "name": "Garbage",
+      "color": "#98c379",
+      "icon": "trash"
+    },
+    {
+      "key": "google:family@group.calendar.google.com",
+      "source": "google",
+      "name": "Family",
+      "color": "#d19a66",
+      "icon": "users"
+    }
+  ],
+  "schedules": [
+    {
+      "id": "cron-sync",
+      "name": "Sync check",
+      "schedule": "Every 2 hours",
+      "enabled": true
+    }
+  ],
+  "items": [
+    {
+      "id": "ha:trash:2026-11-12",
+      "kind": "home",
+      "title": "Bins out",
+      "day": "2026-11-12",
+      "allDay": true,
+      "color": "#98c379",
+      "icon": "trash",
+      "calendarKey": "home-assistant:calendar.garbage",
+      "calendar": "Garbage",
+      "reminder": "Off",
+      "reminderLabel": "No reminder",
+      "reminderOff": true
+    },
+    {
+      "id": "google:dentist:2026-11-12",
+      "kind": "google",
+      "title": "Dentist",
+      "day": "2026-11-12",
+      "start": "2026-11-12T19:00:00.000Z",
+      "end": "2026-11-12T20:00:00.000Z",
+      "color": "#d19a66",
+      "icon": "users",
+      "calendarKey": "google:family@group.calendar.google.com",
+      "calendar": "Family",
+      "location": "Maple Dental, 12 Main St",
+      "notes": "Bring the insurance card.",
+      "reminder": "30m",
+      "reminderLabel": "30 min before"
+    },
+    {
+      "id": "todo:plumber",
+      "kind": "todo",
+      "title": "Call the plumber",
+      "day": "2026-11-12",
+      "start": "2026-11-12T16:00:00.000Z",
+      "color": "#e5c07b",
+      "todo": {
+        "id": "plumber",
+        "due": "2026-11-12",
+        "overdue": false,
+        "done": false,
+        "notes": "Ask about Thursday morning.",
+        "repeats": true,
+        "links": [
+          {
+            "kind": "chat",
+            "label": "Porch lights at sunset",
+            "chat": "chat-5b8f2c1e-6a3d-4f7b-9c2e-1d4a7b9e3f60"
+          }
+        ]
+      }
+    },
+    {
+      "id": "snoozed:chat-1",
+      "kind": "snoozed",
+      "title": "Review release notes",
+      "day": "2026-11-13",
+      "start": "2026-11-13T17:00:00.000Z",
+      "color": "#c678dd",
+      "chat": {
+        "key": "chat-5b8f2c1e-6a3d-4f7b-9c2e-1d4a7b9e3f60",
+        "readable": true
+      }
+    },
+    {
+      "id": "run:cron-sync:2026-11-13",
+      "kind": "run",
+      "title": "Sync check",
+      "day": "2026-11-13",
+      "start": "2026-11-13T15:00:00.000Z",
+      "color": "#4ec9b0",
+      "cron": {
+        "id": "cron-sync",
+        "schedule": "Every 2 hours",
+        "timeZone": "UTC",
+        "nextRun": "2026-11-13T15:00:00.000Z",
+        "runsLabel": "Every 2 hours, 6 runs",
+        "runTimes": [
+          "2026-11-13T15:00:00.000Z",
+          "2026-11-13T17:00:00.000Z",
+          "2026-11-13T19:00:00.000Z",
+          "2026-11-13T21:00:00.000Z",
+          "2026-11-13T23:00:00.000Z",
+          "2026-11-14T01:00:00.000Z"
+        ]
+      }
+    }
+  ],
+  "errors": []
+}

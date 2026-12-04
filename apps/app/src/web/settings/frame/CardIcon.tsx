@@ -18,6 +18,7 @@ import { KINDS } from './kinds';
 const CARD_ICONS: Partial<Record<FrameCardKind, LucideIcon>> = {
   needs: ShieldAlert,
   events: CalendarDays,
+  calendar: CalendarDays,
   working: Activity,
   todos: ListTodo,
   clock: Clock,

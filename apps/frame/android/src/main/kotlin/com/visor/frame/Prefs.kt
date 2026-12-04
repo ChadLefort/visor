@@ -31,6 +31,18 @@ class Prefs(context: Context) {
     get() = prefs.getBoolean(WEB_COOKIE_CHECKED, false)
     set(value) = prefs.edit().putBoolean(WEB_COOKIE_CHECKED, value).apply()
 
+  var calendarFilter: String?
+    get() = prefs.getString(CALENDAR_FILTER, null)
+    set(value) = prefs.edit().apply { if (value == null) remove(CALENDAR_FILTER) else putString(CALENDAR_FILTER, value) }.apply()
+
+  var calendarView: String?
+    get() = prefs.getString(CALENDAR_VIEW, null)
+    set(value) = prefs.edit().putString(CALENDAR_VIEW, value).apply()
+
+  var calendarDayHidden: Boolean
+    get() = prefs.getBoolean(CALENDAR_DAY_HIDDEN, false)
+    set(value) = prefs.edit().putBoolean(CALENDAR_DAY_HIDDEN, value).apply()
+
   fun save(origin: String, fingerprint: String, ca: String?) {
     val edit = prefs.edit().putString(ORIGIN, origin).putString(FINGERPRINT, fingerprint)
     if (fingerprint != this.fingerprint || ca != this.ca) edit.remove(AUTHORITIES).remove(KEYS)
@@ -63,6 +75,9 @@ class Prefs(context: Context) {
     private const val PAUSED = "paused"
     private const val COOKIES = "cookies"
     private const val WEB_COOKIE_CHECKED = "webCookieChecked"
+    private const val CALENDAR_FILTER = "calendarFilter"
+    private const val CALENDAR_VIEW = "calendarView"
+    private const val CALENDAR_DAY_HIDDEN = "calendarDayHidden"
 
     private var jar: FrameCookies? = null
     private var read: Triple<String?, String?, Trusted> = Triple(null, null, Trusted(emptyList(), null))

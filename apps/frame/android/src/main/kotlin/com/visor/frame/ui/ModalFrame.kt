@@ -39,11 +39,18 @@ class ModalFrame(private val ui: Ui, centered: Boolean, subtitleLines: Int = 1, 
     view.shown(false)
   }
 
-  fun icon(name: String) {
-    if (icon.tag == name) return
+  fun icon(name: String, tint: Int? = null) {
+    val key = name to tint
+    if (icon.tag == key) return
     icon.removeAllViews()
-    icon.tag = name
-    icon.addView(ui.icon(name, 26f, "text"), ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
+    icon.tag = key
+    if (tint != null) {
+      icon.background = ui.shape(com.visor.frame.theme.Tokens.withAlpha(tint, 0.14), 14f)
+      icon.addView(IconView(ui.context, name, ui.pxf(26f)).apply { color = tint }, ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
+    } else {
+      icon.background = ui.shape(ui.tokens["panel-light"], 14f)
+      icon.addView(ui.icon(name, 26f, "text"), ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
+    }
   }
 
   fun rise() {

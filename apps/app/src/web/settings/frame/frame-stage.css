@@ -953,3 +953,72 @@
 .fc-meter[data-tone='danger'] .fc-meter-track > span {
   background: var(--danger);
 }
+
+.fc-cal {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 16px;
+  min-height: 0;
+  margin-top: 8px;
+}
+
+.fc-cal-grid {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto repeat(5, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.fc-cal-head {
+  padding: 6px 8px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.fc-cal-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-top: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.fc-cal-cell:nth-child(7n) {
+  border-right: 0;
+}
+
+.fc-cal-cell[data-today] {
+  background: var(--accent-soft);
+}
+
+.fc-cal-num {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fc-cal-cell[data-today] .fc-cal-num {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.fc-cal-chip {
+  height: 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--blue) 28%, transparent);
+}
+
+.fc-cal-chip.is-alt {
+  width: 72%;
+  background: color-mix(in srgb, var(--orange) 28%, transparent);
+}
+
+.fc-cal-side {
+  width: 26%;
+  min-width: 180px;
+}

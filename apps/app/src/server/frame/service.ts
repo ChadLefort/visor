@@ -57,6 +57,8 @@ import type { FrameAppUpdates } from './app-update';
 import { authorityFingerprint, frameTrust } from './authorities';
 import type { FrameAuthoritiesSource } from './authorities';
 import { badgeOf } from './badge';
+import { buildFrameCalendar } from './calendar';
+import type { FrameCalendarReader } from './calendar';
 import { cameraCards, createFrameCameras } from './camera';
 import type { CameraCard, FrameCameraEventsSource, FrameCameraSource } from './camera';
 import { readFrameChat } from './chat';
@@ -159,6 +161,7 @@ export type FrameDependencies = {
   servers?: FrameServersSource;
   camera?: FrameCameraSource;
   cameraEvents?: (cards: () => Promise<CameraCard[]>) => FrameCameraEventsSource;
+  calendar?: FrameCalendarReader;
   theme: { read: () => Promise<FrameTheme>; watch: (changed: () => void) => () => void };
   timeZone: () => string;
   now?: () => number;
@@ -699,6 +702,30 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
   };
 };
 
+const calendarActions = (dependencies: FrameDependencies, now: () => number) => ({
+  calendar: async (start: string, end: string) => {
+    const timeZone = dependencies.timeZone();
+    const range = { start, end, timeZone };
+    const clock = { now: now(), timeZone };
+
+    const [sources, list, dashboard, theme] = await Promise.all([
+      dependencies.calendar?.read(range) ?? Promise.resolve({ events: [], home: [], google: [] }),
+      dependencies.calendar?.calendars() ??
+        Promise.resolve({ calendars: [], newEvents: 'pi', errors: [] }),
+      dependencies.dashboard(),
+      dependencies.theme.read(),
+    ]);
+
+    const unlisted = unlistedTodoLinks(dashboard).slice(0, ARCHIVED_KEYS_MAX);
+
+    const archived = unlisted.length
+      ? await (dependencies.archived?.(unlisted) ?? Promise.resolve([])).catch(() => [])
+      : [];
+
+    return buildFrameCalendar({ range, sources, list, dashboard, archived, theme, clock });
+  },
+});
+
 const createFrameParts = (dependencies: FrameDependencies, now: () => number): Parts => {
   const settings = createFrameSettings(dependencies.secrets('frame-settings'));
   const home = dependencies.home?.(settings.pinned, settings.areaIcons, settings.cameras);
@@ -793,6 +820,7 @@ export const createFrame = (dependencies: FrameDependencies) => {
       await parts.settings.save({ brightness });
     },
     ...chatActions(dependencies, now),
+    ...calendarActions(dependencies, now),
     ...homeActions(parts.home),
     ...photoActions(dependencies.photos, parts.settings, parts.photos),
     owner: ownerActions(parts, pairings, presence, appUpdates),

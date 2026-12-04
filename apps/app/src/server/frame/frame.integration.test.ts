@@ -1203,3 +1203,56 @@ describe('updating the frame app', () => {
     await newer.body?.cancel();
   });
 });
+
+describe('frame calendar range route', () => {
+  test('requires pairing, validates range, and returns Visor events for the window', async () => {
+    const f = await start();
+    const unauth = await f.request('/api/frame/calendar/2026-11-30/2026-12-07');
+
+    expect(unauth.status).toBe(401);
+
+    const owner = await f.signIn();
+    const { cookie } = await pair(f, owner);
+
+    const created = await f.request('/api/calendar', {
+      ...json({
+        title: 'Winter recital',
+        body: 'Front row seats',
+        location: 'Town hall',
+        time: { kind: 'all-day', startDate: '2026-12-04', endDate: '2026-12-05' },
+      }),
+      headers: { 'content-type': 'application/json', cookie: owner },
+    });
+
+    expect(created.status).toBe(201);
+
+    const bad = await f.request('/api/frame/calendar/2026-12-07/2026-11-30', {
+      headers: { cookie },
+    });
+
+    expect(bad.status).toBe(404);
+
+    const ok = await f.request('/api/frame/calendar/2026-11-30/2026-12-07', {
+      headers: { cookie },
+    });
+
+    expect(ok.status).toBe(200);
+
+    const body = (await ok.json()) as {
+      start: string;
+      end: string;
+      items: { title: string; day: string; location?: string; allDay?: boolean }[];
+    };
+
+    expect(body.start).toBe('2026-11-30');
+    expect(body.end).toBe('2026-12-07');
+    expect(body.items).toContainEqual(
+      expect.objectContaining({
+        title: 'Winter recital',
+        day: '2026-12-04',
+        location: 'Town hall',
+        allDay: true,
+      }),
+    );
+  });
+});

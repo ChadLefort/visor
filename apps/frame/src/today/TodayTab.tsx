@@ -2,8 +2,8 @@ import type { FrameToday } from '@visor/shared/frame/frame';
 import { eventsVariant } from '@visor/shared/frame/frame-cards';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { useId, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import { useId, useRef, useState } from 'react';
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
 
 import type { TodayDetailKind, View } from '../active/view';
 import { doNeed, setTodoDone } from '../data/details-api';
@@ -15,7 +15,7 @@ import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { startsSoon, todaysEvents } from './agenda';
-import { dayLine, nextUp } from './day-line';
+import { dayLine, hitDayLine, nextUp } from './day-line';
 import { dueLineText } from './due-line';
 import { InstanceBadge } from './InstanceBadge';
 
@@ -192,39 +192,132 @@ export const NeedsSection = ({ opens, ...label }: CardLabel & { opens?: CardOpen
 
 type DayLine = ReturnType<typeof dayLine>;
 
-const DayLineBar = ({ line, label }: { line: DayLine; label: string }) => (
-  <div className="day-line" role="img" aria-label={label}>
-    <div className="day-track">
-      {line.nights.map((night) => (
+const DAY_LINE_SLOP = 10;
+
+const useDayLineTap = (blocks: DayLine['blocks'], onOpen: ((id: string) => void) | undefined) => {
+  const [pressed, setPressed] = useState<string>();
+  const down = useRef<{ id: string; x: number; y: number } | undefined>(undefined);
+  const pending = useRef<string | null | undefined>(undefined);
+
+  const hit = (event: MouseEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+
+    return hitDayLine(blocks, event.clientX - box.left, event.clientY - box.top, box.width);
+  };
+
+  const clear = () => {
+    down.current = undefined;
+    setPressed(undefined);
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    pending.current = undefined;
+
+    if (!onOpen || event.button > 0) return;
+
+    const target = hit(event);
+
+    if (!target) return;
+
+    down.current = { id: target, x: event.clientX, y: event.clientY };
+    setPressed(target);
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const start = down.current;
+
+    if (!start) return;
+
+    if (
+      Math.abs(event.clientX - start.x) > DAY_LINE_SLOP ||
+      Math.abs(event.clientY - start.y) > DAY_LINE_SLOP ||
+      hit(event) !== start.id
+    ) {
+      clear();
+    }
+  };
+
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const start = down.current;
+
+    clear();
+    pending.current = start && hit(event) === start.id ? start.id : null;
+  };
+
+  const onPointerCancel = () => {
+    clear();
+    pending.current = undefined;
+  };
+
+  const onClick = (event: MouseEvent<HTMLDivElement>) => {
+    const target = pending.current;
+
+    pending.current = undefined;
+
+    if (!onOpen || target === null) return;
+
+    const id = target ?? hit(event);
+
+    if (id) onOpen(id);
+  };
+
+  return {
+    pressed,
+    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClick },
+  };
+};
+
+const DayLineBar = ({
+  line,
+  label,
+  onOpen,
+}: {
+  line: DayLine;
+  label: string;
+  onOpen?: (id: string) => void;
+}) => {
+  const { pressed, handlers } = useDayLineTap(line.blocks, onOpen);
+
+  return (
+    <div
+      className={onOpen ? 'day-line is-interactive' : 'day-line'}
+      role="img"
+      aria-label={label}
+      {...handlers}
+    >
+      <div className="day-track">
+        {line.nights.map((night) => (
+          <span
+            key={night.left}
+            className="day-night"
+            style={{ left: `${night.left}%`, width: `${night.width}%` }}
+          />
+        ))}
+      </div>
+      {line.blocks.map((block) => (
         <span
-          key={night.left}
-          className="day-night"
-          style={{ left: `${night.left}%`, width: `${night.width}%` }}
-        />
+          key={block.id}
+          className={pressed === block.id ? 'day-block is-pressed' : 'day-block'}
+          data-event={block.id}
+          style={{ left: `${block.left}%`, width: `${block.width}%` }}
+        >
+          {block.width >= 4 ? block.title : ''}
+        </span>
+      ))}
+      {line.dusk !== undefined && (
+        <span className="day-dusk" style={{ left: `${line.dusk}%` }}>
+          <Icon name="moon" size={16} />
+        </span>
+      )}
+      <span className="day-now" style={{ left: `${line.now}%` }} />
+      {line.hours.map((hour) => (
+        <span key={hour.text} className="day-hour" style={{ left: `${hour.left}%` }}>
+          {hour.text}
+        </span>
       ))}
     </div>
-    {line.blocks.map((block) => (
-      <span
-        key={block.id}
-        className="day-block"
-        style={{ left: `${block.left}%`, width: `${block.width}%` }}
-      >
-        {block.width >= 4 ? block.title : ''}
-      </span>
-    ))}
-    {line.dusk !== undefined && (
-      <span className="day-dusk" style={{ left: `${line.dusk}%` }}>
-        <Icon name="moon" size={16} />
-      </span>
-    )}
-    <span className="day-now" style={{ left: `${line.now}%` }} />
-    {line.hours.map((hour) => (
-      <span key={hour.text} className="day-hour" style={{ left: `${hour.left}%` }}>
-        {hour.text}
-      </span>
-    ))}
-  </div>
-);
+  );
+};
 
 const Opener = ({
   className,
@@ -329,7 +422,32 @@ export const NextUp = ({
       <DayLineBar
         line={line}
         label={`The rest of today${said.length ? `: ${said.join(', ')}` : ', nothing on'}`}
+        onOpen={opens && ((eventId) => open(opens, 'event', eventId))}
       />
+    </section>
+  );
+};
+
+export const CalendarSection = ({ size, ...label }: CardLabel & { size?: CardSize }) => {
+  const id = useId();
+  const compact = size && (size.w < 5 || size.h < 4);
+
+  return (
+    <section className="card" aria-labelledby={id}>
+      <CardTitle id={id} label={label} icon="calendar">
+        Calendar
+      </CardTitle>
+      {compact ? (
+        <div className="today-empty">
+          <span>Android app only.</span>
+        </div>
+      ) : (
+        <TodayEmpty
+          icon="calendarCheck"
+          title="Calendar"
+          detail="Open this tab in the Android frame app."
+        />
+      )}
     </section>
   );
 };

@@ -11,6 +11,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.visor.frame.Actions
+import com.visor.frame.calendar.CalendarItem
+import com.visor.frame.calendar.CalendarKind
+import com.visor.frame.calendar.CalendarLogic
 import com.visor.frame.data.Chat
 import com.visor.frame.data.ChatMessage
 import com.visor.frame.data.Event
@@ -41,12 +44,15 @@ class ItemModal(
   private val footer = ui.row(12f)
   private val mark = ui.button("Mark done", primary = true, height = 60f, size = 19f)
   private val markAgain = ui.button("Mark not done", height = 60f, size = 19f)
+  private val openChat = ui.button("Open conversation", primary = true, height = 60f, size = 19f)
   private var kind: DetailKind? = null
   private var id: String? = null
   // The item as Today last listed it, so the card doesn't empty when an event ends or a ticked
   // to-do leaves the list.
   private var lastEvent: Event? = null
   private var lastTodo: Todo? = null
+  private var calendarItem: CalendarItem? = null
+  private var onCalendarTodo: ((String, Boolean) -> Unit)? = null
   private var marked: Boolean? = null
   private var busy = false
   private var shown: Any? = null
@@ -64,6 +70,9 @@ class ItemModal(
       button.setOnClickListener { toggle() }
       footer.addView(button, ui.linear(0, ui.touch(60f), 1f))
     }
+    openChat.setOnClickListener { calendarItem?.chat?.takeIf { it.readable }?.let { onChat(it.key) } }
+    openChat.shown(false)
+    footer.addView(openChat, ui.linear(0, ui.touch(60f), 1f))
     val dismiss = ui.button("Close", height = 60f, size = 19f)
     dismiss.setOnClickListener { onClose() }
     footer.addView(dismiss, ui.linear(ui.px(168), ui.touch(60f)))
@@ -74,6 +83,8 @@ class ItemModal(
     if (this.kind != kind || this.id != id) {
       lastEvent = null
       lastTodo = null
+      calendarItem = null
+      onCalendarTodo = null
       marked = null
       shown = null
       modal.rise()
@@ -82,15 +93,29 @@ class ItemModal(
     this.id = id
   }
 
+  fun openCalendar(item: CalendarItem, onTodo: (String, Boolean) -> Unit) {
+    calendarItem = item
+    onCalendarTodo = onTodo
+    lastEvent = null
+    lastTodo = item.todo?.let { Todo(it.id, item.title, it.due, it.overdue, it.done, it.notes, it.repeats, it.links) }
+    marked = null
+    shown = null
+    kind = DetailKind.CALENDAR_ITEM
+    id = item.todo?.id ?: item.id
+    modal.rise()
+  }
+
   private fun toggle() {
     val todo = store.today?.todos?.firstOrNull { it.id == id } ?: lastTodo ?: return
     if (busy) return
     val next = !done(todo)
     busy = true
     marked = next
+    onCalendarTodo?.invoke(todo.id, next)
     render(System.currentTimeMillis())
     actions.setTodo(todo.id, todo.title, next) {
       marked = null
+      onCalendarTodo?.invoke(todo.id, !next)
       render(System.currentTimeMillis())
     }
     view.postDelayed({
@@ -99,7 +124,7 @@ class ItemModal(
     }, SETTLE_MS)
   }
 
-  private fun done(todo: Todo) = marked ?: store.today?.todos?.firstOrNull { it.id == todo.id }?.done ?: false
+  private fun done(todo: Todo) = marked ?: store.today?.todos?.firstOrNull { it.id == todo.id }?.done ?: todo.done
 
   override fun render(now: Long) {
     when (kind) {
@@ -112,6 +137,10 @@ class ItemModal(
         val todo = store.today?.todos?.firstOrNull { it.id == id }?.also { lastTodo = it } ?: lastTodo
         if (todo == null) return onClose()
         renderTodo(todo, now)
+      }
+      DetailKind.CALENDAR_ITEM -> {
+        val item = calendarItem ?: return onClose()
+        renderCalendarItem(item, now)
       }
       else -> Unit
     }
@@ -126,14 +155,82 @@ class ItemModal(
       else -> pill(Formats.until(event.start - now).replaceFirstChar { it.uppercase() }, "accent")
     }
     footer.shown(false)
+    openChat.shown(false)
     facts(event, listOfNotNull(event.location?.let { "Where" to it }, event.calendar?.let { "Calendar" to it }), event.notes)
   }
 
-  private fun renderTodo(todo: Todo, now: Long) {
+  private fun renderCalendarItem(item: CalendarItem, now: Long) {
+    when {
+      item.isEvent -> {
+        val dayAt = formats.fromKey(item.day) ?: item.start ?: now
+        val start = item.start ?: dayAt
+        val dayText = formats.dayName(if (item.allDay || item.continues) dayAt else start, now)
+        val whenLine = when {
+          item.allDay -> "$dayText, all day"
+          item.continues -> "$dayText, continues"
+          else -> "$dayText, ${formats.span(start, item.end)}"
+        }
+        head(CalendarLogic.iconName(item), item.title, whenLine, item.color)
+        val end = item.end
+        when {
+          end != null && end <= now -> pill("Ended", "neutral")
+          item.start != null && item.start <= now -> if (item.allDay) pill(null, "neutral") else pill("Now", "accent")
+          item.start != null -> pill(Formats.until(item.start - now).replaceFirstChar { it.uppercase() }, "accent")
+          else -> pill(null, "neutral")
+        }
+        footer.shown(false)
+        openChat.shown(false)
+        val rows = listOfNotNull(
+          item.location?.let { "Where" to it },
+          item.calendar?.let { "Calendar" to it },
+          item.reminderLabel?.let { "Reminder" to it },
+        )
+        facts(item, rows, item.notes)
+      }
+      item.kind == CalendarKind.TODO -> {
+        val todo = store.today?.todos?.firstOrNull { it.id == item.todo?.id } ?: lastTodo ?: return onClose()
+        renderTodo(todo, now, item.color)
+      }
+      item.kind == CalendarKind.SNOOZED -> {
+        val wake = item.start ?: now
+        head("alarmClock", item.title, "Wakes ${formats.dayName(wake, now)}, ${formats.clockWithPeriod(wake)}", item.color)
+        if (wake > now) pill("Wakes ${Formats.until(wake - now)}", "accent") else pill("Ready", "neutral")
+        val readable = item.chat?.readable == true
+        footer.shown(readable)
+        mark.shown(false)
+        markAgain.shown(false)
+        openChat.shown(readable)
+        val rows = listOfNotNull(
+          "Status" to "Snoozed conversation",
+          item.chat?.ref?.let { "Ticket" to it },
+        )
+        facts(item, rows, if (readable) null else "Open Visor to reply or unsnooze.")
+      }
+      item.kind == CalendarKind.RUN -> {
+        val cron = item.cron
+        val start = item.start ?: now
+        val subtitle = cron?.runsLabel ?: "${formats.dayName(start, now)}, ${formats.clockWithPeriod(start)}"
+        head("clock", item.title, subtitle, item.color)
+        if (start > now) pill(Formats.until(start - now).replaceFirstChar { it.uppercase() }, "accent") else pill(null, "neutral")
+        footer.shown(false)
+        openChat.shown(false)
+        val rows = listOfNotNull(
+          cron?.schedule?.let { "Schedule" to it },
+          cron?.timeZone?.let { "Time zone" to it },
+          cron?.nextRun?.let { "Next run" to "${formats.dayName(it, now)}, ${formats.clockWithPeriod(it)}" },
+        )
+        val timesText = cron?.runTimes?.takeIf { it.isNotEmpty() }?.joinToString("  ·  ") { formats.clockWithPeriod(it) }
+        facts(item, rows, timesText, notesLabel = "Run times")
+      }
+    }
+  }
+
+  private fun renderTodo(todo: Todo, now: Long, tint: Int? = null) {
     val done = done(todo)
-    head("list-checks", todo.title, todo.due?.let { formats.fromKey(it) }?.let { "Due ${formats.date(it)}" } ?: "No due date")
+    head("list-checks", todo.title, todo.due?.let { formats.fromKey(it) }?.let { "Due ${formats.date(it)}" } ?: "No due date", tint)
     if (done) pill("Done", "accent") else pill(formats.dueIn(todo.due, todo.overdue, now), if (todo.overdue) "warning" else "neutral")
     footer.shown(true)
+    openChat.shown(false)
     mark.shown(!done)
     markAgain.shown(done)
     markAgain.isSelected = done
@@ -144,8 +241,8 @@ class ItemModal(
     facts(todo, listOfNotNull("List" to "To-dos", if (todo.repeats) "Repeats" to "Comes back once it's done" else null), todo.notes, todo.links)
   }
 
-  private fun head(iconName: String, titleText: String, whenLine: String) {
-    modal.icon(iconName)
+  private fun head(iconName: String, titleText: String, whenLine: String, tint: Int? = null) {
+    modal.icon(iconName, tint)
     modal.title.say(titleText)
     modal.subtitle.say(whenLine)
   }
@@ -166,7 +263,13 @@ class ItemModal(
     }
   }
 
-  private fun facts(key: Any, rows: List<Pair<String, String>>, notes: String?, links: List<com.visor.frame.data.TodoLink> = emptyList()) {
+  private fun facts(
+    key: Any,
+    rows: List<Pair<String, String>>,
+    notes: String?,
+    links: List<com.visor.frame.data.TodoLink> = emptyList(),
+    notesLabel: String = "Notes",
+  ) {
     if (shown == key) return
     shown = key
     facts.removeAllViews()
@@ -179,7 +282,7 @@ class ItemModal(
     if (links.isNotEmpty()) facts.addView(divided(linkRows(links)))
     if (notes.isNullOrBlank()) return
     val block = ui.column(10f)
-    block.addView(ui.text(15f, "muted").apply { text = "Notes" })
+    block.addView(ui.text(15f, "muted").apply { text = notesLabel })
     val scroll = ScrollView(ui.context).apply { isVerticalScrollBarEnabled = false }
     scroll.addView(ui.text(17f, "text", lines = 0).apply {
       text = notes
@@ -613,7 +716,7 @@ class TodayScreens(ui: Ui, store: Store, formats: Formats, actions: Actions, onC
     DetailKind.CHAT -> chat
     DetailKind.WEATHER -> weather
     DetailKind.SERVER -> server
-    DetailKind.EVENT, DetailKind.TODO -> modal
+    DetailKind.EVENT, DetailKind.TODO, DetailKind.CALENDAR_ITEM -> modal
     else -> null
   }
 
@@ -625,11 +728,12 @@ class TodayScreens(ui: Ui, store: Store, formats: Formats, actions: Actions, onC
       DetailKind.WEATHER -> weather.backTo(tab)
       DetailKind.SERVER -> server.apply { backTo(tab) }.open(detail.id)
       DetailKind.EVENT, DetailKind.TODO -> modal.open(detail.kind, detail.id)
+      DetailKind.CALENDAR_ITEM -> Unit
       else -> Unit
     }
   }
 
   companion object {
-    fun isModal(kind: DetailKind?) = kind == DetailKind.EVENT || kind == DetailKind.TODO
+    fun isModal(kind: DetailKind?) = kind == DetailKind.EVENT || kind == DetailKind.TODO || kind == DetailKind.CALENDAR_ITEM
   }
 }

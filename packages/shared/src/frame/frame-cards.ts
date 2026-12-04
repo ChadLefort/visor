@@ -111,6 +111,130 @@ export const FRAME_DIAL_RANGES = {
 export const dialRange = (unit: string | undefined) =>
   unit === '°C' ? FRAME_DIAL_RANGES.celsius : FRAME_DIAL_RANGES.fahrenheit;
 
+export type TimelineBlock = { id: string; from: number; to: number };
+
+export const hitTimelineBlock = (
+  blocks: readonly TimelineBlock[],
+  x: number,
+  y: number,
+  width: number,
+  touchWidth = 48,
+  maxY = 48,
+): string | undefined => {
+  if (width <= 0 || y < 0 || y > maxY) return undefined;
+
+  let direct: { id: string; span: number } | undefined;
+
+  for (const block of blocks) {
+    const left = block.from * width;
+    const right = block.to * width;
+
+    if (x >= left && x <= right) {
+      const span = right - left;
+
+      if (!direct || span <= direct.span) direct = { id: block.id, span };
+    }
+  }
+
+  if (direct) return direct.id;
+
+  let best: { id: string; distance: number } | undefined;
+
+  for (const block of blocks) {
+    const left = block.from * width;
+    const right = block.to * width;
+    const pad = Math.max(0, (touchWidth - (right - left)) / 2);
+
+    if (x < left - pad || x > right + pad) continue;
+
+    const distance = x < left ? left - x : x - right;
+
+    if (!best || distance < best.distance) best = { id: block.id, distance };
+  }
+
+  return best?.id;
+};
+
+type TimelineHitCase = {
+  name: string;
+  blocks: readonly TimelineBlock[];
+  x: number;
+  y: number;
+  width: number;
+  touchWidth: number;
+  maxY: number;
+  hit: string | undefined;
+};
+
+export const FRAME_TIMELINE_HIT_CASES: readonly TimelineHitCase[] = [
+  {
+    name: 'direct hit inside a wide block',
+    blocks: [{ id: 'a', from: 0.2, to: 0.4 }],
+    x: 150,
+    y: 16,
+    width: 600,
+    touchWidth: 48,
+    maxY: 48,
+    hit: 'a',
+  },
+  {
+    name: 'expanded touch target catches a narrow block',
+    blocks: [{ id: 'short', from: 0.5, to: 0.515 }],
+    x: 286,
+    y: 36,
+    width: 600,
+    touchWidth: 48,
+    maxY: 48,
+    hit: 'short',
+  },
+  {
+    name: 'tap between two close narrow blocks picks the nearest edge',
+    blocks: [
+      { id: 'first', from: 0.5, to: 0.51 },
+      { id: 'second', from: 0.54, to: 0.55 },
+    ],
+    x: 318,
+    y: 15,
+    width: 600,
+    touchWidth: 48,
+    maxY: 48,
+    hit: 'second',
+  },
+  {
+    name: 'overlapping direct hit picks the narrower block',
+    blocks: [
+      { id: 'long', from: 0.1, to: 0.6 },
+      { id: 'inner', from: 0.2, to: 0.3 },
+    ],
+    x: 150,
+    y: 12,
+    width: 600,
+    touchWidth: 48,
+    maxY: 48,
+    hit: 'inner',
+  },
+  {
+    name: 'tap below the track ignores blocks',
+    blocks: [{ id: 'a', from: 0.2, to: 0.4 }],
+    x: 150,
+    y: 60,
+    width: 600,
+    touchWidth: 48,
+    maxY: 48,
+    hit: undefined,
+  },
+  {
+    name: 'tap outside expanded touch target misses',
+    blocks: [{ id: 'short', from: 0.5, to: 0.51 }],
+    x: 200,
+    y: 15,
+    width: 600,
+    touchWidth: 48,
+    maxY: 48,
+    hit: undefined,
+  },
+];
+
 type SizeCase = readonly [w: number, h: number, shows: string];
 
 export const FRAME_SIZE_CASES: Readonly<Record<string, readonly SizeCase[]>> = {

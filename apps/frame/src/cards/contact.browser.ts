@@ -77,6 +77,7 @@ const sheetKind = (name: string, id: string): Kind => ({
 const KINDS: readonly Kind[] = [
   { name: 'needs', card: { kind: 'needs' } },
   { name: 'events', card: { kind: 'events' } },
+  { name: 'calendar', card: { kind: 'calendar' } },
   { name: 'working', card: { kind: 'working' } },
   { name: 'todos', card: { kind: 'todos' } },
   { name: 'clock', card: { kind: 'clock' } },

@@ -6,6 +6,7 @@ import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { colorTokens } from '@visor/frame/build/tokens.ts';
 import { MARKDOWN_CASES, MARKDOWN_STRESS } from '@visor/frame/src/today/markdown-cases.ts';
 import { QR_CASES, QR_SPEC } from '@visor/frame/src/today/qr-cases.ts';
+import type { CalendarIcon } from '@visor/shared/calendar/calendar-sources';
 import {
   DEFAULT_FRAME_LAYOUT,
   FRAME_ALBUMS_MAX,
@@ -39,12 +40,18 @@ import {
 } from '@visor/shared/frame/frame';
 import type { FrameCard } from '@visor/shared/frame/frame';
 import { FRAME_AUTHORITIES_MAX, FRAME_KEYS_MAX } from '@visor/shared/frame/frame-authorities';
+import { FRAME_CALENDAR_MAX_DAYS, FRAME_CALENDAR_VIEWS } from '@visor/shared/frame/frame-calendar';
 import {
   FRAME_CAMERA_ENTITY_MAX,
   FRAME_CAMERA_ENTITY_PATTERN,
   FRAME_RING_EVENT,
 } from '@visor/shared/frame/frame-camera';
-import { CHIPS_CELL, FRAME_DIAL_RANGES, FRAME_SIZE_CASES } from '@visor/shared/frame/frame-cards';
+import {
+  CHIPS_CELL,
+  FRAME_DIAL_RANGES,
+  FRAME_SIZE_CASES,
+  FRAME_TIMELINE_HIT_CASES,
+} from '@visor/shared/frame/frame-cards';
 import {
   FRAME_CONDITIONS,
   FRAME_OTHER_CONDITION,
@@ -78,6 +85,7 @@ import {
   FRAME_WEATHER_GLYPHS,
 } from '@visor/shared/frame/frame-weather-glyphs';
 import { PEM_MAX } from '@visor/shared/sharing/certificates';
+import * as z from 'zod/mini';
 
 const out = process.argv[2];
 
@@ -468,6 +476,26 @@ ${FRAME_DUE_CASES.map(
     `    DueCase(${due === undefined ? 'null' : kotlinString(due)}, ${overdue}, ${kotlinString(today)}, ${label === undefined ? 'null' : kotlinString(label)}),`,
 ).join('\n')}
   )
+
+  class TimelineBlockCase(val id: String, val from: Float, val to: Float)
+
+  class TimelineHitCase(
+    val name: String,
+    val blocks: List<TimelineBlockCase>,
+    val x: Float,
+    val y: Float,
+    val width: Float,
+    val touchWidth: Float,
+    val maxY: Float,
+    val hit: String?,
+  )
+
+  val TIMELINE_HIT_CASES: List<TimelineHitCase> = listOf(
+${FRAME_TIMELINE_HIT_CASES.map(
+  ({ name, blocks, x, y, width, touchWidth, maxY, hit }) =>
+    `    TimelineHitCase(${kotlinString(name)}, listOf(${blocks.map((block) => `TimelineBlockCase(${kotlinString(block.id)}, ${block.from}f, ${block.to}f)`).join(', ')}), ${x}f, ${y}f, ${width}f, ${touchWidth}f, ${maxY}f, ${hit === undefined ? 'null' : kotlinString(hit)}),`,
+).join('\n')}
+  )
 }
 `;
 
@@ -519,6 +547,9 @@ ${FRAME_PHOTO_ORDERS.map(({ id }) => `  const val PHOTO_ORDER_${id.toUpperCase()
   const val PEM_MAX = ${PEM_MAX}
 
   const val KEYS_MAX = ${FRAME_KEYS_MAX}
+
+  const val CALENDAR_MAX_DAYS = ${FRAME_CALENDAR_MAX_DAYS}
+  val CALENDAR_VIEWS: List<Pair<String, String>> = listOf(${FRAME_CALENDAR_VIEWS.map(({ id, label }) => `${kotlinString(id)} to ${kotlinString(label)}`).join(', ')})
 
 ${sectionNames.map((name) => `  const val SECTION_${name.toUpperCase()} = ${kotlinString(name)}`).join('\n')}
 }
@@ -577,12 +608,88 @@ ${QR_SPEC.alignment.map(([version, centers]) => `    ${version} to listOf(${cent
 }
 `;
 
+const CALENDAR_ICON_LUCIDE: Record<CalendarIcon, string> = {
+  calendar: 'calendar-days',
+  cake: 'cake',
+  trash: 'trash-2',
+  recycle: 'recycle',
+  party: 'party-popper',
+  users: 'users',
+  user: 'user',
+  briefcase: 'briefcase',
+  school: 'graduation-cap',
+  trophy: 'trophy',
+  plane: 'plane',
+  health: 'stethoscope',
+  pet: 'paw-print',
+  receipt: 'receipt',
+  church: 'church',
+};
+
+const CALENDAR_UI_LUCIDE: Record<string, string> = {
+  calendarDays: 'calendar-days',
+  chevronDown: 'chevron-down',
+  slidersHorizontal: 'sliders-horizontal',
+  panelRightClose: 'panel-right-close',
+  panelRightOpen: 'panel-right-open',
+  bell: 'bell',
+  bellOff: 'bell-off',
+  alarmClock: 'alarm-clock',
+  checkSquare: 'square-check-big',
+};
+
+const LucideModuleSchema = z.object({
+  __iconData: z.object({
+    node: z.array(z.tuple([z.string(), z.record(z.string(), z.union([z.string(), z.number()]))])),
+  }),
+});
+
+const repoRoot = join(import.meta.dir, '../../../..');
+
+const loadLucide = async (name: string): Promise<readonly FrameIconElement[]> => {
+  const path = join(repoRoot, `node_modules/lucide-react/dist/esm/icons/${name}.mjs`);
+  const alias = /export \{ default \} from '\.\/([\w-]+)\.mjs'/.exec(await Bun.file(path).text());
+
+  if (alias?.[1]) return loadLucide(alias[1]);
+
+  const { __iconData } = LucideModuleSchema.parse(await import(path));
+
+  return __iconData.node.map(([tag, attrs]) => [
+    tag,
+    Object.fromEntries(
+      Object.entries(attrs)
+        .filter(([key]) => key !== 'key')
+        .map(([key, value]) => [key, String(value)]),
+    ),
+  ]);
+};
+
+const calendarIconEntries = await Promise.all([
+  ...Object.entries(CALENDAR_ICON_LUCIDE).map(
+    async ([name, lucide]) => [`cal:${name}`, await loadLucide(lucide)] as const,
+  ),
+  ...Object.entries(CALENDAR_UI_LUCIDE).map(
+    async ([name, lucide]) => [name, await loadLucide(lucide)] as const,
+  ),
+]);
+
+const calendarIcons = `// Generated by tools/generate.ts from lucide-react for the Android Calendar tab. Don't edit.
+package com.visor.frame.generated
+
+object FrameCalendarIcons {
+  val SHAPES: Map<String, List<String>> = mapOf(
+${calendarIconEntries.map(([name, node]) => `    ${kotlinString(name)} to listOf(${node.map((element) => kotlinString(pathOf(element))).join(', ')}),`).join('\n')}
+  )
+}
+`;
+
 const folder = join(out, 'com/visor/frame/generated');
 
 await mkdir(folder, { recursive: true });
 await Bun.write(join(folder, 'MascotPixels.kt'), mascot);
 await Bun.write(join(folder, 'DefaultTokens.kt'), tokens);
 await Bun.write(join(folder, 'FrameIcons.kt'), icons);
+await Bun.write(join(folder, 'FrameCalendarIcons.kt'), calendarIcons);
 await Bun.write(join(folder, 'FrameWeather.kt'), weather);
 await Bun.write(join(folder, 'FrameLayoutContract.kt'), layout);
 await Bun.write(join(folder, 'FrameGlyphs.kt'), glyphs);

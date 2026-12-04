@@ -19,6 +19,7 @@ import {
   FrameTodoDoneSchema,
 } from '@visor/shared/frame/frame';
 import { FRAME_AUTHORITIES_MAX } from '@visor/shared/frame/frame-authorities';
+import { FrameCalendarRangeParamsSchema } from '@visor/shared/frame/frame-calendar';
 import { FRAME_RING_EVENT } from '@visor/shared/frame/frame-camera';
 import { FrameSensorDaysSchema } from '@visor/shared/frame/frame-devices';
 import {
@@ -249,6 +250,11 @@ export const createFrameClientRoutes = (
     .use('*', admitted)
     .route('/', createFramePublicRoutes(frame))
     .get('/stream', paired, stream)
+    .get('/calendar/:start/:end', paired, paramOf(FrameCalendarRangeParamsSchema), async (c) => {
+      const { start, end } = c.req.valid('param');
+
+      return c.json(await frame.calendar(start, end));
+    })
     .post(
       '/todos/:id',
       paired,

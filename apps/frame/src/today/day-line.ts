@@ -1,4 +1,5 @@
 import type { FrameToday } from '@visor/shared/frame/frame';
+import { hitTimelineBlock } from '@visor/shared/frame/frame-cards';
 
 import { hourText } from '../weather/forecast';
 import { todaysEvents } from './agenda';
@@ -93,3 +94,20 @@ export const dayLine = (
     dusk: dark.find((night) => night.left > 0)?.left,
   };
 };
+
+export const hitDayLine = (
+  blocks: readonly { id: string; left: number; width: number }[],
+  x: number,
+  y: number,
+  width: number,
+) =>
+  hitTimelineBlock(
+    blocks.map(({ id, left, width: span }) => ({
+      id,
+      from: left / 100,
+      to: (left + span) / 100,
+    })),
+    x,
+    y,
+    width,
+  );

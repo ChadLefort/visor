@@ -73,6 +73,11 @@ class Actions(
       done(it.getOrNull(), (it.exceptionOrNull() as? com.visor.frame.net.VisorError)?.status)
     }
 
+  fun calendar(start: String, end: String, done: (com.visor.frame.calendar.CalendarPayload?) -> Unit) =
+    run({ com.visor.frame.calendar.CalendarData.parse(api.calendar(start, end)) }) {
+      done(it.getOrNull())
+    }
+
   fun listen(key: String, done: (String?) -> Unit) = run({ api.listen(key) }) {
     if (it.isFailure) store.showNotice("Couldn't start a voice satellite. Try again in a moment.", now())
     done(it.getOrNull())

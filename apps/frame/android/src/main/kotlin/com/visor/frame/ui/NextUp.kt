@@ -11,7 +11,10 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.SoundEffectConstants
 import android.view.View
+import android.view.ViewConfiguration
 import com.visor.frame.logic.Agenda
 import com.visor.frame.logic.Formats
 
@@ -41,7 +44,12 @@ class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) 
   private val time = ui.text(20f, "muted")
   private val then = ui.text(18f, "text").name()
   private val empty = ui.emptyState("calendarCheck", "Free for the rest of today", "Nothing else on your calendar.")
-  private val line = DayLineView(ui.context, ui, if (idle) "bg-solid" else "panel")
+  private val line = DayLineView(
+    ui.context,
+    ui,
+    if (idle) "bg-solid" else "panel",
+    if (idle) null else { id -> deps.onScreen(Screen(detail = Detail(DetailKind.EVENT, id))) },
+  )
   private var owner: String? = null
   private var next: String? = null
   private var following: String? = null
@@ -146,23 +154,85 @@ class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) 
   }
 }
 
-class DayLineView(context: Context, private val ui: Ui, private val ring: String = "panel") : View(context) {
+class DayLineView(
+  context: Context,
+  private val ui: Ui,
+  private val ring: String = "panel",
+  private val onOpen: ((String) -> Unit)? = null,
+) : View(context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val label = TextPaint(Paint.ANTI_ALIAS_FLAG)
   private val rect = RectF()
   private val track = Path()
+  private val slop = ViewConfiguration.get(context).scaledTouchSlop
   private var line: Agenda.DayLine? = null
   private var moon: android.graphics.drawable.Drawable? = null
   private var moonColor = 0
   private var titles: Array<CharSequence?> = emptyArray()
   private var titlesLine: Agenda.DayLine? = null
   private var titlesWidth = 0f
+  private var pressedId: String? = null
+  private var downX = 0f
+  private var downY = 0f
 
   fun set(value: Agenda.DayLine) {
     if (value == line) return
     line = value
+    if (pressedId != null && value.blocks.none { it.id == pressedId }) pressedId = null
     contentDescription = "The rest of today" + if (value.blocks.isEmpty()) ", nothing on" else ": " + value.blocks.joinToString(", ") { it.title }
     invalidate()
+  }
+
+  private fun hit(x: Float, y: Float): String? {
+    val current = line ?: return null
+    val touch = ui.touch(48f).toFloat()
+    return Agenda.hitBlock(current.blocks, x, y, width.toFloat(), touch, touch)
+  }
+
+  private fun setPressedBlock(id: String?) {
+    if (pressedId == id) return
+    pressedId = id
+    invalidate()
+  }
+
+  override fun performClick(): Boolean {
+    super.performClick()
+    return true
+  }
+
+  override fun onTouchEvent(event: MotionEvent): Boolean {
+    val open = onOpen ?: return false
+    when (event.actionMasked) {
+      MotionEvent.ACTION_DOWN -> {
+        val target = hit(event.x, event.y) ?: return false
+        downX = event.x
+        downY = event.y
+        setPressedBlock(target)
+        return true
+      }
+      MotionEvent.ACTION_MOVE -> {
+        val target = pressedId ?: return false
+        if (kotlin.math.abs(event.x - downX) > slop || kotlin.math.abs(event.y - downY) > slop || hit(event.x, event.y) != target) {
+          setPressedBlock(null)
+        }
+        return pressedId != null
+      }
+      MotionEvent.ACTION_UP -> {
+        val target = pressedId ?: return false
+        setPressedBlock(null)
+        if (hit(event.x, event.y) == target) {
+          playSoundEffect(SoundEffectConstants.CLICK)
+          performClick()
+          open(target)
+        }
+        return true
+      }
+      MotionEvent.ACTION_CANCEL -> {
+        setPressedBlock(null)
+        return false
+      }
+    }
+    return false
   }
 
   override fun onDraw(canvas: Canvas) {
@@ -222,13 +292,14 @@ class DayLineView(context: Context, private val ui: Ui, private val ring: String
       titlesWidth = w
     }
     for ((index, block) in line.blocks.withIndex()) {
+      val pressed = block.id == pressedId
       rect.set(block.from * w, 0f, block.to * w, ui.pxf(30f))
       paint.style = Paint.Style.FILL
-      paint.color = t["info-soft"]
+      paint.color = t[if (pressed) "surface-active" else "info-soft"]
       canvas.drawRoundRect(rect, radius, radius, paint)
       paint.style = Paint.Style.STROKE
       paint.strokeWidth = ui.pxf(1f)
-      paint.color = t["info-border"]
+      paint.color = t[if (pressed) "accent-border" else "info-border"]
       rect.inset(ui.pxf(0.5f), ui.pxf(0.5f))
       canvas.drawRoundRect(rect, radius, radius, paint)
       if (block.to - block.from < 0.04f) continue

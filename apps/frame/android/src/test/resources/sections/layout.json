@@ -54,6 +54,25 @@
       ]
     },
     {
+      "id": "calendar",
+      "title": "Calendar",
+      "areaChips": false,
+      "pages": [
+        {
+          "cards": [
+            {
+              "id": "calendar",
+              "kind": "calendar",
+              "x": 0,
+              "y": 1,
+              "w": 16,
+              "h": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "home",
       "title": "Home",
       "areaChips": true,

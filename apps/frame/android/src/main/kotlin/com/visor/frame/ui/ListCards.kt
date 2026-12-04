@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.visor.frame.Actions
+import com.visor.frame.calendar.CalendarItem
 import com.visor.frame.data.Card as LayoutCard
 import com.visor.frame.data.Instants
 import com.visor.frame.data.Need
@@ -23,6 +24,8 @@ class CardDeps(
   val formats: Formats,
   val actions: Actions,
   val panel: Panel = Panel(),
+  val overlayHost: android.widget.FrameLayout? = null,
+  val onCalendarItem: (CalendarItem, (String, Boolean) -> Unit) -> Unit = { _, _ -> },
   val onScreen: (Screen) -> Unit,
 )
 

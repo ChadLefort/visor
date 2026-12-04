@@ -83,4 +83,36 @@ object Agenda {
     if (sun.isNotEmpty() && cursor < end) nights += Span(at(cursor), 1f)
     return DayLine(at(now), blocks, hours, nights.filter { it.to > it.from })
   }
+
+  fun hitBlock(blocks: List<Block>, x: Float, y: Float, width: Float, touchWidth: Float, maxY: Float): String? {
+    if (width <= 0f || y < 0f || y > maxY) return null
+    var directId: String? = null
+    var directSpan = Float.MAX_VALUE
+    for (block in blocks) {
+      val left = block.from * width
+      val right = block.to * width
+      if (x in left..right) {
+        val span = right - left
+        if (directId == null || span <= directSpan) {
+          directId = block.id
+          directSpan = span
+        }
+      }
+    }
+    if (directId != null) return directId
+    var bestId: String? = null
+    var bestDistance = Float.MAX_VALUE
+    for (block in blocks) {
+      val left = block.from * width
+      val right = block.to * width
+      val pad = maxOf(0f, (touchWidth - (right - left)) / 2f)
+      if (x < left - pad || x > right + pad) continue
+      val distance = if (x < left) left - x else x - right
+      if (bestId == null || distance < bestDistance) {
+        bestId = block.id
+        bestDistance = distance
+      }
+    }
+    return bestId
+  }
 }
