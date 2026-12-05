@@ -196,6 +196,7 @@ const agents: StageAgentProgress[] = [
     agentName: 'Reviewer',
     color: 'purple',
     status: 'running',
+    statusLabel: 'Working',
   },
   {
     id: '8',
@@ -206,6 +207,7 @@ const agents: StageAgentProgress[] = [
     color: 'purple',
     icon: '\uf00e',
     status: 'reported',
+    statusLabel: 'Result ready',
   },
 ];
 

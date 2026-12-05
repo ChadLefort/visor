@@ -22,7 +22,7 @@ import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { thinkingColor } from '../statusline/color';
 import { useAgentTranscript, useMessageAgent } from './agent-hooks';
-import { AGENT_STATUS_LABELS, AgentGlyph, agentLabel } from './agent-identity';
+import { AgentGlyph, agentLabel, agentToneStyle } from './agent-identity';
 import '../assets/agent-sheet.css';
 
 export const AgentRuntime: FC<{
@@ -156,16 +156,16 @@ type AgentSheetHeaderProps = {
 
 const AgentSheetHeader = ({ ticketKey, stages, agent }: AgentSheetHeaderProps) => (
   <header className="agent-sheet-heading">
-    <span className="agent-sheet-icon agent-identity" data-color={agent.color}>
+    <span className="agent-sheet-icon agent-identity" style={agentToneStyle(agent.color)}>
       <AgentGlyph agent={agent} />
     </span>
     <div className="agent-sheet-title">
-      <Heading slot="title" className="agent-identity" data-color={agent.color}>
+      <Heading slot="title" className="agent-identity" style={agentToneStyle(agent.color)}>
         {agentLabel(agent)}
       </Heading>
       <p>
         <span className="agent-sheet-status" data-status={agent.status}>
-          {AGENT_STATUS_LABELS[agent.status]}
+          {agent.statusLabel}
         </span>
         {agent.stage && <span>{stageNameOf({ stages }, agent.stage)}</span>}
         <AgentRuntime ticketKey={ticketKey} agent={agent} />
@@ -183,10 +183,7 @@ const AgentSheetHeader = ({ ticketKey, stages, agent }: AgentSheetHeaderProps) =
 type AgentLogProps = { transcript: ReturnType<typeof useAgentTranscript>; running: boolean };
 
 const AgentLog = ({ transcript, running }: AgentLogProps) => {
-  // The first message is the primary agent's assignment, shown above the log instead, unless a
-  // long conversation's first page starts later.
-  const loaded = transcript.data?.messages ?? [];
-  const messages = conversationMessages(transcript.data?.earlier ? loaded : loaded.slice(1));
+  const messages = conversationMessages(transcript.data?.messages ?? []);
   const tools = transcript.data?.tools ?? [];
   const partial = transcript.data?.partial ?? '';
 

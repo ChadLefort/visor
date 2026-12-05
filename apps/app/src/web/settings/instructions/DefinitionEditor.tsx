@@ -1,6 +1,7 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DEFINITION_FILE_LIMIT } from '@visor/shared/agents/definition-files';
+import type { AgentColor } from '@visor/shared/agents/stage-agents';
 import type { Project } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -10,6 +11,7 @@ import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { agentToneStyle } from '~/web/runs/agents/agent-identity';
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
@@ -185,7 +187,7 @@ const useSave = <F extends Looked<L>, L>(
   });
 };
 
-export type DefinitionHeading = { glyph: ReactNode; color?: string; summary: string };
+export type DefinitionHeading = { glyph: ReactNode; color?: AgentColor; summary: string };
 
 export type DefinitionEditorProps<F extends Looked<L>, L> = {
   kind: DefinitionKind<F, L>;
@@ -234,7 +236,7 @@ export const DefinitionEditor = <F extends Looked<L>, L>({
   return (
     <section className="instructions-editor" aria-labelledby={title} {...{ [VIM.pane]: true }}>
       <header className="instructions-subagent">
-        <h2 id={title} className="agent-identity" data-color={color}>
+        <h2 id={title} className="agent-identity" style={agentToneStyle(color)}>
           {glyph}
           {file.name}
         </h2>

@@ -125,6 +125,7 @@ const snapshot: ConversationSnapshot = {
             role: 'investigator',
             assignment: 'Find every place the chamber grid is styled',
             status: 'reported',
+            statusLabel: 'Result ready',
           },
         ],
       }),

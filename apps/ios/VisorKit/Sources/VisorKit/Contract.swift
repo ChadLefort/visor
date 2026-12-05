@@ -80,6 +80,7 @@ struct Contract: Decodable, Sendable {
   let shimmer: ThinkingLabel.Shimmer
   let thinkingFold: ThinkingFold.Rules
   let projects: ProjectRules
+  let agentTones: AgentTones
   let readable: ReadableRule
   let pickedCalendarColors: [String]
   let roseRedShare: Double

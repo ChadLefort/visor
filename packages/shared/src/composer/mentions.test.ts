@@ -97,6 +97,7 @@ const reviewer = {
   assignment: 'Review the change.',
   agentName: 'Reviewer',
   status: 'reported' as const,
+  statusLabel: 'Result ready',
 };
 
 const withAgents: MentionSources = { ...sources, agents: [reviewer] };

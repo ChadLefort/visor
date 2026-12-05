@@ -203,7 +203,6 @@ div.progress-row:focus-visible,
 }
 
 .progress-agent-name {
-  color: var(--teal);
   font-weight: 500;
   max-width: 16ch;
   overflow: hidden;

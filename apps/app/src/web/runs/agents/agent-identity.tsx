@@ -1,15 +1,10 @@
 /* oxlint-disable react-doctor/only-export-components -- The labels sit beside the glyphs they name. */
-import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import { agentTone } from '@visor/shared/agents/agent-tones';
+import type { AgentColor, StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { Bot, Circle, CircleCheck, CirclePause } from 'lucide-react';
-import type { FC } from 'react';
+import type { CSSProperties, FC } from 'react';
 
 import '../assets/agent-identity.css';
-
-export const AGENT_STATUS_LABELS: Record<StageAgentProgress['status'], string> = {
-  running: 'Working',
-  reported: 'Result ready',
-  blocked: 'Blocked',
-};
 
 const ROLE_LABELS: Record<StageAgentProgress['role'], string> = {
   investigator: 'Investigator',
@@ -19,6 +14,10 @@ const ROLE_LABELS: Record<StageAgentProgress['role'], string> = {
 
 export const agentLabel = (agent: Pick<StageAgentProgress, 'agentName' | 'role'>) =>
   agent.agentName ?? ROLE_LABELS[agent.role];
+
+export const agentToneStyle = (color?: AgentColor): CSSProperties & { '--agent-tone': string } => ({
+  '--agent-tone': `var(--${agentTone(color)})`,
+});
 
 export const AgentGlyph: FC<{ agent: Pick<StageAgentProgress, 'icon'> }> = ({ agent }) => (
   <span className="agent-glyph" aria-hidden="true">

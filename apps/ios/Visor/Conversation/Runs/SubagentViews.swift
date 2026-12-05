@@ -360,7 +360,7 @@ struct SubagentSheet: View {
       let next = try await client.agentTranscript(agent.id, in: model.key)
 
       transcript = next
-      items = Timeline.items(next.logMessages, tools: next.tools)
+      items = Timeline.items(next.messages, tools: next.tools)
       loadError = nil
 
       if loading && items.isEmpty && next.partial.isEmpty { showAssignment = true }

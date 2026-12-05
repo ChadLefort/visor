@@ -1,0 +1,21 @@
+[
+  {
+    "name": "a color with its own tone keeps it",
+    "color": "blue",
+    "tone": "blue"
+  },
+  {
+    "name": "magenta shows as purple",
+    "color": "magenta",
+    "tone": "purple"
+  },
+  {
+    "name": "gray shows muted",
+    "color": "gray",
+    "tone": "muted"
+  },
+  {
+    "name": "no color shows teal",
+    "tone": "teal"
+  }
+]

@@ -93,6 +93,7 @@ it('reopens a closed Agents section when a subagent starts or resumes, not while
     assignment: 'Update the nav.',
     agentName: 'Frontend',
     status,
+    statusLabel: status === 'running' ? 'Working' : 'Result ready',
   });
 
   choose('closed', 'agents', true);

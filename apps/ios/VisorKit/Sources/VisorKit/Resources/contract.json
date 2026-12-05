@@ -5809,7 +5809,7 @@
     "mobileRedeem": "/api/auth/mobile/redeem",
     "signOut": "/api/auth/sign-out"
   },
-  "serverApiLevel": 1,
+  "serverApiLevel": 2,
   "loopbackHosts": [
     "localhost",
     "127.0.0.1",
@@ -7323,6 +7323,21 @@
       "panelDark"
     ],
     "contrast": 4.5
+  },
+  "agentTones": {
+    "colors": {
+      "red": "red",
+      "orange": "orange",
+      "yellow": "yellow",
+      "green": "green",
+      "cyan": "cyan",
+      "teal": "teal",
+      "blue": "blue",
+      "purple": "purple",
+      "magenta": "purple",
+      "gray": "muted"
+    },
+    "fallback": "teal"
   },
   "pickedCalendarColors": [
     "orange",

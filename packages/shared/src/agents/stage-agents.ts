@@ -17,7 +17,7 @@ export const AGENT_COLORS = [
 
 export type AgentColor = (typeof AGENT_COLORS)[number];
 
-export const StageAgentProgressSchema = z.object({
+const StageAgentRecordSchema = z.object({
   id: z.string(),
   stage: z.optional(StageSchema),
   role: z.enum(['investigator', 'reviewer', 'implementer']),
@@ -35,13 +35,17 @@ export const StageAgentProgressSchema = z.object({
   council: z.optional(z.string()),
 });
 
+export type StageAgentRecord = z.infer<typeof StageAgentRecordSchema>;
+
+export const StageAgentProgressSchema = z.extend(StageAgentRecordSchema, {
+  statusLabel: z.string(),
+});
+
 export type StageAgentProgress = z.infer<typeof StageAgentProgressSchema>;
 
 export const AgentTranscriptSchema = z.object({
   agent: StageAgentProgressSchema,
   messages: z.array(MessageSchema),
-  /** Older messages than these exist, so the first one shown isn't the assignment. */
-  earlier: z.optional(z.literal(true)),
   partial: z.string(),
   tools: z.array(LiveToolSchema),
 });

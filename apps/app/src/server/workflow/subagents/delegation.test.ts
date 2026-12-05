@@ -672,9 +672,11 @@ test('a subagent stopped mid-assignment stops showing as running', async () => {
   expect((await app.conversations.snapshot('PROJ-1')).agents?.map((agent) => agent.status)).toEqual(
     ['blocked'],
   );
-  expect((await app.conversations.agentTranscript('PROJ-1', record.id)).agent.status).toBe(
-    'blocked',
-  );
+
+  const transcript = await app.conversations.agentTranscript('PROJ-1', record.id);
+
+  expect(transcript.agent).toMatchObject({ status: 'blocked', statusLabel: 'Blocked' });
+  expect(transcript.messages.some((message) => message.text.includes('Look around.'))).toBe(false);
   await app.conversations.steerAgent('PROJ-1', record.id, 'Keep going.', 'steer-1');
   await app.conversations.steerAgent('PROJ-1', record.id, 'Keep going.', 'steer-1');
   await eventually(async () => (await reports(app, 'PROJ-1')).length === 1, {

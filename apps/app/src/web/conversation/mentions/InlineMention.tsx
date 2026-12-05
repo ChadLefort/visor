@@ -1,6 +1,6 @@
 import type { Mention } from '@visor/shared/composer/mentions';
 import { Cpu } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
+import type { CSSProperties, FC, ReactNode } from 'react';
 
 import { mentionKind } from './mention-kinds';
 
@@ -8,19 +8,18 @@ import './assets/mentions.css';
 
 type MentionFrameProps = {
   kind: string;
-  agent?: boolean;
-  color?: string;
+  identity?: CSSProperties;
   title?: string;
   mark: ReactNode;
   name: ReactNode;
   after?: ReactNode;
 };
 
-const MentionFrame: FC<MentionFrameProps> = ({ kind, agent, color, title, mark, name, after }) => (
+const MentionFrame: FC<MentionFrameProps> = ({ kind, identity, title, mark, name, after }) => (
   <span
-    className={agent ? 'inline-mention agent-identity' : 'inline-mention'}
+    className={identity ? 'inline-mention agent-identity' : 'inline-mention'}
     data-mention={kind}
-    data-color={color}
+    style={identity}
     title={title}
   >
     {mark}
@@ -37,8 +36,7 @@ export const InlineMention: FC<InlineMentionProps> = ({ mention, inMenu = false 
   return (
     <MentionFrame
       kind={mention.kind}
-      agent={kind.agent}
-      color={kind.color?.(mention)}
+      identity={kind.identity?.(mention)}
       title={kind.title(mention)}
       mark={kind.mark(mention, inMenu)}
       name={kind.name(mention, inMenu)}

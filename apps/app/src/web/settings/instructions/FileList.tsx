@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { CouncilFiles } from '@visor/shared/agents/council-files';
 import type { InstructionsFile } from '@visor/shared/agents/instructions';
+import type { AgentColor } from '@visor/shared/agents/stage-agents';
 import type { SubagentFile } from '@visor/shared/agents/subagent-files';
 import type { Project } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls/controls';
@@ -8,7 +9,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { FileText, Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
-import { AgentGlyph } from '~/web/runs/agents/agent-identity';
+import { AgentGlyph, agentToneStyle } from '~/web/runs/agents/agent-identity';
 
 import { CouncilGlyph } from './CouncilEditor';
 import { draftKey } from './data';
@@ -46,7 +47,7 @@ type DefinitionRowData = {
   id: string;
   file: DefinitionFile;
   glyph: ReactNode;
-  color?: string;
+  color?: AgentColor;
   note: string;
   off?: boolean;
 };
@@ -77,7 +78,7 @@ const DefinitionRow: FC<DefinitionRowProps> = ({ row, project, current, unsaved 
     <FileLink project={project} file={row.id} current={current}>
       <span
         className="instructions-row-name agent-identity"
-        data-color={row.color}
+        style={agentToneStyle(row.color)}
         data-replaced={row.file.replaced}
       >
         {row.glyph}

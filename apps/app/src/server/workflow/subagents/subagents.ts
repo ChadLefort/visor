@@ -33,13 +33,15 @@ export const createSubagents = (options: {
   const transcript = async (key: string, id: string): Promise<AgentTranscript> => {
     const stored = await find(key, id);
 
-    return options.harness.commit(
-      async (tx) => ({
+    return options.harness.commit(async (tx) => {
+      const { earlier, messages, ...rest } = await readTranscript(tx, stored.conversationId);
+
+      return {
         agent: await publicAgent(tx, stored),
-        ...(await readTranscript(tx, stored.conversationId)),
-      }),
-      context,
-    );
+        ...rest,
+        messages: earlier ? messages : messages.slice(1),
+      };
+    }, context);
   };
 
   const steer = async (key: string, id: string, content: string, requestId: string) => {

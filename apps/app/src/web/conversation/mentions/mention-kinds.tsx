@@ -4,13 +4,13 @@ import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { MessagesSquare, Users, Workflow } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import {
-  AGENT_STATUS_LABELS,
   AgentGlyph,
   agentLabel,
   AgentStatusIcon,
+  agentToneStyle,
 } from '~/web/runs/agents/agent-identity';
 
 import { FileMentionIcon } from './FileMentionIcon';
@@ -34,8 +34,7 @@ type MentionKind<M extends Mention> = {
   mark: (mention: M, inMenu: boolean) => ReactNode;
   name: (mention: M, inMenu: boolean) => ReactNode;
   after?: (mention: M) => ReactNode;
-  color?: (mention: M) => string | undefined;
-  agent?: true;
+  identity?: (mention: M) => CSSProperties;
   group: MenuGroup;
   detail: (mention: M) => string | undefined;
 };
@@ -93,8 +92,7 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
     detail: ({ model, thinkingLevel }) => modelToken(model, thinkingLevel).slice(1),
   },
   agent: {
-    title: ({ agent }) =>
-      `${agentLabel(agent)}, ${AGENT_STATUS_LABELS[agent.status].toLowerCase()}`,
+    title: ({ agent }) => `${agentLabel(agent)}, ${agent.statusLabel.toLowerCase()}`,
     mark: ({ agent }) => <AgentGlyph agent={agent} />,
     name: ({ agent }) => agentLabel(agent),
     after: ({ agent }) => (
@@ -102,10 +100,9 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
         <AgentStatusIcon status={agent.status} />
       </span>
     ),
-    color: ({ agent }) => agent.color,
-    agent: true,
+    identity: ({ agent }) => agentToneStyle(agent.color),
     group: 'agent',
-    detail: ({ agent }) => AGENT_STATUS_LABELS[agent.status],
+    detail: ({ agent }) => agent.statusLabel,
   },
   file: {
     title: ({ path }) => path,
@@ -123,8 +120,7 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
     title: ({ definition }) => `Start ${definition.name}, a new ${definition.source} subagent`,
     mark: ({ definition }) => <AgentGlyph agent={definition} />,
     name: ({ definition }) => definition.name,
-    color: ({ definition }) => definition.color,
-    agent: true,
+    identity: ({ definition }) => agentToneStyle(definition.color),
     group: 'definition',
     detail: ({ definition }) => definition.description,
   },
@@ -146,7 +142,7 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
     title: () => 'Start a new subagent',
     mark: () => <AgentGlyph agent={{}} />,
     name: () => 'New subagent',
-    agent: true,
+    identity: () => agentToneStyle(),
     group: 'new-agent',
     detail: () => 'Start a general helper',
   },

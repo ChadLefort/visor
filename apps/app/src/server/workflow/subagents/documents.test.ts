@@ -31,7 +31,7 @@ const idle = defineTask<null, { phase: 'idle' }, null>({
   abort: abortTask,
 });
 
-it('lists running agents first, then the most recent to finish', async () => {
+it('lists running agents first, then the most recent to finish, each with its status label', async () => {
   const registry = createRegistry();
 
   registry.install(defineExtension({ name: 'test-agents', tasks: [idle] }));
@@ -77,11 +77,11 @@ it('lists running agents first, then the most recent to finish', async () => {
       BACKGROUND_CONTEXT,
     );
 
-    expect(agents.map(({ id, status }) => [id, status])).toEqual([
-      ['working', 'running'],
-      ['late', 'reported'],
-      ['failed', 'blocked'],
-      ['early', 'reported'],
+    expect(agents.map(({ id, status, statusLabel }) => [id, status, statusLabel])).toEqual([
+      ['working', 'running', 'Working'],
+      ['late', 'reported', 'Result ready'],
+      ['failed', 'blocked', 'Blocked'],
+      ['early', 'reported', 'Result ready'],
     ]);
     expect(agents.some((agent) => 'endedAt' in agent || 'prompt' in agent)).toBe(false);
   } finally {

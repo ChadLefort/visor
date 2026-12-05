@@ -11,6 +11,7 @@ import {
 } from '@visor/brand/intro';
 import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
+import { AGENT_TONE_FALLBACK, AGENT_TONES } from '@visor/shared/agents/agent-tones';
 import { CHOICE_LABELS, ROLE_HEADINGS, STATE_WORDS } from '@visor/shared/agents/council-progress';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import {
@@ -446,6 +447,7 @@ const notificationsContract = () => ({
 
 const looksContract = () => ({
   readable: { surfaces: READABLE_SURFACES, contrast: READABLE_CONTRAST },
+  agentTones: { colors: AGENT_TONES, fallback: AGENT_TONE_FALLBACK },
   pickedCalendarColors: PICKED_CALENDAR_COLORS,
   roseRedShare: ROSE_RED_SHARE,
   plannedKinds: Object.entries(PLANNED_KINDS).map(([kind, look]) => ({ kind, ...look })),

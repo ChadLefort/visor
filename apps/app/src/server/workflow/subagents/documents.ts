@@ -1,12 +1,12 @@
 import { defineDoc, InboxDoc, UsageDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, TaskId, Tx, UsageState } from '@earendil-works/pi-durable';
-import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { StageAgentProgress, StageAgentRecord } from '@visor/shared/agents/stage-agents';
 import * as z from 'zod/mini';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { durableId } from '~/server/runtime/durable-ids';
 
-export type StoredAgent = StageAgentProgress & {
+export type StoredAgent = StageAgentRecord & {
   conversationId: ConversationId;
   call?: string;
   task?: string;
@@ -55,6 +55,12 @@ const agentStatus = async (tx: Tx, agent: Pick<StoredAgent, 'id' | 'status' | 't
   return (await agentWorking(tx, agent)) ? agent.status : 'blocked';
 };
 
+const STATUS_LABELS: Record<StageAgentProgress['status'], string> = {
+  running: 'Working',
+  reported: 'Result ready',
+  blocked: 'Blocked',
+};
+
 export const publicAgent = async (tx: Tx, stored: StoredAgent): Promise<StageAgentProgress> => {
   const {
     conversationId: _conversationId,
@@ -65,7 +71,9 @@ export const publicAgent = async (tx: Tx, stored: StoredAgent): Promise<StageAge
     ...agent
   } = stored;
 
-  return { ...agent, status: await agentStatus(tx, stored) };
+  const status = await agentStatus(tx, stored);
+
+  return { ...agent, status, statusLabel: STATUS_LABELS[status] };
 };
 
 export const publicAgents = async (tx: Tx, owner: ConversationId) => {

@@ -25,6 +25,7 @@ const sources: MentionSources = {
     role: 'reviewer',
     assignment: 'Review the pricing card change.',
     status: 'reported',
+    statusLabel: 'Result ready',
   })),
   definitions: [
     { name: 'reviewer', description: 'Reviews a diff for bugs.', source: 'global' },

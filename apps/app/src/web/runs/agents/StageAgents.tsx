@@ -8,7 +8,7 @@ import { useState } from 'react';
 
 import { ProgressSection } from '~/web/conversation/ProgressSection';
 
-import { AGENT_STATUS_LABELS, AgentGlyph, agentLabel, AgentStatusIcon } from './agent-identity';
+import { AgentGlyph, agentLabel, AgentStatusIcon, agentToneStyle } from './agent-identity';
 import { AgentRuntime, AgentSheet } from './AgentSheet';
 
 type StageAgentsProps = {
@@ -44,12 +44,15 @@ export const StageAgents: React.FC<StageAgentsProps> = ({ ticketKey, stages = []
           <li key={agent.id} className={agent.status === 'running' ? 'progress-active' : undefined}>
             <Button
               className="progress-row"
-              aria-label={`Open ${agentLabel(agent)}: ${AGENT_STATUS_LABELS[agent.status]}. ${agent.assignment}`}
+              aria-label={`Open ${agentLabel(agent)}: ${agent.statusLabel}. ${agent.assignment}`}
               onPress={() => setOpenId(agent.id)}
               {...{ [VIM.item]: true }}
             >
               <AgentStatusIcon status={agent.status} />
-              <strong className="progress-agent-name agent-identity" data-color={agent.color}>
+              <strong
+                className="progress-agent-name agent-identity"
+                style={agentToneStyle(agent.color)}
+              >
                 <AgentGlyph agent={agent} />
                 {agentLabel(agent)}
               </strong>
@@ -58,7 +61,7 @@ export const StageAgents: React.FC<StageAgentsProps> = ({ ticketKey, stages = []
               <span className="progress-activity-inline">
                 {agent.background && agent.status === 'running'
                   ? 'Working in background'
-                  : AGENT_STATUS_LABELS[agent.status]}
+                  : agent.statusLabel}
               </span>
               <ChevronRight size={13} className="progress-open" />
             </Button>

@@ -50,6 +50,7 @@ const agent = (id: string, change: Partial<StageAgentProgress>): StageAgentProgr
   agentName: 'Reviewer',
   assignment: 'Review the branch',
   status: 'reported',
+  statusLabel: 'Result ready',
   ...change,
 });
 

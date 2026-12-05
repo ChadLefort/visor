@@ -62,6 +62,7 @@ if (new URLSearchParams(location.search).has('progress')) {
     assignment: `Look into part ${index}`,
     agentName: name,
     status: 'running',
+    statusLabel: 'Working',
   }));
 }
 

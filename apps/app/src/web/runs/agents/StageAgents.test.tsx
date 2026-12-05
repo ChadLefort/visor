@@ -22,6 +22,7 @@ const agent: StageAgentProgress = {
   model: 'openai/gpt-5',
   thinking: 'high',
   status: 'running',
+  statusLabel: 'Working',
 };
 
 test('subagent rows show the configured identity, readable model and thinking level', async () => {

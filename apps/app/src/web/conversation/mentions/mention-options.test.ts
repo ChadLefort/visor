@@ -69,6 +69,7 @@ test('subagents filter by name or role while keeping server order', () => {
     assignment: 'Review it.',
     agentName,
     status,
+    statusLabel: status === 'running' ? 'Working' : 'Result ready',
   });
 
   const withAgents = {

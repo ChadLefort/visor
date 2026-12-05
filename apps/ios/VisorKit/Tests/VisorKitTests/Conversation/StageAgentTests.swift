@@ -13,7 +13,7 @@ private final class AgentTranscriptStub: URLProtocol, @unchecked Sendable {
     Self.seen = request
 
     let body =
-      #"{"agent":{"id":"42","role":"reviewer","assignment":"Check.","status":"running"},"messages":[],"partial":"Reading…","tools":[]}"#
+      #"{"agent":{"id":"42","role":"reviewer","assignment":"Check.","status":"running","statusLabel":"Working"},"messages":[],"partial":"Reading…","tools":[]}"#
 
     guard let url = request.url,
       let response = HTTPURLResponse(
@@ -32,7 +32,23 @@ private final class AgentTranscriptStub: URLProtocol, @unchecked Sendable {
   override func stopLoading() {}
 }
 
-@Test func stageAgentDecodesIconColorAndMapsToneLikeWeb() throws {
+private struct ToneCase: Decodable {
+  let name: String
+  let color: String?
+  let tone: String
+}
+
+@Test func agentTonesMatchSharedFixtures() throws {
+  let cases: [ToneCase] = try sharedFixture("packages/shared/src/agents/agent-tones.fixtures.json")
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    #expect(StageAgent.tone(item.color) == item.tone, "\(item.name)")
+  }
+}
+
+@Test func stageAgentDecodesWhatTheServerResolved() throws {
   let json = #"""
     {
       "id": "48384",
@@ -41,9 +57,8 @@ private final class AgentTranscriptStub: URLProtocol, @unchecked Sendable {
       "agentName": "DESSA-Frontend",
       "color": "blue",
       "icon": "󰇄",
-      "model": "anthropic/claude-opus-5-5",
-      "thinking": "high",
       "status": "running",
+      "statusLabel": "Working",
       "background": true
     }
     """#
@@ -51,40 +66,7 @@ private final class AgentTranscriptStub: URLProtocol, @unchecked Sendable {
   let agent = try JSONDecoder().decode(StageAgent.self, from: Data(json.utf8))
 
   #expect(agent.icon == "󰇄")
-  #expect(agent.tone == "blue")
   #expect(agent.statusLabel == "Working")
-  #expect(StageAgent.tone("magenta") == "purple")
-  #expect(StageAgent.tone("gray") == "muted")
-  #expect(StageAgent.tone(nil) == "teal")
-  #expect(StageAgent.tone("unknown") == "teal")
-}
-
-@Test func agentTranscriptDropsInitialAssignmentUnlessEarlierIsTrue() throws {
-  let base = #"""
-    {
-      "agent": {
-        "id": "7",
-        "role": "reviewer",
-        "assignment": "Check screenshots.",
-        "status": "reported"
-      },
-      "messages": [
-        { "id": "m1", "role": "user", "text": "Check screenshots.", "createdAt": "2026-12-04T00:00:00Z" },
-        { "id": "m2", "role": "assistant", "text": "Looks good.", "createdAt": "2026-12-04T00:01:00Z" }
-      ],
-      "partial": "",
-      "tools": []
-    }
-    """#
-
-  let full = try JSONDecoder().decode(AgentTranscript.self, from: Data(base.utf8))
-
-  #expect(full.logMessages.map(\.id) == ["m2"])
-
-  let paged = base.replacingOccurrences(of: #""partial":"#, with: #""earlier": true, "partial":"#)
-  let truncated = try JSONDecoder().decode(AgentTranscript.self, from: Data(paged.utf8))
-
-  #expect(truncated.logMessages.map(\.id) == ["m1", "m2"])
 }
 
 @Test func agentTranscriptRequestHitsEscapedSubagentPath() async throws {

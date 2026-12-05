@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./agents/agent-access": "./src/agents/agent-access.ts",
+    "./agents/agent-tones": "./src/agents/agent-tones.ts",
     "./agents/agent-turn": "./src/agents/agent-turn.ts",
     "./agents/ask-question": "./src/agents/ask-question.ts",
     "./agents/council": "./src/agents/council.ts",

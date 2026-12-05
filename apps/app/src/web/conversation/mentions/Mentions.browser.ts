@@ -125,7 +125,7 @@ const badge = (page: Page, scope: string) =>
 const identity = (page: Page, selector: string) =>
   page.locator(selector).evaluate((chip) => ({
     agent: chip.classList.contains('agent-identity'),
-    color: chip.getAttribute('data-color'),
+    color: chip instanceof HTMLElement ? chip.style.getPropertyValue('--agent-tone') : '',
     glyph: chip.querySelector('.agent-glyph svg.lucide-bot')
       ? 'bot'
       : chip.querySelector('.agent-glyph')?.textContent,
@@ -245,12 +245,12 @@ const checkTranscriptChips = async (page: Page) => {
   ]);
   expect(await identity(page, `${TRANSCRIPT} [data-mention="definition"]`)).toEqual({
     agent: true,
-    color: 'orange',
+    color: 'var(--orange)',
     glyph: REVIEWER_ICON,
   });
   expect(await identity(page, `${TRANSCRIPT} [data-mention="new-agent"]`)).toEqual({
     agent: true,
-    color: null,
+    color: 'var(--teal)',
     glyph: 'bot',
   });
   await expect(page.locator(TRANSCRIPT)).not.toContainText('Attached file context');
@@ -416,10 +416,10 @@ test('offers global and project definitions and a general helper, and renders a 
       page,
       '[aria-label="Mentions"] [data-mention="definition"][title^="Start Reviewer"]',
     ),
-  ).toEqual({ agent: true, color: 'orange', glyph: REVIEWER_ICON });
+  ).toEqual({ agent: true, color: 'var(--orange)', glyph: REVIEWER_ICON });
   expect(await identity(page, '[aria-label="Mentions"] [data-mention="new-agent"]')).toEqual({
     agent: true,
-    color: null,
+    color: 'var(--teal)',
     glyph: 'bot',
   });
   await expect(menu(page)).toContainText('Global · Implement changes');
@@ -436,7 +436,7 @@ test('offers global and project definitions and a general helper, and renders a 
   expect(await chips(page, '.cm-content')).toEqual([['definition', `${REVIEWER_ICON}Reviewer`]]);
   expect(await identity(page, '.cm-content [data-mention="definition"]')).toEqual({
     agent: true,
-    color: 'orange',
+    color: 'var(--orange)',
     glyph: REVIEWER_ICON,
   });
   await expect(content(page)).toBeFocused();
@@ -795,7 +795,7 @@ const checkMenuStyles = async (page: Page) => {
   ).toBe(true);
   expect(await badge(page, '[aria-label="Mentions"]')).toEqual(TOWER_BADGE);
 
-  const blue = menu(page).locator('[data-color="blue"]').first();
+  const blue = menu(page).locator('[style*="var(--blue)"]').first();
 
   expect(
     await blue.evaluate((chip) => {
