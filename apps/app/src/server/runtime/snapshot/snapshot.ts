@@ -13,7 +13,7 @@ import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { readTurnPending, turnTools } from '~/server/antigravity/messages';
 import { HandOffsDoc, visibleHandOffs } from '~/server/chats/hand-offs';
-import { mergeClaudeArtifacts, readClaudeArtifacts } from '~/server/claude-artifacts/documents';
+import { readClaudeArtifacts } from '~/server/claude-artifacts/documents';
 import { attachClaudeArtifacts } from '~/server/claude-artifacts/extract';
 import { SHELL_ENTRY, ShellCommandDoc } from '~/server/conversation-shell/documents';
 import { readTicket } from '~/server/conversations/tickets';
@@ -176,7 +176,7 @@ export const readSnapshot = async (
     thinking: boolean;
   },
 ): Promise<ConversationSnapshot> => {
-  // oxlint-disable-next-line react-doctor/async-parallel -- Each tx.doc read runs its own SQLite transaction on one connection, so the reads don't overlap.
+  /* oxlint-disable react-doctor/async-parallel -- Each tx.doc read runs its own SQLite transaction on one connection, so the reads don't overlap. */
   const ticket = await archived(tx, await readTicket(tx, id, workflowOf));
   const live = await tx.doc(LiveDoc, id);
   const inbox = await tx.doc(InboxDoc, id);
@@ -184,11 +184,9 @@ export const readSnapshot = async (
   const split = publicSplit(await tx.doc(SplitDoc, id), workflowOf);
   const council = await readCouncilView(tx, id);
   const transcript = await readTranscript(tx, id, { thinking });
+  const claudeArtifacts = await readClaudeArtifacts(tx, id);
 
-  const claudeArtifacts = mergeClaudeArtifacts(
-    await readClaudeArtifacts(tx, id),
-    transcript.messages,
-  );
+  /* oxlint-enable react-doctor/async-parallel */
 
   return {
     ...(live.run ? { responseActivity: await responseActivity(tx, live) } : {}),

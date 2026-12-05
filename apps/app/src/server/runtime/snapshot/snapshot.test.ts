@@ -12,11 +12,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { sendEntry } from '@visor/shared/composer/send-notes';
 
-import {
-  mergeClaudeArtifacts,
-  readClaudeArtifacts,
-  recordClaudeArtifact,
-} from '~/server/claude-artifacts/documents';
+import { readClaudeArtifacts, recordClaudeArtifact } from '~/server/claude-artifacts/documents';
 import { WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import { workflowContext } from '~/server/workflow/transitions';
 
@@ -291,9 +287,8 @@ it('attaches Claude artifact cards across earlier and latest pages using the lat
     expect(latest.messages.at(-1)?.artifacts).toEqual([
       { id: 'art2', title: 'From bash', url: 'https://claude.ai/artifact/art2' },
     ]);
-    expect(mergeClaudeArtifacts(stored, latest.messages)).toEqual([
+    expect(stored).toEqual([
       { id: 'art1', title: 'Renamed v2', url: 'https://claude.ai/code/artifact/art1' },
-      { id: 'art2', title: 'From bash', url: 'https://claude.ai/artifact/art2' },
     ]);
   } finally {
     await harness.close(BACKGROUND_CONTEXT);
