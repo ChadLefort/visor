@@ -333,7 +333,7 @@ final class ConversationTests: DemoTestCase {
 
       XCTAssertTrue(reply.waitForExistence(timeout: 30))
       XCTAssertTrue(
-        waitUntil(timeout: 5) { reply.frame.minY < composer.frame.minY },
+        waitUntil(timeout: 5) { reply.frame.maxY <= composer.frame.minY },
         "Stopped short of the latest reply: away \(away) reply \(reply.frame) composer \(composer.frame)")
       XCTAssertFalse(app.buttons["Latest message"].exists)
     }
@@ -343,6 +343,16 @@ final class ConversationTests: DemoTestCase {
     try await sendFromElsewhere("Arrived while reading: summarise the chamber results.", to: "TEST-428")
     XCTAssertFalse(
       waitUntil(timeout: 8) { !self.app.buttons["Latest message"].exists }, "A reply pulled the reader to the bottom")
+
+    app.buttons["Latest message"].tap()
+    XCTAssertTrue(app.buttons["Latest message"].waitForNonExistence(timeout: 5))
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 8)).tap()
+    XCTAssertTrue(app.buttons["Latest message"].waitForExistence(timeout: 5), "The status bar's scroll kept following")
+    try await sendFromElsewhere("Arrived at the top: summarise the chamber results.", to: "TEST-428")
+    XCTAssertFalse(
+      waitUntil(timeout: 8) { !self.app.buttons["Latest message"].exists }, "A reply pulled the reader from the top")
+    app.buttons["Latest message"].tap()
+    XCTAssertTrue(app.buttons["Latest message"].waitForNonExistence(timeout: 5), "The arrow didn't scroll down")
   }
 
   // A transcript a little taller than the screen drew nothing when it opened, though its rows had

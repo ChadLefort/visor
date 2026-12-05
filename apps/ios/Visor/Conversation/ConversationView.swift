@@ -270,15 +270,17 @@ struct ConversationView: View {
     .onChange(of: app.wakes) { model.reconnect() }
     .simultaneousGesture(TapGesture().onEnded { composing = false })
     .screenBackground()
-    .onScrollGeometryChange(for: Bool.self) { geometry in
-      geometry.contentSize.height <= geometry.visibleRect.height + 24
-        || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
-    } action: { _, isNear in
-      nearLatest = isNear
+    .onScrollGeometryChange(for: Tail.self) { geometry in
+      Tail(
+        near: geometry.contentSize.height <= geometry.visibleRect.height + 24
+          || geometry.visibleRect.maxY >= geometry.contentSize.height - 120,
+        height: geometry.contentSize.height)
+    } action: { before, tail in
+      if nearLatest != tail.near { nearLatest = tail.near }
 
       // oxlint-disable-next-line visor/comments
-      // A reply landing all at once can leave the bottom out of view for a pass, so only a scroll stops following.
-      if isNear || userScrolling { atLatest = isNear }
+      // A reply landing all at once can leave the bottom out of view for a pass, so growth alone never stops following.
+      if tail.near || userScrolling || before.height == tail.height { atLatest = tail.near }
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -428,6 +430,11 @@ struct ConversationView: View {
   }
 
   private var onScreen: OnScreen { OnScreen(.chat(model.key), on: model.instance?.url ?? app.viewing?.url) }
+
+  private struct Tail: Equatable {
+    let near: Bool
+    let height: CGFloat
+  }
 
   private func isLast(_ item: TimelineItem) -> Bool {
     guard case .batch = item else { return false }
