@@ -26,6 +26,11 @@ struct ConversationView: View {
 
   private let draftKey: String
 
+  // oxlint-disable-next-line visor/comments
+  // A lazy stack guesses the height of rows it hasn't drawn. On a long transcript of mixed heights, the bottom it
+  // scrolled to could hold none of its rows, blank until a scroll, so the latest rows are always drawn in full.
+  private static let drawnRows = 20
+
   init(key: String, instance: LinkMember? = nil) {
     let draftKey = DraftStore.chatKey(key, instance: instance?.id)
     let saved = DraftStore.shared.draft(for: draftKey)
@@ -205,9 +210,13 @@ struct ConversationView: View {
       .disabled(model.loadingEarlier)
     }
 
-    ForEach(model.items) { item in
-      TimelineRow(item: item, lastBatch: isLast(item)).id(item.id)
+    if model.items.count > Self.drawnRows {
+      LazyVStack(alignment: .leading, spacing: 18) {
+        ForEach(model.items.dropLast(Self.drawnRows)) { row($0) }
+      }
     }
+
+    ForEach(model.items.suffix(Self.drawnRows)) { row($0) }
 
     if let snapshot = model.snapshot {
       ForEach(snapshot.pending) { pending in
@@ -235,7 +244,7 @@ struct ConversationView: View {
 
   private var transcript: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 18) { transcriptRows }
+      VStack(alignment: .leading, spacing: 18) { transcriptRows }
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 31)
@@ -274,6 +283,7 @@ struct ConversationView: View {
       Tail(
         near: geometry.contentSize.height <= geometry.visibleRect.height + 24
           || geometry.visibleRect.maxY >= geometry.contentSize.height - 120,
+        pinned: geometry.visibleRect.maxY >= geometry.contentSize.height + geometry.contentInsets.bottom - 1,
         height: geometry.contentSize.height)
     } action: { before, tail in
       if nearLatest != tail.near { nearLatest = tail.near }
@@ -281,6 +291,13 @@ struct ConversationView: View {
       // oxlint-disable-next-line visor/comments
       // A reply landing all at once can leave the bottom out of view for a pass, so growth alone never stops following.
       if tail.near || userScrolling || before.height == tail.height { atLatest = tail.near }
+
+      // oxlint-disable-next-line visor/comments
+      // The scroll view's bottom anchor doesn't hold when rows grow or move into the lazy stack, so following puts the
+      // bottom back after any change of height.
+      if atLatest && !userScrolling && !tail.pinned && before.height != tail.height && !model.loadingEarlier {
+        position.scrollTo(edge: .bottom)
+      }
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -433,7 +450,12 @@ struct ConversationView: View {
 
   private struct Tail: Equatable {
     let near: Bool
+    let pinned: Bool
     let height: CGFloat
+  }
+
+  private func row(_ item: TimelineItem) -> some View {
+    TimelineRow(item: item, lastBatch: isLast(item)).id(item.id)
   }
 
   private func isLast(_ item: TimelineItem) -> Bool {
