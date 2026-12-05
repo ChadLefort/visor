@@ -59,7 +59,8 @@ private struct ToneCase: Decodable {
       "icon": "󰇄",
       "status": "running",
       "statusLabel": "Working",
-      "background": true
+      "background": true,
+      "todo": "dash"
     }
     """#
 
@@ -67,6 +68,7 @@ private struct ToneCase: Decodable {
 
   #expect(agent.icon == "󰇄")
   #expect(agent.statusLabel == "Working")
+  #expect(agent.todo == "dash")
 }
 
 @Test func agentTranscriptRequestHitsEscapedSubagentPath() async throws {

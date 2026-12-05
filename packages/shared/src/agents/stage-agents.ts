@@ -33,6 +33,7 @@ const StageAgentRecordSchema = z.object({
   background: z.optional(z.boolean()),
   /** A member of this council run: the Council panel shows it, not Agents. */
   council: z.optional(z.string()),
+  todo: z.optional(z.string()),
 });
 
 export type StageAgentRecord = z.infer<typeof StageAgentRecordSchema>;

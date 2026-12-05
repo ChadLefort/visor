@@ -42,9 +42,15 @@ struct ProgressPanel: View {
             }
             .frame(width: 22)
 
-            Text(todo.subject)
-              .strikethrough(todo.done)
-              .foregroundStyle(todo.done ? Palette.dim : Palette.text)
+            VStack(alignment: .leading, spacing: 4) {
+              Text(todo.subject)
+                .strikethrough(todo.done)
+                .foregroundStyle(todo.done ? Palette.dim : Palette.text)
+
+              ForEach(agents.filter { $0.todo == todo.id }) { item in
+                TodoAgent(agent: item)
+              }
+            }
           }
         }
 
@@ -92,6 +98,18 @@ struct ProgressPanel: View {
     .sheet(isPresented: Binding(get: { !combining.isEmpty }, set: { if !$0 { combining = [] } })) {
       CombineSheet(runs: combining)
     }
+  }
+}
+
+struct TodoAgent: View {
+  let agent: StageAgent
+
+  var body: some View {
+    HStack(spacing: 6) {
+      SubagentIcon(icon: agent.icon, role: agent.role, color: agent.color, size: 13)
+      Text(agent.name).font(.footnote.weight(.semibold)).lineLimit(1)
+    }
+    .foregroundStyle(Palette.named(agent.tone))
   }
 }
 

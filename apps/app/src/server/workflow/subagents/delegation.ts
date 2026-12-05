@@ -22,7 +22,7 @@ import { startBackgroundTask } from '~/server/runtime/harness';
 import { textOutput } from '~/server/tools/text-output';
 import { definitionScope } from '~/server/workflow/definition-catalog';
 
-import { ParentDoc, readOwnedItem } from '../documents';
+import { ParentDoc, readOwnedItem, TodosDoc } from '../documents';
 import type { StoredItem } from '../documents';
 import { PRIMARY_ONLY } from '../primary-only';
 import { loadAgentCatalog, resolveAgentModel, resolveRequestedModel } from './agent-catalog';
@@ -90,7 +90,7 @@ export const toolsFor = (
 };
 
 export type ChildSpec = {
-  args: { role: (typeof ROLES)[number]; assignment: string };
+  args: { role: (typeof ROLES)[number]; assignment: string; todo?: string };
   owner: ConversationId;
   item?: StoredItem | null;
   definition?: AgentDefinition;
@@ -129,6 +129,7 @@ export const agentRecord = (
     ...(spec.item && hasStages(spec.item) ? { stage: spec.item.stage } : {}),
     role: args.role,
     assignment: args.assignment.slice(0, 500),
+    ...(args.todo ? { todo: args.todo } : {}),
     ...(definition ? { agentName: definition.name } : {}),
     ...(definition?.prompt ? { prompt: definition.prompt } : {}),
     ...(definition?.color ? { color: definition.color } : {}),
@@ -263,6 +264,7 @@ export type DelegateArgs = {
   resume?: string;
   background?: boolean;
   model?: string;
+  todo?: string;
 };
 
 const unknownAgent = (agents: readonly StoredAgent[]) => {
@@ -374,6 +376,23 @@ const resumeSubagent = async (
     : finishResume(outcome.record, args.background, runInBackground, api, context);
 };
 
+const requireTodo = async (
+  api: ToolExecutionApi,
+  owner: ConversationId,
+  id: string,
+  context: Context,
+) => {
+  const items = (await api.snapshot(TodosDoc, owner, context))?.items ?? [];
+
+  if (items.some((item) => item.id === id)) return;
+
+  throw new Error(
+    items.length
+      ? `No checklist item has id ${id}. The checklist's items: ${items.map((item) => `${item.id} ${item.subject}`).join('; ')}.`
+      : 'The checklist is empty. Add the item with `checklist` first, then pass its id as `todo`.',
+  );
+};
+
 const buildChildSpec = async (
   sources: AgentSources,
   args: DelegateArgs & { role: (typeof ROLES)[number] },
@@ -388,10 +407,16 @@ const buildChildSpec = async (
 
   if (args.agent && !definition) throw new Error(`No enabled agent is named ${args.agent}.`);
 
+  if (args.todo) await requireTodo(api, owner, args.todo, context);
+
   const inherited = await api.snapshot(AgentDoc, api.conversationId, context);
 
   return {
-    args: { role: args.role, assignment: args.assignment },
+    args: {
+      role: args.role,
+      assignment: args.assignment,
+      ...(args.todo ? { todo: args.todo } : {}),
+    },
     readOnly: await stageReadOnly(item, sources),
     owner,
     item,

@@ -263,6 +263,9 @@ const openInstance = async (
   cleanups.push(local.close);
 
   const settings = await createSettingsRepository(local.store);
+
+  cleanups.push(async () => settings.close());
+
   const current = await settings.read();
 
   await settings.update({

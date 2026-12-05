@@ -204,6 +204,7 @@ public struct StageAgent: Decodable, Sendable, Hashable, Identifiable {
   public let summary: String?
   public let background: Bool?
   public let council: String?
+  public let todo: String?
 
   public var name: String { agentName.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? role.capitalized }
   public var running: Bool { status == "running" }

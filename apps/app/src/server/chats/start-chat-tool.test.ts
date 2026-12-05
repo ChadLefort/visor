@@ -257,6 +257,7 @@ test('a conversation on an instance linked to no other hears nothing about insta
     'prompt',
     'resume',
     'role',
+    'todo',
     'workspace',
   ]);
   expect(request.tools.has(TOOL_NAMES.nothing_to_add)).toBe(false);

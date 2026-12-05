@@ -11,6 +11,7 @@ import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { CouncilPanel } from '~/web/council/CouncilPanel';
 import { RunsPanel } from '~/web/orchestration/RunsPanel';
+import { AgentGlyph, agentLabel, agentToneStyle } from '~/web/runs/agents/agent-identity';
 import { StageAgents } from '~/web/runs/agents/StageAgents';
 
 import { markVerticalScrollEdges } from './composer/scroll-edges';
@@ -25,7 +26,15 @@ const STATUS_ICONS = {
   pending: Circle,
 } as const;
 
-const TodoLabel: React.FC<{ todo: ConversationTodo }> = ({ todo }) => {
+type TodoRowProps = { todo: ConversationTodo; agents: StageAgentProgress[] };
+
+const todoName = ({ todo, agents }: TodoRowProps) =>
+  [
+    `${todo.subject}: ${todo.status.replaceAll('_', ' ')}`,
+    ...agents.map((agent) => agentLabel(agent)),
+  ].join(', ');
+
+const TodoLabel: React.FC<TodoRowProps> = ({ todo, agents }) => {
   const Icon = STATUS_ICONS[todo.status];
 
   return (
@@ -33,11 +42,21 @@ const TodoLabel: React.FC<{ todo: ConversationTodo }> = ({ todo }) => {
       <Icon size={14} className="progress-status" />
       {todo.id.startsWith('owner-') && <span className="progress-owner">You</span>}
       <span className="progress-truncate">{todo.subject}</span>
+      {agents.map((agent) => (
+        <span
+          key={agent.id}
+          className="progress-agent-name agent-identity"
+          style={agentToneStyle(agent.color)}
+        >
+          <AgentGlyph agent={agent} />
+          {agentLabel(agent)}
+        </span>
+      ))}
     </>
   );
 };
 
-const TodoRow: React.FC<{ todo: ConversationTodo }> = ({ todo }) => (
+const TodoRow: React.FC<TodoRowProps> = ({ todo, agents }) => (
   <li
     className={todo.status === 'in_progress' ? 'progress-todo progress-active' : 'progress-todo'}
     data-status={todo.status}
@@ -48,10 +67,10 @@ const TodoRow: React.FC<{ todo: ConversationTodo }> = ({ todo }) => (
           <Button
             slot="trigger"
             className="progress-row"
-            aria-label={`${todo.subject}: ${todo.status.replaceAll('_', ' ')}`}
+            aria-label={todoName({ todo, agents })}
             {...{ [VIM.item]: true }}
           >
-            <TodoLabel todo={todo} />
+            <TodoLabel todo={todo} agents={agents} />
             <ChevronRight size={13} className="progress-chevron" />
           </Button>
         </Heading>
@@ -64,19 +83,23 @@ const TodoRow: React.FC<{ todo: ConversationTodo }> = ({ todo }) => (
       <div
         role="group"
         className="progress-row"
-        aria-label={`${todo.subject}: ${todo.status.replaceAll('_', ' ')}`}
+        aria-label={todoName({ todo, agents })}
         tabIndex={-1}
         {...{ [VIM.item]: true }}
       >
-        <TodoLabel todo={todo} />
+        <TodoLabel todo={todo} agents={agents} />
       </div>
     )}
   </li>
 );
 
-type TodoProgressProps = { todos: ConversationTodo[] };
+type TodoProgressProps = { todos: ConversationTodo[]; agents: StageAgentProgress[] };
 
-const TodoProgress: React.FC<TodoProgressProps> = ({ todos }) => {
+const TodoProgress: React.FC<TodoProgressProps> = ({ todos, agents }) => {
+  const row = (todo: ConversationTodo) => (
+    <TodoRow key={todo.id} todo={todo} agents={agents.filter((agent) => agent.todo === todo.id)} />
+  );
+
   const done = todos.filter((todo) => todo.status === 'completed');
 
   const open = [
@@ -101,11 +124,7 @@ const TodoProgress: React.FC<TodoProgressProps> = ({ todos }) => {
         </>
       }
     >
-      <ul className="progress-tree">
-        {visible.map((todo) => (
-          <TodoRow key={todo.id} todo={todo} />
-        ))}
-      </ul>
+      <ul className="progress-tree">{visible.map(row)}</ul>
       {folded.length > 0 && (
         <Disclosure className="progress-overflow">
           <Heading level={4}>
@@ -115,11 +134,7 @@ const TodoProgress: React.FC<TodoProgressProps> = ({ todos }) => {
             </Button>
           </Heading>
           <DisclosurePanel>
-            <ul className="progress-tree">
-              {folded.map((todo) => (
-                <TodoRow key={todo.id} todo={todo} />
-              ))}
-            </ul>
+            <ul className="progress-tree">{folded.map(row)}</ul>
           </DisclosurePanel>
         </Disclosure>
       )}
@@ -179,7 +194,7 @@ export const ConversationProgress: React.FC<ConversationProgressProps> = ({
           {council && (
             <CouncilPanel ticketKey={ticketKey} stages={stages} run={council} agents={agents} />
           )}
-          {todos.length > 0 && <TodoProgress todos={todos} />}
+          {todos.length > 0 && <TodoProgress todos={todos} agents={helpers} />}
           <StageAgents ticketKey={ticketKey} stages={stages} agents={helpers} />
           {reviewing && <ReviewProgress directory={review.folder} files={review.files} />}
         </div>

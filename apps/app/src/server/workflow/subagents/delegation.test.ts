@@ -1130,6 +1130,66 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
   expect(replies.some((text) => text.includes('Not recorded yet'))).toBe(false);
 });
 
+test('a subagent handed a checklist item is linked to it, and an unknown item is refused', async () => {
+  const replies: string[] = [];
+
+  const handOff = (todo: string) =>
+    call('hand_off', {
+      action: 'subagent',
+      role: 'reviewer',
+      prompt: ASSIGNMENT,
+      todo,
+      background: false,
+    });
+
+  const { app } = await openApp((transcript) => {
+    const last = transcript.messages.at(-1);
+
+    if (isReviewer(transcript)) return reply('Reviewed.');
+
+    if (last?.role === 'user') {
+      return call('checklist', {
+        items: [{ id: 'dash', subject: 'Build the dashboard', status: 'in_progress' }],
+      });
+    }
+
+    if (last?.role !== 'toolResult') return reply('Done.');
+
+    replies.push(said(last));
+
+    if (last.toolName === 'checklist') {
+      return replies.length === 1 ? handOff('missing') : call('stage', REPORT);
+    }
+
+    if (last.toolName === 'hand_off') {
+      return replies.length === 2
+        ? handOff('dash')
+        : call('checklist', {
+            items: [{ id: 'dash', subject: 'Build the dashboard', status: 'completed' }],
+          });
+    }
+
+    return reply('Done.');
+  });
+
+  await app().jira.createTicket({
+    key: 'PROJ-1',
+    summary: 'Ticket PROJ-1',
+    description: 'Fix it.',
+  });
+  await eventually(
+    async () => (await app().conversations.snapshot('PROJ-1')).ticket.results.length > 0,
+    { message: 'Timed out waiting for the stage.' },
+  );
+
+  const { agents } = await app().conversations.snapshot('PROJ-1');
+
+  expect(replies[1]).toContain(
+    "No checklist item has id missing. The checklist's items: dash Build the dashboard.",
+  );
+  expect(agents?.map((agent) => agent.todo)).toEqual(['dash']);
+});
+
 test('a stored list naming a tool Visor no longer has leaves the rest as they were', () => {
   const api = {
     registry: {

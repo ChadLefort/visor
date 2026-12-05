@@ -86,6 +86,52 @@ it('shows every todo once all are done, with nothing folded and no ids', async (
   expect(screen.queryByText(/#research|#validate/)).toBeNull();
 });
 
+it('names the subagent working on each checklist item in its tone', async () => {
+  const todos: ConversationTodo[] = [
+    { id: 'dash', subject: 'Build the dashboard', status: 'in_progress' },
+    { id: 'review', subject: 'Review the screens', status: 'pending' },
+  ];
+
+  const agents: StageAgentProgress[] = [
+    {
+      id: '61405',
+      role: 'implementer',
+      assignment: 'Build the dashboard.',
+      agentName: 'Frontend',
+      color: 'blue',
+      status: 'running',
+      statusLabel: 'Working',
+      todo: 'dash',
+    },
+    {
+      id: '61406',
+      role: 'reviewer',
+      assignment: 'Look around.',
+      status: 'running',
+      statusLabel: 'Working',
+    },
+  ];
+
+  const { user } = renderComponent(
+    <ConversationProgress ticketKey="DEMO-1" todos={todos} agents={agents} />,
+  );
+
+  await openChecklist(user);
+  expect(rows()).toEqual([
+    'Build the dashboard: in progress, Frontend',
+    'Review the screens: pending',
+  ]);
+
+  const chip = screen
+    .getByRole('group', { name: /^Build the dashboard/ })
+    .querySelector('.agent-identity');
+
+  expect(chip?.textContent).toContain('Frontend');
+  expect(chip instanceof HTMLElement && chip.style.getPropertyValue('--agent-tone')).toBe(
+    'var(--blue)',
+  );
+});
+
 it('reopens a closed Agents section when a subagent starts or resumes, not while dismissed', async () => {
   const helper = (status: StageAgentProgress['status']): StageAgentProgress => ({
     id: '42',
