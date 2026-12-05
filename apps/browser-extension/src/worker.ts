@@ -327,10 +327,13 @@ export const createWorker = (api: typeof chrome, fetcher: typeof fetch = fetch) 
     });
     api.tabs.onRemoved.addListener((tabId) => {
       control.revoke(tabId);
-      screenshots.updated(tabId);
+      screenshots.tabClosed(tabId);
       void connections
         .changed(tabId, { closed: true })
         .catch(logFailure('could not forget a closed tab'));
+    });
+    api.windows.onRemoved.addListener((windowId) => {
+      screenshots.windowClosed(windowId);
     });
     // Chrome's host access prompt closes the popup, so the grant finishes pairing here.
     api.permissions.onAdded.addListener(() => {

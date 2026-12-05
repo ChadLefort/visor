@@ -172,6 +172,8 @@ export const createCapture = (api: Pick<typeof chrome, 'tabs' | 'scripting'>) =>
     snapshot,
     updated,
     activated,
+    tabClosed: (tabId: number) => tabEpochs.delete(tabId),
+    windowClosed: (windowId: number) => windowEpochs.delete(windowId),
     epoch,
   };
 };

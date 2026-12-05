@@ -172,6 +172,9 @@ export const chromeFixture = () => {
       onActivated: activated,
       onRemoved: removed,
     },
+    windows: {
+      onRemoved: event<[number]>(),
+    },
     scripting: {
       executeScript: async (injection: {
         target: chrome.scripting.InjectionTarget;

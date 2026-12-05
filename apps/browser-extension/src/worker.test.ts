@@ -142,6 +142,7 @@ test('an inactive source never reaches the screenshot API', async () => {
 test.each([
   'activation ABA',
   'navigation ABA',
+  'tab closed',
   'document',
   'conversation closed',
   'backend revoked',
@@ -156,6 +157,8 @@ test.each([
     } else if (change === 'navigation ABA') {
       f.updated.emit(1, { status: 'loading' });
       f.updated.emit(1, { status: 'complete' });
+    } else if (change === 'tab closed') {
+      f.removed.emit(1);
     } else if (change === 'document') {
       f.documents.set(1, 'new-document');
     } else if (change === 'conversation closed') {
