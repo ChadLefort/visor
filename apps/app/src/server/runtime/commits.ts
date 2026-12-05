@@ -114,10 +114,9 @@ const ownedBy = (commits: CommitCounts, id: ConversationId, gone: ReadonlySet<Co
 // Pi Durable never deletes a conversation, so a removed one is only gone from the board.
 const forget = (commits: CommitCounts, gone: ReadonlySet<ConversationId>) => {
   const known = new Set([...commits.conversations.keys(), ...commits.owners.keys()]);
+  const removed = [...known].filter((id) => ownedBy(commits, id, gone));
 
-  for (const id of known) {
-    if (!ownedBy(commits, id, gone)) continue;
-
+  for (const id of removed) {
     commits.conversations.delete(id);
     commits.settledConversations.delete(id);
     commits.owners.delete(id);

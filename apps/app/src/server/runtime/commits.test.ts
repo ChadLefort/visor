@@ -134,17 +134,24 @@ it('forgets a conversation and its subagents once it leaves the board', async ()
     return (await tx.createConversation({ ownership: { kind: 'task', taskId: task } })).id;
   }, context);
 
+  const nested = await (await harness.conversation(subagent, context))!.commit(async (tx) => {
+    const task = await startBackgroundTask(tx, idle, null);
+
+    return (await tx.createConversation({ ownership: { kind: 'task', taskId: task } })).id;
+  }, context);
+
   await list('CHAT-1', removed.id);
   await list('CHAT-2', kept.id);
   await note(removed, subagent);
+  await note(removed, nested);
   await note(kept, kept.id);
 
   expect(counts.conversations.has(removed.id)).toBe(true);
-  expect(counts.conversations.has(subagent)).toBe(true);
+  expect(counts.conversations.has(nested)).toBe(true);
 
   await list('CHAT-1');
 
-  for (const id of [removed.id, subagent]) {
+  for (const id of [removed.id, subagent, nested]) {
     expect(counts.conversations.has(id)).toBe(false);
     expect(counts.settledConversations.has(id)).toBe(false);
     expect(counts.owners.has(id)).toBe(false);
