@@ -31,7 +31,7 @@ struct ConversationView: View {
   // A lazy stack guesses the height of rows it hasn't drawn. On a long transcript of mixed heights, the bottom it
   // scrolled to could hold none of its rows, blank until a scroll, so the latest rows are always drawn in full. A
   // row that moves into the lazy stack is drawn anew and closes what it had open, so the split moves only while
-  // following, in steps. A first drawn row the window has dropped leaves only newer rows, all drawn.
+  // following, in steps.
   private static let drawnRows = 20
 
   init(key: String, instance: LinkMember? = nil) {
@@ -217,7 +217,7 @@ struct ConversationView: View {
       .disabled(model.loadingEarlier)
     }
 
-    let split = drawnIndex ?? (drawnFrom == nil ? max(0, model.items.count - Self.drawnRows) : 0)
+    let split = drawnIndex ?? max(0, model.items.count - Self.drawnRows)
 
     if split > 0 {
       LazyVStack(alignment: .leading, spacing: 18) {
