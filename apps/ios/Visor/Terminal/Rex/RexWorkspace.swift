@@ -191,6 +191,16 @@ final class RexList {
     statuses[block] = status
   }
 
+  // oxlint-disable-next-line visor/comments
+  // After the phone sleeps, a stream can still look open though what Rex sent meanwhile is lost, so a list on
+  // screen is read again.
+  func wake(_ client: VisorClient?) async {
+    guard let client, let stream else { return }
+
+    stream.reconnect()
+    await load(client)
+  }
+
   func stopFollowing() {
     followers = max(followers - 1, 0)
 

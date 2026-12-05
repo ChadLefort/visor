@@ -321,8 +321,9 @@ final class AppModel {
     async let models: Void = catalog.models.isEmpty ? catalog.load() : ()
     async let weather: Void = homeSources.loadWeather(self.dashboard)
     async let usage: Void = catalog.loadUsage()
+    async let terminals: Void = rex.wake(client)
 
-    _ = await (dashboard, group, models, weather, usage)
+    _ = await (dashboard, group, models, weather, usage, terminals)
     await returnToShownInstance()
   }
 
