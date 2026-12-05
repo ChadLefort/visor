@@ -9,6 +9,8 @@ enum TerminalSettings {
   static let keyBar = "terminalKeyBar"
   static let panelTab = "terminalSnippetGroup"
   static let collapsedRexSessions = "terminalCollapsedRexSessions"
+  static let foldedRexHosts = "terminalFoldedRexHosts"
+  static let rexHostFilters = "terminalRexHostFilters"
   static let snippets = "terminalSnippets"
   static let openAgentsInChat = "terminalOpenAgentsInChat"
   static let defaultOpenAgentsInChat = false

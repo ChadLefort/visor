@@ -59,6 +59,8 @@ Add instances under Settings, Instances and switch between them from the top of 
 
 Give each instance a distinct name and badge (a colored initial, a hardware icon like laptop/desktop/server, or an OS icon such as Apple, Ubuntu, Debian, Fedora, Arch, NixOS, Linux or Raspberry Pi). Sidebar and Needs you rows identify remote instances by their badge.
 
+In the iPhone app's Terminals tab, each linked instance gets its own section under its badge, after the instance you're viewing, with its Rex sessions or why it has none. Tap a section's header to fold it, and use the filter beside **New** to show only instances that are online or have sessions. Tapping a pane on another instance switches the app to that instance and opens the pane. Rex hosts that don't run Visor aren't listed.
+
 The switcher shows online (green), offline (red) and checking (gray) states, rechecking whenever opened; unreachable instances can't be selected. In the desktop app, **This Mac** stays first, and the switcher and the Go menu follow instances as they join or leave the group.
 
 The web app, installed or in a browser tab, shows the selected instance full screen in place, without reloading. Instances only allow framing from listed peers on the same site (such as two subdomains under one domain), and require signing in once. An instance on another site, as two `.local` names are, is opened as a page instead; in the installed iPhone app it may show in a Safari sheet over the app. In a browser tab the address bar keeps the first instance's address, so reloading goes back to it.

@@ -40,7 +40,9 @@ public struct LinkView: Decodable, Sendable, Hashable {
     sync = try container.decodeIfPresent(Sync.self, forKey: .sync)
   }
 
-  public var others: [LinkMember] { members.filter { $0.url != selfURL } }
+  public var others: [LinkMember] { others(besides: selfURL) }
+
+  public func others(besides shown: String?) -> [LinkMember] { members.filter { $0.url != (shown ?? selfURL) } }
 }
 
 public struct LinkedItem: Decodable, Sendable, Hashable, Identifiable {
