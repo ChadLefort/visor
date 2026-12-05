@@ -65,7 +65,7 @@ export const createHeartbeat = (
     handOff: (key, content, pull, requestId) =>
       late.engine().handOff(key, content, pull, requestId),
     readTurn,
-    waitForIdle: idleChatWait(late.engine),
+    waitForIdle: idleChatWait(late),
     gate,
     // Discord is the only channel so far; the settings name it so others can join.
     send: (chat, text) => late.discord().notify(chat, text),

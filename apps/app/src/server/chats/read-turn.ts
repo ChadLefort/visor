@@ -1,63 +1,77 @@
-import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
+import { BACKGROUND_CONTEXT, withAbortSignal, withCancel } from '@earendil-works/chord/context';
 import type { Context } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 
 import { readTicketState } from '~/server/conversations/tickets';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import type { Engine } from '~/server/workflow/engine';
+import { backgroundAgentTasks } from '~/server/workflow/subagents/documents';
 
 const context = BACKGROUND_CONTEXT;
 
+type ChatAccess = { engine: () => Pick<Engine, 'conversationFor'>; harness: () => Harness };
+
 // What a Discord reply waits on: whether the chat is still working, and its latest messages. The
 // owner's shell commands are neither the agent's turns nor the owner answering it.
-export const createChatTurnReader =
-  (late: { engine: () => Engine; harness: () => Harness }) => async (chat: string) => {
-    const conversation = await late.engine().conversationFor(chat);
+export const createChatTurnReader = (late: ChatAccess) => async (chat: string) => {
+  const conversation = await late.engine().conversationFor(chat);
 
-    return late.harness().commit(async (tx) => {
-      const { status, failure } = await readTicketState(tx, conversation.id);
+  return late.harness().commit(async (tx) => {
+    const { status, failure } = await readTicketState(tx, conversation.id);
 
-      return {
-        status,
-        messages: (await readTranscript(tx, conversation.id)).messages.filter(
-          (message) => !message.shell,
-        ),
-        ...(failure ? { failed: true as const } : {}),
-      };
-    }, context);
-  };
+    return {
+      status,
+      messages: (await readTranscript(tx, conversation.id)).messages.filter(
+        (message) => !message.shell,
+      ),
+      ...(failure ? { failed: true as const } : {}),
+    };
+  }, context);
+};
 
 export type ChatTurnReader = ReturnType<typeof createChatTurnReader>;
 
+// oxlint-disable-next-line visor/comments
 /**
  * Waits up to `ms` for the chat to have nothing running, without a commit meanwhile as a task's
  * sleep would make, which wakes every open conversation stream. True once it's idle or can't be
  * found, so the caller reads it again; false when the time ran out.
  */
-export const waitForIdleChat = async (
-  engine: Engine,
-  chat: string,
-  ms: number,
-  context: Context,
-) => {
-  const timeout = AbortSignal.timeout(ms);
+export const idleChatWait =
+  (late: ChatAccess): IdleChatWait =>
+  async (chat, ms, context) => {
+    const timeout = AbortSignal.timeout(ms);
+    const waiting = withAbortSignal(timeout, context);
 
-  try {
-    const conversation = await engine.conversationFor(chat);
+    try {
+      const conversation = await late.engine().conversationFor(chat);
 
-    await conversation.waitForIdle(withAbortSignal(timeout, context));
+      // oxlint-disable-next-line visor/comments
+      // Pi Durable's idle doesn't wait for background tasks.
+      for (;;) {
+        await conversation.waitForIdle(waiting);
 
-    return true;
-  } catch (error) {
-    if (context.abortSignal?.aborted) throw error;
+        const tasks = await late.harness().commit(async (tx) => {
+          const { status } = await readTicketState(tx, conversation.id);
 
-    return !timeout.aborted;
-  }
-};
+          return status === 'running' ? backgroundAgentTasks(tx, conversation.id) : [];
+        }, waiting);
+
+        if (!tasks.length) return true;
+
+        const first = withCancel(waiting);
+
+        try {
+          await Promise.race(tasks.map((id) => late.harness().waitForTask(id, first.context)));
+        } finally {
+          first.cancel();
+        }
+      }
+    } catch (error) {
+      if (context.abortSignal?.aborted) throw error;
+
+      return !timeout.aborted;
+    }
+  };
 
 export type IdleChatWait = (chat: string, ms: number, context: Context) => Promise<boolean>;
-
-export const idleChatWait =
-  (engine: () => Engine): IdleChatWait =>
-  (...wait) =>
-    waitForIdleChat(engine(), ...wait);

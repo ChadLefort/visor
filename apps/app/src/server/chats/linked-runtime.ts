@@ -46,7 +46,7 @@ export const createLinkedChatServices = (
 ) => {
   const linkedReportTask = createLinkedReportTask({
     readTurn,
-    waitForIdle: idleChatWait(late.engine),
+    waitForIdle: idleChatWait(late),
     send: (url, report) => late.link().ask(url, LINK_REPORT_PATH, report),
   });
 

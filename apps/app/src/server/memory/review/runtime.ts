@@ -7,7 +7,7 @@ import type { Project } from '@visor/shared/types';
 import { archiveWhenFinished } from '~/server/archive/archive';
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { worktreeDirectoryOf } from '~/server/chats/projects';
-import { waitForIdleChat } from '~/server/chats/read-turn';
+import { idleChatWait } from '~/server/chats/read-turn';
 import type { ChatTurnReader } from '~/server/chats/read-turn';
 import { MemoryDoc, memoryOn, verdictOf } from '~/server/memory/documents';
 import type { MemoryStore } from '~/server/memory/files';
@@ -115,7 +115,7 @@ export const createMemoryReview = (
       await archiveWhenFinished(late, chat);
     },
     readTurn,
-    waitForIdle: (...wait) => waitForIdleChat(late.engine(), ...wait),
+    waitForIdle: idleChatWait(late),
     gate,
   });
 };

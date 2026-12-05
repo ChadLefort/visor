@@ -45,7 +45,7 @@ import { checkProjectSettings } from '~/server/chats/project-settings';
 import { readNamedProjects, readProjectDirectories } from '~/server/chats/projects';
 import { createChatPruner } from '~/server/chats/prune';
 import { createPullTicketLinker } from '~/server/chats/pull-ticket';
-import { createChatTurnReader } from '~/server/chats/read-turn';
+import { createChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
 import { createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
 import type { ChatRemoval } from '~/server/chats/remove';
 import { repositoryIdentity } from '~/server/chats/repository-identity';
@@ -418,7 +418,7 @@ const createBackgroundMonitors = (
     discord: late.discord,
     speech: local.speech,
     readTurn: readChatTurn,
-    engine: late.engine,
+    waitForIdle: idleChatWait(late),
     store: late,
   });
 

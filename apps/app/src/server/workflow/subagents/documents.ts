@@ -184,6 +184,18 @@ export const backgroundAgentsWorking = async (tx: Tx, owner: ConversationId) => 
   return names;
 };
 
+export const backgroundAgentTasks = async (tx: Tx, owner: ConversationId) => {
+  const tasks: TaskId[] = [];
+
+  for (const agent of Object.values((await tx.doc(AgentsDoc, owner)).agents)) {
+    if (agent.background && (await agentWorking(tx, agent))) {
+      tasks.push(durableId<TaskId>(Number(agentTaskId(agent))));
+    }
+  }
+
+  return tasks;
+};
+
 export const readSubagentUsage = async (tx: Tx, owner: ConversationId) => {
   const { agents, retired = [], retiredUsage, folded = 0 } = await tx.doc(AgentsDoc, owner);
   const usage = retiredUsage ? [retiredUsage] : [];

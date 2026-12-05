@@ -7,7 +7,7 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createProjectActions, projectDirectories } from '~/server/chats/projects';
-import { waitForIdleChat } from '~/server/chats/read-turn';
+import { idleChatWait } from '~/server/chats/read-turn';
 import { checkoutOf, repositoryIdentity } from '~/server/chats/repository-identity';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import { readTicketState } from '~/server/conversations/tickets';
@@ -140,7 +140,7 @@ const createWatcher = (
         ...(split?.mode === 'chat' ? { chat: true } : {}),
       };
     },
-    waitForIdle: (...wait) => waitForIdleChat(late.engine(), ...wait),
+    waitForIdle: idleChatWait(late),
     conversationFor: (key) => late.engine().conversationFor(key),
     readWorkflows: async () => workflowLookup(await readSettings()),
     ...(pollMs === undefined ? {} : { pollMs, idlePollMs: pollMs }),

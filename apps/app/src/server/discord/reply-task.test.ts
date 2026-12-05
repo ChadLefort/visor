@@ -1,17 +1,30 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
+import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import {
   createRegistry,
   defineExtension,
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
+import { eventually } from '@visor/testing/eventually.fixture';
 
+import { createChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import type { ChatTurn } from '~/server/chats/turn';
+import {
+  createFixtureModels,
+  FIXTURE_OWNER,
+  openFixtureApplication,
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 import { createTaskClock } from '~/server/runtime/task-clock.fixture';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import type { DiscordGateway } from './gateway';
 import { createDiscordReplyTask } from './reply-task';
@@ -147,6 +160,153 @@ test('a reply waits for the chat to settle without committing while it works', a
     status: 'completed',
   });
   expect(sent).toEqual([FIRST, SECOND]);
+});
+
+const openReviewingChat = async (
+  waitForReview = () => fauxAssistantMessage('Waiting for the review.'),
+) => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-discord-reply-'));
+  const { options, faux } = createFixtureModels();
+  const review = Promise.withResolvers<void>();
+
+  faux.setResponses(
+    Array.from({ length: 10 }, () => async (transcript: { messages: unknown[] }) => {
+      const said = JSON.stringify(transcript.messages);
+      const last = JSON.stringify(transcript.messages.at(-1));
+
+      if (said.includes('Review the change.') && !said.includes('Get this reviewed.')) {
+        await review.promise;
+
+        return fauxAssistantMessage('Looks good to me.');
+      }
+
+      if (last.includes('Looks good to me.')) return fauxAssistantMessage('Reviewed.');
+
+      if (last.includes('hand_off')) return waitForReview();
+
+      return fauxAssistantMessage(
+        fauxToolCall('hand_off', {
+          action: 'subagent',
+          role: 'reviewer',
+          prompt: 'Review the change.',
+          background: true,
+        }),
+        { stopReason: 'toolUse' },
+      );
+    }),
+  );
+
+  const app = await openFixtureApplication({
+    config: {
+      ...loadConfig({}),
+      agentsRoot: join(root, 'global-agents'),
+      database: join(root, 'state.sqlite'),
+    },
+    modelOptions: options,
+  });
+
+  cleanup.push(async () => {
+    review.resolve();
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const { key } = await app.chats.createChat(
+    { content: 'Get this reviewed.', mode: 'folder' },
+    FIXTURE_OWNER,
+  );
+
+  const chats = {
+    harness: () => app.harness,
+    engine: () => ({
+      conversationFor: async (chat: string) => {
+        const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets[chat];
+        const conversation = id && (await app.harness.conversation(id, context));
+
+        if (!conversation) throw new Error(`No conversation for ${chat}.`);
+
+        return conversation;
+      },
+    }),
+  };
+
+  return { app, key, chats, open: () => review.resolve() };
+};
+
+test('a reply waits out a background subagent without committing, then posts the turn after its report', async () => {
+  const { app, key, chats, open } = await openReviewingChat();
+  const readTurn = createChatTurnReader(chats);
+  const waitForIdle = idleChatWait(chats);
+  const waiting = Promise.withResolvers<void>();
+  const sent: string[] = [];
+
+  await eventually(
+    async () => {
+      const snapshot = await app.conversations.snapshot(key);
+
+      return (
+        snapshot.messages.at(-1)?.text === 'Waiting for the review.' && !snapshot.responseActivity
+      );
+    },
+    { message: 'Timed out waiting for the primary to wait.' },
+  );
+
+  const turn = await readTurn(key);
+
+  expect(turn.status).toBe('running');
+
+  const { harness, reply, clock } = await openReplies(
+    fakeGateway(async (_channel, text) => {
+      sent.push(text);
+    }),
+    undefined,
+    {
+      readTurn: () => readTurn(key),
+      waitForIdle: (_chat, ...wait) => {
+        waiting.resolve();
+
+        return waitForIdle(key, ...wait);
+      },
+    },
+  );
+
+  let commits = 0;
+  const observation = harness.observeCommits({ advance: () => commits++, end: () => {} });
+
+  cleanup.push(async () => observation.detach());
+
+  const id = await reply({ channel: 'dm', after: turn.messages.at(-1)?.id });
+
+  await waiting.promise;
+
+  const before = commits;
+
+  for (let tick = 0; tick < 3; tick++) await clock.next();
+
+  expect(commits).toBe(before);
+
+  open();
+
+  expect((await harness.waitForTask(id, context)).state.outcome).toMatchObject({
+    status: 'completed',
+  });
+  expect(sent.join('\n')).toContain('Reviewed.');
+  expect(sent.join('\n')).not.toContain('Waiting for the review.');
+});
+
+test('a chat that asks the owner while its background subagent works is ready to reply', async () => {
+  const { key, chats } = await openReviewingChat(() =>
+    fauxAssistantMessage(
+      fauxToolCall('ask', { question: 'Ship it?', options: [{ label: 'Yes' }, { label: 'No' }] }),
+      { stopReason: 'toolUse' },
+    ),
+  );
+
+  expect(await idleChatWait(chats)(key, 10_000, context)).toBe(true);
+
+  const turn = await createChatTurnReader(chats)(key);
+
+  expect(turn.status).toBe('waiting');
 });
 
 test('a piece that fails to send ends the reply with a warning', async () => {
