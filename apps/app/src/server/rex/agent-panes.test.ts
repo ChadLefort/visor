@@ -48,13 +48,16 @@ test('shows only an agent that works or waits, and masks what looks like a secre
   ).toBe('Rotate [REDACTED]');
 });
 
-test('keeps a pane whose agent stopped for half a minute, so a quick answer from the Mac keeps its row', () => {
+test('lists nothing until Rex was first read, then keeps a pane whose agent stopped for half a minute', () => {
   const panes = createAgentPanes();
   const row = agentPaneActivity(KEY, info(), SINCE);
 
   if (!row) throw new Error('No row');
 
   panes.saw(PANE, row);
+  expect(panes.list()).toBeUndefined();
+
+  panes.seeded();
   panes.saw(PANE, undefined);
   vi.advanceTimersByTime(20_000);
   expect(panes.list()).toEqual([row]);
@@ -69,8 +72,23 @@ test('keeps a pane whose agent stopped for half a minute, so a quick answer from
   expect(panes.list()).toEqual([row]);
   vi.advanceTimersByTime(1000);
   expect(panes.list()).toEqual([]);
+});
+
+test('holds every pane for half a minute when Rex goes away, so one Rex lists again keeps its row', () => {
+  const panes = createAgentPanes();
+  const row = agentPaneActivity(KEY, info(), SINCE);
+  const other = agentPaneActivity(`${KEY}0`, info(), SINCE);
+
+  if (!row || !other) throw new Error('No row');
+
+  panes.seeded();
+  panes.saw(PANE, row);
+  panes.saw(`${PANE}0`, other);
+  panes.lost();
+  vi.advanceTimersByTime(10_000);
+  expect(panes.list()).toEqual([row, other]);
 
   panes.saw(PANE, row);
-  panes.clear();
-  expect(panes.list()).toEqual([]);
+  vi.advanceTimersByTime(20_000);
+  expect(panes.list()).toEqual([row]);
 });

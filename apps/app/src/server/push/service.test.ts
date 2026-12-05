@@ -5,6 +5,7 @@ import type { LinkedNow } from '@visor/shared/link/link';
 import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import { ApnsRelayRequestSchema } from '@visor/shared/notifications/push';
 import type {
+  AgentPaneActivity,
   ApnsRelayRequest,
   LinkedActivity,
   PushCleared,
@@ -1834,6 +1835,135 @@ it('starts nothing for runs a linked instance already had going when the phone c
   await push.fire();
 
   expect(apns.activities()).toEqual([]);
+});
+
+const paneRow = (): AgentPaneActivity => ({
+  key: 'rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000002',
+  title: 'Fframes promo videos',
+  stage: 'Working',
+  status: 'running',
+  detail: 'Claude Code in fframes',
+  since: '2026-11-20T11:00:00.000Z',
+});
+
+const withPanes = async () => {
+  const apns = fakeApnsRelay();
+  let panes: AgentPaneActivity[] | undefined;
+  let desk = AWAY;
+
+  const push = fakePush({
+    row: createMemorySecretRows()('push'),
+    dashboard: async () => ({
+      tickets: [],
+      chats: [],
+      jira: { enabled: false, baseline: false },
+      archivedCount: 0,
+      doneTodos: 0,
+      capabilities: { chrome: false },
+    }),
+    commits: () => 0,
+    quietChats: async () => new Set(),
+    instances: async () => [],
+    desk: async () => desk,
+    agentPanes: () => panes,
+    apnsRelayUrl: 'https://visor-push.example.com',
+    fetch: apns.fetch,
+  });
+
+  await push.start();
+  await push.setApnsEnabled(true);
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await push.fire();
+
+  return {
+    push,
+    apns,
+    see: (next: AgentPaneActivity[]) => {
+      panes = next;
+    },
+    seat: (look = AWAY) => {
+      desk = look;
+    },
+  };
+};
+
+it('starts the Live Activity when an agent begins working in a Rex pane, and ends it once the pane goes', async () => {
+  const { push, apns, see } = await withPanes();
+
+  see([]);
+  await push.fire();
+
+  setSystemTime(new Date('2026-11-20T12:00:00Z'));
+  see([paneRow()]);
+  await push.fire();
+
+  expect(apns.activities().map((request) => request.payload.aps)).toEqual([
+    {
+      timestamp: Date.parse('2026-11-20T12:00:00Z') / 1000,
+      event: 'start',
+      'content-state': {
+        runs: [
+          {
+            key: paneRow().key,
+            title: 'Fframes promo videos',
+            stage: 'Working',
+            stageIndex: 0,
+            stageCount: 1,
+            status: 'running',
+            startedAt: Date.parse('2026-11-20T12:00:00Z') / 1000,
+            chat: true,
+            mac: expect.stringMatching(/^[\w-]{22}$/),
+          },
+        ],
+        running: 1,
+        needs: 0,
+        detail: 'Claude Code in fframes',
+      },
+      'attributes-type': 'VisorActivityAttributes',
+      attributes: {},
+      alert: { title: 'Fframes promo videos', body: 'Claude Code in fframes' },
+    },
+  ]);
+
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  see([]);
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['start', 'end']);
+  expect(apns.activities()[1]?.payload.aps['content-state']).toMatchObject({
+    runs: [],
+    detail: 'Done',
+  });
+});
+
+it('starts nothing for agents already working when Rex is first read', async () => {
+  const { push, apns, see } = await withPanes();
+
+  see([paneRow()]);
+  await push.fire();
+
+  expect(apns.activities()).toEqual([]);
+});
+
+it('starts the Live Activity for an agent that began while the owner was at the Mac, once they leave it', async () => {
+  const { push, apns, see, seat } = await withPanes();
+
+  see([]);
+  await push.fire();
+
+  setSystemTime(new Date('2026-11-20T12:00:00Z'));
+  seat(AT_MAC);
+  see([paneRow()]);
+  await push.fire();
+  seat();
+  setSystemTime(new Date('2026-11-20T12:00:20Z'));
+  await push.fire();
+  expect(liveEvents(apns)).toEqual([]);
+
+  setSystemTime(new Date('2026-11-20T12:00:31Z'));
+  await push.fire();
+  expect(liveEvents(apns)).toEqual(['start']);
 });
 
 it("keeps a run that waits on the owner in an activity the server started, before the phone's token arrives", async () => {

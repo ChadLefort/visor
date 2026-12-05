@@ -68,7 +68,7 @@ type PushOptions = {
    */
   commits?: () => number;
   quietChats: () => Promise<ReadonlySet<string>>;
-  agentPanes?: () => AgentPaneActivity[];
+  agentPanes?: () => AgentPaneActivity[] | undefined;
   needs?: () => Promise<Pick<Needs, 'rows' | 'loading'>>;
   /** Whether Home Assistant's or Google's calendars are read, which change without a commit. */
   externalCalendars?: () => Promise<boolean>;
@@ -632,7 +632,7 @@ const DESK_RECHECK_MS = 30_000;
 type Looked = {
   dashboard: Dashboard;
   linked: LinkedNow;
-  agents: AgentPaneActivity[];
+  agents: AgentPaneActivity[] | undefined;
   now: number;
   quiet: ReadonlySet<string>;
 };
@@ -812,7 +812,7 @@ const poll = async (state: PushState) => {
 
     const commits = state.options.commits?.();
     const linked = await linkedNow(state);
-    const agents = state.options.agentPanes?.() ?? [];
+    const agents = state.options.agentPanes?.();
     const looked = JSON.stringify([linked, agents]);
 
     if (commits !== undefined && unchanged(state, commits, looked)) return;

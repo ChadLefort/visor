@@ -441,7 +441,7 @@ test('announces a finished turn once, unless the pane is open or it never worked
   notifier.close();
 });
 
-test('keeps an agent working or waiting in a pane on the Live Activity, and leaves out other programs', async () => {
+test('keeps an agent working or waiting in a pane on the Live Activity, leaving out other programs, and holds it while Rex is away', async () => {
   let listener: RexStatusListener | undefined;
 
   const statuses = new Map<string, RexStatus>([
@@ -510,16 +510,18 @@ test('keeps an agent working or waiting in a pane on the Live Activity, and leav
     reconnectMs: 1000,
   });
 
+  expect(agents.list()).toBeUndefined();
+
   notifier.start();
-  await eventually(() => listener !== undefined && agents.list().length === 1);
-  expect(agents.list()[0]).toMatchObject({ key: rexPaneKey(SESSION, BLOCK), status: 'running' });
+  await eventually(() => listener !== undefined && agents.list()?.length === 1);
+  expect(agents.list()?.[0]).toMatchObject({ key: rexPaneKey(SESSION, BLOCK), status: 'running' });
 
   statuses.set(BLOCK, 'blocked');
   listener!.status(BLOCK, 'blocked', SESSION);
-  await eventually(() => agents.list()[0]?.status === 'blocked');
+  await eventually(() => agents.list()?.[0]?.status === 'blocked');
   expect(agents.list()).toHaveLength(1);
 
   listener!.ended();
-  expect(agents.list()).toEqual([]);
+  expect(agents.list()).toHaveLength(1);
   notifier.close();
 });

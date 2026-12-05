@@ -318,7 +318,9 @@ type Send = (activity: ApnsStartToken, message: ActivityMessage) => Promise<Apns
 type SyncInput = {
   dashboard: Dashboard;
   linked: LinkedNow;
-  agents: AgentPaneActivity[];
+  // oxlint-disable-next-line visor/comments
+  /** Undefined until Rex was first read, so the agents already working then count as running before, not as begun. */
+  agents: AgentPaneActivity[] | undefined;
   now: number;
   activities: ApnsStartToken[];
   starts: ApnsStartToken[];
@@ -348,7 +350,7 @@ const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: 
       (await input.send(
         activity,
         endMessage(
-          endedContent(previous, sync.conversations, input.linked, input.agents),
+          endedContent(previous, sync.conversations, input.linked, input.agents ?? []),
           input.now,
         ),
       )) === 'failed'
@@ -459,6 +461,7 @@ const startActivities = async (
 type Look = { id: string; source: string; status: Ticket['status']; updatedAt: string };
 
 const HERE = '';
+const REX = 'rex';
 
 const looksOf = (
   conversations: Ticket[],
@@ -481,7 +484,7 @@ const looksOf = (
   ),
   ...agents.map(({ key, status, since }) => ({
     id: key,
-    source: HERE,
+    source: REX,
     status,
     updatedAt: since,
   })),
@@ -493,7 +496,11 @@ type Stock = {
   sources: ReadonlySet<string>;
 };
 
-const takeStock = (stock: Stock, input: Pick<SyncInput, 'linked' | 'now'>, looks: Look[]) => {
+const takeStock = (
+  stock: Stock,
+  input: Pick<SyncInput, 'linked' | 'agents' | 'now'>,
+  looks: Look[],
+) => {
   const began = new Set<string>();
 
   for (const { id, source, status, updatedAt } of looks) {
@@ -515,6 +522,7 @@ const takeStock = (stock: Stock, input: Pick<SyncInput, 'linked' | 'now'>, looks
 
   stock.sources = new Set([
     HERE,
+    ...(input.agents ? [REX] : []),
     ...input.linked.flatMap(({ instance, error }) => (error ? [] : [instance.url])),
   ]);
 
@@ -538,14 +546,15 @@ export const createActivitySync = () => {
         ).values(),
       ];
 
-      const began = takeStock(stock, input, looksOf(conversations, input.linked, input.agents));
+      const agents = input.agents ?? [];
+      const began = takeStock(stock, input, looksOf(conversations, input.linked, agents));
 
       const sync: Sync = {
         conversations,
         entries: activityEntries({
           conversations,
           linked: input.linked,
-          agents: input.agents,
+          agents,
           quiet: input.quiet,
           now: input.now,
         }),

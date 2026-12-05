@@ -340,7 +340,7 @@ export const createRexRoutes = (
   agents: AgentLauncher,
   terminalChat: TerminalChatService = createTerminalChatService(),
   known: KnownDirectory = async () => false,
-  agentPanes: () => AgentPaneActivity[] = () => [],
+  agentPanes: () => AgentPaneActivity[] | undefined = () => [],
 ) =>
   new Hono<ApiEnv>()
     .basePath('/rex')
@@ -352,7 +352,7 @@ export const createRexRoutes = (
       await next();
     })
     .get('/sessions', async (c) => c.json(await rex.sessions()))
-    .get('/activity', (c) => c.json(agentPanes()))
+    .get('/activity', (c) => c.json(agentPanes() ?? []))
     .get('/events', (c) => statusEvents(rex, c.req.raw, hooks(c)))
     .post(
       '/sessions',

@@ -49,41 +49,39 @@ export const agentPaneActivity = (
 export const createAgentPanes = () => {
   const rows = new Map<string, AgentPaneActivity>();
   const leaving = new Map<string, ReturnType<typeof setTimeout>>();
+  let read = false;
 
-  const stay = (block: string) => {
-    clearTimeout(leaving.get(block));
-    leaving.delete(block);
+  const leave = (block: string) => {
+    if (!rows.has(block) || leaving.has(block)) return;
+
+    const timer = setTimeout(() => {
+      leaving.delete(block);
+      rows.delete(block);
+    }, HOLD_MS);
+
+    timer.unref?.();
+    leaving.set(block, timer);
   };
 
   return {
-    list: () => [...rows.values()],
+    list: () => (read ? [...rows.values()] : undefined),
     since: (block: string) => {
       const row = rows.get(block);
 
       return row ? Date.parse(row.since) : undefined;
     },
     saw: (block: string, row: AgentPaneActivity | undefined) => {
-      if (row) {
-        stay(block);
-        rows.set(block, row);
+      if (!row) return leave(block);
 
-        return;
-      }
-
-      if (!rows.has(block) || leaving.has(block)) return;
-
-      const timer = setTimeout(() => {
-        leaving.delete(block);
-        rows.delete(block);
-      }, HOLD_MS);
-
-      timer.unref?.();
-      leaving.set(block, timer);
+      clearTimeout(leaving.get(block));
+      leaving.delete(block);
+      rows.set(block, row);
     },
-    clear: () => {
-      for (const block of leaving.keys()) stay(block);
-
-      rows.clear();
+    seeded: () => {
+      read = true;
+    },
+    lost: () => {
+      for (const block of rows.keys()) leave(block);
     },
   };
 };

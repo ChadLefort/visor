@@ -175,9 +175,10 @@ type RexNotifierOptions = {
 const seedPaneStatuses = async (
   rex: Pick<RexBridge, 'sessions'>,
   knownStatus: Map<string, RexStatus>,
-  agent: (session: string, block: string) => void,
+  agent: (session: string, block: string) => Promise<void>,
 ) => {
   const listed = await rex.sessions().catch(() => undefined);
+  const shown: Promise<void>[] = [];
 
   if (!listed?.available) return;
 
@@ -186,10 +187,12 @@ const seedPaneStatuses = async (
       for (const pane of window.panes) {
         knownStatus.set(pane.id, pane.status);
 
-        if (pane.chatHarness) agent(session.id, pane.id);
+        if (pane.chatHarness) shown.push(agent(session.id, pane.id));
       }
     }
   }
+
+  await Promise.all(shown);
 };
 
 type Noticed = 'blocked' | 'done';
@@ -292,10 +295,7 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
   };
 
   const agentRow = (session: string, block: string) =>
-    void showAgent(options, () => (closed ? undefined : knownStatus.get(block)), {
-      session,
-      block,
-    });
+    showAgent(options, () => (closed ? undefined : knownStatus.get(block)), { session, block });
 
   const handleStatus = (block: string, status: RexStatus, session: string) => {
     const previous = knownStatus.get(block);
@@ -308,7 +308,7 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
 
     // oxlint-disable-next-line visor/comments
     // A pane blocks for a moment while its agent approves on its own, so a block shows once it holds.
-    if (status !== 'blocked') agentRow(session, block);
+    if (status !== 'blocked') void agentRow(session, block);
 
     if (!noticed(status, previous)) return;
 
@@ -317,7 +317,7 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
     const timer = setTimeout(() => {
       pending.delete(block);
 
-      if (status === 'blocked') agentRow(session, block);
+      if (status === 'blocked') void agentRow(session, block);
 
       void inspectAndAnnounce(options, still, { session, block, status });
     }, debounceMs);
@@ -339,8 +339,8 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
   const connect = async () => {
     if (closed || stopWatch || !rex.hasSocket()) return;
 
-    options.agents?.clear();
     await seedPaneStatuses(rex, knownStatus, agentRow);
+    options.agents?.seeded();
 
     if (closed || stopWatch) return;
 
@@ -348,7 +348,7 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
       status: handleStatus,
       ended: () => {
         stopWatch = undefined;
-        options.agents?.clear();
+        options.agents?.lost();
         retry();
       },
     });
