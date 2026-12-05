@@ -52,6 +52,19 @@ extension XCTestCase {
   func hittable(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
     waitUntil(element, "isHittable == true", timeout: timeout)
   }
+
+  func sendFromElsewhere(_ content: String, to key: String) async throws {
+    var request = URLRequest(url: try XCTUnwrap(URL(string: "\(Demo.server)/api/tickets/\(key)/messages")))
+
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue(Demo.server, forHTTPHeaderField: "Origin")
+    request.httpBody = try JSONEncoder().encode(["content": content, "requestId": UUID().uuidString])
+
+    let (_, response) = try await URLSession.shared.data(for: request)
+
+    XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 202)
+  }
 }
 
 @MainActor

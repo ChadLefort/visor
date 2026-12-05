@@ -307,6 +307,32 @@ final class ConversationTests: DemoTestCase {
     app.buttons["Send"].firstMatch.tap()
   }
 
+  func testTranscriptFollowsRepliesItDidNotSend() async throws {
+    try requireWritableDemo()
+    visit("visor://chat/TEST-428")
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
+
+    for away in [false, true] {
+      if away { XCUIDevice.shared.press(.home) }
+
+      var last = ""
+
+      for turn in 1...3 {
+        last = "Arrived \(away ? "away" : "open") \(turn): summarise the chamber results in a few paragraphs."
+        try await sendFromElsewhere(last, to: "TEST-428")
+      }
+
+      if away { app.activate() }
+
+      let reply = app.descendants(matching: .any).matching(
+        NSPredicate(format: "label BEGINSWITH %@", "Noted: \"\(last)"))
+
+      XCTAssertTrue(reply.firstMatch.waitForExistence(timeout: 30))
+      XCTAssertFalse(
+        waitUntil(timeout: 3) { self.app.buttons["Latest message"].exists }, "Stopped short of the latest reply")
+    }
+  }
+
   // A transcript a little taller than the screen drew nothing when it opened, though its rows had
   // frames. The demo's TEST-428 is that long after two more exchanges, so it opens again after each of
   // three and looks at the pixels. It sends, so only against a fresh demo of this test's own.

@@ -270,7 +270,9 @@ struct ConversationView: View {
       geometry.contentSize.height <= geometry.visibleRect.height + 24
         || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
     } action: { _, isNear in
-      atLatest = isNear
+      // oxlint-disable-next-line visor/comments
+      // A reply landing all at once can leave the bottom out of view for a pass, so only a scroll stops following.
+      if isNear || userScrolling { atLatest = isNear }
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
