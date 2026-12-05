@@ -6,7 +6,7 @@
   padding: 0 6px 0 4px;
   border-radius: var(--radius-xs);
   background: var(--surface-active);
-  color: var(--text);
+  color: var(--agent-tone, var(--text));
   line-height: 1.45;
   vertical-align: baseline;
 }
