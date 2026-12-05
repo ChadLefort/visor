@@ -2156,5 +2156,123 @@
       "needs": 0,
       "detail": "Implement"
     }
+  },
+  {
+    "name": "an agent in a Rex pane shows as a run with no stages, and one it showed that waits on the owner leads",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [],
+    "agents": [
+      {
+        "key": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000002",
+        "title": "Fframes promo videos",
+        "stage": "Working",
+        "status": "running",
+        "detail": "Claude Code in fframes",
+        "since": "2026-11-20T11:58:00.000Z"
+      },
+      {
+        "key": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000003",
+        "title": "Rex setup on Windows via SSH",
+        "stage": "Needs you",
+        "status": "blocked",
+        "detail": "Codex in homelab",
+        "since": "2026-11-20T11:50:00.000Z"
+      }
+    ],
+    "startedAt": {
+      "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000002": 1795175880
+    },
+    "previous": {
+      "runs": [
+        {
+          "key": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000003",
+          "title": "Rex setup on Windows via SSH",
+          "stage": "Needs you",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "blocked",
+          "startedAt": 1763639400,
+          "chat": true
+        }
+      ],
+      "running": 0,
+      "needs": 1,
+      "detail": "Codex in homelab"
+    },
+    "expected": {
+      "runs": [
+        {
+          "key": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000002",
+          "title": "Fframes promo videos",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 1795175880,
+          "chat": true
+        },
+        {
+          "key": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000003",
+          "title": "Rex setup on Windows via SSH",
+          "stage": "Needs you",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "blocked",
+          "startedAt": 1763639400,
+          "chat": true
+        }
+      ],
+      "running": 1,
+      "needs": 1,
+      "detail": "Codex in homelab"
+    },
+    "ended": {
+      "runs": [
+        {
+          "key": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000003",
+          "title": "Rex setup on Windows via SSH",
+          "stage": "Needs you",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "blocked",
+          "startedAt": 1763639400,
+          "chat": true
+        }
+      ],
+      "running": 0,
+      "needs": 0,
+      "detail": "Codex in homelab"
+    }
+  },
+  {
+    "name": "an agent's pane that stopped leaves the ended activity",
+    "now": "2026-11-20T12:00:00.000Z",
+    "tickets": [],
+    "agents": [],
+    "startedAt": {},
+    "previous": {
+      "runs": [
+        {
+          "key": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000002",
+          "title": "Fframes promo videos",
+          "stage": "Working",
+          "stageIndex": 0,
+          "stageCount": 1,
+          "status": "running",
+          "startedAt": 1795175880,
+          "chat": true
+        }
+      ],
+      "running": 1,
+      "needs": 0,
+      "detail": "Claude Code in fframes"
+    },
+    "expected": null,
+    "ended": {
+      "runs": [],
+      "running": 0,
+      "needs": 0,
+      "detail": "Done"
+    }
   }
 ]

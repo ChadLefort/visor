@@ -1,3 +1,4 @@
+import type { AgentPaneActivity } from '@visor/shared/notifications/push';
 import {
   REX_EVENTS,
   RexActionSchema,
@@ -339,6 +340,7 @@ export const createRexRoutes = (
   agents: AgentLauncher,
   terminalChat: TerminalChatService = createTerminalChatService(),
   known: KnownDirectory = async () => false,
+  agentPanes: () => AgentPaneActivity[] = () => [],
 ) =>
   new Hono<ApiEnv>()
     .basePath('/rex')
@@ -350,6 +352,7 @@ export const createRexRoutes = (
       await next();
     })
     .get('/sessions', async (c) => c.json(await rex.sessions()))
+    .get('/activity', (c) => c.json(agentPanes()))
     .get('/events', (c) => statusEvents(rex, c.req.raw, hooks(c)))
     .post(
       '/sessions',

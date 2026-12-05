@@ -279,7 +279,17 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createCalendarRoutes(app.calendar, app.dashboard))
     .route('/', createPlanningRoutes(app.planning))
     .route('/', createTerminalRoutes(app, app.terminals, hooks, app.terminalChat, app.code.allowed))
-    .route('/', createRexRoutes(app.rex, hooks, app.agents, app.terminalChat, app.code.allowed))
+    .route(
+      '/',
+      createRexRoutes(
+        app.rex,
+        hooks,
+        app.agents,
+        app.terminalChat,
+        app.code.allowed,
+        app.agentPanes.list,
+      ),
+    )
     .route('/', createInstalledToolsRoutes(app.installedTools))
     .route('/', createDeployRoutes(app))
     .route('/', createGithubImageRoutes(app.panels))

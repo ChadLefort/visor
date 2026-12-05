@@ -44,6 +44,7 @@ private struct RunsCase: Decodable, Sendable, CustomTestStringConvertible {
   let now: String
   let tickets: [Ticket]
   let linked: [LinkedNow]?
+  let agents: [AgentPaneActivity]?
   let previous: RunsActivity?
   let startedAt: [String: TimeInterval]
   let expected: RunsActivity?
@@ -55,15 +56,46 @@ private struct RunsCase: Decodable, Sendable, CustomTestStringConvertible {
 @Test(arguments: try sharedFixture("apps/app/src/server/push/activities.fixtures.json", as: [RunsCase].self))
 private func theActivityShowsWhatTheServerPushes(_ item: RunsCase) throws {
   let now = try #require(ISO8601.date(item.now))
-  let content = RunsActivity.of(item.tickets, linked: item.linked ?? [], previous: item.previous, now: now) {
+  let content = RunsActivity.of(
+    item.tickets, linked: item.linked ?? [], agents: item.agents ?? [], previous: item.previous, now: now
+  ) {
     item.startedAt[$0] ?? now.timeIntervalSince1970
   }
 
   #expect(content == item.expected)
 
   if let ended = item.ended {
-    #expect(RunsActivity.ended(item.previous, item.tickets, linked: item.linked ?? []) == ended)
+    #expect(
+      RunsActivity.ended(item.previous, item.tickets, linked: item.linked ?? [], agents: item.agents ?? []) == ended)
   }
+}
+
+@Test func anAgentsRowOpensItsPaneAndOffersNothingToStop() throws {
+  let cases = try sharedFixture("apps/app/src/server/push/activities.fixtures.json", as: [RunsCase].self)
+  let panes = cases.flatMap { $0.expected?.runs ?? [] }.filter { $0.key.hasPrefix("rex:") }
+
+  #expect(!panes.isEmpty)
+
+  for var run in panes {
+    run.mac = "signed"
+
+    #expect(run.pane?.session == "session:00000000-0000-4000-8000-000000000001")
+    #expect(
+      ["block:00000000-0000-4000-8000-000000000002", "block:00000000-0000-4000-8000-000000000003"]
+        .contains(run.pane?.block ?? ""))
+    #expect(run.claim == nil)
+  }
+}
+
+@Test func aKeyThatOnlyLooksLikeAPanesOpensNoPane() {
+  let run = { (key: String) in
+    RunsActivity.Run(key: key, title: "", stage: "", stageIndex: 0, stageCount: 1, status: .running, startedAt: 0)
+  }
+
+  #expect(run("rex:block:x").pane == nil)
+  #expect(run("rex:").pane == nil)
+  #expect(run("TEST-1").pane == nil)
+  #expect(run("rex:session:a:block:b:block:c").pane?.block == "block:b:block:c")
 }
 
 @Test func theContentEncodesAsTheServerSendsIt() throws {

@@ -70,7 +70,9 @@ public struct UnsignedRun: LocalizedError {
 
 extension RunsActivity.Run {
   public var claim: RunClaim? {
-    mac.map { RunClaim(key: key, stageId: stageId, stage: stage, title: title, instance: instance, mac: $0) }
+    guard pane == nil else { return nil }
+
+    return mac.map { RunClaim(key: key, stageId: stageId, stage: stage, title: title, instance: instance, mac: $0) }
   }
 }
 
@@ -81,11 +83,14 @@ extension RunsActivity {
   }
 
   public static func next(
-    _ conversations: [Ticket], linked: [LinkedNow], previous: RunsActivity?, now: Date, signingWith key: String?
+    _ conversations: [Ticket], linked: [LinkedNow], agents: [AgentPaneActivity], previous: RunsActivity?, now: Date,
+    signingWith key: String?
   ) -> Step {
-    let built = of(conversations, linked: linked, previous: previous, now: now) { _ in now.timeIntervalSince1970 }
+    let built = of(conversations, linked: linked, agents: agents, previous: previous, now: now) { _ in
+      now.timeIntervalSince1970
+    }
 
-    guard let built else { return .end(ended(previous, conversations, linked: linked)) }
+    guard let built else { return .end(ended(previous, conversations, linked: linked, agents: agents)) }
 
     return .show(key.map(built.signed(with:)) ?? built)
   }

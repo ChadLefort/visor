@@ -243,7 +243,11 @@ const LiveActivityRunSchema = z.strictObject({
    */
   status: z.enum(['running', 'approval', 'blocked', 'question', 'reply', 'completed', 'done']),
   startedAt: z.int(),
-  /** Set only for a chat, which has no stages: its stage is its status line, as "Working". */
+  // oxlint-disable-next-line visor/comments
+  /**
+   * Set for a chat or an agent's Rex pane, which have no stages: its stage is its status line, as
+   * "Working". A pane's key is its `rexPaneKey`.
+   */
   chat: z.optional(z.literal(true)),
   instance: z.optional(
     z.strictObject({
@@ -263,6 +267,17 @@ export const LinkedActivitySchema = z.extend(
 );
 
 export type LinkedActivity = z.infer<typeof LinkedActivitySchema>;
+
+export const AgentPaneActivitySchema = z.strictObject({
+  key: z.string().check(z.minLength(1), z.maxLength(200)),
+  title: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.title)),
+  stage: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.stage)),
+  status: z.enum(['running', 'blocked']),
+  detail: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.detail)),
+  since: z.string(),
+});
+
+export type AgentPaneActivity = z.infer<typeof AgentPaneActivitySchema>;
 
 export const LiveActivityContentSchema = z.strictObject({
   runs: z.array(LiveActivityRunSchema).check(z.maxLength(LIVE_ACTIVITY_LIMITS.runs)),

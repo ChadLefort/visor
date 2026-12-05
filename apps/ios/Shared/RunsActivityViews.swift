@@ -141,8 +141,10 @@ private struct AskButtons: View {
         .buttonStyle(.plain)
       }
 
-      Link(destination: run.replyLink.url) {
-        ActivityButtonLabel(title: "Reply", tint: colors.text, ground: colors.button, height: 32)
+      if run.pane == nil {
+        Link(destination: run.replyLink.url) {
+          ActivityButtonLabel(title: "Reply", tint: colors.text, ground: colors.button, height: 32)
+        }
       }
       Link(destination: run.openLink.url) {
         ActivityButtonLabel(title: "Open", tint: colors.text, ground: colors.button, height: 32)

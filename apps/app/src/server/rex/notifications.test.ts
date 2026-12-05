@@ -5,6 +5,7 @@ import { rexPaneKey } from '@visor/shared/rex/rex';
 import type { RexSessions, RexStatus } from '@visor/shared/rex/rex';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { createAgentPanes } from './agent-panes';
 import type { RexPaneInfo, RexStatusListener } from './bridge';
 import { buildRexBlockedNotice, buildRexDoneNotice, createRexNotifier } from './notifications';
 
@@ -437,5 +438,88 @@ test('announces a finished turn once, unless the pane is open or it never worked
   await eventually(() => finished().length === 1);
   expect(finished()[0]?.title).toBe('Claude is done · visor');
 
+  notifier.close();
+});
+
+test('keeps an agent working or waiting in a pane on the Live Activity, and leaves out other programs', async () => {
+  let listener: RexStatusListener | undefined;
+
+  const statuses = new Map<string, RexStatus>([
+    [BLOCK, 'working'],
+    [MASCOT_BLOCK, 'working'],
+  ]);
+
+  const programs = new Map([
+    [BLOCK, 'claude'],
+    [MASCOT_BLOCK, 'bun'],
+  ]);
+
+  const pane = (id: string, program: string) => ({
+    id,
+    paneKey: rexPaneKey(SESSION, id),
+    label: program,
+    program,
+    chatHarness: program === 'claude' ? ('claude' as const) : null,
+    status: statuses.get(id) ?? 'idle',
+    rect: [0, 0, 1, 1] as [number, number, number, number],
+    floating: false,
+  });
+
+  const agents = createAgentPanes();
+
+  const notifier = createRexNotifier({
+    rex: {
+      hasSocket: () => true,
+      watchSocket: () => () => {},
+      sessions: async () => ({
+        available: true,
+        sessions: [
+          {
+            id: SESSION,
+            label: 'work',
+            active: 'window:1',
+            windows: [
+              {
+                id: 'window:1',
+                label: 'main',
+                focused: BLOCK,
+                zoomed: null,
+                panes: [pane(BLOCK, 'claude'), pane(MASCOT_BLOCK, 'bun')],
+              },
+            ],
+          },
+        ],
+        keys: {},
+        popups: [],
+      }),
+      watch: (next) => {
+        listener = next;
+
+        return () => {
+          listener = undefined;
+        };
+      },
+      paneInfo: async (_session, block) =>
+        baseInfo({ program: programs.get(block) ?? 'zsh', status: statuses.get(block) ?? 'idle' }),
+      screen: async () => ({ columns: 80, rows: 24, vt: '' }),
+    },
+    terminalChat: { peekPane: async () => undefined },
+    announce: async () => {},
+    agents,
+    debounceMs: 15,
+    reconnectMs: 1000,
+  });
+
+  notifier.start();
+  await eventually(() => listener !== undefined && agents.list().length === 1);
+  expect(agents.list()[0]).toMatchObject({ key: rexPaneKey(SESSION, BLOCK), status: 'running' });
+
+  statuses.set(BLOCK, 'blocked');
+  listener!.status(BLOCK, 'blocked', SESSION);
+  await eventually(() => agents.list()[0]?.status === 'blocked');
+  expect(agents.list()).toHaveLength(1);
+
+  listener!.ended();
+  expect(agents.list()).toEqual([]);
   notifier.close();
 });

@@ -149,6 +149,8 @@ import { createLinkedRecords } from '~/server/planning/linked-records';
 import { ownerPlanning } from '~/server/planning/owner-tools';
 import { createPushService } from '~/server/push/service';
 import { projectWorktrees } from '~/server/repositories/worktrees';
+import { createAgentPanes } from '~/server/rex/agent-panes';
+import type { AgentPanes } from '~/server/rex/agent-panes';
 import { createRexBridge } from '~/server/rex/bridge';
 import { createRexNotifier } from '~/server/rex/notifications';
 import { rexSocket } from '~/server/rex/socket';
@@ -940,12 +942,14 @@ const createInstancePush = (
   link: ReturnType<typeof createApplicationLink>,
   dashboard: () => Promise<Dashboard>,
   commits: { settled: number },
+  agentPanes: AgentPanes,
 ) =>
   createPushService({
     row: core.secrets('push'),
     dashboard,
     commits: () => commits.settled,
     quietChats: () => quietChats(core),
+    agentPanes: agentPanes.list,
     needs: () => core.late.needs().read(),
     externalCalendars: core.calendarSources.external,
     instances: async () => (await core.readSettings()).instances ?? [],
@@ -967,6 +971,7 @@ const createInstanceServices = (
   dashboard: () => Promise<Dashboard>,
   commits: CommitCounts,
   snapshot: (key: string) => Promise<{ messages: readonly Message[] }>,
+  agentPanes: AgentPanes,
 ) => {
   const later: { sharing?: SharingService } = {};
 
@@ -1019,7 +1024,7 @@ const createInstanceServices = (
     onLinked: core.tools.applyLink,
   });
 
-  const push = createInstancePush(core, link, dashboard, commits);
+  const push = createInstancePush(core, link, dashboard, commits, agentPanes);
 
   // Linked instances' certificates may come from an authority pinned on linking.
   const instanceStatus = createInstanceStatus(
@@ -1165,7 +1170,15 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     held: late.link().heldReminders(),
   }));
 
-  const instances = createInstanceServices(core, dashboard, commits.counts, views.snapshot);
+  const agentPanes = createAgentPanes();
+
+  const instances = createInstanceServices(
+    core,
+    dashboard,
+    commits.counts,
+    views.snapshot,
+    agentPanes,
+  );
 
   opened.link = instances.link;
 
@@ -1177,6 +1190,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     terminalChat: developer.terminalChat,
     announce: instances.push.announce,
     isViewing: instances.push.viewing,
+    agents: agentPanes,
   });
 
   return {
@@ -1185,6 +1199,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     browser: core.browser,
     ...developer,
     rexNotifications,
+    agentPanes,
     projects,
     views,
     lifecycle,
@@ -1663,6 +1678,7 @@ export const openApplication = async (options: ApplicationOptions) => {
       ...opened,
       frame,
       lentPanes: parts.lentPanes,
+      agentPanes: parts.agentPanes,
       terminalChat: parts.terminalChat,
       languageServer: parts.languageServer,
       localImage: (path: string) => localImage(path, options.confineTo),

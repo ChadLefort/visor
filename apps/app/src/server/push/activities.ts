@@ -9,6 +9,7 @@ import {
   LIVE_ACTIVITY_LIMITS,
 } from '@visor/shared/notifications/push';
 import type {
+  AgentPaneActivity,
   ApnsRelayRequest,
   LinkedActivity,
   LiveActivityContent,
@@ -128,6 +129,7 @@ export const linkedActivity = (
 type EntriesInput = {
   conversations: Ticket[];
   linked: LinkedNow;
+  agents: AgentPaneActivity[];
   quiet: ReadonlySet<string>;
   now: number;
 };
@@ -135,6 +137,7 @@ type EntriesInput = {
 export const activityEntries = ({
   conversations,
   linked,
+  agents,
   quiet,
   now,
 }: EntriesInput): ActivityEntry[] => [
@@ -167,6 +170,11 @@ export const activityEntries = ({
       ];
     }),
   ),
+  ...agents.map(({ key, title, stage, status, detail }) => ({
+    run: { key, title, stage, stageIndex: 0, stageCount: 1, status, chat: true as const },
+    detail,
+    quiet: false,
+  })),
 ];
 
 type ContentInput = {
@@ -224,7 +232,7 @@ export const activityContent = ({
 
 type Standing = { status: RunStatus; line?: string; detail?: string };
 
-const standings = (conversations: Ticket[], linked: LinkedNow) =>
+const standings = (conversations: Ticket[], linked: LinkedNow, agents: AgentPaneActivity[]) =>
   new Map<string, Standing>([
     ...conversations.map((ticket): [string, Standing] => [
       ticket.key,
@@ -240,14 +248,19 @@ const standings = (conversations: Ticket[], linked: LinkedNow) =>
         { status: activityStatus(item), line: item.activity?.stage, detail: item.activity?.detail },
       ]),
     ),
+    ...agents.map(({ key, status, stage, detail }): [string, Standing] => [
+      key,
+      { status, line: stage, detail },
+    ]),
   ]);
 
 export const endedContent = (
   previous: LiveActivityContent | undefined,
   conversations: Ticket[],
   linked: LinkedNow,
+  agents: AgentPaneActivity[],
 ): LiveActivityContent => {
-  const byId = standings(conversations, linked);
+  const byId = standings(conversations, linked, agents);
 
   const runs = (previous?.runs ?? []).flatMap((run) => {
     const standing = byId.get(idOf(run));
@@ -305,6 +318,7 @@ type Send = (activity: ApnsStartToken, message: ActivityMessage) => Promise<Apns
 type SyncInput = {
   dashboard: Dashboard;
   linked: LinkedNow;
+  agents: AgentPaneActivity[];
   now: number;
   activities: ApnsStartToken[];
   starts: ApnsStartToken[];
@@ -333,7 +347,10 @@ const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: 
     return (
       (await input.send(
         activity,
-        endMessage(endedContent(previous, sync.conversations, input.linked), input.now),
+        endMessage(
+          endedContent(previous, sync.conversations, input.linked, input.agents),
+          input.now,
+        ),
       )) === 'failed'
     );
   }
@@ -443,7 +460,11 @@ type Look = { id: string; source: string; status: Ticket['status']; updatedAt: s
 
 const HERE = '';
 
-const looksOf = (conversations: Ticket[], linked: LinkedNow): Look[] => [
+const looksOf = (
+  conversations: Ticket[],
+  linked: LinkedNow,
+  agents: AgentPaneActivity[],
+): Look[] => [
   ...conversations.map(({ key, status, updatedAt }) => ({
     id: key,
     source: HERE,
@@ -458,6 +479,12 @@ const looksOf = (conversations: Ticket[], linked: LinkedNow): Look[] => [
       updatedAt,
     })),
   ),
+  ...agents.map(({ key, status, since }) => ({
+    id: key,
+    source: HERE,
+    status,
+    updatedAt: since,
+  })),
 ];
 
 type Stock = {
@@ -511,13 +538,14 @@ export const createActivitySync = () => {
         ).values(),
       ];
 
-      const began = takeStock(stock, input, looksOf(conversations, input.linked));
+      const began = takeStock(stock, input, looksOf(conversations, input.linked, input.agents));
 
       const sync: Sync = {
         conversations,
         entries: activityEntries({
           conversations,
           linked: input.linked,
+          agents: input.agents,
           quiet: input.quiet,
           now: input.now,
         }),

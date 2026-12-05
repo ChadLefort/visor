@@ -13,6 +13,8 @@ import { JsonObjectSchema } from '@visor/shared/wire';
 import { clip } from '~/server/chats/text';
 import type { TerminalChatPeek, TerminalChatService } from '~/server/terminal-chat/service';
 
+import { agentPaneActivity } from './agent-panes';
+import type { AgentPanes } from './agent-panes';
 import type { RexBridge, RexPaneInfo } from './bridge';
 import { readRexPrompt, singleChoiceQuestion } from './respond';
 
@@ -165,6 +167,7 @@ type RexNotifierOptions = {
   terminalChat: Pick<TerminalChatService, 'peekPane'>;
   announce: (notice: PushNotice) => Promise<void>;
   isViewing?: (target: string) => boolean;
+  agents?: AgentPanes;
   debounceMs?: number;
   reconnectMs?: number;
 };
@@ -172,6 +175,7 @@ type RexNotifierOptions = {
 const seedPaneStatuses = async (
   rex: Pick<RexBridge, 'sessions'>,
   knownStatus: Map<string, RexStatus>,
+  agent: (session: string, block: string) => void,
 ) => {
   const listed = await rex.sessions().catch(() => undefined);
 
@@ -179,7 +183,11 @@ const seedPaneStatuses = async (
 
   for (const session of listed.sessions) {
     for (const window of session.windows) {
-      for (const pane of window.panes) knownStatus.set(pane.id, pane.status);
+      for (const pane of window.panes) {
+        knownStatus.set(pane.id, pane.status);
+
+        if (pane.chatHarness) agent(session.id, pane.id);
+      }
     }
   }
 };
@@ -243,6 +251,27 @@ const inspectAndAnnounce = async (
   }
 };
 
+const showAgent = async (
+  { rex, agents }: Pick<RexNotifierOptions, 'rex' | 'agents'>,
+  statusNow: () => RexStatus | undefined,
+  { session, block }: { session: string; block: string },
+) => {
+  const status = statusNow();
+
+  if (!agents) return;
+
+  if (status !== 'working' && status !== 'blocked') return agents.saw(block, undefined);
+
+  const info = await rex.paneInfo(session, block).catch(() => undefined);
+
+  if (statusNow() !== status) return;
+
+  agents.saw(
+    block,
+    info && agentPaneActivity(rexPaneKey(session, block), info, agents.since(block) ?? Date.now()),
+  );
+};
+
 export const createRexNotifier = (options: RexNotifierOptions) => {
   const { rex, debounceMs = DEFAULT_DEBOUNCE_MS, reconnectMs = DEFAULT_RECONNECT_MS } = options;
   const knownStatus = new Map<string, RexStatus>();
@@ -262,6 +291,12 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
     pending.delete(block);
   };
 
+  const agentRow = (session: string, block: string) =>
+    void showAgent(options, () => (closed ? undefined : knownStatus.get(block)), {
+      session,
+      block,
+    });
+
   const handleStatus = (block: string, status: RexStatus, session: string) => {
     const previous = knownStatus.get(block);
 
@@ -271,12 +306,19 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
 
     clearPending(block);
 
+    // oxlint-disable-next-line visor/comments
+    // A pane blocks for a moment while its agent approves on its own, so a block shows once it holds.
+    if (status !== 'blocked') agentRow(session, block);
+
     if (!noticed(status, previous)) return;
 
     const still = () => !closed && knownStatus.get(block) === status;
 
     const timer = setTimeout(() => {
       pending.delete(block);
+
+      if (status === 'blocked') agentRow(session, block);
+
       void inspectAndAnnounce(options, still, { session, block, status });
     }, debounceMs);
 
@@ -297,7 +339,8 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
   const connect = async () => {
     if (closed || stopWatch || !rex.hasSocket()) return;
 
-    await seedPaneStatuses(rex, knownStatus);
+    options.agents?.clear();
+    await seedPaneStatuses(rex, knownStatus, agentRow);
 
     if (closed || stopWatch) return;
 
@@ -305,6 +348,7 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
       status: handleStatus,
       ended: () => {
         stopWatch = undefined;
+        options.agents?.clear();
         retry();
       },
     });

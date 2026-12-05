@@ -35,7 +35,7 @@ enum LiveActivities {
       if DemoMode.activity != nil { return }
     #endif
 
-    guard let linked = await LinkedRuns.read(on: client) else { return }
+    guard let (linked, agents) = await ActivitySources.read(on: client) else { return }
 
     let conversations = dashboard.conversations
     // An ended activity stays listed until it's dismissed, and a chat's next turn needs a new one.
@@ -59,7 +59,7 @@ enum LiveActivities {
 
     guard let activity = activities.first else {
       if case .show(let content) = RunsActivity.next(
-        conversations, linked: linked, previous: nil, now: .now, signingWith: key)
+        conversations, linked: linked, agents: agents, previous: nil, now: .now, signingWith: key)
       {
         start(content)
       }
@@ -69,7 +69,9 @@ enum LiveActivities {
 
     let previous = activity.content.state
 
-    switch RunsActivity.next(conversations, linked: linked, previous: previous, now: .now, signingWith: key) {
+    switch RunsActivity.next(
+      conversations, linked: linked, agents: agents, previous: previous, now: .now, signingWith: key)
+    {
     case .show(let next):
       if next != previous { await activity.update(.init(state: next, staleDate: nil)) }
     case .end(let ended):
@@ -86,12 +88,12 @@ enum LiveActivities {
 }
 
 @MainActor
-private enum LinkedRuns {
+private enum ActivitySources {
   private static let fresh: TimeInterval = 10
   private static var heard: (origin: URL, at: Date, now: [LinkedNow])?
   private static var asked = 0
 
-  static func read(on client: VisorClient?) async -> [LinkedNow]? {
+  static func read(on client: VisorClient?) async -> (linked: [LinkedNow], agents: [AgentPaneActivity])? {
     guard let client else { return nil }
 
     let origin = client.server.origin
@@ -100,14 +102,21 @@ private enum LinkedRuns {
 
     let ask = asked
 
-    if let heard, heard.origin == origin, Date.now.timeIntervalSince(heard.at) < fresh { return whole(heard.now) }
+    guard let linked = await linked(on: client, from: origin),
+      let agents = try? await RexConnection.agentActivity(client),
+      ask == asked, linked.allSatisfy({ $0.error == nil })
+    else { return nil }
+
+    return (linked, agents)
+  }
+
+  private static func linked(on client: VisorClient, from origin: URL) async -> [LinkedNow]? {
+    if let heard, heard.origin == origin, Date.now.timeIntervalSince(heard.at) < fresh { return heard.now }
 
     guard let now = try? await client.linkedNow() else { return nil }
 
     heard = (origin, .now, now)
 
-    return ask == asked ? whole(now) : nil
+    return now
   }
-
-  private static func whole(_ now: [LinkedNow]) -> [LinkedNow]? { now.allSatisfy { $0.error == nil } ? now : nil }
 }

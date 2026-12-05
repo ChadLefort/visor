@@ -15,6 +15,7 @@ import {
   ShownNoticeSchema,
 } from '@visor/shared/notifications/push';
 import type {
+  AgentPaneActivity,
   ApnsActivity,
   ApnsActivityStart,
   ApnsBackgroundContent,
@@ -67,6 +68,7 @@ type PushOptions = {
    */
   commits?: () => number;
   quietChats: () => Promise<ReadonlySet<string>>;
+  agentPanes?: () => AgentPaneActivity[];
   needs?: () => Promise<Pick<Needs, 'rows' | 'loading'>>;
   /** Whether Home Assistant's or Google's calendars are read, which change without a commit. */
   externalCalendars?: () => Promise<boolean>;
@@ -103,7 +105,7 @@ type PushState = {
   relayLimits: Map<string, () => boolean>;
   polling: boolean;
   listening: boolean;
-  read?: { commits: number; held: string; linked: string; until: number };
+  read?: { commits: number; held: string; looked: string; until: number };
   heard: Map<string, { entry: LinkedNow[number]; at: number }>;
   listeners: Set<NoticeListener>;
   startError?: string;
@@ -627,9 +629,18 @@ const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard)
 
 const DESK_RECHECK_MS = 30_000;
 
-type Looked = { dashboard: Dashboard; linked: LinkedNow; now: number; quiet: ReadonlySet<string> };
+type Looked = {
+  dashboard: Dashboard;
+  linked: LinkedNow;
+  agents: AgentPaneActivity[];
+  now: number;
+  quiet: ReadonlySet<string>;
+};
 
-const syncActivities = async (state: PushState, { dashboard, linked, now, quiet }: Looked) => {
+const syncActivities = async (
+  state: PushState,
+  { dashboard, linked, agents, now, quiet }: Looked,
+) => {
   const relay = apnsRelayOf(state);
 
   // It looks even with no activity yet, to know when each run began for one registered later.
@@ -642,6 +653,7 @@ const syncActivities = async (state: PushState, { dashboard, linked, now, quiet 
   const { activities, starts, holding } = await state.activities.sync({
     dashboard,
     linked,
+    agents,
     now,
     activities: before.activities,
     starts: before.activityStarts,
@@ -773,12 +785,12 @@ const linkedNow = async (state: PushState): Promise<LinkedNow> => {
   return holding(state, linked, Date.now());
 };
 
-const unchanged = (state: PushState, commits: number, linked: string) =>
+const unchanged = (state: PushState, commits: number, looked: string) =>
   state.listening &&
   state.read !== undefined &&
   state.read.commits === commits &&
   state.read.held === heldNow(state) &&
-  state.read.linked === linked &&
+  state.read.looked === looked &&
   Date.now() < state.read.until;
 
 const poll = async (state: PushState) => {
@@ -800,7 +812,8 @@ const poll = async (state: PushState) => {
 
     const commits = state.options.commits?.();
     const linked = await linkedNow(state);
-    const looked = JSON.stringify(linked);
+    const agents = state.options.agentPanes?.() ?? [];
+    const looked = JSON.stringify([linked, agents]);
 
     if (commits !== undefined && unchanged(state, commits, looked)) return;
 
@@ -821,7 +834,7 @@ const poll = async (state: PushState) => {
     const notices = state.watch(dashboard, seen, now);
 
     if (commits !== undefined) {
-      state.read = { commits, held, linked: looked, until: readAgainAt(dashboard, now, external) };
+      state.read = { commits, held, looked, until: readAgainAt(dashboard, now, external) };
     }
 
     // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
@@ -835,7 +848,7 @@ const poll = async (state: PushState) => {
 
     await clearStale(state, state.watch.live());
 
-    await syncActivities(state, { dashboard, linked, now, quiet });
+    await syncActivities(state, { dashboard, linked, agents, now, quiet });
 
     await syncBadge(state);
 

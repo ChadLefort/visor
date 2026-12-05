@@ -145,7 +145,7 @@ private func actsOnALiveActivityRunOnlyAsTheServerSignedIt(_ test: EnvelopeFixtu
 
   guard
     case .end(let ended) = RunsActivity.next(
-      [], linked: [], previous: previous, now: .now, signingWith: pushKey)
+      [], linked: [], agents: [], previous: previous, now: .now, signingWith: pushKey)
   else {
     Issue.record("Nothing running here should end the activity")
 
@@ -163,7 +163,7 @@ private func actsOnALiveActivityRunOnlyAsTheServerSignedIt(_ test: EnvelopeFixtu
 
   guard
     case .show(let shown) = RunsActivity.next(
-      [running], linked: [], previous: nil, now: .now, signingWith: pushKey)
+      [running], linked: [], agents: [], previous: nil, now: .now, signingWith: pushKey)
   else {
     Issue.record("A running ticket should show")
 
@@ -172,7 +172,9 @@ private func actsOnALiveActivityRunOnlyAsTheServerSignedIt(_ test: EnvelopeFixtu
 
   #expect(shown.runs.allSatisfy { $0.claim?.holds(under: [pushKey]) == true })
 
-  guard case .show(let unsigned) = RunsActivity.next([running], linked: [], previous: nil, now: .now, signingWith: nil)
+  guard
+    case .show(let unsigned) = RunsActivity.next(
+      [running], linked: [], agents: [], previous: nil, now: .now, signingWith: nil)
   else {
     Issue.record("A running ticket should show")
 

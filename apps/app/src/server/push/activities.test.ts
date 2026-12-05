@@ -1,7 +1,11 @@
 import { expect, it } from 'bun:test';
 
 import { LinkedNowSchema } from '@visor/shared/link/link';
-import { LIVE_ACTIVITY_LIMITS, LiveActivityContentSchema } from '@visor/shared/notifications/push';
+import {
+  AgentPaneActivitySchema,
+  LIVE_ACTIVITY_LIMITS,
+  LiveActivityContentSchema,
+} from '@visor/shared/notifications/push';
 import type { LiveActivityContent } from '@visor/shared/notifications/push';
 import { TicketSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
@@ -22,11 +26,13 @@ const inputOf = (item: (typeof cases)[number]) => {
   const startedAt = new Map<string, number>(Object.entries(item.startedAt));
   const conversations = item.tickets.map((ticket) => z.parse(TicketSchema, ticket));
   const linked = z.parse(LinkedNowSchema, 'linked' in item ? item.linked : []);
+  const agents = z.parse(z.array(AgentPaneActivitySchema), 'agents' in item ? item.agents : []);
 
   return {
     conversations,
     linked,
-    entries: activityEntries({ conversations, linked, quiet: new Set(), now }),
+    agents,
+    entries: activityEntries({ conversations, linked, agents, quiet: new Set(), now }),
     previous: (item.previous ?? undefined) as LiveActivityContent | undefined,
     startedAt: (id: string) => startedAt.get(id) ?? now / 1000,
   };
@@ -42,7 +48,7 @@ for (const item of cases) {
     if (item.expected) z.parse(LiveActivityContentSchema, item.expected);
 
     if ('ended' in item) {
-      expect(endedContent(input.previous, input.conversations, input.linked)).toEqual(
+      expect(endedContent(input.previous, input.conversations, input.linked, input.agents)).toEqual(
         item.ended as LiveActivityContent,
       );
       z.parse(LiveActivityContentSchema, item.ended);
@@ -102,7 +108,7 @@ it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
   };
 
   const content = activityContent({
-    entries: activityEntries({ conversations: [], linked, quiet: new Set(), now: 0 }),
+    entries: activityEntries({ conversations: [], linked, agents: [], quiet: new Set(), now: 0 }),
     previous,
     startedAt: () => 1,
   });
@@ -166,6 +172,7 @@ it('masks what looks like a secret in what an activity shows, since the relay an
     entries: activityEntries({
       conversations: [leaked],
       linked: [],
+      agents: [],
       quiet: new Set(),
       now: at(one.now),
     }),

@@ -230,6 +230,30 @@ test("says when a pane's program changes its status, and only when its status ch
   stop();
 });
 
+test('says a pane that closes while its program works has gone idle', async () => {
+  await using rex = await rexFixture();
+  const changes: [string, string][] = [];
+
+  const stop = createRexBridge(rex.socket).watch({
+    status: (block, status) => changes.push([block, status]),
+    ended: () => {},
+  });
+
+  await eventually(() => rex.called('session.attach_all').length === 1);
+
+  rex.report(rex.beside, [{ state: 'working' }]);
+  await eventually(() => changes.length === 1);
+
+  rex.closes(rex.beside);
+  await eventually(() => changes.length === 2);
+  expect(changes).toEqual([
+    [rex.beside, 'working'],
+    [rex.beside, 'idle'],
+  ]);
+
+  stop();
+});
+
 test('keeps the newest status last when an older read is still answering', async () => {
   await using rex = await rexFixture();
   const changes: string[] = [];

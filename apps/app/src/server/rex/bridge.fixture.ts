@@ -346,31 +346,28 @@ const data = (socket: Socket, raw: Uint8Array) => {
   );
 };
 
-const blockEvent = (watchers: Set<Socket>, block: string, name: string) => {
+const sessionEvent = (watchers: Set<Socket>, event: { type: string; payload: unknown }) => {
   for (const watcher of watchers) {
     watcher.send(
       JSON.stringify({
         type: 'event',
         seq: 1,
-        payload: {
-          type: 'session_event',
-          payload: {
-            session_id: SESSION,
-            event: {
-              type: 'block_event',
-              payload: {
-                block_id: block,
-                creator_name: TERMINAL.creator,
-                name,
-                payload: { reason: 'report' },
-              },
-            },
-          },
-        },
+        payload: { type: 'session_event', payload: { session_id: SESSION, event } },
       }),
     );
   }
 };
+
+const blockEvent = (watchers: Set<Socket>, block: string, name: string) =>
+  sessionEvent(watchers, {
+    type: 'block_event',
+    payload: {
+      block_id: block,
+      creator_name: TERMINAL.creator,
+      name,
+      payload: { reason: 'report' },
+    },
+  });
 
 export const rexFixture = async ({
   sparse = false,
@@ -457,6 +454,10 @@ export const rexFixture = async ({
     report: (block: string, records: StatusRecords) => {
       statuses.records.set(block, records);
       blockEvent(watchers, block, 'program_status_changed');
+    },
+    closes: (block: string) => {
+      statuses.records.delete(block);
+      sessionEvent(watchers, { type: 'block_closed', payload: { block_id: block } });
     },
     runs: (block: string, foreground: ForegroundOverride) => {
       processes[block] = foreground;

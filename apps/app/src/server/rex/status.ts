@@ -32,10 +32,13 @@ const BlockEventSchema = z.object({
   type: z.literal('session_event'),
   payload: z.object({
     session_id: z.string(),
-    event: z.object({
-      type: z.literal('block_event'),
-      payload: z.object({ block_id: z.string(), name: z.string() }),
-    }),
+    event: z.discriminatedUnion('type', [
+      z.object({
+        type: z.literal('block_event'),
+        payload: z.object({ block_id: z.string(), name: z.string() }),
+      }),
+      z.object({ type: z.literal('block_closed'), payload: z.object({ block_id: z.string() }) }),
+    ]),
   }),
 });
 
@@ -95,10 +98,14 @@ export const followStatuses = async (
 
       if (!event.success) return;
 
-      const { session_id: session } = event.data.payload;
-      const { block_id: block, name } = event.data.payload.event.payload;
+      const { session_id: session, event: change } = event.data.payload;
+      const { block_id: block } = change.payload;
 
-      if (STATUS_EVENTS.has(name)) void status(session, block);
+      // oxlint-disable-next-line visor/comments
+      // Rex closes a pane, and a killed session's panes, with no program_status_removed, and a closed pane reads as idle.
+      if (change.type === 'block_closed') return void status(session, block);
+
+      if (STATUS_EVENTS.has(change.payload.name)) void status(session, block);
 
       // Rex has no dedicated program-change event, so any block event re-checks the foreground program.
       void programs?.(session, block);

@@ -87,6 +87,19 @@ public struct RunsActivity: Codable, Sendable, Hashable {
 
     public var id: String { instance.map { RunsActivity.linkedID($0.url, key) } ?? key }
     public var isChat: Bool { chat == true }
+
+    // oxlint-disable-next-line visor/comments
+    /// The Rex pane an agent's row stands for, read from its key, `rexPaneKey` in `packages/shared/src/rex/rex.ts`.
+    public var pane: (session: String, block: String)? {
+      guard key.hasPrefix("rex:") else { return nil }
+
+      let ids = key.dropFirst(4)
+
+      guard let split = ids.range(of: ":block:") else { return nil }
+
+      return (String(ids[..<split.lowerBound]), "block:" + ids[split.upperBound...])
+    }
+
     public var started: Date { Date(timeIntervalSince1970: startedAt) }
     public var progress: Double { Double(min(stageIndex + 1, stageCount)) / Double(max(stageCount, 1)) }
 
@@ -135,11 +148,11 @@ public struct RunsActivity: Codable, Sendable, Hashable {
   static func linkedID(_ url: String, _ key: String) -> String { "\(url) \(key)" }
 
   public static func of(
-    _ conversations: [Ticket], linked: [LinkedNow], previous: RunsActivity?, now: Date,
+    _ conversations: [Ticket], linked: [LinkedNow], agents: [AgentPaneActivity], previous: RunsActivity?, now: Date,
     startedAt: (String) -> TimeInterval
   ) -> RunsActivity? {
     let before = Dictionary((previous?.runs ?? []).map { ($0.id, $0) }) { first, _ in first }
-    let rows = entries(conversations, linked: linked, now: now).map { entry in
+    let rows = entries(conversations, linked: linked, agents: agents, now: now).map { entry in
       var run = entry.run
 
       run.startedAt = before[run.id]?.startedAt ?? startedAt(run.id)
@@ -172,7 +185,9 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     let detail: String?
   }
 
-  public static func ended(_ previous: RunsActivity?, _ conversations: [Ticket], linked: [LinkedNow]) -> RunsActivity {
+  public static func ended(
+    _ previous: RunsActivity?, _ conversations: [Ticket], linked: [LinkedNow], agents: [AgentPaneActivity]
+  ) -> RunsActivity {
     let here = conversations.map { ticket in
       (
         ticket.key,
@@ -188,7 +203,8 @@ public struct RunsActivity: Codable, Sendable, Hashable {
         )
       }
     }
-    let standings = Dictionary(here + there) { first, _ in first }
+    let panes = agents.map { ($0.key, Standing(status: $0.status, line: $0.stage, detail: $0.detail)) }
+    let standings = Dictionary(here + there + panes) { first, _ in first }
     let runs = (previous?.runs ?? []).compactMap { run -> Run? in
       var ended = run
       let standing = standings[run.id]
@@ -209,16 +225,25 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       runs: runs, running: 0, needs: 0, detail: runs.first.flatMap { standings[$0.id]?.detail } ?? "Done")
   }
 
-  private static func entries(_ conversations: [Ticket], linked: [LinkedNow], now: Date) -> [(detail: String, run: Run)]
-  {
+  private static func entries(
+    _ conversations: [Ticket], linked: [LinkedNow], agents: [AgentPaneActivity], now: Date
+  ) -> [(detail: String, run: Run)] {
     let here = conversations.filter { shows($0, now: now) }.map { ($0.activityDetail, run($0, startedAt: 0)) }
     let there = linked.flatMap { other in
       other.items.compactMap { item in
         item.activity.map { ($0.detail, run(item.key, $0, on: other.instance)) }
       }
     }
+    let panes = agents.map { agent in
+      (
+        agent.detail,
+        Run(
+          key: agent.key, title: agent.title, stage: agent.stage, stageIndex: 0, stageCount: 1, status: agent.status,
+          startedAt: 0, chat: true)
+      )
+    }
 
-    return here + there
+    return here + there + panes
   }
 
   static func run(_ key: String, _ activity: LinkedActivity, on member: LinkMember) -> Run {
@@ -270,6 +295,14 @@ extension Ticket {
   var unreadReply: Bool { isChat && ActivityStatus(self).finished && unseenCompletion == true }
 
   var activityLine: String { unreadReply ? "New reply" : statusLine }
+}
+
+public struct AgentPaneActivity: Decodable, Sendable, Hashable {
+  public let key: String
+  public let title: String
+  public let stage: String
+  public let status: ActivityStatus
+  public let detail: String
 }
 
 public struct LinkedActivity: Decodable, Sendable, Hashable {

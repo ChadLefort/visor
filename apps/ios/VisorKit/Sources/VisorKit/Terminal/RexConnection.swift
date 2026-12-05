@@ -315,6 +315,10 @@ public struct RexConnection: TerminalTransport {
     try await client.get("/api/rex/sessions")
   }
 
+  public static func agentActivity(_ client: VisorClient) async throws -> [AgentPaneActivity] {
+    try await client.get("/api/rex/activity")
+  }
+
   public static func statusStream(_ client: VisorClient) -> LiveStream {
     LiveStream(client: client, path: "/api/rex/events")
   }

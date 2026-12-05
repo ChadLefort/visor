@@ -21,11 +21,18 @@ extension RunsActivity.Run {
 
   func placed(_ text: String) -> String { instance.map { "\($0.name) · \(text)" } ?? text }
 
-  var openLink: DeepLink { instance.map { .linked(key, instance: $0.url) } ?? .chat(key) }
+  var openLink: DeepLink {
+    if let pane { return .rex(session: pane.session, block: pane.block) }
+
+    return instance.map { .linked(key, instance: $0.url) } ?? .chat(key)
+  }
+
   var replyLink: DeepLink { instance.map { .linked(key, instance: $0.url) } ?? .reply(key) }
 
   var ask: String {
     let name = isChat ? title : key
+
+    if pane != nil, status.needsOwner { return "\(name) needs you" }
 
     return switch status {
     case .approval: "\(name) is ready for \(stage)"
@@ -36,7 +43,7 @@ extension RunsActivity.Run {
   }
 
   var ringNumber: Int? { isChat ? nil : stageIndex + 1 }
-  var ringSymbol: String? { isChat ? "bubble.left.fill" : nil }
+  var ringSymbol: String? { pane != nil ? "apple.terminal.fill" : isChat ? "bubble.left.fill" : nil }
 }
 
 struct StageRing: View {

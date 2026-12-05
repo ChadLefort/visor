@@ -312,3 +312,21 @@ test('a new session can start an installed agent in one of the owner’s project
   ).toBe(400);
   expect(rex.called('session.create')).toHaveLength(1);
 });
+
+test("answers the agents working in Rex panes as their Live Activity rows, for the phone's own copy", async () => {
+  const row = {
+    key: 'rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-000000000002',
+    title: 'Fframes promo videos',
+    stage: 'Working',
+    status: 'running' as const,
+    detail: 'Claude Code in fframes',
+    since: '2026-12-05T12:00:00.000Z',
+  };
+
+  const response = await mountRoutes(
+    '/api',
+    createRexRoutes(createRexBridge(undefined), hooks, agents, undefined, undefined, () => [row]),
+  ).request('/api/rex/activity');
+
+  expect(await response.json()).toEqual([row]);
+});
