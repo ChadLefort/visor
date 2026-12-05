@@ -36,7 +36,7 @@ const useSidebarTickets = (dashboard: Dashboard, excluded: ReadonlySet<string>) 
 
       updateDashboard(client, (current) => ({
         ...current,
-        jira: { ...current.jira, candidates: list, error: undefined },
+        jira: { ...current.jira, candidates: list },
       }));
 
       return list;

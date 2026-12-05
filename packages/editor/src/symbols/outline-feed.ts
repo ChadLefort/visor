@@ -70,16 +70,6 @@ export const showingSymbolPanel = () => {
   };
 };
 
-export const focusSymbolPanel = () => {
-  const panel = document.querySelector('[data-symbol-panel]');
-
-  const find = (selector: string) => panel?.querySelector<HTMLElement>(selector);
-
-  (find('[role="row"][data-active]') ?? find('[role="row"]') ?? find('input'))?.focus();
-
-  return Boolean(panel);
-};
-
 export const useOutline = () => useStore(outline);
 
 export const useOutlineTrail = () => useStore(outline, (state) => state.trail);

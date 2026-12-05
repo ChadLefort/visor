@@ -90,8 +90,9 @@ export const MemberTask = defineTask<MemberInput, { phase: 'work' }, null>({
 
       await runtime.commit(async (tx) => {
         const { answered, text, ending } = await answerText(tx, child, settled);
+        const endedAt = runtime.now();
 
-        await settleRecord(tx, owner, id, answered, text);
+        await settleRecord(tx, owner, id, answered, text, endedAt);
 
         const found = findRun((await tx.doc(CouncilDoc, owner)).runs, run);
         const stored = found?.members[member];
@@ -101,7 +102,7 @@ export const MemberTask = defineTask<MemberInput, { phase: 'work' }, null>({
         if (found && stored?.state === 'running') {
           Object.assign(stored, await memberStats(tx, child), {
             state: answered ? 'done' : 'failed',
-            endedAt: runtime.now(),
+            endedAt,
             ...(answered ? { output: text } : { error: text.slice(0, 2000) }),
           });
 

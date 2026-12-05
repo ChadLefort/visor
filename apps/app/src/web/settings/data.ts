@@ -10,13 +10,12 @@ import { ApiError, call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
-import type { CapabilitiesApp, SetupApp } from '~/server/setup/route';
+import type { CapabilitiesApp } from '~/server/setup/route';
 
 export const SETTINGS_KEY = ['settings'] as const;
 export const SETTINGS_SAVE_KEY = ['settings', 'save'] as const;
 
 const capabilities = hc<CapabilitiesApp>('/api').capabilities;
-const setup = hc<SetupApp>('/api').setup;
 
 export const settingsProblem = (value: SettingsValues) => {
   if (!z.validate(SettingsValuesSchema, value)) {
@@ -57,12 +56,6 @@ export const putSettings = (update: SettingsUpdate) => {
 
 export const setSkillSlashOnly = (name: string, slashOnly: boolean) =>
   call(capabilities['skill-slash-only'].$post({ json: { name, slashOnly } }));
-
-export const installBundledSkills = (names: string[], force?: boolean) =>
-  call(setup.skills.install.$post({ json: force ? { names, force } : { names } }));
-
-export const removeBundledSkills = (names: string[], force?: boolean) =>
-  call(setup.skills.remove.$post({ json: force ? { names, force } : { names } }));
 
 export const capabilitiesOptions = queryOptions({
   queryKey: ['capabilities'],

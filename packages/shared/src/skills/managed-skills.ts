@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 export const SKILL_MANIFEST_FILE = '.visor-skill.json';
 export const SKILL_MANIFEST_VERSION = 1;
-export const SKILL_NAME_PATTERN = /^[\w-]{1,64}$/;
+export const SKILL_NAME_PATTERN = /^[A-Za-z0-9][\w-]{0,63}$/;
 
 export const MANAGED_SKILL_STATUSES = [
   'current',

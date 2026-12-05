@@ -217,6 +217,7 @@ test('delegates to visor skill when the CLI advertises skills, including externa
 
   await manager.install(owner, []);
   await manager.install(owner, ['visor-private-cli'], true);
+  await manager.remove(owner, ['--force']);
 
   expect(calls).toEqual([
     ['/opt/dessa/visor', 'skill', 'status', '--dir', owner, '--json'],
@@ -225,11 +226,13 @@ test('delegates to visor skill when the CLI advertises skills, including externa
       '/opt/dessa/visor',
       'skill',
       'setup',
-      'visor-private-cli',
       '--dir',
       owner,
       '--force',
       '--json',
+      '--',
+      'visor-private-cli',
     ],
+    ['/opt/dessa/visor', 'skill', 'remove', '--dir', owner, '--json', '--', '--force'],
   ]);
 });

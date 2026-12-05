@@ -2,7 +2,14 @@ import { expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
-import { createRegistry, Harness, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import {
+  CompactionEntry,
+  createRegistry,
+  Harness,
+  LiveDoc,
+  MemoryStorage,
+  UserEntry,
+} from '@earendil-works/pi-durable';
 import { sendEntry } from '@visor/shared/composer/send-notes';
 
 import {
@@ -287,6 +294,65 @@ it('attaches Claude artifact cards across earlier and latest pages using the lat
     expect(mergeClaudeArtifacts(stored, latest.messages)).toEqual([
       { id: 'art1', title: 'Renamed v2', url: 'https://claude.ai/code/artifact/art1' },
       { id: 'art2', title: 'From bash', url: 'https://claude.ai/artifact/art2' },
+    ]);
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+  }
+});
+
+it('projects compaction entries as a system row by entry kind instead of matching user text', async () => {
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry: createRegistry() },
+    BACKGROUND_CONTEXT,
+  );
+
+  try {
+    const conversation = await harness.root(BACKGROUND_CONTEXT);
+    const { id } = conversation;
+
+    const wrapped =
+      'The conversation history before this point was compacted into the following summary:\n\n<summary>\n## Goal\nShip compaction display.\n</summary>';
+
+    const quoted =
+      'The conversation history before this point was compacted into the following summary:\n\n<summary>\nQuoted by owner.\n</summary>';
+
+    const { first, second } = await conversation.commit(async (tx) => {
+      const initial = await tx.appendEntry(UserEntry, id, {
+        model: [{ role: 'user', content: 'Fix the login bug', timestamp: 1 }],
+      });
+
+      const first = await tx.appendEntry(CompactionEntry, id, {
+        head: initial.id,
+        data: { reason: 'threshold' },
+        model: [{ role: 'user', content: [{ type: 'text', text: wrapped }], timestamp: 2 }],
+      });
+
+      const second = await tx.appendEntry(CompactionEntry, id, {
+        head: initial.id,
+        data: { reason: 'manual' },
+        model: [{ role: 'user', content: 'Custom hook summary', timestamp: 3 }],
+      });
+
+      await tx.appendEntry(UserEntry, id, {
+        model: [{ role: 'user', content: quoted, timestamp: 4 }],
+      });
+
+      return { first, second };
+    }, BACKGROUND_CONTEXT);
+
+    const { messages } = await conversation.commit(
+      (tx) => readTranscript(tx, id),
+      BACKGROUND_CONTEXT,
+    );
+
+    expect(
+      messages.map(({ id: messageId, role, text }) => ({ id: messageId, role, text })),
+    ).toEqual([
+      { id: messages[0]?.id, role: 'user', text: 'Fix the login bug' },
+      { id: `${first.id}:compacted`, role: 'system', text: 'Conversation compacted' },
+      { id: `${second.id}:compacted`, role: 'system', text: 'Conversation compacted' },
+      { id: messages[3]?.id, role: 'user', text: quoted },
     ]);
   } finally {
     await harness.close(BACKGROUND_CONTEXT);

@@ -7,7 +7,7 @@ import { hc } from 'hono/client';
 import type { SetupApp } from '~/server/setup/route';
 
 const TOOLS_KEY = ['setup', 'tools'] as const;
-const SKILLS_KEY = ['setup', 'skills'] as const;
+export const SKILLS_KEY = ['setup', 'skills'] as const;
 
 const setup = hc<SetupApp>('/api').setup;
 
@@ -46,11 +46,17 @@ export const chosenSkills = async (client: QueryClient, declined: readonly strin
     .map((skill) => skill.name);
 };
 
+export const installSkills = (names: string[], force?: boolean) =>
+  call(setup.skills.install.$post({ json: force ? { names, force } : { names } }));
+
+export const removeSkills = (names: string[], force?: boolean) =>
+  call(setup.skills.remove.$post({ json: force ? { names, force } : { names } }));
+
 export const useInstallSkills = () => {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: (names: string[]) => call(setup.skills.install.$post({ json: { names } })),
+    mutationFn: (names: string[]) => installSkills(names),
     onSuccess: (checks) => client.setQueryData(SKILLS_KEY, checks),
     onError: () => client.invalidateQueries({ queryKey: SKILLS_KEY }),
   });

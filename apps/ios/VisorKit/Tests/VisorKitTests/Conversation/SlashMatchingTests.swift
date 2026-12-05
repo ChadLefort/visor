@@ -26,3 +26,13 @@ private struct SlashMatchingFixtures: Decodable {
     #expect(matches.map(\.name) == item.matches, "\(item.content)")
   }
 }
+
+@Test func recognizesSlashQueries() {
+  #expect(SlashMatching.isQuery("/"))
+  #expect(SlashMatching.isQuery("/in"))
+  #expect(SlashMatching.isQuery("/zzz"))
+  #expect(!SlashMatching.isQuery(""))
+  #expect(!SlashMatching.isQuery("todo"))
+  #expect(!SlashMatching.isQuery("/todo buy milk"))
+  #expect(!SlashMatching.isQuery("/todo\n"))
+}

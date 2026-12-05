@@ -37,6 +37,19 @@ it('outlines actual user turns and recognized visible stage contexts, not tools 
   expect(messages[0]?.text).toBe('{"keep":"literal"}\n\n**my text**');
 });
 
+it('omits compaction system rows from the outline', () => {
+  const items = conversationOutline([
+    { id: 'u1', role: 'user', text: 'Before compaction' },
+    { id: '2:compacted', role: 'system', text: 'Conversation compacted' },
+    { id: 'u2', role: 'user', text: 'After compaction' },
+  ]);
+
+  expect(items).toEqual([
+    { index: 0, kind: 'user', label: 'User: Before compaction' },
+    { index: 2, kind: 'user', label: 'User: After compaction' },
+  ]);
+});
+
 it('bounds previews without changing message bodies', () => {
   const items = conversationOutline([
     { id: 'long', role: 'user', text: 'x'.repeat(1000) },

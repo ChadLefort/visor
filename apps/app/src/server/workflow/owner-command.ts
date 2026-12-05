@@ -64,6 +64,7 @@ export const openCommand = (messages: readonly Message[]) => {
     .every(
       (message) =>
         message.shell ||
+        message.role === 'system' ||
         (message.role === 'user' && message.source === 'agent') ||
         (message.toolCallId === call.toolCallId && !message.error),
     );

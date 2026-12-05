@@ -33,7 +33,7 @@ Don't pass `--rebase-merges` or any option that drops commits, unless the reposi
 Read the failed logs before you edit. List the run's jobs with `--jq` (to keep large step lists under the 50KB shell limit) and read the failed jobs' logs, all in one code mode script:
 
 ```bash
-gh run view <run-id> --json jobs --jq '.jobs[] | {name, databaseId, conclusion}'
+gh run view <run-id> --json jobs --jq '[.jobs[] | {name, databaseId, conclusion}]'
 gh run view <run-id> --job <job-id> --log-failed
 ```
 

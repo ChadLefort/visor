@@ -154,3 +154,15 @@ it('shows an expanded skill command as the skill name with the request below it'
   expect(html).toContain('watch PR 12');
   expect(html).not.toContain('&lt;skill');
 });
+
+it('renders a compaction system row without owner attribution or error styling', () => {
+  const html = renderToStaticMarkup(
+    <MessageItem message={{ id: '4:compacted', role: 'system', text: 'Conversation compacted' }} />,
+  );
+
+  expect(html).toContain('system-message');
+  expect(html).toContain('Conversation compacted');
+  expect(html).not.toContain('system-error');
+  expect(html).not.toContain('message-user');
+  expect(html).not.toContain('Chell');
+});

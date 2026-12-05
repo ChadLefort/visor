@@ -15,14 +15,12 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
-import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
 import { configureModel } from '~/server/models/agent-model';
 import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { textOutput } from '~/server/tools/text-output';
 import { definitionScope } from '~/server/workflow/definition-catalog';
-import { itemWorkflow } from '~/server/workflow/item-workflow';
 
 import { ParentDoc, readOwnedItem } from '../documents';
 import type { StoredItem } from '../documents';
@@ -32,7 +30,14 @@ import type { AgentDefinition } from './agent-catalog';
 import { AgentsDoc, agentTaskId } from './documents';
 import type { StoredAgent } from './documents';
 import { answerText } from './ending';
-import { followUpSubagent, nameOf, runChild, SubagentReporter } from './follow-up';
+import {
+  childInstructions,
+  followUpSubagent,
+  itemReadOnly,
+  nameOf,
+  runChild,
+  SubagentReporter,
+} from './follow-up';
 
 export const ROLES = ['investigator', 'reviewer', 'implementer'] as const;
 
@@ -94,27 +99,6 @@ export type ChildSpec = {
   tools?: AgentChange['tools'];
 } & ({ readOnly: boolean } | { place: string });
 
-const SUBAGENT =
-  'You are a subagent: the conversation that delegated to you reads your final answer. Only the primary conversation reports or changes the stage, prepares the workspace and its services, asks the owner and starts chats, so put anything for those in your answer.';
-
-// Where the primary prepared the work, since a subagent can't prepare it.
-const workplace = (item: StoredItem | null | undefined) => {
-  if (!item?.workspace) return undefined;
-
-  const branch = item.branch ? ` on branch ${item.branch}` : '';
-
-  const services = item.services?.length
-    ? ` Its dev servers: ${item.services.map(({ service, origin }) => `${service} at ${origin}`).join(', ')}.`
-    : '';
-
-  return `You work in your primary's workspace, ${item.workspace}${branch}.${services}`;
-};
-
-const permission = (readOnly: boolean) =>
-  readOnly
-    ? 'You are read-only: inspect and report, never edit files or run mutating commands.'
-    : 'You may edit the shared worktree. Coordinate with the primary agent and keep to your assignment.';
-
 export const createChild = async (tx: Tx, spec: ChildSpec, ownership: ConversationOwnership) => {
   const { owner, definition, resolved } = spec;
   const created = await tx.createConversation({ ownership });
@@ -123,13 +107,10 @@ export const createChild = async (tx: Tx, spec: ChildSpec, ownership: Conversati
     ...(spec.cwd ? { cwd: spec.cwd } : {}),
     ...(spec.tools ? { tools: spec.tools } : {}),
     ...(resolved ? { model: resolved.model, thinkingLevel: resolved.thinkingLevel } : {}),
-    instructions: [
+    instructions: childInstructions(
       definition?.prompt,
-      SUBAGENT,
-      ...('place' in spec ? [spec.place] : [workplace(spec.item), permission(spec.readOnly)]),
-    ]
-      .filter(Boolean)
-      .join('\n\n'),
+      'place' in spec ? { place: spec.place } : { item: spec.item, readOnly: spec.readOnly },
+    ),
   });
   (await tx.doc(ParentDoc, created.id)).owner = owner;
 
@@ -149,6 +130,7 @@ export const agentRecord = (
     role: args.role,
     assignment: args.assignment.slice(0, 500),
     ...(definition ? { agentName: definition.name } : {}),
+    ...(definition?.prompt ? { prompt: definition.prompt } : {}),
     ...(definition?.color ? { color: definition.color } : {}),
     ...(definition?.icon ? { icon: definition.icon } : {}),
     ...(resolved
@@ -272,12 +254,7 @@ export const childModel = async (
 export const stageReadOnly = async (
   item: StoredItem | undefined,
   sources: Pick<AgentSources, 'settings'>,
-) =>
-  Boolean(
-    item &&
-    hasStages(item) &&
-    stageRefusal(item, 'mutate', itemWorkflow(workflowLookup(await sources.settings()), item)),
-  );
+) => itemReadOnly(item, workflowLookup(await sources.settings()));
 
 export type DelegateArgs = {
   role?: (typeof ROLES)[number];
@@ -355,6 +332,7 @@ const finishResume = async (
 };
 
 const resumeSubagent = async (
+  sources: Pick<AgentSources, 'settings'>,
   args: DelegateArgs & { resume: string },
   owner: ConversationId,
   api: ToolExecutionApi,
@@ -367,6 +345,8 @@ const resumeSubagent = async (
     ? await resolveRequestedModel(api, args.model, inherited?.thinkingLevel ?? 'medium')
     : undefined;
 
+  const workflowOf = workflowLookup(await sources.settings());
+
   const outcome = await followUpSubagent(
     api,
     {
@@ -378,6 +358,7 @@ const resumeSubagent = async (
       background: runInBackground,
       ownerTaskId: api.taskId,
       resolved,
+      workflowOf,
       onMissing: unknownAgent,
       onCouncil: () =>
         new Error("A council member can't be resumed; start a new subagent instead."),
@@ -427,7 +408,7 @@ export const delegateTo =
     if (args.resume) {
       const { owner } = await readOwnedItem(api, api.conversationId, context);
 
-      return resumeSubagent({ ...args, resume: args.resume }, owner, api, context);
+      return resumeSubagent(sources, { ...args, resume: args.resume }, owner, api, context);
     }
 
     if (!args.role) throw new Error('A subagent needs `role`.');

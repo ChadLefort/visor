@@ -96,6 +96,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
   private var lastTodaySeen: DayKey = selected
   private var inFlightKey: String? = null
   private var failedKey: String? = null
+  private var failedAt: Long = 0L
   private var cardWidth: Int = 0
   private var visible: Boolean = false
   private var lastTodosToken: Any? = null
@@ -188,6 +189,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     banner.addView(bannerText, ui.linear(0, ui.wrap(), 1f))
     retryButton.setOnClickListener {
       failedKey = null
+      failedAt = 0L
       render(System.currentTimeMillis(), allowFetch = true, force = true)
     }
     banner.addView(retryButton)
@@ -286,7 +288,6 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     val applied = CalendarLogic.applyTodoOverrides(listOf(item), todoOverrides).first()
     deps.onCalendarItem(applied) { todoId, done ->
       todoOverrides[todoId] = done
-      cache.clear()
       render(System.currentTimeMillis(), allowFetch = false)
     }
   }
@@ -319,20 +320,20 @@ class CalendarCard(private val deps: CardDeps) : CardView {
 
   private fun maybeFetch(range: CalendarRange, now: Long, force: Boolean) {
     val key = rangeKey(range)
-    val cached = cache[key]
-    val stale = cached == null || cached.payload.reading || now - cached.fetchedAt >= CACHE_TTL_MS
-    if (!force && !stale) return
-    if (inFlightKey == key) return
+    if (!shouldFetch(key, cache[key], inFlightKey, failedKey, failedAt, now, force)) return
     inFlightKey = key
     deps.actions.calendar(range.start.toString(), range.end.toString()) { payload ->
       if (inFlightKey == key) inFlightKey = null
+      val finishedAt = System.currentTimeMillis()
       if (payload != null) {
         failedKey = null
-        cache[key] = CachedRange(payload, System.currentTimeMillis())
+        failedAt = 0L
+        cache[key] = CachedRange(payload, finishedAt)
       } else {
         failedKey = key
+        failedAt = finishedAt
       }
-      render(System.currentTimeMillis(), allowFetch = false)
+      render(finishedAt, allowFetch = false)
     }
   }
 
@@ -410,10 +411,26 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     if (showSide) dayPanel.set(listOf(selected), today, byDay, loading)
   }
 
-  private data class CachedRange(val payload: CalendarPayload, val fetchedAt: Long)
+  internal data class CachedRange(val payload: CalendarPayload, val fetchedAt: Long)
 
-  private companion object {
-    const val CACHE_MAX = 8
-    const val CACHE_TTL_MS = 120_000L
+  companion object {
+    private const val CACHE_MAX = 8
+    internal const val CACHE_TTL_MS = 120_000L
+    internal const val FAILURE_BACKOFF_MS = 60_000L
+
+    internal fun shouldFetch(
+      key: String,
+      cached: CachedRange?,
+      inFlightKey: String?,
+      failedKey: String?,
+      failedAt: Long,
+      now: Long,
+      force: Boolean,
+    ): Boolean {
+      if (inFlightKey == key) return false
+      if (force) return true
+      if (failedKey == key && now - failedAt < FAILURE_BACKOFF_MS) return false
+      return cached == null || cached.payload.reading || now - cached.fetchedAt >= CACHE_TTL_MS
+    }
   }
 }

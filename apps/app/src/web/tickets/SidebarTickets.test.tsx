@@ -77,6 +77,19 @@ test('auto-syncs assigned tickets when Jira REST is connected and updates the da
   ]);
 });
 
+test('preserves an existing Jira watcher error when assigned tickets refresh', async () => {
+  const { queryClient } = await renderPanel(
+    { ...dashboard, jira: { ...dashboard.jira, panel: true, error: 'No default model is set.' } },
+    () => [{ key: 'PROJ-77', summary: 'Assigned outside Visor' }],
+  );
+
+  await screen.findByRole('button', { name: 'Start PROJ-77: Assigned outside Visor' });
+  expect(queryClient.getQueryData<Dashboard>(DASHBOARD_KEY)?.jira).toMatchObject({
+    candidates: [{ key: 'PROJ-77', summary: 'Assigned outside Visor' }],
+    error: 'No default model is set.',
+  });
+});
+
 test('manual refresh stays silent on mount without REST, updates candidates, and expands Assigned when items arrive', async () => {
   setFold('assignedCollapsed', true);
 

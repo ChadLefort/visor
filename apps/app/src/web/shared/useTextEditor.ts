@@ -17,15 +17,18 @@ import { lengthLimit } from './length-limit';
 
 const fromProps = Annotation.define<boolean>();
 
+// oxlint-disable-next-line visor/comments
+// Chromium spellchecks placeholder text inside the editor despite spellcheck=false; generated content it skips.
 const unspelled = (text: string) => [
   placeholderText(() => {
     const span = document.createElement('span');
 
-    span.spellcheck = false;
-    span.textContent = text;
+    span.className = 'cm-placeholder-text';
+    span.dataset.placeholder = text;
 
     return span;
   }),
+  EditorView.baseTheme({ '.cm-placeholder-text::before': { content: 'attr(data-placeholder)' } }),
   EditorView.contentAttributes.of({ 'aria-placeholder': text }),
 ];
 

@@ -109,7 +109,7 @@ struct Composer: View {
 
   @ViewBuilder
   private var above: some View {
-    let needsCommands = !shell && text.hasPrefix("/") && !text.contains(where: \.isWhitespace)
+    let needsCommands = !shell && SlashMatching.isQuery(text)
 
     ComposerMenus(text: $text, commands: needsCommands ? commands : [], mentions: shell ? nil : mentions)
 

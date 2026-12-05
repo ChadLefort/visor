@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,11 +10,10 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
 import { durableId } from '~/server/runtime/durable-ids';
-import { sandboxRules } from '~/server/sandbox/rules';
-import { ParentDoc } from '~/server/workflow/documents';
+import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
 import type { PublishClaudeArtifactInput } from './cli';
-import { readClaudeArtifacts } from './documents';
+import { readClaudeArtifacts, recordClaudeArtifact } from './documents';
 import { createClaudeArtifactExtension } from './tool';
 
 const directories: string[] = [];
@@ -117,19 +116,68 @@ test('publishes from path with embedded HTML images, persists to owner conversat
   }
 });
 
-test('blocks hidden app files in sandboxed chats and requires source or instructions', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'visor-claude-sandbox-'));
-  const profile = join(home, '.config', 'visor');
+test('reports when an update request publishes a new artifact id instead of updating in place', async () => {
+  const extension = createClaudeArtifactExtension({
+    rules: [],
+    publish: async ({ title }) => ({
+      id: 'xyz',
+      title,
+      url: 'https://claude.ai/artifact/xyz',
+    }),
+  });
 
-  directories.push(home);
-  await mkdir(join(profile, 'chats'), { recursive: true });
-  await writeFile(join(profile, 'state.sqlite'), 'secret database');
-  await symlink(join(profile, 'state.sqlite'), join(home, 'note.md'));
+  const tool = extension.tools?.find((candidate) => candidate.name === 'claude_artifact');
+  const harness = await openHarness();
 
+  try {
+    const conversation = await harness.root(BACKGROUND_CONTEXT);
+
+    await conversation.commit(async (tx) => {
+      await recordClaudeArtifact(tx, conversation.id, {
+        id: 'abc',
+        title: 'Original',
+        url: 'https://claude.ai/artifact/abc',
+      });
+    }, BACKGROUND_CONTEXT);
+
+    const api = {
+      conversationId: conversation.id,
+      snapshot: async () => undefined,
+      commit: conversation.commit.bind(conversation),
+    } as never;
+
+    const result = await tool?.execute(
+      { title: 'Revised', instructions: 'Update heading', artifactId: 'abc' },
+      api,
+      BACKGROUND_CONTEXT,
+    );
+
+    const text = result?.output?.[0]?.type === 'text' ? result.output[0].text : '';
+
+    expect(text).toContain(
+      'Published a new Claude artifact "Revised" at https://claude.ai/artifact/xyz instead of updating "abc" in place.',
+    );
+    expect(text).not.toContain('Updated Claude artifact');
+
+    const stored = await conversation.commit(
+      (tx) => readClaudeArtifacts(tx, conversation.id),
+      BACKGROUND_CONTEXT,
+    );
+
+    expect(stored).toEqual([
+      { id: 'xyz', title: 'Revised', url: 'https://claude.ai/artifact/xyz' },
+      { id: 'abc', title: 'Original', url: 'https://claude.ai/artifact/abc' },
+    ]);
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+  }
+});
+
+test('refuses sandboxed chats and their subagents, and requires source or instructions otherwise', async () => {
   let published = 0;
 
   const extension = createClaudeArtifactExtension({
-    rules: sandboxRules({ profile, home, platform: process.platform, agentDir: home }),
+    rules: [],
     publish: async ({ title }) => {
       published += 1;
 
@@ -138,30 +186,73 @@ test('blocks hidden app files in sandboxed chats and requires source or instruct
   });
 
   const tool = extension.tools?.find((candidate) => candidate.name === 'claude_artifact');
+  const ownerId = durableId<ConversationId>(10);
+  const childId = durableId<ConversationId>(11);
 
-  const api = {
-    conversationId: 'c1',
-    env: new NodeExecutionEnv({ cwd: home }),
-    snapshot: async () => ({ item: { sandboxed: true } }),
-    commit: async () => {},
-  } as never;
+  const apiFor = (conversationId: ConversationId, sandboxed: boolean) =>
+    ({
+      conversationId,
+      snapshot: async (doc: unknown, docId: ConversationId) => {
+        if (doc === ParentDoc && docId === childId) return { owner: ownerId };
 
-  await expect(tool?.execute({ title: 'Empty' }, api, BACKGROUND_CONTEXT)).rejects.toThrow(
-    'Pass content, path, or instructions',
-  );
+        if (doc === ItemDoc && docId === ownerId) return { item: { sandboxed } };
+
+        return undefined;
+      },
+      commit: async () => {},
+    }) as never;
+
   await expect(
-    tool?.execute({ title: 'Leak', path: 'note.md' }, api, BACKGROUND_CONTEXT),
-  ).rejects.toThrow('private to the app');
+    tool?.execute({ title: 'Empty' }, apiFor(ownerId, false), BACKGROUND_CONTEXT),
+  ).rejects.toThrow('Pass content, path, or instructions');
+  await expect(
+    tool?.execute(
+      { title: 'Direct', content: '<p>hi</p>' },
+      apiFor(ownerId, true),
+      BACKGROUND_CONTEXT,
+    ),
+  ).rejects.toThrow("A sandboxed chat can't publish claude.ai artifacts");
+  await expect(
+    tool?.execute(
+      { title: 'From subagent', instructions: 'Build a page' },
+      apiFor(childId, true),
+      BACKGROUND_CONTEXT,
+    ),
+  ).rejects.toThrow("A sandboxed chat can't publish claude.ai artifacts");
   expect(published).toBe(0);
 });
 
-test('shows the prompt hint only for Claude providers when enabled and signed in', async () => {
-  const render = (provider: string | undefined, signedIn: boolean, enabled: boolean) => {
-    const extension = createClaudeArtifactExtension({ rules: [] }, () => Promise.resolve(signedIn));
+test('shows the prompt hint only for unsandboxed Claude providers when enabled and signed in', async () => {
+  const ownerId = durableId<ConversationId>(20);
+  const childId = durableId<ConversationId>(21);
+  let signInChecks = 0;
+
+  const render = (
+    provider: string | undefined,
+    signedIn: boolean,
+    enabled: boolean,
+    { sandboxed = false, subagent = false }: { sandboxed?: boolean; subagent?: boolean } = {},
+  ) => {
+    const extension = createClaudeArtifactExtension({ rules: [] }, () => {
+      signInChecks += 1;
+
+      return Promise.resolve(signedIn);
+    });
+
     const deferred = enabled ? (extension.tools ?? []) : [];
 
     return extension.sections?.[0]?.render(
       {
+        conversationId: subagent ? childId : ownerId,
+        read: {
+          snapshot: async (doc: unknown, docId: ConversationId) => {
+            if (doc === ParentDoc && docId === childId) return { owner: ownerId };
+
+            if (doc === ItemDoc && docId === ownerId) return { item: { sandboxed } };
+
+            return undefined;
+          },
+        },
         agent: {
           tools: [],
           deferred,
@@ -182,4 +273,12 @@ test('shows the prompt hint only for Claude providers when enabled and signed in
   expect(await render(undefined, true, true)).toBeUndefined();
   expect(await render('claude-code', false, true)).toBeUndefined();
   expect(await render('claude-code', true, false)).toBeUndefined();
+
+  const checksBeforeSandboxed = signInChecks;
+
+  expect(await render('claude-code', true, true, { sandboxed: true })).toBeUndefined();
+  expect(
+    await render('claude-code', true, true, { sandboxed: true, subagent: true }),
+  ).toBeUndefined();
+  expect(signInChecks).toBe(checksBeforeSandboxed);
 });

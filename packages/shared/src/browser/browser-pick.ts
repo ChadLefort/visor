@@ -126,3 +126,66 @@ export const messagePicks = (text: string) => {
 
   return { text: rest.trim(), picks };
 };
+
+export const pickHost = (page: string) => {
+  const url = URL.parse(page);
+
+  return url?.host ? `${url.host}${url.pathname === '/' ? '' : url.pathname}` : page;
+};
+
+export const pickFileName = (source?: string) => source?.split('/').pop() || undefined;
+
+export type PickDetailRow = { label: string; value: string };
+
+export type ParsedPickDetails = {
+  visibleRows: PickDetailRow[];
+  framework?: string;
+  html?: string;
+};
+
+const COMPONENTS_LABEL = /^Components \((\w+)\)$/;
+
+export const pickDetailLabel = (label: string) =>
+  COMPONENTS_LABEL.test(label) ? 'Components' : label;
+
+export const parsePickDetails = (details: string): ParsedPickDetails => {
+  const lines = details.split('\n');
+  const htmlIndex = lines.indexOf('HTML:');
+  const head = htmlIndex === -1 ? lines : lines.slice(0, htmlIndex);
+
+  const rows = head.flatMap((entry) => {
+    const split = entry.indexOf(': ');
+
+    return split > 0 ? [{ label: entry.slice(0, split), value: entry.slice(split + 2) }] : [];
+  });
+
+  const framework = rows.map((row) => COMPONENTS_LABEL.exec(row.label)?.[1]).find(Boolean);
+  const html = htmlIndex === -1 ? undefined : lines.slice(htmlIndex + 1).join('\n');
+
+  return {
+    visibleRows: rows.filter((row) => row.label !== 'Source'),
+    ...(framework ? { framework } : {}),
+    ...(html === undefined ? {} : { html }),
+  };
+};
+
+// A pick's screenshot is sent after the owner's own images, so the last ones are the picks'.
+export const splitMessagePicks = <T>(
+  text: string,
+  images: readonly T[],
+): { text: string; images: T[]; picks: (MessagePick & { image?: T })[] } => {
+  const parsed = messagePicks(text);
+
+  if (parsed.picks.length === 0) return { text, images: [...images], picks: [] };
+
+  const own = images.length - parsed.picks.length;
+
+  return {
+    text: parsed.text,
+    images: images.slice(0, Math.max(own, 0)),
+    picks: parsed.picks.map((pick, index) => ({
+      ...pick,
+      ...(own + index >= 0 ? { image: images[own + index] } : {}),
+    })),
+  };
+};

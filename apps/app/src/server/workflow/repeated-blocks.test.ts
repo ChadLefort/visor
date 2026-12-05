@@ -8,6 +8,7 @@ import {
   fauxToolCall,
 } from '@earendil-works/pi-ai/providers/faux';
 import {
+  CompactionEntry,
   createRegistry,
   defineExtension,
   defineTool,
@@ -16,11 +17,12 @@ import {
   MemoryStorage,
   ToolResultEntry,
   ToolTask,
+  UserEntry,
 } from '@earendil-works/pi-durable';
 import type { Conversation } from '@earendil-works/pi-durable';
 import { bool, obj, opt } from '@earendil-works/pi-schema';
 
-import { BLOCK_LIMIT, repeatedBlocksHook } from './repeated-blocks';
+import { BLOCK_LIMIT, repeatedBlocksHook, startsTurn } from './repeated-blocks';
 
 const harnesses: Harness[] = [];
 
@@ -117,4 +119,25 @@ test("a call that goes through, or the owner's next message, starts the count ag
 
   // Without the reset its first refusal would have ended the turn, before the answer.
   expect(requests.count).toBe(8);
+});
+
+test('a compaction entry does not start a new turn', async () => {
+  const { root } = await open([]);
+
+  const { user, compaction } = await root.commit(async (tx) => {
+    const user = await tx.appendEntry(UserEntry, root.id, {
+      model: [{ role: 'user', content: 'Keep going.', timestamp: 1 }],
+    });
+
+    const compaction = await tx.appendEntry(CompactionEntry, root.id, {
+      head: user.id,
+      data: { reason: 'threshold' },
+      model: [{ role: 'user', content: 'Summary.', timestamp: 2 }],
+    });
+
+    return { user, compaction };
+  }, CONTEXT);
+
+  expect(startsTurn(user)).toBe(true);
+  expect(startsTurn(compaction)).toBe(false);
 });

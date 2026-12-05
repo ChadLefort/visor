@@ -39,7 +39,7 @@ export const createStreamRoutes = (
     .basePath('/streams')
     .get('/', (c) => {
       const owner = ownerOf(c);
-      let opened = false;
+      let full = false;
       let dispose = () => {};
 
       const stream = createMultiplexStream(options, (sink) => {
@@ -55,21 +55,25 @@ export const createStreamRoutes = (
           },
         );
 
+        if (owned.closed()) {
+          return () => {};
+        }
+
         const session = hub.openSession(owner, sink);
 
         if (!session) {
+          full = true;
           owned.close();
 
           return () => {};
         }
 
-        opened = true;
         dispose = session.dispose;
 
         return owned.close;
       });
 
-      if (!opened) {
+      if (full) {
         return c.json({ error: 'Too many event streams are open.' }, 503);
       }
 

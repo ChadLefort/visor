@@ -1,3 +1,4 @@
+import { CompactionEntry } from '@earendil-works/pi-durable';
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { readSendMessage } from '@visor/shared/composer/send-notes';
 import { ImageAttachmentSchema } from '@visor/shared/images/attachments';
@@ -227,6 +228,12 @@ export const snapshotMessages = (
 ): Message[] =>
   [...entries].reverse().flatMap((entry) => {
     if (entry.kind === SHELL_CONTEXT_ENTRY || entry.kind === TICKET_CONTEXT_ENTRY) return [];
+
+    if (CompactionEntry.is(entry)) {
+      return [
+        { id: `${entry.id}:compacted`, role: 'system' as const, text: 'Conversation compacted' },
+      ];
+    }
 
     if (entry.kind === MCP_CALL_ENTRY) return mcpCallMessages(entry);
 

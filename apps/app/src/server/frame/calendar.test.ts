@@ -5,6 +5,7 @@ import { ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
 import type { CalendarList, CalendarSources } from '@visor/shared/calendar/calendar-sources';
 import type { FrameTheme } from '@visor/shared/frame/frame';
 import {
+  FRAME_CALENDAR_LIMITS,
   FrameCalendarRangeParamsSchema,
   FrameCalendarSchema,
 } from '@visor/shared/frame/frame-calendar';
@@ -249,6 +250,152 @@ describe('buildFrameCalendar', () => {
     expect(groupedRun?.cron?.runTimes?.length).toBeGreaterThan(4);
     expect(groupedRun?.cron?.runsLabel).toContain('runs');
     expect(result.errors).toEqual(['One sensor timed out', 'Google rate notice']);
+  });
+
+  it('keeps real events, todos, and snoozed chats when cron runs exceed the item limit', () => {
+    const monthRange = { start: '2026-11-30', end: '2027-01-11', timeZone: 'UTC' };
+    const clock = { now: Date.parse('2026-11-30T00:00:00.000Z'), timeZone: 'UTC' };
+
+    const crons = Array.from({ length: 4 }, (_, index) => ({
+      id: `cron-${index}`,
+      name: `Worker ${index}`,
+      enabled: true,
+      schedule: { kind: 'interval', every: 6, unit: 'hours' },
+      timeZone: 'UTC',
+      nextRunAt: '2026-11-30T01:00:00.000Z',
+      createdAt: '2026-11-01T00:00:00.000Z',
+    })) as unknown as Dashboard['crons'];
+
+    const sources: CalendarSources = {
+      events: [
+        {
+          id: 'event-last-day',
+          revision: 1,
+          createdAt: '2026-11-01T00:00:00.000Z',
+          updatedAt: '2026-11-01T00:00:00.000Z',
+          title: 'Visor event on last day',
+          body: '',
+          time: {
+            kind: 'timed',
+            start: '2027-01-10T15:00:00.000Z',
+            end: '2027-01-10T16:00:00.000Z',
+            timeZone: 'UTC',
+          },
+        },
+      ],
+      home: [
+        {
+          id: 'home-last-day',
+          calendar: { id: 'calendar.home', name: 'Home' },
+          title: 'Home event on last day',
+          time: { kind: 'all-day', startDate: '2027-01-10', endDate: '2027-01-11' },
+        },
+      ],
+      google: [
+        {
+          id: 'google-last-day',
+          calendar: { id: 'fam@group.calendar.google.com', name: 'Family' },
+          title: 'Google event on last day',
+          time: {
+            kind: 'timed',
+            start: '2027-01-10T18:00:00.000Z',
+            end: '2027-01-10T19:00:00.000Z',
+          },
+        },
+      ],
+    };
+
+    const list: CalendarList = {
+      newEvents: 'pi',
+      errors: [],
+      calendars: [{ key: 'pi', source: 'pi', name: 'Visor', writable: true, hidden: false }],
+    };
+
+    const dashboard = baseDashboard({
+      crons,
+      todos: [
+        {
+          id: 'todo-last-day',
+          title: 'Todo on last day',
+          dueAt: '2027-01-10T12:00:00.000Z',
+          revision: 1,
+          createdAt: '2026-11-01T00:00:00.000Z',
+          updatedAt: '2026-11-01T00:00:00.000Z',
+        },
+      ] as unknown as Dashboard['todos'],
+      chats: [
+        {
+          key: 'chat-last-day',
+          kind: 'chat',
+          summary: 'Snoozed on last day',
+          status: 'idle',
+          snoozedUntil: '2027-01-10T14:00:00.000Z',
+          updatedAt: '2026-11-30T00:00:00.000Z',
+        },
+      ] as unknown as Dashboard['chats'],
+    });
+
+    const result = z.parse(
+      FrameCalendarSchema,
+      buildFrameCalendar({ range: monthRange, sources, list, dashboard, theme: THEME, clock }),
+    );
+
+    expect(result.items).toHaveLength(FRAME_CALENDAR_LIMITS.items);
+    expect(result.items.slice(-5).map((item) => item.title)).toEqual([
+      'Home event on last day',
+      'Todo on last day',
+      'Snoozed on last day',
+      'Visor event on last day',
+      'Google event on last day',
+    ]);
+    expect(result.items.filter((item) => item.kind === 'run')).toHaveLength(
+      FRAME_CALENDAR_LIMITS.items - 5,
+    );
+  });
+
+  it('drops all cron runs when real events already fill the item limit', () => {
+    const events = Array.from({ length: FRAME_CALENDAR_LIMITS.items }, (_, index) => ({
+      id: `event-${index}`,
+      revision: 1,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      title: `Event ${String(index).padStart(3, '0')}`,
+      body: '',
+      time: {
+        kind: 'all-day' as const,
+        startDate: '2026-12-06',
+        endDate: '2026-12-07',
+      },
+    }));
+
+    const dashboard = baseDashboard({
+      crons: [
+        {
+          id: 'cron-early',
+          name: 'Early ping',
+          enabled: true,
+          schedule: { kind: 'interval', every: 6, unit: 'hours' },
+          timeZone: 'UTC',
+          nextRunAt: '2026-12-04T16:00:00.000Z',
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      ] as unknown as Dashboard['crons'],
+    });
+
+    const result = z.parse(
+      FrameCalendarSchema,
+      buildFrameCalendar({
+        range: RANGE,
+        sources: { events, home: [] },
+        list: { newEvents: 'pi', errors: [], calendars: [] },
+        dashboard,
+        theme: THEME,
+        clock: CLOCK,
+      }),
+    );
+
+    expect(result.items).toHaveLength(FRAME_CALENDAR_LIMITS.items);
+    expect(result.items.every((item) => item.kind === 'event')).toBe(true);
   });
 
   it('rejects reversed or oversized calendar range parameters', () => {

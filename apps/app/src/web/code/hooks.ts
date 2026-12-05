@@ -24,25 +24,57 @@ const useTrackOutsideCode = () => {
   }, [pathname, href]);
 };
 
+type SteppableHistory = Pick<
+  RouterHistory,
+  'back' | 'forward' | 'canGoBack' | 'location' | 'subscribe'
+>;
+
+const historyMax = new WeakMap<SteppableHistory, number>();
+
+const trackRouterHistory = (routeHistory: SteppableHistory) => {
+  const tracked = historyMax.get(routeHistory);
+
+  if (tracked !== undefined) return tracked;
+
+  const initial = routeHistory.location.state.__TSR_index;
+
+  historyMax.set(routeHistory, initial);
+  routeHistory.subscribe(({ location, action }) => {
+    const index = location.state.__TSR_index;
+    const previous = historyMax.get(routeHistory) ?? index;
+
+    historyMax.set(routeHistory, action.type === 'PUSH' ? index : Math.max(previous, index));
+  });
+
+  return initial;
+};
+
+const useTrackRouterHistory = () => {
+  const router = useRouter();
+
+  useEffect(() => {
+    trackRouterHistory(router.history);
+  }, [router.history]);
+};
+
 export const useCodeEverywhere = () => {
   useTrackOutsideCode();
+  useTrackRouterHistory();
   useLeaveGuard();
 };
 
-export const stepRouterHistory = (
-  routeHistory: Pick<RouterHistory, 'back' | 'forward' | 'canGoBack' | 'length' | 'location'>,
-  direction: HistoryDirection,
-  browserHistoryLength = window.history.length,
-) => {
+export const stepRouterHistory = (routeHistory: SteppableHistory, direction: HistoryDirection) => {
+  const max = trackRouterHistory(routeHistory);
+
   if (direction === 'back') {
-    if (!routeHistory.canGoBack() && browserHistoryLength < 2) return false;
+    if (!routeHistory.canGoBack()) return false;
 
     routeHistory.back();
 
     return true;
   }
 
-  if (routeHistory.location.state.__TSR_index >= routeHistory.length - 1) return false;
+  if (routeHistory.location.state.__TSR_index >= max) return false;
 
   routeHistory.forward();
 

@@ -124,10 +124,7 @@ const instanceConversations = (
 };
 
 const agentOptions = (agents: readonly StageAgentProgress[], wanted: string) =>
-  [...agents]
-    .sort(
-      (first, second) => Number(second.status === 'running') - Number(first.status === 'running'),
-    )
+  agents
     .filter((agent) => {
       const text = searchText(agent.agentName ?? '', agent.role, agent.id);
 

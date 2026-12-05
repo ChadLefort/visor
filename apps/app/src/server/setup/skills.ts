@@ -224,11 +224,12 @@ export const createCliSkills = (
       find(),
       'skill',
       verb,
-      ...names,
       '--dir',
       directory,
       ...(force ? ['--force'] : []),
       '--json',
+      '--',
+      ...names,
     ];
 
     const result = await run(args);

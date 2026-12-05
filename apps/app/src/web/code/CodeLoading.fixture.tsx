@@ -69,7 +69,7 @@ const CodePane = () => {
           setSearch((previous) => ({ ...previous, ...change }));
         }}
         stepHistory={
-          shell ? (direction) => stepRouterHistory(currentRouter.history, direction, 0) : undefined
+          shell ? (direction) => stepRouterHistory(currentRouter.history, direction) : undefined
         }
         directory={directories.data?.[0]?.path}
         directories={directories}

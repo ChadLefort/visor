@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
-import { ConversationIdle, defineTask, LiveDoc } from '@earendil-works/pi-durable';
+import { AgentDoc, ConversationIdle, defineTask, LiveDoc } from '@earendil-works/pi-durable';
 import type {
+  AgentChange,
   ConversationId,
   DocumentReader,
   RunningTask,
@@ -10,12 +11,16 @@ import type {
   Tx,
 } from '@earendil-works/pi-durable';
 import { hasStages, modelReference } from '@visor/shared/types';
+import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
+import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
 import { configureModel } from '~/server/models/agent-model';
 import { durableId } from '~/server/runtime/durable-ids';
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
 
 import { ItemDoc } from '../documents';
+import type { StoredItem } from '../documents';
+import { itemWorkflow } from '../item-workflow';
 import type { resolveAgentModel } from './agent-catalog';
 import { AGENT_REPORT_ENTRY, AgentsDoc, agentTaskId, agentWorking } from './documents';
 import type { StoredAgent } from './documents';
@@ -27,6 +32,7 @@ export const settleRecord = async (
   id: string,
   answered: boolean,
   text: string,
+  endedAt: number,
   taskId?: string,
 ) => {
   const record = (await tx.doc(AgentsDoc, owner)).agents[id];
@@ -35,6 +41,7 @@ export const settleRecord = async (
 
   record.status = answered ? 'reported' : 'blocked';
   record.summary = text.slice(0, 2000);
+  record.endedAt = endedAt;
 };
 
 export const nameOf = (agent: Pick<StoredAgent, 'agentName' | 'role'>) =>
@@ -68,7 +75,15 @@ export const runChild = async (
   return api.commit(async (tx) => {
     const { answered, text } = await answerText(tx, child, settled);
 
-    await settleRecord(tx, owner, String(api.taskId), answered, text, String(api.taskId));
+    await settleRecord(
+      tx,
+      owner,
+      String(api.taskId),
+      answered,
+      text,
+      api.now(),
+      String(api.taskId),
+    );
 
     return text;
   }, context);
@@ -161,7 +176,7 @@ export const SubagentReporter = defineTask<ReporterInput, ReporterState, null>({
       );
 
       await runtime.commit(async (tx) => {
-        await settleRecord(tx, owner, id, answered, report, String(reporter.id));
+        await settleRecord(tx, owner, id, answered, report, runtime.now(), String(reporter.id));
 
         return { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
       }, context);
@@ -187,7 +202,7 @@ const SubagentRun = defineTask<
       await runtime.commit(async (tx) => {
         const { answered, text } = await answerText(tx, child, settled);
 
-        await settleRecord(tx, owner, agentId, answered, text, String(task.id));
+        await settleRecord(tx, owner, agentId, answered, text, runtime.now(), String(task.id));
 
         return { status: 'terminal', outcome: { status: 'completed', result: text } } as const;
       }, context);
@@ -234,26 +249,125 @@ const activeDelivery = async (
 
 type ResolvedModel = NonNullable<Awaited<ReturnType<typeof resolveAgentModel>>>;
 
-const applyResumeModel = async (tx: Tx, record: StoredAgent, resolved?: ResolvedModel) => {
-  if (!resolved) return;
+const SUBAGENT =
+  'You are a subagent: the conversation that delegated to you reads your final answer. Only the primary conversation reports or changes the stage, prepares the workspace and its services, asks the owner and starts chats, so put anything for those in your answer.';
 
-  await configureModel(tx, record.conversationId, {
-    model: resolved.model,
-    thinkingLevel: resolved.thinkingLevel,
-  });
-  record.model = modelReference(resolved.model.provider, resolved.model.modelId);
-  record.thinking = resolved.thinkingLevel;
+// Where the primary prepared the work, since a subagent can't prepare it.
+const workplace = (item: StoredItem | null | undefined) => {
+  if (!item?.workspace) return undefined;
+
+  const branch = item.branch ? ` on branch ${item.branch}` : '';
+
+  const services = item.services?.length
+    ? ` Its dev servers: ${item.services.map(({ service, origin }) => `${service} at ${origin}`).join(', ')}.`
+    : '';
+
+  return `You work in your primary's workspace, ${item.workspace}${branch}.${services}`;
 };
 
-const wakeOwnerItem = async (tx: Tx, owner: ConversationId) => {
-  const item = (await tx.doc(ItemDoc, owner)).item;
+const permission = (readOnly: boolean) =>
+  readOnly
+    ? 'You are read-only: inspect and report, never edit files or run mutating commands.'
+    : 'You may edit the shared worktree. Coordinate with the primary agent and keep to your assignment.';
 
+export const childInstructions = (
+  prompt: string | undefined,
+  access: { place: string } | { item: StoredItem | null | undefined; readOnly: boolean },
+) =>
+  [
+    prompt,
+    SUBAGENT,
+    ...('place' in access ? [access.place] : [workplace(access.item), permission(access.readOnly)]),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+export const itemReadOnly = (item: StoredItem | null | undefined, workflowOf: WorkflowOf) =>
+  Boolean(item && hasStages(item) && stageRefusal(item, 'mutate', itemWorkflow(workflowOf, item)));
+
+const applyResumeState = async (
+  tx: Tx,
+  owner: ConversationId,
+  item: StoredItem | null | undefined,
+  record: StoredAgent,
+  options: Pick<FollowUpOptions, 'resolved' | 'workflowOf'>,
+) => {
+  const { resolved, workflowOf } = options;
+  const primary = record.council ? undefined : await tx.doc(AgentDoc, owner);
+  const child = record.council ? undefined : await tx.doc(AgentDoc, record.conversationId);
+
+  const instructions = child
+    ? childInstructions(record.prompt, { item, readOnly: itemReadOnly(item, workflowOf) })
+    : undefined;
+
+  const change: AgentChange = {
+    ...(resolved ? { model: resolved.model, thinkingLevel: resolved.thinkingLevel } : {}),
+    ...(primary && child && primary.cwd !== child.cwd ? { cwd: primary.cwd ?? null } : {}),
+    ...(child && instructions !== undefined && instructions !== child.instructions
+      ? { instructions }
+      : {}),
+  };
+
+  if (Object.keys(change).length > 0) await configureModel(tx, record.conversationId, change);
+
+  if (resolved) {
+    record.model = modelReference(resolved.model.provider, resolved.model.modelId);
+    record.thinking = resolved.thinkingLevel;
+  }
+};
+
+const activeCaller = async (tx: Tx, record: StoredAgent | undefined) => {
+  if (!record) return undefined;
+
+  const taskId = Number(agentTaskId(record));
+
+  if (!Number.isFinite(taskId) || !(await agentWorking(tx, record))) return undefined;
+
+  return (await tx.task(durableId<TaskId>(taskId)))?.conversationId;
+};
+
+const isAncestor = async (
+  tx: Tx,
+  owner: ConversationId,
+  agents: Readonly<Record<string, StoredAgent>>,
+  caller: ConversationId,
+  target: ConversationId,
+) => {
+  const byConversation = new Map(
+    Object.values(agents).map((agent) => [agent.conversationId, agent]),
+  );
+
+  const seen = new Set<ConversationId>();
+  const queue: ConversationId[] = [caller];
+
+  while (queue.length > 0) {
+    const current = queue.pop();
+
+    if (current === undefined) continue;
+
+    if (current === target) return true;
+
+    if (current === owner || seen.has(current)) continue;
+
+    seen.add(current);
+
+    const creator = (await tx.conversation(current))?.owner?.conversationId;
+
+    if (creator !== undefined) queue.push(creator);
+
+    const runner = await activeCaller(tx, byConversation.get(current));
+
+    if (runner !== undefined) queue.push(runner);
+  }
+
+  return false;
+};
+
+const wakeOwnerItem = (item: StoredItem | null) => {
   if (item && (item.status === 'stopped' || item.status === 'blocked')) {
     item.status = 'running';
     delete item.blocker;
   }
-
-  return item;
 };
 
 type SubagentMessenger = Pick<ToolExecutionApi, 'conversation'> & {
@@ -269,6 +383,7 @@ type FollowUpOptions = {
   background: boolean;
   ownerTaskId?: TaskId;
   resolved?: ResolvedModel;
+  workflowOf: WorkflowOf;
   onMissing: (agents: readonly StoredAgent[]) => Error;
   onCouncil: (running: boolean) => Error | undefined;
   callerConversationId?: ConversationId;
@@ -304,14 +419,22 @@ const startResumeTask = async (tx: Tx, record: StoredAgent, options: FollowUpOpt
 };
 
 const planFollowUp = async (tx: Tx, options: FollowUpOptions) => {
-  const { owner, id, call, resolved } = options;
+  const { owner, id, call, callerConversationId } = options;
   const agents = (await tx.doc(AgentsDoc, owner)).agents;
   const record = Object.hasOwn(agents, id) ? agents[id] : undefined;
 
   if (!record) throw options.onMissing(Object.values(agents));
 
-  if (options.callerConversationId && record.conversationId === options.callerConversationId) {
+  if (callerConversationId === record.conversationId) {
     throw new Error("A subagent can't resume itself.");
+  }
+
+  if (
+    callerConversationId &&
+    callerConversationId !== owner &&
+    (await isAncestor(tx, owner, agents, callerConversationId, record.conversationId))
+  ) {
+    throw new Error("A subagent can't resume an ancestor.");
   }
 
   if (record.call === call) return { kind: 'resumed' as const, record: { ...record } };
@@ -324,17 +447,20 @@ const planFollowUp = async (tx: Tx, options: FollowUpOptions) => {
     if (refusal) throw refusal;
   }
 
-  await applyResumeModel(tx, record, resolved);
+  const item = (await tx.doc(ItemDoc, owner)).item;
+
+  await applyResumeState(tx, owner, item, record, options);
 
   if (delivery !== 'done') return { kind: 'steer' as const, delivery, record: { ...record } };
 
-  const item = await wakeOwnerItem(tx, owner);
+  wakeOwnerItem(item);
 
   if (item && hasStages(item)) record.stage = item.stage;
 
   record.status = 'running';
   record.call = call;
   delete record.summary;
+  delete record.endedAt;
   await startResumeTask(tx, record, options);
 
   return { kind: 'resumed' as const, record: { ...record } };

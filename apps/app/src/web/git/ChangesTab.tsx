@@ -139,22 +139,35 @@ const dropActed = (state: SideSelection, action: GitAction): SideSelection => {
   return next.size === 0 ? NO_SELECTION : { ...state, keys: next };
 };
 
+const pruneSelection = (state: SideSelection, status: GitStatus): SideSelection => {
+  if (!state.side || state.keys.size === 0) return state;
+
+  const present = new Set(status[state.side].map(({ path }) => path));
+  const next = new Set([...state.keys].filter((path) => present.has(String(path))));
+
+  if (next.size === state.keys.size) return state;
+
+  return next.size === 0 ? NO_SELECTION : { ...state, keys: next };
+};
+
 const visibleSelection = (state: SideSelection, side: GitSide, sidePaths: readonly string[]) => {
   if (state.side !== side || state.keys.size === 0) {
     return { keys: EMPTY_KEYS, paths: [] as string[], opened: false };
   }
 
-  const paths = sidePaths.filter((path) => state.keys.has(path));
-
-  if (paths.length === 0) return { keys: EMPTY_KEYS, paths, opened: false };
-
-  const keys = paths.length === state.keys.size ? state.keys : new Set<Key>(paths);
-
-  return { keys, paths, opened: state.opened && paths.length === 1 };
+  return {
+    keys: state.keys,
+    paths: sidePaths.filter((path) => state.keys.has(path)),
+    opened: state.opened,
+  };
 };
 
-const useListSelection = (run: (action: GitAction) => unknown) => {
+const useListSelection = (status: GitStatus, run: (action: GitAction) => unknown) => {
   const [state, setState] = useState<SideSelection>(NO_SELECTION);
+  const pruned = pruneSelection(state, status);
+
+  if (pruned !== state) setState(pruned);
+
   const clear = () => setState(NO_SELECTION);
 
   const change = (side: GitSide, sidePaths: readonly string[], next: Selection) => {
@@ -181,7 +194,7 @@ const useListSelection = (run: (action: GitAction) => unknown) => {
     return result;
   };
 
-  return { state, clear, change, openRow, runAction };
+  return { state: pruned, clear, change, openRow, runAction };
 };
 
 type ChangesTabProps = {
@@ -193,7 +206,7 @@ type ChangesTabProps = {
 
 export const ChangesTab: FC<ChangesTabProps> = ({ status, run, onOpen, onHistory }) => {
   const { layout } = useStore(changesLayout);
-  const list = useListSelection(run);
+  const list = useListSelection(status, run);
   const paths = (side: GitSide) => status[side].map(({ path }) => path);
 
   if (!status.staged.length && !status.unstaged.length) {

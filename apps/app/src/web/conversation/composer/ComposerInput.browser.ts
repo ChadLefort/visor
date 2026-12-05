@@ -58,11 +58,13 @@ test('spellcheck stays on for the draft but not its placeholder, with no automat
 
   await expectNoCorrections();
   await expect(input).toHaveAttribute('aria-placeholder', 'Write a message');
+
+  const placeholder = page.locator('.cm-placeholder-text');
+
+  await expect(placeholder).toHaveText('');
   expect(
-    await page
-      .getByText('Write a message')
-      .evaluate((element) => element instanceof HTMLElement && element.spellcheck),
-  ).toBe(false);
+    await placeholder.evaluate((element) => getComputedStyle(element, '::before').content),
+  ).toBe('"Write a message"');
   await input.focus();
   await page.keyboard.insertText('/he');
   await expect(page.locator('.cm-content[role=combobox]')).toBeAttached();

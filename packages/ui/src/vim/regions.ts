@@ -47,7 +47,8 @@ export const moveAcrossColumns = (columns: Element, target: Element, motion: Mot
 
 type PaneDirection = 'left' | 'right' | 'up' | 'down';
 
-const OUTER_FRAME = `aside, main, #main-content, ${MODAL}`;
+const PAGE_FRAME = `main, #main-content, ${MODAL}`;
+const OUTER_FRAME = `aside, ${PAGE_FRAME}`;
 
 const OPPOSITE = {
   left: 'right',
@@ -107,6 +108,14 @@ const paneDestination = ({ key, elements }: Pane, held: readonly HTMLElement[]) 
     !held.some((inner) => inner.contains(lightNode(element))) &&
     !(held.length && elements.includes(element));
 
+  const inside = (selector: string) =>
+    elements.flatMap((element) => queryDeep(element, selector)).find(own);
+
+  const page = elements.some((element) => element.matches(PAGE_FRAME));
+  const always = page ? undefined : inside(`[${VIM_ATTRIBUTE.paneFocus}="always"]`);
+
+  if (always) return always;
+
   const previous = paneFocus.get(key);
 
   if (
@@ -116,11 +125,6 @@ const paneDestination = ({ key, elements }: Pane, held: readonly HTMLElement[]) 
   ) {
     return previous;
   }
-
-  const inside = (selector: string) =>
-    elements.flatMap((element) => queryDeep(element, selector)).find(own);
-
-  const page = elements.some((element) => element.matches(OUTER_FRAME));
 
   return (
     (page ? undefined : inside(VIM_SELECTOR.paneFocus)) ??

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { isReviewMessage } from '@visor/editor/comments/review';
-import { messagePicks } from '@visor/shared/browser/browser-pick';
+import { messagePicks, splitMessagePicks } from '@visor/shared/browser/browser-pick';
 import { savedArtifact } from '@visor/shared/chats/artifacts';
 import { startedChat } from '@visor/shared/chats/chats';
 import { hideCommentIds } from '@visor/shared/code/comment-ids';
@@ -137,16 +137,10 @@ type ChatMessageProps = {
   assistant?: AssistantIdentity;
 };
 
-// A pick's screenshot is sent after the owner's own images, so the last ones are the picks'.
 const splitImages = (message: Message) => {
   const images = message.images ?? [];
-  const picks = message.role === 'user' ? messagePicks(message.text).picks : [];
-  const own = images.length - picks.length;
 
-  return {
-    images: images.slice(0, Math.max(own, 0)),
-    picks: picks.map((pick, index) => ({ ...pick, image: images[own + index] })),
-  };
+  return message.role === 'user' ? splitMessagePicks(message.text, images) : { images, picks: [] };
 };
 
 const ChatMessage = ({ message, voice, ticketKey, assistant }: ChatMessageProps) => {

@@ -1,5 +1,11 @@
-import { selectorName } from '@visor/shared/browser/browser-pick';
-import type { MessagePick } from '@visor/shared/browser/browser-pick';
+import {
+  parsePickDetails,
+  pickDetailLabel,
+  pickFileName,
+  pickHost,
+  selectorName,
+} from '@visor/shared/browser/browser-pick';
+import type { MessagePick, ParsedPickDetails } from '@visor/shared/browser/browser-pick';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { ChevronRight, Monitor } from 'lucide-react';
 import type { FC } from 'react';
@@ -9,36 +15,6 @@ import { ImagePreview } from '~/web/shared/attachments/ImageAttachments';
 import './assets/picks.css';
 
 type Pick = MessagePick & { image?: ImageAttachment };
-
-const host = (page: string) => {
-  const url = URL.parse(page);
-
-  return url ? `${url.host}${url.pathname === '/' ? '' : url.pathname}` : page;
-};
-
-const detailRows = (details: string) => {
-  const lines = details.split('\n');
-  const html = lines.indexOf('HTML:');
-  const head = html === -1 ? lines : lines.slice(0, html);
-
-  return {
-    rows: head.flatMap((line) => {
-      const split = line.indexOf(': ');
-
-      return split > 0 ? [{ label: line.slice(0, split), value: line.slice(split + 2) }] : [];
-    }),
-    html: html === -1 ? undefined : lines.slice(html + 1).join('\n'),
-  };
-};
-
-const ON_CARD = new Set(['Source']);
-
-const COMPONENTS = /^Components \((\w+)\)$/;
-
-const framework = (details: string) =>
-  detailRows(details)
-    .rows.map((row) => COMPONENTS.exec(row.label)?.[1])
-    .find(Boolean);
 
 const DetailValue: FC<{ label: string; value: string }> = ({ label, value }) => {
   if (label === 'Styles') {
@@ -54,36 +30,30 @@ const DetailValue: FC<{ label: string; value: string }> = ({ label, value }) => 
   return <dd className={label === 'Selector' ? 'mono' : undefined}>{value}</dd>;
 };
 
-const PickDetails: FC<{ details: string }> = ({ details }) => {
-  const { rows, html } = detailRows(details);
+const PickDetails: FC<{ details: ParsedPickDetails }> = ({ details }) => (
+  <details className="pick-card-details">
+    <summary>
+      <ChevronRight size={14} aria-hidden="true" />
+      Details
+    </summary>
+    <dl>
+      {details.visibleRows.map((row) => (
+        <div key={row.label}>
+          <dt>{pickDetailLabel(row.label)}</dt>
+          <DetailValue label={row.label} value={row.value} />
+        </div>
+      ))}
+    </dl>
+    {details.html && <pre>{details.html}</pre>}
+  </details>
+);
 
-  return (
-    <details className="pick-card-details">
-      <summary>
-        <ChevronRight size={14} aria-hidden="true" />
-        Details
-      </summary>
-      <dl>
-        {rows
-          .filter((row) => !ON_CARD.has(row.label))
-          .map((row) => (
-            <div key={row.label}>
-              <dt>{COMPONENTS.test(row.label) ? 'Components' : row.label}</dt>
-              <DetailValue label={row.label} value={row.value} />
-            </div>
-          ))}
-      </dl>
-      {html && <pre>{html}</pre>}
-    </details>
-  );
-};
-
-const fileName = (source?: string) => source?.split('/').pop();
-
-const PickMeta: FC<{ pick: Pick; element: boolean }> = ({ pick, element }) => {
-  const parts = element
-    ? [fileName(pick.source), framework(pick.details)].filter(Boolean)
-    : ['Whole page'];
+const PickMeta: FC<{ pick: Pick; element: boolean; framework?: string }> = ({
+  pick,
+  element,
+  framework,
+}) => {
+  const parts = element ? [pickFileName(pick.source), framework].filter(Boolean) : ['Whole page'];
 
   if (!parts.length) return null;
 
@@ -101,6 +71,7 @@ const PickMeta: FC<{ pick: Pick; element: boolean }> = ({ pick, element }) => {
 const PickCard: FC<{ pick: Pick; index: number }> = ({ pick, index }) => {
   const element = pick.kind === 'element' && pick.selector;
   const title = element ? selectorName(pick.selector ?? '') : pick.title || 'Page';
+  const details = element ? parsePickDetails(pick.details) : undefined;
 
   return (
     <li className="pick-card">
@@ -120,9 +91,9 @@ const PickCard: FC<{ pick: Pick; index: number }> = ({ pick, index }) => {
       )}
       <div className="pick-card-body">
         <strong className={element ? 'mono' : undefined}>{title}</strong>
-        <PickMeta pick={pick} element={Boolean(element)} />
-        <span className="pick-card-page">{host(pick.page)}</span>
-        {element && <PickDetails details={pick.details} />}
+        <PickMeta pick={pick} element={Boolean(element)} framework={details?.framework} />
+        <span className="pick-card-page">{pickHost(pick.page)}</span>
+        {details && <PickDetails details={details} />}
       </div>
     </li>
   );

@@ -197,6 +197,35 @@ test('refuses new stream sessions past the concurrent session limit', async () =
   await first.body?.cancel();
 });
 
+test('does not leak a session slot when a stream request is already aborted', async () => {
+  const { app, streams } = setup(async () => new Response(null, { status: 404 }), {
+    maxSessions: 1,
+  });
+
+  const controller = new AbortController();
+
+  controller.abort();
+
+  const aborted = await app.fetch(
+    new Request('http://127.0.0.1:3141/api/streams', { signal: controller.signal }),
+    { address: '127.0.0.1' },
+  );
+
+  expect(aborted.status).toBe(200);
+  expect(await aborted.text()).toBe('');
+  expect(streams.size).toBe(0);
+
+  const live = await app.fetch(new Request('http://127.0.0.1:3141/api/streams'), {
+    address: '127.0.0.1',
+  });
+
+  expect(live.status).toBe(200);
+
+  for (const close of streams) close();
+
+  await live.body?.cancel();
+});
+
 test('ends only the flooding channel over the stream route while keeping the parent and sibling alive', async () => {
   const writers = new Map<string, WritableStreamDefaultWriter<string>>();
   const aborted = new Set<string>();

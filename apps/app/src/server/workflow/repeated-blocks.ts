@@ -1,5 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
-import { hook, ToolResultEntry, ToolTask } from '@earendil-works/pi-durable';
+import { CompactionEntry, hook, ToolResultEntry, ToolTask } from '@earendil-works/pi-durable';
 import type { Cursor, EntryRecord, HookApi, ToolDiagnostic } from '@earendil-works/pi-durable';
 
 export const BLOCKED = 'blocked';
@@ -14,7 +14,7 @@ const isBlock = (diagnostics: readonly ToolDiagnostic[] | undefined) =>
 
 // Anything said to the model starts a turn: the owner's message, stage instructions or a report.
 export const startsTurn = (entry: EntryRecord) =>
-  entry.model?.some((message) => message.role === 'user') === true;
+  !CompactionEntry.is(entry) && entry.model?.some((message) => message.role === 'user') === true;
 
 /**
  * How many of `tool`'s latest results in this turn were blocked, newest first, until one that

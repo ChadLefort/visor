@@ -178,12 +178,17 @@ test('the list has its own keys: j, k, Enter, a filter, and Esc back to the code
       () => document.activeElement?.querySelector('.symbol-name')?.textContent ?? undefined,
     );
 
-  await page.evaluate('window.focusSymbols()');
+  await page.keyboard.press('Control+l');
   await expect.poll(focusedRow).toBe('Box');
   await keys(page, 'jj');
   expect(await focusedRow()).toBe('grow');
   await page.keyboard.press('k');
   expect(await focusedRow()).toBe('size');
+
+  await page.keyboard.press('Control+h');
+  await expect(content(page)).toBeFocused();
+  await page.keyboard.press('Control+l');
+  await expect.poll(focusedRow).toBe('size');
 
   await keys(page, 'kh');
   await listIs(page, ROW_NAMES, ['Box', 'handler', 'outer']);
@@ -197,7 +202,14 @@ test('the list has its own keys: j, k, Enter, a filter, and Esc back to the code
 
   // Its row catches up with the cursor a moment later, and that's the one focus goes to.
   await listIs(page, '.symbol-panel [data-active] .symbol-name', ['outer']);
-  await page.evaluate('window.focusSymbols()');
+  await page.keyboard.press('Control+l');
+  await expect.poll(focusedRow).toBe('outer');
+
+  await page.keyboard.press('k');
+  expect(await focusedRow()).toBe('handler');
+  await page.keyboard.press('Control+h');
+  await expect(content(page)).toBeFocused();
+  await page.keyboard.press('Control+l');
   await expect.poll(focusedRow).toBe('outer');
 
   await keys(page, 'siz');
@@ -206,7 +218,7 @@ test('the list has its own keys: j, k, Enter, a filter, and Esc back to the code
   await expect(cursorLine(page)).toHaveText(/^\s*size/);
   await expect(content(page)).toBeFocused();
 
-  await page.evaluate('window.focusSymbols()');
+  await page.keyboard.press('Control+l');
   await page.keyboard.press('Escape');
   await expect(content(page)).toBeFocused();
   await expect(page.locator('.symbol-panel')).toBeAttached();
@@ -228,7 +240,7 @@ test('Space c s opens and closes it, from the code and from the list', async ({
 
   expect(SymbolMapSchema.parse(JSON.parse(saved ?? 'null')).state.symbolMap).toBe(true);
 
-  await page.evaluate('window.focusSymbols()');
+  await page.keyboard.press('Control+l');
   await expect(page.locator('.symbol-panel :focus')).toHaveCount(1);
   await typeSequence(page, ' cs');
   await expect(panel).toHaveCount(0);

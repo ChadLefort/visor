@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import { existsSync } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { existsSync, watch } from 'node:fs';
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { ClaudeStatus } from '@earendil-works/pi-claude-code/src/claude-cli.ts';
@@ -20,6 +21,87 @@ const signedIn: ClaudeStatus = {
 };
 
 const jsonLines = (...events: object[]) => events.map((event) => JSON.stringify(event)).join('\n');
+
+const directories: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(
+    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
+  );
+});
+
+const writeFakeClaude = async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'visor-claude-cli-'));
+
+  directories.push(dir);
+
+  const script = join(dir, 'fake-claude');
+
+  const source = [
+    `#!${process.execPath}`,
+    "import { writeFileSync } from 'node:fs';",
+    'const mode = process.env.FAKE_MODE;',
+    "if (mode === 'hang') {",
+    "  process.on('SIGTERM', () => process.exit(143));",
+    "  if (process.env.READY_FILE) writeFileSync(process.env.READY_FILE, '1');",
+    '  setInterval(() => {}, 60_000);',
+    "} else if (mode === 'cap') {",
+    '  const line = (id, title) => JSON.stringify({',
+    "    type: 'user',",
+    "    message: { content: [{ type: 'tool_result', tool_use_id: id, content: JSON.stringify({ title, url: `https://claude.ai/artifact/${id}` }) }] },",
+    '  });',
+    "  const pad = 'x'.repeat(4_100_000);",
+    "  await Bun.write(Bun.stdout, `${line('dropped1', 'Dropped')}\\n${pad}\\n${line('kept2', 'Kept')}\\n`);",
+    '} else {',
+    '  const raw = await new Response(Bun.stdin.stream()).text();',
+    '  const frame = JSON.parse(raw.trim());',
+    "  const text = frame.message?.content?.[0]?.text ?? '';",
+    "  const title = /^Title: (.+)$/m.exec(text)?.[1] ?? 'Fallback';",
+    '  const out = JSON.stringify({',
+    "    type: 'user',",
+    "    message: { content: [{ type: 'tool_result', tool_use_id: 'a1', content: JSON.stringify({ title, url: 'https://claude.ai/artifact/real_cli_1' }) }] },",
+    '  });',
+    '  await Bun.write(Bun.stdout, `${out}\\n`);',
+    '}',
+  ].join('\n');
+
+  await writeFile(script, source, 'utf8');
+  await chmod(script, 0o700);
+
+  return { dir, script };
+};
+
+const waitForFile = (dir: string, target: string) => {
+  let close = () => {};
+
+  const promise = new Promise<void>((resolve, reject) => {
+    if (existsSync(target)) {
+      resolve();
+
+      return;
+    }
+
+    const watcher = watch(dir, () => {
+      if (!existsSync(target)) return;
+
+      watcher.close();
+      resolve();
+    });
+
+    close = () => watcher.close();
+    watcher.on('error', (error) => {
+      watcher.close();
+      reject(error);
+    });
+
+    if (existsSync(target)) {
+      watcher.close();
+      resolve();
+    }
+  });
+
+  return { promise, close };
+};
 
 describe('claudeArtifactEnvironment', () => {
   test('enables CLAUDE_CODE_ARTIFACT, strips ANTHROPIC_API_KEY, and maps PI_CLAUDE_CODE_CONFIG_DIR', () => {
@@ -338,5 +420,97 @@ describe('publishClaudeArtifact', () => {
         },
       ),
     ).rejects.toThrow('quota exceeded');
+  });
+
+  test('runs the CLI subprocess, cleans up abort listeners, and aborts in flight', async () => {
+    const { dir, script } = await writeFakeClaude();
+    const status = async (): Promise<ClaudeStatus> => ({ ...signedIn, command: script });
+
+    const okController = new AbortController();
+    const okAdd = spyOn(okController.signal, 'addEventListener');
+    const okRemove = spyOn(okController.signal, 'removeEventListener');
+
+    const artifact = await publishClaudeArtifact(
+      { title: 'Live CLI', kind: 'html', content: '<p>ok</p>', signal: okController.signal },
+      { env: () => ({ FAKE_MODE: 'ok' }), status },
+    );
+
+    expect(artifact).toEqual({
+      id: 'real_cli_1',
+      title: 'Live CLI',
+      url: 'https://claude.ai/artifact/real_cli_1',
+    });
+    expect(okAdd.mock.calls.filter(([event]) => event === 'abort')).toHaveLength(1);
+    expect(okRemove.mock.calls.filter(([event]) => event === 'abort')).toHaveLength(1);
+
+    const abortController = new AbortController();
+    const abortAdd = spyOn(abortController.signal, 'addEventListener');
+    const abortRemove = spyOn(abortController.signal, 'removeEventListener');
+    const readyFile = join(dir, 'ready');
+    const ready = waitForFile(dir, readyFile);
+
+    const running = publishClaudeArtifact(
+      { title: 'Abort me', kind: 'html', content: '<p>wait</p>', signal: abortController.signal },
+      { env: () => ({ FAKE_MODE: 'hang', READY_FILE: readyFile }), status, timeoutMs: 10_000 },
+    );
+
+    try {
+      await Promise.race([
+        ready.promise,
+        running.then(
+          () => {
+            throw new Error('Expected CLI command to wait for abort.');
+          },
+          (error: unknown) => {
+            throw error;
+          },
+        ),
+      ]);
+    } finally {
+      ready.close();
+    }
+
+    abortController.abort();
+    await expect(running).rejects.toMatchObject({ name: 'AbortError' });
+    expect(abortAdd.mock.calls.filter(([event]) => event === 'abort')).toHaveLength(1);
+    expect(abortRemove.mock.calls.filter(([event]) => event === 'abort')).toHaveLength(1);
+
+    const skippedReady = join(dir, 'skipped');
+
+    await expect(
+      publishClaudeArtifact(
+        {
+          title: 'Pre-aborted',
+          kind: 'html',
+          content: '<p>skip</p>',
+          signal: abortController.signal,
+        },
+        { env: () => ({ FAKE_MODE: 'hang', READY_FILE: skippedReady }), status },
+      ),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(existsSync(skippedReady)).toBe(false);
+  });
+
+  test('terminates the CLI subprocess on timeout and caps stdout to the trailing window', async () => {
+    const { script } = await writeFakeClaude();
+    const status = async (): Promise<ClaudeStatus> => ({ ...signedIn, command: script });
+
+    await expect(
+      publishClaudeArtifact(
+        { title: 'Slow', kind: 'html', content: '<p>slow</p>' },
+        { env: () => ({ FAKE_MODE: 'hang' }), status, timeoutMs: 100 },
+      ),
+    ).rejects.toThrow('timed out');
+
+    const capped = await publishClaudeArtifact(
+      { title: 'Large output', kind: 'html', content: '<p>big</p>', artifactId: 'dropped1' },
+      { env: () => ({ FAKE_MODE: 'cap' }), status },
+    );
+
+    expect(capped).toEqual({
+      id: 'kept2',
+      title: 'Kept',
+      url: 'https://claude.ai/artifact/kept2',
+    });
   });
 });

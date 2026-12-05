@@ -41,6 +41,7 @@ export const createConversationActions = (core: ConversationActionDependencies) 
     ...createSubagents({
       harness: core.harness,
       conversationFor: engine.conversationFor,
+      readSettings,
       context,
     }),
     approve: engine.approve,

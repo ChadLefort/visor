@@ -347,3 +347,142 @@ it('shows bundled skill actions for missing, outdated, and installed skills', as
     }),
   );
 });
+
+it('confirms before sending force bundled skill actions', async () => {
+  const requests: { path: string; body: unknown }[] = [];
+  const settings = fakeSettings(settingsFixture);
+
+  let bundledSkills: SkillCheck[] = [
+    {
+      name: 'agent-desktop',
+      description: 'Operate desktop applications.',
+      installed: true,
+      status: 'modified',
+      origin: 'visor',
+    },
+    {
+      name: 'pr-babysit',
+      description: 'Drive a pull request to green.',
+      installed: true,
+      status: 'modified',
+      origin: 'visor',
+    },
+    {
+      name: 'unslop',
+      description: 'Trim filler prose.',
+      installed: true,
+      status: 'foreign',
+      origin: 'visor',
+    },
+    {
+      name: 'gh-stack',
+      description: 'Manage stacked pull requests.',
+      installed: false,
+      status: 'unreadable',
+      origin: 'visor',
+      error: 'Broken link',
+    },
+  ];
+
+  const page = await renderSettings('/settings/tools?part=skills', async (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/settings') return settings.handleRequest(request);
+
+    if (pathname === '/api/setup/skills/install' || pathname === '/api/setup/skills/remove') {
+      const body = (await request.json()) as { names: string[]; force?: boolean };
+
+      requests.push({ path: pathname, body });
+      bundledSkills = bundledSkills.map((skill) =>
+        body.names.includes(skill.name)
+          ? {
+              ...skill,
+              installed: pathname.endsWith('/install'),
+              status: pathname.endsWith('/install') ? ('current' as const) : ('missing' as const),
+            }
+          : skill,
+      );
+
+      return Response.json({ folder: '~/.agents/skills', skills: bundledSkills });
+    }
+
+    return pathname.startsWith('/api/capabilities')
+      ? Response.json({ ...capabilitiesFixture, bundledSkills })
+      : Response.json({ error: 'Not here' }, { status: 404 });
+  });
+
+  const openDetail = async (name: string) => {
+    const row = await waitFor(() => page.element(`[aria-label="Skills"] [data-name="${name}"]`));
+
+    await page.user.click(row.querySelector('.capability-row-name') as Element);
+
+    return page.findByRole('region', { name });
+  };
+
+  const agentDetail = await openDetail('agent-desktop');
+
+  await page.user.click(within(agentDetail).getByRole('button', { name: 'Reset to bundled' }));
+
+  const resetDialog = await page.findByRole('alertdialog');
+
+  expect(requests).toEqual([]);
+  await page.user.click(within(resetDialog).getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(page.queryByRole('alertdialog')).toBeNull());
+  expect(requests).toEqual([]);
+
+  await page.user.click(within(agentDetail).getByRole('button', { name: 'Reset to bundled' }));
+  await page.user.click(
+    within(await page.findByRole('alertdialog')).getByRole('button', { name: 'Reset' }),
+  );
+  await waitFor(() =>
+    expect(requests).toEqual([
+      { path: '/api/setup/skills/install', body: { names: ['agent-desktop'], force: true } },
+    ]),
+  );
+  await waitFor(() => expect(page.queryByRole('alertdialog')).toBeNull());
+
+  const prDetail = await openDetail('pr-babysit');
+
+  await page.user.click(within(prDetail).getByRole('button', { name: 'Remove' }));
+
+  const removeDialog = await page.findByRole('alertdialog');
+
+  expect(requests).toHaveLength(1);
+  await page.user.click(within(removeDialog).getByRole('button', { name: 'Remove' }));
+  await waitFor(() =>
+    expect(requests.at(-1)).toEqual({
+      path: '/api/setup/skills/remove',
+      body: { names: ['pr-babysit'], force: true },
+    }),
+  );
+
+  const unslopDetail = await openDetail('unslop');
+
+  await page.user.click(within(unslopDetail).getByRole('button', { name: 'Replace with bundled' }));
+
+  const replaceDetailDialog = await page.findByRole('alertdialog');
+
+  expect(requests).toHaveLength(2);
+  await page.user.click(within(replaceDetailDialog).getByRole('button', { name: 'Replace' }));
+  await waitFor(() =>
+    expect(requests.at(-1)).toEqual({
+      path: '/api/setup/skills/install',
+      body: { names: ['unslop'], force: true },
+    }),
+  );
+
+  const panel = await page.findByRole('region', { name: 'Bundled skills' });
+
+  await page.user.click(within(panel).getByRole('button', { name: 'Replace gh-stack' }));
+
+  const replacePanelDialog = await page.findByRole('alertdialog');
+
+  expect(requests).toHaveLength(3);
+  await page.user.click(within(replacePanelDialog).getByRole('button', { name: 'Replace' }));
+  await waitFor(() =>
+    expect(requests.at(-1)).toEqual({
+      path: '/api/setup/skills/install',
+      body: { names: ['gh-stack'], force: true },
+    }),
+  );
+});

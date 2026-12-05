@@ -59,7 +59,7 @@ struct ConversationView: View {
     let lastId = model.items.last?.id ?? ""
     let pending = model.snapshot?.pending.count ?? 0
 
-    return "\(model.sendRevision):\(model.items.count):\(lastId):\(model.working):\(pending):\(runningHelpers.count)"
+    return "\(model.sendRevision):\(model.items.count):\(lastId):\(model.working):\(pending)"
   }
 
   var body: some View {
@@ -221,7 +221,7 @@ struct ConversationView: View {
         }
       }
 
-      StreamingTail(model: model, snapshot: snapshot, runningAgents: runningHelpers) { openedAgent = $0 }
+      StreamingTail(model: model, snapshot: snapshot)
 
       if let proposal = snapshot.council?.proposal { CouncilProposalCard(proposal: proposal) }
 
@@ -234,15 +234,9 @@ struct ConversationView: View {
 
   private var transcript: some View {
     ScrollView {
-      Group {
-        if model.items.count <= 24 {
-          VStack(alignment: .leading, spacing: 18) { transcriptRows }
-        } else {
-          LazyVStack(alignment: .leading, spacing: 18) { transcriptRows }
-        }
-      }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 12)
+      LazyVStack(alignment: .leading, spacing: 18) { transcriptRows }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
     // A new scroll view once the rows replace the ghost: rows coming into the ghost's lazy stack left a
     // transcript a little taller than the screen at the bottom with nothing drawn until it scrolled.
@@ -505,8 +499,6 @@ private struct ConversationTitlePill: View {
 private struct StreamingTail: View {
   let model: ConversationModel
   let snapshot: ConversationSnapshot
-  let runningAgents: [StageAgent]
-  let onOpenAgent: (StageAgent) -> Void
 
   var body: some View {
     if let thinking = snapshot.partialThinking { ThinkingTrace(text: thinking, streaming: true) }
@@ -515,8 +507,6 @@ private struct StreamingTail: View {
       TypingReply(typing: model.typing(reply), text: model.partial)
     } else if let activity = snapshot.responseActivity, snapshot.tools.isEmpty {
       ThinkingRow(activity: activity)
-    } else if !runningAgents.isEmpty, snapshot.tools.isEmpty {
-      RunningSubagentsTail(agents: runningAgents, onOpen: onOpenAgent)
     }
   }
 }

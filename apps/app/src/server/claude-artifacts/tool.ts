@@ -8,8 +8,9 @@ import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
 import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import type { SandboxRule } from '~/server/sandbox/rules';
+import { sandboxedConversation } from '~/server/sandbox/tools';
 import { artifactSource } from '~/server/workflow/artifact-files';
-import { readOwner } from '~/server/workflow/documents';
+import { readOwnedItem, readOwner } from '~/server/workflow/documents';
 
 import { hasClaudeArtifactLogin, isClaudeArtifactProvider } from './availability';
 import { CLAUDE_ARTIFACT_KINDS, publishClaudeArtifact } from './cli';
@@ -66,14 +67,26 @@ const PARAMETERS = obj({
   ),
 });
 
-const publishedText = (artifact: ClaudeArtifact, updated: boolean, missing: readonly string[]) =>
-  [
-    `${updated ? 'Updated' : 'Published'} Claude artifact "${artifact.title}" at ${artifact.url}. The owner already sees its card above your reply.`,
+const publishedText = (
+  artifact: ClaudeArtifact,
+  requestedId: string | undefined,
+  missing: readonly string[],
+) => {
+  const summary =
+    requestedId === undefined
+      ? `Published Claude artifact "${artifact.title}" at ${artifact.url}.`
+      : artifact.id === requestedId
+        ? `Updated Claude artifact "${artifact.title}" at ${artifact.url}.`
+        : `Published a new Claude artifact "${artifact.title}" at ${artifact.url} instead of updating "${requestedId}" in place.`;
+
+  return [
+    `${summary} The owner already sees its card above your reply.`,
     missing.length > 0 &&
       `These images weren't found, so they stay as written: ${missing.join(', ')}.`,
   ]
     .filter(Boolean)
     .join(' ');
+};
 
 const claudeArtifactTool = ({
   rules,
@@ -85,6 +98,12 @@ const claudeArtifactTool = ({
     description: DESCRIPTION,
     parameters: PARAMETERS,
     execute: async (args, api, context) => {
+      if (await sandboxedConversation(api, context)) {
+        throw new Error(
+          "A sandboxed chat can't publish claude.ai artifacts. Use create_artifact for local Visor artifacts.",
+        );
+      }
+
       const kind = args.kind ?? inferKind(args.path);
       const hasSource = args.content !== undefined || args.path !== undefined;
       const instructions = args.instructions?.trim() || undefined;
@@ -121,7 +140,7 @@ const claudeArtifactTool = ({
         output: [
           {
             type: 'text' as const,
-            text: publishedText(artifact, Boolean(args.artifactId), source?.missing ?? []),
+            text: publishedText(artifact, args.artifactId, source?.missing ?? []),
           },
         ],
         details: artifact,
@@ -139,15 +158,19 @@ export const createClaudeArtifactExtension = (
   defineExtension({
     name: 'durable.claude-artifacts',
     sections: [
-      section('claude-artifacts', async ({ agent }) =>
-        [...agent.tools, ...agent.deferred].some(
+      section('claude-artifacts', async (input, context) => {
+        const offered = [...input.agent.tools, ...input.agent.deferred].some(
           ({ name }) => name === TOOL_NAMES.claude_artifact,
-        ) &&
-        isClaudeArtifactProvider(agent.model?.provider) &&
-        (await signedIn())
-          ? CLAUDE_ARTIFACTS
-          : undefined,
-      ),
+        );
+
+        if (!offered || !isClaudeArtifactProvider(input.agent.model?.provider)) return undefined;
+
+        if ((await readOwnedItem(input.read, input.conversationId, context)).item?.sandboxed) {
+          return undefined;
+        }
+
+        return (await signedIn()) ? CLAUDE_ARTIFACTS : undefined;
+      }),
     ],
     tools: [claudeArtifactTool(dependencies)],
   });

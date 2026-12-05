@@ -22,7 +22,7 @@ import { readAgentStatus } from '~/server/models/agent';
 import type { ProviderUsageSelection } from '~/server/models/usage/provider-usage';
 import { publicSplit, SplitDoc } from '~/server/orchestration/documents';
 import { ArtifactsDoc, isOwnerMessage, TodosDoc, userText } from '~/server/workflow/documents';
-import { AgentsDoc, publicAgent } from '~/server/workflow/subagents/documents';
+import { publicAgents } from '~/server/workflow/subagents/documents';
 
 import { readSessionUsage } from './session-usage';
 import { snapshotMessages, TRANSCRIPT_PAGE } from './snapshot-messages';
@@ -180,7 +180,7 @@ export const readSnapshot = async (
   const ticket = await archived(tx, await readTicket(tx, id, workflowOf));
   const live = await tx.doc(LiveDoc, id);
   const inbox = await tx.doc(InboxDoc, id);
-  const agents = Object.values((await tx.doc(AgentsDoc, id)).agents);
+  const agents = await publicAgents(tx, id);
   const split = publicSplit(await tx.doc(SplitDoc, id), workflowOf);
   const council = await readCouncilView(tx, id);
   const transcript = await readTranscript(tx, id, { thinking });
@@ -192,7 +192,7 @@ export const readSnapshot = async (
 
   return {
     ...(live.run ? { responseActivity: await responseActivity(tx, live) } : {}),
-    agents: await Promise.all(agents.map((agent) => publicAgent(tx, agent))),
+    agents,
     todos: (await tx.doc(TodosDoc, id)).items.map((item) => ({ ...item })),
     artifacts: (await tx.doc(ArtifactsDoc, id)).items.map((item) => ({
       ...item,

@@ -138,4 +138,33 @@ class CalendarTest {
     val toggled = CalendarLogic.applyTodoOverrides(payload.items, mapOf("plumber" to true))
     assertEquals(true, toggled.first { it.kind == CalendarKind.TODO }.todo?.done)
   }
+
+  @Test
+  fun skipsStaleRefetchAfterFailureUntilRetryOrBackoff() {
+    val payload = CalendarData.parse(fixture())!!
+    val key = "2026-11-30/2026-12-07/default"
+    val otherKey = "2026-12-07/2026-12-14/default"
+    val failedAt = 200_000L
+    val fresh = CalendarCard.CachedRange(payload, fetchedAt = 190_000L)
+    val expired = CalendarCard.CachedRange(payload, fetchedAt = failedAt - CalendarCard.CACHE_TTL_MS)
+    val reading = CalendarCard.CachedRange(payload.copy(reading = true), fetchedAt = 190_000L)
+
+    assertTrue(CalendarCard.shouldFetch(key, null, null, null, 0L, failedAt, force = false))
+    assertFalse(CalendarCard.shouldFetch(key, fresh, null, null, 0L, failedAt, force = false))
+    assertTrue(CalendarCard.shouldFetch(key, expired, null, null, 0L, failedAt, force = false))
+    assertTrue(CalendarCard.shouldFetch(key, reading, null, null, 0L, failedAt, force = false))
+
+    val duringBackoff = failedAt + CalendarCard.FAILURE_BACKOFF_MS - 1L
+    assertFalse(CalendarCard.shouldFetch(key, null, null, key, failedAt, duringBackoff, force = false))
+    assertFalse(CalendarCard.shouldFetch(key, expired, null, key, failedAt, duringBackoff, force = false))
+    assertFalse(CalendarCard.shouldFetch(key, reading, null, key, failedAt, duringBackoff, force = false))
+
+    assertTrue(CalendarCard.shouldFetch(key, null, null, key, failedAt, duringBackoff, force = true))
+    assertTrue(CalendarCard.shouldFetch(otherKey, null, null, key, failedAt, duringBackoff, force = false))
+    assertFalse(CalendarCard.shouldFetch(key, null, key, null, 0L, duringBackoff, force = true))
+
+    val afterBackoff = failedAt + CalendarCard.FAILURE_BACKOFF_MS
+    assertTrue(CalendarCard.shouldFetch(key, null, null, key, failedAt, afterBackoff, force = false))
+    assertTrue(CalendarCard.shouldFetch(key, expired, null, key, failedAt, afterBackoff, force = false))
+  }
 }

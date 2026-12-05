@@ -1,0 +1,334 @@
+{
+  "selectorNames": [
+    {
+      "selector": "button",
+      "name": "button"
+    },
+    {
+      "selector": "main > section > button.primary",
+      "name": "button.primary"
+    },
+    {
+      "selector": "ul.list > li.item:nth-of-type(3)",
+      "name": "li.item"
+    },
+    {
+      "selector": "div:nth-of-type(12)",
+      "name": "div"
+    },
+    {
+      "selector": "ul > li:nth-of-type(2) > a.link",
+      "name": "a.link"
+    },
+    {
+      "selector": "button:nth-of-type(2).active",
+      "name": "button:nth-of-type(2).active"
+    },
+    {
+      "selector": "main>button:nth-of-type(1)",
+      "name": "main>button"
+    },
+    {
+      "selector": "button:nth-of-type()",
+      "name": "button:nth-of-type()"
+    },
+    {
+      "selector": "button:nth-of-type(٣)",
+      "name": "button:nth-of-type(٣)"
+    },
+    {
+      "selector": "",
+      "name": ""
+    }
+  ],
+  "reads": [
+    {
+      "name": "element pick with escaped attributes after text",
+      "message": "Make this bigger\n\n<browser-pick kind=\"element\" page=\"http://localhost:5173/settings?tab=&quot;a&quot;&amp;q=&amp;quot;\" title=\"Settings &amp; &quot;more&quot;\">\nSelector: main > button.primary:nth-of-type(2)\nSource: /src/Save.tsx:12\nComponents (React): Settings › SaveButton\nText: Save\nStyles: display: inline-flex; color: rgb(0, 0, 0)\nHTML:\n<button class=\"primary\">Save</button>\n</browser-pick>",
+      "text": "Make this bigger",
+      "picks": [
+        {
+          "kind": "element",
+          "page": "http://localhost:5173/settings?tab=\"a\"&q=&quot;",
+          "title": "Settings & \"more\"",
+          "selector": "main > button.primary:nth-of-type(2)",
+          "source": "/src/Save.tsx:12",
+          "details": "Selector: main > button.primary:nth-of-type(2)\nSource: /src/Save.tsx:12\nComponents (React): Settings › SaveButton\nText: Save\nStyles: display: inline-flex; color: rgb(0, 0, 0)\nHTML:\n<button class=\"primary\">Save</button>"
+        }
+      ]
+    },
+    {
+      "name": "escaped closing tags stay inside block followed by view pick",
+      "message": "<browser-pick kind=\"element\" page=\"http://localhost:5173/page\" title=\"Page\">\nSelector: article > p\nStyles: color: red\nHTML:\n<p><\\/browser-pick>inline</p>\n<\\/browser-pick>\nafter\n</browser-pick>\n\n<browser-pick kind=\"view\" page=\"http://localhost:5173/\" title=\"\">\nA screenshot of the page as it looks in the browser pane.\n</browser-pick>",
+      "text": "",
+      "picks": [
+        {
+          "kind": "element",
+          "page": "http://localhost:5173/page",
+          "title": "Page",
+          "selector": "article > p",
+          "source": null,
+          "details": "Selector: article > p\nStyles: color: red\nHTML:\n<p><\\/browser-pick>inline</p>\n<\\/browser-pick>\nafter"
+        },
+        {
+          "kind": "view",
+          "page": "http://localhost:5173/",
+          "title": "",
+          "selector": null,
+          "source": null,
+          "details": "A screenshot of the page as it looks in the browser pane."
+        }
+      ]
+    },
+    {
+      "name": "text before and after a pick preserves internal newlines",
+      "message": "  Before\n<browser-pick kind=\"view\" page=\"https://example.com/a\" title=\"A\">\nWhole page\n</browser-pick>\nAfter  ",
+      "text": "Before\n\nAfter",
+      "picks": [
+        {
+          "kind": "view",
+          "page": "https://example.com/a",
+          "title": "A",
+          "selector": null,
+          "source": null,
+          "details": "Whole page"
+        }
+      ]
+    },
+    {
+      "name": "empty details between two newlines matches",
+      "message": "<browser-pick kind=\"view\" page=\"https://example.com\" title=\"Empty\">\n\n</browser-pick>",
+      "text": "",
+      "picks": [
+        {
+          "kind": "view",
+          "page": "https://example.com",
+          "title": "Empty",
+          "selector": null,
+          "source": null,
+          "details": ""
+        }
+      ]
+    },
+    {
+      "name": "single newline inside tags does not match",
+      "message": "<browser-pick kind=\"view\" page=\"https://example.com\" title=\"Short\">\n</browser-pick>",
+      "text": "<browser-pick kind=\"view\" page=\"https://example.com\" title=\"Short\">\n</browser-pick>",
+      "picks": []
+    },
+    {
+      "name": "unknown kind does not match",
+      "message": "<browser-pick kind=\"other\" page=\"https://example.com\" title=\"Other\">\nBody\n</browser-pick>",
+      "text": "<browser-pick kind=\"other\" page=\"https://example.com\" title=\"Other\">\nBody\n</browser-pick>",
+      "picks": []
+    },
+    {
+      "name": "unclosed block does not match",
+      "message": "<browser-pick kind=\"element\" page=\"https://example.com\" title=\"Open\">\nSelector: div",
+      "text": "<browser-pick kind=\"element\" page=\"https://example.com\" title=\"Open\">\nSelector: div",
+      "picks": []
+    },
+    {
+      "name": "plain text without picks",
+      "message": "  Just a message  ",
+      "text": "Just a message",
+      "picks": []
+    }
+  ],
+  "splits": [
+    {
+      "name": "pairs trailing images with picks and keeps leading plain images",
+      "message": "Check these\n\n<browser-pick kind=\"element\" page=\"http://localhost:5173/a\" title=\"A\">\nSelector: button.save\n</browser-pick>\n\n<browser-pick kind=\"view\" page=\"http://localhost:5173/b\" title=\"B\">\nWhole page\n</browser-pick>",
+      "images": ["own", "first", "second"],
+      "text": "Check these",
+      "plainImages": ["own"],
+      "pickImages": ["first", "second"]
+    },
+    {
+      "name": "exact image count leaves no plain images",
+      "message": "<browser-pick kind=\"element\" page=\"http://localhost:5173/a\" title=\"A\">\nSelector: button.save\n</browser-pick>\n\n<browser-pick kind=\"view\" page=\"http://localhost:5173/b\" title=\"B\">\nWhole page\n</browser-pick>",
+      "images": ["first", "second"],
+      "text": "",
+      "plainImages": [],
+      "pickImages": ["first", "second"]
+    },
+    {
+      "name": "fewer images than picks attaches from the end",
+      "message": "Check these\n\n<browser-pick kind=\"element\" page=\"http://localhost:5173/a\" title=\"A\">\nSelector: button.save\n</browser-pick>\n\n<browser-pick kind=\"view\" page=\"http://localhost:5173/b\" title=\"B\">\nWhole page\n</browser-pick>",
+      "images": ["second"],
+      "text": "Check these",
+      "plainImages": [],
+      "pickImages": [null, "second"]
+    },
+    {
+      "name": "no images leaves every pick image empty",
+      "message": "<browser-pick kind=\"view\" page=\"http://localhost:5173/b\" title=\"B\">\nWhole page\n</browser-pick>",
+      "images": [],
+      "text": "",
+      "plainImages": [],
+      "pickImages": [null]
+    },
+    {
+      "name": "plain message keeps original whitespace and all images",
+      "message": "  Plain message  ",
+      "images": ["own"],
+      "text": "  Plain message  ",
+      "plainImages": ["own"],
+      "pickImages": []
+    }
+  ],
+  "hosts": [
+    {
+      "page": "http://localhost:5173/settings?tab=\"a\"",
+      "host": "localhost:5173/settings"
+    },
+    {
+      "page": "https://EXAMPLE.COM:443/",
+      "host": "example.com"
+    },
+    {
+      "page": "http://example.com:80/docs#top",
+      "host": "example.com/docs"
+    },
+    {
+      "page": "https://example.com:8443/",
+      "host": "example.com:8443"
+    },
+    {
+      "page": "https://example.com",
+      "host": "example.com"
+    },
+    {
+      "page": "http://[::1]:5173/app",
+      "host": "[::1]:5173/app"
+    },
+    {
+      "page": "ws://example.com:80/socket",
+      "host": "example.com/socket"
+    },
+    {
+      "page": "wss://example.com:443/",
+      "host": "example.com"
+    },
+    {
+      "page": "http://example.com/a%20b/c/",
+      "host": "example.com/a%20b/c/"
+    },
+    {
+      "page": "about:blank",
+      "host": "about:blank"
+    },
+    {
+      "page": "not a url",
+      "host": "not a url"
+    }
+  ],
+  "fileNames": [
+    {
+      "source": "/src/Save.tsx:12",
+      "fileName": "Save.tsx:12"
+    },
+    {
+      "source": "Save.tsx",
+      "fileName": "Save.tsx"
+    },
+    {
+      "source": "/src/",
+      "fileName": null
+    },
+    {
+      "source": "",
+      "fileName": null
+    },
+    {
+      "source": null,
+      "fileName": null
+    }
+  ],
+  "details": [
+    {
+      "name": "element details omit Source, extract framework, rename Components label, and split multiline HTML",
+      "details": "Selector: main > button.primary:nth-of-type(2)\nSource: /src/Save.tsx:12\nComponents (React): Settings › SaveButton\nText: Save\nStyles: display: inline-flex; color: rgb(0, 0, 0)\nHTML:\n<button class=\"primary\">\n  Save\n</button>",
+      "framework": "React",
+      "visibleRows": [
+        {
+          "label": "Selector",
+          "displayLabel": "Selector",
+          "value": "main > button.primary:nth-of-type(2)"
+        },
+        {
+          "label": "Components (React)",
+          "displayLabel": "Components",
+          "value": "Settings › SaveButton"
+        },
+        {
+          "label": "Text",
+          "displayLabel": "Text",
+          "value": "Save"
+        },
+        {
+          "label": "Styles",
+          "displayLabel": "Styles",
+          "value": "display: inline-flex; color: rgb(0, 0, 0)"
+        }
+      ],
+      "html": "<button class=\"primary\">\n  Save\n</button>"
+    },
+    {
+      "name": "first matching framework wins and non-word framework labels stay literal",
+      "details": "Components (Solid-JS): App\nComponents (Vue_3): Page\nComponents (React): Card",
+      "framework": "Vue_3",
+      "visibleRows": [
+        {
+          "label": "Components (Solid-JS)",
+          "displayLabel": "Components (Solid-JS)",
+          "value": "App"
+        },
+        {
+          "label": "Components (Vue_3)",
+          "displayLabel": "Components",
+          "value": "Page"
+        },
+        {
+          "label": "Components (React)",
+          "displayLabel": "Components",
+          "value": "Card"
+        }
+      ],
+      "html": null
+    },
+    {
+      "name": "ignores malformed lines and splits on the first HTML marker",
+      "details": "No separator\n: leading colon\nSource: /src/Only.tsx\nText: hello: world\nHTML:\n<div>HTML:</div>\nHTML:\n<span>tail</span>",
+      "framework": null,
+      "visibleRows": [
+        {
+          "label": "Text",
+          "displayLabel": "Text",
+          "value": "hello: world"
+        }
+      ],
+      "html": "<div>HTML:</div>\nHTML:\n<span>tail</span>"
+    },
+    {
+      "name": "trailing HTML marker produces empty string html",
+      "details": "Selector: div\nHTML:",
+      "framework": null,
+      "visibleRows": [
+        {
+          "label": "Selector",
+          "displayLabel": "Selector",
+          "value": "div"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "name": "empty details has no rows, framework, or html",
+      "details": "",
+      "framework": null,
+      "visibleRows": [],
+      "html": null
+    }
+  ]
+}

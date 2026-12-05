@@ -77,17 +77,21 @@ struct UserBubble: View {
   let message: Message
 
   var body: some View {
+    let split = MessagePick.split(text: message.text, images: message.images ?? [])
+
     HStack(alignment: .top, spacing: 10) {
       Spacer(minLength: 40)
 
       VStack(alignment: .leading, spacing: 10) {
-        if let note = VoiceNote(message.text) {
+        if let note = VoiceNote(split.text) {
           VoiceNoteView(note: note)
-        } else {
-          MessageWithFiles(text: message.text)
+        } else if !split.text.isEmpty {
+          MessageWithFiles(text: split.text)
         }
 
-        if let images = message.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
+        if !split.images.isEmpty { Pictures(pictures: split.images.map(Picture.attached)) }
+
+        if !split.picks.isEmpty { PickCards(picks: split.picks) }
       }
       .padding(.horizontal, 14)
       .padding(.vertical, 10)

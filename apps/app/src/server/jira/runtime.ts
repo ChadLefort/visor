@@ -103,24 +103,23 @@ type AssignedJira = {
 const SYNC_TIMEOUT_MS = 15_000;
 
 export const createJiraCandidateStore = (harness: Harness, root: Conversation) => {
+  let next = 0;
   let latest = 0;
 
   const begin = () => {
-    latest += 1;
+    next += 1;
 
-    return latest;
+    return next;
   };
 
   const save = async (run: number, candidates: { key: string; summary: string }[]) => {
     const previous = await harness.snapshot(JiraDoc, root.id, context);
 
-    if (run !== latest) return previous?.candidates ?? candidates;
+    if (run < latest) return previous?.candidates ?? candidates;
 
-    if (
-      previous?.candidates !== undefined &&
-      Bun.deepEquals(previous.candidates, candidates) &&
-      !previous.error
-    ) {
+    latest = run;
+
+    if (previous?.candidates !== undefined && Bun.deepEquals(previous.candidates, candidates)) {
       return candidates;
     }
 
@@ -136,7 +135,6 @@ export const createJiraCandidateStore = (harness: Harness, root: Conversation) =
       }
 
       watch.candidates = candidates;
-      delete watch.error;
     }, context);
 
     return stored;

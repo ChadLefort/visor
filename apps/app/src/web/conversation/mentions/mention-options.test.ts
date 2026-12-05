@@ -61,7 +61,7 @@ test('a picked model offers its thinking levels, and a typed level narrows them'
   ]);
 });
 
-test('subagents come up by name or role, those still working first', () => {
+test('subagents filter by name or role while keeping server order', () => {
   const agent = (id: string, agentName: string, status: 'running' | 'reported') => ({
     id,
     stage: 'implement' as const,
@@ -81,9 +81,9 @@ test('subagents come up by name or role, those still working first', () => {
       option.kind === 'agent' ? [option.insert] : [],
     );
 
-  expect(agentInserts('')).toEqual(['@agent:7 ', '@agent:3 ']);
+  expect(agentInserts('')).toEqual(['@agent:3 ', '@agent:7 ']);
   expect(agentInserts('explo')).toEqual(['@agent:3 ']);
-  expect(agentInserts('review')).toEqual(['@agent:7 ', '@agent:3 ']);
+  expect(agentInserts('review')).toEqual(['@agent:3 ', '@agent:7 ']);
 });
 
 test('files answer the query by name first, then path, then letters in order, and others go', () => {

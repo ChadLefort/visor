@@ -132,41 +132,6 @@ struct ConversationAgentPill: View {
   }
 }
 
-struct RunningSubagentsTail: View {
-  let agents: [StageAgent]
-  let onOpen: (StageAgent) -> Void
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      ForEach(agents) { agent in
-        Button {
-          onOpen(agent)
-        } label: {
-          HStack(spacing: 8) {
-            ProgressView().controlSize(.mini).tint(Palette.named(agent.tone))
-            SubagentIcon(icon: agent.icon, role: agent.role, color: agent.color, size: 13)
-            Text("\(agent.name) is working")
-              .font(.footnote.weight(.medium))
-              .foregroundStyle(Palette.named(agent.tone))
-              .lineLimit(1)
-            Spacer(minLength: 4)
-            Image(systemName: "chevron.right")
-              .font(.caption2.weight(.semibold))
-              .foregroundStyle(Palette.dim)
-          }
-          .padding(.horizontal, 12)
-          .padding(.vertical, 9)
-          .background(Palette.panel, in: .rect(cornerRadius: 12))
-          .overlay(
-            RoundedRectangle(cornerRadius: 12)
-              .strokeBorder(Palette.named(agent.tone).opacity(0.25), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-      }
-    }
-  }
-}
-
 struct SubagentSheet: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss

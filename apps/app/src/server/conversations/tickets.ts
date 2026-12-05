@@ -8,7 +8,7 @@ import { fallbackStageName, findStage, stageOutline } from '@visor/shared/workfl
 import type { WorkflowConfig, WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { readPending } from '~/server/antigravity/messages';
-import { ownerQuestion } from '~/server/chats/turn-end';
+import { ownerQuestion, pendingQuestion } from '~/server/chats/turn-end';
 import { readableProviderError } from '~/server/models/provider-error';
 import { providerTraits } from '~/server/models/provider-traits';
 import { SplitDoc } from '~/server/orchestration/documents';
@@ -64,7 +64,7 @@ const publicTicket = (stored: StoredItem, id: ConversationId): TicketState | und
   return { ...ticket, ...(pulls.length ? { pullRequests: pulls } : {}) };
 };
 
-const isIdle = async (tx: Tx, id: ConversationId) => {
+const readIdle = async (tx: Tx, id: ConversationId) => {
   // oxlint-disable-next-line visor/comments
   // Pi Durable's `tx.doc` creates missing docs on read; opening `AgentsDoc` before short-circuiting
   // initializes it during `admit` instead of committing on the first idle dashboard read.
@@ -74,19 +74,24 @@ const isIdle = async (tx: Tx, id: ConversationId) => {
     tx.doc(AgentsDoc, id),
   ]);
 
-  if (live.run || inbox.items.some((item) => item.mode !== 'write')) return false;
+  if (live.run || inbox.items.some((item) => item.mode !== 'write')) {
+    return { primary: false, all: false };
+  }
 
-  return !Object.keys(agents).length || !(await backgroundAgentsWorking(tx, id)).length;
+  return {
+    primary: true,
+    all: !Object.keys(agents).length || !(await backgroundAgentsWorking(tx, id)).length,
+  };
 };
 
 // As far back as the transcript reads, so a long run of subagent reports after it doesn't hide it.
-const readQuestion = async (tx: Tx, id: ConversationId) => {
+const readMessages = async (tx: Tx, id: ConversationId) => {
   const { items } = await tx.scanEntries(
     { conversationId: id, order: 'descending' },
     TRANSCRIPT_PAGE,
   );
 
-  return ownerQuestion(snapshotMessages(items));
+  return snapshotMessages(items);
 };
 
 const splitState = async (
@@ -113,10 +118,10 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
 
   if (!ticket) return undefined;
 
-  const idle = await isIdle(tx, id);
+  const idle = await readIdle(tx, id);
   const split = await splitState(tx, id, item);
 
-  if (ticket.status === 'running' && idle && !split.runsWork) ticket.status = 'waiting';
+  if (ticket.status === 'running' && idle.all && !split.runsWork) ticket.status = 'waiting';
 
   const {
     items: [run],
@@ -134,9 +139,19 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
     return { ...ticket, failure: { message: readableProviderError(outcome.error.message), at } };
   }
 
-  if (!idle || outcome.status !== 'completed') return ticket;
+  if (!idle.primary || outcome.status !== 'completed') return ticket;
 
-  const question = (await readQuestion(tx, id)) ?? split.proposal;
+  if (!idle.all) {
+    const question = pendingQuestion(await readMessages(tx, id))?.question;
+
+    if (!question) return ticket;
+
+    const waiting = ticket.status === 'running' && !split.runsWork;
+
+    return { ...ticket, question, ...(waiting ? { status: 'waiting' as const } : {}) };
+  }
+
+  const question = ownerQuestion(await readMessages(tx, id)) ?? split.proposal;
   const proposed = split.proposal ? { splitProposed: true as const } : {};
   const asked = question ? { ...ticket, question, ...proposed } : ticket;
 

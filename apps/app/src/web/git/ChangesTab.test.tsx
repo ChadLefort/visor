@@ -30,7 +30,8 @@ const threeUnstaged = (): GitStatus =>
 
 const renderList = (
   status = threeUnstaged(),
-  run: (action: GitAction) => unknown = () => ({ outcome: 'done', message: 'ok' }),
+  run: (action: GitAction) => unknown = (action) =>
+    action.kind === 'discard' ? undefined : { outcome: 'done', message: 'ok' },
 ) => {
   changesLayout.setState({ layout: 'list' });
 
@@ -219,7 +220,8 @@ test('selection bar and row buttons run bulk actions on selected rows while keep
 });
 
 test('context menu shows bulk labels for multi-selected rows and clears selection on unselected right-click', async () => {
-  const { user, actions } = renderList();
+  const status = threeUnstaged();
+  const { user, actions, rerenderStatus } = renderList(status);
 
   await user.keyboard(`{${TOGGLE}>}`);
   await user.click(rowIn('Unstaged files', 'index.html'));
@@ -232,6 +234,15 @@ test('context menu shows bulk labels for multi-selected rows and clears selectio
 
   await user.click(screen.getByRole('menuitem', { name: 'Discard 2 files' }));
   expect(actions).toEqual([{ kind: 'discard', selection: { paths: ['index.html', 'style.css'] } }]);
+  expect(pickedKeys('Unstaged files')).toEqual(['index.html', 'style.css']);
+
+  rerenderStatus({
+    ...status,
+    unstaged: status.unstaged.filter((file) => file.path === 'notes.md'),
+  });
+  await waitFor(() => expect(pickedKeys('Unstaged files')).toEqual([]));
+
+  rerenderStatus(status);
   await waitFor(() => expect(pickedKeys('Unstaged files')).toEqual([]));
 
   await user.keyboard(`{${TOGGLE}>}`);
@@ -263,6 +274,18 @@ test('selection clears across sections and drops paths that disappear from statu
   });
   await waitFor(() => expect(pickedKeys('Unstaged files')).toEqual(['index.html']));
   expect(screen.queryByRole('group', { name: 'Selected files' })).toBeNull();
+
+  rerenderStatus(status);
+  await waitFor(() => expect(pickedKeys('Unstaged files')).toEqual(['index.html']));
+
+  rerenderStatus({ ...status, staged: [], unstaged: [] });
+  rerenderStatus(status);
+  await waitFor(() => expect(pickedKeys('Unstaged files')).toEqual([]));
+
+  await user.keyboard(`{${TOGGLE}>}`);
+  await user.click(rowIn('Unstaged files', 'index.html'));
+  await user.keyboard(`{/${TOGGLE}}`);
+  await waitFor(() => expect(pickedKeys('Unstaged files')).toEqual(['index.html']));
 
   await user.keyboard(`{${TOGGLE}>}`);
   await user.click(rowIn('Staged files', 'src/a.ts'));

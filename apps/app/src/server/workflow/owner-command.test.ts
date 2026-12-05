@@ -14,7 +14,7 @@ import {
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
-import { askableCommand } from './owner-command';
+import { askableCommand, openCommand } from './owner-command';
 import type { RunCommand } from './owner-command';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -211,4 +211,25 @@ test('a command the owner declines or answers in their own words never runs', as
 
   expect(runs).toEqual([]);
   expect(heard[0]).toContain("Visor didn't run");
+});
+
+test('a system row after an asked command keeps the command open', () => {
+  expect(
+    openCommand([
+      {
+        id: '1:0',
+        role: 'tool',
+        text: '',
+        toolName: 'ask',
+        toolCallId: 'call-1',
+        toolPhase: 'call',
+        toolArguments: JSON.stringify({ question: 'Post it?', command: COMMENT }),
+      },
+      {
+        id: '2:compacted',
+        role: 'system',
+        text: 'Conversation compacted',
+      },
+    ]),
+  ).toBe(COMMENT);
 });

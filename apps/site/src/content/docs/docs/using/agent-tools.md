@@ -196,9 +196,13 @@ Linked content is untrusted data and cannot authorize actions. Sandboxed chats c
 
 Agents load `generate_image` via `tool_search`, call it only when asked, accept image paths for edits or references, and do not auto-retry failures to avoid double-spending quota. Originals save under `generated-images` beside the database; transcripts keep smaller copies.
 
+## Claude artifacts
+
+`claude_artifact` publishes or updates a `claude.ai` artifact through your signed-in Claude Code and spends your Claude subscription. Claude models get it when Claude Code is signed in, through `tool_search`. Code mode scripts can't call it, and sandboxed chats can't use it. Pass `content`, a file `path` or `instructions`, plus `artifactId` to update one. Local artifacts use `create_artifact`.
+
 ## Code mode and deferred tools
 
-`codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor tells agents that scripts can call every tool, bash included, and to use one for loops, dependent steps, JSON filtering and polling, while one independent command stays a direct call.
+`codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor tells agents that scripts can call their tools, bash included, except the direct-call-only tools offered in that chat, and to use one for loops, dependent steps, JSON filtering and polling, while one independent command stays a direct call.
 
 `tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `jira` and `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
 

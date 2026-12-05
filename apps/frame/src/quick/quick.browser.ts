@@ -306,7 +306,7 @@ test('chooses where the photos come from and their order, in a list that scrolls
   await expect.poll(() => posted(frame, '/photo-source').at(-1)).toEqual({ order: 'shuffle' });
 
   frame.failNext('/photo-source');
-  await order.getByRole('radio', { name: 'Random' }).tap();
+  await order.getByRole('radio', { name: 'In order' }).tap();
   await expect(page.getByRole('alert')).toHaveText(
     "Couldn't change the photos. They stay as they were.",
   );

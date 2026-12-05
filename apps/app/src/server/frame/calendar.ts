@@ -340,6 +340,11 @@ const buildCalendarInfos = (
       };
     });
 
+const compareCalendarItems = (a: FrameCalendarItem, b: FrameCalendarItem) =>
+  a.day.localeCompare(b.day) ||
+  (a.start ?? '').localeCompare(b.start ?? '') ||
+  a.title.localeCompare(b.title);
+
 const collectCalendarItems = (
   sources: CalendarSources,
   days: readonly CalendarDate[],
@@ -350,8 +355,10 @@ const collectCalendarItems = (
   plannedCtx: PlannedContext,
 ) => {
   const fallback = sources.reminder ?? DEFAULT_REMINDER;
+  const inRange = (item: FrameCalendarItem) => item.day >= range.start && item.day < range.end;
+  const plannedMapped = mapPlanned(planned, plannedCtx).filter(inRange);
 
-  return [
+  const primary = [
     ...visorEventItems(sources.events, days, range.timeZone, fallback, resolver.kindColors.event),
     ...externalEventItems(
       'home-assistant',
@@ -371,16 +378,23 @@ const collectCalendarItems = (
       byKey,
       resolver.markOf,
     ),
-    ...mapPlanned(planned, plannedCtx),
+    ...plannedMapped.filter((item) => item.kind !== 'run'),
   ]
-    .filter((item) => item.day >= range.start && item.day < range.end)
-    .sort(
-      (a, b) =>
-        a.day.localeCompare(b.day) ||
-        (a.start ?? '').localeCompare(b.start ?? '') ||
-        a.title.localeCompare(b.title),
-    )
+    .filter(inRange)
+    .sort(compareCalendarItems)
     .slice(0, FRAME_CALENDAR_LIMITS.items);
+
+  const runBudget = FRAME_CALENDAR_LIMITS.items - primary.length;
+
+  const runs =
+    runBudget > 0
+      ? plannedMapped
+          .filter((item) => item.kind === 'run')
+          .sort(compareCalendarItems)
+          .slice(0, runBudget)
+      : [];
+
+  return [...primary, ...runs].sort(compareCalendarItems);
 };
 
 export const buildFrameCalendar = ({

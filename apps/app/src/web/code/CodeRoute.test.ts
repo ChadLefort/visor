@@ -1,51 +1,90 @@
 import { expect, test } from 'bun:test';
 
+import { createMemoryHistory } from '@tanstack/react-router';
+
 import { stepRouterHistory } from './hooks';
 
-const fakeHistory = (index: number, length: number) => {
+const fakeBrowserHistory = (
+  initialEntries: string[],
+  initialIndex: number,
+  extraBrowserEntries = 0,
+) => {
+  const base = createMemoryHistory({ initialEntries, initialIndex });
   const calls: string[] = [];
 
   return {
     calls,
     history: {
-      length,
-      location: {
-        href: '/code',
-        pathname: '/code',
-        search: '',
-        hash: '',
-        state: { __TSR_index: index },
+      get length() {
+        return base.length + extraBrowserEntries;
       },
-      canGoBack: () => index > 0,
-      back: () => calls.push('back'),
-      forward: () => calls.push('forward'),
+      get location() {
+        return base.location;
+      },
+      canGoBack: () => base.canGoBack(),
+      subscribe: base.subscribe,
+      push: base.push,
+      replace: base.replace,
+      back: () => {
+        calls.push('back');
+        base.back();
+      },
+      forward: () => {
+        calls.push('forward');
+        base.forward();
+      },
     },
   };
 };
 
-test('stepRouterHistory goes back only when router or browser history has an earlier entry', () => {
-  const atStart = fakeHistory(0, 1);
+test('stepRouterHistory stays inside Visor at index 0 even when browser history has prior entries', () => {
+  const { history, calls } = fakeBrowserHistory(['/code'], 0, 3);
 
-  expect(stepRouterHistory(atStart.history, 'back', 1)).toBe(false);
-  expect(atStart.calls).toEqual([]);
+  expect(stepRouterHistory(history, 'back')).toBe(false);
+  expect(calls).toEqual([]);
 
-  expect(stepRouterHistory(atStart.history, 'back', 2)).toBe(true);
-  expect(atStart.calls).toEqual(['back']);
+  history.push('/chat');
+  expect(stepRouterHistory(history, 'back')).toBe(true);
+  expect(calls).toEqual(['back']);
+  expect(history.location.pathname).toBe('/code');
 
-  const inside = fakeHistory(1, 2);
-
-  expect(stepRouterHistory(inside.history, 'back', 1)).toBe(true);
-  expect(inside.calls).toEqual(['back']);
+  expect(stepRouterHistory(history, 'back')).toBe(false);
+  expect(calls).toEqual(['back']);
 });
 
-test('stepRouterHistory goes forward only when there is a later entry in router history', () => {
-  const atTip = fakeHistory(1, 2);
+test('stepRouterHistory tracks forward reach independently of window.history.length', () => {
+  const { history, calls } = fakeBrowserHistory(['/code'], 0, 4);
 
-  expect(stepRouterHistory(atTip.history, 'forward', 2)).toBe(false);
-  expect(atTip.calls).toEqual([]);
+  expect(stepRouterHistory(history, 'forward')).toBe(false);
+  expect(calls).toEqual([]);
 
-  const beforeTip = fakeHistory(1, 3);
+  history.push('/chat');
+  expect(stepRouterHistory(history, 'forward')).toBe(false);
+  expect(calls).toEqual([]);
 
-  expect(stepRouterHistory(beforeTip.history, 'forward', 3)).toBe(true);
-  expect(beforeTip.calls).toEqual(['forward']);
+  expect(stepRouterHistory(history, 'back')).toBe(true);
+  history.replace('/code?file=a.ts');
+  expect(stepRouterHistory(history, 'forward')).toBe(true);
+  expect(history.location.pathname).toBe('/chat');
+  expect(stepRouterHistory(history, 'forward')).toBe(false);
+  expect(calls).toEqual(['back', 'forward']);
+});
+
+test('stepRouterHistory drops forward reach when a new entry is pushed after going back', () => {
+  const { history } = fakeBrowserHistory(['/'], 0, 2);
+
+  expect(stepRouterHistory(history, 'back')).toBe(false);
+
+  for (const path of ['/a', '/b', '/c']) history.push(path);
+
+  history.back();
+  history.back();
+  history.push('/d');
+
+  expect(stepRouterHistory(history, 'forward')).toBe(false);
+  expect(stepRouterHistory(history, 'back')).toBe(true);
+  expect(history.location.pathname).toBe('/a');
+  expect(stepRouterHistory(history, 'forward')).toBe(true);
+  expect(history.location.pathname).toBe('/d');
+  expect(stepRouterHistory(history, 'forward')).toBe(false);
 });

@@ -8,9 +8,13 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi
 import { AgentDoc, configure, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 
+import { turnFinished } from '~/server/chats/turn';
+import { categoryOf } from '~/server/push/apns-alerts';
+import { createNoticeWatch } from '~/server/push/notices';
 import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
@@ -1319,10 +1323,11 @@ test('resume rejects unknown and council ids, and Stop aborts a resumed subagent
   await eventually(async () => toolReplies.length === 3);
   expect(toolReplies[2]).toContain("council member can't be resumed");
 
+  const resumed = async () =>
+    (await app().conversations.snapshot(chat.key)).agents?.find(({ id }) => id === agentId());
+
   await app().conversations.message(chat.key, 'Resume third.', 'followUp', 'resume-third');
-  await eventually(
-    async () => (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'running',
-  );
+  await eventually(async () => (await resumed())?.status === 'running');
 
   const childId = await subagentConversation(app(), chat.key);
 
@@ -1330,7 +1335,7 @@ test('resume rejects unknown and council ids, and Stop aborts a resumed subagent
   holdThird.open();
   await eventually(
     async () =>
-      (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'blocked' &&
+      (await resumed())?.status === 'blocked' &&
       !(await app().harness.snapshot(LiveDoc, childId, BACKGROUND_CONTEXT))?.run,
   );
 });
@@ -1453,4 +1458,377 @@ test('aborting a foreground resume stops the resumed child conversation', async 
     async () => !(await app().harness.snapshot(LiveDoc, childId, BACKGROUND_CONTEXT))?.run,
   );
   expect((await app().conversations.snapshot(chat.key)).agents?.[0]?.status).toBe('blocked');
+});
+
+test('resuming a subagent refreshes cwd, workplace, and permission while keeping its prompt', async () => {
+  const worktree = await mkdtemp(join(tmpdir(), 'visor-worktree-'));
+  const childInstructionsSeen: string[] = [];
+  let scoutId = '';
+
+  cleanup.push(() => rm(worktree, { recursive: true, force: true }));
+
+  const { app, root } = await openApp((transcript) => {
+    const first = said(transcript.messages.find((message) => message.role === 'user'));
+    const last = transcript.messages.findLast((message) => message.role !== 'system');
+
+    if (first.includes('Check layout.')) {
+      const latestInstructions = transcript.messages.findLast(
+        (message) => message.role === 'system' && message.sections?.instructions,
+      )?.sections?.instructions;
+
+      if (typeof latestInstructions === 'string') childInstructionsSeen.push(latestInstructions);
+
+      if (last?.role === 'user' && said(last) === 'Write the file.') {
+        return call('write', { path: 'resumed.txt', content: 'in-worktree' });
+      }
+
+      if (last?.role === 'toolResult') return reply(`Wrote: ${said(last)}`);
+
+      return reply(`Checked: ${said(last)}`);
+    }
+
+    if (isReport(last)) {
+      scoutId = extractAgentId(said(last)) || scoutId;
+
+      return reply(`Report ${said(last).split('\n\n')[1]}`);
+    }
+
+    if (last?.role === 'toolResult') return reply('Delegated.');
+
+    if (said(last).includes('Resume scout.')) {
+      return call('hand_off', {
+        action: 'subagent',
+        resume: scoutId,
+        prompt: 'Write the file.',
+      });
+    }
+
+    if (said(last).includes('Check then edit.')) {
+      return call('hand_off', {
+        action: 'subagent',
+        role: 'implementer',
+        agent: 'Scout',
+        prompt: 'Check layout.',
+      });
+    }
+
+    return reply('Unexpected.');
+  });
+
+  await mkdir(join(root, '.git'));
+  await mkdir(join(worktree, '.git'));
+  await mkdir(join(root, 'global-agents'), { recursive: true });
+  await writeFile(
+    join(root, 'global-agents/Scout.md'),
+    '---\ndescription: Path checker\n---\nAlways verify paths.',
+  );
+  await seedProjects(app(), [root]);
+
+  await app().jira.createTicket({
+    key: 'PROJ-1',
+    summary: 'Resume workspace fixture',
+    description: 'Check then edit.',
+  });
+  await eventually(
+    async () =>
+      (await reports(app(), 'PROJ-1')).length === 1 &&
+      (await app().conversations.snapshot('PROJ-1')).ticket.status === 'waiting',
+    { message: 'Timed out waiting for initial scout report.' },
+  );
+
+  const ownerId = await app().conversations.conversationId('PROJ-1');
+  const childId = await subagentConversation(app(), 'PROJ-1');
+  const initialAgent = await app().harness.snapshot(AgentDoc, childId, BACKGROUND_CONTEXT);
+
+  const initialRecord = (await app().harness.snapshot(AgentsDoc, ownerId, BACKGROUND_CONTEXT))
+    ?.agents[scoutId];
+
+  expect(initialAgent?.cwd).toBe(root);
+  expect(initialAgent?.instructions).toContain('Always verify paths.');
+  expect(initialAgent?.instructions).toContain('You are read-only');
+  expect(initialAgent?.instructions).not.toContain("primary's workspace");
+  expect(initialRecord?.prompt).toBe('Always verify paths.');
+  expect(typeof initialRecord?.endedAt).toBe('number');
+
+  await app().harness.commit(async (tx) => {
+    const stored = (await tx.doc(ItemDoc, ownerId)).item!;
+
+    stored.stage = 'implement';
+    stored.workspace = worktree;
+    stored.branch = 'fix-it';
+    stored.services = [{ service: 'web', kind: 'client', origin: 'http://localhost:3000' }];
+    await configure(tx, ownerId, { cwd: worktree });
+    await configure(tx, childId, { instructions: 'stale custom instructions without marker' });
+  }, BACKGROUND_CONTEXT);
+
+  await app().conversations.message('PROJ-1', 'Resume scout.', 'followUp', 'resume-after-prepare');
+  await eventually(
+    async () =>
+      (await reports(app(), 'PROJ-1')).length === 2 &&
+      (await app().conversations.snapshot('PROJ-1')).ticket.status === 'waiting',
+    { message: 'Timed out waiting for resumed scout report.' },
+  );
+
+  const resumedAgent = await app().harness.snapshot(AgentDoc, childId, BACKGROUND_CONTEXT);
+  const expectedPlace = `You work in your primary's workspace, ${worktree} on branch fix-it. Its dev servers: web at http://localhost:3000.`;
+
+  expect((await app().conversations.snapshot('PROJ-1')).agents).toHaveLength(1);
+  expect(resumedAgent?.cwd).toBe(worktree);
+  expect(resumedAgent?.instructions).toContain('Always verify paths.');
+  expect(resumedAgent?.instructions).not.toContain('stale custom instructions without marker');
+  expect(resumedAgent?.instructions).toContain(expectedPlace);
+  expect(resumedAgent?.instructions).toContain('You may edit the shared worktree.');
+  expect(resumedAgent?.instructions).not.toContain('You are read-only');
+  expect(childInstructionsSeen.at(-1)).toContain(expectedPlace);
+  expect(await Bun.file(join(worktree, 'resumed.txt')).text()).toBe('in-worktree');
+  expect(await Bun.file(join(root, 'resumed.txt')).exists()).toBe(false);
+
+  await app().harness.commit(async (tx) => {
+    (await tx.doc(ItemDoc, ownerId)).item!.stage = 'research';
+  }, BACKGROUND_CONTEXT);
+
+  await app().conversations.steerAgent('PROJ-1', scoutId, 'Inspect it.', 'owner-research-1');
+  await eventually(
+    async () =>
+      (await reports(app(), 'PROJ-1')).length === 3 &&
+      (await app().conversations.snapshot('PROJ-1')).ticket.status === 'waiting',
+    { message: 'Timed out waiting for owner-resumed scout report.' },
+  );
+
+  const reviewAgent = await app().harness.snapshot(AgentDoc, childId, BACKGROUND_CONTEXT);
+
+  expect(reviewAgent?.cwd).toBe(worktree);
+  expect(reviewAgent?.instructions).toContain('Always verify paths.');
+  expect(reviewAgent?.instructions).toContain(expectedPlace);
+  expect(reviewAgent?.instructions).toContain('You are read-only');
+  expect(reviewAgent?.instructions).not.toContain('You may edit the shared worktree.');
+});
+
+test('a waiting question exposes status and question while a background subagent works', async () => {
+  const review = gate();
+  const askGate = gate();
+  const watch = createNoticeWatch();
+
+  const { app } = await openApp(async (transcript, options) => {
+    if (isReviewer(transcript)) return review.reviewer(options?.signal);
+
+    const last = transcript.messages.at(-1);
+
+    if (isReport(last)) return reply('All wrapped up.');
+
+    if (last?.role === 'toolResult' && last.toolName === 'hand_off') {
+      await askGate.reviewer(options?.signal);
+
+      return call('ask', {
+        question: 'Which branch?',
+        options: [{ label: 'main' }, { label: 'dev' }],
+      });
+    }
+
+    if (said(last) === 'main') {
+      return fauxAssistantMessage(
+        [
+          fauxText('Noted.'),
+          fauxToolCall('ask', {
+            waiting: false,
+            question: 'Next step?',
+            options: [{ label: 'Ship' }, { label: 'Hold' }],
+          }),
+        ],
+        { stopReason: 'toolUse' },
+      );
+    }
+
+    return call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT });
+  });
+
+  const chat = await app().chats.createChat({ content: 'Start.', mode: 'folder' }, AGENT_OWNER);
+
+  await eventually(
+    async () => (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'running',
+    { message: 'Timed out waiting for background subagent to start.' },
+  );
+
+  watch(await app().dashboard(), new Set());
+  askGate.open();
+
+  await eventually(async () => !(await app().conversations.snapshot(chat.key)).responseActivity, {
+    message: 'Timed out waiting for primary ask turn to end.',
+  });
+
+  const askedSnapshot = await app().conversations.snapshot(chat.key);
+  const dashboard = await app().dashboard();
+  const dashboardChat = dashboard.chats?.find((item) => item.key === chat.key);
+
+  expect(askedSnapshot.agents?.[0]?.status).toBe('running');
+  expect(askedSnapshot.ticket.status).toBe('waiting');
+  expect(askedSnapshot.ticket.question).toBe('Which branch?');
+  expect(askedSnapshot.ticket.completion).toBeUndefined();
+  expect(priorityItems(dashboard).waiting.map((item) => item.key)).toContain(chat.key);
+  expect(dashboardChat && categoryOf(dashboardChat)).toBe('VISOR_QUESTION');
+  expect(watch(dashboard, new Set()).map((notice) => notice.tag)).toContain(chat.key);
+  expect(
+    turnFinished({ status: askedSnapshot.ticket.status, messages: askedSnapshot.messages }),
+  ).toBe(true);
+
+  await app().conversations.message(chat.key, 'main', 'followUp', 'answer-branch');
+  await eventually(
+    async () => {
+      const snap = await app().conversations.snapshot(chat.key);
+
+      return snap.messages.some((message) => message.text === 'Noted.') && !snap.responseActivity;
+    },
+    { message: 'Timed out waiting for suggested replies turn.' },
+  );
+
+  const suggestedSnapshot = await app().conversations.snapshot(chat.key);
+
+  expect(suggestedSnapshot.agents?.[0]?.status).toBe('running');
+  expect(suggestedSnapshot.ticket.status).toBe('running');
+  expect(suggestedSnapshot.ticket.question).toBeUndefined();
+
+  review.open();
+  await eventually(
+    async () => (await app().conversations.snapshot(chat.key)).ticket.status === 'waiting',
+    { message: 'Timed out waiting for background report to settle.' },
+  );
+});
+
+test('nested subagents refuse to resume an ancestor through creation or resume chains', async () => {
+  const refusals: string[] = [];
+  const ids = { a: '', b: '', c: '', peerB: '' };
+
+  const captureIds = async (application: Application) => {
+    const key = chatKey || (await application.dashboard()).chats?.[0]?.key;
+
+    if (!key) return;
+
+    const agents = (await application.conversations.snapshot(key)).agents ?? [];
+
+    for (const agent of agents) {
+      if (agent.assignment === 'Node A') ids.a = agent.id;
+      else if (agent.assignment === 'Node B') ids.b = agent.id;
+      else if (agent.assignment === 'Node C') ids.c = agent.id;
+      else if (agent.assignment === 'Peer B') ids.peerB = agent.id;
+    }
+  };
+
+  let chatKey = '';
+
+  const { app } = await openApp(async (transcript) => {
+    const first = said(transcript.messages.find((message) => message.role === 'user'));
+    const last = transcript.messages.at(-1);
+
+    await captureIds(app());
+
+    if (first === 'Node C') {
+      const results = transcript.messages.filter((message) => message.role === 'toolResult');
+
+      if (last?.role === 'toolResult') refusals.push(said(last));
+
+      if (results.length === 0) {
+        return call('hand_off', { action: 'subagent', resume: ids.c, prompt: 'Ping self.' });
+      }
+
+      if (results.length === 1) {
+        return call('hand_off', { action: 'subagent', resume: ids.b, prompt: 'Ping parent.' });
+      }
+
+      if (results.length === 2) {
+        return call('hand_off', {
+          action: 'subagent',
+          resume: ids.a,
+          prompt: 'Ping grandparent.',
+        });
+      }
+
+      return reply('C done.');
+    }
+
+    if (first === 'Node B') {
+      return last?.role === 'toolResult'
+        ? reply('B done.')
+        : call('hand_off', { action: 'subagent', role: 'investigator', prompt: 'Node C' });
+    }
+
+    if (first === 'Node A') {
+      if (said(last) === 'Resume peer B.') {
+        return call('hand_off', {
+          action: 'subagent',
+          resume: ids.peerB,
+          prompt: 'Now ping peer A.',
+        });
+      }
+
+      if (last?.role === 'toolResult') return reply('A done.');
+
+      return call('hand_off', { action: 'subagent', role: 'investigator', prompt: 'Node B' });
+    }
+
+    if (first === 'Peer B') {
+      if (said(last) === 'Now ping peer A.') {
+        return call('hand_off', { action: 'subagent', resume: ids.a, prompt: 'Loop back.' });
+      }
+
+      if (last?.role === 'toolResult') {
+        refusals.push(said(last));
+
+        return reply('Peer B refused.');
+      }
+
+      return reply('Peer B initial.');
+    }
+
+    if (isReport(last)) return reply('Got report.');
+
+    if (last?.role === 'toolResult') return reply('Started.');
+
+    if (said(last) === 'Spawn peer B.') {
+      return call('hand_off', { action: 'subagent', role: 'investigator', prompt: 'Peer B' });
+    }
+
+    if (said(last) === 'Resume A then peer B.') {
+      return call('hand_off', { action: 'subagent', resume: ids.a, prompt: 'Resume peer B.' });
+    }
+
+    return call('hand_off', { action: 'subagent', role: 'investigator', prompt: 'Node A' });
+  });
+
+  const chat = await app().chats.createChat({ content: 'Go.', mode: 'folder' }, AGENT_OWNER);
+
+  chatKey = chat.key;
+
+  await eventually(
+    async () => (await app().conversations.snapshot(chat.key)).ticket.status === 'waiting',
+    { message: 'Timed out waiting for creation chain.' },
+  );
+
+  expect(refusals).toHaveLength(3);
+  expect(refusals[0]).toContain("can't resume itself");
+  expect(refusals[1]).toContain("can't resume an ancestor");
+  expect(refusals[2]).toContain("can't resume an ancestor");
+
+  await app().conversations.message(chat.key, 'Spawn peer B.', 'followUp', 'spawn-peer-b');
+  await eventually(
+    async () =>
+      (await reports(app(), chat.key)).length === 2 &&
+      (await app().conversations.snapshot(chat.key)).ticket.status === 'waiting',
+    { message: 'Timed out waiting for peer B.' },
+  );
+
+  await app().conversations.message(
+    chat.key,
+    'Resume A then peer B.',
+    'followUp',
+    'resume-dynamic-chain',
+  );
+  await eventually(
+    async () =>
+      (await reports(app(), chat.key)).length === 3 &&
+      (await app().conversations.snapshot(chat.key)).ticket.status === 'waiting',
+    { message: 'Timed out waiting for dynamic resume chain.' },
+  );
+
+  expect(refusals).toHaveLength(4);
+  expect(refusals[3]).toContain("can't resume an ancestor");
 });

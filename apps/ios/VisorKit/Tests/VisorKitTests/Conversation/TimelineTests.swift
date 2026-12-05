@@ -118,3 +118,25 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
 @Test func readsContentParts() {
   #expect(ToolPresentation.readable(#"[{"type":"text","text":"line"}]"#) == "line")
 }
+
+@Test func keepsCompactionSystemRowWithoutTreatingItAsAnOwnerAnswer() {
+  let asked = call("q", "ask", args: #"{"question":"Continue?","options":[{"label":"Yes"}]}"#)
+  let compacted = Message(id: "4:compacted", role: .system, text: "Conversation compacted")
+  let offer = call("o", "ask", args: #"{"waiting":false,"options":[{"label":"Ship it"}]}"#)
+
+  let items = Timeline.items(
+    [call("a", "read"), result("a", "read"), compacted, call("b", "read"), result("b", "read")],
+    tools: [])
+
+  #expect(items.map(\.id) == ["batch:a", "4:compacted", "batch:b"])
+
+  guard case .message(let note) = items[1] else {
+    Issue.record("missing compaction row")
+    return
+  }
+
+  #expect(note.role == .system)
+  #expect(note.text == "Conversation compacted")
+  #expect(Message.openQuestion([asked, compacted])?.question == "Continue?")
+  #expect(Message.suggestedReplies([offer, compacted])?.replies == ["Ship it"])
+}

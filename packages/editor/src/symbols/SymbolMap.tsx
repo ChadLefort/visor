@@ -51,7 +51,7 @@ const SymbolRow: FC<SymbolRowProps> = ({ symbol, activeId, query, go }) => (
     id={symbol.id}
     textValue={symbol.name}
     className="symbol-row"
-    {...{ [VIM.item]: true, [VIM.paneFocus]: symbol.id === activeId || undefined }}
+    {...{ [VIM.item]: true, [VIM.paneFocus]: symbol.id === activeId ? 'always' : undefined }}
     data-active={symbol.id === activeId || undefined}
     onAction={() => go(symbol)}
   >

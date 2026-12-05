@@ -16,17 +16,19 @@ import '@visor/editor/testing/browser/assets/code.css';
 
 import { setViewPreference, useViewPreference } from '@visor/editor/file-editor/view-preferences';
 import { codeFileOptions } from '@visor/editor/queries';
+import { useSplitKeys } from '@visor/editor/testing/browser/useSplitKeys.ts';
 import { EditorDialogs } from '@visor/editor/testing/file-editor/EditorDialogs.tsx';
 import FileEditor from '@visor/editor/testing/file-editor/FileEditor.tsx';
-import { focusSymbolPanel } from '@visor/editor/testing/symbols/outline-feed.ts';
 import { PathRevealContext } from '@visor/editor/testing/symbols/path-reveal.ts';
 import { SymbolMap } from '@visor/editor/testing/symbols/SymbolMap.tsx';
 import { SYMBOL_MAP } from '@visor/editor/testing/tab-commands.ts';
 import { useCommands } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { focusPane } from '@visor/ui/vim/regions';
 
 import { setVimMode } from '~/web/keys/vim-preference';
-import { LeaderKeys } from '~/web/vim/LeaderKeys';
+import { AppKeys } from '~/web/vim/LeaderKeys';
 
 setVimMode(true);
 
@@ -46,7 +48,6 @@ const selectedText = () => {
 Object.assign(window, {
   revealed,
   selectedText,
-  focusSymbols: focusSymbolPanel,
 });
 
 const Editor = () => {
@@ -76,9 +77,27 @@ const Editor = () => {
     },
   ]);
 
+  const onKeyDownCapture = useSplitKeys({
+    split: undefined,
+    moveTo: () => {},
+    focusTree: () => {},
+    focusCode: () => {},
+    leave: focusPane,
+  });
+
   return (
-    <>
-      <div className="code-file-pane" style={{ flex: 1 }} data-code-file-pane>
+    <div
+      className="code-main"
+      style={{ flex: 1, minHeight: 0 }}
+      {...{ [VIM.scope]: true }}
+      onKeyDownCapture={onKeyDownCapture}
+    >
+      <div
+        className="code-file-pane"
+        style={{ flex: 1 }}
+        data-code-file-pane
+        {...{ [VIM.pane]: true }}
+      >
         {data && 'text' in data && data.path === path ? (
           <FileEditor
             key={path}
@@ -90,15 +109,14 @@ const Editor = () => {
         ) : null}
       </div>
       {mapOpen && <SymbolMap />}
-    </>
+    </div>
   );
 };
 
 const element = document.createElement('main');
 
 document.body.append(element);
-element.className = 'code-main';
-element.style.cssText = 'height:100vh';
+element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <PreferencesProvider>
     <QueryClientProvider client={new QueryClient()}>
@@ -108,7 +126,7 @@ createRoot(element).render(
             <Editor />
           </PathRevealContext>
           <EditorDialogs />
-          <LeaderKeys />
+          <AppKeys />
         </ContextMenuProvider>
       </EditorHostContext>
     </QueryClientProvider>

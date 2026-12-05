@@ -462,6 +462,72 @@ const assignedRefreshAndStartTests = () => {
     ]);
   });
 
+  it('preserves a stored Jira watcher error when assigned tickets refresh', async () => {
+    const reader = mock(async () => [source]);
+    const { request, login, app } = await start({}, reader);
+
+    await app.root.commit(async (tx) => {
+      (await tx.doc(JiraDoc, app.root.id)).error = 'No default model is set.';
+    }, BACKGROUND_CONTEXT);
+
+    const { cookie } = await login();
+    const response = await request('/api/jira/assigned', { headers: { Cookie: cookie } });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([{ key: source.key, summary: source.summary }]);
+    expect(await app.harness.snapshot(JiraDoc, app.root.id, BACKGROUND_CONTEXT)).toEqual({
+      baseline: false,
+      seen: [],
+      error: 'No default model is set.',
+      candidates: [{ key: source.key, summary: source.summary }],
+    });
+    expect((await app.dashboard()).jira.error).toBe('No default model is set.');
+  });
+
+  it('keeps an earlier in-flight assigned refresh when a newer refresh fails or aborts', async () => {
+    const first = Promise.withResolvers<CreateTicket[]>();
+    const firstStarted = Promise.withResolvers<void>();
+    let call = 0;
+
+    const reader = mock(async () => {
+      call += 1;
+
+      if (call === 1) {
+        firstStarted.resolve();
+
+        return first.promise;
+      }
+
+      throw new Error('temporary failure');
+    });
+
+    const { request, login, app } = await start({}, reader);
+    const { cookie } = await login();
+    const headers = { Cookie: cookie };
+    const slow = request('/api/jira/assigned', { headers });
+
+    await firstStarted.promise;
+
+    const failed = await request('/api/jira/assigned', { headers });
+
+    expect(failed.status).toBe(503);
+
+    const aborted = new AbortController();
+
+    aborted.abort();
+    await request('/api/jira/assigned', { headers, signal: aborted.signal }).catch(() => undefined);
+
+    first.resolve([source]);
+
+    const completed = await slow;
+
+    expect(completed.status).toBe(200);
+    expect(await completed.json()).toEqual([{ key: source.key, summary: source.summary }]);
+    expect((await app.dashboard()).jira.candidates).toEqual([
+      { key: source.key, summary: source.summary },
+    ]);
+  });
+
   it('syncs candidates with reconcileIssues after in-app writes, starts by key, and marks started issues', async () => {
     const site = 'https://jira.example';
     let assignee: { accountId: string; displayName: string } | null = null;

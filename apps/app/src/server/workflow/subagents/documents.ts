@@ -10,6 +10,8 @@ export type StoredAgent = StageAgentProgress & {
   conversationId: ConversationId;
   call?: string;
   task?: string;
+  endedAt?: number;
+  prompt?: string;
 };
 
 // Tidied-up subagents leave `agents` but stay in `retired`, so the session still counts their spend.
@@ -54,9 +56,35 @@ const agentStatus = async (tx: Tx, agent: Pick<StoredAgent, 'id' | 'status' | 't
 };
 
 export const publicAgent = async (tx: Tx, stored: StoredAgent): Promise<StageAgentProgress> => {
-  const { conversationId: _conversationId, call: _call, task: _task, ...agent } = stored;
+  const {
+    conversationId: _conversationId,
+    call: _call,
+    task: _task,
+    endedAt: _endedAt,
+    prompt: _prompt,
+    ...agent
+  } = stored;
 
   return { ...agent, status: await agentStatus(tx, stored) };
+};
+
+export const publicAgents = async (tx: Tx, owner: ConversationId) => {
+  const stored = Object.values((await tx.doc(AgentsDoc, owner)).agents).toReversed();
+
+  const agents = await Promise.all(
+    stored.map(async (record) => ({
+      agent: await publicAgent(tx, record),
+      endedAt: record.endedAt ?? 0,
+    })),
+  );
+
+  return agents
+    .toSorted(
+      (first, second) =>
+        Number(second.agent.status === 'running') - Number(first.agent.status === 'running') ||
+        second.endedAt - first.endedAt,
+    )
+    .map(({ agent }) => agent);
 };
 
 const AgentReportSchema = z.object({ agent: z.string() });
