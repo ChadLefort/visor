@@ -18,6 +18,8 @@ struct ConversationView: View {
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
   @State private var userScrolling = false
+  @State private var nearLatest = true
+  @State private var position = ScrollPosition(edge: .bottom)
   @State private var commitLinks: CommitLinks
   @State private var openedCommit: GitCommitRef?
   @State private var voice: ReplyVoice
@@ -77,7 +79,7 @@ struct ConversationView: View {
 
             transaction.disablesAnimations = true
             withTransaction(transaction) {
-              proxy.scrollTo(latest, anchor: .bottom)
+              position.scrollTo(edge: .bottom)
             }
           }
         }
@@ -136,7 +138,7 @@ struct ConversationView: View {
             } else {
               Composer(
                 text: $draft, focused: $composing, open: $composerOpen, images: $draftImages, atLatest: atLatest,
-                toLatest: { withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) } },
+                toLatest: { withAnimation(.snappy) { position.scrollTo(edge: .bottom) } },
                 voice: voiceOn.map { on in ChatVoiceSwitch(on: on) { voice.choose(!on) } }
               ) { sideChat = $0 }
               .environment(model)
@@ -229,18 +231,19 @@ struct ConversationView: View {
       if model.instance == nil, model.ticket?.workspace != nil { SiteChips(key: model.key) }
     }
 
-    Color.clear.frame(height: 1).id(latest)
   }
 
   private var transcript: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 18) { transcriptRows }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 31)
     }
     // A new scroll view once the rows replace the ghost: rows coming into the ghost's lazy stack left a
     // transcript a little taller than the screen at the bottom with nothing drawn until it scrolled.
     .id(model.snapshot == nil)
+    .scrollPosition($position)
     .defaultScrollAnchor(.bottom, for: .initialOffset)
     .defaultScrollAnchor(.bottom, for: .alignment)
     .defaultScrollAnchor(atLatest ? .bottom : .top, for: .sizeChanges)
@@ -250,6 +253,7 @@ struct ConversationView: View {
         userScrolling = true
       } else if phase == .idle {
         userScrolling = false
+        atLatest = nearLatest
       }
     }
     .overlay(alignment: .topTrailing) {
@@ -270,6 +274,8 @@ struct ConversationView: View {
       geometry.contentSize.height <= geometry.visibleRect.height + 24
         || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
     } action: { _, isNear in
+      nearLatest = isNear
+
       // oxlint-disable-next-line visor/comments
       // A reply landing all at once can leave the bottom out of view for a pass, so only a scroll stops following.
       if isNear || userScrolling { atLatest = isNear }
@@ -422,8 +428,6 @@ struct ConversationView: View {
   }
 
   private var onScreen: OnScreen { OnScreen(.chat(model.key), on: model.instance?.url ?? app.viewing?.url) }
-
-  private let latest = "latest"
 
   private func isLast(_ item: TimelineItem) -> Bool {
     guard case .batch = item else { return false }

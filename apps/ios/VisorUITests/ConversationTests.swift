@@ -312,25 +312,37 @@ final class ConversationTests: DemoTestCase {
     visit("visor://chat/TEST-428")
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
 
+    let run = UUID().uuidString.prefix(8)
+
     for away in [false, true] {
       if away { XCUIDevice.shared.press(.home) }
 
       var last = ""
 
       for turn in 1...3 {
-        last = "Arrived \(away ? "away" : "open") \(turn): summarise the chamber results in a few paragraphs."
+        last = "Arrived \(away ? "away" : "open") \(turn) of \(run): summarise the chamber results in a few paragraphs."
         try await sendFromElsewhere(last, to: "TEST-428")
       }
 
       if away { app.activate() }
 
       let reply = app.descendants(matching: .any).matching(
-        NSPredicate(format: "label BEGINSWITH %@", "Noted: \"\(last)"))
+        NSPredicate(format: "label BEGINSWITH %@", "Noted: \"\(last)")
+      ).firstMatch
+      let composer = app.buttons["composer-field"].firstMatch
 
-      XCTAssertTrue(reply.firstMatch.waitForExistence(timeout: 30))
-      XCTAssertFalse(
-        waitUntil(timeout: 3) { self.app.buttons["Latest message"].exists }, "Stopped short of the latest reply")
+      XCTAssertTrue(reply.waitForExistence(timeout: 30))
+      XCTAssertTrue(
+        waitUntil(timeout: 5) { reply.frame.minY < composer.frame.minY },
+        "Stopped short of the latest reply: away \(away) reply \(reply.frame) composer \(composer.frame)")
+      XCTAssertFalse(app.buttons["Latest message"].exists)
     }
+
+    app.swipeDown()
+    XCTAssertTrue(app.buttons["Latest message"].waitForExistence(timeout: 5))
+    try await sendFromElsewhere("Arrived while reading: summarise the chamber results.", to: "TEST-428")
+    XCTAssertFalse(
+      waitUntil(timeout: 8) { !self.app.buttons["Latest message"].exists }, "A reply pulled the reader to the bottom")
   }
 
   // A transcript a little taller than the screen drew nothing when it opened, though its rows had
