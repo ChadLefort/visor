@@ -323,7 +323,9 @@ export const inspectSkill = async (
     }
 
     if (hashesMatch(walked.hashes, manifest.manifest.files)) {
-      return { ...item, status: 'outdated', installed: true };
+      return (manifest.manifest.bundleVersion ?? 0) > (bundle.version ?? 0)
+        ? { ...item, status: 'current', installed: true, installedNewer: true }
+        : { ...item, status: 'outdated', installed: true };
     }
 
     return { ...item, status: 'modified', installed: hasSkill };
@@ -406,6 +408,7 @@ const writeManagedSkill = async (
       version: SKILL_MANIFEST_VERSION,
       name: bundle.name,
       cli: cliId,
+      ...(bundle.version === undefined ? {} : { bundleVersion: bundle.version }),
       files: bundleHashes(bundle.files),
     };
 
@@ -518,7 +521,15 @@ const planSetupAction = (current: SkillStatusItem, force: boolean): PlannedSkill
     case 'outdated':
       return { action: 'updated', apply: true };
     case 'current':
-      return { action: 'unchanged', apply: false };
+      if (!current.installedNewer) return { action: 'unchanged', apply: false };
+
+      return force
+        ? { action: 'updated', apply: true }
+        : {
+            action: 'unchanged',
+            apply: false,
+            reason: 'A newer visor installed this copy; pass --force to replace it.',
+          };
     case 'linked':
       return force
         ? { action: 'replaced', apply: true }

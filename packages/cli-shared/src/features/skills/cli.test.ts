@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import {
+  SKILL_MANIFEST_FILE,
   SkillActionReportSchema,
+  SkillManifestSchema,
   SkillStatusReportSchema,
 } from '@visor/shared/skills/managed-skills';
 
@@ -88,6 +90,40 @@ it('reports, installs, dry-runs, and removes selected skills in ~/.agents/skills
   ]);
   expect(existsSync(join(home, '.agents', 'skills', 'visor-cli'))).toBe(false);
   expect(existsSync(join(home, '.agents', 'skills', 'merge-conflict'))).toBe(true);
+});
+
+it('leaves a copy a newer visor installed and says so', async () => {
+  expect((await run(['skill', 'setup', 'pr-description'])).code).toBe(0);
+
+  const skill = join(home, '.agents', 'skills', 'pr-description');
+  const manifestFile = join(skill, SKILL_MANIFEST_FILE);
+  const manifest = SkillManifestSchema.parse(JSON.parse(await readFile(manifestFile, 'utf8')));
+
+  expect(manifest.bundleVersion).toBeGreaterThan(0);
+
+  const newer = '---\nname: pr-description\ndescription: Newer.\n---\n';
+
+  await writeFile(join(skill, 'SKILL.md'), newer);
+  await writeFile(
+    manifestFile,
+    JSON.stringify({
+      ...manifest,
+      bundleVersion: (manifest.bundleVersion ?? 0) + 1,
+      files: { 'SKILL.md': new Bun.CryptoHasher('sha256').update(newer).digest('hex') },
+    }),
+  );
+
+  const status = await run(['skill', 'status', 'pr-description']);
+
+  expect(status.stdout).toContain('current');
+  expect(status.stdout).toContain('installed by a newer visor');
+
+  const setup = await run(['skill', 'setup', 'pr-description', '--json']);
+
+  expect(SkillActionReportSchema.parse(JSON.parse(setup.stdout)).results).toMatchObject([
+    { name: 'pr-description', before: 'current', action: 'unchanged' },
+  ]);
+  expect(await readFile(join(skill, 'SKILL.md'), 'utf8')).toBe(newer);
 });
 
 it('supports --project, --dir, conflict exit codes, --force, and rejects combining --project and --dir', async () => {

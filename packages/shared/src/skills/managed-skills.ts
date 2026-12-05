@@ -43,6 +43,7 @@ export type SkillBundle = {
   name: string;
   files: Readonly<Record<string, string>>;
   origin?: SkillOrigin;
+  version?: number;
 };
 
 export const SkillCliIdentitySchema = z.object({
@@ -56,6 +57,7 @@ export const SkillManifestSchema = z.object({
   version: z.literal(SKILL_MANIFEST_VERSION),
   name: z.string().check(z.regex(SKILL_NAME_PATTERN)),
   cli: z.string().check(z.minLength(1)),
+  bundleVersion: z.optional(z.number()),
   files: z.record(z.string(), z.string()),
 });
 
@@ -71,6 +73,7 @@ export const SkillStatusItemSchema = z.object({
   path: z.string(),
   linkTarget: z.optional(z.string()),
   error: z.optional(z.string()),
+  installedNewer: z.optional(z.boolean()),
 });
 
 export type SkillStatusItem = z.infer<typeof SkillStatusItemSchema>;

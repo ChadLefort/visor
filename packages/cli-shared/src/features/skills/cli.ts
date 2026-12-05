@@ -166,7 +166,9 @@ const printStatusReport = (report: SkillStatusReport) => {
       ? colors.muted(` -> ${skill.linkTarget}`)
       : skill.error
         ? colors.muted(` (${skill.error})`)
-        : '';
+        : skill.installedNewer
+          ? colors.muted(' (installed by a newer visor)')
+          : '';
 
     process.stdout.write(
       `  ${colors.text(skill.name.padEnd(nameWidth))}  ${label}${tag}${detail}\n`,

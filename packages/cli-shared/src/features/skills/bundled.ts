@@ -7,14 +7,30 @@ import * as z from 'zod/mini';
 
 const ReleaseSkillsSchema = z.object({ skills: z.array(z.string()) });
 
-export const loadBundledSkills = (): readonly SkillBundle[] => {
-  if (Bun.main.startsWith('/$bunfs/')) return [];
+const DESKTOP = resolve(import.meta.dir, '../../../../../apps/app/desktop');
 
-  const desktop = resolve(import.meta.dir, '../../../../../apps/app/desktop');
+const lastCommitTime = (directory: string) => {
+  const git = Bun.spawnSync(['git', '-C', directory, 'log', '-1', '--format=%ct', '--', '.'], {
+    stdin: 'ignore',
+    stderr: 'ignore',
+  });
 
+  const seconds = Number(git.stdout.toString().trim());
+
+  return git.success && Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined;
+};
+
+export const readRepositorySkills = (): SkillBundle[] => {
   const release = ReleaseSkillsSchema.parse(
-    JSON.parse(readFileSync(join(desktop, 'release.json'), 'utf8')),
+    JSON.parse(readFileSync(join(DESKTOP, 'release.json'), 'utf8')),
   );
 
-  return readSkillDirectory(join(desktop, 'skills'), release.skills, 'visor');
+  const directory = join(DESKTOP, 'skills');
+  const version = lastCommitTime(directory);
+  const skills = readSkillDirectory(directory, release.skills, 'visor');
+
+  return version === undefined ? skills : skills.map((skill) => ({ ...skill, version }));
 };
+
+export const loadBundledSkills = (): readonly SkillBundle[] =>
+  Bun.main.startsWith('/$bunfs/') ? [] : readRepositorySkills();

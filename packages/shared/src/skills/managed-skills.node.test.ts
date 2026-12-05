@@ -117,6 +117,51 @@ test('ignores and preserves disable-model-invocation across status and updates',
   expect((await inspectSkill(dir, v2)).status).toBe('current');
 });
 
+test('compares bundle versions so an older visor never downgrades a newer install', async () => {
+  const dir = await tempDir();
+  const older = { ...skill('alpha', '# older\n'), version: 100 };
+  const newer = { ...skill('alpha', '# newer\n'), version: 200 };
+
+  await setupSkills(dir, [newer]);
+
+  const manifest = JSON.parse(await readFile(join(dir, 'alpha', SKILL_MANIFEST_FILE), 'utf8'));
+
+  expect(manifest).toMatchObject({ bundleVersion: 200 });
+  expect(await inspectSkill(dir, older)).toMatchObject({
+    status: 'current',
+    installed: true,
+    installedNewer: true,
+  });
+
+  const kept = await setupSkills(dir, [older]);
+
+  expect(kept.results).toMatchObject([
+    { before: 'current', action: 'unchanged', reason: expect.stringContaining('newer visor') },
+  ]);
+  expect(await readFile(join(dir, 'alpha', 'SKILL.md'), 'utf8')).toContain('# newer');
+  expect((await inspectSkill(dir, newer)).status).toBe('current');
+
+  const forced = await setupSkills(dir, [older], { force: true });
+
+  expect(forced.results).toMatchObject([{ action: 'updated' }]);
+  expect(await inspectSkill(dir, newer)).toMatchObject({ status: 'outdated' });
+  expect((await inspectSkill(dir, newer)).installedNewer).toBeUndefined();
+});
+
+test('reads a manifest without a bundle version as older than any versioned bundle', async () => {
+  const dir = await tempDir();
+  const legacy = skill('alpha', '# legacy\n');
+
+  await setupSkills(dir, [legacy]);
+
+  const manifest = JSON.parse(await readFile(join(dir, 'alpha', SKILL_MANIFEST_FILE), 'utf8'));
+
+  expect(manifest.bundleVersion).toBeUndefined();
+  expect((await inspectSkill(dir, { ...skill('alpha', '# next\n'), version: 1 })).status).toBe(
+    'outdated',
+  );
+});
+
 test('protects edited and foreign skills unless --force is passed', async () => {
   const dir = await tempDir();
   const bundles = [skill('edited'), skill('foreign-skill'), skill('stray-dir')];

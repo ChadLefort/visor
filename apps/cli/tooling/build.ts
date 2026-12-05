@@ -1,9 +1,9 @@
-import { readFileSync, realpathSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 
+import { readRepositorySkills } from '@visor/cli-shared/features/skills/bundled';
 import { PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
-import { readSkillDirectory } from '@visor/shared/skills/managed-skills.node';
 import { minify } from 'rolldown/utils';
 import { z } from 'zod';
 
@@ -139,8 +139,6 @@ const besideBundle = (outdir: string): Bun.BunPlugin => ({
   },
 });
 
-const ReleaseSkillsSchema = z.object({ skills: z.array(z.string()) });
-
 const embedBundledSkills: Bun.BunPlugin = {
   name: 'embed-bundled-skills',
   setup(build) {
@@ -151,17 +149,9 @@ const embedBundledSkills: Bun.BunPlugin = {
     build.onLoad({ filter: /features\/skills\/bundled\.ts$/ }, ({ path }) => {
       if (realpathSync(path) !== target) return undefined;
 
-      const desktop = resolve(root, 'apps/app/desktop');
-
-      const release = ReleaseSkillsSchema.parse(
-        JSON.parse(readFileSync(join(desktop, 'release.json'), 'utf8')),
-      );
-
-      const skills = readSkillDirectory(join(desktop, 'skills'), release.skills, 'visor');
-
       return {
         loader: 'js',
-        contents: `const SKILLS = ${JSON.stringify(skills)};\nexport const loadBundledSkills = () => SKILLS;\n`,
+        contents: `const SKILLS = ${JSON.stringify(readRepositorySkills())};\nexport const loadBundledSkills = () => SKILLS;\n`,
       };
     });
   },

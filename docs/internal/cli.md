@@ -62,7 +62,7 @@ Visor invokes these subcommands with stable arguments and JSON shapes:
 - `visor durable <start|status|stop|share|unshare|instances|usage>` for backend control and JSON output, and `visor durable appearance [--theme ID]` for JSON appearance output
 - `visor durable mcp token <create NAME [--tier TIER]|list|revoke NAME> [--json]` and `visor durable mcp status [--json]` for the owner's MCP clients over the control socket. `visor mcp` forwards to these and adds `connect`, which writes a harness's own config ([Visor's MCP server](mcp.md#other-harnesses))
 - `visor deploy-json` for Deploy tab planning and dispatch when `deployJson` is defined (schemas in `packages/shared/src/cli/deploy.ts`)
-- `visor skill <status|setup|remove|show>` for checking, installing, updating, removing, and printing bundled skills in `~/.agents/skills` (or `--project` / `--dir`, with `--json` for Setup and Settings; external CLIs contribute extra skills via `skills` on `runVisor`)
+- `visor skill <status|setup|remove|show>` for checking, installing, updating, removing, and printing bundled skills in `~/.agents/skills` (or `--project` / `--dir`, with `--json` for Setup and Settings; external CLIs contribute extra skills via `skills` on `runVisor`). Each install records its bundle version, the commit time of the last change to `apps/app/desktop/skills`, in `.visor-skill.json`, so a copy a newer `visor` installed reads as current and an older `visor` leaves it alone
 
 Workflow agents cannot deploy. `visorDeploys` (`apps/app/src/server/workflow/command-analysis.ts`) blocks `deploy` or `deploy-json` as the first argument after:
 
