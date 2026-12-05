@@ -5,6 +5,10 @@ import type {
   ConversationId,
   Harness,
 } from '@earendil-works/pi-durable';
+import * as z from 'zod/mini';
+
+import { durableId } from '~/server/runtime/durable-ids';
+import { BoardDoc } from '~/server/workflow/documents';
 
 export type CommitCounts = {
   count: number;
@@ -76,6 +80,50 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
   }
 };
 
+const BoardSchema = z.object({ tickets: z.record(z.string(), z.number()) });
+
+const boardConversations = (changes: readonly CommitChange[]) => {
+  for (const change of changes) {
+    if (
+      change.type !== 'document' ||
+      change.kind !== 'change' ||
+      change.record.kind !== BoardDoc.definition.kind
+    ) {
+      continue;
+    }
+
+    const board = z.safeParse(BoardSchema, change.value);
+
+    if (board.success) {
+      return new Set(Object.values(board.data.tickets).map((id) => durableId<ConversationId>(id)));
+    }
+  }
+
+  return undefined;
+};
+
+const ownedBy = (commits: CommitCounts, id: ConversationId, gone: ReadonlySet<ConversationId>) => {
+  for (let at: ConversationId | undefined = id; at !== undefined; at = commits.owners.get(at)) {
+    if (gone.has(at)) return true;
+  }
+
+  return false;
+};
+
+// oxlint-disable-next-line visor/comments
+// Pi Durable never deletes a conversation, so a removed one is only gone from the board.
+const forget = (commits: CommitCounts, gone: ReadonlySet<ConversationId>) => {
+  const known = new Set([...commits.conversations.keys(), ...commits.owners.keys()]);
+
+  for (const id of known) {
+    if (!ownedBy(commits, id, gone)) continue;
+
+    commits.conversations.delete(id);
+    commits.settledConversations.delete(id);
+    commits.owners.delete(id);
+  }
+};
+
 export const countCommits = (harness: Harness) => {
   const counts: CommitCounts = {
     count: 0,
@@ -85,8 +133,22 @@ export const countCommits = (harness: Harness) => {
     owners: new Map(),
   };
 
+  let board: ReadonlySet<ConversationId> | undefined;
+
   const observation = harness.observeCommits({
-    advance: (publication) => countCommit(counts, publication),
+    advance: (publication) => {
+      countCommit(counts, publication);
+
+      const listed = boardConversations(publication.changes);
+
+      if (!listed) return;
+
+      const gone = new Set([...(board ?? [])].filter((id) => !listed.has(id)));
+
+      if (gone.size > 0) forget(counts, gone);
+
+      board = listed;
+    },
     end: () => {},
   });
 

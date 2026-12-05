@@ -6,10 +6,18 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
-import { createRegistry, Harness, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
-import type { ConversationId, TaskId } from '@earendil-works/pi-durable';
+import {
+  createRegistry,
+  defineExtension,
+  defineTask,
+  Harness,
+  LiveDoc,
+  MemoryStorage,
+} from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, TaskId } from '@earendil-works/pi-durable';
 
-import { ItemDoc } from '~/server/workflow/documents';
+import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { createFixtureModels, FIXTURE_OWNER, openFixtureApplication } from './application.fixture';
 import { conversationCache, countCommits } from './commits';
@@ -66,6 +74,83 @@ it("counts a reply's streaming text for its conversation but not as settled", as
 
   expect(counts).toMatchObject({ count: 2, settled: 1 });
   expect(counts.conversations.get(id)).toBe(2);
+});
+
+const idle = defineTask<null, { phase: 'idle' }, null>({
+  name: 'test.idle-subagent',
+  version: 1,
+  initial: () => ({ phase: 'idle' }),
+  phases: {
+    idle: async (_task, runtime, taskContext) => {
+      await runtime.commit(
+        async () =>
+          ({ status: 'terminal', outcome: { status: 'completed', result: null } }) as const,
+        taskContext,
+      );
+    },
+  },
+  abort: abortTask,
+});
+
+it('forgets a conversation and its subagents once it leaves the board', async () => {
+  const registry = createRegistry();
+
+  registry.install(defineExtension({ name: 'test-subagents', tasks: [idle] }));
+
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry },
+    context,
+  );
+
+  cleanup.push(() => harness.close(context));
+
+  const root = await harness.root(context);
+  const commits = countCommits(harness);
+  const { counts } = commits;
+
+  cleanup.push(async () => commits.stop());
+
+  const list = (key: string, id?: ConversationId) =>
+    root.commit(async (tx) => {
+      const board = await tx.doc(BoardDoc, root.id);
+
+      if (id === undefined) delete board.tickets[key];
+      else board.tickets[key] = id;
+    }, context);
+
+  const note = (conversation: Conversation, id: ConversationId) =>
+    conversation.commit(async (tx) => {
+      await tx.appendEntry(id, { kind: 'fixture.message' });
+    }, context);
+
+  const ownerless = { ownership: { kind: 'ownerless' } } as const;
+  const removed = await harness.createConversation(ownerless, context);
+  const kept = await harness.createConversation(ownerless, context);
+
+  const subagent = await removed.commit(async (tx) => {
+    const task = await startBackgroundTask(tx, idle, null);
+
+    return (await tx.createConversation({ ownership: { kind: 'task', taskId: task } })).id;
+  }, context);
+
+  await list('CHAT-1', removed.id);
+  await list('CHAT-2', kept.id);
+  await note(removed, subagent);
+  await note(kept, kept.id);
+
+  expect(counts.conversations.has(removed.id)).toBe(true);
+  expect(counts.conversations.has(subagent)).toBe(true);
+
+  await list('CHAT-1');
+
+  for (const id of [removed.id, subagent]) {
+    expect(counts.conversations.has(id)).toBe(false);
+    expect(counts.settledConversations.has(id)).toBe(false);
+    expect(counts.owners.has(id)).toBe(false);
+  }
+
+  expect(counts.conversations.has(kept.id)).toBe(true);
 });
 
 it('reuses a value until its conversation commits or it gets old', async () => {
