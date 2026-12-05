@@ -48,9 +48,6 @@ type StreamPump = {
 /** Some of a view lives outside the Harness, like browser tabs and usage, so it's reread anyway. */
 const REFRESH_MS = 5000;
 
-/** Sign-out closes streams at once; this catches a session that expires on its own. */
-const SESSION_CHECK_MS = 2000;
-
 const STALL_MS = 30_000;
 
 const cleanupStream = (pump: StreamPump) => {
@@ -83,7 +80,7 @@ const enqueue = (pump: StreamPump, data: string) => {
 };
 
 const sessionValid = async (pump: StreamPump, sending: boolean) => {
-  if (!sending && Date.now() - pump.checkedAt < SESSION_CHECK_MS) return true;
+  if (!sending && Date.now() - pump.checkedAt < HEARTBEAT_MS) return true;
 
   if (!(await pump.source.authorized())) return false;
 

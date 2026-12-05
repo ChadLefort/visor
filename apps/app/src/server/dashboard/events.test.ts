@@ -11,6 +11,7 @@ import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/streams/transport';
 import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
 
+import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createBrowserActions } from '~/server/browser/actions';
 import { createChatPanes } from '~/server/browser/panes';
 import { MAC, relayedPanesFixture } from '~/server/browser/relay/link.fixture';
@@ -55,6 +56,7 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
   const reads = new Set<Promise<void>>();
   const chunks: string[] = [];
   const state = { status: 'running', fast: false };
+  let sessionChecks = 0;
 
   const commits = {
     count: 0,
@@ -83,7 +85,11 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
     app,
     streams,
     reads,
-    authenticated: async () => true,
+    authenticated: async () => {
+      sessionChecks++;
+
+      return true;
+    },
     finish: () => undefined,
   });
 
@@ -109,6 +115,7 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
   return {
     chunks,
     state,
+    sessionChecks: () => sessionChecks,
     tick,
     run: async (ms: number) => {
       for (let step = 0; step < ms / 150; step++) await tick();
@@ -150,8 +157,11 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
   try {
     expect(stream.chunks.shift()).toStartWith('event: snapshot\n');
 
+    const checked = stream.sessionChecks();
+
     await stream.run(60_000);
 
+    expect(stream.sessionChecks() - checked).toBeLessThanOrEqual(60_000 / HEARTBEAT_MS);
     expect(stream.chunks.length).toBeGreaterThan(0);
     expect(stream.chunks.every((chunk) => chunk === PING)).toBe(true);
     expect(Buffer.byteLength(stream.chunks.join(''))).toBeLessThan(1024);
