@@ -11,6 +11,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -280,7 +281,12 @@ class PhotosView(context: Context) : FrameLayout(context) {
       while (target.width * sample < w) sample *= 2
       if (target.width * sample != w || target.height * sample != h) return false
       val decoder = try {
-        BitmapRegionDecoder.newInstance(bytes, 0, bytes.size, false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          BitmapRegionDecoder.newInstance(bytes, 0, bytes.size)
+        } else {
+          @Suppress("DEPRECATION")
+          BitmapRegionDecoder.newInstance(bytes, 0, bytes.size, false)
+        }
       } catch (e: IOException) {
         return false
       }

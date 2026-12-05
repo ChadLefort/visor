@@ -54,7 +54,7 @@ class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) 
   private var next: String? = null
   private var following: String? = null
   private var thenFits = true
-  private lateinit var eventView: View
+  private val eventView: View
   private var timeFits = true
   override val view: View get() = frame.view
 

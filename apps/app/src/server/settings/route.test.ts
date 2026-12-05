@@ -19,6 +19,14 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
+const openRepository = async (store: Parameters<typeof createSettingsRepository>[0]) => {
+  const repository = await createSettingsRepository(store);
+
+  cleanups.push(async () => repository.close());
+
+  return repository;
+};
+
 const actionsOver = (settings: SettingsRepository, sharing = false) =>
   createSettingsFeature(
     {
@@ -37,7 +45,7 @@ it('saves a partial settings request with defaults and keeps new input validatio
 
   cleanups.push(f.close);
 
-  const repository = await createSettingsRepository(f.store);
+  const repository = await openRepository(f.store);
 
   const app = new Hono<ApiEnv>()
     .onError(failure)
@@ -72,7 +80,7 @@ it('answers an unchanged settings read with 304 to its tag, and a changed one in
 
   cleanups.push(f.close);
 
-  const repository = await createSettingsRepository(f.store);
+  const repository = await openRepository(f.store);
 
   const app = new Hono<ApiEnv>()
     .onError(failure)
@@ -102,7 +110,7 @@ it('clears existing optional overrides through empty strings in settings request
 
   cleanups.push(f.close);
 
-  const repository = await createSettingsRepository(f.store);
+  const repository = await openRepository(f.store);
   const initial = await repository.read();
 
   let saved = await repository.update({
@@ -131,7 +139,7 @@ it('clears existing optional overrides through empty strings in settings request
   expect(response.status).toBe(200);
   expect((await response.json()).settings).not.toHaveProperty('instanceName');
 
-  const reopened = await createSettingsRepository(f.store);
+  const reopened = await openRepository(f.store);
 
   saved = await reopened.read();
   expect(saved.settings.instanceName).toBeUndefined();
@@ -142,7 +150,7 @@ it('requires https and a password for a network binding and preserves metadata f
 
   cleanups.push(f.close);
 
-  const repository = await createSettingsRepository(f.store);
+  const repository = await openRepository(f.store);
   const saved = await repository.read();
   const update = mock(repository.update);
 
@@ -191,7 +199,7 @@ it('says on every snapshot, read or saved, whether this backend can share on the
 
   cleanups.push(f.close);
 
-  const repository = await createSettingsRepository(f.store);
+  const repository = await openRepository(f.store);
 
   const app = new Hono<ApiEnv>()
     .onError(failure)

@@ -19,7 +19,8 @@ await run([process.execPath, 'apps/app/src/build/route-tree.ts']);
 for (const args of [
   [],
   [
-    '--no-type-aware',
+    '--rule',
+    'typescript/*: off',
     ...doctorArgs,
     'apps/app/src',
     'apps/app/desktop',
@@ -33,7 +34,7 @@ for (const args of [
     'packages/testing',
     'packages/ui',
   ],
-  ['--no-type-aware', ...cliArgs, 'apps/cli', 'packages/cli-shared'],
+  ['--rule', 'typescript/*: off', ...cliArgs, 'apps/cli', 'packages/cli-shared'],
 ]) {
   const exitCode = await run(
     [process.execPath, '--no-env-file', '--no-script', 'lint', '--max-warnings', '0', ...args],

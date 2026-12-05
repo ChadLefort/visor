@@ -174,6 +174,8 @@ export const createChatPruner = (dependencies: ChatPruneDependencies) =>
 
         // A failed pass tries again next time; pruning never interrupts the app.
         await pruneChats(dependencies, runtime.now()).catch((error: unknown) => {
+          if (context.abortSignal?.aborted) throw error;
+
           logger.error('The chat prune pass failed; it tries again in an hour: {error}', {
             error,
           });

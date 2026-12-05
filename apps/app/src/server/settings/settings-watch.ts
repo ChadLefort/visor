@@ -7,12 +7,6 @@ import { getLogger } from '@logtape/logtape';
 
 const logger = getLogger(['visor', 'backend', 'settings']);
 
-const failed = (what: string) => (error: unknown) => {
-  logger.error(`Settings files could not be ${what}: {error}`, {
-    error: error instanceof Error ? error.message : String(error),
-  });
-};
-
 // oxlint-disable-next-line visor/comments
 /**
  * Calls `changed` when config.json or local.json may have changed. It watches the profile directory
@@ -28,6 +22,14 @@ export const watchSettingsFiles = (
   const watchers = new Map<string, FSWatcher>();
   let target = names.config;
   let stopped = false;
+
+  const failed = (what: string) => (error: unknown) => {
+    if (stopped) return;
+
+    logger.error(`Settings files could not be ${what}: {error}`, {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  };
 
   const follow = async () => {
     const config = join(root, names.config);
