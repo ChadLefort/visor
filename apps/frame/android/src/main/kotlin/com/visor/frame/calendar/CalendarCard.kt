@@ -50,7 +50,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
   private val content = ui.row(12f, center = false)
   private val mainSlot = ui.layer()
 
-  private val monthView = CalendarMonthView(ui.context, ui, deps.formats) { day, already ->
+  private val monthView = CalendarMonthView(ui.context, ui) { day, already ->
     selectDay(day, already)
   }
   private val weekView = CalendarWeekView(
@@ -94,6 +94,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
   private var dayHidden: Boolean = prefs.calendarDayHidden
   private var selected: DayKey = DayKey.of(System.currentTimeMillis(), deps.formats)
   private var lastTodaySeen: DayKey = selected
+  private var lastShown: CachedRange? = null
   private var inFlightKey: String? = null
   private var failedKey: String? = null
   private var failedAt: Long = 0L
@@ -162,7 +163,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     filterButton.addView(filterLabel)
     filterButton.setOnClickListener {
       ensureModals()
-      val payload = activePayload()
+      val payload = displayed()?.payload
       filterModal.open(
         filter,
         payload?.kindColors ?: emptyMap(),
@@ -238,6 +239,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
       if (selected == lastTodaySeen) selected = todayNow
       lastTodaySeen = todayNow
       cache.clear()
+      lastShown = null
     }
     val todosToken = deps.store.today?.todos
     var force = false
@@ -248,7 +250,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     }
     lastTodosToken = todosToken
 
-    val themeId = deps.store.theme?.id ?: "default"
+    val themeId = themeId()
     if (lastThemeId != null && themeId != lastThemeId) {
       cache.clear()
       force = true
@@ -259,7 +261,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
   }
 
   private fun currentToday(now: Long): DayKey =
-    activePayload()?.today?.let(DayKey::parse) ?: DayKey.of(now, deps.formats)
+    displayed()?.payload?.today?.let(DayKey::parse) ?: DayKey.of(now, deps.formats)
 
   private fun setMode(next: CalendarViewMode) {
     if (mode == next) return
@@ -303,32 +305,32 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     }
   }
 
-  private fun rangeKey(range: CalendarRange): String =
-    "${range.start}/${range.end}/${deps.store.theme?.id ?: "default"}"
+  private fun themeId(): String = deps.store.theme?.id ?: "default"
 
-  private fun activePayload(): CalendarPayload? {
-    val range = CalendarLogic.rangeFor(selected, mode)
-    cache[rangeKey(range)]?.payload?.let { return it }
-    return cache.values.lastOrNull { cached ->
-      val s = DayKey.parse(cached.payload.start) ?: return@lastOrNull false
-      val e = DayKey.parse(cached.payload.end) ?: return@lastOrNull false
-      range.start >= s && range.end <= e
-    }?.payload
+  private fun requestKey(): String = "${mode.wire}/$selected/${themeId()}"
+
+  private fun cached(): CachedRange? {
+    val theme = themeId()
+    return cache.values.lastOrNull { it.mode == mode && it.theme == theme && selected in it.payload.anchors }
   }
+
+  private fun displayed(): CachedRange? =
+    cached() ?: lastShown?.takeIf { it.mode == mode && it.theme == themeId() }
 
   private fun canShowSidePanel(): Boolean = cardWidth == 0 || cardWidth >= ui.px(740)
 
-  private fun maybeFetch(range: CalendarRange, now: Long, force: Boolean) {
-    val key = rangeKey(range)
-    if (!shouldFetch(key, cache[key], inFlightKey, failedKey, failedAt, now, force)) return
+  private fun maybeFetch(key: String, cached: CachedRange?, now: Long, force: Boolean) {
+    if (!shouldFetch(key, cached, inFlightKey, failedKey, failedAt, now, force)) return
     inFlightKey = key
-    deps.actions.calendar(range.start.toString(), range.end.toString()) { payload ->
+    val asked = mode
+    val theme = themeId()
+    deps.actions.calendar(asked.wire, selected.toString()) { payload ->
       if (inFlightKey == key) inFlightKey = null
       val finishedAt = System.currentTimeMillis()
       if (payload != null) {
         failedKey = null
         failedAt = 0L
-        cache[key] = CachedRange(payload, finishedAt)
+        cache["${asked.wire}/${payload.anchors.start}/$theme"] = CachedRange(payload, finishedAt, asked, theme)
       } else {
         failedKey = key
         failedAt = finishedAt
@@ -338,7 +340,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
   }
 
   private fun paintFilter(t: Tokens) {
-    val payload = activePayload()
+    val payload = displayed()?.payload
     val hidden = filter.hiddenCount(payload?.calendars ?: emptyList(), payload?.schedules ?: emptyList())
     val active = hidden > 0
     filterLabel.say(if (active) "Filter · $hidden" else "Filter")
@@ -363,18 +365,19 @@ class CalendarCard(private val deps: CardDeps) : CardView {
   }
 
   private fun render(now: Long, allowFetch: Boolean, force: Boolean = false) {
-    val range = CalendarLogic.rangeFor(selected, mode)
-    val key = rangeKey(range)
-    if (allowFetch) maybeFetch(range, now, force)
+    val key = requestKey()
+    val current = cached()
+    if (allowFetch) maybeFetch(key, current, now, force)
+    if (current != null) lastShown = current
 
-    val payload = activePayload()
+    val payload = displayed()?.payload
     val today = payload?.today?.let(DayKey::parse) ?: DayKey.of(now, deps.formats)
-    val loading = payload == null && inFlightKey == key
+    val loading = current == null && inFlightKey == key
+    val days = payload?.range?.days() ?: emptyList()
 
-    val label = CalendarLogic.periodLabel(selected, mode)
-    titleText.say(label)
-    titleButton.contentDescription = "$label, jump to date"
-    todayButton.shown(!CalendarLogic.showsToday(today, selected, mode))
+    titleText.say(payload?.label)
+    titleButton.contentDescription = payload?.label?.let { "$it, jump to date" } ?: "Jump to date"
+    todayButton.shown(payload?.showsToday != true)
     paintFilter(ui.tokens)
 
     val showToggle = canShowSidePanel()
@@ -401,9 +404,9 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     agendaView.view.shown(mode == CalendarViewMode.AGENDA)
 
     when (mode) {
-      CalendarViewMode.MONTH -> monthView.set(selected, selected, today, byDay)
-      CalendarViewMode.WEEK -> weekView.set(selected, today, byDay)
-      CalendarViewMode.AGENDA -> agendaView.set(range.days(), today, byDay, loading)
+      CalendarViewMode.MONTH -> monthView.set(days, payload?.anchors?.start, selected, today, byDay)
+      CalendarViewMode.WEEK -> weekView.set(days, selected, today, byDay)
+      CalendarViewMode.AGENDA -> agendaView.set(days, today, byDay, loading)
     }
 
     val showSide = mode != CalendarViewMode.AGENDA && !dayHidden && canShowSidePanel()
@@ -411,7 +414,12 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     if (showSide) dayPanel.set(listOf(selected), today, byDay, loading)
   }
 
-  internal data class CachedRange(val payload: CalendarPayload, val fetchedAt: Long)
+  internal data class CachedRange(
+    val payload: CalendarPayload,
+    val fetchedAt: Long,
+    val mode: CalendarViewMode,
+    val theme: String,
+  )
 
   companion object {
     private const val CACHE_MAX = 8

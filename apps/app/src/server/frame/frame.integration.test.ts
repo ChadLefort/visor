@@ -1204,10 +1204,10 @@ describe('updating the frame app', () => {
   });
 });
 
-describe('frame calendar range route', () => {
-  test('requires pairing, validates range, and returns Visor events for the window', async () => {
+describe('frame calendar route', () => {
+  test('requires pairing, validates the view and day, and returns Visor events for the view', async () => {
     const f = await start();
-    const unauth = await f.request('/api/frame/calendar/2026-11-30/2026-12-07');
+    const unauth = await f.request('/api/frame/calendar/week/2026-12-02');
 
     expect(unauth.status).toBe(401);
 
@@ -1226,13 +1226,13 @@ describe('frame calendar range route', () => {
 
     expect(created.status).toBe(201);
 
-    const bad = await f.request('/api/frame/calendar/2026-12-07/2026-11-30', {
+    const bad = await f.request('/api/frame/calendar/year/2026-12-02', {
       headers: { cookie },
     });
 
     expect(bad.status).toBe(404);
 
-    const ok = await f.request('/api/frame/calendar/2026-11-30/2026-12-07', {
+    const ok = await f.request('/api/frame/calendar/week/2026-12-02', {
       headers: { cookie },
     });
 
@@ -1241,11 +1241,13 @@ describe('frame calendar range route', () => {
     const body = (await ok.json()) as {
       start: string;
       end: string;
+      label: string;
       items: { title: string; day: string; location?: string; allDay?: boolean }[];
     };
 
     expect(body.start).toBe('2026-11-30');
     expect(body.end).toBe('2026-12-07');
+    expect(body.label).toBe('Nov 30 to Dec 6, 2026');
     expect(body.items).toContainEqual(
       expect.objectContaining({
         title: 'Winter recital',

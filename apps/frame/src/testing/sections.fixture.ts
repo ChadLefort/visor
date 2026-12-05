@@ -1,4 +1,5 @@
 import { colorTokens } from '@visor/frame/build/tokens';
+import { chipTime } from '@visor/shared/calendar/calendar-view';
 import { DEFAULT_FRAME_LAYOUT, FRAME_BRIGHTNESS_DEFAULT } from '@visor/shared/frame/frame';
 import type {
   FrameChat,
@@ -1006,6 +1007,9 @@ export const fixtureCalendar = (now = Date.now(), timeZone?: string): FrameCalen
     end: day(now, 39, timeZone),
     timeZone: timeZone ?? 'UTC',
     today,
+    label: 'This month',
+    anchors: { start: today, end: day(now, 1, timeZone) },
+    showsToday: true,
     kindColors: {
       event: '#61afef',
       home: '#d19a66',
@@ -1054,6 +1058,7 @@ export const fixtureCalendar = (now = Date.now(), timeZone?: string): FrameCalen
         day: today,
         start: at(now, 4),
         end: at(now, 5),
+        chipTime: chipTime(at(now, 4), false, timeZone ?? 'UTC'),
         color: '#d19a66',
         icon: 'users',
         calendarKey: 'google:family@group.calendar.google.com',

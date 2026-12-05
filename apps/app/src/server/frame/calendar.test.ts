@@ -6,13 +6,13 @@ import type { CalendarList, CalendarSources } from '@visor/shared/calendar/calen
 import type { FrameTheme } from '@visor/shared/frame/frame';
 import {
   FRAME_CALENDAR_LIMITS,
-  FrameCalendarRangeParamsSchema,
+  FrameCalendarParamsSchema,
   FrameCalendarSchema,
 } from '@visor/shared/frame/frame-calendar';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import * as z from 'zod/mini';
 
-import { buildFrameCalendar } from './calendar';
+import { buildFrameCalendar, frameCalendarRequest } from './calendar';
 
 const THEME: FrameTheme = {
   id: 'one-dark',
@@ -35,7 +35,7 @@ const THEME: FrameTheme = {
 };
 
 const CLOCK = { now: Date.parse('2026-12-04T15:00:00.000Z'), timeZone: 'UTC' };
-const RANGE = { start: '2026-11-30', end: '2026-12-07', timeZone: 'UTC' };
+const WEEK = frameCalendarRequest('week', '2026-12-02', 'UTC');
 
 const baseDashboard = (overrides: Partial<Dashboard> = {}): Dashboard =>
   ({
@@ -186,10 +186,17 @@ describe('buildFrameCalendar', () => {
 
     const result = z.parse(
       FrameCalendarSchema,
-      buildFrameCalendar({ range: RANGE, sources, list, dashboard, theme: THEME, clock: CLOCK }),
+      buildFrameCalendar({ request: WEEK, sources, list, dashboard, theme: THEME, clock: CLOCK }),
     );
 
     expect(result.today).toBe('2026-12-04');
+    expect(result).toMatchObject({
+      start: '2026-11-30',
+      end: '2026-12-07',
+      label: 'Nov 30 to Dec 6, 2026',
+      anchors: { start: '2026-11-30', end: '2026-12-07' },
+      showsToday: true,
+    });
     expect(result.kindColors.google).toBe(mixHex('#c678dd', '#e06c75', ROSE_RED_SHARE));
     expect(result.calendars.map((c) => c.key)).toEqual([
       'pi',
@@ -204,9 +211,9 @@ describe('buildFrameCalendar', () => {
 
     const overnight = result.items.filter((item) => item.title === 'Overnight deploy');
 
-    expect(overnight.map((item) => [item.day, Boolean(item.continues)])).toEqual([
-      ['2026-12-04', false],
-      ['2026-12-05', true],
+    expect(overnight.map((item) => [item.day, Boolean(item.continues), item.chipTime])).toEqual([
+      ['2026-12-04', false, '11p'],
+      ['2026-12-05', true, undefined],
     ]);
     expect(overnight[0]?.notes).toBe('Join meet.example.com link passcode hidden');
     expect(overnight[0]?.reminder).toBe('30m');
@@ -253,7 +260,7 @@ describe('buildFrameCalendar', () => {
   });
 
   it('keeps real events, todos, and snoozed chats when cron runs exceed the item limit', () => {
-    const monthRange = { start: '2026-11-30', end: '2027-01-11', timeZone: 'UTC' };
+    const month = frameCalendarRequest('month', '2026-12-19', 'UTC');
     const clock = { now: Date.parse('2026-11-30T00:00:00.000Z'), timeZone: 'UTC' };
 
     const crons = Array.from({ length: 4 }, (_, index) => ({
@@ -337,7 +344,7 @@ describe('buildFrameCalendar', () => {
 
     const result = z.parse(
       FrameCalendarSchema,
-      buildFrameCalendar({ range: monthRange, sources, list, dashboard, theme: THEME, clock }),
+      buildFrameCalendar({ request: month, sources, list, dashboard, theme: THEME, clock }),
     );
 
     expect(result.items).toHaveLength(FRAME_CALENDAR_LIMITS.items);
@@ -385,7 +392,7 @@ describe('buildFrameCalendar', () => {
     const result = z.parse(
       FrameCalendarSchema,
       buildFrameCalendar({
-        range: RANGE,
+        request: WEEK,
         sources: { events, home: [] },
         list: { newEvents: 'pi', errors: [], calendars: [] },
         dashboard,
@@ -398,18 +405,41 @@ describe('buildFrameCalendar', () => {
     expect(result.items.every((item) => item.kind === 'event')).toBe(true);
   });
 
-  it('rejects reversed or oversized calendar range parameters', () => {
-    expect(
-      z.safeParse(FrameCalendarRangeParamsSchema, { start: '2026-11-30', end: '2027-01-11' })
-        .success,
-    ).toBe(true);
-    expect(
-      z.safeParse(FrameCalendarRangeParamsSchema, { start: '2026-12-05', end: '2026-12-05' })
-        .success,
-    ).toBe(false);
-    expect(
-      z.safeParse(FrameCalendarRangeParamsSchema, { start: '2026-01-01', end: '2026-04-01' })
-        .success,
-    ).toBe(false);
+  it('answers a month from its six weeks and a later agenda without today', () => {
+    const answer = (view: 'month' | 'agenda', day: string) =>
+      z.parse(
+        FrameCalendarSchema,
+        buildFrameCalendar({
+          request: frameCalendarRequest(view, day, 'UTC'),
+          sources: { events: [], home: [] },
+          list: { newEvents: 'pi', errors: [], calendars: [] },
+          dashboard: baseDashboard(),
+          theme: THEME,
+          clock: CLOCK,
+        }),
+      );
+
+    expect(answer('month', '2026-12-19')).toMatchObject({
+      start: '2026-11-30',
+      end: '2027-01-11',
+      label: 'December 2026',
+      anchors: { start: '2026-12-01', end: '2027-01-01' },
+      showsToday: true,
+    });
+    expect(answer('agenda', '2026-12-10')).toMatchObject({
+      start: '2026-12-10',
+      end: '2026-12-17',
+      label: 'Dec 10 to 16, 2026',
+      anchors: { start: '2026-12-10', end: '2026-12-11' },
+      showsToday: false,
+    });
+  });
+
+  it('takes a known view and a real day', () => {
+    const valid = (params: object) => z.safeParse(FrameCalendarParamsSchema, params).success;
+
+    expect(valid({ view: 'week', day: '2026-12-04' })).toBe(true);
+    expect(valid({ view: 'year', day: '2026-12-04' })).toBe(false);
+    expect(valid({ view: 'month', day: '2026-02-30' })).toBe(false);
   });
 });

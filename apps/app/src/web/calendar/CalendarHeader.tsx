@@ -1,6 +1,8 @@
-import { isSameMonth, today } from '@internationalized/date';
+import { today } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import { periodLabel, showsDay } from '@visor/shared/calendar/calendar-view';
+import type { CalendarView as View } from '@visor/shared/calendar/calendar-view';
 import type { Cron } from '@visor/shared/crons/crons';
 import { Button, IconButton, Segment } from '@visor/ui/controls/controls';
 import { ChevronLeft, ChevronRight, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
@@ -8,8 +10,6 @@ import { useRef } from 'react';
 import type { FC } from 'react';
 import { RadioGroup } from 'react-aria-components';
 
-import { calendarRange, periodLabel } from './calendar-items';
-import type { CalendarView as View } from './calendar-items';
 import { CalendarDateJump } from './CalendarDateJump';
 import { CalendarLegend } from './CalendarLegend';
 
@@ -37,14 +37,6 @@ const CalendarViewSelection: FC<CalendarViewSelectionProps> = ({ view, onView, m
     </div>
   </RadioGroup>
 );
-
-const showsDay = (day: CalendarDate, date: CalendarDate, view: View) => {
-  if (view === 'month') return isSameMonth(day, date);
-
-  const { start, end } = calendarRange(date, view);
-
-  return day.compare(start) >= 0 && day.compare(end) < 0;
-};
 
 type CalendarHeaderProps = {
   date: CalendarDate;

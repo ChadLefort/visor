@@ -3,9 +3,9 @@ import * as z from 'zod/mini';
 import { CalendarDateSchema, REMINDER_LABELS } from '../calendar/calendar';
 import type { Reminder } from '../calendar/calendar';
 import { CALENDAR_ICONS, CALENDAR_SOURCES } from '../calendar/calendar-sources';
+import { CalendarViewSchema } from '../calendar/calendar-view';
+import type { CalendarView } from '../calendar/calendar-view';
 import { FRAME_LIMITS, FrameTodoLinkSchema } from './frame';
-
-export const FRAME_CALENDAR_MAX_DAYS = 62;
 
 export const FRAME_CALENDAR_LIMITS = {
   calendars: 60,
@@ -23,7 +23,7 @@ export const FRAME_CALENDAR_VIEWS = [
   { id: 'month', label: 'Month' },
   { id: 'week', label: 'Week' },
   { id: 'agenda', label: 'Agenda' },
-] as const;
+] as const satisfies readonly { id: CalendarView; label: string }[];
 
 export const SHORT_REMINDER_LABELS: Record<Reminder, string> = {
   none: 'Off',
@@ -43,20 +43,10 @@ export const frameReminderText = (reminder: Reminder) => ({
   ...(reminder === 'none' ? { reminderOff: true } : {}),
 });
 
-export const FrameCalendarRangeParamsSchema = z
-  .strictObject({
-    start: CalendarDateSchema,
-    end: CalendarDateSchema,
-  })
-  .check(
-    z.refine(
-      ({ start, end }) =>
-        start < end && Date.parse(end) - Date.parse(start) <= FRAME_CALENDAR_MAX_DAYS * 86_400_000,
-      {
-        error: `Choose a range of 1 to ${FRAME_CALENDAR_MAX_DAYS} days, with an exclusive end date.`,
-      },
-    ),
-  );
+export const FrameCalendarParamsSchema = z.strictObject({
+  view: CalendarViewSchema,
+  day: CalendarDateSchema,
+});
 
 const text = z.string().check(z.maxLength(FRAME_LIMITS.title));
 const notes = z.string().check(z.maxLength(FRAME_LIMITS.notes));
@@ -118,6 +108,7 @@ export const FrameCalendarItemSchema = z.object({
   end: z.optional(instant),
   allDay: z.optional(z.boolean()),
   continues: z.optional(z.boolean()),
+  chipTime: z.optional(text),
   color: hexColor,
   icon: z.optional(calendarIcon),
   calendarKey: z.optional(id),
@@ -150,6 +141,9 @@ export const FrameCalendarSchema = z.object({
   end: CalendarDateSchema,
   timeZone: text,
   today: CalendarDateSchema,
+  label: text,
+  anchors: z.object({ start: CalendarDateSchema, end: CalendarDateSchema }),
+  showsToday: z.boolean(),
   kindColors: FrameCalendarKindColorsSchema,
   calendars: z
     .array(FrameCalendarSourceInfoSchema)

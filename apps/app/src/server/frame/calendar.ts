@@ -1,4 +1,4 @@
-import { parseAbsolute, parseDate, toCalendarDate } from '@internationalized/date';
+import { parseAbsolute, parseDate, startOfMonth, toCalendarDate } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
 import {
   DEFAULT_APPEARANCE,
@@ -19,6 +19,13 @@ import type {
   GoogleCalendarEvent,
   HomeCalendarEvent,
 } from '@visor/shared/calendar/calendar-sources';
+import {
+  calendarRange,
+  chipTime,
+  periodLabel,
+  showsDay,
+} from '@visor/shared/calendar/calendar-view';
+import type { CalendarView } from '@visor/shared/calendar/calendar-view';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
@@ -47,6 +54,34 @@ import { frameChat, notesText, todoDetails } from './today';
 export type FrameCalendarReader = {
   read: (range: CalendarRange) => Promise<CalendarSources>;
   calendars: () => Promise<CalendarList>;
+};
+
+export type FrameCalendarRequest = {
+  view: CalendarView;
+  date: CalendarDate;
+  range: CalendarRange;
+};
+
+export const frameCalendarRequest = (
+  view: CalendarView,
+  day: string,
+  timeZone: string,
+): FrameCalendarRequest => {
+  const date = parseDate(day);
+  const { start, end } = calendarRange(date, view);
+
+  return { view, date, range: { start: start.toString(), end: end.toString(), timeZone } };
+};
+
+const anchorsOf = ({ view, date, range }: FrameCalendarRequest) => {
+  if (view === 'week') return { start: range.start, end: range.end };
+
+  const start = view === 'month' ? startOfMonth(date) : date;
+
+  return {
+    start: start.toString(),
+    end: start.add(view === 'month' ? { months: 1 } : { days: 1 }).toString(),
+  };
 };
 
 const TITLE = FRAME_LIMITS.title;
@@ -394,11 +429,15 @@ const collectCalendarItems = (
           .slice(0, runBudget)
       : [];
 
-  return [...primary, ...runs].sort(compareCalendarItems);
+  return [...primary, ...runs].sort(compareCalendarItems).map((item) => {
+    const chip = chipTime(item.start, Boolean(item.continues), range.timeZone);
+
+    return chip ? { ...item, chipTime: chip } : item;
+  });
 };
 
 export const buildFrameCalendar = ({
-  range,
+  request,
   sources,
   list,
   dashboard,
@@ -406,7 +445,7 @@ export const buildFrameCalendar = ({
   theme,
   clock,
 }: {
-  range: CalendarRange;
+  request: FrameCalendarRequest;
   sources: CalendarSources;
   list: CalendarList;
   dashboard: Dashboard;
@@ -414,6 +453,7 @@ export const buildFrameCalendar = ({
   theme: FrameTheme;
   clock: Clock;
 }): FrameCalendar => {
+  const { view, date, range } = request;
   const resolver = colorResolver(theme);
   const calendars = buildCalendarInfos(list, resolver);
   const byKey = new Map(calendars.map((calendar) => [calendar.key, calendar]));
@@ -460,6 +500,9 @@ export const buildFrameCalendar = ({
     end: range.end,
     timeZone: clip(range.timeZone, TITLE),
     today,
+    label: periodLabel(date, view),
+    anchors: anchorsOf(request),
+    showsToday: showsDay(parseDate(today), date, view),
     kindColors: resolver.kindColors,
     calendars,
     schedules,

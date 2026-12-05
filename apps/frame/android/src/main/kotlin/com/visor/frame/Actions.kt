@@ -73,8 +73,8 @@ class Actions(
       done(it.getOrNull(), (it.exceptionOrNull() as? com.visor.frame.net.VisorError)?.status)
     }
 
-  fun calendar(start: String, end: String, done: (com.visor.frame.calendar.CalendarPayload?) -> Unit) =
-    run({ com.visor.frame.calendar.CalendarData.parse(api.calendar(start, end)) }) {
+  fun calendar(view: String, day: String, done: (com.visor.frame.calendar.CalendarPayload?) -> Unit) =
+    run({ com.visor.frame.calendar.CalendarData.parse(api.calendar(view, day)) }) {
       done(it.getOrNull())
     }
 

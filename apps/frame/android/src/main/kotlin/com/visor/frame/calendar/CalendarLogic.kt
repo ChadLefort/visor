@@ -1,7 +1,6 @@
 package com.visor.frame.calendar
 
 import com.visor.frame.logic.Formats
-import java.util.Calendar
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONException
@@ -190,61 +189,16 @@ object CalendarLogic {
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
   )
-  private val MONTHS_SHORT = listOf(
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-  )
-
-  fun rangeFor(date: DayKey, mode: CalendarViewMode): CalendarRange = when (mode) {
-    CalendarViewMode.MONTH -> {
-      val start = date.startOfMonth().startOfWeek()
-      CalendarRange(start, start.plusDays(42))
-    }
-    CalendarViewMode.WEEK -> {
-      val start = date.startOfWeek()
-      CalendarRange(start, start.plusDays(7))
-    }
-    CalendarViewMode.AGENDA -> CalendarRange(date, date.plusDays(7))
-  }
 
   fun step(date: DayKey, mode: CalendarViewMode, direction: Int): DayKey = when (mode) {
     CalendarViewMode.MONTH -> date.plusMonths(direction)
     CalendarViewMode.WEEK, CalendarViewMode.AGENDA -> date.plusDays(7 * direction)
   }
 
-  fun showsToday(today: DayKey, date: DayKey, mode: CalendarViewMode): Boolean = when (mode) {
-    CalendarViewMode.MONTH -> today.isSameMonth(date)
-    CalendarViewMode.WEEK, CalendarViewMode.AGENDA -> today in rangeFor(date, mode)
-  }
-
-  fun periodLabel(date: DayKey, mode: CalendarViewMode): String {
-    if (mode == CalendarViewMode.MONTH) return "${MONTHS_LONG[date.month - 1]} ${date.year}"
-    val start = rangeFor(date, mode).start
-    val last = start.plusDays(6)
-    val startShort = "${MONTHS_SHORT[start.month - 1]} ${start.day}"
-    val lastShort = "${MONTHS_SHORT[last.month - 1]} ${last.day}"
-    return when {
-      start.year != last.year -> "$startShort, ${start.year} to $lastShort, ${last.year}"
-      start.month != last.month -> "$startShort to $lastShort, ${last.year}"
-      else -> "$startShort to ${last.day}, ${last.year}"
-    }
-  }
-
   fun monthYearLabel(date: DayKey): String = "${MONTHS_LONG[date.month - 1]} ${date.year}"
 
   fun longDayLabel(day: DayKey): String =
     "${WEEKDAYS_LONG[day.weekdayIndex()]}, ${MONTHS_LONG[day.month - 1]} ${day.day}"
-
-  fun chipTime(item: CalendarItem, formats: Formats): String? {
-    val start = item.start ?: return null
-    if (item.allDay || item.continues) return null
-    val cal = Calendar.getInstance(formats.zone).apply { timeInMillis = start }
-    val hour = cal.get(Calendar.HOUR_OF_DAY)
-    val minute = cal.get(Calendar.MINUTE)
-    val display = if (hour % 12 == 0) 12 else hour % 12
-    val mins = if (minute == 0) "" else String.format(Locale.ROOT, ":%02d", minute)
-    return "$display$mins${if (hour < 12) "a" else "p"}"
-  }
 
   fun itemTime(item: CalendarItem, formats: Formats): String {
     val start = item.start ?: return "All day"

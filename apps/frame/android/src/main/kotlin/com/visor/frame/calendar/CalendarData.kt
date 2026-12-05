@@ -83,6 +83,7 @@ data class CalendarItem(
   val end: Long? = null,
   val allDay: Boolean = false,
   val continues: Boolean = false,
+  val chipTime: String? = null,
   val color: Int,
   val icon: String? = null,
   val calendarKey: String? = null,
@@ -101,8 +102,10 @@ data class CalendarItem(
 }
 
 data class CalendarPayload(
-  val start: String,
-  val end: String,
+  val range: CalendarRange,
+  val anchors: CalendarRange,
+  val label: String,
+  val showsToday: Boolean,
   val timeZone: String,
   val today: String,
   val kindColors: Map<CalendarKind, Int>,
@@ -124,19 +127,18 @@ object CalendarData {
 
   fun parse(data: String): CalendarPayload? = try {
     val j = JsonFields.parse(data)
-    val start = j.string("start")
-    val end = j.string("end")
+    val anchors = j.objOrNull("anchors") ?: throw BadSection("missing calendar anchors")
     val today = j.string("today")
-    if (DayKey.parse(start) == null || DayKey.parse(end) == null || DayKey.parse(today) == null) {
-      throw BadSection("invalid calendar range dates")
-    }
+    if (DayKey.parse(today) == null) throw BadSection("invalid calendar today")
     val rawColors = j.objOrNull("kindColors")
     val kindColors = CalendarKind.entries.associateWith { kind ->
       parseColor(rawColors?.stringOrNull(kind.wire), defaultKindColor(kind))
     }
     CalendarPayload(
-      start = start,
-      end = end,
+      range = parseRange(j),
+      anchors = parseRange(anchors),
+      label = j.string("label"),
+      showsToday = j.booleanOrNull("showsToday") == true,
       timeZone = j.string("timeZone"),
       today = today,
       kindColors = kindColors,
@@ -148,6 +150,13 @@ object CalendarData {
     )
   } catch (e: BadSection) {
     null
+  }
+
+  private fun parseRange(j: JsonFields): CalendarRange {
+    val start = DayKey.parse(j.string("start"))
+    val end = DayKey.parse(j.string("end"))
+    if (start == null || end == null) throw BadSection("invalid calendar range dates")
+    return CalendarRange(start, end)
   }
 
   private fun defaultKindColor(kind: CalendarKind): Int = when (kind) {
@@ -197,6 +206,7 @@ object CalendarData {
       end = Instants.parse(j.stringOrNull("end")),
       allDay = j.booleanOrNull("allDay") == true,
       continues = j.booleanOrNull("continues") == true,
+      chipTime = j.stringOrNull("chipTime"),
       color = parseColor(j.stringOrNull("color"), kindColors[kind] ?: FALLBACK_COLOR),
       icon = parseIcon(j.stringOrNull("icon")),
       calendarKey = j.stringOrNull("calendarKey"),

@@ -3,6 +3,12 @@
   "end": "2026-12-21",
   "timeZone": "UTC",
   "today": "2026-11-12",
+  "label": "This month",
+  "anchors": {
+    "start": "2026-11-12",
+    "end": "2026-11-13"
+  },
+  "showsToday": true,
   "kindColors": {
     "event": "#61afef",
     "home": "#d19a66",
@@ -64,6 +70,7 @@
       "day": "2026-11-12",
       "start": "2026-11-12T19:00:00.000Z",
       "end": "2026-11-12T20:00:00.000Z",
+      "chipTime": "7p",
       "color": "#d19a66",
       "icon": "users",
       "calendarKey": "google:family@group.calendar.google.com",

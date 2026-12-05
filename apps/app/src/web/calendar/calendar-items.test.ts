@@ -1,8 +1,9 @@
 import { expect, it } from 'bun:test';
 
 import { parseDate } from '@internationalized/date';
+import { chipTime } from '@visor/shared/calendar/calendar-view';
 
-import { calendarItems, calendarRange, chipTime, periodLabel } from './calendar-items';
+import { calendarItems, continues } from './calendar-items';
 import { fixtureEvent } from './event.fixture';
 
 it('imports calendar measurements without keeping a Bun process alive', async () => {
@@ -61,14 +62,6 @@ it('includes a spanning event but excludes its midnight end day', () => {
       'UTC',
     ).map((item) => item.day),
   ).toEqual(['2030-04-15']);
-  expect(calendarRange(parseDate('2030-04-17'), 'week').start.toString()).toBe('2030-04-15');
-});
-
-it('titles a month by name and a week or agenda by the days it covers', () => {
-  expect(periodLabel(parseDate('2026-11-07'), 'month')).toBe('November 2026');
-  expect(periodLabel(parseDate('2026-11-07'), 'week')).toBe('Nov 2 to 8, 2026');
-  expect(periodLabel(parseDate('2026-11-27'), 'agenda')).toBe('Nov 27 to Dec 3, 2026');
-  expect(periodLabel(parseDate('2026-12-30'), 'week')).toBe('Dec 28, 2026 to Jan 3, 2027');
 });
 
 it('gives month chips a short time, and none for all-day or continuing events', () => {
@@ -100,7 +93,11 @@ it('gives month chips a short time, and none for all-day or continuing events', 
     'UTC',
   );
 
-  expect(Object.fromEntries(items.map((item) => [item.title, chipTime(item, 'UTC')]))).toEqual({
+  expect(
+    Object.fromEntries(
+      items.map((item) => [item.title, chipTime(item.at, continues(item, 'UTC'), 'UTC')]),
+    ),
+  ).toEqual({
     'on the hour': '9a',
     'half past': '1:30p',
     overnight: undefined,
@@ -146,6 +143,10 @@ it("puts each Home Assistant event on its days, beside Visor's own, with its cal
     { title: 'Trip', day: '2030-04-16' },
     { title: 'Trip', day: '2030-04-17' },
   ]);
-  expect(home.map((item) => chipTime(item, 'UTC'))).toEqual(['2p', undefined, undefined]);
+  expect(home.map((item) => chipTime(item.at, continues(item, 'UTC'), 'UTC'))).toEqual([
+    '2p',
+    undefined,
+    undefined,
+  ]);
   expect(items.some((item) => item.kind === 'event')).toBe(true);
 });

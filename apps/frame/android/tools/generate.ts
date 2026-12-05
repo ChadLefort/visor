@@ -40,7 +40,7 @@ import {
 } from '@visor/shared/frame/frame';
 import type { FrameCard } from '@visor/shared/frame/frame';
 import { FRAME_AUTHORITIES_MAX, FRAME_KEYS_MAX } from '@visor/shared/frame/frame-authorities';
-import { FRAME_CALENDAR_MAX_DAYS, FRAME_CALENDAR_VIEWS } from '@visor/shared/frame/frame-calendar';
+import { FRAME_CALENDAR_VIEWS } from '@visor/shared/frame/frame-calendar';
 import {
   FRAME_CAMERA_ENTITY_MAX,
   FRAME_CAMERA_ENTITY_PATTERN,
@@ -548,7 +548,6 @@ ${FRAME_PHOTO_ORDERS.map(({ id }) => `  const val PHOTO_ORDER_${id.toUpperCase()
 
   const val KEYS_MAX = ${FRAME_KEYS_MAX}
 
-  const val CALENDAR_MAX_DAYS = ${FRAME_CALENDAR_MAX_DAYS}
   val CALENDAR_VIEWS: List<Pair<String, String>> = listOf(${FRAME_CALENDAR_VIEWS.map(({ id, label }) => `${kotlinString(id)} to ${kotlinString(label)}`).join(', ')})
 
 ${sectionNames.map((name) => `  const val SECTION_${name.toUpperCase()} = ${kotlinString(name)}`).join('\n')}

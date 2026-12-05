@@ -1,11 +1,4 @@
-import {
-  DateFormatter,
-  parseAbsolute,
-  parseDate,
-  startOfMonth,
-  startOfWeek,
-  toCalendarDate,
-} from '@internationalized/date';
+import { DateFormatter, parseAbsolute, parseDate, toCalendarDate } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
 import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
 import type { CalendarEvent, Reminder } from '@visor/shared/calendar/calendar';
@@ -23,8 +16,6 @@ import { tryParse } from '~/web/shared/try-parse';
 
 import { calendarLook } from './calendar-style';
 import type { CalendarLook, Readable } from './calendar-style';
-
-export type CalendarView = 'month' | 'week' | 'agenda';
 
 export type CalendarItem =
   | {
@@ -66,18 +57,6 @@ export const ITEM_LABELS = {
   snoozed: PLANNED_KINDS.snoozed.label,
   run: PLANNED_KINDS.run.label,
 } as const satisfies Record<CalendarItem['kind'], string>;
-
-export const calendarRange = (date: CalendarDate, view: CalendarView) => {
-  if (view === 'month') {
-    const start = startOfWeek(startOfMonth(date), 'en-GB');
-
-    return { start, end: start.add({ days: 42 }) };
-  }
-
-  const start = view === 'week' ? startOfWeek(date, 'en-GB') : date;
-
-  return { start, end: start.add({ days: 7 }) };
-};
 
 export const daysInRange = (start: CalendarDate, end: CalendarDate) => {
   const days: CalendarDate[] = [];
@@ -201,7 +180,7 @@ export const calendarItems = (
 export const selectedDate = (value: string | undefined, fallback: CalendarDate) =>
   (value && tryParse(() => parseDate(value))) || fallback;
 
-const continues = (item: CalendarItem, timeZone: string) =>
+export const continues = (item: CalendarItem, timeZone: string) =>
   Boolean(item.at && isEventItem(item) && instantDay(item.at, timeZone) < item.day);
 
 export const clockTime = (at: string, timeZone: string) =>
@@ -213,43 +192,4 @@ export const itemTime = (item: CalendarItem, timeZone: string) => {
   if (continues(item, timeZone)) return 'Continues';
 
   return clockTime(item.at, timeZone);
-};
-
-export const chipTime = (item: CalendarItem, timeZone: string) => {
-  if (!item.at || continues(item, timeZone)) return undefined;
-
-  const { hour, minute } = parseAbsolute(item.at, timeZone);
-  const clock = `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, '0')}` : ''}`;
-
-  return `${clock}${hour < 12 ? 'a' : 'p'}`;
-};
-
-const MONTH_DAY = new DateFormatter('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-const FULL_DAY = new DateFormatter('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-export const periodLabel = (date: CalendarDate, view: CalendarView) => {
-  if (view === 'month') {
-    return new DateFormatter('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-      date.toDate('UTC'),
-    );
-  }
-
-  const { start } = calendarRange(date, view);
-  const last = start.add({ days: 6 });
-  const from = start.toDate('UTC');
-  const to = last.toDate('UTC');
-
-  if (start.year !== last.year) return `${FULL_DAY.format(from)} to ${FULL_DAY.format(to)}`;
-
-  if (start.month !== last.month) {
-    return `${MONTH_DAY.format(from)} to ${MONTH_DAY.format(to)}, ${last.year}`;
-  }
-
-  return `${MONTH_DAY.format(from)} to ${last.day}, ${last.year}`;
 };

@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import type { CalendarView } from '@visor/shared/calendar/calendar-view';
 import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
 import {
   FRAME_ALBUMS_MAX,
@@ -57,7 +58,7 @@ import type { FrameAppUpdates } from './app-update';
 import { authorityFingerprint, frameTrust } from './authorities';
 import type { FrameAuthoritiesSource } from './authorities';
 import { badgeOf } from './badge';
-import { buildFrameCalendar } from './calendar';
+import { buildFrameCalendar, frameCalendarRequest } from './calendar';
 import type { FrameCalendarReader } from './calendar';
 import { cameraCards, createFrameCameras } from './camera';
 import type { CameraCard, FrameCameraEventsSource, FrameCameraSource } from './camera';
@@ -703,9 +704,10 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
 };
 
 const calendarActions = (dependencies: FrameDependencies, now: () => number) => ({
-  calendar: async (start: string, end: string) => {
+  calendar: async (view: CalendarView, day: string) => {
     const timeZone = dependencies.timeZone();
-    const range = { start, end, timeZone };
+    const request = frameCalendarRequest(view, day, timeZone);
+    const { range } = request;
     const clock = { now: now(), timeZone };
 
     const [sources, list, dashboard, theme] = await Promise.all([
@@ -722,7 +724,7 @@ const calendarActions = (dependencies: FrameDependencies, now: () => number) => 
       ? await (dependencies.archived?.(unlisted) ?? Promise.resolve([])).catch(() => [])
       : [];
 
-    return buildFrameCalendar({ range, sources, list, dashboard, archived, theme, clock });
+    return buildFrameCalendar({ request, sources, list, dashboard, archived, theme, clock });
   },
 });
 

@@ -11,7 +11,6 @@ import android.view.MotionEvent
 import android.view.SoundEffectConstants
 import android.view.View
 import android.view.ViewConfiguration
-import com.visor.frame.logic.Formats
 import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.Ui
@@ -21,7 +20,6 @@ import kotlin.math.floor
 class CalendarMonthView(
   context: Context,
   private val ui: Ui,
-  private val formats: Formats,
   private val onSelect: (day: DayKey, alreadySelected: Boolean) -> Unit,
 ) : View(context) {
   private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -41,7 +39,7 @@ class CalendarMonthView(
   private val slop = ViewConfiguration.get(context).scaledTouchSlop
 
   private var days: List<DayKey> = emptyList()
-  private var monthAnchor: DayKey? = null
+  private var month: DayKey? = null
   private var selected: DayKey? = null
   private var today: DayKey? = null
   private var byDay: Map<String, List<CalendarItem>> = emptyMap()
@@ -56,17 +54,17 @@ class CalendarMonthView(
   }
 
   fun set(
-    anchor: DayKey,
+    days: List<DayKey>,
+    month: DayKey?,
     selected: DayKey,
     today: DayKey,
     byDay: Map<String, List<CalendarItem>>,
   ) {
-    val nextDays = CalendarLogic.rangeFor(anchor, CalendarViewMode.MONTH).days()
-    if (this.days == nextDays && this.monthAnchor == anchor && this.selected == selected && this.today == today && this.byDay == byDay) {
+    if (this.days == days && this.month == month && this.selected == selected && this.today == today && this.byDay == byDay) {
       return
     }
-    this.days = nextDays
-    this.monthAnchor = anchor
+    this.days = days
+    this.month = month
     this.selected = selected
     this.today = today
     this.byDay = byDay
@@ -228,7 +226,7 @@ class CalendarMonthView(
     rowH: Float,
   ) {
     val isToday = day == today
-    val outside = monthAnchor?.let { !day.isSameMonth(it) } == true
+    val outside = month?.let { !day.isSameMonth(it) } == true
     val pressed = index == pressedIndex
     if (isToday) {
       fillPaint.color = t["accent-soft"]
@@ -357,7 +355,7 @@ class CalendarMonthView(
       }
     }
 
-    val timeStr = CalendarLogic.chipTime(item, formats)
+    val timeStr = item.chipTime
     if (timeStr != null) {
       chipTimePaint.textSize = ui.pxf(11f)
       chipTimePaint.typeface = ui.font(500)

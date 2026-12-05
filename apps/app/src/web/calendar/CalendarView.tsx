@@ -3,6 +3,8 @@ import type { CalendarDate } from '@internationalized/date';
 import { REMINDER_LABELS } from '@visor/shared/calendar/calendar';
 import type { Reminder } from '@visor/shared/calendar/calendar';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import { calendarRange, chipTime } from '@visor/shared/calendar/calendar-view';
+import type { CalendarView as View } from '@visor/shared/calendar/calendar-view';
 import type { Cron } from '@visor/shared/crons/crons';
 import { Button } from '@visor/ui/controls/controls';
 import { slideSideColumn } from '@visor/ui/controls/disclosure-motion';
@@ -27,15 +29,14 @@ import { layout, setFold } from '~/web/preferences/layout';
 
 import { useAgendaBones, useRememberAgenda } from './agenda-shape';
 import {
-  calendarRange,
-  chipTime,
+  continues,
   daysInRange,
   externalLook,
   isEventItem,
   ITEM_LABELS,
   itemTime,
 } from './calendar-items';
-import type { CalendarItem, CalendarView as View } from './calendar-items';
+import type { CalendarItem } from './calendar-items';
 import { kindStyle, lookStyle } from './calendar-style';
 import { CalendarHeader } from './CalendarHeader';
 import { CalendarItemIcon } from './CalendarItemIcon';
@@ -245,7 +246,7 @@ type CalendarViewProps = {
 type CalendarDayChipProps = { item: CalendarItem; timeZone: string; overflow: boolean };
 
 const CalendarDayChip: FC<CalendarDayChipProps> = ({ item, timeZone, overflow }) => {
-  const time = chipTime(item, timeZone);
+  const time = chipTime(item.at, continues(item, timeZone), timeZone);
   const look = externalLook(item);
 
   return (

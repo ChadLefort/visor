@@ -20,7 +20,7 @@ export const FRAME_ROUTES = {
   brightness: '/brightness',
   photoSource: '/photo-source',
   photo: '/photos/:id',
-  calendar: '/calendar/:start/:end',
+  calendar: '/calendar/:view/:day',
   todo: '/todos/:id',
   need: '/needs/:id',
   chat: '/chats/:key',

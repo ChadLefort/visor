@@ -122,7 +122,8 @@ private class MiniMonthView(
     this.anchor = anchor
     this.selected = selected
     this.today = today
-    this.days = CalendarLogic.rangeFor(anchor, CalendarViewMode.MONTH).days()
+    val first = anchor.startOfMonth().startOfWeek()
+    this.days = List(42) { first.plusDays(it) }
     pressed = -1
     invalidate()
   }

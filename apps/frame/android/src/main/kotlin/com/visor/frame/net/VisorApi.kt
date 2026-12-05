@@ -96,7 +96,7 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
 
   fun chat(key: String): String = get(FramePaths.chat(key))
 
-  fun calendar(start: String, end: String): String = get(FramePaths.calendar(start, end))
+  fun calendar(view: String, day: String): String = get(FramePaths.calendar(view, day))
 
   fun listen(key: String): String? {
     val text = post(FramePaths.chatListen(key), JSONObject())

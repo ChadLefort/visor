@@ -35,11 +35,11 @@ class CalendarWeekView(
   }
 
   fun set(
+    days: List<DayKey>,
     selected: DayKey,
     today: DayKey,
     byDay: Map<String, List<CalendarItem>>,
   ) {
-    val days = CalendarLogic.rangeFor(selected, CalendarViewMode.WEEK).days()
     val key = listOf(days, selected, today, byDay, ui.tokens)
     if (key == lastKey) return
     lastKey = key
@@ -141,7 +141,7 @@ class CalendarWeekView(
       )
     }
     val timeText = ui.text(12f, "text", 500).apply {
-      text = CalendarLogic.chipTime(item, formats) ?: CalendarLogic.itemTime(item, formats)
+      text = item.chipTime ?: CalendarLogic.itemTime(item, formats)
     }
     top.addView(timeText, ui.linear(0, ui.wrap(), 1f))
     card.addView(top, ui.linear(ui.match(), ui.wrap()))
