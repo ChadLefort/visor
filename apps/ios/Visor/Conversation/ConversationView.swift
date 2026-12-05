@@ -20,6 +20,7 @@ struct ConversationView: View {
   @State private var userScrolling = false
   @State private var nearLatest = true
   @State private var position = ScrollPosition(edge: .bottom)
+  @State private var drawnFrom: String?
   @State private var commitLinks: CommitLinks
   @State private var openedCommit: GitCommitRef?
   @State private var voice: ReplyVoice
@@ -28,7 +29,9 @@ struct ConversationView: View {
 
   // oxlint-disable-next-line visor/comments
   // A lazy stack guesses the height of rows it hasn't drawn. On a long transcript of mixed heights, the bottom it
-  // scrolled to could hold none of its rows, blank until a scroll, so the latest rows are always drawn in full.
+  // scrolled to could hold none of its rows, blank until a scroll, so the latest rows are always drawn in full. A
+  // row that moves into the lazy stack is drawn anew and closes what it had open, so the split moves only while
+  // following, in steps.
   private static let drawnRows = 20
 
   init(key: String, instance: LinkMember? = nil) {
@@ -76,6 +79,10 @@ struct ConversationView: View {
         .onChange(of: model.newVoiceReply) { _, reply in speak(reply) }
         .onChange(of: tailSignature) { _, _ in
           guard atLatest && !userScrolling && !model.loadingEarlier else { return }
+
+          if drawnIndex.map({ model.items.count - $0 > 2 * Self.drawnRows }) ?? true {
+            drawnFrom = model.items.suffix(Self.drawnRows).first?.id
+          }
 
           Task { @MainActor in
             await Task.yield()
@@ -210,13 +217,15 @@ struct ConversationView: View {
       .disabled(model.loadingEarlier)
     }
 
-    if model.items.count > Self.drawnRows {
+    let split = drawnIndex ?? max(0, model.items.count - Self.drawnRows)
+
+    if split > 0 {
       LazyVStack(alignment: .leading, spacing: 18) {
-        ForEach(model.items.dropLast(Self.drawnRows)) { row($0) }
+        ForEach(model.items[..<split]) { row($0) }
       }
     }
 
-    ForEach(model.items.suffix(Self.drawnRows)) { row($0) }
+    ForEach(model.items[split...]) { row($0) }
 
     if let snapshot = model.snapshot {
       ForEach(snapshot.pending) { pending in
@@ -249,8 +258,9 @@ struct ConversationView: View {
         .padding(.top, 12)
         .padding(.bottom, 31)
     }
-    // A new scroll view once the rows replace the ghost: rows coming into the ghost's lazy stack left a
-    // transcript a little taller than the screen at the bottom with nothing drawn until it scrolled.
+    // oxlint-disable-next-line visor/comments
+    // A new scroll view once the rows replace the ghost: rows coming into the ghost's stack left a transcript a
+    // little taller than the screen at the bottom with nothing drawn until it scrolled.
     .id(model.snapshot == nil)
     .scrollPosition($position)
     .defaultScrollAnchor(.bottom, for: .initialOffset)
@@ -279,12 +289,13 @@ struct ConversationView: View {
     .onChange(of: app.wakes) { model.reconnect() }
     .simultaneousGesture(TapGesture().onEnded { composing = false })
     .screenBackground()
-    .onScrollGeometryChange(for: Tail.self) { geometry in
-      Tail(
+    .onScrollGeometryChange(for: TranscriptTail.self) { geometry in
+      TranscriptTail(
         near: geometry.contentSize.height <= geometry.visibleRect.height + 24
           || geometry.visibleRect.maxY >= geometry.contentSize.height - 120,
         pinned: geometry.visibleRect.maxY >= geometry.contentSize.height + geometry.contentInsets.bottom - 1,
-        height: geometry.contentSize.height)
+        height: geometry.contentSize.height,
+        offset: geometry.contentOffset.y)
     } action: { before, tail in
       if nearLatest != tail.near { nearLatest = tail.near }
 
@@ -294,8 +305,10 @@ struct ConversationView: View {
 
       // oxlint-disable-next-line visor/comments
       // The scroll view's bottom anchor doesn't hold when rows grow or move into the lazy stack, so following puts the
-      // bottom back after any change of height.
-      if atLatest && !userScrolling && !tail.pinned && before.height != tail.height && !model.loadingEarlier {
+      // bottom back when the height changed and nothing scrolled.
+      if atLatest && !userScrolling && !tail.pinned && before.height != tail.height && before.offset == tail.offset
+        && !model.loadingEarlier
+      {
         position.scrollTo(edge: .bottom)
       }
     }
@@ -448,11 +461,7 @@ struct ConversationView: View {
 
   private var onScreen: OnScreen { OnScreen(.chat(model.key), on: model.instance?.url ?? app.viewing?.url) }
 
-  private struct Tail: Equatable {
-    let near: Bool
-    let pinned: Bool
-    let height: CGFloat
-  }
+  private var drawnIndex: Int? { drawnFrom.flatMap { id in model.items.firstIndex { $0.id == id } } }
 
   private func row(_ item: TimelineItem) -> some View {
     TimelineRow(item: item, lastBatch: isLast(item)).id(item.id)
@@ -463,6 +472,13 @@ struct ConversationView: View {
 
     return model.items.last?.id == item.id
   }
+}
+
+private struct TranscriptTail: Equatable {
+  let near: Bool
+  let pinned: Bool
+  let height: CGFloat
+  let offset: CGFloat
 }
 
 private struct ConversationTitlePill: View {
