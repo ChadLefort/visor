@@ -74,7 +74,7 @@ const todo = (say: string, items: [string, string, 'pending' | 'in_progress' | '
   });
 
 const delegate = (say: string, role: 'investigator' | 'reviewer' | 'implementer', prompt: string) =>
-  step(say, 'hand_off', { action: 'subagent', role, prompt });
+  step(say, 'hand_off', { action: 'subagent', role, prompt, background: false });
 
 const CHAMBER_INVESTIGATION =
   'Find every place the chamber grid width is set and list the breakpoints the site already uses.';

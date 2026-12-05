@@ -236,7 +236,6 @@ test('delivers a leading definition as a background delegate instruction with th
     action: 'subagent',
     agent: 'Reviewer',
     prompt: 'review the auth changes with @fixture/fixture:high',
-    background: true,
     model: 'fixture/fixture:high',
   };
 
@@ -283,9 +282,7 @@ test('delivers a leading definition as a background delegate instruction with th
 
   const generalText = await modelText(f.app, general.key);
 
-  expect(delegateCalls(generalText)).toEqual([
-    { action: 'subagent', prompt: 'inspect the tests', background: true },
-  ]);
+  expect(delegateCalls(generalText)).toEqual([{ action: 'subagent', prompt: 'inspect the tests' }]);
 
   const reference = await f.app.chats.createChat({
     content: 'Ask @Reviewer about the plan',
@@ -300,13 +297,11 @@ test('delivers a leading definition as a background delegate instruction with th
     action: 'subagent',
     agent: 'Reviewer',
     prompt: 'review again',
-    background: true,
     model: 'fixture/fixture:high',
   });
   expect(delegateCalls(await send('@subagent inspect the tests')).at(-1)).toEqual({
     action: 'subagent',
     prompt: 'inspect the tests',
-    background: true,
     model: 'fixture/fixture:high',
   });
 });

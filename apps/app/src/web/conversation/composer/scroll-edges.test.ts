@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
-import { markScrollEdges } from './scroll-edges';
+import { markScrollEdges, markVerticalScrollEdges } from './scroll-edges';
 
 // happy-dom does no layout, so the row's geometry is set by hand.
 const row = (content = 300) => {
@@ -51,4 +51,34 @@ test('a row that fits fades at neither end', () => {
   restoreAfterTest(() => stop?.());
 
   expect(ends(element)).toEqual({ before: false, after: false });
+});
+
+test('a vertical list fades only at edges with more content past them', () => {
+  const element = document.createElement('div');
+
+  restoreAfterTest(() => element.remove());
+
+  for (const [name, value] of Object.entries({
+    scrollTop: 0,
+    clientHeight: 120,
+    scrollHeight: 360,
+  })) {
+    Object.defineProperty(element, name, { value, writable: true });
+  }
+
+  const stop = markVerticalScrollEdges(element);
+
+  restoreAfterTest(() => stop?.());
+
+  expect(ends(element)).toEqual({ before: false, after: true });
+
+  element.scrollTop = 100;
+  element.dispatchEvent(new Event('scroll'));
+
+  expect(ends(element)).toEqual({ before: true, after: true });
+
+  element.scrollTop = 240;
+  element.dispatchEvent(new Event('scroll'));
+
+  expect(ends(element)).toEqual({ before: true, after: false });
 });

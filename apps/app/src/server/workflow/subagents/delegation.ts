@@ -1,5 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
-import { AgentDoc, defineTask, section } from '@earendil-works/pi-durable';
+import { AgentDoc, section } from '@earendil-works/pi-durable';
 import type {
   AgentChange,
   AgentState,
@@ -7,6 +7,7 @@ import type {
   ConversationOwnership,
   DocumentReader,
   PromptInput,
+  TaskId,
   ToolExecutionApi,
   Tx,
 } from '@earendil-works/pi-durable';
@@ -17,7 +18,8 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
 import { configureModel } from '~/server/models/agent-model';
-import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
+import { durableId } from '~/server/runtime/durable-ids';
+import { startBackgroundTask } from '~/server/runtime/harness';
 import { textOutput } from '~/server/tools/text-output';
 import { definitionScope } from '~/server/workflow/definition-catalog';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
@@ -27,9 +29,10 @@ import type { StoredItem } from '../documents';
 import { PRIMARY_ONLY } from '../primary-only';
 import { loadAgentCatalog, resolveAgentModel, resolveRequestedModel } from './agent-catalog';
 import type { AgentDefinition } from './agent-catalog';
-import { AGENT_REPORT_ENTRY, AgentsDoc } from './documents';
+import { AgentsDoc, agentTaskId } from './documents';
 import type { StoredAgent } from './documents';
 import { answerText } from './ending';
+import { followUpSubagent, nameOf, runChild, SubagentReporter } from './follow-up';
 
 export const ROLES = ['investigator', 'reviewer', 'implementer'] as const;
 
@@ -176,123 +179,6 @@ const foregroundChild = (api: ToolExecutionApi, context: Context, spec: ChildSpe
     return child;
   }, context);
 
-export const settleRecord = async (
-  tx: Tx,
-  owner: ConversationId,
-  id: string,
-  answered: boolean,
-  text: string,
-) => {
-  const record = (await tx.doc(AgentsDoc, owner)).agents[id];
-
-  if (!record) return;
-
-  record.status = answered ? 'reported' : 'blocked';
-  record.summary = text.slice(0, 2000);
-};
-
-// The child works on its assignment; its answer comes once the run settles. The request's id keeps
-// a rerun from asking twice.
-export const assign = async (
-  reader: Pick<ToolExecutionApi, 'conversation'>,
-  child: ConversationId,
-  assignment: string,
-  requestId: string,
-  context: Context,
-) => {
-  const conversation = await reader.conversation(child, context);
-
-  if (!conversation) throw new Error('The subagent conversation is missing.');
-
-  const request = { type: 'input' as const, content: assignment, requestId };
-
-  return (await conversation.submit(request, context)).wait(context);
-};
-
-const runChild = async (
-  api: ToolExecutionApi,
-  context: Context,
-  owner: ConversationId,
-  child: ConversationId,
-  assignment: string,
-) => {
-  const settled = await assign(api, child, assignment, `delegate:${api.taskId}`, context);
-
-  return api.commit(async (tx) => {
-    const { answered, text } = await answerText(tx, child, settled);
-
-    await settleRecord(tx, owner, String(api.taskId), answered, text);
-
-    return text;
-  }, context);
-};
-
-type ReporterInput = {
-  owner: ConversationId;
-  assignment: string;
-  name: string;
-};
-
-type ReporterState = { phase: 'deliver' } | { phase: 'report'; report: string; answered: boolean };
-
-// The first paragraph is for the model; the transcript shows what follows it.
-const reportContent = (name: string, report: string, answered: boolean) =>
-  answered
-    ? `${name} finished its background assignment and reports:\n\n${report}`
-    : `${name} ended its background assignment without an answer:\n\n${report}`;
-
-const SubagentReporter = defineTask<ReporterInput, ReporterState, null>({
-  name: 'durable.subagent-reporter',
-  version: 2,
-  initial: () => ({ phase: 'deliver' }),
-  phases: {
-    deliver: async (reporter, runtime, context) => {
-      const { owner, assignment } = reporter.input;
-
-      const child = (await runtime.snapshot(AgentsDoc, owner, context))?.agents[String(reporter.id)]
-        ?.conversationId;
-
-      if (!child) throw new Error('The background subagent record is missing.');
-
-      const settled = await assign(runtime, child, assignment, `delegate:${reporter.id}`, context);
-
-      await runtime.commit(async (tx) => {
-        const { answered, text } = await answerText(tx, child, settled);
-
-        return {
-          status: 'running',
-          checkpoint: { phase: 'report', report: text, answered },
-        } as const;
-      }, context);
-    },
-    report: async (reporter, runtime, context) => {
-      const { owner, name } = reporter.input;
-      const { report, answered } = reporter.state.checkpoint;
-      const parent = await runtime.conversation(runtime.conversationId, context);
-
-      await parent?.submit(
-        {
-          type: 'input',
-          content: reportContent(name, report, answered),
-          whenBusy: 'followUp',
-          requestId: `delegate-report:${reporter.id}`,
-          entry: { kind: AGENT_REPORT_ENTRY, data: { agent: String(reporter.id), name } },
-        },
-        context,
-      );
-
-      await runtime.commit(async (tx) => {
-        await settleRecord(tx, owner, String(reporter.id), answered, report);
-
-        return { status: 'terminal', outcome: { status: 'completed', result: null } } as const;
-      }, context);
-    },
-  },
-  abort: abortTask,
-});
-
-export const subagentTasks = [SubagentReporter];
-
 const startBackground = (api: ToolExecutionApi, context: Context, spec: ChildSpec) =>
   api.commit(async (tx) => {
     const agents = (await tx.doc(AgentsDoc, spec.owner)).agents;
@@ -394,59 +280,173 @@ export const stageReadOnly = async (
   );
 
 export type DelegateArgs = {
-  role: (typeof ROLES)[number];
+  role?: (typeof ROLES)[number];
   assignment: string;
   agent?: string;
+  resume?: string;
   background?: boolean;
   model?: string;
+};
+
+const unknownAgent = (agents: readonly StoredAgent[]) => {
+  const resumable = agents.filter((agent) => !agent.council);
+
+  return new Error(
+    resumable.length
+      ? `No subagent with that id belongs to this conversation. Its subagents: ${resumable.map((agent) => `${nameOf(agent)} (id ${agent.id}, ${agent.role}, ${agent.status})`).join('; ')}.`
+      : 'This conversation has no subagents to resume.',
+  );
+};
+
+const nestedNote = (requested: boolean | undefined, answer: string) =>
+  requested
+    ? `This nested background request ran in the foreground so its answer reaches you.\n\n${answer}`
+    : answer;
+
+const backgroundNotice = (record: StoredAgent, verb: string) =>
+  textOutput(
+    `${nameOf(record)} (id ${record.id}) ${verb} in the background. Its report arrives as a message when it finishes; keep going or end your turn to wait for it.`,
+  );
+
+const finishSteer = async (
+  outcome: Extract<Awaited<ReturnType<typeof followUpSubagent>>, { kind: 'steered' }>,
+  requested: boolean | undefined,
+  runInBackground: boolean,
+  api: ToolExecutionApi,
+  context: Context,
+) => {
+  const { record } = outcome;
+
+  if (runInBackground) {
+    return textOutput(
+      `Steered ${nameOf(record)} (id ${record.id}) with your message; its report will arrive when it finishes.`,
+    );
+  }
+
+  const settled = await outcome.submission.wait(context);
+
+  const { text } = await api.commit(
+    (tx) => answerText(tx, record.conversationId, settled),
+    context,
+  );
+
+  return textOutput(nestedNote(requested, text));
+};
+
+const finishResume = async (
+  record: StoredAgent,
+  requested: boolean | undefined,
+  runInBackground: boolean,
+  api: ToolExecutionApi,
+  context: Context,
+) => {
+  if (runInBackground) return backgroundNotice(record, 'resumed');
+
+  const settled = await api.waitForTask<string>(
+    durableId<TaskId<string>>(Number(agentTaskId(record))),
+    context,
+  );
+
+  if (settled.state.outcome.status !== 'completed') {
+    throw new Error('The resumed subagent did not finish.');
+  }
+
+  return textOutput(nestedNote(requested, settled.state.outcome.result));
+};
+
+const resumeSubagent = async (
+  args: DelegateArgs & { resume: string },
+  owner: ConversationId,
+  api: ToolExecutionApi,
+  context: Context,
+) => {
+  const runInBackground = (args.background ?? true) && owner === api.conversationId;
+  const inherited = await api.snapshot(AgentDoc, api.conversationId, context);
+
+  const resolved = args.model
+    ? await resolveRequestedModel(api, args.model, inherited?.thinkingLevel ?? 'medium')
+    : undefined;
+
+  const outcome = await followUpSubagent(
+    api,
+    {
+      owner,
+      id: args.resume,
+      content: args.assignment,
+      call: String(api.taskId),
+      steerRequestId: `steer:${api.taskId}`,
+      background: runInBackground,
+      ownerTaskId: api.taskId,
+      resolved,
+      onMissing: unknownAgent,
+      onCouncil: () =>
+        new Error("A council member can't be resumed; start a new subagent instead."),
+      callerConversationId: api.conversationId,
+    },
+    context,
+  );
+
+  await api.details({ conversationId: outcome.record.conversationId }, context);
+
+  return outcome.kind === 'steered'
+    ? finishSteer(outcome, args.background, runInBackground, api, context)
+    : finishResume(outcome.record, args.background, runInBackground, api, context);
+};
+
+const buildChildSpec = async (
+  sources: AgentSources,
+  args: DelegateArgs & { role: (typeof ROLES)[number] },
+  api: ToolExecutionApi,
+  context: Context,
+): Promise<ChildSpec> => {
+  const { owner, item, catalog } = await catalogFor(api, api.conversationId, context, sources);
+
+  const definition = args.agent
+    ? catalog.definitions.find((candidate) => candidate.name === args.agent && candidate.enabled)
+    : undefined;
+
+  if (args.agent && !definition) throw new Error(`No enabled agent is named ${args.agent}.`);
+
+  const inherited = await api.snapshot(AgentDoc, api.conversationId, context);
+
+  return {
+    args: { role: args.role, assignment: args.assignment },
+    readOnly: await stageReadOnly(item, sources),
+    owner,
+    item,
+    definition,
+    resolved: await childModel(api, definition, inherited, args.model),
+    cwd: inherited?.cwd,
+    tools: toolsFor(api, inherited?.tools, definition),
+  };
 };
 
 export const delegateTo =
   (sources: AgentSources) =>
   async (args: DelegateArgs, api: ToolExecutionApi, context: Context) => {
-    const { owner, item, catalog } = await catalogFor(api, api.conversationId, context, sources);
+    if (args.resume) {
+      const { owner } = await readOwnedItem(api, api.conversationId, context);
 
-    const definition = args.agent
-      ? catalog.definitions.find((candidate) => candidate.name === args.agent && candidate.enabled)
-      : undefined;
+      return resumeSubagent({ ...args, resume: args.resume }, owner, api, context);
+    }
 
-    if (args.agent && !definition) throw new Error(`No enabled agent is named ${args.agent}.`);
+    if (!args.role) throw new Error('A subagent needs `role`.');
 
-    const inherited = await api.snapshot(AgentDoc, api.conversationId, context);
+    const spec = await buildChildSpec(sources, { ...args, role: args.role }, api, context);
 
-    const resolved = await childModel(api, definition, inherited, args.model);
-
-    const spec = {
-      args,
-      readOnly: await stageReadOnly(item, sources),
-      owner,
-      item,
-      definition,
-      resolved,
-      cwd: inherited?.cwd,
-      tools: toolsFor(api, inherited?.tools, definition),
-    };
-
-    if (args.background && owner === api.conversationId) {
+    if ((args.background ?? true) && spec.owner === api.conversationId) {
       const record = await startBackground(api, context, spec);
-      const name = definition?.name ?? `The ${args.role}`;
 
       await api.details({ conversationId: record.conversationId }, context);
 
-      const text = `${name} is working in the background. Its report arrives as a message when it finishes; keep going or end your turn to wait for it.`;
-
-      return textOutput(text);
+      return backgroundNotice(record, 'is working');
     }
 
     const child = await foregroundChild(api, context, spec);
 
     await api.details({ conversationId: child }, context);
 
-    const answer = await runChild(api, context, owner, child, args.assignment);
-
-    const text = args.background
-      ? `This nested background request ran in the foreground so its answer reaches you.\n\n${answer}`
-      : answer;
-
-    return textOutput(text);
+    return textOutput(
+      nestedNote(args.background, await runChild(api, context, spec.owner, child, args.assignment)),
+    );
   };

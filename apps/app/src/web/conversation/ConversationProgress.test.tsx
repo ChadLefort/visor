@@ -1,11 +1,18 @@
 /** @vitest-environment happy-dom */
-import { expect, it } from 'bun:test';
+import { afterEach, expect, it } from 'bun:test';
 
 import { screen } from '@testing-library/react';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 import { renderComponent } from '@visor/testing/render.fixture';
 
+import { choose, preferences } from '~/web/preferences/store';
+
 import { ConversationProgress } from './ConversationProgress';
+
+afterEach(() => {
+  preferences.setState({ closed: {}, progress: {} });
+});
 
 // Each todo is a list item whose row is named by its subject and status, as a screen reader reads
 // it: a group, or a button when it has more to say.
@@ -77,4 +84,36 @@ it('shows every todo once all are done, with nothing folded and no ids', async (
   expect(rows()).toEqual(['Inspect the repository: completed', 'Validate and publish: completed']);
   expect(screen.queryByRole('button', { name: /^\d+ done$/ })).toBeNull();
   expect(screen.queryByText(/#research|#validate/)).toBeNull();
+});
+
+it('reopens a closed Agents section when a subagent starts or resumes, not while dismissed', async () => {
+  const helper = (status: StageAgentProgress['status']): StageAgentProgress => ({
+    id: '42',
+    role: 'implementer',
+    assignment: 'Update the nav.',
+    agentName: 'Frontend',
+    status,
+  });
+
+  choose('closed', 'agents', true);
+
+  const { rerender, user } = renderComponent(
+    <ConversationProgress ticketKey="DEMO-1" todos={[]} agents={[]} />,
+  );
+
+  rerender(<ConversationProgress ticketKey="DEMO-1" todos={[]} agents={[helper('running')]} />);
+  expect(screen.getByRole('button', { name: /^Agents/ })).toBeDefined();
+  expect(preferences.getState().closed.agents).toBe(false);
+
+  await user.click(screen.getByRole('button', { name: 'Close Agents; /progress brings it back' }));
+  expect(screen.queryByRole('button', { name: /^Agents/ })).toBeNull();
+
+  rerender(<ConversationProgress ticketKey="DEMO-1" todos={[]} agents={[helper('running')]} />);
+  expect(screen.queryByRole('button', { name: /^Agents/ })).toBeNull();
+
+  rerender(<ConversationProgress ticketKey="DEMO-1" todos={[]} agents={[helper('reported')]} />);
+  expect(screen.queryByRole('button', { name: /^Agents/ })).toBeNull();
+
+  rerender(<ConversationProgress ticketKey="DEMO-1" todos={[]} agents={[helper('running')]} />);
+  expect(screen.getByRole('button', { name: /^Agents/ })).toBeDefined();
 });

@@ -186,6 +186,7 @@ test("a subagent gets the project's instructions too, working in the same direct
         action: 'subagent',
         role: 'investigator',
         prompt: 'Look around.',
+        background: false,
       }),
       { stopReason: 'toolUse' },
     ),

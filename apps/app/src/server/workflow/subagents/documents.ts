@@ -6,7 +6,11 @@ import * as z from 'zod/mini';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { durableId } from '~/server/runtime/durable-ids';
 
-export type StoredAgent = StageAgentProgress & { conversationId: ConversationId; call?: string };
+export type StoredAgent = StageAgentProgress & {
+  conversationId: ConversationId;
+  call?: string;
+  task?: string;
+};
 
 // Tidied-up subagents leave `agents` but stay in `retired`, so the session still counts their spend.
 // The first `folded` of them are summed into `retiredUsage`, so a snapshot reads one total rather
@@ -27,10 +31,12 @@ export const AGENT_REPORT_ENTRY = 'durable.agent-report';
 
 const LIVE_TASK = new Set(['pending', 'running', 'waiting', 'sleeping']);
 
-export const agentWorking = async (tx: Tx, agent: Pick<StageAgentProgress, 'id' | 'status'>) => {
+export const agentTaskId = (agent: Pick<StoredAgent, 'id' | 'task'>) => agent.task ?? agent.id;
+
+export const agentWorking = async (tx: Tx, agent: Pick<StoredAgent, 'id' | 'status' | 'task'>) => {
   if (agent.status !== 'running') return false;
 
-  const task = await tx.task(durableId<TaskId>(Number(agent.id)));
+  const task = await tx.task(durableId<TaskId>(Number(agentTaskId(agent))));
 
   return Boolean(task && LIVE_TASK.has(task.state.status));
 };
@@ -41,10 +47,16 @@ export const agentWorking = async (tx: Tx, agent: Pick<StageAgentProgress, 'id' 
  * finishes. When that task is stopped or fails first, the record never moves on, so the task's own
  * state decides.
  */
-export const agentStatus = async (tx: Tx, agent: Pick<StageAgentProgress, 'id' | 'status'>) => {
+const agentStatus = async (tx: Tx, agent: Pick<StoredAgent, 'id' | 'status' | 'task'>) => {
   if (agent.status !== 'running') return agent.status;
 
   return (await agentWorking(tx, agent)) ? agent.status : 'blocked';
+};
+
+export const publicAgent = async (tx: Tx, stored: StoredAgent): Promise<StageAgentProgress> => {
+  const { conversationId: _conversationId, call: _call, task: _task, ...agent } = stored;
+
+  return { ...agent, status: await agentStatus(tx, stored) };
 };
 
 const AgentReportSchema = z.object({ agent: z.string() });
@@ -128,10 +140,14 @@ export const clearFinishedAgents = async (tx: Tx, owner: ConversationId) => {
 };
 
 export const backgroundAgentsWorking = async (tx: Tx, owner: ConversationId) => {
+  const agents = Object.values((await tx.doc(AgentsDoc, owner)).agents);
+
+  if (!agents.length) return [];
+
   const names: string[] = [];
   const queued = await queuedReports(tx, owner);
 
-  for (const agent of Object.values((await tx.doc(AgentsDoc, owner)).agents)) {
+  for (const agent of agents) {
     if (agent.background && (queued.has(agent.id) || (await agentWorking(tx, agent)))) {
       names.push(agent.agentName ?? `the ${agent.role}`);
     }

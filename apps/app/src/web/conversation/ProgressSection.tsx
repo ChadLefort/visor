@@ -1,6 +1,7 @@
 import { Button, IconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { useStore } from 'zustand';
@@ -14,6 +15,27 @@ type ProgressSectionProps = {
   openByDefault?: boolean;
   action?: ReactNode;
   children: ReactNode;
+};
+
+const parseIds = (ids: string) => new Set(ids ? ids.split(',') : []);
+
+type ReopenProgressSectionProps = { id: string; activeKey: string };
+
+export const ReopenProgressSection: FC<ReopenProgressSectionProps> = ({ id, activeKey }) => {
+  const seen = useRef(activeKey);
+
+  useEffect(() => {
+    const previous = parseIds(seen.current);
+    const current = parseIds(activeKey);
+
+    seen.current = activeKey;
+
+    if ([...current].some((item) => !previous.has(item)) && preferences.getState().closed[id]) {
+      choose('closed', id, false);
+    }
+  }, [id, activeKey]);
+
+  return null;
 };
 
 export const ProgressSection: FC<ProgressSectionProps> = ({

@@ -1,5 +1,8 @@
 @import '@visor/ui/assets/styles/media.css';
 .conversation-progress {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+
   min-width: 0;
   max-height: min(34dvh, 340px);
   /* Room for focus rings, which the scroller would clip. */
@@ -9,6 +12,28 @@
   overscroll-behavior: contain;
   font-size: 1rem;
   line-height: 1.4;
+}
+
+.conversation-progress[data-more-before] {
+  --fade-top: var(--space-6);
+}
+
+.conversation-progress[data-more-after] {
+  --fade-bottom: var(--space-6);
+}
+
+.conversation-progress:is([data-more-before], [data-more-after]) {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent
+  );
+}
+
+.conversation-progress:focus-visible {
+  mask-image: none;
 }
 
 .progress-group {

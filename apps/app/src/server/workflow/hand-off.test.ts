@@ -144,6 +144,14 @@ test('a replay of the same hand-off task asks for its chat by the same key, anot
 test.each([
   [{ action: 'subagent', prompt: BRIEF }, 'A subagent needs `role`.'],
   [
+    { action: 'subagent', resume: '42', role: 'reviewer', prompt: BRIEF },
+    'Leave out `role` for a resumed subagent.',
+  ],
+  [
+    { action: 'subagent', resume: '42', agent: 'Reviewer', prompt: BRIEF },
+    'Leave out `agent` for a resumed subagent.',
+  ],
+  [
     { action: 'subagent', role: 'investigator', prompt: BRIEF, workspace: 'worktree' },
     'Leave out `workspace` for a subagent.',
   ],
@@ -151,6 +159,7 @@ test.each([
     { action: 'chat', prompt: BRIEF, role: 'reviewer', background: true },
     'Leave out `role`, `background` for a chat.',
   ],
+  [{ action: 'chat', prompt: BRIEF, resume: '42' }, 'Leave out `resume` for a chat.'],
 ])('a hand-off with arguments its action lacks hears which: %o', async (input, refusal) => {
   const { app, results } = await openApp({ 'Hand it off.': input });
 

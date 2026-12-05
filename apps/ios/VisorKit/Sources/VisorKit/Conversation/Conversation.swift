@@ -196,6 +196,7 @@ public struct StageAgent: Decodable, Sendable, Hashable, Identifiable {
   public let assignment: String
   public let agentName: String?
   public let color: String?
+  public let icon: String?
   public let model: String?
   public let thinking: String?
   public let status: String
@@ -206,6 +207,27 @@ public struct StageAgent: Decodable, Sendable, Hashable, Identifiable {
   public var name: String { agentName.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? role.capitalized }
   public var running: Bool { status == "running" }
   public var blocked: Bool { status == "blocked" }
+  public var tone: String { Self.tone(color) }
+  public var statusLabel: String { running ? "Working" : blocked ? "Blocked" : "Result ready" }
+
+  public static func tone(_ color: String?) -> String {
+    switch color {
+    case "red", "orange", "yellow", "green", "cyan", "teal", "blue", "purple": color ?? "teal"
+    case "magenta": "purple"
+    case "gray": "muted"
+    default: "teal"
+    }
+  }
+}
+
+public struct AgentTranscript: Decodable, Sendable, Hashable {
+  public let agent: StageAgent
+  public let messages: [Message]
+  public let earlier: Bool?
+  public let partial: String
+  public let tools: [LiveTool]
+
+  public var logMessages: [Message] { earlier == true ? messages : Array(messages.dropFirst()) }
 }
 
 public enum RunState: OpenEnum, Sendable, Hashable {

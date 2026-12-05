@@ -6,7 +6,9 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 
 import { modelCatalogKey } from '~/web/data/query-keys';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
+import { AgentSheet } from './AgentSheet';
 import { StageAgents } from './StageAgents';
 
 const agent: StageAgentProgress = {
@@ -41,4 +43,40 @@ test('subagent rows show the configured identity, readable model and thinking le
   expect(row.textContent).toContain('GPT-5');
   expect(row.textContent).toContain('high');
   expect(row.textContent).not.toContain('openai/');
+});
+
+test('finished non-council subagents offer a resume composer, while finished council members do not', async () => {
+  const finished: StageAgentProgress = { ...agent, status: 'reported' };
+  const queryClient = testQueryClient();
+
+  queryClient.setQueryData(['agent-transcript', 'PROJ-1', finished.id], {
+    agent: finished,
+    messages: [],
+    partial: '',
+    tools: [],
+  });
+
+  const first = await renderWebComponent(
+    <AgentSheet ticketKey="PROJ-1" stages={[]} agent={finished} onClose={() => {}} />,
+    { queryClient },
+  );
+
+  expect(screen.getByRole('textbox', { name: 'Resume subagent' })).toBeDefined();
+  first.unmount();
+
+  const member: StageAgentProgress = { ...finished, id: 'member', council: 'run-1' };
+
+  queryClient.setQueryData(['agent-transcript', 'PROJ-1', member.id], {
+    agent: member,
+    messages: [],
+    partial: '',
+    tools: [],
+  });
+  await renderWebComponent(
+    <AgentSheet ticketKey="PROJ-1" stages={[]} agent={member} onClose={() => {}} />,
+    { queryClient },
+  );
+
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getByText(/This council member has finished/)).toBeDefined();
 });

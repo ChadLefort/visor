@@ -12,11 +12,12 @@ const agentPath = (key: string, id: string) =>
 
 // Polls while the subagent works; its conversation has no event stream of its own. It stays on
 // `request`, whose ETag cache answers an unchanged transcript without parsing it again.
-export const useAgentTranscript = (key: string, id: string) =>
+export const useAgentTranscript = (key: string, id: string, active = false) =>
   useQuery({
     queryKey: transcriptKey(key, id),
     queryFn: ({ signal }) => request(agentPath(key, id), AgentTranscriptSchema, { signal }),
-    refetchInterval: (query) => (query.state.data?.agent.status === 'running' ? 1500 : false),
+    refetchInterval: (query) =>
+      active || query.state.data?.agent.status === 'running' ? 1500 : false,
   });
 
 type AgentMessage = {

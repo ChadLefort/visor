@@ -156,9 +156,9 @@ The message appends to that remote chat with its full context, unarchiving it if
 
 The `@` menu lists **New subagent**, named definitions from global directories and project `.visor/agents` or `.pi/agents`, with project overriding global, and existing subagents. Projectless chats see global definitions only. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
-- **Starting a new subagent.** Start a message with `@Reviewer <task>` or `@subagent <task>` to instruct the agent to call `hand_off` with `action: subagent` and `background: true`. Selecting a subagent in the `@` menu offers an optional model override right after it.
+- **Starting a new subagent.** Start a message with `@Reviewer <task>` or `@subagent <task>` to instruct the agent to call `hand_off` with `action: subagent` (background by default). Selecting a subagent in the `@` menu offers an optional model override right after it.
 - **Pairing with a model.** A model mention placed directly before or after a subagent with only spaces between overrides the definition's model for that subagent without changing the conversation's model. Words between them break the pairing, except a leading subagent with one model elsewhere in the message like `@Reviewer use @anthropic/claude-opus-5-5:high to review`.
-- **Messaging an existing subagent.** Starting a message with `@agent:7` sends it straight to that running subagent. Finished subagents cannot receive messages. Mentioning an existing subagent elsewhere only references it.
+- **Messaging an existing subagent.** Starting a message with `@agent:7` steers it if running or resumes it in the background if finished or stopped (except council members, which cannot be resumed), reporting back to the conversation when done. Mentioning an existing subagent elsewhere references it and passes its id for `hand_off`'s `resume`.
 
 #### Workflows
 

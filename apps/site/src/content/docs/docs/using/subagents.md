@@ -8,9 +8,10 @@ A subagent is a helper conversation started for one assignment. It shares the pa
 ## How subagents run
 
 - Agents spawn subagents with `hand_off`, or you can request one directly by starting a message with `@<Name>` or `@subagent`. See [mentions](/docs/using/conversations/#subagents).
-- Foreground subagents block until they reply; background subagents report back as a message and prevent a workflow stage from ending until finished.
+- Top-level subagents run in the background by default, report back as a message, keep the conversation running until they finish, and prevent a workflow stage from ending until reported. Pass `background: false` to block until the subagent replies; nested subagents always run in the foreground.
+- Pass `resume` with an existing subagent's id to continue a finished or stopped subagent with its history, or steer one that is still running. You can also steer or resume non-council subagents from the Agents sheet or with a leading `@agent:<id>`.
 - Subagents inherit the parent's tools, optionally narrowed by definition, and read-only stage limits, but never receive conversation-only tools like `stage` or `ask`. See [agent tools](/docs/using/agent-tools/#chats-on-other-instances).
-- Each subagent appears in the Agents panel and opens in its own sheet.
+- Each subagent appears in the Agents panel (which reopens automatically when a subagent starts or resumes) and opens in its own sheet.
 
 Without a definition, a subagent runs as a general helper using the conversation's model and tools.
 

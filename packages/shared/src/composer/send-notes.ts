@@ -104,7 +104,7 @@ const delegateLine = (
 
   return noteLine(
     'delegate',
-    `The owner asks you to start a NEW subagent. Call hand_off with ${JSON.stringify({ action: 'subagent', ...(agent ? { agent } : {}), prompt: assignment, background: true, ...(chosen ? { model: chosen } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. Its report will arrive as a message and it will appear in the Agents panel.`,
+    `The owner asks you to start a NEW subagent. Call hand_off with ${JSON.stringify({ action: 'subagent', ...(agent ? { agent } : {}), prompt: assignment, ...(chosen ? { model: chosen } : {}) })}, choosing the role that fits the task. The model override wins over the definition's model. Do not do the assignment yourself. It runs in the background; its report will arrive as a message and it will appear in the Agents panel.`,
   );
 };
 
@@ -122,7 +122,7 @@ const pairLine = ({ agent, model }: AgentModel) =>
 const agentLine = ({ id, name, role, status }: MentionedAgent) =>
   noteLine(
     'agent',
-    `@agent:${id} is the subagent ${name} (${role}, ${AGENT_STATUS[status]}). What it reported is earlier in this conversation.`,
+    `@agent:${id} is the subagent ${name} (${role}, ${AGENT_STATUS[status]}). What it reported is earlier in this conversation; pass resume: "${id}" to hand_off to continue or steer it.`,
   );
 
 export const SendNoteSchema = z.object({

@@ -96,11 +96,12 @@ const useSteerDraft = (ticketKey: string, agentId: string, running: boolean) => 
 };
 
 export const AgentSheet: FC<AgentSheetProps> = ({ ticketKey, stages, agent: initial, onClose }) => {
-  const transcript = useAgentTranscript(ticketKey, initial.id);
+  const transcript = useAgentTranscript(ticketKey, initial.id, initial.status === 'running');
   const agent = transcript.data?.agent ?? initial;
   const running = agent.status === 'running';
+  const canMessage = running || !agent.council;
   const authenticated = useAuthenticated();
-  const { steer, content, change, submit } = useSteerDraft(ticketKey, initial.id, running);
+  const { steer, content, change, submit } = useSteerDraft(ticketKey, initial.id, canMessage);
 
   return (
     <ModalOverlay
@@ -120,7 +121,7 @@ export const AgentSheet: FC<AgentSheetProps> = ({ ticketKey, stages, agent: init
           </details>
           <AgentLog transcript={transcript} running={running} />
           <div className="agent-sheet-composer">
-            {running ? (
+            {canMessage ? (
               <ComposerForm
                 content={content}
                 onChange={change}
@@ -129,15 +130,15 @@ export const AgentSheet: FC<AgentSheetProps> = ({ ticketKey, stages, agent: init
                 pending={steer.isPending}
                 sendDisabled={!content.trim() || steer.isPending || !authenticated}
                 error={steer.error}
-                placeholder="Steer this subagent..."
-                label="Steer subagent"
+                placeholder={running ? 'Steer this subagent...' : 'Resume this subagent...'}
+                label={running ? 'Steer subagent' : 'Resume subagent'}
                 onVoice={(voice) =>
                   steer.mutate({ id: initial.id, content: voice, requestId: crypto.randomUUID() })
                 }
               />
             ) : (
               <p className="agent-sheet-done">
-                This subagent has finished. Message the primary agent to follow up.
+                This council member has finished. Message the primary agent to follow up.
               </p>
             )}
           </div>

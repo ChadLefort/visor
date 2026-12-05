@@ -16,7 +16,7 @@ import type { AgentSources, DelegateArgs } from './subagents/delegation';
 import type { ReadWorkflows } from './transitions';
 
 const DESCRIPTION = `Hand work to another agent, which sees none of this conversation, so write \`prompt\` as a complete brief. A \`subagent\` works inside this conversation and reports back to you; a \`chat\` is its own conversation that runs by itself, and the owner sees it under Chats.
-- subagent needs a \`role\`. It shares this worktree and inherits the stage's restrictions and the tools its agent definition allows, but only you report or change the stage, prepare the workspace, ask the owner and start chats, so prepare the workspace first when it needs the worktree or its services. Name one of the agents your instructions list as \`agent\`, or leave it out for a general helper. You wait for its answer; if it ends without one, the result says why. With \`background: true\` this returns at once and its report arrives later as a message, so keep going or end your turn; a stage can't finish until every background subagent has reported. Nested background requests run in the foreground.
+- subagent takes \`role\` for a new one (plus optional \`agent\` from your instructions), or \`resume\` (an existing subagent's id) to continue or steer it with its history—prefer \`resume\` for follow-ups. It shares this worktree and inherits stage limits and its agent's tools; only you change stages, prepare workspaces, ask the owner or start chats, so prepare first when needed. Runs in the background by default and reports later as a message, so keep going or end your turn; stages wait for background subagents. Pass \`background: false\` only when you must block; nested subagents run in the foreground.
 - chat works in this conversation's project, linked to its Jira ticket. In a project chat, pass \`workspace: worktree\` for work that edits files, so it doesn't collide with this one, or \`folder\` to read or work in the project checkout. A ticket's chat always gets its own worktree and keeps the ticket's rules: no merging, no pushing the default branch, and no Jira changes except moving its ticket to a status when the owner asks.
 
 Pass \`model\` when the owner wants a particular model; it wins over the agent's own. They name one as @provider/model or @provider/model:level, which is exactly what to pass, or in words, like "have the Reviewer use Opus": pick the matching one, with :level when they name one, from the models your instructions list.`;
@@ -30,6 +30,7 @@ const PARAMETERS = {
   prompt: str({ minLength: 1, maxLength: MAX_MESSAGE_LENGTH }),
   role: opt(StringEnum(ROLES)),
   agent: opt(str({ minLength: 1, maxLength: 120 })),
+  resume: opt(str({ minLength: 1, maxLength: 120 })),
   background: opt(bool()),
   workspace: opt(StringEnum(['folder', 'worktree'] as const)),
   model: opt(
@@ -72,7 +73,7 @@ const handOff =
   (subagent: ReturnType<typeof delegateTo>, chat: ReturnType<typeof startChatFor>): Run =>
   async (args, api, context) => {
     if (args.action === 'chat') {
-      refuseOtherActions(args, 'chat', ['role', 'agent', 'background']);
+      refuseOtherActions(args, 'chat', ['role', 'agent', 'resume', 'background']);
 
       return chat(args, api, context);
     }
@@ -85,11 +86,12 @@ const handOff =
 
     refuseOtherActions(args, 'subagent', ['workspace', 'instance', 'chat']);
 
-    const { action: _action, prompt, role, ...rest } = args;
+    const { action: _action, prompt, ...rest } = args;
 
-    if (!role) throw new Error('A subagent needs `role`.');
+    if (rest.resume) refuseOtherActions(rest, 'resumed subagent', ['role', 'agent']);
+    else if (!rest.role) throw new Error('A subagent needs `role`.');
 
-    return subagent({ ...rest, role, assignment: prompt }, api, context);
+    return subagent({ ...rest, assignment: prompt }, api, context);
   };
 
 export const createHandOffTools = (

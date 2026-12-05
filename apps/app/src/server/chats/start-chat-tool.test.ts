@@ -255,6 +255,7 @@ test('a conversation on an instance linked to no other hears nothing about insta
     'background',
     'model',
     'prompt',
+    'resume',
     'role',
     'workspace',
   ]);

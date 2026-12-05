@@ -7,16 +7,11 @@ import type { CouncilMember, CouncilPhase, CouncilSlot } from '@visor/shared/age
 
 import { abortTask } from '~/server/runtime/harness';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
-import {
-  agentRecord,
-  assign,
-  createChild,
-  settleRecord,
-  toolsFor,
-} from '~/server/workflow/subagents/delegation';
+import { agentRecord, createChild, toolsFor } from '~/server/workflow/subagents/delegation';
 import type { ChildSpec } from '~/server/workflow/subagents/delegation';
 import { AgentsDoc } from '~/server/workflow/subagents/documents';
 import { answerText } from '~/server/workflow/subagents/ending';
+import { assign, settleRecord } from '~/server/workflow/subagents/follow-up';
 
 import { memberRule, ownWorktree, withheldTools } from './access';
 import { isWorking, TERMINAL } from './coordinator';

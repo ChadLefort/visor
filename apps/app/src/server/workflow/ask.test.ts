@@ -230,7 +230,12 @@ test('a subagent is made without ask, as it answers its primary rather than the 
     return last?.role === 'toolResult'
       ? fauxAssistantMessage('Done.')
       : fauxAssistantMessage(
-          fauxToolCall('hand_off', { action: 'subagent', role: 'reviewer', prompt: assignment }),
+          fauxToolCall('hand_off', {
+            action: 'subagent',
+            role: 'reviewer',
+            prompt: assignment,
+            background: false,
+          }),
           {
             stopReason: 'toolUse',
           },

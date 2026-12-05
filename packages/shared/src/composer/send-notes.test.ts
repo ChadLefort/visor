@@ -195,7 +195,6 @@ test('a model leading a subagent reaches delegate on the server, which knows onl
     action: 'subagent',
     agent: 'Reviewer',
     prompt: 'inspect this',
-    background: true,
     model: 'anthropic/claude-opus-5-5:high',
   });
 });
@@ -253,7 +252,6 @@ test("a model paired with another subagent isn't the leading subagent's", () => 
     action: 'subagent',
     agent: 'Reviewer',
     prompt: 'check auth, then ask @Explorer @anthropic/claude-sonnet-5',
-    background: true,
   });
 
   const both =
@@ -265,7 +263,6 @@ test("a model paired with another subagent isn't the leading subagent's", () => 
       agent: 'Reviewer',
       prompt:
         'check auth with @anthropic/claude-sonnet-5, then ask @Explorer @anthropic/claude-sonnet-5',
-      background: true,
       model: 'anthropic/claude-sonnet-5',
     },
   );

@@ -13,7 +13,8 @@ import { CouncilPanel } from '~/web/council/CouncilPanel';
 import { RunsPanel } from '~/web/orchestration/RunsPanel';
 import { StageAgents } from '~/web/runs/agents/StageAgents';
 
-import { ProgressSection } from './ProgressSection';
+import { markVerticalScrollEdges } from './composer/scroll-edges';
+import { ProgressSection, ReopenProgressSection } from './ProgressSection';
 import type { ReviewFile } from './review-threads/open-threads';
 import { ReviewProgress } from './review-threads/ReviewProgress';
 import './assets/progress.css';
@@ -141,6 +142,13 @@ type ConversationProgressProps = {
   council?: CouncilRun;
 };
 
+const runningAgentIds = (agents: readonly StageAgentProgress[]) =>
+  agents
+    .filter((agent) => agent.status === 'running')
+    .map((agent) => agent.id)
+    .toSorted()
+    .join(',');
+
 export const ConversationProgress: React.FC<ConversationProgressProps> = ({
   ticketKey,
   stages,
@@ -152,18 +160,30 @@ export const ConversationProgress: React.FC<ConversationProgressProps> = ({
 }) => {
   const reviewing = review && review.files.length > 0;
   const helpers = agents.filter((agent) => !agent.council);
+  const runningAgents = runningAgentIds(helpers);
 
-  if (!todos.length && !helpers.length && !reviewing && !runs?.runs.length && !council) return null;
+  const visible = Boolean(
+    todos.length || helpers.length || reviewing || runs?.runs.length || council,
+  );
 
   return (
-    <div className="conversation-progress" aria-label="Conversation progress">
-      {runs && <RunsPanel {...runs} />}
-      {council && (
-        <CouncilPanel ticketKey={ticketKey} stages={stages} run={council} agents={agents} />
+    <>
+      <ReopenProgressSection id="agents" activeKey={runningAgents} />
+      {visible && (
+        <div
+          ref={markVerticalScrollEdges}
+          className="conversation-progress"
+          aria-label="Conversation progress"
+        >
+          {runs && <RunsPanel {...runs} />}
+          {council && (
+            <CouncilPanel ticketKey={ticketKey} stages={stages} run={council} agents={agents} />
+          )}
+          {todos.length > 0 && <TodoProgress todos={todos} />}
+          <StageAgents ticketKey={ticketKey} stages={stages} agents={helpers} />
+          {reviewing && <ReviewProgress directory={review.folder} files={review.files} />}
+        </div>
       )}
-      {todos.length > 0 && <TodoProgress todos={todos} />}
-      <StageAgents ticketKey={ticketKey} stages={stages} agents={helpers} />
-      {reviewing && <ReviewProgress directory={review.folder} files={review.files} />}
-    </div>
+    </>
   );
 };

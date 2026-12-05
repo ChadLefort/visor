@@ -192,6 +192,7 @@ it('stays within budget for a subagent whose agent leaves out codemode', async (
         role: 'investigator',
         agent: 'Reader',
         prompt: 'Look.',
+        background: false,
       }),
       { stopReason: 'toolUse' },
     ),
@@ -252,7 +253,12 @@ describe('what a tool search loads', () => {
 
     faux.setResponses([
       fauxAssistantMessage(
-        fauxToolCall('hand_off', { action: 'subagent', role: 'investigator', prompt: 'Look.' }),
+        fauxToolCall('hand_off', {
+          action: 'subagent',
+          role: 'investigator',
+          prompt: 'Look.',
+          background: false,
+        }),
         { stopReason: 'toolUse' },
       ),
       searchFor([...PERSONAL, TOOL_NAMES.planning_context]),
@@ -377,6 +383,7 @@ describe('what the model is offered', () => {
           role: 'investigator',
           agent: 'Reader',
           prompt: 'Look.',
+          background: false,
         }),
         { stopReason: 'toolUse' },
       ),

@@ -100,15 +100,12 @@ struct AgentRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      Image(
-        systemName: agent.role == "reviewer" ? "magnifyingglass" : agent.role == "implementer" ? "hammer" : "safari"
-      )
-      .foregroundStyle(Palette.yellow)
-      .frame(width: 34, height: 34)
-      .background(Palette.panelLight, in: .circle)
+      SubagentBadge(agent: agent)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(agent.name).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
+        Text(agent.name)
+          .font(.body.weight(.semibold))
+          .foregroundStyle(Palette.named(agent.tone))
         Text(
           [
             agent.background == true ? "Background" : nil,
@@ -121,7 +118,7 @@ struct AgentRow: View {
       Spacer(minLength: 0)
 
       if agent.running {
-        ProgressView().controlSize(.small).tint(Palette.accent)
+        ProgressView().controlSize(.small).tint(Palette.named(agent.tone))
       } else {
         Image(systemName: agent.blocked ? "exclamationmark.circle" : "checkmark")
           .foregroundStyle(agent.blocked ? Palette.red : Palette.accent)
@@ -185,74 +182,6 @@ struct RunRow: View {
     case .failed, .stopped: Palette.red
     case .handedBack, .moved, .other: Palette.muted
     }
-  }
-}
-
-struct SubagentSheet: View {
-  @Environment(ConversationModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
-  let agent: StageAgent
-  @State private var reply = ""
-
-  var body: some View {
-    NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 16) {
-          VStack(alignment: .leading, spacing: 6) {
-            Text("Assignment from Visor").font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
-            MarkdownText(text: agent.assignment)
-          }
-          .padding(14)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(Palette.panelDark, in: .rect(cornerRadius: 14))
-
-          if let summary = agent.summary {
-            AssistantMessage(text: summary)
-          } else if agent.running {
-            Label("Working", systemImage: "circle.fill").labelStyle(WorkingLabel()).foregroundStyle(Palette.muted)
-          }
-
-          Text("\(agent.name) reports to the conversation, not to you.")
-            .font(.footnote).foregroundStyle(Palette.dim).frame(maxWidth: .infinity)
-        }
-        .padding(20)
-      }
-      .pinnedBar(.bottom, inset: false) {
-        if agent.running {
-          HStack {
-            TextField("Message \(agent.name)", text: $reply)
-              .padding(.horizontal, 16).padding(.vertical, 12)
-              .glassEffect(Palette.glass.interactive(), in: .capsule)
-            Button("Send", systemImage: "arrow.up") {
-              model.messageAgent(agent.id, reply)
-              reply = ""
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.glassProminent)
-            .foregroundStyle(Palette.onAccent)
-            .buttonBorderShape(.circle)
-            .disabled(reply.trimmingCharacters(in: .whitespaces).isEmpty)
-          }
-          .padding(.horizontal, 16)
-        }
-      }
-      .navigationTitle(agent.name)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-        ToolbarItem(placement: .principal) {
-          VStack(spacing: 1) {
-            Text(agent.name).font(.headline)
-            Text(
-              [agent.background == true ? "Background" : "Foreground", agent.model, agent.thinking].compactMap { $0 }
-                .joined(separator: " · ")
-            )
-            .font(.caption2).foregroundStyle(Palette.muted)
-          }
-        }
-      }
-    }
-    .presentationDetents([.large])
   }
 }
 

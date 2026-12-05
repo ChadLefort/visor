@@ -138,6 +138,8 @@ public struct WithdrawnMessage: Decodable, Sendable {
 public struct AgentDefinition: Decodable, Sendable, Hashable {
   public let name: String
   public let description: String
+  public let color: String?
+  public let icon: String?
 }
 
 public struct StartedChat: Decodable, Sendable {
@@ -244,6 +246,10 @@ extension VisorClient {
     try await send(
       Self.conversationPath(key, "shell"),
       Input(command: command, shared: true, requestId: UUID().uuidString.lowercased()))
+  }
+
+  public func agentTranscript(_ id: String, in key: String) async throws -> AgentTranscript {
+    try await get(Self.conversationPath(key, "agents/\(Self.escape(id))"))
   }
 
   public func messageAgent(_ id: String, _ text: String, in key: String) async throws {

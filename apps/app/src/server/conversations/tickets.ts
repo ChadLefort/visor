@@ -2,13 +2,7 @@ import { AgentDoc, InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { RequestError } from '@visor/shared/responses';
-import {
-  hasFinishedResponse,
-  hasStages,
-  isChat,
-  TICKET_KINDS,
-  TicketSchema,
-} from '@visor/shared/types';
+import { hasFinishedResponse, isChat, TICKET_KINDS, TicketSchema } from '@visor/shared/types';
 import type { Ticket, TicketStage, TicketState } from '@visor/shared/types';
 import { fallbackStageName, findStage, stageOutline } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig, WorkflowOf } from '@visor/shared/workflow/workflow-config';
@@ -24,7 +18,7 @@ import { ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { pullRequestsOf } from '~/server/workflow/pulls';
-import { backgroundAgentsWorking } from '~/server/workflow/subagents/documents';
+import { AgentsDoc, backgroundAgentsWorking } from '~/server/workflow/subagents/documents';
 
 const logger = getLogger(['visor', 'snapshot']);
 
@@ -70,18 +64,19 @@ const publicTicket = (stored: StoredItem, id: ConversationId): TicketState | und
   return { ...ticket, ...(pulls.length ? { pullRequests: pulls } : {}) };
 };
 
-// In a staged item a background subagent still working keeps it busy, though its primary is
-// quiet: the stage can't end without the report. A chat's turn is over when its primary is,
-// so Discord and voice post each reply as it comes.
-const isIdle = async (tx: Tx, id: ConversationId, staged: boolean) => {
-  const live = await tx.doc(LiveDoc, id);
-  const inbox = await tx.doc(InboxDoc, id);
+const isIdle = async (tx: Tx, id: ConversationId) => {
+  // oxlint-disable-next-line visor/comments
+  // Pi Durable's `tx.doc` creates missing docs on read; opening `AgentsDoc` before short-circuiting
+  // initializes it during `admit` instead of committing on the first idle dashboard read.
+  const [live, inbox, { agents }] = await Promise.all([
+    tx.doc(LiveDoc, id),
+    tx.doc(InboxDoc, id),
+    tx.doc(AgentsDoc, id),
+  ]);
 
-  return (
-    !live.run &&
-    !inbox.items.some((item) => item.mode !== 'write') &&
-    !(staged && (await backgroundAgentsWorking(tx, id)).length)
-  );
+  if (live.run || inbox.items.some((item) => item.mode !== 'write')) return false;
+
+  return !Object.keys(agents).length || !(await backgroundAgentsWorking(tx, id)).length;
 };
 
 // As far back as the transcript reads, so a long run of subagent reports after it doesn't hide it.
@@ -118,7 +113,7 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
 
   if (!ticket) return undefined;
 
-  const idle = await isIdle(tx, id, hasStages(ticket));
+  const idle = await isIdle(tx, id);
   const split = await splitState(tx, id, item);
 
   if (ticket.status === 'running' && idle && !split.runsWork) ticket.status = 'waiting';

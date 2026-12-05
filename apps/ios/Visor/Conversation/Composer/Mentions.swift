@@ -14,6 +14,7 @@ final class MentionSearch {
 
     enum Mark: Hashable {
       case symbol(String)
+      case agent(icon: String?, color: String?)
       case instance(LinkMember)
       case provider(String)
     }
@@ -64,7 +65,7 @@ final class MentionSearch {
       found += agents.filter { matches($0.name) }.prefix(3).map {
         Option(
           kind: .agent, token: MentionHandle.of($0.name), label: "@" + $0.name, detail: $0.description,
-          mark: .symbol("person.crop.circle.badge.checkmark"))
+          mark: .agent(icon: $0.icon, color: $0.color))
       }
     }
 
@@ -149,7 +150,7 @@ struct MentionPanel: View {
               } label: {
                 HStack(spacing: 10) {
                   mark(option)
-                  Text(option.label).font(.mono(15)).foregroundStyle(kind == .agent ? Palette.purple : Palette.text)
+                  Text(option.label).font(.mono(15)).foregroundStyle(labelColor(option))
                     .lineLimit(1)
                   Text(option.detail).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
                   Spacer(minLength: 0)
@@ -171,11 +172,19 @@ struct MentionPanel: View {
     .opacity(search.options.isEmpty ? 0 : 1)
   }
 
+  private func labelColor(_ option: MentionSearch.Option) -> Color {
+    if case .agent(_, let color) = option.mark { return Palette.named(StageAgent.tone(color)) }
+
+    return Palette.text
+  }
+
   @ViewBuilder
   private func mark(_ option: MentionSearch.Option) -> some View {
     switch option.mark {
     case .symbol(let name):
-      Image(systemName: name).foregroundStyle(option.kind == .agent ? Palette.purple : Palette.blue)
+      Image(systemName: name).foregroundStyle(Palette.blue)
+    case .agent(let icon, let color):
+      SubagentIcon(icon: icon, role: nil, color: color, size: 16).frame(width: 20)
     case .instance(let member): InstanceBadge(instance: member, size: 20)
     case .provider(let provider): ProviderMark(provider: provider, size: 16)
     }

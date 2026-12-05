@@ -290,7 +290,7 @@ test('a background report still arrives, once, after a restart while the subagen
       'Waiting for the review.',
     { message: 'Timed out waiting for the primary to wait.' },
   );
-  expect((await app().conversations.snapshot(chat.key)).ticket.status).toBe('waiting');
+  expect((await app().conversations.snapshot(chat.key)).ticket.status).toBe('running');
   await restart();
   review.open();
   await eventually(async () => (await reports(app(), chat.key)).length > 0, {
@@ -308,6 +308,7 @@ test('a background report still arrives, once, after a restart while the subagen
   );
   await settleChat(app(), chat.key);
 
+  expect((await app().conversations.snapshot(chat.key)).ticket.status).toBe('waiting');
   expect(await reports(app(), chat.key)).toHaveLength(1);
   expect((await app().conversations.snapshot(chat.key)).agents?.[0]?.status).toBe('reported');
 });
@@ -415,7 +416,7 @@ test('a report waiting when the owner stops the item is still there for their re
   });
 });
 
-test.each([false, true])(
+test.each([undefined, false, true])(
   'nested delegation with background=%s completes and delivers its answer to the parent',
   async (background) => {
     const replies: string[] = [];
@@ -432,7 +433,7 @@ test.each([false, true])(
             action: 'subagent',
             role: 'investigator',
             prompt: 'Check one detail.',
-            background,
+            ...(background === undefined ? {} : { background }),
           });
         }
 
@@ -443,7 +444,12 @@ test.each([false, true])(
 
       return last?.role === 'toolResult'
         ? reply('Done.')
-        : call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT });
+        : call('hand_off', {
+            action: 'subagent',
+            role: 'reviewer',
+            prompt: ASSIGNMENT,
+            background: false,
+          });
     });
 
     const chat = await app().chats.createChat(
@@ -460,6 +466,7 @@ test.each([false, true])(
     expect(replies[0]).toContain('The detail checks out.');
 
     if (background) expect(replies[0]).toContain('foreground');
+    else expect(replies[0]).not.toContain('foreground');
 
     const parent = (await app().conversations.snapshot(chat.key)).messages;
 
@@ -487,6 +494,7 @@ test('a named agent keeps its disallowed tools out even as an implementer', asyn
           role: 'implementer',
           agent: 'Explore',
           prompt: ASSIGNMENT,
+          background: false,
         });
   });
 
@@ -585,6 +593,7 @@ const openDelegationApp = async () => {
         action: 'subagent',
         role: 'investigator',
         prompt: 'Look around.',
+        background: false,
       }),
       { stopReason: 'toolUse' },
     ),
@@ -662,9 +671,15 @@ test('a subagent stopped mid-assignment stops showing as running', async () => {
   expect((await app.conversations.agentTranscript('PROJ-1', record.id)).agent.status).toBe(
     'blocked',
   );
-  await expect(
-    app.conversations.steerAgent('PROJ-1', record.id, 'Keep going.', 'steer-1'),
-  ).rejects.toThrow('was stopped');
+  await app.conversations.steerAgent('PROJ-1', record.id, 'Keep going.', 'steer-1');
+  await app.conversations.steerAgent('PROJ-1', record.id, 'Keep going.', 'steer-1');
+  await eventually(async () => (await reports(app, 'PROJ-1')).length === 1, {
+    message: 'Timed out waiting for the resumed subagent to report.',
+  });
+  expect((await app.conversations.snapshot('PROJ-1')).agents).toEqual([
+    expect.objectContaining({ id: record.id, background: true, status: 'reported' }),
+  ]);
+  expect((await app.conversations.snapshot('PROJ-1')).agents?.[0]).not.toHaveProperty('task');
 });
 
 test("a model the owner names wins over a named agent's own, which applies otherwise", async () => {
@@ -689,6 +704,7 @@ test("a model the owner names wins over a named agent's own, which applies other
       role: 'reviewer',
       agent: 'Explore',
       prompt: ASSIGNMENT,
+      background: false,
       ...(model ? { model } : {}),
     });
   });
@@ -815,6 +831,7 @@ test.each([
           action: 'subagent',
           role: 'reviewer',
           prompt: nested ? ASSIGNMENT : 'Write the file.',
+          background: false,
         });
       }
 
@@ -1073,7 +1090,12 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
     if (last?.role === 'user') return call('checklist', step('mine', 'completed'));
 
     if (last?.role === 'toolResult' && last.toolName === 'checklist') {
-      return call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT });
+      return call('hand_off', {
+        action: 'subagent',
+        role: 'reviewer',
+        prompt: ASSIGNMENT,
+        background: false,
+      });
     }
 
     return last?.role === 'toolResult' && last.toolName === 'hand_off'
@@ -1120,4 +1142,315 @@ test('a stored list naming a tool Visor no longer has leaves the rest as they we
     'read',
     'screen',
   ]);
+});
+
+const AGENT_OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
+
+const extractAgentId = (text: string) => /\(id (\d+)\)/.exec(text)?.[1] ?? '';
+
+const seedCouncilMember = async (app: Application, key: string, id = 'council-1') => {
+  const ownerId = await app.conversations.conversationId(key);
+
+  await app.harness.commit(async (tx) => {
+    const child = await tx.createConversation({ ownership: { kind: 'ownerless' } });
+
+    (await tx.doc(AgentsDoc, ownerId)).agents[id] = {
+      id,
+      role: 'reviewer',
+      assignment: 'Council review.',
+      status: 'reported',
+      council: 'run-1',
+      conversationId: child.id,
+    };
+  }, BACKGROUND_CONTEXT);
+};
+
+const openResumeFixture = async (holdThird = gate()) => {
+  const childSeen: string[][] = [];
+  const toolReplies: string[] = [];
+  let rememberedId = '';
+
+  const prompts: Record<string, () => Parameters<typeof fauxToolCall>[1]> = {
+    'Resume it.': () => ({
+      action: 'subagent',
+      resume: rememberedId,
+      model: 'fixture/fixture:high',
+      prompt: 'Check the edge case too.',
+    }),
+    'Resume missing.': () => ({ action: 'subagent', resume: '999999', prompt: 'Hello?' }),
+    'Resume council.': () => ({ action: 'subagent', resume: 'council-1', prompt: 'Hello?' }),
+    'Resume third.': () => ({ action: 'subagent', resume: rememberedId, prompt: 'Third pass.' }),
+  };
+
+  const { app } = await openApp((transcript, options) => {
+    const last = transcript.messages.at(-1);
+
+    if (isReviewer(transcript)) {
+      const users = transcript.messages.filter((m) => m.role === 'user').map(said);
+
+      childSeen.push(users);
+
+      return said(last).includes('Third pass')
+        ? holdThird.reviewer(options?.signal)
+        : reply(`Saw ${users.length}`);
+    }
+
+    if (last?.role === 'toolResult') {
+      toolReplies.push(said(last));
+
+      return reply(`Tool: ${toolReplies.length}`);
+    }
+
+    if (isReport(last)) {
+      rememberedId = extractAgentId(said(last)) || rememberedId;
+
+      return reply(`Report: ${said(last).split('\n\n')[1]}`);
+    }
+
+    const next = prompts[said(last)];
+
+    return call(
+      'hand_off',
+      next ? next() : { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT },
+    );
+  });
+
+  const chat = await app().chats.createChat({ content: 'Start.', mode: 'folder' }, AGENT_OWNER);
+
+  await eventually(
+    async () => (await app().conversations.snapshot(chat.key)).ticket.status === 'waiting',
+  );
+
+  return { app, chat, childSeen, toolReplies, agentId: () => rememberedId, holdThird };
+};
+
+test('top-level delegation defaults to background and keeps a chat running while the owner chats', async () => {
+  const review = gate();
+  const replies: string[] = [];
+  const headers: string[] = [];
+
+  const { app } = await openApp((transcript, options) => {
+    if (isReviewer(transcript)) return review.reviewer(options?.signal);
+
+    const last = transcript.messages.at(-1);
+
+    if (last?.role === 'toolResult') {
+      replies.push(said(last));
+
+      return reply('Handed off.');
+    }
+
+    if (isReport(last)) {
+      headers.push(said(last).split('\n\n')[0] ?? '');
+
+      return reply('Got the review.');
+    }
+
+    return said(last) === 'Quick question.'
+      ? reply('Quick answer.')
+      : call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT });
+  });
+
+  const chat = await app().chats.createChat({ content: 'Review.', mode: 'folder' }, AGENT_OWNER);
+
+  await eventually(async () => {
+    const snap = await app().conversations.snapshot(chat.key);
+
+    return snap.messages.at(-1)?.text === 'Handed off.' && !snap.responseActivity;
+  });
+
+  const started = await app().conversations.snapshot(chat.key);
+  const agentId = started.agents?.[0]?.id;
+
+  expect(started.ticket.status).toBe('running');
+  expect(started.agents?.[0]).toMatchObject({ background: true, status: 'running' });
+  expect(replies[0]).toContain(`(id ${agentId}) is working in the background`);
+
+  await app().conversations.message(chat.key, 'Quick question.', 'steer', 'chat-side-1');
+  await eventually(
+    async () =>
+      (await app().conversations.snapshot(chat.key)).messages.at(-1)?.text === 'Quick answer.',
+  );
+  expect((await app().conversations.snapshot(chat.key)).agents?.[0]?.status).toBe('running');
+
+  review.open();
+  await eventually(
+    async () => (await app().conversations.snapshot(chat.key)).ticket.status === 'waiting',
+  );
+  expect(headers[0]).toContain(`(id ${agentId})`);
+});
+
+test('hand_off resume continues a finished subagent with its history and changes model', async () => {
+  const { app, chat, childSeen, toolReplies, agentId } = await openResumeFixture();
+
+  expect(agentId()).not.toBe('');
+  await app().conversations.message(chat.key, 'Resume it.', 'followUp', 'resume-1');
+  await eventually(async () => (await reports(app(), chat.key)).length === 2);
+  await eventually(
+    async () => (await app().conversations.snapshot(chat.key)).ticket.status === 'waiting',
+  );
+
+  const after = await app().conversations.snapshot(chat.key);
+
+  expect(after.agents).toHaveLength(1);
+  expect(after.agents?.[0]).toMatchObject({
+    id: agentId(),
+    status: 'reported',
+    model: 'fixture/fixture',
+    thinking: 'high',
+  });
+  expect(childSeen[1]).toEqual([ASSIGNMENT, 'Check the edge case too.']);
+  expect(toolReplies[1]).toContain(`(id ${agentId()}) resumed in the background`);
+});
+
+test('resume rejects unknown and council ids, and Stop aborts a resumed subagent', async () => {
+  const { app, chat, toolReplies, agentId, holdThird } = await openResumeFixture();
+
+  await seedCouncilMember(app(), chat.key);
+  await expect(
+    app().conversations.steerAgent(chat.key, 'council-1', 'Again.', 'owner-council-1'),
+  ).rejects.toThrow('council member');
+
+  await app().conversations.message(chat.key, 'Resume missing.', 'followUp', 'resume-missing');
+  await eventually(async () => toolReplies.length === 2);
+  expect(toolReplies[1]).toContain(`id ${agentId()}`);
+
+  await app().conversations.message(chat.key, 'Resume council.', 'followUp', 'resume-council');
+  await eventually(async () => toolReplies.length === 3);
+  expect(toolReplies[2]).toContain("council member can't be resumed");
+
+  await app().conversations.message(chat.key, 'Resume third.', 'followUp', 'resume-third');
+  await eventually(
+    async () => (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'running',
+  );
+
+  const childId = await subagentConversation(app(), chat.key);
+
+  await app().conversations.stop(chat.key);
+  holdThird.open();
+  await eventually(
+    async () =>
+      (await app().conversations.snapshot(chat.key)).agents?.[0]?.status === 'blocked' &&
+      !(await app().harness.snapshot(LiveDoc, childId, BACKGROUND_CONTEXT))?.run,
+  );
+});
+
+test('hand_off resume steers an already-running subagent in place without starting a duplicate', async () => {
+  const firstStep = gate();
+  const childInputs: string[] = [];
+  const toolReplies: string[] = [];
+  let agentId = '';
+
+  const { app } = await openApp((transcript, options) => {
+    const last = transcript.messages.at(-1);
+
+    if (isReviewer(transcript)) {
+      if (last?.role === 'user' && said(last) === ASSIGNMENT) {
+        return firstStep.reviewer(options?.signal).then(() => call('bash', { command: 'echo ok' }));
+      }
+
+      childInputs.push(...transcript.messages.filter((m) => m.role === 'user').map(said));
+
+      return reply(`Final: ${said(last)}`);
+    }
+
+    if (last?.role === 'toolResult') {
+      agentId = extractAgentId(said(last)) || agentId;
+      toolReplies.push(said(last));
+
+      return reply(`Ack ${toolReplies.length}`);
+    }
+
+    if (isReport(last)) return reply('All done.');
+
+    return said(last) === 'Add check.'
+      ? call('hand_off', { action: 'subagent', resume: agentId, prompt: 'Also check tests.' })
+      : call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT });
+  });
+
+  const chat = await app().chats.createChat({ content: 'Start.', mode: 'folder' }, AGENT_OWNER);
+
+  await eventually(async () => {
+    const snap = await app().conversations.snapshot(chat.key);
+    const childId = snap.agents?.[0] && (await subagentConversation(app(), chat.key));
+
+    return Boolean(
+      agentId &&
+      childId &&
+      (await app().harness.snapshot(LiveDoc, childId, BACKGROUND_CONTEXT))?.run,
+    );
+  });
+
+  await app().conversations.message(chat.key, 'Add check.', 'followUp', 'steer-via-primary');
+  await eventually(async () => toolReplies.length === 2);
+  expect(toolReplies[1]).toContain(`Steered The reviewer (id ${agentId})`);
+  expect((await app().conversations.snapshot(chat.key)).agents).toHaveLength(1);
+
+  firstStep.open();
+  await eventually(
+    async () =>
+      (await app().conversations.snapshot(chat.key)).messages.at(-1)?.text === 'All done.',
+  );
+  expect(childInputs).toContain('Also check tests.');
+  expect(await reports(app(), chat.key)).toHaveLength(1);
+});
+
+test('aborting a foreground resume stops the resumed child conversation', async () => {
+  const started = Promise.withResolvers<void>();
+  let agentId = '';
+
+  const { app } = await openApp((transcript, options) => {
+    const last = transcript.messages.at(-1);
+
+    if (isReviewer(transcript)) {
+      if (!said(last).includes('Hang now.')) return reply('Initial done.');
+
+      started.resolve();
+
+      return new Promise((_resolve, reject) => {
+        options?.signal?.addEventListener('abort', () => reject(new Error('Aborted.')), {
+          once: true,
+        });
+      });
+    }
+
+    if (isReport(last)) {
+      agentId = extractAgentId(said(last));
+
+      return reply('Ready.');
+    }
+
+    if (said(last) === 'Interrupt.') return reply('Stopped.');
+
+    if (said(last) === 'Resume blocking.') {
+      return call('hand_off', {
+        action: 'subagent',
+        resume: agentId,
+        prompt: 'Hang now.',
+        background: false,
+      });
+    }
+
+    return last?.role === 'toolResult'
+      ? reply('Started.')
+      : call('hand_off', { action: 'subagent', role: 'reviewer', prompt: ASSIGNMENT });
+  });
+
+  const chat = await app().chats.createChat({ content: 'Go.', mode: 'folder' }, AGENT_OWNER);
+
+  await eventually(async () => Boolean(agentId));
+  await app().conversations.message(chat.key, 'Resume blocking.', 'followUp', 'fg-resume');
+  await started.promise;
+
+  const childId = await subagentConversation(app(), chat.key);
+
+  await app().conversations.message(chat.key, 'Interrupt.', 'followUp', 'fg-interrupt');
+  await app().conversations.sendNow(
+    chat.key,
+    (await app().conversations.snapshot(chat.key)).pending[0].id,
+  );
+  await eventually(
+    async () => !(await app().harness.snapshot(LiveDoc, childId, BACKGROUND_CONTEXT))?.run,
+  );
+  expect((await app().conversations.snapshot(chat.key)).agents?.[0]?.status).toBe('blocked');
 });

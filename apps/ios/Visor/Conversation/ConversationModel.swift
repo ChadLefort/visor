@@ -348,8 +348,4 @@ final class ConversationModel {
 
     perform("Couldn't run the command") { [key] in try await $0.runShell(command, in: key) }
   }
-
-  func messageAgent(_ id: String, _ text: String) {
-    perform("Couldn't message the agent") { [key] in try await $0.messageAgent(id, text, in: key) }
-  }
 }

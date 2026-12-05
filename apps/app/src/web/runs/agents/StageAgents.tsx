@@ -18,7 +18,8 @@ type StageAgentsProps = {
 };
 
 export const StageAgents: React.FC<StageAgentsProps> = ({ ticketKey, stages = [], agents }) => {
-  const [open, setOpen] = useState<StageAgentProgress>();
+  const [openId, setOpenId] = useState<string>();
+  const open = openId ? agents.find((agent) => agent.id === openId) : undefined;
 
   if (!agents.length) return null;
 
@@ -44,7 +45,7 @@ export const StageAgents: React.FC<StageAgentsProps> = ({ ticketKey, stages = []
             <Button
               className="progress-row"
               aria-label={`Open ${agentLabel(agent)}: ${AGENT_STATUS_LABELS[agent.status]}. ${agent.assignment}`}
-              onPress={() => setOpen(agent)}
+              onPress={() => setOpenId(agent.id)}
               {...{ [VIM.item]: true }}
             >
               <AgentStatusIcon status={agent.status} />
@@ -69,7 +70,7 @@ export const StageAgents: React.FC<StageAgentsProps> = ({ ticketKey, stages = []
           ticketKey={ticketKey}
           stages={stages}
           agent={open}
-          onClose={() => setOpen(undefined)}
+          onClose={() => setOpenId(undefined)}
         />
       )}
     </ProgressSection>

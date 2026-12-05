@@ -9,6 +9,7 @@ struct ConversationView: View {
   @State private var showsPanel = false
   @AppStorage(ConversationTab.storageKey) private var panelTab = ConversationTab.details.rawValue
   @State private var sideChat: String?
+  @State private var openedAgent: StageAgent?
   @State private var splitting = false
   @State private var prompt: ConversationPrompt?
   @State private var asked: ConversationAsk.What?
@@ -50,11 +51,15 @@ struct ConversationView: View {
     showsPanel = true
   }
 
+  private var helpers: [StageAgent] { (model.snapshot?.agents ?? []).filter { $0.council == nil } }
+
+  private var runningHelpers: [StageAgent] { helpers.filter(\.running) }
+
   private var tailSignature: String {
     let lastId = model.items.last?.id ?? ""
     let pending = model.snapshot?.pending.count ?? 0
 
-    return "\(model.sendRevision):\(model.items.count):\(lastId):\(model.working):\(pending)"
+    return "\(model.sendRevision):\(model.items.count):\(lastId):\(model.working):\(pending):\(runningHelpers.count)"
   }
 
   var body: some View {
@@ -216,7 +221,7 @@ struct ConversationView: View {
         }
       }
 
-      StreamingTail(model: model, snapshot: snapshot)
+      StreamingTail(model: model, snapshot: snapshot, runningAgents: runningHelpers) { openedAgent = $0 }
 
       if let proposal = snapshot.council?.proposal { CouncilProposalCard(proposal: proposal) }
 
@@ -253,6 +258,15 @@ struct ConversationView: View {
         userScrolling = false
       }
     }
+    .overlay(alignment: .topTrailing) {
+      if !helpers.isEmpty {
+        ConversationAgentPill(agents: helpers) { openedAgent = $0 }
+          .padding(.trailing, 12)
+          .padding(.top, 8)
+          .opacity(userScrolling || showsProgress ? 0 : 1)
+          .animation(.easeOut(duration: 0.18), value: userScrolling || showsProgress)
+      }
+    }
     .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
     .animation(.snappy, value: model.status.trouble == nil)
     .onChange(of: app.wakes) { model.reconnect() }
@@ -270,7 +284,15 @@ struct ConversationView: View {
         Button {
           withAnimation(.snappy) { showsProgress.toggle() }
         } label: {
-          title
+          ConversationTitlePill(
+            summary: model.ticket?.summary
+              ?? (model.instance == nil ? app.conversation(model.key)?.summary : nil)
+                ?? "Conversation",
+            ticket: model.ticket,
+            instanceName: model.instance?.name,
+            working: model.working,
+            runningAgentCount: runningHelpers.count,
+            todos: model.snapshot?.todos ?? [])
         }
         .buttonStyle(.plain)
       }
@@ -338,6 +360,7 @@ struct ConversationView: View {
     ) { question in
       SideChatSheet(question: question.text, parent: model.ticket)
     }
+    .sheet(item: $openedAgent) { SubagentSheet(agent: $0) }
     .sheet(isPresented: $splitting) { SplitSheet() }
     .environment(model)
     .task { await model.start(app) }
@@ -406,17 +429,39 @@ struct ConversationView: View {
 
   private let latest = "latest"
 
-  private var title: some View {
-    VStack(spacing: 1) {
-      Text(
-        model.ticket?.summary ?? (model.instance == nil ? app.conversation(model.key)?.summary : nil) ?? "Conversation"
-      )
-      .font(.subheadline.weight(.semibold))
-      .foregroundStyle(Palette.text)
-      .lineLimit(1)
+  private func isLast(_ item: TimelineItem) -> Bool {
+    guard case .batch = item else { return false }
 
-      if let ticket = model.ticket {
-        Text(subtitle(ticket)).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1)
+    return model.items.last?.id == item.id
+  }
+}
+
+private struct ConversationTitlePill: View {
+  let summary: String
+  let ticket: Ticket?
+  let instanceName: String?
+  let working: Bool
+  let runningAgentCount: Int
+  let todos: [ConversationTodo]
+
+  var body: some View {
+    VStack(spacing: 1) {
+      Text(summary)
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(Palette.text)
+        .lineLimit(1)
+
+      if let ticket {
+        HStack(spacing: 4) {
+          if working {
+            ProgressView().controlSize(.mini).tint(Palette.accent)
+          }
+
+          Text(subtitle(ticket))
+            .font(.caption2)
+            .foregroundStyle(working ? Palette.accent : Palette.muted)
+            .lineLimit(1)
+        }
       }
     }
     .padding(.horizontal, 18)
@@ -428,7 +473,7 @@ struct ConversationView: View {
   private func subtitle(_ ticket: Ticket) -> String {
     var parts: [String] = []
 
-    if let instance = model.instance { parts.append(instance.name) }
+    if let instanceName { parts.append(instanceName) }
 
     if !ticket.isChat, ticket.isLocal {
       parts.append("Local · \(ticket.kind.label)")
@@ -445,23 +490,23 @@ struct ConversationView: View {
     default: break
     }
 
-    if let todos = model.snapshot?.todos, !todos.isEmpty {
+    if runningAgentCount > 0 {
+      parts.append(runningAgentCount == 1 ? "1 agent" : "\(runningAgentCount) agents")
+    }
+
+    if !todos.isEmpty {
       parts.append("\(todos.filter(\.done).count)/\(todos.count)")
     }
 
     return parts.isEmpty ? "Chat" : parts.joined(separator: " · ")
-  }
-
-  private func isLast(_ item: TimelineItem) -> Bool {
-    guard case .batch = item else { return false }
-
-    return model.items.last?.id == item.id
   }
 }
 
 private struct StreamingTail: View {
   let model: ConversationModel
   let snapshot: ConversationSnapshot
+  let runningAgents: [StageAgent]
+  let onOpenAgent: (StageAgent) -> Void
 
   var body: some View {
     if let thinking = snapshot.partialThinking { ThinkingTrace(text: thinking, streaming: true) }
@@ -470,6 +515,8 @@ private struct StreamingTail: View {
       TypingReply(typing: model.typing(reply), text: model.partial)
     } else if let activity = snapshot.responseActivity, snapshot.tools.isEmpty {
       ThinkingRow(activity: activity)
+    } else if !runningAgents.isEmpty, snapshot.tools.isEmpty {
+      RunningSubagentsTail(agents: runningAgents, onOpen: onOpenAgent)
     }
   }
 }

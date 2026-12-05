@@ -22,7 +22,7 @@ import { readAgentStatus } from '~/server/models/agent';
 import type { ProviderUsageSelection } from '~/server/models/usage/provider-usage';
 import { publicSplit, SplitDoc } from '~/server/orchestration/documents';
 import { ArtifactsDoc, isOwnerMessage, TodosDoc, userText } from '~/server/workflow/documents';
-import { AgentsDoc, agentStatus } from '~/server/workflow/subagents/documents';
+import { AgentsDoc, publicAgent } from '~/server/workflow/subagents/documents';
 
 import { readSessionUsage } from './session-usage';
 import { snapshotMessages, TRANSCRIPT_PAGE } from './snapshot-messages';
@@ -192,12 +192,7 @@ export const readSnapshot = async (
 
   return {
     ...(live.run ? { responseActivity: await responseActivity(tx, live) } : {}),
-    agents: await Promise.all(
-      agents.map(async ({ conversationId: _conversationId, call: _call, ...agent }) => ({
-        ...agent,
-        status: await agentStatus(tx, agent),
-      })),
-    ),
+    agents: await Promise.all(agents.map((agent) => publicAgent(tx, agent))),
     todos: (await tx.doc(TodosDoc, id)).items.map((item) => ({ ...item })),
     artifacts: (await tx.doc(ArtifactsDoc, id)).items.map((item) => ({
       ...item,
