@@ -82,6 +82,14 @@ struct ComposerCard<Chips: View>: View {
       )
       .lineLimit(2...6)
       .font(mono ? .mono(15) : .body)
+      .keyframeAnimator(initialValue: 1.0, trigger: dictation.typed) { field, opacity in
+        field.opacity(opacity)
+      } keyframes: { _ in
+        KeyframeTrack {
+          MoveKeyframe(0)
+          CubicKeyframe(1, duration: 0.4)
+        }
+      }
       .focused(focused)
       .onGeometryChange(for: CGFloat.self) {
         $0.size.width

@@ -12,6 +12,7 @@ final class Dictation {
 
   private(set) var phase: Phase = .idle
   private(set) var levels: [Float] = VoiceLevels.resting
+  private(set) var typed = 0
   var failure: Error?
 
   var active: Bool { phase != .idle }
@@ -31,10 +32,11 @@ final class Dictation {
   func start(into text: Binding<String>) {
     let before = text.wrappedValue
 
-    start { heard in
+    start { [weak self] heard in
       guard !heard.isEmpty else { return }
 
       text.wrappedValue = VoiceTurn.typing(heard, after: before)
+      self?.typed += 1
     }
   }
 
