@@ -102,6 +102,15 @@ const questionBody = (question: TerminalChatQuestion) => {
 
 type PaneNotice = { session: string; block: string; info: RexPaneInfo; peek?: TerminalChatPeek };
 
+const WAITING: Record<NonNullable<RexPaneInfo['kind']>, string> = {
+  permission: 'needs approval',
+  question: 'has a question',
+  auth: 'needs you to sign in',
+};
+
+const detailOf = (info: RexPaneInfo, label: string, otherwise: string) =>
+  info.msg ?? (info.title && info.title !== label ? info.title : otherwise);
+
 const paneNames = ({ session, block, info, peek }: PaneNotice) => ({
   folder: info.cwd ? basename(info.cwd) : undefined,
   label: peek?.name || info.program || info.title || 'Terminal',
@@ -143,10 +152,9 @@ export const buildRexBlockedNotice = ({
     };
   }
 
-  const title = directory ? `${label} needs input · ${directory}` : `${label} needs input`;
-
-  const detail =
-    info.title && info.title !== label ? info.title : 'Waiting for approval or input in Rex';
+  const waiting = info.kind ? WAITING[info.kind] : 'needs input';
+  const title = directory ? `${label} ${waiting} · ${directory}` : `${label} ${waiting}`;
+  const detail = detailOf(info, label, 'Waiting for approval or input in Rex');
 
   // Visor can't say what this pane asks, so the notice only opens it.
   return { title: clip(title, 120), body: clip(detail, 300), path, tag };
@@ -156,8 +164,7 @@ export const buildRexDoneNotice = (pane: PaneNotice): PushNotice => {
   const { folder: directory, label, path, tag } = paneNames(pane);
   const title = directory ? `${label} is done · ${directory}` : `${label} is done`;
 
-  const detail =
-    pane.info.title && pane.info.title !== label ? pane.info.title : 'Finished and waiting in Rex';
+  const detail = detailOf(pane.info, label, 'Finished and waiting in Rex');
 
   return { title: clip(title, 120), body: clip(detail, 300), path, tag };
 };

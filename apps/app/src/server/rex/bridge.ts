@@ -19,7 +19,8 @@ import { openData } from './data';
 import { KeymapSchema, ownerKeys } from './keys';
 import { DATA, TERMINAL } from './protocol';
 import { reachableSocket, removeReachableSocket, watchSocket } from './socket';
-import { followStatuses, statusOf } from './status';
+import { followStatuses, programStatusOf } from './status';
+import type { RexWait } from './status';
 import { rexStreamParser } from './stream';
 import type { RexPart } from './stream';
 import { ViewSchema, windowsOf } from './view';
@@ -128,6 +129,8 @@ export type RexPaneInfo = {
   home?: string;
   pid?: number;
   status: RexStatus;
+  kind?: RexWait;
+  msg?: string;
 };
 
 const DEFAULT_PANE_LABEL = 'shell';
@@ -196,13 +199,13 @@ const detailsOf = async (
   session: string,
   block: string,
 ): Promise<RexPaneInfo> => {
-  const [title, processInfo, status] = await Promise.all([
+  const [title, processInfo, program] = await Promise.all([
     callTerminal(control, TERMINAL.title, { session, block }, {}, TitleSchema).then(
       ({ title }) => title?.trim() ?? '',
       () => '',
     ),
     processOf(control, session, block),
-    statusOf(control, session, block),
+    programStatusOf(control, session, block),
   ]);
 
   return {
@@ -211,7 +214,7 @@ const detailsOf = async (
     ...(processInfo.cwd ? { cwd: processInfo.cwd } : {}),
     ...(processInfo.home ? { home: processInfo.home } : {}),
     ...(processInfo.pid !== undefined ? { pid: processInfo.pid } : {}),
-    status,
+    ...program,
   };
 };
 

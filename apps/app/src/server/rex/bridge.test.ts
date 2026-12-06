@@ -220,6 +220,32 @@ test("reads a pane's status from its program's own record, and an unknown state 
   expect(await statusOf(rex.tab)).toBe('idle');
 });
 
+test("says what a blocked program waits for, from the first blocked record, in the program's words", async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  const waiting = async () => {
+    const { status, kind, msg } = await bridge.paneInfo(rex.session, rex.block);
+
+    return { status, kind, msg };
+  };
+
+  rex.report(rex.block, [
+    { state: 'working', msg: 'Reading the repo' },
+    { id: 'task1', state: 'blocked', kind: 'question', msg: 'Which branch?' },
+  ]);
+  expect(await waiting()).toEqual({ status: 'blocked', kind: 'question', msg: 'Which branch?' });
+
+  rex.report(rex.block, [{ state: 'blocked', kind: 'telepathy' }]);
+  expect(await waiting()).toEqual({ status: 'blocked', kind: undefined, msg: undefined });
+
+  rex.report(rex.block, [
+    { state: 'done', msg: 'Shipped it' },
+    { id: 'task1', state: 'working' },
+  ]);
+  expect(await waiting()).toEqual({ status: 'done', kind: undefined, msg: 'Shipped it' });
+});
+
 test("says when a pane's program changes its status, and only when its status changes", async () => {
   await using rex = await rexFixture();
   const changes: [string, string][] = [];

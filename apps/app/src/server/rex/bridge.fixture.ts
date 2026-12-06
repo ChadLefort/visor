@@ -132,7 +132,7 @@ const NONCE = 99n;
 
 type Socket = ServerWebSocket<{ path: string; attached: Set<string> }>;
 
-type StatusRecords = { id?: string; state: string }[];
+type StatusRecords = { id?: string; state: string; kind?: string; msg?: string }[];
 
 const OUTPUT = Array.from(
   { length: 20_000 },
@@ -141,7 +141,7 @@ const OUTPUT = Array.from(
 
 const STATUSES = new Map<string, StatusRecords>([
   [BLOCK, [{ state: 'working' }]],
-  [BESIDE, [{ state: 'blocked' }]],
+  [BESIDE, [{ state: 'blocked', kind: 'permission', msg: 'Run the build script?' }]],
   [TAB, [{ state: 'sleeping' }]],
 ]);
 

@@ -9,24 +9,47 @@ import { TERMINAL } from './protocol';
 
 const StatusSchema = z.object({
   records: z.optional(
-    z.nullable(z.array(z.object({ id: z.optional(z.string()), state: z.string() }))),
+    z.nullable(
+      z.array(
+        z.object({
+          id: z.optional(z.string()),
+          state: z.string(),
+          kind: z.optional(z.string()),
+          msg: z.optional(z.string()),
+        }),
+      ),
+    ),
   ),
 });
+
+const WAITS = ['permission', 'question', 'auth'] as const;
+
+export type RexWait = (typeof WAITS)[number];
+
+export type ProgramStatus = { status: RexStatus; kind?: RexWait; msg?: string };
 
 const known = (state: string) => REX_STATUSES.find((status) => status === state) ?? 'idle';
 
 // A background task, like a dev server, can work forever, so only a blocked one counts.
-export const statusOf = (control: RexControl, session: string, block: string) =>
+export const programStatusOf = (control: RexControl, session: string, block: string) =>
   callTerminal(control, TERMINAL.programStatus, { session, block }, {}, StatusSchema).then(
-    ({ records }): RexStatus => {
-      const read = (records ?? []).map(({ id, state }) => ({ id, state: known(state) }));
+    ({ records }): ProgramStatus => {
+      const blocked = records?.find(({ state }) => state === 'blocked');
+      const shown = blocked ?? records?.find(({ id }) => !id);
+      const kind = WAITS.find((wait) => wait === shown?.kind);
+      const msg = shown?.msg?.trim();
 
-      if (read.some(({ state }) => state === 'blocked')) return 'blocked';
-
-      return read.find(({ id }) => !id)?.state ?? 'idle';
+      return {
+        status: shown ? known(shown.state) : 'idle',
+        ...(kind ? { kind } : {}),
+        ...(msg ? { msg } : {}),
+      };
     },
-    (): RexStatus => 'idle',
+    (): ProgramStatus => ({ status: 'idle' }),
   );
+
+const statusOf = (control: RexControl, session: string, block: string) =>
+  programStatusOf(control, session, block).then(({ status }) => status);
 
 const BlockEventSchema = z.object({
   type: z.literal('session_event'),

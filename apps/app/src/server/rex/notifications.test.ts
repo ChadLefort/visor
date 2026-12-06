@@ -175,6 +175,47 @@ test('formats tool approvals with command or path preview and generic blocked pa
   });
 });
 
+test("names what a pane Visor can't read waits for, in its program's own words", () => {
+  const notice = (info: Partial<RexPaneInfo>) => {
+    const { title, body } = buildRexBlockedNotice({
+      session: SESSION,
+      block: BLOCK,
+      info: baseInfo({ program: 'claude', title: 'Deploy script', ...info }),
+    });
+
+    return { title, body };
+  };
+
+  expect(notice({ kind: 'permission', msg: 'Trust this directory?' })).toEqual({
+    title: 'claude needs approval · visor',
+    body: 'Trust this directory?',
+  });
+  expect(notice({ kind: 'question', msg: 'Which branch?' })).toEqual({
+    title: 'claude has a question · visor',
+    body: 'Which branch?',
+  });
+  expect(notice({ kind: 'auth' })).toEqual({
+    title: 'claude needs you to sign in · visor',
+    body: 'Deploy script',
+  });
+  expect(notice({ title: '' })).toEqual({
+    title: 'claude needs input · visor',
+    body: 'Waiting for approval or input in Rex',
+  });
+});
+
+test("says how a pane finished in its program's words, when it gave some", () => {
+  const body = (info: Partial<RexPaneInfo>) =>
+    buildRexDoneNotice({
+      session: SESSION,
+      block: BLOCK,
+      info: baseInfo({ status: 'done', ...info }),
+    }).body;
+
+  expect(body({ msg: 'Shipped 3 commits' })).toBe('Shipped 3 commits');
+  expect(body({ title: '' })).toBe('Finished and waiting in Rex');
+});
+
 test('notifies once per transition into blocked, skips seeded/viewed/transient blips, and cleans up', async () => {
   const announced: PushNotice[] = [];
   let listener: RexStatusListener | undefined;
