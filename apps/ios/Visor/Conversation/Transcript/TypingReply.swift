@@ -114,7 +114,9 @@ struct TypingReply: View {
       // A threshold is a share of the view's own height, so a reply many screens tall never passes it;
       // the reply types at its end, so the end is what has to be on screen.
       .overlay(alignment: .bottom) {
-        Color.clear.frame(height: 1).onScrollVisibilityChange(threshold: 0.01) { typing.visible = $0 }
+        Color.clear.frame(height: 1).onScrollVisibilityChange(threshold: 0.01) {
+          if typing.visible != $0 { typing.visible = $0 }
+        }
       }
       .onChange(of: away && ended, initial: true) {
         if away && ended { typing.finish() }
