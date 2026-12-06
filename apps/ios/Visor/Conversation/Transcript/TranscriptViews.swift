@@ -456,6 +456,7 @@ struct ToolSheet: View {
 
   var body: some View {
     let shown = ToolPresentation(call)
+    let output = shown.output
 
     NavigationStack {
       ScrollView {
@@ -474,12 +475,12 @@ struct ToolSheet: View {
 
           if let images = call.result?.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
 
-          if !shown.output.isEmpty {
-            let outputLanguage = Self.outputLanguage(shown)
+          if !output.isEmpty {
+            let outputLanguage = Self.outputLanguage(output, path: shown.path)
 
             ScrollView(.horizontal, showsIndicators: false) {
               ShikiCodeText(
-                text: shown.output,
+                text: output,
                 path: outputLanguage == nil ? shown.path : nil,
                 language: outputLanguage,
                 fontSize: 13
@@ -513,17 +514,17 @@ struct ToolSheet: View {
           Button("Close", systemImage: "xmark") { dismiss() }
         }
         ToolbarItem(placement: .topBarTrailing) {
-          Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = shown.output }
+          Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = output }
         }
       }
     }
     .presentationDetents([.medium, .large])
   }
 
-  private static func outputLanguage(_ shown: ToolPresentation) -> String? {
-    guard shown.path == nil else { return nil }
+  private static func outputLanguage(_ output: String, path: String?) -> String? {
+    guard path == nil else { return nil }
 
-    let trimmed = shown.output.trimmingCharacters(in: .whitespacesAndNewlines)
+    let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
 
     if (trimmed.hasPrefix("{") && trimmed.hasSuffix("}")) || (trimmed.hasPrefix("[") && trimmed.hasSuffix("]")) {
       return "json"
