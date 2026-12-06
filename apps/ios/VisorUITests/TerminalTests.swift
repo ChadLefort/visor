@@ -191,6 +191,27 @@ final class TerminalTests: DemoTestCase {
       "Letting go over the other pane didn't open it")
   }
 
+  func testRexHost() {
+    visit("visor://terminals")
+
+    let atlas = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Atlas, Rex host'")).firstMatch
+
+    XCTAssertTrue(atlas.waitForExistence(timeout: 30))
+    shot("rex-host")
+
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'code'")).firstMatch.tap()
+
+    let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
+
+    XCTAssertTrue(waitUntil(title, "label CONTAINS 'fixture'", timeout: 15))
+
+    let unreadable = app.staticTexts.matching(NSPredicate(format: "label CONTAINS \"can't read Rex's terminal\""))
+      .firstMatch
+
+    XCTAssertFalse(unreadable.waitForExistence(timeout: 5), "The phone couldn't restore the host's screen")
+    shot("rex-host-pane")
+  }
+
   /// Expects `VISOR_REX_EMPTY=1` against a demo started with a throwaway `DEMO_REX_SERVER`.
   func testNewRexTerminals() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {

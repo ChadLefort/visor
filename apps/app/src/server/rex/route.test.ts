@@ -7,7 +7,7 @@ import { createTerminalChatService } from '~/server/terminal-chat/service';
 import { createAgentLauncher } from '~/server/terminals/agents';
 
 import { createRexBridge } from './bridge';
-import { rexFixture } from './bridge.fixture';
+import { FIXTURE_SNAPSHOT, rexFixture } from './bridge.fixture';
 import { readRexPrompt } from './respond';
 import { createRexRoutes } from './route';
 
@@ -48,7 +48,7 @@ test("streams a terminal's snapshot and output as base64, and its size as JSON",
 
   await reader?.cancel();
 
-  expect(text).toContain(`event: snapshot\ndata: ${btoa('SNAPSHOT')}`);
+  expect(text).toContain(`event: snapshot\ndata: ${FIXTURE_SNAPSHOT.toString('base64')}`);
   expect(text).toContain('event: resize\ndata: {"cols":40,"rows":12}');
   expect(text).toContain(`event: data\ndata: ${btoa('hello')}`);
 });

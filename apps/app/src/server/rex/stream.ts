@@ -4,6 +4,12 @@ const ESC = 0x1b;
 const APC = 0x5f;
 const BACKSLASH = 0x5c;
 
+// oxlint-disable-next-line visor/comments
+// Rex keeps at most 64 MiB of scrollback, so a larger snapshot is sent as it stands, and a message
+// that never ends is a program's bytes, not Rex's.
+const MAX_SNAPSHOT_BYTES = 80 * 1024 * 1024;
+const MAX_MESSAGE_BYTES = 64 * 1024;
+
 const MessageSchema = z.union([
   z.object({ type: z.literal('resize'), cols: z.int(), rows: z.int() }),
   z.object({ type: z.literal('child_exited'), exit_code: z.optional(z.nullable(z.int())) }),
@@ -78,13 +84,7 @@ export const rexStreamParser = (nonce: bigint) => {
   const marker = Uint8Array.from([ESC, APC, ...new TextEncoder().encode(`rex1;${nonce};`)]);
   let held = new Uint8Array();
   let snapshot: Uint8Array[] | undefined = [];
-
-  const output = (bytes: Uint8Array, parts: RexPart[]) => {
-    if (!bytes.length) return;
-
-    if (snapshot) snapshot.push(bytes);
-    else parts.push({ type: 'data', bytes });
-  };
+  let snapshotBytes = 0;
 
   const read = (parts: RexPart[], part: RexPart | undefined) => {
     if (snapshot) parts.push({ type: 'snapshot', bytes: Buffer.concat(snapshot) });
@@ -92,6 +92,17 @@ export const rexStreamParser = (nonce: bigint) => {
     snapshot = undefined;
 
     if (part) parts.push(part);
+  };
+
+  const output = (bytes: Uint8Array, parts: RexPart[]) => {
+    if (!bytes.length) return;
+
+    if (!snapshot) return void parts.push({ type: 'data', bytes });
+
+    snapshot.push(bytes);
+    snapshotBytes += bytes.length;
+
+    if (snapshotBytes > MAX_SNAPSHOT_BYTES) read(parts, undefined);
   };
 
   return (chunk: Uint8Array) => {
@@ -110,7 +121,13 @@ export const rexStreamParser = (nonce: bigint) => {
     }
 
     const open = indexOf(bytes, marker, at);
-    const keep = open === -1 ? partialTail(bytes.subarray(at), marker) : bytes.length - open;
+
+    const keep =
+      open === -1
+        ? partialTail(bytes.subarray(at), marker)
+        : bytes.length - open > MAX_MESSAGE_BYTES
+          ? 0
+          : bytes.length - open;
 
     output(bytes.subarray(at, bytes.length - keep), parts);
     held = Uint8Array.from(bytes.subarray(bytes.length - keep));

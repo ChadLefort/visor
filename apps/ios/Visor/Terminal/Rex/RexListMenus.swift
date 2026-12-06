@@ -27,17 +27,19 @@ extension AppModel {
     _ what: String, session: String, block: String? = nil, _ action: RexAction, open: Bool = false,
     workspace: RexWorkspace? = nil
   ) -> Task<Void, Never> {
-    perform(what) { client in
+    let list = workspace?.list ?? rex
+
+    return perform(what) { client in
       let pane: (session: String, block: String)?
 
       do {
-        pane = try await RexConnection.act(client, session: session, block: block, action)
+        pane = try await RexConnection.act(client, hostID: list.hostID, session: session, block: block, action)
       } catch {
-        await self.rex.load(client)
+        await list.load(client)
         throw error
       }
 
-      await self.rex.load(client)
+      await list.load(client)
 
       if let workspace {
         if open, let pane {
@@ -73,7 +75,7 @@ private struct RexSessionMenu: ViewModifier {
     content
       .contextMenu {
         Section {
-          if let block = app.rex.sessions?.focused(in: session.id) {
+          if let block = (workspace?.list ?? app.rex).sessions?.focused(in: session.id) {
             Button("Open", systemImage: "arrow.up.forward.square") {
               app.openRex(session: session.id, block: block, workspace: workspace)
             }

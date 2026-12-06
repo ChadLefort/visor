@@ -14,7 +14,8 @@ final class AppModel {
   let homeSources = HomeSources()
   let sites = SitesStore()
   let catalog = ModelCatalog()
-  let rex = RexList()
+  let rex = RexList(hostID: nil)
+  @ObservationIgnored private var rexHosts: [String: RexList] = [:]
   let connectivity = Connectivity()
   let reviewDrafts = PullReviewDrafts()
 
@@ -424,6 +425,18 @@ final class AppModel {
   }
 
   func forgetLinked(_ instance: LinkMember) { group.forget(instance) }
+
+  func rexList(_ hostID: String?) -> RexList {
+    guard let hostID else { return rex }
+
+    if let list = rexHosts[hostID] { return list }
+
+    let list = RexList(hostID: hostID)
+
+    rexHosts[hostID] = list
+
+    return list
+  }
 
   func openNeed(_ row: NeedRow) {
     if row.conversation == nil, let instance = row.instance, row.linkedKey == nil, let routes = row.link?.routes {

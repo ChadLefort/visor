@@ -15,6 +15,13 @@ const OTHER_SESSION = 'session:00000000-0000-4000-8000-000000000007';
 const NEW_SESSION = 'session:00000000-0000-4000-8000-000000000008';
 const TUNNEL = 'block:00000000-0000-4000-8000-000000000003';
 
+// oxlint-disable-next-line visor/comments
+// GhosttyVT's ghostty_snapshot_encode_alloc of an 80 by 24 terminal at a prompt, so the phone can restore it.
+export const FIXTURE_SNAPSHOT = Buffer.from(
+  'R0hPU1RTTlABAAEAmQMAAGgDWg1QABgAAAAAAAAAAAAAABcAAABPAAAAAAEAIAAAAAEBAQEAAAAACAAEIgBkAAAAAAQiAGQAAAAABCIAZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQJwAAAAAAAP//////////AAEBAQEBAQEBAR0fIcxmZrW9aPDGdIGivrKUu4q+t8XIxmZmZtVOU7nKSufFR3qm2sOX2HDAserq6gAAAAAAXwAAhwAArwAA1wAA/wBfAABfXwBfhwBfrwBf1wBf/wCHAACHXwCHhwCHrwCH1wCH/wCvAACvXwCvhwCvrwCv1wCv/wDXAADXXwDXhwDXrwDX1wDX/wD/AAD/XwD/hwD/rwD/1wD//18AAF8AX18Ah18Ar18A118A/19fAF9fX19fh19fr19f119f/1+HAF+HX1+Hh1+Hr1+H11+H/1+vAF+vX1+vh1+vr1+v11+v/1/XAF/XX1/Xh1/Xr1/X11/X/1//AF//X1//h1//r1//11///4cAAIcAX4cAh4cAr4cA14cA/4dfAIdfX4dfh4dfr4df14df/4eHAIeHX4eHh4eHr4eH14eH/4evAIevX4evh4evr4ev14ev/4fXAIfXX4fXh4fXr4fX14fX/4f/AIf/X4f/h4f/r4f/14f//68AAK8AX68Ah68Ar68A168A/69fAK9fX69fh69fr69f169f/6+HAK+HX6+Hh6+Hr6+H16+H/6+vAK+vX6+vh6+vr6+v16+v/6/XAK/XX6/Xh6/Xr6/X16/X/6//AK//X6//h6//r6//16///9cAANcAX9cAh9cAr9cA19cA/9dfANdfX9dfh9dfr9df19df/9eHANeHX9eHh9eHr9eH19eH/9evANevX9evh9evr9ev19ev/9fXANfXX9fXh9fXr9fX19fX/9f/ANf/X9f/h9f/r9f/19f///8AAP8AX/8Ah/8Ar/8A1/8A//9fAP9fX/9fh/9fr/9f1/9f//+HAP+HX/+Hh/+Hr/+H1/+H//+vAP+vX/+vh/+vr/+v1/+v///XAP/XX//Xh//Xr//X1//X////AP//X///h///r///1////wgICBISEhwcHCYmJjAwMDo6OkRERE5OTlhYWGJiYmxsbHZ2doCAgIqKipSUlJ6enqioqLKysry8vMbGxtDQ0Nra2uTk5O7u7gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACADYAAAAk+JeZAAABAAAAAAAAAAAAEAABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAwCaAAAArBKyy1AAGAAAAAAAgADAAAAgAAAACAAAACoATGFzdCBsb2dpbjogRnJpIERlYyAgNSAwOToxNDowMiBvbiB0dHlzMDAxABAAY2hlbGxAYXRsYXMgfiAlIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAngGPRBQAAAAAA5CDvCgQABgAAAKERil4AAAAAAAAGAAAAAAA+61M+',
+  'base64',
+);
+
 const terminal = (block_id: string, label = 'shell') => ({
   block_id,
   label,
@@ -151,7 +158,12 @@ type ForegroundOverride = {
   pid?: number;
 };
 
+type FixtureHost = { id: string; label: string; icon?: string; endpoints: string[] };
+
 type FixtureState = {
+  hostId: string;
+  hosts: FixtureHost[];
+  neverEnds: boolean;
   sparse: boolean;
   output: string;
   size: { columns: number; rows: number };
@@ -164,9 +176,16 @@ const respond = (
   written: string[],
   method: string,
   payload: Payload,
-  { sparse, output, size, statuses, processes, titles }: FixtureState,
+  { hostId, hosts, neverEnds, sparse, output, size, statuses, processes, titles }: FixtureState,
 ) => {
   switch (method) {
+    case 'server.status':
+      return { host_id: hostId, api_revision: 31 };
+    case 'hosts.list':
+      return {
+        hosts: hosts.map((host) => ({ ...host, updated_at: '2026-12-05T12:00:00Z' })),
+        hash: 'h',
+      };
     case 'session.list':
       return sparse ? {} : { sessions: [{ session_id: SESSION, label: 'fixture' }] };
     case 'session.view':
@@ -219,6 +238,8 @@ const respond = (
         max_bytes?: number;
       };
 
+      if (neverEnds) return { id: 1, data: 'x', total: output.length, eof: false };
+
       const data = output.slice(offset, offset + max_bytes);
 
       return { id: 1, data, total: output.length, eof: offset + data.length >= output.length };
@@ -260,12 +281,16 @@ const respond = (
 };
 
 type Recorded = {
+  hostId: string;
+  hosts: FixtureHost[];
+  neverEnds: boolean;
   written: string[];
   calls: Call[];
   sparse: boolean;
   output: string;
   size: { columns: number; rows: number };
   failing?: string;
+  silent?: string;
   statuses: Statuses;
   processes: Record<string, ForegroundOverride>;
   titles: Record<string, string>;
@@ -273,8 +298,22 @@ type Recorded = {
 };
 
 const control = (socket: Socket, raw: string, recorded: Recorded) => {
-  const { written, calls, sparse, output, size, failing, statuses, processes, titles, watchers } =
-    recorded;
+  const {
+    hostId,
+    hosts,
+    neverEnds,
+    written,
+    calls,
+    sparse,
+    output,
+    size,
+    failing,
+    silent,
+    statuses,
+    processes,
+    titles,
+    watchers,
+  } = recorded;
 
   const message = JSON.parse(raw);
 
@@ -291,6 +330,8 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
   if (message.method === 'session.attach') socket.data.attached.add(session_id);
 
   if (message.method === 'session.attach_all') watchers.add(socket);
+
+  if (message.method === silent) return;
 
   if (message.method === failing) {
     return socket.send(
@@ -319,6 +360,9 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     id: message.id,
     seq: 0,
     payload: respond(written, message.method, message.payload, {
+      hostId,
+      hosts,
+      neverEnds,
       sparse,
       output,
       size,
@@ -333,16 +377,19 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
   } else socket.send(answer);
 };
 
-const data = (socket: Socket, raw: Uint8Array) => {
+const data = (socket: Socket, raw: Uint8Array, resize: { cols: number; rows: number }) => {
   if (raw[0] !== DATA.hello || Buffer.from(raw.subarray(1)).toString('base64url') !== TICKET) {
     return socket.send(Uint8Array.from([DATA.reject, 0x01]));
   }
 
   socket.send(welcome());
   socket.send(
-    new TextEncoder().encode(
-      `SNAPSHOT\u001b_rex1;${NONCE};{"type":"resize","cols":40,"rows":12}\u001b\\hello`,
-    ),
+    Buffer.concat([
+      FIXTURE_SNAPSHOT,
+      new TextEncoder().encode(
+        `\u001b_rex1;${NONCE};${JSON.stringify({ type: 'resize', ...resize })}\u001b\\hello`,
+      ),
+    ]),
   );
 };
 
@@ -369,27 +416,42 @@ const blockEvent = (watchers: Set<Socket>, block: string, name: string) =>
     },
   });
 
+export const FIXTURE_HOST_ID = '00000000-0000-4000-8000-0000000000aa';
+
 export const rexFixture = async ({
+  socket: named,
+  hostId = FIXTURE_HOST_ID,
+  hosts = [],
+  neverEnds = false,
   sparse = false,
   output = OUTPUT,
   failing,
+  silent,
+  size: sized,
   processes = {},
   titles = { [BESIDE]: 'Tailing the build log' },
 }: {
+  socket?: string;
+  hostId?: string;
+  hosts?: FixtureHost[];
+  neverEnds?: boolean;
   sparse?: boolean;
   output?: string;
   failing?: string;
+  silent?: string;
+  size?: { columns: number; rows: number };
   processes?: Record<string, ForegroundOverride>;
   titles?: Record<string, string>;
 } = {}) => {
-  const directory = await mkdtemp(join(tmpdir(), 'rex-fixture-'));
-  const socket = join(directory, 'server.sock');
+  const directory = named ? undefined : await mkdtemp(join(tmpdir(), 'rex-fixture-'));
+  const socket = named ?? join(directory ?? '', 'server.sock');
   const written: string[] = [];
   const calls: Call[] = [];
   const statuses: Statuses = { records: new Map(STATUSES), lag: { ms: 0 } };
   const watchers = new Set<Socket>();
   const controls = { opened: 0, open: new Set<object>() };
-  const size = { columns: 80, rows: 24 };
+  const size = { columns: 80, rows: 24, ...sized };
+  const resize = sized ? { cols: sized.columns, rows: sized.rows } : { cols: 40, rows: 12 };
 
   const server = Bun.serve<{ path: string; attached: Set<string> }>({
     unix: socket,
@@ -407,15 +469,23 @@ export const rexFixture = async ({
     websocket: {
       message: (ws, raw) => {
         if (ws.data.path === DATA.path) {
-          data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
+          data(
+            ws,
+            typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw),
+            resize,
+          );
         } else {
           control(ws, String(raw), {
+            hostId,
+            hosts,
+            neverEnds,
             written,
             calls,
             sparse,
             output,
             size,
             failing,
+            silent,
             statuses,
             processes,
             titles,
@@ -467,7 +537,8 @@ export const rexFixture = async ({
       calls.filter((call) => call.method === method).map((call) => call.payload),
     [Symbol.asyncDispose]: async () => {
       await server.stop(true);
-      await rm(directory, { recursive: true, force: true });
+
+      if (directory) await rm(directory, { recursive: true, force: true });
     },
   };
 };

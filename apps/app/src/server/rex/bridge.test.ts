@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createRexBridge } from './bridge';
-import { rexFixture } from './bridge.fixture';
+import { FIXTURE_HOST_ID, rexFixture } from './bridge.fixture';
 import type { RexPart } from './stream';
 
 test("lists each session's tabs and their panes with where they sit, leaving out other blocks", async () => {
@@ -370,4 +370,39 @@ test('ends the watch when Rex cannot be reached', async () => {
   createRexBridge('/nonexistent/rex.sock').watch({ status: () => {}, ended: ended.resolve });
 
   await ended.promise;
+});
+
+test("names the machine its Rex runs on, and leaves that out when Rex doesn't say", async () => {
+  await using named = await rexFixture();
+  await using unnamed = await rexFixture({ failing: 'server.status' });
+
+  expect((await createRexBridge(named.socket).sessions()).hostId).toBe(FIXTURE_HOST_ID);
+
+  const sessions = await createRexBridge(unnamed.socket).sessions();
+
+  expect(sessions.available).toBe(true);
+  expect(sessions.hostId).toBeUndefined();
+});
+
+test("reads Rex's own list of SSH hosts", async () => {
+  const host = {
+    id: 'host:00000000-0000-4000-8000-0000000000bb',
+    label: 'Atlas',
+    icon: 'server.rack',
+    endpoints: ['ssh://chell@atlas'],
+  };
+
+  await using rex = await rexFixture({ hosts: [host] });
+
+  expect(await createRexBridge(rex.socket).hosts()).toEqual([
+    expect.objectContaining({ id: host.id, label: 'Atlas', endpoints: host.endpoints }),
+  ]);
+});
+
+test('stops reading a screen whose end never comes', async () => {
+  await using rex = await rexFixture({ neverEnds: true });
+
+  const screen = await createRexBridge(rex.socket).screen(rex.session, rex.block);
+
+  expect(screen.vt.length).toBeGreaterThan(0);
 });

@@ -57,23 +57,24 @@ extension Snapshots {
 
   @Test func linkedRexHosts() throws {
     let app = try FixtureVisor.idleApp()
-    let client = try #require(app.client)
     let sessions = try JSONDecoder().decode([RexSessions.Session].self, from: cakeSessions)
-    let cake = LinkMember(url: "https://cake.example.com", name: "Cake", color: "#e95420", icon: "ubuntu")
-    let atlas = LinkMember(url: "https://atlas.example.com", name: "Atlas", color: "#569cd6", icon: "server")
-    let hosts = [
-      LinkedRex(member: cake, state: .rex(RexMachine(member: cake, name: "Cake", client: client, sessions: sessions))),
-      LinkedRex(member: atlas, state: .offline("Atlas didn't answer.")),
-    ]
 
     try assertLook(
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          ForEach(hosts) { host in
-            RexHostHeader(
-              member: host.member, sessions: host.sessions.count, online: host.online, folded: false, fold: {})
-            LinkedRexHost(host: host, collapsed: [], toggle: { _ in })
-          }
+          RexHostHeader(
+            name: "Cake", icon: "ubuntu", color: "#e95420", sessions: sessions.count, online: true, folded: false,
+            fold: {})
+          OtherRex(name: "Cake", reach: .sessions(sessions), collapsed: [], toggle: { _ in }, open: { _, _ in })
+          RexHostHeader(
+            name: "Mac M1", icon: "laptop", color: "#c586c0", sessions: 0, online: false, folded: false, fold: {})
+          OtherRex(
+            name: "Mac M1", reach: .offline("Mac M1 didn't answer."), collapsed: [], toggle: { _ in }, open: { _, _ in }
+          )
+          RexHostHeader(
+            name: "Atlas", icon: "server", color: "#569cd6", rexHost: true, sessions: 0, online: true, folded: false,
+            fold: {})
+          OtherRex(name: "Atlas", reach: .sessions([]), collapsed: [], toggle: { _ in }, open: { _, _ in })
         }
         .padding(.horizontal, 16)
       }

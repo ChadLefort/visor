@@ -44,6 +44,8 @@ const BlockEventSchema = z.object({
 
 const STATUS_EVENTS = new Set(['program_status_changed', 'program_status_removed']);
 
+const MAX_BLOCKS = 1024;
+
 const changes = <T>(
   read: (session: string, block: string) => Promise<T>,
   changed: (block: string, value: T, session: string) => void,
@@ -60,6 +62,8 @@ const changes = <T>(
       return;
     }
 
+    if (reading.size >= MAX_BLOCKS) return;
+
     const turn = { again: true };
 
     reading.set(block, turn);
@@ -70,7 +74,11 @@ const changes = <T>(
       const value = await read(session, block);
 
       if (sent.get(block) !== value) {
+        sent.delete(block);
         sent.set(block, value);
+
+        if (sent.size > MAX_BLOCKS) sent.delete(sent.keys().next().value ?? block);
+
         changed(block, value, session);
       }
     }

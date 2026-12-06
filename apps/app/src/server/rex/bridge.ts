@@ -44,10 +44,41 @@ const FormatSchema = z.object({
   total: z.optional(z.int()),
 });
 
-const BlobSchema = z.object({ data: z.string(), eof: z.boolean() });
+const BLOB_PART_BYTES = 960 * 1024;
+
+const BlobSchema = z.object({
+  data: z.string().check(z.maxLength(2 * BLOB_PART_BYTES)),
+  eof: z.boolean(),
+});
+
+const ServerStatusSchema = z.object({
+  host_id: z.optional(z.nullable(z.string())),
+});
+
+const HOST_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+const HostsSchema = z.object({
+  hosts: z.optional(
+    z.nullable(
+      z.array(
+        z.object({
+          id: z.string(),
+          label: z.optional(z.nullable(z.string())),
+          icon: z.optional(z.nullable(z.string())),
+          endpoints: z.optional(z.nullable(z.array(z.string()))),
+        }),
+      ),
+    ),
+  ),
+});
+
+export type RexHostEntry = NonNullable<z.infer<typeof HostsSchema>['hosts']>[number];
 
 const SCREEN_TAIL_BYTES = 128 * 1024;
 const SCREEN_CELL_BYTES = 8;
+
+const MAX_SCREEN_BYTES = 16 * 1024 * 1024;
+const MAX_SCREEN_READS = 64;
 
 // Rex only formats scrollback together with the visible screen, so read the trailing chunk from the first full line.
 const screenOf = async (
@@ -71,19 +102,23 @@ const screenOf = async (
   if (start.id === undefined || start.total === undefined) return { ...size, vt: start.content };
 
   const from = Math.max(
-    start.total - Math.max(SCREEN_TAIL_BYTES, size.columns * size.rows * SCREEN_CELL_BYTES),
+    start.total -
+      Math.min(
+        Math.max(SCREEN_TAIL_BYTES, size.columns * size.rows * SCREEN_CELL_BYTES),
+        MAX_SCREEN_BYTES,
+      ),
     0,
   );
 
   let offset = from;
   let tail = '';
 
-  for (;;) {
+  for (let reads = 0; reads < MAX_SCREEN_READS && offset - from < MAX_SCREEN_BYTES; reads++) {
     const part = await callTerminal(
       control,
       TERMINAL.blobRead,
       terminal,
-      { id: start.id, offset, max_bytes: 960 * 1024 },
+      { id: start.id, offset, max_bytes: BLOB_PART_BYTES },
       BlobSchema,
     );
 
@@ -203,6 +238,43 @@ const detailsOf = async (
   };
 };
 
+const MAX_SESSIONS = 64;
+const MAX_WINDOWS = 64;
+const MAX_PANES = 512;
+
+const viewOf = async (
+  control: RexControl,
+  { session_id, label }: { session_id: string; label: string },
+) => {
+  await control.attach(session_id);
+
+  const view = await control.call('session.view', { session_id }, ViewSchema);
+
+  return {
+    id: session_id,
+    label,
+    active: view.active_window_id ?? null,
+    windows: windowsOf(view).slice(0, MAX_WINDOWS),
+  };
+};
+
+type SessionView = Awaited<ReturnType<typeof viewOf>>;
+
+const withinPanes = (views: SessionView[]) => {
+  let left = MAX_PANES;
+
+  return views.map((view) => ({
+    ...view,
+    windows: view.windows.map((window) => {
+      const panes = window.panes.slice(0, Math.max(left, 0));
+
+      left -= panes.length;
+
+      return { ...window, panes };
+    }),
+  }));
+};
+
 const listSessions = async (control: RexControl) => {
   const { sessions } = await control.call('session.list', {}, SessionListSchema);
 
@@ -214,41 +286,43 @@ const listSessions = async (control: RexControl) => {
     return { bindings: [] };
   });
 
+  const views = await Promise.all(
+    (sessions ?? []).slice(0, MAX_SESSIONS).map((session) => viewOf(control, session)),
+  );
+
   const read = await Promise.all(
-    (sessions ?? []).map(async ({ session_id, label }) => {
-      await control.attach(session_id);
+    withinPanes(views).map(async (view) => ({
+      ...view,
+      windows: await Promise.all(
+        view.windows.map(async (window) => ({
+          ...window,
+          panes: await Promise.all(
+            window.panes.map(async (pane) => {
+              const details = await detailsOf(control, view.id, pane.id);
 
-      const view = await control.call('session.view', { session_id }, ViewSchema);
-
-      return {
-        id: session_id,
-        label,
-        active: view.active_window_id ?? null,
-        windows: await Promise.all(
-          windowsOf(view).map(async (window) => ({
-            ...window,
-            panes: await Promise.all(
-              window.panes.map(async (pane) => {
-                const details = await detailsOf(control, session_id, pane.id);
-
-                return {
-                  ...pane,
-                  paneKey: rexPaneKey(session_id, pane.id),
-                  label: paneLabel(pane.label, details),
-                  program: details.program,
-                  chatHarness: chatHarnessForProgram(details.program),
-                  status: details.status,
-                };
-              }),
-            ),
-          })),
-        ),
-      };
-    }),
+              return {
+                ...pane,
+                paneKey: rexPaneKey(view.id, pane.id),
+                label: paneLabel(pane.label, details),
+                program: details.program,
+                chatHarness: chatHarnessForProgram(details.program),
+                status: details.status,
+              };
+            }),
+          ),
+        })),
+      ),
+    })),
   );
 
   return { sessions: read, ...ownerKeys(keymap) };
 };
+
+const hostIdOf = (control: RexControl) =>
+  control.call('server.status', {}, ServerStatusSchema).then(
+    ({ host_id }) => (host_id && HOST_ID.test(host_id) ? { hostId: host_id } : {}),
+    () => ({}),
+  );
 
 // oxlint-disable-next-line visor/comments
 // Claude Code's full-screen mode keeps no scrollback, and the chat view reads replies off the screen.
@@ -491,12 +565,25 @@ export const createRexBridge = (socket: string | undefined) => {
       if (!socket || !existsSync(socket)) return UNAVAILABLE;
 
       try {
-        return { available: true, ...(await withControl(listSessions)) };
+        return {
+          available: true,
+          ...(await withControl(async (control) => ({
+            ...(await listSessions(control)),
+            ...(await hostIdOf(control)),
+          }))),
+        };
       } catch (error) {
         logger.warn("Rex's sessions couldn't be listed: {code}", { code: rexFailure(error).code });
 
         return UNAVAILABLE;
       }
+    },
+    hosts: async () => {
+      if (!socket || !existsSync(socket)) return [];
+
+      const { hosts } = await withControl((control) => control.call('hosts.list', {}, HostsSchema));
+
+      return hosts ?? [];
     },
     follow: panes.follow,
     watch: (listener: RexStatusListener) => watchStatuses(path, listener),

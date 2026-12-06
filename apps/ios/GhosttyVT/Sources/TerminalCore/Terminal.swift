@@ -115,7 +115,8 @@ public final class Terminal {
   public convenience init(columns: Int, rows: Int) throws {
     var handle: GhosttyTerminal?
 
-    try Self.check("terminal_new", ghostty_terminal_new(nil, &handle, UInt16(columns), UInt16(rows)))
+    try Self.check(
+      "terminal_new", ghostty_terminal_new(nil, &handle, UInt16(clamping: columns), UInt16(clamping: rows)))
 
     guard let handle else { throw TerminalError(operation: "terminal_new", code: nil) }
 

@@ -5,6 +5,10 @@ import { API_REVISION, CLIENT, CONTROL } from './protocol';
 
 const WELCOME_MS = 5000;
 
+const CALL_MS = 30_000;
+
+const MAX_MESSAGE_CHARACTERS = 16 * 1024 * 1024;
+
 export class RexError extends Error {
   constructor(
     readonly code: string,
@@ -86,16 +90,27 @@ const connect = (socket: string) =>
         new Promise((settled, failed) => {
           const id = String(++next);
 
+          const deadline = setTimeout(() => {
+            pending.delete(id);
+            failed(new RexError('timeout', "Rex didn't answer."));
+            ws.close();
+          }, CALL_MS);
+
           pending.set(id, {
             // An answer that doesn't fit fails this call; thrown from the socket's handler, it
             // would take the whole backend down.
             resolve: (value) => {
+              clearTimeout(deadline);
+
               const answer = schema.safeParse(value);
 
               if (answer.success) settled(answer.data);
               else failed(new RexError('unexpected', "Rex's answer isn't one Visor understands."));
             },
-            reject: failed,
+            reject: (error) => {
+              clearTimeout(deadline);
+              failed(error);
+            },
           });
           ws.send(JSON.stringify({ type: 'request', id, method, payload }));
         }),
@@ -115,6 +130,8 @@ const connect = (socket: string) =>
       ws.send(JSON.stringify({ type: 'hello', api_revision: API_REVISION, client: CLIENT }));
     });
     ws.addEventListener('message', (event) => {
+      if (String(event.data).length > MAX_MESSAGE_CHARACTERS) return ws.close();
+
       const message = MessageSchema.safeParse(parsed(event.data));
 
       if (!message.success) return;

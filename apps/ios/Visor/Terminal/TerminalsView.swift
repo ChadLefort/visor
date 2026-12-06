@@ -30,8 +30,8 @@ struct TerminalsView: View {
           .visorShellMenu("home")
         }
 
-        if let shown = shownHost {
-          hosts(shown)
+        if sectioned {
+          sections
         } else {
           rex
         }
@@ -42,7 +42,7 @@ struct TerminalsView: View {
     .screenBackground()
     .pageTitle("Terminals")
     .toolbar {
-      if shownHost != nil {
+      if sectioned {
         ToolbarItem(placement: .topBarTrailing) { RexHostFilterMenu(chosen: filters) }
       }
 
@@ -54,36 +54,66 @@ struct TerminalsView: View {
       app.rex.follow(client)
       await TerminalAgents.shared.load(app)
     }
-    .task { await followLinked() }
+    .task { await followOthers() }
     .onDisappear { app.rex.stopFollowing() }
     .refreshable { await load() }
   }
 
-  private var shownHost: LinkMember? {
-    guard let link = app.group.link, !link.others.isEmpty else { return nil }
+  private var hostEntries: [RexHostEntry] { machines.hosts(besides: app.rex.sessions?.hostId) }
+
+  private var sectioned: Bool { !(app.group.link?.others.isEmpty ?? true) || !hostEntries.isEmpty }
+
+  private var shownMember: LinkMember? {
+    guard let link = app.group.link else { return nil }
 
     return app.viewing ?? link.members.first { $0.url == link.selfURL }
   }
 
   @ViewBuilder
-  private func hosts(_ shown: LinkMember) -> some View {
+  private var sections: some View {
     let sessions = app.rex.sessions.map { $0.available ? $0.sessions.count : 0 } ?? 0
+    let shown = shownMember
+    let shownID = shown?.url ?? "shown"
 
     if keeps(online: true, sessions: sessions) {
-      RexHostHeader(member: shown, sessions: sessions, online: true, folded: folded.contains(shown.url)) {
-        fold(shown.url)
-      }
+      RexHostHeader(
+        name: shown?.name ?? "This Visor", icon: shown?.icon, color: shown?.color, sessions: sessions, online: true,
+        folded: folded.contains(shownID)
+      ) { fold(shownID) }
 
-      if !folded.contains(shown.url) { rex }
+      if !folded.contains(shownID) { rex }
     }
 
-    ForEach(machines.linked.filter { keeps(online: $0.online, sessions: $0.sessions.count) }) { host in
+    ForEach(machines.linked.filter { keeps($0.reach) }) { linked in
       RexHostHeader(
-        member: host.member, sessions: host.sessions.count, online: host.online, folded: folded.contains(host.id)
-      ) { fold(host.id) }
+        name: linked.member.name, icon: linked.member.icon, color: linked.member.color,
+        sessions: linked.reach.sessions.count, online: linked.reach.online, folded: folded.contains(linked.id)
+      ) { fold(linked.id) }
 
-      if !folded.contains(host.id) {
-        LinkedRexHost(host: host, collapsed: collapsed, toggle: toggle)
+      if !folded.contains(linked.id) {
+        OtherRex(name: linked.member.name, reach: linked.reach, collapsed: collapsed, toggle: toggle) {
+          session, block in
+          app.openThere([.terminals, .rexTerminal(session: session, block: block)], on: linked.member)
+        }
+      }
+    }
+
+    ForEach(hostEntries.filter { keeps($0.reach) }) { entry in
+      RexHostHeader(
+        name: entry.host.name, icon: entry.host.icon, color: entry.host.color, rexHost: true,
+        sessions: entry.reach.sessions.count, online: entry.reach.online, folded: folded.contains(entry.id)
+      ) { fold(entry.id) }
+
+      if !folded.contains(entry.id) {
+        OtherRex(name: entry.host.name, reach: entry.reach, collapsed: collapsed, toggle: toggle) { session, block in
+          let route = Route.rexTerminal(session: session, block: block, hostID: entry.host.id)
+
+          if let through = entry.through {
+            app.openThere([.terminals, route], on: through)
+          } else {
+            app.path.append(route)
+          }
+        }
       }
     }
   }
@@ -136,22 +166,22 @@ struct TerminalsView: View {
     }
   }
 
-  private var rexTitle: String? { shownHost == nil ? "Rex" : nil }
+  private var rexTitle: String? { sectioned ? nil : "Rex" }
 
   private func load() async {
     guard let client = app.client else { return }
 
     async let agents: Void = TerminalAgents.shared.load(app, force: true)
-    async let linked: Void = machines.loadLinked(app)
+    async let others: Void = machines.loadOthers(app)
 
     await app.rex.load(client)
     await agents
-    await linked
+    await others
   }
 
-  private func followLinked() async {
+  private func followOthers() async {
     while !Task.isCancelled {
-      await machines.loadLinked(app)
+      await machines.loadOthers(app)
 
       do { try await Task.sleep(for: .seconds(15)) } catch { return }
     }
@@ -166,6 +196,8 @@ struct TerminalsView: View {
   private func keeps(online: Bool, sessions: Int) -> Bool {
     filters.wrappedValue.allSatisfy { $0.keeps(online: online, sessions: sessions) }
   }
+
+  private func keeps(_ reach: RexReach) -> Bool { keeps(online: reach.online, sessions: reach.sessions.count) }
 
   private var folded: Set<String> { lines(foldedIDs) }
 
@@ -240,37 +272,43 @@ struct TerminalsView: View {
 }
 
 struct RexHostHeader: View {
-  let member: LinkMember
+  let name: String
+  let icon: String?
+  let color: String?
+  var rexHost = false
   let sessions: Int
   let online: Bool
   let folded: Bool
   let fold: () -> Void
 
   var body: some View {
-    GroupHeader(title: member.name, count: sessions, counting: "sessions", closed: folded, fold: fold) {
-      InstanceBadge(instance: member, size: 20).opacity(online ? 1 : 0.4)
+    GroupHeader(
+      title: name, detail: rexHost ? "Rex host" : nil, count: sessions, counting: "sessions", closed: folded, fold: fold
+    ) {
+      InstanceBadge(name: name, icon: icon, color: color, size: 20).opacity(online ? 1 : 0.4)
     }
     .padding(.horizontal, 16)
     .padding(.top, 28)
   }
 }
 
-struct LinkedRexHost: View {
-  @Environment(AppModel.self) private var app
-  let host: LinkedRex
+struct OtherRex: View {
+  let name: String
+  let reach: RexReach
   let collapsed: Set<String>
   let toggle: (String) -> Void
+  let open: (String, String) -> Void
 
   var body: some View {
-    switch host.state {
+    switch reach {
     case .offline(let problem):
       TerminalCard(nil) { TerminalNote(problem) }
     case .noRex:
-      TerminalCard(nil) { TerminalNote("Rex isn't running on \(host.member.name).") }
-    case .rex(let machine) where machine.sessions.isEmpty:
-      TerminalCard(nil) { TerminalNote("No Rex sessions on \(host.member.name).") }
-    case .rex(let machine):
-      ForEach(machine.sessions) { session in
+      TerminalCard(nil) { TerminalNote("Rex isn't running on \(name).") }
+    case .sessions(let sessions) where sessions.isEmpty:
+      TerminalCard(nil) { TerminalNote("No Rex sessions on \(name).") }
+    case .sessions(let sessions):
+      ForEach(sessions) { session in
         let expanded = !collapsed.contains(session.id)
 
         TerminalCard(nil) {
@@ -288,26 +326,22 @@ struct LinkedRexHost: View {
 
   @ViewBuilder
   private func windowRows(_ window: RexSessions.Window, number: Int, session: String, shown: String) -> some View {
-    TerminalRow {
-      open(session, shown)
-    } label: {
-      RexTabSummary(window: window, number: number, status: \.status)
-    }
+    row(session, shown) { RexTabSummary(window: window, number: number, status: \.status) }
 
     if window.panes.count > 1 {
       ForEach(Array(window.panes.enumerated()), id: \.element.id) { index, pane in
-        TerminalRow {
-          open(session, pane.id)
-        } label: {
-          RexPaneLabel(pane: pane, number: index + 1, status: pane.status)
-        }
-        .accessibilityLabel(RexPaneLabel.spoken(pane, number: index + 1, status: pane.status))
+        row(session, pane.id) { RexPaneLabel(pane: pane, number: index + 1, status: pane.status) }
+          .accessibilityLabel(RexPaneLabel.spoken(pane, number: index + 1, status: pane.status))
       }
     }
   }
 
-  private func open(_ session: String, _ block: String) {
-    app.openThere([.terminals, .rexTerminal(session: session, block: block)], on: host.member)
+  private func row<Label: View>(_ session: String, _ block: String, @ViewBuilder label: () -> Label) -> some View {
+    TerminalRow {
+      open(session, block)
+    } label: {
+      label()
+    }
   }
 }
 

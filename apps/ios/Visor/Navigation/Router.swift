@@ -6,7 +6,7 @@ enum Route: Hashable {
   case linked(String, LinkMember)
   case terminal(String)
   case terminals
-  case rexTerminal(session: String, block: String)
+  case rexTerminal(session: String, block: String, hostID: String? = nil)
   case needsYou
   case archived
   case chats

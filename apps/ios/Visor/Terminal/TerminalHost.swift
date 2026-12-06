@@ -5,7 +5,7 @@ import VisorKit
 
 enum TerminalSource: Hashable {
   case shell(String)
-  case rex(session: String, block: String)
+  case rex(session: String, block: String, hostID: String?)
   #if DEBUG
     case sample
   #endif
@@ -45,11 +45,11 @@ final class TerminalHost {
       let shell = ShellConnection(client: client, id: id)
 
       try self.init(place: .shell(shell, name: id == "home" ? "Home" : "Terminal"), transport: shell, theme: theme)
-    case .rex(let session, let block):
+    case .rex(let session, let block, _):
       let workspace = RexWorkspace(client: client, list: rex, session: session, block: block)
+      let transport = RexConnection(client: client, hostID: rex.hostID, session: session, block: block)
 
-      try self.init(
-        place: .rex(workspace), transport: RexConnection(client: client, session: session, block: block), theme: theme)
+      try self.init(place: .rex(workspace), transport: transport, theme: theme)
       workspace.host = self
     #if DEBUG
       case .sample: throw NotSignedIn()

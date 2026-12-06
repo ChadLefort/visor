@@ -52,12 +52,13 @@ export const RexSessionsSchema = z.object({
   ),
   keys: z.record(z.string(), z.array(z.string())),
   popups: z.array(z.string()),
+  hostId: z.optional(z.string()),
 });
 
 export type RexSessions = z.infer<typeof RexSessionsSchema>;
 
 const block = z.optional(RexBlockIdSchema);
-const window = z.string().check(z.regex(/^window:[0-9a-f-]{1,36}$/));
+export const RexWindowIdSchema = z.string().check(z.regex(/^window:[0-9a-f-]{1,36}$/));
 const label = z.string().check(z.maxLength(128));
 
 export const RexActionSchema = z.discriminatedUnion('action', [
@@ -80,8 +81,8 @@ export const RexActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('popup'), block, name: z.string().check(z.regex(/^[\w-]{1,40}$/)) }),
   z.object({ action: z.literal('close-session') }),
   z.object({ action: z.literal('rename-session'), label }),
-  z.object({ action: z.literal('close-window'), window }),
-  z.object({ action: z.literal('rename-window'), window, label }),
+  z.object({ action: z.literal('close-window'), window: RexWindowIdSchema }),
+  z.object({ action: z.literal('rename-window'), window: RexWindowIdSchema, label }),
   z.object({ action: z.literal('rename-block'), block: RexBlockIdSchema, label }),
   z.object({
     action: z.literal('move-pane'),

@@ -20,7 +20,7 @@ struct NewTerminalMenu: View {
         }
       }
 
-      if let rex = app.rex.sessions, rex.available {
+      if let rex = (workspace?.list ?? app.rex).sessions, rex.available {
         Section("Rex") {
           ForEach(rex.sessions.filter { $0.id != workspace?.session }) { session in
             Button("New window in \(session.name)", systemImage: "plus.square.on.square") {
@@ -32,7 +32,7 @@ struct NewTerminalMenu: View {
         }
       }
 
-      ForEach(agents.installed) { agent in
+      ForEach(workspace?.list.hostID == nil ? agents.installed : []) { agent in
         Menu {
           AgentPlaces { place in pick(AgentStart(agent: agent, place: place)) }
         } label: {
@@ -75,10 +75,10 @@ struct NewTerminalMenu: View {
   private func run(_ start: AgentStart, on machine: RexMachine, in session: String?) {
     let agent = (id: start.agent.id, place: start.place)
     let call: (VisorClient) async throws -> (session: String, block: String)? = { client in
-      guard let session else { return try await RexConnection.startSession(client, agent: agent) }
+      guard let session else { return try await RexConnection.startSession(client, hostID: nil, agent: agent) }
 
       return try await RexConnection.act(
-        client, session: session, block: nil, .newAgent(agent: agent.id, place: agent.place))
+        client, hostID: nil, session: session, block: nil, .newAgent(agent: agent.id, place: agent.place))
     }
 
     guard let member = machine.member else {
@@ -98,14 +98,14 @@ struct NewTerminalMenu: View {
     if let workspace { return workspace.newWindow(in: session) }
 
     open("Couldn't open a Rex window") { client in
-      try await RexConnection.act(client, session: session, block: nil, .command(.newTab))
+      try await RexConnection.act(client, hostID: nil, session: session, block: nil, .command(.newTab))
     }
   }
 
   private func startSession() {
     if let workspace { return workspace.startSession() }
 
-    open("Couldn't start a Rex session") { try await RexConnection.startSession($0) }
+    open("Couldn't start a Rex session") { try await RexConnection.startSession($0, hostID: nil) }
   }
 
   private func open(

@@ -133,6 +133,7 @@ try {
     { seedLongChat },
     { sealedOverrides, sealedSettings },
     { CHROME },
+    { createDemoRexHosts },
   ] = await Promise.all([
     import('vite'),
     import('../vite.config'),
@@ -165,6 +166,7 @@ try {
     import('./demo/long-chat'),
     import('./demo/sealed'),
     import('@visor/testing/browser/chrome'),
+    import('./demo/rex-hosts'),
   ]);
 
   const startChrome = async () => {
@@ -339,6 +341,9 @@ try {
       beszelFetch: demoBeszel.fetch,
       gws: demoGoogle.gws,
       devices: createDemoDevices(),
+      // oxlint-disable-next-line visor/comments
+      // A sealed demo reaches no Unix socket but its own fixture ports.
+      ...(sealed ? {} : { rexHosts: createDemoRexHosts(root) }),
       devServers: async () => {
         await Bun.sleep(options.slowSites);
 

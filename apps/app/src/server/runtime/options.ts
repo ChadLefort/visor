@@ -30,6 +30,7 @@ import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import type { CloneRepository } from '~/server/orchestration/clone';
 import type { Desk } from '~/server/push/desk';
 import type { RepositoryProvider } from '~/server/repositories/repositories';
+import type { RexHostsReach } from '~/server/rex/hosts/connections';
 import type { Config } from '~/server/runtime/config';
 import type { SettingsRepository } from '~/server/settings/repository';
 import type { SetupOptions } from '~/server/setup/setup';
@@ -103,6 +104,7 @@ export type ApplicationOptions = {
   bitwarden?: string;
   councilInstall?: (worktree: string, signal?: AbortSignal) => Promise<boolean>;
   devices?: Devices;
+  rexHosts?: RexHostsReach;
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
   trash?: (paths: readonly string[]) => Promise<void>;
   siteHost?: () => SiteHost | undefined;
