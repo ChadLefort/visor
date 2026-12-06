@@ -134,7 +134,13 @@ try {
     { createDemoBundledSkills, createDemoSkills },
     { startDemoSite },
     { startDemoSites },
-    { createDemoRepository, demoManagedCli, demoRepositoryProvider, shareChamberMockup },
+    {
+      createDemoRepository,
+      createTurretRepository,
+      demoManagedCli,
+      demoRepositoryProvider,
+      shareChamberMockup,
+    },
     { createDemoSetup },
     { createDemoDevices },
     { answerAsGlados, demoLinkedSecrets },
@@ -247,6 +253,10 @@ try {
 
   await mkdir(repository, { recursive: true });
   await createDemoRepository(repository);
+
+  const turrets = join(home, 'development', 'turret-calibration');
+
+  await createTurretRepository(turrets);
   await createDemoSkills(join(home, '.agents/skills'), fresh);
   await createDemoBundledSkills(join(root, 'bundled-skills'));
 
@@ -454,6 +464,13 @@ try {
     );
     await app.chats.createChat(
       parseNewChat({
+        content: 'List the turret voice lines we still need to record.',
+        folder: turrets,
+        mode: 'folder',
+      }),
+    );
+    await app.chats.createChat(
+      parseNewChat({
         content: 'People land back on /login after signing in. Can you fix it? It is TEST-428.',
         folder: repository,
         mode: 'folder',
@@ -486,7 +503,7 @@ try {
   // Needs you lists the longest waiting first, so each ticket finishes its scripted work before the
   // next starts, and every run stamps them in the same order.
   const seedDemo = async () => {
-    await app.projects.addProject({ path: repository });
+    await app.projects.addProjects({ paths: [repository, turrets] });
 
     for (const mode of ['manual', 'auto'] as const) {
       await setDefaultMode(mode);

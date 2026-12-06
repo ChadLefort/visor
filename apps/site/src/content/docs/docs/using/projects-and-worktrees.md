@@ -25,13 +25,19 @@ Choose **Add a project**, then **Add repositories from a directory** to scan dir
 
 Each batch adds up to 200 projects; repeat for more. Visor does not watch that directory afterward, so repos cloned later must be added manually.
 
+## Project order
+
+Drag a project's name in the sidebar onto another project to put it in that project's place, or focus the name and press Alt+Up or Alt+Down. The project's menu has **Move up** and **Move down** too. Visor keeps the order, so the sidebar and the iPhone's Chats tab show the same one.
+
+Pinned projects always come first, so you move a pinned project among the pinned ones and the rest among the rest. A project you add later goes after the ones you moved. Each linked Visor keeps its own projects' order, and directories that aren't projects follow your projects.
+
 ## Project appearance
 
 Open **Edit project** from a project's menu to set its display name, theme bar color, icon, and **Worktree directory**.
 
 Visor defaults to the repository's favicon, preferring the root over nested directories, and falls back to the directory icon if missing, unsafe, oversized, or SVG-only. You can pick Directory, Code, Globe, Terminal, or Book instead.
 
-On the iPhone, the Chats tab follows the sidebar: Needs you first, then chats with no project, then each project in the sidebar's order with its icon, colour and chat count. A project with no chats still shows, and its **+** starts a new chat in it. Tap any section, Needs you and Snoozed included, to fold it; the phone remembers. A coloured project tints its chats, and holding its name opens a sheet to change its name, colour and icon. Another Visor's section shows only when it has chats or can't be reached. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
+On the iPhone, the Chats tab follows the sidebar: Needs you first, then chats with no project, then each project in the sidebar's order with its icon, colour and chat count. A project with no chats still shows, and its **+** starts a new chat in it. Tap any section, Needs you and Snoozed included, to fold it; the phone remembers. A coloured project tints its chats, and holding its name opens a sheet to change its name, colour and icon. Hold its name and drag instead to drop it on another project, where it takes that project's place. VoiceOver offers **Move up** and **Move down** as actions on the project's name. Another Visor's section shows only when it has chats or can't be reached. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
 
 Appearance stays local to this instance. Renaming never renames the directory on disk or changes Git identity, chats, or pins.
 

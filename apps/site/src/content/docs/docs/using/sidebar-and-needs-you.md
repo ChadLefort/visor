@@ -114,7 +114,7 @@ Runs never appear in Needs you or notify on their own. Instead, the orchestrator
 
 ### Pin, remove or snooze
 
-Use a row's right-click menu or a project's menu to pin, remove, or snooze items. Pinned chats stay above the main list while keeping Needs you, Working, or Snoozed placement, and are exempt from automatic cleanup. Pinned projects sort first.
+Use a row's right-click menu or a project's menu to pin, remove, or snooze items. Pinned chats stay above the main list while keeping Needs you, Working, or Snoozed placement, and are exempt from automatic cleanup. Pinned projects sort first, in the [order you give them](/docs/using/projects-and-worktrees/#project-order).
 
 **Snooze** hides a chat or ticket for 1 hour, 4 hours, next workday at 9:00 AM skipping weekends, next week on Monday at 9:00 AM, or a custom time. Snoozed items move into a collapsible Snoozed section with **Unsnooze**. Snoozing does not pause agents, change stages, or mark replies read. New blockers or approvals wake snoozed items early. Snoozes belong to the owning instance.
 

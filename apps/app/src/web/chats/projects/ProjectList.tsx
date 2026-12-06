@@ -8,9 +8,9 @@ import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { StatusGlyph } from '@visor/ui/feedback/ui';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
-import type { FC } from 'react';
+import type { FC, HTMLAttributes } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
@@ -27,6 +27,8 @@ import { LinkedRow } from '~/web/tickets/LinkedRow';
 import { ChatItem } from '../ChatItem';
 import { useEditProject, useStartNewChat } from '../hooks';
 import { AddProject } from './AddProject';
+import { useMoveKeys, useProjectDrag, useProjectOrder } from './project-order';
+import type { ProjectOrder } from './project-order';
 import { projectStyle } from './project-style';
 import { ProjectIcon } from './ProjectIcon';
 import { RemoveProject } from './RemoveProject';
@@ -49,11 +51,28 @@ type ProjectRowProps = {
   onRemove?: (project: Project) => void;
   fold?: { collapsed: boolean; controls: string; onToggle: () => void };
   working?: number;
+  drag?: HTMLAttributes<HTMLElement>;
+  order?: ProjectOrder;
 };
 
-type ProjectMenuProps = Pick<ProjectRowProps, 'project' | 'onNew' | 'onRemove'>;
+type ProjectMenuProps = Pick<ProjectRowProps, 'project' | 'onNew' | 'onRemove' | 'order'>;
 
-const useProjectMenu = ({ project, onNew, onRemove }: ProjectMenuProps): ContextMenuItem[][] => {
+const moveItems = (path: string, order?: ProjectOrder): ContextMenuItem[] => {
+  const up = order?.step(path, -1);
+  const down = order?.step(path, 1);
+
+  return [
+    ...(up ? [{ id: 'up', label: 'Move up', icon: ArrowUp, onAction: up }] : []),
+    ...(down ? [{ id: 'down', label: 'Move down', icon: ArrowDown, onAction: down }] : []),
+  ];
+};
+
+const useProjectMenu = ({
+  project,
+  onNew,
+  onRemove,
+  order,
+}: ProjectMenuProps): ContextMenuItem[][] => {
   const setPin = useSetPin();
   const edit = useEditProject();
   const pin = { kind: 'project', path: project.path } as const;
@@ -67,6 +86,7 @@ const useProjectMenu = ({ project, onNew, onRemove }: ProjectMenuProps): Context
       newChat,
       { id: 'edit', label: 'Edit project', icon: Pencil, onAction: () => edit(project.path) },
       pinMenuItem(pinned, pin, setPin.mutate),
+      ...moveItems(project.path, order),
     ],
     [
       {
@@ -168,11 +188,14 @@ export const ProjectRow: FC<ProjectRowProps> = ({
   onRemove,
   fold,
   working = 0,
+  drag,
+  order,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div
+      {...drag}
       className="project-row"
       style={projectStyle(project)}
       data-colored={Boolean(project.color && project.color !== 'default') || undefined}
@@ -196,6 +219,7 @@ export const ProjectRow: FC<ProjectRowProps> = ({
           project={project}
           onNew={onNew}
           onRemove={onRemove}
+          order={order}
           onOpenChange={setMenuOpen}
         />
       )}
@@ -223,9 +247,11 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   onNew,
   onRemove,
   working,
+  order,
 }) => {
   const openMenu = useContextMenu();
-  const menu = useProjectMenu({ project, onNew, onRemove });
+  const menu = useProjectMenu({ project, onNew, onRemove, order });
+  const { ref, dragProps, dropProps, isDragging, landing } = useProjectDrag(project.path, order);
   const collapsed = useStore(layout, (state) => Object.hasOwn(state.foldedProjects, project.path));
   const chatsId = useId();
   const peek = !shownAbove?.has(selected);
@@ -237,9 +263,14 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
 
   return (
     <section
+      {...dropProps}
+      ref={ref}
       className="project-group"
       aria-label={project.name}
+      data-project={project.path}
       data-active={active || undefined}
+      data-dragging={isDragging || undefined}
+      data-landing={landing}
       data-context-menu
       onContextMenu={(event) => openMenu?.(event, menu)}
     >
@@ -248,6 +279,8 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
         onNew={onNew}
         onRemove={onRemove}
         working={collapsed ? working : 0}
+        drag={dragProps}
+        order={order}
         fold={{
           collapsed,
           controls: chatsId,
@@ -310,16 +343,19 @@ const useProjectGroups = (
   splits: ProjectSplit<RemoteItem>[] = [],
 ) => {
   const pins = useDashboardPart((dashboard) => dashboard.pins).data ?? [];
+  const order = useProjectOrder(projects, pins);
 
   // Pinned chats show in Pinned instead; removing a project still counts them.
   const pinned = pinnedKeys(pins);
 
-  return projectGroups(
-    projects,
-    chats.filter((chat) => chat.repository && !pinned.has(chat.key) && !excluded?.has(chat.key)),
-    pins.flatMap((pin) => (pin.kind === 'project' ? [pin.path] : [])),
-    splits.map((split) => split.repository),
-  );
+  return {
+    order,
+    ...projectGroups(
+      order.projects,
+      chats.filter((chat) => chat.repository && !pinned.has(chat.key) && !excluded?.has(chat.key)),
+      splits.map((split) => split.repository),
+    ),
+  };
 };
 
 export const ProjectList: FC<ProjectListProps> = ({
@@ -336,7 +372,8 @@ export const ProjectList: FC<ProjectListProps> = ({
   const [removing, setRemoving] = useState<Project>();
   const { collapsed, listId, onToggle } = useSectionFold('projectsCollapsed');
 
-  const { groups } = useProjectGroups(projects, chats, excluded, splits);
+  const { order, groups } = useProjectGroups(projects, chats, excluded, splits);
+  const moveByKeys = useMoveKeys(order);
 
   return (
     <>
@@ -347,7 +384,12 @@ export const ProjectList: FC<ProjectListProps> = ({
         onToggle={onToggle}
       />
       <div id={listId} className="ticket-section" hidden={collapsed}>
-        <nav className="ticket-list project-list" aria-label="Projects" {...{ [VIM.list]: true }}>
+        <nav
+          className="ticket-list project-list"
+          aria-label="Projects"
+          onKeyDownCapture={moveByKeys}
+          {...{ [VIM.list]: true }}
+        >
           {groups.map(({ project, known, chats: grouped }) => (
             <ProjectGroup
               key={project.path}
@@ -368,6 +410,7 @@ export const ProjectList: FC<ProjectListProps> = ({
               onSelect={onSelect}
               onNew={startNew}
               onRemove={known ? setRemoving : undefined}
+              order={known ? order : undefined}
             />
           ))}
           {groups.length === 0 && (

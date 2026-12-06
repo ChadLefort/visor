@@ -249,6 +249,18 @@
   margin-bottom: var(--space-3);
 }
 
+.project-group[data-landing='before'] {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+
+.project-group[data-landing='after'] {
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+.project-group[data-dragging] {
+  opacity: 0.5;
+}
+
 .project-row {
   container: project-row / inline-size;
   display: flex;

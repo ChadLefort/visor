@@ -1,7 +1,12 @@
 [
   {
-    "name": "chats go to their project, pinned projects lead, then directories that are not projects",
+    "name": "chats go to their project, projects keep the order they come in, then directories that are not projects",
     "projects": [
+      {
+        "path": "/work/notes",
+        "name": "Notes",
+        "color": "default"
+      },
       {
         "path": "/work/visor",
         "name": "Visor",
@@ -10,14 +15,8 @@
       {
         "path": "/work/site",
         "name": "Site"
-      },
-      {
-        "path": "/work/notes",
-        "name": "Notes",
-        "color": "default"
       }
     ],
-    "pinned": ["/work/notes"],
     "elsewhere": [],
     "chats": [
       {
@@ -74,7 +73,6 @@
   {
     "name": "another Visor's directory gets a group even with no chats here",
     "projects": [],
-    "pinned": [],
     "elsewhere": ["/srv/tools"],
     "chats": [
       {
@@ -93,8 +91,12 @@
     "general": ["a"]
   },
   {
-    "name": "pins keep their own order, and directories keep the order they are first seen",
+    "name": "projects keep the order they come in, and directories keep the order they are first seen",
     "projects": [
+      {
+        "path": "/work/c",
+        "name": "C"
+      },
       {
         "path": "/work/a",
         "name": "A"
@@ -103,13 +105,8 @@
         "path": "/work/b",
         "name": "B",
         "color": "blue"
-      },
-      {
-        "path": "/work/c",
-        "name": "C"
       }
     ],
-    "pinned": ["/work/c", "/elsewhere", "/work/a"],
     "elsewhere": ["/srv/zebra", "/srv/apple"],
     "chats": [
       {

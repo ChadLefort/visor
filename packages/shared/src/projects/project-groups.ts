@@ -12,16 +12,9 @@ export const projectTone = (color?: ProjectColor) =>
 export const projectGroups = <Project extends GroupProject, Chat extends GroupChat>(
   projects: readonly Project[],
   chats: readonly Chat[],
-  pinned: readonly string[],
   elsewhere: readonly string[],
 ) => {
   const known = new Set(projects.map((project) => project.path));
-
-  const order = (project: Project) => {
-    const index = pinned.indexOf(project.path);
-
-    return index === -1 ? pinned.length : index;
-  };
 
   const directories = [
     ...new Set(
@@ -31,10 +24,7 @@ export const projectGroups = <Project extends GroupProject, Chat extends GroupCh
     ),
   ].map((path): GroupProject => ({ path, name: repositoryName(path) }));
 
-  const ordered: GroupProject[] = [
-    ...projects.toSorted((a, b) => order(a) - order(b)),
-    ...directories,
-  ];
+  const ordered: GroupProject[] = [...projects, ...directories];
 
   return {
     groups: ordered.map((project) => ({

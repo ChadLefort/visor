@@ -3,7 +3,12 @@ import { Hono } from 'hono';
 
 import { parsedBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { parseEditProject, parseProjectPath, parseProjectPaths } from '~/server/chats/projects';
+import {
+  parseEditProject,
+  parseMoveProject,
+  parseProjectPath,
+  parseProjectPaths,
+} from '~/server/chats/projects';
 
 import type { createProjectActionsView } from './project-runtime';
 
@@ -34,6 +39,9 @@ export const createProjectRoutes = (app: ReturnType<typeof createProjectActionsV
     )
     .post('/projects/edit', parsedBody(parseEditProject), async (c) =>
       c.json(await app.editProject(c.req.valid('json'))),
+    )
+    .post('/projects/move', parsedBody(parseMoveProject), async (c) =>
+      c.json(await app.moveProject(c.req.valid('json'))),
     )
     .post('/projects/remove', parsedBody(parseProjectPath), async (c) =>
       c.json(await app.removeProject(c.req.valid('json'))),

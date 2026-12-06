@@ -188,6 +188,7 @@
     "./profile/profile-layout": "./src/profile/profile-layout.ts",
     "./projects/directories": "./src/projects/directories.ts",
     "./projects/project-groups": "./src/projects/project-groups.ts",
+    "./projects/project-order": "./src/projects/project-order.ts",
     "./projects/projects": "./src/projects/projects.ts",
     "./projects/repositories": "./src/projects/repositories.ts",
     "./responses": "./src/responses.ts",

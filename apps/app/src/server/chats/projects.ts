@@ -5,6 +5,8 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { contains } from '@visor/shared/profile/paths.node';
+import { moveProject, MoveProjectSchema } from '@visor/shared/projects/project-order';
+import type { ProjectMove } from '@visor/shared/projects/project-order';
 import {
   defaultWorktreeDirectory,
   EditProjectSchema,
@@ -23,6 +25,7 @@ import {
   realDirectory,
 } from '~/server/directories/owner-directories';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
+import { readPins } from '~/server/pins/pins';
 import {
   directoryRepositories,
   isRepository,
@@ -38,6 +41,7 @@ type ProjectEntry = {
   workflow?: string;
   refused?: string;
   worktreeRefused?: string;
+  position?: number;
 } & Partial<ProjectMetadata>;
 
 export const ProjectsDoc = defineDoc<{ projects: Record<string, ProjectEntry> }>({
@@ -119,6 +123,9 @@ export const parseProjectPath = (input: unknown) =>
 export const parseProjectPaths = (input: unknown) =>
   parseRequest(ProjectPathsSchema, input, 'Choose the repositories to add as projects.');
 
+export const parseMoveProject = (input: unknown) =>
+  parseRequest(MoveProjectSchema, input, 'Choose a project and where it goes.');
+
 export const parseEditProject = (input: unknown) =>
   parseRequest(EditProjectSchema, input, 'Choose a display name, bar color and icon.');
 
@@ -146,13 +153,39 @@ const projectOf = (path: string, entry: ProjectEntry): Project => ({
   ...(entry.workflow ? { workflow: entry.workflow } : {}),
 });
 
-const usableProjects = (projects: Record<string, ProjectEntry>) =>
+const byPosition = (a?: number, b?: number) =>
+  (a ?? Number.POSITIVE_INFINITY) - (b ?? Number.POSITIVE_INFINITY) || 0;
+
+const usableProjects = (projects: Record<string, ProjectEntry>, pinned: readonly string[]) =>
   Object.entries(projects)
-    .flatMap(([path, entry]) => (entry.refused ? [] : [projectOf(path, entry)]))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .flatMap(([path, entry]) =>
+      entry.refused
+        ? []
+        : [
+            {
+              project: projectOf(path, entry),
+              position: entry.position,
+              pin: pinned.indexOf(path),
+            },
+          ],
+    )
+    .sort(
+      (a, b) =>
+        Number(a.pin === -1) - Number(b.pin === -1) ||
+        byPosition(a.position, b.position) ||
+        a.pin - b.pin ||
+        a.project.name.localeCompare(b.project.name),
+    )
+    .map(({ project }) => project);
+
+const pinnedProjects = async (feature: FeatureContext) =>
+  (await readPins(feature)).flatMap((pin) => (pin.kind === 'project' ? [pin.path] : []));
 
 export const readNamedProjects = (feature: FeatureContext) => async () =>
-  usableProjects(await storedProjects(feature.harness(), feature.root(), feature.context));
+  usableProjects(
+    await storedProjects(feature.harness(), feature.root(), feature.context),
+    await pinnedProjects(feature),
+  );
 
 const refusedProjects = (projects: Record<string, ProjectEntry>): RefusedProject[] =>
   Object.entries(projects)
@@ -238,6 +271,31 @@ const requireRepositoryDirectory = async (options: ProjectOptions, path: string)
 const addProject = async (options: ProjectOptions, path: string) =>
   include(options, [await requireRepositoryDirectory(options, path)]);
 
+const placeProject = async (options: ProjectOptions, move: ProjectMove) => {
+  const pinned = await pinnedProjects(options);
+
+  await options.root().commit(async (tx) => {
+    const { projects } = await tx.doc(ProjectsDoc, options.root().id);
+    const order = usableProjects(projects, pinned).map((project) => project.path);
+
+    if (!order.includes(move.path) || !order.includes(move.target)) {
+      throw new WorkflowControlError('stale', 'This project is no longer available.');
+    }
+
+    const next = moveProject(order, pinned, move);
+
+    if (!next) {
+      throw refused('Move a pinned project among the pinned ones, and the rest among the rest.');
+    }
+
+    for (const [position, path] of next.entries()) {
+      const entry = projects[path];
+
+      if (entry) entry.position = position;
+    }
+  }, options.context);
+};
+
 const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
   const worktreeDirectory =
     input.worktreeFolder &&
@@ -272,8 +330,7 @@ export const checkoutFor = async (feature: FeatureContext, repository: string) =
 export const createProjectActions = (
   options: ProjectOptions & { removeChats: (path: string) => Promise<void> },
 ) => ({
-  readProjects: async () =>
-    usableProjects(await storedProjects(options.harness(), options.root(), options.context)),
+  readProjects: readNamedProjects(options),
   readRefusedProjects: async () =>
     refusedProjects(await storedProjects(options.harness(), options.root(), options.context)),
   checkStoredProjects: () => checkStored(options, options.directoryRules()),
@@ -294,6 +351,11 @@ export const createProjectActions = (
     offeredRepositories(directory, options.directoryRules()),
   editProject: async (input: EditProjectDto) => {
     await editProject(options, input);
+
+    return { ok: true as const };
+  },
+  moveProject: async (move: ProjectMove) => {
+    await placeProject(options, move);
 
     return { ok: true as const };
   },

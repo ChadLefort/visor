@@ -1,5 +1,17 @@
 import SwiftUI
 
+struct HeaderLift {
+  let moved: (CGPoint?) -> Void
+  let dropped: (CGPoint) -> Void
+}
+
+struct HeaderAction: Identifiable {
+  let label: String
+  let run: () -> Void
+
+  var id: String { label }
+}
+
 struct GroupHeader<Icon: View>: View {
   let title: String
   let count: Int
@@ -9,7 +21,11 @@ struct GroupHeader<Icon: View>: View {
   let fold: () -> Void
   var newChat: (label: String, start: () -> Void)?
   var edit: (() -> Void)?
+  var moves: [HeaderAction] = []
+  var lift: HeaderLift?
   @ViewBuilder let icon: () -> Icon
+  @GestureState private var lifted = false
+  @State private var dragged = false
 
   var body: some View {
     HStack(spacing: 8) {
@@ -25,7 +41,9 @@ struct GroupHeader<Icon: View>: View {
       }
       .contentShape(.rect)
       .onTapGesture(perform: fold)
-      .onLongPressGesture { edit?() }
+      .gesture(hold)
+      .sensoryFeedback(.impact, trigger: lifted) { !$0 && $1 }
+      .onChange(of: lifted) { _, now in if !now { lift?.moved(nil) } }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("\(title), \(count) \(counting)")
       .accessibilityValue(closed ? "Folded" : "Open")
@@ -33,6 +51,8 @@ struct GroupHeader<Icon: View>: View {
       .accessibilityAction(.default, fold)
       .accessibilityActions {
         if let edit { Button("Edit project", action: edit) }
+
+        ForEach(moves) { Button($0.label, action: $0.run) }
       }
 
       if let newChat {
@@ -42,6 +62,33 @@ struct GroupHeader<Icon: View>: View {
     .font(.subheadline.weight(.semibold))
     .foregroundStyle(Palette.muted)
     .textCase(nil)
+  }
+
+  private var hold: some Gesture {
+    LongPressGesture(minimumDuration: 0.5)
+      .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+      .updating($lifted) { value, state, _ in
+        if case .second(true, _) = value { state = true }
+      }
+      .onChanged { value in
+        guard case .second(true, let drag?) = value, let lift, dragged || abs(drag.translation.height) > 8 else {
+          return
+        }
+
+        dragged = true
+        lift.moved(drag.location)
+      }
+      .onEnded { value in
+        defer { dragged = false }
+
+        guard case .second(true, let drag) = value else { return }
+
+        if dragged, let drag, let lift {
+          lift.dropped(drag.location)
+        } else {
+          edit?()
+        }
+      }
   }
 }
 

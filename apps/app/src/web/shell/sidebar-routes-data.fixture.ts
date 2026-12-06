@@ -268,6 +268,7 @@ const LONG = 'a long run of words that keeps going well past the width of any ph
 
 const sidebarCrowded: Required<Pick<Dashboard, 'projects' | 'chats' | 'pins'>> = {
   projects: [
+    { path: '/fixture/pinned', name: 'pinned-quilting-pattern-library', icon: 'code' },
     {
       path: '/fixture/marmalade',
       name: 'marmalade-orchard-inventory-reconciliation-service-with-a-very-long-name',
@@ -281,7 +282,6 @@ const sidebarCrowded: Required<Pick<Dashboard, 'projects' | 'chats' | 'pins'>> =
       color: 'orange',
       icon: 'terminal',
     },
-    { path: '/fixture/pinned', name: 'pinned-quilting-pattern-library', icon: 'code' },
   ],
   pins: [
     { kind: 'project', path: '/fixture/pinned' },

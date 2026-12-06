@@ -8,6 +8,9 @@ struct ChatsView: View {
   @State private var showAll = false
   @AppStorage("foldedSections") private var foldedKeys = ""
   @State private var editing: Project?
+  @State private var moved: [String]?
+  @State private var held: HeldProject?
+  @State private var frames = HeaderFrames()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
 
@@ -58,16 +61,7 @@ struct ChatsView: View {
               ForEach(group.chats) { row($0, background: group.project.rowBackground) }
             }
           } header: {
-            GroupHeader(
-              title: group.project.name, count: group.chats.count, tint: group.project.tint,
-              closed: folded.contains(group.project.path), fold: { fold(group.project.path) },
-              newChat: (
-                "New chat in \(group.project.name)", { app.compose = NewChatRequest(directory: group.project) }
-              ),
-              edit: group.known ? { editing = group.project } : nil
-            ) {
-              ProjectIcon(project: group.project)
-            }
+            projectHeader(group, order: sections.order)
           }
         }
 
@@ -151,8 +145,9 @@ struct ChatsView: View {
     .pageTitle("Chats")
     .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
     .conversationSelection(.chats, shown: sections.map(shown) ?? [], picked: $picked)
+    .overlay { if let held { HeldProjectPreview(held: held) } }
     .sheet(item: $editing) { ProjectSheet(project: $0) }
-    .sensoryFeedback(.impact, trigger: editing) { $1 != nil }
+    .onChange(of: app.dashboard?.projects) { moved = nil }
     .toolbar {
       if app.selecting != .chats {
         ToolbarItem(placement: .topBarTrailing) {
@@ -177,20 +172,97 @@ struct ChatsView: View {
     let general: [Ticket]
     let groups: [ProjectGroups.Group<Ticket>]
     let snoozed: [Ticket]
+    let order: Order
+  }
+
+  private struct Order {
+    let paths: [String]
+    let pinned: [String]
   }
 
   private func sections(_ dashboard: Dashboard) -> Sections {
     let open = ChatFilter.apply(filters, to: listed.filter(matches))
     let waiting = app.live.needs.rows.compactMap(\.conversation)
+    let projects = ordered(dashboard.projects ?? [])
     let sorted = ProjectGroups.make(
-      projects: dashboard.projects ?? [],
-      chats: open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst,
-      repository: \.repository,
-      pinned: dashboard.pins?.compactMap { $0.kind == "project" ? $0.path : nil } ?? [], elsewhere: [])
+      projects: projects, chats: open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst,
+      repository: \.repository, elsewhere: [])
 
     return Sections(
       needs: waiting.compactMap { key in open.first { $0.key == key } }, general: sorted.general,
-      groups: sorted.groups.filter { !narrowed || !$0.chats.isEmpty }, snoozed: open.filter { $0.snoozed != nil })
+      groups: sorted.groups.filter { !narrowed || !$0.chats.isEmpty }, snoozed: open.filter { $0.snoozed != nil },
+      order: Order(
+        paths: projects.map(\.path),
+        pinned: dashboard.pins?.compactMap { $0.kind == "project" ? $0.path : nil } ?? []))
+  }
+
+  private func ordered(_ projects: [Project]) -> [Project] {
+    guard let moved else { return projects }
+
+    let place = { (project: Project) in moved.firstIndex(of: project.path) ?? moved.count }
+
+    return projects.enumerated().sorted { (place($0.element), $0.offset) < (place($1.element), $1.offset) }.map(
+      \.element)
+  }
+
+  private func projectHeader(_ group: ProjectGroups.Group<Ticket>, order: Order) -> some View {
+    let project = group.project
+    let step = { (by: Int) in ProjectOrder.step(order.paths, pinned: order.pinned, path: project.path, by: by) }
+    let moves = [("Move up", step(-1)), ("Move down", step(1))]
+
+    let landing = { (target: String) in
+      let move = ProjectOrder.drop(order.paths, path: project.path, onto: target)
+
+      return ProjectOrder.move(order.paths, pinned: order.pinned, move) == nil ? nil : move
+    }
+
+    return GroupHeader(
+      title: project.name, count: group.chats.count, tint: project.tint, closed: folded.contains(project.path),
+      fold: { fold(project.path) },
+      newChat: ("New chat in \(project.name)", { app.compose = NewChatRequest(directory: project) }),
+      edit: group.known ? { editing = project } : nil,
+      moves: moves.compactMap { label, move in
+        move.map { move in HeaderAction(label: label) { self.move(move, in: order) } }
+      },
+      lift: group.known
+        ? HeaderLift(
+          moved: { point in
+            held = point.map {
+              HeldProject(project: project, at: $0, over: frames.path(at: $0).flatMap { landing($0) == nil ? nil : $0 })
+            }
+          },
+          dropped: { point in
+            if let move = frames.path(at: point).flatMap(landing) { self.move(move, in: order) }
+          }) : nil
+    ) {
+      ProjectIcon(project: project)
+    }
+    .onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .global)
+    } action: {
+      frames.set(project.path, $0)
+    }
+    .onDisappear { frames.forget(project.path) }
+    .opacity(held?.project == project ? 0.4 : 1)
+    .background {
+      RoundedRectangle(cornerRadius: 10)
+        .fill(held?.over == project.path ? Palette.accent.opacity(0.18) : .clear)
+        .padding(.horizontal, -8)
+    }
+  }
+
+  private func move(_ move: ProjectOrder.Move, in order: Order) {
+    guard let next = ProjectOrder.move(order.paths, pinned: order.pinned, move) else { return }
+
+    let name = app.dashboard?.projects?.first { $0.path == move.path }?.name ?? ProjectGroups.repositoryName(move.path)
+
+    withAnimation(.snappy) { moved = next }
+
+    Task {
+      let saved: Void? = await app.attempt("Couldn't move \(name)") { try await $0.moveProject(move) }
+
+      if saved == nil { withAnimation(.snappy) { moved = nil } }
+    }
   }
 
   private func shown(_ sections: Sections) -> [Ticket] {

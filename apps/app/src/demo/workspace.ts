@@ -368,6 +368,24 @@ const addOrigin = async (path: string) => {
   }
 };
 
+export const createTurretRepository = async (path: string) => {
+  await mkdir(path, { recursive: true });
+  await writeFile(
+    join(path, 'README.md'),
+    '# Turret calibration\n\nAim and voice checks for the chamber turrets.\n',
+  );
+  await git(path, 'init', '--quiet', '--initial-branch=main');
+  await git(path, 'add', '.');
+  await gitWith(
+    path,
+    signed({ by: 'chell', at: '2026-11-12T09:00:00Z' }),
+    'commit',
+    '--quiet',
+    '--message',
+    'Start the turret checks',
+  );
+};
+
 export const createDemoRepository = async (path: string) => {
   for (const [file, content] of Object.entries(FILES)) {
     await mkdir(join(path, file, '..'), { recursive: true });

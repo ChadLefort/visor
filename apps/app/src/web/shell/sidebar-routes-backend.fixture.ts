@@ -1,5 +1,7 @@
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import { moveProject, MoveProjectSchema } from '@visor/shared/projects/project-order';
+import type { ProjectMove } from '@visor/shared/projects/project-order';
 
 import { archivedBackend } from '~/web/archive/archived-backend.fixture';
 import { deliverySettingsFixture, settingsFixture } from '~/web/settings/fixtures.test-utils';
@@ -43,6 +45,31 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
 
   let dismissals: Record<string, unknown>[] = params.has('stale') ? [staleDismissal] : [];
   const dismissalRequests: { add?: { key: string }[]; remove?: string[] }[] = [];
+  const projectMoves: ProjectMove[] = [];
+
+  const moveProjects = async (request: Request) => {
+    const move = MoveProjectSchema.parse(await request.json());
+
+    projectMoves.push(move);
+
+    if (params.has('moveFails')) {
+      return Response.json({ error: "Couldn't save the order." }, { status: 500 });
+    }
+
+    const projects = data.projects ?? [];
+    const pinned = (data.pins ?? []).flatMap((pin) => (pin.kind === 'project' ? [pin.path] : []));
+
+    const next =
+      moveProject(
+        projects.map(({ path }) => path),
+        pinned,
+        move,
+      ) ?? [];
+
+    data.projects = next.flatMap((path) => projects.find((project) => project.path === path) ?? []);
+
+    return Response.json({ ok: true });
+  };
 
   const handleRequest = async (request: Request) => {
     const path = new URL(request.url).pathname;
@@ -68,6 +95,8 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
 
       return Response.json(dismissals);
     }
+
+    if (request.method === 'POST' && path === '/api/projects/move') return moveProjects(request);
 
     const archive = archived.handle(request);
 
@@ -138,5 +167,6 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     archiveRequests: archived.requests,
     dismissals: () => dismissals,
     dismissalRequests,
+    projectMoves,
   };
 };

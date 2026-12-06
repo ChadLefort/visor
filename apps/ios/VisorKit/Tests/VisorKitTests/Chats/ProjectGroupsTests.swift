@@ -18,7 +18,6 @@ private struct GroupsFixture: Decodable {
 
   let name: String
   let projects: [Project]
-  let pinned: [String]
   let elsewhere: [String]
   let chats: [Chat]
   let groups: [Expected]
@@ -32,8 +31,7 @@ private struct GroupsFixture: Decodable {
 
   for item in fixtures {
     let made = ProjectGroups.make(
-      projects: item.projects, chats: item.chats, repository: \.repository, pinned: item.pinned,
-      elsewhere: item.elsewhere)
+      projects: item.projects, chats: item.chats, repository: \.repository, elsewhere: item.elsewhere)
     let groups = made.groups.map {
       GroupsFixture.Expected(
         path: $0.project.path, name: $0.project.name, known: $0.known, tone: ProjectGroups.tone($0.project.color),

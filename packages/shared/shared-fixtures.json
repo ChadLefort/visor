@@ -47,6 +47,7 @@
   "packages/shared/src/notifications/push-envelope.fixtures.json",
   "packages/shared/src/notifications/snooze.fixtures.json",
   "packages/shared/src/projects/project-groups.fixtures.json",
+  "packages/shared/src/projects/project-order.fixtures.json",
   "packages/shared/src/rex/rex-actions.fixtures.json",
   "packages/shared/src/sharing/sharing-adverts.fixtures.json",
   "packages/shared/src/sites/site-rules.fixtures.json",
