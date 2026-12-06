@@ -387,6 +387,7 @@ test('shows the thinking a working Claude Code pane has on screen until its tran
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
   const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
   const thought = 'Two commits are in, and the bench work is still uncommitted.';
+  const written = 'Two commits are in, and the `bench` work is still uncommitted.';
 
   mkdirSync(claudeDirectory(home), { recursive: true });
   writeFileSync(transcript, harnesses[0]?.started ?? '');
@@ -425,7 +426,7 @@ test('shows the thinking a working Claude Code pane has on screen until its tran
       line({
         uuid: 'a1',
         type: 'assistant',
-        message: { role: 'assistant', content: [{ type: 'thinking', thinking: `${thought}\n\n` }] },
+        message: { role: 'assistant', content: [{ type: 'thinking', thinking: `${written}\n\n` }] },
       }),
     );
 
@@ -433,7 +434,7 @@ test('shows the thinking a working Claude Code pane has on screen until its tran
       () => snapshots.at(-1)?.messages.some(({ id }) => id.startsWith('a1')) === true,
     );
 
-    expect(thoughts()).toEqual([thought]);
+    expect(thoughts()).toEqual([written]);
   } finally {
     stop();
     rmSync(home, { recursive: true, force: true });

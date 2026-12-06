@@ -365,17 +365,16 @@ const letters = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]/g
 const SCREEN_MATCH_LETTERS = 60;
 
 const writtenPart = (messages: readonly Message[], part: ScreenPart) => {
-  if ('thinking' in part) {
-    return messages.some(
-      ({ thinking }) => thinking && thinking.replaceAll(/\s+/g, ' ').includes(part.thinking),
-    );
-  }
-
-  const start = letters(part.text).slice(0, SCREEN_MATCH_LETTERS);
-
-  return messages.some(
-    ({ role, text }) => role === 'assistant' && text && letters(text).includes(start),
+  const start = letters('thinking' in part ? part.thinking : part.text).slice(
+    0,
+    SCREEN_MATCH_LETTERS,
   );
+
+  return messages.some(({ role, text, thinking }) => {
+    const written = 'thinking' in part ? thinking : role === 'assistant' ? text : undefined;
+
+    return written ? letters(written).includes(start) : false;
+  });
 };
 
 const screenMessage = (part: ScreenPart): Message => {
