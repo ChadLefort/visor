@@ -69,6 +69,6 @@ struct MachineNewMenu: View {
 
     app.startRex(
       start.map { "Couldn't start \($0.agent.name)" } ?? "Couldn't start a Rex session", on: target?.member,
-      hostID: target?.hostID, RexStart.pane(hostID: target?.hostID, in: session, agent: agent))
+      RexStart.pane(in: session, agent: agent))
   }
 }

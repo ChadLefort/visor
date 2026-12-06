@@ -70,10 +70,6 @@ extension Snapshots {
             name: "Mac M1", icon: "laptop", color: "#c586c0", sessions: 0, online: false, folded: false, fold: {})
           OtherRex(
             name: "Mac M1", reach: .offline("Mac M1 didn't answer."), collapsed: [], toggle: { _ in }, target: nowhere)
-          RexHostHeader(
-            name: "Atlas", icon: "server", color: "#569cd6", rexHost: true, sessions: 0, online: true, folded: false,
-            fold: {}, new: MachineNewMenu(name: "Atlas", target: nowhere, sessions: []))
-          OtherRex(name: "Atlas", reach: .sessions([]), collapsed: [], toggle: { _ in }, target: nowhere)
         }
         .padding(.horizontal, 16)
       }
@@ -91,7 +87,9 @@ extension Snapshots {
   }
 }
 
-private let nowhere = RexTarget(member: nil, hostID: nil) {}
+private let nowhere = RexTarget(
+  member: LinkMember(url: "https://cake.example.com", name: "Cake", color: "#e95420", icon: "ubuntu")
+) {}
 
 // oxlint-disable-next-line visor/comments
 // Leaves out a working pane, whose spinner animates and differs between runs.

@@ -191,57 +191,6 @@ final class TerminalTests: DemoTestCase {
       "Letting go over the other pane didn't open it")
   }
 
-  func testRexHost() {
-    visit("visor://terminals")
-
-    let atlas = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Atlas, Rex host'")).firstMatch
-
-    XCTAssertTrue(atlas.waitForExistence(timeout: 30))
-    shot("rex-host")
-
-    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'code'")).firstMatch.tap()
-
-    let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
-
-    XCTAssertTrue(waitUntil(title, "label CONTAINS 'fixture'", timeout: 15))
-    XCTAssertFalse(unreadable.waitForExistence(timeout: 5), "The phone couldn't restore the host's screen")
-    shot("rex-host-pane")
-  }
-
-  func testNewSessionOnRexHost() throws {
-    try requireWritableDemo()
-    visit("visor://terminals")
-
-    let plus = app.buttons["New on Atlas"].firstMatch
-
-    XCTAssertTrue(plus.waitForExistence(timeout: 30))
-    plus.tap()
-    XCTAssertTrue(app.buttons["New Rex session"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.buttons["New window in fixture"].exists)
-    XCTAssertFalse(agentItem.exists, "A Rex host offered an agent")
-    shot("rex-host-new")
-    app.buttons["New Rex session"].firstMatch.tap()
-    XCTAssertTrue(app.textViews["Terminal"].firstMatch.waitForExistence(timeout: 15))
-    XCTAssertFalse(unreadable.waitForExistence(timeout: 5), "The phone couldn't restore the new session's screen")
-    shot("rex-host-new-session")
-  }
-
-  func testManageRexHostSession() throws {
-    try requireWritableDemo()
-    visit("visor://terminals")
-
-    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'fixture'")).firstMatch
-
-    XCTAssertTrue(row.waitForExistence(timeout: 30))
-    row.press(forDuration: 1.2)
-    XCTAssertTrue(app.buttons["Close session"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.buttons["Rename"].exists)
-    shot("rex-host-session-menu")
-    app.buttons["New window here"].firstMatch.tap()
-    XCTAssertTrue(app.textViews["Terminal"].firstMatch.waitForExistence(timeout: 15))
-    XCTAssertFalse(unreadable.waitForExistence(timeout: 5), "The phone couldn't restore the new window's screen")
-  }
-
   /// Expects `VISOR_REX_EMPTY=1` against a demo started with a throwaway `DEMO_REX_SERVER`.
   func testNewRexTerminals() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
@@ -334,10 +283,6 @@ final class TerminalTests: DemoTestCase {
         format: "label BEGINSWITH 'New ' AND NOT (label BEGINSWITH 'New window' OR label BEGINSWITH 'New Rex' "
           + "OR label BEGINSWITH 'New Visor' OR label BEGINSWITH 'New on ')")
     ).firstMatch
-  }
-
-  private var unreadable: XCUIElement {
-    app.staticTexts.matching(NSPredicate(format: "label CONTAINS \"can't read Rex's terminal\"")).firstMatch
   }
 
   private func startRexSession() -> String {

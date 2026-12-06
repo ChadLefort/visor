@@ -54,9 +54,7 @@ struct TerminalsView: View {
     .refreshable { await load() }
   }
 
-  private var hostEntries: [RexHostEntry] { machines.hosts(besides: app.rex.sessions?.hostId) }
-
-  private var others: Bool { !(app.group.link?.others.isEmpty ?? true) || !hostEntries.isEmpty }
+  private var others: Bool { !(app.group.link?.others.isEmpty ?? true) }
 
   private var shownMember: LinkMember? {
     guard let link = app.group.link else { return nil }
@@ -82,7 +80,7 @@ struct TerminalsView: View {
     if !folded.contains(shownID) { rex }
 
     ForEach(machines.linked.filter { keeps($0.reach) }) { linked in
-      let target = RexTarget(member: linked.member, hostID: nil) { await machines.loadOthers(app) }
+      let target = RexTarget(member: linked.member) { await machines.loadOthers(app) }
 
       RexHostHeader(
         name: linked.member.name, icon: linked.member.icon, color: linked.member.color,
@@ -94,20 +92,6 @@ struct TerminalsView: View {
 
       if !folded.contains(linked.id) {
         OtherRex(name: linked.member.name, reach: linked.reach, collapsed: collapsed, toggle: toggle, target: target)
-      }
-    }
-
-    ForEach(hostEntries.filter { keeps($0.reach) }) { entry in
-      let target = RexTarget(member: entry.through, hostID: entry.host.id) { await machines.loadOthers(app) }
-
-      RexHostHeader(
-        name: entry.host.name, icon: entry.host.icon, color: entry.host.color, rexHost: true,
-        sessions: entry.reach.sessions.count, online: entry.reach.online, folded: folded.contains(entry.id),
-        fold: { fold(entry.id) },
-        new: MachineNewMenu(name: entry.host.name, target: target, sessions: entry.reach.available))
-
-      if !folded.contains(entry.id) {
-        OtherRex(name: entry.host.name, reach: entry.reach, collapsed: collapsed, toggle: toggle, target: target)
       }
     }
   }
@@ -267,7 +251,6 @@ struct RexHostHeader: View {
   let name: String
   let icon: String?
   let color: String?
-  var rexHost = false
   let sessions: Int
   let online: Bool
   let folded: Bool
@@ -276,10 +259,7 @@ struct RexHostHeader: View {
 
   var body: some View {
     HStack(spacing: 8) {
-      GroupHeader(
-        title: name, detail: rexHost ? "Rex host" : nil, count: sessions, counting: "sessions", closed: folded,
-        fold: fold
-      ) {
+      GroupHeader(title: name, count: sessions, counting: "sessions", closed: folded, fold: fold) {
         InstanceBadge(name: name, icon: icon, color: color, size: 20).opacity(online ? 1 : 0.4)
       }
 

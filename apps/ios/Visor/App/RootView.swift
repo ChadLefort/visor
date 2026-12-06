@@ -609,8 +609,7 @@ struct RouteScreen: View {
     case .editor(let directory, let path): EditorScreen(directory: directory, path: path)
     case .terminal(let id): TerminalScreen.shell(id)
     case .terminals: TerminalsView()
-    case .rexTerminal(let session, let block, let hostID):
-      TerminalScreen(source: .rex(session: session, block: block, hostID: hostID))
+    case .rexTerminal(let session, let block): TerminalScreen(source: .rex(session: session, block: block))
     }
   }
 }

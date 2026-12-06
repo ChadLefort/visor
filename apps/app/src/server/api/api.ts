@@ -91,7 +91,6 @@ import { createPinRoutes } from '~/server/pins/route';
 import { createPlanningRoutes } from '~/server/planning/route';
 import { createPushRoutes } from '~/server/push/route';
 import { createRepositoryRoutes } from '~/server/repositories/route';
-import { createRexHostRoutes } from '~/server/rex/hosts/route';
 import { createRexRoutes } from '~/server/rex/route';
 import type { Application } from '~/server/runtime/application.ts';
 import type { Config } from '~/server/runtime/config.ts';
@@ -291,7 +290,6 @@ const workRoutes = (app: Application, hooks: Hooks) =>
         app.agentPanes.list,
       ),
     )
-    .route('/', createRexHostRoutes(app.rexHosts, hooks))
     .route('/', createInstalledToolsRoutes(app.installedTools))
     .route('/', createDeployRoutes(app))
     .route('/', createGithubImageRoutes(app.panels))

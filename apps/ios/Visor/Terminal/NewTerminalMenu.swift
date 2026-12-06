@@ -20,7 +20,7 @@ struct NewTerminalMenu: View {
         }
       }
 
-      if let rex = (workspace?.list ?? app.rex).sessions, rex.available {
+      if let rex = app.rex.sessions, rex.available {
         Section("Rex") {
           ForEach(rex.sessions.filter { $0.id != workspace?.session }) { session in
             Button("New window in \(session.name)", systemImage: "plus.square.on.square") {
@@ -32,7 +32,7 @@ struct NewTerminalMenu: View {
         }
       }
 
-      ForEach(workspace?.list.hostID == nil ? agents.installed : []) { agent in
+      ForEach(agents.installed) { agent in
         Menu {
           AgentPlaces(projects: app.dashboard?.projects ?? []) { place in pick(AgentStart(agent: agent, place: place)) }
         } label: {
@@ -73,22 +73,22 @@ struct NewTerminalMenu: View {
   }
 
   private func run(_ start: AgentStart, on machine: RexMachine, in session: String?) {
-    let call = RexStart.pane(hostID: nil, in: session, agent: (id: start.agent.id, place: start.place))
+    let call = RexStart.pane(in: session, agent: (id: start.agent.id, place: start.place))
 
     if machine.member == nil, let workspace { return workspace.perform(nil, call) }
 
-    app.startRex("Couldn't start \(start.agent.name)", on: machine.member, hostID: nil, call)
+    app.startRex("Couldn't start \(start.agent.name)", on: machine.member, call)
   }
 
   private func newWindow(in session: String) {
     if let workspace { return workspace.newWindow(in: session) }
 
-    app.startRex("Couldn't open a Rex window", on: nil, hostID: nil, RexStart.pane(hostID: nil, in: session))
+    app.startRex("Couldn't open a Rex window", on: nil, RexStart.pane(in: session))
   }
 
   private func startSession() {
     if let workspace { return workspace.startSession() }
 
-    app.startRex("Couldn't start a Rex session", on: nil, hostID: nil, RexStart.pane(hostID: nil, in: nil))
+    app.startRex("Couldn't start a Rex session", on: nil, RexStart.pane(in: nil))
   }
 }

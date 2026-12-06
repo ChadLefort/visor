@@ -61,7 +61,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
   public let sessions: [Session]
   public let keys: [String: [String]]
   public let popups: [String]
-  public let hostId: String?
 
   public func locate(_ block: String) -> Spot? {
     for session in sessions {
@@ -297,33 +296,27 @@ public enum RexCommand: String, Sendable, CaseIterable {
 
 public struct RexConnection: TerminalTransport {
   public let client: VisorClient
-  public let hostID: String?
   public let session: String
   public let block: String
 
-  public init(client: VisorClient, hostID: String?, session: String, block: String) {
+  public init(client: VisorClient, session: String, block: String) {
     self.client = client
-    self.hostID = hostID
     self.session = session
     self.block = block
   }
 
   public var mirrored: Bool { true }
 
-  static func root(_ hostID: String?) -> String {
-    hostID.map { "/api/rex/hosts/\(VisorClient.escape($0))" } ?? "/api/rex"
-  }
-
-  public static func sessions(_ client: VisorClient, hostID: String?) async throws -> RexSessions {
-    try await client.get("\(root(hostID))/sessions")
+  public static func sessions(_ client: VisorClient) async throws -> RexSessions {
+    try await client.get("/api/rex/sessions")
   }
 
   public static func agentActivity(_ client: VisorClient) async throws -> [AgentPaneActivity] {
     try await client.get("/api/rex/activity")
   }
 
-  public static func statusStream(_ client: VisorClient, hostID: String?) -> LiveStream {
-    LiveStream(client: client, path: "\(root(hostID))/events")
+  public static func statusStream(_ client: VisorClient) -> LiveStream {
+    LiveStream(client: client, path: "/api/rex/events")
   }
 
   public static func status(from event: ServerSentEvent) -> (block: String, status: RexStatus)? {
@@ -349,16 +342,16 @@ public struct RexConnection: TerminalTransport {
   }
 
   public static func act(
-    _ client: VisorClient, hostID: String?, session: String, block: String?, _ action: RexAction
+    _ client: VisorClient, session: String, block: String?, _ action: RexAction
   ) async throws -> (session: String, block: String)? {
     let shown: Shown = try await client.post(
-      "\(root(hostID))/sessions/\(VisorClient.escape(session))/actions", action.request(block: block))
+      "/api/rex/sessions/\(VisorClient.escape(session))/actions", action.request(block: block))
 
     return shown.pane
   }
 
   public static func startSession(
-    _ client: VisorClient, hostID: String?, agent: (id: String, place: AgentPlace)? = nil
+    _ client: VisorClient, agent: (id: String, place: AgentPlace)? = nil
   ) async throws -> (session: String, block: String)? {
     nonisolated struct Agent: Encodable {
       let agent: String
@@ -367,15 +360,13 @@ public struct RexConnection: TerminalTransport {
     nonisolated struct Request: Encodable { let agent: Agent? }
 
     let shown: Shown = try await client.post(
-      "\(root(hostID))/sessions", Request(agent: agent.map { Agent(agent: $0.id, place: $0.place) }))
+      "/api/rex/sessions", Request(agent: agent.map { Agent(agent: $0.id, place: $0.place) }))
 
     return shown.pane
   }
 
-  public static func screen(
-    _ client: VisorClient, hostID: String?, session: String, block: String
-  ) async throws -> RexScreen {
-    try await client.get("\(root(hostID))/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/screen")
+  public static func screen(_ client: VisorClient, session: String, block: String) async throws -> RexScreen {
+    try await client.get("/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/screen")
   }
 
   public static func composer(
@@ -395,7 +386,7 @@ public struct RexConnection: TerminalTransport {
   }
 
   private func path(_ action: String) -> String {
-    "\(Self.root(hostID))/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/\(action)"
+    "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/\(action)"
   }
 
   public func connect(_ size: TerminalSize) async throws -> AsyncThrowingStream<TerminalOutput, any Error> {

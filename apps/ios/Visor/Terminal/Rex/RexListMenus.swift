@@ -36,7 +36,7 @@ extension AppModel {
         let pane: (session: String, block: String)?
 
         do {
-          pane = try await RexConnection.act(client, hostID: target.hostID, session: session, block: block, action)
+          pane = try await RexConnection.act(client, session: session, block: block, action)
         } catch {
           await target.refresh()
           throw error
@@ -44,23 +44,21 @@ extension AppModel {
 
         await target.refresh()
 
-        return open ? pane.map { .rexTerminal(session: $0.session, block: $0.block, hostID: target.hostID) } : nil
+        return open ? pane.map { .rexTerminal(session: $0.session, block: $0.block) } : nil
       }
     }
-
-    let list = workspace?.list ?? rex
 
     return perform(what) { client in
       let pane: (session: String, block: String)?
 
       do {
-        pane = try await RexConnection.act(client, hostID: list.hostID, session: session, block: block, action)
+        pane = try await RexConnection.act(client, session: session, block: block, action)
       } catch {
-        await list.load(client)
+        await self.rex.load(client)
         throw error
       }
 
-      await list.load(client)
+      await self.rex.load(client)
 
       if let workspace {
         if open, let pane {
@@ -78,7 +76,7 @@ extension AppModel {
   func openRex(session: String, block: String, workspace: RexWorkspace? = nil, on target: RexTarget? = nil) {
     if let workspace { return workspace.show(session: session, block: block) }
 
-    let route = Route.rexTerminal(session: session, block: block, hostID: target?.hostID)
+    let route = Route.rexTerminal(session: session, block: block)
 
     if let member = target?.member { return openThere([.terminals, route], on: member) }
 

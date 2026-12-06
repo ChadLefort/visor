@@ -26,6 +26,20 @@ Extends crons and conversations under the existing pause switch and daily spend 
 
 Todos never self-start; that violates the [product contract](north-star.md).
 
+### Rex hosts without Visor
+
+Removed from main on 2026-12-05 to cut SSH and socket handling the owner rarely needed; the code is on the local branch `rex-hosts`. Until then, a pane on any linked Visor reaches a host with `ssh` or `rex -S`.
+
+- If it returns, adding a host is a deliberate step: the owner adds it from the app, confirms it, and it's saved, with Rex's `hosts.put` and `hosts.remove` keeping Rex's list in step.
+- Don't list every host in Rex's list automatically. It holds duplicates, such as an auto-added `chad@atlas` beside a labelled "Atlas" for the same endpoint.
+
+### Pane chat on other machines
+
+Chat runs only for panes on the Visor the phone is showing.
+
+- A linked Visor already runs chat for its own panes, so its panes need chat routed through that Visor.
+- For a machine without Visor, read transcripts over SSH (`tail` from an offset, `lsof` for the open transcript), with a security review. Rex alone falls short: `download_begin` has no offset and gives no version for a file changed in the last second, so an active transcript downloads whole on every check, and Rex can't report a process's open files. OpenCode's SQLite sessions can't be read either way.
+
 ### Update all instances
 
 - Trigger a coordinated update across linked Visor instances (Settings → Instances / Linked machines) so peers can pull/install the latest release or build, drain running work, restart cleanly, and report version and sharing health back to the initiating instance instead of updating each machine manually.

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct GroupHeader<Icon: View>: View {
   let title: String
-  var detail: String?
   let count: Int
   var counting = "chats"
   var tint: Color?
@@ -20,7 +19,6 @@ struct GroupHeader<Icon: View>: View {
           .rotationEffect(.degrees(closed ? -90 : 0))
         icon()
         Text(title).lineLimit(1)
-        if let detail { Text(detail).font(.caption).foregroundStyle(Palette.dim).lineLimit(1) }
         Text("\(count)").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
           .background(tint?.opacity(0.18) ?? Palette.panelLight, in: .capsule)
         Spacer(minLength: 0)
@@ -29,7 +27,7 @@ struct GroupHeader<Icon: View>: View {
       .onTapGesture(perform: fold)
       .onLongPressGesture { edit?() }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("\([title, detail].compactMap(\.self).joined(separator: ", ")), \(count) \(counting)")
+      .accessibilityLabel("\(title), \(count) \(counting)")
       .accessibilityValue(closed ? "Folded" : "Open")
       .accessibilityAddTraits(.isButton)
       .accessibilityAction(.default, fold)

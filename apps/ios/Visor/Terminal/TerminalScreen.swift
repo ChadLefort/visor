@@ -29,7 +29,7 @@ struct TerminalScreen: View {
     .task {
       if host == nil {
         do {
-          host = try TerminalHost(source, client: app.client, rex: rexList, theme: ThemeStore.shared.theme)
+          host = try TerminalHost(source, client: app.client, rex: app.rex, theme: ThemeStore.shared.theme)
         } catch {
           failure = error.localizedDescription
           return
@@ -40,10 +40,6 @@ struct TerminalScreen: View {
     }
     .onDisappear { host?.stop() }
     .onChange(of: ThemeStore.shared.theme) { _, theme in host?.apply(theme) }
-  }
-
-  private var rexList: RexList {
-    if case .rex(_, _, let hostID) = source { app.rexList(hostID) } else { app.rex }
   }
 }
 
@@ -158,7 +154,7 @@ private struct TerminalContent: View {
       host.hideKeyboard()
     }
     .onAppear {
-      if let workspace, let client = app.client { workspace.list.follow(client) }
+      if workspace != nil, let client = app.client { app.rex.follow(client) }
       if openAgentsInChat && chatAvailable && !choosing { showingChat = true }
     }
     .onChange(of: currentPaneKey) { _, _ in
@@ -235,7 +231,7 @@ private struct TerminalContent: View {
     .onDisappear {
       chat.stop()
       if let onScreen { app.presence.leave(onScreen, on: app.client) }
-      if let workspace, app.client != nil { workspace.list.stopFollowing() }
+      if workspace != nil, app.client != nil { app.rex.stopFollowing() }
     }
     .onChange(of: phase) { _, phase in
       if phase == .background { host.background() }
@@ -247,9 +243,7 @@ private struct TerminalContent: View {
   }
 
   private var onScreen: OnScreen? {
-    workspace.flatMap {
-      $0.list.hostID == nil ? OnScreen(.rex(session: $0.session, block: $0.block), on: app.viewing?.url) : nil
-    }
+    workspace.map { OnScreen(.rex(session: $0.session, block: $0.block), on: app.viewing?.url) }
   }
 
   @ViewBuilder

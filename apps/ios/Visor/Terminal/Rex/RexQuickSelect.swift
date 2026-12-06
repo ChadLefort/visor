@@ -90,9 +90,9 @@ struct RexQuickSelect: View {
       if let page, !ids.contains(page) { self.page = ids.first }
     }
     .task {
-      if let client = app.client { workspace.list.follow(client) }
+      if let client = app.client { app.rex.follow(client) }
     }
-    .onDisappear { workspace.list.stopFollowing() }
+    .onDisappear { app.rex.stopFollowing() }
   }
 }
 
@@ -185,6 +185,7 @@ private struct RexTabGroup: View {
 }
 
 private struct RexCard: View {
+  @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
   let session: String
   let pane: RexSessions.Pane
@@ -194,7 +195,7 @@ private struct RexCard: View {
 
   var body: some View {
     let here = pane.id == workspace.block
-    let status = workspace.list.status(of: pane)
+    let status = app.rex.status(of: pane)
 
     Button {
       workspace.show(session: session, block: pane.id)
@@ -255,8 +256,7 @@ private struct RexCardScreen: View {
       terminal = terminal ?? workspace.screens[block]
 
       guard let client = app.client,
-        let screen = try? await RexConnection.screen(
-          client, hostID: workspace.list.hostID, session: session, block: block),
+        let screen = try? await RexConnection.screen(client, session: session, block: block),
         let drawn = try? Terminal(columns: max(screen.columns, 1), rows: max(screen.rows, 1))
       else { return }
 

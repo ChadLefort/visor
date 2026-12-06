@@ -152,9 +152,6 @@ import { projectWorktrees } from '~/server/repositories/worktrees';
 import { createAgentPanes } from '~/server/rex/agent-panes';
 import type { AgentPanes } from '~/server/rex/agent-panes';
 import { createRexBridge } from '~/server/rex/bridge';
-import { rexHostsDirectory } from '~/server/rex/hosts/directory';
-import { createRexHosts } from '~/server/rex/hosts/registry';
-import { spawnSsh } from '~/server/rex/hosts/ssh';
 import { createRexNotifier } from '~/server/rex/notifications';
 import { rexSocket } from '~/server/rex/socket';
 import { createToolRegistry } from '~/server/runtime/extensions';
@@ -1110,7 +1107,6 @@ const createDeveloperServices = (
   usage: ReturnType<typeof createUsageReader>,
 ) => {
   const terminals = core.options.terminals ?? createTerminals();
-  const rex = createRexBridge(rexSocket(process.env, homeDirectory()));
 
   const copilot = createCopilotServer({
     folder: profilePaths(core.options.config.database).copilotServer,
@@ -1122,15 +1118,7 @@ const createDeveloperServices = (
       projects: async () => (await projects.readProjects()).map(({ path }) => path),
       directoryOf: terminals.folder,
     }),
-    rex,
-    rexHosts: createRexHosts(
-      core.options.rexHosts ?? {
-        hosts: rex.hosts,
-        spawn: spawnSsh,
-        env: process.env,
-        directory: rexHostsDirectory(core.options.config.database),
-      },
-    ),
+    rex: createRexBridge(rexSocket(process.env, homeDirectory())),
     terminalChat: createTerminalChatService({
       models: {
         piModels: async () =>
@@ -1248,7 +1236,6 @@ const closeApplication = async (
   parts.terminals.closeAll();
   parts.lspSessions.closeAll();
   parts.rexNotifications.close();
-  parts.rexHosts.close();
   parts.push.close();
   parts.link.close();
   tools.codeFinders.close();
@@ -1394,7 +1381,6 @@ const createApplicationReads = (
     terminals: parts.terminals,
     agents: parts.agents,
     rex: parts.rex,
-    rexHosts: parts.rexHosts,
     uploads: core.uploads,
     settings,
   };

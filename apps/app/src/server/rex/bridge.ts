@@ -51,29 +51,6 @@ const BlobSchema = z.object({
   eof: z.boolean(),
 });
 
-const ServerStatusSchema = z.object({
-  host_id: z.optional(z.nullable(z.string())),
-});
-
-const HOST_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-
-const HostsSchema = z.object({
-  hosts: z.optional(
-    z.nullable(
-      z.array(
-        z.object({
-          id: z.string(),
-          label: z.optional(z.nullable(z.string())),
-          icon: z.optional(z.nullable(z.string())),
-          endpoints: z.optional(z.nullable(z.array(z.string()))),
-        }),
-      ),
-    ),
-  ),
-});
-
-export type RexHostEntry = NonNullable<z.infer<typeof HostsSchema>['hosts']>[number];
-
 const SCREEN_TAIL_BYTES = 128 * 1024;
 const SCREEN_CELL_BYTES = 8;
 
@@ -318,12 +295,6 @@ const listSessions = async (control: RexControl) => {
   return { sessions: read, ...ownerKeys(keymap) };
 };
 
-const hostIdOf = (control: RexControl) =>
-  control.call('server.status', {}, ServerStatusSchema).then(
-    ({ host_id }) => (host_id && HOST_ID.test(host_id) ? { hostId: host_id } : {}),
-    () => ({}),
-  );
-
 // oxlint-disable-next-line visor/comments
 // Claude Code's full-screen mode keeps no scrollback, and the chat view reads replies off the screen.
 const CHAT_SIZE: TerminalSize = { cols: 120, rows: 400 };
@@ -565,25 +536,12 @@ export const createRexBridge = (socket: string | undefined) => {
       if (!socket || !existsSync(socket)) return UNAVAILABLE;
 
       try {
-        return {
-          available: true,
-          ...(await withControl(async (control) => ({
-            ...(await listSessions(control)),
-            ...(await hostIdOf(control)),
-          }))),
-        };
+        return { available: true, ...(await withControl(listSessions)) };
       } catch (error) {
         logger.warn("Rex's sessions couldn't be listed: {code}", { code: rexFailure(error).code });
 
         return UNAVAILABLE;
       }
-    },
-    hosts: async () => {
-      if (!socket || !existsSync(socket)) return [];
-
-      const { hosts } = await withControl((control) => control.call('hosts.list', {}, HostsSchema));
-
-      return hosts ?? [];
     },
     follow: panes.follow,
     watch: (listener: RexStatusListener) => watchStatuses(path, listener),

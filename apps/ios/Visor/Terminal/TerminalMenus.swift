@@ -8,7 +8,7 @@ final class TerminalPaneMenus {
   private(set) var skills: [TerminalMenuItem] = []
 
   func load(_ pane: RexWorkspace?, client: VisorClient?) async {
-    guard let pane, pane.list.hostID == nil, let client else { return }
+    guard let pane, let client else { return }
 
     let found = try? await RexConnection.composer(client, session: pane.session, block: pane.block)
 

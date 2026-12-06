@@ -130,7 +130,7 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 
 ### iPhone snapshots
 
-- `apps/ios/VisorSnapshotTests` renders key views with pinned `swift-snapshot-testing` against PNGs in `__Snapshots__` (Home greeting/cards, Needs you rows, transcript with tool call, chat/new-chat composers, terminal composer/key bar, Rex pane peek and move overlay, linked Visors' and Rex hosts' sections, Lock Screen/island Live Activities, usage sheet, chats select mode).
+- `apps/ios/VisorSnapshotTests` renders key views with pinned `swift-snapshot-testing` against PNGs in `__Snapshots__` (Home greeting/cards, Needs you rows, transcript with tool call, chat/new-chat composers, terminal composer/key bar, Rex pane peek and move overlay, linked Visors' Rex sections, Lock Screen/island Live Activities, usage sheet, chats select mode).
 - Uses `FixtureVisor` over `VisorKit`'s captured fixtures, debug stand-in Live Activities, and a fixed 10:00 AM test clock.
 - Run `bun run ios:snapshots` (`--update` to record). [`ios-snapshots.ts`](../../tooling/ios/ios-snapshots.ts) boots a fresh iPhone 17 on iOS 27.2 (24B8117) in dark mode (One Dark, Reduce Motion on) and deletes it afterward; running outside this script fails. Tolerance allows CIE delta E of 5 per pixel and 1 in 10,000 pixels (~300 px) beyond that for glass antialiasing.
 - Snapshot PNGs sit beside source and are excluded from the app bundle via `EXCLUDED_SOURCE_FILE_NAMES` (Xcode ignores directory exceptions and emits libpng warnings).

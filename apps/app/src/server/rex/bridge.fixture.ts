@@ -158,11 +158,7 @@ type ForegroundOverride = {
   pid?: number;
 };
 
-type FixtureHost = { id: string; label: string; icon?: string; endpoints: string[] };
-
 type FixtureState = {
-  hostId: string;
-  hosts: FixtureHost[];
   neverEnds: boolean;
   sparse: boolean;
   output: string;
@@ -176,16 +172,9 @@ const respond = (
   written: string[],
   method: string,
   payload: Payload,
-  { hostId, hosts, neverEnds, sparse, output, size, statuses, processes, titles }: FixtureState,
+  { neverEnds, sparse, output, size, statuses, processes, titles }: FixtureState,
 ) => {
   switch (method) {
-    case 'server.status':
-      return { host_id: hostId, api_revision: 31 };
-    case 'hosts.list':
-      return {
-        hosts: hosts.map((host) => ({ ...host, updated_at: '2026-12-05T12:00:00Z' })),
-        hash: 'h',
-      };
     case 'session.list':
       return sparse ? {} : { sessions: [{ session_id: SESSION, label: 'fixture' }] };
     case 'session.view':
@@ -281,8 +270,6 @@ const respond = (
 };
 
 type Recorded = {
-  hostId: string;
-  hosts: FixtureHost[];
   neverEnds: boolean;
   written: string[];
   calls: Call[];
@@ -299,8 +286,6 @@ type Recorded = {
 
 const control = (socket: Socket, raw: string, recorded: Recorded) => {
   const {
-    hostId,
-    hosts,
     neverEnds,
     written,
     calls,
@@ -360,8 +345,6 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     id: message.id,
     seq: 0,
     payload: respond(written, message.method, message.payload, {
-      hostId,
-      hosts,
       neverEnds,
       sparse,
       output,
@@ -377,7 +360,7 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
   } else socket.send(answer);
 };
 
-const data = (socket: Socket, raw: Uint8Array, resize: { cols: number; rows: number }) => {
+const data = (socket: Socket, raw: Uint8Array) => {
   if (raw[0] !== DATA.hello || Buffer.from(raw.subarray(1)).toString('base64url') !== TICKET) {
     return socket.send(Uint8Array.from([DATA.reject, 0x01]));
   }
@@ -387,7 +370,7 @@ const data = (socket: Socket, raw: Uint8Array, resize: { cols: number; rows: num
     Buffer.concat([
       FIXTURE_SNAPSHOT,
       new TextEncoder().encode(
-        `\u001b_rex1;${NONCE};${JSON.stringify({ type: 'resize', ...resize })}\u001b\\hello`,
+        `\u001b_rex1;${NONCE};{"type":"resize","cols":40,"rows":12}\u001b\\hello`,
       ),
     ]),
   );
@@ -416,42 +399,31 @@ const blockEvent = (watchers: Set<Socket>, block: string, name: string) =>
     },
   });
 
-export const FIXTURE_HOST_ID = '00000000-0000-4000-8000-0000000000aa';
-
 export const rexFixture = async ({
-  socket: named,
-  hostId = FIXTURE_HOST_ID,
-  hosts = [],
   neverEnds = false,
   sparse = false,
   output = OUTPUT,
   failing,
   silent,
-  size: sized,
   processes = {},
   titles = { [BESIDE]: 'Tailing the build log' },
 }: {
-  socket?: string;
-  hostId?: string;
-  hosts?: FixtureHost[];
   neverEnds?: boolean;
   sparse?: boolean;
   output?: string;
   failing?: string;
   silent?: string;
-  size?: { columns: number; rows: number };
   processes?: Record<string, ForegroundOverride>;
   titles?: Record<string, string>;
 } = {}) => {
-  const directory = named ? undefined : await mkdtemp(join(tmpdir(), 'rex-fixture-'));
-  const socket = named ?? join(directory ?? '', 'server.sock');
+  const directory = await mkdtemp(join(tmpdir(), 'rex-fixture-'));
+  const socket = join(directory, 'server.sock');
   const written: string[] = [];
   const calls: Call[] = [];
   const statuses: Statuses = { records: new Map(STATUSES), lag: { ms: 0 } };
   const watchers = new Set<Socket>();
   const controls = { opened: 0, open: new Set<object>() };
-  const size = { columns: 80, rows: 24, ...sized };
-  const resize = sized ? { cols: sized.columns, rows: sized.rows } : { cols: 40, rows: 12 };
+  const size = { columns: 80, rows: 24 };
 
   const server = Bun.serve<{ path: string; attached: Set<string> }>({
     unix: socket,
@@ -469,15 +441,9 @@ export const rexFixture = async ({
     websocket: {
       message: (ws, raw) => {
         if (ws.data.path === DATA.path) {
-          data(
-            ws,
-            typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw),
-            resize,
-          );
+          data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
         } else {
           control(ws, String(raw), {
-            hostId,
-            hosts,
             neverEnds,
             written,
             calls,
@@ -537,8 +503,7 @@ export const rexFixture = async ({
       calls.filter((call) => call.method === method).map((call) => call.payload),
     [Symbol.asyncDispose]: async () => {
       await server.stop(true);
-
-      if (directory) await rm(directory, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true });
     },
   };
 };

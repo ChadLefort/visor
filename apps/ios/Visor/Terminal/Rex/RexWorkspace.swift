@@ -12,8 +12,8 @@ final class RexWorkspace {
   @ObservationIgnored var screens: [String: Terminal] = [:]
   private(set) var acting: RexAction?
   @ObservationIgnored weak var host: TerminalHost?
-  let list: RexList
   private let client: VisorClient
+  private let list: RexList
 
   init(client: VisorClient, list: RexList, session: String, block: String) {
     self.client = client
@@ -49,7 +49,7 @@ final class RexWorkspace {
     guard block != self.block || session != self.session else { return }
 
     do {
-      try host?.show(RexConnection(client: client, hostID: list.hostID, session: session, block: block))
+      try host?.show(RexConnection(client: client, session: session, block: block))
     } catch {
       failure = error.localizedDescription
       return
@@ -91,21 +91,19 @@ final class RexWorkspace {
   func run(_ action: RexAction) {
     let (session, block) = (self.session, self.block)
 
-    perform(action) { [list] client in
-      try await RexConnection.act(client, hostID: list.hostID, session: session, block: block, action)
-    }
+    perform(action) { client in try await RexConnection.act(client, session: session, block: block, action) }
   }
 
   func newWindow(in session: String) {
     let block = session == self.session ? self.block : nil
 
-    perform(.command(.newTab)) { [list] client in
-      try await RexConnection.act(client, hostID: list.hostID, session: session, block: block, .command(.newTab))
+    perform(.command(.newTab)) { client in
+      try await RexConnection.act(client, session: session, block: block, .command(.newTab))
     }
   }
 
   func startSession() {
-    perform(nil) { [list] in try await RexConnection.startSession($0, hostID: list.hostID) }
+    perform(nil) { try await RexConnection.startSession($0) }
   }
 
   func perform(
@@ -134,7 +132,6 @@ final class RexWorkspace {
 
 @Observable
 final class RexList {
-  let hostID: String?
   private(set) var sessions: RexSessions?
   private(set) var failure: String?
   private var statuses: [String: RexStatus] = [:]
@@ -147,8 +144,6 @@ final class RexList {
   /// So a list read that began before a stream change doesn't put back the status it replaced.
   @ObservationIgnored private var changedAt: [String: Int] = [:]
   @ObservationIgnored private var changes = 0
-
-  init(hostID: String?) { self.hostID = hostID }
 
   func status(of pane: RexSessions.Pane) -> RexStatus { statuses[pane.id] ?? .idle }
 
@@ -172,7 +167,7 @@ final class RexList {
     followers += 1
     stream?.stop()
 
-    let stream = RexConnection.statusStream(client, hostID: hostID)
+    let stream = RexConnection.statusStream(client)
 
     stream.start(
       onOpen: { [weak self] in await self?.load(client) },
@@ -231,7 +226,7 @@ final class RexList {
     let since = changes
 
     do {
-      let read = try await RexConnection.sessions(client, hostID: hostID)
+      let read = try await RexConnection.sessions(client)
 
       guard origin == server else { return }
 
