@@ -159,7 +159,7 @@ const line = (entry: object) => `${JSON.stringify(entry)}\n`;
 
 const cwd = '/work/visor';
 
-const follow = (home: string, program: string) => {
+const follow = (home: string, program: string, status: RexStatus = 'working') => {
   const service = createTerminalChatService({
     home: () => home,
     openFiles: async () => [],
@@ -171,7 +171,7 @@ const follow = (home: string, program: string) => {
   const snapshots: TerminalChatSnapshot[] = [];
 
   const stop = service.followPane(
-    { paneKey: 'rex:session:block', program, cwd, status: () => 'working' },
+    { paneKey: 'rex:session:block', program, cwd, status: () => status },
     (snapshot) => snapshots.push(snapshot),
   );
 
@@ -269,24 +269,35 @@ test.each(harnesses)(
   },
 );
 
-test.each<{ program: string; keys: string[] }>([
-  { program: 'claude', keys: ['\u0018\u0013'] },
-  { program: 'pi', keys: [] },
-])(
+const codexSaid = (message: string) =>
+  line({ type: 'event_msg', payload: { type: 'user_message', message } });
+
+const sendNowHarnesses = [
+  ...harnesses.map((harness) => ({
+    ...harness,
+    file: 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl',
+    keys: harness.program === 'claude' ? ['\u0018', '\u0013'] : [],
+  })),
+  {
+    program: 'codex',
+    folder: (home: string) => join(home, '.codex', 'sessions', '2026', '11', '26'),
+    file: 'rollout-2026-11-26-a.jsonl',
+    started:
+      line({ type: 'session_meta', payload: { id: 'cx-1', cwd } }) + codexSaid('Check the build'),
+    takes: codexSaid,
+    keys: ['\u001b'],
+  },
+];
+
+test.each(sendNowHarnesses)(
   "sends what is queued now with $program's own keys, and only while something waits",
-  async ({ program, keys }) => {
+  async ({ program, folder, file, started, takes, keys }) => {
     const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-    const harness = harnesses.find((entry) => entry.program === program);
-
-    const transcript = join(
-      harness?.folder(home) ?? home,
-      'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl',
-    );
-
+    const transcript = join(folder(home), file);
     const written: string[] = [];
 
-    mkdirSync(harness?.folder(home) ?? home, { recursive: true });
-    writeFileSync(transcript, harness?.started ?? '');
+    mkdirSync(folder(home), { recursive: true });
+    writeFileSync(transcript, started);
 
     const { service, snapshots, stop, queued, send } = follow(home, program);
 
@@ -310,7 +321,7 @@ test.each<{ program: string; keys: string[] }>([
       await sendNow();
       expect(written).toEqual(keys);
 
-      appendFileSync(transcript, harness?.takes('Also deploy afterwards') ?? '');
+      appendFileSync(transcript, takes('Also deploy afterwards'));
       await eventually(() => queued()?.length === 0);
       expect(snapshots.at(-1)?.canSendNow).toBeUndefined();
 
@@ -322,6 +333,29 @@ test.each<{ program: string; keys: string[] }>([
     }
   },
 );
+
+test("offers no send now while the agent isn't working, where Esc would answer its prompt", async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+
+  mkdirSync(claudeDirectory(home), { recursive: true });
+  writeFileSync(
+    join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
+    harnesses[0]?.started ?? '',
+  );
+
+  const { snapshots, stop, queued, send } = follow(home, 'claude', 'blocked');
+
+  try {
+    await eventually(() => snapshots.at(-1)?.state === 'ready');
+    await send('Also deploy afterwards');
+    await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
+    expect(snapshots.at(-1)?.status).toBe('blocked');
+    expect(snapshots.at(-1)?.canSendNow).toBeUndefined();
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
 
 test("clears a queued message when Claude Code's input box never takes it", async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));

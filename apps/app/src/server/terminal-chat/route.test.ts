@@ -461,6 +461,74 @@ describe('Rex & Terminals terminal chat routes', () => {
   });
 });
 
+describe('terminal chat send now', () => {
+  test("has a Web login shell's Claude Code take what the chat queued now", async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-term-send-now-'));
+    const cwd = join(home, 'proj');
+    const projectDir = join(home, '.claude', 'projects', encodePathSegment(cwd));
+    const written: string[] = [];
+
+    await mkdir(projectDir, { recursive: true });
+    await writeFile(
+      join(projectDir, 'sess-1.jsonl'),
+      `${JSON.stringify({ uuid: 'u1', type: 'user', cwd, message: { role: 'user', content: 'Check build' } })}\n`,
+    );
+
+    try {
+      const terminals: Terminals = {
+        open: (_id, directory) => directory,
+        subscribe: () => () => {},
+        close: () => {},
+        folder: (id) => (id === 'home' ? home : undefined),
+        foreground: async (id) =>
+          id === 'home' ? { pid: 501, program: 'claude', cwd } : undefined,
+        watchHarnesses: () => () => {},
+        replay: () => '',
+        write: (_id, data) => written.push(data),
+        resize: () => {},
+        closeAll: () => {},
+      };
+
+      const app = mountRoutes(
+        '/api',
+        createTerminalRoutes(
+          {
+            code: { terminalDirectory: async () => undefined },
+            conversations: { workingDirectory: async () => home },
+            agents,
+          },
+          terminals,
+          hooks,
+          createTerminalChatService({ home: () => home, openFiles: async () => [], pollMs: 80 }),
+        ),
+      );
+
+      const post = (path: string, body?: object) =>
+        app.request(`/api/terminals/home/${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+
+      const stream = await app.request('/api/terminals/home/chat/events');
+
+      const snapshots = await readSnapshots(stream, 2, async () => {
+        await post('keys', {
+          steps: [{ kind: 'key', key: 'enter' }],
+          message: { text: 'Also deploy', images: 0 },
+        });
+        written.length = 0;
+        await post('chat/send-now');
+      });
+
+      expect(snapshots.at(-1)?.canSendNow).toBe(true);
+      expect(written).toEqual(['\u0018', '\u0013']);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('safe-fs and process table helpers', () => {
   test('rejects symlinks and outside paths and aligns bounded tail to line boundary', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'visor-safe-fs-'));

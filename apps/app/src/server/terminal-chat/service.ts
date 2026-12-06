@@ -27,6 +27,7 @@ import type { Message } from '@visor/shared/types';
 
 import { homeDirectory } from '~/server/runtime/home';
 import { createSerial, serialize } from '~/server/runtime/serialize';
+import { GAP_AFTER_MS } from '~/server/terminals/key-steps';
 import type { Pause } from '~/server/terminals/key-steps';
 
 import { antigravityAdapter } from './adapters/antigravity';
@@ -246,10 +247,14 @@ const buildContext = (
 };
 
 // oxlint-disable-next-line visor/comments
-// The keys that take queued messages would dismiss a question on screen, and a subagent shown has
-// no queue of its own.
-const canSendNow = ({ harness, parsed, agentId, queued }: SnapshotFields) =>
-  Boolean(ADAPTERS[harness].sendNow) && !parsed.question && !agentId && queued.length > 0;
+// The keys that take queued messages answer a question or approval on screen instead, Esc ends a
+// turn a message to an idle agent just started, and a subagent shown has no queue of its own.
+const canSendNow = ({ harness, status, parsed, agentId, queued }: SnapshotFields) =>
+  Boolean(ADAPTERS[harness].sendNow) &&
+  (!status || status === 'working') &&
+  !parsed.question &&
+  !agentId &&
+  queued.length > 0;
 
 const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSnapshot => {
   const info = chatHarnessInfo(fields.harness);
@@ -915,12 +920,20 @@ const peekTranscript = async (
   };
 };
 
-const sendQueuedNow = (queued: QueuedPrompts, target: SendNowTarget) =>
+const sendQueuedNow = (queued: QueuedPrompts, target: SendNowTarget, pause: Pause) =>
   serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
     const harness = chatHarnessForProgram(await target.program());
     const keys = harness ? ADAPTERS[harness].sendNow : undefined;
 
-    if (keys) await queued.sendNow(target.paneKey, () => target.write(keys));
+    if (!keys) return;
+
+    await queued.sendNow(target.paneKey, async () => {
+      for (const [index, key] of keys.entries()) {
+        if (index > 0) await pause(GAP_AFTER_MS.key);
+
+        await target.write(key);
+      }
+    });
   });
 
 export const createTerminalChatService = ({
@@ -1008,7 +1021,8 @@ export const createTerminalChatService = ({
       }
     });
 
-  const sendNow = (target: SendNowTarget) => sendQueuedNow(queued, target);
+  const sendNow = (target: SendNowTarget) =>
+    sendQueuedNow(queued, target, pause ?? ((ms) => Bun.sleep(ms)));
 
   return { followPane, peekPane, typeMessage, sendNow };
 };

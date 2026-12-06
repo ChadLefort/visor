@@ -518,6 +518,6 @@ export const codexAdapter: TranscriptAdapter = {
   enrich: enrichCodex,
   // oxlint-disable-next-line visor/comments
   // Esc while a steer waits for the next tool call interrupts the turn and submits it.
-  sendNow: '\u001b',
+  sendNow: ['\u001b'],
   subagents: listCodexSubagents,
 };
