@@ -78,6 +78,7 @@ struct SitesView: View {
               Button("Remove", systemImage: "trash", role: .destructive) { app.sites.forget(site) }.swipe(.destroy)
             }
           }
+          .swipeRowBackground(row: site.id, of: app.sites.stopped.map(\.id))
       }
     } header: {
       HStack {

@@ -14,7 +14,6 @@ struct ChatsView: View {
   @State private var frames = HeaderFrames()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
-  @State private var swiped: String?
 
   var body: some View {
     let sections = app.dashboard.map(self.sections)
@@ -334,7 +333,7 @@ struct ChatsView: View {
       ConversationRow(item: item, trailing: trailing, icon: icon)
     }
     .conversationMenu(item, swipes: .chats)
-    .swipeRowBackground(background, row: item.id, of: section.map(\.id), swiped: $swiped)
+    .swipeRowBackground(background, row: item.id, of: section.map(\.id))
   }
 }
 
@@ -343,7 +342,6 @@ struct ArchivedView: View {
   @State private var archived = Resource<[Ticket]>()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
-  @State private var swiped: String?
 
   var body: some View {
     let items = archived.value ?? []
@@ -351,7 +349,7 @@ struct ArchivedView: View {
     List(items, selection: $picked) { item in
       NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
         .conversationMenu(item, swipes: .archived)
-        .swipeRowBackground(row: item.id, of: items.map(\.id), swiped: $swiped)
+        .swipeRowBackground(row: item.id, of: items.map(\.id))
     }
     .listScreen()
     .pageTitle("Archived")

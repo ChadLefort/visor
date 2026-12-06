@@ -104,7 +104,7 @@ extension View {
   }
 
   func rexDropRow(
-    _ target: RexDropTarget, drag: RexListDrag, cornerRadius: CGFloat = TerminalsView.cardCorner,
+    _ target: RexDropTarget, drag: RexListDrag, cornerRadius: CGFloat = SwipeRowPanel.corner,
     workspace: RexWorkspace? = nil, on visor: RexTarget? = nil
   ) -> some View {
     modifier(RexDropRow(target: target, drag: drag, cornerRadius: cornerRadius, workspace: workspace, visor: visor))

@@ -61,6 +61,7 @@ struct MemoryEntriesView: View {
         .iconSwipeActions {
           Button("Remove", systemImage: "trash", role: .destructive) { removing = entry }.swipe(.destroy)
         }
+        .swipeRowBackground(row: entry.id, of: memory.shown(flaggedOnly: flaggedOnly && flagged > 0).map(\.id))
         .confirmationDialog("Remove this entry?", isPresented: $removing.presents(entry), titleVisibility: .visible) {
           Button("Remove", role: .destructive) {
             act("Couldn't remove the entry") { try await $0.changeMemoryEntry(in: id, entry: entry.text, to: nil) }

@@ -14,37 +14,55 @@ extension View {
   // oxlint-disable-next-line visor/comments
   /// A list row's background doesn't take the environment of the row it's set on, so it's told outright
   /// when the row's swipe buttons show, or a row beside it slides out and it rounds the corners facing it.
-  func swipeRowBackground<ID: Hashable & Sendable>(
-    _ color: Color = Palette.panel, row id: ID, of ids: [ID], swiped: Binding<ID?>
-  ) -> some View {
+  func swipeRowBackground<ID: Hashable>(_ color: Color = Palette.panel, row id: ID, of ids: [ID]) -> some View {
     let index = ids.firstIndex(of: id)
 
     return modifier(
       SwipeRowBackground(
-        color: color, id: id, above: index.flatMap { $0 > ids.startIndex ? ids[$0 - 1] : nil },
-        below: index.flatMap { $0 + 1 < ids.endIndex ? ids[$0 + 1] : nil }, swiped: swiped))
+        color: color, id: AnyHashable(id),
+        above: index.flatMap { $0 > ids.startIndex ? AnyHashable(ids[$0 - 1]) : nil },
+        below: index.flatMap { $0 + 1 < ids.endIndex ? AnyHashable(ids[$0 + 1]) : nil }))
+  }
+
+  func swipeRows() -> some View {
+    modifier(SwipeRows())
   }
 }
 
-private struct SwipeRowBackground<ID: Hashable & Sendable>: ViewModifier {
-  let color: Color
-  let id: ID
-  let above: ID?
-  let below: ID?
-  @Binding var swiped: ID?
+@Observable private final class SwipedRow {
+  var id: AnyHashable?
+}
+
+private struct SwipeRows: ViewModifier {
+  @State private var swiped = SwipedRow()
 
   func body(content: Content) -> some View {
-    let open = swiped == id
-    let top = above != nil && swiped == above
-    let bottom = below != nil && swiped == below
-    let corner = SwipeRowPanel.neighborCorner
+    content.environment(\.swipedRow, swiped)
+  }
+}
+
+private struct SwipeRowBackground: ViewModifier {
+  let color: Color
+  let id: AnyHashable
+  let above: AnyHashable?
+  let below: AnyHashable?
+  @Environment(\.swipedRow) private var list
+  @State private var own = SwipedRow()
+
+  func body(content: Content) -> some View {
+    let swiped = list ?? own
+    let open = swiped.id == id
+    let top = above != nil && swiped.id == above
+    let bottom = below != nil && swiped.id == below
+    let corner = SwipeRowPanel.corner
 
     content
-      .onPreferenceChange(SwipeOpenKey.self) { [id, swiped = $swiped] shown in
+      .background(CellClip(clips: !open))
+      .onPreferenceChange(SwipeOpenKey.self) { [id] shown in
         if shown {
-          swiped.wrappedValue = id
-        } else if swiped.wrappedValue == id {
-          swiped.wrappedValue = nil
+          swiped.id = id
+        } else if swiped.id == id {
+          swiped.id = nil
         }
       }
       .listRowSeparator(open || top ? .hidden : .automatic, edges: .top)
@@ -57,6 +75,47 @@ private struct SwipeRowBackground<ID: Hashable & Sendable>: ViewModifier {
             RectangleCornerRadii(
               topLeading: top ? corner : 0, bottomLeading: bottom ? corner : 0, bottomTrailing: bottom ? corner : 0,
               topTrailing: top ? corner : 0)))
+  }
+}
+
+// oxlint-disable-next-line visor/comments
+/// A list masks each row's cell to its card, which cuts the sliding pill square at the card's edge. Lifting the mask
+/// while the row is open lets the pill slide past the edge, as it does on the Terminals cards.
+private struct CellClip: UIViewRepresentable {
+  let clips: Bool
+
+  final class Coordinator {
+    var mask: UIView?
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator() }
+
+  func makeUIView(context: Context) -> UIView {
+    let view = UIView()
+
+    view.isUserInteractionEnabled = false
+
+    return view
+  }
+
+  func updateUIView(_ view: UIView, context: Context) {
+    let clips = clips
+    let saved = context.coordinator
+
+    Task { @MainActor in
+      var parent = view.superview
+
+      while let current = parent, !(current is UICollectionViewCell) { parent = current.superview }
+      guard let cell = parent else { return }
+
+      if clips {
+        if cell.mask == nil { cell.mask = saved.mask }
+        saved.mask = nil
+      } else if let mask = cell.mask {
+        saved.mask = mask
+        cell.mask = nil
+      }
+    }
   }
 }
 
@@ -81,7 +140,7 @@ private struct IconSwipeActions<Actions: View>: ViewModifier {
 }
 
 struct SwipeRowPanel: View {
-  static let neighborCorner: CGFloat = 22
+  static let corner: CGFloat = 22
 
   @Environment(\.swipeOpen) private var open
   @Environment(\.rowCorners) private var corners
@@ -108,6 +167,7 @@ struct SwipeOpenKey: PreferenceKey {
 extension EnvironmentValues {
   @Entry fileprivate var swipeOpen = false
   @Entry var rowCorners = RectangleCornerRadii()
+  @Entry fileprivate var swipedRow: SwipedRow?
 }
 
 enum SwipeKind {

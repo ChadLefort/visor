@@ -53,7 +53,9 @@ struct GithubView: View {
           RepositoryCard(name: group.repository, count: group.pulls.count) {
             ForEach(GithubPulls.entries(group.pulls)) { entry in
               switch entry {
-              case .pull(let pull): PullLink(pull: pull) { await load() }
+              case .pull(let pull):
+                PullLink(pull: pull) { await load() }
+                  .swipeRowBackground(row: entry.id, of: GithubPulls.entries(group.pulls).map(\.id))
               case .stack(let stack): StackRows(stack: stack) { await load() }
               }
             }
@@ -376,7 +378,10 @@ private struct StackRows: View {
 
   var body: some View {
     DisclosureGroup(isExpanded: $expanded.animation(.snappy)) {
-      ForEach(stack.pulls) { PullLink(pull: $0, step: $0.stack?.position, changed: changed) }
+      ForEach(stack.pulls) { pull in
+        PullLink(pull: pull, step: pull.stack?.position, changed: changed)
+          .swipeRowBackground(row: pull.id, of: stack.pulls.map(\.id))
+      }
 
       if stack.pulls.last?.stack?.position == 1, let base = stack.pulls.last?.base {
         HStack(spacing: 8) {

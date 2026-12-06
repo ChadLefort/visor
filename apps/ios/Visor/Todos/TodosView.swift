@@ -99,6 +99,7 @@ struct TodosView: View {
           .iconSwipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("Delete", systemImage: "trash", role: .destructive) { deleting = todo }.swipe(.destroy)
           }
+          .swipeRowBackground(row: todo.id, of: todos.map(\.id))
           .todoDeletion(todo, isPresented: $deleting.presents(todo))
         }
       }

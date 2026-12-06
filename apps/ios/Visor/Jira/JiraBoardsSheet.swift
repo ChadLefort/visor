@@ -37,14 +37,14 @@ struct JiraBoardsSheet: View {
 
         if !opened.isEmpty {
           Section("Saved") {
-            ForEach(opened) { row($0) }
+            ForEach(opened) { row($0, in: opened) }
           }
           .listRowBackground(Palette.panel)
         }
 
         ForEach(JiraBoardList.grouped(shown)) { group in
           Section {
-            ForEach(group.boards) { row($0) }
+            ForEach(group.boards) { row($0, in: group.boards) }
           } header: {
             HStack(spacing: 6) {
               Text(group.name)
@@ -55,6 +55,7 @@ struct JiraBoardsSheet: View {
         }
       }
       .disabled(busy)
+      .swipeRows()
       .scrollContentBackground(.hidden)
       .navigationTitle("Boards")
       .navigationBarTitleDisplayMode(.inline)
@@ -72,7 +73,7 @@ struct JiraBoardsSheet: View {
     .failureAlert()
   }
 
-  private func row(_ board: JiraBoardSummary) -> some View {
+  private func row(_ board: JiraBoardSummary, in boards: [JiraBoardSummary]) -> some View {
     Button {
       Task { await pick(board) }
     } label: {
@@ -92,6 +93,7 @@ struct JiraBoardsSheet: View {
         Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }.swipe(.pin)
       }
     }
+    .swipeRowBackground(row: board.id, of: boards.map(\.id))
     .accessibilityAddTraits(board.id == current ? .isSelected : [])
   }
 

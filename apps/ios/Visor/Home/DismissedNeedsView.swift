@@ -10,10 +10,10 @@ struct DismissedNeedsView: View {
       Section {
         ForEach(dismissed) { dismissal in
           DismissedNeedRow(dismissal: dismissal)
-            .listRowBackground(Palette.panel)
             .iconSwipeActions(edge: .leading) {
               Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }.swipe(.undo)
             }
+            .swipeRowBackground(row: dismissal.id, of: dismissed.map(\.id))
             .contextMenu {
               Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }
             }

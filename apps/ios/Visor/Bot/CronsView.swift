@@ -28,6 +28,7 @@ struct CronsView: View {
               }
               .swipe(.run)
             }
+            .swipeRowBackground(row: cron.id, of: crons.map(\.id))
             .contextMenu { CronRunButton(cron: cron) }
             .cronDeletion(cron, isPresented: $deleting.presents(cron))
         }

@@ -143,6 +143,7 @@ struct CalendarView: View {
                 Button("Delete", systemImage: "trash", role: .destructive) { deleting = event }.swipe(.destroy)
               }
             }
+            .swipeRowBackground(row: event.id, of: day.map(\.id))
             .eventDeletion(event, isPresented: $deleting.presents(event)) { Task { await load() } }
           }
         }

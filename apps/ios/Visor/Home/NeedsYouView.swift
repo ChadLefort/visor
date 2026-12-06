@@ -71,13 +71,13 @@ struct NeedsYouView: View {
         ForEach(rows) { row in
           NeedRowView(row: row)
             .listRowInsets(EdgeInsets())
-            .listRowBackground(Palette.panel)
             .iconSwipeActions(edge: .leading) {
               swipe(row, NeedRow.Action.snooze, symbol: "alarm", kind: .snooze)
             }
             .iconSwipeActions(edge: .trailing) {
               swipe(row, NeedRow.Action.dismiss, symbol: "eye.slash", kind: .archive)
             }
+            .swipeRowBackground(row: row.id, of: rows.map(\.id))
         }
       }
     }

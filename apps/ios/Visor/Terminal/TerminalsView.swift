@@ -4,8 +4,6 @@ import VisorKit
 /// Uses cards in a `ScrollView` rather than a `List` because a `List` row's drop destination never
 /// receives a dragged pane on iOS.
 struct TerminalsView: View {
-  static let cardCorner: CGFloat = 22
-
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage(TerminalSettings.collapsedRexSessions) private var collapsedIDs = ""
@@ -475,7 +473,7 @@ private struct TerminalCard<Content: View>: View {
   }
 
   private func corners(first: Bool, last: Bool) -> RectangleCornerRadii {
-    let corner = TerminalsView.cardCorner
+    let corner = SwipeRowPanel.corner
 
     return RectangleCornerRadii(
       topLeading: first ? corner : 0, bottomLeading: last ? corner : 0, bottomTrailing: last ? corner : 0,
@@ -556,7 +554,7 @@ extension View {
       .frame(minHeight: 52)
       .background(SwipeRowPanel(color: pressed ? Palette.active : Palette.panel))
       .contentShape(.rect)
-      .contentShape(.contextMenuPreview, .rect(cornerRadius: TerminalsView.cardCorner))
-      .contentShape(.dragPreview, .rect(cornerRadius: TerminalsView.cardCorner))
+      .contentShape(.contextMenuPreview, .rect(cornerRadius: SwipeRowPanel.corner))
+      .contentShape(.dragPreview, .rect(cornerRadius: SwipeRowPanel.corner))
   }
 }

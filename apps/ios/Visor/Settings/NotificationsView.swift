@@ -131,6 +131,7 @@ struct PushDevicesSection: View {
         .iconSwipeActions {
           Button("Remove", systemImage: "trash", role: .destructive) { removing = device }.swipe(.destroy)
         }
+        .swipeRowBackground(row: device.id, of: push.devices.map(\.id))
         .contextMenu {
           Button("Remove", systemImage: "trash", role: .destructive) { removing = device }
         }

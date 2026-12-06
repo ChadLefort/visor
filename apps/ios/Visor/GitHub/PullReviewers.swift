@@ -29,6 +29,7 @@ struct PullReviewersSection: View {
                 .swipe(.other)
               }
             }
+            .swipeRowBackground(row: reviewer.id, of: detail.reviewers.map(\.id))
             .confirmationDialog(
               "Take back the review request for \(Self.name(reviewer))?", isPresented: $removing.presents(reviewer),
               titleVisibility: .visible

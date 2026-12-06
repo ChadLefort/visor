@@ -247,6 +247,7 @@ struct JiraIssueView: View {
         .iconSwipeActions(edge: .leading) {
           Button("Reply", systemImage: "arrowshape.turn.up.left") { reply(to: item) }.swipe(.other)
         }
+        .swipeRowBackground(row: item.id, of: detail.comments.map(\.id))
       }
 
       HStack(alignment: .bottom, spacing: 8) {

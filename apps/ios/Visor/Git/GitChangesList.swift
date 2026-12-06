@@ -68,8 +68,12 @@ struct GitChangesList: View {
     -> some View
   {
     Section {
-      FileTreeRows(rows: side.wrappedValue.tree.rows(side.wrappedValue.browsing), browsing: side.browsing) { row in
-        if let file = side.wrappedValue.files[row.path] { fileRow(row, file, isStaged: isStaged) }
+      let rows = side.wrappedValue.tree.rows(side.wrappedValue.browsing)
+
+      FileTreeRows(rows: rows, browsing: side.browsing) { row in
+        if let file = side.wrappedValue.files[row.path] {
+          fileRow(row, file, isStaged: isStaged).swipeRowBackground(row: row.path, of: rows.map(\.path))
+        }
       }
     } header: {
       HStack {
