@@ -59,7 +59,8 @@ const changed = async (draft: Draft, from: string, ms: number, pause: Pause) => 
 // oxlint-disable-next-line visor/comments
 // Agent TUIs drop a Return that lands while they still handle a paste, and Claude Code puts a pasted
 // path in only once it has read the file, after anything typed meanwhile. So where the agent's input
-// box can be read, each paste waits to show there, and Return counts once the box empties.
+// box can be read, each paste waits to show there, and Return counts once the box stops showing the
+// message. Claude Code can put a hint such as "Press up to edit queued messages" in the emptied box.
 export const typeSteps = async (
   { write, draft, pause = (ms) => Bun.sleep(ms) }: Typist,
   steps: readonly TerminalChatKeyStep[],
@@ -88,7 +89,9 @@ export const typeSteps = async (
   for (let tries = 0; tries < ENTER_TRIES; tries += 1) {
     await write(encodeKeyStep(last));
 
-    if (!(await waitFor(draft, (box) => !box, ENTER_MS, pause))) return;
+    const after = await waitFor(draft, (box) => !box || box !== shown, ENTER_MS, pause);
+
+    if (!after || after !== shown) return;
   }
 
   throw new Error("The agent didn't take the message. It's still in its input box.");

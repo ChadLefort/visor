@@ -292,6 +292,42 @@ test('types key steps into a pane, refusing raw bytes', async () => {
   expect((await keys([])).status).toBe(400);
 });
 
+test('presses Return again when Claude Code in a Rex pane keeps the message in its input box', async () => {
+  const rule = '─'.repeat(40);
+
+  await using rex = await rexFixture({
+    output: (written) => {
+      const typed = written
+        .filter((data) => data.startsWith('\u001b[200~'))
+        .map((data) => data.slice(6, -6));
+
+      const taken = written.filter((data) => data === '\r').length > 1;
+
+      return [rule, `❯ ${taken ? '' : typed.join('')}`, rule, ''].join('\n');
+    },
+  });
+
+  rex.runs(rex.block, { cwd: '/work/visor', name: 'claude', argv0: 'claude' });
+
+  const sent = await routes(rex.socket).request(
+    `/api/rex/blocks/${rex.session}/${rex.block}/keys`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        steps: [
+          { kind: 'paste', text: 'Ship it' },
+          { kind: 'key', key: 'enter' },
+        ],
+        message: { text: 'Ship it', images: 0 },
+      }),
+    },
+  );
+
+  expect(await sent.json()).toEqual({ ok: true });
+  expect(rex.written).toEqual(['\u001b[200~Ship it\u001b[201~', '\r', '\r']);
+});
+
 test('a new session can start an installed agent in one of the owner’s projects', async () => {
   await using rex = await rexFixture();
 

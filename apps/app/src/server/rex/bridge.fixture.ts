@@ -202,6 +202,8 @@ type Payload = {
   before_window_id?: string;
 };
 
+type Output = string | ((written: readonly string[]) => string);
+
 type ForegroundOverride = {
   cwd?: string;
   home?: string;
@@ -348,7 +350,7 @@ type Recorded = {
   written: string[];
   calls: Call[];
   sparse: boolean;
-  output: string;
+  output: Output;
   size: { columns: number; rows: number };
   failing?: string;
   silent?: string;
@@ -431,7 +433,7 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     payload = respond(written, message.method, message.payload, {
       neverEnds,
       sparse,
-      output,
+      output: typeof output === 'function' ? output(written) : output,
       size,
       statuses,
       processes,
@@ -524,7 +526,7 @@ export const rexFixture = async ({
   twoSessions?: boolean;
   neverEnds?: boolean;
   sparse?: boolean;
-  output?: string;
+  output?: Output;
   failing?: string;
   silent?: string;
   processes?: Record<string, ForegroundOverride>;

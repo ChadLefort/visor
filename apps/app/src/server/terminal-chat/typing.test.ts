@@ -9,7 +9,7 @@ const SPACE: TerminalChatKeyStep = { kind: 'key', key: 'space' };
 const paste = (text: string): TerminalChatKeyStep => ({ kind: 'paste', text });
 const instantly = async () => {};
 
-const inputBox = ({ drawnAfter = 0, pasteLag = 0, dropsReturns = 0 } = {}) => {
+const inputBox = ({ drawnAfter = 0, pasteLag = 0, dropsReturns = 0, emptyShows = '' } = {}) => {
   const typed: { data: string; box: string }[] = [];
   let box = '';
   let reads = 0;
@@ -26,7 +26,7 @@ const inputBox = ({ drawnAfter = 0, pasteLag = 0, dropsReturns = 0 } = {}) => {
       pending = undefined;
     }
 
-    return box;
+    return box || emptyShows;
   };
 
   const write = (data: string) => {
@@ -70,6 +70,14 @@ test('presses Return again when the agent drops it', async () => {
   await typeSteps({ ...agent, pause: instantly }, [paste('hi'), ENTER]);
 
   expect(agent.typed.map(({ data }) => data)).toEqual(['\u001b[200~hi\u001b[201~', '\r', '\r']);
+});
+
+test('counts Return as taken when the emptied box shows a hint instead', async () => {
+  const agent = inputBox({ emptyShows: 'Press up to edit queued messages' });
+
+  await typeSteps({ ...agent, pause: instantly }, [paste('hi'), ENTER]);
+
+  expect(agent.typed.map(({ data }) => data)).toEqual(['\u001b[200~hi\u001b[201~', '\r']);
 });
 
 test("fails when the agent never takes the message, so it isn't shown as queued", async () => {
