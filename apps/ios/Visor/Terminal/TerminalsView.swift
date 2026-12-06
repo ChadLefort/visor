@@ -231,14 +231,14 @@ struct RexHostHeader: View {
   var body: some View {
     HStack(spacing: 8) {
       GroupHeader(
-        title: name, count: sessions, counting: "sessions", closed: folded, fold: fold, moves: moves, lift: lift,
-        landing: landing
+        title: name, count: sessions, counting: "sessions", closed: folded, fold: fold, moves: moves, lift: lift
       ) {
         InstanceBadge(name: name, icon: icon, color: color, size: 20).opacity(online ? 1 : 0.4)
       }
 
       if let new { new }
     }
+    .headerLanding(landing)
     .padding(.horizontal, 16)
     .padding(.top, 28)
   }

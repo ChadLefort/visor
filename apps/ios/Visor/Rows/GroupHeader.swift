@@ -42,6 +42,9 @@ struct GroupHeader<Icon: View>: View {
           .background(tint?.opacity(0.18) ?? Palette.panelLight, in: .capsule)
         Spacer(minLength: 0)
       }
+      // oxlint-disable-next-line visor/comments
+      // Fading a row that holds a Menu ends the hold's touch, so only the label fades.
+      .opacity(dragged ? 0.4 : 1)
       .overlay { ScrollHold(duration: .milliseconds(500), tapped: fold, changed: hold) }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("\(title), \(count) \(counting)")

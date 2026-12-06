@@ -17,6 +17,8 @@ struct HeldHeader: Equatable {
   let over: String?
 }
 
+nonisolated private let landingHeight = headerPlusSize + 12
+
 struct HeaderLanding {
   let id: String
   let frames: HeaderFrames
@@ -45,17 +47,16 @@ extension View {
     onGeometryChange(for: CGRect.self) {
       let frame = $0.frame(in: .global)
 
-      return frame.insetBy(dx: 0, dy: min(0, (frame.height - headerPlusSize) / 2))
+      return frame.insetBy(dx: 0, dy: min(0, (frame.height - landingHeight) / 2))
     } action: {
       if let landing { landing.frames.set(landing.id, $0) }
     }
     .onDisappear { if let landing { landing.frames.forget(landing.id) } }
-    .opacity(landing.map { $0.held?.id == $0.id } == true ? 0.4 : 1)
     .background {
       Capsule()
         .fill(landing.map { $0.held?.over == $0.id } == true ? Palette.accent.opacity(0.18) : .clear)
         .padding(.horizontal, -8)
-        .frame(minHeight: headerPlusSize)
+        .frame(minHeight: landingHeight)
     }
   }
 }
