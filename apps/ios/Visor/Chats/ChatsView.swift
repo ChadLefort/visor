@@ -14,6 +14,7 @@ struct ChatsView: View {
   @State private var frames = HeaderFrames()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
+  @State private var swiped: String?
 
   var body: some View {
     let sections = app.dashboard.map(self.sections)
@@ -25,7 +26,9 @@ struct ChatsView: View {
         if !needs.isEmpty {
           Section {
             if !folded.contains(Self.needsKey) {
-              ForEach(showAll ? needs : Array(needs.prefix(6))) { row($0) }
+              let shown = showAll ? needs : Array(needs.prefix(6))
+
+              ForEach(shown) { row($0, in: shown) }
 
               if needs.count > 6 && !showAll {
                 Button("Show \(needs.count - 6) more") { withAnimation { showAll = true } }
@@ -45,7 +48,7 @@ struct ChatsView: View {
 
         if !sections.pinned.isEmpty {
           Section {
-            if !folded.contains(Self.pinnedKey) { ForEach(sections.pinned) { row($0) } }
+            if !folded.contains(Self.pinnedKey) { ForEach(sections.pinned) { row($0, in: sections.pinned) } }
           } header: {
             GroupHeader(
               title: "Pinned", count: sections.pinned.count, closed: folded.contains(Self.pinnedKey),
@@ -58,7 +61,7 @@ struct ChatsView: View {
 
         if !sections.general.isEmpty {
           Section {
-            if !folded.contains(Self.chatsKey) { ForEach(sections.general) { row($0) } }
+            if !folded.contains(Self.chatsKey) { ForEach(sections.general) { row($0, in: sections.general) } }
           } header: {
             GroupHeader(
               title: "Chats", count: sections.general.count, closed: folded.contains(Self.chatsKey),
@@ -72,7 +75,7 @@ struct ChatsView: View {
         ForEach(sections.groups) { group in
           Section {
             if !folded.contains(group.project.path) {
-              ForEach(group.chats) { row($0, background: group.project.rowBackground) }
+              ForEach(group.chats) { row($0, in: group.chats, background: group.project.rowBackground) }
             }
           } header: {
             projectHeader(group, order: sections.order)
@@ -83,7 +86,7 @@ struct ChatsView: View {
           Section {
             if !folded.contains(Self.snoozedKey) {
               ForEach(sections.snoozed) { item in
-                row(item, trailing: item.snoozed.map(Self.when), icon: "alarm")
+                row(item, in: sections.snoozed, trailing: item.snoozed.map(Self.when), icon: "alarm")
               }
             }
           } header: {
@@ -324,13 +327,14 @@ struct ChatsView: View {
   }
 
   private func row(
-    _ item: Ticket, trailing: String? = nil, icon: String? = nil, background: Color = Palette.panel
+    _ item: Ticket, in section: [Ticket], trailing: String? = nil, icon: String? = nil,
+    background: Color = Palette.panel
   ) -> some View {
     NavigationLink(value: Route.conversation(item.key)) {
       ConversationRow(item: item, trailing: trailing, icon: icon)
     }
     .conversationMenu(item, swipes: .chats)
-    .swipeRowBackground(background)
+    .swipeRowBackground(background, row: item.id, of: section.map(\.id), swiped: $swiped)
   }
 }
 
@@ -339,12 +343,15 @@ struct ArchivedView: View {
   @State private var archived = Resource<[Ticket]>()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
+  @State private var swiped: String?
 
   var body: some View {
-    List(archived.value ?? [], selection: $picked) { item in
+    let items = archived.value ?? []
+
+    List(items, selection: $picked) { item in
       NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
         .conversationMenu(item, swipes: .archived)
-        .swipeRowBackground()
+        .swipeRowBackground(row: item.id, of: items.map(\.id), swiped: $swiped)
     }
     .listScreen()
     .pageTitle("Archived")

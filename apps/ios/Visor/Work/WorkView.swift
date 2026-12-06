@@ -6,6 +6,7 @@ struct WorkView: View {
   @State private var filter = Filter.open
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
+  @State private var swiped: String?
 
   enum Filter: String, CaseIterable {
     case open = "Open"
@@ -35,13 +36,15 @@ struct WorkView: View {
       }
 
       ForEach(order, id: \.self) { stage in
+        let tickets = (stages[stage] ?? []).sorted { Self.first($0, $1, waiting) }
+
         Section {
-          ForEach((stages[stage] ?? []).sorted { Self.first($0, $1, waiting) }) { ticket in
+          ForEach(tickets) { ticket in
             NavigationLink(value: Route.conversation(ticket.key)) {
               row(ticket)
             }
             .conversationMenu(ticket, swipes: .work)
-            .swipeRowBackground()
+            .swipeRowBackground(row: ticket.id, of: tickets.map(\.id), swiped: $swiped)
           }
         } header: {
           HStack {

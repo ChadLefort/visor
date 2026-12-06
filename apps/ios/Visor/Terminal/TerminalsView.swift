@@ -435,28 +435,42 @@ private struct RexPaneLabel: View {
 }
 
 // oxlint-disable-next-line visor/comments
-/// Each row draws its own share of the card, without clipping, so a swiped row can slide out of it as a pill.
+/// Each row draws its own share of the card, without clipping, so a swiped row can slide out of it as a pill
+/// and the rows beside it round the corners that face it.
 private struct TerminalCard<Content: View>: View {
   @ViewBuilder let content: Content
+  @State private var swiped: Subview.ID?
 
   var body: some View {
     VStack(spacing: 0) {
       Group(subviews: content) { rows in
         ForEach(rows) { row in
-          let corners = corners(first: row.id == rows.first?.id, last: row.id == rows.last?.id)
+          let index = rows.firstIndex { $0.id == row.id } ?? rows.startIndex
+          let above = index > rows.startIndex ? rows[index - 1].id : nil
+          let below = index < rows.endIndex - 1 ? rows[index + 1].id : nil
+          let corners = corners(first: above == nil || above == swiped, last: below == nil || below == swiped)
 
-          if row.id != rows.first?.id {
+          if let above {
             Divider().overlay(Palette.border).padding(.leading, 52).background(Palette.panel)
+              .opacity(swiped == above || swiped == row.id ? 0 : 1)
           }
 
           row
             .environment(\.rowCorners, corners)
+            .onPreferenceChange(SwipeOpenKey.self) { [swiped = $swiped, id = row.id] open in
+              if open {
+                swiped.wrappedValue = id
+              } else if swiped.wrappedValue == id {
+                swiped.wrappedValue = nil
+              }
+            }
             .backgroundPreferenceValue(SwipeOpenKey.self) { open in
               if !open { UnevenRoundedRectangle(cornerRadii: corners).fill(Palette.panel) }
             }
         }
       }
     }
+    .animation(.snappy, value: swiped)
     .padding(.top, 20)
   }
 

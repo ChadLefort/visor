@@ -13,20 +13,50 @@ extension View {
 
   // oxlint-disable-next-line visor/comments
   /// A list row's background doesn't take the environment of the row it's set on, so it's told outright
-  /// when the row's swipe buttons show.
-  func swipeRowBackground(_ color: Color = Palette.panel) -> some View {
-    modifier(SwipeRowBackground(color: color))
+  /// when the row's swipe buttons show, or a row beside it slides out and it rounds the corners facing it.
+  func swipeRowBackground<ID: Hashable & Sendable>(
+    _ color: Color = Palette.panel, row id: ID, of ids: [ID], swiped: Binding<ID?>
+  ) -> some View {
+    let index = ids.firstIndex(of: id)
+
+    return modifier(
+      SwipeRowBackground(
+        color: color, id: id, above: index.flatMap { $0 > ids.startIndex ? ids[$0 - 1] : nil },
+        below: index.flatMap { $0 + 1 < ids.endIndex ? ids[$0 + 1] : nil }, swiped: swiped))
   }
 }
 
-private struct SwipeRowBackground: ViewModifier {
+private struct SwipeRowBackground<ID: Hashable & Sendable>: ViewModifier {
   let color: Color
-  @State private var open = false
+  let id: ID
+  let above: ID?
+  let below: ID?
+  @Binding var swiped: ID?
 
   func body(content: Content) -> some View {
+    let open = swiped == id
+    let top = above != nil && swiped == above
+    let bottom = below != nil && swiped == below
+    let corner = SwipeRowPanel.neighborCorner
+
     content
-      .onPreferenceChange(SwipeOpenKey.self) { open = $0 }
-      .listRowBackground(SwipeRowPanel(color: color).environment(\.swipeOpen, open))
+      .onPreferenceChange(SwipeOpenKey.self) { [id, swiped = $swiped] shown in
+        if shown {
+          swiped.wrappedValue = id
+        } else if swiped.wrappedValue == id {
+          swiped.wrappedValue = nil
+        }
+      }
+      .listRowSeparator(open || top ? .hidden : .automatic, edges: .top)
+      .listRowSeparator(open || bottom ? .hidden : .automatic, edges: .bottom)
+      .listRowBackground(
+        SwipeRowPanel(color: color)
+          .environment(\.swipeOpen, open)
+          .environment(
+            \.rowCorners,
+            RectangleCornerRadii(
+              topLeading: top ? corner : 0, bottomLeading: bottom ? corner : 0, bottomTrailing: bottom ? corner : 0,
+              topTrailing: top ? corner : 0)))
   }
 }
 
@@ -51,6 +81,8 @@ private struct IconSwipeActions<Actions: View>: ViewModifier {
 }
 
 struct SwipeRowPanel: View {
+  static let neighborCorner: CGFloat = 22
+
   @Environment(\.swipeOpen) private var open
   @Environment(\.rowCorners) private var corners
   let color: Color
@@ -59,6 +91,7 @@ struct SwipeRowPanel: View {
     UnevenRoundedRectangle(cornerRadii: open ? pill : corners)
       .fill(color)
       .animation(.snappy, value: open)
+      .animation(.snappy, value: corners)
   }
 
   private var pill: RectangleCornerRadii {
