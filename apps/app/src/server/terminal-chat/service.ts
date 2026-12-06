@@ -27,6 +27,7 @@ import type { Message } from '@visor/shared/types';
 
 import { homeDirectory } from '~/server/runtime/home';
 import { createSerial, serialize } from '~/server/runtime/serialize';
+import type { Pause } from '~/server/terminals/key-steps';
 
 import { antigravityAdapter } from './adapters/antigravity';
 import { claudeAdapter } from './adapters/claude';
@@ -916,6 +917,7 @@ export const createTerminalChatService = ({
   providerUsage,
   debounceMs = 100,
   pollMs = 1000,
+  pause,
 }: {
   home?: () => string;
   openFiles?: OpenFilesReader;
@@ -923,6 +925,7 @@ export const createTerminalChatService = ({
   providerUsage?: ProviderUsageReader;
   debounceMs?: number;
   pollMs?: number;
+  pause?: Pause;
 } = {}) => {
   const matcher = createSessionMatcher({ openFiles });
   const modelCatalog = createTerminalModelCatalog(models);
@@ -982,7 +985,7 @@ export const createTerminalChatService = ({
 
       try {
         await typeSteps(
-          { write: target.write, draft: message ? await draftOf(target) : undefined },
+          { write: target.write, draft: message ? await draftOf(target) : undefined, pause },
           steps,
         );
       } catch (error) {

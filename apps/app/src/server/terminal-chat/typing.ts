@@ -16,8 +16,8 @@ const STILL_MS = 200;
 // oxlint-disable-next-line visor/comments
 // A new session draws its input box only once it has started, and Claude Code reads a pasted
 // image path before it shows the image. Either can take seconds.
-const COMPOSER_MS = 15_000;
-const PASTE_MS = 5000;
+const COMPOSER_MS = 5000;
+const PASTE_MS = 3000;
 const ENTER_MS = 1500;
 const ENTER_TRIES = 3;
 

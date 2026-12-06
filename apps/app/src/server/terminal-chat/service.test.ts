@@ -165,6 +165,7 @@ const follow = (home: string, program: string) => {
     openFiles: async () => [],
     debounceMs: 5,
     pollMs: 20,
+    pause: async () => {},
   });
 
   const snapshots: TerminalChatSnapshot[] = [];
@@ -267,6 +268,44 @@ test.each(harnesses)(
     }
   },
 );
+
+test("clears a queued message when Claude Code's input box never takes it", async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const rule = '─'.repeat(40);
+
+  mkdirSync(claudeDirectory(home), { recursive: true });
+
+  writeFileSync(
+    join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
+    harnesses[0]?.started ?? '',
+  );
+
+  const { service, snapshots, stop, queued, send } = follow(home, 'claude');
+
+  try {
+    await eventually(() => snapshots.at(-1)?.state === 'ready');
+    await send('Also deploy afterwards');
+    await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
+
+    await expect(
+      service.typeMessage(
+        {
+          paneKey: 'rex:session:block',
+          write: () => {},
+          program: async () => 'claude',
+          readScreen: () => [rule, '❯ Ship it', rule, ''].join('\n'),
+        },
+        [{ kind: 'paste', text: 'Ship it' }, ENTER],
+        { text: 'Ship it', images: 0 },
+      ),
+    ).rejects.toThrow("The agent didn't take the message.");
+
+    await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
 
 test("keeps the first message to a new session queued until that session's transcript has it", async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
