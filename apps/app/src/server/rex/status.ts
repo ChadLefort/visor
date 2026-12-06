@@ -1,3 +1,5 @@
+import { basename } from 'node:path';
+
 import { REX_STATUSES } from '@visor/shared/rex/rex';
 import type { RexStatus } from '@visor/shared/rex/rex';
 import * as z from 'zod/mini';
@@ -51,23 +53,65 @@ export const programStatusOf = (control: RexControl, session: string, block: str
 const statusOf = (control: RexControl, session: string, block: string) =>
   programStatusOf(control, session, block).then(({ status }) => status);
 
-const BlockEventSchema = z.object({
-  type: z.literal('session_event'),
-  payload: z.object({
-    session_id: z.string(),
-    event: z.discriminatedUnion('type', [
+type Foreground = { script?: string; argv0?: string; name?: string } | null | undefined;
+
+// Prefer script over argv0/name so node-run CLIs read as themselves; strip leading '-' from login shells.
+export const programName = (foreground: Foreground) =>
+  basename(foreground?.script ?? foreground?.argv0 ?? foreground?.name ?? '').replace(/^-/, '');
+
+const ProcessChangedSchema = z.object({
+  foreground: z.optional(
+    z.nullable(
       z.object({
-        type: z.literal('block_event'),
-        payload: z.object({ block_id: z.string(), name: z.string() }),
+        script: z.optional(z.string()),
+        argv0: z.optional(z.string()),
+        name: z.optional(z.string()),
       }),
-      z.object({ type: z.literal('block_closed'), payload: z.object({ block_id: z.string() }) }),
-    ]),
-  }),
+    ),
+  ),
 });
+
+const EventSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('session_event'),
+    payload: z.object({
+      session_id: z.string(),
+      event: z.discriminatedUnion('type', [
+        z.object({
+          type: z.literal('block_event'),
+          payload: z.object({
+            block_id: z.string(),
+            name: z.string(),
+            payload: z.optional(z.unknown()),
+          }),
+        }),
+        z.object({ type: z.literal('block_closed'), payload: z.object({ block_id: z.string() }) }),
+        z.object({
+          type: z.literal('session_view_changed'),
+          payload: z.object({ revision: z.number() }),
+        }),
+      ]),
+    }),
+  }),
+  z.object({
+    type: z.literal('session_created'),
+    payload: z.object({ session: z.object({ session_id: z.string() }) }),
+  }),
+  z.object({ type: z.literal('session_destroyed'), payload: z.object({ session_id: z.string() }) }),
+]);
+
+type SessionEvent = Extract<z.infer<typeof EventSchema>, { type: 'session_event' }>['payload'];
 
 const STATUS_EVENTS = new Set(['program_status_changed', 'program_status_removed']);
 
 const MAX_BLOCKS = 1024;
+
+const keep = <T>(kept: Map<string, T>, key: string, value: T) => {
+  kept.delete(key);
+  kept.set(key, value);
+
+  if (kept.size > MAX_BLOCKS) kept.delete(kept.keys().next().value ?? key);
+};
 
 const changes = <T>(
   read: (session: string, block: string) => Promise<T>,
@@ -97,11 +141,7 @@ const changes = <T>(
       const value = await read(session, block);
 
       if (sent.get(block) !== value) {
-        sent.delete(block);
-        sent.set(block, value);
-
-        if (sent.size > MAX_BLOCKS) sent.delete(sent.keys().next().value ?? block);
-
+        keep(sent, block, value);
         changed(block, value, session);
       }
     }
@@ -110,36 +150,77 @@ const changes = <T>(
   };
 };
 
+// oxlint-disable-next-line visor/comments
+// Rex sends process_changed each time a client starts reading a pane, even when nothing changed, and
+// session_view_changed out of revision order, so only a new program or a newer revision counts.
+const sessionChanges = (changed: (session: string) => void) => {
+  const programs = new Map<string, string>();
+  const revisions = new Map<string, number>();
+
+  return {
+    created: changed,
+    destroyed: (session: string) => {
+      revisions.delete(session);
+      changed(session);
+    },
+    event: ({ session_id: session, event }: SessionEvent) => {
+      if (event.type === 'block_closed') return void programs.delete(event.payload.block_id);
+
+      if (event.type === 'session_view_changed') {
+        if (event.payload.revision <= (revisions.get(session) ?? -1)) return;
+
+        keep(revisions, session, event.payload.revision);
+
+        return changed(session);
+      }
+
+      if (event.payload.name !== 'process_changed') return;
+
+      const { block_id: block, payload } = event.payload;
+      const program = programName(ProcessChangedSchema.safeParse(payload).data?.foreground);
+
+      if (programs.get(block) === program) return;
+
+      keep(programs, block, program);
+      changed(session);
+    },
+  };
+};
+
 export const followStatuses = async (
   control: RexControl,
-  listener: Pick<RexStatusListener, 'status' | 'program'>,
+  listener: Pick<RexStatusListener, 'status' | 'sessions'>,
   ended: () => void,
-  programOf: (session: string, block: string) => Promise<string>,
 ) => {
   // Rex's event holds one record of several, so the pane is read again.
   const status = changes((session, block) => statusOf(control, session, block), listener.status);
-  const { program } = listener;
-
-  const programs =
-    program && changes(programOf, (block, _value, session) => program(block, session));
+  const listed = listener.sessions && sessionChanges(listener.sessions);
 
   control.listen({
     event: (message) => {
-      const event = BlockEventSchema.safeParse(message);
+      const event = EventSchema.safeParse(message);
 
       if (!event.success) return;
 
+      if (event.data.type === 'session_created') {
+        return listed?.created(event.data.payload.session.session_id);
+      }
+
+      if (event.data.type === 'session_destroyed') {
+        return listed?.destroyed(event.data.payload.session_id);
+      }
+
+      listed?.event(event.data.payload);
+
       const { session_id: session, event: change } = event.data.payload;
-      const { block_id: block } = change.payload;
 
       // oxlint-disable-next-line visor/comments
       // Rex closes a pane, and a killed session's panes, with no program_status_removed, and a closed pane reads as idle.
-      if (change.type === 'block_closed') return void status(session, block);
+      if (change.type === 'block_closed') return void status(session, change.payload.block_id);
 
-      if (STATUS_EVENTS.has(change.payload.name)) void status(session, block);
-
-      // Rex has no dedicated program-change event, so any block event re-checks the foreground program.
-      void programs?.(session, block);
+      if (change.type === 'block_event' && STATUS_EVENTS.has(change.payload.name)) {
+        void status(session, change.payload.block_id);
+      }
     },
     closed: ended,
   });

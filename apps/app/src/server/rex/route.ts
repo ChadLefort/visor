@@ -11,8 +11,8 @@ import {
 import type {
   RexAction,
   RexNewSession,
-  RexProgramEvent,
   RexRespond,
+  RexSessionsEvent,
   RexStatus,
   RexStatusEvent,
 } from '@visor/shared/rex/rex';
@@ -97,8 +97,8 @@ const statusEvents = (rex: RexBridge, request: Request, hooks: StreamHooks) =>
       rex.watch({
         status: (block, status) =>
           send(REX_EVENTS.status, JSON.stringify({ block, status } satisfies RexStatusEvent)),
-        program: (block) =>
-          send(REX_EVENTS.program, JSON.stringify({ block } satisfies RexProgramEvent)),
+        sessions: (session) =>
+          send(REX_EVENTS.sessions, JSON.stringify({ session } satisfies RexSessionsEvent)),
         ended: close,
       }),
   );

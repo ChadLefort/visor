@@ -163,6 +163,9 @@ final class RexList {
   /// So a list read that began before a stream change doesn't put back the status it replaced.
   @ObservationIgnored private var changedAt: [String: Int] = [:]
   @ObservationIgnored private var changes = 0
+  @ObservationIgnored private var reading: Task<Void, Never>?
+  @ObservationIgnored private var asked = 0
+  @ObservationIgnored private var askedBy: VisorClient?
 
   func status(of pane: RexSessions.Pane) -> RexStatus { statuses[pane.id] ?? .idle }
 
@@ -192,7 +195,7 @@ final class RexList {
     stream.start(
       onOpen: { [weak self] in await self?.load(client) },
       handle: { [weak self] event in
-        if event.kind == .program {
+        if event.kind == .sessions {
           await self?.load(client)
 
           return
@@ -231,7 +234,31 @@ final class RexList {
     followed = nil
   }
 
+  // oxlint-disable-next-line visor/comments
+  // Rex's changes come in bursts, so a load asked for mid-read waits for one more read with the latest client
+  // instead of starting its own. The reads run in their own task, so a cancelled caller doesn't end them for others.
   func load(_ client: VisorClient) async {
+    asked += 1
+    askedBy = client
+
+    let reading =
+      reading
+      ?? Task {
+        var answered = 0
+
+        while answered < asked, let client = askedBy {
+          answered = asked
+          await read(client)
+        }
+
+        self.reading = nil
+      }
+
+    self.reading = reading
+    await reading.value
+  }
+
+  private func read(_ client: VisorClient) async {
     let origin = client.server.origin
 
     if origin != server {

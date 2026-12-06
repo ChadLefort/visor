@@ -130,7 +130,9 @@ const KEYMAP = {
 const TICKET = Buffer.alloc(DATA.ticketBytes, 7).toString('base64url');
 const NONCE = 99n;
 
-type Socket = ServerWebSocket<{ path: string; attached: Set<string> }>;
+type SocketData = { path: string; attached: Set<string>; everywhere: boolean };
+
+type Socket = ServerWebSocket<SocketData>;
 
 type StatusRecords = { id?: string; state: string; kind?: string; msg?: string }[];
 
@@ -191,8 +193,6 @@ const respond = (
   { neverEnds, sparse, output, size, statuses, processes, titles }: FixtureState,
 ) => {
   switch (method) {
-    case 'session.list':
-      return sparse ? {} : { sessions: [{ session_id: SESSION, label: 'fixture' }] };
     case 'session.view':
       return payload.session_id === NEW_SESSION ? NEW_VIEW : VIEW;
     case 'session.create':
@@ -260,7 +260,9 @@ const respond = (
     case TERMINAL.programStatus:
       return { records: statuses.records.get(payload.block_id ?? '') ?? [] };
     case 'session.attach_all':
-      return { sessions: [{ session_id: SESSION, label: 'fixture' }] };
+      return sparse
+        ? { sessions: null }
+        : { sessions: [{ session_id: SESSION, label: 'fixture' }] };
     case TERMINAL.title: {
       const title = titles[payload.block_id ?? ''];
 
@@ -330,7 +332,11 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
 
   if (message.method === 'session.attach') socket.data.attached.add(session_id);
 
-  if (message.method === 'session.attach_all') watchers.add(socket);
+  if (message.method === 'session.attach_all') {
+    socket.data.everywhere = true;
+
+    if (message.payload.event_scope === 'all') watchers.add(socket);
+  }
 
   if (message.method === silent) return;
 
@@ -344,8 +350,13 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     );
   }
 
-  // Rex shows a session only to a connection attached to it.
-  if (message.method === 'session.view' && !socket.data.attached.has(session_id)) {
+  // oxlint-disable-next-line visor/comments
+  // Rex shows a session only to a connection attached to it, or to every session.
+  if (
+    message.method === 'session.view' &&
+    !socket.data.everywhere &&
+    !socket.data.attached.has(session_id)
+  ) {
     return socket.send(
       JSON.stringify({
         type: 'response',
@@ -404,16 +415,17 @@ const sessionEvent = (watchers: Set<Socket>, event: { type: string; payload: unk
   }
 };
 
-const blockEvent = (watchers: Set<Socket>, block: string, name: string) =>
+const blockEvent = (watchers: Set<Socket>, block: string, name: string, payload: object) =>
   sessionEvent(watchers, {
     type: 'block_event',
-    payload: {
-      block_id: block,
-      creator_name: TERMINAL.creator,
-      name,
-      payload: { reason: 'report' },
-    },
+    payload: { block_id: block, creator_name: TERMINAL.creator, name, payload },
   });
+
+const serverEvent = (watchers: Set<Socket>, type: string, payload: object) => {
+  for (const watcher of watchers) {
+    watcher.send(JSON.stringify({ type: 'event', seq: 1, payload: { type, payload } }));
+  }
+};
 
 export const rexFixture = async ({
   neverEnds = false,
@@ -441,14 +453,14 @@ export const rexFixture = async ({
   const controls = { opened: 0, open: new Set<object>() };
   const size = { columns: 80, rows: 24 };
 
-  const server = Bun.serve<{ path: string; attached: Set<string> }>({
+  const server = Bun.serve<SocketData>({
     unix: socket,
     fetch: (request, bun) => {
       const path = new URL(request.url).pathname;
       const protocol = path === DATA.path ? DATA.subprotocol : CONTROL.subprotocol;
 
       return bun.upgrade(request, {
-        data: { path, attached: new Set() },
+        data: { path, attached: new Set(), everywhere: false },
         headers: { 'Sec-WebSocket-Protocol': protocol },
       })
         ? undefined
@@ -506,7 +518,7 @@ export const rexFixture = async ({
     },
     report: (block: string, records: StatusRecords) => {
       statuses.records.set(block, records);
-      blockEvent(watchers, block, 'program_status_changed');
+      blockEvent(watchers, block, 'program_status_changed', { reason: 'report' });
     },
     closes: (block: string) => {
       statuses.records.delete(block);
@@ -514,8 +526,18 @@ export const rexFixture = async ({
     },
     runs: (block: string, foreground: ForegroundOverride) => {
       processes[block] = foreground;
-      blockEvent(watchers, block, 'title_changed');
+      blockEvent(watchers, block, 'process_changed', { generation: 2, foreground });
     },
+    retitles: (block: string, title: string) => {
+      titles[block] = title;
+      blockEvent(watchers, block, 'title_changed', { title });
+    },
+    viewChanged: (revision: number) =>
+      sessionEvent(watchers, { type: 'session_view_changed', payload: { revision } }),
+    sessionCreated: () =>
+      serverEvent(watchers, 'session_created', {
+        session: { session_id: NEW_SESSION, label: 'tidal-steppe' },
+      }),
     called: (method: string) =>
       calls.filter((call) => call.method === method).map((call) => call.payload),
     [Symbol.asyncDispose]: async () => {

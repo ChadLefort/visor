@@ -85,6 +85,15 @@ test("lists each session's tabs with Rex's splits and their panes, leaving out o
   ]);
 });
 
+test('reads every session without joining one, so no other client sees Visor come and go', async () => {
+  await using rex = await rexFixture();
+
+  await createRexBridge(rex.socket).sessions();
+
+  expect(rex.called('session.attach_all')).toEqual([{ event_scope: 'session' }]);
+  expect(rex.called('session.attach')).toEqual([]);
+});
+
 test("gives the owner's keys behind the prefix, the config's last, and the popups they bind", async () => {
   await using rex = await rexFixture();
 
@@ -268,6 +277,31 @@ test("says when a pane's program changes its status, and only when its status ch
     [rex.beside, 'working'],
     [rex.beside, 'done'],
   ]);
+
+  stop();
+});
+
+test("says when Rex's sessions change: a new program, a newer revision, or a new session", async () => {
+  await using rex = await rexFixture();
+  const changed: string[] = [];
+
+  const stop = createRexBridge(rex.socket).watch({
+    status: () => {},
+    sessions: (session) => changed.push(session),
+    ended: () => {},
+  });
+
+  await eventually(() => rex.called('session.attach_all').length === 1);
+
+  rex.runs(rex.block, { argv0: 'claude' });
+  rex.runs(rex.block, { argv0: 'claude' });
+  rex.viewChanged(5);
+  rex.viewChanged(4);
+  rex.viewChanged(5);
+  rex.sessionCreated();
+  await eventually(() => changed.includes(rex.newSession));
+
+  expect(changed).toEqual([rex.session, rex.session, rex.newSession]);
 
   stop();
 });

@@ -118,9 +118,10 @@ test('says when a pane starts another program, so the phone can offer its chat v
   let text = '';
 
   await eventually(() => rex.called('session.attach_all').length === 1);
+  rex.retitles(rex.block, 'vim');
   rex.runs(rex.block, { cwd: '/work/visor', argv0: 'claude' });
 
-  while (!text.includes('event: program')) {
+  while (!text.includes('event: sessions')) {
     const chunk = await reader?.read();
 
     if (!chunk || chunk.done) break;
@@ -130,7 +131,8 @@ test('says when a pane starts another program, so the phone can offer its chat v
 
   await reader?.cancel();
 
-  expect(text).toContain(`event: program\ndata: {"block":"${rex.block}"}`);
+  expect(text).toContain(`event: sessions\ndata: {"session":"${rex.session}"}`);
+  expect(rex.called('com.superlogical.terminal.process')).toEqual([]);
 });
 
 test('ends the status stream when Rex cannot be reached', async () => {

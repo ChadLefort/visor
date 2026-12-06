@@ -4813,7 +4813,7 @@
     "terminal-harness",
     "resize",
     "status",
-    "program",
+    "sessions",
     "chat_snapshot",
     "needs"
   ],

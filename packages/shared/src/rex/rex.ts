@@ -148,12 +148,12 @@ export const REX_EVENTS = {
   resize: 'resize',
   exit: 'exit',
   status: 'status',
-  program: 'program',
+  sessions: 'sessions',
 } as const;
 
 export type RexStatusEvent = { block: string; status: RexStatus };
 
-export type RexProgramEvent = { block: string };
+export type RexSessionsEvent = { session: string };
 
 export const RexScreenSchema = z.object({ columns: z.int(), rows: z.int(), vt: z.string() });
 

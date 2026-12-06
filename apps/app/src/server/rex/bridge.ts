@@ -19,7 +19,7 @@ import { openData } from './data';
 import { KeymapSchema, ownerKeys } from './keys';
 import { DATA, TERMINAL } from './protocol';
 import { reachableSocket, removeReachableSocket, watchSocket } from './socket';
-import { followStatuses, programStatusOf } from './status';
+import { followStatuses, programName, programStatusOf } from './status';
 import type { RexWait } from './status';
 import { rexStreamParser } from './stream';
 import type { RexPart } from './stream';
@@ -118,7 +118,7 @@ type RexListener = {
 
 export type RexStatusListener = {
   status: (block: string, status: RexStatus, session: string) => void;
-  program?: (block: string, session: string) => void;
+  sessions?: (session: string) => void;
   ended: () => void;
 };
 
@@ -179,14 +179,10 @@ const paneLabel = (
   return directory || info.program || blockLabel;
 };
 
-// Prefer script over argv0/name so node-run CLIs read as themselves; strip leading '-' from login shells.
 const processOf = (control: RexControl, session: string, block: string) =>
   callTerminal(control, TERMINAL.process, { session, block }, {}, ProcessSchema).then(
     ({ foreground, home }) => ({
-      program: basename(foreground?.script ?? foreground?.argv0 ?? foreground?.name ?? '').replace(
-        /^-/,
-        '',
-      ),
+      program: programName(foreground),
       cwd: foreground?.cwd,
       home: home ?? undefined,
       pid: foreground?.pid,
@@ -226,8 +222,6 @@ const viewOf = async (
   control: RexControl,
   { session_id, label }: { session_id: string; label: string },
 ) => {
-  await control.attach(session_id);
-
   const view = await control.call('session.view', { session_id }, ViewSchema);
 
   return {
@@ -256,7 +250,13 @@ const withinPanes = (views: SessionView[]) => {
 };
 
 const listSessions = async (control: RexControl) => {
-  const { sessions } = await control.call('session.list', {}, SessionListSchema);
+  // oxlint-disable-next-line visor/comments
+  // Unlike session.attach, this joins no session, so the clients there don't see Visor come and go.
+  const { sessions } = await control.call(
+    'session.attach_all',
+    { event_scope: 'session' },
+    SessionListSchema,
+  );
 
   const keymap = await control.call('client.keymap', {}, KeymapSchema).catch((error: unknown) => {
     logger.warn("Rex's keymap couldn't be read, so its keys aren't shown: {code}", {
@@ -440,9 +440,7 @@ const watchStatuses = (path: () => Promise<string>, listener: RexStatusListener)
 
     if (over) return stop();
 
-    await followStatuses(opened, listener, end, async (session, block) =>
-      opened ? (await processOf(opened, session, block)).program : '',
-    );
+    await followStatuses(opened, listener, end);
   };
 
   start().catch((error: unknown) => {
