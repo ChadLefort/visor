@@ -70,10 +70,12 @@ private struct BlockReader {
       return
     }
 
-    if let heading = trimmed.firstMatch(of: /^(#{1,6})\s+(.+)$/) {
+    if trimmed.hasPrefix("#"), let heading = trimmed.firstMatch(of: /^(#{1,6})\s+(.+)$/) {
       flush()
       blocks.append(.heading(heading.1.count, String(heading.2)))
-    } else if trimmed.wholeMatch(of: /(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,}/) != nil {
+    } else if "-*_".contains(trimmed.first ?? " "),
+      trimmed.wholeMatch(of: /(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,}/) != nil
+    {
       flush()
       blocks.append(.rule)
     } else if trimmed.hasPrefix("|") {
@@ -112,7 +114,7 @@ private struct BlockReader {
   private mutating func text(_ line: String) {
     var rest = Substring(line)
 
-    while let picture = rest.firstMatch(of: /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/) {
+    while rest.contains("!["), let picture = rest.firstMatch(of: /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/) {
       let before = rest[..<picture.range.lowerBound].trimmingCharacters(in: .whitespaces)
 
       if !before.isEmpty { paragraph.append(before) }
@@ -127,14 +129,20 @@ private struct BlockReader {
     inItem = false
   }
 
+  private static let item = Pattern(#"^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$"#)
+
   private static func item(_ line: String) -> MarkdownListItem? {
-    guard let match = line.firstMatch(of: /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/) else { return nil }
+    guard let lead = line.first(where: { !$0.isWhitespace }), "-*+".contains(lead) || lead.isWholeNumber,
+      let match = item.first(in: line)
+    else { return nil }
 
-    let depth = match.1.count / 2
-    var text = String(match.3)
-    var marker = match.2.first?.isNumber == true ? String(match.2.dropLast()) + "." : depth == 0 ? "•" : "◦"
+    let parts = line as NSString
+    let bullet = parts.substring(with: match.range(at: 2))
+    let depth = parts.substring(with: match.range(at: 1)).count / 2
+    var text = parts.substring(with: match.range(at: 3))
+    var marker = bullet.first?.isNumber == true ? String(bullet.dropLast()) + "." : depth == 0 ? "•" : "◦"
 
-    if let task = text.firstMatch(of: /^\[([ xX])\]\s+/) {
+    if text.hasPrefix("["), let task = text.firstMatch(of: /^\[([ xX])\]\s+/) {
       marker = task.1 == " " ? "☐" : "☑"
       text = String(text[task.range.upperBound...])
     }

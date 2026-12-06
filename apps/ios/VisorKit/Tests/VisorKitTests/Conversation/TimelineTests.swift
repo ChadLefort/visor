@@ -140,3 +140,11 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
   #expect(Message.openQuestion([asked, compacted])?.question == "Continue?")
   #expect(Message.suggestedReplies([offer, compacted])?.replies == ["Ship it"])
 }
+
+@Test func showsACommandOnOneLineWithSingleSpaces() {
+  let message = Message(
+    id: "a", role: .tool, text: "", toolName: "bash", toolCallId: "a", toolPhase: "call",
+    toolArguments: #"{"command":"  bun\n\trun   test  "}"#)
+
+  #expect(ToolPresentation(ToolCall(message: message, live: nil, result: nil)).subject == "bun run test")
+}

@@ -48,10 +48,10 @@ public enum ToolCatalog {
     JSONValue.parse(arguments)?["action"]?.string
   }
 
-  public static func label(_ name: String, arguments: String) -> String? {
+  public static func label(_ name: String, action: String?) -> String? {
     let info = info(name)
 
-    return action(arguments).flatMap { info?.actionLabels?[$0] } ?? info?.label
+    return action.flatMap { info?.actionLabels?[$0] } ?? info?.label
   }
 
   public static func mcpParts(_ name: String) -> (server: String, tool: String)? {

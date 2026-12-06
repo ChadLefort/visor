@@ -31,7 +31,7 @@ enum Picture: Hashable, Identifiable {
 
   var id: String {
     switch self {
-    case .attached(let image): "attached:\(image.data.count):\(image.data.suffix(48))"
+    case .attached(let image): "attached:\(image.data.utf8.count):\(image.data.suffix(48))"
     case .served(let source): source
     }
   }

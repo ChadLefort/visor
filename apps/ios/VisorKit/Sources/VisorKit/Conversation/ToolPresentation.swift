@@ -6,11 +6,13 @@ public struct ToolPresentation: Sendable, Hashable {
   public let icon: String
   public let command: String?
   public let path: String?
-  public let output: String
   public let note: String
   public let added: Int
   public let removed: Int
   public let diff: [DiffLine]
+  private let rawOutput: String
+
+  public var output: String { Self.readable(rawOutput) }
 
   public struct DiffLine: Sendable, Hashable {
     public let kind: PatchFile.Line.Kind
@@ -40,15 +42,15 @@ public struct ToolPresentation: Sendable, Hashable {
       .lazy.compactMap { fields[$0]?.string }.first
 
     label =
-      ToolCatalog.label(name, arguments: arguments) ?? mcp?.server
+      ToolCatalog.label(name, action: fields["action"]?.string) ?? mcp?.server
       ?? name.replacingOccurrences(of: "_", with: " ")
     subject = Self.short(mcp?.tool ?? command ?? subjectField ?? "")
     icon = Self.symbol(info?.icon, kind: ToolCatalog.kind(name))
     self.command = command
     self.path = path
 
-    output = Self.readable(rawOutput)
-    note = failed ? Self.short(output.split(separator: "\n").first.map(String.init) ?? "Failed") : ""
+    self.rawOutput = rawOutput
+    note = failed ? Self.short(Self.readable(rawOutput).split(separator: "\n").first.map(String.init) ?? "Failed") : ""
 
     var lines: [DiffLine] = []
 
@@ -84,11 +86,23 @@ public struct ToolPresentation: Sendable, Hashable {
   }
 
   private static func strip(_ text: String) -> String {
-    text.replacing(/\u{1B}\[[0-9;]*m/, with: "")
+    text.contains("\u{1B}") ? text.replacing(/\u{1B}\[[0-9;]*m/, with: "") : text
   }
 
   static func short(_ text: String) -> String {
-    let line = String(text.prefix(2000)).replacing(/\s+/, with: " ").trimmingCharacters(in: .whitespaces)
+    var line = ""
+    var gap = false
+
+    for character in text.prefix(2000) {
+      if character.isWhitespace {
+        gap = !line.isEmpty
+      } else {
+        if gap { line.append(" ") }
+
+        gap = false
+        line.append(character)
+      }
+    }
 
     return line.count > 220 ? line.prefix(220) + "…" : line
   }

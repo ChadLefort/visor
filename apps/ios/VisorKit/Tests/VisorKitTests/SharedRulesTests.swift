@@ -229,7 +229,7 @@ private let batchCases = "apps/app/src/web/conversation/tools/tool-batches.fixtu
       id: item.name, role: .tool, text: "", toolName: item.toolName, toolCallId: item.name, toolPhase: "call",
       toolArguments: item.toolArguments)
 
-    #expect(Timeline.standsAlone(message) == item.standsAlone, "\(item.name)")
+    #expect(Timeline.standsAlone(message, action: ToolCatalog.action(message)) == item.standsAlone, "\(item.name)")
   }
 }
 
@@ -258,6 +258,7 @@ private let batchCases = "apps/app/src/web/conversation/tools/tool-batches.fixtu
   try #require(!cases.isEmpty)
 
   for item in cases {
-    #expect(ToolCatalog.label(item.toolName, arguments: item.toolArguments) == item.label, "\(item.name)")
+    #expect(
+      ToolCatalog.label(item.toolName, action: ToolCatalog.action(item.toolArguments)) == item.label, "\(item.name)")
   }
 }

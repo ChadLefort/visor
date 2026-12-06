@@ -61,3 +61,22 @@ import Testing
       .paragraph("Before"), .picture(alt: "chart", source: "/p/chart.png"), .paragraph(" after"),
     ])
 }
+
+@Test func readsHeadingsAndRulesOnlyWhereTheyStart() {
+  #expect(MarkdownBlocks.read("## Checks") == [.heading(2, "Checks")])
+  #expect(MarkdownBlocks.read("#hashtag stays text") == [.paragraph("#hashtag stays text")])
+  #expect(MarkdownBlocks.read("***\n---\n_ _ _") == [.rule, .rule, .rule])
+  #expect(MarkdownBlocks.read("-not an item") == [.paragraph("-not an item")])
+}
+
+@Test func readsListMarkersInAnyScriptsDigits() {
+  #expect(
+    MarkdownBlocks.read("١. أولاً\n2) Second\n  + nested\n- [ ] Open") == [
+      .list([
+        MarkdownListItem(marker: "١.", text: "أولاً", depth: 0),
+        MarkdownListItem(marker: "2.", text: "Second", depth: 0),
+        MarkdownListItem(marker: "◦", text: "nested", depth: 1),
+        MarkdownListItem(marker: "☐", text: "Open", depth: 0),
+      ])
+    ])
+}

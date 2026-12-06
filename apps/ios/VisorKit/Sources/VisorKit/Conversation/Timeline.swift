@@ -43,9 +43,8 @@ public enum TimelineItem: Sendable, Hashable, Identifiable {
 }
 
 public enum Timeline {
-  public static func standsAlone(_ message: Message, callArguments: String? = nil) -> Bool {
+  static func standsAlone(_ message: Message, action: String?) -> Bool {
     let info = ToolCatalog.info(message.toolName ?? "")
-    let action = ToolCatalog.action(callArguments ?? message.toolArguments ?? "")
     let actionAlone = action.map { info?.standaloneActions?.contains($0) == true } ?? false
     let attachment = info?.attachment == true || action.map { info?.attachmentActions?.contains($0) == true } ?? false
 
@@ -75,7 +74,16 @@ public enum Timeline {
         continue
       }
 
-      if message.role == .tool, message.isToolCall, message.stageReport == nil, standsAlone(message) {
+      guard message.role == .tool else {
+        items.append(.message(message))
+
+        continue
+      }
+
+      let action = ToolCatalog.action(message)
+      let alone = standsAlone(message, action: action)
+
+      if message.isToolCall, message.stageReport == nil, alone {
         items.append(
           .tool(
             ToolCall(message: message, live: live[message.toolCallId ?? ""], result: results[message.toolCallId ?? ""]))
@@ -84,7 +92,7 @@ public enum Timeline {
         continue
       }
 
-      guard message.role == .tool, !standsAlone(message) else {
+      guard !alone else {
         items.append(.message(message))
 
         continue
@@ -93,7 +101,7 @@ public enum Timeline {
       let call = ToolCall(
         message: message, live: live[message.toolCallId ?? ""], result: results[message.toolCallId ?? ""])
 
-      if let result = call.result, standsAlone(result, callArguments: message.toolArguments) {
+      if let result = call.result, standsAlone(result, action: action) {
         items.append(.tool(call))
 
         continue
