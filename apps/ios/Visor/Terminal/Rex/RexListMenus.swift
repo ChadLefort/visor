@@ -84,7 +84,7 @@ extension AppModel {
     showRex(.rexTerminal(session: session, block: block, on: target?.member))
   }
 
-  private func showRex(_ route: Route) {
+  func showRex(_ route: Route) {
     if case .rexTerminal = path.last { path[path.count - 1] = route } else { path.append(route) }
   }
 }

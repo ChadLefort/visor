@@ -63,9 +63,10 @@ extension AppModel {
 
       guard let route = try await call(client) else { return }
 
-      if case .rexTerminal = route { await self.rexList(for: member).load(client) }
+      guard case .rexTerminal = route else { return self.path.append(route) }
 
-      self.path.append(route)
+      await self.rexList(for: member).load(client)
+      self.showRex(route)
     }
   }
 
