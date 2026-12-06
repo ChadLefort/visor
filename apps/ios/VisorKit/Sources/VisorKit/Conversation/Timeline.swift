@@ -30,7 +30,10 @@ public enum TimelineItem: Sendable, Hashable, Identifiable {
     }
   }
 
-  public func claudeArtifacts(latest: [String: ClaudeArtifact]) -> [ClaudeArtifact] {
+  // oxlint-disable-next-line visor/comments
+  // SwiftUI tracks what a view's body reads, so a row with no artifacts never reads the latest ones and
+  // doesn't redraw each time the snapshot that holds them changes.
+  public func claudeArtifacts(latest: @autoclosure () -> [String: ClaudeArtifact]) -> [ClaudeArtifact] {
     let raw: [ClaudeArtifact]? =
       switch self {
       case .tool(let call): call.result?.artifacts
@@ -38,7 +41,11 @@ public enum TimelineItem: Sendable, Hashable, Identifiable {
       default: nil
       }
 
-    return (raw ?? []).map { latest[$0.id] ?? $0 }
+    guard let raw, !raw.isEmpty else { return [] }
+
+    let latest = latest()
+
+    return raw.map { latest[$0.id] ?? $0 }
   }
 }
 
