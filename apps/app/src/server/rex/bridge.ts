@@ -5,11 +5,14 @@ import { getLogger } from '@logtape/logtape';
 import { rexPaneKey } from '@visor/shared/rex/rex';
 import type { RexActionResult, RexScreen, RexSessions, RexStatus } from '@visor/shared/rex/rex';
 import { chatHarnessForProgram } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatKeyStep } from '@visor/shared/terminal/terminal-chat';
 import type { TerminalSize } from '@visor/shared/terminal/terminals';
 import * as z from 'zod/mini';
 
 import { createSerial } from '~/server/runtime/serialize';
 import type { AgentLaunch } from '~/server/terminals/agents';
+import { writeKeySteps } from '~/server/terminals/key-steps';
+import type { Pause } from '~/server/terminals/key-steps';
 
 import { createSession, newAgent, ProcessSchema, runAction, typeInto } from './actions';
 import type { StandardRexAction } from './actions';
@@ -560,6 +563,17 @@ export const createRexBridge = (socket: string | undefined) => {
       withControl((control) => runAction(control, session, action), session),
     write: (session: string, block: string, data: string) =>
       withControl((control) => typeInto({ control, session }, block, data), session),
+    typeKeys: (
+      session: string,
+      block: string,
+      steps: readonly TerminalChatKeyStep[],
+      pause?: Pause,
+    ) =>
+      withControl(
+        (control) =>
+          writeKeySteps((data) => typeInto({ control, session }, block, data), steps, pause),
+        session,
+      ),
     screen: (session: string, block: string) =>
       withControl((control) => screenOf(control, session, block), session),
     paneInfo: (session: string, block: string): Promise<RexPaneInfo> =>

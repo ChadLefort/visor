@@ -268,6 +268,8 @@ test('types key steps into a pane, refusing raw bytes', async () => {
       body: JSON.stringify({ steps, message }),
     });
 
+  const opened = rex.controls().opened;
+
   const typed = await keys([
     { kind: 'paste', text: '/model opus' },
     { kind: 'key', key: 'enter' },
@@ -275,6 +277,7 @@ test('types key steps into a pane, refusing raw bytes', async () => {
 
   expect(await typed.json()).toEqual({ ok: true });
   expect(rex.written).toEqual(['\u001b[200~/model opus\u001b[201~', '\r']);
+  expect(rex.controls().opened - opened).toBe(1);
 
   const sent = await keys([{ kind: 'paste', text: 'Ship it' }], { text: 'Ship it', images: 0 });
 

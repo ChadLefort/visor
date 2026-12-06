@@ -1,8 +1,14 @@
 import { expect, test } from 'bun:test';
 
 import type { RexRespond, RexStatus } from '@visor/shared/rex/rex';
-import type { TerminalChatQuestion } from '@visor/shared/terminal/terminal-chat';
+import type {
+  TerminalChatKeyStep,
+  TerminalChatQuestion,
+} from '@visor/shared/terminal/terminal-chat';
 import type { LiveTool } from '@visor/shared/types';
+
+import { writeKeySteps } from '~/server/terminals/key-steps';
+import type { Pause } from '~/server/terminals/key-steps';
 
 import type { RexPaneInfo } from './bridge';
 import { readRexPrompt, respondToRexPane } from './respond';
@@ -48,9 +54,12 @@ const makePane = (patch: Partial<Pane> = {}) => {
 
   const rex = {
     paneInfo: async () => info(),
-    write: async (_session: string, _block: string, data: string) => {
-      written.push(data);
-    },
+    typeKeys: (
+      _session: string,
+      _block: string,
+      steps: readonly TerminalChatKeyStep[],
+      pause?: Pause,
+    ) => writeKeySteps((data) => written.push(data), steps, pause),
     screen: async () => {
       if (pane.screen === undefined) throw new Error('No screen.');
 

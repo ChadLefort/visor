@@ -33,7 +33,6 @@ import { paneComposer } from '~/server/terminal-chat/agent-skills';
 import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
 import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
 import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
-import { writeKeySteps } from '~/server/terminals/key-steps';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
 import { rexFailure } from './control';
@@ -307,7 +306,7 @@ const createBlockRoutes = (
 
         return handleRexInput(c, () =>
           terminalChat.typeMessage(rexPaneKey(session, block), message, () =>
-            writeKeySteps((data) => rex.write(session, block, data), steps),
+            rex.typeKeys(session, block, steps),
           ),
         );
       },
