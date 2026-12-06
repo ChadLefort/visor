@@ -11,7 +11,9 @@ final class ReplyTyping {
   @ObservationIgnored private var doneAt: Double?
   @ObservationIgnored private var head: (text: String, last: MarkdownBlock?) = ("", nil)
   private(set) var finished = false
-  var visible = true
+  // oxlint-disable-next-line visor/comments
+  // SwiftUI reports a reply that starts off screen only once it comes on, so until then this is nil.
+  var visible: Bool?
 
   init(fresh: Bool) {
     self.fresh = fresh
@@ -87,7 +89,7 @@ struct TypingReply: View {
   var images: [ImageAttachment] = []
   var ended = false
 
-  private var away: Bool { !typing.visible && !following }
+  private var away: Bool { !following && typing.visible != true }
 
   var body: some View {
     if still {
