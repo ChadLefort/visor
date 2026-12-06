@@ -312,9 +312,17 @@ const resolveArtifact = (
     url: entry.url,
   }).data;
 
+export const linkedInReplies = (messages: readonly Message[]) =>
+  new Set(
+    messages
+      .filter((message) => message.role === 'assistant')
+      .flatMap((message) => extractFromText(message.text).map(({ id }) => id)),
+  );
+
 export const attachClaudeArtifacts = (
   messages: Message[],
   known: readonly ClaudeArtifact[] = [],
+  only?: ReadonlySet<string>,
 ): { messages: Message[]; artifacts: ClaudeArtifact[] } => {
   const callArgsById = new Map<string, string>();
   const latest = new Map<string, DetectedClaudeArtifact>();
@@ -341,7 +349,7 @@ export const attachClaudeArtifacts = (
     const found = extractClaudeArtifacts(
       toolOutputText(message.text),
       rawArgs ? tryParseJson(rawArgs) : undefined,
-    );
+    ).filter(({ id }) => !only || only.has(id));
 
     if (found.length === 0) continue;
 

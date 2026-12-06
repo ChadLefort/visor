@@ -702,7 +702,7 @@ describe('Claude Code subagents', () => {
   });
 });
 
-test('detects claude.ai artifact links from any non-error tool result and keeps each latest title', () => {
+test('detects claude.ai artifact links the reply shares from non-error tool results and keeps each latest title', () => {
   const raw = jsonl(
     {
       uuid: 'a1',
@@ -810,6 +810,19 @@ test('detects claude.ai artifact links from any non-error tool result and keeps 
             type: 'tool_result',
             tool_use_id: 'tu-7',
             content: 'Fetched https://claude.ai/artifact/from-fetch',
+          },
+        ],
+      },
+    },
+    {
+      uuid: 'a4',
+      type: 'assistant',
+      message: {
+        role: 'assistant',
+        content: [
+          {
+            type: 'text',
+            text: 'The canvas is at https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf and the system at https://claude.ai/artifact/MEM5dpiWzY46eBFfYLL9ZD.',
           },
         ],
       },

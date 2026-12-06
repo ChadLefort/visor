@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import type { Message } from '@visor/shared/types';
 
-import { attachClaudeArtifacts, extractClaudeArtifacts } from './extract';
+import { attachClaudeArtifacts, extractClaudeArtifacts, linkedInReplies } from './extract';
 
 const url = (id: string) => `https://claude.ai/artifact/${id}`;
 const codeUrl = (id: string) => `https://claude.ai/code/artifact/${id}`;
@@ -185,5 +185,45 @@ describe('extractClaudeArtifacts', () => {
     expect(result.artifacts).toEqual(known);
     expect(result.messages[0]?.artifacts).toEqual(known);
     expect(result.messages[1]?.artifacts).toBeUndefined();
+  });
+
+  test('shows only artifacts the agent linked in a reply, not ones its tools only read', () => {
+    const guide = [
+      "{ type: { slug: '5f0c1e2a-7d3b-4c9e-8a61-2b4d6f8e0a13', tier: 'core', title: 'Design',",
+      `  url: '${url('TypeDesignPage0000000001')}' },`,
+      `  _notes: ['read it from the Design type: {action:"read",url:"${codeUrl('5f0c1e2a-7d3b-4c9e-8a61-2b4d6f8e0a13')}",path:"reference/shaders.md"}'] }`,
+    ].join('\n');
+
+    const published = `{ title: 'Phone screen', url: '${url('Published0000000000001')}', version: '1-a' }`;
+
+    const messages: Message[] = [
+      {
+        id: 'g',
+        role: 'tool',
+        toolName: 'Poll',
+        toolCallId: 'p1',
+        toolPhase: 'result',
+        text: guide,
+      },
+      {
+        id: 'p',
+        role: 'tool',
+        toolName: 'Poll',
+        toolCallId: 'p2',
+        toolPhase: 'result',
+        text: published,
+      },
+      {
+        id: 'a',
+        role: 'assistant',
+        text: `Here's the prototype: ${url('Published0000000000001')}`,
+      },
+    ];
+
+    const result = attachClaudeArtifacts(messages, [], linkedInReplies(messages));
+
+    expect(result.artifacts.map(({ id }) => id)).toEqual(['Published0000000000001']);
+    expect(result.messages[0]?.artifacts).toBeUndefined();
+    expect(result.messages[1]?.artifacts?.map(({ title }) => title)).toEqual(['Phone screen']);
   });
 });

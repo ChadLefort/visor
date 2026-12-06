@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { LooseFlagSchema, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { attachClaudeArtifacts } from '~/server/claude-artifacts/extract';
+import { attachClaudeArtifacts, linkedInReplies } from '~/server/claude-artifacts/extract';
 
 import {
   cleanUserText,
@@ -388,7 +388,10 @@ export const parseClaudeTranscript = (
     else if (entry.type === 'system') handleClaudeSystem(entry, id, state);
   });
 
-  const resolved = attachClaudeArtifacts(state.messages);
+  // oxlint-disable-next-line visor/comments
+  // Tool output also names artifacts the agent only read, like the Design type the artifacts guide
+  // links to, which the owner can't open. Claude Code links what it made in its reply.
+  const resolved = attachClaudeArtifacts(state.messages, [], linkedInReplies(state.messages));
 
   state.messages = resolved.messages;
 
