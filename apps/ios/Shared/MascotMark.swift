@@ -80,28 +80,24 @@ extension MascotLayer {
     let y: Int
   }
 
-  struct Drawn {
-    let cells: [Cell]
-    let steel: Color
-    let glows: Bool
-
-    init(_ layer: MascotLayer) {
-      cells = layer.runs.filter { $0.count == 3 }.flatMap { run in
-        (0..<run[2]).map { Cell(x: run[0] + $0, y: run[1]) }
-      }
-      steel = Color(hexString: layer.color ?? "") ?? .gray
-      glows = layer.tone == "glow"
-    }
+  private var cells: [Cell] {
+    runs.filter { $0.count == 3 }.flatMap { run in (0..<run[2]).map { Cell(x: run[0] + $0, y: run[1]) } }
   }
+
+  private var steel: Color { Color(hexString: color ?? "") ?? .gray }
 
   private static let lensTones: Set<String> = ["void", "glowdim", "glow"]
 
-  static let body = all.filter { !lensTones.contains($0.tone) && $0.tone != "spec" }.map { Drawn($0) }
-  static let pupil = all.filter { $0.tone == "glow" || $0.tone == "glowdim" }.map { Drawn($0) }
-  static let glint = all.filter { $0.tone == "spec" }.map { Drawn($0) }
-  static let lens = all.filter { lensTones.contains($0.tone) }.map { Drawn($0) }.flatMap(\.cells)
+  static let body = all.filter { !lensTones.contains($0.tone) && $0.tone != "spec" }.map {
+    (cells: $0.cells, steel: $0.steel)
+  }
+  static let pupil = all.filter { $0.tone == "glow" || $0.tone == "glowdim" }.map {
+    (cells: $0.cells, glows: $0.tone == "glow")
+  }
+  static let glint = all.filter { $0.tone == "spec" }.map { (cells: $0.cells, steel: $0.steel) }
+  static let lens = all.filter { lensTones.contains($0.tone) }.flatMap(\.cells)
   static let lensSet = Set(lens)
-  static let void = all.first { $0.tone == "void" }.map { Drawn($0) }?.steel ?? .black
+  static let void = all.first { $0.tone == "void" }?.steel ?? .black
 }
 
 #Preview {
