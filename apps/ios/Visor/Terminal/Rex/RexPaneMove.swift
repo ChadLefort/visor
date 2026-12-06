@@ -9,6 +9,7 @@ final class RexPaneMover {
   let name: String
   var move: RexPaneMove?
   @ObservationIgnored var maps: [String: CGRect] = [:]
+  @ObservationIgnored var titles: [String: CGRect] = [:]
   @ObservationIgnored var strip = CGRect.null
   @ObservationIgnored private let ticks = UISelectionFeedbackGenerator()
 
@@ -29,6 +30,10 @@ final class RexPaneMover {
   }
 
   private func landing(at point: CGPoint, in session: RexSessions.Session) -> RexPaneMove? {
+    if let tab = titles.first(where: { $0.value.insetBy(dx: 0, dy: -8).contains(point) })?.key {
+      return session.move(of: block, ontoTab: tab)
+    }
+
     for window in session.windows {
       guard let map = maps[window.id], map.contains(point) else { continue }
 
@@ -68,6 +73,7 @@ extension AppModel {
     switch mover.move {
     case .split(let target, let side): rexMove(pane, onto: target, side: side)
     case .breakOut: rexBreakOut(pane)
+    case .reorder(let window, _, let order): moveRexTab(window, to: order, in: mover.session)
     case .putBack, nil: return
     }
 
@@ -200,9 +206,14 @@ struct RexPaneMoveView: View {
     VStack(alignment: .leading, spacing: 6) {
       Text(window.name(number))
         .font(.caption.weight(.semibold))
-        .foregroundStyle(Palette.muted)
+        .foregroundStyle(Self.landsOn(window.id, mover.move) ? Palette.accent : Palette.muted)
         .lineLimit(1)
-        .frame(height: 16)
+        .frame(width: width, height: 16, alignment: .leading)
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .global)
+        } action: {
+          mover.titles[window.id] = $0
+        }
 
       RexBigMap(window: window) {
         mover.maps[window.id] = $0
@@ -256,7 +267,20 @@ struct RexPaneMoveView: View {
     case .putBack: "Put it back"
     case .breakOut: "Move to its own tab"
     case .split(let target, let side): "Split \(side.beside) \(name(of: target, in: session))"
+    case .reorder(let window, _, let order):
+      RexOrder.before(window, in: order).map { "Move the tab before \(tabName($0, in: session))" }
+        ?? "Move the tab to the end"
     }
+  }
+
+  private static func landsOn(_ tab: String, _ move: RexPaneMove?) -> Bool {
+    if case .reorder(_, tab, _) = move { true } else { false }
+  }
+
+  private static func tabName(_ id: String, in session: RexSessions.Session) -> String {
+    guard let index = session.windows.firstIndex(where: { $0.id == id }) else { return "the tab" }
+
+    return session.windows[index].name(index + 1)
   }
 
   private static func name(of block: String, in session: RexSessions.Session) -> String {

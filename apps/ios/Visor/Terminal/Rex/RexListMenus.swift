@@ -3,16 +3,17 @@ import VisorKit
 
 extension View {
   func rexSessionMenu(
-    _ session: RexSessions.Session, workspace: RexWorkspace? = nil, on target: RexTarget? = nil
+    _ session: RexSessions.Session, workspace: RexWorkspace? = nil, on target: RexTarget? = nil,
+    reorder: RexReorderPlace? = nil
   ) -> some View {
-    modifier(RexSessionMenu(session: session, workspace: workspace, target: target))
+    modifier(RexSessionMenu(session: session, workspace: workspace, target: target, reorder: reorder))
   }
 
   func rexWindowMenu(
     _ window: RexSessions.Window, in session: RexSessions.Session, workspace: RexWorkspace? = nil,
-    on target: RexTarget? = nil
+    on target: RexTarget? = nil, reorder: RexReorderPlace? = nil
   ) -> some View {
-    modifier(RexWindowMenu(window: window, session: session, workspace: workspace, target: target))
+    modifier(RexWindowMenu(window: window, session: session, workspace: workspace, target: target, reorder: reorder))
   }
 
   func visorShellMenu(_ id: String) -> some View { modifier(VisorShellMenu(id: id)) }
@@ -89,6 +90,7 @@ private struct RexSessionMenu: ViewModifier {
   let session: RexSessions.Session
   let workspace: RexWorkspace?
   let target: RexTarget?
+  let reorder: RexReorderPlace?
   @State private var renaming = false
   @State private var closing = false
   @State private var name = ""
@@ -114,6 +116,8 @@ private struct RexSessionMenu: ViewModifier {
             renaming = true
           }
         }
+
+        if let reorder { Section { RexReorderItems(place: reorder) } }
 
         Section {
           Button("Close session", systemImage: "xmark.rectangle", role: .destructive) { closing = true }
@@ -150,6 +154,7 @@ private struct RexWindowMenu: ViewModifier {
   let session: RexSessions.Session
   let workspace: RexWorkspace?
   let target: RexTarget?
+  let reorder: RexReorderPlace?
   @State private var renaming = false
   @State private var name = ""
 
@@ -170,6 +175,8 @@ private struct RexWindowMenu: ViewModifier {
         }
 
         Section { RexSplitItems(session: session.id, block: window.shown, workspace: workspace, target: target) }
+
+        if let reorder { Section { RexReorderItems(place: reorder) } }
 
         if window.panes.count == 1, let only = window.panes.first {
           Section {

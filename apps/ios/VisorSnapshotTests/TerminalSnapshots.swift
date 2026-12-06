@@ -50,6 +50,7 @@ extension Snapshots {
       case .split: "split"
       case .breakOut: "out"
       case .putBack: "back"
+      case .reorder: "tab"
       }
 
     try assertLook(RexPaneMoveView(mover: mover).environment(app), named: "pane-move-\(name)")

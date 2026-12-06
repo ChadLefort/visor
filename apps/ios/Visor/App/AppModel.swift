@@ -16,6 +16,7 @@ final class AppModel {
   let catalog = ModelCatalog()
   let rex = RexList()
   let linkedRex = LinkedRexLists()
+  let rexReorder = RexReorder()
   let connectivity = Connectivity()
   let reviewDrafts = PullReviewDrafts()
 

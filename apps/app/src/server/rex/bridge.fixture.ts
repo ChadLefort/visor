@@ -132,6 +132,38 @@ const NONCE = 99n;
 
 type SocketData = { path: string; attached: Set<string>; everywhere: boolean };
 
+const LABELS: Record<string, string> = { [SESSION]: 'fixture', [NEW_SESSION]: 'tidal-steppe' };
+
+type Order = { sessions: string[]; windows: string[]; revision: number };
+
+class Refusal extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+// oxlint-disable-next-line visor/comments
+// Rex places an item before the one named, or at the end when none is.
+const placed = (order: string[], id: string, before: string | undefined, missing: string) => {
+  if (id === before) throw new Refusal('bad_request', 'It can’t go before itself.');
+
+  if (!order.includes(id) || (before !== undefined && !order.includes(before))) {
+    throw new Refusal(missing, `${missing}: ${id}`);
+  }
+
+  const rest = order.filter((each) => each !== id);
+
+  rest.splice(before === undefined ? rest.length : rest.indexOf(before), 0, id);
+  order.splice(0, order.length, ...rest);
+};
+
+// oxlint-disable-next-line visor/comments
+// Rex runs these only for a connection attached to the session, or to every session.
+const ATTACHED = new Set(['session.view', 'session.move', 'session.move_window']);
+
 type Socket = ServerWebSocket<SocketData>;
 
 type StatusRecords = { id?: string; state: string; kind?: string; msg?: string }[];
@@ -165,6 +197,9 @@ type Payload = {
   action?: string;
   session_id?: string;
   block_id?: string;
+  before_session_id?: string;
+  window_id?: string;
+  before_window_id?: string;
 };
 
 type ForegroundOverride = {
@@ -184,17 +219,38 @@ type FixtureState = {
   statuses: Statuses;
   processes: Record<string, ForegroundOverride>;
   titles: Record<string, string>;
+  order: Order;
 };
 
 const respond = (
   written: string[],
   method: string,
   payload: Payload,
-  { neverEnds, sparse, output, size, statuses, processes, titles }: FixtureState,
+  { neverEnds, sparse, output, size, statuses, processes, titles, order }: FixtureState,
 ) => {
   switch (method) {
     case 'session.view':
-      return payload.session_id === NEW_SESSION ? NEW_VIEW : VIEW;
+      return payload.session_id === NEW_SESSION
+        ? NEW_VIEW
+        : {
+            ...VIEW,
+            revision: order.revision,
+            windows: order.windows.flatMap((id) => VIEW.windows.filter((w) => w.window_id === id)),
+          };
+    case 'session.move':
+      placed(
+        order.sessions,
+        payload.session_id ?? '',
+        payload.before_session_id,
+        'session_not_found',
+      );
+
+      return {};
+    case 'session.move_window':
+      placed(order.windows, payload.window_id ?? '', payload.before_window_id, 'not_found');
+      order.revision += 1;
+
+      return { revision: order.revision };
     case 'session.create':
       return sparse
         ? { session_id: NEW_SESSION }
@@ -262,7 +318,7 @@ const respond = (
     case 'session.attach_all':
       return sparse
         ? { sessions: null }
-        : { sessions: [{ session_id: SESSION, label: 'fixture' }] };
+        : { sessions: order.sessions.map((id) => ({ session_id: id, label: LABELS[id] })) };
     case TERMINAL.title: {
       const title = titles[payload.block_id ?? ''];
 
@@ -300,6 +356,7 @@ type Recorded = {
   processes: Record<string, ForegroundOverride>;
   titles: Record<string, string>;
   watchers: Set<Socket>;
+  order: Order;
 };
 
 const control = (socket: Socket, raw: string, recorded: Recorded) => {
@@ -316,6 +373,7 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     processes,
     titles,
     watchers,
+    order,
   } = recorded;
 
   const message = JSON.parse(raw);
@@ -353,7 +411,7 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
   // oxlint-disable-next-line visor/comments
   // Rex shows a session only to a connection attached to it, or to every session.
   if (
-    message.method === 'session.view' &&
+    ATTACHED.has(message.method) &&
     !socket.data.everywhere &&
     !socket.data.attached.has(session_id)
   ) {
@@ -367,11 +425,10 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
   }
 
   // Rex answers with what its state is as the call arrives, and a slow answer arrives late.
-  const answer = JSON.stringify({
-    type: 'response',
-    id: message.id,
-    seq: 0,
-    payload: respond(written, message.method, message.payload, {
+  let payload: unknown;
+
+  try {
+    payload = respond(written, message.method, message.payload, {
       neverEnds,
       sparse,
       output,
@@ -379,8 +436,35 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
       statuses,
       processes,
       titles,
-    }),
-  });
+      order,
+    });
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+
+    return socket.send(
+      JSON.stringify({
+        type: 'response',
+        id: message.id,
+        error: { code: error.code, message: error.message },
+      }),
+    );
+  }
+
+  const answer = JSON.stringify({ type: 'response', id: message.id, seq: 0, payload });
+
+  if (message.method === 'session.move') {
+    serverEvent(watchers, 'session_moved', {
+      session_id,
+      before_session_id: message.payload.before_session_id ?? null,
+    });
+  }
+
+  if (message.method === 'session.move_window') {
+    sessionEvent(watchers, {
+      type: 'session_view_changed',
+      payload: { revision: order.revision },
+    });
+  }
 
   if (message.method === TERMINAL.programStatus && statuses.lag.ms) {
     setTimeout(() => socket.send(answer), statuses.lag.ms);
@@ -435,7 +519,9 @@ export const rexFixture = async ({
   silent,
   processes = {},
   titles = { [BESIDE]: 'Tailing the build log' },
+  twoSessions = false,
 }: {
+  twoSessions?: boolean;
   neverEnds?: boolean;
   sparse?: boolean;
   output?: string;
@@ -452,6 +538,12 @@ export const rexFixture = async ({
   const watchers = new Set<Socket>();
   const controls = { opened: 0, open: new Set<object>() };
   const size = { columns: 80, rows: 24 };
+
+  const order: Order = {
+    sessions: twoSessions ? [SESSION, NEW_SESSION] : [SESSION],
+    windows: VIEW.windows.map((window) => window.window_id),
+    revision: VIEW.revision,
+  };
 
   const server = Bun.serve<SocketData>({
     unix: socket,
@@ -484,6 +576,7 @@ export const rexFixture = async ({
             processes,
             titles,
             watchers,
+            order,
           });
         }
       },

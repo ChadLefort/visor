@@ -306,6 +306,26 @@ test("says when Rex's sessions change: a new program, a newer revision, or a new
   stop();
 });
 
+test("says when a session moves in Rex's order", async () => {
+  await using rex = await rexFixture({ twoSessions: true });
+  const bridge = createRexBridge(rex.socket);
+  const changed: string[] = [];
+
+  const stop = bridge.watch({
+    status: () => {},
+    sessions: (session) => changed.push(session),
+    ended: () => {},
+  });
+
+  await eventually(() => rex.called('session.attach_all').length === 1);
+  await bridge.act(rex.newSession, { action: 'move-session', before: rex.session });
+  await eventually(() => changed.length === 1);
+
+  expect(changed).toEqual([rex.newSession]);
+
+  stop();
+});
+
 test('says a pane that closes while its program works has gone idle', async () => {
   await using rex = await rexFixture();
   const changes: [string, string][] = [];

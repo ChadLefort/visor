@@ -169,6 +169,10 @@ test('runs an action on a session and refuses one that isn’t', async () => {
 
   expect(await done.json()).toEqual({ focus: { session: rex.session, block: rex.block } });
   expect((await post(rex.session, { action: 'format-disk' })).status).toBe(400);
+  expect(
+    (await post(rex.session, { action: 'move-window', window: 'window:2', before: rex.block }))
+      .status,
+  ).toBe(400);
   expect((await post('home', { action: 'zoom' })).status).toBe(400);
 });
 

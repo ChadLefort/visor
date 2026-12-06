@@ -118,6 +118,8 @@ export const RexActionSchema = z.discriminatedUnion('action', [
     side: z.enum(['left', 'right', 'top', 'bottom']),
   }),
   z.object({ action: z.literal('break-out'), block: RexBlockIdSchema }),
+  z.object({ action: z.literal('move-session'), before: z.optional(RexSessionIdSchema) }),
+  z.object({ action: z.literal('move-window'), window, before: z.optional(window) }),
   z.object({
     action: z.literal('new-agent'),
     block,

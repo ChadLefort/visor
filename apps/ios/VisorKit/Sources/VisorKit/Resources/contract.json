@@ -4849,6 +4849,8 @@
       "rename-block",
       "move-pane",
       "break-out",
+      "move-session",
+      "move-window",
       "new-agent"
     ],
     "rexStatuses": [

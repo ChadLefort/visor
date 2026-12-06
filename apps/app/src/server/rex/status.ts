@@ -98,6 +98,7 @@ const EventSchema = z.discriminatedUnion('type', [
     payload: z.object({ session: z.object({ session_id: z.string() }) }),
   }),
   z.object({ type: z.literal('session_destroyed'), payload: z.object({ session_id: z.string() }) }),
+  z.object({ type: z.literal('session_moved'), payload: z.object({ session_id: z.string() }) }),
 ]);
 
 type SessionEvent = Extract<z.infer<typeof EventSchema>, { type: 'session_event' }>['payload'];
@@ -158,7 +159,7 @@ const sessionChanges = (changed: (session: string) => void) => {
   const revisions = new Map<string, number>();
 
   return {
-    created: changed,
+    changed,
     destroyed: (session: string) => {
       revisions.delete(session);
       changed(session);
@@ -203,7 +204,11 @@ export const followStatuses = async (
       if (!event.success) return;
 
       if (event.data.type === 'session_created') {
-        return listed?.created(event.data.payload.session.session_id);
+        return listed?.changed(event.data.payload.session.session_id);
+      }
+
+      if (event.data.type === 'session_moved') {
+        return listed?.changed(event.data.payload.session_id);
       }
 
       if (event.data.type === 'session_destroyed') {

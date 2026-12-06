@@ -180,6 +180,8 @@ public enum RexAction: Sendable, Equatable {
   case renameBlock(String, label: String)
   case movePane(String, onto: String, side: RexDropSide)
   case breakOut(String)
+  case moveSession(before: String?)
+  case moveWindow(String, before: String?)
 
   public var name: String {
     switch self {
@@ -194,6 +196,8 @@ public enum RexAction: Sendable, Equatable {
     case .renameBlock: "rename-block"
     case .movePane: "move-pane"
     case .breakOut: "break-out"
+    case .moveSession: "move-session"
+    case .moveWindow: "move-window"
     }
   }
 
@@ -215,6 +219,7 @@ public enum RexAction: Sendable, Equatable {
       var label: String?
       var target: String?
       var side: RexDropSide?
+      var before: String?
     }
 
     switch self {
@@ -230,6 +235,8 @@ public enum RexAction: Sendable, Equatable {
     case .movePane(let pane, let target, let side):
       return Request(action: name, block: pane, target: target, side: side)
     case .breakOut(let pane): return Request(action: name, block: pane)
+    case .moveSession(let before): return Request(action: name, before: before)
+    case .moveWindow(let window, let before): return Request(action: name, window: window, before: before)
     }
   }
 }

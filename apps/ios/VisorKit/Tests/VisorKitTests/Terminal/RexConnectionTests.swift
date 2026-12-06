@@ -111,6 +111,8 @@ private func action(_ body: JSONValue) throws -> RexAction {
       try #require(body["block"]?.string), onto: try #require(body["target"]?.string),
       side: try #require(RexDropSide(rawValue: side)))
   case "break-out": return .breakOut(try #require(body["block"]?.string))
+  case "move-session": return .moveSession(before: body["before"]?.string)
+  case "move-window": return .moveWindow(try #require(body["window"]?.string), before: body["before"]?.string)
   default: return .command(try #require(RexCommand(rawValue: name)))
   }
 }

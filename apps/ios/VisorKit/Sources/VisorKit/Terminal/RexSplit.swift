@@ -82,6 +82,7 @@ public enum RexPaneMove: Equatable, Sendable {
   case split(onto: String, side: RexDropSide)
   case breakOut
   case putBack
+  case reorder(window: String, onto: String, order: [String])
 }
 
 public struct RexTile: Equatable, Sendable, Identifiable {
@@ -115,6 +116,14 @@ extension RexSessions.Session {
     return target.floating ? nil : .split(onto: target.id, side: side)
   }
 
+  public func move(of block: String, ontoTab target: String) -> RexPaneMove? {
+    guard let own = window(holding: block), own.panes.count == 1,
+      let order = RexOrder.drop(windows.map(\.id), own.id, onto: target)
+    else { return nil }
+
+    return .reorder(window: own.id, onto: target, order: order)
+  }
+
   public func breaksOut(_ block: String) -> Bool {
     guard let window = window(holding: block) else { return false }
 
@@ -125,7 +134,7 @@ extension RexSessions.Session {
 
   public func layout(after move: RexPaneMove, of block: String) -> [RexTile]? {
     switch move {
-    case .putBack:
+    case .putBack, .reorder:
       return nil
     case .breakOut:
       return [RexTile(id: block, frame: RexSplit.whole, floating: false)]

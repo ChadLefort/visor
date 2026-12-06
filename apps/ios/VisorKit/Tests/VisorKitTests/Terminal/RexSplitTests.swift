@@ -83,6 +83,22 @@ private func wirePane(_ id: String, _ rect: String) -> String {
   #expect(rex.move(of: "c", over: pane("f", [0, 0, 0.3, 0.3], floating: true), side: .left) == nil)
 }
 
+@Test func aPaneAloneInItsTabMovesTheTabOntoAnother() {
+  let rex = session(
+    window(across(.pane("a"), .pane("b")), pane("a", [0, 0, 0.5, 1]), pane("b", [0.5, 0, 0.5, 1])),
+    window(.pane("c"), pane("c", [0, 0, 1, 1])),
+    window(.pane("d"), pane("d", [0, 0, 1, 1])))
+
+  #expect(
+    rex.move(of: "d", ontoTab: "window:a")
+      == .reorder(window: "window:d", onto: "window:a", order: ["window:d", "window:a", "window:c"]))
+  #expect(
+    rex.move(of: "c", ontoTab: "window:d")
+      == .reorder(window: "window:c", onto: "window:d", order: ["window:a", "window:d", "window:c"]))
+  #expect(rex.move(of: "c", ontoTab: "window:c") == nil)
+  #expect(rex.move(of: "a", ontoTab: "window:c") == nil)
+}
+
 @Test func previewsASplitInAnotherTab() {
   let rex = session(
     window(across(.pane("a"), .pane("b")), pane("a", [0, 0, 0.5, 1]), pane("b", [0.5, 0, 0.5, 1])),

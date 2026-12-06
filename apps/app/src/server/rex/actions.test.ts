@@ -166,6 +166,37 @@ test('renames and closes a window by its id, and shows what Rex focuses after', 
   ]);
 });
 
+test("moves a session before another in Rex's order, or to the end when none is named", async () => {
+  await using rex = await rexFixture({ twoSessions: true });
+  const bridge = createRexBridge(rex.socket);
+  const order = async () => (await bridge.sessions()).sessions.map((session) => session.id);
+
+  await bridge.act(rex.newSession, { action: 'move-session', before: rex.session });
+  expect(await order()).toEqual([rex.newSession, rex.session]);
+
+  await bridge.act(rex.newSession, { action: 'move-session' });
+  expect(await order()).toEqual([rex.session, rex.newSession]);
+});
+
+test("moves a window before another in its session, or to the end, and fails on one Rex doesn't have", async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  const order = async () =>
+    (await bridge.sessions()).sessions[0]?.windows.map((window) => window.id);
+
+  await bridge.act(rex.session, { action: 'move-window', window: 'window:2', before: 'window:1' });
+  expect(await order()).toEqual(['window:2', 'window:1']);
+
+  await bridge.act(rex.session, { action: 'move-window', window: 'window:2' });
+  expect(await order()).toEqual(['window:1', 'window:2']);
+
+  await expect(
+    bridge.act(rex.session, { action: 'move-window', window: 'window:9', before: 'window:1' }),
+  ).rejects.toThrow();
+  expect(await order()).toEqual(['window:1', 'window:2']);
+});
+
 test('renames a pane by its block, and shows what Rex focuses after', async () => {
   await using rex = await rexFixture();
   const bridge = createRexBridge(rex.socket);

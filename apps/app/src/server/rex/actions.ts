@@ -427,6 +427,32 @@ export const REX_ACTIONS: { [N in StandardRexActionName]: Entry<N> } = {
     },
   },
   'break-out': { run: (context, { block }) => breakOut(context, block) },
+  'move-session': {
+    run: async (context, { before }) => {
+      await context.control.call(
+        'session.move',
+        { session_id: context.session, ...(before ? { before_session_id: before } : {}) },
+        AnySchema,
+      );
+
+      return focusedNow(context);
+    },
+  },
+  'move-window': {
+    run: async (context, { window, before }) => {
+      await context.control.call(
+        'session.move_window',
+        {
+          session_id: context.session,
+          window_id: window,
+          ...(before ? { before_window_id: before } : {}),
+        },
+        AnySchema,
+      );
+
+      return focusedNow(context);
+    },
+  },
 };
 
 const run = <N extends StandardRexActionName>(context: Context, action: ActionOf<N>) =>

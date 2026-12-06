@@ -30,4 +30,9 @@ struct RexOrderTests {
     #expect(RexOrder.step(order, "a", by: -1, among: shown) == nil)
     #expect(RexOrder.step(order, "c", by: 1, among: shown) == nil)
   }
+
+  @Test func beforeNamesTheNextOrNoneAtTheEnd() {
+    #expect(RexOrder.before("a", in: ["b", "a", "c"]) == "c")
+    #expect(RexOrder.before("a", in: ["b", "c", "a"]) == nil)
+  }
 }

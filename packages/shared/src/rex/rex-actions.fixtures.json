@@ -107,6 +107,22 @@
     {
       "action": "break-out",
       "block": "block:01a1fa04-c956-7f23-b7e7-0c10b13e4b0e"
+    },
+    {
+      "action": "move-session",
+      "before": "session:01a1fa04-c956-7f23-b7e7-0c10b13e4b0f"
+    },
+    {
+      "action": "move-session"
+    },
+    {
+      "action": "move-window",
+      "window": "window:01a1fa04-c956-7f23-b7e7-0c10b13e4b0d",
+      "before": "window:01a1fa04-c956-7f23-b7e7-0c10b13e4b10"
+    },
+    {
+      "action": "move-window",
+      "window": "window:01a1fa04-c956-7f23-b7e7-0c10b13e4b0d"
     }
   ]
 }

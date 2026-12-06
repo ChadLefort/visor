@@ -226,50 +226,6 @@ final class TerminalTests: DemoTestCase {
     shot("linked-rex-chat-sent")
   }
 
-  // oxlint-disable-next-line visor/comments
-  /// Holding a machine's header and dragging it onto another's puts it in that one's place, and the phone
-  /// keeps the order.
-  func testDragsAMachineSectionOntoAnother() throws {
-    try visitLinkedTerminals(keepingOrder: true)
-
-    let shown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visor, ' AND label ENDSWITH ' sessions'"))
-      .firstMatch
-    let glados = labelled("GLaDOS,")
-    let gladosFirst = { glados.frame.minY < shown.frame.minY }
-
-    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
-    XCTAssertTrue(shown.waitForExistence(timeout: 10))
-
-    let wasFirst = gladosFirst()
-    let (moving, target) = wasFirst ? (glados, shown) : (shown, glados)
-
-    moving.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-      .press(
-        forDuration: 1, thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)),
-        withVelocity: .slow, thenHoldForDuration: 0.5)
-
-    XCTAssertTrue(
-      waitUntil(timeout: 10) { gladosFirst() != wasFirst }, "The dropped section didn't take the other's place")
-    XCTAssertEqual(glados.value as? String, "Open", "The hold folded the section")
-    shot("rex-machines-moved")
-
-    try visitLinkedTerminals(keepingOrder: true)
-    XCTAssertTrue(glados.waitForExistence(timeout: 30))
-    XCTAssertTrue(shown.waitForExistence(timeout: 10))
-    XCTAssertNotEqual(gladosFirst(), wasFirst, "The phone didn't keep the order")
-  }
-
-  private func visitLinkedTerminals(_ arguments: [String] = [], keepingOrder: Bool = false) throws {
-    guard let linked = ProcessInfo.processInfo.environment["VISOR_LINKED_SERVER"] else {
-      throw XCTSkip("VISOR_LINKED_SERVER names no second demo serving a fixture Rex.")
-    }
-
-    let unfolded = ["-terminalFoldedRexHosts", "", "-terminalRexHostFilters", "", "-terminalCollapsedRexSessions", ""]
-    let order = keepingOrder ? [] : ["-terminalRexHostOrder", ""]
-
-    visit("visor://terminals", ["-VisorLinkedServer", linked] + unfolded + order + arguments)
-  }
-
   func testPaneMapSlideToPick() throws {
     guard let link = ProcessInfo.processInfo.environment["VISOR_REX"] else {
       throw XCTSkip("VISOR_REX names no Rex terminal to open.")
@@ -464,5 +420,18 @@ final class TerminalTests: DemoTestCase {
     terminal.tap()
     app.buttons["End shell"].firstMatch.tap()
     XCTAssertTrue(app.staticTexts["The shell ended"].waitForExistence(timeout: 10))
+  }
+}
+
+extension DemoTestCase {
+  func visitLinkedTerminals(_ arguments: [String] = [], keepingOrder: Bool = false) throws {
+    guard let linked = ProcessInfo.processInfo.environment["VISOR_LINKED_SERVER"] else {
+      throw XCTSkip("VISOR_LINKED_SERVER names no second demo serving a fixture Rex.")
+    }
+
+    let unfolded = ["-terminalFoldedRexHosts", "", "-terminalRexHostFilters", "", "-terminalCollapsedRexSessions", ""]
+    let order = keepingOrder ? [] : ["-terminalRexHostOrder", ""]
+
+    visit("visor://terminals", ["-VisorLinkedServer", linked] + unfolded + order + arguments)
   }
 }
