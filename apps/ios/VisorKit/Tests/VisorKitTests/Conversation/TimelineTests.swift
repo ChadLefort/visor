@@ -148,3 +148,13 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
 
   #expect(ToolPresentation(ToolCall(message: message, live: nil, result: nil)).subject == "bun run test")
 }
+
+@Test func readsAResultsOwnActionWhenItsCallHasNoArguments() {
+  let call = Message(id: "c1", role: .tool, text: "", toolName: "hand_off", toolCallId: "1", toolPhase: "call")
+  let result = Message(
+    id: "r1", role: .tool, text: "Started a chat.", toolName: "hand_off", toolCallId: "1", toolPhase: "result",
+    toolArguments: #"{"action":"chat"}"#)
+  let items = Timeline.items([call, result], tools: [])
+
+  #expect(items.map(\.id) == ["tool:1"])
+}

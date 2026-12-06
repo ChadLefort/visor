@@ -108,7 +108,9 @@ public enum Timeline {
       let call = ToolCall(
         message: message, live: live[message.toolCallId ?? ""], result: results[message.toolCallId ?? ""])
 
-      if let result = call.result, standsAlone(result, action: action) {
+      if let result = call.result,
+        standsAlone(result, action: message.toolArguments == nil ? ToolCatalog.action(result) : action)
+      {
         items.append(.tool(call))
 
         continue
