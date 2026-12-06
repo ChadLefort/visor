@@ -63,7 +63,10 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
   private static let rexSessions = Data(
     #"""
     {"available":true,"keys":{},"popups":[],"sessions":[{"id":"session:1","label":"work","active":"window:1",
-     "windows":[{"id":"window:1","label":"","focused":"block:a","panes":[
+     "windows":[{"id":"window:1","label":"","focused":"block:a",
+       "layout":{"split":{"direction":"horizontal","ratio":0.55,"before":{"pane":"block:a"},
+         "after":{"split":{"direction":"vertical","ratio":0.5,"before":{"pane":"block:b"},"after":{"pane":"block:c"}}}}},
+       "panes":[
        {"id":"block:a","paneKey":"rex:a","label":"Claude Code","program":"claude","status":"working",
         "rect":[0,0,0.55,1],"floating":false},
        {"id":"block:b","paneKey":"rex:b","label":"dev server","program":"bun","status":"idle",
@@ -72,7 +75,9 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
         "rect":[0.55,0.5,0.45,0.5],"floating":false},
        {"id":"block:d","paneKey":"rex:d","label":"lazygit","program":"lazygit","status":"blocked",
         "rect":[0.3,0.55,0.4,0.4],"floating":true}]},
-       {"id":"window:2","label":"dev","focused":"block:e","panes":[
+       {"id":"window:2","label":"dev","focused":"block:e",
+       "layout":{"split":{"direction":"horizontal","ratio":0.5,"before":{"pane":"block:e"},"after":{"pane":"block:f"}}},
+       "panes":[
        {"id":"block:e","paneKey":"rex:e","label":"vite","program":"bun","status":"idle",
         "rect":[0,0,0.5,1],"floating":false},
        {"id":"block:f","paneKey":"rex:f","label":"shell","program":null,"status":"idle",

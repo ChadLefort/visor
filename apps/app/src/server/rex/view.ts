@@ -108,6 +108,34 @@ const panesOf = (window: Window) =>
       );
     });
 
+type Layout =
+  | { pane: string }
+  | {
+      split: { direction: 'horizontal' | 'vertical'; ratio: number; before: Layout; after: Layout };
+    };
+
+// oxlint-disable-next-line visor/comments
+// Rex says to draw a direction it doesn't know as 'horizontal'.
+const layoutOf = (value: unknown): Layout | null => {
+  const at = node(value);
+
+  if (!at?.split) return at?.block_id ? { pane: at.block_id } : null;
+
+  const before = layoutOf(at.split.before);
+  const after = layoutOf(at.split.after);
+
+  if (!before || !after) return null;
+
+  return {
+    split: {
+      direction: at.split.direction === 'vertical' ? 'vertical' : 'horizontal',
+      ratio: clamp(at.split.ratio),
+      before,
+      after,
+    },
+  };
+};
+
 export const windowsOf = (view: View) =>
   (view.windows ?? []).flatMap((window) =>
     window.window_id
@@ -117,6 +145,7 @@ export const windowsOf = (view: View) =>
             label: ownLabel('Window', window.window_id, window.label),
             focused: window.focused_block_id ?? null,
             zoomed: window.zoomed_block_id ?? null,
+            layout: layoutOf((window.layers ?? []).find((layer) => layer.kind === 'tiled')?.layout),
             panes: panesOf(window),
           },
         ]

@@ -16,6 +16,7 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let id: String
     public let label: String
     public let focused: String?
+    public let layout: RexSplit?
     public let panes: [Pane]
 
     public var shown: String? { focused ?? panes.first?.id }

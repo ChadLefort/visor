@@ -10,53 +10,27 @@ private func pane(_ id: String, _ rect: [Double], floating: Bool = false) -> Rex
 }
 
 private func window(_ panes: RexSessions.Pane...) -> RexSessions.Window {
-  RexSessions.Window(id: "window", label: "", focused: nil, panes: panes)
+  RexSessions.Window(id: "window", label: "", focused: nil, layout: nil, panes: panes)
 }
 
 private let size = CGSize(width: 200, height: 100)
 
-@Test func readsTwoSideBySidePanesLeftToRight() {
-  let split = window(pane("right", [0.5, 0, 0.5, 1]), pane("left", [0, 0, 0.5, 1]))
-
-  #expect(split.readingOrder.map(\.id) == ["left", "right"])
-}
-
-@Test func readsThreePanesAcrossThenDown() {
-  let split = window(
-    pane("bottom", [0.55, 0.5, 0.45, 0.5]), pane("left", [0, 0, 0.55, 1]), pane("top", [0.55, 0, 0.45, 0.5]))
-
-  #expect(split.readingOrder.map(\.id) == ["left", "top", "bottom"])
-}
-
-@Test func readsFourPanesRowByRow() {
-  let grid = window(
-    pane("d", [0.5, 0.5, 0.5, 0.5]), pane("c", [0, 0.5, 0.5, 0.5]), pane("b", [0.5, 0, 0.5, 0.5]),
-    pane("a", [0, 0, 0.5, 0.5]))
-
-  #expect(grid.readingOrder.map(\.id) == ["a", "b", "c", "d"])
-}
-
-@Test func readsASlightlyUnevenSplitAsOneRow() {
-  let uneven = window(pane("right", [0.5, 0, 0.5, 1]), pane("left", [0, 0.02, 0.5, 0.98]))
-
-  #expect(uneven.readingOrder.map(\.id) == ["left", "right"])
-}
-
-@Test func readsFloatingPanesLast() {
+@Test func stacksFloatingPanesOverTheTiles() {
   let floated = window(pane("float", [0.3, 0.3, 0.4, 0.4], floating: true), pane("a", [0, 0, 1, 1]))
 
-  #expect(floated.readingOrder.map(\.id) == ["a", "float"])
   #expect(floated.stacked.map(\.id) == ["a", "float"])
 }
 
-@Test func stepsAlongTheReadingOrderWithoutWrapping() {
-  let split = window(pane("left", [0, 0, 0.5, 1]), pane("right", [0.5, 0, 0.5, 1]))
+@Test func stepsThroughPanesInTheOrderRexSendsWithoutWrapping() {
+  let columns = window(
+    pane("e", [0, 0, 0.5, 0.5]), pane("g", [0, 0.5, 0.5, 0.5]), pane("f", [0.5, 0, 0.5, 0.5]),
+    pane("h", [0.5, 0.5, 0.5, 0.5]))
 
-  #expect(split.pane(from: "left", step: 1)?.id == "right")
-  #expect(split.pane(from: "right", step: -1)?.id == "left")
-  #expect(split.pane(from: "right", step: 1) == nil)
-  #expect(split.pane(from: "left", step: -1) == nil)
-  #expect(split.pane(from: "gone", step: 1) == nil)
+  #expect(columns.pane(from: "g", step: 1)?.id == "f")
+  #expect(columns.pane(from: "f", step: -1)?.id == "g")
+  #expect(columns.pane(from: "h", step: 1) == nil)
+  #expect(columns.pane(from: "e", step: -1) == nil)
+  #expect(columns.pane(from: "gone", step: 1) == nil)
 }
 
 @Test func findsThePaneUnderAPoint() {

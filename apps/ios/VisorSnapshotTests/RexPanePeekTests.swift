@@ -11,7 +11,8 @@ import VisorKit
     RexSessions.Window.self,
     from: Data(
       #"""
-      {"id":"w","label":"","focused":"a","panes":[
+      {"id":"w","label":"","focused":"a",
+       "layout":{"split":{"direction":"horizontal","ratio":0.5,"before":{"pane":"a"},"after":{"pane":"b"}}},"panes":[
         {"id":"a","paneKey":"a","label":"a","status":"idle","rect":[0,0,0.5,1],"floating":false},
         {"id":"b","paneKey":"b","label":"b","status":"idle","rect":[0.5,0,0.5,1],"floating":false}]}
       """#.utf8))

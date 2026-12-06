@@ -14,6 +14,7 @@ const NEW = 'block:00000000-0000-4000-8000-000000000009';
 const OTHER_SESSION = 'session:00000000-0000-4000-8000-000000000007';
 const NEW_SESSION = 'session:00000000-0000-4000-8000-000000000008';
 const TUNNEL = 'block:00000000-0000-4000-8000-000000000003';
+const NOTES = 'block:00000000-0000-4000-8000-000000000006';
 
 // oxlint-disable-next-line visor/comments
 // GhosttyVT's ghostty_snapshot_encode_alloc of an 80 by 24 terminal at a prompt, so the phone can restore it.
@@ -31,6 +32,7 @@ const terminal = (block_id: string, label = 'shell') => ({
 const leaf = (block_id: string, rect: number[]) => ({ rect, block_id });
 
 const VIEW = {
+  revision: 1,
   session_id: SESSION,
   label: 'fixture',
   active_window_id: 'window:1',
@@ -49,10 +51,23 @@ const VIEW = {
               direction: 'horizontal',
               ratio: 0.7,
               before: leaf(BLOCK, [0, 0, 0.7, 1]),
-              after: leaf(BESIDE, [0.7, 0, 0.3, 1]),
+              after: {
+                rect: [0.7, 0, 0.3, 1],
+                split: {
+                  split_id: 'split:2',
+                  direction: 'vertical',
+                  ratio: 0.5,
+                  before: leaf(BESIDE, [0.7, 0, 0.3, 0.5]),
+                  after: leaf(NOTES, [0.7, 0.5, 0.3, 0.5]),
+                },
+              },
             },
           },
-          blocks: [terminal(BLOCK), terminal(BESIDE, 'logs')],
+          blocks: [
+            terminal(BLOCK),
+            terminal(BESIDE, 'logs'),
+            { block_id: NOTES, label: 'notes', creator_name: 'com.superlogical.notes' },
+          ],
         },
         {
           kind: 'floating',
@@ -77,6 +92,7 @@ const VIEW = {
 };
 
 const NEW_VIEW = {
+  revision: 1,
   session_id: NEW_SESSION,
   label: 'tidal-steppe',
   active_window_id: 'window:3',
@@ -477,6 +493,7 @@ export const rexFixture = async ({
     session: SESSION,
     block: BLOCK,
     beside: BESIDE,
+    notes: NOTES,
     tab: TAB,
     created: NEW,
     otherSession: OTHER_SESSION,

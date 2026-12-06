@@ -32,11 +32,39 @@ const RexPaneSchema = z.object({
   floating: z.boolean(),
 });
 
+type RexLayout =
+  | { pane: string }
+  | {
+      split: {
+        direction: 'horizontal' | 'vertical';
+        ratio: number;
+        before: RexLayout;
+        after: RexLayout;
+      };
+    };
+
+const RexLayoutSchema: z.ZodMiniType<RexLayout> = z.union([
+  z.object({ pane: RexBlockIdSchema }),
+  z.object({
+    split: z.object({
+      direction: z.enum(['horizontal', 'vertical']),
+      ratio: fraction,
+      get before() {
+        return RexLayoutSchema;
+      },
+      get after() {
+        return RexLayoutSchema;
+      },
+    }),
+  }),
+]);
+
 const RexWindowSchema = z.object({
   id: z.string(),
   label: z.string(),
   focused: z.nullable(RexBlockIdSchema),
   zoomed: z.nullable(RexBlockIdSchema),
+  layout: z.nullable(RexLayoutSchema),
   panes: z.array(RexPaneSchema),
 });
 

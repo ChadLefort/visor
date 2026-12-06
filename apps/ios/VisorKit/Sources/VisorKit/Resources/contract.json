@@ -5809,7 +5809,7 @@
     "mobileRedeem": "/api/auth/mobile/redeem",
     "signOut": "/api/auth/sign-out"
   },
-  "serverApiLevel": 2,
+  "serverApiLevel": 3,
   "loopbackHosts": [
     "localhost",
     "127.0.0.1",

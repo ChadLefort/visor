@@ -54,6 +54,13 @@ test('balance evens out the window’s splits', async () => {
       after_block_id: rex.beside,
       ratio: 0.5,
     },
+    {
+      session_id: rex.session,
+      direction: 'vertical',
+      before_block_id: rex.beside,
+      after_block_id: rex.notes,
+      ratio: 0.5,
+    },
   ]);
 });
 
@@ -251,10 +258,10 @@ test('puts the pane back and closes the new tab when the stand-in shell won’t 
     {
       session_id: rex.session,
       block_id: rex.beside,
-      anchor_block_id: rex.block,
-      direction: 'horizontal',
-      side: 'after',
-      ratio: 0.7,
+      anchor_block_id: rex.notes,
+      direction: 'vertical',
+      side: 'before',
+      ratio: 0.5,
     },
   ]);
   expect(rex.called('session.close_window')).toEqual([

@@ -6,7 +6,7 @@ import { createRexBridge } from './bridge';
 import { rexFixture } from './bridge.fixture';
 import type { RexPart } from './stream';
 
-test("lists each session's tabs and their panes with where they sit, leaving out other blocks", async () => {
+test("lists each session's tabs with Rex's splits and their panes, leaving out other blocks", async () => {
   await using rex = await rexFixture();
 
   const { available, sessions } = await createRexBridge(rex.socket).sessions();
@@ -23,6 +23,21 @@ test("lists each session's tabs and their panes with where they sit, leaving out
           label: 'code',
           focused: rex.block,
           zoomed: null,
+          layout: {
+            split: {
+              direction: 'horizontal',
+              ratio: 0.7,
+              before: { pane: rex.block },
+              after: {
+                split: {
+                  direction: 'vertical',
+                  ratio: 0.5,
+                  before: { pane: rex.beside },
+                  after: { pane: rex.notes },
+                },
+              },
+            },
+          },
           panes: [
             {
               id: rex.block,
@@ -41,7 +56,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
               program: 'zsh',
               chatHarness: null,
               status: 'blocked',
-              rect: [0.7, 0, 0.3, 1],
+              rect: [0.7, 0, 0.3, 0.5],
               floating: false,
             },
           ],
@@ -51,6 +66,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
           label: '',
           focused: rex.tab,
           zoomed: null,
+          layout: { pane: rex.tab },
           panes: [
             {
               id: rex.tab,

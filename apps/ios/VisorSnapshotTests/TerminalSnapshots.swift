@@ -96,12 +96,14 @@ private let nowhere = RexTarget(
 private let cakeSessions = Data(
   #"""
   [{"id":"session:cake","label":"deploys","active":"window:1","windows":[
-   {"id":"window:1","label":"","focused":"block:1","panes":[
+   {"id":"window:1","label":"","focused":"block:1",
+    "layout":{"split":{"direction":"horizontal","ratio":0.5,"before":{"pane":"block:1"},"after":{"pane":"block:2"}}},
+    "panes":[
     {"id":"block:1","paneKey":"rex:1","label":"Claude Code","program":"claude","status":"blocked",
      "rect":[0,0,0.5,1],"floating":false},
     {"id":"block:2","paneKey":"rex:2","label":"logs","program":"tail","status":"done",
      "rect":[0.5,0,0.5,1],"floating":false}]},
-   {"id":"window:2","label":"","focused":"block:3","panes":[
+   {"id":"window:2","label":"","focused":"block:3","layout":{"pane":"block:3"},"panes":[
     {"id":"block:3","paneKey":"rex:3","label":"shell","program":null,"status":"idle",
      "rect":[0,0,1,1],"floating":false}]}]}]
   """#.utf8)

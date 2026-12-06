@@ -195,6 +195,7 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
             label: 'main',
             focused: BLOCK,
             zoomed: null,
+            layout: { pane: BLOCK },
             panes: [
               {
                 id: BLOCK,
@@ -484,6 +485,14 @@ test('keeps an agent working or waiting in a pane on the Live Activity, leaving 
                 label: 'main',
                 focused: BLOCK,
                 zoomed: null,
+                layout: {
+                  split: {
+                    direction: 'horizontal',
+                    ratio: 0.5,
+                    before: { pane: BLOCK },
+                    after: { pane: MASCOT_BLOCK },
+                  },
+                },
                 panes: [pane(BLOCK, 'claude'), pane(MASCOT_BLOCK, 'bun')],
               },
             ],
