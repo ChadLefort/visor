@@ -74,13 +74,20 @@ final class ReplyTyping {
   }
 }
 
+extension EnvironmentValues {
+  @Entry var followsLatest = true
+}
+
 struct TypingReply: View {
   @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.followsLatest) private var following
   let typing: ReplyTyping
   let text: String
   var images: [ImageAttachment] = []
   var ended = false
   @State private var visible = true
+
+  private var away: Bool { !visible && !following }
 
   var body: some View {
     if still {
@@ -88,7 +95,7 @@ struct TypingReply: View {
     } else {
       // Finishing pauses the timeline rather than removing it: one removed from inside its own update
       // kept running its frames for as long as the conversation stayed open.
-      TimelineView(.animation(paused: typing.finished || !visible || !typing.waiting(text, ended: ended))) { context in
+      TimelineView(.animation(paused: typing.finished || away || !typing.waiting(text, ended: ended))) { context in
         if typing.finished {
           AssistantMessage(text: text, images: ended ? images : [])
         } else {
@@ -101,7 +108,15 @@ struct TypingReply: View {
           }
         }
       }
-      .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+      // oxlint-disable-next-line visor/comments
+      // A threshold is a share of the view's own height, so a reply many screens tall never passes it;
+      // the reply types at its end, so the end is what has to be on screen.
+      .overlay(alignment: .bottom) {
+        Color.clear.frame(height: 1).onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+      }
+      .onChange(of: away && ended) {
+        if away && ended { typing.finish() }
+      }
     }
   }
 }

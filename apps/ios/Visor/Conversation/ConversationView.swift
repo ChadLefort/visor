@@ -257,6 +257,7 @@ struct ConversationView: View {
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 31)
+        .environment(\.followsLatest, atLatest)
     }
     // oxlint-disable-next-line visor/comments
     // A new scroll view once the rows replace the ghost: rows coming into the ghost's stack left a transcript a
