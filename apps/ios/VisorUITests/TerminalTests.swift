@@ -447,14 +447,17 @@ final class TerminalTests: DemoTestCase {
 }
 
 extension DemoTestCase {
-  func visitLinkedTerminals(_ arguments: [String] = [], keepingOrder: Bool = false) throws {
+  func visitLinkedTerminals(
+    _ arguments: [String] = [], keepingOrder: Bool = false, keepingFolds: Bool = false
+  ) throws {
     guard let linked = ProcessInfo.processInfo.environment["VISOR_LINKED_SERVER"] else {
       throw XCTSkip("VISOR_LINKED_SERVER names no second demo serving a fixture Rex.")
     }
 
-    let unfolded = ["-terminalFoldedRexHosts", "", "-terminalRexHostFilters", "", "-terminalCollapsedRexSessions", ""]
+    let unfiltered = ["-terminalRexHostFilters", "", "-terminalCollapsedRexSessions", ""]
+    let folds = keepingFolds ? [] : ["-terminalFoldedRexHosts", ""]
     let order = keepingOrder ? [] : ["-terminalRexHostOrder", ""]
 
-    visit("visor://terminals", ["-VisorLinkedServer", linked] + unfolded + order + arguments)
+    visit("visor://terminals", ["-VisorLinkedServer", linked] + unfiltered + folds + order + arguments)
   }
 }

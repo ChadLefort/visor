@@ -44,6 +44,24 @@ final class TerminalOrderTests: DemoTestCase {
   }
 
   // oxlint-disable-next-line visor/comments
+  /// Keeps the phone's folds, since a launch argument would override what a tap saves.
+  func testFoldsAMachineFromItsHeader() throws {
+    try visitLinkedTerminals(keepingFolds: true)
+
+    let glados = labelled("GLaDOS,")
+
+    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
+
+    let was = try XCTUnwrap(glados.value as? String)
+    let other = was == "Open" ? "Folded" : "Open"
+
+    glados.tap()
+    XCTAssertTrue(waitUntil(glados, "value == '\(other)'"), "A tap didn't fold or open the section")
+    glados.tap()
+    XCTAssertTrue(waitUntil(glados, "value == '\(was)'"), "A second tap didn't undo the first")
+  }
+
+  // oxlint-disable-next-line visor/comments
   /// A swipe that starts on a machine's header scrolls the list. The text is large so the list is taller than
   /// the screen.
   func testScrollsFromAMachineHeader() throws {
