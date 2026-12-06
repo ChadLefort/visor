@@ -11,7 +11,10 @@ struct TerminalsView: View {
   @AppStorage(TerminalSettings.collapsedRexSessions) private var collapsedIDs = ""
   @AppStorage(TerminalSettings.foldedRexHosts) private var foldedIDs = ""
   @AppStorage(TerminalSettings.rexHostFilters) private var filterIDs = ""
+  @AppStorage(TerminalSettings.rexHostOrder) private var orderIDs = ""
   @State private var machines = RexMachines()
+  @State private var held: HeldHeader?
+  @State private var frames = HeaderFrames()
   @State private var agents = TerminalAgents.shared
 
   var body: some View {
@@ -35,6 +38,16 @@ struct TerminalsView: View {
       }
       .padding(.horizontal, 16)
       .padding(.bottom, 24)
+    }
+    .overlay {
+      if let held, let section = sectionList.first(where: { $0.id == held.id }) {
+        HeldHeaderPreview(held: held) {
+          HStack(spacing: 8) {
+            InstanceBadge(name: section.name, icon: section.member?.icon, color: section.member?.color, size: 20)
+            Text(section.name).font(.body.weight(.medium)).foregroundStyle(Palette.text)
+          }
+        }
+      }
     }
     .screenBackground()
     .pageTitle("Terminals")
@@ -62,38 +75,89 @@ struct TerminalsView: View {
     return app.viewing ?? link.members.first { $0.url == link.selfURL }
   }
 
-  @ViewBuilder
-  private var sections: some View {
-    let sessions = app.rex.sessions.map { $0.available ? $0.sessions.count : 0 } ?? 0
-    let shown = shownMember
-    let shownID = shown?.url ?? "shown"
+  private enum Section: Identifiable {
+    case shown(LinkMember?)
+    case linked(LinkedRex)
 
-    let shownName = shown?.name ?? "This Visor"
+    var id: String { member?.url ?? "shown" }
 
-    RexHostHeader(
-      name: shownName, icon: shown?.icon, color: shown?.color, sessions: sessions, online: true,
-      folded: folded.contains(shownID), fold: { fold(shownID) },
-      new: MachineNewMenu(
-        name: shownName, sessions: app.rex.sessions.flatMap { $0.available ? $0.sessions : nil },
-        agents: agents.installed(at: app.client?.server.origin), projects: app.dashboard?.projects ?? []))
-
-    if !folded.contains(shownID) { rex }
-
-    ForEach(machines.linked.filter { keeps($0.reach) }) { linked in
-      let target = RexTarget(member: linked.member) { await machines.loadOthers(app) }
-
-      RexHostHeader(
-        name: linked.member.name, icon: linked.member.icon, color: linked.member.color,
-        sessions: linked.reach.sessions.count, online: linked.reach.online, folded: folded.contains(linked.id),
-        fold: { fold(linked.id) },
-        new: MachineNewMenu(
-          name: linked.member.name, target: target, sessions: linked.reach.available,
-          agents: agents.installed(at: linked.origin)))
-
-      if !folded.contains(linked.id) {
-        OtherRex(name: linked.member.name, reach: linked.reach, collapsed: collapsed, toggle: toggle, target: target)
+    var member: LinkMember? {
+      switch self {
+      case .shown(let member): member
+      case .linked(let linked): linked.member
       }
     }
+
+    var name: String { member?.name ?? "This Visor" }
+  }
+
+  private var sectionList: [Section] {
+    RexHostOrder(orderIDs).sorted([.shown(shownMember)] + machines.linked.map(Section.linked), id: \.id)
+  }
+
+  @ViewBuilder
+  private var sections: some View {
+    let all = sectionList
+    let shown = all.filter { if case .linked(let linked) = $0 { keeps(linked.reach) } else { true } }
+    let order = (all: all.map(\.id), shown: shown.map(\.id))
+
+    ForEach(shown) { section in
+      let moving = reorder(section.id, in: order)
+      let landing = HeaderLanding(id: section.id, frames: frames, held: held)
+
+      switch section {
+      case .shown(let member):
+        let name = section.name
+
+        RexHostHeader(
+          name: name, icon: member?.icon, color: member?.color,
+          sessions: app.rex.sessions.map { $0.available ? $0.sessions.count : 0 } ?? 0, online: true,
+          folded: folded.contains(section.id), fold: { fold(section.id) },
+          new: MachineNewMenu(
+            name: name, sessions: app.rex.sessions.flatMap { $0.available ? $0.sessions : nil },
+            agents: agents.installed(at: app.client?.server.origin), projects: app.dashboard?.projects ?? []),
+          moves: moving.moves, lift: moving.lift, landing: landing)
+
+        if !folded.contains(section.id) { rex }
+      case .linked(let linked):
+        let target = RexTarget(member: linked.member) { await machines.loadOthers(app) }
+
+        RexHostHeader(
+          name: linked.member.name, icon: linked.member.icon, color: linked.member.color,
+          sessions: linked.reach.sessions.count, online: linked.reach.online, folded: folded.contains(linked.id),
+          fold: { fold(linked.id) },
+          new: MachineNewMenu(
+            name: linked.member.name, target: target, sessions: linked.reach.available,
+            agents: agents.installed(at: linked.origin)),
+          moves: moving.moves, lift: moving.lift, landing: landing)
+
+        if !folded.contains(linked.id) {
+          OtherRex(name: linked.member.name, reach: linked.reach, collapsed: collapsed, toggle: toggle, target: target)
+        }
+      }
+    }
+  }
+
+  private func reorder(
+    _ id: String, in order: (all: [String], shown: [String])
+  ) -> (
+    moves: [HeaderAction], lift: HeaderLift?
+  ) {
+    guard order.shown.count > 1 else { return ([], nil) }
+
+    let moves = [("Move up", -1), ("Move down", 1)].compactMap { label, by in
+      RexOrder.step(order.all, id, by: by, among: order.shown).map { next in HeaderAction(label: label) { save(next) } }
+    }
+
+    let lift = HeaderLift(
+      id, frames: frames, held: $held, accepts: { RexOrder.drop(order.all, id, onto: $0) != nil },
+      drop: { target in if let next = RexOrder.drop(order.all, id, onto: target) { save(next) } })
+
+    return (moves, lift)
+  }
+
+  private func save(_ order: [String]) {
+    withAnimation(reduceMotion ? nil : .snappy) { orderIDs = RexHostOrder.stored(order) }
   }
 
   @ViewBuilder
@@ -256,10 +320,16 @@ struct RexHostHeader: View {
   let folded: Bool
   let fold: () -> Void
   var new: MachineNewMenu?
+  var moves: [HeaderAction] = []
+  var lift: HeaderLift?
+  var landing: HeaderLanding?
 
   var body: some View {
     HStack(spacing: 8) {
-      GroupHeader(title: name, count: sessions, counting: "sessions", closed: folded, fold: fold) {
+      GroupHeader(
+        title: name, count: sessions, counting: "sessions", closed: folded, fold: fold, moves: moves, lift: lift,
+        landing: landing
+      ) {
         InstanceBadge(name: name, icon: icon, color: color, size: 20).opacity(online ? 1 : 0.4)
       }
 

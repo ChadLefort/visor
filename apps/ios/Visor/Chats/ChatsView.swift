@@ -9,7 +9,7 @@ struct ChatsView: View {
   @AppStorage("foldedSections") private var foldedKeys = ""
   @State private var editing: Project?
   @State private var moved: [String]?
-  @State private var held: HeldProject?
+  @State private var held: HeldHeader?
   @State private var frames = HeaderFrames()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
@@ -145,7 +145,16 @@ struct ChatsView: View {
     .pageTitle("Chats")
     .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
     .conversationSelection(.chats, shown: sections.map(shown) ?? [], picked: $picked)
-    .overlay { if let held { HeldProjectPreview(held: held) } }
+    .overlay {
+      if let held, let project = app.dashboard?.projects?.first(where: { $0.path == held.id }) {
+        HeldHeaderPreview(held: held) {
+          HStack(spacing: 8) {
+            ProjectIcon(project: project)
+            Text(project.name).font(.body.weight(.medium)).foregroundStyle(Palette.text)
+          }
+        }
+      }
+    }
     .sheet(item: $editing) { ProjectSheet(project: $0) }
     .onChange(of: app.dashboard?.projects) { moved = nil }
     .toolbar {
@@ -226,29 +235,10 @@ struct ChatsView: View {
       },
       lift: group.known
         ? HeaderLift(
-          moved: { point in
-            held = point.map {
-              HeldProject(project: project, at: $0, over: frames.path(at: $0).flatMap { landing($0) == nil ? nil : $0 })
-            }
-          },
-          dropped: { point in
-            if let move = frames.path(at: point).flatMap(landing) { self.move(move, in: order) }
-          }) : nil
-    ) {
-      ProjectIcon(project: project)
-    }
-    .onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .global)
-    } action: {
-      frames.set(project.path, $0)
-    }
-    .onDisappear { frames.forget(project.path) }
-    .opacity(held?.project == project ? 0.4 : 1)
-    .background {
-      RoundedRectangle(cornerRadius: 10)
-        .fill(held?.over == project.path ? Palette.accent.opacity(0.18) : .clear)
-        .padding(.horizontal, -8)
-    }
+          project.path, frames: frames, held: $held, accepts: { landing($0) != nil },
+          drop: { target in if let move = landing(target) { self.move(move, in: order) } }) : nil,
+      landing: HeaderLanding(id: project.path, frames: frames, held: held),
+      icon: { ProjectIcon(project: project) })
   }
 
   private func move(_ move: ProjectOrder.Move, in order: Order) {

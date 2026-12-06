@@ -11,6 +11,7 @@ enum TerminalSettings {
   static let collapsedRexSessions = "terminalCollapsedRexSessions"
   static let foldedRexHosts = "terminalFoldedRexHosts"
   static let rexHostFilters = "terminalRexHostFilters"
+  static let rexHostOrder = "terminalRexHostOrder"
   static let snippets = "terminalSnippets"
   static let openAgentsInChat = "terminalOpenAgentsInChat"
   static let defaultOpenAgentsInChat = false

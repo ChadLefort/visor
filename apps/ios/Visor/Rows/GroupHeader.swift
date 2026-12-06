@@ -23,6 +23,7 @@ struct GroupHeader<Icon: View>: View {
   var edit: (() -> Void)?
   var moves: [HeaderAction] = []
   var lift: HeaderLift?
+  var landing: HeaderLanding?
   @ViewBuilder let icon: () -> Icon
   @GestureState private var lifted = false
   @State private var dragged = false
@@ -62,6 +63,7 @@ struct GroupHeader<Icon: View>: View {
     .font(.subheadline.weight(.semibold))
     .foregroundStyle(Palette.muted)
     .textCase(nil)
+    .headerLanding(landing)
   }
 
   private var hold: some Gesture {
