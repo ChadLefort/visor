@@ -80,6 +80,7 @@ struct TypingReply: View {
   let text: String
   var images: [ImageAttachment] = []
   var ended = false
+  @State private var visible = true
 
   var body: some View {
     if still {
@@ -87,7 +88,7 @@ struct TypingReply: View {
     } else {
       // Finishing pauses the timeline rather than removing it: one removed from inside its own update
       // kept running its frames for as long as the conversation stayed open.
-      TimelineView(.animation(paused: typing.finished || !typing.waiting(text, ended: ended))) { context in
+      TimelineView(.animation(paused: typing.finished || !visible || !typing.waiting(text, ended: ended))) { context in
         if typing.finished {
           AssistantMessage(text: text, images: ended ? images : [])
         } else {
@@ -100,6 +101,7 @@ struct TypingReply: View {
           }
         }
       }
+      .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
     }
   }
 }
@@ -151,7 +153,7 @@ struct ThinkingRow<Avatar: View>: View {
     HStack(spacing: 12) {
       avatar.frame(width: 26)
 
-      TimelineView(.animation(minimumInterval: shimmers ? nil : 1, paused: !visible)) { context in
+      TimelineView(.animation(minimumInterval: shimmers ? 1.0 / 30 : 1, paused: !visible)) { context in
         HStack(spacing: 8) {
           Text(assistantName).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
 
