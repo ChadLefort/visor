@@ -72,7 +72,7 @@ try {
   );
 
   const fixtureRex = options.rexFixture
-    ? await (await import('./server/rex/bridge.fixture')).rexFixture()
+    ? await (await import('./demo/rex')).startDemoRex(home)
     : undefined;
 
   stopRex = fixtureRex && (() => fixtureRex[Symbol.asyncDispose]());

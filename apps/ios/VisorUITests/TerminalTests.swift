@@ -163,13 +163,7 @@ final class TerminalTests: DemoTestCase {
   /// `--linked` and no Rex, and `VISOR_LINKED_SERVER` a second demo started with `--rex-fixture`, which
   /// the app reaches for the stand-in GLaDOS, so a pane opened through the shown Visor fails.
   func testLinkedPaneOpensInPlace() throws {
-    guard let linked = ProcessInfo.processInfo.environment["VISOR_LINKED_SERVER"] else {
-      throw XCTSkip("VISOR_LINKED_SERVER names no second demo serving a fixture Rex.")
-    }
-
-    let unfolded = ["-terminalFoldedRexHosts", "", "-terminalRexHostFilters", "", "-terminalCollapsedRexSessions", ""]
-
-    visit("visor://terminals", ["-VisorLinkedServer", linked] + unfolded)
+    try visitLinkedTerminals()
 
     let shown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visor, ' AND label ENDSWITH ' sessions'"))
       .firstMatch
@@ -192,6 +186,54 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(app.buttons["visor-switcher"].label.contains("This Visor"), "The app switched to the other Visor")
     XCTAssertTrue(glados.waitForExistence(timeout: 10))
     XCTAssertLessThan(shown.frame.minY, glados.frame.minY, "The shown Visor's section isn't first")
+  }
+
+  // oxlint-disable-next-line visor/comments
+  /// Another Visor's agent pane chats through that Visor. The second demo's Claude Code pane reads a
+  /// transcript seeded in that demo's own home, so a chat opened through the shown Visor shows none of it.
+  func testLinkedPaneChats() throws {
+    try visitLinkedTerminals(["-terminalOpenAgentsInChat", "NO"])
+
+    let pane = app.buttons.matching(NSPredicate(format: "label CONTAINS 'claude · test-chamber'")).firstMatch
+
+    XCTAssertTrue(labelled("GLaDOS,").waitForExistence(timeout: 30), "GLaDOS's section didn't show")
+    XCTAssertTrue(reveal(pane), "GLaDOS's fixture session didn't list its Claude Code pane")
+    pane.tap()
+
+    let chat = app.buttons["Open claude chat view"].firstMatch
+
+    XCTAssertTrue(chat.waitForExistence(timeout: 15), "The pane offered no chat view")
+    chat.tap()
+
+    let reply = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'cooling on GLaDOS'")).firstMatch
+
+    XCTAssertTrue(reply.waitForExistence(timeout: 15), "The chat didn't show GLaDOS's transcript")
+    shot("linked-rex-chat")
+
+    let field = app.textFields["Message Claude Code"].firstMatch
+    let message = "Save me a slice \(UUID().uuidString.prefix(8))"
+
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+
+    field.tap()
+    field.typeText(message)
+    app.buttons["Send"].firstMatch.tap()
+
+    let queued = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS 'Queued'", message)).firstMatch
+
+    XCTAssertTrue(queued.waitForExistence(timeout: 15), "GLaDOS didn't queue the message")
+    shot("linked-rex-chat-sent")
+  }
+
+  private func visitLinkedTerminals(_ arguments: [String] = []) throws {
+    guard let linked = ProcessInfo.processInfo.environment["VISOR_LINKED_SERVER"] else {
+      throw XCTSkip("VISOR_LINKED_SERVER names no second demo serving a fixture Rex.")
+    }
+
+    let unfolded = ["-terminalFoldedRexHosts", "", "-terminalRexHostFilters", "", "-terminalCollapsedRexSessions", ""]
+
+    visit("visor://terminals", ["-VisorLinkedServer", linked] + unfolded + arguments)
   }
 
   func testPaneMapSlideToPick() throws {

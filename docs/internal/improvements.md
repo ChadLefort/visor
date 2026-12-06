@@ -33,11 +33,8 @@ Removed from main on 2026-12-05 to cut SSH and socket handling the owner rarely 
 - If it returns, adding a host is a deliberate step: the owner adds it from the app, confirms it, and it's saved, with Rex's `hosts.put` and `hosts.remove` keeping Rex's list in step.
 - Don't list every host in Rex's list automatically. It holds duplicates, such as an auto-added `chad@atlas` beside a labelled "Atlas" for the same endpoint.
 
-### Pane chat on other machines
+### Pane chat on machines without Visor
 
-Chat runs only for panes on the Visor the phone is showing.
-
-- A linked Visor already runs chat for its own panes, so its panes need chat routed through that Visor.
 - For a machine without Visor, read transcripts over SSH (`tail` from an offset, `lsof` for the open transcript), with a security review. Rex alone falls short: `download_begin` has no offset and gives no version for a file changed in the last second, so an active transcript downloads whole on every check, and Rex can't report a process's open files. OpenCode's SQLite sessions can't be read either way.
 
 ### Update all instances

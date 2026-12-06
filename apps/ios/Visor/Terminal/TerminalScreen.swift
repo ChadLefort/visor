@@ -72,7 +72,7 @@ private struct TerminalContent: View {
     let choosing = workspace?.switching ?? false
     let currentPane = workspace?.current?.pane
     let currentPaneKey = workspace.map { "\($0.session):\($0.block)" } ?? ""
-    let chatAvailable = chatHarness != nil
+    let chatAvailable = currentPane?.chatHarness != nil
     let chatKept = showingChat && chatAvailable
     let chatOpen = chatKept && !choosing
     let footShown =
@@ -247,10 +247,6 @@ private struct TerminalContent: View {
 
   private var workspace: RexWorkspace? {
     if case .rex(let workspace) = host.place { workspace } else { nil }
-  }
-
-  private var chatHarness: String? {
-    host.member == nil ? workspace?.current?.pane.chatHarness : nil
   }
 
   private var onScreen: OnScreen? {

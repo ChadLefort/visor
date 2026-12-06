@@ -30,6 +30,7 @@ struct TerminalChatView: View {
       footer
     }
     .screenBackground()
+    .environment(\.mediaClient, .resolved(workspace.client))
     .animation(.snappy, value: model.snapshot?.status == .blocked)
     .animation(.snappy, value: model.snapshot?.question?.id)
     .terminalDrafts(key: draftKey, draft: draft)

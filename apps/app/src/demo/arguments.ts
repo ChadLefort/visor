@@ -23,8 +23,9 @@ Options:
   --now TIME     Seed the calendar and todos around this ISO time instead of now.
   --clock TIME   Run the demo's clock from this ISO time, and seed around it.
   --linked       Link a stand-in second Visor, GLaDOS, that hand-offs report back from.
-  --rex-fixture  Serve a fixture Rex with one session from the demo's own process, as the
-                 Visor the iPhone reaches for GLaDOS in its linked pane test.
+  --rex-fixture  Serve a fixture Rex with one session from the demo's own process, its first
+                 pane running Claude Code over a transcript in the demo's home, as the Visor
+                 the iPhone reaches for GLaDOS in its linked pane tests.
   --no-jira      Leave Jira intake off, so nothing polls in the background.
   --long-chat    Add a chat with 300 turns of history, as the iPhone bench opens.
   --slow-sites MS
