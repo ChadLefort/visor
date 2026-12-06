@@ -116,8 +116,10 @@ final class PerformanceTests: DemoTestCase {
     }
   }
 
+  // oxlint-disable-next-line visor/comments
   /// The demo's scripted model streams about 5 KB for "explain it at length", into the long chat.
-  /// XCTest runs a class's tests in name order, so the turns it adds come after the other tests.
+  /// XCTest runs a class's tests in name order, so the turns it adds come after the tests that only
+  /// read the chat.
   func testStreamReply() throws {
     try requireWritableDemo()
 
@@ -139,6 +141,39 @@ final class PerformanceTests: DemoTestCase {
       XCTAssertTrue(stop.waitForExistence(timeout: 10), "The reply didn't start")
       XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "The reply didn't finish")
       stopMeasuring()
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments
+  /// From the start of the demo's 20 KB reply to "explain every chamber" until it finishes, with two
+  /// flicks back through the long chat on the way. The flicks close the composer, and opening it shows
+  /// Stop again.
+  func testStreamReplyWhileScrolling() throws {
+    try requireWritableDemo()
+
+    let stop = app.buttons["Stop"].firstMatch
+    let composer = app.buttons["composer-field"]
+
+    openChats()
+    longChatRow().tap()
+    XCTAssertTrue(composer.waitForExistence(timeout: 15))
+
+    measure(metrics: [XCTCPUMetric(application: app), XCTHitchMetric(application: app)], options: timed) {
+      if composer.exists { composer.tap() }
+
+      app.typeText("Explain every chamber at length.")
+      app.buttons["Send"].tap()
+      XCTAssertTrue(stop.waitForExistence(timeout: 10), "The reply didn't start")
+      startMeasuring()
+
+      for _ in 0..<2 { app.swipeDown(velocity: .fast) }
+
+      composer.tap()
+      XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "The reply didn't finish")
+      stopMeasuring()
+      backToChats()
+      longChatRow().tap()
+      XCTAssertTrue(composer.waitForExistence(timeout: 15))
     }
   }
 

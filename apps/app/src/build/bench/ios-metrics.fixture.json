@@ -192,6 +192,63 @@
             "measurements": [1.912, 1.874, 1.95, 1.861, 1.903],
             "polarity": "prefers smaller",
             "unitOfMeasurement": "s"
+          },
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "CPU Instructions Retired (ios)",
+            "identifier": "com.apple.dt.XCTMetric_CPU-com.visor.ios.instructions_retired",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [15234567.1, 14987654.2, 15456789.3, 15012345.4, 15111222.5],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "kI"
+          }
+        ],
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ]
+  },
+  {
+    "testIdentifier": "PerformanceTests/testStreamReplyWhileScrolling()",
+    "testIdentifierURL": "test://com.apple.xcode/Visor/VisorUITests/PerformanceTests/testStreamReplyWhileScrolling",
+    "testRuns": [
+      {
+        "device": {
+          "deviceId": "B8736659-07C4-4979-8D24-343C166E36F7",
+          "deviceName": "Visor bench 4242"
+        },
+        "metrics": [
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "CPU Time (ios)",
+            "identifier": "com.apple.dt.XCTMetric_CPU-com.visor.ios.time",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [4.512, 4.388, 4.701, 4.455, 4.602],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "s"
+          },
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "CPU Instructions Retired (ios)",
+            "identifier": "com.apple.dt.XCTMetric_CPU-com.visor.ios.instructions_retired",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [36123456.7, 35876543.2, 36543210.9, 35998877.6, 36234567.8],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "kI"
           }
         ],
         "testPlanConfiguration": {

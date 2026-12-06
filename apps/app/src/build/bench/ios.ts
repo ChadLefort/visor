@@ -77,8 +77,33 @@ const IOS_READINGS: Reading[] = [
   { test: 'testScrollLongChat', matches: CPU_TIME, name: 'scroll cpu', kind: 'ios cpu' },
   {
     test: 'testScrollLongChat',
+    matches: INSTRUCTIONS,
+    name: 'scroll instructions',
+    kind: 'ios instructions',
+  },
+  {
+    test: 'testScrollLongChat',
     matches: HITCHES,
     name: 'scroll hitch ratio',
+    kind: 'ios hitch',
+    optional: true,
+  },
+  {
+    test: 'testStreamReplyWhileScrolling',
+    matches: CPU_TIME,
+    name: 'scroll while replying cpu',
+    kind: 'ios cpu',
+  },
+  {
+    test: 'testStreamReplyWhileScrolling',
+    matches: INSTRUCTIONS,
+    name: 'scroll while replying instructions',
+    kind: 'ios instructions',
+  },
+  {
+    test: 'testStreamReplyWhileScrolling',
+    matches: HITCHES,
+    name: 'scroll while replying hitch ratio',
     kind: 'ios hitch',
     optional: true,
   },

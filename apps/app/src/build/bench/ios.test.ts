@@ -8,9 +8,10 @@ import { recordResult } from './history';
 import { iosMetrics } from './ios';
 import { ResultSchema } from './metrics';
 
-// xcresulttool's output from three simulator runs, merged into one of each test, with a scroll CPU
-// reading added in the same shape as the streaming one, and memory's `physical` as the change over
-// the window that a run in one process reports.
+// oxlint-disable-next-line visor/comments
+// xcresulttool's output from three simulator runs, merged into one of each test, with the scroll
+// tests' CPU readings added in the same shape as the streaming one's, and memory's `physical` as the
+// change over the window that a run in one process reports.
 const tests = await Bun.file(new URL('ios-metrics.fixture.json', import.meta.url)).json();
 
 const destination = { platform: 'iphonesimulator', name: 'iPhone 17 simulator', os: 'iOS 27.2' };
@@ -51,6 +52,9 @@ it("keeps each test's median in the bench's units, with the app's size", () => {
     ['ios: launch to content', 'ios timing', 'ms', 5976],
     ['ios: open long chat', 'ios timing', 'ms', 2253],
     ['ios: scroll cpu', 'ios cpu', 'ms', 1903],
+    ['ios: scroll instructions', 'ios instructions', 'count', 15_111_222_500],
+    ['ios: scroll while replying cpu', 'ios cpu', 'ms', 4512],
+    ['ios: scroll while replying instructions', 'ios instructions', 'count', 36_123_456_700],
     ['ios: streaming cpu', 'ios cpu', 'ms', 13_308],
     ['ios: streaming instructions', 'ios instructions', 'count', 108_630_639_097],
     ['ios: memory after browsing', 'ios memory', 'B', 91_687_432],

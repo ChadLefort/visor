@@ -27,7 +27,7 @@ Options:
                  pane running Claude Code over a transcript in the demo's home, as the Visor
                  the iPhone reaches for GLaDOS in its linked pane tests.
   --no-jira      Leave Jira intake off, so nothing polls in the background.
-  --long-chat    Add a chat with 300 turns of history, as the iPhone bench opens.
+  --long-chat    Add a chat with 300 turns of tool calls and replies, as the iPhone bench opens.
   --slow-sites MS
                  Answer the phone's site list MS milliseconds late, to see it load.
   --sealed       Start no shell, project tool or Chrome for a request, and keep every directory

@@ -543,6 +543,11 @@ const slowChatSteps: Step[] = [
 // demo's steady token rate. `bun run bench` measures what streaming an answer that size costs.
 const LONG_REPLY = /explain it at length/i;
 
+// oxlint-disable-next-line visor/comments
+// "Explain every chamber" gets one of about 20 KB, which streams for about 12 seconds, so the iPhone
+// bench can flick back through the chat while a reply arrives.
+const LONGER_REPLY = /explain every chamber/i;
+
 const BRIEFING = /morning briefing/i;
 
 const briefing = () =>
@@ -569,11 +574,12 @@ const briefing = () =>
     '- [ ] Restock the cake',
   ].join('\n');
 
-const longReply = Array.from(
-  { length: 17 },
-  (_, index) =>
-    `### Step ${index + 1}\n\nThe chamber card wraps its note under the chamber name below 720px, so each column keeps the same height. The status filter stays above the cards, chambers in test move first on phones, and chamber 09 keeps its red border so it never blends in with the cards that are ready.`,
-).join('\n\n');
+const chamberSteps = (count: number) =>
+  Array.from(
+    { length: count },
+    (_, index) =>
+      `### Step ${index + 1}\n\nThe chamber card wraps its note under the chamber name below 720px, so each column keeps the same height. The status filter stays above the cards, chambers in test move first on phones, and chamber 09 keeps its red border so it never blends in with the cards that are ready.`,
+  ).join('\n\n');
 
 const CHANGELOG = /changelog/i;
 
@@ -613,7 +619,9 @@ const chatReply = (scenarios: Scenario[], messages: Message[]) => {
   // A prompt section that changed mid-chat, like the seeded memory, lands after the owner's message.
   const last = messages.findLast((message) => message.role !== 'system');
 
-  if (last?.role === 'user' && LONG_REPLY.test(textOf(last))) return reply(longReply);
+  if (last?.role === 'user' && LONG_REPLY.test(textOf(last))) return reply(chamberSteps(17));
+
+  if (last?.role === 'user' && LONGER_REPLY.test(textOf(last))) return reply(chamberSteps(68));
 
   if (last?.role === 'user' && BRIEFING.test(textOf(last))) return reply(briefing());
 
