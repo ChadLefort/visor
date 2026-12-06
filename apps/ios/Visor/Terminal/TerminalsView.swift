@@ -40,7 +40,7 @@ struct TerminalsView: View {
       .padding(.bottom, 24)
     }
     .overlay {
-      if let held, let section = sectionList.first(where: { $0.id == held.id }) {
+      if let held, let section = machines.hosts(app, order: orderIDs).first(where: { $0.id == held.id }) {
         HeldHeaderPreview(held: held) {
           HStack(spacing: 8) {
             InstanceBadge(name: section.name, icon: section.member?.icon, color: section.member?.color, size: 20)
@@ -69,35 +69,9 @@ struct TerminalsView: View {
 
   private var others: Bool { !(app.group.link?.others.isEmpty ?? true) }
 
-  private var shownMember: LinkMember? {
-    guard let link = app.group.link else { return nil }
-
-    return app.viewing ?? link.members.first { $0.url == link.selfURL }
-  }
-
-  private enum Section: Identifiable {
-    case shown(LinkMember?)
-    case linked(LinkedRex)
-
-    var id: String { member?.url ?? "shown" }
-
-    var member: LinkMember? {
-      switch self {
-      case .shown(let member): member
-      case .linked(let linked): linked.member
-      }
-    }
-
-    var name: String { member?.name ?? "This Visor" }
-  }
-
-  private var sectionList: [Section] {
-    RexHostOrder(orderIDs).sorted([.shown(shownMember)] + machines.linked.map(Section.linked), id: \.id)
-  }
-
   @ViewBuilder
   private var sections: some View {
-    let all = sectionList
+    let all = machines.hosts(app, order: orderIDs)
     let shown = all.filter { if case .linked(let linked) = $0 { keeps(linked.reach) } else { true } }
     let order = (all: all.map(\.id), shown: shown.map(\.id))
 
@@ -264,7 +238,7 @@ struct TerminalsView: View {
     kept.symmetricDifference([id]).sorted().joined(separator: "\n")
   }
 
-  private static let shownList = "shown"
+  static let shownList = "shown"
 
   @ViewBuilder
   private func tabRow(

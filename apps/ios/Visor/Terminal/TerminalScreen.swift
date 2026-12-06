@@ -137,7 +137,8 @@ private struct TerminalContent: View {
     .overlay {
       if let workspace, choosing {
         // Opaque at once, so the terminal never shows through the cards as they come in.
-        RexQuickSelect(workspace: workspace).transition(.asymmetric(insertion: .identity, removal: .opacity))
+        RexQuickSelect(workspace: workspace, member: host.member).transition(
+          .asymmetric(insertion: .identity, removal: .opacity))
       }
     }
     .animation(.snappy, value: choosing)

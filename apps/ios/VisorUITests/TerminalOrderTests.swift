@@ -15,6 +15,15 @@ final class TerminalOrderTests: DemoTestCase {
     XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
     XCTAssertTrue(shown.waitForExistence(timeout: 10))
 
+    // oxlint-disable-next-line visor/comments
+    // A shown Visor with Rex sessions pushes the lower header down to the tab bar, which takes the drop.
+    if max(glados.frame.maxY, shown.frame.maxY) > app.frame.height * 0.8 {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+        .press(
+          forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+          withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
     let wasFirst = gladosFirst()
     let (moving, target) = wasFirst ? (glados, shown) : (shown, glados)
 

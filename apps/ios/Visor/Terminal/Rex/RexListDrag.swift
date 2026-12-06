@@ -88,11 +88,11 @@ enum RexDropMove: Equatable {
 extension View {
   func rexPaneDraggable(
     _ pane: RexPaneDrag, title: String, window: RexSessions.Window, session: RexSessions.Session, drag: RexListDrag,
-    workspace: RexWorkspace? = nil
+    workspace: RexWorkspace? = nil, on target: RexTarget? = nil
   ) -> some View {
     modifier(
       RexPaneDraggable(
-        pane: pane, title: title, window: window, session: session, drag: drag, workspace: workspace))
+        pane: pane, title: title, window: window, session: session, drag: drag, workspace: workspace, target: target))
   }
 
   func rexMoveActions(
@@ -105,9 +105,9 @@ extension View {
 
   func rexDropRow(
     _ target: RexDropTarget, drag: RexListDrag, cornerRadius: CGFloat = TerminalsView.cardCorner,
-    workspace: RexWorkspace? = nil
+    workspace: RexWorkspace? = nil, on visor: RexTarget? = nil
   ) -> some View {
-    modifier(RexDropRow(target: target, drag: drag, cornerRadius: cornerRadius, workspace: workspace))
+    modifier(RexDropRow(target: target, drag: drag, cornerRadius: cornerRadius, workspace: workspace, visor: visor))
   }
 }
 
@@ -152,6 +152,7 @@ private struct RexPaneDraggable: ViewModifier {
   let session: RexSessions.Session
   let drag: RexListDrag
   let workspace: RexWorkspace?
+  let target: RexTarget?
 
   func body(content: Content) -> some View {
     content
@@ -174,7 +175,7 @@ private struct RexPaneDraggable: ViewModifier {
         default: drag.dragging = nil
         }
       }
-      .rexMoveActions(pane, in: session, workspace: workspace)
+      .rexMoveActions(pane, in: session, workspace: workspace, on: target)
   }
 }
 
@@ -223,6 +224,7 @@ private struct RexDropRow: ViewModifier {
   let drag: RexListDrag
   let cornerRadius: CGFloat
   let workspace: RexWorkspace?
+  let visor: RexTarget?
   @State private var size = CGSize.zero
   @State private var move: RexDropMove?
   @State private var trailing = false
@@ -249,8 +251,8 @@ private struct RexDropRow: ViewModifier {
         drag.dropped()
 
         switch landing {
-        case .split(let anchor, let side): app.rexMove(pane, onto: anchor, side: side, workspace: workspace)
-        case .breakOut: app.rexBreakOut(pane, workspace: workspace)
+        case .split(let anchor, let side): app.rexMove(pane, onto: anchor, side: side, workspace: workspace, on: visor)
+        case .breakOut: app.rexBreakOut(pane, workspace: workspace, on: visor)
         }
       }
       // Outside the drop destination, which is how it hears that destination's session.

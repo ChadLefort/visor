@@ -3,93 +3,183 @@ import TerminalCore
 import VisorKit
 
 struct RexQuickSelect: View {
+  @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
-  @State private var page: String?
+  let member: LinkMember?
+  @AppStorage(TerminalSettings.rexHostOrder) private var orderIDs = ""
+  @State private var machines = RexMachines()
+  @State private var page: RexPage?
   @State private var drag = RexListDrag()
   /// Read once on opening: picking or closing a pane swaps in a terminal that hasn't measured yet.
   @State private var phoneColumns: Int?
 
-  init(workspace: RexWorkspace) {
+  init(workspace: RexWorkspace, member: LinkMember?) {
     self.workspace = workspace
+    self.member = member
     _phoneColumns = State(initialValue: workspace.host?.session.columns)
   }
 
   var body: some View {
-    let sessions = workspace.rex?.sessions ?? []
+    let pages = decks.flatMap { deck in
+      app.rexReorder.sorted(deck.list.sessions?.sessions ?? [], in: deck.key).map { RexPage(deck: deck, session: $0) }
+    }
 
     TabView(selection: $page) {
-      ForEach(sessions) { session in
-        ScrollView {
-          LazyVStack(spacing: 18) {
-            ForEach(Self.rows(session)) { row in
-              switch row {
-              case .cards(let cards):
-                HStack(alignment: .top, spacing: 14) {
-                  ForEach(cards, id: \.pane.id) { card in
-                    RexCard(
-                      workspace: workspace, session: session.id, pane: card.pane, title: card.title, drag: drag,
-                      phoneColumns: phoneColumns
-                    )
-                    .frame(maxWidth: .infinity)
-                    .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
-                    .rexPaneDraggable(
-                      RexPaneDrag(session: session.id, block: card.pane.id), title: card.title, window: card.window,
-                      session: session, drag: drag, workspace: workspace
-                    )
-                    .rexWindowMenu(card.window, in: session, workspace: workspace)
-                  }
-
-                  if cards.count == 1 { Color.clear.frame(maxWidth: .infinity) }
-                }
-              case .tab(let window, let number):
-                RexTabGroup(
-                  workspace: workspace, session: session, window: window, number: number, drag: drag,
-                  phoneColumns: phoneColumns)
-              }
-            }
-          }
-          .padding(.horizontal, 16)
-          .padding(.top, 12)
-          .padding(.bottom, 100)
-        }
-        .tag(Optional(session.id))
+      ForEach(pages) { page in
+        RexDeckPage(
+          deck: page.deck, session: page.session, workspace: workspace, drag: drag, phoneColumns: phoneColumns
+        )
+        .tag(Optional(page))
       }
     }
-    .tabViewStyle(.page(indexDisplayMode: sessions.count > 1 ? .always : .never))
+    .tabViewStyle(.page(indexDisplayMode: pages.count > 1 ? .always : .never))
     .overlay(alignment: .bottom) {
-      if let current = sessions.first(where: { $0.id == page }) {
-        let breakingOut = drag.dragging?.breaksOut(of: current) == true
-
-        Group {
-          if breakingOut {
-            Label("Drop here for its own tab", systemImage: "rectangle.portrait.and.arrow.right")
-              .font(.subheadline.weight(.semibold))
-              .foregroundStyle(Palette.accent)
-          } else {
-            Text(current.name)
-              .font(.headline)
-              .foregroundStyle(Palette.text)
-          }
-        }
-        .padding(.horizontal, breakingOut ? 20 : 16)
-        .padding(.vertical, breakingOut ? 12 : 8)
-        .glassEffect(Palette.glass, in: .capsule)
-        .contentShape(.contextMenuPreview, .capsule)
-        .rexDropRow(.session(current), drag: drag, cornerRadius: 24, workspace: workspace)
-        .rexSessionMenu(current, workspace: workspace)
-        .padding(.bottom, 44)
-        .animation(.snappy, value: breakingOut)
-      }
+      if let page = pages.first(where: { $0 == page }) { capsule(page) }
     }
     .background { Palette.bg.ignoresSafeArea() }
     .sensoryFeedback(.impact(weight: .medium), trigger: drag.dragging) { _, now in now != nil }
     .sensoryFeedback(.success, trigger: drag.drops)
-    .onAppear { page = workspace.session }
-    .onChange(of: sessions.map(\.id)) { _, ids in
-      if let page, !ids.contains(page) { self.page = ids.first }
+    .onAppear { page = pages.first { $0.deck.workspace != nil && $0.session.id == workspace.session } }
+    .onChange(of: pages.map(\.id)) { _, ids in
+      if let page, !ids.contains(page.id) { self.page = pages.first { $0.deck.workspace != nil } ?? pages.first }
     }
     .task { workspace.list.follow(workspace.client) }
+    .task { await machines.loadOthers(app) }
     .onDisappear { workspace.list.stopFollowing() }
+  }
+
+  private func capsule(_ page: RexPage) -> some View {
+    let (deck, current) = (page.deck, page.session)
+    let breakingOut = drag.dragging?.breaksOut(of: current) == true
+
+    return Group {
+      if breakingOut {
+        Label("Drop here for its own tab", systemImage: "rectangle.portrait.and.arrow.right")
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(Palette.accent)
+      } else {
+        HStack(spacing: 8) {
+          if let badge = deck.badge { InstanceBadge(instance: badge, size: 20) }
+
+          Text(current.name)
+            .font(.headline)
+            .foregroundStyle(Palette.text)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(deck.badge.map { "\($0.name), \(current.name)" } ?? current.name)
+      }
+    }
+    .padding(.horizontal, breakingOut ? 20 : 16)
+    .padding(.vertical, breakingOut ? 12 : 8)
+    .glassEffect(Palette.glass, in: .capsule)
+    .contentShape(.contextMenuPreview, .capsule)
+    .rexDropRow(.session(current), drag: drag, cornerRadius: 24, workspace: deck.workspace, on: deck.target)
+    .rexSessionMenu(current, workspace: deck.workspace, on: deck.target)
+    .padding(.bottom, 44)
+    .animation(.snappy, value: breakingOut)
+  }
+
+  // oxlint-disable-next-line visor/comments
+  // The terminal's own Visor always has its page, before the other Visors have loaded.
+  private var decks: [RexDeck] {
+    let own = RexDeck(
+      key: member?.url ?? TerminalsView.shownList, badge: member, client: workspace.client, list: workspace.list,
+      workspace: workspace)
+    let decks = machines.hosts(app, order: orderIDs).compactMap { host -> RexDeck? in
+      switch host {
+      case .shown(let badge):
+        guard member != nil, let client = app.client else {
+          var shown = own
+          shown.badge = badge
+
+          return shown
+        }
+
+        return RexDeck(key: TerminalsView.shownList, badge: badge, client: client, list: app.rex)
+      case .linked(let linked):
+        guard linked.member.url != member?.url else { return own }
+        guard let client = linked.client, let list = linked.list else { return nil }
+
+        return RexDeck(
+          key: linked.id, badge: linked.member, client: client, list: list,
+          target: RexTarget(member: linked.member) { await list.load(client) })
+      }
+    }
+
+    return decks.contains { $0.workspace != nil } ? decks : [own] + decks
+  }
+}
+
+// oxlint-disable-next-line visor/comments
+// One machine's sessions in the switcher, through that machine's Visor: its own workspace for the terminal's Visor,
+// or a target for any other, so a drag or menu there acts on that Visor.
+private struct RexDeck {
+  let key: String
+  var badge: LinkMember?
+  let client: VisorClient
+  let list: RexList
+  var workspace: RexWorkspace?
+  var target: RexTarget?
+
+  func open(session: String, block: String, app: AppModel) {
+    app.openRex(session: session, block: block, workspace: workspace, on: target)
+  }
+}
+
+private struct RexPage: Identifiable, Hashable {
+  let deck: RexDeck
+  let session: RexSessions.Session
+
+  var id: String { "\(deck.key) \(session.id)" }
+
+  static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+  func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
+private struct RexDeckPage: View {
+  let deck: RexDeck
+  let session: RexSessions.Session
+  let workspace: RexWorkspace
+  let drag: RexListDrag
+  let phoneColumns: Int?
+
+  var body: some View {
+    ScrollView {
+      LazyVStack(spacing: 18) {
+        ForEach(RexQuickSelect.rows(session)) { row in
+          switch row {
+          case .cards(let cards):
+            HStack(alignment: .top, spacing: 14) {
+              ForEach(cards, id: \.pane.id) { card in
+                RexCard(
+                  deck: deck, workspace: workspace, session: session.id, pane: card.pane, title: card.title,
+                  drag: drag, phoneColumns: phoneColumns
+                )
+                .frame(maxWidth: .infinity)
+                .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
+                .rexPaneDraggable(
+                  RexPaneDrag(session: session.id, block: card.pane.id), title: card.title, window: card.window,
+                  session: session, drag: drag, workspace: deck.workspace, on: deck.target
+                )
+                .rexWindowMenu(card.window, in: session, workspace: deck.workspace, on: deck.target)
+              }
+
+              if cards.count == 1 { Color.clear.frame(maxWidth: .infinity) }
+            }
+          case .tab(let window, let number):
+            RexTabGroup(
+              deck: deck, workspace: workspace, session: session, window: window, number: number, drag: drag,
+              phoneColumns: phoneColumns)
+          }
+        }
+      }
+      .padding(.horizontal, 16)
+      .padding(.top, 12)
+      .padding(.bottom, 100)
+    }
+    .task { if deck.workspace == nil { deck.list.follow(deck.client) } }
+    .onDisappear { if deck.workspace == nil { deck.list.stopFollowing() } }
   }
 }
 
@@ -135,6 +225,8 @@ extension RexQuickSelect {
 }
 
 private struct RexTabGroup: View {
+  @Environment(AppModel.self) private var app
+  let deck: RexDeck
   let workspace: RexWorkspace
   let session: RexSessions.Session
   let window: RexSessions.Window
@@ -148,17 +240,21 @@ private struct RexTabGroup: View {
         Text(window.name(number)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
         Spacer(minLength: 8)
         Text(window.paneCount).font(.caption).foregroundStyle(Palette.dim)
-        RexPaneMap(window: window, list: workspace.list, current: workspace.highlighted(in: window), width: 28) {
-          pane in
-          workspace.show(session: session.id, block: pane.id)
+        RexPaneMap(
+          window: window, list: deck.list,
+          current: deck.workspace?.highlighted(in: window) ?? deck.list.highlighted(in: window), width: 28
+        ) { pane in
+          deck.open(session: session.id, block: pane.id, app: app)
         }
       }
       .padding(.horizontal, 4)
       .padding(.vertical, 2)
       .contentShape(.rect)
       .contentShape(.contextMenuPreview, .rect(cornerRadius: 10))
-      .rexDropRow(.tab(window, session: session.id), drag: drag, cornerRadius: 12, workspace: workspace)
-      .rexWindowMenu(window, in: session, workspace: workspace)
+      .rexDropRow(
+        .tab(window, session: session.id), drag: drag, cornerRadius: 12, workspace: deck.workspace, on: deck.target
+      )
+      .rexWindowMenu(window, in: session, workspace: deck.workspace, on: deck.target)
       .accessibilityElement(children: .contain)
 
       LazyVGrid(columns: [GridItem(spacing: 10), GridItem(spacing: 10)], spacing: 14) {
@@ -166,14 +262,15 @@ private struct RexTabGroup: View {
           let title = pane.name(index + 1)
 
           RexCard(
-            workspace: workspace, session: session.id, pane: pane, title: title, drag: drag, phoneColumns: phoneColumns
+            deck: deck, workspace: workspace, session: session.id, pane: pane, title: title, drag: drag,
+            phoneColumns: phoneColumns
           )
           .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
           .rexPaneDraggable(
             RexPaneDrag(session: session.id, block: pane.id), title: title, window: window, session: session,
-            drag: drag, workspace: workspace
+            drag: drag, workspace: deck.workspace, on: deck.target
           )
-          .rexPaneMenu(pane, in: session, workspace: workspace)
+          .rexPaneMenu(pane, in: session, workspace: deck.workspace, on: deck.target)
         }
       }
     }
@@ -183,6 +280,8 @@ private struct RexTabGroup: View {
 }
 
 private struct RexCard: View {
+  @Environment(AppModel.self) private var app
+  let deck: RexDeck
   let workspace: RexWorkspace
   let session: String
   let pane: RexSessions.Pane
@@ -191,20 +290,23 @@ private struct RexCard: View {
   let phoneColumns: Int?
 
   var body: some View {
-    let here = pane.id == workspace.block
-    let status = workspace.list.status(of: pane)
+    let here = pane.id == deck.workspace?.block
+    let status = deck.list.status(of: pane)
 
     Button {
-      workspace.show(session: session, block: pane.id)
+      deck.open(session: session, block: pane.id, app: app)
     } label: {
       VStack(alignment: .leading, spacing: 8) {
-        RexCardScreen(workspace: workspace, session: session, block: pane.id, phoneColumns: phoneColumns)
-          .aspectRatio(0.72, contentMode: .fit)
-          .clipShape(.rect(cornerRadius: 18))
-          .overlay {
-            RoundedRectangle(cornerRadius: 18).stroke(here ? Palette.text : Palette.border, lineWidth: here ? 3 : 1)
-          }
-          .rexDropRow(.pane(pane, session: session), drag: drag, cornerRadius: 18, workspace: workspace)
+        RexCardScreen(
+          workspace: workspace, client: deck.client, session: session, block: pane.id, phoneColumns: phoneColumns
+        )
+        .aspectRatio(0.72, contentMode: .fit)
+        .clipShape(.rect(cornerRadius: 18))
+        .overlay {
+          RoundedRectangle(cornerRadius: 18).stroke(here ? Palette.text : Palette.border, lineWidth: here ? 3 : 1)
+        }
+        .rexDropRow(
+          .pane(pane, session: session), drag: drag, cornerRadius: 18, workspace: deck.workspace, on: deck.target)
 
         HStack(spacing: 6) {
           RexProgramMark(program: pane.program, size: 14)
@@ -227,6 +329,7 @@ private struct RexCard: View {
 /// Reads a static screen snapshot rather than streaming so we don't steal the active pane's phone size.
 private struct RexCardScreen: View {
   let workspace: RexWorkspace
+  let client: VisorClient
   let session: String
   let block: String
   let phoneColumns: Int?
@@ -251,7 +354,7 @@ private struct RexCardScreen: View {
 
       terminal = terminal ?? workspace.screens[block]
 
-      guard let screen = try? await RexConnection.screen(workspace.client, session: session, block: block),
+      guard let screen = try? await RexConnection.screen(client, session: session, block: block),
         let drawn = try? Terminal(columns: max(screen.columns, 1), rows: max(screen.rows, 1))
       else { return }
 

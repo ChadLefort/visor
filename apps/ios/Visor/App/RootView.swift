@@ -610,7 +610,9 @@ struct RouteScreen: View {
     case .terminal(let id, let member): TerminalScreen.shell(id, on: member)
     case .terminals: TerminalsView()
     case .rexTerminal(let session, let block, let member):
-      TerminalScreen(source: .rex(session: session, block: block, on: member))
+      // oxlint-disable-next-line visor/comments
+      // A pane picked on another Visor takes the terminal's place in the path, which keeps the view without this.
+      TerminalScreen(source: .rex(session: session, block: block, on: member)).id(route)
     }
   }
 }

@@ -151,7 +151,7 @@ final class LinkedRexLists {
 @Observable
 final class RexList {
   private(set) var sessions: RexSessions?
-  private(set) var failure: String?
+  private(set) var error: Error?
   private var statuses: [String: RexStatus] = [:]
   private var recent: [String: String] = [:]
   @ObservationIgnored private var pendingActiveBlock: String?
@@ -166,6 +166,8 @@ final class RexList {
   @ObservationIgnored private var reading: Task<Void, Never>?
   @ObservationIgnored private var asked = 0
   @ObservationIgnored private var askedBy: VisorClient?
+
+  var failure: String? { error?.localizedDescription }
 
   func status(of pane: RexSessions.Pane) -> RexStatus { statuses[pane.id] ?? .idle }
 
@@ -248,7 +250,7 @@ final class RexList {
       recent = [:]
       pendingActiveBlock = nil
       lastFocused = [:]
-      failure = nil
+      error = nil
       reading?.cancel()
       reading = nil
     }
@@ -287,7 +289,7 @@ final class RexList {
       for pane in read.sessions.flatMap(\.windows).flatMap(\.panes) where changedAt[pane.id, default: -1] < since {
         statuses[pane.id] = pane.status
       }
-      failure = nil
+      error = nil
     } catch is CancellationError {
       return
     } catch let error as URLError where error.code == .cancelled {
@@ -295,7 +297,7 @@ final class RexList {
     } catch {
       guard origin == server else { return }
 
-      failure = error.localizedDescription
+      self.error = error
     }
   }
 

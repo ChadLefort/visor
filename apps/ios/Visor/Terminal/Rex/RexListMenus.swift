@@ -58,7 +58,7 @@ extension AppModel {
     return perform(what) { client in
       let pane = try await Self.act(client, session: session, block: block, action) { await self.rex.load(client) }
 
-      if open, let pane { self.path.append(.rexTerminal(session: pane.session, block: pane.block)) }
+      if open, let pane { self.showRex(.rexTerminal(session: pane.session, block: pane.block)) }
     }
   }
 
@@ -81,7 +81,11 @@ extension AppModel {
   func openRex(session: String, block: String, workspace: RexWorkspace? = nil, on target: RexTarget? = nil) {
     if let workspace { return workspace.show(session: session, block: block) }
 
-    path.append(.rexTerminal(session: session, block: block, on: target?.member))
+    showRex(.rexTerminal(session: session, block: block, on: target?.member))
+  }
+
+  private func showRex(_ route: Route) {
+    if case .rexTerminal = path.last { path[path.count - 1] = route } else { path.append(route) }
   }
 }
 

@@ -24,11 +24,43 @@ enum RexReach {
 
 struct LinkedRex: Identifiable {
   let member: LinkMember
-  let reach: RexReach
-  var machine: RexMachine?
-  var origin: URL?
+  var problem: String?
+  var client: VisorClient?
+  var list: RexList?
 
   var id: String { member.url }
+
+  var origin: URL? { client?.server.origin }
+
+  var reach: RexReach {
+    if let problem { return .offline(problem) }
+
+    if let error = list?.error { return .offline(LinkedGroup.problem(error, instance: member)) }
+
+    guard let rex = list?.sessions else { return .sessions([]) }
+
+    return rex.available ? .sessions(rex.sessions) : .noRex
+  }
+
+  var machine: RexMachine? {
+    reach.available.map { RexMachine(member: member, name: member.name, sessions: $0) }
+  }
+}
+
+enum RexHost: Identifiable {
+  case shown(LinkMember?)
+  case linked(LinkedRex)
+
+  var id: String { member?.url ?? "shown" }
+
+  var member: LinkMember? {
+    switch self {
+    case .shown(let member): member
+    case .linked(let linked): linked.member
+    }
+  }
+
+  var name: String { member?.name ?? "This Visor" }
 }
 
 @Observable
@@ -38,6 +70,13 @@ final class RexMachines {
   @ObservationIgnored private var asked = 0
 
   var machines: [RexMachine] { [shown].compactMap(\.self) + linked.compactMap(\.machine) }
+
+  func hosts(_ app: AppModel, order: String) -> [RexHost] {
+    let link = app.group.link
+    let shown = link.flatMap { link in app.viewing ?? link.members.first { $0.url == link.selfURL } }
+
+    return RexHostOrder(order).sorted([.shown(shown)] + linked.map(RexHost.linked), id: \.id)
+  }
 
   private static func shownName(_ app: AppModel) -> String {
     let link = app.group.link
@@ -94,30 +133,27 @@ final class RexMachines {
   private static func read(
     _ member: LinkMember, app: AppModel, besides shown: VisorClient
   ) async -> LinkedRex? {
-    if let problem = app.group.now(on: member)?.error { return LinkedRex(member: member, reach: .offline(problem)) }
+    if let problem = app.group.now(on: member)?.error { return LinkedRex(member: member, problem: problem) }
+
+    let client: VisorClient
 
     do {
-      let client = try await app.linkedClient(member)
-
-      guard client.server.origin != shown.server.origin else { return nil }
-
-      let origin = client.server.origin
-
-      async let agents: Void = TerminalAgents.shared.load(client)
-
-      let rex = try await RexConnection.sessions(client)
-
-      await agents
-
-      guard rex.available else { return LinkedRex(member: member, reach: .noRex, origin: origin) }
-
-      return LinkedRex(
-        member: member, reach: .sessions(rex.sessions),
-        machine: RexMachine(member: member, name: member.name, sessions: rex.sessions), origin: origin)
+      client = try await app.paneClient(member)
     } catch {
-      if (error as? VisorError)?.signedOut == true { app.forgetLinked(member) }
-
-      return LinkedRex(member: member, reach: .offline(LinkedGroup.problem(error, instance: member)))
+      return LinkedRex(member: member, problem: LinkedGroup.problem(error, instance: member))
     }
+
+    guard client.server.origin != shown.server.origin else { return nil }
+
+    let list = app.linkedRex.list(for: member)
+
+    async let agents: Void = TerminalAgents.shared.load(client)
+
+    await list.load(client)
+    await agents
+
+    if (list.error as? VisorError)?.signedOut == true { app.forgetLinked(member) }
+
+    return LinkedRex(member: member, client: client, list: list)
   }
 }
