@@ -129,7 +129,7 @@ private struct BlockReader {
     inItem = false
   }
 
-  private static let item = Pattern(#"^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$"#)
+  private static let item = Pattern(#"^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)\z"#)
 
   private static func item(_ line: String) -> MarkdownListItem? {
     guard let lead = line.first(where: { !$0.isWhitespace }), "-*+".contains(lead) || lead.isWholeNumber,
