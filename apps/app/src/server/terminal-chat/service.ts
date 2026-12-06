@@ -74,6 +74,10 @@ export type TypingTarget = {
   readScreen?: ScreenTextReader;
 };
 
+type SendNowTarget = Pick<TypingTarget, 'paneKey' | 'write'> & {
+  program: () => Promise<string>;
+};
+
 export type FollowPaneTarget = {
   paneKey: string;
   program: string;
@@ -241,6 +245,12 @@ const buildContext = (
   };
 };
 
+// oxlint-disable-next-line visor/comments
+// The keys that take queued messages would dismiss a question on screen, and a subagent shown has
+// no queue of its own.
+const canSendNow = ({ harness, parsed, agentId, queued }: SnapshotFields) =>
+  Boolean(ADAPTERS[harness].sendNow) && !parsed.question && !agentId && queued.length > 0;
+
 const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSnapshot => {
   const info = chatHarnessInfo(fields.harness);
 
@@ -264,6 +274,7 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
     messages: fields.parsed.messages,
     ...(fields.parsed.artifacts?.length ? { artifacts: fields.parsed.artifacts } : {}),
     queued: fields.queued,
+    ...(canSendNow(fields) ? { canSendNow: true } : {}),
     tools: fields.parsed.tools,
     hasEarlier: fields.parsed.hasEarlier,
     candidates: fields.candidates,
@@ -904,6 +915,14 @@ const peekTranscript = async (
   };
 };
 
+const sendQueuedNow = (queued: QueuedPrompts, target: SendNowTarget) =>
+  serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
+    const harness = chatHarnessForProgram(await target.program());
+    const keys = harness ? ADAPTERS[harness].sendNow : undefined;
+
+    if (keys) await queued.sendNow(target.paneKey, () => target.write(keys));
+  });
+
 export const createTerminalChatService = ({
   home = homeDirectory,
   openFiles,
@@ -989,7 +1008,9 @@ export const createTerminalChatService = ({
       }
     });
 
-  return { followPane, peekPane, typeMessage };
+  const sendNow = (target: SendNowTarget) => sendQueuedNow(queued, target);
+
+  return { followPane, peekPane, typeMessage, sendNow };
 };
 
 export type TerminalChatService = ReturnType<typeof createTerminalChatService>;

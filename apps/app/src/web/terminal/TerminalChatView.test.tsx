@@ -164,6 +164,7 @@ test('hides the harness toggle button for a plain shell, which the page never po
 test('toggles into chat view, streams messages and tools, sends prompts, and switches back', async () => {
   const inputs: string[] = [];
   const sent: string[] = [];
+  let sentNow = 0;
 
   const view = await renderWebComponent(
     <TerminalPanel
@@ -180,6 +181,12 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
 
         if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST') {
           return recordKeys(request, inputs, sent);
+        }
+
+        if (url.pathname === '/api/terminals/home/chat/send-now' && request.method === 'POST') {
+          sentNow += 1;
+
+          return jsonResponse({ ok: true });
         }
       },
     },
@@ -254,12 +261,26 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   const waiting = await screen.findByRole('region', { name: 'Messages waiting for Claude Code' });
 
   expect(waiting.textContent).toContain('Fix the failing test');
+  expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull();
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        queued: [{ id: 'queued-1', text: 'Fix the failing test', images: 0 }],
+        canSendNow: true,
+        revision: 4,
+      }),
+    );
+  });
+
+  await view.user.click(await screen.findByRole('button', { name: 'Send now' }));
+  await waitFor(() => expect(sentNow).toBe(1));
 
   const openBeforeSwitch = latestStream();
 
   act(() => {
     openBeforeSwitch?.pushSnapshot(
-      claudeSnapshot({ messages: [], tools: [], state: 'unsupported', revision: 4 }),
+      claudeSnapshot({ messages: [], tools: [], state: 'unsupported', revision: 5 }),
     );
   });
 

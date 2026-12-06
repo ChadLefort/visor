@@ -171,6 +171,17 @@ final class TerminalSession {
     }
   }
 
+  func sendNow() async {
+    problem = nil
+    await input.flushed()
+
+    do {
+      try await transport.sendNow()
+    } catch {
+      problem = "Send now didn't arrive: \(error.localizedDescription)"
+    }
+  }
+
   func resized(columns: Int, rows: Int) {
     size = (columns, rows)
     measured = true

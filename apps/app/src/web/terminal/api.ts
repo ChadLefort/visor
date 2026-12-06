@@ -28,6 +28,7 @@ export const shellRoutes = (id: string) => {
     resize: (size: { cols: number; rows: number }) => routes.resize.$post({ param, json: size }),
     close: () => routes.close.$post({ param }),
     composer: () => routes.composer.$get({ param }),
+    sendNow: () => routes.chat['send-now'].$post({ param }),
   };
 };
 
@@ -65,6 +66,10 @@ export const sendTerminalKeySteps = async (
   message?: TerminalChatSent,
 ) => {
   await call(shellRoutes(id).keys(steps, message));
+};
+
+export const sendTerminalQueuedNow = async (id: string) => {
+  await call(shellRoutes(id).sendNow());
 };
 
 const promptSteps = (text: string): TerminalChatKeyStep[] => [

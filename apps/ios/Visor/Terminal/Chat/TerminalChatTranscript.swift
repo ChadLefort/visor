@@ -6,6 +6,7 @@ struct TerminalChatTranscript: View {
   let program: String?
   let assistantName: String
   let onAsk: (String) -> Void
+  let onSendNow: () -> Void
   let onOpenTerminal: () -> Void
   let onPickSession: () -> Void
   let onTap: () -> Void
@@ -153,10 +154,21 @@ struct TerminalChatTranscript: View {
       ForEach(snapshot.waiting) { queued in
         VStack(alignment: .trailing, spacing: 6) {
           PendingText(text: queued.shownText)
-          Text("Queued").font(.caption).foregroundStyle(Palette.dim)
+
+          HStack(spacing: 14) {
+            Text("Queued").foregroundStyle(Palette.dim)
+
+            // oxlint-disable-next-line visor/comments
+            // The agent's key takes everything queued, so the control shows once, by the last.
+            if snapshot.canSendNow == true && queued.id == snapshot.waiting.last?.id {
+              Button("Send now", action: onSendNow).foregroundStyle(Palette.accent)
+            }
+          }
+          .font(.caption)
+          .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
       }
     }
   }

@@ -39,6 +39,8 @@ private final class ScriptedTransport: TerminalTransport {
 
   func keys(_ steps: [TerminalChatKeyStep], message: TerminalChatSent?) async throws {}
 
+  func sendNow() async throws {}
+
   func resize(_ size: TerminalSize) async throws {}
 }
 

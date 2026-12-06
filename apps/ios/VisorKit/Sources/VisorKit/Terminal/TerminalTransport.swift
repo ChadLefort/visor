@@ -26,6 +26,8 @@ public protocol TerminalTransport: Sendable {
 
   func keys(_ steps: [TerminalChatKeyStep], message: TerminalChatSent?) async throws
 
+  func sendNow() async throws
+
   /// Asks for the terminal at the phone's size, once `connect`'s stream has said something: a Rex
   /// pane fits only the stream the phone has open.
   func resize(_ size: TerminalSize) async throws

@@ -115,6 +115,41 @@ test('says since when a message waits, so only subagents written since need read
   expect(queued.waitingSince(pane)).toBeUndefined();
 });
 
+test('sends now once for the same waiting messages, and again when another joins them', async () => {
+  const { queued, shown } = watched();
+  let pressed = 0;
+  const press = () => queued.sendNow(pane, () => (pressed += 1));
+
+  shown([user('u1', 'Check the build')]);
+  await press();
+  expect(pressed).toBe(0);
+
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
+  await press();
+  await press();
+  expect(pressed).toBe(1);
+
+  queued.queue(pane, { text: 'And tell me when', images: 0 });
+  await press();
+  expect(pressed).toBe(2);
+});
+
+test('lets send now be pressed again when the keys never reached the agent', async () => {
+  const { queued, shown } = watched();
+  let pressed = 0;
+
+  shown([user('u1', 'Check the build')]);
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
+
+  await expect(
+    queued.sendNow(pane, () => {
+      throw new Error('The pane closed.');
+    }),
+  ).rejects.toThrow('The pane closed.');
+  await queued.sendNow(pane, () => (pressed += 1));
+  expect(pressed).toBe(1);
+});
+
 test("doesn't queue for a pane no chat view has read yet", () => {
   const queued = createQueuedPrompts();
 

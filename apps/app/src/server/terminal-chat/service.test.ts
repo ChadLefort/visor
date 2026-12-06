@@ -269,6 +269,60 @@ test.each(harnesses)(
   },
 );
 
+test.each<{ program: string; keys: string[] }>([
+  { program: 'claude', keys: ['\u0018\u0013'] },
+  { program: 'pi', keys: [] },
+])(
+  "sends what is queued now with $program's own keys, and only while something waits",
+  async ({ program, keys }) => {
+    const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+    const harness = harnesses.find((entry) => entry.program === program);
+
+    const transcript = join(
+      harness?.folder(home) ?? home,
+      'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl',
+    );
+
+    const written: string[] = [];
+
+    mkdirSync(harness?.folder(home) ?? home, { recursive: true });
+    writeFileSync(transcript, harness?.started ?? '');
+
+    const { service, snapshots, stop, queued, send } = follow(home, program);
+
+    const sendNow = () =>
+      service.sendNow({
+        paneKey: 'rex:session:block',
+        write: (data) => written.push(data),
+        program: async () => program,
+      });
+
+    try {
+      await eventually(() => snapshots.at(-1)?.state === 'ready');
+      await sendNow();
+      expect(written).toEqual([]);
+
+      await send('Also deploy afterwards');
+      await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
+      expect(snapshots.at(-1)?.canSendNow).toBe(keys.length > 0 ? true : undefined);
+
+      await sendNow();
+      await sendNow();
+      expect(written).toEqual(keys);
+
+      appendFileSync(transcript, harness?.takes('Also deploy afterwards') ?? '');
+      await eventually(() => queued()?.length === 0);
+      expect(snapshots.at(-1)?.canSendNow).toBeUndefined();
+
+      await sendNow();
+      expect(written).toEqual(keys);
+    } finally {
+      stop();
+      rmSync(home, { recursive: true, force: true });
+    }
+  },
+);
+
 test("clears a queued message when Claude Code's input box never takes it", async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
   const rule = '─'.repeat(40);

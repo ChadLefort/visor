@@ -493,6 +493,7 @@ type ChatFooterProps = {
   name: string;
   question?: TerminalChatSnapshot['question'];
   queued: TerminalChatSnapshot['queued'];
+  canSendNow: boolean;
   readOnly: boolean;
   commands: (skills: TerminalMenuItem[]) => SlashCommand[];
   showJumpToLatest: boolean;
@@ -506,6 +507,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
   name,
   question,
   queued,
+  canSendNow,
   readOnly,
   commands,
   showJumpToLatest,
@@ -534,7 +536,14 @@ const ChatFooter: FC<ChatFooterProps> = ({
           </Button>
         </div>
       )}
-      {queued.length > 0 && !question && <TerminalChatQueued queued={queued} name={name} />}
+      {queued.length > 0 && !question && (
+        <TerminalChatQueued
+          terminalId={terminalId}
+          queued={queued}
+          name={name}
+          canSendNow={canSendNow}
+        />
+      )}
       {question && (
         <TerminalChatQuestionPrompt
           key={question.id}
@@ -803,6 +812,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         name={name}
         question={snapshot?.question}
         queued={snapshot?.queued ?? []}
+        canSendNow={snapshot?.canSendNow ?? false}
         readOnly={Boolean(snapshot?.agentId)}
         commands={actions.commands}
         showJumpToLatest={!atBottom && hasTranscriptContent(snapshot)}

@@ -531,6 +531,9 @@ export const claudeAdapter: TranscriptAdapter = {
   screenQuestion: claudeScreenQuestion,
   screenReplies: claudeScreenReplies,
   screenDraft: claudeScreenDraft,
+  // oxlint-disable-next-line visor/comments
+  // Ctrl+X Ctrl+S is chat:sendNow in any terminal; its Ctrl+Enter binding needs extended keys.
+  sendNow: '\u0018\u0013',
   subagents: listClaudeSubagents,
   processSession: claudeProcessSession,
 };

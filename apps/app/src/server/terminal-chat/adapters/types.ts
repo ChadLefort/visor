@@ -62,6 +62,7 @@ type TranscriptAdapterBase = {
   screenReplies?: (screen: string) => string[];
   screenDraft?: (screen: string) => string | undefined;
   subagents?: (session: TranscriptCandidate, home: string) => Promise<SubagentListing>;
+  sendNow?: string;
   /** The session a running CLI process is in, for a harness that records it per process. */
   processSession?: (pid: number, home: string) => Promise<string | null | undefined>;
 };

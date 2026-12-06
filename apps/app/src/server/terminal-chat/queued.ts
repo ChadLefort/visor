@@ -8,6 +8,7 @@ type QueuedPane = {
   seen: Set<string>;
   prompts: TerminalChatQueued[];
   since?: number;
+  sentNow?: string;
 };
 
 const flat = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
@@ -31,6 +32,18 @@ const takeSame = (prompts: TerminalChatQueued[], landed: Message) => {
   const match = prompts.findIndex((prompt) => flat(prompt.text) === flat(landed.text));
 
   return match === -1 ? prompts : prompts.toSpliced(match, 1);
+};
+
+// oxlint-disable-next-line visor/comments
+// Once for the same waiting prompts: a second press before the transcript shows them taken
+// reaches Codex as an Esc that interrupts the turn they started.
+const sendOnce = async (pane: QueuedPane | undefined, send: () => unknown) => {
+  const waiting = pane?.prompts.map(({ id }) => id).join(' ');
+
+  if (!pane || !waiting || pane.sentNow === waiting) return;
+
+  await send();
+  pane.sentNow = waiting;
 };
 
 // oxlint-disable-next-line visor/comments
@@ -144,7 +157,9 @@ export const createQueuedPrompts = () => {
     return pane?.prompts.length ? pane.since : undefined;
   };
 
-  return { follow, queue, observe, observeAgents, waitingSince };
+  const sendNow = (paneKey: string, send: () => unknown) => sendOnce(panes.get(paneKey), send);
+
+  return { follow, queue, observe, observeAgents, waitingSince, sendNow };
 };
 
 export type QueuedPrompts = ReturnType<typeof createQueuedPrompts>;

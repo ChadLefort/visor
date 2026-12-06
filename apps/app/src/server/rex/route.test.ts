@@ -292,6 +292,20 @@ test('types key steps into a pane, refusing raw bytes', async () => {
   expect((await keys([])).status).toBe(400);
 });
 
+test("sends nothing for a pane's send now while nothing it was sent waits", async () => {
+  await using rex = await rexFixture();
+
+  rex.runs(rex.block, { cwd: '/work/visor', name: 'claude', argv0: 'claude' });
+
+  const sent = await routes(rex.socket).request(
+    `/api/rex/blocks/${rex.session}/${rex.block}/chat/send-now`,
+    { method: 'POST' },
+  );
+
+  expect(await sent.json()).toEqual({ ok: true });
+  expect(rex.written).toEqual([]);
+});
+
 test('presses Return again when Claude Code in a Rex pane keeps the message in its input box', async () => {
   const rule = '─'.repeat(40);
 

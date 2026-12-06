@@ -42,6 +42,10 @@ public struct ShellConnection: TerminalTransport {
     try await client.send(path("keys"), TerminalKeySteps(steps: steps, message: message))
   }
 
+  public func sendNow() async throws {
+    try await client.send(path("chat/send-now"))
+  }
+
   public func resize(_ size: TerminalSize) async throws {
     try await client.send(path("resize"), size)
   }

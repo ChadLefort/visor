@@ -31,6 +31,8 @@
       }
     }
 
+    func sendNow() async throws {}
+
     func resize(_ size: TerminalSize) async throws {}
 
     private static let output =

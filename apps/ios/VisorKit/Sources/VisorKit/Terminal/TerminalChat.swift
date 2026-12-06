@@ -251,6 +251,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let messages: [Message]
   public let artifacts: [ClaudeArtifact]?
   public let queued: [TerminalChatQueued]?
+  public let canSendNow: Bool?
   public let tools: [LiveTool]
   public let hasEarlier: Bool
   public let candidates: [TerminalChatSession]
@@ -297,7 +298,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
       error: error, sessionId: sessionId, agentId: agentId, agents: agents,
       model: nextModel, availableModels: availableModels, context: context, providerUsage: providerUsage,
       thinkingLevel: thinkingLevel, question: question, messages: messages, artifacts: artifacts, queued: queued,
-      tools: tools,
+      canSendNow: canSendNow, tools: tools,
       hasEarlier: hasEarlier,
       candidates: candidates, state: state, revision: revision)
   }

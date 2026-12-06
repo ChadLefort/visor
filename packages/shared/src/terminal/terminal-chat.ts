@@ -444,6 +444,7 @@ export const TerminalChatSnapshotSchema = z.strictObject({
   messages: z.array(MessageSchema),
   artifacts: z.optional(z.array(ClaudeArtifactSchema)),
   queued: z.array(TerminalChatQueuedSchema),
+  canSendNow: z.optional(z.boolean()),
   tools: z.array(LiveToolSchema),
   hasEarlier: z.boolean(),
   candidates: z.array(TerminalChatSessionSchema),

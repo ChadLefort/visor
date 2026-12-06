@@ -151,6 +151,22 @@ const terminalComposer = async (
   );
 };
 
+const terminalSendNow = async (
+  c: Context<ApiEnv>,
+  terminals: Terminals,
+  terminalChat: TerminalChatService,
+) => {
+  const id = c.req.param('id') ?? '';
+
+  await terminalChat.sendNow({
+    paneKey: `terminal:${id}`,
+    write: (data) => terminals.write(id, data),
+    program: async () => (await terminals.foreground(id))?.program ?? '',
+  });
+
+  return c.json({ ok: true });
+};
+
 export const createTerminalRoutes = (
   directories: TerminalDirectories,
   terminals: Terminals,
@@ -197,6 +213,7 @@ export const createTerminalRoutes = (
         hooks(c),
       );
     })
+    .post('/:id/chat/send-now', (c) => terminalSendNow(c, terminals, terminalChat))
     .get('/:id/composer', (c) => terminalComposer(c, terminals, known))
     .get('/:id/events', (c) => terminalEvents(terminals, c.req.raw, c.req.param('id'), hooks(c)))
     .post('/:id/close', (c) => {

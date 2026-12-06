@@ -24,6 +24,7 @@ struct TerminalChatView: View {
   var body: some View {
     TerminalChatTranscript(
       model: model, program: pane.program, assistantName: model.snapshot.map(agentName) ?? "Agent", onAsk: askAboutTool,
+      onSendNow: { Task { await host.session.sendNow() } },
       onOpenTerminal: onOpenTerminal, onPickSession: { pickingSession = true }, onTap: { composerFocused = false }
     )
     .safeAreaInset(edge: .bottom) {

@@ -265,6 +265,25 @@ const handleRexKeys = (
   );
 };
 
+const handleRexSendNow = (
+  c: Context<ApiEnv>,
+  rex: RexBridge,
+  terminalChat: TerminalChatService,
+) => {
+  const session = c.req.param('session') ?? '';
+  const block = c.req.param('block') ?? '';
+
+  return handleRexInput(c, () =>
+    rex.withPane(session, block, (pane) =>
+      terminalChat.sendNow({
+        paneKey: rexPaneKey(session, block),
+        write: pane.write,
+        program: pane.program,
+      }),
+    ),
+  );
+};
+
 const handleRexComposer = async (c: Context<ApiEnv>, rex: RexBridge, known: KnownDirectory) => {
   try {
     const { program, cwd } = await rex.paneInfo(
@@ -311,6 +330,7 @@ const createBlockRoutes = (
         hooks,
       ),
     )
+    .post('/:session/:block/chat/send-now', (c) => handleRexSendNow(c, rex, terminalChat))
     .get('/:session/:block/composer', (c) => handleRexComposer(c, rex, known))
     .get('/:session/:block/screen', async (c) => {
       try {

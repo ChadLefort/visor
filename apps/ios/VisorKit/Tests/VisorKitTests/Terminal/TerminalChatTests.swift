@@ -157,6 +157,20 @@ import Testing
   #expect(snapshot.interrupt == .ctrlC)
   #expect(snapshot.state == .unsupported)
   #expect(snapshot.model == nil)
+  #expect(snapshot.canSendNow == nil)
+}
+
+@Test func decodesQueuedMessagesTheAgentCanTakeNow() throws {
+  let json = """
+    {"harness":"codex","mark":"openai","name":"Codex","interrupt":"ctrl-c","sessionId":"s1",
+     "messages":[],"queued":[{"id":"queued-1","text":"Also deploy","images":0}],"canSendNow":true,
+     "tools":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":2}
+    """
+  let snapshot = try JSONDecoder().decode(TerminalChatSnapshot.self, from: Data(json.utf8))
+
+  #expect(snapshot.waiting.map(\.text) == ["Also deploy"])
+  #expect(snapshot.canSendNow == true)
+  #expect(snapshot.withModel("gpt-5").canSendNow == true)
 }
 
 @Test func decodesRexPaneChatHarnessAndRemainsBackwardCompatible() throws {
