@@ -71,24 +71,24 @@ struct SelectableLine: UIViewRepresentable {
         lineSpacing: spec.lineSpacing)
       coordinator.spec = spec
       coordinator.textColor = textColor
-      coordinator.cachedWidth = nil
-      coordinator.cachedSize = nil
+      coordinator.fits = [:]
     }
   }
 
   func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
     let width = proposal.width ?? .greatestFiniteMagnitude
     let coordinator = context.coordinator
+    let fitted: CGSize
 
-    if coordinator.spec == spec, coordinator.cachedWidth == width, let fitted = coordinator.cachedSize {
-      return CGSize(width: proposal.width ?? fitted.width, height: fitted.height)
-    }
+    // oxlint-disable-next-line visor/comments
+    // A stack asks each line at no width and at unbounded width as well as its real one, on every layout
+    // pass, so one remembered width meant typesetting the line again each time.
+    if coordinator.spec == spec, let known = coordinator.fits[width] {
+      fitted = known
+    } else {
+      fitted = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
 
-    let fitted = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
-
-    if coordinator.spec == spec {
-      coordinator.cachedWidth = width
-      coordinator.cachedSize = fitted
+      if coordinator.spec == spec { coordinator.fits[width] = fitted }
     }
 
     return CGSize(width: proposal.width ?? fitted.width, height: fitted.height)
@@ -101,8 +101,7 @@ struct SelectableLine: UIViewRepresentable {
     var spec: SelectableSpec?
     var linkColor: UIColor?
     var textColor: UIColor?
-    var cachedWidth: CGFloat?
-    var cachedSize: CGSize?
+    var fits: [CGFloat: CGSize] = [:]
 
     func textView(
       _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
