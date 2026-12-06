@@ -5,6 +5,8 @@ struct HeaderLift {
   let dropped: (CGPoint) -> Void
 }
 
+nonisolated let headerPlusSize: CGFloat = 32
+
 struct HeaderAction: Identifiable {
   let label: String
   let run: () -> Void
@@ -92,7 +94,7 @@ extension View {
     labelStyle(.iconOnly)
       .font(.body.weight(.semibold))
       .foregroundStyle(Palette.accent)
-      .frame(width: 32, height: 32)
+      .frame(width: headerPlusSize, height: headerPlusSize)
       .background(Palette.panel, in: .circle)
       .buttonStyle(.plain)
   }

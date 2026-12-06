@@ -43,16 +43,19 @@ extension HeaderLift {
 extension View {
   func headerLanding(_ landing: HeaderLanding?) -> some View {
     onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .global)
+      let frame = $0.frame(in: .global)
+
+      return frame.insetBy(dx: 0, dy: min(0, (frame.height - headerPlusSize) / 2))
     } action: {
       if let landing { landing.frames.set(landing.id, $0) }
     }
     .onDisappear { if let landing { landing.frames.forget(landing.id) } }
     .opacity(landing.map { $0.held?.id == $0.id } == true ? 0.4 : 1)
     .background {
-      RoundedRectangle(cornerRadius: 10)
+      Capsule()
         .fill(landing.map { $0.held?.over == $0.id } == true ? Palette.accent.opacity(0.18) : .clear)
         .padding(.horizontal, -8)
+        .frame(minHeight: headerPlusSize)
     }
   }
 }
