@@ -32,6 +32,7 @@ struct PickCards: View {
 }
 
 private struct PickCard: View {
+  private static let thumbnail = CGSize(width: 84, height: 52)
   let item: MessagePick.Attached
   let openImage: () -> Void
 
@@ -72,8 +73,8 @@ private struct PickCard: View {
   private func thumbnail(for pick: MessagePick) -> some View {
     if let image = item.image {
       Button(action: openImage) {
-        PictureView(picture: .attached(image), fill: true)
-          .frame(width: 84, height: 52, alignment: .leading)
+        PictureView(picture: .attached(image), box: Self.thumbnail, fill: true)
+          .frame(width: Self.thumbnail.width, height: Self.thumbnail.height, alignment: .leading)
           .background(Palette.bg)
           .clipShape(.rect(cornerRadius: 8))
           .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.border))

@@ -38,19 +38,30 @@ enum Picture: Hashable, Identifiable {
   }
 }
 
+nonisolated struct PictureBox: Sendable {
+  let size: CGSize
+  let fill: Bool
+}
+
 @MainActor
 final class MediaStore {
   static let shared = MediaStore()
   private let pictures = NSCache<NSString, UIImage>()
+  // oxlint-disable-next-line visor/comments
+  // Served pictures come with no-store, so opening one whole would download it again without these.
+  private let downloads = NSCache<NSString, NSData>()
 
-  private func key(_ picture: Picture, _ client: VisorClient?, side: Int?) -> NSString {
-    let source =
-      switch picture {
-      case .attached: picture.id
-      case .served(let source): "\(client?.server.origin.absoluteString ?? "")|\(source)"
-      }
+  private func name(_ picture: Picture, _ client: VisorClient?) -> String {
+    switch picture {
+    case .attached: picture.id
+    case .served(let source): "\(client?.server.origin.absoluteString ?? "")|\(source)"
+    }
+  }
 
-    return "\(source)|\(side ?? 0)" as NSString
+  private func key(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) -> NSString {
+    let drawn = box.map { "\(Int($0.size.width))x\(Int($0.size.height))\($0.fill ? " fill" : "")" } ?? "whole"
+
+    return "\(name(picture, client))|\(drawn)" as NSString
   }
 
   private static func serverSlug(_ server: Server) -> String {
@@ -60,43 +71,74 @@ final class MediaStore {
     return String(safe)
   }
 
-  func cached(_ picture: Picture, _ client: VisorClient?, side: Int?) -> UIImage? {
-    pictures.object(forKey: key(picture, client, side: side))
+  func cached(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) -> UIImage? {
+    pictures.object(forKey: key(picture, client, box: box))
   }
 
-  func load(_ picture: Picture, _ client: VisorClient?, side: Int?) async throws -> UIImage {
-    if let image = cached(picture, client, side: side) { return image }
+  func load(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) async throws -> UIImage {
+    if let image = cached(picture, client, box: box) { return image }
 
     let image: UIImage
 
     switch picture {
-    case .attached(let attachment): image = try await Self.decoded(side: side) { attachment.bytes }
+    case .attached(let attachment): image = try await Self.decoded(box: box) { attachment.bytes }
     case .served(let source):
       guard let client else { throw CocoaError(.fileReadCorruptFile) }
 
-      let data = try await client.download(source)
+      let data = try await download(source, client, as: name(picture, client) as NSString)
 
-      image = try await Self.decoded(side: side) { data }
+      image = try await Self.decoded(box: box) { data }
     }
 
-    pictures.setObject(image, forKey: key(picture, client, side: side))
+    pictures.setObject(image, forKey: key(picture, client, box: box))
 
     return image
+  }
+
+  private func download(_ source: String, _ client: VisorClient, as name: NSString) async throws -> Data {
+    if let kept = downloads.object(forKey: name) { return kept as Data }
+
+    let data = try await client.download(source)
+
+    downloads.setObject(data as NSData, forKey: name)
+
+    return data
   }
 
   // oxlint-disable-next-line visor/comments
   // UIImage(data:) decodes in the frame that first draws it, on the main thread, which stalls a scrolling transcript
   // for a full screenshot, so a picture is decoded here first.
-  @concurrent private static func decoded(side: Int?, _ bytes: @Sendable () -> Data?) async throws -> UIImage {
+  @concurrent private static func decoded(box: PictureBox?, _ bytes: @Sendable () -> Data?) async throws -> UIImage {
     guard let data = bytes(), let source = CGImageSourceCreateWithData(data as CFData, nil) else {
       throw CocoaError(.fileReadCorruptFile)
     }
 
-    if let side, let shrunk = ImageAttachment.thumbnail(source, side: side) { return UIImage(cgImage: shrunk) }
+    if let box, let side = side(source, drawn: box), let shrunk = ImageAttachment.thumbnail(source, side: side) {
+      return UIImage(cgImage: shrunk)
+    }
 
     guard let image = UIImage(data: data) else { throw CocoaError(.fileReadCorruptFile) }
 
     return image.preparingForDisplay() ?? image
+  }
+
+  nonisolated private static func side(_ source: CGImageSource, drawn box: PictureBox) -> Int? {
+    guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+      var width = properties[kCGImagePropertyPixelWidth] as? CGFloat,
+      var height = properties[kCGImagePropertyPixelHeight] as? CGFloat, width > 0, height > 0
+    else { return nil }
+
+    // oxlint-disable-next-line visor/comments
+    // EXIF orientations 5 to 8 turn the picture a quarter, so it shows its stored height across.
+    if let orientation = properties[kCGImagePropertyOrientation] as? Int, (5...8).contains(orientation) {
+      swap(&width, &height)
+    }
+
+    let across = box.size.width / width
+    let down = box.size.height / height
+    let scale = box.fill ? max(across, down) : min(across, down)
+
+    return scale < 1 ? Int((max(width, height) * scale).rounded(.up)) : nil
   }
 
   func file(_ file: UploadedFile.Listed, _ client: VisorClient) async throws -> URL {
@@ -117,17 +159,20 @@ struct PictureView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.mediaClient) private var mediaClient
   let picture: Picture
+  let box: CGSize
   var fill = false
   var radius: CGFloat = 14
   @Environment(\.displayScale) private var scale
   @State private var image = Resource<UIImage>()
 
   private var client: VisorClient? { mediaClient.client(or: app.client) }
-  private var side: Int { Int(Pictures.tallest * scale) }
+  private var drawn: PictureBox {
+    PictureBox(size: CGSize(width: box.width * scale, height: box.height * scale), fill: fill)
+  }
 
   var body: some View {
     Group {
-      if let image = image.value ?? MediaStore.shared.cached(picture, client, side: side) {
+      if let image = image.value ?? MediaStore.shared.cached(picture, client, box: drawn) {
         Image(uiImage: image).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
           .clipShape(.rect(cornerRadius: fill ? 0 : radius))
       } else if image.problem != nil {
@@ -141,25 +186,26 @@ struct PictureView: View {
       }
     }
     .task(id: "\(client?.server.origin.absoluteString ?? ""):\(picture.id)") {
-      await image.load(picture, client, side: side)
+      await image.load(picture, client, box: drawn)
     }
   }
 }
 
 extension Resource where Value == UIImage {
-  func load(_ picture: Picture, _ client: VisorClient?, side: Int?) async {
-    if let cached = MediaStore.shared.cached(picture, client, side: side) { return set(cached) }
+  func load(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) async {
+    if let cached = MediaStore.shared.cached(picture, client, box: box) { return set(cached) }
 
-    if case .attached = picture, let image = try? await MediaStore.shared.load(picture, client, side: side) {
+    if case .attached = picture, let image = try? await MediaStore.shared.load(picture, client, box: box) {
       return set(image)
     }
 
-    await load(client) { try await MediaStore.shared.load(picture, $0, side: side) }
+    await load(client) { try await MediaStore.shared.load(picture, $0, box: box) }
   }
 }
 
 struct Pictures: View {
-  static let tallest: CGFloat = 480
+  private static let single = CGSize(width: 420, height: 480)
+  private static let tile = CGSize(width: 140, height: 140)
   @Environment(\.mediaClient) private var mediaClient
   let pictures: [Picture]
   @State private var opened: Opened?
@@ -175,7 +221,8 @@ struct Pictures: View {
         Button {
           opened = Opened(index: 0)
         } label: {
-          PictureView(picture: picture).frame(maxWidth: 420, maxHeight: Self.tallest, alignment: .leading)
+          PictureView(picture: picture, box: Self.single)
+            .frame(maxWidth: Self.single.width, maxHeight: Self.single.height, alignment: .leading)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open the picture")
@@ -186,8 +233,8 @@ struct Pictures: View {
               Button {
                 opened = Opened(index: index)
               } label: {
-                PictureView(picture: picture, fill: true)
-                  .frame(width: 140, height: 140)
+                PictureView(picture: picture, box: Self.tile, fill: true)
+                  .frame(width: Self.tile.width, height: Self.tile.height)
                   .clipShape(.rect(cornerRadius: 12))
               }
               .buttonStyle(.plain)
@@ -260,7 +307,7 @@ private struct ZoomablePicture: View {
       }
     }
     .task(id: "\(client?.server.origin.absoluteString ?? ""):\(picture.id)") {
-      await image.load(picture, client, side: nil)
+      await image.load(picture, client, box: nil)
 
       if let loaded = image.value { self.loaded(loaded) }
     }
