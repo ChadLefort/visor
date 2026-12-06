@@ -12,6 +12,7 @@ struct TerminalsView: View {
   @AppStorage(TerminalSettings.foldedRexHosts) private var foldedIDs = ""
   @AppStorage(TerminalSettings.rexHostFilters) private var filterIDs = ""
   @State private var machines = RexMachines()
+  @State private var agents = TerminalAgents.shared
 
   var body: some View {
     ScrollView {
@@ -30,11 +31,7 @@ struct TerminalsView: View {
           .visorShellMenu("home")
         }
 
-        if sectioned {
-          sections
-        } else {
-          rex
-        }
+        sections
       }
       .padding(.horizontal, 16)
       .padding(.bottom, 24)
@@ -42,11 +39,9 @@ struct TerminalsView: View {
     .screenBackground()
     .pageTitle("Terminals")
     .toolbar {
-      if sectioned {
+      if others {
         ToolbarItem(placement: .topBarTrailing) { RexHostFilterMenu(chosen: filters) }
       }
-
-      ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu() }
     }
     .task {
       guard let client = app.client else { return }
@@ -61,7 +56,7 @@ struct TerminalsView: View {
 
   private var hostEntries: [RexHostEntry] { machines.hosts(besides: app.rex.sessions?.hostId) }
 
-  private var sectioned: Bool { !(app.group.link?.others.isEmpty ?? true) || !hostEntries.isEmpty }
+  private var others: Bool { !(app.group.link?.others.isEmpty ?? true) || !hostEntries.isEmpty }
 
   private var shownMember: LinkMember? {
     guard let link = app.group.link else { return nil }
@@ -75,45 +70,44 @@ struct TerminalsView: View {
     let shown = shownMember
     let shownID = shown?.url ?? "shown"
 
-    if keeps(online: true, sessions: sessions) {
-      RexHostHeader(
-        name: shown?.name ?? "This Visor", icon: shown?.icon, color: shown?.color, sessions: sessions, online: true,
-        folded: folded.contains(shownID)
-      ) { fold(shownID) }
+    let shownName = shown?.name ?? "This Visor"
 
-      if !folded.contains(shownID) { rex }
-    }
+    RexHostHeader(
+      name: shownName, icon: shown?.icon, color: shown?.color, sessions: sessions, online: true,
+      folded: folded.contains(shownID), fold: { fold(shownID) },
+      new: MachineNewMenu(
+        name: shownName, sessions: app.rex.sessions.flatMap { $0.available ? $0.sessions : nil },
+        agents: agents.installed, projects: app.dashboard?.projects ?? []))
+
+    if !folded.contains(shownID) { rex }
 
     ForEach(machines.linked.filter { keeps($0.reach) }) { linked in
+      let target = RexTarget(member: linked.member, hostID: nil) { await machines.loadOthers(app) }
+
       RexHostHeader(
         name: linked.member.name, icon: linked.member.icon, color: linked.member.color,
-        sessions: linked.reach.sessions.count, online: linked.reach.online, folded: folded.contains(linked.id)
-      ) { fold(linked.id) }
+        sessions: linked.reach.sessions.count, online: linked.reach.online, folded: folded.contains(linked.id),
+        fold: { fold(linked.id) },
+        new: MachineNewMenu(
+          name: linked.member.name, target: target, sessions: linked.reach.available,
+          agents: machines.agents[linked.id] ?? []))
 
       if !folded.contains(linked.id) {
-        OtherRex(name: linked.member.name, reach: linked.reach, collapsed: collapsed, toggle: toggle) {
-          session, block in
-          app.openThere([.terminals, .rexTerminal(session: session, block: block)], on: linked.member)
-        }
+        OtherRex(name: linked.member.name, reach: linked.reach, collapsed: collapsed, toggle: toggle, target: target)
       }
     }
 
     ForEach(hostEntries.filter { keeps($0.reach) }) { entry in
+      let target = RexTarget(member: entry.through, hostID: entry.host.id) { await machines.loadOthers(app) }
+
       RexHostHeader(
         name: entry.host.name, icon: entry.host.icon, color: entry.host.color, rexHost: true,
-        sessions: entry.reach.sessions.count, online: entry.reach.online, folded: folded.contains(entry.id)
-      ) { fold(entry.id) }
+        sessions: entry.reach.sessions.count, online: entry.reach.online, folded: folded.contains(entry.id),
+        fold: { fold(entry.id) },
+        new: MachineNewMenu(name: entry.host.name, target: target, sessions: entry.reach.available))
 
       if !folded.contains(entry.id) {
-        OtherRex(name: entry.host.name, reach: entry.reach, collapsed: collapsed, toggle: toggle) { session, block in
-          let route = Route.rexTerminal(session: session, block: block, hostID: entry.host.id)
-
-          if let through = entry.through {
-            app.openThere([.terminals, route], on: through)
-          } else {
-            app.path.append(route)
-          }
-        }
+        OtherRex(name: entry.host.name, reach: entry.reach, collapsed: collapsed, toggle: toggle, target: target)
       }
     }
   }
@@ -121,12 +115,12 @@ struct TerminalsView: View {
   @ViewBuilder
   private var rex: some View {
     if let rex = app.rex.sessions, rex.available, rex.sessions.isEmpty {
-      TerminalCard(rexTitle) { TerminalNote("No Rex sessions yet. New starts one.") }
+      TerminalCard(nil) { TerminalNote("No Rex sessions yet. Start one with +.") }
     } else if let rex = app.rex.sessions, rex.available {
       ForEach(rex.sessions) { session in
         let expanded = !collapsed.contains(session.id)
 
-        TerminalCard(session.id == rex.sessions.first?.id ? rexTitle : nil) {
+        TerminalCard(nil) {
           RexSessionRow(session: session, expanded: expanded) { toggle(session.id) }
             .rexSessionMenu(session)
 
@@ -146,7 +140,7 @@ struct TerminalsView: View {
         }
       }
     } else if app.rex.sessions == nil && app.rex.failure == nil {
-      TerminalCard(rexTitle) {
+      TerminalCard(nil) {
         ForEach(0..<3, id: \.self) { index in
           HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 5).fill(Palette.border).frame(width: 24, height: 24)
@@ -162,11 +156,9 @@ struct TerminalsView: View {
         }
       }
     } else {
-      TerminalCard(rexTitle) { TerminalNote(app.rex.failure ?? "Rex isn't running on Visor's machine.") }
+      TerminalCard(nil) { TerminalNote(app.rex.failure ?? "Rex isn't running on Visor's machine.") }
     }
   }
-
-  private var rexTitle: String? { sectioned ? nil : "Rex" }
 
   private func load() async {
     guard let client = app.client else { return }
@@ -280,12 +272,18 @@ struct RexHostHeader: View {
   let online: Bool
   let folded: Bool
   let fold: () -> Void
+  var new: MachineNewMenu?
 
   var body: some View {
-    GroupHeader(
-      title: name, detail: rexHost ? "Rex host" : nil, count: sessions, counting: "sessions", closed: folded, fold: fold
-    ) {
-      InstanceBadge(name: name, icon: icon, color: color, size: 20).opacity(online ? 1 : 0.4)
+    HStack(spacing: 8) {
+      GroupHeader(
+        title: name, detail: rexHost ? "Rex host" : nil, count: sessions, counting: "sessions", closed: folded,
+        fold: fold
+      ) {
+        InstanceBadge(name: name, icon: icon, color: color, size: 20).opacity(online ? 1 : 0.4)
+      }
+
+      if let new { new }
     }
     .padding(.horizontal, 16)
     .padding(.top, 28)
@@ -293,11 +291,12 @@ struct RexHostHeader: View {
 }
 
 struct OtherRex: View {
+  @Environment(AppModel.self) private var app
   let name: String
   let reach: RexReach
   let collapsed: Set<String>
   let toggle: (String) -> Void
-  let open: (String, String) -> Void
+  let target: RexTarget
 
   var body: some View {
     switch reach {
@@ -313,10 +312,11 @@ struct OtherRex: View {
 
         TerminalCard(nil) {
           RexSessionRow(session: session, expanded: expanded) { toggle(session.id) }
+            .rexSessionMenu(session, on: target)
 
           if expanded {
             ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
-              if let shown = window.shown { windowRows(window, number: index + 1, session: session.id, shown: shown) }
+              if let shown = window.shown { windowRows(window, number: index + 1, session: session, shown: shown) }
             }
           }
         }
@@ -325,20 +325,29 @@ struct OtherRex: View {
   }
 
   @ViewBuilder
-  private func windowRows(_ window: RexSessions.Window, number: Int, session: String, shown: String) -> some View {
-    row(session, shown) { RexTabSummary(window: window, number: number, status: \.status) }
-
+  private func windowRows(
+    _ window: RexSessions.Window, number: Int, session: RexSessions.Session, shown: String
+  ) -> some View {
     if window.panes.count > 1 {
+      row(session.id, shown) { RexTabSummary(window: window, number: number, status: \.status) }
+        .rexWindowMenu(window, in: session, on: target)
+
       ForEach(Array(window.panes.enumerated()), id: \.element.id) { index, pane in
-        row(session, pane.id) { RexPaneLabel(pane: pane, number: index + 1, status: pane.status) }
+        row(session.id, pane.id) { RexPaneLabel(pane: pane, number: index + 1, status: pane.status) }
+          .rexMoveActions(RexPaneDrag(session: session.id, block: pane.id), in: session, on: target)
+          .rexPaneMenu(pane, in: session, on: target)
           .accessibilityLabel(RexPaneLabel.spoken(pane, number: index + 1, status: pane.status))
       }
+    } else {
+      row(session.id, shown) { RexTabSummary(window: window, number: number, status: \.status) }
+        .rexWindowMenu(window, in: session, on: target)
+        .rexMoveActions(RexPaneDrag(session: session.id, block: shown), in: session, on: target)
     }
   }
 
   private func row<Label: View>(_ session: String, _ block: String, @ViewBuilder label: () -> Label) -> some View {
     TerminalRow {
-      open(session, block)
+      app.openRex(session: session, block: block, on: target)
     } label: {
       label()
     }

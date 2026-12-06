@@ -204,12 +204,42 @@ final class TerminalTests: DemoTestCase {
     let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
 
     XCTAssertTrue(waitUntil(title, "label CONTAINS 'fixture'", timeout: 15))
-
-    let unreadable = app.staticTexts.matching(NSPredicate(format: "label CONTAINS \"can't read Rex's terminal\""))
-      .firstMatch
-
     XCTAssertFalse(unreadable.waitForExistence(timeout: 5), "The phone couldn't restore the host's screen")
     shot("rex-host-pane")
+  }
+
+  func testNewSessionOnRexHost() throws {
+    try requireWritableDemo()
+    visit("visor://terminals")
+
+    let plus = app.buttons["New on Atlas"].firstMatch
+
+    XCTAssertTrue(plus.waitForExistence(timeout: 30))
+    plus.tap()
+    XCTAssertTrue(app.buttons["New Rex session"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["New window in fixture"].exists)
+    XCTAssertFalse(agentItem.exists, "A Rex host offered an agent")
+    shot("rex-host-new")
+    app.buttons["New Rex session"].firstMatch.tap()
+    XCTAssertTrue(app.textViews["Terminal"].firstMatch.waitForExistence(timeout: 15))
+    XCTAssertFalse(unreadable.waitForExistence(timeout: 5), "The phone couldn't restore the new session's screen")
+    shot("rex-host-new-session")
+  }
+
+  func testManageRexHostSession() throws {
+    try requireWritableDemo()
+    visit("visor://terminals")
+
+    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'fixture'")).firstMatch
+
+    XCTAssertTrue(row.waitForExistence(timeout: 30))
+    row.press(forDuration: 1.2)
+    XCTAssertTrue(app.buttons["Close session"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Rename"].exists)
+    shot("rex-host-session-menu")
+    app.buttons["New window here"].firstMatch.tap()
+    XCTAssertTrue(app.textViews["Terminal"].firstMatch.waitForExistence(timeout: 15))
+    XCTAssertFalse(unreadable.waitForExistence(timeout: 5), "The phone couldn't restore the new window's screen")
   }
 
   /// Expects `VISOR_REX_EMPTY=1` against a demo started with a throwaway `DEMO_REX_SERVER`.
@@ -219,13 +249,12 @@ final class TerminalTests: DemoTestCase {
     }
 
     visit("visor://terminals")
-    XCTAssertTrue(app.staticTexts["No Rex sessions yet. New starts one."].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.staticTexts["No Rex sessions yet. Start one with +."].waitForExistence(timeout: 10))
 
     let newWindow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New window in'")).firstMatch
 
-    app.buttons["New"].firstMatch.tap()
+    newHere.tap()
     XCTAssertTrue(app.buttons["New Rex session"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.buttons["New Visor shell"].exists)
     XCTAssertFalse(newWindow.exists)
     shot("rex-new-empty")
     app.buttons["New Rex session"].firstMatch.tap()
@@ -246,7 +275,7 @@ final class TerminalTests: DemoTestCase {
     visit("visor://terminals")
     XCTAssertTrue(
       app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tab 2'")).firstMatch.waitForExistence(timeout: 10))
-    app.buttons["New"].firstMatch.tap()
+    newHere.tap()
     XCTAssertTrue(newWindow.waitForExistence(timeout: 5))
     shot("rex-new-with-session")
     newWindow.tap()
@@ -259,21 +288,16 @@ final class TerminalTests: DemoTestCase {
     }
 
     let name = startRexSession()
-    let agent = app.buttons.matching(
-      NSPredicate(
-        format: "label BEGINSWITH 'New ' AND NOT (label BEGINSWITH 'New window' OR label BEGINSWITH 'New Rex' "
-          + "OR label BEGINSWITH 'New Visor')")
-    ).firstMatch
 
     visit("visor://terminals")
-    app.buttons["New"].firstMatch.tap()
+    newHere.tap()
 
-    guard agent.waitForExistence(timeout: 5) else {
+    guard agentItem.waitForExistence(timeout: 5) else {
       closeRexSession(name)
       throw XCTSkip("The Visor has no agent CLIs to start.")
     }
 
-    agent.tap()
+    agentItem.tap()
     app.buttons["Home"].firstMatch.tap()
 
     let window = app.buttons["New window in \(name)"].firstMatch
@@ -300,13 +324,26 @@ final class TerminalTests: DemoTestCase {
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
   }
 
+  private var newHere: XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New on '")).firstMatch
+  }
+
+  private var agentItem: XCUIElement {
+    app.buttons.matching(
+      NSPredicate(
+        format: "label BEGINSWITH 'New ' AND NOT (label BEGINSWITH 'New window' OR label BEGINSWITH 'New Rex' "
+          + "OR label BEGINSWITH 'New Visor' OR label BEGINSWITH 'New on ')")
+    ).firstMatch
+  }
+
+  private var unreadable: XCUIElement {
+    app.staticTexts.matching(NSPredicate(format: "label CONTAINS \"can't read Rex's terminal\"")).firstMatch
+  }
+
   private func startRexSession() -> String {
     visit("visor://terminals")
-
-    let new = app.buttons["New"].firstMatch
-
-    XCTAssertTrue(new.waitForExistence(timeout: 10))
-    new.tap()
+    XCTAssertTrue(newHere.waitForExistence(timeout: 10))
+    newHere.tap()
     app.buttons["New Rex session"].firstMatch.tap()
     XCTAssertTrue(waitUntil(rexTitle, "label CONTAINS 'tab 1'", timeout: 15))
 
@@ -337,12 +374,12 @@ final class TerminalTests: DemoTestCase {
   func testAgents() throws {
     visit("visor://terminals")
 
-    let new = app.buttons["New"].firstMatch
+    guard newHere.waitForExistence(timeout: 10) else { throw XCTSkip("The Visor has no agent CLIs to start.") }
 
-    guard new.waitForExistence(timeout: 10) else { throw XCTSkip("The Visor has no agent CLIs to start.") }
+    newHere.tap()
 
-    new.tap()
-    XCTAssertTrue(app.buttons["New Visor shell"].waitForExistence(timeout: 5))
+    guard agentItem.waitForExistence(timeout: 5) else { throw XCTSkip("The Visor has no agent CLIs to start.") }
+
     shot("agents-new-menu")
 
     visit("visor://terminal/home")

@@ -34,7 +34,7 @@ struct NewTerminalMenu: View {
 
       ForEach(workspace?.list.hostID == nil ? agents.installed : []) { agent in
         Menu {
-          AgentPlaces { place in pick(AgentStart(agent: agent, place: place)) }
+          AgentPlaces(projects: app.dashboard?.projects ?? []) { place in pick(AgentStart(agent: agent, place: place)) }
         } label: {
           Label {
             Text("New \(agent.name)")
@@ -73,50 +73,22 @@ struct NewTerminalMenu: View {
   }
 
   private func run(_ start: AgentStart, on machine: RexMachine, in session: String?) {
-    let agent = (id: start.agent.id, place: start.place)
-    let call: (VisorClient) async throws -> (session: String, block: String)? = { client in
-      guard let session else { return try await RexConnection.startSession(client, hostID: nil, agent: agent) }
+    let call = RexStart.pane(hostID: nil, in: session, agent: (id: start.agent.id, place: start.place))
 
-      return try await RexConnection.act(
-        client, hostID: nil, session: session, block: nil, .newAgent(agent: agent.id, place: agent.place))
-    }
+    if machine.member == nil, let workspace { return workspace.perform(nil, call) }
 
-    guard let member = machine.member else {
-      if let workspace { return workspace.perform(nil, call) }
-
-      return open("Couldn't start \(start.agent.name)", call)
-    }
-
-    app.perform("Couldn't start \(start.agent.name)") { _ in
-      guard let pane = try await call(machine.client) else { return }
-
-      app.openThere([.terminals, .rexTerminal(session: pane.session, block: pane.block)], on: member)
-    }
+    app.startRex("Couldn't start \(start.agent.name)", on: machine.member, hostID: nil, call)
   }
 
   private func newWindow(in session: String) {
     if let workspace { return workspace.newWindow(in: session) }
 
-    open("Couldn't open a Rex window") { client in
-      try await RexConnection.act(client, hostID: nil, session: session, block: nil, .command(.newTab))
-    }
+    app.startRex("Couldn't open a Rex window", on: nil, hostID: nil, RexStart.pane(hostID: nil, in: session))
   }
 
   private func startSession() {
     if let workspace { return workspace.startSession() }
 
-    open("Couldn't start a Rex session") { try await RexConnection.startSession($0, hostID: nil) }
-  }
-
-  private func open(
-    _ what: String, _ call: @escaping (VisorClient) async throws -> (session: String, block: String)?
-  ) {
-    app.perform(what) { client in
-      let pane = try await call(client)
-
-      await app.rex.load(client)
-
-      if let pane { app.path.append(.rexTerminal(session: pane.session, block: pane.block)) }
-    }
+    app.startRex("Couldn't start a Rex session", on: nil, hostID: nil, RexStart.pane(hostID: nil, in: nil))
   }
 }

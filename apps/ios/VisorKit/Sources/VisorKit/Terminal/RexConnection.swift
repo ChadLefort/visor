@@ -8,6 +8,8 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let windows: [Window]
 
     public var name: String { label.isEmpty ? "Session" : label }
+
+    public var focused: String? { (windows.first { $0.id == active } ?? windows.first)?.shown }
   }
 
   public struct Window: Decodable, Sendable, Equatable, Identifiable {
@@ -73,13 +75,7 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     return nil
   }
 
-  public func focused(in session: String) -> String? {
-    guard let found = sessions.first(where: { $0.id == session }) else { return nil }
-
-    let window = found.windows.first { $0.id == found.active } ?? found.windows.first
-
-    return window?.shown
-  }
+  public func focused(in session: String) -> String? { sessions.first { $0.id == session }?.focused }
 }
 
 public struct RexScreen: Decodable, Sendable {

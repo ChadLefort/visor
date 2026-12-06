@@ -38,17 +38,22 @@ struct GroupHeader<Icon: View>: View {
       }
 
       if let newChat {
-        Button(newChat.label, systemImage: "plus", action: newChat.start)
-          .labelStyle(.iconOnly)
-          .font(.body.weight(.semibold))
-          .foregroundStyle(Palette.accent)
-          .frame(width: 32, height: 32)
-          .background(Palette.panel, in: .circle)
-          .buttonStyle(.plain)
+        Button(newChat.label, systemImage: "plus", action: newChat.start).headerPlus()
       }
     }
     .font(.subheadline.weight(.semibold))
     .foregroundStyle(Palette.muted)
     .textCase(nil)
+  }
+}
+
+extension View {
+  func headerPlus() -> some View {
+    labelStyle(.iconOnly)
+      .font(.body.weight(.semibold))
+      .foregroundStyle(Palette.accent)
+      .frame(width: 32, height: 32)
+      .background(Palette.panel, in: .circle)
+      .buttonStyle(.plain)
   }
 }

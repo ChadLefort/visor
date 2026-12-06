@@ -27,11 +27,11 @@ final class TerminalAgents {
     loadedFrom = nil
   }
 
-  func start(_ agent: AgentCLI, in place: AgentPlace, from shell: String?, _ app: AppModel) {
-    app.perform("Couldn't start \(agent.name)") { client in
-      let started = try await agent.start(client, in: place, from: shell)
-
-      app.path.append(.terminal(started.id))
+  func start(
+    _ agent: AgentCLI, in place: AgentPlace, from shell: String?, on member: LinkMember? = nil, _ app: AppModel
+  ) {
+    app.startTerminal("Couldn't start \(agent.name)", on: member) { client in
+      .terminal(try await agent.start(client, in: place, from: shell).id)
     }
   }
 }
@@ -54,8 +54,8 @@ struct AgentMark: View {
 }
 
 struct AgentPlaces: View {
-  @Environment(AppModel.self) private var app
   var here: String?
+  let projects: [Project]
   let pick: (AgentPlace) -> Void
 
   var body: some View {
@@ -66,8 +66,6 @@ struct AgentPlaces: View {
 
       Button("Home", systemImage: "house") { pick(.home) }
     }
-
-    let projects = app.dashboard?.projects ?? []
 
     if !projects.isEmpty {
       Section("Projects") {
@@ -80,6 +78,7 @@ struct AgentPlaces: View {
 }
 
 struct AgentKeys: View {
+  @Environment(AppModel.self) private var app
   let here: String?
   let start: (AgentCLI, AgentPlace) -> Void
   @State private var agents = TerminalAgents.shared
@@ -93,7 +92,7 @@ struct AgentKeys: View {
 
   private func key(_ agent: AgentCLI) -> some View {
     Menu {
-      AgentPlaces(here: here) { place in start(agent, place) }
+      AgentPlaces(here: here, projects: app.dashboard?.projects ?? []) { place in start(agent, place) }
     } label: {
       AgentMark(agent: agent, size: 20)
         .frame(width: 52, height: 40)

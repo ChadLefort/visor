@@ -64,17 +64,16 @@ extension Snapshots {
         VStack(alignment: .leading, spacing: 0) {
           RexHostHeader(
             name: "Cake", icon: "ubuntu", color: "#e95420", sessions: sessions.count, online: true, folded: false,
-            fold: {})
-          OtherRex(name: "Cake", reach: .sessions(sessions), collapsed: [], toggle: { _ in }, open: { _, _ in })
+            fold: {}, new: MachineNewMenu(name: "Cake", target: nowhere, sessions: sessions))
+          OtherRex(name: "Cake", reach: .sessions(sessions), collapsed: [], toggle: { _ in }, target: nowhere)
           RexHostHeader(
             name: "Mac M1", icon: "laptop", color: "#c586c0", sessions: 0, online: false, folded: false, fold: {})
           OtherRex(
-            name: "Mac M1", reach: .offline("Mac M1 didn't answer."), collapsed: [], toggle: { _ in }, open: { _, _ in }
-          )
+            name: "Mac M1", reach: .offline("Mac M1 didn't answer."), collapsed: [], toggle: { _ in }, target: nowhere)
           RexHostHeader(
             name: "Atlas", icon: "server", color: "#569cd6", rexHost: true, sessions: 0, online: true, folded: false,
-            fold: {})
-          OtherRex(name: "Atlas", reach: .sessions([]), collapsed: [], toggle: { _ in }, open: { _, _ in })
+            fold: {}, new: MachineNewMenu(name: "Atlas", target: nowhere, sessions: []))
+          OtherRex(name: "Atlas", reach: .sessions([]), collapsed: [], toggle: { _ in }, target: nowhere)
         }
         .padding(.horizontal, 16)
       }
@@ -91,6 +90,8 @@ extension Snapshots {
       FocusedComposer(host: host).environment(app), named: "terminal-composer", screen: false)
   }
 }
+
+private let nowhere = RexTarget(member: nil, hostID: nil) {}
 
 // oxlint-disable-next-line visor/comments
 // Leaves out a working pane, whose spinner animates and differs between runs.

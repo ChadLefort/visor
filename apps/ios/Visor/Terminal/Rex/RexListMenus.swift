@@ -2,22 +2,26 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  func rexSessionMenu(_ session: RexSessions.Session, workspace: RexWorkspace? = nil) -> some View {
-    modifier(RexSessionMenu(session: session, workspace: workspace))
+  func rexSessionMenu(
+    _ session: RexSessions.Session, workspace: RexWorkspace? = nil, on target: RexTarget? = nil
+  ) -> some View {
+    modifier(RexSessionMenu(session: session, workspace: workspace, target: target))
   }
 
   func rexWindowMenu(
-    _ window: RexSessions.Window, in session: RexSessions.Session, workspace: RexWorkspace? = nil
+    _ window: RexSessions.Window, in session: RexSessions.Session, workspace: RexWorkspace? = nil,
+    on target: RexTarget? = nil
   ) -> some View {
-    modifier(RexWindowMenu(window: window, session: session, workspace: workspace))
+    modifier(RexWindowMenu(window: window, session: session, workspace: workspace, target: target))
   }
 
   func visorShellMenu(_ id: String) -> some View { modifier(VisorShellMenu(id: id)) }
 
   func rexPaneMenu(
-    _ pane: RexSessions.Pane, in session: RexSessions.Session, workspace: RexWorkspace? = nil
+    _ pane: RexSessions.Pane, in session: RexSessions.Session, workspace: RexWorkspace? = nil,
+    on target: RexTarget? = nil
   ) -> some View {
-    modifier(RexPaneMenu(pane: pane, session: session, workspace: workspace))
+    modifier(RexPaneMenu(pane: pane, session: session, workspace: workspace, target: target))
   }
 }
 
@@ -25,8 +29,25 @@ extension AppModel {
   @discardableResult
   func rexAct(
     _ what: String, session: String, block: String? = nil, _ action: RexAction, open: Bool = false,
-    workspace: RexWorkspace? = nil
+    workspace: RexWorkspace? = nil, on target: RexTarget? = nil
   ) -> Task<Void, Never> {
+    if let target {
+      return startTerminal(what, on: target.member) { client in
+        let pane: (session: String, block: String)?
+
+        do {
+          pane = try await RexConnection.act(client, hostID: target.hostID, session: session, block: block, action)
+        } catch {
+          await target.refresh()
+          throw error
+        }
+
+        await target.refresh()
+
+        return open ? pane.map { .rexTerminal(session: $0.session, block: $0.block, hostID: target.hostID) } : nil
+      }
+    }
+
     let list = workspace?.list ?? rex
 
     return perform(what) { client in
@@ -54,12 +75,14 @@ extension AppModel {
     }
   }
 
-  fileprivate func openRex(session: String, block: String, workspace: RexWorkspace?) {
-    if let workspace {
-      workspace.show(session: session, block: block)
-    } else {
-      path.append(.rexTerminal(session: session, block: block))
-    }
+  func openRex(session: String, block: String, workspace: RexWorkspace? = nil, on target: RexTarget? = nil) {
+    if let workspace { return workspace.show(session: session, block: block) }
+
+    let route = Route.rexTerminal(session: session, block: block, hostID: target?.hostID)
+
+    if let member = target?.member { return openThere([.terminals, route], on: member) }
+
+    path.append(route)
   }
 }
 
@@ -67,6 +90,7 @@ private struct RexSessionMenu: ViewModifier {
   @Environment(AppModel.self) private var app
   let session: RexSessions.Session
   let workspace: RexWorkspace?
+  let target: RexTarget?
   @State private var renaming = false
   @State private var closing = false
   @State private var name = ""
@@ -75,15 +99,16 @@ private struct RexSessionMenu: ViewModifier {
     content
       .contextMenu {
         Section {
-          if let block = (workspace?.list ?? app.rex).sessions?.focused(in: session.id) {
+          if let block = session.focused {
             Button("Open", systemImage: "arrow.up.forward.square") {
-              app.openRex(session: session.id, block: block, workspace: workspace)
+              app.openRex(session: session.id, block: block, workspace: workspace, on: target)
             }
           }
 
           Button("New window here", systemImage: "plus.square.on.square") {
             app.rexAct(
-              "Couldn't open a Rex window", session: session.id, .command(.newTab), open: true, workspace: workspace)
+              "Couldn't open a Rex window", session: session.id, .command(.newTab), open: true, workspace: workspace,
+              on: target)
           }
 
           Button("Rename", systemImage: "pencil") {
@@ -100,7 +125,8 @@ private struct RexSessionMenu: ViewModifier {
         TextField("Name", text: $name)
         Button("Rename") {
           app.rexAct(
-            "Couldn't rename the session", session: session.id, .renameSession(name.trimmed), workspace: workspace)
+            "Couldn't rename the session", session: session.id, .renameSession(name.trimmed), workspace: workspace,
+            on: target)
         }
         Button("Cancel", role: .cancel) {}
       } message: {
@@ -108,7 +134,8 @@ private struct RexSessionMenu: ViewModifier {
       }
       .confirmationDialog("Close \(session.name)?", isPresented: $closing, titleVisibility: .visible) {
         Button("Close session", role: .destructive) {
-          app.rexAct("Couldn't close the session", session: session.id, .closeSession, workspace: workspace)
+          app.rexAct(
+            "Couldn't close the session", session: session.id, .closeSession, workspace: workspace, on: target)
         }
       } message: {
         Text(
@@ -124,6 +151,7 @@ private struct RexWindowMenu: ViewModifier {
   let window: RexSessions.Window
   let session: RexSessions.Session
   let workspace: RexWorkspace?
+  let target: RexTarget?
   @State private var renaming = false
   @State private var name = ""
 
@@ -133,7 +161,7 @@ private struct RexWindowMenu: ViewModifier {
         Section {
           if let block = window.shown {
             Button("Open", systemImage: "arrow.up.forward.square") {
-              app.openRex(session: session.id, block: block, workspace: workspace)
+              app.openRex(session: session.id, block: block, workspace: workspace, on: target)
             }
           }
 
@@ -143,17 +171,21 @@ private struct RexWindowMenu: ViewModifier {
           }
         }
 
-        Section { RexSplitItems(session: session.id, block: window.shown, workspace: workspace) }
+        Section { RexSplitItems(session: session.id, block: window.shown, workspace: workspace, target: target) }
 
         if window.panes.count == 1, let only = window.panes.first {
           Section {
-            RexMoveItems(pane: RexPaneDrag(session: session.id, block: only.id), session: session, workspace: workspace)
+            RexMoveItems(
+              pane: RexPaneDrag(session: session.id, block: only.id), session: session, workspace: workspace,
+              target: target)
           }
         }
 
         Section {
           Button("Close window", systemImage: RexCommand.close.symbol, role: .destructive) {
-            app.rexAct("Couldn't close the window", session: session.id, .closeWindow(window.id), workspace: workspace)
+            app.rexAct(
+              "Couldn't close the window", session: session.id, .closeWindow(window.id), workspace: workspace,
+              on: target)
           }
         }
       }
@@ -162,7 +194,7 @@ private struct RexWindowMenu: ViewModifier {
         Button("Rename") {
           app.rexAct(
             "Couldn't rename the window", session: session.id, .renameWindow(window.id, label: name.trimmed),
-            workspace: workspace)
+            workspace: workspace, on: target)
         }
         Button("Cancel", role: .cancel) {}
       } message: {
@@ -192,11 +224,13 @@ private struct RexSplitItems: View {
   let session: String
   let block: String?
   let workspace: RexWorkspace?
+  let target: RexTarget?
 
   var body: some View {
     ForEach([RexCommand.splitRight, .splitDown], id: \.self) { split in
       Button(split.title.prefix(1).uppercased() + split.title.dropFirst(), systemImage: split.symbol) {
-        app.rexAct("Couldn't split the pane", session: session, block: block, .command(split), workspace: workspace)
+        app.rexAct(
+          "Couldn't split the pane", session: session, block: block, .command(split), workspace: workspace, on: target)
       }
     }
   }
@@ -211,6 +245,7 @@ private struct RexPaneMenu: ViewModifier {
   let pane: RexSessions.Pane
   let session: RexSessions.Session
   let workspace: RexWorkspace?
+  let target: RexTarget?
   @State private var renaming = false
   @State private var name = ""
 
@@ -219,7 +254,7 @@ private struct RexPaneMenu: ViewModifier {
       .contextMenu {
         Section {
           Button("Open", systemImage: "arrow.up.forward.square") {
-            app.openRex(session: session.id, block: pane.id, workspace: workspace)
+            app.openRex(session: session.id, block: pane.id, workspace: workspace, on: target)
           }
 
           Button("Rename", systemImage: "pencil") {
@@ -228,16 +263,19 @@ private struct RexPaneMenu: ViewModifier {
           }
         }
 
-        Section { RexSplitItems(session: session.id, block: pane.id, workspace: workspace) }
+        Section { RexSplitItems(session: session.id, block: pane.id, workspace: workspace, target: target) }
 
         Section {
-          RexMoveItems(pane: RexPaneDrag(session: session.id, block: pane.id), session: session, workspace: workspace)
+          RexMoveItems(
+            pane: RexPaneDrag(session: session.id, block: pane.id), session: session, workspace: workspace,
+            target: target)
         }
 
         Section {
           Button("Close pane", systemImage: RexCommand.close.symbol, role: .destructive) {
             app.rexAct(
-              "Couldn't close the pane", session: session.id, block: pane.id, .command(.close), workspace: workspace)
+              "Couldn't close the pane", session: session.id, block: pane.id, .command(.close), workspace: workspace,
+              on: target)
           }
         }
       }
@@ -246,7 +284,7 @@ private struct RexPaneMenu: ViewModifier {
         Button("Rename") {
           app.rexAct(
             "Couldn't rename the pane", session: session.id, .renameBlock(pane.id, label: name.trimmed),
-            workspace: workspace)
+            workspace: workspace, on: target)
         }
         Button("Cancel", role: .cancel) {}
       } message: {

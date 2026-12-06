@@ -35,15 +35,19 @@ extension RexPaneDrag {
 }
 
 extension AppModel {
-  func rexMove(_ pane: RexPaneDrag, onto anchor: String, side: RexDropSide, workspace: RexWorkspace? = nil) {
+  func rexMove(
+    _ pane: RexPaneDrag, onto anchor: String, side: RexDropSide, workspace: RexWorkspace? = nil,
+    on target: RexTarget? = nil
+  ) {
     rexAct(
       "Couldn't move the pane", session: pane.session, .movePane(pane.block, onto: anchor, side: side),
-      workspace: workspace)
+      workspace: workspace, on: target)
   }
 
-  func rexBreakOut(_ pane: RexPaneDrag, workspace: RexWorkspace? = nil) {
+  func rexBreakOut(_ pane: RexPaneDrag, workspace: RexWorkspace? = nil, on target: RexTarget? = nil) {
     rexAct(
-      "Couldn't move the pane to its own tab", session: pane.session, .breakOut(pane.block), workspace: workspace)
+      "Couldn't move the pane to its own tab", session: pane.session, .breakOut(pane.block), workspace: workspace,
+      on: target)
   }
 }
 
@@ -92,11 +96,11 @@ extension View {
   }
 
   func rexMoveActions(
-    _ pane: RexPaneDrag, in session: RexSessions.Session, workspace: RexWorkspace? = nil
+    _ pane: RexPaneDrag, in session: RexSessions.Session, workspace: RexWorkspace? = nil, on target: RexTarget? = nil
   )
     -> some View
   {
-    modifier(RexMoveActions(pane: pane, session: session, workspace: workspace))
+    modifier(RexMoveActions(pane: pane, session: session, workspace: workspace, target: target))
   }
 
   func rexDropRow(
@@ -112,6 +116,7 @@ struct RexMoveItems: View {
   let pane: RexPaneDrag
   let session: RexSessions.Session
   var workspace: RexWorkspace?
+  var target: RexTarget?
 
   var body: some View {
     let targets = session.windows.enumerated().compactMap { index, window in
@@ -120,11 +125,11 @@ struct RexMoveItems: View {
 
     if !targets.isEmpty {
       Menu("Split with", systemImage: "rectangle.split.2x1") {
-        ForEach(targets, id: \.anchor) { target in
-          Menu(target.name) {
+        ForEach(targets, id: \.anchor) { anchor in
+          Menu(anchor.name) {
             ForEach(RexDropSide.allCases, id: \.self) { side in
               Button(side.rawValue.capitalized) {
-                app.rexMove(pane, onto: target.anchor, side: side, workspace: workspace)
+                app.rexMove(pane, onto: anchor.anchor, side: side, workspace: workspace, on: target)
               }
             }
           }
@@ -134,7 +139,7 @@ struct RexMoveItems: View {
 
     if pane.breaksOut(of: session) {
       Button("Move to its own tab", systemImage: "rectangle.portrait.and.arrow.right") {
-        app.rexBreakOut(pane, workspace: workspace)
+        app.rexBreakOut(pane, workspace: workspace, on: target)
       }
     }
   }
@@ -178,6 +183,7 @@ private struct RexMoveActions: ViewModifier {
   let pane: RexPaneDrag
   let session: RexSessions.Session
   let workspace: RexWorkspace?
+  let target: RexTarget?
   @State private var splitting: (anchor: String, name: String)?
 
   func body(content: Content) -> some View {
@@ -190,7 +196,7 @@ private struct RexMoveActions: ViewModifier {
         }
 
         if pane.breaksOut(of: session) {
-          Button("Move to its own tab") { app.rexBreakOut(pane, workspace: workspace) }
+          Button("Move to its own tab") { app.rexBreakOut(pane, workspace: workspace, on: target) }
         }
       }
       .confirmationDialog(
@@ -200,7 +206,9 @@ private struct RexMoveActions: ViewModifier {
       ) {
         ForEach(RexDropSide.allCases, id: \.self) { side in
           Button(side.rawValue.capitalized) {
-            if let anchor = splitting?.anchor { app.rexMove(pane, onto: anchor, side: side, workspace: workspace) }
+            if let anchor = splitting?.anchor {
+              app.rexMove(pane, onto: anchor, side: side, workspace: workspace, on: target)
+            }
           }
         }
       } message: {

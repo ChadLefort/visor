@@ -4,7 +4,6 @@ import VisorKit
 struct RexMachine: Identifiable {
   let member: LinkMember?
   let name: String
-  let client: VisorClient
   let sessions: [RexSessions.Session]
 
   var id: String { member?.url ?? "shown" }
@@ -17,6 +16,8 @@ enum RexReach {
 
   var online: Bool { if case .offline = self { false } else { true } }
 
+  var available: [RexSessions.Session]? { if case .sessions(let sessions) = self { sessions } else { nil } }
+
   var sessions: [RexSessions.Session] { if case .sessions(let sessions) = self { sessions } else { [] } }
 }
 
@@ -26,6 +27,7 @@ struct LinkedRex: Identifiable {
   var machine: RexMachine?
   var hostId: String?
   var hosts: [RexHost] = []
+  var agents: [AgentCLI]?
 
   var id: String { member.url }
 }
@@ -48,6 +50,7 @@ final class RexMachines {
   private(set) var shown: RexMachine?
   private(set) var linked: [LinkedRex] = []
   private(set) var shownHosts: [RexHost] = []
+  private(set) var agents: [String: [AgentCLI]] = [:]
   @ObservationIgnored private var asked = 0
 
   var machines: [RexMachine] { [shown].compactMap(\.self) + linked.compactMap(\.machine) }
@@ -80,7 +83,7 @@ final class RexMachines {
     await app.rex.load(client)
 
     shown = app.rex.sessions.flatMap { rex in
-      rex.available ? RexMachine(member: nil, name: Self.shownName(app), client: client, sessions: rex.sessions) : nil
+      rex.available ? RexMachine(member: nil, name: Self.shownName(app), sessions: rex.sessions) : nil
     }
 
     await others
@@ -98,17 +101,23 @@ final class RexMachines {
 
     let ask = asked
     let members = app.group.link?.others(besides: app.viewing?.url) ?? []
+    let known = Set(agents.keys)
     var found: [String: LinkedRex] = [:]
 
     async let hosts = RexHost.list(client)
 
     await withTaskGroup(of: LinkedRex?.self) { reads in
-      for member in members { reads.addTask { await Self.read(member, app: app, besides: client) } }
+      for member in members {
+        let askAgents = !known.contains(member.url)
+
+        reads.addTask { await Self.read(member, app: app, besides: client, askAgents: askAgents) }
+      }
 
       for await host in reads {
         guard let host, ask == asked, app.client?.server.origin == client.server.origin else { continue }
 
         found[host.id] = host
+        if let installed = host.agents { agents[host.id] = installed }
         linked = members.compactMap { member in found[member.url] ?? linked.first { $0.id == member.url } }
       }
     }
@@ -120,7 +129,9 @@ final class RexMachines {
     shownHosts = listed
   }
 
-  private static func read(_ member: LinkMember, app: AppModel, besides shown: VisorClient) async -> LinkedRex? {
+  private static func read(
+    _ member: LinkMember, app: AppModel, besides shown: VisorClient, askAgents: Bool
+  ) async -> LinkedRex? {
     if let problem = app.group.now(on: member)?.error { return LinkedRex(member: member, reach: .offline(problem)) }
 
     do {
@@ -129,16 +140,18 @@ final class RexMachines {
       guard client.server.origin != shown.server.origin else { return nil }
 
       async let hosts = RexHost.list(client)
+      async let installed = askAgents ? try? AgentCLI.installed(client) : nil
 
       let rex = try await RexConnection.sessions(client, hostID: nil)
       let listed = (try? await hosts) ?? []
+      let agents = await installed
 
-      guard rex.available else { return LinkedRex(member: member, reach: .noRex, hosts: listed) }
+      guard rex.available else { return LinkedRex(member: member, reach: .noRex, hosts: listed, agents: agents) }
 
       return LinkedRex(
         member: member, reach: .sessions(rex.sessions),
-        machine: RexMachine(member: member, name: member.name, client: client, sessions: rex.sessions),
-        hostId: rex.hostId, hosts: listed)
+        machine: RexMachine(member: member, name: member.name, sessions: rex.sessions),
+        hostId: rex.hostId, hosts: listed, agents: agents)
     } catch {
       if (error as? VisorError)?.signedOut == true { app.forgetLinked(member) }
 
