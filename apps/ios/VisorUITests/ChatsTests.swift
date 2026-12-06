@@ -66,6 +66,20 @@ final class ChatsTests: DemoTestCase {
     XCTAssertTrue(field.waitForNonExistence(timeout: 5))
   }
 
+  func testArchivedGoesBackInOneTap() {
+    openChats()
+
+    let archived = app.staticTexts["Archived"].firstMatch
+
+    for _ in 0..<4 where !archived.isHittable { app.swipeUp() }
+    archived.tap()
+    XCTAssertTrue(app.navigationBars["Archived"].waitForExistence(timeout: 5))
+
+    app.navigationBars["Archived"].buttons.firstMatch.tap()
+    XCTAssertTrue(
+      app.navigationBars["Archived"].waitForNonExistence(timeout: 5), "One tap on Back didn't leave Archived")
+  }
+
   private var changelog: XCUIElement {
     app.buttons.matching(NSPredicate(format: "label CONTAINS 'changelog'")).firstMatch
   }

@@ -131,7 +131,11 @@ struct ChatsView: View {
 
         if dashboard.archivedCount > 0 {
           Section {
-            NavigationLink(value: Route.archived) {
+            // oxlint-disable-next-line visor/comments
+            // A NavigationLink in this selectable List pushes Archived twice.
+            Button {
+              app.path.append(.archived)
+            } label: {
               HStack {
                 Text("Archived").foregroundStyle(Palette.muted)
                 Spacer()
