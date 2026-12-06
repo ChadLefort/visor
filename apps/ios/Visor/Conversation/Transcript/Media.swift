@@ -40,13 +40,7 @@ enum Picture: Hashable, Identifiable {
 @MainActor
 final class MediaStore {
   static let shared = MediaStore()
-  private let pictures = {
-    let cache = NSCache<NSString, UIImage>()
-
-    cache.totalCostLimit = 96 << 20
-
-    return cache
-  }()
+  private let pictures = NSCache<NSString, UIImage>()
 
   private func key(_ picture: Picture, _ client: VisorClient?) -> NSString {
     switch picture {
@@ -81,9 +75,7 @@ final class MediaStore {
       image = try await Self.decoded { data }
     }
 
-    let pixels = image.size.width * image.scale * image.size.height * image.scale
-
-    pictures.setObject(image, forKey: key(picture, client), cost: Int(pixels) * 4)
+    pictures.setObject(image, forKey: key(picture, client))
 
     return image
   }
@@ -145,6 +137,8 @@ struct PictureView: View {
 extension Resource where Value == UIImage {
   func load(_ picture: Picture, _ client: VisorClient?) async {
     if let cached = MediaStore.shared.cached(picture, client) { return set(cached) }
+
+    if case .attached = picture, let image = try? await MediaStore.shared.load(picture, client) { return set(image) }
 
     await load(client) { try await MediaStore.shared.load(picture, $0) }
   }
