@@ -46,6 +46,30 @@ final class ChatsTests: DemoTestCase {
     XCTAssertGreaterThan(scrolled(from: chambers), 20, "The list didn't scroll under a swipe from the header")
   }
 
+  func testRenamesAChatInASheet() throws {
+    openChats()
+    changelog.press(forDuration: 1.2)
+    app.buttons["Rename"].firstMatch.tap()
+
+    let field = app.textFields["Title"].firstMatch
+    let rename = app.buttons["Rename"].firstMatch
+
+    XCTAssertTrue(field.waitForExistence(timeout: 5), "The rename sheet didn't open")
+    XCTAssertTrue((field.value as? String)?.contains("changelog") == true, "The field didn't hold the chat's title")
+    XCTAssertFalse(app.staticTexts["Leave it empty for the name Rex gave it."].exists)
+    shot("chat-rename-sheet")
+
+    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 80))
+    XCTAssertTrue(waitUntil(rename, "isEnabled == false"), "An empty title could be saved")
+
+    app.buttons["Cancel"].firstMatch.tap()
+    XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+  }
+
+  private var changelog: XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label CONTAINS 'changelog'")).firstMatch
+  }
+
   func testHoldingAHeaderWithoutMovingStillEdits() throws {
     openChats()
 

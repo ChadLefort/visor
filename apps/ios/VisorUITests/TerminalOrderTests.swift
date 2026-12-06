@@ -5,7 +5,7 @@ final class TerminalOrderTests: DemoTestCase {
   /// Holding a machine's header and dragging it onto another's puts it in that one's place, and the phone
   /// keeps the order.
   func testDragsAMachineSectionOntoAnother() throws {
-    try visitLinkedTerminals(keepingOrder: true)
+    try visitLinkedTerminals(keeping: ["terminalRexHostOrder"])
 
     let shown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visor, ' AND label ENDSWITH ' sessions'"))
       .firstMatch
@@ -37,16 +37,14 @@ final class TerminalOrderTests: DemoTestCase {
     XCTAssertEqual(glados.value as? String, "Open", "The hold folded the section")
     shot("rex-machines-moved")
 
-    try visitLinkedTerminals(keepingOrder: true)
+    try visitLinkedTerminals(keeping: ["terminalRexHostOrder"])
     XCTAssertTrue(glados.waitForExistence(timeout: 30))
     XCTAssertTrue(shown.waitForExistence(timeout: 10))
     XCTAssertNotEqual(gladosFirst(), wasFirst, "The phone didn't keep the order")
   }
 
-  // oxlint-disable-next-line visor/comments
-  /// Keeps the phone's folds, since a launch argument would override what a tap saves.
   func testFoldsAMachineFromItsHeader() throws {
-    try visitLinkedTerminals(keepingFolds: true)
+    try visitLinkedTerminals(keeping: ["terminalFoldedRexHosts"])
 
     let glados = labelled("GLaDOS,")
 
@@ -59,6 +57,59 @@ final class TerminalOrderTests: DemoTestCase {
     XCTAssertTrue(waitUntil(glados, "value == '\(other)'"), "A tap didn't fold or open the section")
     glados.tap()
     XCTAssertTrue(waitUntil(glados, "value == '\(was)'"), "A second tap didn't undo the first")
+  }
+
+  func testShowsOnlyThisInstance() throws {
+    try visitLinkedTerminals(keeping: ["terminalRexHostFilters"])
+
+    let glados = labelled("GLaDOS,")
+    let shown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visor, ' AND label ENDSWITH ' sessions'"))
+      .firstMatch
+    let filter = app.buttons["Filter machines"].firstMatch
+
+    XCTAssertTrue(filter.waitForExistence(timeout: 30), "The filter didn't show")
+    filter.tap()
+
+    let clear = app.buttons["Clear filters"].firstMatch
+
+    if clear.waitForExistence(timeout: 2) { clear.tap() } else { closeMenu() }
+
+    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
+    filter.tap()
+    app.buttons["Only this instance"].firstMatch.tap()
+    closeMenu()
+    XCTAssertTrue(glados.waitForNonExistence(timeout: 5), "GLaDOS's section still shows")
+    XCTAssertTrue(shown.exists, "The shown Visor's section went too")
+    shot("rex-only-this-instance")
+
+    filter.tap()
+    app.buttons["Clear filters"].firstMatch.tap()
+    XCTAssertTrue(glados.waitForExistence(timeout: 30), "Clearing the filter didn't bring GLaDOS back")
+  }
+
+  func testRenamesATabFromItsSwipe() throws {
+    try visitLinkedTerminals()
+
+    let gemini = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'gemini'")).firstMatch
+
+    XCTAssertTrue(gemini.waitForExistence(timeout: 30), "GLaDOS's gemini tab didn't show")
+    XCTAssertTrue(reveal(gemini))
+    gemini.swipeLeft()
+    XCTAssertTrue(app.buttons["Close window"].waitForExistence(timeout: 5), "The swipe offered no close")
+    shot("rex-tab-swipe")
+
+    app.buttons["Rename"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["Rename window"].waitForExistence(timeout: 5), "The rename sheet didn't open")
+    XCTAssertTrue(app.staticTexts["Leave it empty for the name Rex gave it."].exists)
+    shot("rex-rename-sheet")
+
+    app.buttons["Rename"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["Rename window"].waitForNonExistence(timeout: 5), "An empty name wasn't taken")
+    XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2), "The rename failed")
+  }
+
+  private func closeMenu() {
+    app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
   }
 
   // oxlint-disable-next-line visor/comments

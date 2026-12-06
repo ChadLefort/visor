@@ -447,17 +447,19 @@ final class TerminalTests: DemoTestCase {
 }
 
 extension DemoTestCase {
-  func visitLinkedTerminals(
-    _ arguments: [String] = [], keepingOrder: Bool = false, keepingFolds: Bool = false
-  ) throws {
+  // oxlint-disable-next-line visor/comments
+  /// `kept` names the Terminals settings left as the phone has them, since a launch argument overrides what the
+  /// app saves.
+  func visitLinkedTerminals(_ arguments: [String] = [], keeping kept: Set<String> = []) throws {
     guard let linked = ProcessInfo.processInfo.environment["VISOR_LINKED_SERVER"] else {
       throw XCTSkip("VISOR_LINKED_SERVER names no second demo serving a fixture Rex.")
     }
 
-    let unfiltered = ["-terminalRexHostFilters", "", "-terminalCollapsedRexSessions", ""]
-    let folds = keepingFolds ? [] : ["-terminalFoldedRexHosts", ""]
-    let order = keepingOrder ? [] : ["-terminalRexHostOrder", ""]
+    let reset = [
+      "terminalFoldedRexHosts", "terminalRexHostFilters", "terminalCollapsedRexSessions", "terminalRexHostOrder",
+    ]
+    .filter { !kept.contains($0) }.flatMap { ["-\($0)", ""] }
 
-    visit("visor://terminals", ["-VisorLinkedServer", linked] + unfiltered + folds + order + arguments)
+    visit("visor://terminals", ["-VisorLinkedServer", linked] + reset + arguments)
   }
 }

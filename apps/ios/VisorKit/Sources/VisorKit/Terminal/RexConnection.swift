@@ -7,7 +7,9 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let active: String?
     public let windows: [Window]
 
-    public var name: String { label.isEmpty ? "Session" : label }
+    public static let unnamed = "Session"
+
+    public var name: String { label.isEmpty ? Self.unnamed : label }
 
     public var focused: String? { (windows.first { $0.id == active } ?? windows.first)?.shown }
   }
@@ -21,10 +23,12 @@ public struct RexSessions: Decodable, Sendable, Equatable {
 
     public var shown: String? { focused ?? panes.first?.id }
 
-    public func name(_ number: Int) -> String {
+    public func name(_ number: Int) -> String { label.isEmpty ? unnamed(number) : label }
+
+    public func unnamed(_ number: Int) -> String {
       let pane = panes.first { $0.id == shown }?.label ?? ""
 
-      return [label, pane].first { !$0.isEmpty } ?? "Tab \(number)"
+      return pane.isEmpty ? "Tab \(number)" : pane
     }
 
     public var paneCount: String { panes.count == 1 ? "1 pane" : "\(panes.count) panes" }
@@ -40,7 +44,9 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let rect: [Double]
     public let floating: Bool
 
-    public func name(_ number: Int) -> String { label.isEmpty ? "Pane \(number)" : label }
+    public func name(_ number: Int) -> String { label.isEmpty ? unnamed(number) : label }
+
+    public func unnamed(_ number: Int) -> String { "Pane \(number)" }
   }
 
   public struct Spot: Sendable, Equatable {

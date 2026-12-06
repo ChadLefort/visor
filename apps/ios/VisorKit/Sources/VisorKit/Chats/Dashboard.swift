@@ -62,7 +62,13 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let path: String?
   }
 
-  public func pinned(_ key: String) -> Bool { pins?.contains { $0.kind == "item" && $0.key == key } ?? false }
+  public func pinned(_ key: String) -> Bool { pinnedKeys.contains(key) }
+
+  public func pinned(among items: [Ticket]) -> [Ticket] {
+    pinnedKeys.compactMap { key in items.first { $0.key == key } }
+  }
+
+  private var pinnedKeys: [String] { pins?.compactMap { $0.kind == "item" ? $0.key : nil } ?? [] }
 
   public struct Sidebar: Decodable, Sendable, Hashable {
     public let order: [String]?

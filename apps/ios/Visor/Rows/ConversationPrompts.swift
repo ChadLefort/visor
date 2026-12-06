@@ -49,7 +49,6 @@ private struct ConversationPrompts: ViewModifier {
   let item: Ticket
   @Binding var prompt: ConversationPrompt?
   let removed: () -> Void
-  @State private var title = ""
   @State private var deleting: LocalTask?
 
   private func showing(_ which: ConversationPrompt) -> Binding<Bool> {
@@ -63,14 +62,10 @@ private struct ConversationPrompts: ViewModifier {
   func body(content: Content) -> some View {
     content
       .onChange(of: prompt) { _, next in
-        if next == .rename { title = item.summary }
         deleting = next == .deleteTask ? app.dashboard?.localTask(item.key) : nil
       }
-      .alert("Rename chat", isPresented: showing(.rename)) {
-        TextField("Title", text: $title)
-        Button("Rename") { app.rename(item.key, to: title.trimmingCharacters(in: .whitespaces)) }
-          .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
-        Button("Cancel", role: .cancel) {}
+      .sheet(isPresented: showing(.rename)) {
+        RenameSheet("Rename chat", name: item.summary, placeholder: "Title") { app.rename(item.key, to: $0) }
       }
       .confirmationDialog(RemovalWords.title(item), isPresented: showing(.remove), titleVisibility: .visible) {
         Button("Remove", role: .destructive) {

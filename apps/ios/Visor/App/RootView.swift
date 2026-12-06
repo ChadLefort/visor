@@ -407,7 +407,7 @@ struct Sidebar: View {
   }
 
   private var pinned: [Ticket] {
-    (app.dashboard?.pins ?? []).compactMap { pin in pin.key.flatMap { app.dashboard?.conversation($0) } }
+    app.dashboard.map { $0.pinned(among: $0.conversations) } ?? []
   }
 
   private func conversation(_ item: Ticket) -> some View {

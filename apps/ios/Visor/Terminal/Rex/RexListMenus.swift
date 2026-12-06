@@ -97,7 +97,6 @@ private struct RexSessionMenu: ViewModifier {
   let reorder: RexReorderPlace?
   @State private var renaming = false
   @State private var closing = false
-  @State private var name = ""
 
   func body(content: Content) -> some View {
     content
@@ -115,10 +114,7 @@ private struct RexSessionMenu: ViewModifier {
               on: target)
           }
 
-          Button("Rename", systemImage: "pencil") {
-            name = session.label
-            renaming = true
-          }
+          Button("Rename", systemImage: "pencil") { renaming = true }
         }
 
         if let reorder { Section { RexReorderItems(place: reorder) } }
@@ -127,16 +123,14 @@ private struct RexSessionMenu: ViewModifier {
           Button("Close session", systemImage: "xmark.rectangle", role: .destructive) { closing = true }
         }
       }
-      .alert("Rename session", isPresented: $renaming) {
-        TextField("Name", text: $name)
-        Button("Rename") {
+      .rexSwipes(closing: "Close session", close: { closing = true }, rename: { renaming = true })
+      .sheet(isPresented: $renaming) {
+        RenameSheet(
+          "Rename session", name: session.label, placeholder: RexSessions.Session.unnamed, whenEmpty: rexNameWhenEmpty
+        ) { name in
           app.rexAct(
-            "Couldn't rename the session", session: session.id, .renameSession(name.trimmed), workspace: workspace,
-            on: target)
+            "Couldn't rename the session", session: session.id, .renameSession(name), workspace: workspace, on: target)
         }
-        Button("Cancel", role: .cancel) {}
-      } message: {
-        Text("Leave it empty for the name Rex gave it.")
       }
       .confirmationDialog("Close \(session.name)?", isPresented: $closing, titleVisibility: .visible) {
         Button("Close session", role: .destructive) {
@@ -160,7 +154,8 @@ private struct RexWindowMenu: ViewModifier {
   let target: RexTarget?
   let reorder: RexReorderPlace?
   @State private var renaming = false
-  @State private var name = ""
+
+  private var number: Int { (session.windows.firstIndex { $0.id == window.id } ?? 0) + 1 }
 
   func body(content: Content) -> some View {
     content
@@ -172,10 +167,7 @@ private struct RexWindowMenu: ViewModifier {
             }
           }
 
-          Button("Rename", systemImage: "pencil") {
-            name = window.label
-            renaming = true
-          }
+          Button("Rename", systemImage: "pencil") { renaming = true }
         }
 
         Section { RexSplitItems(session: session.id, block: window.shown, workspace: workspace, target: target) }
@@ -191,24 +183,24 @@ private struct RexWindowMenu: ViewModifier {
         }
 
         Section {
-          Button("Close window", systemImage: RexCommand.close.symbol, role: .destructive) {
-            app.rexAct(
-              "Couldn't close the window", session: session.id, .closeWindow(window.id), workspace: workspace,
-              on: target)
-          }
+          Button("Close window", systemImage: RexCommand.close.symbol, role: .destructive, action: close)
         }
       }
-      .alert("Rename window", isPresented: $renaming) {
-        TextField("Name", text: $name)
-        Button("Rename") {
+      .rexSwipes(closing: "Close window", close: close, rename: { renaming = true })
+      .sheet(isPresented: $renaming) {
+        RenameSheet(
+          "Rename window", name: window.label, placeholder: window.unnamed(number), whenEmpty: rexNameWhenEmpty
+        ) { name in
           app.rexAct(
-            "Couldn't rename the window", session: session.id, .renameWindow(window.id, label: name.trimmed),
+            "Couldn't rename the window", session: session.id, .renameWindow(window.id, label: name),
             workspace: workspace, on: target)
         }
-        Button("Cancel", role: .cancel) {}
-      } message: {
-        Text("Leave it empty for the name Rex gave it.")
       }
+  }
+
+  private func close() {
+    app.rexAct(
+      "Couldn't close the window", session: session.id, .closeWindow(window.id), workspace: workspace, on: target)
   }
 }
 
@@ -245,10 +237,6 @@ private struct RexSplitItems: View {
   }
 }
 
-extension String {
-  fileprivate var trimmed: String { trimmingCharacters(in: .whitespaces) }
-}
-
 private struct RexPaneMenu: ViewModifier {
   @Environment(AppModel.self) private var app
   let pane: RexSessions.Pane
@@ -256,7 +244,10 @@ private struct RexPaneMenu: ViewModifier {
   let workspace: RexWorkspace?
   let target: RexTarget?
   @State private var renaming = false
-  @State private var name = ""
+
+  private var number: Int {
+    session.windows.lazy.compactMap { window in window.panes.firstIndex { $0.id == pane.id } }.first.map { $0 + 1 } ?? 1
+  }
 
   func body(content: Content) -> some View {
     content
@@ -266,10 +257,7 @@ private struct RexPaneMenu: ViewModifier {
             app.openRex(session: session.id, block: pane.id, workspace: workspace, on: target)
           }
 
-          Button("Rename", systemImage: "pencil") {
-            name = pane.label
-            renaming = true
-          }
+          Button("Rename", systemImage: "pencil") { renaming = true }
         }
 
         Section { RexSplitItems(session: session.id, block: pane.id, workspace: workspace, target: target) }
@@ -281,23 +269,36 @@ private struct RexPaneMenu: ViewModifier {
         }
 
         Section {
-          Button("Close pane", systemImage: RexCommand.close.symbol, role: .destructive) {
-            app.rexAct(
-              "Couldn't close the pane", session: session.id, block: pane.id, .command(.close), workspace: workspace,
-              on: target)
-          }
+          Button("Close pane", systemImage: RexCommand.close.symbol, role: .destructive, action: close)
         }
       }
-      .alert("Rename pane", isPresented: $renaming) {
-        TextField("Name", text: $name)
-        Button("Rename") {
+      .rexSwipes(closing: "Close pane", close: close, rename: { renaming = true })
+      .sheet(isPresented: $renaming) {
+        RenameSheet("Rename pane", name: pane.label, placeholder: pane.unnamed(number), whenEmpty: rexNameWhenEmpty) {
+          name in
           app.rexAct(
-            "Couldn't rename the pane", session: session.id, .renameBlock(pane.id, label: name.trimmed),
-            workspace: workspace, on: target)
+            "Couldn't rename the pane", session: session.id, .renameBlock(pane.id, label: name), workspace: workspace,
+            on: target)
         }
-        Button("Cancel", role: .cancel) {}
-      } message: {
-        Text("Leave it empty for the name Rex gave it.")
       }
+  }
+
+  private func close() {
+    app.rexAct(
+      "Couldn't close the pane", session: session.id, block: pane.id, .command(.close), workspace: workspace,
+      on: target)
+  }
+}
+
+private let rexNameWhenEmpty = "Leave it empty for the name Rex gave it."
+
+extension View {
+  // oxlint-disable-next-line visor/comments
+  // A swipe shows only on a row in a List or a swipe actions container, so the tabs grid's rows get none.
+  fileprivate func rexSwipes(closing: String, close: @escaping () -> Void, rename: @escaping () -> Void) -> some View {
+    iconSwipeActions(allowsFullSwipe: false) {
+      Button(closing, systemImage: "xmark", role: .destructive, action: close).swipe(.destroy)
+      Button("Rename", systemImage: "pencil", action: rename).swipe(.other)
+    }
   }
 }

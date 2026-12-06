@@ -43,6 +43,19 @@ struct ChatsView: View {
           }
         }
 
+        if !sections.pinned.isEmpty {
+          Section {
+            if !folded.contains(Self.pinnedKey) { ForEach(sections.pinned) { row($0) } }
+          } header: {
+            GroupHeader(
+              title: "Pinned", count: sections.pinned.count, closed: folded.contains(Self.pinnedKey),
+              fold: { fold(Self.pinnedKey) }
+            ) {
+              sectionIcon("pin")
+            }
+          }
+        }
+
         if !sections.general.isEmpty {
           Section {
             if !folded.contains(Self.chatsKey) { ForEach(sections.general) { row($0) } }
@@ -174,11 +187,13 @@ struct ChatsView: View {
   }
 
   private static let needsKey = "needs"
+  private static let pinnedKey = "pinned"
   private static let chatsKey = "chats"
   private static let snoozedKey = "snoozed"
 
   private struct Sections {
     let needs: [Ticket]
+    let pinned: [Ticket]
     let general: [Ticket]
     let groups: [ProjectGroups.Group<Ticket>]
     let snoozed: [Ticket]
@@ -194,12 +209,14 @@ struct ChatsView: View {
     let open = ChatFilter.apply(filters, to: listed.filter(matches))
     let waiting = app.live.needs.rows.compactMap(\.conversation)
     let projects = ordered(dashboard.projects ?? [])
+    let unclaimed = open.filter { !waiting.contains($0.key) && $0.snoozed == nil }
     let sorted = ProjectGroups.make(
-      projects: projects, chats: open.filter { !waiting.contains($0.key) && $0.snoozed == nil }.newestFirst,
-      repository: \.repository, elsewhere: [])
+      projects: projects, chats: unclaimed.filter { !dashboard.pinned($0.key) }.newestFirst, repository: \.repository,
+      elsewhere: [])
 
     return Sections(
-      needs: waiting.compactMap { key in open.first { $0.key == key } }, general: sorted.general,
+      needs: waiting.compactMap { key in open.first { $0.key == key } },
+      pinned: dashboard.pinned(among: unclaimed), general: sorted.general,
       groups: sorted.groups.filter { !narrowed || !$0.chats.isEmpty }, snoozed: open.filter { $0.snoozed != nil },
       order: Order(
         paths: projects.map(\.path),
@@ -262,11 +279,12 @@ struct ChatsView: View {
 
   private func shown(_ sections: Sections) -> [Ticket] {
     let needs = folded.contains(Self.needsKey) ? [] : showAll ? sections.needs : Array(sections.needs.prefix(6))
+    let pinned = folded.contains(Self.pinnedKey) ? [] : sections.pinned
     let general = folded.contains(Self.chatsKey) ? [] : sections.general
     let groups = sections.groups.filter { !folded.contains($0.project.path) }.flatMap(\.chats)
     let snoozed = folded.contains(Self.snoozedKey) ? [] : sections.snoozed
 
-    return needs + general + groups + snoozed
+    return needs + pinned + general + groups + snoozed
   }
 
   private var listed: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }

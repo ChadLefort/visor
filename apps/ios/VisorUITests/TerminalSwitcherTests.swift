@@ -10,7 +10,8 @@ final class TerminalSwitcherTests: DemoTestCase {
       throw XCTSkip("VISOR_REX_ORDER says the shown demo has no Rex of the test's own.")
     }
 
-    try visitLinkedTerminals(["-terminalRexHostOrder", "\"https://visor-glados.local:3141\""], keepingOrder: true)
+    try visitLinkedTerminals(
+      ["-terminalRexHostOrder", "\"https://visor-glados.local:3141\""], keeping: ["terminalRexHostOrder"])
 
     let one = labelled("one,")
     let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch

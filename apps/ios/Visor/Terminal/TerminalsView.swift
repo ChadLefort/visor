@@ -39,6 +39,7 @@ struct TerminalsView: View {
       .padding(.horizontal, 16)
       .padding(.bottom, 24)
     }
+    .swipeActionsContainer()
     .overlay {
       if let held, let section = machines.hosts(app, order: orderIDs).first(where: { $0.id == held.id }) {
         HeldHeaderPreview(held: held) {
@@ -152,6 +153,7 @@ struct TerminalsView: View {
             }
           }
           .ghostRow(index, label: "Loading Rex's terminals")
+          .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, 16)
           .padding(.vertical, 11)
         }

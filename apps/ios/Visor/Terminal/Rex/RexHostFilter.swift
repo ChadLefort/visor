@@ -1,11 +1,13 @@
 import SwiftUI
 
 enum RexHostFilter: String, CaseIterable {
+  case shownOnly
   case online
   case sessions
 
   var label: String {
     switch self {
+    case .shownOnly: "Only this instance"
     case .online: "Online"
     case .sessions: "Has sessions"
     }
@@ -13,6 +15,7 @@ enum RexHostFilter: String, CaseIterable {
 
   func keeps(online: Bool, sessions: Int) -> Bool {
     switch self {
+    case .shownOnly: false
     case .online: online
     case .sessions: sessions > 0
     }
