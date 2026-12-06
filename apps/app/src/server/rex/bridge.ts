@@ -506,6 +506,18 @@ const followedPanes = (path: () => Promise<string>) => {
   };
 };
 
+export type RexPaneTyping = {
+  write: (data: string) => Promise<unknown>;
+  screen: () => Promise<RexScreen>;
+  program: () => Promise<string>;
+};
+
+const paneTyping = (control: RexControl, session: string, block: string): RexPaneTyping => ({
+  write: (data) => typeInto({ control, session }, block, data),
+  screen: () => screenOf(control, session, block),
+  program: async () => (await detailsOf(control, session, block)).program,
+});
+
 export const createRexBridge = (socket: string | undefined) => {
   let reachable: Promise<string> | undefined;
 
@@ -578,6 +590,8 @@ export const createRexBridge = (socket: string | undefined) => {
       withControl((control) => screenOf(control, session, block), session),
     paneInfo: (session: string, block: string): Promise<RexPaneInfo> =>
       withControl((control) => detailsOf(control, session, block), session),
+    withPane: <T>(session: string, block: string, use: (pane: RexPaneTyping) => Promise<T>) =>
+      withControl((control) => use(paneTyping(control, session, block)), session),
     close: async () => {
       panes.stopAll();
 

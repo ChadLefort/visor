@@ -24,7 +24,6 @@ import { paneComposer } from '~/server/terminal-chat/agent-skills';
 import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
 import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
 import type { AgentLauncher } from '~/server/terminals/agents';
-import { writeKeySteps } from '~/server/terminals/key-steps';
 import type { Terminals } from '~/server/terminals/sessions';
 
 const MAX_BACKLOG_BYTES = 1024 * 1024;
@@ -221,8 +220,10 @@ export const createTerminalRoutes = (
         const id = c.req.param('id');
         const { steps, message } = c.req.valid('json');
 
-        await terminalChat.typeMessage(`terminal:${id}`, message, () =>
-          writeKeySteps((data) => terminals.write(id, data), steps),
+        await terminalChat.typeMessage(
+          { paneKey: `terminal:${id}`, write: (data) => terminals.write(id, data) },
+          steps,
+          message,
         );
 
         return c.json({ ok: true });

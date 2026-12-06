@@ -23,7 +23,7 @@ import {
   trimTitle,
 } from '../normalize';
 import { assertSafeTranscriptFile, readBoundedTail } from '../safe-fs';
-import { claudeScreenParts, claudeScreenQuestion } from './claude-screen';
+import { claudeScreenDraft, claudeScreenParts, claudeScreenQuestion } from './claude-screen';
 import {
   applyLiveSettings,
   createParseState,
@@ -509,6 +509,7 @@ export const claudeAdapter: TranscriptAdapter = {
   enrich: enrichClaude,
   screenQuestion: claudeScreenQuestion,
   screenParts: claudeScreenParts,
+  screenDraft: claudeScreenDraft,
   subagents: listClaudeSubagents,
   processSession: claudeProcessSession,
 };

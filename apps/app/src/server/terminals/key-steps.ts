@@ -11,7 +11,7 @@ const KEY_BYTES = {
 
 // Agent TUIs read what arrives together as one input: a Return sent with a paste is dropped, and a
 // pasted path counts as an image only when it comes alone. So each step is a write of its own.
-const GAP_AFTER_MS = { paste: 150, key: 60 } as const satisfies Record<
+export const GAP_AFTER_MS = { paste: 150, key: 60 } as const satisfies Record<
   TerminalChatKeyStep['kind'],
   number
 >;
@@ -24,7 +24,7 @@ const pasted = (text: string) =>
     isControl(char.charCodeAt(0)) ? '' : char,
   ).join('');
 
-const encodeKeyStep = (step: TerminalChatKeyStep) =>
+export const encodeKeyStep = (step: TerminalChatKeyStep) =>
   step.kind === 'paste' ? `\u001b[200~${pasted(step.text)}\u001b[201~` : KEY_BYTES[step.key];
 
 export type Pause = (ms: number) => Promise<unknown>;

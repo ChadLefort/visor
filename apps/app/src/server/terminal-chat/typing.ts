@@ -1,0 +1,95 @@
+import type { TerminalChatKeyStep } from '@visor/shared/terminal/terminal-chat';
+
+import { encodeKeyStep, GAP_AFTER_MS, writeKeySteps } from '~/server/terminals/key-steps';
+import type { Pause } from '~/server/terminals/key-steps';
+
+type Draft = () => Promise<string | undefined>;
+
+export type Typist = {
+  write: (data: string) => unknown;
+  draft?: Draft;
+  pause?: Pause;
+};
+
+const POLL_MS = 50;
+const STILL_MS = 200;
+// oxlint-disable-next-line visor/comments
+// A new session draws its input box only once it has started, and Claude Code reads a pasted
+// image path before it shows the image. Either can take seconds.
+const COMPOSER_MS = 15_000;
+const PASTE_MS = 5000;
+const ENTER_MS = 1500;
+const ENTER_TRIES = 3;
+
+const isEnter = (step: TerminalChatKeyStep) => step.kind === 'key' && step.key === 'enter';
+
+const waitFor = async (
+  draft: Draft,
+  done: (shown: string | undefined) => boolean,
+  ms: number,
+  pause: Pause,
+) => {
+  for (let waited = 0; ; waited += POLL_MS) {
+    const shown = await draft();
+
+    if (done(shown) || waited >= ms) return shown;
+
+    await pause(POLL_MS);
+  }
+};
+
+const changed = async (draft: Draft, from: string, ms: number, pause: Pause) => {
+  let shown: string | undefined = from;
+  let still = 0;
+
+  for (let waited = 0; waited < ms; waited += POLL_MS) {
+    await pause(POLL_MS);
+
+    const now = await draft();
+
+    still = now === shown ? still + POLL_MS : 0;
+    shown = now;
+
+    if (shown !== from && still >= STILL_MS) break;
+  }
+
+  return shown;
+};
+
+// oxlint-disable-next-line visor/comments
+// Agent TUIs drop a Return that lands while they still handle a paste, and Claude Code puts a pasted
+// path in only once it has read the file, after anything typed meanwhile. So where the agent's input
+// box can be read, each paste waits to show there, and Return counts once the box empties.
+export const typeSteps = async (
+  { write, draft, pause = (ms) => Bun.sleep(ms) }: Typist,
+  steps: readonly TerminalChatKeyStep[],
+) => {
+  const last = steps.at(-1);
+  const body = steps.slice(0, -1);
+
+  let shown =
+    draft && last && isEnter(last) && !body.some(isEnter)
+      ? await waitFor(draft, (box) => box !== undefined, COMPOSER_MS, pause)
+      : undefined;
+
+  if (!draft || !last || shown === undefined) return writeKeySteps(write, steps, pause);
+
+  for (const step of body) {
+    await write(encodeKeyStep(step));
+
+    if (step.kind === 'paste') {
+      shown = (await changed(draft, shown, PASTE_MS, pause)) ?? '';
+    } else {
+      await pause(GAP_AFTER_MS.key);
+      shown = (await draft()) ?? '';
+    }
+  }
+
+  for (let tries = 0; tries < ENTER_TRIES; tries += 1) {
+    await write(encodeKeyStep(last));
+
+    if (!(await waitFor(draft, (box) => !box, ENTER_MS, pause))) return;
+  }
+
+  throw new Error("The agent didn't take the message. It's still in its input box.");
+};

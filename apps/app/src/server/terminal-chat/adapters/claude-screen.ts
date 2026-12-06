@@ -148,6 +148,31 @@ export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | und
 };
 
 // oxlint-disable-next-line visor/comments
+// Claude Code draws its input between two rules, the first line after `❯`. A draft taller than the
+// box scrolls inside it, and the top rule then says how many lines are above.
+const RULE = /^\s?─{2,}/;
+const PROMPT = /^\s?❯\s?/;
+
+export const claudeScreenDraft = (screen: string): string | undefined => {
+  if (claudeScreenQuestion(screen)) return undefined;
+
+  const lines = screenLines(screen);
+  const bottom = lines.findLastIndex((line) => RULE.test(line));
+  const top = lines.slice(0, Math.max(bottom, 0)).findLastIndex((line) => RULE.test(line));
+  const box = lines.slice(top + 1, bottom);
+  const first = box[0];
+
+  if (top < 0 || first === undefined || !(PROMPT.test(first) || lines[top]?.includes('↑'))) {
+    return undefined;
+  }
+
+  return box
+    .map((line) => line.replace(PROMPT, '').trim())
+    .join(' ')
+    .trim();
+};
+
+// oxlint-disable-next-line visor/comments
 // Claude Code draws thinking as `⏺ … · summary` and replies as `⏺ …` as they come, but writes both
 // to the transcript only once the next tool call ends.
 const BLOCK_START = /^[⏺●]\s+/;

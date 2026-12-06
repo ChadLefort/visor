@@ -4,11 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { RexStatus } from '@visor/shared/rex/rex';
-import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat';
+import type {
+  TerminalChatKeyStep,
+  TerminalChatSnapshot,
+} from '@visor/shared/terminal/terminal-chat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { encodePathSegment } from './normalize';
 import { createTerminalChatService } from './service';
+
+const ENTER: TerminalChatKeyStep = { kind: 'key', key: 'enter' };
 
 const menu = (question: string, options: readonly string[]) =>
   [
@@ -172,7 +177,10 @@ const follow = (home: string, program: string) => {
   const queued = () => snapshots.at(-1)?.queued.map(({ text }) => text);
 
   const send = (text: string) =>
-    service.typeMessage('rex:session:block', { text, images: 0 }, async () => {});
+    service.typeMessage({ paneKey: 'rex:session:block', write: () => {} }, [ENTER], {
+      text,
+      images: 0,
+    });
 
   return { service, snapshots, stop, queued, send };
 };
@@ -240,9 +248,16 @@ test.each(harnesses)(
       await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
 
       await expect(
-        service.typeMessage('rex:session:block', { text: 'Lost', images: 0 }, async () => {
-          throw new Error('The pane closed.');
-        }),
+        service.typeMessage(
+          {
+            paneKey: 'rex:session:block',
+            write: () => {
+              throw new Error('The pane closed.');
+            },
+          },
+          [ENTER],
+          { text: 'Lost', images: 0 },
+        ),
       ).rejects.toThrow('The pane closed.');
 
       await eventually(() => queued()?.join('|') === 'Also deploy afterwards');

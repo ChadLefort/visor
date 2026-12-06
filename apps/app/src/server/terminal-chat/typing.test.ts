@@ -1,0 +1,108 @@
+import { expect, test } from 'bun:test';
+
+import type { TerminalChatKeyStep } from '@visor/shared/terminal/terminal-chat';
+
+import { typeSteps } from './typing';
+
+const ENTER: TerminalChatKeyStep = { kind: 'key', key: 'enter' };
+const SPACE: TerminalChatKeyStep = { kind: 'key', key: 'space' };
+const paste = (text: string): TerminalChatKeyStep => ({ kind: 'paste', text });
+const instantly = async () => {};
+
+const inputBox = ({ drawnAfter = 0, pasteLag = 0, dropsReturns = 0 } = {}) => {
+  const typed: { data: string; box: string }[] = [];
+  let box = '';
+  let reads = 0;
+  let dropped = 0;
+  let pending: { text: string; reads: number } | undefined;
+
+  const draft = async () => {
+    reads += 1;
+
+    if (reads <= drawnAfter) return undefined;
+
+    if (pending && (pending.reads -= 1) < 0) {
+      box += pending.text;
+      pending = undefined;
+    }
+
+    return box;
+  };
+
+  const write = (data: string) => {
+    typed.push({ data, box });
+
+    if (data.startsWith('\u001b[200~')) {
+      pending = { text: data.slice(6, -6), reads: pasteLag };
+    } else if (data !== '\r') {
+      box += data;
+    } else if (!pending && dropped < dropsReturns) {
+      dropped += 1;
+    } else if (!pending) {
+      box = '';
+    }
+  };
+
+  return { typed, draft, write };
+};
+
+test('waits for each paste to show before typing the next step', async () => {
+  const agent = inputBox({ drawnAfter: 20, pasteLag: 10 });
+
+  await typeSteps({ ...agent, pause: instantly }, [
+    paste('/tmp/photo.png'),
+    SPACE,
+    paste('what is this?'),
+    ENTER,
+  ]);
+
+  expect(agent.typed).toEqual([
+    { data: '\u001b[200~/tmp/photo.png\u001b[201~', box: '' },
+    { data: ' ', box: '/tmp/photo.png' },
+    { data: '\u001b[200~what is this?\u001b[201~', box: '/tmp/photo.png ' },
+    { data: '\r', box: '/tmp/photo.png what is this?' },
+  ]);
+});
+
+test('presses Return again when the agent drops it', async () => {
+  const agent = inputBox({ dropsReturns: 1 });
+
+  await typeSteps({ ...agent, pause: instantly }, [paste('hi'), ENTER]);
+
+  expect(agent.typed.map(({ data }) => data)).toEqual(['\u001b[200~hi\u001b[201~', '\r', '\r']);
+});
+
+test("fails when the agent never takes the message, so it isn't shown as queued", async () => {
+  const agent = inputBox({ dropsReturns: 99 });
+
+  await expect(typeSteps({ ...agent, pause: instantly }, [paste('hi'), ENTER])).rejects.toThrow(
+    "The agent didn't take the message.",
+  );
+
+  expect(agent.typed.filter(({ data }) => data === '\r')).toHaveLength(3);
+});
+
+test("types on a timer where the input box can't be read, or for keys that aren't a message", async () => {
+  const pauses: number[] = [];
+  const writes: string[] = [];
+
+  const pause = async (ms: number) => {
+    pauses.push(ms);
+  };
+
+  await typeSteps({ write: (data) => writes.push(data), pause }, [paste('hi'), ENTER]);
+  await typeSteps({ ...inputBox(), write: (data) => writes.push(data), pause }, [
+    { kind: 'key', key: 'down' },
+    ENTER,
+    paste('other'),
+  ]);
+
+  expect(pauses).toEqual([150, 60, 60]);
+  expect(writes).toEqual([
+    '\u001b[200~hi\u001b[201~',
+    '\r',
+    '\u001b[B',
+    '\r',
+    '\u001b[200~other\u001b[201~',
+  ]);
+});

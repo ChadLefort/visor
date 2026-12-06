@@ -20,6 +20,7 @@ import {
   TERMINAL_CHAT_EVENTS,
   TerminalChatKeyStepsSchema,
 } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatKeyStep, TerminalChatSent } from '@visor/shared/terminal/terminal-chat';
 import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminal/terminals';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -235,6 +236,35 @@ const handleRexInput = async (c: Context<ApiEnv>, typing: () => Promise<unknown>
   return c.json({ ok: true });
 };
 
+const handleRexKeys = (
+  c: Context<ApiEnv>,
+  rex: RexBridge,
+  terminalChat: TerminalChatService,
+  { steps, message }: { steps: TerminalChatKeyStep[]; message?: TerminalChatSent },
+) => {
+  const session = c.req.param('session') ?? '';
+  const block = c.req.param('block') ?? '';
+
+  return handleRexInput(c, () =>
+    rex.withPane(session, block, (pane) =>
+      terminalChat.typeMessage(
+        {
+          paneKey: rexPaneKey(session, block),
+          write: pane.write,
+          program: pane.program,
+          readScreen: () =>
+            pane
+              .screen()
+              .then((screen) => screen.vt)
+              .catch(() => undefined),
+        },
+        steps,
+        message,
+      ),
+    ),
+  );
+};
+
 const handleRexComposer = async (c: Context<ApiEnv>, rex: RexBridge, known: KnownDirectory) => {
   try {
     const { program, cwd } = await rex.paneInfo(
@@ -300,16 +330,7 @@ const createBlockRoutes = (
     .post(
       '/:session/:block/keys',
       jsonBody(TerminalChatKeyStepsSchema, { message: "Those aren't keys to type." }),
-      (c) => {
-        const { session, block } = c.req.param();
-        const { steps, message } = c.req.valid('json');
-
-        return handleRexInput(c, () =>
-          terminalChat.typeMessage(rexPaneKey(session, block), message, () =>
-            rex.typeKeys(session, block, steps),
-          ),
-        );
-      },
+      (c) => handleRexKeys(c, rex, terminalChat, c.req.valid('json')),
     )
     .post(
       '/:session/:block/respond',

@@ -15,6 +15,7 @@ import {
 import type {
   TerminalChatAgent,
   TerminalChatHarness,
+  TerminalChatKeyStep,
   TerminalChatModel,
   TerminalChatQueued,
   TerminalChatSent,
@@ -25,7 +26,7 @@ import type {
 import type { Message } from '@visor/shared/types';
 
 import { homeDirectory } from '~/server/runtime/home';
-import { createSerial } from '~/server/runtime/serialize';
+import { createSerial, serialize } from '~/server/runtime/serialize';
 
 import { antigravityAdapter } from './adapters/antigravity';
 import { claudeAdapter } from './adapters/claude';
@@ -51,6 +52,7 @@ import { createQueuedPrompts } from './queued';
 import type { QueuedPrompts } from './queued';
 import { assertSafeTranscriptFile, DEFAULT_MAX_BYTES, readBoundedTail, readRange } from './safe-fs';
 import { agentStatus, shownTranscript } from './subagents';
+import { typeSteps } from './typing';
 import { watchTranscript } from './watcher';
 
 const logger = getLogger(['visor', 'terminal-chat']);
@@ -63,6 +65,13 @@ const ADAPTERS: Record<TerminalChatHarness, TranscriptAdapter> = {
   codex: codexAdapter,
   antigravity: antigravityAdapter,
   opencode: opencodeAdapter,
+};
+
+export type TypingTarget = {
+  paneKey: string;
+  write: (data: string) => unknown;
+  program?: () => Promise<string>;
+  readScreen?: ScreenTextReader;
 };
 
 export type FollowPaneTarget = {
@@ -950,21 +959,38 @@ export const createTerminalChatService = ({
 
   const peekPane = (target: PeekPaneTarget) => peekTranscript(matcher, home(), target);
 
-  const typeMessage = async (
-    paneKey: string,
-    message: TerminalChatSent | undefined,
-    type: () => Promise<unknown>,
-  ) => {
-    const withdraw = message && queued.queue(paneKey, message);
+  const draftOf = async ({ program, readScreen }: TypingTarget) => {
+    const harness = program ? chatHarnessForProgram(await program()) : null;
+    const screenDraft = harness ? ADAPTERS[harness].screenDraft : undefined;
 
-    try {
-      await type();
-    } catch (error) {
-      withdraw?.();
+    return screenDraft && readScreen
+      ? async () => {
+          const screen = await readScreen();
 
-      throw error;
-    }
+          return screen === undefined ? undefined : screenDraft(screen);
+        }
+      : undefined;
   };
+
+  const typeMessage = (
+    target: TypingTarget,
+    steps: readonly TerminalChatKeyStep[],
+    message?: TerminalChatSent,
+  ) =>
+    serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
+      const withdraw = message && queued.queue(target.paneKey, message);
+
+      try {
+        await typeSteps(
+          { write: target.write, draft: message ? await draftOf(target) : undefined },
+          steps,
+        );
+      } catch (error) {
+        withdraw?.();
+
+        throw error;
+      }
+    });
 
   return { followPane, peekPane, typeMessage };
 };

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { claudeScreenParts, claudeScreenQuestion } from './claude-screen';
+import { claudeScreenDraft, claudeScreenParts, claudeScreenQuestion } from './claude-screen';
 
 // Shapes copied from Claude Code's menu as a narrow Rex pane draws it.
 const firstTab = [
@@ -283,5 +283,38 @@ describe('claudeScreenParts', () => {
     expect(
       claudeScreenParts('⏺ Bash(ls)\n  ⎿  README.md\n\n⏺ fff - grep (MCP)(query: "x")\n> '),
     ).toEqual([]);
+  });
+});
+
+describe('claudeScreenDraft', () => {
+  const rule = '─'.repeat(60);
+  const footer = '  ⏵⏵ bypass permissions on · …/visor  main · esc to interrupt';
+
+  const screen = (...lines: string[]) =>
+    ['⏺ Done. The build passes.', '', ...lines, footer, ''].join('\n');
+
+  test('reads the input box between the last two rules', () => {
+    expect(claudeScreenDraft(screen(rule, '❯ ', rule))).toBe('');
+    expect(
+      claudeScreenDraft(
+        screen(rule, '\u001b[2m❯\u001b[0m fix the login', '  redirect please', rule),
+      ),
+    ).toBe('fix the login redirect please');
+  });
+
+  test('reads a draft scrolled inside the box', () => {
+    expect(
+      claudeScreenDraft(
+        screen(`── ↑ 2 more ${rule}`, '  like in the iOS app.', '  [Image #1]', rule),
+      ),
+    ).toBe('like in the iOS app. [Image #1]');
+  });
+
+  test('finds no input box while Claude Code starts or asks a question', () => {
+    expect(claudeScreenDraft(screen(' Claude Code v2.1', ' Opus 5.5 with xhigh effort'))).toBe(
+      undefined,
+    );
+    expect(claudeScreenDraft(firstTab)).toBe(undefined);
+    expect(claudeScreenDraft(lastTab)).toBe(undefined);
   });
 });
