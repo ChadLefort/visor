@@ -40,7 +40,13 @@ enum Picture: Hashable, Identifiable {
 @MainActor
 final class MediaStore {
   static let shared = MediaStore()
-  private let pictures = NSCache<NSString, UIImage>()
+  private let pictures = {
+    let cache = NSCache<NSString, UIImage>()
+
+    cache.totalCostLimit = 96 << 20
+
+    return cache
+  }()
 
   private func key(_ picture: Picture, _ client: VisorClient?) -> NSString {
     switch picture {
@@ -57,25 +63,38 @@ final class MediaStore {
   }
 
   func cached(_ picture: Picture, _ client: VisorClient? = nil) -> UIImage? {
-    let cacheKey = key(picture, client)
-
-    if let image = pictures.object(forKey: cacheKey) { return image }
-
-    guard case .attached(let attachment) = picture, let data = attachment.bytes, let image = UIImage(data: data)
-    else { return nil }
-
-    pictures.setObject(image, forKey: cacheKey)
-
-    return image
+    pictures.object(forKey: key(picture, client))
   }
 
   func load(_ picture: Picture, _ client: VisorClient?) async throws -> UIImage {
     if let image = cached(picture, client) { return image }
 
-    guard case .served(let source) = picture, let client else { throw CocoaError(.fileReadCorruptFile) }
-    guard let image = UIImage(data: try await client.download(source)) else { throw CocoaError(.fileReadCorruptFile) }
+    let image: UIImage
 
-    pictures.setObject(image, forKey: key(picture, client))
+    switch picture {
+    case .attached(let attachment): image = try await Self.decoded { attachment.bytes }
+    case .served(let source):
+      guard let client else { throw CocoaError(.fileReadCorruptFile) }
+
+      let data = try await client.download(source)
+
+      image = try await Self.decoded { data }
+    }
+
+    let pixels = image.size.width * image.scale * image.size.height * image.scale
+
+    pictures.setObject(image, forKey: key(picture, client), cost: Int(pixels) * 4)
+
+    return image
+  }
+
+  // oxlint-disable-next-line visor/comments
+  // UIImage(data:) decodes in the frame that first draws it, on the main thread, which stalls a scrolling transcript
+  // for a full screenshot, so a picture is decoded here first.
+  @concurrent private static func decoded(_ bytes: @Sendable () -> Data?) async throws -> UIImage {
+    guard let data = bytes(), let image = UIImage(data: data)?.preparingForDisplay() else {
+      throw CocoaError(.fileReadCorruptFile)
+    }
 
     return image
   }
@@ -106,7 +125,7 @@ struct PictureView: View {
 
   var body: some View {
     Group {
-      if let image = image.value {
+      if let image = image.value ?? MediaStore.shared.cached(picture, client) {
         Image(uiImage: image).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
           .clipShape(.rect(cornerRadius: fill ? 0 : radius))
       } else if image.problem != nil {
