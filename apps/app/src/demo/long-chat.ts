@@ -40,9 +40,9 @@ const turrets = (turn: number) =>
 // oxlint-disable-next-line visor/comments
 // Screenshot-sized, as a chat keeps them, and each one different, so the phone decodes every one.
 const screenshot = (turn: number) =>
-  Buffer.from(
-    mascotPng({ width: 1200, height: 1800, mark: 64 * (4 + ((turn / 25) % 8)) }),
-  ).toString('base64');
+  Buffer.from(mascotPng({ width: 1200, height: 1800, mark: 256 + 48 * (turn / 25) })).toString(
+    'base64',
+  );
 
 const reply = (turn: number) =>
   [
