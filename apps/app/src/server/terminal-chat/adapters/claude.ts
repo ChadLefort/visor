@@ -23,7 +23,7 @@ import {
   trimTitle,
 } from '../normalize';
 import { assertSafeTranscriptFile, readBoundedTail } from '../safe-fs';
-import { claudeScreenDraft, claudeScreenParts, claudeScreenQuestion } from './claude-screen';
+import { claudeScreenDraft, claudeScreenQuestion, claudeScreenReplies } from './claude-screen';
 import {
   applyLiveSettings,
   createParseState,
@@ -64,6 +64,7 @@ const ClaudeEntrySchema = z.object({
   isMeta: LooseFlagSchema,
   isCompactSummary: LooseFlagSchema,
   isApiErrorMessage: LooseFlagSchema,
+  thinkingDisplay: LooseTextSchema,
   content: LooseTextSchema,
   error: z.optional(z.unknown()),
   origin: looseRecord({ kind: LooseTextSchema }),
@@ -325,6 +326,20 @@ const handleClaudeAttachment = (entry: ClaudeEntry, id: string, state: Transcrip
   );
 };
 
+const SummaryBlockSchema = z.object({ type: z.literal('thinking'), thinking: z.string() });
+
+// oxlint-disable-next-line visor/comments
+// With `updates` thinking display, the API leaves real thinking empty and fills thinking blocks with
+// its summaries of the prose between tool calls, which Claude Code's terminal draws as replies.
+const summariesAsReplies = (content: unknown) =>
+  Array.isArray(content)
+    ? content.map((block: unknown) => {
+        const summary = SummaryBlockSchema.safeParse(block).data;
+
+        return summary ? { type: 'text', text: summary.thinking } : block;
+      })
+    : content;
+
 const handleClaudeAssistant = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
   const msg = entry.message;
 
@@ -348,7 +363,10 @@ const handleClaudeAssistant = (entry: ClaudeEntry, id: string, state: Transcript
 
   if (tokens > 0) state.contextTokens = tokens;
 
-  parseAssistantBlocks(msg.content, id, state, 'tool_use', 'input');
+  const content =
+    entry.thinkingDisplay === 'updates' ? summariesAsReplies(msg.content) : msg.content;
+
+  parseAssistantBlocks(content, id, state, 'tool_use', 'input');
   recordClaudeModel(msg.model, entry.timestamp, state);
 };
 
@@ -511,7 +529,7 @@ export const claudeAdapter: TranscriptAdapter = {
   extraWatchPaths: (_sessionId, home) => [claudeSettingsPath(home)],
   enrich: enrichClaude,
   screenQuestion: claudeScreenQuestion,
-  screenParts: claudeScreenParts,
+  screenReplies: claudeScreenReplies,
   screenDraft: claudeScreenDraft,
   subagents: listClaudeSubagents,
   processSession: claudeProcessSession,

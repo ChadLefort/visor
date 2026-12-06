@@ -94,11 +94,16 @@ describe('parseClaudeTranscript', () => {
     ]);
   });
 
-  test('shows each reply of a turn in order between its tool calls, and no empty signed thinking', () => {
+  test('shows each reply and reply summary of a turn in order between its tool calls, and no empty thinking', () => {
     const block = (uuid: string, content: object) => ({
       uuid,
       type: 'assistant',
       message: { id: 'msg-1', role: 'assistant', content: [content] },
+    });
+
+    const summary = (uuid: string, thinking: string) => ({
+      ...block(uuid, { type: 'thinking', thinking, signature: 'sig' }),
+      thinkingDisplay: 'updates',
     });
 
     const result = (uuid: string, id: string) => ({
@@ -109,7 +114,7 @@ describe('parseClaudeTranscript', () => {
 
     const raw = jsonl(
       { uuid: 'u1', type: 'user', message: { role: 'user', content: 'What is left?' } },
-      block('a1', { type: 'thinking', thinking: '', signature: 'sig' }),
+      summary('a1', ''),
       block('a2', { type: 'text', text: 'Two steps:\n\n1. Build\n   - check the logs' }),
       block('a3', {
         type: 'tool_use',
@@ -118,6 +123,7 @@ describe('parseClaudeTranscript', () => {
         input: { command: 'bun run build' },
       }),
       result('u2', 'tu-1'),
+      summary('a3s', 'The build is green, so the tests run next.'),
       block('a4', { type: 'tool_use', id: 'tu-2', name: 'Bash', input: { command: 'bun test' } }),
       result('u3', 'tu-2'),
       block('a5', { type: 'text', text: 'Both are done.' }),
@@ -132,6 +138,7 @@ describe('parseClaudeTranscript', () => {
       'Two steps:\n\n1. Build\n   - check the logs',
       'call',
       'result',
+      'The build is green, so the tests run next.',
       'call',
       'result',
       'Both are done.',

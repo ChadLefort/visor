@@ -25,9 +25,9 @@ const menu = (question: string, options: readonly string[]) =>
     'Enter to select · Tab/Arrow keys to navigate · Esc to cancel',
   ].join('\n');
 
-test('a screen read still running when the pane stops working leaves no thought behind', async () => {
+test('a screen read still running when the pane stops working leaves no screen reply behind', async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const thought = 'Two commits are in, and the bench work is still uncommitted.';
+  const summary = 'Two commits are in, and the bench work is still uncommitted.';
   const reads: ((screen: string) => void)[] = [];
   let status: RexStatus = 'working';
   let onStatus: ((next: RexStatus) => void) | undefined;
@@ -72,14 +72,14 @@ test('a screen read still running when the pane stops working leaves no thought 
     status = 'idle';
     onStatus?.(status);
 
-    for (const finish of reads) finish(`⏺ ${thought} · summary\n\n* Stewing…`);
+    for (const finish of reads) finish(`⏺ ${summary} · summary\n\n* Stewing…`);
 
     const seen = snapshots.length;
 
     onStatus?.(status);
     await eventually(() => snapshots.length > seen);
 
-    expect(snapshots.at(-1)?.messages.filter((message) => message.thinking)).toEqual([]);
+    expect(snapshots.at(-1)?.messages.filter(({ id }) => id.startsWith('screen-'))).toEqual([]);
   } finally {
     stop();
     rmSync(home, { recursive: true, force: true });
@@ -383,65 +383,7 @@ test('clears a message a working subagent took, which the main transcript never 
   }
 });
 
-test('shows the thinking a working Claude Code pane has on screen until its transcript writes it', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
-  const thought = 'Two commits are in, and the bench work is still uncommitted.';
-  const written = 'Two commits are in, and the `bench` work is still uncommitted.';
-
-  mkdirSync(claudeDirectory(home), { recursive: true });
-  writeFileSync(transcript, harnesses[0]?.started ?? '');
-
-  const service = createTerminalChatService({
-    home: () => home,
-    openFiles: async () => [],
-    debounceMs: 5,
-    pollMs: 20,
-  });
-
-  const snapshots: TerminalChatSnapshot[] = [];
-
-  const thoughts = () =>
-    snapshots
-      .at(-1)
-      ?.messages.filter((message) => message.thinking)
-      .map(({ thinking }) => thinking);
-
-  const stop = service.followPane(
-    {
-      paneKey: 'rex:session:block',
-      program: 'claude',
-      cwd,
-      status: () => 'working',
-      readScreen: () => `⏺ ${thought} · summary\n\n* Stewing…`,
-    },
-    (snapshot) => snapshots.push(snapshot),
-  );
-
-  try {
-    await eventually(() => thoughts()?.join('|') === thought);
-
-    appendFileSync(
-      transcript,
-      line({
-        uuid: 'a1',
-        type: 'assistant',
-        message: { role: 'assistant', content: [{ type: 'thinking', thinking: `${written}\n\n` }] },
-      }),
-    );
-
-    await eventually(
-      () => snapshots.at(-1)?.messages.some(({ id }) => id.startsWith('a1')) === true,
-    );
-
-    expect(thoughts()).toEqual([written]);
-  } finally {
-    stop();
-    rmSync(home, { recursive: true, force: true });
-  }
-});
-
-test('shows the reply a working Claude Code pane has on screen once, until its transcript writes it', async () => {
+test('shows the replies and summaries a working Claude Code pane has on screen once, until its transcript writes them', async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
   const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
 
@@ -461,7 +403,7 @@ test('shows the reply a working Claude Code pane has on screen once, until its t
     snapshots
       .at(-1)
       ?.messages.filter(({ role }) => role === 'assistant')
-      .map(({ text, thinking }) => thinking ?? text);
+      .map(({ text }) => text);
 
   const stop = service.followPane(
     {
@@ -499,10 +441,11 @@ test('shows the reply a working Claude Code pane has on screen once, until its t
       line({
         uuid: 'a1',
         type: 'assistant',
+        thinkingDisplay: 'updates',
         message: {
           id: 'msg-1',
           role: 'assistant',
-          content: [{ type: 'thinking', thinking: 'Checking which steps are left.' }],
+          content: [{ type: 'thinking', thinking: 'Checking `which` steps are left.' }],
         },
       }) +
         line({
@@ -526,7 +469,7 @@ test('shows the reply a working Claude Code pane has on screen once, until its t
     );
 
     expect(shown()).toEqual([
-      'Checking which steps are left.',
+      'Checking `which` steps are left.',
       'The build is **green**:\n\n1. Lint passes\n   - no new warnings',
     ]);
   } finally {

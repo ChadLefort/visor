@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { claudeScreenDraft, claudeScreenParts, claudeScreenQuestion } from './claude-screen';
+import { claudeScreenDraft, claudeScreenQuestion, claudeScreenReplies } from './claude-screen';
 
 // Shapes copied from Claude Code's menu as a narrow Rex pane draws it.
 const firstTab = [
@@ -142,8 +142,8 @@ describe('claudeScreenQuestion', () => {
   });
 });
 
-describe('claudeScreenParts', () => {
-  test('reads the latest thinking summary, wrapped or not', () => {
+describe('claudeScreenReplies', () => {
+  test('reads the latest reply summary, wrapped or not', () => {
     const screen = [
       '⏺ An earlier thought. · summary',
       '',
@@ -157,11 +157,8 @@ describe('claudeScreenParts', () => {
       '* Stewing… (1h 31m 55s)',
     ].join('\n');
 
-    expect(claudeScreenParts(screen)).toEqual([
-      {
-        thinking:
-          'Two accessibility commits are in, and the timing bench work is still uncommitted, so I will check nothing unfinished goes out on the next push.',
-      },
+    expect(claudeScreenReplies(screen)).toEqual([
+      'Two accessibility commits are in, and the timing bench work is still uncommitted, so I will check nothing unfinished goes out on the next push.',
     ]);
   });
 
@@ -191,11 +188,9 @@ describe('claudeScreenParts', () => {
       '  ⏺ main',
     ].join('\n');
 
-    expect(claudeScreenParts(screen)).toEqual([
-      { thinking: 'Weighing the release against the open bugs.' },
-      {
-        text: 'Here is the plan:\n\n1. Cut the release branch\n   - bump the version\n   - tag it\n2. Deploy to staging',
-      },
+    expect(claudeScreenReplies(screen)).toEqual([
+      'Weighing the release against the open bugs.',
+      'Here is the plan:\n\n1. Cut the release branch\n   - bump the version\n   - tag it\n2. Deploy to staging',
     ]);
   });
 
@@ -209,9 +204,9 @@ describe('claudeScreenParts', () => {
       '  ⎿  Running…',
     ].join('\n');
 
-    expect(claudeScreenParts(screen)).toEqual([
-      { text: 'someCheck(input) passes now, and the deploy waits on the\nstaging run.' },
-      { thinking: 'Waiting on staging.' },
+    expect(claudeScreenReplies(screen)).toEqual([
+      'someCheck(input) passes now, and the deploy waits on the\nstaging run.',
+      'Waiting on staging.',
     ]);
   });
 
@@ -224,7 +219,7 @@ describe('claudeScreenParts', () => {
       '  ⎿  Running…',
     ].join('\n');
 
-    expect(claudeScreenParts(screen)).toEqual([]);
+    expect(claudeScreenReplies(screen)).toEqual([]);
   });
 
   test('reads a reply as long as a tall pane from its first line', () => {
@@ -238,8 +233,8 @@ describe('claudeScreenParts', () => {
       '  ⎿  Running…',
     ].join('\n');
 
-    expect(claudeScreenParts(screen)).toEqual([
-      { text: ['The whole runbook:', ...steps.map((line) => line.slice(2))].join('\n') },
+    expect(claudeScreenReplies(screen)).toEqual([
+      ['The whole runbook:', ...steps.map((line) => line.slice(2))].join('\n'),
     ]);
   });
 
@@ -257,10 +252,10 @@ describe('claudeScreenParts', () => {
       '✻ Waiting for 1 background agent to finish',
     ].join('\n');
 
-    expect(claudeScreenParts(screen)).toEqual([{ text: 'Checking the build before I merge.' }]);
+    expect(claudeScreenReplies(screen)).toEqual(['Checking the build before I merge.']);
     expect(
-      claudeScreenParts('⏺ Merged it.\n\n✻ Waiting for 1 background agent to finish\n\n❯ '),
-    ).toEqual([{ text: 'Merged it.' }]);
+      claudeScreenReplies('⏺ Merged it.\n\n✻ Waiting for 1 background agent to finish\n\n❯ '),
+    ).toEqual(['Merged it.']);
   });
 
   test("leaves out a background task's notice, which the transcript keeps as a note", () => {
@@ -276,12 +271,12 @@ describe('claudeScreenParts', () => {
       '  ⎿  Resuming agent a21fcec',
     ].join('\n');
 
-    expect(claudeScreenParts(screen)).toEqual([{ text: 'The run tool needs one more pass.' }]);
+    expect(claudeScreenReplies(screen)).toEqual(['The run tool needs one more pass.']);
   });
 
   test('finds nothing on a screen with only tool calls', () => {
     expect(
-      claudeScreenParts('⏺ Bash(ls)\n  ⎿  README.md\n\n⏺ fff - grep (MCP)(query: "x")\n> '),
+      claudeScreenReplies('⏺ Bash(ls)\n  ⎿  README.md\n\n⏺ fff - grep (MCP)(query: "x")\n> '),
     ).toEqual([]);
   });
 });

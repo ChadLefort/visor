@@ -5,8 +5,6 @@ import type {
   TerminalChatQuestionOption,
 } from '@visor/shared/terminal/terminal-chat';
 
-import type { ScreenPart } from './types';
-
 // Claude Code's AskUserQuestion menu as Rex draws it; only one at the very bottom counts, not the scrollback.
 const SCREEN_LINES = 120;
 const OPTION = /^\s*(?:[❯›>]\s*)?(\d+)\.\s+(?:\[([ ✔✓xX])\]\s+)?(.+?)\s*$/;
@@ -173,12 +171,12 @@ export const claudeScreenDraft = (screen: string): string | undefined => {
 };
 
 // oxlint-disable-next-line visor/comments
-// Claude Code draws thinking as `⏺ … · summary` and replies as `⏺ …` as they come, but writes both
-// to the transcript only once the next tool call ends.
+// Claude Code draws replies as `⏺ …` and the API's summaries of them as `⏺ … · summary` as they come,
+// but writes both to the transcript only once the next tool call ends.
 const BLOCK_START = /^[⏺●]\s+/;
-const THOUGHT_START = /^\s*[⏺●]\s+/;
-const THOUGHT_END = /\s*·\s*summary$/;
-const THOUGHT_LINES = 40;
+const SUMMARY_START = /^\s*[⏺●]\s+/;
+const SUMMARY_END = /\s*·\s*summary$/;
+const SUMMARY_LINES = 40;
 const TOOL_CALL = /^[⏺●]\s+[\w.:-]+(?: - [^(]+)?\(.*(?:\)|…)$/;
 // oxlint-disable-next-line visor/comments
 // Its REPL tool draws calls as `[bash] …` rows with no `⏺`, and a background task's notice as
@@ -187,21 +185,21 @@ const TASK_NOTICE = /^[⏺●]\s+.+\s·\s\d+[hms](?:\s\d+[hms])*$/;
 const BLOCK_STOP = /^(?:[⏺●❯>─]|[✢✳✶✻✽]\s| ?\[[^\]\s]+\] |[·*]\s+\S.*…)/;
 const TOOL_OUTPUT = /^\s*⎿/;
 
-const screenThought = (lines: readonly string[]) => {
-  const end = lines.findLastIndex((line) => THOUGHT_END.test(line));
-  const start = lines.slice(0, end + 1).findLastIndex((line) => THOUGHT_START.test(line));
+const screenSummary = (lines: readonly string[]) => {
+  const end = lines.findLastIndex((line) => SUMMARY_END.test(line));
+  const start = lines.slice(0, end + 1).findLastIndex((line) => SUMMARY_START.test(line));
 
-  if (end < 0 || start < 0 || end - start > THOUGHT_LINES) return undefined;
+  if (end < 0 || start < 0 || end - start > SUMMARY_LINES) return undefined;
 
-  const thinking = lines
+  const text = lines
     .slice(start, end + 1)
     .join(' ')
-    .replace(THOUGHT_START, '')
-    .replace(THOUGHT_END, '')
+    .replace(SUMMARY_START, '')
+    .replace(SUMMARY_END, '')
     .replaceAll(/\s+/g, ' ')
     .trim();
 
-  return thinking ? { at: start, part: { thinking } } : undefined;
+  return text ? { at: start, text } : undefined;
 };
 
 const blockEnd = (lines: readonly string[], start: number) => {
@@ -221,7 +219,7 @@ const screenReply = (lines: readonly string[]) => {
     const end = blockEnd(lines, start);
     const block = lines.slice(start, end);
 
-    if (block.some((line) => TOOL_OUTPUT.test(line) || THOUGHT_END.test(line))) continue;
+    if (block.some((line) => TOOL_OUTPUT.test(line) || SUMMARY_END.test(line))) continue;
 
     const text = [
       first.replace(BLOCK_START, ''),
@@ -230,17 +228,17 @@ const screenReply = (lines: readonly string[]) => {
       .join('\n')
       .trim();
 
-    return text ? { at: start, part: { text } } : undefined;
+    return text ? { at: start, text } : undefined;
   }
 
   return undefined;
 };
 
-export const claudeScreenParts = (screen: string): ScreenPart[] => {
+export const claudeScreenReplies = (screen: string): string[] => {
   const lines = screenLines(screen);
 
-  return [screenThought(lines), screenReply(lines)]
+  return [screenSummary(lines), screenReply(lines)]
     .filter((found) => found !== undefined)
     .toSorted((a, b) => a.at - b.at)
-    .map(({ part }) => part);
+    .map(({ text }) => text);
 };

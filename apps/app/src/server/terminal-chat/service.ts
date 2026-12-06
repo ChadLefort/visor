@@ -36,7 +36,6 @@ import { opencodeAdapter } from './adapters/opencode';
 import { piAdapter } from './adapters/pi';
 import type {
   ParsedTranscript,
-  ScreenPart,
   TranscriptAdapter,
   TranscriptCandidate,
   TranscriptSubagent,
@@ -364,33 +363,25 @@ const letters = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]/g
 // Claude Code's screen drops Markdown's marks and wraps lines to the pane, so only its letters can match the transcript.
 const SCREEN_MATCH_LETTERS = 60;
 
-const writtenPart = (messages: readonly Message[], part: ScreenPart) => {
-  const start = letters('thinking' in part ? part.thinking : part.text).slice(
-    0,
-    SCREEN_MATCH_LETTERS,
+const writtenReply = (messages: readonly Message[], reply: string) => {
+  const start = letters(reply).slice(0, SCREEN_MATCH_LETTERS);
+
+  return messages.some(
+    ({ role, text }) => role === 'assistant' && text && letters(text).includes(start),
   );
-
-  return messages.some(({ role, text, thinking }) => {
-    const written = 'thinking' in part ? thinking : role === 'assistant' ? text : undefined;
-
-    return written ? letters(written).includes(start) : false;
-  });
 };
 
-const screenMessage = (part: ScreenPart): Message => {
-  const shown = 'thinking' in part ? part.thinking : part.text;
-  const hash = createHash('sha256').update(shown).digest('hex').slice(0, 16);
+const screenMessage = (reply: string): Message => ({
+  id: `screen-reply-${createHash('sha256').update(reply).digest('hex').slice(0, 16)}`,
+  role: 'assistant',
+  text: reply,
+});
 
-  return 'thinking' in part
-    ? { id: `screen-thought-${hash}`, role: 'assistant', text: '', thinking: part.thinking }
-    : { id: `screen-reply-${hash}`, role: 'assistant', text: part.text };
-};
-
-const withScreenParts = <T extends ParsedTranscript>(
+const withScreenReplies = <T extends ParsedTranscript>(
   parsed: T,
-  parts: readonly ScreenPart[],
+  replies: readonly string[],
 ): T => {
-  const unwritten = parts.filter((part) => !writtenPart(parsed.messages, part));
+  const unwritten = replies.filter((reply) => !writtenReply(parsed.messages, reply));
 
   if (unwritten.length === 0) return parsed;
 
@@ -418,7 +409,7 @@ type PaneRefreshState = {
   scheduleRefresh: () => void;
   /** Keeps reading a blocked pane's screen once it shows a question: nothing else says when it moves on. */
   followScreen: (asked: boolean) => void;
-  screenParts: () => readonly ScreenPart[];
+  screenReplies: () => readonly string[];
 };
 
 const providerOf = (model?: string) => parseModelReferenceParts(model)?.provider;
@@ -632,7 +623,11 @@ const emitSelectedSnapshot = async (
     agents: shown.agents,
     parsed: agent
       ? { ...parsed, question: undefined }
-      : withScreenQuestion(state, withScreenParts(parsed, state.screenParts()), prompt?.question),
+      : withScreenQuestion(
+          state,
+          withScreenReplies(parsed, state.screenReplies()),
+          prompt?.question,
+        ),
     queued,
     availableModels,
     context: buildContext(context.harness, parsed),
@@ -686,7 +681,7 @@ const refreshPane = async (state: PaneRefreshState) => {
 // oxlint-disable-next-line visor/comments
 // A working pane's transcript can sit unwritten for as long as a tool call runs, so its screen is read meanwhile.
 const createScreenReader = (context: FollowerContext, onChange: () => void) => {
-  let parts: readonly ScreenPart[] = [];
+  let replies: readonly string[] = [];
   let timer: ReturnType<typeof setInterval> | undefined;
   let generation = 0;
   let reading = false;
@@ -705,11 +700,11 @@ const createScreenReader = (context: FollowerContext, onChange: () => void) => {
         reading = false;
       });
 
-    const next = screen ? (context.adapter.screenParts?.(screen) ?? []) : [];
+    const next = screen ? (context.adapter.screenReplies?.(screen) ?? []) : [];
 
-    if (started !== generation || JSON.stringify(next) === JSON.stringify(parts)) return;
+    if (started !== generation || JSON.stringify(next) === JSON.stringify(replies)) return;
 
-    parts = next;
+    replies = next;
     onChange();
   };
 
@@ -717,11 +712,11 @@ const createScreenReader = (context: FollowerContext, onChange: () => void) => {
     generation += 1;
     clearInterval(timer);
     timer = undefined;
-    parts = [];
+    replies = [];
   };
 
   const follow = (status: RexStatus | undefined) => {
-    if (status !== 'working' || !context.adapter.screenParts || !context.target.readScreen) {
+    if (status !== 'working' || !context.adapter.screenReplies || !context.target.readScreen) {
       stop();
 
       return;
@@ -730,7 +725,7 @@ const createScreenReader = (context: FollowerContext, onChange: () => void) => {
     timer ??= setInterval(() => void read(), context.pollMs);
   };
 
-  return { current: () => parts, follow, stop };
+  return { current: () => replies, follow, stop };
 };
 
 const startPaneFollower = (context: FollowerContext) => {
@@ -775,7 +770,7 @@ const startPaneFollower = (context: FollowerContext) => {
         getStatus: () => status,
         rebindWatcher,
         scheduleRefresh: () => void refresh(),
-        screenParts: screenParts.current,
+        screenReplies: screenReplies.current,
         followScreen: (asked) => {
           screenAsked = (screenAsked || asked) && status === 'blocked';
 
@@ -796,13 +791,13 @@ const startPaneFollower = (context: FollowerContext) => {
       }),
     );
 
-  const screenParts = createScreenReader(context, () => {
+  const screenReplies = createScreenReader(context, () => {
     if (!closed) void refresh();
   });
 
   const stopStatus = target.subscribeStatus?.((nextStatus) => {
     status = nextStatus;
-    screenParts.follow(status);
+    screenReplies.follow(status);
 
     // A blocked pane's prompt id comes from its transcript or screen, so the status alone won't do.
     if (!closed) void refresh();
@@ -813,13 +808,13 @@ const startPaneFollower = (context: FollowerContext) => {
   });
 
   matcher.retain(target.paneKey);
-  screenParts.follow(status);
+  screenReplies.follow(status);
   void refresh();
 
   return () => {
     closed = true;
     clearTimeout(reread);
-    screenParts.stop();
+    screenReplies.stop();
     stopStatus?.();
     stopQueued();
     activeWatcher?.close();
