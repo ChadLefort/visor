@@ -11,6 +11,7 @@ final class ReplyTyping {
   @ObservationIgnored private var doneAt: Double?
   @ObservationIgnored private var head: (text: String, last: MarkdownBlock?) = ("", nil)
   private(set) var finished = false
+  var visible = true
 
   init(fresh: Bool) {
     self.fresh = fresh
@@ -85,9 +86,8 @@ struct TypingReply: View {
   let text: String
   var images: [ImageAttachment] = []
   var ended = false
-  @State private var visible = true
 
-  private var away: Bool { !visible && !following }
+  private var away: Bool { !typing.visible && !following }
 
   var body: some View {
     if still {
@@ -96,7 +96,7 @@ struct TypingReply: View {
       // Finishing pauses the timeline rather than removing it: one removed from inside its own update
       // kept running its frames for as long as the conversation stayed open.
       TimelineView(.animation(paused: typing.finished || away || !typing.waiting(text, ended: ended))) { context in
-        if typing.finished {
+        if typing.finished || away && ended {
           AssistantMessage(text: text, images: ended ? images : [])
         } else {
           let frame = typing.frame(text, ended: ended, at: context.date)
@@ -112,9 +112,9 @@ struct TypingReply: View {
       // A threshold is a share of the view's own height, so a reply many screens tall never passes it;
       // the reply types at its end, so the end is what has to be on screen.
       .overlay(alignment: .bottom) {
-        Color.clear.frame(height: 1).onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+        Color.clear.frame(height: 1).onScrollVisibilityChange(threshold: 0.01) { typing.visible = $0 }
       }
-      .onChange(of: away && ended) {
+      .onChange(of: away && ended, initial: true) {
         if away && ended { typing.finish() }
       }
     }
