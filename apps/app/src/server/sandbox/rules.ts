@@ -5,7 +5,14 @@ import { contains } from '@visor/shared/profile/paths.node';
 import { profileDirectories } from '~/server/database/profile-paths';
 import { canonicalPath } from '~/server/files/access';
 
-export type SandboxRule = { path: string; access: 'hidden' | 'open' | 'read'; owned?: true };
+export type SandboxRule = {
+  path: string;
+  access: 'hidden' | 'open' | 'read';
+  owned?: true;
+  // oxlint-disable-next-line visor/comments
+  /** A directory its owner may make after a command starts, so Bubblewrap makes it first to hide it. */
+  directory?: true;
+};
 
 type RuleInputs = {
   profile: string;
@@ -28,6 +35,9 @@ type RuleInputs = {
   agentSocket?: string;
   /** `XDG_RUNTIME_DIR`, where Linux keeps the session bus and the keyring's sockets. */
   runtimeFolder?: string;
+  // oxlint-disable-next-line visor/comments
+  /** Rex's directory, whose control socket types into unsandboxed panes and edits Rex's SSH hosts. */
+  rexDirectory?: string;
 };
 
 // oxlint-disable-next-line visor/comments
@@ -167,6 +177,7 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
       ? RUNTIME_LOGINS.map((path) => hidden(join(inputs.runtimeFolder ?? '', path)))
       : []),
     ...(inputs.agentSocket ? [hidden(inputs.agentSocket)] : []),
+    ...(inputs.rexDirectory ? [{ ...hidden(inputs.rexDirectory), directory: true as const }] : []),
     ...(agentDir
       ? [
           hidden(join(agentDir, 'auth.json')),

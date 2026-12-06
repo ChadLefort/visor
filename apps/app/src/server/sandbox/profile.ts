@@ -1,4 +1,4 @@
-import { delimiter, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { isLoopbackHost } from '@visor/shared/network';
@@ -6,6 +6,7 @@ import { isLoopbackHost } from '@visor/shared/network';
 import { DESKTOP_ENDPOINT } from '~/server/browser/desktop';
 import { namedCli } from '~/server/cli/executable';
 import { profilePaths } from '~/server/database/profile-paths';
+import { rexSocket } from '~/server/rex/socket';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
 import { sandboxRules } from '~/server/sandbox/rules';
@@ -29,24 +30,29 @@ const stowedConfigRules = (profile: string): SandboxRule[] => [
 export const profileRules = (
   config: Pick<Config, 'database'>,
   env: NodeJS.ProcessEnv = process.env,
-) => [
-  ...visorCliRules(namedCli(env)),
-  ...stowedConfigRules(profilePaths(config.database).root),
-  ...sandboxRules({
-    profile: profilePaths(config.database).root,
-    home: homeDirectory(),
-    platform: process.platform,
-    agentDir: getAgentDir(),
-    ...(env.CODEX_HOME ? { codexHome: env.CODEX_HOME } : {}),
-    ...(env.CLAUDE_CONFIG_DIR ? { claudeConfigDir: env.CLAUDE_CONFIG_DIR } : {}),
-    ...(env.BITWARDENCLI_APPDATA_DIR ? { bitwardenData: env.BITWARDENCLI_APPDATA_DIR } : {}),
-    ...(env.XDG_CONFIG_HOME ? { configHome: env.XDG_CONFIG_HOME } : {}),
-    ...(env.ZDOTDIR ? { shellFolder: env.ZDOTDIR } : {}),
-    ...(env.SSH_AUTH_SOCK ? { agentSocket: env.SSH_AUTH_SOCK } : {}),
-    ...(env.XDG_RUNTIME_DIR ? { runtimeFolder: env.XDG_RUNTIME_DIR } : {}),
-    searchDirectories: searchPath(env.PATH).split(delimiter),
-  }),
-];
+) => {
+  const rex = rexSocket(env, homeDirectory());
+
+  return [
+    ...visorCliRules(namedCli(env)),
+    ...stowedConfigRules(profilePaths(config.database).root),
+    ...sandboxRules({
+      profile: profilePaths(config.database).root,
+      home: homeDirectory(),
+      platform: process.platform,
+      agentDir: getAgentDir(),
+      ...(env.CODEX_HOME ? { codexHome: env.CODEX_HOME } : {}),
+      ...(env.CLAUDE_CONFIG_DIR ? { claudeConfigDir: env.CLAUDE_CONFIG_DIR } : {}),
+      ...(env.BITWARDENCLI_APPDATA_DIR ? { bitwardenData: env.BITWARDENCLI_APPDATA_DIR } : {}),
+      ...(env.XDG_CONFIG_HOME ? { configHome: env.XDG_CONFIG_HOME } : {}),
+      ...(env.ZDOTDIR ? { shellFolder: env.ZDOTDIR } : {}),
+      ...(env.SSH_AUTH_SOCK ? { agentSocket: env.SSH_AUTH_SOCK } : {}),
+      ...(env.XDG_RUNTIME_DIR ? { runtimeFolder: env.XDG_RUNTIME_DIR } : {}),
+      ...(rex ? { rexDirectory: dirname(rex) } : {}),
+      searchDirectories: searchPath(env.PATH).split(delimiter),
+    }),
+  ];
+};
 
 const address = (endpoint: string) => {
   const url = URL.parse(endpoint);

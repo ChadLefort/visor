@@ -8,6 +8,7 @@ import {
   readFile,
   realpath,
   rm,
+  stat,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -452,7 +453,9 @@ test.skipIf(!sandbox)(
       const printed: string[] = [];
 
       await bash!.execute(
-        { command: 'printenv' } as never,
+        // oxlint-disable-next-line visor/comments
+        // The sandbox's own profile rides in VISOR_SANDBOX and is longer than a tool's output.
+        { command: 'env -u VISOR_SANDBOX printenv' } as never,
         apiIn(home, { sandboxed: true }, printed),
         BACKGROUND_CONTEXT,
       );
@@ -917,8 +920,14 @@ test.skipIf(!sandbox)(
   },
 );
 
-const listening = (path: string) =>
-  Bun.listen({ unix: path, socket: { open: (socket) => void socket.end('agent\n'), data() {} } });
+const serving = (path: string, answer: string) =>
+  Bun.serve({ unix: path, fetch: () => new Response(answer) });
+
+const curlEach = (paths: string[]) =>
+  [
+    ...paths.map((path) => `curl --silent --max-time 5 --unix-socket ${path} http://socket/`),
+    'echo tried',
+  ].join('; ');
 
 test.skipIf(!sandbox)(
   "a sandboxed command can't read the owner's logins, reach the SSH agent or use Git's saved passwords",
@@ -935,16 +944,16 @@ test.skipIf(!sandbox)(
     await writeFile(token, 'oauth_token: secret-token');
     await writeFile(key, 'secret-key');
 
-    const agent = listening(agentSocket);
+    const agent = serving(agentSocket, 'agent answered');
     const rules = sandboxRules({ profile, home, platform: process.platform, agentSocket });
-    const connect = `curl --silent --max-time 5 --unix-socket ${agentSocket} http://agent/ ; echo "agent-exit-$?"`;
+    const unguarded = sandboxRules({ profile, home, platform: process.platform });
 
     try {
       const output = await sandboxed(
         [
           `cat ${token}`,
           `cat ${key}`,
-          connect,
+          curlEach([agentSocket, join(home, 'AGENT.SOCK')]),
           // Git's own password helper on a Mac, asked for a host nobody has a password for.
           ...(sandbox?.kind === 'seatbelt'
             ? [
@@ -957,15 +966,81 @@ test.skipIf(!sandbox)(
       );
 
       expect(output).not.toContain('secret');
-      expect(output).toContain('agent-exit-');
-      expect(output).not.toContain('agent-exit-0');
+      expect(output).toContain('tried');
+      expect(output).not.toContain('agent answered');
+      expect(await sandboxed(curlEach([agentSocket]), home, unguarded)).toContain('agent answered');
 
       if (sandbox?.kind === 'seatbelt') expect(output).not.toContain('keychain-exit-0');
     } finally {
-      agent.stop(true);
+      await agent.stop(true);
     }
   },
 );
+
+test.skipIf(!sandbox)(
+  "a sandboxed command can't reach Rex's control socket, whose panes run unsandboxed",
+  async () => {
+    const { home: made, profile: inside } = await setup();
+    const home = await realpath(made);
+    const profile = join(home, relative(made, inside));
+    const rexDirectory = join(home, 'rex');
+    const rexSocket = join(rexDirectory, 'server.sock');
+    const link = join(home, 'rex.sock');
+
+    await mkdir(rexDirectory);
+
+    const rex = serving(rexSocket, 'rex answered');
+
+    await symlink(rexSocket, link);
+
+    const rules = sandboxRules({ profile, home, platform: process.platform, rexDirectory });
+    const unguarded = sandboxRules({ profile, home, platform: process.platform });
+
+    try {
+      const output = await sandboxed(
+        curlEach([rexSocket, link, join(home, 'REX', 'server.sock')]),
+        home,
+        rules,
+      );
+
+      expect(output).toContain('tried');
+      expect(output).not.toContain('rex answered');
+      expect(await sandboxed(curlEach([rexSocket]), home, unguarded)).toContain('rex answered');
+    } finally {
+      await rex.stop(true);
+    }
+  },
+);
+
+test.skipIf(!sandbox)(
+  'a sandboxed command reaches a socket in its own chat directory',
+  async () => {
+    const { home: made, profile: inside } = await setup();
+    const home = await realpath(made);
+    const profile = join(home, relative(made, inside));
+    const socket = join(profile, 'chats', 'dev.sock');
+    const server = serving(socket, 'chat server answered');
+    const rules = sandboxRules({ profile, home, platform: process.platform });
+
+    try {
+      expect(await sandboxed(curlEach([socket]), home, rules)).toContain('chat server answered');
+    } finally {
+      await server.stop(true);
+    }
+  },
+);
+
+test("Bubblewrap hides Rex's directory even before Rex makes it", async () => {
+  const { home, profile } = await setup();
+  const rexDirectory = join(home, 'run', 'rex');
+  const rules = sandboxRules({ profile, home, platform: 'linux', rexDirectory });
+  const execution = { command: 'true', cwd: home, env: {}, inheritEnv: true };
+
+  sandboxExecution(execution, { kind: 'bwrap', binary: '/usr/bin/bwrap' }, rules);
+
+  expect(execution.command).toContain(`'--tmpfs' '${rexDirectory}'`);
+  expect((await stat(rexDirectory)).mode & 0o777).toBe(0o700);
+});
 
 test("a link put in the chats directory's place opens nothing it points at", async () => {
   const { profile, rules } = await setup();

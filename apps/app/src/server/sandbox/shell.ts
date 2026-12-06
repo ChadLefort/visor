@@ -1,4 +1,4 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { delimiter, dirname } from 'node:path';
 
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
@@ -109,6 +109,21 @@ const bwrapHeld = (rules: readonly SandboxRule[]) =>
     .toSorted((first, second) => first.length - second.length)
     .flatMap((directory) => ['--bind', directory, directory]);
 
+// oxlint-disable-next-line visor/comments
+// Bubblewrap can only hide what exists, and a background job outlives the moment it started. Where
+// a directory can't be made, its owner can't make it either.
+const makeHiddenDirectories = (rules: readonly SandboxRule[]) => {
+  for (const rule of rules) {
+    if (rule.directory && !existsSync(rule.path)) {
+      try {
+        mkdirSync(rule.path, { recursive: true, mode: 0o700 });
+      } catch {
+        logger.warning("A directory the sandbox hides couldn't be made ahead of its owner.");
+      }
+    }
+  }
+};
+
 const bwrapArguments = (rules: readonly SandboxRule[], alone: readonly string[] = []) => [
   '--dev-bind',
   '/',
@@ -140,9 +155,14 @@ const OPERATIONS = ['file*', 'file-read*', 'file-write*'] as const;
 const each = (verdict: 'allow' | 'deny', path: string) =>
   OPERATIONS.map((operation) => `(${verdict} ${operation} (subpath ${path}))`);
 
+// oxlint-disable-next-line visor/comments
+// File rules don't cover connecting to a Unix socket, like the SSH agent's or Rex's.
+const sockets = (verdict: 'allow' | 'deny', path: string) =>
+  `(${verdict} network-outbound (remote unix-socket (subpath ${path})))`;
+
 const SEATBELT: Record<SandboxRule['access'], (path: string) => string[]> = {
-  hidden: (path) => each('deny', path),
-  open: (path) => each('allow', path),
+  hidden: (path) => [...each('deny', path), sockets('deny', path)],
+  open: (path) => [...each('allow', path), sockets('allow', path)],
   read: (path) => [`(allow file-read* (subpath ${path}))`, `(deny file-write* (subpath ${path}))`],
 };
 
@@ -232,6 +252,8 @@ export const sandboxExecution = (
   ];
 
   if (sandbox.kind === 'bwrap') {
+    makeHiddenDirectories(compiled);
+
     const args = bwrapArguments(compiled, sandbox.alone).map(singleQuote).join(' ');
 
     execution.command = `exec ${singleQuote(sandbox.binary)} ${args} -- /bin/bash -c "$VISOR_COMMAND"`;
