@@ -64,7 +64,8 @@ final class TerminalDraftState {
       onDismiss: onDismiss)
   }
 
-  func send(key: String, dictation: Dictation, to session: TerminalSession, app: AppModel) {
+  func send(key: String, dictation: Dictation, to session: TerminalSession, through client: VisorClient, app: AppModel)
+  {
     if dictation.active { dictation.cancel() }
 
     let message = text
@@ -80,7 +81,7 @@ final class TerminalDraftState {
       }
 
       let sent = await TerminalPromptSender.send(
-        text: message, attachments: pending, to: session, app: app,
+        text: message, attachments: pending, to: session, through: client, app: app,
         onUploaded: { uploading.remove($0) })
 
       guard sent else { return }
@@ -104,7 +105,7 @@ struct TerminalComposer: View {
   var focused: FocusState<Bool>.Binding
 
   private var draftKey: String {
-    let server = app.client?.server.origin.absoluteString
+    let server = host.client.server.origin.absoluteString
 
     switch host.place {
     case .rex(let workspace):
@@ -157,7 +158,7 @@ struct TerminalComposer: View {
       return
     }
 
-    draft.send(key: draftKey, dictation: host.keyboard.dictation, to: host.session, app: app)
+    draft.send(key: draftKey, dictation: host.keyboard.dictation, to: host.session, through: host.client, app: app)
   }
 }
 
@@ -224,8 +225,8 @@ private struct TerminalDraftSync: ViewModifier {
 
 enum TerminalPromptSender {
   static func send(
-    text: String, attachments: [TerminalAttachment], to session: TerminalSession, app: AppModel,
-    onUploaded: (UUID) -> Void = { _ in }
+    text: String, attachments: [TerminalAttachment], to session: TerminalSession, through client: VisorClient,
+    app: AppModel, onUploaded: (UUID) -> Void = { _ in }
   ) async -> Bool {
     let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
     var steps: [TerminalChatKeyStep] = []
@@ -233,7 +234,8 @@ enum TerminalPromptSender {
     for (index, attachment) in attachments.enumerated() {
       guard
         let file = await app.attempt(
-          "Couldn't upload the \(attachment.noun)", { try await attachment.upload(number: index + 1, with: $0) })
+          "Couldn't upload the \(attachment.noun)", on: client,
+          { try await attachment.upload(number: index + 1, with: $0) })
       else { return false }
 
       onUploaded(attachment.id)

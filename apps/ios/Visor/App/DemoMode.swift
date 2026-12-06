@@ -45,7 +45,9 @@
 
     static var offline: Bool { defaults.bool(forKey: "VisorOffline") }
 
-    static var fakeLinked: Bool { defaults.bool(forKey: "VisorFakeLinked") }
+    static let linkedClient: VisorClient? = defaults.string(forKey: "VisorLinkedServer")
+      .flatMap { Server.parseDemo($0) }
+      .map { VisorClient(server: $0, cookie: nil, configuration: configuration) }
 
     nonisolated static var hold: Double { UserDefaults.standard.double(forKey: "VisorHold") }
 

@@ -47,7 +47,7 @@ struct TerminalsView: View {
       guard let client = app.client else { return }
 
       app.rex.follow(client)
-      await TerminalAgents.shared.load(app)
+      await TerminalAgents.shared.load(client)
     }
     .task { await followOthers() }
     .onDisappear { app.rex.stopFollowing() }
@@ -75,7 +75,7 @@ struct TerminalsView: View {
       folded: folded.contains(shownID), fold: { fold(shownID) },
       new: MachineNewMenu(
         name: shownName, sessions: app.rex.sessions.flatMap { $0.available ? $0.sessions : nil },
-        agents: agents.installed, projects: app.dashboard?.projects ?? []))
+        agents: agents.installed(at: app.client?.server.origin), projects: app.dashboard?.projects ?? []))
 
     if !folded.contains(shownID) { rex }
 
@@ -88,7 +88,7 @@ struct TerminalsView: View {
         fold: { fold(linked.id) },
         new: MachineNewMenu(
           name: linked.member.name, target: target, sessions: linked.reach.available,
-          agents: machines.agents[linked.id] ?? []))
+          agents: agents.installed(at: linked.origin)))
 
       if !folded.contains(linked.id) {
         OtherRex(name: linked.member.name, reach: linked.reach, collapsed: collapsed, toggle: toggle, target: target)
@@ -147,7 +147,7 @@ struct TerminalsView: View {
   private func load() async {
     guard let client = app.client else { return }
 
-    async let agents: Void = TerminalAgents.shared.load(app, force: true)
+    async let agents: Void = TerminalAgents.shared.load(client, force: true)
     async let others: Void = machines.loadOthers(app)
 
     await app.rex.load(client)
@@ -223,7 +223,7 @@ struct TerminalsView: View {
       }
       .buttonStyle(.plain)
 
-      RexPaneMap(window: window, current: shown, width: 44) { pane in
+      RexPaneMap(window: window, list: app.rex, current: shown, width: 44) { pane in
         app.path.append(.rexTerminal(session: session.id, block: pane.id))
       }
 

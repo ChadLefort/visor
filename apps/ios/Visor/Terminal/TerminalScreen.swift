@@ -9,29 +9,36 @@ struct TerminalScreen: View {
   @State private var host: TerminalHost?
   @State private var failure: String?
 
-  static func shell(_ id: String) -> TerminalScreen {
+  static func shell(_ id: String, on member: LinkMember?) -> TerminalScreen {
     #if DEBUG
       if id == "sample" { return TerminalScreen(source: .sample) }
     #endif
 
-    return TerminalScreen(source: .shell(id))
+    return TerminalScreen(source: .shell(id, on: member))
   }
 
   var body: some View {
     Group {
       if let host {
         TerminalContent(host: host)
+      } else if let failure {
+        ContentUnavailableView("The terminal didn't start", systemImage: "apple.terminal", description: Text(failure))
       } else {
-        ContentUnavailableView(
-          "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
+        ProgressView()
       }
     }
     .task {
       if host == nil {
         do {
-          host = try TerminalHost(source, client: app.client, rex: app.rex, theme: ThemeStore.shared.theme)
+          let member = source.member
+          let client = try await app.paneClient(member)
+
+          try Task.checkCancellation()
+          host = try TerminalHost(source, client: client, rex: app.rexList(for: member), theme: ThemeStore.shared.theme)
+        } catch is CancellationError {
+          return
         } catch {
-          failure = error.localizedDescription
+          failure = source.member.map { LinkedGroup.problem(error, instance: $0) } ?? error.localizedDescription
           return
         }
       }
@@ -65,7 +72,7 @@ private struct TerminalContent: View {
     let choosing = workspace?.switching ?? false
     let currentPane = workspace?.current?.pane
     let currentPaneKey = workspace.map { "\($0.session):\($0.block)" } ?? ""
-    let chatAvailable = currentPane?.chatHarness != nil
+    let chatAvailable = chatHarness != nil
     let chatKept = showingChat && chatAvailable
     let chatOpen = chatKept && !choosing
     let footShown =
@@ -154,7 +161,7 @@ private struct TerminalContent: View {
       host.hideKeyboard()
     }
     .onAppear {
-      if workspace != nil, let client = app.client { app.rex.follow(client) }
+      workspace?.list.follow(host.client)
       if openAgentsInChat && chatAvailable && !choosing { showingChat = true }
     }
     .onChange(of: currentPaneKey) { _, _ in
@@ -185,7 +192,7 @@ private struct TerminalContent: View {
         }
       }
       ToolbarItem(placement: .principal) { heading }
-      if let pane = currentPane, !choosing, pane.chatHarness != nil {
+      if let pane = currentPane, !choosing, chatAvailable {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
             showingChat.toggle()
@@ -200,7 +207,7 @@ private struct TerminalContent: View {
         }
       }
       if case .rex(let workspace) = host.place {
-        ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu(workspace: workspace) }
+        ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu(host: host, workspace: workspace) }
       }
       ToolbarItem(placement: .topBarTrailing) { menu }
     }
@@ -224,14 +231,14 @@ private struct TerminalContent: View {
       var every: Duration = .seconds(20)
 
       while !Task.isCancelled {
-        every = await app.presence.report(onScreen, as: key, on: app.client) ?? every
+        every = await app.presence.report(onScreen, as: key, on: host.client) ?? every
         try? await Task.sleep(for: every)
       }
     }
     .onDisappear {
       chat.stop()
-      if let onScreen { app.presence.leave(onScreen, on: app.client) }
-      if workspace != nil, app.client != nil { app.rex.stopFollowing() }
+      if let onScreen { app.presence.leave(onScreen, on: host.client) }
+      workspace?.list.stopFollowing()
     }
     .onChange(of: phase) { _, phase in
       if phase == .background { host.background() }
@@ -242,8 +249,12 @@ private struct TerminalContent: View {
     if case .rex(let workspace) = host.place { workspace } else { nil }
   }
 
+  private var chatHarness: String? {
+    host.member == nil ? workspace?.current?.pane.chatHarness : nil
+  }
+
   private var onScreen: OnScreen? {
-    workspace.map { OnScreen(.rex(session: $0.session, block: $0.block), on: app.viewing?.url) }
+    workspace.map { OnScreen(.rex(session: $0.session, block: $0.block), on: app.onScreenVisor(host.member)) }
   }
 
   @ViewBuilder

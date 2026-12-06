@@ -32,11 +32,12 @@ const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-demo-')));
 let stopChrome: (() => Promise<void>) | undefined;
 let stopSite: (() => Promise<unknown>) | undefined;
 let stopRuntime: (() => Promise<void>) | undefined;
+let stopRex: (() => Promise<void>) | undefined;
 let cleaning: Promise<void> | undefined;
 
 const cleanup = () =>
   (cleaning ??= (async () => {
-    await Promise.allSettled([stopChrome?.(), stopSite?.(), stopRuntime?.()]);
+    await Promise.allSettled([stopChrome?.(), stopSite?.(), stopRuntime?.(), stopRex?.()]);
     await rm(root, { recursive: true, force: true });
   })());
 
@@ -70,8 +71,16 @@ try {
     ([name]) => name === 'DEMO_PRODUCTION_BUILD' || name.startsWith('VISOR_SENTRY_DSN_'),
   );
 
+  const fixtureRex = options.rexFixture
+    ? await (await import('./server/rex/bridge.fixture')).rexFixture()
+    : undefined;
+
+  stopRex = fixtureRex && (() => fixtureRex[Symbol.asyncDispose]());
+
   // A sealed demo reaches no Rex, whose terminals are shells on this Mac.
-  const rex = sealed ? undefined : process.env.DEMO_REX_SERVER;
+  const rex = sealed
+    ? undefined
+    : ((fixtureRex && `unix://${fixtureRex.socket}`) ?? process.env.DEMO_REX_SERVER);
 
   forgetOwnerEnvironment();
   Object.assign(process.env, Object.fromEntries(own), rex ? { REX_SERVER: rex } : {});

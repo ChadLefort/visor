@@ -4,6 +4,7 @@ import { LINK_EXTENSION_CONTROL_LIST } from '@visor/shared/browser/browser-exten
 import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
+  LINK_NOW_PATH,
   LINK_REPORT_PATH,
   LinkedChatRequestSchema,
   LinkedChatsRequestSchema,
@@ -126,6 +127,8 @@ export const answerAsGlados = (origin: string) => {
         }),
       });
     }
+
+    if (pathname === LINK_NOW_PATH) return Response.json({ items: [] });
 
     if (pathname === LINK_EXTENSION_CONTROL_LIST) return Response.json({ grants: [] });
 

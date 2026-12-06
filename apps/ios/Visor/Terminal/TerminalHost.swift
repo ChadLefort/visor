@@ -4,11 +4,20 @@ import TerminalCore
 import VisorKit
 
 enum TerminalSource: Hashable {
-  case shell(String)
-  case rex(session: String, block: String)
+  case shell(String, on: LinkMember?)
+  case rex(session: String, block: String, on: LinkMember?)
   #if DEBUG
     case sample
   #endif
+
+  var member: LinkMember? {
+    switch self {
+    case .shell(_, let member), .rex(_, _, let member): return member
+    #if DEBUG
+      case .sample: return nil
+    #endif
+    }
+  }
 }
 
 @Observable
@@ -19,40 +28,41 @@ final class TerminalHost {
   }
 
   let place: Place
+  let client: VisorClient
+  let member: LinkMember?
   private(set) var session: TerminalSession
   let keyboard = TerminalKeyboard()
   @ObservationIgnored private var theme: VisorTheme
 
-  private init(place: Place, transport: any TerminalTransport, theme: VisorTheme) throws {
+  private init(
+    place: Place, client: VisorClient, member: LinkMember?, transport: any TerminalTransport, theme: VisorTheme
+  ) throws {
     self.place = place
+    self.client = client
+    self.member = member
     self.theme = theme
     session = try TerminalSession(transport: transport, theme: theme)
   }
 
-  convenience init(_ source: TerminalSource, client: VisorClient?, rex: RexList, theme: VisorTheme) throws {
-    #if DEBUG
-      if case .sample = source {
-        try self.init(place: .shell(nil, name: "Sample"), transport: SampleTransport(), theme: theme)
-
-        return
-      }
-    #endif
-
-    guard let client else { throw NotSignedIn() }
-
+  convenience init(_ source: TerminalSource, client: VisorClient, rex: RexList, theme: VisorTheme) throws {
     switch source {
-    case .shell(let id):
+    case .shell(let id, let member):
       let shell = ShellConnection(client: client, id: id)
 
-      try self.init(place: .shell(shell, name: id == "home" ? "Home" : "Terminal"), transport: shell, theme: theme)
-    case .rex(let session, let block):
+      try self.init(
+        place: .shell(shell, name: id == "home" ? "Home" : "Terminal"), client: client, member: member,
+        transport: shell, theme: theme)
+    case .rex(let session, let block, let member):
       let workspace = RexWorkspace(client: client, list: rex, session: session, block: block)
 
       try self.init(
-        place: .rex(workspace), transport: RexConnection(client: client, session: session, block: block), theme: theme)
+        place: .rex(workspace), client: client, member: member,
+        transport: RexConnection(client: client, session: session, block: block), theme: theme)
       workspace.host = self
     #if DEBUG
-      case .sample: throw NotSignedIn()
+      case .sample:
+        try self.init(
+          place: .shell(nil, name: "Sample"), client: client, member: nil, transport: SampleTransport(), theme: theme)
     #endif
     }
   }
@@ -118,9 +128,11 @@ final class TerminalHost {
     if case .rex(let workspace) = place { workspace.paneEnded() }
   }
 
+  func agentProjects(_ app: AppModel) -> [Project] { member == nil ? app.dashboard?.projects ?? [] : [] }
+
   func startAgent(_ agent: AgentCLI, in place: AgentPlace, _ app: AppModel) {
     switch self.place {
-    case .shell(let shell, _): TerminalAgents.shared.start(agent, in: place, from: shell?.id, app)
+    case .shell(let shell, _): TerminalAgents.shared.start(agent, in: place, from: shell?.id, on: member, app)
     case .rex(let workspace): workspace.run(.newAgent(agent: agent.id, place: place))
     }
   }

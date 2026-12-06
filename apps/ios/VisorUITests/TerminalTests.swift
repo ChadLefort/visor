@@ -158,6 +158,42 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(panes(2).waitForExistence(timeout: 10))
   }
 
+  // oxlint-disable-next-line visor/comments
+  /// Another Visor's pane opens in place, through that Visor. `VISOR_SERVER` is a demo started with
+  /// `--linked` and no Rex, and `VISOR_LINKED_SERVER` a second demo started with `--rex-fixture`, which
+  /// the app reaches for the stand-in GLaDOS, so a pane opened through the shown Visor fails.
+  func testLinkedPaneOpensInPlace() throws {
+    guard let linked = ProcessInfo.processInfo.environment["VISOR_LINKED_SERVER"] else {
+      throw XCTSkip("VISOR_LINKED_SERVER names no second demo serving a fixture Rex.")
+    }
+
+    let unfolded = ["-terminalFoldedRexHosts", "", "-terminalRexHostFilters", "", "-terminalCollapsedRexSessions", ""]
+
+    visit("visor://terminals", ["-VisorLinkedServer", linked] + unfolded)
+
+    let shown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visor, ' AND label ENDSWITH ' sessions'"))
+      .firstMatch
+    let glados = labelled("GLaDOS,")
+    let tab = app.buttons.matching(NSPredicate(format: "label CONTAINS 'gemini' AND label CONTAINS '1 pane'"))
+      .firstMatch
+
+    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
+    XCTAssertTrue(reveal(tab), "GLaDOS's fixture session didn't list its tab")
+    shot("linked-rex")
+    tab.tap()
+
+    XCTAssertTrue(waitUntil(rexTitle, "label CONTAINS 'fixture · tab 2'", timeout: 15), "The pane didn't open")
+    XCTAssertFalse(app.staticTexts["The pane closed"].waitForExistence(timeout: 3))
+    XCTAssertFalse(app.staticTexts["The terminal didn't start"].exists)
+    shot("linked-rex-pane")
+
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(shown.waitForExistence(timeout: 10), "The shown Visor's section is gone")
+    XCTAssertTrue(app.buttons["visor-switcher"].label.contains("This Visor"), "The app switched to the other Visor")
+    XCTAssertTrue(glados.waitForExistence(timeout: 10))
+    XCTAssertLessThan(shown.frame.minY, glados.frame.minY, "The shown Visor's section isn't first")
+  }
+
   func testPaneMapSlideToPick() throws {
     guard let link = ProcessInfo.processInfo.environment["VISOR_REX"] else {
       throw XCTSkip("VISOR_REX names no Rex terminal to open.")

@@ -33,54 +33,54 @@ extension AppModel {
   ) -> Task<Void, Never> {
     if let target {
       return startTerminal(what, on: target.member) { client in
-        let pane: (session: String, block: String)?
+        let pane = try await Self.act(client, session: session, block: block, action, then: target.refresh)
 
-        do {
-          pane = try await RexConnection.act(client, session: session, block: block, action)
-        } catch {
-          await target.refresh()
-          throw error
+        return open ? pane.map { .rexTerminal(session: $0.session, block: $0.block, on: target.member) } : nil
+      }
+    }
+
+    if let workspace {
+      return Task {
+        await attempt(what, on: workspace.client) { client in
+          let pane = try await Self.act(client, session: session, block: block, action, then: workspace.load)
+
+          if open, let pane {
+            workspace.show(session: pane.session, block: pane.block)
+          } else if !workspace.reconcileAfterChange(), case .rexTerminal = self.path.last {
+            workspace.switching = false
+            self.path.removeLast()
+          }
         }
-
-        await target.refresh()
-
-        return open ? pane.map { .rexTerminal(session: $0.session, block: $0.block) } : nil
       }
     }
 
     return perform(what) { client in
-      let pane: (session: String, block: String)?
+      let pane = try await Self.act(client, session: session, block: block, action) { await self.rex.load(client) }
 
-      do {
-        pane = try await RexConnection.act(client, session: session, block: block, action)
-      } catch {
-        await self.rex.load(client)
-        throw error
-      }
+      if open, let pane { self.path.append(.rexTerminal(session: pane.session, block: pane.block)) }
+    }
+  }
 
-      await self.rex.load(client)
+  private static func act(
+    _ client: VisorClient, session: String, block: String?, _ action: RexAction, then reload: () async -> Void
+  ) async throws -> RexStart.Pane? {
+    do {
+      let pane = try await RexConnection.act(client, session: session, block: block, action)
 
-      if let workspace {
-        if open, let pane {
-          workspace.show(session: pane.session, block: pane.block)
-        } else if !workspace.reconcileAfterChange(), case .rexTerminal = self.path.last {
-          workspace.switching = false
-          self.path.removeLast()
-        }
-      } else if open, let pane {
-        self.path.append(.rexTerminal(session: pane.session, block: pane.block))
-      }
+      await reload()
+
+      return pane
+    } catch {
+      await reload()
+
+      throw error
     }
   }
 
   func openRex(session: String, block: String, workspace: RexWorkspace? = nil, on target: RexTarget? = nil) {
     if let workspace { return workspace.show(session: session, block: block) }
 
-    let route = Route.rexTerminal(session: session, block: block)
-
-    if let member = target?.member { return openThere([.terminals, route], on: member) }
-
-    path.append(route)
+    path.append(.rexTerminal(session: session, block: block, on: target?.member))
   }
 }
 

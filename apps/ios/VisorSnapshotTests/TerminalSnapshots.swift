@@ -8,7 +8,7 @@ extension Snapshots {
   fileprivate func terminal() throws -> (AppModel, TerminalHost) {
     let app = try FixtureVisor.idleApp()
 
-    return (app, try TerminalHost(.sample, client: nil, rex: app.rex, theme: .oneDark))
+    return (app, try TerminalHost(.sample, client: try #require(app.client), rex: app.rex, theme: .oneDark))
   }
 
   @Test func keyBar() throws {
@@ -28,7 +28,7 @@ extension Snapshots {
     let window = try #require(app.rex.sessions?.sessions.first?.windows.first)
 
     try assertLook(
-      RexPanePeekView(peek: RexPanePeek(window: window.id, current: "block:a") { _ in })
+      RexPanePeekView(peek: RexPanePeek(window: window.id, list: app.rex, current: "block:a") { _ in })
         .environment(app),
       named: "pane-peek")
   }

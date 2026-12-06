@@ -12,8 +12,8 @@ final class RexWorkspace {
   @ObservationIgnored var screens: [String: Terminal] = [:]
   private(set) var acting: RexAction?
   @ObservationIgnored weak var host: TerminalHost?
-  private let client: VisorClient
-  private let list: RexList
+  let client: VisorClient
+  let list: RexList
 
   init(client: VisorClient, list: RexList, session: String, block: String) {
     self.client = client
@@ -130,6 +130,24 @@ final class RexWorkspace {
   }
 }
 
+final class LinkedRexLists {
+  private var lists: [String: RexList] = [:]
+
+  var all: [RexList] { Array(lists.values) }
+
+  func list(for member: LinkMember) -> RexList {
+    if let list = lists[member.url] { return list }
+
+    let list = RexList()
+
+    lists[member.url] = list
+
+    return list
+  }
+
+  func forget() { lists = [:] }
+}
+
 @Observable
 final class RexList {
   private(set) var sessions: RexSessions?
@@ -140,6 +158,7 @@ final class RexList {
   @ObservationIgnored private var lastFocused: [String: String] = [:]
   @ObservationIgnored private var server: URL?
   @ObservationIgnored private var stream: LiveStream?
+  @ObservationIgnored private var followed: VisorClient?
   @ObservationIgnored private var followers = 0
   /// So a list read that began before a stream change doesn't put back the status it replaced.
   @ObservationIgnored private var changedAt: [String: Int] = [:]
@@ -165,6 +184,7 @@ final class RexList {
   /// Views overlap as one pushes or pops another, so each `follow` pairs with a `stopFollowing`.
   func follow(_ client: VisorClient) {
     followers += 1
+    followed = client
     stream?.stop()
 
     let stream = RexConnection.statusStream(client)
@@ -194,11 +214,11 @@ final class RexList {
   // oxlint-disable-next-line visor/comments
   // After the phone sleeps, a stream can still look open though what Rex sent meanwhile is lost, so a list on
   // screen is read again.
-  func wake(_ client: VisorClient?) async {
-    guard let client, let stream else { return }
+  func wake() async {
+    guard let followed, let stream else { return }
 
     stream.reconnect()
-    await load(client)
+    await load(followed)
   }
 
   func stopFollowing() {
@@ -208,6 +228,7 @@ final class RexList {
 
     stream?.stop()
     stream = nil
+    followed = nil
   }
 
   func load(_ client: VisorClient) async {

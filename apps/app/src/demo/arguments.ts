@@ -23,6 +23,8 @@ Options:
   --now TIME     Seed the calendar and todos around this ISO time instead of now.
   --clock TIME   Run the demo's clock from this ISO time, and seed around it.
   --linked       Link a stand-in second Visor, GLaDOS, that hand-offs report back from.
+  --rex-fixture  Serve a fixture Rex with one session from the demo's own process, as the
+                 Visor the iPhone reaches for GLaDOS in its linked pane test.
   --no-jira      Leave Jira intake off, so nothing polls in the background.
   --long-chat    Add a chat with 300 turns of history, as the iPhone bench opens.
   --slow-sites MS
@@ -50,6 +52,7 @@ export const demoArguments = (args: string[]) => {
       now: { type: 'string' },
       clock: { type: 'string' },
       linked: { type: 'boolean' },
+      'rex-fixture': { type: 'boolean' },
       'no-jira': { type: 'boolean' },
       'no-chrome': { type: 'boolean' },
       'long-chat': { type: 'boolean' },
@@ -69,6 +72,10 @@ export const demoArguments = (args: string[]) => {
     throw new Error('The port must be a number from 0 to 65535.');
   }
 
+  if (values.sealed && values['rex-fixture']) {
+    throw new Error('A sealed demo reaches no Rex, so it serves no fixture Rex.');
+  }
+
   const slowSites = Number(values['slow-sites'] ?? 0);
 
   if (!Number.isInteger(slowSites) || slowSites < 0) {
@@ -81,6 +88,7 @@ export const demoArguments = (args: string[]) => {
     fresh: Boolean(values.fresh),
     desktop: Boolean(values.desktop),
     linked: Boolean(values.linked),
+    rexFixture: Boolean(values['rex-fixture']),
     jira: !values['no-jira'],
     chrome: !values['no-chrome'],
     longChat: Boolean(values['long-chat']),

@@ -2,7 +2,7 @@ import XCTest
 
 final class LinkedInstanceTests: DemoTestCase {
   func testLinkedSwitch() {
-    app.launchArguments += ["-VisorFakeLinked", "YES"]
+    app.launchArguments += ["-VisorLinkedServer", Demo.server]
     app.launch()
     XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 15))
     app.buttons["Sidebar"].firstMatch.tap()
@@ -41,7 +41,7 @@ final class LinkedInstanceTests: DemoTestCase {
   }
 
   func testOutsideLinksOpenOnYourOwnVisor() throws {
-    app.launchArguments += ["-VisorFakeLinked", "YES"]
+    app.launchArguments += ["-VisorLinkedServer", Demo.server]
     launchPastIconNote()
     XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 30))
     app.buttons["Sidebar"].firstMatch.tap()

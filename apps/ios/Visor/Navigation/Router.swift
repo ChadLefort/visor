@@ -4,9 +4,9 @@ import VisorKit
 enum Route: Hashable {
   case conversation(String)
   case linked(String, LinkMember)
-  case terminal(String)
+  case terminal(String, on: LinkMember? = nil)
   case terminals
-  case rexTerminal(session: String, block: String)
+  case rexTerminal(session: String, block: String, on: LinkMember? = nil)
   case needsYou
   case archived
   case chats

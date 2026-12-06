@@ -7,6 +7,7 @@ import VisorKit
 @Observable
 final class RexPanePeek {
   let window: String
+  let list: RexList
   let current: String?
   private let pick: (RexSessions.Pane) -> Void
   private(set) var hovered: String?
@@ -15,8 +16,9 @@ final class RexPanePeek {
   @ObservationIgnored private var moved = false
   @ObservationIgnored private let ticks = UISelectionFeedbackGenerator()
 
-  init(window: String, current: String?, pick: @escaping (RexSessions.Pane) -> Void) {
+  init(window: String, list: RexList, current: String?, pick: @escaping (RexSessions.Pane) -> Void) {
     self.window = window
+    self.list = list
     self.current = current
     self.pick = pick
   }
@@ -59,7 +61,7 @@ struct RexPanePeekView: View {
   @State private var shown = false
 
   var body: some View {
-    let window = app.rex.sessions?.sessions.lazy.flatMap(\.windows).first { $0.id == peek.window }
+    let window = peek.list.sessions?.sessions.lazy.flatMap(\.windows).first { $0.id == peek.window }
 
     ZStack {
       Rectangle()
@@ -96,7 +98,7 @@ struct RexPanePeekView: View {
 
   private func tile(_ pane: RexSessions.Pane, number: Int, frame: CGRect) -> some View {
     let showing = pane.id == peek.current
-    let detail = showing ? "Showing" : app.rex.status(of: pane).label ?? pane.program
+    let detail = showing ? "Showing" : peek.list.status(of: pane).label ?? pane.program
 
     return Button {
       close()

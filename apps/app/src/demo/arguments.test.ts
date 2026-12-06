@@ -30,6 +30,7 @@ test('reads the demo options, with 3142 as the default port', () => {
     fresh: false,
     desktop: false,
     linked: false,
+    rexFixture: false,
     jira: true,
     chrome: true,
     longChat: false,
@@ -60,6 +61,7 @@ test('reads the demo options, with 3142 as the default port', () => {
     fresh: true,
     desktop: true,
     linked: true,
+    rexFixture: false,
     jira: false,
     chrome: false,
     longChat: true,
@@ -83,6 +85,10 @@ test('reads the demo options, with 3142 as the default port', () => {
   expect(() => demoArguments(['--port', 'abc'])).toThrow('The port must be a number');
   expect(() => demoArguments(['--port', '65536'])).toThrow('The port must be a number');
   expect(demoArguments(['--port', '0']).port).toBe(0);
+  expect(demoArguments(['--rex-fixture']).rexFixture).toBe(true);
+  expect(() => demoArguments(['--rex-fixture', '--sealed'])).toThrow(
+    'A sealed demo reaches no Rex',
+  );
   expect(() => demoArguments(['--slow-sites', 'soon'])).toThrow('The site list delay must be');
   expect(() => demoArguments(['--slow-sites', '1.5'])).toThrow('The site list delay must be');
 });

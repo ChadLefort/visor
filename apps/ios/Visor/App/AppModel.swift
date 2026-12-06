@@ -15,6 +15,7 @@ final class AppModel {
   let sites = SitesStore()
   let catalog = ModelCatalog()
   let rex = RexList()
+  let linkedRex = LinkedRexLists()
   let connectivity = Connectivity()
   let reviewDrafts = PullReviewDrafts()
 
@@ -58,7 +59,7 @@ final class AppModel {
   var returnedToInstance = false
   private(set) var homeName: String?
   @ObservationIgnored private var ownVisor: VisorClient?
-  @ObservationIgnored private var ownURL: String?
+  @ObservationIgnored private(set) var ownURL: String?
   @ObservationIgnored private var loading: Task<Void, Never>?
   @ObservationIgnored private var connectingLimit: Task<Void, Never>?
   @ObservationIgnored private var renewing: Task<Void, Never>?
@@ -321,7 +322,7 @@ final class AppModel {
     async let models: Void = catalog.models.isEmpty ? catalog.load() : ()
     async let weather: Void = homeSources.loadWeather(self.dashboard)
     async let usage: Void = catalog.loadUsage()
-    async let terminals: Void = rex.wake(client)
+    async let terminals: Void = wakeTerminals()
 
     _ = await (dashboard, group, models, weather, usage, terminals)
     await returnToShownInstance()
@@ -413,10 +414,10 @@ final class AppModel {
     guard let home = homeClient else { throw NotSignedIn() }
 
     #if DEBUG
-      if DemoMode.fakeLinked {
-        group.keep(home, for: instance)
+      if let linked = DemoMode.linkedClient {
+        group.keep(linked, for: instance)
 
-        return home
+        return linked
       }
     #endif
 
@@ -506,17 +507,17 @@ final class AppModel {
     let parts = link.pathComponents.filter { $0 != "/" }
 
     if parts.count == 2, parts[0] == "chat" {
-      if viewing?.url == instance.url || (viewing == nil && instance.url == group.link?.selfURL) {
-        path.append(.conversation(parts[1]))
+      if let there = paneVisor(instance) {
+        path.append(.linked(parts[1], there))
       } else {
-        path.append(.linked(parts[1], instance))
+        path.append(.conversation(parts[1]))
       }
 
       return true
     }
 
     if parts.count == 3, parts[0] == "rex" {
-      openThere([.terminals, .rexTerminal(session: parts[1], block: parts[2])], on: instance)
+      path.append(.rexTerminal(session: parts[1], block: parts[2], on: paneVisor(instance)))
 
       return true
     }
@@ -598,6 +599,7 @@ extension AppModel {
     ownURL = nil
     homeName = nil
     group.forget()
+    linkedRex.forget()
     show(nil)
     SpotlightIndex.clear()
     sites.forget()

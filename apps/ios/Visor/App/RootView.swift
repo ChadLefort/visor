@@ -607,9 +607,10 @@ struct RouteScreen: View {
     case .site(let site, let layout): SiteScreen(site: site, layout: layout)
     case .newPage: SiteScreen(site: nil, layout: .phone)
     case .editor(let directory, let path): EditorScreen(directory: directory, path: path)
-    case .terminal(let id): TerminalScreen.shell(id)
+    case .terminal(let id, let member): TerminalScreen.shell(id, on: member)
     case .terminals: TerminalsView()
-    case .rexTerminal(let session, let block): TerminalScreen(source: .rex(session: session, block: block))
+    case .rexTerminal(let session, let block, let member):
+      TerminalScreen(source: .rex(session: session, block: block, on: member))
     }
   }
 }

@@ -47,6 +47,7 @@ struct RexPaneMap: View {
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let window: RexSessions.Window
+  let list: RexList
   let current: String?
   let width: CGFloat
   let pick: (RexSessions.Pane) -> Void
@@ -93,7 +94,7 @@ struct RexPaneMap: View {
   }
 
   private func open() {
-    app.panePeek = RexPanePeek(window: window.id, current: current ?? window.shown, pick: pick)
+    app.panePeek = RexPanePeek(window: window.id, list: list, current: current ?? window.shown, pick: pick)
   }
 }
 

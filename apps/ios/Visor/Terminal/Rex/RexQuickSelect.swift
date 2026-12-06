@@ -3,7 +3,6 @@ import TerminalCore
 import VisorKit
 
 struct RexQuickSelect: View {
-  @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
   @State private var page: String?
   @State private var drag = RexListDrag()
@@ -89,10 +88,8 @@ struct RexQuickSelect: View {
     .onChange(of: sessions.map(\.id)) { _, ids in
       if let page, !ids.contains(page) { self.page = ids.first }
     }
-    .task {
-      if let client = app.client { app.rex.follow(client) }
-    }
-    .onDisappear { app.rex.stopFollowing() }
+    .task { workspace.list.follow(workspace.client) }
+    .onDisappear { workspace.list.stopFollowing() }
   }
 }
 
@@ -151,7 +148,8 @@ private struct RexTabGroup: View {
         Text(window.name(number)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
         Spacer(minLength: 8)
         Text(window.paneCount).font(.caption).foregroundStyle(Palette.dim)
-        RexPaneMap(window: window, current: workspace.highlighted(in: window), width: 28) { pane in
+        RexPaneMap(window: window, list: workspace.list, current: workspace.highlighted(in: window), width: 28) {
+          pane in
           workspace.show(session: session.id, block: pane.id)
         }
       }
@@ -185,7 +183,6 @@ private struct RexTabGroup: View {
 }
 
 private struct RexCard: View {
-  @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
   let session: String
   let pane: RexSessions.Pane
@@ -195,7 +192,7 @@ private struct RexCard: View {
 
   var body: some View {
     let here = pane.id == workspace.block
-    let status = app.rex.status(of: pane)
+    let status = workspace.list.status(of: pane)
 
     Button {
       workspace.show(session: session, block: pane.id)
@@ -229,7 +226,6 @@ private struct RexCard: View {
 
 /// Reads a static screen snapshot rather than streaming so we don't steal the active pane's phone size.
 private struct RexCardScreen: View {
-  @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
   let session: String
   let block: String
@@ -255,8 +251,7 @@ private struct RexCardScreen: View {
 
       terminal = terminal ?? workspace.screens[block]
 
-      guard let client = app.client,
-        let screen = try? await RexConnection.screen(client, session: session, block: block),
+      guard let screen = try? await RexConnection.screen(workspace.client, session: session, block: block),
         let drawn = try? Terminal(columns: max(screen.columns, 1), rows: max(screen.rows, 1))
       else { return }
 

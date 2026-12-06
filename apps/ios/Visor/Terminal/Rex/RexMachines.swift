@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import VisorKit
 
@@ -25,7 +26,7 @@ struct LinkedRex: Identifiable {
   let member: LinkMember
   let reach: RexReach
   var machine: RexMachine?
-  var agents: [AgentCLI]?
+  var origin: URL?
 
   var id: String { member.url }
 }
@@ -34,7 +35,6 @@ struct LinkedRex: Identifiable {
 final class RexMachines {
   private(set) var shown: RexMachine?
   private(set) var linked: [LinkedRex] = []
-  private(set) var agents: [String: [AgentCLI]] = [:]
   @ObservationIgnored private var asked = 0
 
   var machines: [RexMachine] { [shown].compactMap(\.self) + linked.compactMap(\.machine) }
@@ -75,28 +75,24 @@ final class RexMachines {
 
     let ask = asked
     let members = link.others(besides: app.viewing?.url)
-    let known = Set(agents.keys)
     var found: [String: LinkedRex] = [:]
 
     await withTaskGroup(of: LinkedRex?.self) { reads in
       for member in members {
-        let askAgents = !known.contains(member.url)
-
-        reads.addTask { await Self.read(member, app: app, besides: client, askAgents: askAgents) }
+        reads.addTask { await Self.read(member, app: app, besides: client) }
       }
 
       for await host in reads {
         guard let host, ask == asked, app.client?.server.origin == client.server.origin else { continue }
 
         found[host.id] = host
-        if let installed = host.agents { agents[host.id] = installed }
         linked = members.compactMap { member in found[member.url] ?? linked.first { $0.id == member.url } }
       }
     }
   }
 
   private static func read(
-    _ member: LinkMember, app: AppModel, besides shown: VisorClient, askAgents: Bool
+    _ member: LinkMember, app: AppModel, besides shown: VisorClient
   ) async -> LinkedRex? {
     if let problem = app.group.now(on: member)?.error { return LinkedRex(member: member, reach: .offline(problem)) }
 
@@ -105,17 +101,19 @@ final class RexMachines {
 
       guard client.server.origin != shown.server.origin else { return nil }
 
-      async let installed = askAgents ? try? AgentCLI.installed(client) : nil
+      let origin = client.server.origin
+
+      async let agents: Void = TerminalAgents.shared.load(client)
 
       let rex = try await RexConnection.sessions(client)
-      let agents = await installed
 
-      guard rex.available else { return LinkedRex(member: member, reach: .noRex, agents: agents) }
+      await agents
+
+      guard rex.available else { return LinkedRex(member: member, reach: .noRex, origin: origin) }
 
       return LinkedRex(
         member: member, reach: .sessions(rex.sessions),
-        machine: RexMachine(member: member, name: member.name, sessions: rex.sessions),
-        agents: agents)
+        machine: RexMachine(member: member, name: member.name, sessions: rex.sessions), origin: origin)
     } catch {
       if (error as? VisorError)?.signedOut == true { app.forgetLinked(member) }
 

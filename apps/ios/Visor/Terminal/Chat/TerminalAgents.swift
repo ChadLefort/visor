@@ -6,32 +6,29 @@ import VisorKit
 final class TerminalAgents {
   static let shared = TerminalAgents()
 
-  private(set) var installed: [AgentCLI] = []
-  @ObservationIgnored private var loadedFrom: URL?
+  private var byOrigin: [URL: [AgentCLI]] = [:]
 
-  func load(_ app: AppModel, force: Bool = false) async {
-    guard let client = app.client, force || client.server.origin != loadedFrom else { return }
+  func installed(at origin: URL?) -> [AgentCLI] { origin.flatMap { byOrigin[$0] } ?? [] }
 
-    if client.server.origin != loadedFrom { installed = [] }
+  func load(_ client: VisorClient, force: Bool = false) async {
+    let origin = client.server.origin
+
+    guard force || byOrigin[origin] == nil else { return }
 
     // A Visor from before agent terminals has no list, and one that didn't answer is asked again
     // next time, so neither offers an agent.
     guard let read = try? await AgentCLI.installed(client) else { return }
 
-    installed = read
-    loadedFrom = client.server.origin
+    byOrigin[origin] = read
   }
 
-  func forget() {
-    installed = []
-    loadedFrom = nil
-  }
+  func forget() { byOrigin = [:] }
 
   func start(
     _ agent: AgentCLI, in place: AgentPlace, from shell: String?, on member: LinkMember? = nil, _ app: AppModel
   ) {
     app.startTerminal("Couldn't start \(agent.name)", on: member) { client in
-      .terminal(try await agent.start(client, in: place, from: shell).id)
+      .terminal(try await agent.start(client, in: place, from: shell).id, on: member)
     }
   }
 }
@@ -78,21 +75,22 @@ struct AgentPlaces: View {
 }
 
 struct AgentKeys: View {
-  @Environment(AppModel.self) private var app
   let here: String?
+  let origin: URL
+  let projects: [Project]
   let start: (AgentCLI, AgentPlace) -> Void
   @State private var agents = TerminalAgents.shared
 
   var body: some View {
     HStack(spacing: 6) {
-      ForEach(agents.installed) { key($0) }
+      ForEach(agents.installed(at: origin)) { key($0) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private func key(_ agent: AgentCLI) -> some View {
     Menu {
-      AgentPlaces(here: here, projects: app.dashboard?.projects ?? []) { place in start(agent, place) }
+      AgentPlaces(here: here, projects: projects) { place in start(agent, place) }
     } label: {
       AgentMark(agent: agent, size: 20)
         .frame(width: 52, height: 40)

@@ -15,7 +15,7 @@ import VisorKit
         {"id":"a","paneKey":"a","label":"a","status":"idle","rect":[0,0,0.5,1],"floating":false},
         {"id":"b","paneKey":"b","label":"b","status":"idle","rect":[0.5,0,0.5,1],"floating":false}]}
       """#.utf8))
-  let peek = RexPanePeek(window: "w", current: "a") { _ in }
+  let peek = RexPanePeek(window: "w", list: RexList(), current: "a") { _ in }
 
   peek.frame = CGRect(x: 100, y: 100, width: 200, height: 100)
   peek.track(CGPoint(x: 250, y: 150), in: window)

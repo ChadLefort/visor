@@ -22,18 +22,48 @@ enum RexStart {
 }
 
 extension AppModel {
+  func paneVisor(_ instance: LinkMember) -> LinkMember? {
+    viewing?.url == instance.url || (viewing == nil && instance.url == group.link?.selfURL) ? nil : instance
+  }
+
+  func paneClient(_ member: LinkMember?) async throws -> VisorClient {
+    guard let member else {
+      guard let client else { throw NotSignedIn() }
+
+      return client
+    }
+
+    do {
+      return try await linkedClient(member)
+    } catch {
+      if (error as? VisorError)?.signedOut == true { forgetLinked(member) }
+
+      throw error
+    }
+  }
+
+  func onScreenVisor(_ member: LinkMember?) -> String? {
+    guard let member else { return viewing?.url }
+
+    return member.url == ownURL ? nil : member.url
+  }
+
+  func rexList(for member: LinkMember?) -> RexList { member.map(linkedRex.list(for:)) ?? rex }
+
+  func wakeTerminals() async {
+    for list in [rex] + linkedRex.all { await list.wake() }
+  }
+
   @discardableResult
   func startTerminal(
     _ what: String, on member: LinkMember?, _ call: @escaping (VisorClient) async throws -> Route?
   ) -> Task<Void, Never> {
-    perform(what) { shown in
-      let client = if let member { try await self.linkedClient(member) } else { shown }
+    perform(what) { _ in
+      let client = try await self.paneClient(member)
 
       guard let route = try await call(client) else { return }
 
-      if let member { return self.openThere([.terminals, route], on: member) }
-
-      if case .rexTerminal = route { await self.rex.load(client) }
+      if case .rexTerminal = route { await self.rexList(for: member).load(client) }
 
       self.path.append(route)
     }
@@ -44,7 +74,7 @@ extension AppModel {
     _ call: @escaping (VisorClient) async throws -> RexStart.Pane?
   ) {
     startTerminal(what, on: member) { client in
-      try await call(client).map { .rexTerminal(session: $0.session, block: $0.block) }
+      try await call(client).map { .rexTerminal(session: $0.session, block: $0.block, on: member) }
     }
   }
 }

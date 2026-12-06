@@ -52,7 +52,8 @@ struct TerminalSnippetsPanel: View {
       }
 
       if shown == .agents {
-        AgentKeys(here: host.agentHere) { agent, place in
+        AgentKeys(here: host.agentHere, origin: host.client.server.origin, projects: host.agentProjects(app)) {
+          agent, place in
           host.keyboard.panelOpen = false
           host.startAgent(agent, in: place, app)
         }
@@ -62,7 +63,7 @@ struct TerminalSnippetsPanel: View {
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 30))
     .padding(.horizontal, 8)
     .sheet(item: $adding) { group in SnippetsSheet(adding: group) }
-    .task { await TerminalAgents.shared.load(app) }
+    .task { await TerminalAgents.shared.load(host.client) }
   }
 
   private var shown: TerminalPanelTab { host.panelTabs.contains(tab) ? tab : .shell }

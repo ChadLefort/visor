@@ -18,7 +18,7 @@ struct TerminalChatView: View {
 
   private var draftKey: String {
     TerminalDraftKey.rex(
-      server: app.client?.server.origin.absoluteString, session: workspace.session, block: workspace.block)
+      server: workspace.client.server.origin.absoluteString, session: workspace.session, block: workspace.block)
   }
 
   var body: some View {
@@ -34,11 +34,7 @@ struct TerminalChatView: View {
     .animation(.snappy, value: model.snapshot?.question?.id)
     .terminalDrafts(key: draftKey, draft: draft)
     .terminalAttachmentPickers(draft: draft, draftKey: draftKey)
-    .task(id: draftKey) {
-      guard let client = app.client else { return }
-
-      model.start(client: client, session: workspace.session, block: workspace.block)
-    }
+    .task(id: draftKey) { model.start(client: workspace.client, session: workspace.session, block: workspace.block) }
     .onDisappear { dictation.cancel() }
     .onChange(of: workspace.switching) { _, switching in
       guard switching else { return }
@@ -252,6 +248,6 @@ struct TerminalChatView: View {
       return
     }
 
-    draft.send(key: draftKey, dictation: dictation, to: host.session, app: app)
+    draft.send(key: draftKey, dictation: dictation, to: host.session, through: workspace.client, app: app)
   }
 }

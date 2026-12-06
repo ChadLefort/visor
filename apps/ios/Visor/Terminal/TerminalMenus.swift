@@ -7,10 +7,10 @@ final class TerminalPaneMenus {
   private(set) var directory: String?
   private(set) var skills: [TerminalMenuItem] = []
 
-  func load(_ pane: RexWorkspace?, client: VisorClient?) async {
-    guard let pane, let client else { return }
+  func load(_ pane: RexWorkspace?) async {
+    guard let pane else { return }
 
-    let found = try? await RexConnection.composer(client, session: pane.session, block: pane.block)
+    let found = try? await RexConnection.composer(pane.client, session: pane.session, block: pane.block)
 
     directory = found?.folder
     skills = found?.skills ?? []
@@ -18,7 +18,6 @@ final class TerminalPaneMenus {
 }
 
 private struct TerminalMenus: ViewModifier {
-  @Environment(AppModel.self) private var app
   @Binding var text: String
   let commands: [SlashCommand]
   let pane: RexWorkspace?
@@ -31,10 +30,10 @@ private struct TerminalMenus: ViewModifier {
 
       content
     }
-    .task(id: pane.map { "\($0.session) \($0.block)" }) { await menus.load(pane, client: app.client) }
+    .task(id: pane.map { "\($0.session) \($0.block)" }) { await menus.load(pane) }
     .task(id: MentionSearch.query(in: text)) {
-      if let directory = menus.directory, let query = MentionSearch.query(in: text) {
-        await mentions.files(query, client: app.client, directory: directory)
+      if let pane, let directory = menus.directory, let query = MentionSearch.query(in: text) {
+        await mentions.files(query, client: pane.client, directory: directory)
       }
     }
   }
