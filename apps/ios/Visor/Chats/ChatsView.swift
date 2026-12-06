@@ -329,8 +329,8 @@ struct ChatsView: View {
     NavigationLink(value: Route.conversation(item.key)) {
       ConversationRow(item: item, trailing: trailing, icon: icon)
     }
-    .listRowBackground(background)
     .conversationMenu(item, swipes: .chats)
+    .swipeRowBackground(background)
   }
 }
 
@@ -343,8 +343,8 @@ struct ArchivedView: View {
   var body: some View {
     List(archived.value ?? [], selection: $picked) { item in
       NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
-        .listRowBackground(Palette.panel)
         .conversationMenu(item, swipes: .archived)
+        .swipeRowBackground()
     }
     .listScreen()
     .pageTitle("Archived")

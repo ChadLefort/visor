@@ -41,6 +41,7 @@ struct WorkView: View {
               row(ticket)
             }
             .conversationMenu(ticket, swipes: .work)
+            .swipeRowBackground()
           }
         } header: {
           HStack {
@@ -48,7 +49,6 @@ struct WorkView: View {
             Text("\((stages[stage] ?? []).count)").font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
           }
         }
-        .listRowBackground(Palette.panel)
       }
     }
     .navigationLinkIndicatorVisibility(.hidden)

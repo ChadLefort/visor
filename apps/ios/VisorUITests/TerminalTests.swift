@@ -159,6 +159,30 @@ final class TerminalTests: DemoTestCase {
   }
 
   // oxlint-disable-next-line visor/comments
+  /// A Visor shell opens from the note under a machine without Rex, and from another machine's +.
+  func testOpensAVisorShell() throws {
+    try visitLinkedTerminals()
+
+    let shown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visor, ' AND label ENDSWITH ' sessions'"))
+      .firstMatch
+    let shell = app.buttons["New Visor shell"].firstMatch
+    let terminal = app.textViews["Terminal"].firstMatch
+
+    XCTAssertTrue(shell.waitForExistence(timeout: 30), "The Visor without Rex offered no shell")
+    shell.tap()
+    XCTAssertTrue(terminal.waitForExistence(timeout: 15), "The shell didn't open")
+
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(shown.waitForExistence(timeout: 10))
+    shown.tap()
+    XCTAssertTrue(shell.waitForNonExistence(timeout: 5), "Folding the section left its note")
+    app.buttons["New on GLaDOS"].firstMatch.tap()
+    shot("machine-new-menu")
+    shell.tap()
+    XCTAssertTrue(terminal.waitForExistence(timeout: 15), "GLaDOS's shell didn't open")
+  }
+
+  // oxlint-disable-next-line visor/comments
   /// Another Visor's pane opens in place, through that Visor. `VISOR_SERVER` is a demo started with
   /// `--linked` and no Rex, and `VISOR_LINKED_SERVER` a second demo started with `--rex-fixture`, which
   /// the app reaches for the stand-in GLaDOS, so a pane opened through the shown Visor fails.

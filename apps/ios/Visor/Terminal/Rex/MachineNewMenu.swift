@@ -11,46 +11,48 @@ struct MachineNewMenu: View {
   @State private var starting: AgentStart?
 
   var body: some View {
-    if sessions != nil || !agents.isEmpty {
-      Menu {
-        if let sessions {
-          Section("Rex") {
-            Button("New Rex session", systemImage: "plus.rectangle.on.rectangle") { startRex(in: nil) }
+    Menu {
+      if let sessions {
+        Section("Rex") {
+          Button("New Rex session", systemImage: "plus.rectangle.on.rectangle") { startRex(in: nil) }
 
-            ForEach(sessions) { session in
-              Button("New window in \(session.name)", systemImage: "plus.square.on.square") {
-                startRex(in: session.id)
-              }
+          ForEach(sessions) { session in
+            Button("New window in \(session.name)", systemImage: "plus.square.on.square") {
+              startRex(in: session.id)
             }
           }
         }
+      }
 
-        ForEach(agents) { agent in
-          Menu {
-            AgentPlaces(projects: projects) { place in pick(AgentStart(agent: agent, place: place)) }
-          } label: {
-            Label {
-              Text("New \(agent.name)")
-            } icon: {
-              AgentMark.image(agent)
-            }
+      ForEach(agents) { agent in
+        Menu {
+          AgentPlaces(projects: projects) { place in pick(AgentStart(agent: agent, place: place)) }
+        } label: {
+          Label {
+            Text("New \(agent.name)")
+          } icon: {
+            AgentMark.image(agent)
           }
         }
-      } label: {
-        Label("New on \(name)", systemImage: "plus")
       }
-      .headerPlus()
-      .confirmationDialog(
-        starting.map { "Where should \($0.agent.name) run?" } ?? "",
-        isPresented: Binding(get: { starting != nil }, set: { if !$0 { starting = nil } }),
-        titleVisibility: .visible,
-        presenting: starting
-      ) { start in
-        AgentDestinations(
-          machines: [RexMachine(member: target?.member, name: name, sessions: sessions ?? [])],
-          shell: { shell(start) },
-          rex: { _, session in startRex(in: session, agent: start) })
+
+      Button("New Visor shell", systemImage: "apple.terminal") {
+        app.path.append(.terminal("home", on: target?.member))
       }
+    } label: {
+      Label("New on \(name)", systemImage: "plus")
+    }
+    .headerPlus()
+    .confirmationDialog(
+      starting.map { "Where should \($0.agent.name) run?" } ?? "",
+      isPresented: Binding(get: { starting != nil }, set: { if !$0 { starting = nil } }),
+      titleVisibility: .visible,
+      presenting: starting
+    ) { start in
+      AgentDestinations(
+        machines: [RexMachine(member: target?.member, name: name, sessions: sessions ?? [])],
+        shell: { shell(start) },
+        rex: { _, session in startRex(in: session, agent: start) })
     }
   }
 

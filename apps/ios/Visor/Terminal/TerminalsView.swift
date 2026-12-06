@@ -20,20 +20,6 @@ struct TerminalsView: View {
   var body: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
-        TerminalCard("Visor") {
-          TerminalRow(Route.terminal("home")) {
-            HStack(spacing: 12) {
-              Image(systemName: "house").foregroundStyle(Palette.accent).frame(width: 24)
-
-              VStack(alignment: .leading, spacing: 2) {
-                Text("Home").font(.body.weight(.medium)).foregroundStyle(Palette.text)
-                Text("A shell in your home directory").font(.caption).foregroundStyle(Palette.muted)
-              }
-            }
-          }
-          .visorShellMenu("home")
-        }
-
         sections
       }
       .padding(.horizontal, 16)
@@ -101,9 +87,10 @@ struct TerminalsView: View {
           name: linked.member.name, icon: linked.member.icon, color: linked.member.color,
           sessions: linked.reach.sessions.count, online: linked.reach.online, folded: folded.contains(linked.id),
           fold: { fold(linked.id) },
-          new: MachineNewMenu(
-            name: linked.member.name, target: target, sessions: linked.reach.available,
-            agents: agents.installed(at: linked.origin)),
+          new: linked.reach.online
+            ? MachineNewMenu(
+              name: linked.member.name, target: target, sessions: linked.reach.available,
+              agents: agents.installed(at: linked.origin)) : nil,
           moves: moving.moves, lift: moving.lift, landing: landing)
 
         if !folded.contains(linked.id) {
@@ -138,11 +125,11 @@ struct TerminalsView: View {
   @ViewBuilder
   private var rex: some View {
     if let rex = app.rex.sessions, rex.available, rex.sessions.isEmpty {
-      TerminalCard(nil) { TerminalNote("No Rex sessions yet. Start one with +.") }
+      TerminalCard { TerminalNote("No Rex sessions yet. Start one with +.") }
     } else if let rex = app.rex.sessions, rex.available {
       RexSessionCards(sessions: rex.sessions, target: nil, collapsed: collapsed, toggle: toggle)
     } else if app.rex.sessions == nil && app.rex.failure == nil {
-      TerminalCard(nil) {
+      TerminalCard {
         ForEach(0..<3, id: \.self) { index in
           HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 5).fill(Palette.border).frame(width: 24, height: 24)
@@ -159,7 +146,10 @@ struct TerminalsView: View {
         }
       }
     } else {
-      TerminalCard(nil) { TerminalNote(app.rex.failure ?? "Rex isn't running on Visor's machine.") }
+      TerminalCard {
+        TerminalNote(app.rex.failure ?? "Rex isn't running on Visor's machine.")
+        VisorShellRow(on: nil)
+      }
     }
   }
 
@@ -254,11 +244,14 @@ struct OtherRex: View {
   var body: some View {
     switch reach {
     case .offline(let problem):
-      TerminalCard(nil) { TerminalNote(problem) }
+      TerminalCard { TerminalNote(problem) }
     case .noRex:
-      TerminalCard(nil) { TerminalNote("Rex isn't running on \(name).") }
+      TerminalCard {
+        TerminalNote("Rex isn't running on \(name).")
+        VisorShellRow(on: target.member)
+      }
     case .sessions(let sessions) where sessions.isEmpty:
-      TerminalCard(nil) { TerminalNote("No Rex sessions on \(name).") }
+      TerminalCard { TerminalNote("No Rex sessions on \(name).") }
     case .sessions(let sessions):
       RexSessionCards(sessions: sessions, target: target, collapsed: collapsed, toggle: toggle)
     }
@@ -284,7 +277,7 @@ private struct RexSessionCards: View {
       let windows = app.rexReorder.sorted(session.windows, in: session.id)
       let place = RexReorderPlace.session(session, among: sessions, in: order, app: app, on: target)
 
-      TerminalCard(nil) {
+      TerminalCard {
         RexSessionRow(session: session, expanded: expanded) { toggle(session.id) }
           .rexSessionMenu(session, on: target, reorder: place)
           .rexReorderable(place)
@@ -441,38 +434,38 @@ private struct RexPaneLabel: View {
   }
 }
 
+// oxlint-disable-next-line visor/comments
+/// Each row draws its own share of the card, without clipping, so a swiped row can slide out of it as a pill.
 private struct TerminalCard<Content: View>: View {
-  let title: String?
   @ViewBuilder let content: Content
 
-  init(_ title: String?, @ViewBuilder content: () -> Content) {
-    self.title = title
-    self.content = content()
-  }
-
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      if let title {
-        Text(title)
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(Palette.muted)
-          .padding(.horizontal, 16)
-          .accessibilityAddTraits(.isHeader)
-      }
+    VStack(spacing: 0) {
+      Group(subviews: content) { rows in
+        ForEach(rows) { row in
+          let corners = corners(first: row.id == rows.first?.id, last: row.id == rows.last?.id)
 
-      VStack(spacing: 0) {
-        Group(subviews: content) { rows in
-          ForEach(rows) { row in
-            if row.id != rows.first?.id { Divider().overlay(Palette.border).padding(.leading, 52) }
-
-            row
+          if row.id != rows.first?.id {
+            Divider().overlay(Palette.border).padding(.leading, 52).background(Palette.panel)
           }
+
+          row
+            .environment(\.rowCorners, corners)
+            .backgroundPreferenceValue(SwipeOpenKey.self) { open in
+              if !open { UnevenRoundedRectangle(cornerRadii: corners).fill(Palette.panel) }
+            }
         }
       }
-      .background(Palette.panel)
-      .clipShape(.rect(cornerRadius: TerminalsView.cardCorner))
     }
-    .padding(.top, title == nil ? 20 : 16)
+    .padding(.top, 20)
+  }
+
+  private func corners(first: Bool, last: Bool) -> RectangleCornerRadii {
+    let corner = TerminalsView.cardCorner
+
+    return RectangleCornerRadii(
+      topLeading: first ? corner : 0, bottomLeading: last ? corner : 0, bottomTrailing: last ? corner : 0,
+      topTrailing: first ? corner : 0)
   }
 }
 
@@ -510,6 +503,21 @@ private struct TerminalRowStyle: ButtonStyle {
   }
 }
 
+private struct VisorShellRow: View {
+  let member: LinkMember?
+
+  init(on member: LinkMember?) { self.member = member }
+
+  var body: some View {
+    TerminalRow(Route.terminal("home", on: member)) {
+      HStack(spacing: 12) {
+        Image(systemName: "apple.terminal").foregroundStyle(Palette.accent).frame(width: 24)
+        Text("New Visor shell").font(.body.weight(.medium)).foregroundStyle(Palette.text)
+      }
+    }
+  }
+}
+
 private struct TerminalNote: View {
   let text: String
 
@@ -532,7 +540,7 @@ extension View {
     padding(.horizontal, 16)
       .padding(.vertical, 11)
       .frame(minHeight: 52)
-      .background(pressed ? Palette.active : Palette.panel)
+      .background(SwipeRowPanel(color: pressed ? Palette.active : Palette.panel))
       .contentShape(.rect)
       .contentShape(.contextMenuPreview, .rect(cornerRadius: TerminalsView.cardCorner))
       .contentShape(.dragPreview, .rect(cornerRadius: TerminalsView.cardCorner))

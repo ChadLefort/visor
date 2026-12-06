@@ -16,8 +16,6 @@ extension View {
     modifier(RexWindowMenu(window: window, session: session, workspace: workspace, target: target, reorder: reorder))
   }
 
-  func visorShellMenu(_ id: String) -> some View { modifier(VisorShellMenu(id: id)) }
-
   func rexPaneMenu(
     _ pane: RexSessions.Pane, in session: RexSessions.Session, workspace: RexWorkspace? = nil,
     on target: RexTarget? = nil
@@ -204,22 +202,6 @@ private struct RexWindowMenu: ViewModifier {
   }
 }
 
-private struct VisorShellMenu: ViewModifier {
-  @Environment(AppModel.self) private var app
-  let id: String
-
-  func body(content: Content) -> some View {
-    content
-      .contextMenu {
-        Button("Open", systemImage: "arrow.up.forward.square") { app.path.append(.terminal(id)) }
-        Button("Close", systemImage: "xmark.square", role: .destructive) {
-          app.perform("Couldn't close the shell") { client in try await ShellConnection(client: client, id: id).close()
-          }
-        }
-      }
-  }
-}
-
 private struct RexSplitItems: View {
   @Environment(AppModel.self) private var app
   let session: String
@@ -297,7 +279,7 @@ extension View {
   // A swipe shows only on a row in a List or a swipe actions container, so the tabs grid's rows get none.
   fileprivate func rexSwipes(closing: String, close: @escaping () -> Void, rename: @escaping () -> Void) -> some View {
     iconSwipeActions(allowsFullSwipe: false) {
-      Button(closing, systemImage: "xmark", role: .destructive, action: close).swipe(.destroy)
+      Button(closing, systemImage: "xmark", action: close).swipe(.destroy)
       Button("Rename", systemImage: "pencil", action: rename).swipe(.other)
     }
   }
