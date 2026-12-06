@@ -9,6 +9,7 @@ struct ChatsView: View {
   @AppStorage("foldedSections") private var foldedKeys = ""
   @State private var editing: Project?
   @State private var moved: [String]?
+  @State private var sending: Task<Void, Never>?
   @State private var held: HeldHeader?
   @State private var frames = HeaderFrames()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
@@ -248,7 +249,11 @@ struct ChatsView: View {
 
     withAnimation(.snappy) { moved = next }
 
-    Task {
+    let previous = sending
+
+    sending = Task {
+      await previous?.value
+
       let saved: Void? = await app.attempt("Couldn't move \(name)") { try await $0.moveProject(move) }
 
       if saved == nil { withAnimation(.snappy) { moved = nil } }

@@ -23,6 +23,7 @@ nonisolated struct RexOrderDrag: Transferable, Hashable {
 final class RexReorder {
   var dragging: String?
   private var moved: [String: [String]] = [:]
+  @ObservationIgnored private var sending: [String: Task<Void, Never>] = [:]
 
   func sorted<Item: Identifiable>(_ items: [Item], in list: String) -> [Item] where Item.ID == String {
     moved[list].map { RexOrder.sorted(items, by: $0, id: \.id) } ?? items
@@ -30,13 +31,16 @@ final class RexReorder {
 
   // oxlint-disable-next-line visor/comments
   // Shown at once, until the Rex action and the list read after it end; a refused move reads Rex's own order back.
-  func move(_ id: String, to order: [String], in list: String, send: (String?) -> Task<Void, Never>) {
+  // Rex places each move relative to the order before it, so a list's moves reach Rex one at a time.
+  func move(_ id: String, to order: [String], in list: String, send: @escaping (String?) -> Task<Void, Never>) {
     moved[list] = order
 
-    let sent = send(RexOrder.before(id, in: order))
+    let before = RexOrder.before(id, in: order)
+    let previous = sending[list]
 
-    Task {
-      await sent.value
+    sending[list] = Task {
+      await previous?.value
+      await send(before).value
 
       if moved[list] == order { moved[list] = nil }
     }
@@ -46,13 +50,13 @@ final class RexReorder {
 extension AppModel {
   func moveRexSession(_ id: String, to order: [String], in list: String, on target: RexTarget? = nil) {
     rexReorder.move(id, to: order, in: list) { before in
-      rexAct("Couldn't move the session", session: id, .moveSession(before: before), on: target)
+      self.rexAct("Couldn't move the session", session: id, .moveSession(before: before), on: target)
     }
   }
 
   func moveRexTab(_ id: String, to order: [String], in session: String, on target: RexTarget? = nil) {
     rexReorder.move(id, to: order, in: session) { before in
-      rexAct("Couldn't move the tab", session: session, .moveWindow(id, before: before), on: target)
+      self.rexAct("Couldn't move the tab", session: session, .moveWindow(id, before: before), on: target)
     }
   }
 }
