@@ -30,7 +30,7 @@ bun run ios:ghostty
 
 ## Rex rules
 
-Rex serves API docs at `/llms.txt` on its socket, using a control WebSocket (`rex.control.v1`) and data WebSocket (`rex.data.terminal.v1`) starting with a `libghostty-vt` snapshot (verified against Rex 0.1.0-preview.19, API rev 14).
+Rex serves API docs at `/llms.txt` on its socket, using a control WebSocket (`rex.control.v1`) and data WebSocket (`rex.data.terminal.v1`) starting with a `libghostty-vt` snapshot (verified against Rex 1.0.1, API rev 14).
 
 - **One connection per viewer.** Each stream opens dedicated control and data sockets and closes with code 1000 (Rex rejects duplicate streams per client).
 - **Nonce validation.** The server checks message nonces and splits `resize` and `exit` into distinct SSE events so program output cannot spoof them (`theme` messages mark snapshot end and are discarded).

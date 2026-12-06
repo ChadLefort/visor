@@ -196,7 +196,7 @@ final class RexList {
       onOpen: { [weak self] in await self?.load(client) },
       handle: { [weak self] event in
         if event.kind == .sessions {
-          await self?.load(client)
+          Task { @MainActor in await self?.load(client) }
 
           return
         }
@@ -236,29 +236,9 @@ final class RexList {
 
   // oxlint-disable-next-line visor/comments
   // Rex's changes come in bursts, so a load asked for mid-read waits for one more read with the latest client
-  // instead of starting its own. The reads run in their own task, so a cancelled caller doesn't end them for others.
+  // instead of starting its own. The reads run in their own task, so a cancelled caller doesn't end them for others,
+  // and a switch to another Visor cancels them rather than wait on the old one.
   func load(_ client: VisorClient) async {
-    asked += 1
-    askedBy = client
-
-    let reading =
-      reading
-      ?? Task {
-        var answered = 0
-
-        while answered < asked, let client = askedBy {
-          answered = asked
-          await read(client)
-        }
-
-        self.reading = nil
-      }
-
-    self.reading = reading
-    await reading.value
-  }
-
-  private func read(_ client: VisorClient) async {
     let origin = client.server.origin
 
     if origin != server {
@@ -269,8 +249,32 @@ final class RexList {
       pendingActiveBlock = nil
       lastFocused = [:]
       failure = nil
+      reading?.cancel()
+      reading = nil
     }
 
+    asked += 1
+    askedBy = client
+
+    let reading =
+      reading
+      ?? Task {
+        var answered = 0
+
+        while answered < asked, !Task.isCancelled, let client = askedBy {
+          answered = asked
+          await read(client)
+        }
+
+        if !Task.isCancelled { self.reading = nil }
+      }
+
+    self.reading = reading
+    await reading.value
+  }
+
+  private func read(_ client: VisorClient) async {
+    let origin = client.server.origin
     let since = changes
 
     do {
