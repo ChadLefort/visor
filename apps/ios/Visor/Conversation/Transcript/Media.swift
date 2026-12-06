@@ -47,9 +47,7 @@ nonisolated struct PictureBox: Sendable {
 final class MediaStore {
   static let shared = MediaStore()
   private let pictures = NSCache<NSString, UIImage>()
-  // oxlint-disable-next-line visor/comments
-  // Served pictures come with no-store, so opening one whole would download it again without these.
-  private let downloads = NSCache<NSString, NSData>()
+  private let previews = NSCache<NSString, UIImage>()
 
   private func name(_ picture: Picture, _ client: VisorClient?) -> String {
     switch picture {
@@ -75,6 +73,10 @@ final class MediaStore {
     pictures.object(forKey: key(picture, client, box: box))
   }
 
+  func preview(_ picture: Picture, _ client: VisorClient?) -> UIImage? {
+    previews.object(forKey: name(picture, client) as NSString)
+  }
+
   func load(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) async throws -> UIImage {
     if let image = cached(picture, client, box: box) { return image }
 
@@ -85,24 +87,16 @@ final class MediaStore {
     case .served(let source):
       guard let client else { throw CocoaError(.fileReadCorruptFile) }
 
-      let data = try await download(source, client, as: name(picture, client) as NSString)
+      let data = try await client.download(source)
 
       image = try await Self.decoded(box: box) { data }
     }
 
     pictures.setObject(image, forKey: key(picture, client, box: box))
 
+    if box != nil { previews.setObject(image, forKey: name(picture, client) as NSString) }
+
     return image
-  }
-
-  private func download(_ source: String, _ client: VisorClient, as name: NSString) async throws -> Data {
-    if let kept = downloads.object(forKey: name) { return kept as Data }
-
-    let data = try await client.download(source)
-
-    downloads.setObject(data as NSData, forKey: name)
-
-    return data
   }
 
   // oxlint-disable-next-line visor/comments
@@ -300,6 +294,9 @@ private struct ZoomablePicture: View {
     Group {
       if let image = image.value {
         ZoomingImage(image: image)
+      } else if let preview = MediaStore.shared.preview(picture, client) {
+        Image(uiImage: preview).resizable().aspectRatio(contentMode: .fit)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if image.problem != nil {
         Label("Picture unavailable", systemImage: "photo.badge.exclamationmark").foregroundStyle(Palette.muted)
       } else {
