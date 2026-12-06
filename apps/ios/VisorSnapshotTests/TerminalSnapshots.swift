@@ -40,7 +40,7 @@ extension Snapshots {
     await app.rex.load(try #require(app.client))
 
     let pane = try #require(app.rex.sessions?.sessions.first?.windows.first?.panes.last { !$0.floating })
-    let mover = RexPaneMover(session: "session:1", block: pane.id, name: "logs")
+    let mover = RexPaneMover(session: "session:1", block: pane.id, name: "logs", target: nil)
 
     mover.move = move
 
@@ -61,20 +61,23 @@ extension Snapshots {
     let sessions = try JSONDecoder().decode([RexSessions.Session].self, from: cakeSessions)
 
     try assertLook(
-      ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          RexHostHeader(
-            name: "Cake", icon: "ubuntu", color: "#e95420", sessions: sessions.count, online: true, folded: false,
-            fold: {}, new: MachineNewMenu(name: "Cake", target: nowhere, sessions: sessions))
-          OtherRex(name: "Cake", reach: .sessions(sessions), collapsed: [], toggle: { _ in }, target: nowhere)
-          RexHostHeader(
-            name: "Mac M1", icon: "laptop", color: "#c586c0", sessions: 0, online: false, folded: false, fold: {})
-          OtherRex(
-            name: "Mac M1", reach: .offline("Mac M1 didn't answer."), collapsed: [], toggle: { _ in }, target: nowhere)
+      NavigationStack {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 0) {
+            RexHostHeader(
+              name: "Cake", icon: "ubuntu", color: "#e95420", sessions: sessions.count, online: true, folded: false,
+              fold: {}, new: MachineNewMenu(name: "Cake", target: nowhere, sessions: sessions))
+            OtherRex(name: "Cake", reach: .sessions(sessions), collapsed: [], toggle: { _ in }, target: nowhere)
+            RexHostHeader(
+              name: "Mac M1", icon: "laptop", color: "#c586c0", sessions: 0, online: false, folded: false, fold: {})
+            OtherRex(
+              name: "Mac M1", reach: .offline("Mac M1 didn't answer."), collapsed: [], toggle: { _ in }, target: nowhere
+            )
+          }
+          .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 16)
+        .screenBackground()
       }
-      .screenBackground()
       .environment(app),
       named: "linked-rex-hosts")
   }

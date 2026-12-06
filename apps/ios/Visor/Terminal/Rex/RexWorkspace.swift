@@ -169,7 +169,7 @@ final class RexList {
 
   var failure: String? { error?.localizedDescription }
 
-  func status(of pane: RexSessions.Pane) -> RexStatus { statuses[pane.id] ?? .idle }
+  func status(of pane: RexSessions.Pane) -> RexStatus { statuses[pane.id] ?? pane.status }
 
   func noteActive(_ block: String) {
     if let spot = sessions?.locate(block) {

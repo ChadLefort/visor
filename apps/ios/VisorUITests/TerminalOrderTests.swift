@@ -44,6 +44,20 @@ final class TerminalOrderTests: DemoTestCase {
   }
 
   // oxlint-disable-next-line visor/comments
+  /// A swipe that starts on a machine's header scrolls the list. The text is large so the list is taller than
+  /// the screen.
+  func testScrollsFromAMachineHeader() throws {
+    try visitLinkedTerminals(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
+
+    let glados = labelled("GLaDOS,")
+
+    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
+    XCTAssertTrue(labelled("code,").waitForExistence(timeout: 10), "GLaDOS's Rex didn't list its tabs")
+
+    XCTAssertGreaterThan(scrolled(from: glados), 60, "The list didn't scroll under a swipe from the header")
+  }
+
+  // oxlint-disable-next-line visor/comments
   /// Another Visor's tabs move in that Visor's Rex: GLaDOS's fixture moves its gemini tab first, then back.
   func testMovesATabOnAnotherVisor() throws {
     try visitLinkedTerminals()
@@ -63,6 +77,7 @@ final class TerminalOrderTests: DemoTestCase {
     shot("linked-rex-tab-moved")
 
     try visitLinkedTerminals()
+    XCTAssertTrue(labelled("GLaDOS,").waitForExistence(timeout: 30), "GLaDOS's section didn't show again")
     XCTAssertTrue(reveal(gemini))
     XCTAssertTrue(geminiFirst(), "GLaDOS's Rex didn't keep the order")
 

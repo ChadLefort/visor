@@ -189,12 +189,35 @@ final class TerminalTests: DemoTestCase {
   }
 
   // oxlint-disable-next-line visor/comments
+  /// Another Visor's split tab shows its pane map, and a pane picked from the map opens through that Visor.
+  func testPicksAPaneFromAnotherVisorsMap() throws {
+    try visitLinkedTerminals()
+
+    let map = labelled("Panes:")
+
+    XCTAssertTrue(labelled("GLaDOS,").waitForExistence(timeout: 30), "GLaDOS's section didn't show")
+    XCTAssertTrue(reveal(map), "GLaDOS's split tab showed no pane map")
+    map.press(forDuration: 1)
+
+    let logs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'logs,'")).firstMatch
+
+    XCTAssertTrue(logs.waitForExistence(timeout: 5), "Holding the map didn't show its panes")
+    shot("linked-pane-peek")
+    logs.tap()
+
+    XCTAssertTrue(
+      waitUntil(rexTitle, "label CONTAINS 'fixture · tab 1 · logs'", timeout: 15),
+      "The picked pane didn't open")
+    XCTAssertFalse(app.staticTexts["The pane closed"].waitForExistence(timeout: 3))
+  }
+
+  // oxlint-disable-next-line visor/comments
   /// Another Visor's agent pane chats through that Visor. The second demo's Claude Code pane reads a
   /// transcript seeded in that demo's own home, so a chat opened through the shown Visor shows none of it.
   func testLinkedPaneChats() throws {
     try visitLinkedTerminals(["-terminalOpenAgentsInChat", "NO"])
 
-    let pane = app.buttons.matching(NSPredicate(format: "label CONTAINS 'claude · test-chamber'")).firstMatch
+    let pane = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pane claude · test-chamber'")).firstMatch
 
     XCTAssertTrue(labelled("GLaDOS,").waitForExistence(timeout: 30), "GLaDOS's section didn't show")
     XCTAssertTrue(reveal(pane), "GLaDOS's fixture session didn't list its Claude Code pane")

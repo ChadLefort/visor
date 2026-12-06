@@ -25,7 +25,7 @@ struct GroupHeader<Icon: View>: View {
   var lift: HeaderLift?
   var landing: HeaderLanding?
   @ViewBuilder let icon: () -> Icon
-  @GestureState private var lifted = false
+  @State private var held: CGPoint?
   @State private var dragged = false
 
   var body: some View {
@@ -40,11 +40,7 @@ struct GroupHeader<Icon: View>: View {
           .background(tint?.opacity(0.18) ?? Palette.panelLight, in: .capsule)
         Spacer(minLength: 0)
       }
-      .contentShape(.rect)
-      .onTapGesture(perform: fold)
-      .gesture(hold)
-      .sensoryFeedback(.impact, trigger: lifted) { !$0 && $1 }
-      .onChange(of: lifted) { _, now in if !now { lift?.moved(nil) } }
+      .overlay { ScrollHold(duration: .milliseconds(500), tapped: fold, changed: hold) }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("\(title), \(count) \(counting)")
       .accessibilityValue(closed ? "Folded" : "Open")
@@ -66,31 +62,28 @@ struct GroupHeader<Icon: View>: View {
     .headerLanding(landing)
   }
 
-  private var hold: some Gesture {
-    LongPressGesture(minimumDuration: 0.5)
-      .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
-      .updating($lifted) { value, state, _ in
-        if case .second(true, _) = value { state = true }
-      }
-      .onChanged { value in
-        guard case .second(true, let drag?) = value, let lift, dragged || abs(drag.translation.height) > 8 else {
-          return
-        }
+  private func hold(_ state: UIGestureRecognizer.State, at point: CGPoint) {
+    switch state {
+    case .began:
+      held = point
+    case .changed:
+      guard let lift, let held, dragged || abs(point.y - held.y) > 8 else { return }
 
-        dragged = true
-        lift.moved(drag.location)
-      }
-      .onEnded { value in
-        defer { dragged = false }
+      dragged = true
+      lift.moved(point)
+    case .ended:
+      if dragged { lift?.dropped(point) } else { edit?() }
 
-        guard case .second(true, let drag) = value else { return }
+      letGo()
+    default:
+      letGo()
+    }
+  }
 
-        if dragged, let drag, let lift {
-          lift.dropped(drag.location)
-        } else {
-          edit?()
-        }
-      }
+  private func letGo() {
+    lift?.moved(nil)
+    held = nil
+    dragged = false
   }
 }
 

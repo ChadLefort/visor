@@ -7,16 +7,18 @@ final class RexPaneMover {
   let session: String
   let block: String
   let name: String
+  let target: RexTarget?
   var move: RexPaneMove?
   @ObservationIgnored var maps: [String: CGRect] = [:]
   @ObservationIgnored var titles: [String: CGRect] = [:]
   @ObservationIgnored var strip = CGRect.null
   @ObservationIgnored private let ticks = UISelectionFeedbackGenerator()
 
-  init(session: String, block: String, name: String) {
+  init(session: String, block: String, name: String, target: RexTarget?) {
     self.session = session
     self.block = block
     self.name = name
+    self.target = target
   }
 
   func track(_ point: CGPoint, in session: RexSessions.Session) {
@@ -53,8 +55,10 @@ final class RexPaneMover {
 }
 
 extension View {
-  func rexPaneMovable(_ pane: RexSessions.Pane, name: String, in session: RexSessions.Session) -> some View {
-    modifier(RexPaneMovable(pane: pane, name: name, session: session.id))
+  func rexPaneMovable(
+    _ pane: RexSessions.Pane, name: String, in session: RexSessions.Session, on target: RexTarget?
+  ) -> some View {
+    modifier(RexPaneMovable(pane: pane, name: name, session: session.id, target: target))
   }
 }
 
@@ -71,9 +75,9 @@ extension AppModel {
     let pane = RexPaneDrag(session: mover.session, block: mover.block)
 
     switch mover.move {
-    case .split(let target, let side): rexMove(pane, onto: target, side: side)
-    case .breakOut: rexBreakOut(pane)
-    case .reorder(let window, _, let order): moveRexTab(window, to: order, in: mover.session)
+    case .split(let anchor, let side): rexMove(pane, onto: anchor, side: side, on: mover.target)
+    case .breakOut: rexBreakOut(pane, on: mover.target)
+    case .reorder(let window, _, let order): moveRexTab(window, to: order, in: mover.session, on: mover.target)
     case .putBack, nil: return
     }
 
@@ -86,6 +90,7 @@ private struct RexPaneMovable: ViewModifier {
   let pane: RexSessions.Pane
   let name: String
   let session: String
+  let target: RexTarget?
 
   func body(content: Content) -> some View {
     content
@@ -104,7 +109,7 @@ private struct RexPaneMovable: ViewModifier {
         switch dragging.phase {
         case .initial, .active:
           if app.paneMove?.block != pane.id {
-            app.paneMove = RexPaneMover(session: session, block: pane.id, name: name)
+            app.paneMove = RexPaneMover(session: session, block: pane.id, name: name, target: target)
           }
         case .ending(let operation), .ended(let operation):
           app.endPaneMove(dropped: operation == .copy || operation == .move)
@@ -122,8 +127,10 @@ struct RexPaneMoveView: View {
   @State private var shown = false
   @State private var origin = CGPoint.zero
 
+  private var list: RexList { app.rexList(for: mover.target?.member) }
+
   var body: some View {
-    let session = app.rex.sessions?.sessions.first { $0.id == mover.session }
+    let session = list.sessions?.sessions.first { $0.id == mover.session }
     let out = mover.move == .breakOut
 
     ZStack {
@@ -163,7 +170,7 @@ struct RexPaneMoveView: View {
     }
     .dropDestination(for: RexPaneDrag.self) { _, _ in app.endPaneMove(dropped: true) }
     .onDropSessionUpdated { dropping in
-      guard let session = app.rex.sessions?.sessions.first(where: { $0.id == mover.session }) else { return }
+      guard let session = list.sessions?.sessions.first(where: { $0.id == mover.session }) else { return }
 
       mover.track(CGPoint(x: origin.x + dropping.location.x, y: origin.y + dropping.location.y), in: session)
     }
@@ -219,7 +226,7 @@ struct RexPaneMoveView: View {
         mover.maps[window.id] = $0
       } tile: { pane, index, frame in
         RexBigTile(
-          pane: pane, name: pane.name(index), detail: app.rex.status(of: pane).label ?? pane.program,
+          pane: pane, name: pane.name(index), detail: list.status(of: pane).label ?? pane.program,
           size: frame.size, look: pane.id == mover.block ? .moving : .plain,
           current: pane.id == mover.block && mover.move == .putBack
         )

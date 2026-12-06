@@ -128,6 +128,17 @@ class DemoTestCase: XCTestCase {
     start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 140)))
   }
 
+  func scrolled(from element: XCUIElement) -> CGFloat {
+    let top = element.frame.minY
+
+    element.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+      .press(
+        forDuration: 0.05, thenDragTo: element.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: -4)),
+        withVelocity: .slow, thenHoldForDuration: 0.3)
+
+    return top - element.frame.minY
+  }
+
   func labelled(_ prefix: String) -> XCUIElement {
     app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
   }

@@ -32,6 +32,20 @@ final class ChatsTests: DemoTestCase {
     XCTAssertNotEqual(chambersFirst, wasFirst)
   }
 
+  // oxlint-disable-next-line visor/comments
+  /// A tap on a header folds its group, and a swipe from it scrolls the list. The demo's chats run only a little
+  /// past the screen, so the list has little room to move.
+  func testFoldsAndScrollsFromAProjectHeader() throws {
+    openChats()
+
+    chambers.tap()
+    XCTAssertTrue(waitUntil(chambers, "value == 'Folded'"), "A tap didn't fold the group")
+    chambers.tap()
+    XCTAssertTrue(waitUntil(chambers, "value == 'Open'"), "A second tap didn't open the group")
+
+    XCTAssertGreaterThan(scrolled(from: chambers), 20, "The list didn't scroll under a swipe from the header")
+  }
+
   func testHoldingAHeaderWithoutMovingStillEdits() throws {
     openChats()
 
