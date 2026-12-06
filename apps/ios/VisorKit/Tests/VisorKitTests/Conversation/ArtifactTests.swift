@@ -108,3 +108,16 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
   #expect(item.claudeArtifacts(latest: [latest.id: latest]) == [latest])
   #expect(item.claudeArtifacts(latest: [:]) == [stale])
 }
+
+@Test func readsTheLatestArtifactsOnlyForARowThatHasSome() {
+  let reply = TimelineItem.message(Message(id: "a1", role: .assistant, text: "Done."))
+  var read = false
+  let latest = {
+    read = true
+
+    return [String: ClaudeArtifact]()
+  }
+
+  #expect(reply.claudeArtifacts(latest: latest()).isEmpty)
+  #expect(!read)
+}
