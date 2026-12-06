@@ -146,12 +146,12 @@ final class PerformanceTests: DemoTestCase {
 
   // oxlint-disable-next-line visor/comments
   /// From the start of the demo's 20 KB reply to "explain every chamber" until it finishes, with two
-  /// flicks back through the long chat on the way. The flicks close the composer, and opening it shows
-  /// Stop again.
+  /// flicks back through the long chat on the way. The flicks close the composer and its Stop, so the
+  /// title's Working says when the reply ends.
   func testStreamReplyWhileScrolling() throws {
     try requireWritableDemo()
 
-    let stop = app.buttons["Stop"].firstMatch
+    let working = app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS 'Working'")).firstMatch
     let composer = app.buttons["composer-field"]
 
     openChats()
@@ -163,13 +163,12 @@ final class PerformanceTests: DemoTestCase {
 
       app.typeText("Explain every chamber at length.")
       app.buttons["Send"].tap()
-      XCTAssertTrue(stop.waitForExistence(timeout: 10), "The reply didn't start")
+      XCTAssertTrue(working.waitForExistence(timeout: 10), "The reply didn't start")
       startMeasuring()
 
       for _ in 0..<2 { app.swipeDown(velocity: .fast) }
 
-      composer.tap()
-      XCTAssertTrue(stop.waitForNonExistence(timeout: 60), "The reply didn't finish")
+      XCTAssertTrue(working.waitForNonExistence(timeout: 60), "The reply didn't finish")
       stopMeasuring()
       backToChats()
       longChatRow().tap()
