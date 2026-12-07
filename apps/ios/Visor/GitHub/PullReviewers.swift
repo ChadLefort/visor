@@ -13,14 +13,32 @@ struct PullReviewersSection: View {
 
   var body: some View {
     if !detail.reviewers.isEmpty || open {
-      Section {
-        if detail.reviewers.isEmpty { Text("No reviewers yet.").foregroundStyle(Palette.dim) }
+      HStack {
+        Text("Reviewers")
+        Spacer()
+
+        if open {
+          Button("Request", systemImage: "person.badge.plus") { picking = true }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .foregroundStyle(Palette.accent)
+            .accessibilityLabel("Request a reviewer")
+        }
+      }
+      .cardTitle()
+      .sheet(isPresented: $picking) {
+        ReviewerPickerSheet(repository: repository, detail: detail, changed: changed)
+      }
+
+      SwipeCard(inset: 50) {
+        if detail.reviewers.isEmpty { Text("No reviewers yet.").foregroundStyle(Palette.dim).cardRowSurface() }
 
         ForEach(detail.reviewers) { reviewer in
           row(reviewer)
+            .cardRowSurface()
             .iconSwipeActions {
               if open && reviewer.state == .requested {
-                Button("Remove", systemImage: "person.badge.minus", role: .destructive) { removing = reviewer }
+                Button("Remove", systemImage: "person.badge.minus") { removing = reviewer }
                   .swipe(.destroy)
               } else if open {
                 Button("Ask again", systemImage: "arrow.clockwise") {
@@ -29,7 +47,6 @@ struct PullReviewersSection: View {
                 .swipe(.other)
               }
             }
-            .swipeRowBackground(row: reviewer.id, of: detail.reviewers.map(\.id))
             .confirmationDialog(
               "Take back the review request for \(Self.name(reviewer))?", isPresented: $removing.presents(reviewer),
               titleVisibility: .visible
@@ -39,22 +56,7 @@ struct PullReviewersSection: View {
               }
             }
         }
-      } header: {
-        HStack {
-          Text("Reviewers")
-          Spacer()
-
-          if open {
-            Button("Request", systemImage: "person.badge.plus") { picking = true }
-              .labelStyle(.iconOnly)
-              .accessibilityLabel("Request a reviewer")
-          }
-        }
-        .sheet(isPresented: $picking) {
-          ReviewerPickerSheet(repository: repository, detail: detail, changed: changed)
-        }
       }
-      .listRowBackground(Palette.panel)
     }
   }
 

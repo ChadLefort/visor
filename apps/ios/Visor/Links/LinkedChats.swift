@@ -12,25 +12,28 @@ struct LinkedChats: View {
   @State private var linking = false
 
   var body: some View {
-    Section("Chats") {
+    Text("Chats").cardTitle()
+
+    SwipeCard(inset: 56) {
       ForEach(linked) { item in
         Button {
           app.path.append(.conversation(item.key))
         } label: {
           LinkRow(choice: .chat(LinkChat(item)), linked: false)
         }
+        .buttonStyle(CardRowStyle())
       }
 
       LinkButton { linking = true }
-        .sheet(isPresented: $linking) {
-          LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
-            guard case .chat(let chat) = choice else { return false }
-
-            return await change(chat, set: set)
-          }
-        }
+        .buttonStyle(CardRowStyle())
     }
-    .listRowBackground(Palette.panel)
+    .sheet(isPresented: $linking) {
+      LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
+        guard case .chat(let chat) = choice else { return false }
+
+        return await change(chat, set: set)
+      }
+    }
   }
 
   private enum Through { case link, fixed }

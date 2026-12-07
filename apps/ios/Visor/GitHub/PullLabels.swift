@@ -28,26 +28,30 @@ struct PullLabelsSection: View {
 
   var body: some View {
     if !labels.isEmpty || detail.labelable == true {
-      Section {
-        if labels.isEmpty {
-          Text("None yet.").foregroundStyle(Palette.dim)
-        } else {
-          WrappingRow(spacing: 6) { ForEach(labels, id: \.name) { LabelPill(label: $0) } }
-        }
-      } header: {
-        HStack {
-          Text("Labels")
-          Spacer()
+      HStack {
+        Text("Labels")
+        Spacer()
 
-          if detail.labelable == true {
-            Button("Edit") { editing = true }.font(.subheadline).accessibilityLabel("Edit labels")
-          }
-        }
-        .sheet(isPresented: $editing) {
-          PullLabelsSheet(repository: repository, number: detail.pull.number, labels: labels, changed: changed)
+        if detail.labelable == true {
+          Button("Edit") { editing = true }
+            .font(.subheadline)
+            .buttonStyle(.borderless)
+            .foregroundStyle(Palette.accent)
+            .accessibilityLabel("Edit labels")
         }
       }
-      .listRowBackground(Palette.panel)
+      .cardTitle()
+      .sheet(isPresented: $editing) {
+        PullLabelsSheet(repository: repository, number: detail.pull.number, labels: labels, changed: changed)
+      }
+
+      SwipeCard(inset: 16) {
+        if labels.isEmpty {
+          Text("None yet.").foregroundStyle(Palette.dim).cardRowSurface()
+        } else {
+          WrappingRow(spacing: 6) { ForEach(labels, id: \.name) { LabelPill(label: $0) } }.cardRowSurface()
+        }
+      }
     }
   }
 }
