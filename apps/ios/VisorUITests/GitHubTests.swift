@@ -7,7 +7,9 @@ final class GitHubTests: DemoTestCase {
     XCTAssertTrue(labelled("Loading pull requests").waitForNonExistence(timeout: 15))
 
     XCTAssertTrue(labelled("Stack #7").exists, "The stack wasn't gathered")
-    XCTAssertTrue(labelled("2 of 3 in stack #7").exists, "A part doesn't say its place in the stack")
+    XCTAssertTrue(
+      app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '2 of 3 in stack #7'")).firstMatch
+        .exists, "A part doesn't say its place in the stack")
     shot("github-pulls")
 
     let reviews = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reviews'")).firstMatch

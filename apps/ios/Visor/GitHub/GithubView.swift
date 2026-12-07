@@ -11,6 +11,7 @@ struct GithubView: View {
   @State private var everyHistoryRead = [PullState.merged: Resource<[GithubPull]>(), .closed: Resource<[GithubPull]>()]
   @State private var filter = ""
   @State private var narrowing = GithubListFilter()
+  @State private var expandedStacks: [String: Bool] = [:]
 
   enum Tab: String, CaseIterable {
     case mine = "Your PRs"
@@ -20,23 +21,18 @@ struct GithubView: View {
   }
 
   var body: some View {
-    List {
+    CardList {
       if tab == .actions ? runsRead.loading : tab == .all ? everyRead.loading : pullsRead.loading {
-        Section {
-          RepositoryHeading(name: "visor/app", count: 5).ghost()
-
-          Group {
-            if tab == .actions {
-              ForEach(Array(GhostSamples.runs.enumerated()), id: \.offset) { index, run in
-                ActionsRunRow(run: run).ghostRow(index, label: "Loading runs")
-              }
-            } else {
-              ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
-                PullRow(pull: pull).ghostRow(index, label: "Loading pull requests")
-              }
+        RepositoryCard(name: "visor/app", count: 5, inset: tab == .actions ? 47 : 48, ghost: true) {
+          if tab == .actions {
+            ForEach(Array(GhostSamples.runs.enumerated()), id: \.offset) { index, run in
+              ActionsRunRow(run: run).ghostRow(index, label: "Loading runs")
+            }
+          } else {
+            ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
+              PullRow(pull: pull).ghostRow(index, label: "Loading pull requests").cardRowSurface()
             }
           }
-          .listRowBackground(Palette.panel)
         }
       }
 
@@ -44,26 +40,23 @@ struct GithubView: View {
 
       if tab == .actions {
         ForEach(byRepository(narrowedRuns.shown), id: \.repository) { group in
-          RepositoryCard(name: group.repository, count: group.runs.count) {
+          RepositoryCard(name: group.repository, count: group.runs.count, inset: 47) {
             ForEach(group.runs) { ActionsRunRow(run: $0) }
           }
         }
       } else {
         ForEach(GithubPulls.byRepository(narrowedPulls.shown), id: \.repository) { group in
-          RepositoryCard(name: group.repository, count: group.pulls.count) {
+          RepositoryCard(name: group.repository, count: group.pulls.count, inset: 48) {
             ForEach(GithubPulls.entries(group.pulls)) { entry in
               switch entry {
-              case .pull(let pull):
-                PullLink(pull: pull) { await load() }
-                  .swipeRowBackground(row: entry.id, of: GithubPulls.entries(group.pulls).map(\.id))
-              case .stack(let stack): StackRows(stack: stack) { await load() }
+              case .pull(let pull): PullLink(pull: pull) { await load() }
+              case .stack(let stack): stackRows(stack)
               }
             }
           }
         }
       }
     }
-    .listScreen()
     .pageTitle("GitHub")
     .pinnedBar(.top) {
       Picker("List", selection: $tab) {
@@ -179,7 +172,37 @@ struct GithubView: View {
       )
       .font(.footnote)
       .foregroundStyle(historyProblem == nil ? Palette.dim : Palette.red)
-      .listRowBackground(Color.clear)
+      .padding(.horizontal, 16)
+      .padding(.top, 16)
+    }
+  }
+
+  @ViewBuilder
+  private func stackRows(_ stack: PullStackGroup) -> some View {
+    let expanded = expandedStacks[stack.id] ?? stack.attention
+
+    StackHeaderRow(stack: stack, expanded: expanded) {
+      withAnimation(.snappy) { expandedStacks[stack.id] = !expanded }
+    }
+
+    if expanded {
+      ForEach(stack.pulls) { pull in
+        PullLink(pull: pull, step: pull.stack?.position) { await load() }
+      }
+
+      if stack.pulls.last?.stack?.position == 1, let base = stack.pulls.last?.base {
+        HStack(spacing: 8) {
+          StackStep { Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .semibold)) }
+          Text(base).font(.mono(12)).foregroundStyle(Palette.muted)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Palette.panelLight, in: .rect(cornerRadius: 4))
+        }
+        .padding(.leading, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardRowSurface()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Based on \(base)")
+      }
     }
   }
 
@@ -261,12 +284,24 @@ struct GithubView: View {
 private struct RepositoryCard<Rows: View>: View {
   let name: String
   let count: Int
+  let inset: CGFloat
+  var ghost = false
   @ViewBuilder let rows: Rows
 
   var body: some View {
-    Section {
-      RepositoryHeading(name: name, count: count)
-      rows.listRowBackground(Palette.panel)
+    SwipeCard(inset: inset) {
+      Group {
+        if ghost {
+          RepositoryHeading(name: name, count: count).ghost()
+        } else {
+          RepositoryHeading(name: name, count: count)
+        }
+      }
+      .padding(.horizontal, 16)
+      .padding(.vertical, 11)
+      .background(SwipeRowPanel(color: Palette.panelDark))
+
+      rows
     }
   }
 }
@@ -282,9 +317,9 @@ private struct RepositoryHeading: View {
       Text("\(count)").font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
     }
     .font(.subheadline)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
-    .listRowBackground(Palette.panelDark)
   }
 }
 
@@ -337,7 +372,9 @@ private struct PullLink: View {
 
         PullRow(pull: pull)
       }
+      .padding(.leading, step == nil ? 0 : 12)
     }
+    .buttonStyle(CardRowStyle())
     .iconSwipeActions(edge: .leading) {
       ForEach(offered.filter { $0 == .ready || $0 == .draft }) { action in
         Button(PullStatusMenu.shortLabel(action), systemImage: PullStatusMenu.symbol(action)) { change(action) }
@@ -364,46 +401,30 @@ private struct PullLink: View {
   }
 }
 
-private struct StackRows: View {
+private struct StackHeaderRow: View {
   let stack: PullStackGroup
-  let changed: () async -> Void
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var expanded: Bool
-
-  init(stack: PullStackGroup, changed: @escaping () async -> Void) {
-    self.stack = stack
-    self.changed = changed
-    _expanded = State(initialValue: stack.attention)
-  }
+  let expanded: Bool
+  let toggle: () -> Void
 
   var body: some View {
-    DisclosureGroup(isExpanded: $expanded.animation(.snappy)) {
-      ForEach(stack.pulls) { pull in
-        PullLink(pull: pull, step: pull.stack?.position, changed: changed)
-          .swipeRowBackground(row: pull.id, of: stack.pulls.map(\.id))
-      }
-
-      if stack.pulls.last?.stack?.position == 1, let base = stack.pulls.last?.base {
-        HStack(spacing: 8) {
-          StackStep { Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .semibold)) }
-          Text(base).font(.mono(12)).foregroundStyle(Palette.muted)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Palette.panelLight, in: .rect(cornerRadius: 4))
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Based on \(base)")
-      }
-    } label: {
+    Button(action: toggle) {
       HStack(spacing: 8) {
-        Image(systemName: "square.stack.3d.up").foregroundStyle(Palette.muted)
+        Image(systemName: "square.stack.3d.up").foregroundStyle(Palette.muted).accessibilityHidden(true)
         Text("Stack \(stack.number.issueReference)").foregroundStyle(Palette.text)
         Text(stack.pulls.count == stack.size ? "\(stack.size)" : "\(stack.pulls.count) of \(stack.size)")
           .font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
         CheckMark(state: stack.checks, size: 13)
+        Spacer(minLength: 0)
+        Image(systemName: "chevron.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(Palette.dim)
+          .rotationEffect(.degrees(expanded ? 90 : 0))
+          .accessibilityHidden(true)
       }
       .font(.subheadline.weight(.medium))
     }
-    .tint(Palette.dim)
+    .buttonStyle(CardRowStyle())
+    .accessibilityValue(expanded ? "Expanded" : "Collapsed")
   }
 }
 
@@ -469,6 +490,7 @@ struct PullRow: View {
         .padding(.top, 2)
       }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.vertical, 2)
   }
 
@@ -507,6 +529,8 @@ struct ActionsRunRow: View {
           Text(run.branch).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .buttonStyle(CardRowStyle())
   }
 }
