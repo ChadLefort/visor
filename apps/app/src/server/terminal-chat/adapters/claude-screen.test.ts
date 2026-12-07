@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
-import { claudeScreenDraft, claudeScreenQuestion, claudeScreenReplies } from './claude-screen';
+import {
+  claudeEffortConfirmShown,
+  claudeScreenDraft,
+  claudeScreenQuestion,
+  claudeScreenReplies,
+} from './claude-screen';
 
 // Shapes copied from Claude Code's menu as a narrow Rex pane draws it.
 const firstTab = [
@@ -311,5 +316,36 @@ describe('claudeScreenDraft', () => {
     );
     expect(claudeScreenDraft(firstTab)).toBe(undefined);
     expect(claudeScreenDraft(lastTab)).toBe(undefined);
+  });
+});
+
+describe('claudeEffortConfirmShown', () => {
+  // oxlint-disable-next-line visor/comments
+  // Built from the dialog's strings in Claude Code 2.1.337, not captured from a pane.
+  const dialog = [
+    '⏺ Done. The build passes.',
+    '',
+    '─'.repeat(60),
+    ' Change effort level?',
+    ' Your next response will be slower and use more tokens',
+    '',
+    ' This conversation is cached for the current effort level. Switching to',
+    ' \u001b[1mxhigh\u001b[0m means the full history gets re-read.',
+    '',
+    ' \u001b[36m❯\u001b[0m 1. Yes, switch to xhigh',
+    '   2. No, go back',
+    '',
+  ].join('\n');
+
+  test('sees the effort confirmation at the bottom of the screen', () => {
+    expect(claudeEffortConfirmShown(dialog)).toBe(true);
+  });
+
+  test('ignores one the screen has scrolled past or an input box', () => {
+    const rule = '─'.repeat(60);
+    const later = Array.from({ length: 40 }, (_, index) => `⏺ Line ${index}`);
+
+    expect(claudeEffortConfirmShown([dialog, ...later, rule, '❯ ', rule].join('\n'))).toBe(false);
+    expect(claudeEffortConfirmShown([rule, '❯ /effort xhigh', rule].join('\n'))).toBe(false);
   });
 });

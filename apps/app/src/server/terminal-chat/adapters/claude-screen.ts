@@ -146,6 +146,21 @@ export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | und
 };
 
 // oxlint-disable-next-line visor/comments
+// Mid-conversation, `/effort <level>` asks "Change effort level?" since the new level re-reads the
+// cached history. Its "Yes, switch to <level>" has focus.
+const EFFORT_CONFIRM_TITLE = 'Change effort level?';
+const EFFORT_CONFIRM_YES = /Yes, switch to \S+/;
+const DIALOG_LINES = 30;
+
+export const claudeEffortConfirmShown = (screen: string) => {
+  const all = screenLines(screen);
+  const lines = all.slice(0, all.findLastIndex((line) => line.trim()) + 1).slice(-DIALOG_LINES);
+  const title = lines.findLastIndex((line) => line.includes(EFFORT_CONFIRM_TITLE));
+
+  return title >= 0 && lines.slice(title + 1).some((line) => EFFORT_CONFIRM_YES.test(line));
+};
+
+// oxlint-disable-next-line visor/comments
 // Claude Code draws its input between two rules, the first line after `❯`. A draft taller than the
 // box scrolls inside it, and the top rule then says how many lines are above.
 const RULE = /^\s?─{2,}/;

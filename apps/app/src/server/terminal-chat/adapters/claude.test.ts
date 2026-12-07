@@ -596,6 +596,29 @@ test("reads Claude Code's effort from its `/effort` answer, as its transcript wr
   expect(parseClaudeTranscript(jsonl(), 60).thinkingLevel).toBeUndefined();
 });
 
+test('reads the level Claude Code kept or capped an `/effort` at', () => {
+  const answer = (stdout: string) =>
+    parseClaudeTranscript(
+      jsonl({
+        type: 'user',
+        uuid: 'c1',
+        message: {
+          role: 'user',
+          content: `<local-command-stdout>${stdout}</local-command-stdout>`,
+        },
+      }),
+      60,
+    ).thinkingLevel;
+
+  expect(answer('Kept effort level as high')).toBe('high');
+  expect(
+    answer(
+      "Effort 'max' exceeds the cap for Opus set by your settings or organization; set to 'xhigh' instead (this session only): Deeper reasoning than high",
+    ),
+  ).toBe('xhigh');
+  expect(answer("Couldn't set effort level: settings are read-only")).toBeUndefined();
+});
+
 describe('Claude Code subagents', () => {
   const sidechain = (agentId: string, uuid: string, type: string, content: unknown) => ({
     uuid,

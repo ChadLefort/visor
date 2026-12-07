@@ -23,7 +23,12 @@ import {
   trimTitle,
 } from '../normalize';
 import { assertSafeTranscriptFile, readBoundedTail } from '../safe-fs';
-import { claudeScreenDraft, claudeScreenQuestion, claudeScreenReplies } from './claude-screen';
+import {
+  claudeEffortConfirmShown,
+  claudeScreenDraft,
+  claudeScreenQuestion,
+  claudeScreenReplies,
+} from './claude-screen';
 import {
   applyLiveSettings,
   createParseState,
@@ -120,13 +125,19 @@ const recordClaudeModel = (model: string, timestamp: unknown, state: TranscriptP
   recordModel(state, trimmed, timestamp);
 };
 
-// `/effort` answers in the transcript like `Set effort level to xhigh (saved as your default…)`.
-const SET_EFFORT_PATTERN = /^Set effort level to (\w+)/;
+// oxlint-disable-next-line visor/comments
+// `/effort` answers in the transcript like `Set effort level to xhigh (saved as your default…)`,
+// `Effort 'max' exceeds the cap for … set to 'xhigh' instead…` or, turned down at its confirmation,
+// `Kept effort level as high`.
+const SET_EFFORT_PATTERN =
+  /^(?:Set effort level to (\w+)|Kept effort level as (\w+)|Effort '\w+' exceeds the cap .*? set to '(\w+)' instead)/;
 
 const parseClaudeEffort = (rawText: string) => {
   const stdout = LOCAL_STDOUT_TAG.exec(rawText)?.[1];
 
-  return stdout ? SET_EFFORT_PATTERN.exec(Bun.stripANSI(stdout).trim())?.[1] : undefined;
+  const set = stdout ? SET_EFFORT_PATTERN.exec(Bun.stripANSI(stdout).trim()) : null;
+
+  return set ? (set[1] ?? set[2] ?? set[3]) : undefined;
 };
 
 const parseClaudeModelSwitch = (rawText: string): string | undefined => {
@@ -531,6 +542,7 @@ export const claudeAdapter: TranscriptAdapter = {
   screenQuestion: claudeScreenQuestion,
   screenReplies: claudeScreenReplies,
   screenDraft: claudeScreenDraft,
+  commandConfirmation: { command: /^\/effort\s+\S+$/, shown: claudeEffortConfirmShown },
   // oxlint-disable-next-line visor/comments
   // Ctrl+X Ctrl+S is chat:sendNow in any terminal; its Ctrl+Enter binding needs extended keys.
   sendNow: ['\u0018', '\u0013'],

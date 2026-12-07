@@ -27,7 +27,7 @@ import type { Message } from '@visor/shared/types';
 
 import { homeDirectory } from '~/server/runtime/home';
 import { createSerial, serialize } from '~/server/runtime/serialize';
-import { GAP_AFTER_MS } from '~/server/terminals/key-steps';
+import { encodeKeyStep, GAP_AFTER_MS } from '~/server/terminals/key-steps';
 import type { Pause } from '~/server/terminals/key-steps';
 
 import { antigravityAdapter } from './adapters/antigravity';
@@ -920,6 +920,38 @@ const peekTranscript = async (
   };
 };
 
+const CONFIRM_MS = 2000;
+const CONFIRM_POLL_MS = 100;
+
+const confirmCommand = async (
+  { program, readScreen, write }: TypingTarget,
+  steps: readonly TerminalChatKeyStep[],
+  pause: Pause,
+) => {
+  const [typed] = steps;
+
+  if (steps.length !== 2 || typed?.kind !== 'paste' || !program || !readScreen) return;
+
+  const harness = chatHarnessForProgram(await program());
+  const confirmation = harness ? ADAPTERS[harness].commandConfirmation : undefined;
+
+  if (!confirmation?.command.test(typed.text.trim())) return;
+
+  for (let waited = 0; waited < CONFIRM_MS; waited += CONFIRM_POLL_MS) {
+    await pause(CONFIRM_POLL_MS);
+
+    const screen = await Promise.resolve()
+      .then(readScreen)
+      .catch(() => undefined);
+
+    if (screen !== undefined && confirmation.shown(screen)) {
+      await write(encodeKeyStep({ kind: 'key', key: 'enter' }));
+
+      return;
+    }
+  }
+};
+
 const sendQueuedNow = (queued: QueuedPrompts, target: SendNowTarget, pause: Pause) =>
   serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
     const harness = chatHarnessForProgram(await target.program());
@@ -1014,6 +1046,8 @@ export const createTerminalChatService = ({
           { write: target.write, draft: message ? await draftOf(target) : undefined, pause },
           steps,
         );
+
+        if (!message) await confirmCommand(target, steps, pause ?? ((ms) => Bun.sleep(ms)));
       } catch (error) {
         withdraw?.();
 

@@ -61,6 +61,12 @@ type TranscriptAdapterBase = {
   screenQuestion?: (screen: string) => TerminalChatQuestion | undefined;
   screenReplies?: (screen: string) => string[];
   screenDraft?: (screen: string) => string | undefined;
+  // oxlint-disable-next-line visor/comments
+  /**
+   * A dialog a typed command can raise, which Enter accepts: the owner chose the command in chat,
+   * where the terminal's dialog doesn't show.
+   */
+  commandConfirmation?: { command: RegExp; shown: (screen: string) => boolean };
   subagents?: (session: TranscriptCandidate, home: string) => Promise<SubagentListing>;
   sendNow?: readonly string[];
   /** The session a running CLI process is in, for a harness that records it per process. */

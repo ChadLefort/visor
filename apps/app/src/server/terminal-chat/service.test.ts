@@ -634,3 +634,43 @@ test("shows a background task's notice once, as the transcript's note, and the r
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+const effortDialog = [
+  ' Change effort level?',
+  ' This conversation is cached for the current effort level.',
+  ' ❯ 1. Yes, switch to max',
+  '   2. No, go back',
+].join('\n');
+
+const typeCommand = async (program: string, text: string, screens: readonly string[]) => {
+  const writes: string[] = [];
+  let reads = 0;
+
+  await createTerminalChatService({ pause: async () => {} }).typeMessage(
+    {
+      paneKey: 'rex:session:block',
+      write: (data) => writes.push(data),
+      program: async () => program,
+      readScreen: () => screens[Math.min(reads++, screens.length - 1)],
+    },
+    [{ kind: 'paste', text }, ENTER],
+  );
+
+  return writes;
+};
+
+test("accepts Claude Code's effort confirmation once it shows", async () => {
+  expect(await typeCommand('claude', '/effort max', ['', '', effortDialog])).toEqual([
+    '\u001b[200~/effort max\u001b[201~',
+    '\r',
+    '\r',
+  ]);
+});
+
+test('presses nothing more when no confirmation shows, or for other commands and agents', async () => {
+  const typedOnce = (text: string) => ['\u001b[200~' + text + '\u001b[201~', '\r'];
+
+  expect(await typeCommand('claude', '/effort max', [''])).toEqual(typedOnce('/effort max'));
+  expect(await typeCommand('claude', '/compact', [effortDialog])).toEqual(typedOnce('/compact'));
+  expect(await typeCommand('pi', '/effort max', [effortDialog])).toEqual(typedOnce('/effort max'));
+});
