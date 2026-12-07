@@ -27,20 +27,8 @@ import {
 
 import { CardIcon } from './CardIcon';
 import { KINDS, stateText } from './kinds';
-import { CARD_DRAG, NIGHT_SCREEN } from './layout-editor';
+import { CARD_DRAG, CARD_LIBRARY, NIGHT_SCREEN } from './layout-editor';
 import { Segmented } from './Segmented';
-
-const LIBRARY: { kind: FrameCardKind; label: string; hint: string }[] = [
-  { kind: 'needs', label: 'Needs you', hint: "What's waiting on you" },
-  { kind: 'events', label: 'Events', hint: 'Today, then tomorrow' },
-  { kind: 'calendar', label: 'Calendar', hint: 'Month, week and agenda' },
-  { kind: 'todos', label: 'Todos', hint: 'Open ones, soonest first' },
-  { kind: 'working', label: 'Working', hint: 'Agents and next crons' },
-  { kind: 'weather-now', label: 'Weather', hint: 'Now, next hours or days' },
-  { kind: 'clock', label: 'Clock', hint: 'Time and date' },
-  { kind: 'server', label: 'Server', hint: 'One of Beszel’s systems' },
-  { kind: 'containers', label: 'Busiest containers', hint: 'Across every server' },
-];
 
 type PanelProps = {
   screen: string;
@@ -59,7 +47,7 @@ const SERVER_KINDS: ReadonlySet<FrameCardKind> = new Set(['server', 'containers'
 const Cards: FC<PanelProps> = ({ idle, servers, onAdd }) => {
   const kinds: readonly string[] = FRAME_IDLE_KINDS;
 
-  const items = LIBRARY.filter(
+  const items = CARD_LIBRARY.filter(
     ({ kind }) => (!idle || kinds.includes(kind)) && (servers || !SERVER_KINDS.has(kind)),
   );
 

@@ -33,6 +33,18 @@ export const IDLE_SCREEN = 'idle';
 
 export const NIGHT_SCREEN = 'night';
 
+export const CARD_LIBRARY: { kind: FrameCardKind; label: string; hint: string }[] = [
+  { kind: 'needs', label: 'Needs you', hint: "What's waiting on you" },
+  { kind: 'events', label: 'Events', hint: 'Today, then tomorrow' },
+  { kind: 'calendar', label: 'Calendar', hint: 'Month, week and agenda' },
+  { kind: 'todos', label: 'Todos', hint: 'Open ones, soonest first' },
+  { kind: 'working', label: 'Working', hint: 'Agents and next crons' },
+  { kind: 'weather-now', label: 'Weather', hint: 'Now, next hours or days' },
+  { kind: 'clock', label: 'Clock', hint: 'Time and date' },
+  { kind: 'server', label: 'Server', hint: 'One of Beszel’s systems' },
+  { kind: 'containers', label: 'Busiest containers', hint: 'Across every server' },
+];
+
 export const CARD_LABELS: Record<FrameCardKind, string> = {
   needs: 'Needs you',
   events: 'Events',

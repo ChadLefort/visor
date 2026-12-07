@@ -2,6 +2,7 @@ import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skele
 import type { FC, ReactNode } from 'react';
 
 import { FrameStage } from './FrameStage';
+import { CARD_LIBRARY } from './layout-editor';
 
 const ShotBone: FC<{ index: number }> = ({ index }) => (
   <span className="se-shot" style={wave(index)}>
@@ -48,7 +49,7 @@ const AddBones: FC = () => (
       </div>
     </div>
     <div className="se-kinds">
-      {range(8).map((index) => (
+      {range(CARD_LIBRARY.length).map((index) => (
         <span key={index} className="se-kind" style={wave(index)}>
           <span className="se-kind-icon" />
           <span className="se-skeleton-text">
