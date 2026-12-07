@@ -27,7 +27,7 @@ final class GitHubTests: DemoTestCase {
 
     visit("visor://github/aperture/test-chambers/pull/121")
 
-    let pull = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH '#121 '")).firstMatch
+    let pull = app.navigationBars["#121"]
     let files = app.buttons["pull-files"].firstMatch
 
     XCTAssertTrue(pull.waitForExistence(timeout: 15), "The pull request never loaded")
@@ -58,7 +58,7 @@ final class GitHubTests: DemoTestCase {
     shot("github-pull-stack")
     top.tap()
     XCTAssertTrue(
-      app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH '#124 '")).firstMatch
+      app.navigationBars["#124"]
         .waitForExistence(timeout: 15), "The stack's top part never opened")
 
     visit("visor://github/aperture/test-chambers/runs/9001")
