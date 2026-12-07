@@ -120,17 +120,33 @@ struct CalendarView: View {
   private var agenda: some View {
     let day = days.on(selected)
 
-    return List {
-      ForEach(problems, id: \.self) { problem in
-        Label(problem, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Palette.yellow)
-          .listRowBackground(Palette.panel)
+    return CardList {
+      if !problems.isEmpty {
+        SwipeCard(inset: 16) {
+          ForEach(problems, id: \.self) { problem in
+            Label(problem, systemImage: "exclamationmark.triangle")
+              .font(.subheadline)
+              .foregroundStyle(Palette.yellow)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .cardRowSurface()
+          }
+        }
       }
 
-      Section {
+      Text(DayHeading.of(selected))
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(isToday(selected) ? Palette.accent : Palette.muted)
+        .cardHeader()
+
+      SwipeCard(inset: 32) {
         if loading, let event = GhostSamples.events.first {
-          EventRow(event: event).ghostRow(0, label: "Loading the calendar")
+          EventRow(event: event).ghostRow(0, label: "Loading the calendar").cardRowSurface()
         } else if day.isEmpty {
-          Text("Nothing on").font(.subheadline).foregroundStyle(Palette.dim)
+          Text("Nothing on")
+            .font(.subheadline)
+            .foregroundStyle(Palette.dim)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardRowSurface()
         } else {
           ForEach(day) { event in
             Button {
@@ -138,21 +154,17 @@ struct CalendarView: View {
             } label: {
               EventRow(event: event)
             }
+            .buttonStyle(CardRowStyle())
             .iconSwipeActions(edge: .trailing, allowsFullSwipe: false) {
               if case .visor = event.source {
                 Button("Delete", systemImage: "trash", role: .destructive) { deleting = event }.swipe(.destroy)
               }
             }
-            .swipeRowBackground(row: event.id, of: day.map(\.id))
             .eventDeletion(event, isPresented: $deleting.presents(event)) { Task { await load() } }
           }
         }
-      } header: {
-        Text(DayHeading.of(selected)).foregroundStyle(isToday(selected) ? Palette.accent : Palette.muted)
       }
-      .listRowBackground(Palette.panel)
     }
-    .listScreen()
     .refreshable {
       await load()
       await loadPlanned()
