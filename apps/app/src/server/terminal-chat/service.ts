@@ -387,8 +387,10 @@ const writtenReply = (messages: readonly Message[], reply: string) => {
   );
 };
 
+// oxlint-disable-next-line visor/comments
+// Its letters name a reply, since the pane wraps it again whenever its width changes.
 const screenMessage = (reply: string): Message => ({
-  id: `screen-reply-${createHash('sha256').update(reply).digest('hex').slice(0, 16)}`,
+  id: `screen-reply-${createHash('sha256').update(letters(reply)).digest('hex').slice(0, 16)}`,
   role: 'assistant',
   text: reply,
 });

@@ -200,6 +200,12 @@ const TASK_NOTICE = /^[⏺●]\s+.+\s·\s\d+[hms](?:\s\d+[hms])*$/;
 const BLOCK_STOP = /^(?:[⏺●❯>─]|[✢✳✶✻✽]\s| ?\[[^\]\s]+\] |[·*]\s+\S.*…)/;
 const TOOL_OUTPUT = /^\s*⎿/;
 
+// oxlint-disable-next-line visor/comments
+// Its condensed tool calls draw no `⏺` either: a call that runs shows `Running …` over its `⎿` output, and
+// finished ones fold into a row such as `Read 2 files, ran 1 shell command · 1 failed`, a paragraph under the reply.
+const TOOL_GROUP =
+  /^\s*[A-Z][a-z]+(?: for)? \d+ [a-z ]+(?:, [a-z]+(?: for)? \d+ [a-z ]+)*(?: · \d+ failed)?$/;
+
 const screenSummary = (lines: readonly string[]) => {
   const end = lines.findLastIndex((line) => SUMMARY_END.test(line));
   const start = lines.slice(0, end + 1).findLastIndex((line) => SUMMARY_START.test(line));
@@ -225,16 +231,25 @@ const blockEnd = (lines: readonly string[], start: number) => {
   return end;
 };
 
+const replyLines = (block: readonly string[]) => {
+  const tool = block.findIndex((line) => TOOL_OUTPUT.test(line) || TOOL_GROUP.test(line));
+
+  if (tool < 0) return block;
+
+  const gap = block.slice(0, tool).findLastIndex((line) => !line.trim());
+
+  return gap < 0 ? undefined : block.slice(0, gap);
+};
+
 const screenReply = (lines: readonly string[]) => {
   for (let start = lines.length - 1; start >= 0; start -= 1) {
     const first = lines[start] ?? '';
 
     if (!BLOCK_START.test(first) || TOOL_CALL.test(first) || TASK_NOTICE.test(first)) continue;
 
-    const end = blockEnd(lines, start);
-    const block = lines.slice(start, end);
+    const block = replyLines(lines.slice(start, blockEnd(lines, start)));
 
-    if (block.some((line) => TOOL_OUTPUT.test(line) || SUMMARY_END.test(line))) continue;
+    if (!block || block.some((line) => SUMMARY_END.test(line))) continue;
 
     const text = [
       first.replace(BLOCK_START, ''),

@@ -279,6 +279,30 @@ describe('claudeScreenReplies', () => {
     expect(claudeScreenReplies(screen)).toEqual(['The run tool needs one more pass.']);
   });
 
+  test('keeps a reply while a condensed tool call runs under it, without the rows of earlier calls', () => {
+    const screen = [
+      '❯ Focus on the feature first',
+      '',
+      '  Read 10 files, listed 1 directory · 5 failed',
+      '',
+      '⏺ Understood: features first. The analysis keeps running in the background, and I will',
+      '  come back to it after.',
+      '',
+      '  Back to the swipe cards.',
+      '',
+      '  Searched for 1 pattern, read 4 files',
+      '',
+      "  Running cd '/repo' && bun run build…",
+      "  ⎿  $ cd '/repo' && bun run build (3m 17s)",
+      '',
+      '✢ Shenaniganing… (3m 29s · ↓ 16.2k tokens)',
+    ].join('\n');
+
+    expect(claudeScreenReplies(screen)).toEqual([
+      'Understood: features first. The analysis keeps running in the background, and I will\ncome back to it after.\n\nBack to the swipe cards.',
+    ]);
+  });
+
   test('finds nothing on a screen with only tool calls', () => {
     expect(
       claudeScreenReplies('⏺ Bash(ls)\n  ⎿  README.md\n\n⏺ fff - grep (MCP)(query: "x")\n> '),
