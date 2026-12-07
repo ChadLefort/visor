@@ -21,6 +21,7 @@
     "bench:report": "bun run --cwd apps/app bench:report",
     "bench:shift": "bun run --cwd apps/app bench:shift",
     "bench:git": "bun run --cwd apps/app bench:git",
+    "bench:export-chat": "bun run --cwd apps/app bench:export-chat",
     "build": "bun run frame:build && bun run --cwd apps/app build && bun run typecheck && bun run cli:build && bun run extension:build",
     "start": "bun run --cwd apps/app start",
     "setup": "bun run --cwd apps/app setup",
@@ -51,6 +52,7 @@
     "ios:snapshots": "bun tooling/ios/ios-snapshots.ts",
     "ios:dsyms": "bun tooling/ios/ios-dsyms.ts",
     "ios:bench": "bun tooling/ios/ios-bench.ts",
+    "ios:ui": "bun tooling/ios/ios-ui.ts",
     "test:browser:affected": "bun tooling/test-lanes/browser-affected.ts",
     "test:ci": "bun tooling/test-lanes/test-lanes.ts --parallel=1 && bun run frame:test:kotlin && bun run test:swift",
     "test:timings": "bun tooling/test-lanes/test-lanes.ts --parallel=4 --update-timings",
@@ -129,6 +131,7 @@
     "zod": "4.6.7"
   },
   "overrides": {
+    "bun-types": "1.4.5-canary.20261207T141113",
     "d3-selection": "3.0.1",
     "d3-zoom": "3.0.1",
     "glob": "14.0.2"

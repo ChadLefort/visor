@@ -1,27 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { ASSETS } from './assets';
-import { fileHash, readManifest, ROOT, sourceHash } from './renders';
-
-const encoder = new TextEncoder();
-
-const same = (path: string, expected: Uint8Array) => {
-  try {
-    return Buffer.compare(readFileSync(join(ROOT, path)), expected) === 0;
-  } catch {
-    return false;
-  }
-};
+import { sameContents } from './contents';
+import { fileHash, readManifest, sourceHash } from './renders';
 
 export const brandDrift = () => {
   const manifest = readManifest();
 
   return ASSETS.flatMap((asset) => {
     if ('contents' in asset) {
-      const contents = asset.contents();
-
-      return same(asset.path, typeof contents === 'string' ? encoder.encode(contents) : contents)
+      return sameContents(asset.path, asset.contents())
         ? []
         : [`${asset.path} differs from its template`];
     }

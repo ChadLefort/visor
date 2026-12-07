@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { ASSETS } from './assets';
+import { sameContents } from './contents';
 import { rasterize } from './rasterize';
 import { fileHash, outputHash, readManifest, ROOT, sourceHash, writeManifest } from './renders';
 
@@ -26,7 +27,13 @@ const stale = ASSETS.flatMap((asset) => {
   return force || !current ? [{ path: asset.path, shot, source }] : [];
 });
 
-for (const asset of ASSETS) if ('contents' in asset) await write(asset.path, asset.contents());
+for (const asset of ASSETS) {
+  if (!('contents' in asset)) continue;
+
+  const contents = asset.contents();
+
+  if (!sameContents(asset.path, contents)) await write(asset.path, contents);
+}
 
 const images = await rasterize(
   ROOT,
