@@ -1,11 +1,6 @@
 import Foundation
 
-public struct StreamSnapshot: Decodable, Sendable {
-  public let revision: Int
-  public let value: [String: JSONValue]
-}
-
-public struct SnapshotPatch: Decodable, Sendable {
+public struct SnapshotPatch<Item: Decodable & Sendable>: Decodable, Sendable {
   public struct TextAppend: Decodable, Sendable {
     public let key: String
     /// Where the tail goes, in UTF-16 code units, as JavaScript counts a string's length.
@@ -23,7 +18,7 @@ public struct SnapshotPatch: Decodable, Sendable {
 
   public struct Append: Decodable, Sendable {
     public let from: Int
-    public let items: [JSONValue]
+    public let items: [Item]
   }
 
   public let revision: Int
@@ -49,46 +44,66 @@ public struct SnapshotPatch: Decodable, Sendable {
       throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Bad patch"))
     }
   }
+
+  public var onlyGrowsText: Bool { drop == nil && append == nil && set.isEmpty && unset.isEmpty }
+
+  public var keepsList: Bool { drop == nil && append == nil }
+
+  public func list(_ list: [Item]) -> [Item]? {
+    guard (drop ?? 0) <= list.count else { return nil }
+
+    var list = list
+
+    if let drop { list.removeFirst(drop) }
+
+    if let append {
+      guard append.from <= list.count else { return nil }
+
+      list = Array(list.prefix(append.from)) + append.items
+    }
+
+    return list
+  }
+
+  public func fields(_ base: [String: JSONValue], split: String) -> [String: JSONValue]? {
+    let removed = Set(unset)
+    var tails: [String: String] = [:]
+
+    for append in text ?? [] {
+      guard
+        case .string(let current) = base[append.key],
+        current.utf16.count == append.from,
+        append.key != split,
+        tails[append.key] == nil,
+        set[append.key] == nil,
+        !removed.contains(append.key)
+      else { return nil }
+
+      tails[append.key] = current + append.tail
+    }
+
+    var value = base
+
+    for (key, entry) in set { value[key] = entry }
+
+    for (key, text) in tails { value[key] = .string(text) }
+
+    value.removeValue(forKey: split)
+
+    for key in removed { value.removeValue(forKey: key) }
+
+    return value
+  }
 }
 
 public func applyPatch(
-  _ base: [String: JSONValue], _ patch: SnapshotPatch, split: String
+  _ base: [String: JSONValue], _ patch: SnapshotPatch<JSONValue>, split: String
 ) -> [String: JSONValue]? {
-  guard case .array(var list) = base[split], (patch.drop ?? 0) <= list.count else { return nil }
+  guard
+    case .array(let list) = base[split], let list = patch.list(list), var value = patch.fields(base, split: split)
+  else { return nil }
 
-  if let drop = patch.drop { list.removeFirst(drop) }
-
-  if let append = patch.append {
-    guard append.from <= list.count else { return nil }
-
-    list = Array(list.prefix(append.from)) + append.items
-  }
-
-  let removed = Set(patch.unset)
-  var tails: [String: String] = [:]
-
-  for append in patch.text ?? [] {
-    guard
-      case .string(let current) = base[append.key],
-      current.utf16.count == append.from,
-      append.key != split,
-      tails[append.key] == nil,
-      patch.set[append.key] == nil,
-      !removed.contains(append.key)
-    else { return nil }
-
-    tails[append.key] = current + append.tail
-  }
-
-  var value = base
-
-  for (key, entry) in patch.set { value[key] = entry }
-
-  for (key, text) in tails { value[key] = .string(text) }
-
-  value[split] = .array(list)
-
-  for key in removed { value.removeValue(forKey: key) }
+  if !patch.unset.contains(split) { value[split] = .array(list) }
 
   return value
 }

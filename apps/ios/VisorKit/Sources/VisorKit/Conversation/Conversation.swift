@@ -9,11 +9,36 @@ public enum MessageRole: String, OpenEnum, Sendable {
 public struct ImageAttachment: Codable, Sendable, Hashable {
   public let mimeType: String
   public let data: String
+  // oxlint-disable-next-line visor/comments
+  /// In pixels, turned upright as the picture's EXIF orientation says; nil when its header can't be read.
+  public let pixelSize: CGSize?
+  private let digest: Int
+
+  enum CodingKeys: String, CodingKey { case mimeType, data }
 
   public init(mimeType: String, data: String) {
+    var hasher = Hasher()
+
+    hasher.combine(data)
     self.mimeType = mimeType
     self.data = data
+    pixelSize = Self.pixelSize(base64: data)
+    digest = hasher.finalize()
   }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+
+    self.init(
+      mimeType: try container.decode(String.self, forKey: .mimeType),
+      data: try container.decode(String.self, forKey: .data))
+  }
+
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.digest == rhs.digest && lhs.data.utf8.count == rhs.data.utf8.count && lhs.mimeType == rhs.mimeType
+  }
+
+  public func hash(into hasher: inout Hasher) { hasher.combine(digest) }
 }
 
 public struct Message: Decodable, Sendable, Hashable, Identifiable {

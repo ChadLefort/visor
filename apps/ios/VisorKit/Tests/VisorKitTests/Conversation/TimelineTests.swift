@@ -158,3 +158,43 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
 
   #expect(items.map(\.id) == ["tool:1"])
 }
+
+@Test func keepsItsItemsTheSameAsBuildingThemAfreshAsAConversationGrows() {
+  let picture = ImageAttachment(mimeType: "image/png", data: "iVBORw0KGgo=")
+  let opening = [
+    Message(id: "1", role: .user, text: "Look around"), call("a", "read"), result("a", "read"),
+    call("b", "bash", args: #"{"command":"ls"}"#),
+  ]
+  let shot = Message(
+    id: "rs", role: .tool, text: "", toolName: "browser", toolCallId: "s", toolPhase: "result", images: [picture])
+  let steps: [([Message], [LiveTool], Bool)] = [
+    (opening, [LiveTool(id: "b", name: "bash", arguments: #"{"command":"ls"}"#, output: "a")], true),
+    (opening, [LiveTool(id: "b", name: "bash", arguments: #"{"command":"ls"}"#, output: "ab")], true),
+    (opening, [LiveTool(id: "b", name: "bash", arguments: #"{"command":"ls"}"#, output: "ab")], false),
+    (
+      opening,
+      [
+        LiveTool(id: "b", name: "bash", arguments: #"{"command":"ls"}"#, output: "ab"),
+        LiveTool(id: "c", name: "read", arguments: "{}", output: ""),
+      ], true
+    ),
+    (
+      opening,
+      [
+        LiveTool(id: "b", name: "bash", arguments: #"{"command":"ls"}"#, output: "abc"),
+        LiveTool(id: "c", name: "read", arguments: "{}", output: "line"),
+      ], true
+    ),
+    (opening + [result("b", "bash"), call("s", "browser", args: #"{"action":"screenshot"}"#), shot], [], true),
+    (
+      Array(opening.dropFirst(2)) + [result("b", "bash"), Message(id: "2", role: .assistant, text: "Found it")], [],
+      true
+    ),
+  ]
+  var builder = TimelineBuilder()
+
+  for (index, (messages, tools, changes)) in steps.enumerated() {
+    #expect(builder.update(messages, tools: tools) == changes, "step \(index)")
+    #expect(builder.items == Timeline.items(messages, tools: tools), "step \(index)")
+  }
+}

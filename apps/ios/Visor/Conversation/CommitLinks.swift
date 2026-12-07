@@ -1,10 +1,6 @@
 import SwiftUI
 import VisorKit
 
-extension EnvironmentValues {
-  @Entry var commitLinks: [String: String] = [:]
-}
-
 @Observable
 final class CommitLinks {
   static let scheme = "visor-commit"
@@ -30,12 +26,16 @@ final class CommitLinks {
 
       asked.formUnion(batch)
 
+      var found: [String: String] = [:]
+
       for (hash, named) in answer.commits {
         if let commit = named.commit {
-          ids[hash] = commit.id
+          found[hash] = commit.id
           commits[commit.id] = commit
         }
       }
+
+      if !found.isEmpty { ids.merge(found) { $1 } }
     }
   }
 

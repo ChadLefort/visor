@@ -36,6 +36,12 @@ enum Picture: Hashable, Identifiable {
     case .served(let source): source
     }
   }
+
+  var pixelSize: CGSize? {
+    guard case .attached(let image) = self else { return nil }
+
+    return image.pixelSize
+  }
 }
 
 nonisolated struct PictureBox: Sendable {
@@ -48,6 +54,7 @@ final class MediaStore {
   static let shared = MediaStore()
   private let pictures = NSCache<NSString, UIImage>()
   private let previews = NSCache<NSString, UIImage>()
+  private var sizes: [String: CGSize] = [:]
 
   private func name(_ picture: Picture, _ client: VisorClient?) -> String {
     switch picture {
@@ -73,6 +80,10 @@ final class MediaStore {
     pictures.object(forKey: key(picture, client, box: box))
   }
 
+  func size(_ picture: Picture, _ client: VisorClient?) -> CGSize? {
+    sizes[name(picture, client)]
+  }
+
   func preview(_ picture: Picture, _ client: VisorClient?) -> UIImage? {
     previews.object(forKey: name(picture, client) as NSString)
   }
@@ -93,6 +104,7 @@ final class MediaStore {
     }
 
     pictures.setObject(image, forKey: key(picture, client, box: box))
+    sizes[name(picture, client)] = image.size
 
     if box != nil { previews.setObject(image, forKey: name(picture, client) as NSString) }
 
@@ -165,23 +177,45 @@ struct PictureView: View {
   }
 
   var body: some View {
-    Group {
-      if let image = image.value ?? MediaStore.shared.cached(picture, client, box: drawn) {
-        Image(uiImage: image).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
-          .clipShape(.rect(cornerRadius: fill ? 0 : radius))
-      } else if image.problem != nil {
-        Label("Picture unavailable", systemImage: "photo.badge.exclamationmark")
-          .font(.footnote)
-          .foregroundStyle(Palette.muted)
-          .frame(maxWidth: .infinity, minHeight: 80)
-          .background(Palette.panelLight)
-      } else {
-        Palette.panelLight.aspectRatio(4 / 3, contentMode: .fit).ghost(label: "Loading the picture")
+    let shown = image.value ?? MediaStore.shared.cached(picture, client, box: drawn)
+    let size = fill ? box : picture.pixelSize ?? MediaStore.shared.size(picture, client)
+
+    PictureFrame(aspect: size.map { $0.width / $0.height } ?? 4 / 3, largest: box) {
+      Color.clear.overlay {
+        if let shown {
+          Image(uiImage: shown).resizable().scaledToFill()
+        } else if image.problem != nil {
+          Label("Picture unavailable", systemImage: "photo.badge.exclamationmark")
+            .font(.footnote)
+            .foregroundStyle(Palette.muted)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.panelLight)
+        } else {
+          Palette.panelLight.ghost(label: "Loading the picture")
+        }
       }
+      .clipShape(.rect(cornerRadius: fill ? 0 : radius))
     }
     .task(id: "\(client?.server.origin.absoluteString ?? ""):\(picture.id)") {
       await image.load(picture, client, box: drawn)
     }
+  }
+}
+
+private struct PictureFrame: Layout {
+  let aspect: CGFloat
+  let largest: CGSize
+
+  private var shape: CGFloat { aspect.isFinite && aspect > 0 ? aspect : 4 / 3 }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = max(0, min(proposal.width ?? largest.width, largest.width, largest.height * shape))
+
+    return CGSize(width: width, height: width / shape)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
   }
 }
 
@@ -216,7 +250,6 @@ struct Pictures: View {
           opened = Opened(index: 0)
         } label: {
           PictureView(picture: picture, box: Self.single)
-            .frame(maxWidth: Self.single.width, maxHeight: Self.single.height, alignment: .leading)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open the picture")

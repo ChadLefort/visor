@@ -15,6 +15,8 @@ public struct ToolCall: Sendable, Hashable, Identifiable {
   public var name: String { message.toolName ?? "" }
   public var running: Bool { live != nil || (result == nil && message.toolPhase == "call") }
   public var failed: Bool { result?.failed == true || message.failed }
+
+  func with(live: LiveTool) -> ToolCall { ToolCall(message: message, live: live, result: result) }
 }
 
 public enum TimelineItem: Sendable, Hashable, Identifiable {
@@ -47,20 +49,57 @@ public enum TimelineItem: Sendable, Hashable, Identifiable {
 
     return raw.map { latest[$0.id] ?? $0 }
   }
+
+  func with(live tool: LiveTool) -> TimelineItem {
+    switch self {
+    case .tool(let call) where call.message.toolCallId == tool.id: .tool(call.with(live: tool))
+    case .batch(let id, let calls):
+      .batch(id: id, calls: calls.map { $0.message.toolCallId == tool.id ? $0.with(live: tool) : $0 })
+    default: self
+    }
+  }
 }
 
 public enum Timeline {
+  struct Facts: Sendable {
+    let name: String?
+    let arguments: String?
+    let hidden: Bool
+    let action: String?
+    let reports: Bool
+
+    init(_ message: Message) {
+      name = message.toolName
+      arguments = message.toolArguments
+      hidden = ToolCatalog.hidden(message)
+      action = ToolCatalog.action(message)
+      reports = message.stageReport != nil
+    }
+
+    func describes(_ message: Message) -> Bool { name == message.toolName && arguments == message.toolArguments }
+  }
+
   static func standsAlone(_ message: Message, action: String?) -> Bool {
+    standsAlone(message, action: action, hidden: ToolCatalog.hidden(message))
+  }
+
+  private static func standsAlone(_ message: Message, action: String?, hidden: Bool) -> Bool {
     let info = ToolCatalog.info(message.toolName ?? "")
     let actionAlone = action.map { info?.standaloneActions?.contains($0) == true } ?? false
     let attachment = info?.attachment == true || action.map { info?.attachmentActions?.contains($0) == true } ?? false
 
-    return (info?.standalone == true && !ToolCatalog.hidden(message)) || actionAlone || !(message.images ?? []).isEmpty
+    return (info?.standalone == true && !hidden) || actionAlone || !(message.images ?? []).isEmpty
       || !(message.artifacts ?? []).isEmpty
       || (attachment && message.toolPhase == "result" && !message.failed)
   }
 
   public static func items(_ messages: [Message], tools: [LiveTool]) -> [TimelineItem] {
+    items(messages, tools: tools, facts: Facts.init).items
+  }
+
+  static func items(
+    _ messages: [Message], tools: [LiveTool], facts: (Message) -> Facts
+  ) -> (items: [TimelineItem], live: [String: [Int]]) {
     let live = Dictionary(tools.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     let results = Dictionary(
       messages.filter { $0.toolPhase == "result" }.compactMap { m in m.toolCallId.map { ($0, m) } },
@@ -73,9 +112,21 @@ public enum Timeline {
         toolArguments: $0.arguments)
     }
     var items: [TimelineItem] = []
+    var positions: [String: [Int]] = [:]
+
+    func call(_ message: Message) -> ToolCall {
+      let id = message.toolCallId ?? ""
+      let call = ToolCall(message: message, live: live[id], result: results[id])
+
+      if call.live != nil { positions[id, default: []].append(items.count) }
+
+      return call
+    }
 
     for message in withoutShownImages(messages) + started {
-      if ToolCatalog.hidden(message) && !message.failed { continue }
+      let known = facts(message)
+
+      if known.hidden && !message.failed { continue }
 
       if message.role == .tool, message.toolPhase == "result", let id = message.toolCallId, called.contains(id) {
         continue
@@ -87,14 +138,12 @@ public enum Timeline {
         continue
       }
 
-      let action = ToolCatalog.action(message)
-      let alone = standsAlone(message, action: action)
+      let alone = standsAlone(message, action: known.action, hidden: known.hidden)
 
-      if message.isToolCall, message.stageReport == nil, alone {
-        items.append(
-          .tool(
-            ToolCall(message: message, live: live[message.toolCallId ?? ""], result: results[message.toolCallId ?? ""]))
-        )
+      if message.isToolCall, !known.reports, alone {
+        let made = call(message)
+
+        items.append(.tool(made))
 
         continue
       }
@@ -105,27 +154,32 @@ public enum Timeline {
         continue
       }
 
-      let call = ToolCall(
-        message: message, live: live[message.toolCallId ?? ""], result: results[message.toolCallId ?? ""])
+      let result = results[message.toolCallId ?? ""]
 
-      if let result = call.result,
-        standsAlone(result, action: message.toolArguments == nil ? ToolCatalog.action(result) : action)
+      if let result,
+        standsAlone(
+          result, action: message.toolArguments == nil ? facts(result).action : known.action,
+          hidden: facts(result).hidden)
       {
-        items.append(.tool(call))
+        let made = call(message)
+
+        items.append(.tool(made))
 
         continue
       }
 
       if case .batch(let id, var calls) = items.last {
         items.removeLast()
-        calls.append(call)
+        calls.append(call(message))
         items.append(.batch(id: id, calls: calls))
       } else {
-        items.append(.batch(id: message.toolCallId ?? message.id, calls: [call]))
+        let made = call(message)
+
+        items.append(.batch(id: message.toolCallId ?? message.id, calls: [made]))
       }
     }
 
-    return items
+    return (items, positions)
   }
 
   // A generated image already shows with its call, so a reply that embeds the same file would show
@@ -192,5 +246,64 @@ public enum Timeline {
     let done = calls.filter { !$0.running }.count
 
     return done > 0 ? "Working · \(done) done" : "Working"
+  }
+}
+
+public struct TimelineBuilder: Sendable {
+  public private(set) var items: [TimelineItem] = []
+  private var messages: [Message] = []
+  private var tools: [LiveTool] = []
+  private var live: [String: [Int]] = [:]
+  private var facts: [String: Timeline.Facts] = [:]
+
+  public init() {}
+
+  public mutating func update(_ messages: [Message], tools: [LiveTool]) -> Bool {
+    if messages == self.messages, Self.sameCalls(tools, self.tools) {
+      return grow(tools)
+    }
+
+    var known = facts
+    var used: [String: Timeline.Facts] = [:]
+    let built = Timeline.items(messages, tools: tools) { message in
+      let facts = known[message.id].flatMap { $0.describes(message) ? $0 : nil } ?? Timeline.Facts(message)
+
+      known[message.id] = facts
+      used[message.id] = facts
+
+      return facts
+    }
+
+    self.messages = messages
+    self.tools = tools
+    live = built.live
+    facts = used
+
+    guard built.items != items else { return false }
+
+    items = built.items
+
+    return true
+  }
+
+  private mutating func grow(_ tools: [LiveTool]) -> Bool {
+    var seen = Set<String>()
+    var changed = false
+
+    for (tool, old) in zip(tools, self.tools) where seen.insert(tool.id).inserted && tool != old {
+      for index in live[tool.id] ?? [] {
+        items[index] = items[index].with(live: tool)
+        changed = true
+      }
+    }
+
+    self.tools = tools
+
+    return changed
+  }
+
+  private static func sameCalls(_ tools: [LiveTool], _ old: [LiveTool]) -> Bool {
+    tools.count == old.count
+      && zip(tools, old).allSatisfy { $0.id == $1.id && $0.name == $1.name && $0.arguments == $1.arguments }
   }
 }

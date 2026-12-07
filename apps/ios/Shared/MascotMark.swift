@@ -51,6 +51,40 @@ struct MascotMark: View {
   }
 }
 
+struct StillMascot: View {
+  let size: CGFloat
+  @Environment(\.displayScale) private var scale
+  @Environment(\.accessibilityReduceTransparency) private var plain
+
+  @MainActor private static var drawn: [String: UIImage] = [:]
+
+  var body: some View {
+    let bleed = (size * 0.25).rounded(.up)
+
+    Image(uiImage: Self.image(size: size, bleed: bleed, scale: scale, plain: plain))
+      .padding(-bleed)
+      .frame(width: size, height: size)
+      .accessibilityHidden(true)
+  }
+
+  @MainActor private static func image(size: CGFloat, bleed: CGFloat, scale: CGFloat, plain: Bool) -> UIImage {
+    let key = "\(ThemeStore.shared.theme.id)|\(size)|\(scale)|\(plain)"
+
+    if let image = drawn[key] { return image }
+
+    let renderer = ImageRenderer(
+      content: MascotMark(halo: plain ? 0 : 1).frame(width: size, height: size).padding(bleed))
+
+    renderer.scale = scale
+
+    let image = renderer.uiImage ?? UIImage()
+
+    drawn[key] = image
+
+    return image
+  }
+}
+
 /// The mascot's accent glow, the one glow Visor draws, as the design system's `.mascot-mark` does: two
 /// halos reaching a share of the mark's size, fainter on light themes, and none with Reduce
 /// Transparency. `halo` strengthens it.

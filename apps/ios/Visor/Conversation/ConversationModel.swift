@@ -13,26 +13,19 @@ final class ConversationModel {
   private(set) var sendRevision = 0
   private(set) var items: [TimelineItem] = []
   private(set) var status: StreamStatus = .connecting
-  private(set) var earlier: [Message] = []
   private(set) var moreEarlier: Bool?
   private(set) var loadingEarlier = false
   private(set) var earlierAnchor: String?
   private(set) var earlierRevision = 0
   @ObservationIgnored private var earlierPages = 0
-  // Once earlier pages show, messages that slide out of the snapshot's window stay on screen, as on the web.
-  @ObservationIgnored private var slid: [Message] = []
-  @ObservationIgnored private var lastShown: [Message] = []
 
   private(set) var replies: LiveReplies?
   private(set) var voiceRoles = VoiceRoles.none
   private(set) var newVoiceReply: String?
-  @ObservationIgnored private var rolesRead = false
-  @ObservationIgnored private var lastSettled: Bool?
   @ObservationIgnored private var typings: [String: ReplyTyping] = [:]
 
-  @ObservationIgnored private var feed = ConversationFeed()
+  @ObservationIgnored private let transcript = ConversationTranscript()
   @ObservationIgnored private var stream: LiveStream?
-  @ObservationIgnored private var shape: [String] = []
   @ObservationIgnored private weak var app: AppModel?
   @ObservationIgnored private var seenCompletion: String?
 
@@ -73,12 +66,17 @@ final class ConversationModel {
     guard let client else { return }
 
     let stream = LiveStream(client: client, path: VisorClient.conversationPath(key, "events"))
+    let transcript = transcript
 
     stream.start(
-      onOpen: { [weak self] in await MainActor.run { self?.feed.reset() } },
+      onOpen: { await transcript.reset() },
       status: { [weak self] status in await MainActor.run { self?.status = status } },
       refused: { [weak self] error in await MainActor.run { self?.refused(error) } },
-      handle: { [weak self] event in await MainActor.run { self?.receive(event) } })
+      handle: { @MainActor [weak self] event in
+        guard let outcome = await transcript.receive(event) else { return }
+
+        self?.receive(outcome)
+      })
     self.stream = stream
   }
 
@@ -100,43 +98,32 @@ final class ConversationModel {
     app?.failure = error.message
   }
 
-  private func receive(_ event: ServerSentEvent) {
-    switch feed.receive(event) {
-    case .updated:
-      guard let next = feed.snapshot else { return }
-
-      let partialOnly = feed.lastWasPartialOnly && snapshot != nil
-
-      if !partialOnly { snapshot = next }
-
-      if partial != next.partial { partial = next.partial }
-
-      follow(next)
-
-      let changed = partialOnly ? false : rebuildIfChanged(next)
-      let settled = next.ticket.status != .running && next.partial.isEmpty
-
-      if !rolesRead || changed || settled != lastSettled {
-        readVoiceRoles(next, settled: settled)
-      }
-
-      if !partialOnly { markSeen(next.ticket) }
+  private func receive(_ outcome: ConversationTranscript.Outcome) {
+    switch outcome {
+    case .updated(let update):
+      apply(update)
     case .restart:
       stream?.restart()
     case .unreadable(let summary):
       stop()
       app?.failure = "This version of the app can't read this conversation (\(summary))."
-    case .ignored:
-      break
     }
   }
 
-  private func follow(_ snapshot: ConversationSnapshot) {
-    let next =
-      replies?.following(snapshot.messages, partial: snapshot.partial)
-      ?? LiveReplies(opening: snapshot.messages, partial: snapshot.partial)
+  private func apply(_ update: ConversationTranscript.Update) {
+    if let next = update.snapshot { snapshot = next }
 
-    if next != replies { replies = next }
+    if partial != update.partial { partial = update.partial }
+
+    if let next = update.replies { replies = next }
+
+    if let next = update.items { items = next }
+
+    if let next = update.voiceRoles { voiceRoles = next }
+
+    if let reply = update.newVoiceReply { newVoiceReply = reply }
+
+    if let next = update.snapshot { markSeen(next.ticket) }
   }
 
   func typing(_ reply: LiveReply) -> ReplyTyping {
@@ -147,53 +134,6 @@ final class ConversationModel {
     typings[reply.key] = typing
 
     return typing
-  }
-
-  private func rebuildIfChanged(_ snapshot: ConversationSnapshot) -> Bool {
-    let next =
-      [
-        String(snapshot.messages.count), snapshot.messages.last?.id ?? "",
-        snapshot.messages.last?.text.count.description ?? "",
-      ]
-      + snapshot.tools.map { "\($0.id):\($0.output.count)" }
-
-    guard next != shape else { return false }
-
-    shape = next
-    rebuildItems(snapshot)
-
-    return true
-  }
-
-  private func rebuildItems(_ snapshot: ConversationSnapshot) {
-    let shown = Set(snapshot.messages.map(\.id))
-
-    if earlierPages > 0 { slid += lastShown.filter { !shown.contains($0.id) } }
-
-    lastShown = snapshot.messages
-
-    items = Timeline.items(shownMessages(snapshot), tools: snapshot.tools)
-  }
-
-  private func shownMessages(_ snapshot: ConversationSnapshot) -> [Message] {
-    var seen = Set<String>()
-
-    return (earlier + slid + snapshot.messages).filter { seen.insert($0.id).inserted }
-  }
-
-  private func readVoiceRoles(_ snapshot: ConversationSnapshot, settled: Bool? = nil) {
-    let isSettled = settled ?? (snapshot.ticket.status != .running && snapshot.partial.isEmpty)
-    let next = VoiceRoles(shownMessages(snapshot), settled: isSettled)
-    let opening = !rolesRead
-
-    rolesRead = true
-    lastSettled = isSettled
-
-    guard next != voiceRoles else { return }
-
-    if !opening, let reply = next.reply, reply != voiceRoles.reply { newVoiceReply = reply }
-
-    voiceRoles = next
   }
 
   var hasEarlier: Bool { moreEarlier ?? (snapshot?.earlier == true) }
@@ -209,6 +149,8 @@ final class ConversationModel {
     Task {
       defer { loadingEarlier = false }
 
+      await transcript.keepSlidMessages(true)
+
       var read: (messages: [Message], more: Bool)?
 
       await app?.attempt("Couldn't show earlier messages", on: client) { [key] in
@@ -217,6 +159,7 @@ final class ConversationModel {
 
       guard let page = read else {
         earlierPages -= 1
+        await transcript.keepSlidMessages(earlierPages > 0)
 
         return
       }
@@ -226,13 +169,9 @@ final class ConversationModel {
           if case .message = item { item.id } else { nil }
         } + items.prefix(3).map(\.id)
 
-      earlier = page.messages
       moreEarlier = page.more
 
-      if let snapshot {
-        rebuildItems(snapshot)
-        readVoiceRoles(snapshot)
-      }
+      if let update = await transcript.showEarlier(page.messages) { apply(update) }
 
       let existingIds = Set(items.map(\.id))
 

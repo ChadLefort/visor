@@ -345,7 +345,7 @@ struct ConversationView: View {
         .transition(.move(edge: .top).combined(with: .opacity))
       }
     }
-    .environment(\.commitLinks, commitLinks.ids)
+    .environment(commitLinks)
     .environment(
       \.openURL,
       OpenURLAction { url in
@@ -467,10 +467,11 @@ private struct TranscriptTail: Equatable {
   let offset: CGFloat
 
   init(_ geometry: ScrollGeometry) {
-    near =
-      geometry.contentSize.height <= geometry.visibleRect.height + 24
-      || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
-    pinned = geometry.visibleRect.maxY >= geometry.contentSize.height + geometry.contentInsets.bottom - 1
+    let shown = geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
+    let bottom = geometry.contentOffset.y + geometry.containerSize.height - geometry.contentInsets.bottom
+
+    near = geometry.contentSize.height <= shown + 24 || bottom >= geometry.contentSize.height - 120
+    pinned = bottom >= geometry.contentSize.height - 1
     height = geometry.contentSize.height
     offset = geometry.contentOffset.y
   }

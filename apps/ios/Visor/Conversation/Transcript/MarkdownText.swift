@@ -7,21 +7,53 @@ struct MarkdownText: View {
   var cursor: Bool?
   var images = ImagePolicy.none
   var hugs = false
-  @Environment(\.commitLinks) private var commits
+  @Environment(CommitLinks.self) private var links: CommitLinks?
   @Environment(\.replyComment) private var comment
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    let blocks = MarkdownBlocks.read(text)
+    if let comment, cursor == nil {
+      selectable(comment)
+    } else {
+      let read = cursor == nil ? MarkdownRead.of(text) : nil
+      let blocks = read?.blocks ?? MarkdownBlocks.read(text)
+      let commits = read.map(commits) ?? links?.ids ?? [:]
 
-    VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-        view(block).padding(.top, index == 0 ? 0 : Self.gap(after: blocks[index - 1], before: block))
-      }
+      VStack(alignment: .leading, spacing: 0) {
+        ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+          view(block, commits: commits)
+            .padding(.top, index == 0 ? 0 : Self.gap(after: blocks[index - 1], before: block))
+        }
 
-      if let cursor, !text.contains(TypingUnits.cursorMark) {
-        Self.cursor(cursor, em: Self.em(.body)).padding(.top, blocks.isEmpty ? 0 : 6)
+        if let cursor, !text.contains(TypingUnits.cursorMark) {
+          Self.cursor(cursor, em: Self.em(.body)).padding(.top, blocks.isEmpty ? 0 : 6)
+        }
       }
     }
+  }
+
+  private func selectable(_ comment: ReplyComment) -> some View {
+    let read = MarkdownRead.of(text)
+    let pieces = read.pieces(commits: commits(read), look: "\(ThemeStore.shared.theme.id)|\(typeSize)")
+
+    return VStack(alignment: .leading, spacing: 0) {
+      ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
+        Group {
+          switch piece.kind {
+          case .prose(let prose):
+            SelectableLine(spec: SelectableSpec(text: prose), comment: comment)
+              .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+          case .block(let block):
+            view(block, commits: [:])
+          }
+        }
+        .padding(.top, piece.gap)
+      }
+    }
+  }
+
+  private func commits(_ read: MarkdownRead) -> [String: String] {
+    read.hashes.isEmpty ? [:] : links?.ids ?? [:]
   }
 
   // The web's margins: 1em under a block, 1.2em over a heading and 0.5em under it. A list or quote
@@ -37,12 +69,12 @@ struct MarkdownText: View {
   }
 
   @ViewBuilder
-  private func view(_ block: MarkdownBlock) -> some View {
+  private func view(_ block: MarkdownBlock, commits: [String: String]) -> some View {
     switch block {
     case .paragraph(let line):
-      paragraph(line)
+      paragraph(line, commits)
     case .heading(let level, let line):
-      heading(level, line)
+      heading(level, line, commits)
     case .list(let items):
       VStack(alignment: .leading, spacing: 6) {
         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
@@ -50,7 +82,7 @@ struct MarkdownText: View {
             Text(item.marker)
               .foregroundStyle(item.marker.first?.isNumber == true ? Palette.muted : Palette.text)
               .frame(minWidth: 14, alignment: .leading)
-            paragraph(item.text)
+            paragraph(item.text, commits)
           }
           .padding(.leading, CGFloat(item.depth) * 20 + 4)
         }
@@ -60,7 +92,7 @@ struct MarkdownText: View {
     case .table(let rows):
       MarkdownTable(rows: rows, cursor: cursor)
     case .quote(let quoted):
-      paragraph(quoted, color: Palette.muted)
+      paragraph(quoted, commits, color: Palette.muted)
         .padding(.leading, 14)
         .overlay(alignment: .leading) { Rectangle().fill(Palette.border).frame(width: 3) }
     case .rule:
@@ -75,48 +107,24 @@ struct MarkdownText: View {
   }
 
   // The web reads Markdown at 1.7 times its size; the system's body leaves about 5 points of that.
-  @ViewBuilder
-  private func paragraph(_ line: String, color: Color = Palette.text) -> some View {
-    if let comment, cursor == nil {
-      SelectableLine(
-        spec: SelectableSpec(
-          line: line, commits: commits, style: .body, weight: .regular, pointSize: Self.em(.body), color: color,
-          lineSpacing: 5),
-        comment: comment
-      )
+  private func paragraph(_ line: String, _ commits: [String: String], color: Color = Palette.text) -> some View {
+    words(line, commits)
+      .font(.body)
+      .foregroundStyle(color)
+      .lineSpacing(MarkdownProse.bodySpacing)
+      .textSelection(.enabled)
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
-    } else {
-      words(line)
-        .font(.body)
-        .foregroundStyle(color)
-        .lineSpacing(5)
-        .textSelection(.enabled)
-        .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
-    }
   }
 
-  @ViewBuilder
-  private func heading(_ level: Int, _ line: String) -> some View {
-    let style: UIFont.TextStyle = level == 1 ? .title3 : level == 2 ? .headline : .body
-
-    if let comment, cursor == nil {
-      SelectableLine(
-        spec: SelectableSpec(
-          line: line, commits: commits, style: style, weight: .semibold, pointSize: Self.em(style),
-          color: Palette.text, lineSpacing: 0),
-        comment: comment
-      )
+  private func heading(_ level: Int, _ line: String, _ commits: [String: String]) -> some View {
+    words(line, commits, style: MarkdownProse.headingStyle(level))
+      .font(level == 1 ? .title3.weight(.semibold) : level == 2 ? .headline : .body.weight(.semibold))
+      .foregroundStyle(Palette.text)
+      .textSelection(.enabled)
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
-    } else {
-      words(line, style: style)
-        .font(level == 1 ? .title3.weight(.semibold) : level == 2 ? .headline : .body.weight(.semibold))
-        .foregroundStyle(Palette.text)
-        .textSelection(.enabled)
-        .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
-    }
   }
 
-  private func words(_ line: String, style: UIFont.TextStyle = .body) -> Text {
+  private func words(_ line: String, _ commits: [String: String], style: UIFont.TextStyle = .body) -> Text {
     Self.words(line, cursor: cursor, em: Self.em(style), commits: commits)
   }
 

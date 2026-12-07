@@ -7,7 +7,7 @@ private struct PatchCase: Decodable {
   let name: String
   let split: String
   let base: [String: JSONValue]
-  let patch: SnapshotPatch
+  let patch: SnapshotPatch<JSONValue>
   let expected: [String: JSONValue]?
 }
 

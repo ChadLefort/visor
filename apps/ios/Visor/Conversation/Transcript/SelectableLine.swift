@@ -13,17 +13,13 @@ extension EnvironmentValues {
 }
 
 struct SelectableSpec: Equatable {
-  let line: String
-  let commits: [String: String]
-  let style: UIFont.TextStyle
-  let weight: UIFont.Weight
-  let pointSize: CGFloat
-  let color: Color
-  let lineSpacing: CGFloat
+  let text: NSAttributedString
+
+  static func == (left: Self, right: Self) -> Bool { left.text === right.text }
 }
 
 // oxlint-disable-next-line visor/comments
-/// SwiftUI's selectable Text takes no edit menu items, so a reply's line is a UITextView to offer Comment.
+/// SwiftUI's selectable Text takes no edit menu items, so a reply's prose is a UITextView to offer Comment.
 struct SelectableLine: UIViewRepresentable {
   let spec: SelectableSpec
   let comment: ReplyComment
@@ -33,17 +29,10 @@ struct SelectableLine: UIViewRepresentable {
   func makeCoordinator() -> Coordinator { Coordinator() }
 
   func makeUIView(context: Context) -> UITextView {
-    let view = UITextView()
+    let view = context.coordinator.makeView()
     let accent = UIColor(Palette.accent)
 
-    view.isEditable = false
-    view.isScrollEnabled = false
-    view.backgroundColor = .clear
-    view.textContainerInset = .zero
-    view.textContainer.lineFragmentPadding = 0
     view.linkTextAttributes = [.foregroundColor: accent]
-    view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    view.delegate = context.coordinator
     context.coordinator.linkColor = accent
 
     return view
@@ -63,52 +52,83 @@ struct SelectableLine: UIViewRepresentable {
       coordinator.linkColor = accent
     }
 
-    let textColor = UIColor(spec.color)
-
-    if coordinator.spec != spec || coordinator.textColor?.isEqual(textColor) != true {
-      view.attributedText = MarkdownText.selectable(
-        spec.line, commits: spec.commits, style: spec.style, weight: spec.weight, color: spec.color,
-        lineSpacing: spec.lineSpacing)
-      coordinator.spec = spec
-      coordinator.textColor = textColor
-      coordinator.fits = [:]
-    }
+    coordinator.show(spec, in: view)
   }
 
+  // oxlint-disable-next-line visor/comments
+  // SwiftUI can ask for a size before it updates the view with a new spec, so the spec is shown first.
+  // A stack also asks at zero and unbounded widths on every layout pass; zero would set the text one
+  // letter a line, so it takes the unbounded answer's height.
   func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
-    let width = proposal.width ?? .greatestFiniteMagnitude
     let coordinator = context.coordinator
-    let fitted: CGSize
 
-    // oxlint-disable-next-line visor/comments
-    // A stack asks each line at no width and at unbounded width as well as its real one, on every layout
-    // pass, so one remembered width meant typesetting the line again each time.
-    if coordinator.spec == spec, let known = coordinator.fits[width] {
-      fitted = known
-    } else {
-      fitted = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+    coordinator.show(spec, in: uiView)
 
-      if coordinator.spec == spec { coordinator.fits[width] = fitted }
-    }
+    guard let width = proposal.width, width.isFinite else { return coordinator.fit(.greatestFiniteMagnitude, uiView) }
 
-    return CGSize(width: proposal.width ?? fitted.width, height: fitted.height)
+    guard width > 0 else { return CGSize(width: 0, height: coordinator.fit(.greatestFiniteMagnitude, uiView).height) }
+
+    return CGSize(width: width, height: coordinator.fit(width, uiView).height)
   }
 
   final class Coordinator: NSObject, UITextViewDelegate {
     var comment: ReplyComment?
     var listen: ReplyListen?
     var openURL: OpenURLAction?
-    var spec: SelectableSpec?
     var linkColor: UIColor?
-    var textColor: UIColor?
-    var fits: [CGFloat: CGSize] = [:]
+    private var shown: NSAttributedString?
+    private var fits: [CGFloat: CGSize] = [:]
+    private let storage = NSTextStorage()
+
+    // oxlint-disable-next-line visor/comments
+    // TextKit 1 lays the whole text out when asked its size, where TextKit 2 estimates the height of
+    // what it hasn't laid out yet, and its layout manager is what draws a quote's bar.
+    func makeView() -> UITextView {
+      let layout = MarkdownLayoutManager()
+      let container = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
+
+      container.widthTracksTextView = true
+      container.lineFragmentPadding = 0
+      layout.addTextContainer(container)
+      storage.addLayoutManager(layout)
+
+      let view = UITextView(frame: .zero, textContainer: container)
+
+      view.isEditable = false
+      view.isScrollEnabled = false
+      view.backgroundColor = .clear
+      view.textContainerInset = .zero
+      view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+      view.delegate = self
+
+      return view
+    }
+
+    func show(_ spec: SelectableSpec, in view: UITextView) {
+      guard shown !== spec.text else { return }
+
+      view.attributedText = spec.text
+      shown = spec.text
+      fits = [:]
+    }
+
+    func fit(_ width: CGFloat, _ view: UITextView) -> CGSize {
+      if let known = fits[width] { return known }
+
+      let fitted = view.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+      let size = CGSize(width: fitted.width.rounded(.up), height: fitted.height.rounded(.up))
+
+      fits[width] = size
+
+      return size
+    }
 
     func textView(
       _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
     ) -> UIMenu? {
       guard range.length > 0, let comment else { return nil }
 
-      let selected = (textView.text as NSString).substring(with: range)
+      let selected = Self.words(textView.attributedText.attributedSubstring(from: range))
       let action = UIAction(title: "Comment", image: UIImage(systemName: "text.bubble")) { _ in comment.take(selected) }
       var children = suggestedActions + [action]
 
@@ -125,51 +145,50 @@ struct SelectableLine: UIViewRepresentable {
 
       return UIAction { _ in openURL(url) }
     }
+
+    private static func words(_ text: NSAttributedString) -> String {
+      var words = ""
+
+      text.enumerateAttribute(.markdownMarker, in: NSRange(location: 0, length: text.length)) { marker, range, _ in
+        if marker == nil { words += (text.string as NSString).substring(with: range) }
+      }
+
+      return words
+    }
   }
 }
 
-extension MarkdownText {
-  // oxlint-disable-next-line visor/comments
-  /// SwiftUI's fonts don't convert to UIKit's, so marked runs (code, commits) take the mono face here.
-  static func selectable(
-    _ line: String, commits: [String: String], style: UIFont.TextStyle, weight: UIFont.Weight, color: Color,
-    lineSpacing: CGFloat
-  ) -> NSAttributedString {
-    let size = UIFont.preferredFont(forTextStyle: style).pointSize
-    let base = UIFont.systemFont(ofSize: size, weight: weight)
-    let paragraph = NSMutableParagraphStyle()
-    let text = inline(line, commits: commits)
-    let result = NSMutableAttributedString()
+private nonisolated final class MarkdownLayoutManager: NSLayoutManager {
+  override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
+    super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
 
-    paragraph.lineSpacing = lineSpacing
+    guard let storage = textStorage, let context = UIGraphicsGetCurrentContext() else { return }
 
-    for run in text.runs {
-      let intent = run.inlinePresentationIntent ?? []
-      let shown = run[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self]
-      let marked = run[AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self]
-      var traits: UIFontDescriptor.SymbolicTraits = []
+    let characters = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
 
-      if intent.contains(.stronglyEmphasized) { traits.insert(.traitBold) }
+    storage.enumerateAttribute(.markdownQuote, in: characters) { value, shown, _ in
+      guard let color = value as? UIColor else { return }
 
-      if intent.contains(.emphasized) { traits.insert(.traitItalic) }
+      var range = NSRange()
 
-      var attributes: [NSAttributedString.Key: Any] = [
-        .font: marked != nil
-          ? UIFont(name: Fonts.monoFace, size: 15) ?? .monospacedSystemFont(ofSize: 15, weight: .regular)
-          : base.fontDescriptor.withSymbolicTraits(traits).map { UIFont(descriptor: $0, size: size) } ?? base,
-        .foregroundColor: UIColor(shown ?? color),
-        .paragraphStyle: paragraph,
-      ]
+      _ = storage.attribute(
+        .markdownQuote, at: shown.location, longestEffectiveRange: &range,
+        in: NSRange(location: 0, length: storage.length))
 
-      if let marked { attributes[.backgroundColor] = UIColor(marked) }
+      let glyphs = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+      let spacing =
+        (storage.attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle)?
+        .lineSpacing ?? 0
+      var bar = CGRect.null
 
-      if intent.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+      enumerateLineFragments(forGlyphRange: glyphs) { _, used, _, _, _ in bar = bar.union(used) }
 
-      if let link = run.link { attributes[.link] = link }
+      guard !bar.isNull else { return }
 
-      result.append(NSAttributedString(string: String(text[run.range].characters), attributes: attributes))
+      let trailing = NSMaxRange(glyphs) < numberOfGlyphs ? spacing : 0
+
+      context.setFillColor(color.cgColor)
+      context.fill(CGRect(x: origin.x, y: origin.y + bar.minY, width: 3, height: max(0, bar.height - trailing)))
     }
-
-    return result
   }
 }

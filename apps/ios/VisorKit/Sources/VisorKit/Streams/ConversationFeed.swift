@@ -12,99 +12,116 @@ public struct ConversationFeed: Sendable {
     case unreadable(String)
   }
 
+  public enum Change: Sendable, Equatable {
+    case partial
+    case head
+    case messages
+  }
+
   public static let split = "messages"
 
-  private var raw: [String: JSONValue]?
+  private var head: [String: JSONValue]?
   private var revision = -1
   public private(set) var snapshot: ConversationSnapshot?
-  public private(set) var lastWasPartialOnly = false
+  public private(set) var change = Change.messages
 
   public init() {}
 
   public mutating func reset() {
-    raw = nil
+    head = nil
     revision = -1
-    lastWasPartialOnly = false
+    change = .messages
   }
 
   public mutating func receive(_ event: ServerSentEvent) -> Outcome {
     do {
       switch event.kind {
-      case .snapshot: return try whole(event.data)
-      case .patch: return try patch(event.data)
+      case .snapshot: return try whole(Data(event.data.utf8))
+      case .patch: return try patch(Data(event.data.utf8))
       default: return .ignored
       }
     } catch let error as DecodingError {
       reset()
 
       return .unreadable(error.summary)
+    } catch let nested as Nested {
+      reset()
+
+      return .unreadable(nested.error.summary(below: nested.depth))
     } catch {
       return restart()
     }
   }
 
-  private mutating func whole(_ data: String) throws -> Outcome {
-    guard
-      let whole = try? JSONDecoder().decode(StreamSnapshot.self, from: Data(data.utf8)),
-      whole.revision == revision + 1
-    else { return restart() }
+  private mutating func whole(_ data: Data) throws -> Outcome {
+    let whole: Whole
 
-    let typed = try JSONValue.object(whole.value).decode(ConversationSnapshot.self)
+    do {
+      whole = try JSONDecoder().decode(Whole.self, from: data)
+    } catch {
+      guard
+        let error = error as? DecodingError,
+        (try? JSONDecoder().decode(Envelope.self, from: data))?.revision == revision + 1
+      else { return restart() }
 
-    raw = whole.value
+      throw Nested(error: error, depth: 1)
+    }
+
+    guard whole.revision == revision + 1 else { return restart() }
+
+    head = whole.value.head
     revision = whole.revision
-    snapshot = typed
-    lastWasPartialOnly = false
+    snapshot = whole.value.snapshot
+    change = .messages
 
     return .updated
   }
 
-  private mutating func patch(_ data: String) throws -> Outcome {
+  private mutating func patch(_ data: Data) throws -> Outcome {
+    guard let head, var typed = snapshot else { return restart() }
+
+    let patch: SnapshotPatch<Message>
+
+    do {
+      patch = try JSONDecoder().decode(SnapshotPatch<Message>.self, from: data)
+    } catch {
+      guard
+        let error = error as? DecodingError,
+        (try? JSONDecoder().decode(SnapshotPatch<JSONValue>.self, from: data))?.revision == revision + 1
+      else { return restart() }
+
+      throw Nested(error: error, depth: 2)
+    }
+
     guard
-      let raw, var typed = snapshot,
-      let patch = try? JSONDecoder().decode(SnapshotPatch.self, from: Data(data.utf8)),
       patch.revision == revision + 1,
-      let next = applyPatch(raw, patch, split: Self.split)
+      let messages = patch.list(typed.messages),
+      let next = patch.fields(head, split: Self.split)
     else { return restart() }
+
+    let texts = patch.text ?? []
 
     // Most patches while a reply streams only grow the reply, so they skip decoding.
-    let onlyText =
-      patch.drop == nil && patch.append == nil && patch.set.isEmpty && patch.unset.isEmpty
-      && (patch.text ?? []).allSatisfy { $0.key == "partial" }
-
-    if onlyText {
+    if patch.onlyGrowsText && texts.allSatisfy({ $0.key == "partial" }) {
       typed.partial = next["partial"]?.string ?? typed.partial
+      change = .partial
     } else {
-      typed = try Self.rebuild(typed, next, patch)
+      if !patch.set.isEmpty || !patch.unset.isEmpty || !texts.isEmpty {
+        var empty = next
+
+        empty[Self.split] = .array([])
+        typed = try JSONValue.object(empty).decode(ConversationSnapshot.self)
+      }
+
+      typed.messages = messages
+      change = patch.keepsList ? .head : .messages
     }
 
-    self.raw = next
+    self.head = next
     revision = patch.revision
     snapshot = typed
-    lastWasPartialOnly = onlyText
 
     return .updated
-  }
-
-  // Decodes only the new messages, and the rest without the transcript, which is the long part.
-  private static func rebuild(
-    _ typed: ConversationSnapshot, _ next: [String: JSONValue], _ patch: SnapshotPatch
-  ) throws -> ConversationSnapshot {
-    var messages = Array(typed.messages.dropFirst(patch.drop ?? 0))
-
-    if let append = patch.append {
-      messages = Array(messages.prefix(append.from)) + (try JSONValue.array(append.items).decode([Message].self))
-    }
-
-    var head = next
-
-    head[split] = .array([])
-
-    var rebuilt = try JSONValue.object(head).decode(ConversationSnapshot.self)
-
-    rebuilt.messages = messages
-
-    return rebuilt
   }
 
   private mutating func restart() -> Outcome {
@@ -112,4 +129,54 @@ public struct ConversationFeed: Sendable {
 
     return .restart
   }
+}
+
+// oxlint-disable-next-line visor/comments
+// The server's value sits under a snapshot's `value` and a patch's `append.items`, so a summary
+// leaves those out to say where in the value it went wrong.
+private struct Nested: Error {
+  let error: DecodingError
+  let depth: Int
+}
+
+private struct Whole: Decodable {
+  let revision: Int
+  let value: Opened
+}
+
+private struct Opened: Decodable {
+  let head: [String: JSONValue]
+  let snapshot: ConversationSnapshot
+
+  init(from decoder: any Decoder) throws {
+    snapshot = try ConversationSnapshot(from: decoder)
+
+    let container = try decoder.container(keyedBy: AnyKey.self)
+    var head: [String: JSONValue] = [:]
+
+    for key in container.allKeys where key.stringValue != ConversationFeed.split {
+      head[key.stringValue] = try container.decode(JSONValue.self, forKey: key)
+    }
+
+    self.head = head
+  }
+}
+
+private struct Envelope: Decodable {
+  struct Skipped: Decodable {
+    init(from decoder: any Decoder) {}
+  }
+
+  let revision: Int
+  // swiftlint:disable:next unused_declaration - decoding it checks the snapshot is an object
+  let value: [String: Skipped]
+}
+
+private struct AnyKey: CodingKey {
+  let stringValue: String
+  let intValue: Int? = nil
+
+  init?(stringValue: String) { self.stringValue = stringValue }
+
+  init?(intValue: Int) { nil }
 }
