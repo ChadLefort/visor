@@ -5,15 +5,24 @@ struct FileTreeRows<File: View>: View {
   let rows: [FileTree.Row]
   @Binding var browsing: FileTree.Browsing
   @ViewBuilder let file: (FileTree.Row) -> File
-  private var columns = TreeColumns()
 
   var body: some View {
     ForEach(rows) { row in
-      if row.kind == .directory { directoryRow(row) } else { file(row) }
+      if row.kind == .directory {
+        FileTreeDirectoryRow(row: row, browsing: $browsing).buttonStyle(.plain)
+      } else {
+        file(row)
+      }
     }
   }
+}
 
-  private func directoryRow(_ row: FileTree.Row) -> some View {
+struct FileTreeDirectoryRow: View {
+  let row: FileTree.Row
+  @Binding var browsing: FileTree.Browsing
+  private var columns = TreeColumns()
+
+  var body: some View {
     Button {
       withAnimation(.snappy(duration: 0.2)) { browsing.toggle(row.path) }
     } label: {
@@ -43,7 +52,6 @@ struct FileTreeRows<File: View>: View {
       .padding(.leading, columns.indent(row))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
     .accessibilityLabel(row.holdsChanges ? "\(row.name), directory, changed inside" : "\(row.name), directory")
     .accessibilityValue(row.isOpen ? "Expanded" : "Collapsed")
     .accessibilityIdentifier("folder:\(row.path)")

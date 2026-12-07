@@ -25,17 +25,24 @@ struct GitChangesList: View {
   var body: some View {
     let status = git.status.value
 
-    List {
+    CardList {
       if let status {
-        GitBranchRow(git: git, status: status, client: client).listRowBackground(Palette.panel)
+        SwipeCard(inset: 16) {
+          GitBranchRow(git: git, status: status, client: client).cardRowSurface()
 
-        if let operation = status.operation {
-          GitOperationBanner(git: git, operation: operation, client: client).listRowBackground(Palette.panel)
-        }
+          if let operation = status.operation {
+            GitOperationBanner(git: git, operation: operation, client: client)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .cardRowSurface()
+          }
 
-        if !status.agents.isEmpty {
-          Label("Visor is working here. A commit can include its unfinished edits.", systemImage: "sparkles")
-            .font(.subheadline).foregroundStyle(Palette.muted).listRowBackground(Palette.panel)
+          if !status.agents.isEmpty {
+            Label("Visor is working here. A commit can include its unfinished edits.", systemImage: "sparkles")
+              .font(.subheadline)
+              .foregroundStyle(Palette.muted)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .cardRowSurface()
+          }
         }
 
         if !status.staged.isEmpty {
@@ -47,7 +54,6 @@ struct GitChangesList: View {
         }
       }
     }
-    .listScreen()
     .overlay {
       if let status, status.staged.isEmpty, status.unstaged.isEmpty, status.operation == nil {
         ContentUnavailableView(
@@ -62,37 +68,40 @@ struct GitChangesList: View {
     .refreshable { await git.refresh(client) }
   }
 
+  @ViewBuilder
   private func section(
     _ title: String, _ changes: [GitFileChange], side: Binding<Side>, isStaged: Bool
   )
     -> some View
   {
-    Section {
-      let rows = side.wrappedValue.tree.rows(side.wrappedValue.browsing)
+    let rows = side.wrappedValue.tree.rows(side.wrappedValue.browsing)
 
-      FileTreeRows(rows: rows, browsing: side.browsing) { row in
-        if let file = side.wrappedValue.files[row.path] {
-          fileRow(row, file, isStaged: isStaged).swipeRowBackground(row: row.path, of: rows.map(\.path))
-        }
+    HStack {
+      Text(title).foregroundStyle(Palette.muted)
+      Text("\(changes.count)").font(.mono(12)).foregroundStyle(Palette.dim)
+      Spacer()
+      Button(isStaged ? "Unstage all" : "Stage all") {
+        let paths = changes.map(\.path)
+
+        Task { await git.run(isStaged ? .unstage(paths) : .stage(paths), client) }
       }
-    } header: {
-      HStack {
-        Text(title)
-        Text("\(changes.count)").font(.mono(12)).foregroundStyle(Palette.dim)
-        Spacer()
-        Button(isStaged ? "Unstage all" : "Stage all") {
-          let paths = changes.map(\.path)
+      .font(.subheadline.weight(.medium))
+      .frame(minHeight: 44)
+      .contentShape(.rect)
+      .disabled(git.working)
+    }
+    .font(.subheadline.weight(.semibold))
+    .cardHeader()
 
-          Task { await git.run(isStaged ? .unstage(paths) : .stage(paths), client) }
+    SwipeCard(inset: 64) {
+      ForEach(rows) { row in
+        if row.kind == .directory {
+          FileTreeDirectoryRow(row: row, browsing: side.browsing).buttonStyle(CardRowStyle())
+        } else if let file = side.wrappedValue.files[row.path] {
+          fileRow(row, file, isStaged: isStaged)
         }
-        .font(.subheadline.weight(.medium))
-        .textCase(nil)
-        .frame(minHeight: 44)
-        .contentShape(.rect)
-        .disabled(git.working)
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func fileRow(_ row: FileTree.Row, _ file: GitFileChange, isStaged: Bool) -> some View {
@@ -101,7 +110,7 @@ struct GitChangesList: View {
     } label: {
       FileTreeLabel(row: row, detail: file.from.map { "from \($0)" }) { GitChangeCounts(file: file) }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(CardRowStyle())
     .iconSwipeActions(edge: .leading, allowsFullSwipe: true) {
       Button(isStaged ? "Unstage" : "Stage", systemImage: isStaged ? "minus.circle" : "plus.circle") {
         Task { await git.run(isStaged ? .unstage([file.path]) : .stage([file.path]), client) }
