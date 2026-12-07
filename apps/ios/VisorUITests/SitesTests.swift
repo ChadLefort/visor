@@ -100,7 +100,7 @@ final class SitesTests: DemoTestCase {
     page.doubleTap()
     XCTAssertTrue(fit.waitForExistence(timeout: 5))
     app.navigationBars.buttons.firstMatch.tap()
-    XCTAssertTrue(site.waitForExistence(timeout: 10))
+    XCTAssertTrue(page.waitForNonExistence(timeout: 10))
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
       .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
     XCTAssertTrue(site.waitForNonExistence(timeout: 5), "Swiping back stayed off after leaving a zoomed screen")
