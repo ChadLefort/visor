@@ -27,7 +27,7 @@ extension UploadedFile.Listed {
 }
 
 extension ImageAttachment {
-  public var bytes: Data? { Data(base64Encoded: data) }
+  public var bytes: Data? { data.flatMap { Data(base64Encoded: $0) } }
 }
 
 /// Where the server serves a picture a reply's Markdown points at on this machine, as

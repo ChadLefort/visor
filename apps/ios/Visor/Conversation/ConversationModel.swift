@@ -65,7 +65,7 @@ final class ConversationModel {
 
     guard let client else { return }
 
-    let stream = LiveStream(client: client, path: VisorClient.conversationPath(key, "events"))
+    let stream = client.conversationStream(key)
     let transcript = transcript
 
     stream.start(

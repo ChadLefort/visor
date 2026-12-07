@@ -181,6 +181,13 @@ extension VisorClient {
     "/api/tickets/\(escape(key))/\(action)"
   }
 
+  // oxlint-disable-next-line visor/comments
+  // Asks for message pictures as paths the server serves rather than inline base64; a server
+  // without it ignores the header and sends them inline.
+  public func conversationStream(_ key: String) -> LiveStream {
+    LiveStream(client: self, path: Self.conversationPath(key, "events"), headers: ["X-Visor-Images": "refs"])
+  }
+
   public func startChat(_ chat: NewChat) async throws -> StartedChat {
     try await post("/api/chats", chat)
   }

@@ -31,8 +31,16 @@ enum Picture: Hashable, Identifiable {
   case served(String)
 
   var id: String {
+    if let source { return source }
+
+    guard case .attached(let image) = self, let data = image.data else { return "" }
+
+    return "attached:\(data.utf8.count):\(data.suffix(48))"
+  }
+
+  var source: String? {
     switch self {
-    case .attached(let image): "attached:\(image.data.utf8.count):\(image.data.suffix(48))"
+    case .attached(let image): image.url
     case .served(let source): source
     }
   }
@@ -57,10 +65,7 @@ final class MediaStore {
   private var sizes: [String: CGSize] = [:]
 
   private func name(_ picture: Picture, _ client: VisorClient?) -> String {
-    switch picture {
-    case .attached: picture.id
-    case .served(let source): "\(client?.server.origin.absoluteString ?? "")|\(source)"
-    }
+    picture.source.map { "\(client?.server.origin.absoluteString ?? "")|\($0)" } ?? picture.id
   }
 
   private func key(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) -> NSString {
@@ -93,10 +98,10 @@ final class MediaStore {
 
     let image: UIImage
 
-    switch picture {
-    case .attached(let attachment): image = try await Self.decoded(box: box) { attachment.bytes }
-    case .served(let source):
-      guard let client else { throw CocoaError(.fileReadCorruptFile) }
+    if case .attached(let attachment) = picture, attachment.url == nil {
+      image = try await Self.decoded(box: box) { attachment.bytes }
+    } else {
+      guard let client, let source = picture.source else { throw CocoaError(.fileReadCorruptFile) }
 
       let data = try await client.download(source)
 
@@ -223,7 +228,7 @@ extension Resource where Value == UIImage {
   func load(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) async {
     if let cached = MediaStore.shared.cached(picture, client, box: box) { return set(cached) }
 
-    if case .attached = picture, let image = try? await MediaStore.shared.load(picture, client, box: box) {
+    if picture.source == nil, let image = try? await MediaStore.shared.load(picture, client, box: box) {
       return set(image)
     }
 

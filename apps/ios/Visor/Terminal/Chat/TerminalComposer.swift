@@ -418,7 +418,7 @@ struct TerminalAttachment: Identifiable {
 
       defer { try? FileManager.default.removeItem(at: file) }
 
-      try Data(base64Encoded: image.data)?.write(to: file)
+      try image.bytes?.write(to: file)
 
       return try await client.upload(file, name: name, terminal: true)
     case .video(let url, _, _):

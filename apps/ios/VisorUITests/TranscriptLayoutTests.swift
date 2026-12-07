@@ -80,6 +80,9 @@ final class TranscriptLayoutTests: DemoTestCase {
     XCTAssertTrue(
       waitUntil(timeout: 5) { self.latest.isHittable && self.visibleArea.intersects(self.latest.frame) },
       "\(chatTitle) opened somewhere other than its latest reply")
+    XCTAssertTrue(
+      app.buttons["Latest message"].waitForNonExistence(timeout: 5),
+      "The chat opened at its latest reply but offers to jump to it")
     try expectNoOverlap("open")
 
     for step in 1...4 {
@@ -93,6 +96,9 @@ final class TranscriptLayoutTests: DemoTestCase {
     }
 
     XCTAssertTrue(hittable(latest, timeout: 5), "Scrolling back down never reached the latest reply")
+    XCTAssertTrue(
+      app.buttons["Latest message"].waitForNonExistence(timeout: 5),
+      "At the latest reply the chat still offers to jump to it")
     try expectNoOverlap("bottom")
   }
 }

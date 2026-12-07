@@ -8,13 +8,16 @@ public enum MessageRole: String, OpenEnum, Sendable {
 
 public struct ImageAttachment: Codable, Sendable, Hashable {
   public let mimeType: String
-  public let data: String
+  public let data: String?
+  // oxlint-disable-next-line visor/comments
+  /// A same-origin path the server serves the picture's bytes at, for a picture it sent by reference.
+  public let url: String?
   // oxlint-disable-next-line visor/comments
   /// In pixels, turned upright as the picture's EXIF orientation says; nil when its header can't be read.
   public let pixelSize: CGSize?
   private let digest: Int
 
-  enum CodingKeys: String, CodingKey { case mimeType, data }
+  enum CodingKeys: String, CodingKey { case mimeType, data, url, width, height }
 
   public init(mimeType: String, data: String) {
     var hasher = Hasher()
@@ -22,20 +25,53 @@ public struct ImageAttachment: Codable, Sendable, Hashable {
     hasher.combine(data)
     self.mimeType = mimeType
     self.data = data
+    url = nil
     pixelSize = Self.pixelSize(base64: data)
+    digest = hasher.finalize()
+  }
+
+  init(mimeType: String, url: String, pixelSize: CGSize?) {
+    var hasher = Hasher()
+
+    hasher.combine(url)
+    self.mimeType = mimeType
+    data = nil
+    self.url = url
+    self.pixelSize = pixelSize
     digest = hasher.finalize()
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
+    let mimeType = try container.decode(String.self, forKey: .mimeType)
+
+    guard let url = try container.decodeIfPresent(String.self, forKey: .url) else {
+      self.init(mimeType: mimeType, data: try container.decode(String.self, forKey: .data))
+
+      return
+    }
+
+    let width = (try? container.decodeIfPresent(Double.self, forKey: .width)) ?? 0
+    let height = (try? container.decodeIfPresent(Double.self, forKey: .height)) ?? 0
 
     self.init(
-      mimeType: try container.decode(String.self, forKey: .mimeType),
-      data: try container.decode(String.self, forKey: .data))
+      mimeType: mimeType, url: url,
+      pixelSize: width > 0 && height > 0 ? CGSize(width: width, height: height) : nil)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+
+    try container.encode(mimeType, forKey: .mimeType)
+    try container.encodeIfPresent(data, forKey: .data)
+    try container.encodeIfPresent(url, forKey: .url)
+    try container.encodeIfPresent(pixelSize?.width, forKey: .width)
+    try container.encodeIfPresent(pixelSize?.height, forKey: .height)
   }
 
   public static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.digest == rhs.digest && lhs.data.utf8.count == rhs.data.utf8.count && lhs.mimeType == rhs.mimeType
+    lhs.digest == rhs.digest && lhs.data?.utf8.count == rhs.data?.utf8.count && lhs.url == rhs.url
+      && lhs.mimeType == rhs.mimeType
   }
 
   public func hash(into hasher: inout Hasher) { hasher.combine(digest) }

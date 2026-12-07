@@ -59,6 +59,61 @@ private func demoSnapshot() throws -> String {
   #expect(feed.snapshot?.messages.last?.images?.first?.pixelSize == CGSize(width: 90, height: 160))
 }
 
+@Test func picturesSentByReferenceReadThroughSnapshotsAppendsAndDrops() throws {
+  let snapshot = try demoSnapshot()
+  let raw = try JSONDecoder().decode(Whole.self, from: Data(snapshot.utf8)).value
+  let count = try #require(raw["messages"]?.array).count
+  var feed = ConversationFeed()
+
+  func shot(_ id: String, _ index: Int) -> String {
+    #"""
+    {"id":"\#(id)","role":"tool","text":"Screenshot","toolName":"browser","toolCallId":"\#(id)","toolPhase":"result",\#
+    "images":[{"mimeType":"image/png","url":"/api/tickets/TEST-1/images/\#(id)/\#(index)","width":1179,"height":2556}]}
+    """#
+  }
+
+  #expect(feed.receive(.init(event: "snapshot", data: snapshot)) == .updated)
+  #expect(
+    feed.receive(.init(event: "patch", data: #"{"revision":1,"append":{"from":\#(count),"items":[\#(shot("a", 0))]}}"#))
+      == .updated)
+
+  let appended = try #require(feed.snapshot?.messages.last?.images?.first)
+
+  #expect(appended.url == "/api/tickets/TEST-1/images/a/0")
+  #expect(appended.data == nil)
+  #expect(appended.pixelSize == CGSize(width: 1179, height: 2556))
+
+  #expect(
+    feed.receive(
+      .init(event: "patch", data: #"{"revision":2,"drop":1,"append":{"from":\#(count),"items":[\#(shot("b", 1))]}}"#))
+      == .updated)
+  #expect(feed.snapshot?.messages.count == count + 1)
+  #expect(feed.snapshot?.messages.last?.images?.first?.url == "/api/tickets/TEST-1/images/b/1")
+  #expect(feed.snapshot?.messages.last?.images?.first != appended)
+}
+
+@Test func picturesReadInlineOrByReference() throws {
+  let picture = try noisyPicture(width: 90, height: 160)
+  let images = try JSONDecoder().decode(
+    [ImageAttachment].self,
+    from: Data(
+      #"""
+      [{"mimeType":"image/png","data":"\#(picture)"},
+      {"mimeType":"image/jpeg","url":"/api/tickets/TEST-1/images/m/0","width":640,"height":480},
+      {"mimeType":"image/jpeg","url":"/api/tickets/TEST-1/images/m/1"}]
+      """#.utf8))
+
+  #expect(images[0].url == nil)
+  #expect(images[0].bytes != nil)
+  #expect(images[0].pixelSize == CGSize(width: 90, height: 160))
+  #expect(images[1].bytes == nil)
+  #expect(images[1].pixelSize == CGSize(width: 640, height: 480))
+  #expect(images[2].pixelSize == nil)
+  #expect(throws: DecodingError.self) {
+    try JSONDecoder().decode(ImageAttachment.self, from: Data(#"{"mimeType":"image/png"}"#.utf8))
+  }
+}
+
 @Test func startsAgainRatherThanSayingASnapshotOutOfTurnIsUnreadable() throws {
   var feed = ConversationFeed()
   let unreadable = #"{"revision":1,"value":{"messages":[{"id":"x"}]}}"#
@@ -75,4 +130,29 @@ private func demoSnapshot() throws -> String {
   }
 
   #expect(summary == "missing key agent")
+}
+
+extension StubbedNetworkTests {
+  @Test func conversationStreamAsksForPicturesByReference() async throws {
+    let (heard, hearing) = AsyncStream<String?>.makeStream()
+
+    StubProtocol.handler = { request in
+      hearing.yield(request.value(forHTTPHeaderField: "X-Visor-Images"))
+
+      return (200, ["Content-Type": "text/event-stream"], "")
+    }
+    defer { StubProtocol.handler = nil }
+
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
+      configuration: stubConfiguration())
+    let stream = client.conversationStream("TEST-1")
+
+    stream.start { _ in }
+    defer { stream.stop() }
+
+    var iterator = heard.makeAsyncIterator()
+
+    #expect(await iterator.next() == "refs")
+  }
 }

@@ -50,8 +50,8 @@ public final class LiveStream: Sendable {
   private let handlers = Shared<Handlers?>(nil)
   private let wasRefused = Shared(false)
 
-  public convenience init(client: VisorClient, path: String) {
-    self.init(events: { client.events(path) }, host: client.host)
+  public convenience init(client: VisorClient, path: String, headers: [String: String] = [:]) {
+    self.init(events: { client.events(path, headers: headers) }, host: client.host)
   }
 
   init(
