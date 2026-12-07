@@ -57,7 +57,6 @@ private struct SwipeRowBackground: ViewModifier {
     let corner = SwipeRowPanel.corner
 
     content
-      .background(CellClip(clips: !open))
       .onPreferenceChange(SwipeOpenKey.self) { [id] shown in
         if shown {
           swiped.id = id
@@ -75,60 +74,6 @@ private struct SwipeRowBackground: ViewModifier {
             RectangleCornerRadii(
               topLeading: top ? corner : 0, bottomLeading: bottom ? corner : 0, bottomTrailing: bottom ? corner : 0,
               topTrailing: top ? corner : 0)))
-  }
-}
-
-// oxlint-disable-next-line visor/comments
-/// A list masks each row's cell to its card, which cuts the sliding pill square at the card's edge. Lifting the mask
-/// while the row is open lets the pill slide past the edge, as it does on the Terminals cards.
-private struct CellClip: UIViewRepresentable {
-  let clips: Bool
-
-  final class Coordinator {
-    var mask: UIView?
-    weak var cell: UIView?
-
-    func restore() {
-      guard let cell, cell.mask == nil, let mask else { return }
-
-      mask.frame.origin.x = cell.bounds.midX - mask.frame.width / 2
-      cell.mask = mask
-      self.mask = nil
-    }
-  }
-
-  func makeCoordinator() -> Coordinator { Coordinator() }
-
-  func makeUIView(context: Context) -> UIView {
-    let view = UIView()
-
-    view.isUserInteractionEnabled = false
-
-    return view
-  }
-
-  func updateUIView(_ view: UIView, context: Context) {
-    let clips = clips
-    let saved = context.coordinator
-
-    Task { @MainActor in
-      var parent = view.superview
-
-      while let current = parent, !(current is UICollectionViewCell) { parent = current.superview }
-      guard let cell = parent else { return }
-
-      if clips {
-        saved.restore()
-      } else if let mask = cell.mask {
-        saved.mask = mask
-        saved.cell = cell
-        cell.mask = nil
-      }
-    }
-  }
-
-  static func dismantleUIView(_ view: UIView, coordinator: Coordinator) {
-    coordinator.restore()
   }
 }
 

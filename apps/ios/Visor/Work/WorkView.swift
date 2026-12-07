@@ -20,41 +20,37 @@ struct WorkView: View {
     let stages = Dictionary(grouping: tickets, by: \.stageName)
     let order = stageOrder(tickets)
 
-    List(selection: $picked) {
+    CardList {
       if app.dashboard == nil {
         ForEach(0..<2, id: \.self) { stage in
-          Section {
+          Text(stage == 0 ? "Building" : "Review").ghost(stage * 3).font(.subheadline.weight(.semibold)).cardHeader()
+
+          SwipeCard(inset: ConversationRow.inset) {
             ForEach(GhostSamples.tickets.indices.filter { $0 / 3 == stage }, id: \.self) { index in
-              row(GhostSamples.tickets[index]).ghostRow(index, label: "Loading the board")
+              row(GhostSamples.tickets[index]).ghostRow(index, label: "Loading the board").cardRowSurface()
             }
-          } header: {
-            Text(stage == 0 ? "Building" : "Review").ghost(stage * 3)
           }
-          .listRowBackground(Palette.panel)
         }
       }
 
       ForEach(order, id: \.self) { stage in
         let tickets = (stages[stage] ?? []).sorted { Self.first($0, $1, waiting) }
 
-        Section {
+        HStack {
+          Text(stage)
+          Text("\(tickets.count)").font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(Palette.muted)
+        .cardHeader()
+
+        SwipeCard(inset: ConversationRow.inset) {
           ForEach(tickets) { ticket in
-            NavigationLink(value: Route.conversation(ticket.key)) {
-              row(ticket)
-            }
-            .conversationMenu(ticket, swipes: .work)
-            .swipeRowBackground(row: ticket.id, of: tickets.map(\.id))
-          }
-        } header: {
-          HStack {
-            Text(stage)
-            Text("\((stages[stage] ?? []).count)").font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
+            ConversationCardRow(item: ticket, list: .work, picked: $picked) { row(ticket) }
           }
         }
       }
     }
-    .navigationLinkIndicatorVisibility(.hidden)
-    .listScreen()
     .pageTitle("Work")
     .pinnedBar(.top) {
       Picker("Show", selection: $filter) {

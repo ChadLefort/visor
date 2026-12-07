@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Uses cards in a `ScrollView` rather than a `List` because a `List` row's drop destination never
-/// receives a dragged pane on iOS.
 struct TerminalsView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,14 +14,9 @@ struct TerminalsView: View {
   @State private var agents = TerminalAgents.shared
 
   var body: some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
-        sections
-      }
-      .padding(.horizontal, 16)
-      .padding(.bottom, 24)
+    CardList {
+      sections
     }
-    .swipeActionsContainer()
     .overlay {
       if let held, let section = machines.hosts(app, order: orderIDs).first(where: { $0.id == held.id }) {
         HeldHeaderPreview(held: held) {
@@ -34,7 +27,6 @@ struct TerminalsView: View {
         }
       }
     }
-    .screenBackground()
     .pageTitle("Terminals")
     .toolbar {
       if others {
@@ -123,11 +115,11 @@ struct TerminalsView: View {
   @ViewBuilder
   private var rex: some View {
     if let rex = app.rex.sessions, rex.available, rex.sessions.isEmpty {
-      TerminalCard { TerminalNote("No Rex sessions yet. Start one with +.") }
+      SwipeCard { TerminalNote("No Rex sessions yet. Start one with +.") }
     } else if let rex = app.rex.sessions, rex.available {
       RexSessionCards(sessions: rex.sessions, target: nil, collapsed: collapsed, toggle: toggle)
     } else if app.rex.sessions == nil && app.rex.failure == nil {
-      TerminalCard {
+      SwipeCard {
         ForEach(0..<3, id: \.self) { index in
           HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 5).fill(Palette.border).frame(width: 24, height: 24)
@@ -144,7 +136,7 @@ struct TerminalsView: View {
         }
       }
     } else {
-      TerminalCard {
+      SwipeCard {
         TerminalNote(app.rex.failure ?? "Rex isn't running on Visor's machine.")
         VisorShellRow(on: nil)
       }
@@ -227,8 +219,7 @@ struct RexHostHeader: View {
       if let new { new }
     }
     .headerLanding(landing)
-    .padding(.horizontal, 16)
-    .padding(.top, 28)
+    .cardHeader()
   }
 }
 
@@ -242,14 +233,14 @@ struct OtherRex: View {
   var body: some View {
     switch reach {
     case .offline(let problem):
-      TerminalCard { TerminalNote(problem) }
+      SwipeCard { TerminalNote(problem) }
     case .noRex:
-      TerminalCard {
+      SwipeCard {
         TerminalNote("Rex isn't running on \(name).")
         VisorShellRow(on: target.member)
       }
     case .sessions(let sessions) where sessions.isEmpty:
-      TerminalCard { TerminalNote("No Rex sessions on \(name).") }
+      SwipeCard { TerminalNote("No Rex sessions on \(name).") }
     case .sessions(let sessions):
       RexSessionCards(sessions: sessions, target: target, collapsed: collapsed, toggle: toggle)
     }
@@ -275,7 +266,7 @@ private struct RexSessionCards: View {
       let windows = app.rexReorder.sorted(session.windows, in: session.id)
       let place = RexReorderPlace.session(session, among: sessions, in: order, app: app, on: target)
 
-      TerminalCard {
+      SwipeCard {
         RexSessionRow(session: session, expanded: expanded) { toggle(session.id) }
           .rexSessionMenu(session, on: target, reorder: place)
           .rexReorderable(place)
@@ -339,7 +330,7 @@ private struct RexSessionCards: View {
 
       RowChevron()
     }
-    .terminalRowSurface()
+    .cardRowSurface()
   }
 
   private func paneRow(_ pane: RexSessions.Pane, number: Int, in session: RexSessions.Session) -> some View {
@@ -376,7 +367,7 @@ private struct RexSessionRow: View {
         RowChevron().rotationEffect(.degrees(expanded ? 90 : 0))
       }
     }
-    .buttonStyle(TerminalRowStyle())
+    .buttonStyle(CardRowStyle())
     .accessibilityLabel(session.name)
     .accessibilityValue(expanded ? "Expanded" : "Collapsed")
   }
@@ -435,52 +426,6 @@ private struct RexPaneLabel: View {
 // oxlint-disable-next-line visor/comments
 /// Each row draws its own share of the card, without clipping, so a swiped row can slide out of it as a pill
 /// and the rows beside it round the corners that face it.
-private struct TerminalCard<Content: View>: View {
-  @ViewBuilder let content: Content
-  @State private var swiped: Subview.ID?
-
-  var body: some View {
-    VStack(spacing: 0) {
-      Group(subviews: content) { rows in
-        ForEach(rows) { row in
-          let index = rows.firstIndex { $0.id == row.id } ?? rows.startIndex
-          let above = index > rows.startIndex ? rows[index - 1].id : nil
-          let below = index < rows.endIndex - 1 ? rows[index + 1].id : nil
-          let corners = corners(first: above == nil || above == swiped, last: below == nil || below == swiped)
-
-          if let above {
-            Divider().overlay(Palette.border).padding(.leading, 52).background(Palette.panel)
-              .opacity(swiped == above || swiped == row.id ? 0 : 1)
-          }
-
-          row
-            .environment(\.rowCorners, corners)
-            .onPreferenceChange(SwipeOpenKey.self) { [swiped = $swiped, id = row.id] open in
-              if open {
-                swiped.wrappedValue = id
-              } else if swiped.wrappedValue == id {
-                swiped.wrappedValue = nil
-              }
-            }
-            .backgroundPreferenceValue(SwipeOpenKey.self) { open in
-              if !open { UnevenRoundedRectangle(cornerRadii: corners).fill(Palette.panel) }
-            }
-        }
-      }
-    }
-    .animation(.snappy, value: swiped)
-    .padding(.top, 20)
-  }
-
-  private func corners(first: Bool, last: Bool) -> RectangleCornerRadii {
-    let corner = SwipeRowPanel.corner
-
-    return RectangleCornerRadii(
-      topLeading: first ? corner : 0, bottomLeading: last ? corner : 0, bottomTrailing: last ? corner : 0,
-      topTrailing: first ? corner : 0)
-  }
-}
-
 private struct TerminalRow<Label: View>: View {
   private let route: Route
   private let label: Label
@@ -490,7 +435,7 @@ private struct TerminalRow<Label: View>: View {
     self.label = label()
   }
 
-  var body: some View { NavigationLink(value: route) { row }.buttonStyle(TerminalRowStyle()) }
+  var body: some View { NavigationLink(value: route) { row }.buttonStyle(CardRowStyle()) }
 
   private var row: some View {
     HStack(spacing: 8) {
@@ -506,12 +451,6 @@ private struct RowChevron: View {
       .font(.footnote.weight(.semibold))
       .foregroundStyle(Palette.dim)
       .accessibilityHidden(true)
-  }
-}
-
-private struct TerminalRowStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label.terminalRowSurface(pressed: configuration.isPressed)
   }
 }
 
@@ -542,19 +481,5 @@ private struct TerminalNote: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 16)
       .padding(.vertical, 14)
-  }
-}
-
-extension View {
-  /// A row's own panel, which its long-press menu and its drag lift as a card with the list's rounded
-  /// corners, so none of the screen behind shows at the corners.
-  fileprivate func terminalRowSurface(pressed: Bool = false) -> some View {
-    padding(.horizontal, 16)
-      .padding(.vertical, 11)
-      .frame(minHeight: 52)
-      .background(SwipeRowPanel(color: pressed ? Palette.active : Palette.panel))
-      .contentShape(.rect)
-      .contentShape(.contextMenuPreview, .rect(cornerRadius: SwipeRowPanel.corner))
-      .contentShape(.dragPreview, .rect(cornerRadius: SwipeRowPanel.corner))
   }
 }

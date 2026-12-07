@@ -18,82 +18,81 @@ struct ChatsView: View {
   var body: some View {
     let sections = app.dashboard.map(self.sections)
 
-    List(selection: $picked) {
+    CardList {
       if let dashboard = app.dashboard, let sections {
         let needs = sections.needs
 
         if !needs.isEmpty {
-          Section {
-            if !folded.contains(Self.needsKey) {
-              let shown = showAll ? needs : Array(needs.prefix(6))
+          GroupHeader(
+            title: "Needs you", count: needs.count, closed: folded.contains(Self.needsKey),
+            fold: { fold(Self.needsKey) }
+          ) {
+            sectionIcon(Place.needs.symbol)
+          }
+          .cardHeader()
 
-              ForEach(shown) { row($0, in: shown) }
+          if !folded.contains(Self.needsKey) {
+            SwipeCard(inset: ConversationRow.inset) { ForEach(showAll ? needs : Array(needs.prefix(6))) { row($0) } }
 
-              if needs.count > 6 && !showAll {
-                Button("Show \(needs.count - 6) more") { withAnimation { showAll = true } }
-                  .foregroundStyle(Palette.accent)
-                  .listRowBackground(Color.clear)
-              }
-            }
-          } header: {
-            GroupHeader(
-              title: "Needs you", count: needs.count, closed: folded.contains(Self.needsKey),
-              fold: { fold(Self.needsKey) }
-            ) {
-              sectionIcon(Place.needs.symbol)
+            if needs.count > 6 && !showAll {
+              Button("Show \(needs.count - 6) more") { withAnimation { showAll = true } }
+                .foregroundStyle(Palette.accent)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
             }
           }
         }
 
         if !sections.pinned.isEmpty {
-          Section {
-            if !folded.contains(Self.pinnedKey) { ForEach(sections.pinned) { row($0, in: sections.pinned) } }
-          } header: {
-            GroupHeader(
-              title: "Pinned", count: sections.pinned.count, closed: folded.contains(Self.pinnedKey),
-              fold: { fold(Self.pinnedKey) }
-            ) {
-              sectionIcon("pin")
-            }
+          GroupHeader(
+            title: "Pinned", count: sections.pinned.count, closed: folded.contains(Self.pinnedKey),
+            fold: { fold(Self.pinnedKey) }
+          ) {
+            sectionIcon("pin")
+          }
+          .cardHeader()
+
+          if !folded.contains(Self.pinnedKey) {
+            SwipeCard(inset: ConversationRow.inset) { ForEach(sections.pinned) { row($0) } }
           }
         }
 
         if !sections.general.isEmpty {
-          Section {
-            if !folded.contains(Self.chatsKey) { ForEach(sections.general) { row($0, in: sections.general) } }
-          } header: {
-            GroupHeader(
-              title: "Chats", count: sections.general.count, closed: folded.contains(Self.chatsKey),
-              fold: { fold(Self.chatsKey) }, newChat: ("New chat", { app.compose = NewChatRequest() })
-            ) {
-              sectionIcon(Place.chats.symbol)
-            }
+          GroupHeader(
+            title: "Chats", count: sections.general.count, closed: folded.contains(Self.chatsKey),
+            fold: { fold(Self.chatsKey) }, newChat: ("New chat", { app.compose = NewChatRequest() })
+          ) {
+            sectionIcon(Place.chats.symbol)
+          }
+          .cardHeader()
+
+          if !folded.contains(Self.chatsKey) {
+            SwipeCard(inset: ConversationRow.inset) { ForEach(sections.general) { row($0) } }
           }
         }
 
         ForEach(sections.groups) { group in
-          Section {
-            if !folded.contains(group.project.path) {
-              ForEach(group.chats) { row($0, in: group.chats, background: group.project.rowBackground) }
+          projectHeader(group, order: sections.order).cardHeader()
+
+          if !folded.contains(group.project.path) && !group.chats.isEmpty {
+            SwipeCard(color: group.project.rowBackground, inset: ConversationRow.inset) {
+              ForEach(group.chats) { row($0) }
             }
-          } header: {
-            projectHeader(group, order: sections.order)
           }
         }
 
         if !sections.snoozed.isEmpty {
-          Section {
-            if !folded.contains(Self.snoozedKey) {
-              ForEach(sections.snoozed) { item in
-                row(item, in: sections.snoozed, trailing: item.snoozed.map(Self.when), icon: "alarm")
-              }
-            }
-          } header: {
-            GroupHeader(
-              title: "Snoozed", count: sections.snoozed.count, closed: folded.contains(Self.snoozedKey),
-              fold: { fold(Self.snoozedKey) }
-            ) {
-              sectionIcon("alarm")
+          GroupHeader(
+            title: "Snoozed", count: sections.snoozed.count, closed: folded.contains(Self.snoozedKey),
+            fold: { fold(Self.snoozedKey) }
+          ) {
+            sectionIcon("alarm")
+          }
+          .cardHeader()
+
+          if !folded.contains(Self.snoozedKey) {
+            SwipeCard(inset: ConversationRow.inset) {
+              ForEach(sections.snoozed) { item in row(item, trailing: item.snoozed.map(Self.when), icon: "alarm") }
             }
           }
         }
@@ -101,13 +100,23 @@ struct ChatsView: View {
         // oxlint-disable-next-line visor/comments
         // Linked items don't say what started them, so filters leave other Visors out.
         ForEach(app.group.now.filter { filters.isEmpty && ($0.error != nil || !linked($0).isEmpty) }) { now in
-          Section {
-            if !folded.contains(now.instance.url) {
+          GroupHeader(
+            title: "On \(now.instance.name)", count: linked(now).count, closed: folded.contains(now.instance.url),
+            fold: { fold(now.instance.url) },
+            newChat: ("New chat on \(now.instance.name)", { app.compose = NewChatRequest(instance: now.instance) })
+          ) {
+            InstanceBadge(instance: now.instance, size: 20)
+          }
+          .cardHeader()
+
+          if !folded.contains(now.instance.url) {
+            SwipeCard(inset: ConversationRow.inset) {
               if let error = now.error {
                 Label(error, systemImage: "exclamationmark.triangle")
                   .font(.subheadline)
                   .foregroundStyle(Palette.muted)
-                  .listRowBackground(Palette.panel)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .cardRowSurface()
               }
 
               ForEach(linked(now)) { item in
@@ -116,51 +125,37 @@ struct ChatsView: View {
                 } label: {
                   LinkedItemRow(item: item)
                 }
-                .listRowBackground(Palette.panel)
-                .selectionDisabled()
+                .buttonStyle(CardRowStyle())
               }
-            }
-          } header: {
-            GroupHeader(
-              title: "On \(now.instance.name)", count: linked(now).count, closed: folded.contains(now.instance.url),
-              fold: { fold(now.instance.url) },
-              newChat: ("New chat on \(now.instance.name)", { app.compose = NewChatRequest(instance: now.instance) })
-            ) {
-              InstanceBadge(instance: now.instance, size: 20)
             }
           }
         }
 
         if dashboard.archivedCount > 0 {
-          Section {
-            // oxlint-disable-next-line visor/comments
-            // A NavigationLink in this selectable List pushes Archived twice.
-            Button {
-              app.path.append(.archived)
-            } label: {
+          SwipeCard {
+            NavigationLink(value: Route.archived) {
               HStack {
                 Text("Archived").foregroundStyle(Palette.muted)
                 Spacer()
                 Text("\(dashboard.archivedCount)").foregroundStyle(Palette.dim)
               }
             }
-            .listRowBackground(Palette.panel)
+            .buttonStyle(CardRowStyle())
           }
+          .padding(.top, 8)
         }
       } else {
-        Section {
+        Text("Chats").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted).cardHeader()
+
+        SwipeCard(inset: ConversationRow.inset) {
           ForEach(Array(GhostSamples.tickets.enumerated()), id: \.offset) { index, item in
             ConversationRow(item: item)
               .ghostRow(index, label: "Loading chats")
-              .listRowBackground(Palette.panel)
+              .cardRowSurface()
           }
-        } header: {
-          Text("Chats").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted).textCase(nil)
         }
       }
     }
-    .navigationLinkIndicatorVisibility(.hidden)
-    .listScreen()
     .refreshable { await app.refresh() }
     .pageTitle("Chats")
     .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
@@ -325,15 +320,10 @@ struct ChatsView: View {
         ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
   }
 
-  private func row(
-    _ item: Ticket, in section: [Ticket], trailing: String? = nil, icon: String? = nil,
-    background: Color = Palette.panel
-  ) -> some View {
-    NavigationLink(value: Route.conversation(item.key)) {
+  private func row(_ item: Ticket, trailing: String? = nil, icon: String? = nil) -> some View {
+    ConversationCardRow(item: item, list: .chats, picked: $picked) {
       ConversationRow(item: item, trailing: trailing, icon: icon)
     }
-    .conversationMenu(item, swipes: .chats)
-    .swipeRowBackground(background, row: item.id, of: section.map(\.id))
   }
 }
 
@@ -346,12 +336,15 @@ struct ArchivedView: View {
   var body: some View {
     let items = archived.value ?? []
 
-    List(items, selection: $picked) { item in
-      NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
-        .conversationMenu(item, swipes: .archived)
-        .swipeRowBackground(row: item.id, of: items.map(\.id))
+    CardList {
+      if !items.isEmpty {
+        SwipeCard(inset: ConversationRow.inset) {
+          ForEach(items) { item in
+            ConversationCardRow(item: item, list: .archived, picked: $picked) { ConversationRow(item: item) }
+          }
+        }
+      }
     }
-    .listScreen()
     .pageTitle("Archived")
     .overlay { ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true) }
     .conversationSelection(.archived, shown: archived.value ?? [], picked: $picked)

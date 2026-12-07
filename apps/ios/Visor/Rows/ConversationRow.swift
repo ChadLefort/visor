@@ -2,6 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct ConversationRow: View {
+  static let inset: CGFloat = 46
+
   let item: Ticket
   var trailing: String?
   var icon: String?
