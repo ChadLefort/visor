@@ -1,6 +1,6 @@
 # iOS app
 
-Native iPhone app in SwiftUI for iOS 27.0+ (Xcode 27.2). It connects to the same backend as the desktop app and PWA and runs no agents locally. Visual reference is the [Visor iOS design canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf); see [iPhone terminal](ios-terminal.md) for terminal internals.
+Native iPhone app in SwiftUI for iOS 27.0+ (Xcode 27.2). It connects to the same backend as the desktop app and PWA and runs no agents locally. Visual reference is the [Visor iOS design canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf).
 
 ## Working on it
 

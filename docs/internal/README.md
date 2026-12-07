@@ -26,7 +26,6 @@ Published user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site
 | [Sharing](sharing.md)                       | LAN sharing, certificates, Nearby and code linking              |
 | [Backups and trials](profile.md)            | Backing up profiles before builds and testing fresh runs        |
 | [iOS app](ios-app.md)                       | Native iPhone app architecture, backend, voice and Siri         |
-| [iPhone terminal](ios-terminal.md)          | iPhone terminal, libghostty-vt, Visor shells and Rex            |
 | [Improvements](improvements.md)             | Planned improvements                                            |
 | [Agent VMs](experiments/boxery.md)          | Boxery VM research for isolated agent work                      |
 

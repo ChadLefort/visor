@@ -8,7 +8,7 @@ Visor is a local development agent built on Pi Durable and Bun. The repo covers 
 - [Workspace and server conventions](docs/internal/monorepo.md), package READMEs and the [contributor docs](docs/internal/README.md)
 - [Forms, persisted state, and keyboard and Vim navigation](docs/internal/ui.md)
 - [UI design](DESIGN.md) and [the design system](packages/design-system/README.md)
-- [iOS app](docs/internal/ios-app.md) and [iPhone terminal](docs/internal/ios-terminal.md)
+- [iOS app](docs/internal/ios-app.md)
 - [Wall frame web](apps/frame/README.md) and [Android frame](apps/frame/android/README.md)
 - [CLI internals](docs/internal/cli.md), [MCP server](docs/internal/mcp.md) and [Chrome extension](docs/internal/browser-extension.md)
 - [Testing](docs/internal/testing.md)
