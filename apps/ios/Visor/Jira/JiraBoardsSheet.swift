@@ -26,37 +26,49 @@ struct JiraBoardsSheet: View {
     ((searches ? found.value : list.value?.boards) ?? []).filter { $0.matches(typed) }
   }
 
+  private static let rowInset: CGFloat = 42
+
   var body: some View {
     NavigationStack {
-      List {
+      CardList {
         if !failed.isEmpty {
-          Label("Couldn't read \(failed.joined(separator: ", ")) again.", systemImage: "exclamationmark.triangle.fill")
-            .font(.footnote).foregroundStyle(Palette.red)
-            .listRowBackground(Palette.panel)
+          SwipeCard(inset: 16) {
+            Label(
+              "Couldn't read \(failed.joined(separator: ", ")) again.", systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(.footnote)
+            .foregroundStyle(Palette.red)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardRowSurface()
+          }
         }
 
         if !opened.isEmpty {
-          Section("Saved") {
-            ForEach(opened) { row($0, in: opened) }
+          Text("Saved")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Palette.muted)
+            .cardHeader()
+
+          SwipeCard(inset: Self.rowInset) {
+            ForEach(opened) { row($0) }
           }
-          .listRowBackground(Palette.panel)
         }
 
         ForEach(JiraBoardList.grouped(shown)) { group in
-          Section {
-            ForEach(group.boards) { row($0, in: group.boards) }
-          } header: {
-            HStack(spacing: 6) {
-              Text(group.name)
-              Text(group.key).font(.mono(12))
-            }
+          HStack(spacing: 6) {
+            Text(group.name)
+            Text(group.key).font(.mono(12)).foregroundStyle(Palette.dim)
           }
-          .listRowBackground(Palette.panel)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(Palette.muted)
+          .cardHeader()
+
+          SwipeCard(inset: Self.rowInset) {
+            ForEach(group.boards) { row($0) }
+          }
         }
       }
       .disabled(busy)
-      .swipeRows()
-      .scrollContentBackground(.hidden)
       .navigationTitle("Boards")
       .navigationBarTitleDisplayMode(.inline)
       .searchBar { SearchField("Find a board", text: $query) }
@@ -73,27 +85,36 @@ struct JiraBoardsSheet: View {
     .failureAlert()
   }
 
-  private func row(_ board: JiraBoardSummary, in boards: [JiraBoardSummary]) -> some View {
+  private func row(_ board: JiraBoardSummary) -> some View {
     Button {
       Task { await pick(board) }
     } label: {
       HStack(spacing: 10) {
-        Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Palette.accent)
+        Image(systemName: "checkmark")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(Palette.accent)
+          .frame(width: 16)
           .opacity(board.id == current ? 1 : 0)
+          .accessibilityHidden(true)
 
         VStack(alignment: .leading, spacing: 2) {
           Text(board.name).foregroundStyle(Palette.text)
           Text(board.typeLabel).font(.caption).foregroundStyle(Palette.dim)
         }
+
+        Spacer(minLength: 8)
+
+        if board.id == defaultId {
+          Text("Default").font(.subheadline).foregroundStyle(Palette.dim)
+        }
       }
     }
-    .badge(board.id == defaultId ? Text("Default") : nil)
+    .buttonStyle(CardRowStyle())
     .iconSwipeActions(edge: .trailing) {
       if board.id != defaultId {
         Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }.swipe(.pin)
       }
     }
-    .swipeRowBackground(row: board.id, of: boards.map(\.id))
     .accessibilityAddTraits(board.id == current ? .isSelected : [])
   }
 
