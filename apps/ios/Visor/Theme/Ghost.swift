@@ -21,12 +21,9 @@ struct GhostRows: View {
 
   var body: some View {
     ForEach(offset..<offset + count, id: \.self) { index in
-      VStack(alignment: .leading, spacing: 3) {
-        Text(GhostSamples.line(index)).lineLimit(1)
-        Text(GhostSamples.line(index + 3)).font(.caption).lineLimit(1)
-      }
-      .ghost(index, label: index == offset && !label.isEmpty ? label : nil)
-      .listRowBackground(Palette.panel)
+      GhostLines(index: index)
+        .ghost(index, label: index == offset && !label.isEmpty ? label : nil)
+        .listRowBackground(Palette.panel)
     }
   }
 }
@@ -42,8 +39,47 @@ struct GhostSections: View {
       Section {
         GhostRows(label: section == 0 ? label : "", count: rows[section], offset: offset)
       } header: {
-        Text(GhostSamples.line(section + 2)).lineLimit(1).frame(maxWidth: 120, alignment: .leading).ghost(offset)
+        GhostTitle(section: section, wave: offset)
       }
+    }
+  }
+}
+
+struct GhostCardSections: View {
+  let label: String
+  let rows: [Int]
+
+  var body: some View {
+    ForEach(rows.indices, id: \.self) { section in
+      let offset = rows.prefix(section).reduce(0, +)
+
+      GhostTitle(section: section, wave: offset).cardTitle()
+
+      SwipeCard(inset: 16) {
+        ForEach(offset..<offset + rows[section], id: \.self) { index in
+          GhostLines(index: index).ghostRow(index, label: label).cardRowSurface()
+        }
+      }
+    }
+  }
+}
+
+private struct GhostTitle: View {
+  let section: Int
+  let wave: Int
+
+  var body: some View {
+    Text(GhostSamples.line(section + 2)).lineLimit(1).frame(maxWidth: 120, alignment: .leading).ghost(wave)
+  }
+}
+
+private struct GhostLines: View {
+  let index: Int
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 3) {
+      Text(GhostSamples.line(index)).lineLimit(1)
+      Text(GhostSamples.line(index + 3)).font(.caption).lineLimit(1)
     }
   }
 }
