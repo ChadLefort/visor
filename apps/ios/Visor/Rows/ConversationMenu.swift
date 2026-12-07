@@ -36,7 +36,6 @@ enum ConversationList {
     }
   }
 
-  fileprivate var more: Bool { self != .archived }
 }
 
 private struct ConversationMenu: ViewModifier {
@@ -44,6 +43,7 @@ private struct ConversationMenu: ViewModifier {
   let item: Ticket
   let swipes: ConversationList?
   @State private var prompt: ConversationPrompt?
+  @State private var choosing: ConversationAction?
 
   func body(content: Content) -> some View {
     Group {
@@ -54,19 +54,20 @@ private struct ConversationMenu: ViewModifier {
 
         content
           .iconSwipeActions(edge: .leading, allowsFullSwipe: leading.first?.runsAtOnce ?? false) {
-            ConversationSwipeButtons(actions: leading) { prompt = $0 }
+            ConversationSwipeButtons(actions: leading, ask: { prompt = $0 }, choose: { choosing = $0 })
           }
           .iconSwipeActions(edge: .trailing, allowsFullSwipe: trailing.first?.runsAtOnce ?? false) {
-            ConversationSwipeButtons(actions: trailing) { prompt = $0 }
-
-            if swipes.more {
-              Menu {
-                ConversationActionItems(item: item) { prompt = $0 }
-              } label: {
-                Label("More", systemImage: "ellipsis.circle")
-              }
-              .swipe(.other)
+            ConversationSwipeButtons(actions: trailing, ask: { prompt = $0 }, choose: { choosing = $0 })
+          }
+          .confirmationDialog(
+            choosing?.label ?? "", isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
+            titleVisibility: .visible, presenting: choosing
+          ) { action in
+            if case .choose(_, let choices) = action.perform {
+              ForEach(choices) { ConversationActionButton(action: $0) { prompt = $0 } }
             }
+          } message: { action in
+            if case .choose(let note?, _) = action.perform { Text(note) }
           }
       } else {
         content
@@ -108,13 +109,26 @@ private struct ConversationActionItems: View {
   }
 }
 
+// oxlint-disable-next-line visor/comments
+// A swipe draws a destructive button in the system red over its tint, and a menu in a swipe never opens, so these
+// buttons take no role and their choices open a dialog.
 private struct ConversationSwipeButtons: View {
   let actions: [ConversationAction]
   let ask: (ConversationPrompt) -> Void
+  let choose: (ConversationAction) -> Void
 
   var body: some View {
     ForEach(actions) { action in
-      ConversationActionButton(action: action, ask: ask).swipe(kind(action.id))
+      Button {
+        switch action.perform {
+        case .run(let run): run()
+        case .ask(let asked): ask(asked)
+        case .choose: choose(action)
+        }
+      } label: {
+        ConversationActionLabel(action: action)
+      }
+      .swipe(kind(action.id))
     }
   }
 
@@ -146,7 +160,7 @@ private struct ConversationActionButton: View {
           choose(choices)
         }
       } label: {
-        label
+        ConversationActionLabel(action: action)
       }
     }
   }
@@ -156,10 +170,14 @@ private struct ConversationActionButton: View {
   }
 
   private func button(_ run: @escaping () -> Void) -> some View {
-    Button(role: action.destructive ? .destructive : nil, action: run) { label }
+    Button(role: action.destructive ? .destructive : nil, action: run) { ConversationActionLabel(action: action) }
   }
+}
 
-  @ViewBuilder private var label: some View {
+private struct ConversationActionLabel: View {
+  let action: ConversationAction
+
+  var body: some View {
     if let symbol = action.symbol {
       Label(action.label, systemImage: symbol)
     } else {
