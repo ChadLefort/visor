@@ -548,11 +548,14 @@ const report = (
   const regressions = changes.filter((change) => change.regressed);
 
   log(`\n${formatComparison(changes, label)}`);
-  log(
-    regressions.length
-      ? `\n${regressions.length} regression${regressions.length === 1 ? '' : 's'} past tolerance: ${regressions.map(({ name }) => name).join(', ')}`
-      : '\nNo regressions past tolerance.',
-  );
+
+  if (regressions.length) {
+    log(
+      `\n${regressions.length} regression${regressions.length === 1 ? '' : 's'} past tolerance: ${regressions.map(({ name }) => name).join(', ')}`,
+    );
+  } else if (!reason) {
+    log('\nNo regressions past tolerance.');
+  }
 };
 
 type Flags = ReturnType<typeof parseFlags>;

@@ -149,6 +149,15 @@ for (const options of [{ fail: true }, { invalid: true }]) {
   });
 }
 
+it("doesn't say a failed run had no regressions", async () => {
+  const { stdout, outcome } = await runFixture(['bench', '--only', 'visor', '--compare'], {
+    fail: true,
+  });
+
+  expect(outcome.status).toBe('failed');
+  expect(stdout).not.toContain('No regressions');
+});
+
 it('uses the default nightly baseline and prints busy regressions with the full report path', async () => {
   const { stdout, history } = await runFixture(['nightly'], { busy: true });
 
