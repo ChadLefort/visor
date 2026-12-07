@@ -91,7 +91,7 @@ private struct CellClip: UIViewRepresentable {
     func restore() {
       guard let cell, cell.mask == nil, let mask else { return }
 
-      mask.frame = cell.bounds
+      mask.frame.origin.x = cell.bounds.midX - mask.frame.width / 2
       cell.mask = mask
       self.mask = nil
     }
