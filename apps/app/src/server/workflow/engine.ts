@@ -25,7 +25,12 @@ import {
 } from '@visor/shared/types';
 import type { AgentSettings, Stage, Ticket, WorkflowContext } from '@visor/shared/types';
 import { findStage, firstStage, stageNeedsApproval } from '@visor/shared/workflow/workflow-config';
-import type { WorkflowChoice, WorkflowStage } from '@visor/shared/workflow/workflow-config';
+import type {
+  WorkflowChoice,
+  WorkflowConfig,
+  WorkflowOf,
+  WorkflowStage,
+} from '@visor/shared/workflow/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow/workflow-policy';
 
 import { isArchived } from '~/server/archive/archive';
@@ -367,6 +372,33 @@ const admissionFields = ({
   };
 };
 
+const newItem = (
+  input: Admission,
+  fields: ReturnType<typeof admissionFields>,
+  conversationId: ConversationId,
+  owner: { principal: OwnerPrincipal; stage: Stage },
+  mode: WorkflowMode,
+) => {
+  const now = new Date().toISOString();
+
+  const item: StoredItem = {
+    ...fields,
+    conversationId,
+    owner: owner.principal,
+    mode,
+    status: 'running',
+    // Chats have no stages, but every item names one: where staged work would start.
+    stage: owner.stage,
+    results: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  if (isChat(input) && !input.literal) noteSentComments(item, input.description);
+
+  return item;
+};
+
 const createItem = async (
   options: EngineOptions,
   root: Conversation,
@@ -394,7 +426,6 @@ const createItem = async (
     await link?.(tx, input.key);
 
     const conversation = await tx.createConversation({ ownership: { kind: 'ownerless' } });
-    const now = new Date().toISOString();
 
     await configureModel(tx, conversation.id, {
       model: { provider: agent.provider, modelId: agent.modelId },
@@ -408,65 +439,28 @@ const createItem = async (
 
     if (agent.fast) (await tx.doc(FastDoc, conversation.id)).on = true;
 
-    const item: StoredItem = {
-      ...fields,
-      conversationId: conversation.id,
-      owner: owner.principal,
+    (await tx.doc(ItemDoc, conversation.id)).item = newItem(
+      input,
+      fields,
+      conversation.id,
+      owner,
       mode,
-      status: 'running',
-      // Chats have no stages, but every item names one: where staged work would start.
-      stage: owner.stage,
-      results: [],
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    if (isChat(input) && !input.literal) noteSentComments(item, input.description);
-
-    (await tx.doc(ItemDoc, conversation.id)).item = item;
+    );
     board.tickets[input.key] = conversation.id;
 
     return conversation.id;
   }, options.context);
 };
 
-// `kickoffNote` runs once the item exists and before its first message, for work elsewhere that
-// links back to it, like hand-offs to other instances.
-const admit = async (
+const kickoff = async (
   options: EngineOptions,
+  conversation: Conversation,
   input: Admission,
-  owner: OwnerPrincipal,
-  link?: AdmissionLink,
+  workflow: WorkflowConfig,
+  first: Stage,
   kickoffNote?: () => Promise<SendNote>,
-): Promise<Ticket> => {
-  const { context } = options;
-  const harness = options.harness();
-  const root = options.root();
-  const workflowOf = await options.workflows();
-  const workflow = workflowOf(input.workflow);
-  const existing = ticketId(await harness.snapshot(BoardDoc, root.id, context), input.key);
-
-  if (
-    existing &&
-    (await harness.snapshot(ItemDoc, existing, context))?.item &&
-    (await harness.commit((tx) => tx.submissionByRequest(existing, `kickoff:${existing}`), context))
-  ) {
-    return harness.commit((tx) => readTicket(tx, existing, workflowOf), context);
-  }
-
-  if (requiresRepository(input) && !input.sourceRepo) {
-    throw new WorkflowControlError(
-      'unavailable',
-      'Choose a project before starting a coding task.',
-    );
-  }
-
-  const first = input.plan?.[0] ?? firstStage(workflow).id;
-  const id = await createItem(options, root, input, { principal: owner, stage: first }, link);
-  const conversation = await harness.conversation(id, context);
-
-  if (!conversation) throw new Error('The new ticket conversation is missing.');
-
+) => {
+  const { id } = conversation;
   const { kind } = input;
 
   if (isChatKind(kind)) {
@@ -508,6 +502,46 @@ const admit = async (
       input.images,
     );
   }
+};
+
+// `kickoffNote` runs once the item exists and before its first message, for work elsewhere that
+// links back to it, like hand-offs to other instances.
+const admit = async (
+  options: EngineOptions,
+  input: Admission,
+  owner: OwnerPrincipal,
+  link?: AdmissionLink,
+  kickoffNote?: () => Promise<SendNote>,
+): Promise<Ticket> => {
+  const { context } = options;
+  const harness = options.harness();
+  const root = options.root();
+  const workflowOf = await options.workflows();
+  const workflow = workflowOf(input.workflow);
+  const existing = ticketId(await harness.snapshot(BoardDoc, root.id, context), input.key);
+
+  if (
+    existing &&
+    (await harness.snapshot(ItemDoc, existing, context))?.item &&
+    (await harness.commit((tx) => tx.submissionByRequest(existing, `kickoff:${existing}`), context))
+  ) {
+    return harness.commit((tx) => readTicket(tx, existing, workflowOf), context);
+  }
+
+  if (requiresRepository(input) && !input.sourceRepo) {
+    throw new WorkflowControlError(
+      'unavailable',
+      'Choose a project before starting a coding task.',
+    );
+  }
+
+  const first = input.plan?.[0] ?? firstStage(workflow).id;
+  const id = await createItem(options, root, input, { principal: owner, stage: first }, link);
+  const conversation = await harness.conversation(id, context);
+
+  if (!conversation) throw new Error('The new ticket conversation is missing.');
+
+  await kickoff(options, conversation, input, workflow, first, kickoffNote);
 
   return harness.commit((tx) => readTicket(tx, id, workflowOf), context);
 };
@@ -1020,25 +1054,24 @@ const stageChat = async (
   return item.kind;
 };
 
-const startStages = async (
-  options: EngineOptions,
-  key: string,
-  task: {
-    summary: string;
-    description: string;
-    repository?: string;
-    images?: ImageAttachment[];
-    workspaceRuntime?: Ticket['workspaceRuntime'];
-    workflow?: string;
-    workflowChoices?: WorkflowChoice[];
-  },
-) => {
-  const conversation = await conversationFor(options, key);
-  const workflowOf = await options.workflows();
-  const workflow = workflowOf(task.workflow);
-  const first = firstStage(workflow).id;
+type StagesTask = {
+  summary: string;
+  description: string;
+  repository?: string;
+  images?: ImageAttachment[];
+  workspaceRuntime?: Ticket['workspaceRuntime'];
+  workflow?: string;
+  workflowChoices?: WorkflowChoice[];
+};
 
-  const { ticket, kind } = await conversation.commit(async (tx) => {
+const stageChatItem = (
+  options: EngineOptions,
+  conversation: Conversation,
+  task: StagesTask,
+  workflowOf: WorkflowOf,
+  first: Stage,
+) =>
+  conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
     if (!isChat(item)) {
@@ -1063,6 +1096,14 @@ const startStages = async (
 
     return { ticket: await readTicket(tx, conversation.id, workflowOf), kind: staged };
   }, options.context);
+
+const startStages = async (options: EngineOptions, key: string, task: StagesTask) => {
+  const conversation = await conversationFor(options, key);
+  const workflowOf = await options.workflows();
+  const workflow = workflowOf(task.workflow);
+  const first = firstStage(workflow).id;
+
+  const { ticket, kind } = await stageChatItem(options, conversation, task, workflowOf, first);
 
   await instruct(
     options,
@@ -1134,6 +1175,35 @@ const addTodo = async (options: EngineOptions, key: string, subject: string) => 
   }, options.context);
 };
 
+const reply = async (
+  options: EngineOptions,
+  starts: ServiceStarts,
+  key: string,
+  content: string,
+  whenBusy: 'steer' | 'followUp',
+  requestId: string,
+  images?: ImageAttachment[],
+  note?: SendNote,
+) => {
+  const aside = await answerPermission(options, await conversationFor(options, key), content);
+
+  const ticket = await message(
+    options,
+    starts,
+    key,
+    content,
+    whenBusy,
+    requestId,
+    images,
+    aside ? { ...note, asides: [...(note?.asides ?? []), aside] } : note,
+    true,
+  );
+
+  await releasePushes(options, await conversationFor(options, key), requestId);
+
+  return ticket;
+};
+
 export const createEngine = (options: EngineOptions) => {
   const { send } = options.sendNow;
 
@@ -1159,32 +1229,14 @@ export const createEngine = (options: EngineOptions) => {
       images?: ImageAttachment[],
       note?: SendNote,
     ) => message(options, starts, key, content, whenBusy, requestId, images, note),
-    reply: async (
+    reply: (
       key: string,
       content: string,
       whenBusy: 'steer' | 'followUp',
       requestId: string,
       images?: ImageAttachment[],
       note?: SendNote,
-    ) => {
-      const aside = await answerPermission(options, await conversationFor(options, key), content);
-
-      const ticket = await message(
-        options,
-        starts,
-        key,
-        content,
-        whenBusy,
-        requestId,
-        images,
-        aside ? { ...note, asides: [...(note?.asides ?? []), aside] } : note,
-        true,
-      );
-
-      await releasePushes(options, await conversationFor(options, key), requestId);
-
-      return ticket;
-    },
+    ) => reply(options, starts, key, content, whenBusy, requestId, images, note),
     handOff: (key: string, content: string, pull: string, requestId: string) =>
       handOff(options, starts, key, content, pull, requestId),
     addTodo: (key: string, subject: string) => addTodo(options, key, subject),
@@ -1203,8 +1255,7 @@ export const createEngine = (options: EngineOptions) => {
     continueAsChat: (key: string, leave: (tx: Tx) => Promise<void>) =>
       continueAsChat(options, key, leave),
     finish: (key: string) => finish(options, key),
-    startStages: (key: string, task: Parameters<typeof startStages>[2]) =>
-      startStages(options, key, task),
+    startStages: (key: string, task: StagesTask) => startStages(options, key, task),
     link: (key: string, links: ItemLinks) => link(options, key, links),
     rename: (key: string, title: string) => rename(options, key, title),
     codeComment: (key: string, change: CommentChange) => codeComment(options, key, change),

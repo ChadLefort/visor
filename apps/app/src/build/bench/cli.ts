@@ -75,7 +75,7 @@ const parseCount = (flag: string, value: string) => {
   return count > 0 ? count : fail(`${flag} needs a positive number.`);
 };
 
-const parseFlags = (args: string[]) => {
+const readFlags = (args: string[]) => {
   const flags: {
     only?: Group[];
     compare?: string;
@@ -128,6 +128,11 @@ const parseFlags = (args: string[]) => {
     }
   }
 
+  return flags;
+};
+
+const parseFlags = (args: string[]) => {
+  const flags = readFlags(args);
   const solo = SOLO_GROUPS.find((group) => flags.only?.includes(group));
 
   if (solo && flags.only?.length !== 1) {
@@ -237,12 +242,70 @@ const measureIosGroup = async (
   }
 };
 
+type Demo = Awaited<ReturnType<typeof startDemo>>;
+
+type Wants = (...names: Group[]) => boolean;
+
+type Reports = { path: string; progress: (message: string) => void };
+
+const measureSeededDemo = async (demo: Demo, metrics: Metric[], wants: Wants, step: Step) => {
+  if (wants('server')) {
+    metrics.push(
+      measured('rss', 'server: demo rss after seeding', await demo.rss()),
+      ...(await step('server', () => measureServer(demo.origin))),
+      ...(await step('render', () => measureRender(demo.origin))),
+    );
+  }
+
+  if (wants('loads')) {
+    metrics.push(
+      ...(await step('cold loads', () => measureLoads(demo.origin))),
+      ...(await step('growth', () => measureGrowth(demo.origin))),
+    );
+  }
+};
+
+const measureSettledDemo = async (
+  demo: Demo,
+  metrics: Metric[],
+  wants: Wants,
+  step: Step,
+  reports: Reports,
+) => {
+  if (wants('lighthouse')) {
+    metrics.push(
+      ...(await step('lighthouse', () =>
+        measureLighthouse(demo.origin, reports.path, reports.progress),
+      )),
+    );
+  }
+
+  if (wants('shift')) {
+    metrics.push(...(await step('shift', () => measureShift(demo.origin))));
+  }
+
+  if (wants('stream')) {
+    metrics.push(
+      ...(await step('streaming', () => measureStreaming(demo.origin))),
+      measured('rss', 'stream: demo rss after streaming', await demo.rss()),
+    );
+  }
+
+  if (wants('idle')) {
+    metrics.push(...(await step('idle', () => measureIdle(demo.origin))));
+  }
+
+  if (wants('interactions')) {
+    metrics.push(...(await step('interactions', () => measureInteractions(demo.origin))));
+  }
+};
+
 const measureDemoGroups = async (
   metrics: Metric[],
-  wants: (...names: Group[]) => boolean,
+  wants: Wants,
   step: Step,
   demoLog: string[],
-  reports: { path: string; progress: (message: string) => void },
+  reports: Reports,
 ) => {
   const demo = wants('server', 'loads', 'shift', 'stream', 'idle', 'interactions', 'lighthouse')
     ? await step('demo start', () => startDemo(demoLog))
@@ -251,60 +314,45 @@ const measureDemoGroups = async (
   try {
     if (demo) {
       await step('demo seeding', () => seeded(demo.origin));
-    }
-
-    if (demo && wants('server')) {
-      metrics.push(
-        measured('rss', 'server: demo rss after seeding', await demo.rss()),
-        ...(await step('server', () => measureServer(demo.origin))),
-        ...(await step('render', () => measureRender(demo.origin))),
-      );
-    }
-
-    if (demo && wants('loads')) {
-      metrics.push(
-        ...(await step('cold loads', () => measureLoads(demo.origin))),
-        ...(await step('growth', () => measureGrowth(demo.origin))),
-      );
+      await measureSeededDemo(demo, metrics, wants, step);
     }
 
     // A chat that finishes mid-stream would add its own updates to the streaming numbers, and a
     // reply still arriving would move its conversation while the shift group watches it.
     if (demo && wants('shift', 'stream', 'idle', 'interactions', 'lighthouse')) {
       await step('demo settling', () => settle(demo.origin));
-    }
-
-    if (demo && wants('lighthouse')) {
-      metrics.push(
-        ...(await step('lighthouse', () =>
-          measureLighthouse(demo.origin, reports.path, reports.progress),
-        )),
-      );
-    }
-
-    if (demo && wants('shift')) {
-      metrics.push(...(await step('shift', () => measureShift(demo.origin))));
-    }
-
-    if (demo && wants('stream')) {
-      metrics.push(
-        ...(await step('streaming', () => measureStreaming(demo.origin))),
-        measured('rss', 'stream: demo rss after streaming', await demo.rss()),
-      );
-    }
-
-    if (demo && wants('idle')) {
-      metrics.push(...(await step('idle', () => measureIdle(demo.origin))));
-    }
-
-    if (demo && wants('interactions')) {
-      metrics.push(...(await step('interactions', () => measureInteractions(demo.origin))));
+      await measureSettledDemo(demo, metrics, wants, step, reports);
     }
   } finally {
     await closeBrowser();
     await demo?.stop();
   }
 };
+
+const BUILT_GROUPS: readonly Group[] = [
+  'bundle',
+  'visor',
+  'backend',
+  'server',
+  'loads',
+  'shift',
+  'stream',
+  'idle',
+  'interactions',
+  'ios',
+  'lighthouse',
+];
+
+const timedStep =
+  (progress: (message: string) => void): Step =>
+  async (name, run) => {
+    const started = performance.now();
+    const value = await run();
+
+    progress(`bench: ${name} ${((performance.now() - started) / 1000).toFixed(1)}s`);
+
+    return value;
+  };
 
 const measure = async (
   groups: readonly Group[],
@@ -315,16 +363,7 @@ const measure = async (
   device: string | undefined,
 ) => {
   const { metrics } = result;
-
-  const step: Step = async (name, run) => {
-    const started = performance.now();
-    const value = await run();
-
-    progress(`bench: ${name} ${((performance.now() - started) / 1000).toFixed(1)}s`);
-
-    return value;
-  };
-
+  const step = timedStep(progress);
   const asked = new Set(groups);
   const wants = (...names: Group[]) => names.some((name) => asked.has(name));
 
@@ -340,21 +379,7 @@ const measure = async (
     metrics.push(...(await step('frame', measureFrame)));
   }
 
-  if (
-    !wants(
-      'bundle',
-      'visor',
-      'backend',
-      'server',
-      'loads',
-      'shift',
-      'stream',
-      'idle',
-      'interactions',
-      'ios',
-      'lighthouse',
-    )
-  ) {
+  if (!wants(...BUILT_GROUPS)) {
     return;
   }
 
@@ -530,6 +555,57 @@ const report = (
   );
 };
 
+type Flags = ReturnType<typeof parseFlags>;
+
+const measureTimed = async (
+  flags: Flags,
+  { result, demoLog, warnings }: Outcome,
+  source: Awaited<ReturnType<typeof readSource>>,
+  progress: (message: string) => void,
+) => {
+  const started = performance.now();
+  const load = watchLoad(progress);
+
+  try {
+    await measure(flags.only ?? DEFAULT_GROUPS, result, progress, demoLog, load, flags.device);
+  } finally {
+    result.durationMs = Math.round(performance.now() - started);
+    result.machine.load = load.stop();
+
+    const after = await readSource(root);
+    const changed = after.sourceFingerprint !== source.sourceFingerprint;
+
+    result.dirty ||= after.dirty || changed;
+
+    if (changed) {
+      warnings.push('Tracked source changed during the run; measurements were retained.');
+    }
+  }
+};
+
+const compareOutcome = (outcome: Outcome, target: Result, only?: readonly Group[]) => {
+  const { result } = outcome;
+
+  outcome.warnings.unshift(...comparisonWarnings(target, result));
+
+  if (!result.metrics.length) {
+    return;
+  }
+
+  try {
+    outcome.changes = compareResults(target, result, only);
+
+    if (!outcome.reason && outcome.changes.some((change) => change.regressed)) {
+      outcome.status = 'regressed';
+    }
+  } catch (error) {
+    if (!outcome.reason) {
+      outcome.status = 'refused';
+      outcome.reason = errorMessage(error);
+    }
+  }
+};
+
 export const runBench = async (args: string[], quiet = false): Promise<Outcome> => {
   const log = quiet ? () => {} : console.log;
   const progress = quiet ? () => {} : console.error;
@@ -551,33 +627,7 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
     }
 
     measuring = true;
-
-    const started = performance.now();
-    const load = watchLoad(progress);
-
-    try {
-      await measure(
-        flags.only ?? DEFAULT_GROUPS,
-        result,
-        progress,
-        outcome.demoLog,
-        load,
-        flags.device,
-      );
-    } finally {
-      result.durationMs = Math.round(performance.now() - started);
-      result.machine.load = load.stop();
-
-      const after = await readSource(root);
-      const changed = after.sourceFingerprint !== source.sourceFingerprint;
-
-      result.dirty ||= after.dirty || changed;
-
-      if (changed) {
-        outcome.warnings.push('Tracked source changed during the run; measurements were retained.');
-      }
-    }
-
+    await measureTimed(flags, outcome, source, progress);
     assertMeasurementContract(result);
   } catch (error) {
     outcome.status = measuring ? 'failed' : 'refused';
@@ -587,22 +637,7 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
 
   // After measuring, since an iPhone run learns where it ran as it measures.
   if (target) {
-    outcome.warnings.unshift(...comparisonWarnings(target.result, result));
-  }
-
-  if (target && result.metrics.length) {
-    try {
-      outcome.changes = compareResults(target.result, result, flags.only);
-
-      if (!outcome.reason && outcome.changes.some((change) => change.regressed)) {
-        outcome.status = 'regressed';
-      }
-    } catch (error) {
-      if (!outcome.reason) {
-        outcome.status = 'refused';
-        outcome.reason = errorMessage(error);
-      }
-    }
+    compareOutcome(outcome, target.result, flags.only);
   }
 
   outcome.warnings.push(...conditionWarnings(result));

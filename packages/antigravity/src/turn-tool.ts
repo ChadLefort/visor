@@ -12,7 +12,7 @@ import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/sessio
 import type { LiveSessions } from './live';
 import { loadAntigravityBackend } from './provider';
 import { keptConversation } from './relay';
-import type { PermissionQuestion, TurnConnect, TurnEvent, TurnLimits } from './turn';
+import type { PermissionQuestion, TurnConnect, TurnEvent, TurnHandlers, TurnLimits } from './turn';
 
 const logger = getLogger(['visor', 'antigravity']);
 
@@ -116,6 +116,47 @@ const trackDetails = (api: ToolExecutionApi, context: Context) => {
   return { details, show, ask, written: () => shown };
 };
 
+const keptHistory = (api: ToolExecutionApi, context: Context) => () =>
+  api.commit(async (tx) => {
+    const { items } = await tx.scanEntries(
+      { conversationId: api.conversationId, order: 'descending' },
+      KEPT_ENTRIES,
+    );
+
+    return keptConversation([...items].reverse().flatMap((entry) => entry.model ?? []));
+  }, context);
+
+const turnHandlers = (
+  host: TurnHost,
+  api: ToolExecutionApi,
+  record: ReturnType<typeof trackDetails>,
+) => {
+  const { details, show } = record;
+  let reply = '';
+
+  const handlers: TurnHandlers = {
+    onEvent: (event) => {
+      if (event.type === 'text') {
+        reply += event.delta;
+        api.output(event.delta);
+
+        return;
+      }
+
+      merge(details.steps, event);
+      void show();
+    },
+    ask: (question, signal) => record.ask(question, (id) => host.answer(api, id, signal)),
+    onPrompt: () => {
+      details.sent = true;
+
+      return show();
+    },
+  };
+
+  return { handlers, reply: () => reply };
+};
+
 export const createTurnTool = (host: TurnHost, live: LiveSessions, parts?: TurnParts) =>
   defineTool({
     ...toolRegistration('antigravity'),
@@ -137,22 +178,10 @@ export const createTurnTool = (host: TurnHost, live: LiveSessions, parts?: TurnP
         await active.ready((message) => api.output(`${message}\n`));
 
         const record = trackDetails(api, context);
-        const { details, show } = record;
+        const { handlers, reply } = turnHandlers(host, api, record);
 
         const settings = await host.settings(api, context);
         const cwd = settings.cwd ?? ensureWorkDirectory();
-
-        const kept = () =>
-          api.commit(async (tx) => {
-            const { items } = await tx.scanEntries(
-              { conversationId: api.conversationId, order: 'descending' },
-              KEPT_ENTRIES,
-            );
-
-            return keptConversation([...items].reverse().flatMap((entry) => entry.model ?? []));
-          }, context);
-
-        let reply = '';
 
         try {
           await runTurn(
@@ -161,29 +190,11 @@ export const createTurnTool = (host: TurnHost, live: LiveSessions, parts?: TurnP
               chat: String(api.conversationId),
               sessionKey,
               cwd,
-              kept,
+              kept: keptHistory(api, context),
               mcp: () => host.mcp(api),
               ...(settings.limits ? { limits: settings.limits } : {}),
             },
-            {
-              onEvent: (event) => {
-                if (event.type === 'text') {
-                  reply += event.delta;
-                  api.output(event.delta);
-
-                  return;
-                }
-
-                merge(details.steps, event);
-                void show();
-              },
-              ask: (question, signal) => record.ask(question, (id) => host.answer(api, id, signal)),
-              onPrompt: () => {
-                details.sent = true;
-
-                return show();
-              },
-            },
+            handlers,
             context.abortSignal ?? new AbortController().signal,
             { ...active, live },
           );
@@ -193,8 +204,8 @@ export const createTurnTool = (host: TurnHost, live: LiveSessions, parts?: TurnP
         }
 
         return {
-          output: [{ type: 'text' as const, text: reply }],
-          details: copyJson(details, { omitUndefinedProperties: true }),
+          output: [{ type: 'text' as const, text: reply() }],
+          details: copyJson(record.details, { omitUndefinedProperties: true }),
         };
       }),
   });

@@ -392,44 +392,70 @@ const callControl = async (
 
 const TaggedListSchema = z.object({ list: InstanceListSchema, tag: z.string().max(64) });
 
-const paneHostOf = (value: Record<string, unknown>) => {
-  const reply = PaneHostReplySchema.safeParse(value);
+const replyOf = <S extends z.core.$ZodType>(
+  schema: S,
+  value: unknown,
+  message: string,
+): z.output<S> => {
+  const reply = z.safeParse(schema, value);
 
-  if (!reply.success) throw new Error('Local backend returned an invalid pane host.');
+  if (!reply.success) throw new Error(message);
 
-  return reply.data.address;
+  return reply.data;
 };
+
+const paneHostOf = (value: Record<string, unknown>) =>
+  replyOf(PaneHostReplySchema, value, 'Local backend returned an invalid pane host.').address;
+
+const appearanceOf = (value: Record<string, unknown>) => {
+  const appearance = parseAppearance(value.appearance);
+
+  if (!appearance) throw new Error('Local backend returned an invalid appearance.');
+
+  return appearance;
+};
+
+type ControlCall = (
+  action: Exclude<ControlAction, 'verify'>,
+  extra?: ControlExtra,
+) => ReturnType<typeof callControl>;
+
+const mcpClientCalls = (
+  call: ControlCall,
+): Pick<BackendClient, 'mcpClients' | 'createMcpClient' | 'revokeMcpClient'> => ({
+  mcpClients: async () =>
+    replyOf(
+      McpClientsSchema,
+      await call('mcp-clients'),
+      'Local backend returned invalid MCP clients.',
+    ).clients,
+  createMcpClient: async (client) =>
+    replyOf(
+      CreatedMcpClientSchema,
+      await call('mcp-create', { client }),
+      'Local backend returned an invalid MCP client.',
+    ),
+  revokeMcpClient: async (name) => (await call('mcp-revoke', { name })).revoked === true,
+});
 
 const backendClient = (
   paths: ControlPaths,
   descriptor: Descriptor,
   saved: SavedRecord,
 ): BackendClient => {
-  const call = (action: Exclude<ControlAction, 'verify'>, extra?: ControlExtra) =>
-    callControl(paths, descriptor, saved, action, extra);
-
-  const appearanceOf = (value: Record<string, unknown>) => {
-    const appearance = parseAppearance(value.appearance);
-
-    if (!appearance) throw new Error('Local backend returned an invalid appearance.');
-
-    return appearance;
-  };
+  const call: ControlCall = (action, extra) => callControl(paths, descriptor, saved, action, extra);
 
   return {
     origin: descriptor.origin,
     instanceId: descriptor.instanceId,
     pid: descriptor.pid,
     ...(descriptor.daemon ? { daemon: descriptor.daemon } : {}),
-    claimSession: async () => {
-      const value = SessionClaimSchema.safeParse(await call('claim'));
-
-      if (!value.success) {
-        throw new Error('Local backend returned an invalid session claim.');
-      }
-
-      return value.data;
-    },
+    claimSession: async () =>
+      replyOf(
+        SessionClaimSchema,
+        await call('claim'),
+        'Local backend returned an invalid session claim.',
+      ),
     shutdown: async () => {
       await call('shutdown');
     },
@@ -439,33 +465,24 @@ const backendClient = (
     sharingStatus: async () => parseSharingStatus((await call('sharing-status')).sharing),
     appearance: async () => appearanceOf(await call('appearance')),
     chooseTheme: async (theme) => appearanceOf(await call('choose-theme', { theme })),
-    instances: async () => {
-      const report = InstancesReportSchema.safeParse((await call('instances')).report);
-
-      if (!report.success) throw new Error('Local backend returned an invalid instances check.');
-
-      return report.data;
-    },
-    instanceList: async (tag) => {
-      const reply = TaggedListSchema.safeParse(await call('instance-list', { tag }));
-
-      if (!reply.success) throw new Error('Local backend returned an invalid instance list.');
-
-      return reply.data;
-    },
-    usage: async () => {
-      const { usage } = await call('usage');
-
-      if (!Array.isArray(usage)) throw new Error('Local backend returned invalid usage.');
-
-      return usage.map((item) => {
-        const snapshot = ProviderUsageSnapshotSchema.safeParse(item);
-
-        if (!snapshot.success) throw new Error('Local backend returned invalid usage.');
-
-        return snapshot.data;
-      });
-    },
+    instances: async () =>
+      replyOf(
+        InstancesReportSchema,
+        (await call('instances')).report,
+        'Local backend returned an invalid instances check.',
+      ),
+    instanceList: async (tag) =>
+      replyOf(
+        TaggedListSchema,
+        await call('instance-list', { tag }),
+        'Local backend returned an invalid instance list.',
+      ),
+    usage: async () =>
+      replyOf(
+        z.array(ProviderUsageSnapshotSchema),
+        (await call('usage')).usage,
+        'Local backend returned invalid usage.',
+      ),
     reportLaunch: async (launch) => {
       await call('launch-timing', { launch });
     },
@@ -473,21 +490,7 @@ const backendClient = (
     paneSeen: async (seen) => {
       await call('pane-seen', { seen });
     },
-    mcpClients: async () => {
-      const reply = McpClientsSchema.safeParse(await call('mcp-clients'));
-
-      if (!reply.success) throw new Error('Local backend returned invalid MCP clients.');
-
-      return reply.data.clients;
-    },
-    createMcpClient: async (client) => {
-      const reply = CreatedMcpClientSchema.safeParse(await call('mcp-create', { client }));
-
-      if (!reply.success) throw new Error('Local backend returned an invalid MCP client.');
-
-      return reply.data;
-    },
-    revokeMcpClient: async (name) => (await call('mcp-revoke', { name })).revoked === true,
+    ...mcpClientCalls(call),
   };
 };
 
@@ -717,6 +720,53 @@ const mcpControl = async (
   return Response.json({ ...response, revoked: await mcpClients.revoke(name.data) });
 };
 
+const claimControl = async (input: OwnerInput, response: ControlResponse) => {
+  const claim = replyOf(
+    SessionClaimSchema,
+    await input.issueClaim(),
+    'Invalid local session claim.',
+  );
+
+  return Response.json({ ...response, ...claim });
+};
+
+const sharingControl = async (
+  { sharing }: OwnerInput,
+  action: '/sharing-status' | '/share' | '/unshare',
+  value: Record<string, unknown>,
+  response: ControlResponse,
+) => {
+  if (action === '/sharing-status') {
+    return Response.json({ ...response, sharing: sharing?.status() ?? { state: 'off' } });
+  }
+
+  if (!sharing) throw new Error('LAN sharing is unavailable.');
+
+  const status =
+    action === '/share'
+      ? await sharing.share(parseSharingOptions(value.options), value.atLaunch === true)
+      : await sharing.unshare();
+
+  return Response.json({ ...response, sharing: status });
+};
+
+const appearanceControl = async (
+  { appearance }: OwnerInput,
+  action: '/appearance' | '/choose-theme',
+  value: Record<string, unknown>,
+  response: ControlResponse,
+) => {
+  if (!appearance) throw new Error('The appearance is unavailable.');
+
+  return Response.json({
+    ...response,
+    appearance:
+      action === '/appearance'
+        ? await appearance.read()
+        : await appearance.choose(themeId(value.theme)),
+  });
+};
+
 const runControlAction = async (
   state: ControlState,
   action: string,
@@ -729,43 +779,14 @@ const runControlAction = async (
     return Response.json(response);
   }
 
-  if (action === '/claim') {
-    const claim = SessionClaimSchema.safeParse(await input.issueClaim());
+  if (action === '/claim') return claimControl(input, response);
 
-    if (!claim.success) {
-      throw new Error('Invalid local session claim.');
-    }
-
-    return Response.json({ ...response, ...claim.data });
-  }
-
-  if (action === '/sharing-status') {
-    return Response.json({
-      ...response,
-      sharing: input.sharing?.status() ?? { state: 'off' },
-    });
-  }
-
-  if (action === '/share' || action === '/unshare') {
-    if (!input.sharing) throw new Error('LAN sharing is unavailable.');
-
-    const sharing =
-      action === '/share'
-        ? await input.sharing.share(parseSharingOptions(value.options), value.atLaunch === true)
-        : await input.sharing.unshare();
-
-    return Response.json({ ...response, sharing });
+  if (action === '/sharing-status' || action === '/share' || action === '/unshare') {
+    return sharingControl(input, action, value, response);
   }
 
   if (action === '/appearance' || action === '/choose-theme') {
-    if (!input.appearance) throw new Error('The appearance is unavailable.');
-
-    const appearance =
-      action === '/appearance'
-        ? await input.appearance.read()
-        : await input.appearance.choose(themeId(value.theme));
-
-    return Response.json({ ...response, appearance });
+    return appearanceControl(input, action, value, response);
   }
 
   if (action === '/instances') {

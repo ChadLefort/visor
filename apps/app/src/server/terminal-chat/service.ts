@@ -68,7 +68,7 @@ const ADAPTERS: Record<TerminalChatHarness, TranscriptAdapter> = {
   opencode: opencodeAdapter,
 };
 
-export type TypingTarget = {
+type TypingTarget = {
   paneKey: string;
   write: (data: string) => unknown;
   program?: () => Promise<string>;
@@ -562,16 +562,13 @@ const readAgentMessages = async (
   return (await Promise.all(agents.map((agent) => read(agent).catch(() => [])))).flat();
 };
 
-const emitSelectedSnapshot = async (
+const loadSelected = async (
   state: PaneRefreshState,
   currentHome: string,
   root: string,
   selected: TranscriptCandidate,
-  matchState: TerminalChatState,
-  candidates: readonly TranscriptCandidate[],
-  onModelsLoaded: () => void,
 ) => {
-  const { context, emitter, isClosed, getStatus, rebindWatcher } = state;
+  const { context, isClosed, rebindWatcher } = state;
 
   const shown = await shownTranscript(
     context.adapter,
@@ -588,7 +585,7 @@ const emitSelectedSnapshot = async (
       ? []
       : shown.subagents.filter((other) => other.id !== agent?.id && other.updatedAt >= since);
 
-  if (isClosed()) return;
+  if (isClosed()) return undefined;
 
   rebindWatcher(dirname(transcript.filePath), transcript.filePath, [
     ...(context.adapter.extraWatchPaths?.(transcript.id, currentHome) ?? []),
@@ -601,7 +598,7 @@ const emitSelectedSnapshot = async (
     readAgentMessages(context, currentHome, touched, state.limit),
   ]);
 
-  if (!enriched || isClosed()) return;
+  if (!enriched || isClosed()) return undefined;
 
   const messages = await context.imageLoader.attach(
     root,
@@ -609,7 +606,24 @@ const emitSelectedSnapshot = async (
     enriched.pendingImages,
   );
 
-  if (isClosed()) return;
+  return { shown, agent, enriched, messages, elsewhere };
+};
+
+const emitSelectedSnapshot = async (
+  state: PaneRefreshState,
+  currentHome: string,
+  root: string,
+  selected: TranscriptCandidate,
+  matchState: TerminalChatState,
+  candidates: readonly TranscriptCandidate[],
+  onModelsLoaded: () => void,
+) => {
+  const { context, emitter, isClosed, getStatus } = state;
+  const loaded = await loadSelected(state, currentHome, root, selected);
+
+  if (!loaded || isClosed()) return;
+
+  const { shown, agent, enriched, messages, elsewhere } = loaded;
 
   const { availableModels, model, providerUsage } = resolveModelsAndUsage(
     context,
@@ -970,6 +984,39 @@ const sendQueuedNow = (queued: QueuedPrompts, target: SendNowTarget, pause: Paus
     });
   });
 
+const draftOf = async ({ program, readScreen }: TypingTarget) => {
+  const harness = program ? chatHarnessForProgram(await program()) : null;
+  const screenDraft = harness ? ADAPTERS[harness].screenDraft : undefined;
+
+  return screenDraft && readScreen
+    ? async () => {
+        const screen = await readScreen();
+
+        return screen === undefined ? undefined : screenDraft(screen);
+      }
+    : undefined;
+};
+
+const typeIntoPane =
+  (queued: QueuedPrompts, pause: Pause | undefined) =>
+  (target: TypingTarget, steps: readonly TerminalChatKeyStep[], message?: TerminalChatSent) =>
+    serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
+      const withdraw = message && queued.queue(target.paneKey, message);
+
+      try {
+        await typeSteps(
+          { write: target.write, draft: message ? await draftOf(target) : undefined, pause },
+          steps,
+        );
+
+        if (!message) await confirmCommand(target, steps, pause ?? ((ms) => Bun.sleep(ms)));
+      } catch (error) {
+        withdraw?.();
+
+        throw error;
+      }
+    });
+
 export const createTerminalChatService = ({
   home = homeDirectory,
   openFiles,
@@ -1022,40 +1069,7 @@ export const createTerminalChatService = ({
 
   const peekPane = (target: PeekPaneTarget) => peekTranscript(matcher, home(), target);
 
-  const draftOf = async ({ program, readScreen }: TypingTarget) => {
-    const harness = program ? chatHarnessForProgram(await program()) : null;
-    const screenDraft = harness ? ADAPTERS[harness].screenDraft : undefined;
-
-    return screenDraft && readScreen
-      ? async () => {
-          const screen = await readScreen();
-
-          return screen === undefined ? undefined : screenDraft(screen);
-        }
-      : undefined;
-  };
-
-  const typeMessage = (
-    target: TypingTarget,
-    steps: readonly TerminalChatKeyStep[],
-    message?: TerminalChatSent,
-  ) =>
-    serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
-      const withdraw = message && queued.queue(target.paneKey, message);
-
-      try {
-        await typeSteps(
-          { write: target.write, draft: message ? await draftOf(target) : undefined, pause },
-          steps,
-        );
-
-        if (!message) await confirmCommand(target, steps, pause ?? ((ms) => Bun.sleep(ms)));
-      } catch (error) {
-        withdraw?.();
-
-        throw error;
-      }
-    });
+  const typeMessage = typeIntoPane(queued, pause);
 
   const sendNow = (target: SendNowTarget) =>
     sendQueuedNow(queued, target, pause ?? ((ms) => Bun.sleep(ms)));

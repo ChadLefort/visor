@@ -313,7 +313,10 @@ export const startMessage = (content: LiveActivityContent, now: number) => {
   });
 };
 
-type Send = (activity: ApnsStartToken, message: ActivityMessage) => Promise<ApnsResult>;
+export type ActivitySend = (
+  activity: ApnsStartToken,
+  message: ActivityMessage,
+) => Promise<ApnsResult>;
 
 type SyncInput = {
   dashboard: Dashboard;
@@ -326,7 +329,7 @@ type SyncInput = {
   starts: ApnsStartToken[];
   quiet: ReadonlySet<string>;
   desk?: string;
-  send: Send;
+  send: ActivitySend;
 };
 
 type Sync = {

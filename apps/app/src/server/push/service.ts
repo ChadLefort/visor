@@ -42,6 +42,7 @@ import { certificateError } from '~/server/link/tls-errors';
 import { createRateLimit } from '~/server/runtime/rate-limit';
 
 import { createActivitySync, linkedActivity } from './activities';
+import type { ActivitySend } from './activities';
 import { createApnsRelaySender } from './apns';
 import type { ApnsResult } from './apns';
 import { alertMessage, alertRequest, noticeConversation, relayedMessage } from './apns-alerts';
@@ -637,6 +638,67 @@ type Looked = {
   quiet: ReadonlySet<string>;
 };
 
+// A Live Activity's push carries the credential of the phone it's on. Its token can reach here
+// before the phone has registered, which waits on App Attest, so it's kept for the next try;
+// a phone that goes away takes its activities with it.
+const activitySender =
+  (
+    state: PushState,
+    relay: NonNullable<ReturnType<typeof apnsRelayOf>>,
+    verdicts: Map<string, CredentialVerdict>,
+  ): ActivitySend =>
+  async (activity, message) => {
+    const phone = state.config.apnsDevices.find(({ token }) => token === activity.device);
+
+    if (!phone) return 'failed';
+
+    const result = await relay.send({
+      type: 'liveactivity',
+      token: activity.token,
+      device: activity.device,
+      environment: activity.environment,
+      credential: phone.relayCredential,
+      collapseId: message.collapseId,
+      payload: {
+        aps: {
+          ...message.payload.aps,
+          'content-state': signRuns(message.payload.aps['content-state'], phone.pushKey),
+        },
+      },
+    });
+
+    // In another environment than its phone's, the credential can't have been for it.
+    if (activity.environment === phone.environment && (result === 'refused' || result === 'sent')) {
+      verdicts.set(phone.token, {
+        credential: phone.relayCredential,
+        refused: result === 'refused',
+      });
+    }
+
+    return result === 'refused' ? 'failed' : result;
+  };
+
+// Tokens registered while the pushes were out stay.
+const dropEnded = async (
+  state: PushState,
+  before: PushConfig,
+  kept: readonly { token: string }[],
+) => {
+  const dropped = new Set(
+    [...before.activities, ...before.activityStarts].flatMap(({ token }) =>
+      kept.some((entry) => entry.token === token) ? [] : [token],
+    ),
+  );
+
+  if (!dropped.size) return;
+
+  await save(state, {
+    ...state.config,
+    activities: state.config.activities.filter(({ token }) => !dropped.has(token)),
+    activityStarts: state.config.activityStarts.filter(({ token }) => !dropped.has(token)),
+  });
+};
+
 const syncActivities = async (
   state: PushState,
   { dashboard, linked, agents, now, quiet }: Looked,
@@ -659,42 +721,7 @@ const syncActivities = async (
     starts: before.activityStarts,
     quiet,
     ...(desk ? { desk } : {}),
-    // A Live Activity's push carries the credential of the phone it's on. Its token can reach here
-    // before the phone has registered, which waits on App Attest, so it's kept for the next try;
-    // a phone that goes away takes its activities with it.
-    send: async (activity, message) => {
-      const phone = state.config.apnsDevices.find(({ token }) => token === activity.device);
-
-      if (!phone) return 'failed';
-
-      const result = await relay.send({
-        type: 'liveactivity',
-        token: activity.token,
-        device: activity.device,
-        environment: activity.environment,
-        credential: phone.relayCredential,
-        collapseId: message.collapseId,
-        payload: {
-          aps: {
-            ...message.payload.aps,
-            'content-state': signRuns(message.payload.aps['content-state'], phone.pushKey),
-          },
-        },
-      });
-
-      // In another environment than its phone's, the credential can't have been for it.
-      if (
-        activity.environment === phone.environment &&
-        (result === 'refused' || result === 'sent')
-      ) {
-        verdicts.set(phone.token, {
-          credential: phone.relayCredential,
-          refused: result === 'refused',
-        });
-      }
-
-      return result === 'refused' ? 'failed' : result;
-    },
+    send: activitySender(state, relay, verdicts),
   });
 
   await noteCredentials(state, verdicts);
@@ -703,20 +730,7 @@ const syncActivities = async (
     state.read = { ...state.read, until: Math.min(state.read.until, now + DESK_RECHECK_MS) };
   }
 
-  const dropped = new Set(
-    [...before.activities, ...before.activityStarts].flatMap(({ token }) =>
-      [...activities, ...starts].some((kept) => kept.token === token) ? [] : [token],
-    ),
-  );
-
-  // Tokens registered while the pushes were out stay.
-  if (dropped.size) {
-    await save(state, {
-      ...state.config,
-      activities: state.config.activities.filter(({ token }) => !dropped.has(token)),
-      activityStarts: state.config.activityStarts.filter(({ token }) => !dropped.has(token)),
-    });
-  }
+  await dropEnded(state, before, [...activities, ...starts]);
 };
 
 const linkedActivities = async (state: PushState, dashboard: Dashboard) => {
@@ -793,6 +807,58 @@ const unchanged = (state: PushState, commits: number, looked: string) =>
   state.read.looked === looked &&
   Date.now() < state.read.until;
 
+const readAndTell = async (
+  state: PushState,
+  {
+    commits,
+    held,
+    looked,
+    linked,
+    agents,
+  }: Pick<Looked, 'linked' | 'agents'> & {
+    commits: number | undefined;
+    held: string;
+    looked: string;
+  },
+) => {
+  state.read = undefined;
+
+  const [dashboard, quiet, external] = await Promise.all([
+    state.options.dashboard(),
+    state.options.quietChats(),
+    state.options.externalCalendars?.() ?? false,
+  ]);
+
+  // One time for both, so a snooze ending between two looks at the clock is neither still quiet
+  // nor already over, which would leave nothing to read the dashboard again for it.
+  const now = Date.now();
+
+  // What the owner has in view is taken as seen, so it never comes back as a notice later.
+  const seen = new Set([...quiet, ...state.presence.viewing()]);
+  const notices = state.watch(dashboard, seen, now);
+
+  if (commits !== undefined) {
+    state.read = { commits, held, looked, until: readAgainAt(dashboard, now, external) };
+  }
+
+  // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
+  if (state.listening) {
+    await showing(
+      state,
+      notices.map((notice) => notice.tag),
+    );
+    await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
+  }
+
+  await clearStale(state, state.watch.live());
+
+  await syncActivities(state, { dashboard, linked, agents, now, quiet });
+
+  await syncBadge(state);
+
+  state.listening = true;
+};
+
 const poll = async (state: PushState) => {
   if (state.polling) return;
 
@@ -817,42 +883,7 @@ const poll = async (state: PushState) => {
 
     if (commits !== undefined && unchanged(state, commits, looked)) return;
 
-    state.read = undefined;
-
-    const [dashboard, quiet, external] = await Promise.all([
-      state.options.dashboard(),
-      state.options.quietChats(),
-      state.options.externalCalendars?.() ?? false,
-    ]);
-
-    // One time for both, so a snooze ending between two looks at the clock is neither still quiet
-    // nor already over, which would leave nothing to read the dashboard again for it.
-    const now = Date.now();
-
-    // What the owner has in view is taken as seen, so it never comes back as a notice later.
-    const seen = new Set([...quiet, ...state.presence.viewing()]);
-    const notices = state.watch(dashboard, seen, now);
-
-    if (commits !== undefined) {
-      state.read = { commits, held, looked, until: readAgainAt(dashboard, now, external) };
-    }
-
-    // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
-    if (state.listening) {
-      await showing(
-        state,
-        notices.map((notice) => notice.tag),
-      );
-      await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
-    }
-
-    await clearStale(state, state.watch.live());
-
-    await syncActivities(state, { dashboard, linked, agents, now, quiet });
-
-    await syncBadge(state);
-
-    state.listening = true;
+    await readAndTell(state, { commits, held, looked, linked, agents });
   } catch (error) {
     logger.warning('Notifications could not read the dashboard: {error}', { error });
   } finally {
@@ -1063,10 +1094,10 @@ const pagesAndMacs = (state: PushState) => ({
   },
 });
 
-export const createPushService = (options: PushOptions) => {
+const initialState = (options: PushOptions): PushState => {
   const relayUrl = options.apnsRelayUrl?.trim();
 
-  const state: PushState = {
+  return {
     options,
     watch: createNoticeWatch(),
     presence: createPresence(),
@@ -1089,7 +1120,10 @@ export const createPushService = (options: PushOptions) => {
     polling: false,
     listening: false,
   };
+};
 
+export const createPushService = (options: PushOptions) => {
+  const state = initialState(options);
   let timer: ReturnType<typeof setInterval> | undefined;
   let closed = false;
 

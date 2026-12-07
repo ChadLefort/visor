@@ -403,32 +403,9 @@ export const createControl = (
     }, ms);
   };
 
-  const set = async (tabId: number, enabled: boolean) => {
-    revoke(tabId);
-
-    if (!enabled) return;
-
-    const lease = authority.control(tabId);
-    const entry = await connections.get(tabId);
-
-    if (!entry || !lease.current()) {
-      throw new Error('Connect this tab again before enabling control.');
-    }
-
-    const grant: Grant = {
-      entry,
-      lease,
-      generation: crypto.randomUUID(),
-      expires: Date.now() + CONTROL_LEASE_MS,
-      status: 'connecting',
-      controller: new AbortController(),
-      assertPairing: backend.pairingAuthority(entry.binding.pairingId),
-      dispatched: new Map(),
-    };
-
-    grants.set(tabId, grant);
-
+  const register = async (tabId: number, grant: Grant) => {
     try {
+      const { entry } = grant;
       const authority = await current(grant, true);
       const source = await api.tabs.get(tabId);
 
@@ -464,6 +441,33 @@ export const createControl = (
 
       throw error;
     }
+  };
+
+  const set = async (tabId: number, enabled: boolean) => {
+    revoke(tabId);
+
+    if (!enabled) return;
+
+    const lease = authority.control(tabId);
+    const entry = await connections.get(tabId);
+
+    if (!entry || !lease.current()) {
+      throw new Error('Connect this tab again before enabling control.');
+    }
+
+    const grant: Grant = {
+      entry,
+      lease,
+      generation: crypto.randomUUID(),
+      expires: Date.now() + CONTROL_LEASE_MS,
+      status: 'connecting',
+      controller: new AbortController(),
+      assertPairing: backend.pairingAuthority(entry.binding.pairingId),
+      dispatched: new Map(),
+    };
+
+    grants.set(tabId, grant);
+    await register(tabId, grant);
   };
 
   const changed = (

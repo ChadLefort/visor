@@ -1,4 +1,6 @@
+import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
+import type { RunningTask, TaskRuntime } from '@earendil-works/pi-durable';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import {
   LINK_CHAT_PATH,
@@ -95,6 +97,42 @@ type ReportDependencies = {
   send: (url: string, report: LinkedReport) => Promise<unknown>;
 };
 
+type ReportRuntime = TaskRuntime<LinkedReportInput, ReportWait, string, object>;
+
+const reportOutcomes = (
+  send: ReportDependencies['send'],
+  { input, state }: RunningTask<LinkedReportInput, ReportWait, string>,
+  runtime: ReportRuntime,
+  context: Context,
+) => {
+  const now = runtime.now();
+
+  const retry = () => runtime.sleepUntil(now + RETRY_MS, state.checkpoint, context);
+
+  const finish = (result: string) =>
+    runtime.commit(
+      () => ({ status: 'terminal', outcome: { status: 'completed', result } }) as const,
+      context,
+    );
+
+  const sendOr = async <T>(report: LinkedReport, then: () => Promise<T>) => {
+    try {
+      await send(input.to.url, report);
+    } catch (error) {
+      // The instance that asked refused it, so retrying can't help.
+      if (error instanceof RequestError && error.code !== 'unavailable') {
+        return finish('rejected');
+      }
+
+      return retry();
+    }
+
+    return then();
+  };
+
+  return { now, retry, finish, sendOr };
+};
+
 export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDependencies) =>
   defineTask<LinkedReportInput, ReportWait, string>({
     name: 'durable.linked-report',
@@ -104,29 +142,7 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
       wait: async (task, runtime, context) => {
         const { chat, summary, to } = task.input;
         const { checkpoint } = task.state;
-
-        const now = runtime.now();
-
-        const finish = (result: string) =>
-          runtime.commit(
-            () => ({ status: 'terminal', outcome: { status: 'completed', result } }) as const,
-            context,
-          );
-
-        const sendOr = async <T>(report: LinkedReport, then: () => Promise<T>) => {
-          try {
-            await send(to.url, report);
-          } catch (error) {
-            // The instance that asked refused it, so retrying can't help.
-            if (error instanceof RequestError && error.code !== 'unavailable') {
-              return finish('rejected');
-            }
-
-            return runtime.sleepUntil(now + RETRY_MS, checkpoint, context);
-          }
-
-          return then();
-        };
+        const { now, retry, finish, sendOr } = reportOutcomes(send, task, runtime, context);
 
         const turn = await readTurn(chat).catch((error: unknown) =>
           error instanceof RequestError && error.code === 'not-found' ? null : undefined,
@@ -147,7 +163,7 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
           );
         }
 
-        if (!turn) return runtime.sleepUntil(now + RETRY_MS, checkpoint, context);
+        if (!turn) return retry();
 
         const state = stateOf(turn);
 
@@ -284,18 +300,14 @@ const startOnWith =
     return { ...chat.data, instance };
   };
 
-export const createLinkedChats = ({
-  link,
-  start,
-  projectFor,
-  track,
-  deliver,
-  from,
-  remote,
-}: LinkedChatsOptions) => {
-  const startOn = startOnWith(link, remote);
-
-  const chatFor = async (caller: LinkMember, input: unknown): Promise<LinkedChat> => {
+const chatForWith =
+  ({
+    start,
+    projectFor,
+    track,
+    from,
+  }: Pick<LinkedChatsOptions, 'start' | 'projectFor' | 'track' | 'from'>) =>
+  async (caller: LinkMember, input: unknown): Promise<LinkedChat> => {
     const request = parseRequest(
       LinkedChatRequestSchema,
       input,
@@ -342,6 +354,18 @@ export const createLinkedChats = ({
 
     return { key: chat.key, summary: chat.summary };
   };
+
+export const createLinkedChats = ({
+  link,
+  start,
+  projectFor,
+  track,
+  deliver,
+  from,
+  remote,
+}: LinkedChatsOptions) => {
+  const startOn = startOnWith(link, remote);
+  const chatFor = chatForWith({ start, projectFor, track, from });
 
   const chatsFor = async (caller: LinkMember, input: unknown) => ({
     chats: await from.states(caller, input),

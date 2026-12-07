@@ -795,6 +795,17 @@ const openConnectors = (
   return { discord, homeAssistant, heartbeat, memoryReview, vault, google };
 };
 
+const setUpChats = (
+  config: ApplicationOptions['config'],
+  runtime: Runtime,
+  services: PreparedServices,
+) =>
+  timeStartupAsync('chat setup', async () => {
+    await ensureJiraWatcher(config, runtime.harness, runtime.root, services.jiraWatcher);
+    await relinkGeneralChats(runtime.harness, runtime.root, profilePaths(config.database).chats);
+    await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
+  });
+
 const openApplicationCore = async (
   options: ApplicationOptions,
   lateServices: ReturnType<typeof createLateServices>,
@@ -836,11 +847,7 @@ const openApplicationCore = async (
 
   opened.removeChat = removeChat;
 
-  await timeStartupAsync('chat setup', async () => {
-    await ensureJiraWatcher(config, runtime.harness, runtime.root, services.jiraWatcher);
-    await relinkGeneralChats(runtime.harness, runtime.root, profilePaths(config.database).chats);
-    await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
-  });
+  await setUpChats(config, runtime, services);
 
   const connectors = openConnectors(runtime, openedWith, services);
 
@@ -966,6 +973,27 @@ const createInstancePush = (
     apnsRelayUrl: resolveApnsRelayUrl(core.options.apnsRelayUrl),
   });
 
+const linkedDismissals = (late: LateServices) =>
+  createDismissalSync(noticeDismissals(late), {
+    self: () => {
+      const view = late.link().view();
+
+      return view.linked ? view.self : undefined;
+    },
+    members: otherMembers(late.link),
+    send: (url, trade) => late.link().tradeDismissals(url, trade),
+  });
+
+// Linked instances' certificates may come from an authority pinned on linking.
+const linkedInstanceStatus = (
+  core: ApplicationCore,
+  link: ReturnType<typeof createApplicationLink>,
+) =>
+  createInstanceStatus(
+    async () => (await core.readSettings()).instances ?? [],
+    (url, init) => fetch(url, { ...init, ...link.peerTls(url) }),
+  );
+
 const createInstanceServices = (
   core: ApplicationCore,
   dashboard: () => Promise<Dashboard>,
@@ -974,16 +1002,7 @@ const createInstanceServices = (
   agentPanes: AgentPanes,
 ) => {
   const later: { sharing?: SharingService } = {};
-
-  const dismissals = createDismissalSync(noticeDismissals(core.late), {
-    self: () => {
-      const view = core.late.link().view();
-
-      return view.linked ? view.self : undefined;
-    },
-    members: otherMembers(core.late.link),
-    send: (url, trade) => core.late.link().tradeDismissals(url, trade),
-  });
+  const dismissals = linkedDismissals(core.late);
 
   const link = createApplicationLink({
     row: core.secrets('link'),
@@ -1026,12 +1045,7 @@ const createInstanceServices = (
 
   const push = createInstancePush(core, link, dashboard, commits, agentPanes);
 
-  // Linked instances' certificates may come from an authority pinned on linking.
-  const instanceStatus = createInstanceStatus(
-    async () => (await core.readSettings()).instances ?? [],
-    (url, init) => fetch(url, { ...init, ...link.peerTls(url) }),
-  );
-
+  const instanceStatus = linkedInstanceStatus(core, link);
   const shared = createSharingParts(core, link);
 
   later.sharing = shared;
@@ -1137,28 +1151,32 @@ const createDeveloperServices = (
   };
 };
 
-const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
-  const { harness, engine, options, late } = core;
-  const usage = createUsageReader(core.config, options.modelOptions);
-
-  const ticketCi = createTicketCiReaders({
+const ticketCiOf = ({ harness, engine, options, integrations }: ApplicationCore) =>
+  createTicketCiReaders({
     harness,
     run: options.ciRun,
     readJobLog: (repository, job, signal) =>
-      readJobLog(core.integrations.githubFetch, repository, job, signal),
+      readJobLog(integrations.githubFetch, repository, job, signal),
     readJiraSite: options.readJiraSite,
     resolveOwner: async (key) => (await engine.conversationFor(key)).id,
   });
 
-  const projects = createProjectActionsView(
+const projectsOf = (core: ApplicationCore) =>
+  createProjectActionsView(
     createProfileProjects({
-      ...late,
+      ...core.late,
       removeChat: async (key) => {
         await core.removeChat(key);
       },
-      directoryRules: ownerDirectoryRules(options),
+      directoryRules: ownerDirectoryRules(core.options),
     }),
   );
+
+const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
+  const { harness, options, late } = core;
+  const usage = createUsageReader(core.config, options.modelOptions);
+  const ticketCi = ticketCiOf(core);
+  const projects = projectsOf(core);
 
   const lifecycle: ApplicationLifecycle = {};
   const commits = countCommits(harness);
@@ -1626,6 +1644,31 @@ const startApplicationServices = async (
   parts.rexNotifications.start();
 };
 
+const openGit = (
+  core: ApplicationCore,
+  profile: ReturnType<typeof profilePaths>,
+  opened: Omit<Parameters<typeof gitDependencies>[0], 'complete'>,
+) => {
+  const { options } = core;
+
+  const avatars = createAvatars({
+    rows: options.gitAvatars?.rows ?? createMemoryAvatarRows(),
+    github: core.integrations.githubFetch,
+    secret: options.gitAvatars?.secret ?? core.secrets('git-avatars'),
+    folder: profile.gitAvatars,
+    loadImage: options.gitAvatars?.loadImage,
+  });
+
+  return createGit(
+    gitDependencies(
+      { ...opened, complete: createCommitMessageCompleter(core.modelState, core.readSettings) },
+      profile.pushPasses,
+      avatars,
+      options.trash,
+    ),
+  );
+};
+
 export const openApplication = async (options: ApplicationOptions) => {
   options.signal?.throwIfAborted();
 
@@ -1654,23 +1697,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     });
 
     const needs = openNeeds(opened, core.integrations.ghInstalled);
-
-    const avatars = createAvatars({
-      rows: options.gitAvatars?.rows ?? createMemoryAvatarRows(),
-      github: core.integrations.githubFetch,
-      secret: options.gitAvatars?.secret ?? core.secrets('git-avatars'),
-      folder: profile.gitAvatars,
-      loadImage: options.gitAvatars?.loadImage,
-    });
-
-    const git = createGit(
-      gitDependencies(
-        { ...opened, complete: createCommitMessageCompleter(core.modelState, core.readSettings) },
-        profile.pushPasses,
-        avatars,
-        options.trash,
-      ),
-    );
+    const git = openGit(core, profile, opened);
 
     lateServices.opened.needs = needs;
 
