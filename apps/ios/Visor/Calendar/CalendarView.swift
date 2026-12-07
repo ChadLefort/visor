@@ -127,7 +127,6 @@ struct CalendarView: View {
             Label(problem, systemImage: "exclamationmark.triangle")
               .font(.subheadline)
               .foregroundStyle(Palette.yellow)
-              .frame(maxWidth: .infinity, alignment: .leading)
               .cardRowSurface()
           }
         }
@@ -145,7 +144,6 @@ struct CalendarView: View {
           Text("Nothing on")
             .font(.subheadline)
             .foregroundStyle(Palette.dim)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .cardRowSurface()
         } else {
           ForEach(day) { event in
@@ -157,7 +155,7 @@ struct CalendarView: View {
             .buttonStyle(CardRowStyle())
             .iconSwipeActions(edge: .trailing, allowsFullSwipe: false) {
               if case .visor = event.source {
-                Button("Delete", systemImage: "trash", role: .destructive) { deleting = event }.swipe(.destroy)
+                Button("Delete", systemImage: "trash") { deleting = event }.swipe(.destroy)
               }
             }
             .eventDeletion(event, isPresented: $deleting.presents(event)) { Task { await load() } }

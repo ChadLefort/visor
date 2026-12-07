@@ -38,16 +38,12 @@ struct JiraBoardsSheet: View {
             )
             .font(.footnote)
             .foregroundStyle(Palette.red)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .cardRowSurface()
           }
         }
 
         if !opened.isEmpty {
-          Text("Saved")
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.muted)
-            .cardHeader()
+          Text("Saved").cardTitle()
 
           SwipeCard(inset: Self.rowInset) {
             ForEach(opened) { row($0) }
@@ -59,9 +55,7 @@ struct JiraBoardsSheet: View {
             Text(group.name)
             Text(group.key).font(.mono(12)).foregroundStyle(Palette.dim)
           }
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(Palette.muted)
-          .cardHeader()
+          .cardTitle()
 
           SwipeCard(inset: Self.rowInset) {
             ForEach(group.boards) { row($0) }

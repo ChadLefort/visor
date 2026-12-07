@@ -32,7 +32,6 @@ struct GitChangesList: View {
 
           if let operation = status.operation {
             GitOperationBanner(git: git, operation: operation, client: client)
-              .frame(maxWidth: .infinity, alignment: .leading)
               .cardRowSurface()
           }
 
@@ -40,7 +39,6 @@ struct GitChangesList: View {
             Label("Visor is working here. A commit can include its unfinished edits.", systemImage: "sparkles")
               .font(.subheadline)
               .foregroundStyle(Palette.muted)
-              .frame(maxWidth: .infinity, alignment: .leading)
               .cardRowSurface()
           }
         }
@@ -119,7 +117,7 @@ struct GitChangesList: View {
     }
     .iconSwipeActions(edge: .trailing) {
       if !isStaged {
-        Button("Discard", systemImage: "arrow.uturn.backward", role: .destructive) {
+        Button("Discard", systemImage: "arrow.uturn.backward") {
           Task { await git.ask(.discard([file.path]), client) }
         }
         .swipe(.destroy)

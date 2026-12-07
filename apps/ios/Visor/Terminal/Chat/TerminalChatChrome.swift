@@ -179,15 +179,11 @@ private struct TerminalModelPickerSheet: View {
         SwipeCard(inset: 16) {
           Text("No models reported for \(harnessName).")
             .foregroundStyle(Palette.muted)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .cardRowSurface()
         }
       } else {
         ForEach(groups, id: \.header) { group in
-          Text(group.header)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.muted)
-            .cardHeader()
+          Text(group.header).cardTitle()
 
           SwipeCard(inset: ModelRow.inset) {
             ForEach(group.models) { choice in
@@ -213,7 +209,6 @@ private struct TerminalModelPickerSheet: View {
             systemImage: "apple.terminal"
           )
           .foregroundStyle(Palette.text)
-          .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(CardRowStyle())
       }
@@ -222,10 +217,7 @@ private struct TerminalModelPickerSheet: View {
         Text(
           "\(harnessName) switches models from its \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) picker in the terminal."
         )
-        .font(.footnote)
-        .foregroundStyle(Palette.dim)
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
+        .cardFooter()
       }
     }
     .onChange(of: snapshot.thinkingLevel) { picked = nil }
@@ -242,10 +234,7 @@ private struct TerminalModelPickerSheet: View {
       } else if case .command(let command)? = TerminalChatSnapshot.thinkingCommand(
         harness: snapshot.harness, argument: "")
       {
-        Text("Thinking")
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(Palette.muted)
-          .cardHeader()
+        Text("Thinking").cardTitle()
 
         SwipeCard(inset: 16) {
           Button {
@@ -254,7 +243,6 @@ private struct TerminalModelPickerSheet: View {
           } label: {
             Label("Open \(command) in terminal", systemImage: "apple.terminal")
               .foregroundStyle(Palette.text)
-              .frame(maxWidth: .infinity, alignment: .leading)
           }
           .buttonStyle(CardRowStyle())
         }

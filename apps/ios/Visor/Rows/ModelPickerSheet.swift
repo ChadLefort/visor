@@ -64,10 +64,7 @@ struct ModelPickerSheet: View {
         }
 
         Text("Quicker answers for about twice the usage.")
-          .font(.footnote)
-          .foregroundStyle(Palette.dim)
-          .padding(.horizontal, 16)
-          .padding(.top, 8)
+          .cardFooter()
       }
 
       if let useDefault { defaultModelSection(useDefault) }
@@ -89,10 +86,7 @@ struct ModelPickerSheet: View {
       }
 
       ForEach(groups, id: \.title) { group in
-        Text(group.title)
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(Palette.muted)
-          .cardHeader()
+        Text(group.title).cardTitle()
 
         SwipeCard(inset: ModelRow.inset) {
           ForEach(group.models) { option in row(option) }
@@ -128,7 +122,6 @@ struct ModelPickerSheet: View {
     SwipeCard(inset: 16) {
       Text(app.catalog.problem ?? "Visor didn't list any models.")
         .foregroundStyle(Palette.muted)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .cardRowSurface()
 
       Button {
@@ -136,7 +129,6 @@ struct ModelPickerSheet: View {
       } label: {
         Text("Try again")
           .foregroundStyle(Palette.accent)
-          .frame(maxWidth: .infinity, alignment: .leading)
       }
       .buttonStyle(CardRowStyle())
     }
@@ -200,10 +192,7 @@ struct ThinkingLevelsSection: View {
   let pick: (String) -> Void
 
   var body: some View {
-    Text("Thinking")
-      .font(.subheadline.weight(.semibold))
-      .foregroundStyle(Palette.muted)
-      .cardHeader()
+    Text("Thinking").cardTitle()
 
     Picker("Thinking", selection: Binding(get: { selected }, set: { if let level = $0 { pick(level) } })) {
       ForEach(levels, id: \.self) { Text($0.capitalized).tag(Optional($0)) }

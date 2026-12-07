@@ -198,7 +198,6 @@ struct GithubView: View {
             .background(Palette.panelLight, in: .rect(cornerRadius: 4))
         }
         .padding(.leading, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .cardRowSurface()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Based on \(base)")
@@ -415,11 +414,7 @@ private struct StackHeaderRow: View {
           .font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
         CheckMark(state: stack.checks, size: 13)
         Spacer(minLength: 0)
-        Image(systemName: "chevron.right")
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(Palette.dim)
-          .rotationEffect(.degrees(expanded ? 90 : 0))
-          .accessibilityHidden(true)
+        RowChevron().rotationEffect(.degrees(expanded ? 90 : 0))
       }
       .font(.subheadline.weight(.medium))
     }
@@ -529,7 +524,6 @@ struct ActionsRunRow: View {
           Text(run.branch).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
         }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .buttonStyle(CardRowStyle())
   }
