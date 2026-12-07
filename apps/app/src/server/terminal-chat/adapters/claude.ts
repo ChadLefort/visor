@@ -565,7 +565,7 @@ export const claudeAdapter: TranscriptAdapter = {
   commandConfirmation: { command: /^\/effort\s+\S+$/, shown: claudeEffortConfirmShown },
   // oxlint-disable-next-line visor/comments
   // Ctrl+X Ctrl+S is chat:sendNow in any terminal; its Ctrl+Enter binding needs extended keys.
-  sendNow: ['\u0018', '\u0013'],
+  sendNow: { keys: ['\u0018', '\u0013'], onePerPress: true },
   subagents: listClaudeSubagents,
   processSession: claudeProcessSession,
 };

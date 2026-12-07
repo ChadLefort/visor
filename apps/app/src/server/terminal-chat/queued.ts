@@ -9,6 +9,7 @@ type QueuedPane = {
   prompts: TerminalChatQueued[];
   since?: number;
   sentNow?: string;
+  sendingEach?: { send: () => unknown; ids: ReadonlySet<string> };
 };
 
 const flat = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
@@ -37,13 +38,51 @@ const takeSame = (prompts: TerminalChatQueued[], landed: Message) => {
 // oxlint-disable-next-line visor/comments
 // Once for the same waiting prompts: a second press before the transcript shows them taken
 // reaches Codex as an Esc that interrupts the turn they started.
-const sendOnce = async (pane: QueuedPane | undefined, send: () => unknown) => {
-  const waiting = pane?.prompts.map(({ id }) => id).join(' ');
+const sendOnce = async (pane: QueuedPane, send: () => unknown) => {
+  const waiting = pane.prompts.map(({ id }) => id).join(' ');
 
-  if (!pane || !waiting || pane.sentNow === waiting) return;
+  if (!waiting || pane.sentNow === waiting) return;
 
-  await send();
   pane.sentNow = waiting;
+
+  try {
+    await send();
+  } catch (error) {
+    pane.sentNow = undefined;
+    throw error;
+  }
+};
+
+// oxlint-disable-next-line visor/comments
+// Claude Code's keys take one queued message a press, so the rest waiting then follow one by one as each lands.
+const sendNext = (pane: QueuedPane) => {
+  const each = pane.sendingEach;
+
+  if (!each) return;
+
+  if (!pane.prompts.some(({ id }) => each.ids.has(id))) {
+    pane.sendingEach = undefined;
+
+    return;
+  }
+
+  sendOnce(pane, each.send).catch(() => {
+    if (pane.sendingEach === each) pane.sendingEach = undefined;
+  });
+};
+
+const changed = (pane: QueuedPane) => {
+  for (const listener of pane.listeners) listener();
+};
+
+const settle = (pane: QueuedPane, prompts: TerminalChatQueued[]) => {
+  if (prompts.length !== pane.prompts.length) {
+    pane.prompts = prompts;
+    changed(pane);
+    sendNext(pane);
+  }
+
+  return pane.prompts;
 };
 
 // oxlint-disable-next-line visor/comments
@@ -51,19 +90,6 @@ const sendOnce = async (pane: QueuedPane | undefined, send: () => unknown) => {
 export const createQueuedPrompts = () => {
   const panes = new Map<string, QueuedPane>();
   let sent = 0;
-
-  const changed = (pane: QueuedPane) => {
-    for (const listener of pane.listeners) listener();
-  };
-
-  const settle = (pane: QueuedPane, prompts: TerminalChatQueued[]) => {
-    if (prompts.length !== pane.prompts.length) {
-      pane.prompts = prompts;
-      changed(pane);
-    }
-
-    return pane.prompts;
-  };
 
   const follow = (paneKey: string, onChange: () => void) => {
     const pane = panes.get(paneKey) ?? { listeners: new Set(), seen: new Set(), prompts: [] };
@@ -157,7 +183,15 @@ export const createQueuedPrompts = () => {
     return pane?.prompts.length ? pane.since : undefined;
   };
 
-  const sendNow = (paneKey: string, send: () => unknown) => sendOnce(panes.get(paneKey), send);
+  const sendNow = async (paneKey: string, send: () => unknown, onePerPress: boolean) => {
+    const pane = panes.get(paneKey);
+
+    if (!pane) return;
+
+    if (onePerPress) pane.sendingEach = { send, ids: new Set(pane.prompts.map(({ id }) => id)) };
+
+    await sendOnce(pane, send);
+  };
 
   return { follow, queue, observe, observeAgents, waitingSince, sendNow };
 };

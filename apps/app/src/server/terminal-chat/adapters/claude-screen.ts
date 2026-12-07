@@ -15,8 +15,9 @@ const TRAILER =
 
 const TAB_BAR = /^←\s+(.+?)\s+→\s*$/;
 const LONE_TAB = /^☐\s+(.+?)\s*$/;
+const ESC = String.fromCharCode(0x1b);
 // Rex's VT format draws runs of spaces as cursor moves, which stripping the escapes would drop.
-const CURSOR_FORWARD = new RegExp(`${String.fromCharCode(0x1b)}\\[(\\d*)C`, 'g');
+const CURSOR_FORWARD = new RegExp(`${ESC}\\[(\\d*)C`, 'g');
 
 type Option = TerminalChatQuestionOption & { checkbox: boolean };
 
@@ -201,6 +202,16 @@ const BLOCK_STOP = /^(?:[⏺●❯>─]|[✢✳✶✻✽]\s| ?\[[^\]\s]+\] |[·*
 const TOOL_OUTPUT = /^\s*⎿/;
 
 // oxlint-disable-next-line visor/comments
+// It draws a tool's name in bold just after its `⏺`, and blinks that `⏺` while the tool runs, leaving a
+// colored blank in its place, so a row such as `⏺ Advising using Fable 5.2` is a tool in every frame.
+const TOOL_ROW = new RegExp(
+  `^(?:${ESC}\\[[\\d;]*m)*${ESC}\\[38;[\\d;]*m[⏺● ](?:${ESC}\\[1C| |${ESC}\\[0m)*${ESC}\\[1m`,
+);
+
+const toolRows = (screen: string) =>
+  new Set(screen.split('\n').flatMap((line, index) => (TOOL_ROW.test(line) ? [index] : [])));
+
+// oxlint-disable-next-line visor/comments
 // Its condensed tool calls draw no `⏺` either: a call that runs shows `Running …` over its `⎿` output, and
 // finished ones fold into a row such as `Read 2 files, ran 1 shell command · 1 failed`, a paragraph under the reply.
 const TOOL_GROUP =
@@ -223,10 +234,10 @@ const screenSummary = (lines: readonly string[]) => {
   return text ? { at: start, text } : undefined;
 };
 
-const blockEnd = (lines: readonly string[], start: number) => {
+const blockEnd = (lines: readonly string[], tools: ReadonlySet<number>, start: number) => {
   let end = start + 1;
 
-  while (end < lines.length && !BLOCK_STOP.test(lines[end] ?? '')) end += 1;
+  while (end < lines.length && !BLOCK_STOP.test(lines[end] ?? '') && !tools.has(end)) end += 1;
 
   return end;
 };
@@ -241,13 +252,20 @@ const replyLines = (block: readonly string[]) => {
   return gap < 0 ? undefined : block.slice(0, gap);
 };
 
-const screenReply = (lines: readonly string[]) => {
+const screenReply = (lines: readonly string[], tools: ReadonlySet<number>) => {
   for (let start = lines.length - 1; start >= 0; start -= 1) {
     const first = lines[start] ?? '';
 
-    if (!BLOCK_START.test(first) || TOOL_CALL.test(first) || TASK_NOTICE.test(first)) continue;
+    if (
+      !BLOCK_START.test(first) ||
+      tools.has(start) ||
+      TOOL_CALL.test(first) ||
+      TASK_NOTICE.test(first)
+    ) {
+      continue;
+    }
 
-    const block = replyLines(lines.slice(start, blockEnd(lines, start)));
+    const block = replyLines(lines.slice(start, blockEnd(lines, tools, start)));
 
     if (!block || block.some((line) => SUMMARY_END.test(line))) continue;
 
@@ -267,7 +285,7 @@ const screenReply = (lines: readonly string[]) => {
 export const claudeScreenReplies = (screen: string): string[] => {
   const lines = screenLines(screen);
 
-  return [screenSummary(lines), screenReply(lines)]
+  return [screenSummary(lines), screenReply(lines, toolRows(screen))]
     .filter((found) => found !== undefined)
     .toSorted((a, b) => a.at - b.at)
     .map(({ text }) => text);

@@ -968,21 +968,23 @@ const confirmCommand = async (
   }
 };
 
-const sendQueuedNow = (queued: QueuedPrompts, target: SendNowTarget, pause: Pause) =>
-  serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
-    const harness = chatHarnessForProgram(await target.program());
-    const keys = harness ? ADAPTERS[harness].sendNow : undefined;
+const sendQueuedNow = async (queued: QueuedPrompts, target: SendNowTarget, pause: Pause) => {
+  const harness = chatHarnessForProgram(await target.program());
+  const sendNow = harness ? ADAPTERS[harness].sendNow : undefined;
 
-    if (!keys) return;
+  if (!sendNow) return;
 
-    await queued.sendNow(target.paneKey, async () => {
-      for (const [index, key] of keys.entries()) {
+  const press = () =>
+    serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
+      for (const [index, key] of sendNow.keys.entries()) {
         if (index > 0) await pause(GAP_AFTER_MS.key);
 
         await target.write(key);
       }
     });
-  });
+
+  await queued.sendNow(target.paneKey, press, sendNow.onePerPress);
+};
 
 const draftOf = async ({ program, readScreen }: TypingTarget) => {
   const harness = program ? chatHarnessForProgram(await program()) : null;

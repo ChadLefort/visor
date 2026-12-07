@@ -303,6 +303,20 @@ describe('claudeScreenReplies', () => {
     ]);
   });
 
+  test("leaves out a tool row in every frame of its blinking ⏺, as Rex's VT format draws it", () => {
+    const esc = String.fromCharCode(0x1b);
+    const reply = `${esc}[0m${esc}[38;2;255;255;255m⏺${esc}[1C${esc}[0mChecking${esc}[1Cthe${esc}[1Cparser.\r`;
+
+    const advising = (bullet: string) =>
+      `${esc}[0m${esc}[38;2;153;153;153m${bullet}${esc}[0m${esc}[1mAdvising${esc}[0m${esc}[38;2;153;153;153m using Fable 5.2${esc}[0m\r`;
+
+    for (const bullet of ['⏺ ', ` ${esc}[0m `, `⏺${esc}[1C`]) {
+      const screen = [reply, '', advising(bullet), '', '✻ Thinking… (12s)'].join('\n');
+
+      expect(claudeScreenReplies(screen)).toEqual(['Checking the parser.']);
+    }
+  });
+
   test('finds nothing on a screen with only tool calls', () => {
     expect(
       claudeScreenReplies('⏺ Bash(ls)\n  ⎿  README.md\n\n⏺ fff - grep (MCP)(query: "x")\n> '),

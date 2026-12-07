@@ -69,7 +69,7 @@ type TranscriptAdapterBase = {
    */
   commandConfirmation?: { command: RegExp; shown: (screen: string) => boolean };
   subagents?: (session: TranscriptCandidate, home: string) => Promise<SubagentListing>;
-  sendNow?: readonly string[];
+  sendNow?: { keys: readonly string[]; onePerPress: boolean };
   /** The session a running CLI process is in, for a harness that records it per process. */
   processSession?: (pid: number, home: string) => Promise<string | null | undefined>;
 };

@@ -118,7 +118,7 @@ test('says since when a message waits, so only subagents written since need read
 test('sends now once for the same waiting messages, and again when another joins them', async () => {
   const { queued, shown } = watched();
   let pressed = 0;
-  const press = () => queued.sendNow(pane, () => (pressed += 1));
+  const press = () => queued.sendNow(pane, () => (pressed += 1), false);
 
   shown([user('u1', 'Check the build')]);
   await press();
@@ -142,11 +142,51 @@ test('lets send now be pressed again when the keys never reached the agent', asy
   queued.queue(pane, { text: 'Also deploy', images: 0 });
 
   await expect(
-    queued.sendNow(pane, () => {
-      throw new Error('The pane closed.');
-    }),
+    queued.sendNow(
+      pane,
+      () => {
+        throw new Error('The pane closed.');
+      },
+      false,
+    ),
   ).rejects.toThrow('The pane closed.');
-  await queued.sendNow(pane, () => (pressed += 1));
+  await queued.sendNow(pane, () => (pressed += 1), false);
+  expect(pressed).toBe(1);
+});
+
+test('sends the rest of what waited, one press as each lands, when a press takes only one', async () => {
+  const { queued, shown } = watched();
+  const asked = [user('u1', 'Check the build')];
+  let pressed = 0;
+
+  shown(asked);
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
+  queued.queue(pane, { text: 'And tell me when', images: 0 });
+  await queued.sendNow(pane, () => (pressed += 1), true);
+  expect(pressed).toBe(1);
+
+  asked.push(user('u2', 'Also deploy'));
+  expect(shown(asked)).toEqual(['And tell me when']);
+  expect(pressed).toBe(2);
+
+  queued.queue(pane, { text: 'Then rest', images: 0 });
+  asked.push(user('u3', 'And tell me when'));
+  expect(shown(asked)).toEqual(['Then rest']);
+  expect(pressed).toBe(2);
+});
+
+test('waits for another press when the one press takes everything', async () => {
+  const { queued, shown } = watched();
+  const asked = [user('u1', 'Check the build')];
+  let pressed = 0;
+
+  shown(asked);
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
+  queued.queue(pane, { text: 'And tell me when', images: 0 });
+  await queued.sendNow(pane, () => (pressed += 1), false);
+
+  asked.push(user('u2', 'Also deploy'));
+  shown(asked);
   expect(pressed).toBe(1);
 });
 
