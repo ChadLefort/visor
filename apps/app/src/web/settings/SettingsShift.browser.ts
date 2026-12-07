@@ -150,7 +150,12 @@ test("a project's provider lands in its bone's room, so a path wrapping beside i
   await expect(badge).toHaveText('github');
 });
 
-const SCREENS = ['.se-bar', '.se-strip', '.se-center .frame-stage-frame'];
+const SCREENS = [
+  '.se-bar',
+  '.se-strip',
+  '.se-strip .se-group > :last-child',
+  '.se-center .frame-stage-frame',
+];
 
 for (const [width, height, more] of [
   [1440, 900, ['.se-add-panel', '.se-picked']],

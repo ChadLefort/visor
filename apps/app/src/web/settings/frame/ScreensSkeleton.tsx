@@ -3,6 +3,7 @@ import type { FC, ReactNode } from 'react';
 
 import { FrameStage } from './FrameStage';
 import { CARD_LIBRARY } from './layout-editor';
+import { useRememberedTabs } from './remembered-tabs';
 
 const ShotBone: FC<{ index: number }> = ({ index }) => (
   <span className="se-shot" style={wave(index)}>
@@ -13,28 +14,32 @@ const ShotBone: FC<{ index: number }> = ({ index }) => (
   </span>
 );
 
-const StripBones: FC = () => (
-  <section className="se-strip" {...skeleton("Loading the frame's screens")}>
-    <ShotBone index={0} />
-    <span className="se-pill">Tap</span>
-    <div className="se-group">
-      <span className="se-tabs">
-        {range(3).map((index) => (
-          <ShotBone key={index} index={index + 1} />
-        ))}
+const StripBones: FC = () => {
+  const tabs = useRememberedTabs();
+
+  return (
+    <section className="se-strip" {...skeleton("Loading the frame's screens")}>
+      <ShotBone index={0} />
+      <span className="se-pill">Tap</span>
+      <div className="se-group">
+        <span className="se-tabs">
+          {range(tabs).map((index) => (
+            <ShotBone key={index} index={index + 1} />
+          ))}
+        </span>
+        <ShotBone index={tabs + 1} />
+      </div>
+      <span className="se-pill">
+        <Bone width={180} />
       </span>
-      <ShotBone index={4} />
-    </div>
-    <span className="se-pill">
-      <Bone width={180} />
-    </span>
-    <span className="sb-spacer" />
-    <span className="se-pill">
-      <Bone width={80} />
-    </span>
-    <ShotBone index={5} />
-  </section>
-);
+      <span className="sb-spacer" />
+      <span className="se-pill">
+        <Bone width={80} />
+      </span>
+      <ShotBone index={tabs + 2} />
+    </section>
+  );
+};
 
 const AddBones: FC = () => (
   <aside className="se-panel se-add-panel" aria-hidden="true">

@@ -1,4 +1,4 @@
-import { DEFAULT_FRAME_LAYOUT, FRAME_PHOTO_ORDERS } from '@visor/shared/frame/frame';
+import { FRAME_PHOTO_ORDERS } from '@visor/shared/frame/frame';
 import { Bone, Lines, lineWidth, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { Image, LayoutGrid, Moon, Smartphone, Sun } from 'lucide-react';
 import type { FC } from 'react';
@@ -9,6 +9,7 @@ import { TextBones } from '~/web/settings/SettingsBones';
 import { FRAME_APP_INTRO, heldText } from './frame-app-text';
 import { FrameStage } from './FrameStage';
 import { SCALES } from './layout-editor';
+import { useRememberedTabs } from './remembered-tabs';
 import { Browser } from './WhereItShows';
 
 const SegmentedBones: FC<{ options: readonly { label: string }[] }> = ({ options }) => (
@@ -126,7 +127,7 @@ const PhotosBones: FC = () => (
 );
 
 const ScreensBones: FC = () => {
-  const tabs = useRememberedCount('frame:tabs', DEFAULT_FRAME_LAYOUT.tabs.length);
+  const tabs = useRememberedTabs();
 
   return (
     <section className="sp-card">

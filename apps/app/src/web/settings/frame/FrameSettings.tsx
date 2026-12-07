@@ -14,6 +14,7 @@ import { FrameAppCard } from './FrameAppCard';
 import { FrameBones } from './FrameSkeleton';
 import { NightCard } from './NightCard';
 import { PhotosCard } from './PhotosCard';
+import { REMEMBERED_TABS } from './remembered-tabs';
 import { SaveState } from './SaveState';
 import { ScreensCard } from './ScreensCard';
 import { useFrameStream } from './use-frame-stream';
@@ -27,7 +28,7 @@ const Cards: FC<{ view: FrameSettingsView }> = ({ view }) => {
 
   useRememberCounts({
     'frame:devices': view.devices.length,
-    'frame:tabs': view.layout.tabs.length,
+    [REMEMBERED_TABS]: view.layout.tabs.length,
   });
 
   return (

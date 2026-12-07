@@ -17,6 +17,7 @@ import type { FC } from 'react';
 import * as z from 'zod/mini';
 
 import { AuthGate } from '~/web/auth/AuthGate';
+import { useRememberCounts } from '~/web/settings/remembered-counts';
 
 import { AddPanel } from './AddPanel';
 import { useFrameEntities } from './frame-hooks';
@@ -37,6 +38,7 @@ import {
   withCards,
 } from './layout-editor';
 import { PickedPanel } from './PickedPanel';
+import { REMEMBERED_TABS } from './remembered-tabs';
 import { SaveState } from './SaveState';
 import { ScreensSearchSchema } from './screens-search';
 import { ScreensSkeleton } from './ScreensSkeleton';
@@ -283,6 +285,8 @@ const Editor: FC<{ view: FrameSettingsView }> = ({ view }) => {
   const catalog = useFrameEntities().data;
   const live = useFrameStream();
   const photo = firstPhoto(live);
+
+  useRememberCounts({ [REMEMBERED_TABS]: layout.tabs.length });
 
   const idle = screen === IDLE_SCREEN;
   const cards = screenCards(layout, screen, page);
