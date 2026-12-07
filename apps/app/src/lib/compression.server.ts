@@ -1,14 +1,27 @@
 import { once } from 'node:events';
 import { promisify } from 'node:util';
-import { brotliCompress, constants, createBrotliCompress, createGzip, gzip } from 'node:zlib';
+import {
+  brotliCompress,
+  constants,
+  createBrotliCompress,
+  createGzip,
+  createZstdCompress,
+  gzip,
+  zstdCompress,
+} from 'node:zlib';
 
 import type { BunFile } from 'bun';
 
-type Encoding = 'br' | 'gzip';
+const ENCODINGS = ['zstd', 'br', 'gzip'] as const;
+
+type Encoding = (typeof ENCODINGS)[number];
 
 const MIN_BYTES = 1024;
 
-// Event streams aren't listed: each event has to reach the browser as soon as it's sent.
+// oxlint-disable-next-line visor/comments
+// Event streams aren't listed. One encoder flushed per event makes each event's size depend on
+// earlier ones, and /api/streams mixes terminal text, chats and the dashboard, so an observer who
+// injects text could guess earlier secrets from sizes (BREACH).
 const COMPRESSIBLE = new Set([
   'application/javascript',
   'application/json',
@@ -22,6 +35,7 @@ const COMPRESSIBLE = new Set([
 
 const brotliAsync = promisify(brotliCompress);
 const gzipAsync = promisify(gzip);
+const zstdAsync = promisify(zstdCompress);
 
 // Build assets are compressed once, so they get a smaller setting; responses get a fast one.
 // Quality 11 is a few percent smaller than 9 but takes half a second a chunk after each start.
@@ -29,10 +43,17 @@ const brotliOptions = (best: boolean) => ({
   params: { [constants.BROTLI_PARAM_QUALITY]: best ? 9 : 4 },
 });
 
-const encode = (bytes: Uint8Array, encoding: Encoding, best = false) =>
-  encoding === 'br'
+const zstdOptions = (best: boolean) => ({
+  params: { [constants.ZSTD_c_compressionLevel]: best ? 15 : 3 },
+});
+
+const encode = (bytes: Uint8Array, encoding: Encoding, best = false) => {
+  if (encoding === 'zstd') return zstdAsync(bytes, zstdOptions(best));
+
+  return encoding === 'br'
     ? brotliAsync(bytes, brotliOptions(best))
     : gzipAsync(bytes, { level: best ? 9 : 6 });
+};
 
 export const acceptedEncoding = (header: string | null): Encoding | undefined => {
   const weights = new Map<string, number>();
@@ -44,11 +65,18 @@ export const acceptedEncoding = (header: string | null): Encoding | undefined =>
     weights.set(name, quality ? Number(quality.slice(2)) : 1);
   }
 
-  const weight = (name: Encoding) => weights.get(name) ?? weights.get('*') ?? 0;
+  // oxlint-disable-next-line visor/comments
+  // Foundation's URLSession and older proxies don't decode zstd, so `*` never stands for it.
+  const weight = (name: Encoding) =>
+    weights.get(name) ?? (name === 'zstd' ? 0 : (weights.get('*') ?? 0));
 
-  if (weight('br') > 0) return 'br';
+  let chosen: Encoding | undefined;
 
-  if (weight('gzip') > 0) return 'gzip';
+  for (const encoding of ENCODINGS) {
+    if (weight(encoding) > (chosen ? weight(chosen) : 0)) chosen = encoding;
+  }
+
+  return chosen;
 };
 
 // A range or a HEAD answer has to match the bytes the plain response would send.
@@ -65,7 +93,13 @@ const compressible = (request: Request, response: Response) =>
 const varied = (source: Headers) => {
   const headers = new Headers(source);
 
-  headers.append('Vary', 'Accept-Encoding');
+  const vary = new Set(
+    (headers.get('vary') ?? '').split(',').map((name) => name.trim().toLowerCase()),
+  );
+
+  if (!vary.has('accept-encoding') && !vary.has('*')) {
+    headers.append('Vary', 'Accept-Encoding');
+  }
 
   return headers;
 };
@@ -82,14 +116,23 @@ const concat = (chunks: Uint8Array[]) => {
   return bytes;
 };
 
+const streamEncoder = (encoding: Encoding) => {
+  if (encoding === 'zstd') {
+    return { zlib: createZstdCompress(zstdOptions(false)), flush: constants.ZSTD_e_flush };
+  }
+
+  return encoding === 'br'
+    ? { zlib: createBrotliCompress(brotliOptions(false)), flush: constants.BROTLI_OPERATION_FLUSH }
+    : { zlib: createGzip(), flush: constants.Z_SYNC_FLUSH };
+};
+
 // Flushing after each chunk keeps a streamed page arriving as it renders.
 const compressStream = (
   head: Uint8Array[],
   reader: ReadableStreamDefaultReader<Uint8Array>,
   encoding: Encoding,
 ) => {
-  const zlib = encoding === 'br' ? createBrotliCompress(brotliOptions(false)) : createGzip();
-  const flush = encoding === 'br' ? constants.BROTLI_OPERATION_FLUSH : constants.Z_SYNC_FLUSH;
+  const { zlib, flush } = streamEncoder(encoding);
 
   return new ReadableStream<Uint8Array>({
     start(controller) {

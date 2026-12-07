@@ -4,7 +4,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { brotliDecompressSync } from 'node:zlib';
+import { zstdDecompressSync } from 'node:zlib';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
 import {
@@ -404,22 +404,23 @@ it('compresses for the phone what the backend sends uncompressed, but never an e
       fetch: async (request) =>
         request.url.endsWith('/events')
           ? new Response('data: ready\n\n'.repeat(200), {
-              headers: { 'Content-Type': 'text/event-stream' },
+              headers: { 'Content-Type': 'text/event-stream', Vary: 'Accept-Encoding' },
             })
           : new Response(payload, { headers: { 'Content-Type': 'application/json' } }),
     },
   );
 
-  const headers = { 'accept-encoding': 'gzip, br' };
+  const headers = { 'accept-encoding': 'zstd, br, gzip' };
   const compressed = await f.request('/api/dashboard', { headers });
 
-  expect(compressed.headers.get('content-encoding')).toBe('br');
+  expect(compressed.headers.get('content-encoding')).toBe('zstd');
   expect(compressed.headers.get('vary')).toBe('Accept-Encoding');
-  expect(brotliDecompressSync(await compressed.bytes()).toString()).toBe(payload);
+  expect(zstdDecompressSync(await compressed.bytes()).toString()).toBe(payload);
 
   const stream = await f.request('/api/tickets/PROJ-1/events', { headers });
 
   expect(stream.headers.get('content-encoding')).toBeNull();
+  expect(stream.headers.get('vary')).toBe('Accept-Encoding');
   expect(await stream.text()).toStartWith('data: ready');
 });
 
