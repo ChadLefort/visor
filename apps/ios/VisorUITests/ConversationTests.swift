@@ -52,7 +52,7 @@ final class ConversationTests: DemoTestCase {
     XCTAssertTrue(batch.waitForExistence(timeout: 15))
     batch.tap()
 
-    let call = app.staticTexts["README.md"].firstMatch
+    let call = app.staticTexts["src/login.ts"].firstMatch
 
     XCTAssertTrue(call.waitForExistence(timeout: 5))
     call.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()

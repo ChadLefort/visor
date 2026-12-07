@@ -8,7 +8,7 @@ final class CalendarTests: DemoTestCase {
       NSPredicate(format: "label == %@", Date.now.formatted(date: .complete, time: .omitted)))
     let hour = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["9a", "10a", "11a", "12p", "1p", "2p"]))
     let event = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Chamber review'"))
-    let target = (today.allElementsBoundByIndex + event.allElementsBoundByIndex + hour.allElementsBoundByIndex)
+    let target = (event.allElementsBoundByIndex + hour.allElementsBoundByIndex + today.allElementsBoundByIndex)
       .first(where: onScreen)
 
     target?.pinch(withScale: scale, velocity: scale < 1 ? -3 : 3)

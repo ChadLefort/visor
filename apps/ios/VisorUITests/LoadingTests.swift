@@ -8,7 +8,9 @@ final class LoadingTests: DemoTestCase {
     shot("loading-launch")
 
     for screen in ["home", "chats", "needs", "todos", "calendar", "work", "servers", "terminals", "chat/TEST-428"] {
-      visit("visor://\(screen)", ["-VisorHold", "600"])
+      // oxlint-disable-next-line visor/comments
+      // The calendar's ghost is in month's agenda, and a test before may have left week, which the simulator keeps.
+      visit("visor://\(screen)", ["-VisorHold", "600", "-calendarScope", "month"])
       XCTAssertTrue(labelled("Loading").waitForExistence(timeout: 15), "\(screen) shows no ghost")
       shot("loading-\(screen.replacingOccurrences(of: "/", with: "-"))")
     }

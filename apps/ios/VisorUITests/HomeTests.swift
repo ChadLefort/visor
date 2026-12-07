@@ -10,6 +10,10 @@ final class HomeTests: DemoTestCase {
     XCTAssertTrue(hittable(app.buttons["place-todos"]))
     shot("tour-sidebar")
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+
+    let todos = app.buttons["place-todos"]
+
+    XCTAssertTrue(waitUntil { !todos.exists || !todos.isHittable }, "The sidebar never closed")
     app.tabBars.buttons["Chats"].tap()
     XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 5))
     shot("tour-chats")
