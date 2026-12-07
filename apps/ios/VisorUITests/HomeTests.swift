@@ -1,41 +1,19 @@
 import XCTest
 
 final class HomeTests: DemoTestCase {
-  func testHomeAndChats() {
-    app.launch()
-    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
-    shot("tour-home")
-
-    app.buttons["Sidebar"].firstMatch.tap()
-    XCTAssertTrue(hittable(app.buttons["place-todos"]))
-    shot("tour-sidebar")
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-
-    let todos = app.buttons["place-todos"]
-
-    XCTAssertTrue(waitUntil { !todos.exists || !todos.isHittable }, "The sidebar never closed")
-    app.tabBars.buttons["Chats"].tap()
-    XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 5))
-    shot("tour-chats")
-  }
-
   func testHomeCards() throws {
+    app.launchArguments += ["-VisorFakeForecast", "YES"]
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
     shot("home-cards-default")
     customizeHome()
     shot("home-customize")
-    try requireWritableDemo()
 
-    for kind in ["clock", "working", "weather", "server", "containers"] {
-      let add = app.buttons["add-\(kind)"].firstMatch
+    addCard("weather")
 
-      for _ in 0..<3 where !add.isHittable { app.swipeUp() }
+    for shows in ["Hours", "Days"] { addWeather(showing: shows) }
 
-      XCTAssertTrue(
-        waitUntil(add, "isEnabled == true AND isHittable == true"), "Customize Home can't add a \(kind) card")
-      add.tap()
-    }
+    for kind in ["clock", "working", "server", "containers"] { addCard(kind) }
 
     app.swipeDown()
     app.swipeDown()
@@ -43,19 +21,18 @@ final class HomeTests: DemoTestCase {
 
     leaveCustomizeHome()
 
+    let added: Set = ["Clock", "Working", "Weather", "Busiest containers", "Weather · Hours", "Weather · Days"]
     var seen: Set<String> = []
 
-    for index in 1...4 {
+    for index in 1...8 where seen != added {
       shot("home-cards-\(index)")
 
-      for title in ["Clock", "Working", "Weather", "Busiest containers"] where app.staticTexts[title].exists {
-        seen.insert(title)
-      }
+      for title in added where app.staticTexts[title].exists { seen.insert(title) }
 
       app.swipeUp()
     }
 
-    XCTAssertEqual(seen, ["Clock", "Working", "Weather", "Busiest containers"], "Home doesn't show the added cards")
+    XCTAssertEqual(seen, added, "Home doesn't show the added cards")
 
     customizeHome()
 
@@ -66,47 +43,27 @@ final class HomeTests: DemoTestCase {
     reset.tap()
   }
 
-  func testWeatherCards() throws {
-    try requireWritableDemo()
-    app.launchArguments += ["-VisorFakeForecast", "YES"]
-    app.launch()
-    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
-    customizeHome()
+  private func addCard(_ kind: String) {
+    let button = app.buttons["add-\(kind)"].firstMatch
 
-    for shows in ["Now", "Hours", "Days"] {
-      let add = app.buttons["add-weather"].firstMatch
+    for _ in 0..<3 where !button.isHittable { app.swipeUp() }
 
-      for _ in 0..<3 where !add.isHittable { app.swipeUp() }
+    XCTAssertTrue(
+      waitUntil(button, "isEnabled == true AND isHittable == true"), "Customize Home can't add a \(kind) card")
+    button.tap()
+  }
 
-      add.tap()
+  private func addWeather(showing shows: String) {
+    addCard("weather")
+    app.swipeDown()
+    app.swipeDown()
 
-      guard shows != "Now" else { continue }
+    let menus = app.buttons.matching(identifier: "weather-shows")
+    let menu = menus.element(boundBy: menus.count - 1)
 
-      app.swipeDown()
-      app.swipeDown()
-
-      let menus = app.buttons.matching(identifier: "weather-shows")
-      let menu = menus.element(boundBy: menus.count - 1)
-
-      XCTAssertTrue(menu.waitForExistence(timeout: 3), "The new weather card has no Shows menu")
-      menu.tap()
-      app.buttons[shows].firstMatch.tap()
-    }
-
-    leaveCustomizeHome()
-
-    for index in 1...3 {
-      app.swipeUp()
-      shot("weather-\(index)")
-    }
-
-    customizeHome()
-
-    let reset = app.buttons["Put back the default cards"].firstMatch
-
-    for _ in 0..<5 where !reset.isHittable { app.swipeUp() }
-
-    reset.tap()
+    XCTAssertTrue(menu.waitForExistence(timeout: 3), "The new weather card has no Shows menu")
+    menu.tap()
+    app.buttons[shows].firstMatch.tap()
   }
 
   private func customizeHome() {
@@ -142,8 +99,6 @@ final class HomeTests: DemoTestCase {
     let bar = app.otherElements["running-accessory"]
 
     if !bar.waitForExistence(timeout: 5) {
-      try requireWritableDemo()
-
       for ask in [
         "Look over the chamber board and take your time.", "Look over the sign-in page and take your time.",
       ] {

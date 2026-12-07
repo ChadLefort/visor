@@ -62,63 +62,58 @@ final class PinnedBarsTests: DemoTestCase {
     for theme in themes { body(theme.arguments, theme.name) }
   }
 
+  // oxlint-disable-next-line visor/comments
+  // Bars without a title over them only need to stay on screen, which no theme changes.
   func testCodeHistory() {
-    eachTheme { arguments, theme in
-      visit("visor://code", arguments)
+    visit("visor://code", themes[0].arguments)
 
-      let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
+    let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
 
-      XCTAssertTrue(directory.waitForExistence(timeout: 15))
-      directory.tap()
+    XCTAssertTrue(directory.waitForExistence(timeout: 15))
+    directory.tap()
 
-      let modes = app.segmentedControls["git-mode"]
+    let modes = app.segmentedControls["git-mode"]
 
-      XCTAssertTrue(modes.waitForExistence(timeout: 10))
-      modes.buttons.matching(NSPredicate(format: "label BEGINSWITH 'History'")).firstMatch.tap()
-      XCTAssertTrue(
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
-          timeout: 15))
-      scrolledUnder(modes, "code-history-\(theme)")
-    }
+    XCTAssertTrue(modes.waitForExistence(timeout: 10))
+    modes.buttons.matching(NSPredicate(format: "label BEGINSWITH 'History'")).firstMatch.tap()
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
+        timeout: 15))
+    scrolledUnder(modes, "code-history")
   }
 
   func testChatGit() {
-    eachTheme { arguments, theme in
-      visit("visor://chat/TEST-431", arguments)
+    visit("visor://chat/TEST-431", themes[0].arguments)
 
-      let git = app.buttons["Git"].firstMatch
+    let git = app.buttons["Git"].firstMatch
 
-      XCTAssertTrue(git.waitForExistence(timeout: 15))
-      git.tap()
+    XCTAssertTrue(git.waitForExistence(timeout: 15))
+    git.tap()
 
-      let tabs = app.segmentedControls["conversation-panel-tab"]
+    let tabs = app.segmentedControls["conversation-panel-tab"]
 
-      XCTAssertTrue(tabs.waitForExistence(timeout: 15))
-      tabs.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Changes'")).firstMatch.tap()
-      XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
+    XCTAssertTrue(tabs.waitForExistence(timeout: 15))
+    tabs.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Changes'")).firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
 
-      scrolledUnder(tabs, "chat-git-\(theme)")
+    scrolledUnder(tabs, "chat-git")
 
-      tabs.buttons["History"].tap()
-      XCTAssertTrue(
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
-          timeout: 15))
-      scrolledUnder(tabs, "chat-history-\(theme)")
-    }
+    tabs.buttons["History"].tap()
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
+        timeout: 15))
+    scrolledUnder(tabs, "chat-history")
   }
 
   func testBrowserBar() {
-    eachTheme { arguments, theme in
-      visit("visor://browser", arguments + ["-siteLayout", "phone"])
+    visit("visor://browser", themes[0].arguments + ["-siteLayout", "phone"])
 
-      let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
+    let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
 
-      XCTAssertTrue(site.waitForExistence(timeout: 20))
-      site.tap()
-      XCTAssertTrue(app.webViews.buttons["Log on"].waitForExistence(timeout: 15))
-      scrolledUnder(
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address'")).firstMatch, "browser-\(theme)")
-    }
+    XCTAssertTrue(site.waitForExistence(timeout: 20))
+    site.tap()
+    XCTAssertTrue(app.webViews.buttons["Log on"].waitForExistence(timeout: 15))
+    scrolledUnder(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address'")).firstMatch, "browser")
   }
 
   func testWork() {

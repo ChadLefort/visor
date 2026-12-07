@@ -170,8 +170,7 @@ final class SitesTests: DemoTestCase {
   }
 
   func testListLoadsAsAGhostAndNeverShowsAnAPIOrAnotherVisor() throws {
-    try XCTSkipUnless(Demo.slowSites, "It needs a demo started with --slow-sites and TEST_RUNNER_VISOR_SLOW_SITES=1.")
-    visit("visor://browser")
+    visit("visor://browser", ["-VisorHold", "3"])
 
     XCTAssertTrue(labelled("Loading sites").waitForExistence(timeout: 10))
     XCTAssertFalse(app.staticTexts["Recently open"].exists)
@@ -186,8 +185,9 @@ final class SitesTests: DemoTestCase {
     app.navigationBars.buttons.firstMatch.tap()
 
     XCTAssertTrue(row("Enrichment Center").waitForExistence(timeout: 10))
-    XCTAssertFalse(row("Visor").exists)
-    XCTAssertFalse(row(try XCTUnwrap(URL(string: Demo.server)?.host())).exists)
+    XCTAssertTrue(row("Visor").waitForNonExistence(timeout: 5), "The list shows this Visor")
+    XCTAssertTrue(
+      row(try XCTUnwrap(URL(string: Demo.server)?.host())).waitForNonExistence(timeout: 5), "The list shows this Visor")
   }
 
   func testRemovesSitesOpenedLately() {
@@ -233,7 +233,7 @@ final class SitesTests: DemoTestCase {
   }
 
   private func row(_ title: String) -> XCUIElement {
-    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title),")).firstMatch
+    app.scrollViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title),")).firstMatch
   }
 
   private func open(_ address: String) {

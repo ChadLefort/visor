@@ -13,7 +13,6 @@ final class TodosTests: DemoTestCase {
     shot("todos-editor")
     app.buttons["Close"].firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Todo"].waitForNonExistence(timeout: 5))
-    try requireWritableDemo()
 
     app.buttons["Add a todo"].firstMatch.tap()
 

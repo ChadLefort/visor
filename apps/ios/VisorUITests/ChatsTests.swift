@@ -13,7 +13,6 @@ final class ChatsTests: DemoTestCase {
   }
 
   func testDragsAProjectGroupOntoAnother() throws {
-    try requireWritableDemo()
     openChats()
 
     let wasFirst = chambersFirst

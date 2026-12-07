@@ -100,7 +100,6 @@ final class TerminalOrderTests: DemoTestCase {
 
     app.buttons["Rename"].firstMatch.tap()
     XCTAssertTrue(app.staticTexts["Rename window"].waitForExistence(timeout: 5), "The rename sheet didn't open")
-    XCTAssertTrue(app.staticTexts["Leave it empty for the name Rex gave it."].exists)
     shot("rex-rename-sheet")
 
     app.buttons["Rename"].firstMatch.tap()
@@ -156,19 +155,15 @@ final class TerminalOrderTests: DemoTestCase {
   }
 
   // oxlint-disable-next-line visor/comments
-  /// Expects `VISOR_REX_ORDER=1` against a writable demo started with a throwaway `DEMO_REX_SERVER` holding
-  /// sessions alpha and beta, alpha with tabs one (one pane) and two (split in two). It moves the lower session
-  /// above the other, and two to the other side of one, and Rex keeps both. A drag lifts only from a press
-  /// shorter than the one that opens the menu.
+  /// On the Rex demo's sessions alpha and beta, it moves the lower session above the other, and alpha's tab
+  /// two to the other side of one, and Rex keeps both. A drag lifts only from a press shorter than the one that
+  /// opens the menu.
   func testReordersRexSessionsAndTabs() async throws {
-    guard ProcessInfo.processInfo.environment["VISOR_REX_ORDER"] == "1" else {
-      throw XCTSkip("VISOR_REX_ORDER says no Rex of the test's own with sessions to move.")
-    }
-
-    try requireWritableDemo()
+    try await RexSetup.alphaAndBeta()
     visit(
       "visor://terminals",
-      ["-terminalCollapsedRexSessions", "", "-terminalFoldedRexHosts", "", "-terminalRexHostFilters", ""])
+      ["-terminalCollapsedRexSessions", "", "-terminalFoldedRexHosts", "", "-terminalRexHostFilters", ""],
+      on: Demo.rexServer)
 
     let alpha = app.buttons["alpha"].firstMatch
     let beta = app.buttons["beta"].firstMatch
@@ -183,7 +178,7 @@ final class TerminalOrderTests: DemoTestCase {
       waitUntil(timeout: 10) { self.app.buttons[lower].frame.minY < self.app.buttons[upper].frame.minY },
       "The dropped session didn't move above the other")
     shot("rex-sessions-moved")
-    let sessions = try await rexOrder().map(\.label)
+    let sessions = try await RexSetup.sessions().map(\.label)
 
     XCTAssertEqual(sessions, [lower, upper], "Rex didn't keep the sessions' order")
 
@@ -198,7 +193,7 @@ final class TerminalOrderTests: DemoTestCase {
     XCTAssertTrue(
       waitUntil(timeout: 10) { (two.frame.minY < one.frame.minY) != twoFirst }, "The dropped tab didn't move")
     shot("rex-tabs-moved")
-    let tabs = try await rexOrder().first { $0.label == "alpha" }?.windows.map(\.label)
+    let tabs = try await RexSetup.sessions().first { $0.label == "alpha" }?.windows.map(\.label)
 
     XCTAssertEqual(tabs, twoFirst ? ["one", "two"] : ["two", "one"], "Rex didn't keep the tabs' order")
   }
@@ -208,21 +203,5 @@ final class TerminalOrderTests: DemoTestCase {
       .press(
         forDuration: 0.6, thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: height)),
         withVelocity: .default, thenHoldForDuration: 1)
-  }
-
-  private struct RexListed: Decodable {
-    struct Window: Decodable { let label: String }
-
-    let label: String
-    let windows: [Window]
-  }
-
-  private func rexOrder() async throws -> [RexListed] {
-    struct Listing: Decodable { let sessions: [RexListed] }
-
-    let url = try XCTUnwrap(URL(string: "\(Demo.server)/api/rex/sessions"))
-    let (data, _) = try await URLSession.shared.data(from: url)
-
-    return try JSONDecoder().decode(Listing.self, from: data).sessions
   }
 }

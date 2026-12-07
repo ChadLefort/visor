@@ -22,14 +22,19 @@ Debug launch arguments for simulator states and screenshots:
 - `-VisorActivityDemo working|chat|many|crowd|needs` shows sample Live Activities; `-VisorStandByDemo YES` renders StandBy full screen.
 - `-VisorNotifyDemo TEST-428` sends that chat's reply notice once the app is in the background, so tapping it opens the chat as a real notification does.
 
-UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the demo only, never a real backend, paid models, or workplace services. Pass `xcodebuild` env vars with a `TEST_RUNNER_` prefix:
+UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against demos only, never a real backend, paid models, or workplace services. `bun run ios:ui` builds them once, then runs them in two shards at once, each on a new iPhone 17 simulator on iOS 27.2, deletes the simulators after, and fails on any skip. Each shard's lines start with its number. `--only <Class>` or `--only <Class>/<test>`, repeated as needed, runs fewer, keeping each class to one shard. The merged results are in `test-results/ios-ui.xcresult`.
 
-- `TEST_RUNNER_VISOR_SERVER` targets another Visor; `TEST_RUNNER_VISOR_WRITABLE_DEMO=1` enables mutating tests.
-- `TEST_RUNNER_VISOR_SHOTS=<directory>` saves test screenshots and runs `ScreenshotWalk`.
-- `TEST_RUNNER_VISOR_SIRI_TOUR=1` runs `SiriTour` (requires writable demo and iOS 27.2 `AppIntentsTesting`, weak-linked so older simulators skip it).
-- `LinkedInstanceTests` requires the demo started with `--linked`.
-- `PerformanceTests` runs only from `bun run bench --only ios`, which names the long chat it opens in `TEST_RUNNER_VISOR_BENCH_CHAT` (see [the bench](bench.md#iphone)). `TEST_RUNNER_VISOR_DEMO_HEADER` becomes `-VisorHeader`.
-- Share sheet tests require opening a Safari page (`xcrun simctl openurl`) and adding a photo (`xcrun simctl addmedia`) first. `OnDevice` runs only on physical hardware against the owner's Visor.
+[`ios-ui.ts`](../../tooling/ios/ios-ui.ts) splits the classes by the seconds each took on a full run, kept in [`ios-ui-shards.ts`](../../tooling/ios/ios-ui-shards.ts), and a class missing there runs on the lightest shard. Two shards fit an 18 GB Mac, since each simulator holds about 6 GB. Each shard starts three demos of its own, which its tests change as they go:
+
+- The shown demo (`TEST_RUNNER_VISOR_SERVER`), started with `--linked` and no Rex.
+- A Rex demo (`TEST_RUNNER_VISOR_REX_SERVER`), also `--linked`, driving a throwaway Rex server whose shells start in an empty home. Each Rex test sets up the sessions it needs through Visor's Rex API (`RexSetup`).
+- GLaDOS (`TEST_RUNNER_VISOR_LINKED_SERVER`), started with `--rex-fixture`, which the app reaches for the linked Visor through `-VisorLinkedServer`.
+
+Every other test sets up what it needs itself, through the demo's API (`DemoAPI`) or a launch argument such as `-VisorHold`. The runner only adds the photo `ShareTests` shares. It leaves out three classes:
+
+- `PerformanceTests` runs from `bun run bench --only ios`, which names the long chat it opens in `TEST_RUNNER_VISOR_BENCH_CHAT` and the heavy one in `TEST_RUNNER_VISOR_BENCH_HEAVY_CHAT` (see [the bench](bench.md#iphone)). `TEST_RUNNER_VISOR_DEMO_HEADER` becomes `-VisorHeader`.
+- `OnDevice` runs only on a phone, against the owner's Visor.
+- `ScreenshotWalk` isn't a test. With `TEST_RUNNER_VISOR_SHOTS=<directory>`, it saves a screenshot of each screen there.
 
 ## How the app is built
 

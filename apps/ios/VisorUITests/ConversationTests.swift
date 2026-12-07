@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 
 final class ConversationTests: DemoTestCase {
@@ -47,7 +48,7 @@ final class ConversationTests: DemoTestCase {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-428"]
     app.launch()
 
-    let batch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Read a file'")).firstMatch
+    let batch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Edited a file'")).firstMatch
 
     XCTAssertTrue(batch.waitForExistence(timeout: 15))
     batch.tap()
@@ -68,7 +69,6 @@ final class ConversationTests: DemoTestCase {
     }
 
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 5))
-    try requireWritableDemo()
     app.buttons["composer-field"].tap()
     app.typeText("/btw does the redirect ever hang?")
     shot("tour-slash-typed")
@@ -82,22 +82,32 @@ final class ConversationTests: DemoTestCase {
   }
 
   func testArtifact() throws {
-    try requireWritableDemo()
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
-    app.launchEnvironment["VisorDraft"] = "/btw Give me three takes on the chamber cards for phones."
     app.launch()
 
-    let send = app.buttons["Send"]
+    let compose = app.buttons["composer-field"]
 
-    XCTAssertTrue(send.waitForExistence(timeout: 60))
-    send.tap()
+    XCTAssertTrue(compose.waitForExistence(timeout: 60))
+    compose.tap()
+    app.typeText("/btw Give me three takes on the chamber cards for phones.")
+    app.buttons["Send"].tap()
 
     let card = app.buttons["Open Chamber cards: three takes"].firstMatch
+    let replied = app.textViews.matching(NSPredicate(format: "label CONTAINS 'hides behind a tap.'")).firstMatch
+    let grabber = app.buttons["Sheet Grabber"].firstMatch
 
     XCTAssertTrue(card.waitForExistence(timeout: 30), "The side chat showed no artifact card")
+    XCTAssertTrue(replied.waitForExistence(timeout: 30), "The side chat's reply didn't finish")
+    grabber.tap()
+    XCTAssertTrue(waitUntil(grabber, "value == 'Expanded'"), "The side chat didn't expand")
+    XCTAssertTrue(hittable(card), "The artifact card isn't in reach")
     card.tap()
-    XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 15), "The artifact opened no page")
-    XCTAssertFalse(app.staticTexts["Can't show the artifact"].waitForExistence(timeout: 5))
+
+    let page = app.webViews.descendants(matching: .any)
+      .matching(NSPredicate(format: "label BEGINSWITH 'The same four chambers'")).firstMatch
+
+    XCTAssertTrue(page.waitForExistence(timeout: 15), "The artifact opened no page")
+    XCTAssertFalse(app.staticTexts["Can't show the artifact"].exists)
     shot("artifact")
 
     let more = app.navigationBars["Chamber cards: three takes"].buttons["More"]
@@ -135,8 +145,6 @@ final class ConversationTests: DemoTestCase {
   }
 
   func testFileChip() throws {
-    try requireWritableDemo()
-
     let id = "0123456789abcdef0123456789abcdef"
 
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
@@ -199,17 +207,16 @@ final class ConversationTests: DemoTestCase {
     shot("island-reply-composer")
   }
 
-  func testMedia() throws {
-    let environment = ProcessInfo.processInfo.environment
+  func testMedia() async throws {
+    let briefing = try await startChat("What's my morning briefing?")
+    let text = try await upload("chamber notes.txt", Data("Chamber 09: the companion cube stays put.\n".utf8))
+    let voice = try await upload("memo.m4a", try tone())
+    let media = try await startChat(
+      (["Here are my notes and a memo."] + [text, voice].map(\.line)).joined(separator: "\n"))
 
-    guard let media = environment["VISOR_MEDIA_CHAT"], let briefing = environment["VISOR_BRIEFING_CHAT"] else {
-      throw XCTSkip("VISOR_MEDIA_CHAT and VISOR_BRIEFING_CHAT name no chats to open.")
-    }
-
-    app.launchArguments += ["-VisorOpen", "visor://chat/\(briefing)"]
-    app.launch()
-
-    XCTAssertTrue(app.staticTexts["☕ Home"].waitForExistence(timeout: 15))
+    visit("visor://chat/\(briefing)")
+    XCTAssertTrue(
+      app.textViews.matching(NSPredicate(format: "value CONTAINS '☕ Home'")).firstMatch.waitForExistence(timeout: 30))
     shot("media-briefing")
     app.swipeUp()
     shot("media-briefing-more")
@@ -265,8 +272,6 @@ final class ConversationTests: DemoTestCase {
   }
 
   func testQuestionAndReplies() throws {
-    try requireWritableDemo()
-
     let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'By area'")).firstMatch
 
     askForAChangelog()
@@ -308,7 +313,6 @@ final class ConversationTests: DemoTestCase {
   }
 
   func testTranscriptFollowsRepliesItDidNotSend() async throws {
-    try requireWritableDemo()
     visit("visor://chat/TEST-428")
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
 
@@ -358,42 +362,50 @@ final class ConversationTests: DemoTestCase {
   // A transcript a little taller than the screen drew nothing when it opened, though its rows had
   // frames. The demo's TEST-428 is that long after two more exchanges, so it opens again after each of
   // three and looks at the pixels. It sends, so only against a fresh demo of this test's own.
-  func testLongTranscriptDraws() throws {
-    try requireWritableDemo()
-
+  func testLongTranscriptDraws() async throws {
     let questions = ["Can you summarise where this stands?", "And what is left after that?", "When can it ship?"]
 
+    visit("visor://chat/TEST-428")
+    XCTAssertTrue(app.buttons["composer-field"].firstMatch.waitForExistence(timeout: 15))
+
+    let top = app.navigationBars.firstMatch.frame.maxY
+    let area = CGRect(x: 0, y: top + 8, width: app.frame.width, height: 300)
+
     for (index, question) in questions.enumerated() {
-      visit("visor://chat/TEST-428")
-
-      let compose = app.buttons["composer-field"].firstMatch
-
-      XCTAssertTrue(compose.waitForExistence(timeout: 15))
-      shot("long-transcript-\(index)")
-      compose.tap()
-      app.typeText(question)
-      app.buttons["Send"].firstMatch.tap()
-
       let reply = labelled("Noted: \"\(question)")
 
+      try await sendFromElsewhere(question, to: "TEST-428")
       XCTAssertTrue(reply.waitForExistence(timeout: 20))
       visit("visor://chat/TEST-428")
-      // Asking the app for an element redraws the rows, so nothing can be waited on before the pixels
-      // are taken: the transcript gets a fixed while to open.
-      sleep(6)
+      // oxlint-disable-next-line visor/comments
+      // Asking the app for an element redraws the rows, so only screenshots are read until the pixels hold still
+      // for a second, which the pulsing loading skeleton never does.
+      XCTAssertTrue(drawsWhenSettled(area), "The transcript opened blank after exchange \(index + 1)")
       shot("long-transcript-\(index)-opened")
-
-      let screen = XCUIScreen.main.screenshot().image
-
       XCTAssertTrue(reply.waitForExistence(timeout: 5))
-
-      let top = app.navigationBars.firstMatch.frame.maxY
-
-      XCTAssertTrue(drawsSomething(screen, in: CGRect(x: 0, y: top + 8, width: app.frame.width, height: 300)))
     }
   }
 
-  private func drawsSomething(_ screen: UIImage, in area: CGRect) -> Bool {
+  private func drawsWhenSettled(_ area: CGRect, timeout: TimeInterval = 8) -> Bool {
+    let deadline = Date.now.addingTimeInterval(timeout)
+    var last: [UInt8]?
+    var since = Date.now
+
+    while Date.now < deadline {
+      guard let pixels = sample(XCUIScreen.main.screenshot().image, in: area) else { return false }
+
+      if pixels != last {
+        last = pixels
+        since = .now
+      } else if Date.now.timeIntervalSince(since) >= 1, marked(pixels) > 100 {
+        return true
+      }
+    }
+
+    return false
+  }
+
+  private func sample(_ screen: UIImage, in area: CGRect) -> [UInt8]? {
     let scale = screen.scale
 
     guard
@@ -402,16 +414,80 @@ final class ConversationTests: DemoTestCase {
       let context = CGContext(
         data: nil, width: 100, height: 100, bitsPerComponent: 8, bytesPerRow: 400,
         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-      let pixels = context.data?.assumingMemoryBound(to: UInt8.self)
-    else { return false }
+      let data = context.data?.assumingMemoryBound(to: UInt8.self)
+    else { return nil }
 
     context.draw(cropped, in: CGRect(x: 0, y: 0, width: 100, height: 100))
 
+    return Array(UnsafeBufferPointer(start: data, count: 40_000))
+  }
+
+  private func marked(_ pixels: [UInt8]) -> Int {
     let background = (0..<3).map { Int(pixels[$0]) }
-    let marked = (0..<10_000).count(where: { pixel in
+
+    return (0..<10_000).count(where: { pixel in
       (0..<3).contains { abs(Int(pixels[pixel * 4 + $0]) - background[$0]) > 24 }
     })
+  }
 
-    return marked > 100
+  private struct Uploaded: Decodable {
+    let name: String
+    let size: Double
+    let path: String
+
+    // oxlint-disable-next-line visor/comments
+    /// How a message lists a file it sends, as `withFiles` in `packages/shared/src/composer/uploads.ts` writes it.
+    var line: String {
+      let sized =
+        switch size {
+        case ..<1024: "\(Int(size)) B"
+        case ..<(1024 * 1024): String(format: "%.1f KB", size / 1024)
+        default: String(format: "%.1f MB", size / 1024 / 1024)
+        }
+
+      return "📎 \(name) (\(sized)) \(path)"
+    }
+  }
+
+  private func startChat(_ content: String) async throws -> String {
+    struct NewChat: Encodable {
+      let content: String
+      let mode = "folder"
+    }
+
+    struct Started: Decodable { let key: String }
+
+    let started: Started = try await DemoAPI.post("/api/chats", NewChat(content: content))
+
+    return started.key
+  }
+
+  private func upload(_ name: String, _ data: Data) async throws -> Uploaded {
+    let query = try XCTUnwrap(name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed))
+
+    return try await DemoAPI.post("/api/uploads?name=\(query)", data: data, type: "application/octet-stream")
+  }
+
+  private func tone() throws -> Data {
+    let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).m4a")
+    let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1))
+    let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 88_200))
+    let samples = try XCTUnwrap(buffer.floatChannelData)[0]
+
+    buffer.frameLength = buffer.frameCapacity
+
+    for frame in 0..<Int(buffer.frameLength) { samples[frame] = 0.2 * sinf(2 * .pi * 440 * Float(frame) / 44_100) }
+
+    do {
+      let file = try AVAudioFile(
+        forWriting: url,
+        settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1])
+
+      try file.write(from: buffer)
+    }
+
+    defer { try? FileManager.default.removeItem(at: url) }
+
+    return try Data(contentsOf: url)
   }
 }

@@ -3,9 +3,9 @@ import XCTest
 
 /// Runs what Siri and Spotlight reach against `bun run dev:demo` through the system's own App Intents
 /// paths, without Siri: the Spotlight index, the queries Siri resolves spoken names with, and the
-/// intents. It runs only with `VISOR_SIRI_TOUR=1`, and since it starts a chat and approves a stage,
-/// against a demo of its own. AppIntentsTesting needs iOS 27.2, and it's weak linked so the bundle
-/// still loads on 27.0.
+// oxlint-disable-next-line visor/comments
+/// intents. It starts a chat and approves a stage. AppIntentsTesting needs iOS 27.2, and it's weak
+/// linked so the bundle still loads on 27.0.
 @MainActor
 final class SiriTour: XCTestCase {
   private var visor: IntentDefinitions {
@@ -15,11 +15,6 @@ final class SiriTour: XCTestCase {
 
   override func setUp() async throws {
     continueAfterFailure = false
-    try XCTSkipUnless(
-      ProcessInfo.processInfo.environment["VISOR_SIRI_TOUR"] == "1",
-      "The Siri tour runs only with TEST_RUNNER_VISOR_SIRI_TOUR=1.")
-    try requireWritableDemo()
-
     guard #available(iOS 27.2, *) else { throw XCTSkip("AppIntentsTesting needs iOS 27.2.") }
 
     let app = XCUIApplication()
@@ -51,7 +46,6 @@ final class SiriTour: XCTestCase {
 
   func testTheVoiceIntentsRun() async throws {
     let ticket = visor.entities["ConversationEntity"].makeReference(identifier: "TEST-428")
-    let blocked = visor.entities["ConversationEntity"].makeReference(identifier: "TEST-431")
     let topic = "Check the footer year on the chamber board"
 
     let needsResult = try await visor.intents["NeedsYouIntent"].makeIntent().run()
@@ -67,18 +61,20 @@ final class SiriTour: XCTestCase {
 
     XCTAssertTrue(status.contains("TEST-428"), status)
 
-    // Nothing waits on approval there, so it answers without asking for a yes.
-    let approveResult = try await visor.intents["ApproveConversationIntent"].makeIntent(target: blocked).run()
-    let approved: AnyAppEntity? = try approveResult.value
-
-    XCTAssertNil(approved)
-
     let startedResult = try await visor.intents["StartChatIntent"].makeIntent(topic: topic).run()
     let started: AnyAppEntity = try startedResult.value
     let startedTitle: String = try started.title
 
     XCTAssertFalse(started.identifier.instanceIdentifier.isEmpty)
     XCTAssertFalse(startedTitle.isEmpty)
+
+    // oxlint-disable-next-line visor/comments
+    // A chat just started waits on no approval, so it answers without asking for a yes.
+    let fresh = visor.entities["ConversationEntity"].makeReference(identifier: started.identifier.instanceIdentifier)
+    let approveResult = try await visor.intents["ApproveConversationIntent"].makeIntent(target: fresh).run()
+    let approved: AnyAppEntity? = try approveResult.value
+
+    XCTAssertNil(approved)
 
     let chats = String(decoding: try await read("/api/dashboard"), as: UTF8.self)
 
@@ -109,13 +105,15 @@ final class SiriTour: XCTestCase {
     shot("siri-open-conversation")
   }
 
+  // oxlint-disable-next-line visor/comments
+  // Spotlight takes in what the app indexes on its own schedule and says nothing when it's done.
   private func found(_ entity: String, _ query: String) async throws -> [String] {
-    for _ in 0..<20 {
+    let deadline = ContinuousClock.now + .seconds(20)
+
+    while ContinuousClock.now < deadline {
       let ids = try await visor.entities[entity].spotlightQuery(query).map(\.identifier.instanceIdentifier)
 
       if !ids.isEmpty { return ids }
-
-      try await Task.sleep(for: .seconds(1))
     }
 
     return []

@@ -2,16 +2,13 @@ import XCTest
 
 final class TerminalSwitcherTests: DemoTestCase {
   // oxlint-disable-next-line visor/comments
-  /// Expects `VISOR_REX_ORDER=1` with the linked demos, the shown one started with a throwaway
-  /// `DEMO_REX_SERVER` holding session alpha. With GLaDOS's section saved first, GLaDOS's fixture session is the
-  /// switcher's page before alpha, and picking a pane there takes the terminal's place.
-  func testSwitchesToAPaneOnAnotherVisor() throws {
-    guard ProcessInfo.processInfo.environment["VISOR_REX_ORDER"] == "1" else {
-      throw XCTSkip("VISOR_REX_ORDER says the shown demo has no Rex of the test's own.")
-    }
-
+  /// On the Rex demo, linked to GLaDOS and holding session alpha. With GLaDOS's section saved first, GLaDOS's
+  /// fixture session is the switcher's page before alpha, and picking a pane there takes the terminal's place.
+  func testSwitchesToAPaneOnAnotherVisor() async throws {
+    try await RexSetup.alphaAndBeta()
     try visitLinkedTerminals(
-      ["-terminalRexHostOrder", "\"https://visor-glados.local:3141\""], keeping: ["terminalRexHostOrder"])
+      ["-terminalRexHostOrder", "\"https://visor-glados.local:3141\""], keeping: ["terminalRexHostOrder"],
+      on: Demo.rexServer)
 
     let one = labelled("one,")
     let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
@@ -23,6 +20,9 @@ final class TerminalSwitcherTests: DemoTestCase {
 
     title.tap()
     XCTAssertTrue(labelled("Visor, alpha").waitForExistence(timeout: 10), "The switcher didn't badge alpha's page")
+    XCTAssertTrue(
+      waitUntil(app.pageIndicators.firstMatch, "value == 'page 2 of 3'", timeout: 15),
+      "GLaDOS's page never came in before alpha's")
     app.swipeRight()
     XCTAssertTrue(
       labelled("GLaDOS, fixture").waitForExistence(timeout: 15), "GLaDOS's session wasn't the page before alpha")

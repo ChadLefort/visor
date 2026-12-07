@@ -2,7 +2,6 @@ import XCTest
 
 final class JiraTests: DemoTestCase {
   func testJiraStart() throws {
-    try requireWritableDemo()
     visit("visor://jira/TEST-415")
 
     let start = app.buttons["jira-start"].firstMatch
@@ -15,7 +14,6 @@ final class JiraTests: DemoTestCase {
   }
 
   func testJiraMoveAndComment() throws {
-    try requireWritableDemo()
     visit("visor://jira/TEST-417")
 
     let status = app.buttons["jira-status"]

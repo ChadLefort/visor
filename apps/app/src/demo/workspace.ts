@@ -337,6 +337,14 @@ const HISTORY: (
         "export const greeting = (name: string) => `Hello, ${name}`;\n\nexport const farewell = (name: string) => (name ? `Goodbye, ${name}` : 'Goodbye');\n",
     },
   },
+  { branch: 'TEST-433-fix-sign-in-copy', from: 'main' },
+  {
+    on: 'TEST-433-fix-sign-in-copy',
+    by: 'doug',
+    at: '2026-11-23T10:20:00Z',
+    message: 'TEST-433: Say hi on the sign-in page',
+    files: { 'src/greeting.ts': 'export const greeting = (name: string) => `Hi, ${name}`;\n' },
+  },
 ];
 
 const addOrigin = async (path: string) => {

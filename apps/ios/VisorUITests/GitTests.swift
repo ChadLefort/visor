@@ -37,8 +37,6 @@ final class GitTests: DemoTestCase {
     shot("git-ios-preview")
     app.buttons["Cancel"].firstMatch.tap()
 
-    try requireWritableDemo()
-
     let discarded = unstaged.identifier
 
     unstaged.swipeLeft()
@@ -84,9 +82,32 @@ final class GitTests: DemoTestCase {
       app.descendants(matching: .any)["git-undo"].waitForExistence(timeout: 15), "Pushing said nothing")
   }
 
-  func testConflict() throws {
-    try XCTSkipUnless(
-      ProcessInfo.processInfo.environment["VISOR_GIT_CONFLICT"] == "1", "Stop a rebase in the demo first.")
+  // oxlint-disable-next-line visor/comments
+  /// Rebasing TEST-431's branch onto TEST-433's, which changed the same greeting, stops on a conflict.
+  func testConflict() async throws {
+    struct Rebase: Encodable {
+      let kind = "rebase"
+      let onto = "TEST-433-fix-sign-in-copy"
+      let autostash = true
+    }
+
+    struct Asked: Encodable {
+      let action = Rebase()
+      let confirm: String?
+    }
+
+    struct Previewed: Decodable { let confirm: String? }
+
+    struct Outcome: Decodable {
+      let outcome: String
+      let message: String
+    }
+
+    let preview: Previewed = try await DemoAPI.post("/api/git/preview?key=TEST-431", Rebase())
+    let rebased: Outcome = try await DemoAPI.post("/api/git/action?key=TEST-431", Asked(confirm: preview.confirm))
+
+    XCTAssertEqual(rebased.outcome, "stopped", rebased.message)
+
     openDirectory()
     show("Changes")
 
@@ -210,7 +231,6 @@ final class GitTests: DemoTestCase {
   // oxlint-disable-next-line visor/comments
   // XCTest runs tests by name, so this sorts after the ones reading the worktree's changes, which the chat may commit.
   func testVisorAskedFromADirectoryOpensItsChat() throws {
-    try requireWritableDemo()
     openDirectory()
     show("Changes")
 
@@ -223,7 +243,6 @@ final class GitTests: DemoTestCase {
   }
 
   func testVisorAskedAboutACommitOpensItsChat() throws {
-    try requireWritableDemo()
     openDirectory()
     show("History")
 
@@ -231,6 +250,7 @@ final class GitTests: DemoTestCase {
 
     XCTAssertTrue(commit.waitForExistence(timeout: 15), "History lists no commits")
     commit.tap()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The commit never said it's hosted")
     app.buttons["Commit options"].firstMatch.tap()
 
     let ask = app.buttons["Ask Visor about this commit"].firstMatch
@@ -242,7 +262,6 @@ final class GitTests: DemoTestCase {
   }
 
   func testChatGit() throws {
-    try requireWritableDemo()
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
     app.launch()
 

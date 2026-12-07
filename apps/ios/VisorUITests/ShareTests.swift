@@ -2,9 +2,9 @@ import XCTest
 
 final class ShareTests: DemoTestCase {
   /// Shares a page from Safari into Visor through the share extension, which reads the sign-in the
-  /// app left in the app group. Safari opens the page first: `xcrun simctl openurl <device> <page>`.
+  // oxlint-disable-next-line visor/comments
+  /// app left in the app group.
   func testShareFromSafari() throws {
-    try requireWritableDemo()
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
 
@@ -13,14 +13,11 @@ final class ShareTests: DemoTestCase {
     let share = safari.buttons["Share"].firstMatch
     let pageMenu = safari.buttons["Page Menu"].firstMatch
 
-    safari.activate()
+    safari.open(try XCTUnwrap(URL(string: Demo.server)))
     XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 10))
 
-    if !share.waitForExistence(timeout: 3) {
-      guard pageMenu.waitForExistence(timeout: 3) else {
-        throw XCTSkip("Safari has no page open to share: open one with xcrun simctl openurl.")
-      }
-
+    if !share.waitForExistence(timeout: 10) {
+      XCTAssertTrue(pageMenu.waitForExistence(timeout: 5), safari.debugDescription)
       pageMenu.tap()
     }
 
@@ -46,9 +43,9 @@ final class ShareTests: DemoTestCase {
     shot("share-started")
   }
 
-  /// Shares a picture from Photos into Visor. Add a large one first: `xcrun simctl addmedia <device> <photo>`.
+  // oxlint-disable-next-line visor/comments
+  /// Shares a picture from Photos into Visor, one `bun run ios:ui` adds to the simulator.
   func testShareFromPhotos() throws {
-    try requireWritableDemo()
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
 
@@ -61,9 +58,7 @@ final class ShareTests: DemoTestCase {
     let photo = photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo, ' AND NOT label CONTAINS ', 20'"))
       .firstMatch
 
-    guard photo.waitForExistence(timeout: 10) else {
-      throw XCTSkip("Photos has no photo added this year to share: add one with xcrun simctl addmedia.")
-    }
+    XCTAssertTrue(photo.waitForExistence(timeout: 10), "Photos has no photo added this year to share")
 
     photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 

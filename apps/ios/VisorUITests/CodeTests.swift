@@ -1,7 +1,7 @@
 import XCTest
 
 final class CodeTests: DemoTestCase {
-  func testCode() throws {
+  func testCode() {
     visit("visor://code")
 
     let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
@@ -9,12 +9,56 @@ final class CodeTests: DemoTestCase {
     XCTAssertTrue(directory.waitForExistence(timeout: 15))
     shot("code-folders")
     directory.tap()
+    foldsTheTree()
+    editsAFoundFile()
+  }
 
-    let changed = app.buttons.matching(NSPredicate(format: "label CONTAINS 'index.html'")).firstMatch
+  private func foldsTheTree() {
+    let source = app.buttons["folder:src"]
+    let nested = app.buttons["file:src/greeting.ts"]
 
-    XCTAssertTrue(reveal(changed).waitForExistence(timeout: 10))
-    shot("code-files")
-    changed.tap()
+    XCTAssertTrue(reveal(source).waitForExistence(timeout: 10))
+    // Closed until the owner opens it, unless an earlier run left it open.
+    if source.value as? String == "Expanded" { source.tap() }
+    XCTAssertTrue(nested.waitForNonExistence(timeout: 2))
+    shot("file-tree-collapsed")
+
+    source.tap()
+    XCTAssertEqual(source.value as? String, "Expanded")
+    XCTAssertTrue(nested.waitForExistence(timeout: 2))
+    shot("file-tree-expanded")
+
+    source.tap()
+    XCTAssertEqual(source.value as? String, "Collapsed")
+    XCTAssertTrue(nested.waitForNonExistence(timeout: 2))
+
+    source.tap()
+    nested.tap()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 20))
+    shot("file-tree-editor")
+
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(source.waitForExistence(timeout: 5))
+    XCTAssertEqual(source.value as? String, "Expanded")
+    source.tap()
+  }
+
+  private func editsAFoundFile() {
+    let search = app.searchFields["file-search"]
+
+    app.buttons["search-open"].firstMatch.tap()
+    XCTAssertTrue(search.waitForExistence(timeout: 5))
+    search.tap()
+    search.typeText("chamb")
+    XCTAssertTrue(app.buttons["file:src/chambers.ts"].waitForExistence(timeout: 3))
+    XCTAssertFalse(app.buttons["file:src/greeting.ts"].exists)
+    shot("file-tree-search")
+
+    let page = app.buttons["file:index.html"]
+
+    search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "index")
+    XCTAssertTrue(page.waitForExistence(timeout: 3), "Searching found no index.html")
+    page.tap()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 20))
     shot("code-editor")
 
@@ -26,7 +70,6 @@ final class CodeTests: DemoTestCase {
     XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 5))
     XCTAssertTrue(edit.waitForExistence(timeout: 10))
     shot("code-file")
-    try requireWritableDemo()
 
     edit.tap()
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
@@ -83,53 +126,5 @@ final class CodeTests: DemoTestCase {
     for _ in 0..<12 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
 
     return row
-  }
-
-  func testFileTree() {
-    visit("visor://code")
-
-    let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
-
-    XCTAssertTrue(directory.waitForExistence(timeout: 15))
-    shot("file-tree-folders")
-    directory.tap()
-
-    let source = app.buttons["folder:src"]
-    let nested = app.buttons["file:src/greeting.ts"]
-
-    XCTAssertTrue(reveal(source).waitForExistence(timeout: 10))
-    // Closed until the owner opens it, unless an earlier run left it open.
-    if source.value as? String == "Expanded" { source.tap() }
-    XCTAssertFalse(nested.waitForExistence(timeout: 1))
-    shot("file-tree-collapsed")
-
-    source.tap()
-    XCTAssertEqual(source.value as? String, "Expanded")
-    XCTAssertTrue(nested.waitForExistence(timeout: 2))
-    shot("file-tree-expanded")
-
-    source.tap()
-    XCTAssertEqual(source.value as? String, "Collapsed")
-    XCTAssertFalse(nested.waitForExistence(timeout: 1))
-
-    source.tap()
-    nested.tap()
-    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 20))
-    shot("file-tree-editor")
-
-    app.navigationBars.buttons.firstMatch.tap()
-    XCTAssertTrue(source.waitForExistence(timeout: 5))
-    XCTAssertEqual(source.value as? String, "Expanded")
-    source.tap()
-
-    let search = app.searchFields["file-search"]
-
-    app.buttons["search-open"].firstMatch.tap()
-    XCTAssertTrue(search.waitForExistence(timeout: 5))
-    search.tap()
-    search.typeText("chamb")
-    XCTAssertTrue(app.buttons["file:src/chambers.ts"].waitForExistence(timeout: 3))
-    XCTAssertFalse(app.buttons["file:src/greeting.ts"].exists)
-    shot("file-tree-search")
   }
 }

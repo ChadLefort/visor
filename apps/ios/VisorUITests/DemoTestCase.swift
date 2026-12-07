@@ -6,13 +6,60 @@ enum Demo {
   private static let environment = ProcessInfo.processInfo.environment
 
   static let server = environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142"
-  static let writable = environment["VISOR_WRITABLE_DEMO"] == "1"
-  /// `VISOR_SLOW_SITES=1` says the demo answers the site list late, with `--slow-sites`.
-  static let slowSites = environment["VISOR_SLOW_SITES"] == "1"
+  // oxlint-disable-next-line visor/comments
+  /// The demo standing in for GLaDOS with its fixture Rex, which `bun run ios:ui` starts.
+  static let linkedServer = environment["VISOR_LINKED_SERVER"]
+  // oxlint-disable-next-line visor/comments
+  /// The demo linked to GLaDOS whose Rex server is its own, which `bun run ios:ui` starts.
+  static let rexServer = environment["VISOR_REX_SERVER"] ?? server
   static let shots = environment["VISOR_SHOTS"]
   /// `VISOR_DEMO_HEADER`, `Name: value`, is the header the bench's gate in front of a demo on the
   /// Mac's LAN address lets in.
   static let header = environment["VISOR_DEMO_HEADER"].map { ["-VisorHeader", $0] } ?? []
+}
+
+enum DemoAPI {
+  struct Refused: Error, CustomStringConvertible {
+    let description: String
+  }
+
+  static func get<Answer: Decodable & Sendable>(
+    _ path: String, on server: String = Demo.server
+  ) async throws -> Answer {
+    let (data, _) = try await URLSession.shared.data(from: try url(path, on: server))
+
+    return try JSONDecoder().decode(Answer.self, from: data)
+  }
+
+  static func post<Answer: Decodable & Sendable>(
+    _ path: String, _ body: some Encodable & Sendable, on server: String = Demo.server
+  ) async throws -> Answer {
+    try await post(path, data: try JSONEncoder().encode(body), type: "application/json", on: server)
+  }
+
+  static func post<Answer: Decodable & Sendable>(
+    _ path: String, data: Data, type: String, on server: String = Demo.server
+  ) async throws -> Answer {
+    var request = URLRequest(url: try url(path, on: server))
+
+    request.httpMethod = "POST"
+    request.setValue(type, forHTTPHeaderField: "Content-Type")
+    request.setValue(server, forHTTPHeaderField: "Origin")
+    request.httpBody = data
+
+    let (answer, response) = try await URLSession.shared.data(for: request)
+    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+
+    guard (200..<300).contains(status) else {
+      throw Refused(description: "\(path) answered \(status): \(String(decoding: answer, as: UTF8.self))")
+    }
+
+    return try JSONDecoder().decode(Answer.self, from: answer)
+  }
+
+  private static func url(_ path: String, on server: String) throws -> URL {
+    try XCTUnwrap(URL(string: "\(server)\(path)"))
+  }
 }
 
 @MainActor
@@ -28,11 +75,6 @@ extension XCTestCase {
     if let directory = Demo.shots {
       try? image.pngRepresentation.write(to: URL(fileURLWithPath: directory).appending(path: "\(name).png"))
     }
-  }
-
-  func requireWritableDemo() throws {
-    try XCTSkipUnless(
-      Demo.writable, "It writes, so it runs only against a demo of its own, with TEST_RUNNER_VISOR_WRITABLE_DEMO=1.")
   }
 
   /// Prepends `exists == true` because reading a property on a nonexistent element fails the test.
@@ -85,10 +127,10 @@ class DemoTestCase: XCTestCase {
     }
   }
 
-  func visit(_ link: String, _ arguments: [String] = []) {
+  func visit(_ link: String, _ arguments: [String] = [], on server: String = Demo.server) {
     app.terminate()
     app.launchArguments =
-      ["-VisorServer", Demo.server, "-shownInstance", "", "-VisorOpen", link] + Demo.header + arguments
+      ["-VisorServer", server, "-shownInstance", "", "-VisorOpen", link] + Demo.header + arguments
     app.launch()
   }
 

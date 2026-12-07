@@ -67,15 +67,15 @@ final class CalendarTests: DemoTestCase {
     shot("calendar-event")
     app.buttons["Close"].firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Event"].waitForNonExistence(timeout: 5))
+    addsAnEvent()
 
     let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.6))
 
     edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.6)))
     XCTAssertTrue(app.navigationBars["Calendar"].waitForNonExistence(timeout: 5), "The back swipe went to the pager")
-    visit("visor://calendar")
-    XCTAssertTrue(event.waitForExistence(timeout: 15))
-    try requireWritableDemo()
+  }
 
+  private func addsAnEvent() {
     let add = app.buttons["New event"].firstMatch
 
     XCTAssertTrue(add.waitForExistence(timeout: 5))

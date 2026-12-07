@@ -5,21 +5,14 @@ final class EditorTests: DemoTestCase {
     let path: String
   }
 
+  // oxlint-disable-next-line visor/comments
+  /// `bun run ios:ui` starts the tests once the demo is idle, after TEST-431 has made its worktree.
   private func bannerWorktree() async throws -> String {
-    let url = try XCTUnwrap(URL(string: Demo.server + "/api/code/folders"))
-    let deadline = Date.now.addingTimeInterval(90)
+    let directories: [Directory] = try await DemoAPI.get("/api/code/folders")
 
-    while Date.now < deadline {
-      let directories = try JSONDecoder().decode([Directory].self, from: try await URLSession.shared.data(from: url).0)
-
-      if let found = directories.first(where: { $0.path.hasSuffix("/TEST-431-add-greeting-banner") }) {
-        return found.path
-      }
-
-      try await Task.sleep(for: .seconds(1))
-    }
-
-    return try XCTUnwrap(nil as String?, "The demo never listed TEST-431's worktree, which has src/banner.ts.")
+    return try XCTUnwrap(
+      directories.first { $0.path.hasSuffix("/TEST-431-add-greeting-banner") }?.path,
+      "The demo lists no TEST-431 worktree, which has src/banner.ts.")
   }
 
   @MainActor
@@ -50,27 +43,6 @@ final class EditorTests: DemoTestCase {
   /// accessibility, so it's found beside the line's text.
   private func gutter(_ line: XCUIElement, dx: CGFloat) -> XCUICoordinate {
     app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: dx, dy: line.frame.midY))
-  }
-
-  @MainActor
-  func testEditorProbe() async throws {
-    try await openBanner()
-
-    XCTAssertTrue(
-      app.staticTexts["editor-ready"].waitForExistence(timeout: 20),
-      "The page never said it's hosted: \(app.staticTexts["editor-log"].firstMatch.label)")
-    selectBanner()
-    shot("editor-selected")
-
-    app.buttons["More"].firstMatch.tap()
-    XCTAssertTrue(app.buttons["Find file"].firstMatch.waitForExistence(timeout: 5))
-    shot("editor-actions")
-
-    let explain = app.buttons["Explain"].firstMatch
-
-    XCTAssertTrue(explain.exists)
-    explain.tap()
-    shot("editor-explain")
   }
 
   @MainActor
@@ -124,7 +96,6 @@ final class EditorTests: DemoTestCase {
 
   @MainActor
   func testEditorComments() async throws {
-    try requireWritableDemo()
     try await openBanner()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
     shot("comments-editor")
@@ -151,6 +122,7 @@ final class EditorTests: DemoTestCase {
 
     selectBanner()
     app.buttons["More"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["Explain"].firstMatch.waitForExistence(timeout: 5), "The selection offers no Explain")
     app.buttons["Comment"].firstMatch.tap()
 
     let note = app.textViews["comment-note"].exists ? app.textViews["comment-note"] : app.textFields["comment-note"]

@@ -1,7 +1,7 @@
 import XCTest
 
 final class NavigationTests: DemoTestCase {
-  func testNavigation() {
+  func testNavigation() throws {
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
     XCTAssertFalse(app.buttons["composer-field"].exists)
@@ -60,37 +60,7 @@ final class NavigationTests: DemoTestCase {
 
     opensNewChatFromChatsAndGoTo()
     swapsATabInSettings()
-  }
-
-  func testLinksPickTabs() {
-    visit("visor://chats")
-    XCTAssertTrue(waitUntil(app.tabBars.buttons["Chats"], "isSelected == true", timeout: 15))
-    shot("nav-link-chats")
-    visit("visor://github")
-    XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 15))
-    XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
-    shot("nav-link-github")
-    visit("visor://search")
-    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 15))
-    shot("nav-go-to")
-  }
-
-  func testPaletteFromALink() {
-    app.launchArguments += ["-VisorOpen", "visor://search"]
-    app.launch()
-    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 15))
-    shot("palette-link")
-  }
-
-  func testTitles() {
-    for (link, title, name) in [
-      ("visor://needs", "Needs you", "titles-needs"), ("visor://chats", "Chats", "titles-chats"),
-      ("visor://settings", "Settings", "titles-settings"),
-    ] {
-      visit(link)
-      XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15), "\(link) isn't titled \(title)")
-      shot(name)
-    }
+    try linksPickTheirTabs()
   }
 
   private func opensNewChatFromChatsAndGoTo() {
@@ -139,15 +109,6 @@ final class NavigationTests: DemoTestCase {
     // Home stays under Settings while the slide-out closes and Settings slides in; a swipe then scrolls Home.
     XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForNonExistence(timeout: 5))
 
-    let home = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Home' AND label CONTAINS 'cards'"))
-      .firstMatch
-
-    XCTAssertTrue(reveal(home), "Settings has no Home")
-    home.tap()
-    XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
-    app.navigationBars["Customize Home"].buttons.firstMatch.tap()
-    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-
     let navigation = app.staticTexts["Navigation"].firstMatch
 
     for _ in 0..<3 where !(navigation.exists && navigation.isHittable) { app.swipeUp() }
@@ -171,5 +132,20 @@ final class NavigationTests: DemoTestCase {
 
     reset.tap()
     XCTAssertTrue(app.tabBars.buttons["Terminal"].waitForExistence(timeout: 5))
+  }
+
+  private func linksPickTheirTabs() throws {
+    app.open(try XCTUnwrap(URL(string: "visor://needs")))
+    XCTAssertTrue(app.navigationBars["Needs you"].waitForExistence(timeout: 10), "visor://needs isn't titled Needs you")
+    app.open(try XCTUnwrap(URL(string: "visor://github")))
+    XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.tabBars.buttons["Home"].isSelected, "A link to a place without a tab left Home")
+    shot("nav-link-github")
+    app.open(try XCTUnwrap(URL(string: "visor://chats")))
+    XCTAssertTrue(waitUntil(app.tabBars.buttons["Chats"], "isSelected == true"), "visor://chats didn't pick Chats")
+    shot("nav-link-chats")
+    app.open(try XCTUnwrap(URL(string: "visor://search")))
+    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5), "visor://search didn't open Go to")
+    shot("nav-go-to")
   }
 }

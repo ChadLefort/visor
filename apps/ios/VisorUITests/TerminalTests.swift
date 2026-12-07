@@ -61,6 +61,7 @@ final class TerminalTests: DemoTestCase {
     for _ in 0..<3 where !escape.exists || escape.frame.minY < bar.frame.maxY { app.swipeDown() }
 
     XCTAssertTrue(waitUntil(escape, "value == 'Scrolls'"))
+    XCTAssertTrue(settled(escape), "The list never stopped scrolling")
     escape.tap()
 
     let pin = app.buttons["Pin left"].firstMatch
@@ -114,16 +115,8 @@ final class TerminalTests: DemoTestCase {
     app.buttons["Close the pad"].firstMatch.tap()
   }
 
-  /// A Rex terminal's panes, tabs and sessions, against a Visor whose Rex holds a session to try
-  /// things on: `VISOR_REX` is a `visor://rex/<session>/<block>` link in it and `VISOR_SERVER` that
-  /// Visor, for a demo started with `DEMO_REX_SERVER`. It splits a pane and closes it again.
-  func testRex() throws {
-    guard let link = ProcessInfo.processInfo.environment["VISOR_REX"] else {
-      throw XCTSkip("VISOR_REX names no Rex terminal to open.")
-    }
-
-    app.launchArguments += ["-VisorOpen", link]
-    app.launch()
+  func testRex() async throws {
+    visit(try await RexSetup.split().link, on: Demo.rexServer)
 
     let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
 
@@ -274,22 +267,22 @@ final class TerminalTests: DemoTestCase {
     field.typeText(message)
     app.buttons["Send"].firstMatch.tap()
 
-    let queued = app.descendants(matching: .any)
-      .matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS 'Queued'", message)).firstMatch
+    let sent = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", message)).firstMatch
 
-    XCTAssertTrue(queued.waitForExistence(timeout: 15), "GLaDOS didn't queue the message")
+    XCTAssertTrue(sent.waitForExistence(timeout: 15), "The message didn't show")
+    XCTAssertTrue(app.staticTexts["Queued"].waitForExistence(timeout: 15), "GLaDOS didn't queue the message")
     shot("linked-rex-chat-sent")
   }
 
-  func testPaneMapSlideToPick() throws {
-    guard let link = ProcessInfo.processInfo.environment["VISOR_REX"] else {
-      throw XCTSkip("VISOR_REX names no Rex terminal to open.")
-    }
+  func testPaneMapSlideToPick() async throws {
+    try await RexSetup.closeAll()
 
-    visit("visor://terminals")
+    let link = try await RexSetup.split().link
+
+    visitTerminals(on: Demo.rexServer)
     slideToOtherPane()
 
-    visit(link)
+    visit(link, on: Demo.rexServer)
     XCTAssertTrue(rexTitle.waitForExistence(timeout: 15))
     rexTitle.tap()
     slideToOtherPane()
@@ -314,13 +307,9 @@ final class TerminalTests: DemoTestCase {
       "Letting go over the other pane didn't open it")
   }
 
-  /// Expects `VISOR_REX_EMPTY=1` against a demo started with a throwaway `DEMO_REX_SERVER`.
-  func testNewRexTerminals() throws {
-    guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
-      throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
-    }
-
-    visit("visor://terminals")
+  func testNewRexTerminals() async throws {
+    try await RexSetup.closeAll()
+    visitTerminals(on: Demo.rexServer)
     XCTAssertTrue(app.staticTexts["No Rex sessions yet. Start one with +."].waitForExistence(timeout: 10))
 
     let newWindow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New window in'")).firstMatch
@@ -344,9 +333,8 @@ final class TerminalTests: DemoTestCase {
     newWindow.tap()
     XCTAssertTrue(waitUntil(title, "label CONTAINS 'tab 2'", timeout: 10))
 
-    visit("visor://terminals")
-    XCTAssertTrue(
-      app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tab 2'")).firstMatch.waitForExistence(timeout: 10))
+    visitTerminals(on: Demo.rexServer)
+    XCTAssertTrue(app.staticTexts["2 tabs"].waitForExistence(timeout: 10), "The session didn't list its second tab")
     newHere.tap()
     XCTAssertTrue(newWindow.waitForExistence(timeout: 5))
     shot("rex-new-with-session")
@@ -354,21 +342,12 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(waitUntil(title, "label CONTAINS 'tab 3'", timeout: 15))
   }
 
-  func testAgentInRexWindow() throws {
-    guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
-      throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
-    }
-
+  func testAgentInRexWindow() async throws {
     let name = startRexSession()
 
-    visit("visor://terminals")
+    visitTerminals(on: Demo.rexServer)
     newHere.tap()
-
-    guard agentItem.waitForExistence(timeout: 5) else {
-      closeRexSession(name)
-      throw XCTSkip("The Visor has no agent CLIs to start.")
-    }
-
+    XCTAssertTrue(agentItem.waitForExistence(timeout: 5), "The Visor has no agent CLIs to start")
     agentItem.tap()
     app.buttons["Home"].firstMatch.tap()
 
@@ -381,14 +360,10 @@ final class TerminalTests: DemoTestCase {
     window.tap()
     XCTAssertTrue(waitUntil(rexTitle, "label CONTAINS 'tab 2'", timeout: 15))
     shot("agent-in-rex-window")
-    closeRexSession(name)
+    try await RexSetup.closeAll()
   }
 
-  func testCloseRexSession() throws {
-    guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
-      throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
-    }
-
+  func testCloseRexSession() {
     closeRexSession(startRexSession(), shots: true)
   }
 
@@ -409,7 +384,7 @@ final class TerminalTests: DemoTestCase {
   }
 
   private func startRexSession() -> String {
-    visit("visor://terminals")
+    visitTerminals(on: Demo.rexServer)
     XCTAssertTrue(newHere.waitForExistence(timeout: 10))
     newHere.tap()
     app.buttons["New Rex session"].firstMatch.tap()
@@ -421,7 +396,7 @@ final class TerminalTests: DemoTestCase {
   private func closeRexSession(_ name: String, shots: Bool = false) {
     let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
 
-    visit("visor://terminals")
+    visitTerminals(on: Demo.rexServer)
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.press(forDuration: 1.2)
 
@@ -442,11 +417,9 @@ final class TerminalTests: DemoTestCase {
   func testAgents() throws {
     visit("visor://terminals")
 
-    guard newHere.waitForExistence(timeout: 10) else { throw XCTSkip("The Visor has no agent CLIs to start.") }
-
+    XCTAssertTrue(newHere.waitForExistence(timeout: 10))
     newHere.tap()
-
-    guard agentItem.waitForExistence(timeout: 5) else { throw XCTSkip("The Visor has no agent CLIs to start.") }
+    XCTAssertTrue(agentItem.waitForExistence(timeout: 5), "The Visor has no agent CLIs to start")
 
     shot("agents-new-menu")
 
@@ -476,22 +449,40 @@ final class TerminalTests: DemoTestCase {
     app.buttons["End shell"].firstMatch.tap()
     XCTAssertTrue(app.staticTexts["The shell ended"].waitForExistence(timeout: 10))
   }
+
+  // oxlint-disable-next-line visor/comments
+  // A tap lands where the element is when it fires, so one during a list's momentum hits the row beside it.
+  private func settled(_ element: XCUIElement) -> Bool {
+    var last = CGRect.null
+
+    return waitUntil {
+      let frame = element.frame
+
+      defer { last = frame }
+
+      return frame == last
+    }
+  }
 }
 
 extension DemoTestCase {
+  func visitLinkedTerminals(
+    _ arguments: [String] = [], keeping kept: Set<String> = [], on server: String = Demo.server
+  ) throws {
+    let linked = try XCTUnwrap(Demo.linkedServer, "Run the UI tests with bun run ios:ui, which starts GLaDOS's demo.")
+
+    visitTerminals(["-VisorLinkedServer", linked] + arguments, keeping: kept, on: server)
+  }
+
   // oxlint-disable-next-line visor/comments
   /// `kept` names the Terminals settings left as the phone has them, since a launch argument overrides what the
   /// app saves.
-  func visitLinkedTerminals(_ arguments: [String] = [], keeping kept: Set<String> = []) throws {
-    guard let linked = ProcessInfo.processInfo.environment["VISOR_LINKED_SERVER"] else {
-      throw XCTSkip("VISOR_LINKED_SERVER names no second demo serving a fixture Rex.")
-    }
-
+  func visitTerminals(_ arguments: [String] = [], keeping kept: Set<String> = [], on server: String = Demo.server) {
     let reset = [
       "terminalFoldedRexHosts", "terminalRexHostFilters", "terminalCollapsedRexSessions", "terminalRexHostOrder",
     ]
     .filter { !kept.contains($0) }.flatMap { ["-\($0)", ""] }
 
-    visit("visor://terminals", ["-VisorLinkedServer", linked] + reset + arguments)
+    visit("visor://terminals", reset + arguments, on: server)
   }
 }
