@@ -201,5 +201,111 @@
       "text": [["count", 1, "4"]]
     },
     "expected": null
+  },
+  {
+    "name": "drops from the front, then appends from the shorter list",
+    "split": "messages",
+    "base": {
+      "messages": [
+        {
+          "id": "a"
+        },
+        {
+          "id": "b"
+        },
+        {
+          "id": "c"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "drop": 2,
+      "append": {
+        "from": 1,
+        "items": [
+          {
+            "id": "d"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "messages": [
+        {
+          "id": "c"
+        },
+        {
+          "id": "d"
+        }
+      ]
+    }
+  },
+  {
+    "name": "drops from the front with nothing new",
+    "split": "messages",
+    "base": {
+      "messages": [
+        {
+          "id": "a"
+        },
+        {
+          "id": "b"
+        }
+      ],
+      "partial": "x"
+    },
+    "patch": {
+      "revision": 1,
+      "drop": 1,
+      "text": [["partial", 1, "y"]]
+    },
+    "expected": {
+      "messages": [
+        {
+          "id": "b"
+        }
+      ],
+      "partial": "xy"
+    }
+  },
+  {
+    "name": "refuses a drop past the end",
+    "split": "messages",
+    "base": {
+      "messages": [
+        {
+          "id": "a"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "drop": 2
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses an append past the end of what the drop left",
+    "split": "messages",
+    "base": {
+      "messages": [
+        {
+          "id": "a"
+        },
+        {
+          "id": "b"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "drop": 1,
+      "append": {
+        "from": 2,
+        "items": []
+      }
+    },
+    "expected": null
   }
 ]

@@ -175,7 +175,7 @@ const conversationStream = (schema: z.core.$ZodObject = z.looseObject({})) => {
 
 const windowUpdates = () => {
   const values = [
-    { messages: ['old', 'kept'], partial: 'Hel' },
+    { messages: ['old', 'older'], partial: 'Hel' },
     { messages: ['kept', 'new user'], partial: 'Hel' },
     { messages: ['kept', 'new user'], partial: 'Hello' },
     { messages: ['kept', 'new user', 'reply'], partial: '' },
@@ -228,7 +228,7 @@ for (const order of [
   test(`replacement snapshots arriving as ${order.join(',')} resync before changing the window`, async () => {
     const { client, key, deliver, close } = conversationStream();
     const { values, updates } = windowUpdates();
-    const later = { messages: ['new user', 'next user'], partial: 'Hello' };
+    const later = { messages: ['next user', 'last user'], partial: 'Hello' };
 
     const replacements = [
       updates[0],
@@ -292,6 +292,9 @@ test('patches append messages and replace or remove the other keys of the last s
     messages: ['one', 'two, done', 'three'],
     partial: '',
   });
+
+  await send('patch', { drop: 2, append: { from: 1, items: ['four'] } });
+  expect(client.getQueryData(key)).toEqual({ messages: ['three', 'four'], partial: '' });
 
   await send('snapshot', { messages: ['three'] });
   await send('patch', { set: { partial: 'Next' } });

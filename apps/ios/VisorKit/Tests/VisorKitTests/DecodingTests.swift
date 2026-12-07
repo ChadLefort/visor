@@ -47,6 +47,29 @@ import Testing
   #expect(feed.receive(.init(event: "patch", data: #"{"revision":9,"set":{}}"#)) == .restart)
 }
 
+@Test func dropsTheOldestMessagesAsTheWindowSlides() throws {
+  var feed = ConversationFeed()
+  let line = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
+    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }
+  let snapshot = try #require(line).dropFirst(6)
+
+  #expect(feed.receive(.init(event: "snapshot", data: String(snapshot))) == .updated)
+
+  let ids = try #require(feed.snapshot).messages.map(\.id)
+  let partial = try #require(feed.snapshot).partial.utf16.count
+
+  #expect(
+    feed.receive(.init(event: "patch", data: #"{"revision":1,"drop":1,"text":[["partial",\#(partial),"Hi"]]}"#))
+      == .updated)
+  #expect(feed.snapshot?.messages.map(\.id) == Array(ids.dropFirst()))
+
+  let appended =
+    #"{"revision":2,"drop":1,"append":{"from":\#(ids.count - 2),"items":[{"id":"x","role":"assistant","text":"Hello"}]}}"#
+
+  #expect(feed.receive(.init(event: "patch", data: appended)) == .updated)
+  #expect(feed.snapshot?.messages.map(\.id) == Array(ids.dropFirst(2)) + ["x"])
+}
+
 @Test func saysWhereAConversationItCantReadWentWrongRatherThanStartingAgain() throws {
   var feed = ConversationFeed()
   let line = String(decoding: try fixture("conversation.sse"), as: UTF8.self)

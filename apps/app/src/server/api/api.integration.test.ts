@@ -26,6 +26,7 @@ import {
   settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { sharingClientHeader } from '~/server/sharing/sharing';
 import { BoardDoc, TodosDoc } from '~/server/workflow/documents';
@@ -1624,6 +1625,9 @@ const rebuildStream = (reader: ReturnType<typeof streamReader>) => {
   return { state, done: read().catch(() => {}) };
 };
 
+const PIXEL_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
 const rebuiltSnapshotTests = () => {
   it("rebuilds exactly the server's snapshot from the stream's patches", async () => {
     const fixture = await start();
@@ -1675,6 +1679,62 @@ const rebuiltSnapshotTests = () => {
     expect(state.events[0]).toBe('snapshot');
     expect(state.events.slice(1)).not.toContain('snapshot');
     expect(state.events).toContain('patch');
+    await reader.cancel();
+    await done;
+  });
+
+  it('keeps patching a chat past its first page as each new picture slides the page', async () => {
+    const fixture = await start();
+    const { request, login, app } = fixture;
+    const { cookie } = await login();
+    const [id] = await settledTickets(fixture, ['PROJ-1']);
+
+    if (!id) throw new Error('Missing fixture ticket.');
+
+    const picture = (text: string, timestamp: number) => ({
+      model: [
+        {
+          role: 'user' as const,
+          content: [
+            { type: 'text' as const, text },
+            { type: 'image' as const, mimeType: 'image/png', data: PIXEL_PNG },
+          ],
+          timestamp,
+        },
+      ],
+    });
+
+    await app.harness.commit(async (tx) => {
+      for (let index = 0; index < TRANSCRIPT_PAGE + 5; index++) {
+        await tx.appendEntry(UserEntry, id, picture(`Earlier ${index}`, index));
+      }
+    }, BACKGROUND_CONTEXT);
+
+    const reader = streamReader(
+      await request('/api/tickets/PROJ-1/events', { headers: { Cookie: cookie } }),
+    );
+
+    const { state, done } = rebuildStream(reader);
+
+    const matches = async () =>
+      eventually(async () =>
+        Bun.deepEquals(state.value, await app.conversations.snapshot('PROJ-1')),
+      );
+
+    await matches();
+
+    for (const index of [1, 2, 3]) {
+      const sent = state.events.length;
+
+      await app.harness.commit(
+        (tx) => tx.appendEntry(UserEntry, id, picture(`Later ${index}`, 1000 + index)),
+        BACKGROUND_CONTEXT,
+      );
+      await eventually(() => state.events.length > sent);
+      await matches();
+    }
+
+    expect(state.events).toEqual(['snapshot', 'patch', 'patch', 'patch']);
     await reader.cancel();
     await done;
   });

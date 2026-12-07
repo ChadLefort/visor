@@ -75,25 +75,36 @@ describe('splitChanges', () => {
     });
   });
 
-  it('sends the whole value when the capped window shifts', () => {
+  it('drops the oldest messages when the capped window slides', () => {
     const next = { ...first, messages: [message('2'), message('3')] };
 
     expect(updateBetween(first, next)).toEqual({
-      event: undefined,
-      data: { revision: 1, value: next },
+      event: 'patch',
+      data: { revision: 1, drop: 1, append: { from: 1, items: [message('3')] } },
+    });
+  });
+
+  it('drops only the front when the window slides past messages that left together', () => {
+    const before = { ...first, messages: [message('1'), message('2'), message('3')] };
+    const next = { ...first, messages: [message('3'), message('4', 'Done')] };
+
+    expect(updateBetween(before, next).data).toEqual({
+      revision: 1,
+      drop: 2,
+      append: { from: 1, items: [message('4', 'Done')] },
     });
   });
 
   it('keeps revisions increasing across replacement snapshots and skips unchanged values', () => {
-    const shifted = { ...first, messages: [message('2'), message('3')] };
+    const replaced = { ...first, messages: [message('1', 'Edited'), message('2')] };
 
     const updates = sendAll([
       first,
       { ...first, partial: 'Hello' },
-      shifted,
-      structuredClone(shifted),
-      { ...shifted, partial: 'Hello' },
-      { ...shifted, messages: [message('3'), message('4')] },
+      replaced,
+      structuredClone(replaced),
+      { ...replaced, partial: 'Hello' },
+      { ...replaced, messages: [message('3'), message('4')] },
     ]);
 
     expect(updates.map(({ held }) => held.revision)).toEqual([0, 1, 2, 2, 3, 4]);
@@ -201,6 +212,9 @@ describe('applyPatch', () => {
       append(1.5),
       append('1'),
       append(1, 'items'),
+      { revision: 1, drop: 3 },
+      { revision: 1, drop: 0 },
+      { revision: 1, drop: 1, append: { from: 2, items: [] } },
       { revision: 1, set: [] },
       { revision: 1, unset: 'usage' },
     ]) {
@@ -229,6 +243,9 @@ it('rebuilds exactly the value sent, whatever changes in between', () => {
     { ...first, messages: [...first.messages, message('3', 'Final')], error: 'Failed' },
     { messages: [message('3', 'Final'), message('4')], partial: '' },
     { messages: [message('3', 'Final'), message('4')], partial: '', usage: undefined },
+    { messages: [message('4'), message('5')], partial: '' },
+    { messages: [message('5'), message('6', 'Half'), message('7')], partial: '' },
+    { messages: [message('6', 'Half'), message('7', 'Done')], partial: 'Next' },
     { messages: [], todos: [{ id: '1' }] },
     { messages: [message('5')], todos: [{ id: '1' }] },
   ];

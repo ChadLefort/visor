@@ -28,22 +28,24 @@ public struct SnapshotPatch: Decodable, Sendable {
 
   public let revision: Int
   public let text: [TextAppend]?
+  public let drop: Int?
   public let append: Append?
   public let set: [String: JSONValue]
   public let unset: [String]
 
-  enum CodingKeys: String, CodingKey { case revision, text, append, set, unset }
+  enum CodingKeys: String, CodingKey { case revision, text, drop, append, set, unset }
 
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
 
     revision = try container.decode(Int.self, forKey: .revision)
     text = try container.decodeIfPresent([TextAppend].self, forKey: .text)
+    drop = try container.decodeIfPresent(Int.self, forKey: .drop)
     append = try container.decodeIfPresent(Append.self, forKey: .append)
     set = try container.decodeIfPresent([String: JSONValue].self, forKey: .set) ?? [:]
     unset = try container.decodeIfPresent([String].self, forKey: .unset) ?? []
 
-    guard revision > 0, (append?.from ?? 0) >= 0, text?.allSatisfy({ $0.from >= 0 }) ?? true else {
+    guard revision > 0, (drop ?? 1) > 0, (append?.from ?? 0) >= 0, text?.allSatisfy({ $0.from >= 0 }) ?? true else {
       throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Bad patch"))
     }
   }
@@ -52,7 +54,9 @@ public struct SnapshotPatch: Decodable, Sendable {
 public func applyPatch(
   _ base: [String: JSONValue], _ patch: SnapshotPatch, split: String
 ) -> [String: JSONValue]? {
-  guard case .array(var list) = base[split] else { return nil }
+  guard case .array(var list) = base[split], (patch.drop ?? 0) <= list.count else { return nil }
+
+  if let drop = patch.drop { list.removeFirst(drop) }
 
   if let append = patch.append {
     guard append.from <= list.count else { return nil }

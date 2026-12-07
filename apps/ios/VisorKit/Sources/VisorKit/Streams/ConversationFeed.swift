@@ -69,7 +69,7 @@ public struct ConversationFeed: Sendable {
 
     // Most patches while a reply streams only grow the reply, so they skip decoding.
     let onlyText =
-      patch.append == nil && patch.set.isEmpty && patch.unset.isEmpty
+      patch.drop == nil && patch.append == nil && patch.set.isEmpty && patch.unset.isEmpty
       && (patch.text ?? []).allSatisfy { $0.key == "partial" }
 
     if onlyText {
@@ -90,7 +90,7 @@ public struct ConversationFeed: Sendable {
   private static func rebuild(
     _ typed: ConversationSnapshot, _ next: [String: JSONValue], _ patch: SnapshotPatch
   ) throws -> ConversationSnapshot {
-    var messages = typed.messages
+    var messages = Array(typed.messages.dropFirst(patch.drop ?? 0))
 
     if let append = patch.append {
       messages = Array(messages.prefix(append.from)) + (try JSONValue.array(append.items).decode([Message].self))

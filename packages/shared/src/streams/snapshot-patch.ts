@@ -26,6 +26,9 @@ export const SnapshotPatchSchema = z.object({
   revision: z.int().check(z.gt(0)),
   /** Text appends as [key, UTF-16 offset, tail], without repeating field names per chunk. */
   text: z.optional(z.array(z.tuple([z.string(), z.int().check(z.gte(0)), z.string()]))),
+  // oxlint-disable-next-line visor/comments
+  /** Items dropped from the front of the split list as a window of the latest slides; `append.from` counts after them. */
+  drop: z.optional(z.int().check(z.gt(0))),
   append: z.optional(z.object({ from: z.int().check(z.gte(0)), items: z.array(z.unknown()) })),
   set: z._default(JsonObjectSchema, {}),
   unset: z._default(z.array(z.string()), []),
@@ -84,14 +87,19 @@ const heldValue = (
   return { items: items.map((item) => JSON.stringify(item) ?? 'null'), keys, revision };
 };
 
-const appendFrom = (previous: string[], next: string[]) => {
-  if (next.length < previous.length) return undefined;
+const slideFrom = (previous: string[], next: string[]) => {
+  const drop = Math.max(
+    next.length && previous[0] !== next[0] ? previous.indexOf(next[0] ?? '') : 0,
+    0,
+  );
+
+  if (next.length < previous.length - drop) return undefined;
 
   let from = 0;
 
-  while (from < previous.length && previous[from] === next[from]) from++;
+  while (drop + from < previous.length && previous[drop + from] === next[from]) from++;
 
-  return from >= previous.length - 1 ? from : undefined;
+  return drop + from >= previous.length - 1 ? { drop, from } : undefined;
 };
 
 const jsonObject = (entries: [string, string][]) =>
@@ -122,7 +130,11 @@ const textTail = (before: string | undefined, data: string) => {
   return data.startsWith(open) ? `"${data.slice(open.length)}` : undefined;
 };
 
-const patchData = (previous: HeldValue, next: HeldValue, from: number) => {
+const patchData = (
+  previous: HeldValue,
+  next: HeldValue,
+  { drop, from }: { drop: number; from: number },
+) => {
   const parts: [string, string][] = [];
   const changed = [...next.keys].filter(([key, data]) => previous.keys.get(key) !== data);
   const text: string[] = [];
@@ -139,6 +151,8 @@ const patchData = (previous: HeldValue, next: HeldValue, from: number) => {
   });
 
   const unset = [...previous.keys.keys()].filter((key) => !next.keys.has(key));
+
+  if (drop) parts.push(['drop', String(drop)]);
 
   if (from < next.items.length) {
     parts.push(['append', `{"from":${from},"items":[${next.items.slice(from).join(',')}]}`]);
@@ -180,9 +194,9 @@ export const splitChanges = (
   stable: Stable = false,
 ) => {
   const next = heldValue(value, split, items, stable, previous?.ids);
-  const from = previous && appendFrom(previous.items, next.items);
+  const slide = previous && slideFrom(previous.items, next.items);
 
-  if (!previous || from === undefined) {
+  if (!previous || slide === undefined) {
     next.revision = previous ? previous.revision + 1 : 0;
 
     return { held: next, data: wholeData(value, split, next) };
@@ -190,21 +204,26 @@ export const splitChanges = (
 
   next.revision = previous.revision;
 
-  const data = patchData(previous, next, from);
+  const data = patchData(previous, next, slide);
 
   return { held: next, event: SSE_EVENTS.patch, data };
 };
 
 const isUnknownArray = (value: unknown): value is unknown[] => Array.isArray(value);
 
-const appended = (list: unknown, append: z.infer<typeof SnapshotPatchSchema>['append']) => {
-  if (!isUnknownArray(list)) return undefined;
+const appended = (
+  list: unknown,
+  { drop = 0, append }: Pick<z.infer<typeof SnapshotPatchSchema>, 'drop' | 'append'>,
+) => {
+  if (!isUnknownArray(list) || drop > list.length) return undefined;
 
-  if (append === undefined) return list;
+  const kept = drop ? list.slice(drop) : list;
 
-  if (append.from > list.length) return undefined;
+  if (append === undefined) return kept;
 
-  return [...list.slice(0, append.from), ...append.items];
+  if (append.from > kept.length) return undefined;
+
+  return [...kept.slice(0, append.from), ...append.items];
 };
 
 export const applyPatch = (base: Record<string, unknown>, patch: unknown, split: string) => {
@@ -212,8 +231,8 @@ export const applyPatch = (base: Record<string, unknown>, patch: unknown, split:
 
   if (!parsed.success) return undefined;
 
-  const { append, text, set, unset } = parsed.data;
-  const list = appended(base[split], append);
+  const { drop, append, text, set, unset } = parsed.data;
+  const list = appended(base[split], { drop, append });
 
   if (!list) return undefined;
 
