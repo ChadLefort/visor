@@ -318,5 +318,191 @@
         }
       }
     ]
+  },
+  {
+    "testIdentifier": "PerformanceTests/testOpenHeavyChat()",
+    "testIdentifierURL": "test://com.apple.xcode/Visor/VisorUITests/PerformanceTests/testOpenHeavyChat",
+    "testRuns": [
+      {
+        "device": {
+          "deviceId": "B8736659-07C4-4979-8D24-343C166E36F7",
+          "deviceName": "Visor bench 4242"
+        },
+        "metrics": [
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "Clock Monotonic Time",
+            "identifier": "com.apple.dt.XCTMetric_Clock.time.monotonic",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [3.366, 3.415, 3.38, 3.357, 3.426],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "s"
+          }
+        ],
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ]
+  },
+  {
+    "testIdentifier": "PerformanceTests/testScrollHeavyChat()",
+    "testIdentifierURL": "test://com.apple.xcode/Visor/VisorUITests/PerformanceTests/testScrollHeavyChat",
+    "testRuns": [
+      {
+        "device": {
+          "deviceId": "B8736659-07C4-4979-8D24-343C166E36F7",
+          "deviceName": "Visor bench 4242"
+        },
+        "metrics": [
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "Duration (Scroll_DraggingAndDeceleration)",
+            "identifier": "com.apple.dt.XCTMetric_OSSignpost-Scroll_DraggingAndDeceleration.duration",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [3.875, 3.874, 3.874, 3.875, 3.877],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "s"
+          },
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "CPU Time (ios)",
+            "identifier": "com.apple.dt.XCTMetric_CPU-com.visor.ios.time",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [2.868, 2.811, 2.925, 2.792, 2.855],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "s"
+          },
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "CPU Instructions Retired (ios)",
+            "identifier": "com.apple.dt.XCTMetric_CPU-com.visor.ios.instructions_retired",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [22851850.65, 22481481.3, 23185183.95, 22518518.1, 22666833.75],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "kI"
+          }
+        ],
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ]
+  },
+  {
+    "testIdentifier": "PerformanceTests/testStreamIntoHeavyChat()",
+    "testIdentifierURL": "test://com.apple.xcode/Visor/VisorUITests/PerformanceTests/testStreamIntoHeavyChat",
+    "testRuns": [
+      {
+        "device": {
+          "deviceId": "B8736659-07C4-4979-8D24-343C166E36F7",
+          "deviceName": "Visor bench 4242"
+        },
+        "metrics": [
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "CPU Time (ios)",
+            "identifier": "com.apple.dt.XCTMetric_CPU-com.visor.ios.time",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [20.367, 19.746, 21.34, 19.167, 19.962],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "s"
+          },
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "CPU Instructions Retired (ios)",
+            "identifier": "com.apple.dt.XCTMetric_CPU-com.visor.ios.instructions_retired",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [
+              161885171.114, 159832969.245, 163931377.49, 163084164.168, 162945958.646
+            ],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "kI"
+          },
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "CPU Cycles (ios)",
+            "identifier": "com.apple.dt.XCTMetric_CPU-com.visor.ios.cycles",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [70752096.347, 68700914.772, 73083155.229, 68815954.937, 71025433.11],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "kC"
+          },
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "Memory Physical (ios)",
+            "identifier": "com.apple.dt.XCTMetric_Memory-com.visor.ios.physical",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [3244.032, -614.4, 983.04, -344.064, 817.152],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "kB"
+          },
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "Absolute Memory Physical (ios)",
+            "identifier": "com.apple.dt.XCTMetric_Memory-com.visor.ios.physical_absolute",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [137187.12, 138022.668, 137727.756, 136228.656, 137531.148],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "kB"
+          },
+          {
+            "baselineAverage": 0,
+            "baselineName": "",
+            "displayName": "Memory Peak Physical (ios)",
+            "identifier": "com.apple.dt.XCTMetric_Memory-com.visor.ios.physical_peak",
+            "maxPercentRegression": 10,
+            "maxPercentRelativeStandardDeviation": 10,
+            "maxRegression": 0,
+            "maxStandardDeviation": 10,
+            "measurements": [156036.912, 155889.42, 152817.42, 155103.024, 156380.94],
+            "polarity": "prefers smaller",
+            "unitOfMeasurement": "kB"
+          }
+        ],
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ]
   }
 ]

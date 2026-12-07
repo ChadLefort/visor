@@ -1,23 +1,39 @@
 import XCTest
 
 /// How snappy the app feels against the demo, in Apple's own metrics, which `bun run bench --only ios`
-/// reads from the result bundle. It starts the demo with `--long-chat` and names that chat in
-/// `VISOR_BENCH_CHAT` and the start of its last reply in `VISOR_BENCH_REPLY`.
+// oxlint-disable-next-line visor/comments
+/// reads from the result bundle. It starts the demo with `--long-chat` and `--heavy-chat`, and names
+/// each chat and the start of its last reply: `VISOR_BENCH_CHAT` and `VISOR_BENCH_REPLY` for the long
+/// one, `VISOR_BENCH_HEAVY_CHAT` and `VISOR_BENCH_HEAVY_REPLY` for the heavy one. With
+/// `VISOR_BENCH_REAL=<export>` the demo also has a real chat the owner exported, named in
+/// `VISOR_BENCH_REAL_CHAT` and `VISOR_BENCH_REAL_REPLY`, which the real chat's tests need.
 final class PerformanceTests: DemoTestCase {
-  private var chatTitle = ""
-  private var lastReply = ""
+  private struct BenchChat {
+    var title = ""
+    var lastReply = ""
+  }
+
+  private var longChat = BenchChat()
+  private var heavyChat = BenchChat()
+  private var realChat: BenchChat?
 
   override func setUp() async throws {
     try await super.setUp()
 
     let environment = ProcessInfo.processInfo.environment
 
-    guard let title = environment["VISOR_BENCH_CHAT"], let reply = environment["VISOR_BENCH_REPLY"] else {
-      throw XCTSkip("It runs from bun run bench --only ios, whose demo has the long chat it opens.")
+    guard let title = environment["VISOR_BENCH_CHAT"], let reply = environment["VISOR_BENCH_REPLY"],
+      let heavyTitle = environment["VISOR_BENCH_HEAVY_CHAT"], let heavyReply = environment["VISOR_BENCH_HEAVY_REPLY"]
+    else {
+      throw XCTSkip("It runs from bun run bench --only ios, whose demo has the chats it opens.")
     }
 
-    chatTitle = title
-    lastReply = reply
+    longChat = BenchChat(title: title, lastReply: reply)
+    heavyChat = BenchChat(title: heavyTitle, lastReply: heavyReply)
+
+    if let realTitle = environment["VISOR_BENCH_REAL_CHAT"], let realReply = environment["VISOR_BENCH_REAL_REPLY"] {
+      realChat = BenchChat(title: realTitle, lastReply: realReply)
+    }
   }
 
   private var timed: XCTMeasureOptions {
@@ -32,8 +48,8 @@ final class PerformanceTests: DemoTestCase {
 
   // oxlint-disable-next-line visor/comments
   // SelectableLine wraps a non-editable UITextView, so XCTest exposes its text in `value`.
-  private var latestTurn: XCUIElement {
-    app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", lastReply)).firstMatch
+  private func reply(startingWith start: String) -> XCUIElement {
+    app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", start)).firstMatch
   }
 
   private func openChats() {
@@ -41,21 +57,21 @@ final class PerformanceTests: DemoTestCase {
     XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 15))
   }
 
-  /// The long chat's row, which waits for the owner, so the list may fold it under Show more.
-  private func longChatRow() -> XCUIElement {
-    let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", chatTitle)).firstMatch
+  private func row(of chat: BenchChat) -> XCUIElement {
+    let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", chat.title)).firstMatch
     let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show '")).firstMatch
 
     if !hittable(row, timeout: 5) && more.exists { more.tap() }
 
-    XCTAssertTrue(hittable(row, timeout: 10), "The chat list has no long chat")
+    XCTAssertTrue(hittable(row, timeout: 10), "The chat list has no \(chat.title)")
 
     return row
   }
 
-  private func openLongChat() {
-    longChatRow().tap()
-    XCTAssertTrue(latestTurn.waitForExistence(timeout: 15), "The long chat didn't show its latest turn")
+  private func open(_ chat: BenchChat) {
+    row(of: chat).tap()
+    XCTAssertTrue(
+      reply(startingWith: chat.lastReply).waitForExistence(timeout: 15), "\(chat.title) didn't show its latest turn")
   }
 
   private func backToChats() {
@@ -82,26 +98,25 @@ final class PerformanceTests: DemoTestCase {
   // startMeasuring and stopMeasuring. Made before a launch, or kept across a relaunch, they report
   // the new process's totals since it launched instead, so these tests launch once, first.
 
-  /// Reopens the long chat from the chat list in the same process each time.
-  func testOpenLongChat() {
+  private func measureOpening(_ chat: BenchChat) {
+    let latest = reply(startingWith: chat.lastReply)
+
     openChats()
 
     measure(metrics: [XCTClockMetric(), XCTHitchMetric(application: app)], options: timed) {
-      let row = longChatRow()
+      let chatRow = row(of: chat)
 
       startMeasuring()
-      row.tap()
-      XCTAssertTrue(latestTurn.waitForExistence(timeout: 15), "The long chat didn't show its latest turn")
+      chatRow.tap()
+      XCTAssertTrue(latest.waitForExistence(timeout: 15), "\(chat.title) didn't show its latest turn")
       stopMeasuring()
       backToChats()
     }
   }
 
-  /// Flicks back through the transcript, which loads earlier pages as it goes, from its latest turn
-  /// each time.
-  func testScrollLongChat() {
+  private func measureScrolling(_ chat: BenchChat) {
     openChats()
-    openLongChat()
+    open(chat)
 
     measure(
       metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric, XCTCPUMetric(application: app)], options: timed
@@ -112,23 +127,76 @@ final class PerformanceTests: DemoTestCase {
 
       stopMeasuring()
       backToChats()
-      openLongChat()
+      open(chat)
     }
   }
+
+  func testOpenLongChat() { measureOpening(longChat) }
+
+  func testScrollLongChat() { measureScrolling(longChat) }
+
+  func testOpenHeavyChat() { measureOpening(heavyChat) }
+
+  func testScrollHeavyChat() { measureScrolling(heavyChat) }
+
+  // oxlint-disable-next-line visor/comments
+  /// The demo's scripted model answers "next pass on the chamber board" with a turn of tool calls,
+  /// file writes, edits and pictures, about 27 entries added one by one to a chat whose transcript is
+  /// already longer than the page the server sends. Each pass ends with a reply that counts it.
+  private func measureLivePasses(into chat: BenchChat) {
+    let stop = app.buttons["Stop"].firstMatch
+    let composer = app.buttons["composer-field"]
+    var pass = 0
+
+    openChats()
+    row(of: chat).tap()
+    XCTAssertTrue(composer.waitForExistence(timeout: 15))
+
+    measure(
+      metrics: [
+        XCTHitchMetric(application: app), XCTCPUMetric(application: app), XCTMemoryMetric(application: app),
+      ], options: timed
+    ) {
+      if composer.exists { composer.tap() }
+
+      pass += 1
+      app.typeText("Run the next pass on the chamber board.")
+      startMeasuring()
+      app.buttons["Send"].tap()
+      XCTAssertTrue(
+        reply(startingWith: "Live pass \(pass) is done.").waitForExistence(timeout: 120), "Pass \(pass) didn't finish")
+      XCTAssertTrue(stop.waitForNonExistence(timeout: 30), "The reply to pass \(pass) didn't finish")
+      stopMeasuring()
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments
+  // XCTest runs a class's tests in name order, so each chat's passes come after the tests that only
+  // read it.
+
+  func testStreamIntoHeavyChat() { measureLivePasses(into: heavyChat) }
+
+  private func exportedChat() throws -> BenchChat {
+    try XCTUnwrap(realChat, "It runs with VISOR_BENCH_REAL, which adds a real chat to the bench's demo.")
+  }
+
+  func testOpenRealChat() throws { measureOpening(try exportedChat()) }
+
+  func testScrollRealChat() throws { measureScrolling(try exportedChat()) }
+
+  func testStreamIntoRealChat() throws { measureLivePasses(into: try exportedChat()) }
 
   // oxlint-disable-next-line visor/comments
   /// The demo's scripted model streams about 5 KB for "explain it at length", into the long chat.
   /// XCTest runs a class's tests in name order, so the turns it adds come after the tests that only
   /// read the chat.
   func testStreamReply() throws {
-    try requireWritableDemo()
-
     let stop = app.buttons["Stop"].firstMatch
     let composer = app.buttons["composer-field"]
 
     openChats()
     // The reply each iteration adds is the chat's latest turn, so the composer says it's open.
-    longChatRow().tap()
+    row(of: longChat).tap()
     XCTAssertTrue(composer.waitForExistence(timeout: 15))
 
     measure(metrics: [XCTHitchMetric(application: app), XCTCPUMetric(application: app)], options: timed) {
@@ -149,13 +217,11 @@ final class PerformanceTests: DemoTestCase {
   /// flicks back through the long chat on the way. The flicks close the composer and its Stop, so the
   /// title's Working says when the reply ends.
   func testStreamReplyWhileScrolling() throws {
-    try requireWritableDemo()
-
     let working = app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS 'Working'")).firstMatch
     let composer = app.buttons["composer-field"]
 
     openChats()
-    longChatRow().tap()
+    row(of: longChat).tap()
     XCTAssertTrue(composer.waitForExistence(timeout: 15))
 
     measure(metrics: [XCTCPUMetric(application: app), XCTHitchMetric(application: app)], options: timed) {
@@ -171,7 +237,7 @@ final class PerformanceTests: DemoTestCase {
       XCTAssertTrue(working.waitForNonExistence(timeout: 60), "The reply didn't finish")
       stopMeasuring()
       backToChats()
-      longChatRow().tap()
+      row(of: longChat).tap()
       XCTAssertTrue(composer.waitForExistence(timeout: 15))
     }
   }
@@ -185,7 +251,7 @@ final class PerformanceTests: DemoTestCase {
     measure(metrics: [XCTMemoryMetric(application: app)], options: timed) {
       startMeasuring()
       app.tabBars.buttons["Chats"].tap()
-      openLongChat()
+      open(longChat)
 
       for _ in 0..<3 { app.swipeDown(velocity: .fast) }
 

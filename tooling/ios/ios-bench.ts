@@ -84,12 +84,20 @@ type Run = {
   server: string;
   chat: string;
   reply: string;
+  heavyChat: string;
+  heavyReply: string;
+  realChat?: string;
+  realReply?: string;
   out: string;
   device?: string;
   header?: string;
 };
 
-const measure = ({ server, chat, reply, header }: Run, destination: string, results: string) => {
+const measure = (
+  { server, chat, reply, heavyChat, heavyReply, realChat, realReply, header }: Run,
+  destination: string,
+  results: string,
+) => {
   xcodebuild(
     [
       'test-without-building',
@@ -106,10 +114,16 @@ const measure = ({ server, chat, reply, header }: Run, destination: string, resu
     ],
     {
       TEST_RUNNER_VISOR_SERVER: server,
-      // The bench's demo is its own and deleted after, so the streaming test may send to it.
-      TEST_RUNNER_VISOR_WRITABLE_DEMO: '1',
       TEST_RUNNER_VISOR_BENCH_CHAT: chat,
       TEST_RUNNER_VISOR_BENCH_REPLY: reply,
+      TEST_RUNNER_VISOR_BENCH_HEAVY_CHAT: heavyChat,
+      TEST_RUNNER_VISOR_BENCH_HEAVY_REPLY: heavyReply,
+      ...(realChat && realReply
+        ? {
+            TEST_RUNNER_VISOR_BENCH_REAL_CHAT: realChat,
+            TEST_RUNNER_VISOR_BENCH_REAL_REPLY: realReply,
+          }
+        : {}),
       ...(header ? { TEST_RUNNER_VISOR_DEMO_HEADER: header } : {}),
     },
   );
@@ -176,7 +190,7 @@ const test = (run: Run) => {
 };
 
 const USAGE = `Usage: bun tooling/ios/ios-bench.ts build [--device udid]
-       bun tooling/ios/ios-bench.ts test --server origin --chat title --reply text --out file [--device udid] [--header 'Name: value']`;
+       bun tooling/ios/ios-bench.ts test --server origin --chat title --reply text --heavy-chat title --heavy-reply text --out file [--real-chat title --real-reply text] [--device udid] [--header 'Name: value']`;
 
 const { positionals, values } = parseArgs({
   args: process.argv.slice(2),
@@ -186,6 +200,10 @@ const { positionals, values } = parseArgs({
     server: { type: 'string' },
     chat: { type: 'string' },
     reply: { type: 'string' },
+    'heavy-chat': { type: 'string' },
+    'heavy-reply': { type: 'string' },
+    'real-chat': { type: 'string' },
+    'real-reply': { type: 'string' },
     out: { type: 'string' },
     header: { type: 'string' },
   },
@@ -202,12 +220,18 @@ if (command === 'build' && positionals.length === 1) {
   values.server &&
   values.chat &&
   values.reply &&
+  values['heavy-chat'] &&
+  values['heavy-reply'] &&
   values.out
 ) {
   test({
     server: values.server,
     chat: values.chat,
     reply: values.reply,
+    heavyChat: values['heavy-chat'],
+    heavyReply: values['heavy-reply'],
+    realChat: values['real-chat'],
+    realReply: values['real-reply'],
     out: values.out,
     device: values.device,
     header: values.header,

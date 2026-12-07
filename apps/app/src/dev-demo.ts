@@ -47,7 +47,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 
 try {
   const home = join(root, 'home');
-  const { open, fresh, desktop, linked, jira, longChat, sealed } = options;
+  const { open, fresh, desktop, linked, jira, longChat, heavyChat, realChat, sealed } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
   // can take it meanwhile; the origin has to be known before then, for the profile.
@@ -146,6 +146,8 @@ try {
     { answerAsGlados, demoLinkedSecrets },
     { demoMdnsTools },
     { seedLongChat },
+    { seedHeavyChat },
+    { seedRealChat },
     { sealedOverrides, sealedSettings },
     { CHROME },
   ] = await Promise.all([
@@ -178,6 +180,8 @@ try {
     import('./demo/linked'),
     import('./demo/nearby'),
     import('./demo/long-chat'),
+    import('./demo/heavy-chat/history'),
+    import('./demo/real-chat/seed'),
     import('./demo/sealed'),
     import('@visor/testing/browser/chrome'),
   ]);
@@ -358,11 +362,7 @@ try {
       beszelFetch: demoBeszel.fetch,
       gws: demoGoogle.gws,
       devices: createDemoDevices(),
-      devServers: async () => {
-        await Bun.sleep(options.slowSites);
-
-        return sites.servers;
-      },
+      devServers: async () => sites.servers,
       trash: async (paths) => {
         await mkdir(join(root, 'trash'), { recursive: true });
 
@@ -521,6 +521,10 @@ try {
     await seedChats();
 
     if (longChat) await seedLongChat(app);
+
+    if (heavyChat) await seedHeavyChat(app, repository);
+
+    if (realChat) await seedRealChat(app, repository, realChat);
 
     await app.memory.save({
       soul: 'You are Visor, a calm and precise assistant with a dry sense of humor. Keep answers short, say what you did, and ask before anything you cannot undo.',

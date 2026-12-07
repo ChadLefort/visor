@@ -4,6 +4,8 @@ import { basename, join, resolve } from 'node:path';
 
 import { objectKeys } from '@visor/shared/object-keys';
 
+import { readRealChat, realChatDirectory } from '~/demo/real-chat/export-format';
+
 import { measureBackend } from './backend';
 import { combineRuns, formatSpreads } from './baseline';
 import { closeBrowser, measureGrowth, measureLoads, measureStreaming } from './browser';
@@ -212,7 +214,6 @@ const comparisonTarget = async (
 
 type Step = <T>(name: string, run: () => Promise<T>) => Promise<T>;
 
-// The demo serves the iPhone from this checkout's build, with the long chat its tests open.
 const iosPlatform = (device: string | undefined) =>
   device === undefined ? 'iphonesimulator' : 'iphoneos';
 
@@ -225,15 +226,21 @@ const measureIosGroup = async (
   // Set first, so a run that fails before measuring is still recorded as the iPhone's.
   result.machine = { ...result.machine, platform: iosPlatform(device) };
 
+  const realChat = process.env.VISOR_BENCH_REAL
+    ? realChatDirectory(process.env.VISOR_BENCH_REAL)
+    : undefined;
+
+  const real = realChat && (await readRealChat(realChat)).name;
+
   // A phone reaches the demo over the LAN, so for one it's sealed.
   const demo = await step('demo start', () =>
-    startDemo(demoLog, { longChat: true, sealed: device !== undefined }),
+    startDemo(demoLog, { iosChats: true, realChat, sealed: device !== undefined }),
   );
 
   try {
     await step('demo settling', () => settle(demo.origin));
 
-    const { destination, metrics } = await step('ios', () => measureIos(demo.origin, device));
+    const { destination, metrics } = await step('ios', () => measureIos(demo.origin, device, real));
 
     result.metrics.push(...metrics);
     result.machine = { ...result.machine, os: `${destination.os} on ${destination.name}` };

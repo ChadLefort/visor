@@ -28,8 +28,10 @@ Options:
                  the iPhone reaches for GLaDOS in its linked pane tests.
   --no-jira      Leave Jira intake off, so nothing polls in the background.
   --long-chat    Add a chat with 300 turns of tool calls and replies, as the iPhone bench opens.
-  --slow-sites MS
-                 Answer the phone's site list MS milliseconds late, to see it load.
+  --heavy-chat   Add a chat with 60 rounds of photos, screenshots, diffs and tool calls. Ask it
+                 to "run the next pass on the chamber board" and it adds more, one by one.
+  --real-chat DIR
+                 Add the chat bun run bench:export-chat wrote to DIR, which takes a pass too.
   --sealed       Start no shell, project tool or Chrome for a request, and keep every directory
                  in the demo's own, for a demo another device reaches.
   -h, --help     Show this help.`;
@@ -57,7 +59,8 @@ export const demoArguments = (args: string[]) => {
       'no-jira': { type: 'boolean' },
       'no-chrome': { type: 'boolean' },
       'long-chat': { type: 'boolean' },
-      'slow-sites': { type: 'string' },
+      'heavy-chat': { type: 'boolean' },
+      'real-chat': { type: 'string' },
       sealed: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -77,12 +80,6 @@ export const demoArguments = (args: string[]) => {
     throw new Error('A sealed demo reaches no Rex, so it serves no fixture Rex.');
   }
 
-  const slowSites = Number(values['slow-sites'] ?? 0);
-
-  if (!Number.isInteger(slowSites) || slowSites < 0) {
-    throw new Error('The site list delay must be a whole number of milliseconds.');
-  }
-
   return {
     help: false,
     open: !values['no-open'],
@@ -93,10 +90,11 @@ export const demoArguments = (args: string[]) => {
     jira: !values['no-jira'],
     chrome: !values['no-chrome'],
     longChat: Boolean(values['long-chat']),
+    heavyChat: Boolean(values['heavy-chat']),
+    realChat: values['real-chat'],
     sealed: Boolean(values.sealed),
     port,
     now: isoTime(values.now),
     clock: isoTime(values.clock),
-    slowSites,
   } as const;
 };

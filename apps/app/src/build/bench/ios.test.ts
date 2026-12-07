@@ -10,8 +10,9 @@ import { ResultSchema } from './metrics';
 
 // oxlint-disable-next-line visor/comments
 // xcresulttool's output from three simulator runs, merged into one of each test, with the scroll
-// tests' CPU readings added in the same shape as the streaming one's, and memory's `physical` as the
-// change over the window that a run in one process reports.
+// tests' CPU readings added in the same shape as the streaming one's, memory's `physical` as the
+// change over the window that a run in one process reports, and the heavy chat's tests added in the
+// shape of the long chat's.
 const tests = await Bun.file(new URL('ios-metrics.fixture.json', import.meta.url)).json();
 
 const destination = { platform: 'iphonesimulator', name: 'iPhone 17 simulator', os: 'iOS 27.2' };
@@ -59,8 +60,38 @@ it("keeps each test's median in the bench's units, with the app's size", () => {
     ['ios: streaming instructions', 'ios instructions', 'count', 108_630_639_097],
     ['ios: memory after browsing', 'ios memory', 'B', 91_687_432],
     ['ios: peak memory while browsing', 'ios memory', 'B', 103_926_280],
+    ['ios: open heavy chat', 'ios timing', 'ms', 3380],
+    ['ios: scroll heavy chat cpu', 'ios cpu', 'ms', 2855],
+    ['ios: scroll heavy chat instructions', 'ios instructions', 'count', 22_666_833_750],
+    ['ios: heavy chat live pass cpu', 'ios cpu', 'ms', 19_962],
+    ['ios: heavy chat live pass instructions', 'ios instructions', 'count', 162_945_958_646],
+    ['ios: memory after a heavy chat live pass', 'ios memory', 'B', 137_531_148],
+    ['ios: peak memory in a heavy chat live pass', 'ios memory', 'B', 155_889_420],
     ['ios: app size', 'ios size', 'B', 61_234_567],
   ]);
+});
+
+it("keeps a real chat's readings when the run had one, and refuses a run that lost them", () => {
+  const real = (tests as Test[]).flatMap((test) =>
+    test.testIdentifier.includes('HeavyChat')
+      ? [test, { ...test, testIdentifier: test.testIdentifier.replace('Heavy', 'Real') }]
+      : [test],
+  );
+
+  expect(
+    iosMetrics(output(real), 'board')
+      .metrics.filter(({ name }) => name.includes('real chat'))
+      .map(({ name, optional }) => [name, optional]),
+  ).toEqual([
+    ['ios: open real chat board', true],
+    ['ios: scroll real chat board cpu', true],
+    ['ios: scroll real chat board instructions', true],
+    ['ios: real chat board live pass cpu', true],
+    ['ios: real chat board live pass instructions', true],
+    ['ios: memory after a real chat board live pass', true],
+    ['ios: peak memory in a real chat board live pass', true],
+  ]);
+  expect(() => iosMetrics(output(), 'board')).toThrow("didn't measure ios: open real chat board");
 });
 
 it('keeps hitches as optional, since only a phone reports them', () => {
@@ -133,6 +164,8 @@ it('records an iPhone run under its own group, with memory in MB', async () => {
     ).toEqual([
       { grp: 'ios', unit: 'MB', value: 87 },
       { grp: 'ios', unit: 'MB', value: 99 },
+      { grp: 'ios', unit: 'MB', value: 131 },
+      { grp: 'ios', unit: 'MB', value: 149 },
     ]);
   } finally {
     db.close();

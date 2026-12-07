@@ -34,11 +34,12 @@ test('reads the demo options, with 3142 as the default port', () => {
     jira: true,
     chrome: true,
     longChat: false,
+    heavyChat: false,
+    realChat: undefined,
     sealed: false,
     port: 3142,
     now: undefined,
     clock: undefined,
-    slowSites: 0,
   });
   expect(
     demoArguments([
@@ -49,11 +50,12 @@ test('reads the demo options, with 3142 as the default port', () => {
       '--no-jira',
       '--no-chrome',
       '--long-chat',
+      '--heavy-chat',
+      '--real-chat',
+      '/exports/board',
       '--sealed',
       '--port',
       '3150',
-      '--slow-sites',
-      '4000',
     ]),
   ).toEqual({
     help: false,
@@ -65,11 +67,12 @@ test('reads the demo options, with 3142 as the default port', () => {
     jira: false,
     chrome: false,
     longChat: true,
+    heavyChat: true,
+    realChat: '/exports/board',
     sealed: true,
     port: 3150,
     now: undefined,
     clock: undefined,
-    slowSites: 4000,
   });
   expect(demoArguments(['--now', '2026-03-02T09:30:00Z']).now).toBe(
     Date.parse('2026-03-02T09:30:00Z'),
@@ -89,8 +92,6 @@ test('reads the demo options, with 3142 as the default port', () => {
   expect(() => demoArguments(['--rex-fixture', '--sealed'])).toThrow(
     'A sealed demo reaches no Rex',
   );
-  expect(() => demoArguments(['--slow-sites', 'soon'])).toThrow('The site list delay must be');
-  expect(() => demoArguments(['--slow-sites', '1.5'])).toThrow('The site list delay must be');
 });
 
 test('help prints the usage and unknown flags fail with it, without starting a demo', async () => {

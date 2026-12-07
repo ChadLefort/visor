@@ -9,6 +9,7 @@ import * as z from 'zod/mini';
 import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';
 
 import { demoCommentReply } from './comments';
+import { livePassReply } from './heavy-chat/live-pass';
 import { sideChatReply } from './side-chats';
 
 type Message = TranscriptContext['messages'][number];
@@ -803,6 +804,15 @@ export const createDemoResponder = (scenarios: Scenario[]) => (transcript: Trans
   }
 
   const assigned = messages.filter((message) => message.role === 'user').map(textOf);
+  const asked = messages.findLastIndex((message) => message.role === 'user');
+
+  const pass = livePassReply(
+    assigned,
+    messages.slice(asked + 1).filter((message) => message.role === 'assistant').length,
+  );
+
+  if (pass) return pass;
+
   const commented = demoCommentReply(last, last ? textOf(last) : '');
 
   if (commented) return commented;

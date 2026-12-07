@@ -4,7 +4,9 @@ import { join } from 'node:path';
 
 import * as z from 'zod/mini';
 
+import { HEAVY_CHAT_ROUNDS, HEAVY_CHAT_TITLE, heavyChatReply } from '~/demo/heavy-chat/history';
 import { LONG_CHAT_TITLE, LONG_CHAT_TURNS, longChatReply } from '~/demo/long-chat';
+import { REAL_CHAT_END, realChatTitle } from '~/demo/real-chat/export-format';
 import { discoverLanAddress } from '~/server/sharing/lan-address';
 
 import { root } from './build';
@@ -135,6 +137,48 @@ const IOS_READINGS: Reading[] = [
   },
 ];
 
+const chatReadings = (chat: 'Heavy' | 'Real', label: string, optional?: true): Reading[] => {
+  const pass = `testStreamInto${chat}Chat`;
+  const hitch = { matches: HITCHES, kind: 'ios hitch', optional: true } as const;
+
+  const kept: Omit<Reading, 'optional'>[] = [
+    { test: `testOpen${chat}Chat`, matches: CLOCK, name: `open ${label}`, kind: 'ios timing' },
+    {
+      test: `testScroll${chat}Chat`,
+      matches: CPU_TIME,
+      name: `scroll ${label} cpu`,
+      kind: 'ios cpu',
+    },
+    {
+      test: `testScroll${chat}Chat`,
+      matches: INSTRUCTIONS,
+      name: `scroll ${label} instructions`,
+      kind: 'ios instructions',
+    },
+    { test: pass, matches: CPU_TIME, name: `${label} live pass cpu`, kind: 'ios cpu' },
+    {
+      test: pass,
+      matches: INSTRUCTIONS,
+      name: `${label} live pass instructions`,
+      kind: 'ios instructions',
+    },
+    { test: pass, matches: MEMORY, name: `memory after a ${label} live pass`, kind: 'ios memory' },
+    {
+      test: pass,
+      matches: PEAK_MEMORY,
+      name: `peak memory in a ${label} live pass`,
+      kind: 'ios memory',
+    },
+  ];
+
+  return [
+    ...kept.map((reading) => ({ ...reading, ...(optional ? { optional } : {}) })),
+    { ...hitch, test: `testOpen${chat}Chat`, name: `open ${label} hitch ratio` },
+    { ...hitch, test: `testScroll${chat}Chat`, name: `scroll ${label} hitch ratio` },
+    { ...hitch, test: pass, name: `${label} live pass hitch ratio` },
+  ];
+};
+
 /** XCTest's units, as the bench's: what each becomes and what to multiply by. */
 const unitOf = (unit: string) => {
   if (unit === 's') return { unit: 'ms', scale: 1000 };
@@ -165,11 +209,7 @@ const valueOf = (reading: Reading, metric: XcodeMetric) => {
   };
 };
 
-/**
- * The iPhone bench's measurements as metrics, each the median of its test's iterations, and where
- * it ran. Every reading must be there except hitches, which only a phone reports.
- */
-export const iosMetrics = (written: unknown) => {
+export const iosMetrics = (written: unknown, realChat?: string) => {
   const { destination, appBytes, tests } = MeasurementsSchema.parse(written);
 
   const metricsOf = (test: string) =>
@@ -180,11 +220,17 @@ export const iosMetrics = (written: unknown) => {
   const missing: string[] = [];
   const metrics: Metric[] = [];
 
-  for (const reading of IOS_READINGS) {
+  const readings = [
+    ...IOS_READINGS,
+    ...chatReadings('Heavy', 'heavy chat'),
+    ...(realChat ? chatReadings('Real', `real chat ${realChat}`, true) : []),
+  ];
+
+  for (const reading of readings) {
     const metric = metricsOf(reading.test).find(reading.matches);
 
     if (metric) metrics.push(valueOf(reading, metric));
-    else if (!reading.optional) missing.push(`ios: ${reading.name}`);
+    else if (reading.matches !== HITCHES) missing.push(`ios: ${reading.name}`);
   }
 
   if (missing.length) throw new Error(`The iPhone bench didn't measure ${missing.join(', ')}.`);
@@ -214,11 +260,7 @@ export const buildIos = async (device?: string) => {
   await runIosBench(['build'], device);
 };
 
-/**
- * PerformanceTests against the demo at `origin`, which must have its long chat. A phone can't reach
- * this Mac's loopback, so a device run reaches the demo through a gate on the LAN.
- */
-export const measureIos = async (origin: string, device?: string) => {
+export const measureIos = async (origin: string, device?: string, realChat?: string) => {
   const lan = device ? forwardOnLan(origin, await discoverLanAddress()) : undefined;
   const directory = await mkdtemp(join(tmpdir(), 'visor-ios-bench-'));
   const out = join(directory, 'measurements.json');
@@ -234,6 +276,13 @@ export const measureIos = async (origin: string, device?: string) => {
         LONG_CHAT_TITLE,
         '--reply',
         longChatReply(LONG_CHAT_TURNS),
+        '--heavy-chat',
+        HEAVY_CHAT_TITLE,
+        '--heavy-reply',
+        heavyChatReply(HEAVY_CHAT_ROUNDS),
+        ...(realChat
+          ? ['--real-chat', realChatTitle(realChat), '--real-reply', REAL_CHAT_END]
+          : []),
         '--out',
         out,
       ],
@@ -244,7 +293,7 @@ export const measureIos = async (origin: string, device?: string) => {
       throw new Error(`The iPhone bench wrote no measurements:\n${output.slice(-2000)}`);
     }
 
-    return iosMetrics(await Bun.file(out).json());
+    return iosMetrics(await Bun.file(out).json(), realChat);
   } finally {
     await lan?.stop();
     await rm(directory, { recursive: true, force: true });
