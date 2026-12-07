@@ -32,14 +32,16 @@ extension View {
 }
 
 private struct PageTitleText: View {
+  static let most: CGFloat = 190
+
   let title: String
   let more: String?
   let subtitle: String?
 
   var body: some View {
-    CappedWidth(most: 210) {
+    CappedWidth(most: Self.most) {
       VStack(alignment: .leading, spacing: 0) {
-        LateTail(most: 210) {
+        LateTail(most: Self.most) {
           Text(title)
 
           if let more, !more.isEmpty { Text(" \(more)") }
@@ -48,7 +50,7 @@ private struct PageTitleText: View {
         .foregroundStyle(Palette.text)
 
         if let subtitle, !subtitle.isEmpty {
-          CappedWidth(most: 210) { Text(subtitle).font(.caption).foregroundStyle(Palette.dim) }
+          CappedWidth(most: Self.most) { Text(subtitle).font(.caption).foregroundStyle(Palette.dim) }
             .frame(width: 0, alignment: .leading)
         }
       }

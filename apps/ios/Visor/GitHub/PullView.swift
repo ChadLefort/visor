@@ -333,7 +333,7 @@ struct PullView: View {
           asking = false
         }
       } label: {
-        Text("Ask Visor").frame(maxWidth: .infinity)
+        Text("Ask Visor").fixedSize().frame(maxWidth: .infinity)
       }
       .buttonStyle(.glass)
       .disabled(asking)
@@ -344,7 +344,7 @@ struct PullView: View {
         Button {
           openURL(link)
         } label: {
-          Text("GitHub").frame(maxWidth: .infinity)
+          Text("GitHub").fixedSize().frame(maxWidth: .infinity)
         }
         .buttonStyle(.glass)
       }
@@ -353,7 +353,7 @@ struct PullView: View {
         Button {
           reviewing = true
         } label: {
-          Text("Review").frame(maxWidth: .infinity)
+          Text("Review").fixedSize().frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
         .accessibilityIdentifier("pull-review")
