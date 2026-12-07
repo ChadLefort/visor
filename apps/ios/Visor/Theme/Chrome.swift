@@ -145,7 +145,6 @@ private struct ListScreen: ViewModifier {
       .scrollContentBackground(.hidden)
       .listSectionSpacing(.compact)
       .contentMargins(.top, 8, for: .scrollContent)
-      .swipeRows()
       .screenBackground()
   }
 }

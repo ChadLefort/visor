@@ -10,71 +10,6 @@ extension View {
   func swipe(_ kind: SwipeKind) -> some View {
     tint(kind.color)
   }
-
-  // oxlint-disable-next-line visor/comments
-  /// A list row's background doesn't take the environment of the row it's set on, so it's told outright
-  /// when the row's swipe buttons show, or a row beside it slides out and it rounds the corners facing it.
-  func swipeRowBackground<ID: Hashable>(_ color: Color = Palette.panel, row id: ID, of ids: [ID]) -> some View {
-    let index = ids.firstIndex(of: id)
-
-    return modifier(
-      SwipeRowBackground(
-        color: color, id: AnyHashable(id),
-        above: index.flatMap { $0 > ids.startIndex ? AnyHashable(ids[$0 - 1]) : nil },
-        below: index.flatMap { $0 + 1 < ids.endIndex ? AnyHashable(ids[$0 + 1]) : nil }))
-  }
-
-  func swipeRows() -> some View {
-    modifier(SwipeRows())
-  }
-}
-
-@Observable private final class SwipedRow {
-  var id: AnyHashable?
-}
-
-private struct SwipeRows: ViewModifier {
-  @State private var swiped = SwipedRow()
-
-  func body(content: Content) -> some View {
-    content.environment(\.swipedRow, swiped)
-  }
-}
-
-private struct SwipeRowBackground: ViewModifier {
-  let color: Color
-  let id: AnyHashable
-  let above: AnyHashable?
-  let below: AnyHashable?
-  @Environment(\.swipedRow) private var list
-  @State private var own = SwipedRow()
-
-  func body(content: Content) -> some View {
-    let swiped = list ?? own
-    let open = swiped.id == id
-    let top = above != nil && swiped.id == above
-    let bottom = below != nil && swiped.id == below
-    let corner = SwipeRowPanel.corner
-
-    content
-      .onPreferenceChange(SwipeOpenKey.self) { [id] shown in
-        if shown {
-          swiped.id = id
-        } else if swiped.id == id {
-          swiped.id = nil
-        }
-      }
-      .listRowSeparator(open || top ? .hidden : .automatic, edges: .top)
-      .listRowSeparator(open || bottom ? .hidden : .automatic, edges: .bottom)
-      .listRowBackground(
-        SwipeRowPanel(color: color)
-          .environment(\.swipeOpen, open)
-          .environment(
-            \.rowCorners,
-            RectangleCornerRadii(
-              topLeading: top ? corner : 0, bottomLeading: bottom ? corner : 0, bottomTrailing: bottom ? corner : 0,
-              topTrailing: top ? corner : 0)))
-  }
 }
 
 private struct IconSwipeActions<Actions: View>: ViewModifier {
@@ -125,7 +60,6 @@ struct SwipeOpenKey: PreferenceKey {
 extension EnvironmentValues {
   @Entry fileprivate var swipeOpen = false
   @Entry var rowCorners = RectangleCornerRadii()
-  @Entry fileprivate var swipedRow: SwipedRow?
 }
 
 enum SwipeKind {
