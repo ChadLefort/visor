@@ -11,7 +11,6 @@ private struct GitPrompts: ViewModifier {
   @Bindable var git: GitModel
   let client: VisorClient?
   let isActive: Bool
-  @State private var branchName = ""
 
   private func shown<Value>(_ value: Value?) -> Value? { isActive ? value : nil }
 
@@ -53,18 +52,12 @@ private struct GitPrompts: ViewModifier {
         Text(git.failure ?? "")
       }
       .sheet(isPresented: showing(\.composingCommit)) { GitCommitSheet(git: git, client: client) }
-      .alert("New branch", isPresented: showing(\.namingBranch)) {
-        TextField("Name", text: $branchName).autocorrectionDisabled().textInputAutocapitalization(.never)
-        Button("Create") {
-          let name = branchName.trimmingCharacters(in: .whitespaces)
-
-          branchName = ""
+      .sheet(isPresented: showing(\.namingBranch)) {
+        InputSheet("New branch", placeholder: "Name", action: "Create") { name in
           Task { await git.ask(.createBranch(name, at: "HEAD"), client) }
         }
-        .disabled(branchName.trimmingCharacters(in: .whitespaces).isEmpty)
-        Button("Cancel", role: .cancel) { branchName = "" }
-      } message: {
-        Text("It starts at this commit.")
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
       }
       .sheet(isPresented: showing(\.deletingBranch)) { GitBranchPicker(git: git, client: client) }
       .overlay(alignment: .bottom) {

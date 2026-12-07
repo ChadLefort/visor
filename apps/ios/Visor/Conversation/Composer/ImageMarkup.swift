@@ -10,7 +10,6 @@ struct ImageMarkupView: View {
   @State private var tool: MarkupTool = .arrow
   @State private var stroke: [CGPoint] = []
   @State private var labelAt: CGPoint?
-  @State private var labelText = ""
   @State private var failed = false
 
   init(attachment: ImageAttachment, done: @escaping (ImageAttachment) -> Void) {
@@ -44,10 +43,10 @@ struct ImageMarkupView: View {
       }
       .safeAreaInset(edge: .bottom) { if picture != nil { tools } }
     }
-    .alert("Add a label", isPresented: labelling) {
-      TextField("Label", text: $labelText)
-      Button("Add", action: addLabel)
-      Button("Cancel", role: .cancel) {}
+    .sheet(isPresented: labelling) {
+      InputSheet("Add a label", placeholder: "Label", action: "Add") { text in
+        if let at = labelAt { marks.append(.label(text, at: at)) }
+      }
     }
     .alert("Couldn't save markup", isPresented: $failed) {
       Button("OK", role: .cancel) {}
@@ -91,7 +90,6 @@ struct ImageMarkupView: View {
     defer { stroke = [] }
 
     if tool == .label {
-      labelText = ""
       labelAt = stroke.last
 
       return
@@ -102,14 +100,6 @@ struct ImageMarkupView: View {
     let style = MarkupStyle(size: CGSize(width: picture.width, height: picture.height))
 
     if let mark = MarkupShape.dragged(tool, along: stroke, minimum: style.lineWidth * 3) { marks.append(mark) }
-  }
-
-  private func addLabel() {
-    let text = labelText.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    if let at = labelAt, !text.isEmpty { marks.append(.label(text, at: at)) }
-
-    labelAt = nil
   }
 
   private func finish() {

@@ -123,8 +123,8 @@ private struct RexSessionMenu: ViewModifier {
       }
       .rexSwipes(closing: "Close session", close: { closing = true }, rename: { renaming = true })
       .sheet(isPresented: $renaming) {
-        RenameSheet(
-          "Rename session", name: session.label, placeholder: RexSessions.Session.unnamed, whenEmpty: rexNameWhenEmpty
+        InputSheet(
+          "Rename session", text: session.label, placeholder: RexSessions.Session.unnamed, allowsEmpty: true
         ) { name in
           app.rexAct(
             "Couldn't rename the session", session: session.id, .renameSession(name), workspace: workspace, on: target)
@@ -186,9 +186,8 @@ private struct RexWindowMenu: ViewModifier {
       }
       .rexSwipes(closing: "Close window", close: close, rename: { renaming = true })
       .sheet(isPresented: $renaming) {
-        RenameSheet(
-          "Rename window", name: window.label, placeholder: window.unnamed(number), whenEmpty: rexNameWhenEmpty
-        ) { name in
+        InputSheet("Rename window", text: window.label, placeholder: window.unnamed(number), allowsEmpty: true) {
+          name in
           app.rexAct(
             "Couldn't rename the window", session: session.id, .renameWindow(window.id, label: name),
             workspace: workspace, on: target)
@@ -256,7 +255,7 @@ private struct RexPaneMenu: ViewModifier {
       }
       .rexSwipes(closing: "Close pane", close: close, rename: { renaming = true })
       .sheet(isPresented: $renaming) {
-        RenameSheet("Rename pane", name: pane.label, placeholder: pane.unnamed(number), whenEmpty: rexNameWhenEmpty) {
+        InputSheet("Rename pane", text: pane.label, placeholder: pane.unnamed(number), allowsEmpty: true) {
           name in
           app.rexAct(
             "Couldn't rename the pane", session: session.id, .renameBlock(pane.id, label: name), workspace: workspace,
@@ -271,8 +270,6 @@ private struct RexPaneMenu: ViewModifier {
       on: target)
   }
 }
-
-private let rexNameWhenEmpty = "Leave it empty for the name Rex gave it."
 
 extension View {
   // oxlint-disable-next-line visor/comments

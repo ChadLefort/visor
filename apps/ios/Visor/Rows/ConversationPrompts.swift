@@ -65,7 +65,7 @@ private struct ConversationPrompts: ViewModifier {
         deleting = next == .deleteTask ? app.dashboard?.localTask(item.key) : nil
       }
       .sheet(isPresented: showing(.rename)) {
-        RenameSheet("Rename chat", name: item.summary, placeholder: "Title") { app.rename(item.key, to: $0) }
+        InputSheet("Rename chat", text: item.summary, placeholder: "Title") { app.rename(item.key, to: $0) }
       }
       .confirmationDialog(RemovalWords.title(item), isPresented: showing(.remove), titleVisibility: .visible) {
         Button("Remove", role: .destructive) {

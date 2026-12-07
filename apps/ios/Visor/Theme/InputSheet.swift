@@ -1,29 +1,31 @@
 import SwiftUI
 
-struct RenameSheet: View {
+struct InputSheet: View {
   @Environment(\.dismiss) private var dismiss
   let title: String
   let placeholder: String
-  let whenEmpty: String?
-  let rename: (String) -> Void
-  @State private var name: String
+  let action: String
+  let allowsEmpty: Bool
+  let done: (String) -> Void
+  @State private var text: String
   @State private var height: CGFloat?
   @FocusState private var focused: Bool
 
   init(
-    _ title: String, name: String, placeholder: String, whenEmpty: String? = nil,
-    rename: @escaping (String) -> Void
+    _ title: String, text: String = "", placeholder: String, action: String = "Rename", allowsEmpty: Bool = false,
+    done: @escaping (String) -> Void
   ) {
     self.title = title
     self.placeholder = placeholder
-    self.whenEmpty = whenEmpty
-    self.rename = rename
-    _name = State(initialValue: name)
+    self.action = action
+    self.allowsEmpty = allowsEmpty
+    self.done = done
+    _text = State(initialValue: text)
   }
 
-  private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
+  private var trimmed: String { text.trimmingCharacters(in: .whitespaces) }
 
-  private var takes: Bool { whenEmpty != nil || !trimmed.isEmpty }
+  private var takes: Bool { allowsEmpty || !trimmed.isEmpty }
 
   var body: some View {
     VStack(spacing: 20) {
@@ -35,7 +37,7 @@ struct RenameSheet: View {
         Text(title).font(.headline).foregroundStyle(Palette.text)
         Spacer()
 
-        Button("Rename", systemImage: "checkmark", action: confirm)
+        Button(action, systemImage: "checkmark", action: confirm)
           .buttonStyle(.glassProminent)
           .tint(Palette.accent)
           .disabled(!takes)
@@ -44,19 +46,12 @@ struct RenameSheet: View {
       .buttonBorderShape(.circle)
       .controlSize(.large)
 
-      VStack(alignment: .leading, spacing: 12) {
-        TextField(placeholder, text: $name)
-          .focused($focused)
-          .submitLabel(.done)
-          .onSubmit(confirm)
-
-        if let whenEmpty {
-          Divider().overlay(Palette.border)
-          Text(whenEmpty).font(.footnote).foregroundStyle(Palette.muted)
-        }
-      }
-      .padding(16)
-      .background(Palette.panel, in: .rect(cornerRadius: 18))
+      TextField(placeholder, text: $text)
+        .focused($focused)
+        .submitLabel(.done)
+        .onSubmit(confirm)
+        .padding(16)
+        .background(Palette.panel, in: .rect(cornerRadius: 18))
     }
     .padding(20)
     .onGeometryChange(for: CGFloat.self) {
@@ -71,7 +66,7 @@ struct RenameSheet: View {
   private func confirm() {
     guard takes else { return }
 
-    rename(trimmed)
+    done(trimmed)
     dismiss()
   }
 }
