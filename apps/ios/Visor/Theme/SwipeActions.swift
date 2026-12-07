@@ -86,6 +86,15 @@ private struct CellClip: UIViewRepresentable {
 
   final class Coordinator {
     var mask: UIView?
+    weak var cell: UIView?
+
+    func restore() {
+      guard let cell, cell.mask == nil, let mask else { return }
+
+      mask.frame = cell.bounds
+      cell.mask = mask
+      self.mask = nil
+    }
   }
 
   func makeCoordinator() -> Coordinator { Coordinator() }
@@ -109,13 +118,17 @@ private struct CellClip: UIViewRepresentable {
       guard let cell = parent else { return }
 
       if clips {
-        if cell.mask == nil { cell.mask = saved.mask }
-        saved.mask = nil
+        saved.restore()
       } else if let mask = cell.mask {
         saved.mask = mask
+        saved.cell = cell
         cell.mask = nil
       }
     }
+  }
+
+  static func dismantleUIView(_ view: UIView, coordinator: Coordinator) {
+    coordinator.restore()
   }
 }
 
