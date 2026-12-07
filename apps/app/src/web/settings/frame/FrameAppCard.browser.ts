@@ -10,6 +10,7 @@ import {
   frameUpdatable,
   frameView,
 } from './frame-settings-backend.fixture';
+import { REMEMBERED_TABS } from './remembered-tabs';
 
 const device = frameUpdatable.devices[0];
 const name = device?.name ?? '';
@@ -167,7 +168,7 @@ test('Settings, Frame keeps the frame app card and its frames the same size whil
 }) => {
   await rememberCounts(page, {
     'frame:devices': frameUpdatable.devices.length,
-    'frame:tabs': frameUpdatable.layout.tabs.length,
+    [REMEMBERED_TABS]: frameUpdatable.layout.tabs.length,
   });
 
   const release = await openHeldSection(

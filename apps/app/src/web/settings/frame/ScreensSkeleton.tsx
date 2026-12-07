@@ -26,13 +26,7 @@ const StripBones: FC = () => {
           {range(tabs).map((index) => (
             <span key={index}>
               <ShotBone index={index + 1} />
-              {/* oxlint-disable-next-line visor/comments */}
-              {/* The editor opens on the first tab, whose add-page button makes every tab that much taller. */}
-              {index === 0 && (
-                <span className="se-pages">
-                  <Bone width={22} height={22} className="bone-box" />
-                </span>
-              )}
+              <span className="se-pages" />
             </span>
           ))}
         </span>

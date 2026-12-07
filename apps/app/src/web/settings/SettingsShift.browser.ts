@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test';
+import type { FrameSettingsView } from '@visor/shared/frame/frame';
 import { IMAGE_LOGIN } from '@visor/shared/setup';
 import type { ModelLoginStatus } from '@visor/shared/setup';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
-import { frameBackend } from './frame/frame-settings-backend.fixture';
+import { frameBackend, frameView } from './frame/frame-settings-backend.fixture';
+import { REMEMBERED_TABS } from './frame/remembered-tabs';
 import { INSTANCE_COUNT_KEYS } from './instances/count-keys';
 import {
   expectSectionStill,
@@ -178,6 +180,36 @@ for (const [width, height, more] of [
     await expect(page.locator('.se-page .se-strip[aria-busy="true"]')).toBeVisible();
     await expectSectionStill(page, release, [...SCREENS, ...more]);
     await expect(page.getByRole('grid', { name: 'Tabs, left to right' })).toBeVisible();
+  });
+}
+
+const twoTabs: FrameSettingsView = {
+  ...frameView,
+  layout: { ...frameView.layout, tabs: frameView.layout.tabs.slice(0, 2) },
+};
+
+const OPENINGS: [string, string, FrameSettingsView][] = [
+  ['opened on Photos', '/settings/frame/screens?screen=idle', frameView],
+  ['with the two tabs it remembers', '/settings/frame/screens', twoTabs],
+];
+
+for (const [name, at, view] of OPENINGS) {
+  test(`Edit screens keeps its tabs in place while it loads, ${name}`, async ({
+    page,
+    openFixture,
+  }) => {
+    const { promise: held, resolve: release } = Promise.withResolvers<void>();
+    const backend = frameBackend([], view);
+
+    await rememberCounts(page, { [REMEMBERED_TABS]: view.layout.tabs.length });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openSettings(page, openFixture, at, async (request) => {
+      await held;
+
+      return backend(request);
+    });
+    await expect(page.locator('.se-page .se-strip[aria-busy="true"]')).toBeVisible();
+    await expectSectionStill(page, release, SCREENS);
   });
 }
 

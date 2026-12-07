@@ -554,6 +554,7 @@ button.se-kind-icon[data-focus-visible] {
 .se-pages {
   display: flex;
   gap: 4px;
+  min-height: 22px;
   margin-top: 4px;
 }
 

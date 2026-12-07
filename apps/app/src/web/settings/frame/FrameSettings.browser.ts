@@ -17,6 +17,7 @@ import {
   fullHomeView,
 } from './frame-settings-backend.fixture';
 import type { FrameRefusals } from './frame-settings-backend.fixture';
+import { REMEMBERED_TABS } from './remembered-tabs';
 
 type Size = readonly [number, number];
 
@@ -873,7 +874,7 @@ for (const [width, height] of [[1440, 900]] as const) {
   }) => {
     await rememberCounts(page, {
       'frame:devices': 0,
-      'frame:tabs': unpaired.layout.tabs.length,
+      [REMEMBERED_TABS]: unpaired.layout.tabs.length,
     });
 
     const release = await openHeldSection(page, openFixture, 'frame', frameBackend([], unpaired), {
