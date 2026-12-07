@@ -102,6 +102,7 @@ struct HomeCardFrame<Content: View>: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .panel()
+    .clipShape(.rect(cornerRadius: 16))
   }
 }
 
