@@ -87,7 +87,7 @@ private struct IconSwipeActions<Actions: View>: ViewModifier {
   func body(content: Content) -> some View {
     content
       .environment(\.swipeOpen, open || outer)
-      .preference(key: SwipeOpenKey.self, value: open)
+      .transformPreference(SwipeOpenKey.self) { $0 = $0 || open }
       // swiftlint:disable:next swipe_actions - the one place rows get swipe buttons, shown icon-only
       .swipeActions(edge: edge, allowsFullSwipe: allowsFullSwipe) {
         actions.labelStyle(.iconOnly)
