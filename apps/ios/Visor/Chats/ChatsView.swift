@@ -145,7 +145,7 @@ struct ChatsView: View {
           .padding(.top, 8)
         }
       } else {
-        Text("Chats").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted).cardHeader()
+        Text("Chats").cardTitle()
 
         SwipeCard(inset: ConversationRow.inset) {
           ForEach(Array(GhostSamples.tickets.enumerated()), id: \.offset) { index, item in

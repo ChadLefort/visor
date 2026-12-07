@@ -83,6 +83,7 @@ private struct CardRowSurface: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 16)
       .padding(.vertical, 11)
       .frame(minHeight: 52)
@@ -103,6 +104,23 @@ extension View {
 
   func cardHeader() -> some View {
     padding(.horizontal, 16).padding(.top, 28)
+  }
+
+  func cardTitle() -> some View {
+    font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted).cardHeader()
+  }
+
+  func cardFooter() -> some View {
+    font(.footnote).foregroundStyle(Palette.muted).padding(.horizontal, 16).padding(.top, 8)
+  }
+}
+
+struct RowChevron: View {
+  var body: some View {
+    Image(systemName: "chevron.right")
+      .font(.footnote.weight(.semibold))
+      .foregroundStyle(Palette.dim)
+      .accessibilityHidden(true)
   }
 }
 

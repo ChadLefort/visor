@@ -11,23 +11,22 @@ struct MemoryEntriesView: View {
   @State private var busy = false
 
   var body: some View {
-    List {
+    CardList {
       if let memory = overview.value?.memory(id) {
-        Section {
-          Toggle("On", isOn: Binding(get: { memory.enabled }, set: { turn(memory, $0) }))
-        } footer: {
-          Text(
-            readers(memory)
-              + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : ""))
+        SwipeCard {
+          Toggle("On", isOn: Binding(get: { memory.enabled }, set: { turn(memory, $0) })).cardRowSurface()
         }
-        .listRowBackground(Palette.panel)
+
+        Text(
+          readers(memory) + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : "")
+        )
+        .cardFooter()
 
         entries(memory)
       } else {
         ContentUnavailableView("This memory is gone", systemImage: "brain")
       }
     }
-    .listScreen()
     .pageTitle(overview.value?.memory(id)?.name ?? "Memory")
     .refreshable { await overview.read(app.client) }
     .sheet(item: $editing) { MemoryEntryEditor(edit: $0, memory: id, overview: overview) }
@@ -36,20 +35,20 @@ struct MemoryEntriesView: View {
   @ViewBuilder private func entries(_ memory: MemorySummary) -> some View {
     let flagged = memory.entries.filter(\.flagged).count
 
-    Section {
-      if flagged > 0 {
-        Picker("Show entries", selection: $flaggedOnly) {
-          Text("All \(memory.entries.count)").tag(false)
-          Text("Flagged \(flagged)").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
+    if flagged > 0 {
+      Picker("Show entries", selection: $flaggedOnly) {
+        Text("All \(memory.entries.count)").tag(false)
+        Text("Flagged \(flagged)").tag(true)
       }
+      .pickerStyle(.segmented)
+      .padding(.top, 20)
+    }
 
+    SwipeCard {
       if memory.entries.isEmpty {
         Text("Nothing saved yet. Visor adds entries as it learns, and you can add your own.")
           .foregroundStyle(Palette.muted)
+          .cardRowSurface()
       }
 
       ForEach(memory.shown(flaggedOnly: flaggedOnly && flagged > 0)) { entry in
@@ -58,10 +57,10 @@ struct MemoryEntriesView: View {
         } edit: {
           editing = EntryEdit(entry: entry.text)
         }
+        .cardRowSurface()
         .iconSwipeActions {
-          Button("Remove", systemImage: "trash", role: .destructive) { removing = entry }.swipe(.destroy)
+          Button("Remove", systemImage: "trash") { removing = entry }.swipe(.destroy)
         }
-        .swipeRowBackground(row: entry.id, of: memory.shown(flaggedOnly: flaggedOnly && flagged > 0).map(\.id))
         .confirmationDialog("Remove this entry?", isPresented: $removing.presents(entry), titleVisibility: .visible) {
           Button("Remove", role: .destructive) {
             act("Couldn't remove the entry") { try await $0.changeMemoryEntry(in: id, entry: entry.text, to: nil) }
@@ -71,10 +70,9 @@ struct MemoryEntriesView: View {
         }
       }
 
-      Button("Add entry", systemImage: "plus") { editing = EntryEdit(entry: nil) }
+      Button("Add entry", systemImage: "plus") { editing = EntryEdit(entry: nil) }.buttonStyle(CardRowStyle())
     }
     .disabled(busy)
-    .listRowBackground(Palette.panel)
   }
 
   private func readers(_ memory: MemorySummary) -> String {

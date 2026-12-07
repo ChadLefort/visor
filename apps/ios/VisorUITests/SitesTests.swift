@@ -214,12 +214,13 @@ final class SitesTests: DemoTestCase {
   }
 
   private func open(_ address: String) {
-    let field = app.textFields["Address"]
+    app.buttons["New page"].tap()
+
+    let field = app.textFields["site-address"]
 
     XCTAssertTrue(field.waitForExistence(timeout: 5))
-    field.tap()
     field.typeText("\(address)\n")
-    XCTAssertTrue(app.textFields["Address"].waitForNonExistence(timeout: 10))
+    XCTAssertTrue(field.waitForNonExistence(timeout: 10))
   }
 
   private func reading(_ heading: String) -> String {

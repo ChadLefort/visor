@@ -6,23 +6,24 @@ struct DismissedNeedsView: View {
   private var dismissed: [NeedDismissal] { app.live.needs.dismissed ?? [] }
 
   var body: some View {
-    List {
-      Section {
-        ForEach(dismissed) { dismissal in
-          DismissedNeedRow(dismissal: dismissal)
-            .iconSwipeActions(edge: .leading) {
-              Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }.swipe(.undo)
-            }
-            .swipeRowBackground(row: dismissal.id, of: dismissed.map(\.id))
-            .contextMenu {
-              Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }
-            }
+    CardList {
+      if !dismissed.isEmpty {
+        SwipeCard {
+          ForEach(dismissed) { dismissal in
+            DismissedNeedRow(dismissal: dismissal)
+              .cardRowSurface()
+              .iconSwipeActions(edge: .leading) {
+                Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }.swipe(.undo)
+              }
+              .contextMenu {
+                Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }
+              }
+          }
         }
-      } footer: {
-        if !dismissed.isEmpty { Text("Restore one to show it in Needs you again.") }
+
+        Text("Restore one to show it in Needs you again.").cardFooter()
       }
     }
-    .listScreen()
     .pageTitle("Dismissed")
     .overlay {
       if dismissed.isEmpty {

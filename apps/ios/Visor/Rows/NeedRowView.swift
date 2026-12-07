@@ -36,8 +36,7 @@ struct NeedRowView: View {
           .tint(Palette.accent)
       }
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 11)
+    .cardRowSurface()
     .contextMenu {
       ForEach(row.actions.filter { $0.id != NeedRow.Action.done }, id: \.id) { action in
         Button(action.label) { app.act(action, on: row) }

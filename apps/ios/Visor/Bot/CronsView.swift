@@ -10,15 +10,16 @@ struct CronsView: View {
   @State private var deleting: Cron?
 
   var body: some View {
-    List {
-      Section {
+    CardList {
+      SwipeCard {
         ForEach(crons) { cron in
           let enabled = switches.binding(cron, app: app)
 
           CronRow(cron: cron, enabled: enabled) { opened = cron.id }
+            .cardRowSurface()
             .iconSwipeActions(edge: .leading) { CronRunButton(cron: cron) }
             .iconSwipeActions(edge: .trailing, allowsFullSwipe: false) {
-              Button("Delete", systemImage: "trash", role: .destructive) { deleting = cron }.swipe(.destroy)
+              Button("Delete", systemImage: "trash") { deleting = cron }.swipe(.destroy)
               Button("Edit", systemImage: "pencil") { editing = cron }.swipe(.other)
               Button(
                 enabled.wrappedValue ? "Turn off" : "Turn on",
@@ -28,14 +29,11 @@ struct CronsView: View {
               }
               .swipe(.run)
             }
-            .swipeRowBackground(row: cron.id, of: crons.map(\.id))
             .contextMenu { CronRunButton(cron: cron) }
             .cronDeletion(cron, isPresented: $deleting.presents(cron))
         }
       }
-      .listRowBackground(Palette.panel)
     }
-    .listScreen()
     .pageTitle("Crons")
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {

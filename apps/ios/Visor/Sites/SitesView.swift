@@ -7,23 +7,21 @@ struct SitesView: View {
   @State private var retrying = false
 
   var body: some View {
-    List {
+    CardList {
       if app.sites.read.loading {
         SitesGhost()
       } else {
         if app.sites.read.value == nil { unreachable }
 
         if !app.sites.running.isEmpty {
-          Section("Running now") {
-            ForEach(app.sites.running) { SiteLink(site: $0, running: true) }
-          }
-          .listRowBackground(Palette.panel)
+          Text("Running now").cardTitle()
+
+          SwipeCard { ForEach(app.sites.running) { SiteLink(site: $0, running: true) } }
         }
 
         if !app.sites.stopped.isEmpty { recent }
       }
     }
-    .listScreen()
     .pageTitle("Browser")
     .overlay {
       if app.sites.read.value != nil, app.sites.running.isEmpty, app.sites.stopped.isEmpty {
@@ -45,7 +43,7 @@ struct SitesView: View {
   private var unreachable: some View {
     let problem = app.sites.read.problem ?? "Couldn't reach Visor."
 
-    return Section {
+    return SwipeCard {
       Button {
         Task {
           retrying = true
@@ -61,43 +59,43 @@ struct SitesView: View {
         }
         .font(.subheadline)
       }
+      .buttonStyle(CardRowStyle())
       .disabled(retrying)
       .accessibilityLabel(retrying ? "\(problem) Retrying" : "\(problem) Retry")
     }
-    .listRowBackground(Palette.panel)
   }
 
+  @ViewBuilder
   private var recent: some View {
     let removable = app.sites.removable
 
-    return Section {
+    HStack {
+      Text("Recently open")
+      Spacer()
+
+      if app.sites.stopped.contains(where: { removable.contains($0.id) }) {
+        Button("Clear") { clearing = true }
+          .buttonStyle(.borderless)
+          .foregroundStyle(Palette.accent)
+          .confirmationDialog("Clear the sites opened lately?", isPresented: $clearing, titleVisibility: .visible) {
+            Button("Clear", role: .destructive) { app.sites.forget() }
+          } message: {
+            Text("Sites a conversation started still show while Visor lists them.")
+          }
+      }
+    }
+    .cardTitle()
+
+    SwipeCard {
       ForEach(app.sites.stopped) { site in
         SiteLink(site: site, running: false)
           .iconSwipeActions {
             if removable.contains(site.id) {
-              Button("Remove", systemImage: "trash", role: .destructive) { app.sites.forget(site) }.swipe(.destroy)
+              Button("Remove", systemImage: "trash") { app.sites.forget(site) }.swipe(.destroy)
             }
           }
-          .swipeRowBackground(row: site.id, of: app.sites.stopped.map(\.id))
-      }
-    } header: {
-      HStack {
-        Text("Recently open")
-        Spacer()
-
-        if app.sites.stopped.contains(where: { removable.contains($0.id) }) {
-          Button("Clear") { clearing = true }
-            .buttonStyle(.borderless)
-            .tint(Palette.accent)
-            .confirmationDialog("Clear the sites opened lately?", isPresented: $clearing, titleVisibility: .visible) {
-              Button("Clear", role: .destructive) { app.sites.forget() }
-            } message: {
-              Text("Sites a conversation started still show while Visor lists them.")
-            }
-        }
       }
     }
-    .listRowBackground(Palette.panel)
   }
 }
 
@@ -107,24 +105,30 @@ private struct SiteLink: View {
 
   var body: some View {
     if site.address == nil {
-      SiteRow(site: site, running: running).opacity(0.6)
+      SiteRow(site: site, running: running).opacity(0.6).cardRowSurface()
     } else {
-      NavigationLink(value: Route.site(site, .phone)) { SiteRow(site: site, running: running) }
-        .contextMenu { SiteActions(site: site) }
+      NavigationLink(value: Route.site(site, .phone)) {
+        HStack {
+          SiteRow(site: site, running: running)
+          Spacer()
+          RowChevron()
+        }
+      }
+      .buttonStyle(CardRowStyle())
+      .contextMenu { SiteActions(site: site) }
     }
   }
 }
 
 struct SitesGhost: View {
   var body: some View {
-    Section {
+    Text("Running now").ghost().cardTitle()
+
+    SwipeCard {
       ForEach(Array(GhostSamples.sites.enumerated()), id: \.offset) { index, site in
-        SiteRow(site: site, running: true).ghostRow(index, label: "Loading sites")
+        SiteRow(site: site, running: true).ghostRow(index, label: "Loading sites").cardRowSurface()
       }
-    } header: {
-      Text("Running now").ghost()
     }
-    .listRowBackground(Palette.panel)
   }
 }
 

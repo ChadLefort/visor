@@ -5,17 +5,14 @@ struct NeedsYouView: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    List {
+    CardList {
       if !app.live.needsLoaded, app.live.needsProblem == nil {
-        Section {
+        Text("Waiting on approval").ghost().cardTitle()
+
+        SwipeCard {
           ForEach(Array(GhostSamples.needs.enumerated()), id: \.offset) { index, row in
-            NeedRowView(row: row)
-              .ghostRow(index, label: "Loading what needs you")
-              .listRowInsets(EdgeInsets())
-              .listRowBackground(Palette.panel)
+            NeedRowView(row: row).ghostRow(index, label: "Loading what needs you")
           }
-        } header: {
-          Text("Waiting on approval").ghost()
         }
       }
 
@@ -26,17 +23,17 @@ struct NeedsYouView: View {
       section("Everything else", [.review, .completed, .other])
 
       if let running = app.dashboard?.running, !running.isEmpty {
-        Section("Running") {
+        Text("Running").cardTitle()
+
+        SwipeCard(inset: ConversationRow.inset) {
           ForEach(running) { item in
             NavigationLink(value: Route.conversation(item.key)) { ConversationRow(item: item) }
-              .listRowBackground(Palette.panel)
+              .buttonStyle(CardRowStyle())
               .conversationMenu(item)
           }
         }
       }
     }
-    .navigationLinkIndicatorVisibility(.hidden)
-    .listScreen()
     .pageTitle("Needs you")
     .toolbar {
       if !(app.live.needs.dismissed ?? []).isEmpty {
@@ -67,17 +64,17 @@ struct NeedsYouView: View {
     let rows = app.live.needs.rows.filter { kinds.contains($0.need) }
 
     if !rows.isEmpty {
-      Section(title) {
+      Text(title).cardTitle()
+
+      SwipeCard {
         ForEach(rows) { row in
           NeedRowView(row: row)
-            .listRowInsets(EdgeInsets())
             .iconSwipeActions(edge: .leading) {
               swipe(row, NeedRow.Action.snooze, symbol: "alarm", kind: .snooze)
             }
             .iconSwipeActions(edge: .trailing) {
               swipe(row, NeedRow.Action.dismiss, symbol: "eye.slash", kind: .archive)
             }
-            .swipeRowBackground(row: row.id, of: rows.map(\.id))
         }
       }
     }

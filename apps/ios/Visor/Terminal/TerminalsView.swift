@@ -445,15 +445,6 @@ private struct TerminalRow<Label: View>: View {
   }
 }
 
-private struct RowChevron: View {
-  var body: some View {
-    Image(systemName: "chevron.right")
-      .font(.footnote.weight(.semibold))
-      .foregroundStyle(Palette.dim)
-      .accessibilityHidden(true)
-  }
-}
-
 private struct VisorShellRow: View {
   let member: LinkMember?
 

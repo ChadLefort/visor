@@ -17,14 +17,15 @@ struct TodosView: View {
     let jira = TodoFilter.jiraProjects(settings.value?.settings ?? [:])
     let groups = TodoGroups(todos.filter { filter.keeps($0, work: work, jiraProjects: jira) })
 
-    List {
+    CardList {
       if app.dashboard == nil {
-        Section("Today") {
+        Text("Today").cardTitle()
+
+        SwipeCard {
           ForEach(Array(GhostSamples.todos.enumerated()), id: \.offset) { index, todo in
-            TodoRow(todo: todo, toggle: {}, open: {}).ghostRow(index, label: "Loading todos")
+            TodoRow(todo: todo, toggle: {}, open: {}).ghostRow(index, label: "Loading todos").cardRowSurface()
           }
         }
-        .listRowBackground(Palette.panel)
       }
 
       section("Today", groups.today)
@@ -36,7 +37,6 @@ struct TodosView: View {
       section("Someday", groups.someday)
       section("Done", groups.completed)
     }
-    .listScreen()
     .pageTitle("Todos")
     .searchable(text: $filter.text, prompt: "Search todos")
     .refreshable {
@@ -82,7 +82,9 @@ struct TodosView: View {
   @ViewBuilder
   private func section(_ title: String, _ todos: [OwnerTodo]) -> some View {
     if !todos.isEmpty {
-      Section(title) {
+      Text(title).cardTitle()
+
+      SwipeCard {
         ForEach(todos) { todo in
           TodoRow(todo: todo) {
             completed += 1
@@ -90,6 +92,7 @@ struct TodosView: View {
           } open: {
             editing = todo
           }
+          .cardRowSurface()
           .iconSwipeActions(edge: .leading) {
             Button(todo.done ? "Reopen" : "Done", systemImage: todo.done ? "arrow.uturn.backward" : "checkmark") {
               TodoRow.toggle(todo, in: app)
@@ -97,13 +100,11 @@ struct TodosView: View {
             .swipe(todo.done ? .undo : .done)
           }
           .iconSwipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("Delete", systemImage: "trash", role: .destructive) { deleting = todo }.swipe(.destroy)
+            Button("Delete", systemImage: "trash") { deleting = todo }.swipe(.destroy)
           }
-          .swipeRowBackground(row: todo.id, of: todos.map(\.id))
           .todoDeletion(todo, isPresented: $deleting.presents(todo))
         }
       }
-      .listRowBackground(Palette.panel)
     }
   }
 }

@@ -179,20 +179,23 @@ private struct SiteStart: View {
   let browser: SiteBrowser
 
   var body: some View {
-    List {
+    CardList {
       if app.sites.read.loading {
         SitesGhost()
       } else {
         if !app.sites.running.isEmpty {
-          Section("Running now") { rows(app.sites.running, running: true) }
+          Text("Running now").cardTitle()
+
+          SwipeCard { rows(app.sites.running, running: true) }
         }
 
         if !app.sites.stopped.isEmpty {
-          Section("Recently open") { rows(app.sites.stopped, running: false) }
+          Text("Recently open").cardTitle()
+
+          SwipeCard { rows(app.sites.stopped, running: false) }
         }
       }
     }
-    .listScreen()
     .task { await app.sites.load(app.client) }
   }
 
@@ -203,8 +206,8 @@ private struct SiteStart: View {
       } label: {
         SiteRow(site: site, running: running)
       }
+      .buttonStyle(CardRowStyle())
       .disabled(site.address == nil)
-      .listRowBackground(Palette.panel)
     }
   }
 }
