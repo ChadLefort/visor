@@ -176,13 +176,20 @@ private struct TerminalModelPickerSheet: View {
       thinking
 
       if groups.isEmpty {
-        Section {
-          Text("No models reported for \(harnessName).").foregroundStyle(Palette.muted)
+        SwipeCard(inset: 16) {
+          Text("No models reported for \(harnessName).")
+            .foregroundStyle(Palette.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardRowSurface()
         }
-        .listRowBackground(Palette.panel)
       } else {
         ForEach(groups, id: \.header) { group in
-          Section {
+          Text(group.header)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Palette.muted)
+            .cardHeader()
+
+          SwipeCard(inset: ModelRow.inset) {
             ForEach(group.models) { choice in
               ModelRow(
                 provider: group.providerMark, name: Self.modelTitle(choice), detail: Self.modelDetail(choice),
@@ -192,14 +199,11 @@ private struct TerminalModelPickerSheet: View {
                 dismiss()
               }
             }
-          } header: {
-            Text(group.header)
           }
-          .listRowBackground(Palette.panel)
         }
       }
 
-      Section {
+      SwipeCard(inset: 16) {
         Button {
           dismiss()
           onOpenModelPicker()
@@ -209,15 +213,20 @@ private struct TerminalModelPickerSheet: View {
             systemImage: "apple.terminal"
           )
           .foregroundStyle(Palette.text)
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
-      } footer: {
-        if !TerminalChatSnapshot.supportsDirectModelSwitch(harness: snapshot.harness) {
-          Text(
-            "\(harnessName) switches models from its \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) picker in the terminal."
-          )
-        }
+        .buttonStyle(CardRowStyle())
       }
-      .listRowBackground(Palette.panel)
+
+      if !TerminalChatSnapshot.supportsDirectModelSwitch(harness: snapshot.harness) {
+        Text(
+          "\(harnessName) switches models from its \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) picker in the terminal."
+        )
+        .font(.footnote)
+        .foregroundStyle(Palette.dim)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+      }
     }
     .onChange(of: snapshot.thinkingLevel) { picked = nil }
   }
@@ -233,15 +242,22 @@ private struct TerminalModelPickerSheet: View {
       } else if case .command(let command)? = TerminalChatSnapshot.thinkingCommand(
         harness: snapshot.harness, argument: "")
       {
-        Section("Thinking") {
+        Text("Thinking")
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(Palette.muted)
+          .cardHeader()
+
+        SwipeCard(inset: 16) {
           Button {
             dismiss()
             onThinking("")
           } label: {
-            Label("Open \(command) in terminal", systemImage: "apple.terminal").foregroundStyle(Palette.text)
+            Label("Open \(command) in terminal", systemImage: "apple.terminal")
+              .foregroundStyle(Palette.text)
+              .frame(maxWidth: .infinity, alignment: .leading)
           }
+          .buttonStyle(CardRowStyle())
         }
-        .listRowBackground(Palette.panel)
       }
     }
   }

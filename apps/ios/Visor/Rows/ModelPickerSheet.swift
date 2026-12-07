@@ -58,36 +58,52 @@ struct ModelPickerSheet: View {
       }
 
       if let fast, current?.fast == true {
-        Section {
+        SwipeCard(inset: 16) {
           Toggle("Fast mode", isOn: Binding(get: { fast }, set: { pickFast($0) }))
-        } footer: {
-          Text("Quicker answers for about twice the usage.")
+            .cardRowSurface()
         }
-        .listRowBackground(Palette.panel)
+
+        Text("Quicker answers for about twice the usage.")
+          .font(.footnote)
+          .foregroundStyle(Palette.dim)
+          .padding(.horizontal, 16)
+          .padding(.top, 8)
       }
 
       if let useDefault { defaultModelSection(useDefault) }
 
       if app.catalog.models.isEmpty, app.catalog.loading {
-        Section { GhostRows(label: "Loading models", count: 5) }
+        SwipeCard(inset: 16) {
+          ForEach(0..<5, id: \.self) { index in
+            VStack(alignment: .leading, spacing: 3) {
+              Text(GhostSamples.line(index)).lineLimit(1)
+              Text(GhostSamples.line(index + 3)).font(.caption).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .ghostRow(index, label: "Loading models")
+            .cardRowSurface()
+          }
+        }
       } else if app.catalog.models.isEmpty {
         unavailable
       }
 
       ForEach(groups, id: \.title) { group in
-        Section {
+        Text(group.title)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(Palette.muted)
+          .cardHeader()
+
+        SwipeCard(inset: ModelRow.inset) {
           ForEach(group.models) { option in row(option) }
-        } header: {
-          Text(group.title)
         }
-        .listRowBackground(Palette.panel)
       }
     }
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
   }
 
   private func defaultModelSection(_ action: @escaping () -> Void) -> some View {
-    Section {
+    SwipeCard(inset: ModelRow.inset) {
       Button {
         action()
         dismiss()
@@ -104,16 +120,26 @@ struct ModelPickerSheet: View {
           if selectedReference == nil { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
         }
       }
+      .buttonStyle(CardRowStyle())
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var unavailable: some View {
-    Section {
-      Text(app.catalog.problem ?? "Visor didn't list any models.").foregroundStyle(Palette.muted)
-      Button("Try again") { Task { await app.catalog.load() } }
+    SwipeCard(inset: 16) {
+      Text(app.catalog.problem ?? "Visor didn't list any models.")
+        .foregroundStyle(Palette.muted)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardRowSurface()
+
+      Button {
+        Task { await app.catalog.load() }
+      } label: {
+        Text("Try again")
+          .foregroundStyle(Palette.accent)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .buttonStyle(CardRowStyle())
     }
-    .listRowBackground(Palette.panel)
   }
 
   private func row(_ option: ModelOption) -> some View {
@@ -133,8 +159,8 @@ struct ModelPickerSheet: View {
       pickModel(option)
       dismiss()
     }
-    .iconSwipeActions(edge: .leading) { star.swipe(.pin) }
     .contextMenu { star }
+    .iconSwipeActions(edge: .leading) { star.swipe(.pin) }
   }
 
   private var groups: [(title: String, models: [ModelOption])] {
@@ -159,8 +185,7 @@ struct ModelSheet<Content: View>: View {
 
   var body: some View {
     NavigationStack {
-      List { content }
-        .scrollContentBackground(.hidden)
+      CardList { content }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
@@ -175,17 +200,22 @@ struct ThinkingLevelsSection: View {
   let pick: (String) -> Void
 
   var body: some View {
-    Section("Thinking") {
-      Picker("Thinking", selection: Binding(get: { selected }, set: { if let level = $0 { pick(level) } })) {
-        ForEach(levels, id: \.self) { Text($0.capitalized).tag(Optional($0)) }
-      }
-      .pickerStyle(.segmented)
-      .listRowBackground(Color.clear)
+    Text("Thinking")
+      .font(.subheadline.weight(.semibold))
+      .foregroundStyle(Palette.muted)
+      .cardHeader()
+
+    Picker("Thinking", selection: Binding(get: { selected }, set: { if let level = $0 { pick(level) } })) {
+      ForEach(levels, id: \.self) { Text($0.capitalized).tag(Optional($0)) }
     }
+    .pickerStyle(.segmented)
+    .padding(.top, 12)
   }
 }
 
 struct ModelRow: View {
+  static let inset: CGFloat = 46
+
   let provider: String
   let name: String
   var detail: String?
@@ -196,7 +226,7 @@ struct ModelRow: View {
   var body: some View {
     Button(action: pick) {
       HStack(spacing: 12) {
-        ProviderMark(provider: provider, size: 18)
+        ProviderMark(provider: provider, size: 18).frame(width: 18)
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 6) {
             Text(name).foregroundStyle(Palette.text)
@@ -212,5 +242,6 @@ struct ModelRow: View {
         if selected { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
       }
     }
+    .buttonStyle(CardRowStyle())
   }
 }
