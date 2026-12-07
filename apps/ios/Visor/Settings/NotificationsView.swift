@@ -10,7 +10,7 @@ struct NotificationsView: View {
   @Environment(\.openURL) private var openURL
 
   var body: some View {
-    List {
+    CardList {
       if !RelayAttest.isSupported {
         unavailable(
           "Visor's Cloudflare Worker relay only sends to iPhones that pass Apple's App Attest check, and this one can't. Simulators and some older iPhones lack it."
@@ -19,28 +19,32 @@ struct NotificationsView: View {
         unavailable(
           "This Visor has iPhone notifications turned off. Turn them on under Settings > Notifications on the web.")
       } else {
-        Section {
+        SwipeCard(inset: 16) {
           LabeledContent(
-            "Notifications", value: status == .authorized ? "On" : status == .denied ? "Off" : "Not asked yet")
+            "Notifications", value: status == .authorized ? "On" : status == .denied ? "Off" : "Not asked yet"
+          )
+          .cardRowSurface()
 
           if status != .authorized, let settings = URL(string: UIApplication.openNotificationSettingsURLString) {
-            Button("Turn on in iOS Settings") { openURL(settings) }
+            Button("Turn on in iOS Settings") { openURL(settings) }.foregroundStyle(Palette.accent)
+              .buttonStyle(CardRowStyle())
           }
 
-          if let error = push.value?.error ?? push.problem { Text(error).font(.footnote).foregroundStyle(Palette.red) }
-        } footer: {
-          Text(
-            "Approvals, blockers, questions and finished chats arrive with Approve, Reply and Stop, and Approve and Stop unlock the phone first. Visor skips the chat you're looking at."
-          )
+          if let error = push.value?.error ?? push.problem {
+            Text(error).font(.footnote).foregroundStyle(Palette.red).cardRowSurface()
+          }
         }
-        .listRowBackground(Palette.panel)
+
+        Text(
+          "Approvals, blockers, questions and finished chats arrive with Approve, Reply and Stop, and Approve and Stop unlock the phone first. Visor skips the chat you're looking at."
+        )
+        .cardFooter()
       }
 
       ReminderSection(store: store)
 
       if let settings = push.value { PushDevicesSection(push: settings, changed: push.set) }
     }
-    .listScreen()
     .pageTitle("Notifications")
     .task {
       status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -55,13 +59,11 @@ struct NotificationsView: View {
 
   private func load() async { await push.load(app.homeClient) { try await $0.pushSettings() } }
 
+  @ViewBuilder
   private func unavailable(_ why: String) -> some View {
-    Section {
-      LabeledContent("Notifications", value: "Unavailable")
-    } footer: {
-      Text(why)
-    }
-    .listRowBackground(Palette.panel)
+    SwipeCard(inset: 16) { LabeledContent("Notifications", value: "Unavailable").cardRowSurface() }
+
+    Text(why).cardFooter()
   }
 }
 
@@ -70,29 +72,33 @@ struct ReminderSection: View {
   let store: SettingsStore
 
   var body: some View {
-    Section {
-      Picker(
-        "Default event reminder",
-        selection: Binding(
-          get: { store.value(.eventReminder)?.string.flatMap(EventReminder.init) ?? .standard },
-          set: { reminder in
-            Task { await store.save(app.client, now: [.eventReminder: .string(reminder.rawValue)]) }
-          }
-        )
-      ) {
-        ForEach(EventReminder.allCases, id: \.self) { Text($0.label).tag($0) }
-      }
+    Text("Reminders").cardTitle()
 
-      toggle("Event reminders", .eventNotifications)
-      toggle("Todo reminders", .todoNotifications)
-    } header: {
-      Text("Reminders")
-    } footer: {
-      Text(
-        "The default is for events without their own. Reminders come before calendar events and when todos come due, and Needs you still lists both."
-      )
+    SwipeCard(inset: 16) {
+      LabeledContent("Default event reminder") {
+        Picker(
+          "Default event reminder",
+          selection: Binding(
+            get: { store.value(.eventReminder)?.string.flatMap(EventReminder.init) ?? .standard },
+            set: { reminder in
+              Task { await store.save(app.client, now: [.eventReminder: .string(reminder.rawValue)]) }
+            }
+          )
+        ) {
+          ForEach(EventReminder.allCases, id: \.self) { Text($0.label).tag($0) }
+        }
+        .labelsHidden()
+      }
+      .cardRowSurface()
+
+      toggle("Event reminders", .eventNotifications).cardRowSurface()
+      toggle("Todo reminders", .todoNotifications).cardRowSurface()
     }
-    .listRowBackground(Palette.panel)
+
+    Text(
+      "The default is for events without their own. Reminders come before calendar events and when todos come due, and Needs you still lists both."
+    )
+    .cardFooter()
   }
 
   private func toggle(_ title: String, _ key: SettingKey) -> some View {
@@ -114,7 +120,9 @@ struct PushDevicesSection: View {
   @State private var removing: PushDevice?
 
   var body: some View {
-    Section {
+    Text("Devices").cardTitle()
+
+    SwipeCard(inset: 16) {
       ForEach(push.devices) { device in
         HStack {
           VStack(alignment: .leading, spacing: 2) {
@@ -128,10 +136,10 @@ struct PushDevicesSection: View {
 
           if device.id == mine { Text("This iPhone").font(.footnote).foregroundStyle(Palette.accent) }
         }
+        .cardRowSurface()
         .iconSwipeActions {
-          Button("Remove", systemImage: "trash", role: .destructive) { removing = device }.swipe(.destroy)
+          Button("Remove", systemImage: "trash") { removing = device }.swipe(.destroy)
         }
-        .swipeRowBackground(row: device.id, of: push.devices.map(\.id))
         .contextMenu {
           Button("Remove", systemImage: "trash", role: .destructive) { removing = device }
         }
@@ -147,12 +155,9 @@ struct PushDevicesSection: View {
           )
         }
       }
-    } header: {
-      Text("Devices")
-    } footer: {
-      if let footer { Text(footer) }
     }
-    .listRowBackground(Palette.panel)
+
+    if let footer { Text(footer).cardFooter() }
   }
 
   private var mine: String? { Notifications.listedDevice }
