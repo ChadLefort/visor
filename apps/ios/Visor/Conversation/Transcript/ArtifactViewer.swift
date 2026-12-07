@@ -16,8 +16,8 @@ extension ArtifactSummary.Kind {
 
 struct ArtifactCard: View {
   @Environment(ConversationModel.self) private var model
+  @Environment(\.openArtifact) private var openArtifact
   let saved: SavedArtifact
-  @State private var opened = false
 
   var body: some View {
     let artifact = model.snapshot?.artifacts?.first { $0.id == saved.id }
@@ -26,7 +26,7 @@ struct ArtifactCard: View {
       // oxlint-disable-next-line visor/comments
       // A composer still focused under the sheet takes the viewer's first tap, so its More menu wouldn't open.
       UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-      opened = true
+      openArtifact?.open(saved.id)
     } label: {
       HStack(spacing: 12) {
         Image(systemName: artifact?.kind.symbol ?? "doc")
@@ -50,13 +50,45 @@ struct ArtifactCard: View {
     .background(Palette.panel, in: .rect(cornerRadius: 14))
     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle))
     .accessibilityLabel(artifact == nil ? "\(saved.title), deleted" : "Open \(saved.title)")
-    .sheet(isPresented: $opened) { ArtifactViewer(id: saved.id).environment(model) }
   }
 
   private func detail(_ artifact: ArtifactSummary?) -> String {
     guard let artifact else { return "Deleted" }
 
     return saved.version > 1 ? "\(artifact.kindLabel) · version \(saved.version)" : artifact.kindLabel
+  }
+}
+
+nonisolated struct OpenArtifact: Equatable {
+  let conversation: String
+  let open: @MainActor @Sendable (String) -> Void
+
+  static func == (left: Self, right: Self) -> Bool { left.conversation == right.conversation }
+}
+
+extension EnvironmentValues {
+  @Entry var openArtifact: OpenArtifact? = nil
+}
+
+extension View {
+  // oxlint-disable-next-line visor/comments
+  // Presented from a transcript row, the viewer was rebuilt, page and all, when a keyboard left or its More menu
+  // opened, so the conversation presents it.
+  func presentsArtifacts() -> some View { modifier(ArtifactPresenter()) }
+}
+
+private struct OpenedArtifact: Identifiable {
+  let id: String
+}
+
+private struct ArtifactPresenter: ViewModifier {
+  @Environment(ConversationModel.self) private var model
+  @State private var opened: OpenedArtifact?
+
+  func body(content: Content) -> some View {
+    content
+      .environment(\.openArtifact, OpenArtifact(conversation: model.key) { opened = OpenedArtifact(id: $0) })
+      .sheet(item: $opened) { ArtifactViewer(id: $0.id).environment(model) }
   }
 }
 

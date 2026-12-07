@@ -5,7 +5,6 @@ struct TimelineRow: View {
   @Environment(ConversationModel.self) private var model
   @Environment(ReplyVoice.self) private var voice: ReplyVoice?
   let item: TimelineItem
-  let lastBatch: Bool
 
   var body: some View {
     let ask: (String) -> Void = { model.send($0) }
@@ -18,7 +17,7 @@ struct TimelineRow: View {
 
     switch item {
     case .batch(_, let calls):
-      ToolBatchView(calls: calls, working: lastBatch && model.working, onAsk: ask)
+      ToolBatchView(calls: calls, onAsk: ask)
     case .tool(let call):
       if let saved = SavedArtifact(call) {
         ArtifactCard(saved: saved).underAssistant()
@@ -65,7 +64,7 @@ struct TimelineRow: View {
             ClaudeArtifactCard(artifact: artifact).underAssistant()
           }
         } else if message.isToolCall {
-          ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], working: false, onAsk: ask)
+          ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], onAsk: ask)
         }
       }
     }
@@ -173,7 +172,7 @@ struct AssistantMessage<Avatar: View>: View {
     self.avatar = avatar()
   }
 
-  fileprivate init(
+  init(
     text: String, images: [ImageAttachment], assistantName: String, showsName: Bool, @ViewBuilder avatar: () -> Avatar
   ) {
     self.text = text
@@ -233,7 +232,7 @@ struct StandaloneTool: View {
           Pictures(pictures: images.map(Picture.attached)).underAssistant()
         }
 
-        ToolBatchView(calls: [call], working: false, onAsk: onAsk)
+        ToolBatchView(calls: [call], onAsk: onAsk)
       }
     }
   }
@@ -273,17 +272,14 @@ struct NoteMessage: View {
 
 struct ToolBatchView: View {
   let calls: [ToolCall]
-  let working: Bool
   var onAsk: ((String) -> Void)?
-  @State private var open: Bool?
+  @State private var expanded = false
   @State private var shown: ToolCall?
 
   var body: some View {
-    let expanded = open ?? working
-
     VStack(alignment: .leading, spacing: 0) {
       Button {
-        withAnimation(.snappy) { open = !expanded }
+        withAnimation(.snappy) { expanded.toggle() }
       } label: {
         HStack(spacing: 10) {
           if calls.contains(where: \.running) {

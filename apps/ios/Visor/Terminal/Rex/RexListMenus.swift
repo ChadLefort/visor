@@ -272,8 +272,6 @@ private struct RexPaneMenu: ViewModifier {
 }
 
 extension View {
-  // oxlint-disable-next-line visor/comments
-  // A swipe shows only on a row in a List or a swipe actions container, so the tabs grid's rows get none.
   fileprivate func rexSwipes(closing: String, close: @escaping () -> Void, rename: @escaping () -> Void) -> some View {
     iconSwipeActions(allowsFullSwipe: false) {
       Button(closing, systemImage: "xmark", action: close).swipe(.destroy)

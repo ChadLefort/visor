@@ -46,6 +46,9 @@ struct RexQuickSelect: View {
     .task { workspace.list.follow(workspace.client) }
     .task { await machines.loadOthers(app) }
     .onDisappear { workspace.list.stopFollowing() }
+    // oxlint-disable-next-line visor/comments
+    // Since iOS 27 a row's swipe actions work in any scroll view, and they take the sideways drag that turns the page.
+    .rowSwipesDisabled()
   }
 
   private func capsule(_ page: RexPage) -> some View {

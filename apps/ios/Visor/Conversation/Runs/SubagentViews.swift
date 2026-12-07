@@ -158,14 +158,6 @@ struct SubagentSheet: View {
 
   private var canMessage: Bool { current.running || current.council == nil }
 
-  private var lastBatchId: String? {
-    items.last.flatMap { item in
-      guard case .batch = item else { return nil }
-
-      return item.id
-    }
-  }
-
   private var pollKey: String {
     "\(agent.id):\(snapshotAgent?.status ?? agent.status):\(model.client == nil):\(refreshNonce)"
   }
@@ -203,7 +195,7 @@ struct SubagentSheet: View {
               }
             } else {
               ForEach(items) { item in
-                TimelineRow(item: item, lastBatch: item.id == lastBatchId).id(item.id)
+                TimelineRow(item: item).id(item.id)
               }
 
               if let partial = transcript?.partial, !partial.isEmpty {
@@ -272,6 +264,7 @@ struct SubagentSheet: View {
     }
     .environment(\.mediaClient, .resolved(model.client))
     .task(id: pollKey) { await pollTranscript() }
+    .presentsArtifacts()
     .presentationDetents([.large])
   }
 

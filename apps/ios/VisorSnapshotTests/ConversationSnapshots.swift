@@ -23,7 +23,7 @@ extension Snapshots {
 
     try assertLook(
       VStack(alignment: .leading, spacing: 18) {
-        ForEach(model.items) { item in TimelineRow(item: item, lastBatch: false) }
+        ForEach(model.items) { item in TimelineRow(item: item) }
       }
       .padding(16)
       .environment(model)

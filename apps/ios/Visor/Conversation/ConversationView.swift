@@ -18,7 +18,6 @@ struct ConversationView: View {
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
   @State private var userScrolling = false
-  @State private var nearLatest = true
   @State private var position = ScrollPosition(edge: .bottom)
   @State private var drawnFrom: String?
   @State private var commitLinks: CommitLinks
@@ -268,12 +267,12 @@ struct ConversationView: View {
     .defaultScrollAnchor(.bottom, for: .alignment)
     .defaultScrollAnchor(atLatest ? .bottom : .top, for: .sizeChanges)
     .scrollDismissesKeyboard(.immediately)
-    .onScrollPhaseChange { _, phase in
+    .onScrollPhaseChange { _, phase, context in
       if phase == .interacting {
         userScrolling = true
       } else if phase == .idle {
         userScrolling = false
-        atLatest = nearLatest
+        atLatest = TranscriptTail(context.geometry).near
       }
     }
     .overlay(alignment: .topTrailing) {
@@ -290,16 +289,7 @@ struct ConversationView: View {
     .onChange(of: app.wakes) { model.reconnect() }
     .simultaneousGesture(TapGesture().onEnded { composing = false })
     .screenBackground()
-    .onScrollGeometryChange(for: TranscriptTail.self) { geometry in
-      TranscriptTail(
-        near: geometry.contentSize.height <= geometry.visibleRect.height + 24
-          || geometry.visibleRect.maxY >= geometry.contentSize.height - 120,
-        pinned: geometry.visibleRect.maxY >= geometry.contentSize.height + geometry.contentInsets.bottom - 1,
-        height: geometry.contentSize.height,
-        offset: geometry.contentOffset.y)
-    } action: { before, tail in
-      if nearLatest != tail.near { nearLatest = tail.near }
-
+    .onScrollGeometryChange(for: TranscriptTail.self, of: TranscriptTail.init) { before, tail in
       // oxlint-disable-next-line visor/comments
       // A reply landing all at once can leave the bottom out of view for a pass, so growth alone never stops following.
       if (tail.near || userScrolling || before.height == tail.height) && atLatest != tail.near { atLatest = tail.near }
@@ -397,6 +387,7 @@ struct ConversationView: View {
     }
     .sheet(item: $openedAgent) { SubagentSheet(agent: $0) }
     .sheet(isPresented: $splitting) { SplitSheet() }
+    .presentsArtifacts()
     .environment(model)
     .task { await model.start(app) }
     .overlay {
@@ -465,13 +456,7 @@ struct ConversationView: View {
   private var drawnIndex: Int? { drawnFrom.flatMap { id in model.items.firstIndex { $0.id == id } } }
 
   private func row(_ item: TimelineItem) -> some View {
-    TimelineRow(item: item, lastBatch: isLast(item)).id(item.id)
-  }
-
-  private func isLast(_ item: TimelineItem) -> Bool {
-    guard case .batch = item else { return false }
-
-    return model.items.last?.id == item.id
+    TimelineRow(item: item).id(item.id)
   }
 }
 
@@ -480,6 +465,15 @@ private struct TranscriptTail: Equatable {
   let pinned: Bool
   let height: CGFloat
   let offset: CGFloat
+
+  init(_ geometry: ScrollGeometry) {
+    near =
+      geometry.contentSize.height <= geometry.visibleRect.height + 24
+      || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
+    pinned = geometry.visibleRect.maxY >= geometry.contentSize.height + geometry.contentInsets.bottom - 1
+    height = geometry.contentSize.height
+    offset = geometry.contentOffset.y
+  }
 }
 
 private struct ConversationTitlePill: View {

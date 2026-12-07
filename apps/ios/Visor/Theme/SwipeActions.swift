@@ -7,6 +7,10 @@ extension View {
     modifier(IconSwipeActions(edge: edge, allowsFullSwipe: allowsFullSwipe, actions: actions()))
   }
 
+  func rowSwipesDisabled() -> some View {
+    environment(\.rowSwipes, false)
+  }
+
   func swipe(_ kind: SwipeKind) -> some View {
     tint(kind.color)
   }
@@ -17,18 +21,23 @@ private struct IconSwipeActions<Actions: View>: ViewModifier {
   let allowsFullSwipe: Bool
   let actions: Actions
   @Environment(\.swipeOpen) private var outer
+  @Environment(\.rowSwipes) private var swipes
   @State private var open = false
 
   func body(content: Content) -> some View {
-    content
-      .environment(\.swipeOpen, open || outer)
-      .transformPreference(SwipeOpenKey.self) { $0 = $0 || open }
-      // swiftlint:disable:next swipe_actions - the one place rows get swipe buttons, shown icon-only
-      .swipeActions(edge: edge, allowsFullSwipe: allowsFullSwipe) {
-        actions.labelStyle(.iconOnly)
-      } onPresentationChanged: {
-        open = $0
-      }
+    if swipes {
+      content
+        .environment(\.swipeOpen, open || outer)
+        .transformPreference(SwipeOpenKey.self) { $0 = $0 || open }
+        // swiftlint:disable:next swipe_actions - the one place rows get swipe buttons, shown icon-only
+        .swipeActions(edge: edge, allowsFullSwipe: allowsFullSwipe) {
+          actions.labelStyle(.iconOnly)
+        } onPresentationChanged: {
+          open = $0
+        }
+    } else {
+      content
+    }
   }
 }
 
@@ -59,6 +68,7 @@ struct SwipeOpenKey: PreferenceKey {
 
 extension EnvironmentValues {
   @Entry fileprivate var swipeOpen = false
+  @Entry fileprivate var rowSwipes = true
   @Entry var rowCorners = RectangleCornerRadii()
 }
 

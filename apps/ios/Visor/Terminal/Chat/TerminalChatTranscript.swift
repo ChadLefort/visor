@@ -130,14 +130,11 @@ struct TerminalChatTranscript: View {
         TerminalChatEmpty(
           snapshot: snapshot, program: program, onOpenTerminal: onOpenTerminal, onPickSession: onPickSession)
       } else {
-        let working = snapshot.status == .working
-        let lastId = model.items.last?.id
         let latestArtifacts = snapshot.latestArtifacts
 
         ForEach(model.items) { item in
           TerminalChatRow(
             item: item, assistantName: assistantName, program: program,
-            working: working && item.id == lastId,
             artifacts: item.claudeArtifacts(latest: latestArtifacts), onAsk: onAsk
           )
           .equatable()
@@ -159,7 +156,7 @@ struct TerminalChatTranscript: View {
             Text("Queued").foregroundStyle(Palette.dim)
 
             // oxlint-disable-next-line visor/comments
-            // The agent's key takes everything queued, so the control shows once, by the last.
+            // Send now sends everything queued, so the control shows once, by the last.
             if snapshot.canSendNow == true && queued.id == snapshot.waiting.last?.id {
               Button("Send now", action: onSendNow).foregroundStyle(Palette.accent)
             }
@@ -208,20 +205,19 @@ private struct TerminalChatRow: View, Equatable {
   let item: TimelineItem
   let assistantName: String
   let program: String?
-  let working: Bool
   let artifacts: [ClaudeArtifact]
   let onAsk: (String) -> Void
 
   // The ask action always drafts into the same composer, so it never makes two rows differ.
   static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.item == rhs.item && lhs.assistantName == rhs.assistantName && lhs.program == rhs.program
-      && lhs.working == rhs.working && lhs.artifacts == rhs.artifacts
+      && lhs.artifacts == rhs.artifacts
   }
 
   var body: some View {
     switch item {
     case .batch(_, let calls):
-      ToolBatchView(calls: calls, working: working, onAsk: onAsk)
+      ToolBatchView(calls: calls, onAsk: onAsk)
     case .tool(let call):
       if !artifacts.isEmpty {
         VStack(alignment: .leading, spacing: 8) {
@@ -245,7 +241,9 @@ private struct TerminalChatRow: View, Equatable {
         if let thinking = message.thinking {
           ThinkingTrace(text: thinking)
         } else if !message.text.isEmpty || !(message.images ?? []).isEmpty {
-          AssistantMessage(text: message.text, images: message.images ?? [], assistantName: assistantName) {
+          AssistantMessage(
+            text: message.text, images: message.images ?? [], assistantName: assistantName, showsName: false
+          ) {
             RexProgramMark(program: program, size: 18)
           }
         }
@@ -255,7 +253,7 @@ private struct TerminalChatRow: View, Equatable {
         if !artifacts.isEmpty {
           artifactCards
         } else if message.isToolCall {
-          ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], working: false, onAsk: onAsk)
+          ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], onAsk: onAsk)
         }
       }
     }

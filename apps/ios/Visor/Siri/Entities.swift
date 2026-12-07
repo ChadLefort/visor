@@ -54,7 +54,13 @@ nonisolated struct ConversationEntity: SearchEntity {
 
 nonisolated struct ConversationQuery: EntityStringQuery, IndexedEntityQuery {
   func entities(for identifiers: [String]) async throws -> [ConversationEntity] {
-    let dashboard = try await SiriData.dashboard()
+    var dashboard = try await SiriData.dashboard()
+
+    // oxlint-disable-next-line visor/comments
+    // A chat another intent just started, as a Shortcut chains them, isn't in the streamed dashboard yet.
+    if identifiers.contains(where: { dashboard.conversation($0) == nil }) {
+      dashboard = try await SiriData.dashboard(fresh: true)
+    }
 
     return identifiers.compactMap(dashboard.conversation).map { ConversationEntity(SearchItems.item($0)) }
   }
