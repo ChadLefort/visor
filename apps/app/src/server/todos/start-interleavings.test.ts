@@ -66,6 +66,14 @@ type World = {
 const count = (world: World, outcome: string) =>
   world.seen.set(outcome, (world.seen.get(outcome) ?? 0) + 1);
 
+// oxlint-disable-next-line visor/comments
+// Random steps often name a todo or run that isn't there; a scripted one never should.
+const SKIPPED = 'skipped: ';
+
+const skip = (world: World, step: Pick<Step, 'do'>) => {
+  count(world, `${SKIPPED}${step.do}`);
+};
+
 class Broken extends Error {}
 
 const fail = (message: string): never => {
@@ -155,7 +163,7 @@ const wroteOn = (world: World, side: Side, id: string) => {
 const edit = async (world: World, step: Extract<Step, { do: 'edit' }>, at: number) => {
   const todo = await openCopy(world, step.on, step.todo);
 
-  if (!todo) return;
+  if (!todo) return skip(world, step);
 
   const base = editOf(todo);
   const day = 24 * 60 * 60_000;
@@ -179,10 +187,17 @@ const edit = async (world: World, step: Extract<Step, { do: 'edit' }>, at: numbe
   if (words(after) !== words(todo)) wroteOn(world, step.on, todo.id).add(words(after));
 };
 
-const pressStart = async (world: World, step: { on: Side; todo: number; there: boolean }) => {
+const pressStart = async (
+  world: World,
+  step: Pick<Step, 'do'> & { on: Side; todo: number; there: boolean },
+) => {
   let todo = await openCopy(world, step.on, step.todo);
 
-  if (!todo) return undefined;
+  if (!todo) {
+    skip(world, step);
+
+    return undefined;
+  }
 
   const instance = step.there ? ADDRESS[across(step.on)] : undefined;
 
@@ -288,10 +303,12 @@ const arriveTogether = (world: World) => {
   });
 };
 
-const remove = async (world: World, step: { on: Side; todo: number }) => {
+const remove = async (world: World, step: Pick<Step, 'do'> & { on: Side; todo: number }) => {
   const todo = await openCopy(world, step.on, step.todo);
 
-  if (todo) await world.apps[step.on].todos.deleteTodo(todo.id, { revision: todo.revision });
+  if (!todo) return skip(world, step);
+
+  await world.apps[step.on].todos.deleteTodo(todo.id, { revision: todo.revision });
 };
 
 // Tower takes Mac out of the group while Mac is away, so Mac can't trade its old group back.
@@ -325,11 +342,13 @@ const setReachable = (world: World, side: Side, reachable: boolean) => {
 };
 
 const syncFrom = async (world: World, from: Side) => {
-  if (world.away.size || world.unlinked) return;
+  if (world.away.size || world.unlinked) return false;
 
   const to = across(from);
 
   await copy([world.apps[from], ADDRESS[from]], [world.apps[to], ADDRESS[to]]);
+
+  return true;
 };
 
 const readAll = async (world: World, side: Side) =>
@@ -374,7 +393,7 @@ const quiesce = async (world: World) => {
 const complete = async (world: World, step: Extract<Step, { do: 'complete' }>) => {
   const todo = await openCopy(world, step.on, step.todo);
 
-  if (!todo) return;
+  if (!todo) return skip(world, step);
 
   await world.apps[step.on].todos.completeTodo(todo.id, { revision: todo.revision });
 
@@ -391,7 +410,7 @@ const touchRun = async (
 ) => {
   const run = runOf(world, step.run);
 
-  if (!run) return;
+  if (!run) return skip(world, step);
 
   const app = world.apps[run.side];
 
@@ -413,7 +432,7 @@ const hold = async (world: World, from: Side) => {
 const deliver = async (world: World, step: Extract<Step, { do: 'deliver' }>) => {
   const batches = world.held[step.from];
 
-  if (!batches.length || world.away.size || world.unlinked) return;
+  if (!batches.length || world.away.size || world.unlinked) return skip(world, step);
 
   const [batch] = batches.splice(step.batch % batches.length, 1);
   const to = across(step.from);
@@ -447,12 +466,20 @@ const play = async (world: World, step: Step, at: number) => {
     case 'retry': {
       const last = world.last[step.on];
 
-      return last ? press(world, step.on, last) : undefined;
+      if (!last) {
+        skip(world, step);
+
+        return undefined;
+      }
+
+      return press(world, step.on, last);
     }
     case 'edit':
       return edit(world, step, at);
     case 'sync':
-      return syncFrom(world, step.from);
+      if (!(await syncFrom(world, step.from))) skip(world, step);
+
+      return undefined;
     case 'hold':
       return hold(world, step.from);
     case 'deliver':
@@ -656,6 +683,12 @@ const playAll = async (label: string, steps: readonly Step[]) => {
   return world.seen;
 };
 
+const playScripted = async (label: string, steps: readonly Step[]) => {
+  const seen = await playAll(label, steps);
+
+  expect([...seen.keys()].filter((outcome) => outcome.startsWith(SKIPPED))).toEqual([]);
+};
+
 const SEEDS = (Bun.env.TODO_START_SEEDS ?? '20261117').split(',').map(Number);
 const RUNS = 6;
 const STEPS = 50;
@@ -687,7 +720,7 @@ for (const seed of SEEDS) {
 }
 
 test('a run here still answers once a finished one elsewhere is all the other copy names', async () => {
-  await playAll('reduced: progress', [
+  await playScripted('reduced: progress', [
     { do: 'press', on: 'tower', todo: 0, there: false },
     { do: 'away', side: 'tower' },
     { do: 'press', on: 'mac', todo: 0, there: false },
@@ -698,7 +731,7 @@ test('a run here still answers once a finished one elsewhere is all the other co
 });
 
 test('a start that lost a merge still stops a second run here after a newer copy arrives', async () => {
-  await playAll('reduced: merge', [
+  await playScripted('reduced: merge', [
     { do: 'press', on: 'tower', todo: 0, there: false },
     { do: 'away', side: 'tower' },
     { do: 'press', on: 'mac', todo: 0, there: false },
@@ -712,7 +745,7 @@ test('a start that lost a merge still stops a second run here after a newer copy
 });
 
 test('two forwards of one press at once leave a note that still stops a press while Mac is away', async () => {
-  await playAll('reduced: double', [
+  await playScripted('reduced: double', [
     { do: 'press', on: 'tower', todo: 0, there: true },
     { do: 'sync', from: 'tower' },
     { do: 'double', on: 'tower', todo: 0, there: true },
@@ -722,7 +755,7 @@ test('two forwards of one press at once leave a note that still stops a press wh
 });
 
 test('a todo deleted here and brought back by a newer copy still answers for its run here', async () => {
-  await playAll('reduced: deleted', [
+  await playScripted('reduced: deleted', [
     { do: 'press', on: 'tower', todo: 0, there: false },
     { do: 'delete', on: 'tower', todo: 0 },
     { do: 'edit', on: 'mac', todo: 0, field: 'title' },

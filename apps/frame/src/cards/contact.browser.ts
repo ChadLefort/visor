@@ -325,8 +325,6 @@ const contactSheet = async (page: Page, shots: { size: string; png: Buffer }[]) 
 
 for (const kind of KINDS) {
   test(`draws ${kind.name} cards whole at every size`, async ({ page, frame, openFrame }) => {
-    test.setTimeout(120_000);
-
     const screens = screensOf(kind);
     const cell = kind.idle ? '.widgets > *' : '.grid-cell';
     const card = kind.idle ? cell : `${cell} > *`;

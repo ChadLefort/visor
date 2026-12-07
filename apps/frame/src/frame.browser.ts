@@ -183,7 +183,7 @@ test('keeps the last data and says it is stale when the stream drops, then recon
   await expect(page.getByText('Fix the export timeout on large boards')).toBeVisible();
 
   frame.refuseStreams(false);
-  await expect.poll(() => frame.openStreams(), { timeout: 10_000 }).toBe(1);
+  await expect.poll(() => frame.openStreams()).toBe(1);
   await expect(page.getByRole('status').filter({ hasText: 'Offline' })).toHaveCount(0);
 
   frame.push('today', { ...(frame.section('today') as object), needs: [], needsCount: 0 });

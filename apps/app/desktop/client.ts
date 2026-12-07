@@ -29,6 +29,7 @@ const LIST_RETRY_MS = 1000;
 const followInstanceList = async (
   first: BackendClient,
   current: () => Promise<BackendClient | undefined>,
+  waitToRetry: () => Promise<unknown>,
   attached: () => boolean,
   changed: (list: InstanceList) => void,
 ) => {
@@ -39,7 +40,7 @@ const followInstanceList = async (
     const answer = await backend?.instanceList(tag).catch(() => undefined);
 
     if (!answer) {
-      await Bun.sleep(LIST_RETRY_MS);
+      await waitToRetry();
       backend = await current().catch(() => undefined);
     } else if (answer.tag !== tag && attached()) {
       tag = answer.tag;
@@ -58,6 +59,7 @@ export const startDesktopClient = async (
 
     return connectBackend({ root, database: join(root, PROFILE_DATABASE) });
   },
+  waitToRetry: () => Promise<unknown> = () => Bun.sleep(LIST_RETRY_MS),
 ): Promise<DesktopBackendClient> => {
   const backend = await connect(options);
   let attached = true;
@@ -80,7 +82,7 @@ export const startDesktopClient = async (
     paneHost: backend.paneHost,
     paneSeen: backend.paneSeen,
     followInstances: (changed) =>
-      void followInstanceList(backend, current, () => attached, changed),
+      void followInstanceList(backend, current, waitToRetry, () => attached, changed),
     claimSession: async () => {
       if (!attached) {
         throw new Error('Desktop is detached.');

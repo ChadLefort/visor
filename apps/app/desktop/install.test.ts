@@ -18,6 +18,7 @@ import { join } from 'node:path';
 
 import { bundleLayout, desktopPlatform } from '@visor/shared/build/desktop-runtime';
 import { eventually } from '@visor/testing/eventually.fixture';
+import lockfile from 'proper-lockfile';
 
 import { defaultDesktopApp } from './identity';
 import { installDesktop } from './install';
@@ -417,16 +418,35 @@ test('an install that loses its lock replaces nothing', async () => {
   await writeFile(join(options.destination, `${resources}/main.js`), '/* previous version */');
 
   const previous = await inspectResources(options.destination);
+  const lost = Promise.withResolvers<void>();
+  const lock = lockfile.lock;
 
-  await expect(
-    installDesktop({
-      ...options,
-      smokeTest: async () => {
-        await rm(join(options.applications, '.visor-install.lock'), { recursive: true });
-        await Bun.sleep(2500);
+  // oxlint-disable-next-line visor/comments
+  // The lock notices it's gone on its next refresh, so the smoke test outlasts that refresh.
+  const locking = spyOn(lockfile, 'lock').mockImplementation((file, lockOptions) =>
+    lock(file, {
+      ...lockOptions,
+      onCompromised: (error) => {
+        lockOptions?.onCompromised?.(error);
+        lost.resolve();
       },
     }),
-  ).rejects.toThrow('install lock was lost');
+  );
+
+  try {
+    await expect(
+      installDesktop({
+        ...options,
+        smokeTest: async () => {
+          await rm(join(options.applications, '.visor-install.lock'), { recursive: true });
+          await lost.promise;
+        },
+      }),
+    ).rejects.toThrow('install lock was lost');
+  } finally {
+    locking.mockRestore();
+  }
+
   expect(await inspectResources(options.destination)).toEqual(previous);
 });
 

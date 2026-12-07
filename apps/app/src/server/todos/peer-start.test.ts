@@ -286,9 +286,6 @@ test('an edit here before sync leaves the run Mac started its own, and a press a
 
   const started = await press(tower, todo);
 
-  // The edit here is the later one, as the owner's would be.
-  await Bun.sleep(5);
-
   const edited = await tower.todos.editTodo(todo.id, {
     title: 'Tidy the whole site',
     notes: '',
@@ -372,7 +369,6 @@ test('a run finished here gives way to the one started on Mac after it', async (
     method: 'POST',
     body: JSON.stringify({ key: here.key, archived: true }),
   });
-  await Bun.sleep(5);
 
   const chosen = await tower.todos.editTodo(todo.id, {
     title: todo.title,
@@ -503,8 +499,6 @@ test('picking another instance and pressing at once starts it there, before any 
     start: { instance: MAC },
     revision: chosen.revision,
   });
-
-  await Bun.sleep(5);
 
   const [copy] = await mac.todos.listTodos();
 

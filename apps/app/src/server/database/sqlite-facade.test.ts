@@ -34,11 +34,14 @@ it('holds a transaction across awaits and queues unrelated reads without blockin
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   let observed = false;
+  let observedInside: boolean | undefined;
 
   const transaction = facade.transaction(async (tx) => {
     await tx.run('INSERT INTO fixture VALUES (?)', 17);
     entered.resolve();
     await release.promise;
+    await tx.get('SELECT 1');
+    observedInside = observed;
   });
 
   await entered.promise;
@@ -49,10 +52,9 @@ it('holds a transaction across awaits and queues unrelated reads without blockin
     return db.query('SELECT value FROM fixture').get();
   });
 
-  await Bun.sleep(10);
-  expect(observed).toBe(false);
   release.resolve();
   await transaction;
+  expect(observedInside).toBe(false);
   expect(await read).toEqual({ value: 17 });
 });
 
@@ -124,7 +126,7 @@ it('cancels queued admission but never releases ownership of a running cancelled
     read = true;
   });
 
-  await Bun.sleep(10);
+  await Bun.sleep(0);
   expect(read).toBe(false);
   release.resolve();
   await Promise.all([operation, next]);
@@ -208,7 +210,8 @@ it('keeps the owner lock until a running transaction settles and the native conn
 
   const closing = fixture.store.close();
 
-  await Bun.sleep(10);
+  await expect(fixture.store.access.run(() => 1)).rejects.toThrow('closed');
+  expect(fixture.store.connection.query('SELECT 1 AS value').get()).toEqual({ value: 1 });
   expect(existsSync(`${fixture.database}.lock`)).toBe(true);
   release.resolve();
   await Promise.all([transaction, closing]);

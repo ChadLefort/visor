@@ -62,10 +62,18 @@ export const sync = (tower: Application, mac: Application, change?: (todo: objec
 
 export const syncBack = (mac: Application, tower: Application) => copy([mac, MAC], [tower, TOWER]);
 
-export const pair = async (now?: () => number) => {
+const alwaysLater = () => {
+  let clock = 0;
+
+  return () => (clock = Math.max(clock + 1, Date.now()));
+};
+
+// oxlint-disable-next-line visor/comments
+// Both instances share one clock that is always later, so no two edits share a moment.
+export const pair = async (now = alwaysLater()) => {
   const { tower: home, mac: there } = await checkouts();
-  const mac = await openMac(there, {}, now ? { now } : {});
-  const tower = await openTower(home, undefined, now ? { now } : {});
+  const mac = await openMac(there, {}, { now });
+  const tower = await openTower(home, undefined, { now });
 
   return { tower, mac };
 };

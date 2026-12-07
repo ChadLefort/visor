@@ -139,7 +139,6 @@ test('keeps the JS heap flat over 500 photo swaps and 500 stream updates', async
   frame,
   openFrame,
 }) => {
-  test.setTimeout(300_000);
   // From midday: the swaps run about 80 minutes of the frame's time, which from the real hour could
   // reach the night, when the frame reloads its page.
   await page.clock.install({ time: Date.parse('2026-11-11T12:00:00Z') });

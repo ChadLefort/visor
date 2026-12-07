@@ -323,7 +323,7 @@ test('removing the orchestrator with its runs takes a moved run and the one carr
     const moved = split.runs.find((run) => run.key === old.key);
     const carrying = split.runs.find((run) => run.key === next.key);
 
-    if (!moved || !carrying) return;
+    if (!moved || !carrying) throw new Error('The split is missing its runs.');
 
     moved.state = 'moved';
     moved.move = {

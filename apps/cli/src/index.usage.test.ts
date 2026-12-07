@@ -80,7 +80,13 @@ beforeEach(() => {
   }
 });
 
+const children = new Set<Bun.Subprocess>();
+
 afterEach(() => {
+  for (const child of children) child.kill();
+
+  children.clear();
+
   try {
     expect(existsSync(join(home, 'helper-called'))).toBe(false);
   } finally {
@@ -88,25 +94,34 @@ afterEach(() => {
   }
 });
 
+// oxlint-disable-next-line visor/comments
+// Spawned without blocking, so a child that hangs runs into the test's own timeout.
+const runBun = async (args: string[], input?: string) => {
+  const child = Bun.spawn([process.execPath, '--no-env-file', '--preload', preload, ...args], {
+    cwd: home,
+    env: { HOME: home, PATH: home, XDG_CONFIG_HOME: home, TZ: 'UTC' },
+    stdin: input === undefined ? 'ignore' : new Blob([input]),
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+
+  children.add(child);
+
+  const [stdout, stderr, status] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+
+  return { stdout, stderr, status };
+};
+
 const run = (input: string, args: string[] = []) =>
-  spawnSync(
-    process.execPath,
-    ['--no-env-file', '--preload', preload, entry, '--ai-usage-json', ...args],
-    {
-      input,
-      cwd: home,
-      env: { HOME: home, PATH: home, XDG_CONFIG_HOME: home, TZ: 'UTC' },
-      encoding: 'utf8',
-      timeout: 8000,
-      maxBuffer: 65_536,
-    },
-  );
+  runBun([entry, '--ai-usage-json', ...args], input);
 
-const unavailable = (family: string) => {
-  const started = Date.now();
-  const result = run(JSON.stringify({ protocolVersion: VERSION, family }));
+const unavailable = async (family: string) => {
+  const result = await run(JSON.stringify({ protocolVersion: VERSION, family }));
 
-  expect(result.error).toBeUndefined();
   expect(result.status).toBe(1);
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toEqual({
@@ -114,13 +129,11 @@ const unavailable = (family: string) => {
     ok: false,
     error: { code: 'USAGE_UNAVAILABLE', message: 'Usage is unavailable.' },
   });
-  expect(Date.now() - started).toBeLessThan(4000);
 };
 
-it("returns the Codex sign-in's account through pi-usage without exposing or changing credentials", () => {
-  const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'openai-codex' }));
+it("returns the Codex sign-in's account through pi-usage without exposing or changing credentials", async () => {
+  const result = await run(JSON.stringify({ protocolVersion: VERSION, family: 'openai-codex' }));
 
-  expect(result.error).toBeUndefined();
   expect(result.status).toBe(0);
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toMatchObject({
@@ -149,10 +162,9 @@ it.each([
     JSON.stringify({ protocolVersion: VERSION, family: 'openai-codex' }),
     ['--usage'],
   ],
-] as const)('rejects %s with only a protocol error', (_name, input, args) => {
-  const result = run(input, [...args]);
+] as const)('rejects %s with only a protocol error', async (_name, input, args) => {
+  const result = await run(input, [...args]);
 
-  expect(result.error).toBeUndefined();
   expect(result.status).toBe(1);
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toEqual({
@@ -163,10 +175,9 @@ it.each([
   expect(readFileSync(authPath, 'utf8')).toBe(credentials);
 });
 
-it("reads Pi's Anthropic sign-in with the token Pi renews and saves, invoking no helpers", () => {
-  const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
+it("reads Pi's Anthropic sign-in with the token Pi renews and saves, invoking no helpers", async () => {
+  const result = await run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
 
-  expect(result.error).toBeUndefined();
   expect(result.status).toBe(0);
   expect(result.stderr).toBe('');
   expect(JSON.parse(result.stdout)).toMatchObject({
@@ -180,20 +191,20 @@ it("reads Pi's Anthropic sign-in with the token Pi renews and saves, invoking no
   });
 });
 
-it('rejects FIFO credentials promptly', () => {
+it('rejects FIFO credentials promptly', async () => {
   rmSync(authPath);
 
   const fifo = spawnSync('/usr/bin/mkfifo', [authPath], { encoding: 'utf8' });
 
   expect(fifo.error).toBeUndefined();
   expect(fifo.status).toBe(0);
-  unavailable('anthropic');
-  unavailable('openai-codex');
+  await unavailable('anthropic');
+  await unavailable('openai-codex');
 });
 
 it.each(['symlink', 'oversize', 'malformed'] as const)(
   'reads no account from %s credentials, without leaking their contents',
-  (kind) => {
+  async (kind) => {
     rmSync(authPath);
 
     if (kind === 'symlink') {
@@ -202,7 +213,7 @@ it.each(['symlink', 'oversize', 'malformed'] as const)(
       writeFileSync(authPath, kind === 'oversize' ? ' '.repeat(262_145) : '{fake-secret');
     }
 
-    const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
+    const result = await run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
 
     expect(result.status).toBe(0);
     expect(result.stdout).not.toMatch(/fake-|globalThis/);
@@ -210,42 +221,29 @@ it.each(['symlink', 'oversize', 'malformed'] as const)(
   },
 );
 
-it('rejects an already aborted query before accessing credentials', () => {
+it('rejects an already aborted query before accessing credentials', async () => {
   chmodSync(authPath, 0o000);
 
-  const result = spawnSync(
-    process.execPath,
-    [
-      '--no-env-file',
-      '--preload',
-      preload,
-      '--eval',
-      `import { queryUsageJson } from ${JSON.stringify(usageModule)};
-      const controller = new AbortController(); controller.abort();
-      try { await queryUsageJson({protocolVersion:${VERSION},family:'openai-codex'},{signal:controller.signal}); process.exit(2); }
-      catch (error) { if (error?.name !== 'AbortError') throw error; console.log('aborted'); }`,
-    ],
-    {
-      cwd: home,
-      env: { HOME: home, PATH: home, XDG_CONFIG_HOME: home },
-      encoding: 'utf8',
-      timeout: 4000,
-    },
-  );
+  const result = await runBun([
+    '--eval',
+    `import { queryUsageJson } from ${JSON.stringify(usageModule)};
+    const controller = new AbortController(); controller.abort();
+    try { await queryUsageJson({protocolVersion:${VERSION},family:'openai-codex'},{signal:controller.signal}); process.exit(2); }
+    catch (error) { if (error?.name !== 'AbortError') throw error; console.log('aborted'); }`,
+  ]);
 
-  expect(result.error).toBeUndefined();
   expect(result.status).toBe(0);
   expect(result.stderr).toBe('');
   expect(result.stdout.trim()).toBe('aborted');
 });
 
-it('reads its config.json in JSON mode and leaves out what it switches off', () => {
+it('reads its config.json in JSON mode and leaves out what it switches off', async () => {
   writeFileSync(
     join(home, 'visor', 'default', 'config.json'),
     JSON.stringify({ ai_usage: { anthropic: false } }),
   );
 
-  const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
+  const result = await run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
 
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual({

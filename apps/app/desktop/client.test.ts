@@ -255,6 +255,9 @@ test('the window follows the instance list from whichever backend answers, until
   const joined = { instances: [...tower.instances, { name: 'M1', url: 'https://m1.example.com' }] };
   const asked: (string | undefined)[] = [];
   const held = Promise.withResolvers<{ list: InstanceList; tag: string }>();
+  const waiting = Promise.withResolvers<void>();
+  const retry = Promise.withResolvers<void>();
+  const following = Promise.withResolvers<void>();
   let found = 0;
 
   const first = {
@@ -273,7 +276,11 @@ test('the window follows the instance list from whichever backend answers, until
     instanceList: async (tag?: string) => {
       asked.push(tag);
 
-      return tag === 'tower' ? { list: joined, tag: 'joined' } : held.promise;
+      if (tag === 'tower') return { list: joined, tag: 'joined' };
+
+      following.resolve();
+
+      return held.promise;
     },
   };
 
@@ -286,15 +293,21 @@ test('the window follows the instance list from whichever backend answers, until
 
       return restarted;
     },
+    () => {
+      waiting.resolve();
+
+      return retry.promise;
+    },
   );
 
   const heard: InstanceList[] = [];
 
   application.followInstances?.((list) => heard.push(list));
-  await Bun.sleep(100);
+  await waiting.promise;
   expect([heard, asked, found]).toEqual([[tower], [undefined, 'tower'], 0]);
 
-  await Bun.sleep(1100);
+  retry.resolve();
+  await following.promise;
   expect([heard, asked, found]).toEqual([
     [tower, joined],
     [undefined, 'tower', 'tower', 'joined'],

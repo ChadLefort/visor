@@ -145,10 +145,12 @@ test('never shows a photo that has not loaded, and skips one that fails', async 
   frame,
   openFrame,
 }) => {
-  test.setTimeout(60_000);
   await page.addInitScript(() => {
     const seen: string[] = [];
     const fronts = new Set<string>();
+    // oxlint-disable-next-line visor/comments
+    // Taken before the test's clock replaces it, so every frame the screen draws gets looked at.
+    const nextFrame = requestAnimationFrame.bind(window);
 
     Object.assign(window, { unloaded: seen, fronts });
 
@@ -171,18 +173,29 @@ test('never shows a photo that has not loaded, and skips one that fails', async 
 
       if (front) fronts.add(front);
 
-      requestAnimationFrame(check);
+      nextFrame(check);
     };
 
-    requestAnimationFrame(check);
+    nextFrame(check);
   });
+  // oxlint-disable-next-line visor/comments
+  // Noon where the tests run, so the night clock stays away.
+  await page.clock.install({ time: new Date('2026-11-11T12:00:05') });
   frame.push('photos', fixturePhotos(5, 'album', ['one', 'missing-a', 'slow-b']));
   await openFrame();
   await photoShown(page);
 
   const fronts = (): Promise<string[]> => page.evaluate(() => [...Reflect.get(window, 'fronts')]);
 
-  await expect.poll(fronts, { timeout: 30_000 }).toContain('/api/frame/photos/slow-b');
+  // oxlint-disable-next-line visor/comments
+  // Loads take real time, so the frame's moves on a turn at a time until the slow photo has had its.
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(5000);
+
+      return fronts();
+    })
+    .toContain('/api/frame/photos/slow-b');
   expect(await fronts()).not.toContain('/api/frame/photos/missing-a');
   expect(await page.evaluate(() => (window as unknown as { unloaded: string[] }).unloaded)).toEqual(
     [],

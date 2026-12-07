@@ -184,7 +184,9 @@ const remove = async (world: World, index: number) => {
   const record = (await world.records.todos.read(SELF)).find(({ id }) => id === todo.id);
   const answer = await call(world, `${todo.id}/delete`, { revision: todo.revision });
 
-  if (!answer.ok || !record) return;
+  if (!answer.ok) return;
+
+  if (!record) throw new Error(`${todo.id} has no linked record to bring back.`);
 
   world.deleted.push(record);
   world.away.add(todo.id);
@@ -194,7 +196,11 @@ const remove = async (world: World, index: number) => {
 const bringBack = async (world: World) => {
   const record = world.deleted.pop();
 
-  if (!record?.value || typeof record.value !== 'object') return;
+  if (!record) return;
+
+  if (!record.value || typeof record.value !== 'object') {
+    throw new Error(`${record.id} was deleted without its todo.`);
+  }
 
   const later = new Date(Date.now() + 60_000).toISOString();
 
