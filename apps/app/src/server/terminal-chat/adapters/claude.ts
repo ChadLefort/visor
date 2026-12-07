@@ -278,7 +278,7 @@ const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParse
 
   if (switchedModel) recordClaudeModel(switchedModel, entry.timestamp, state);
 
-  recordThinkingLevel(state, parseClaudeEffort(rawText));
+  recordThinkingLevel(state, parseClaudeEffort(rawText), entry.timestamp);
 
   // Claude Code tells the model a background task ended in a user entry of its own, as XML whose
   // summary reads like `Agent "Fix the build" finished`.
@@ -429,14 +429,34 @@ export const parseClaudeTranscript = (
   return resolved.artifacts.length > 0 ? { ...parsed, artifacts: resolved.artifacts } : parsed;
 };
 
+const ModelSettingsSchema = z.looseObject({
+  modelSettings: z.catch(
+    z.optional(z.record(z.string(), z.looseObject({ effortLevel: z.optional(z.unknown()) }))),
+    undefined,
+  ),
+});
+
+// oxlint-disable-next-line visor/comments
+// `/effort` saves its level per model under `modelSettings`, where sessions on that model start, and
+// older versions kept one top-level `effortLevel`. A level set mid-turn reaches only this file.
+const claudeEffortSettings = (model: string | undefined) => (raw: string) => {
+  const fields = jsonSettings('effortLevel')(raw);
+  const key = model?.replace(/\[1m\]$/i, '').replace(/-\d{8}$/, '');
+  const byModel = ModelSettingsSchema.safeParse(JSON.parse(raw)).data?.modelSettings;
+
+  const saved =
+    key && byModel && Object.hasOwn(byModel, key) ? byModel[key]?.effortLevel : undefined;
+
+  return saved === undefined ? fields : { ...fields, thinkingLevel: saved };
+};
+
 const enrichClaude = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> =>
-  // `/effort` saves its level as `effortLevel`, which every session then starts at.
   applyLiveSettings(
     parsed,
-    await readLiveSettings(claudeSettingsPath(context.home), jsonSettings('effortLevel')),
+    await readLiveSettings(claudeSettingsPath(context.home), claudeEffortSettings(parsed.model)),
   );
 
 const readAgentMeta = metaByModification(async (metaPath: string) => {

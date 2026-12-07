@@ -33,6 +33,7 @@ export type ParsedTranscript = {
   artifacts?: ClaudeArtifact[];
   tools: LiveTool[];
   thinkingLevel?: ThinkingLevel;
+  lastThinkingAtMs?: number;
   model?: string;
   lastModelAtMs?: number;
   contextTokens?: number;

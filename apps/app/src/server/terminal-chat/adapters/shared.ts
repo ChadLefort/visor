@@ -35,6 +35,7 @@ export type TranscriptParseState = {
   openTools: Map<string, OpenTool>;
   pendingImages: PendingLocalImage[];
   thinkingLevel?: ThinkingLevel;
+  lastThinkingAtMs?: number;
   model?: string;
   lastModelAtMs?: number;
   contextTokens?: number;
@@ -135,7 +136,12 @@ export const applyLiveSettings = (
   const lastModelAtMs = parsed.lastModelAtMs ?? 0;
   const newer = !parsed.model || (lastModelAtMs > 0 && live.mtimeMs > lastModelAtMs);
   const model = live.model && newer ? live.model : parsed.model;
-  const thinkingLevel = parsed.thinkingLevel ?? live.thinkingLevel;
+  const thinkingAtMs = parsed.lastThinkingAtMs ?? 0;
+
+  const thinkingLevel =
+    thinkingAtMs > 0 && live.mtimeMs > thinkingAtMs
+      ? (live.thinkingLevel ?? parsed.thinkingLevel)
+      : (parsed.thinkingLevel ?? live.thinkingLevel);
 
   return { ...parsed, ...(model ? { model } : {}), ...(thinkingLevel ? { thinkingLevel } : {}) };
 };
@@ -144,10 +150,18 @@ export const recordThought = (state: TranscriptParseState, id: string, thought: 
   state.messages.push({ id, role: 'assistant', text: '', thinking: thought });
 };
 
-export const recordThinkingLevel = (state: TranscriptParseState, value: unknown) => {
+export const recordThinkingLevel = (
+  state: TranscriptParseState,
+  value: unknown,
+  timestamp?: unknown,
+) => {
   if (typeof value !== 'string') return;
 
   state.thinkingLevel = ThinkingLevelSchema.safeParse(value).data;
+
+  const ts = parseTimestampMs(timestamp);
+
+  if (state.thinkingLevel && ts > 0) state.lastThinkingAtMs = ts;
 };
 
 export const createParseState = (): TranscriptParseState => ({
@@ -231,6 +245,7 @@ export const finishParsedTranscript = (
     ...(state.contextTokens !== undefined ? { contextTokens: state.contextTokens } : {}),
     ...(state.contextWindow !== undefined ? { contextWindow: state.contextWindow } : {}),
     ...(state.thinkingLevel ? { thinkingLevel: state.thinkingLevel } : {}),
+    ...(state.lastThinkingAtMs ? { lastThinkingAtMs: state.lastThinkingAtMs } : {}),
     ...(question ? { question } : {}),
     ...(pendingImages.length > 0 ? { pendingImages } : {}),
   };

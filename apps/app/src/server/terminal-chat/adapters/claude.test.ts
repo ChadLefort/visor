@@ -330,7 +330,7 @@ describe('parseClaudeTranscript', () => {
     }
   });
 
-  test('starts at the effort Claude saves as its default until the transcript sets one', async () => {
+  test('starts at the effort Claude saves for the model until the transcript sets a newer one', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-claude-effort-'));
 
     try {
@@ -347,6 +347,49 @@ describe('parseClaudeTranscript', () => {
       expect(
         (await claudeAdapter.enrich?.({ ...empty, thinkingLevel: 'low' }, context))?.thinkingLevel,
       ).toBe('low');
+
+      await writeFile(
+        join(home, '.claude', 'settings.json'),
+        JSON.stringify({
+          effortLevel: 'xhigh',
+          modelSettings: { 'claude-opus-5-5': { effortLevel: 'high' } },
+        }),
+      );
+
+      const opus = { ...empty, model: 'claude-opus-5-5' };
+
+      expect((await claudeAdapter.enrich?.(opus, context))?.thinkingLevel).toBe('high');
+      expect(
+        (await claudeAdapter.enrich?.({ ...opus, model: 'claude-sonnet-5-5' }, context))
+          ?.thinkingLevel,
+      ).toBe('xhigh');
+      expect(
+        (
+          await claudeAdapter.enrich?.(
+            { ...opus, thinkingLevel: 'low', lastThinkingAtMs: Date.now() + 60_000 },
+            context,
+          )
+        )?.thinkingLevel,
+      ).toBe('low');
+
+      const olderAnswer = parseClaudeTranscript(
+        jsonl({
+          type: 'user',
+          uuid: 'e1',
+          timestamp: '2020-01-01T00:00:00.000Z',
+          message: {
+            role: 'user',
+            content:
+              '<local-command-stdout>Set effort level to low (this session only)</local-command-stdout>',
+          },
+        }),
+        60,
+      );
+
+      expect(
+        (await claudeAdapter.enrich?.({ ...olderAnswer, model: 'claude-opus-5-5' }, context))
+          ?.thinkingLevel,
+      ).toBe('high');
     } finally {
       await rm(home, { recursive: true, force: true });
     }
