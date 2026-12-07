@@ -142,12 +142,9 @@ final class ScreenshotWalk: DemoTestCase {
 
     for row in ["Chell Johnson", "Action button", "Notifications", "Voice", "Models", "Workflow", "Projects", "Memory"]
     {
-      let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+      let cell = app.cells.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
 
-      XCTAssertTrue(cell.waitForExistence(timeout: 3), "Settings has no \(row)")
-
-      if !cell.isHittable { app.swipeUp() }
-
+      XCTAssertTrue(reveal(cell), "Settings has no \(row)")
       cell.tap()
 
       let back = app.navigationBars.buttons.firstMatch

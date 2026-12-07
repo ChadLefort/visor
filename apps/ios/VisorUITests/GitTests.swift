@@ -285,7 +285,10 @@ final class GitTests: DemoTestCase {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
     app.launch()
 
-    app.buttons["Git"].firstMatch.tap()
+    let git = app.buttons["Git"].firstMatch
+
+    XCTAssertTrue(git.waitForExistence(timeout: 15))
+    git.tap()
     show("Changes", in: "conversation-panel-tab")
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
     app.buttons["More"].firstMatch.tap()

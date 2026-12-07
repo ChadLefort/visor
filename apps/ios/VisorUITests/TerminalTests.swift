@@ -54,11 +54,19 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(reveal(reset))
     reset.tap()
 
-    for _ in 0..<3 where !escape.isHittable { app.swipeDown() }
+    let bar = app.navigationBars["Terminal"]
+
+    // oxlint-disable-next-line visor/comments
+    // XCUITest calls a row under the status bar hittable, and a tap there scrolls the list to the top instead.
+    for _ in 0..<3 where !escape.exists || escape.frame.minY < bar.frame.maxY { app.swipeDown() }
 
     XCTAssertTrue(waitUntil(escape, "value == 'Scrolls'"))
     escape.tap()
-    app.buttons["Pin left"].firstMatch.tap()
+
+    let pin = app.buttons["Pin left"].firstMatch
+
+    XCTAssertTrue(hittable(pin), "Escape's menu never opened")
+    pin.tap()
     XCTAssertTrue(waitUntil(escape, "value == 'Pinned left'"), "Escape didn't move to the left")
     shot("terminal-settings")
     XCTAssertTrue(reveal(reset))

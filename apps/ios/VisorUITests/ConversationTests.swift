@@ -374,9 +374,9 @@ final class ConversationTests: DemoTestCase {
       app.typeText(question)
       app.buttons["Send"].firstMatch.tap()
 
-      let reply = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Noted: \"\(question)"))
+      let reply = labelled("Noted: \"\(question)")
 
-      XCTAssertTrue(reply.firstMatch.waitForExistence(timeout: 20))
+      XCTAssertTrue(reply.waitForExistence(timeout: 20))
       visit("visor://chat/TEST-428")
       // Asking the app for an element redraws the rows, so nothing can be waited on before the pixels
       // are taken: the transcript gets a fixed while to open.
@@ -385,7 +385,7 @@ final class ConversationTests: DemoTestCase {
 
       let screen = XCUIScreen.main.screenshot().image
 
-      XCTAssertTrue(reply.firstMatch.waitForExistence(timeout: 5))
+      XCTAssertTrue(reply.waitForExistence(timeout: 5))
 
       let top = app.navigationBars.firstMatch.frame.maxY
 
