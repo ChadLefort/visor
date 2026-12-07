@@ -107,7 +107,7 @@ private struct SiteLink: View {
     if site.address == nil {
       SiteRow(site: site, running: running).opacity(0.6).cardRowSurface()
     } else {
-      NavigationLink(value: Route.site(site, .phone)) {
+      NavigationLink(value: Route.site(site)) {
         HStack {
           SiteRow(site: site, running: running)
           Spacer()
@@ -165,7 +165,9 @@ struct SiteActions: View {
   let site: Site
 
   var body: some View {
-    Button("Open as Desktop", systemImage: "desktopcomputer") { app.path.append(.site(site, .desktop)) }
+    let other: SiteLayout = SiteLayout.remembered == .desktop ? .phone : .desktop
+
+    Button("Open as \(other.title)", systemImage: other.symbol) { app.path.append(.site(site, other)) }
 
     if let address = site.address {
       Button("Copy address", systemImage: "doc.on.doc") { UIPasteboard.general.url = site.shareable(address) }

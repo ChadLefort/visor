@@ -109,7 +109,7 @@ final class PinnedBarsTests: DemoTestCase {
 
   func testBrowserBar() {
     eachTheme { arguments, theme in
-      visit("visor://browser", arguments)
+      visit("visor://browser", arguments + ["-siteLayout", "phone"])
 
       let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
 

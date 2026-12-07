@@ -25,7 +25,7 @@ enum Route: Hashable {
   case settings
   case servers
   case sites
-  case site(Site, SiteLayout)
+  case site(Site, SiteLayout? = nil)
   case newPage
   case server(String, String)
   case editor(CodeDirectory, String)
@@ -75,7 +75,7 @@ extension AppModel {
       await sites.load(client)
 
       if let (site, address) = Site.listed(url, in: sites.listed) {
-        path.append(.site(site.at(address), .phone))
+        path.append(.site(site.at(address)))
       } else {
         await UIApplication.shared.open(url)
       }

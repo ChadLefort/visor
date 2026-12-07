@@ -21,6 +21,7 @@ enum AppPreferences {
   static let whisperModel = "whisperModel"
   static let siteRecents = "siteRecents"
   static let siteScreen = "siteScreen"
+  static let siteLayout = "siteLayout"
   static let openDirectories = "codeOpenFolders"
   static let shownInstance = "shownInstance"
 }

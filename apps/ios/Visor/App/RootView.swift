@@ -605,7 +605,7 @@ struct RouteScreen: View {
     case .server(let id, let name): ServerDetailView(id: id, name: name)
     case .sites: SitesView()
     case .site(let site, let layout): SiteScreen(site: site, layout: layout)
-    case .newPage: SiteScreen(site: nil, layout: .phone)
+    case .newPage: SiteScreen(site: nil, layout: nil)
     case .editor(let directory, let path): EditorScreen(directory: directory, path: path)
     case .terminal(let id, let member): TerminalScreen.shell(id, on: member)
     case .terminals: TerminalsView()

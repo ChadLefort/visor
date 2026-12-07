@@ -2,8 +2,9 @@ import XCTest
 
 final class SitesTests: DemoTestCase {
   // oxlint-disable-next-line visor/comments
-  /// The size a phone picks for Desktop stays in its defaults, so a test that reads the first one says it.
+  /// The layout and size a phone picks stay in its defaults, so a test that reads the first one says it.
   private static let standardScreen = ["-siteScreen", "1440x900"]
+  private static let phoneLayout = ["-siteLayout", "phone"]
   private var page: XCUIElement { app.webViews.firstMatch }
 
   private func text(_ label: String) -> XCUIElement {
@@ -18,6 +19,7 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(site.waitForExistence(timeout: 20))
     shot("sites-list")
     site.tap()
+    pick("Phone")
 
     let logOn = page.buttons["Log on"]
 
@@ -35,10 +37,18 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(waitUntil(timeout: 15) { self.reading("Width") == "1440" }, "The page measured \(reading("Width"))")
     XCTAssertEqual(reading("Height"), "900")
     shot("sites-desktop")
+
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(site.waitForExistence(timeout: 10))
+    site.tap()
+    XCTAssertTrue(waitUntil(timeout: 15) { self.reading("Width") == "1440" }, "It reopened \(reading("Width")) wide")
+
+    pick("Phone")
+    XCTAssertTrue(waitUntil(timeout: 15) { !["", "1440"].contains(self.reading("Width")) }, "Phone stayed 1440 wide")
   }
 
   func testZoomsIntoADesktopScreenAndScrollsPastItsEdge() {
-    visit("visor://browser")
+    visit("visor://browser", Self.phoneLayout)
 
     let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
 
@@ -62,6 +72,11 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(waitUntil { abs(self.page.frame.width - 1920) < 1 }, "The screen showed \(page.frame.width) wide")
     shot("sites-desktop-zoomed")
 
+    let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+
+    for _ in 0..<4 { left.press(forDuration: 0.05, thenDragTo: left.withOffset(CGVector(dx: 320, dy: 0))) }
+    XCTAssertTrue(fit.exists, "A drag across the zoomed screen went back")
+
     let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
     let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
 
@@ -81,6 +96,14 @@ final class SitesTests: DemoTestCase {
 
     pick("1440 × 900")
     XCTAssertTrue(waitUntil(timeout: 15) { self.reading("Width") == "1440" }, "The page measured \(reading("Width"))")
+
+    page.doubleTap()
+    XCTAssertTrue(fit.waitForExistence(timeout: 5))
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(site.waitForExistence(timeout: 10))
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+      .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+    XCTAssertTrue(site.waitForNonExistence(timeout: 5), "Swiping back stayed off after leaving a zoomed screen")
   }
 
   func testTypesAnAddressThenEditsItFromThePill() throws {

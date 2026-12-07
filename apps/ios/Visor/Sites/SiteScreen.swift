@@ -6,9 +6,9 @@ struct SiteScreen: View {
   let site: Site?
   @State private var browser: SiteBrowser
 
-  init(site: Site?, layout: SiteLayout) {
+  init(site: Site?, layout: SiteLayout?) {
     self.site = site
-    _browser = State(initialValue: SiteBrowser(site: site, start: site?.address, layout: layout))
+    _browser = State(initialValue: SiteBrowser(site: site, start: site?.address, layout: layout ?? .remembered))
   }
 
   var body: some View {
@@ -100,6 +100,7 @@ private struct SitePage: View {
         ToolbarItem(placement: .principal) { SiteTitle(browser: browser) }
         ToolbarItem(placement: .topBarTrailing) { menu }
       }
+      .onChange(of: browser.layout) { _, layout in SiteLayout.remembered = layout }
       .onChange(of: browser.site, initial: true) { _, site in
         if let site { app.sites.remember(site) }
       }
@@ -126,7 +127,7 @@ private struct SitePage: View {
 
       Picker("Layout", systemImage: "rectangle.on.rectangle", selection: $browser.layout) {
         ForEach(SiteLayout.allCases, id: \.self) { layout in
-          Label(layout.title, systemImage: layout == .desktop ? "desktopcomputer" : "iphone").tag(layout)
+          Label(layout.title, systemImage: layout.symbol).tag(layout)
         }
       }
 

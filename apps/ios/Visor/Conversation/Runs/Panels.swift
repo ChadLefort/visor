@@ -230,7 +230,7 @@ struct TicketDetailsView: View {
               ForEach(sites) { site in
                 if let address = site.address {
                   open(
-                    site.name, Image(systemName: "globe"), address, page: .site(site, .phone), tint: Palette.teal)
+                    site.name, Image(systemName: "globe"), address, page: .site(site), tint: Palette.teal)
                 }
               }
               if let url = external?.repository.available, url != external?.github.available {

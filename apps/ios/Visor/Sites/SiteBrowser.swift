@@ -13,6 +13,18 @@ enum SiteLayout: String, CaseIterable, Hashable {
     }
   }
 
+  var symbol: String {
+    switch self {
+    case .phone: "iphone"
+    case .desktop: "desktopcomputer"
+    }
+  }
+
+  static var remembered: SiteLayout {
+    get { UserDefaults.standard.string(forKey: AppPreferences.siteLayout).flatMap(SiteLayout.init) ?? .phone }
+    set { UserDefaults.standard.set(newValue.rawValue, forKey: AppPreferences.siteLayout) }
+  }
+
   var contentMode: WKWebpagePreferences.ContentMode {
     switch self {
     case .phone: .mobile

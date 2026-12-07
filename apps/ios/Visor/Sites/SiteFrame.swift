@@ -36,6 +36,7 @@ final class SiteFrame: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate
   private var refit = true
   private var watching: [NSKeyValueObservation] = []
   private var previewing: Task<Void, Never>?
+  private weak var held: UINavigationController?
 
   init(web: WKWebView, desktop: DesktopZoom) {
     self.web = web
@@ -94,6 +95,11 @@ final class SiteFrame: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate
     }
 
     publish()
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    holdSwipesBack()
   }
 
   override func safeAreaInsetsDidChange() {
@@ -161,6 +167,7 @@ final class SiteFrame: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate
       insertSubview(web, belowSubview: zoom)
       web.scrollView.contentInsetAdjustmentBehavior = .automatic
       desktop.zoomedIn = false
+      holdSwipesBack()
       setNeedsLayout()
 
       return
@@ -193,7 +200,36 @@ final class SiteFrame: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate
     guard desktop.zoomedIn != zoomedIn else { return }
 
     desktop.zoomedIn = zoomedIn
+    holdSwipesBack()
     refreshPreview()
+  }
+
+  // oxlint-disable-next-line visor/comments
+  // Zoomed in, a drag past the screen's edge would go back instead, through WebKit's edge swipe or the swipe iOS 26
+  // takes anywhere on a navigation stack's content. The stack is kept, since a popped screen has none to give back.
+  private func holdSwipesBack() {
+    let hold = desktop.zoomedIn && window != nil
+
+    web.allowsBackForwardNavigationGestures = !hold
+
+    if hold, held == nil { held = owner?.navigationController }
+
+    held?.interactivePopGestureRecognizer?.isEnabled = !hold
+    held?.interactiveContentPopGestureRecognizer?.isEnabled = !hold
+
+    if !hold { held = nil }
+  }
+
+  private var owner: UIViewController? {
+    var responder = next
+
+    while let current = responder {
+      if let controller = current as? UIViewController { return controller }
+
+      responder = current.next
+    }
+
+    return nil
   }
 
   private func refreshPreview(after delay: Duration = .zero) {

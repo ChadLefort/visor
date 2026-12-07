@@ -11,7 +11,7 @@ struct SiteChips: View {
     WrappingRow(spacing: 6) {
       ForEach(sites) { site in
         Button {
-          app.path.append(.site(site, .phone))
+          app.path.append(.site(site))
         } label: {
           HStack(spacing: 5) {
             Circle().fill(Palette.green).frame(width: 6, height: 6)
