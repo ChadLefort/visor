@@ -1,6 +1,9 @@
 import XCTest
 
 final class SitesTests: DemoTestCase {
+  // oxlint-disable-next-line visor/comments
+  /// The size a phone picks for Desktop stays in its defaults, so a test that reads the first one says it.
+  private static let standardScreen = ["-siteScreen", "1440x900"]
   private var page: XCUIElement { app.webViews.firstMatch }
 
   private func text(_ label: String) -> XCUIElement {
@@ -8,7 +11,7 @@ final class SitesTests: DemoTestCase {
   }
 
   func testSignsInAndSwitchesToTheDesktopLayout() {
-    visit("visor://browser")
+    visit("visor://browser", Self.standardScreen)
 
     let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
 
@@ -30,7 +33,54 @@ final class SitesTests: DemoTestCase {
     app.buttons["More"].tap()
     app.buttons["Desktop"].tap()
     XCTAssertTrue(waitUntil(timeout: 15) { self.reading("Width") == "1440" }, "The page measured \(reading("Width"))")
+    XCTAssertEqual(reading("Height"), "900")
     shot("sites-desktop")
+  }
+
+  func testZoomsIntoADesktopScreenAndScrollsPastItsEdge() {
+    visit("visor://browser")
+
+    let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
+
+    XCTAssertTrue(site.waitForExistence(timeout: 20))
+    site.tap()
+    XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
+    page.buttons["Log on"].tap()
+    XCTAssertTrue(text("Chamber board").waitForExistence(timeout: 15))
+    pick("Desktop")
+    pick("1920 × 1080")
+    XCTAssertTrue(waitUntil(timeout: 15) { self.reading("Width") == "1920" }, "The page measured \(reading("Width"))")
+    XCTAssertEqual(reading("Height"), "1080")
+
+    let whole = page.frame
+    let fit = app.buttons["Fit"]
+
+    XCTAssertLessThan(whole.width, app.frame.width + 1)
+    XCTAssertFalse(fit.exists)
+    page.doubleTap()
+    XCTAssertTrue(fit.waitForExistence(timeout: 5))
+    XCTAssertTrue(waitUntil { abs(self.page.frame.width - 1920) < 1 }, "The screen showed \(page.frame.width) wide")
+    shot("sites-desktop-zoomed")
+
+    let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+    let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+
+    high.press(forDuration: 0.05, thenDragTo: high.withOffset(CGVector(dx: 0, dy: 500)))
+    XCTAssertEqual(reading("Scrolled"), "0")
+
+    let top = page.frame.minY
+
+    low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: 0, dy: -600)))
+    XCTAssertLessThan(page.frame.minY, top - 1, "The screen didn't move before the page")
+    XCTAssertTrue(
+      waitUntil { (Int(self.reading("Scrolled")) ?? 0) > 0 }, "The page didn't scroll past the screen's edge")
+
+    fit.tap()
+    XCTAssertTrue(fit.waitForNonExistence(timeout: 5))
+    XCTAssertTrue(waitUntil { abs(self.page.frame.width - whole.width) < 1 }, "Fit showed \(page.frame.width) wide")
+
+    pick("1440 × 900")
+    XCTAssertTrue(waitUntil(timeout: 15) { self.reading("Width") == "1440" }, "The page measured \(reading("Width"))")
   }
 
   func testTypesAnAddressThenEditsItFromThePill() throws {
@@ -148,6 +198,15 @@ final class SitesTests: DemoTestCase {
     shot("browser-list-clear")
     confirm()?.tap()
     XCTAssertTrue(waitUntil { !recent.exists })
+  }
+
+  private func pick(_ item: String) {
+    app.buttons["More"].tap()
+
+    let choice = app.buttons[item]
+
+    XCTAssertTrue(choice.waitForExistence(timeout: 5))
+    choice.tap()
   }
 
   private func row(_ title: String) -> XCUIElement {

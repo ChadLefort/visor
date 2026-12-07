@@ -31,6 +31,8 @@ extension AppModel {
 
 private struct SitePage: View {
   @Environment(AppModel.self) private var app
+  @AppStorage(AppPreferences.siteScreen) private var screen = DesktopScreen.standard
+  @State private var desktop = DesktopZoom()
   @Bindable var browser: SiteBrowser
   let client: VisorClient
 
@@ -38,7 +40,16 @@ private struct SitePage: View {
     // The page runs under the glass bar, which blurs it at the scroll edge, while what's laid over it
     // keeps to the screen's safe area.
     Color.clear
-      .background { SiteWebView(browser: browser, client: client, linkedHosts: app.group.hosts).ignoresSafeArea() }
+      .background {
+        SiteWebView(
+          browser: browser, client: client, linkedHosts: app.group.hosts, desktop: desktop,
+          screen: browser.layout == .desktop ? screen.size : nil
+        )
+        .ignoresSafeArea()
+      }
+      .overlay {
+        if browser.layout == .desktop { DesktopControls(desktop: desktop) }
+      }
       .overlay {
         if let problem = browser.problem {
           ContentUnavailableView {
@@ -116,6 +127,12 @@ private struct SitePage: View {
       Picker("Layout", systemImage: "rectangle.on.rectangle", selection: $browser.layout) {
         ForEach(SiteLayout.allCases, id: \.self) { layout in
           Label(layout.title, systemImage: layout == .desktop ? "desktopcomputer" : "iphone").tag(layout)
+        }
+      }
+
+      if browser.layout == .desktop {
+        Picker("Screen", systemImage: "display", selection: $screen) {
+          ForEach(DesktopScreen.allCases, id: \.self) { Text($0.title).tag($0) }
         }
       }
 

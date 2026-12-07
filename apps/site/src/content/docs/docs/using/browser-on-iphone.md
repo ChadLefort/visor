@@ -17,10 +17,10 @@ Type or paste any URL to open an unlisted page. Worktree dev servers also show a
 
 ## Phone and Desktop
 
-The browser bar shows the tappable address and a `...` menu holding **Back**, **Forward**, **Reload**, **New** (to clear and show running or recent sites), the Phone/Desktop layout switch, **Copy address**, and **Open in Safari**:
+The browser bar shows the tappable address and a `...` menu holding **Back**, **Forward**, **Reload**, **New** (to clear and show running or recent sites), the Phone/Desktop layout switch, the desktop screen size, **Copy address**, and **Open in Safari**:
 
 - **Phone** loads the mobile layout.
-- **Desktop** requests the desktop layout scaled to fit; pinch to zoom.
+- **Desktop** gives the page a desktop screen, 1440 × 900 unless you pick 1280 × 800 or 1920 × 1080 under **Screen**. The phone remembers the last size picked. The whole screen shows first; pinch or double tap to zoom in up to 100%. Zoomed in, a drag moves around the screen and then scrolls the page at its edge, a map in the corner shows where you are, and **Fit** shows the whole screen again.
 
 Load failures show an error message, and HTTP error responses appear in a top banner.
 

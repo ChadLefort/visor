@@ -41,47 +41,12 @@ enum SiteLog {
 
 }
 
-final class SiteFrame: UIView {
-  static let desktopWidth: CGFloat = 1440
-
-  let web: WKWebView
-  var desktop = false {
-    didSet { if desktop != oldValue { setNeedsLayout() } }
-  }
-
-  init(web: WKWebView) {
-    self.web = web
-    super.init(frame: .zero)
-    addSubview(web)
-  }
-
-  @available(*, unavailable)
-  required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
-
-  override func layoutSubviews() {
-    super.layoutSubviews()
-
-    // The phone layout runs under the glass bar and insets itself; a scaled page would scale those
-    // insets too, so the desktop one starts below the bar instead.
-    let area = desktop ? bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top, left: 0, bottom: 0, right: 0)) : bounds
-    let scale = desktop && area.width > 0 ? area.width / Self.desktopWidth : 1
-
-    web.transform = .identity
-    web.bounds = CGRect(x: 0, y: 0, width: area.width / scale, height: area.height / scale)
-    web.center = CGPoint(x: area.midX, y: area.midY)
-    web.transform = CGAffineTransform(scaleX: scale, y: scale)
-  }
-
-  override func safeAreaInsetsDidChange() {
-    super.safeAreaInsetsDidChange()
-    setNeedsLayout()
-  }
-}
-
 struct SiteWebView: UIViewRepresentable {
   let browser: SiteBrowser
   let client: VisorClient
   let linkedHosts: Set<String>
+  let desktop: DesktopZoom
+  let screen: CGSize?
 
   final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     let browser: SiteBrowser
@@ -237,15 +202,16 @@ struct SiteWebView: UIViewRepresentable {
     #endif
     browser.attach(web, client: client, linkedHosts: linkedHosts)
 
-    let frame = SiteFrame(web: web)
+    let frame = SiteFrame(web: web, desktop: desktop)
 
     frame.backgroundColor = UIColor(Palette.bg)
+    frame.screen = screen
 
     return frame
   }
 
   func updateUIView(_ frame: SiteFrame, context: Context) {
-    frame.desktop = browser.layout == .desktop
+    frame.screen = screen
   }
 
   static func dismantleUIView(_ frame: SiteFrame, coordinator: Coordinator) {

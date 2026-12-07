@@ -11,7 +11,7 @@ const SESSION = 'chamber-session';
 const STYLE = `*{box-sizing:border-box}
 body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1f2328;background:#f4f5f7}
 header{display:flex;justify-content:space-between;padding:14px 24px;background:#fff;border-bottom:1px solid #e1e4e8}
-main{padding:24px}
+main{padding:24px;min-height:200vh}
 .wide{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;min-width:1100px}
 .wide section{padding:16px;background:#fff;border:1px solid #e1e4e8;border-radius:12px}
 @media (max-width:720px){.wide{grid-template-columns:1fr;min-width:0}}
@@ -21,7 +21,14 @@ const SCRIPT = (
   api: string,
 ) => `const show = (id, text) => { document.getElementById(id).textContent = text; };
 show('cookie', document.cookie || '(none)');
-show('width', String(window.innerWidth));
+const measure = () => {
+  show('width', String(window.innerWidth));
+  show('height', String(window.innerHeight));
+};
+measure();
+window.addEventListener('resize', measure);
+window.addEventListener('scroll', () => show('scrolled', String(Math.round(window.scrollY))));
+show('scrolled', '0');
 show('agent', navigator.userAgent);
 const login = new XMLHttpRequest();
 login.open('POST', '${api}/login');
@@ -53,7 +60,7 @@ const OBSERVATION =
   '<style>body{background:#0d1117;color:#e6edf3}header{background:#161b22;border-color:#30363d}a{color:#58a6ff}</style><h1>Observation deck</h1><p>The lights are dimmed for testing.</p>';
 
 const BOARD =
-  '<h1>Chamber board</h1><div class="wide"><section><h2>Cookie</h2><code id="cookie"></code></section><section><h2>API</h2><p id="api">loading</p></section><section><h2>Width</h2><p id="width"></p></section><section><h2>Agent</h2><code id="agent"></code></section></div><script src="/assets/app.js"></script>';
+  '<h1>Chamber board</h1><div class="wide"><section><h2>Cookie</h2><code id="cookie"></code></section><section><h2>API</h2><p id="api">loading</p></section><section><h2>Width</h2><p id="width"></p></section><section><h2>Height</h2><p id="height"></p></section><section><h2>Scrolled</h2><p id="scrolled"></p></section><section><h2>Agent</h2><code id="agent"></code></section></div><script src="/assets/app.js"></script>';
 
 const signedIn = (request: Request) =>
   (request.headers.get('cookie') ?? '').split(/;\s*/).includes(`${SESSION}=chell`);
