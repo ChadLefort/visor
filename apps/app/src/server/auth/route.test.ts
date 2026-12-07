@@ -89,6 +89,14 @@ it('the session says when there is a photo, and its version changes when it does
   expect(await version()).toBeUndefined();
 });
 
+it('sign-out clears the browser cache so long-cached pictures go with the session', async () => {
+  const f = await fixture();
+  const response = await f.send('/api/auth/sign-out', {});
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get('Clear-Site-Data')).toBe('"cache"');
+});
+
 it('reports profile storage failures without changing the saved name', async () => {
   const f = await fixture();
 

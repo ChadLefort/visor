@@ -5,7 +5,11 @@ import { splitChanges } from '@visor/shared/streams/snapshot-patch';
 import type { HeldValue } from '@visor/shared/streams/snapshot-patch';
 import * as z from 'zod/mini';
 
-import { openEventStream, refetchUnlessStreamed } from '~/web/data/event-stream';
+import {
+  openEventStream,
+  refetchUnlessStreamed,
+  withImageRefsFetch,
+} from '~/web/data/event-stream';
 
 const present = z.unknown().check(z.refine(Boolean));
 
@@ -544,4 +548,22 @@ test('an entries event sets its own query, and each connection starts the family
   expect(client.getQueryData(['entry', 'b'])).toEqual({ id: 'b', on: true });
 
   close();
+});
+
+test('multiplex stream opens carry the X-Visor-Images opt-in header alongside existing headers', async () => {
+  let seen: Headers | undefined;
+
+  const fetcher = withImageRefsFetch(async (_url, init) => {
+    seen = new Headers(init?.headers);
+
+    return new Response(null, { status: 200 });
+  });
+
+  await fetcher('/api/streams/session-1/open', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  expect(seen?.get('x-visor-images')).toBe('refs');
+  expect(seen?.get('content-type')).toBe('application/json');
 });

@@ -103,6 +103,8 @@
 
 .image-preview-dialog img {
   min-height: 0;
+  width: auto;
+  height: auto;
   max-width: 100%;
   max-height: calc(
     100dvh - 72px - max(var(--space-6), var(--safe-top)) - max(var(--space-6), var(--safe-bottom))
@@ -136,6 +138,7 @@
 .image-gallery-open img {
   display: block;
   max-width: 100%;
+  height: auto;
   max-height: 280px;
   object-fit: contain;
 }

@@ -167,6 +167,7 @@ export const readSnapshot = async (
     providerUsage,
     archived,
     thinking,
+    imageRefsKey,
   }: {
     models: Models;
     workflowOf: WorkflowOf;
@@ -174,6 +175,7 @@ export const readSnapshot = async (
     providerUsage?: (selection?: ProviderUsageSelection) => ProviderUsageSnapshot;
     archived: (tx: Tx, ticket: Ticket) => Promise<Ticket>;
     thinking: boolean;
+    imageRefsKey?: string;
   },
 ): Promise<ConversationSnapshot> => {
   /* oxlint-disable react-doctor/async-parallel -- Each tx.doc read runs its own SQLite transaction on one connection, so the reads don't overlap. */
@@ -183,7 +185,12 @@ export const readSnapshot = async (
   const agents = await publicAgents(tx, id);
   const split = publicSplit(await tx.doc(SplitDoc, id), workflowOf);
   const council = await readCouncilView(tx, id);
-  const transcript = await readTranscript(tx, id, { thinking });
+
+  const transcript = await readTranscript(tx, id, {
+    thinking,
+    ...(imageRefsKey ? { imageRefsKey } : {}),
+  });
+
   const claudeArtifacts = await readClaudeArtifacts(tx, id);
 
   /* oxlint-enable react-doctor/async-parallel */

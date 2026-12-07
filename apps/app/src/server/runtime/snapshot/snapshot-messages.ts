@@ -1,7 +1,8 @@
 import { CompactionEntry } from '@earendil-works/pi-durable';
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { readSendMessage } from '@visor/shared/composer/send-notes';
-import { ImageAttachmentSchema } from '@visor/shared/images/attachments';
+import { ImageAttachmentSchema, ticketImagePath } from '@visor/shared/images/attachments';
+import type { ImageAttachment, MessageImage } from '@visor/shared/images/attachments';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import {
@@ -18,6 +19,8 @@ import { turnMessages } from '~/server/antigravity/messages';
 import { TICKET_CONTEXT_ENTRY } from '~/server/chats/links';
 import { SHELL_CONTEXT_ENTRY, SHELL_ENTRY } from '~/server/conversation-shell/documents';
 import { COUNCIL_REPORT_ENTRY } from '~/server/council/documents';
+import { readImageDimensions } from '~/server/images/dimensions';
+import type { ImageDimensions } from '~/server/images/dimensions';
 import { MCP_CALL_ENTRY, mcpCallMessages } from '~/server/mcp/call-entry';
 import { RUN_REPORT_ENTRY } from '~/server/orchestration/documents';
 import { userText, WORKFLOW_ENTRY } from '~/server/workflow/documents';
@@ -27,6 +30,7 @@ type ModelMessage = NonNullable<EntryRecord['model']>[number];
 
 export type TranscriptOptions = {
   thinking?: boolean;
+  imageRefsKey?: string;
 };
 
 const assistantMessages = (
@@ -78,7 +82,7 @@ const messageText = (message: Exclude<ModelMessage, { role: 'system' | 'assistan
   return userText(message.content);
 };
 
-const messageImages = (message: ModelMessage) =>
+const messageImages = (message: ModelMessage): ImageAttachment[] =>
   (message.role === 'user' || message.role === 'toolResult') && typeof message.content !== 'string'
     ? message.content.flatMap((block) => {
         if (block.type !== 'image') return [];
@@ -91,6 +95,52 @@ const messageImages = (message: ModelMessage) =>
         return image.success ? [image.data] : [];
       })
     : [];
+
+export const entryImages = (entry: EntryRecord): ImageAttachment[] =>
+  (entry.model ?? []).flatMap(messageImages);
+
+// oxlint-disable-next-line visor/comments
+// Storage hands back freshly parsed entries on every read, so sizes are cached by entry and
+// picture rather than by object. Entries never change, but ids repeat across storages in one
+// process (tests), so the data length guards against a stale hit.
+const MAX_CACHED_DIMENSIONS = 2000;
+const knownDimensions = new Map<string, ImageDimensions | null>();
+
+const cachedDimensions = (key: string, data: string): ImageDimensions | undefined => {
+  const known = knownDimensions.get(key);
+
+  if (known !== undefined) return known ?? undefined;
+
+  const found = readImageDimensions(data);
+
+  if (knownDimensions.size >= MAX_CACHED_DIMENSIONS) {
+    knownDimensions.delete(knownDimensions.keys().next().value ?? '');
+  }
+
+  knownDimensions.set(key, found ?? null);
+
+  return found;
+};
+
+const toMessageImage = (
+  image: ImageAttachment,
+  entryId: EntryRecord['id'],
+  imageIndex: number,
+  imageRefsKey?: string,
+): MessageImage => {
+  if (!imageRefsKey) return image;
+
+  const size = cachedDimensions(`${entryId}:${imageIndex}:${image.data.length}`, image.data);
+
+  if (!size) return image;
+
+  return {
+    mimeType: image.mimeType,
+    url: ticketImagePath(imageRefsKey, entryId, imageIndex),
+    width: size.width,
+    height: size.height,
+  };
+};
 
 export const TRANSCRIPT_PAGE = 200;
 
@@ -184,41 +234,66 @@ const modelMessages = (
   message: ModelMessage,
   id: string,
   entry: EntryRecord,
+  imageOffset: number,
   options: TranscriptOptions,
-): Message[] => {
+): { messages: Message[]; imageCount: number } => {
   const origin = originOf(entry);
 
-  if (message.role === 'system') return [];
+  if (message.role === 'system') return { messages: [], imageCount: 0 };
 
-  if (message.role === 'assistant') return assistantMessages(message, id, options);
+  if (message.role === 'assistant') {
+    return { messages: assistantMessages(message, id, options), imageCount: 0 };
+  }
 
   if (message.role === 'toolResult' && message.toolName === TOOL_NAMES.antigravity) {
-    return turnMessages(message.details, id);
+    return { messages: turnMessages(message.details, id), imageCount: 0 };
   }
 
   const raw = messageText(message);
   const text = message.role === 'user' && origin?.source === 'agent' ? reportBody(raw) : raw;
-  const images = messageImages(message);
+  const foundImages = messageImages(message);
+
+  const images = foundImages.map((item, index) =>
+    toMessageImage(item, entry.id, imageOffset + index, options.imageRefsKey),
+  );
+
   const sent = message.role === 'user' && !origin ? readSendMessage(text, entry) : { text };
 
-  return [
-    {
-      id,
-      role: message.role === 'toolResult' ? 'tool' : message.role,
-      ...sent,
-      ...(message.role === 'toolResult'
-        ? {
-            toolName: message.toolName,
-            toolCallId: message.toolCallId,
-            toolPhase: 'result',
-            error: message.isError,
-            ...toolEdit(message),
-          }
-        : {}),
-      ...(message.role === 'user' && origin ? origin : {}),
-      ...(images.length ? { images } : {}),
-    },
-  ];
+  return {
+    imageCount: foundImages.length,
+    messages: [
+      {
+        id,
+        role: message.role === 'toolResult' ? 'tool' : message.role,
+        ...sent,
+        ...(message.role === 'toolResult'
+          ? {
+              toolName: message.toolName,
+              toolCallId: message.toolCallId,
+              toolPhase: 'result',
+              error: message.isError,
+              ...toolEdit(message),
+            }
+          : {}),
+        ...(message.role === 'user' && origin ? origin : {}),
+        ...(images.length ? { images } : {}),
+      },
+    ],
+  };
+};
+
+const entryMessages = (entry: EntryRecord, options: TranscriptOptions): Message[] => {
+  const messages: Message[] = [];
+  let imageOffset = 0;
+
+  for (const [index, message] of (entry.model ?? []).entries()) {
+    const built = modelMessages(message, `${entry.id}:${index}`, entry, imageOffset, options);
+
+    imageOffset += built.imageCount;
+    messages.push(...built.messages);
+  }
+
+  return messages;
 };
 
 export const snapshotMessages = (
@@ -245,7 +320,5 @@ export const snapshotMessages = (
         : [];
     }
 
-    return (entry.model ?? []).flatMap((message, index) =>
-      modelMessages(message, `${entry.id}:${index}`, entry, options),
-    );
+    return entryMessages(entry, options);
   });

@@ -263,10 +263,16 @@ const signOut = async (
     return json(500, { error: 'Authentication is temporarily unavailable. Try again shortly.' });
   }
 
+  const headers = copySetCookies(response);
+
+  // oxlint-disable-next-line visor/comments
+  // Pictures are served immutable for a year, so signing out drops them from the browser cache.
+  if (response.ok) headers.set('Clear-Site-Data', '"cache"');
+
   return json(
     response.ok ? 200 : 401,
     response.ok ? { ok: true } : { error: 'Sign out failed.' },
-    copySetCookies(response),
+    headers,
   );
 };
 

@@ -1,6 +1,7 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
 import { noop, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
+import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { call, ticketPath } from '@visor/ui/api';
 
@@ -11,7 +12,8 @@ import { controlledTabsKey, snapshotKey } from '~/web/data/query-keys';
 export const snapshotOptions = (key: string) =>
   queryOptions({
     queryKey: snapshotKey(key),
-    queryFn: ({ signal }) => call(conversation.$get(keyed(key), { init: { signal } })),
+    queryFn: ({ signal }) =>
+      call(conversation.$get(keyed(key), { init: { signal, headers: IMAGE_REFS_HEADERS } })),
     enabled: Boolean(key),
     ...fallbackPolling,
   });

@@ -13,7 +13,7 @@ import {
 import { HandOffRetrySchema } from '@visor/shared/chats/hand-offs';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import { agentMentionNote } from '@visor/shared/composer/send-notes';
-import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
+import { MAX_IMAGE_BODY_BYTES, wantsImageRefs } from '@visor/shared/images/attachments';
 import { ShellCommandInputSchema } from '@visor/shared/terminal/shell-command';
 import { DiffScopeSchema } from '@visor/shared/types';
 import type { DiffScope } from '@visor/shared/types';
@@ -47,12 +47,22 @@ type TicketEvents = (request: Request, key: string, conversationId: Conversation
 
 const ARTIFACT = `${TICKET}/artifacts/:name` as const;
 const AGENT = `${TICKET}/agents/:id` as const;
+const IMAGE = `${TICKET}/images/:entryId/:index` as const;
 
 const artifact = paramOf(
   z.object({ key: z.string(), name: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/) }),
 );
 
 const agent = paramOf(z.object({ key: z.string(), id: z.string().regex(/^\d{1,20}$/) }));
+
+const imageParam = paramOf(
+  z.object({
+    key: z.string(),
+    entryId: z.string().regex(/^\d{1,15}$/),
+    index: z.string().regex(/^\d{1,6}$/),
+  }),
+);
+
 const ok = { ok: true } as const;
 
 const earlierError = { error: 'Ask for 1 to 50 pages of earlier messages.' };
@@ -76,7 +86,14 @@ const taskBody = <S extends z.core.$ZodType<object>>(schema: S, message: string)
 
 const createReadRoutes = (app: Conversations, events: TicketEvents) =>
   new Hono<ApiEnv>()
-    .get(TICKET, async (c) => c.json(await app.conversations.snapshot(c.req.param('key'))))
+    .get(TICKET, async (c) =>
+      c.json(
+        await app.conversations.snapshot(
+          c.req.param('key'),
+          wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
+        ),
+      ),
+    )
     .get(`${TICKET}/agent-definitions`, async (c) =>
       c.json(await app.models.agentDefinitions(c.req.param('key'))),
     )
@@ -94,8 +111,22 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
       c.json(await app.conversations.contextBurden(c.req.param('key'))),
     )
     .get(`${TICKET}/earlier`, queryOf(EarlierQuerySchema), async (c) =>
-      c.json(await app.conversations.earlier(c.req.param('key'), c.req.valid('query').pages)),
+      c.json(
+        await app.conversations.earlier(
+          c.req.param('key'),
+          c.req.valid('query').pages,
+          wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
+        ),
+      ),
     )
+    .get(IMAGE, imageParam, async (c) => {
+      const { key, entryId, index } = c.req.valid('param');
+
+      return (
+        (await app.conversations.image(key, Number(entryId), Number(index))) ??
+        c.json({ error: 'Image not found.' }, 404)
+      );
+    })
     .get(ARTIFACT, artifact, async (c) => {
       const version = Number(c.req.query('version') ?? '') || undefined;
 

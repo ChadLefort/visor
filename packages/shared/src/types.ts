@@ -3,7 +3,7 @@ import * as z from 'zod/mini';
 import { BrowserPartitionSchema } from './browser/browser-partition';
 import { ClaudeArtifactSchema } from './chats/artifacts';
 import { ServiceIdSchema } from './cli/managed-services';
-import { ImageAttachmentsSchema } from './images/attachments';
+import { MessageImagesSchema } from './images/attachments';
 import { ProjectColorSchema, ProjectIconSchema } from './projects/projects';
 import { ShellCommandSchema } from './terminal/shell-command';
 import { isDateString } from './wire';
@@ -553,7 +553,7 @@ export const MessageSchema = z.object({
   run: z.optional(RunRowSchema),
   council: z.optional(CouncilReportSchema),
   error: z.optional(z.boolean()),
-  images: z.optional(ImageAttachmentsSchema),
+  images: z.optional(MessageImagesSchema),
   artifacts: z.optional(z.array(ClaudeArtifactSchema)),
   thinking: z.optional(z.string()),
 });

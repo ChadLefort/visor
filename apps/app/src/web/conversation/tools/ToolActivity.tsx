@@ -1,4 +1,4 @@
-import type { ImageAttachment } from '@visor/shared/images/attachments';
+import type { MessageImage } from '@visor/shared/images/attachments';
 import { toolInfo, toolKind } from '@visor/shared/tools/tool-catalog';
 import type { ToolKind, ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
@@ -38,7 +38,7 @@ type ToolActivityProps = {
   arguments?: string;
   output: string;
   state: ToolState;
-  images?: ImageAttachment[];
+  images?: MessageImage[];
   edit?: Message['toolEdit'];
   onOpen?: () => void;
   earlier?: boolean;

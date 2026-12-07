@@ -1,5 +1,5 @@
-import { imageUrl } from '@visor/shared/images/attachments';
-import type { ImageAttachment } from '@visor/shared/images/attachments';
+import { imageUrl, isImageReference } from '@visor/shared/images/attachments';
+import type { ImageAttachment, MessageImage } from '@visor/shared/images/attachments';
 import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
 import { Check, Copy, X } from 'lucide-react';
 import { useState } from 'react';
@@ -8,18 +8,32 @@ import { Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-compone
 import './assets/image-attachments.css';
 
 type ImagePreviewProps = {
-  image: ImageAttachment;
+  image: MessageImage;
   index: number;
   label: string;
   className: string;
   children: ReactNode;
 };
 
-// Clipboards take PNG, so an image of another type is drawn to a canvas first.
-const pngBlob = async (image: ImageAttachment) => {
-  const blob = new Blob([Uint8Array.from(atob(image.data), (char) => char.charCodeAt(0))], {
+const GALLERY_MAX_HEIGHT = 280;
+
+const imageBlob = async (image: MessageImage) => {
+  if (isImageReference(image)) {
+    const response = await fetch(image.url, { credentials: 'same-origin' });
+
+    if (!response.ok) throw new Error('Image unavailable.');
+
+    return response.blob();
+  }
+
+  return new Blob([Uint8Array.from(atob(image.data), (char) => char.charCodeAt(0))], {
     type: image.mimeType,
   });
+};
+
+// Clipboards take PNG, so an image of another type is drawn to a canvas first.
+const pngBlob = async (image: MessageImage) => {
+  const blob = await imageBlob(image);
 
   if (blob.type === 'image/png') return blob;
 
@@ -32,7 +46,7 @@ const pngBlob = async (image: ImageAttachment) => {
   return canvas.convertToBlob({ type: 'image/png' });
 };
 
-const CopyImageButton: FC<{ image: ImageAttachment }> = ({ image }) => {
+const CopyImageButton: FC<{ image: MessageImage }> = ({ image }) => {
   const [result, setResult] = useState<'copied' | 'failed'>();
 
   const copy = () => {
@@ -90,7 +104,12 @@ export const ImagePreview: FC<ImagePreviewProps> = ({
               </Button>
             </span>
           </header>
-          <img src={imageUrl(image)} alt={`Attachment ${index + 1}`} />
+          <img
+            src={imageUrl(image)}
+            alt={`Attachment ${index + 1}`}
+            width={isImageReference(image) ? image.width : undefined}
+            height={isImageReference(image) ? image.height : undefined}
+          />
         </Dialog>
       </Modal>
     </ModalOverlay>
@@ -153,7 +172,20 @@ export const ImageAttachments: FC<ImageAttachmentsProps> = ({
   );
 };
 
-type ImageGalleryProps = { images: ImageAttachment[]; label: string };
+const galleryImageSize = (image: MessageImage) => {
+  if (!isImageReference(image)) return {};
+
+  return {
+    width: image.width,
+    height: image.height,
+    style: {
+      width: Math.min(image.width, (image.width * GALLERY_MAX_HEIGHT) / image.height),
+      aspectRatio: `${image.width} / ${image.height}`,
+    },
+  };
+};
+
+type ImageGalleryProps = { images: MessageImage[]; label: string };
 
 export const ImageGallery: FC<ImageGalleryProps> = ({ images, label }) => {
   if (!images.length) return null;
@@ -161,15 +193,19 @@ export const ImageGallery: FC<ImageGalleryProps> = ({ images, label }) => {
   return (
     <ul className="image-gallery" aria-label={label}>
       {images.map((image, index) => (
-        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Images have no id; position plus size is the best key available.
-        <li key={`${index}:${image.data.length}`}>
+        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Inline images have no id; position plus size is the best key available.
+        <li key={isImageReference(image) ? image.url : `${index}:${image.data.length}`}>
           <ImagePreview
             image={image}
             index={index}
             label={`Open image ${index + 1} full size`}
             className="image-gallery-open"
           >
-            <img src={imageUrl(image)} alt={`Attachment ${index + 1}`} />
+            <img
+              src={imageUrl(image)}
+              alt={`Attachment ${index + 1}`}
+              {...galleryImageSize(image)}
+            />
           </ImagePreview>
         </li>
       ))}

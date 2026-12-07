@@ -6,7 +6,8 @@ import {
   selectorName,
 } from '@visor/shared/browser/browser-pick';
 import type { MessagePick, ParsedPickDetails } from '@visor/shared/browser/browser-pick';
-import type { ImageAttachment } from '@visor/shared/images/attachments';
+import { imageUrl, isImageReference } from '@visor/shared/images/attachments';
+import type { MessageImage } from '@visor/shared/images/attachments';
 import { ChevronRight, Monitor } from 'lucide-react';
 import type { FC } from 'react';
 
@@ -14,7 +15,7 @@ import { ImagePreview } from '~/web/shared/attachments/ImageAttachments';
 
 import './assets/picks.css';
 
-type Pick = MessagePick & { image?: ImageAttachment };
+type Pick = MessagePick & { image?: MessageImage };
 
 const DetailValue: FC<{ label: string; value: string }> = ({ label, value }) => {
   if (label === 'Styles') {
@@ -82,7 +83,12 @@ const PickCard: FC<{ pick: Pick; index: number }> = ({ pick, index }) => {
           label={`Open the screenshot of ${title}`}
           className="pick-card-shot"
         >
-          <img src={`data:${pick.image.mimeType};base64,${pick.image.data}`} alt="" />
+          <img
+            src={imageUrl(pick.image)}
+            alt=""
+            width={isImageReference(pick.image) ? pick.image.width : undefined}
+            height={isImageReference(pick.image) ? pick.image.height : undefined}
+          />
         </ImagePreview>
       ) : (
         <span className="pick-card-shot pick-card-shot-empty" aria-hidden="true">

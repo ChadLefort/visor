@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import type { Message } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useState } from 'react';
@@ -49,7 +50,7 @@ export const useEarlierMessages = (snapshot: ConversationSnapshot) => {
       call(
         conversation.earlier.$get(
           { ...keyed(key), query: { pages: String(pages) } },
-          { init: { signal } },
+          { init: { signal, headers: IMAGE_REFS_HEADERS } },
         ),
       ),
     enabled: pages > 0,

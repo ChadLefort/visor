@@ -1,5 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import { IMAGE_REFS_HEADER, IMAGE_REFS_VALUE } from '@visor/shared/images/attachments';
+import { isMultiplexedStreamPath } from '@visor/shared/streams/multiplex';
 import {
   applyPatch,
   SnapshotPatchSchema,
@@ -11,7 +13,12 @@ import {
   SSE_EVENTS,
   SSE_STALE_MS,
 } from '@visor/shared/streams/transport';
-import { openEventSource } from '@visor/ui/streams/event-source';
+import {
+  createStreamMultiplexer,
+  openEventSource,
+  setEventSourceOpener,
+} from '@visor/ui/streams/event-source';
+import type { StreamFetch } from '@visor/ui/streams/event-source';
 import { useEffect, useId, useState } from 'react';
 import * as z from 'zod/mini';
 
@@ -54,6 +61,32 @@ export type StreamEntries<T> = {
 };
 
 const streaming = new Set<string>();
+
+export const withImageRefsFetch =
+  (fetcher: StreamFetch): StreamFetch =>
+  (url, init) => {
+    const headers = new Headers(init?.headers);
+
+    headers.set(IMAGE_REFS_HEADER, IMAGE_REFS_VALUE);
+
+    return fetcher(url, { ...init, headers });
+  };
+
+// oxlint-disable-next-line visor/comments
+// Browser EventSource cannot send custom headers, so multiplexed stream opens carry the opt-in header on fetch.
+if (typeof window !== 'undefined' && !('Bun' in globalThis)) {
+  let shared: ReturnType<typeof createStreamMultiplexer> | undefined;
+
+  setEventSourceOpener((path, init) => {
+    if (!isMultiplexedStreamPath(path)) return new EventSource(path, init);
+
+    shared ??= createStreamMultiplexer({
+      fetch: withImageRefsFetch((url, requestInit) => globalThis.fetch(url, requestInit)),
+    });
+
+    return shared.open(path);
+  });
+}
 
 const streamed = (query: { queryKey: readonly unknown[] }) =>
   streaming.has(JSON.stringify(query.queryKey));

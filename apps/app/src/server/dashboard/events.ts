@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
+import { wantsImageRefs } from '@visor/shared/images/attachments';
 import { INSTANCES_EVENT } from '@visor/shared/link/instances';
 import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 import type { DashboardWindow } from '@visor/shared/streams/transport';
@@ -55,12 +56,15 @@ const settledUsage = (usage: ProviderUsage, shown: ProviderUsage): ProviderUsage
       }
     : usage;
 
-const snapshotReader = (app: Application, key: string, pace: ReplyPaces) => {
+const snapshotReader = (app: Application, key: string, pace: ReplyPaces, imageRefs: boolean) => {
   let agent: AgentStatus | undefined;
   let previous: string | undefined;
 
   return async () => {
-    const value = await app.conversations.snapshot(key);
+    const value = await app.conversations.snapshot(
+      key,
+      imageRefs ? { imageRefs: true } : undefined,
+    );
 
     pace.read(value.partial.length);
 
@@ -136,10 +140,11 @@ const snapshotStream =
     const pace = followReplyPace();
     const live = followLive(app, conversationId, pace);
     const finished = finish(request);
+    const imageRefs = wantsImageRefs(request.headers);
 
     return viewStream(context, request, {
       event: VIEW_STREAMS.snapshot.event,
-      value: snapshotReader(app, key, pace),
+      value: snapshotReader(app, key, pace, imageRefs),
       authorized: () => authenticated(request),
       intervalMs: 150,
       commits: () =>

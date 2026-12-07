@@ -7,6 +7,18 @@ export const MAX_IMAGE_LENGTH = 2_000_000;
 /** Request bodies that may carry images get this limit instead of the usual 64 KB. */
 export const MAX_IMAGE_BODY_BYTES = MAX_IMAGES * MAX_IMAGE_LENGTH + 100_000;
 
+export const IMAGE_REFS_HEADER = 'X-Visor-Images';
+export const IMAGE_REFS_VALUE = 'refs';
+export const IMAGE_REFS_HEADERS = { [IMAGE_REFS_HEADER]: IMAGE_REFS_VALUE } as const;
+
+export const wantsImageRefs = (headers: Headers) =>
+  headers.get(IMAGE_REFS_HEADER)?.trim() === IMAGE_REFS_VALUE;
+
+export const ticketImagePath = (key: string, entryId: number | string, index: number) =>
+  `/api/tickets/${encodeURIComponent(key)}/images/${entryId}/${index}`;
+
+const TICKET_IMAGE_PATH = /^\/api\/tickets\/[^/?#]+\/images\/\d+\/\d+$/;
+
 export const ImageAttachmentSchema = z.strictObject({
   mimeType: z.enum(IMAGE_TYPES),
   data: z
@@ -18,4 +30,22 @@ export type ImageAttachment = z.infer<typeof ImageAttachmentSchema>;
 
 export const ImageAttachmentsSchema = z.array(ImageAttachmentSchema).check(z.maxLength(MAX_IMAGES));
 
-export const imageUrl = (image: ImageAttachment) => `data:${image.mimeType};base64,${image.data}`;
+export const ImageReferenceSchema = z.strictObject({
+  mimeType: z.enum(IMAGE_TYPES),
+  url: z.string().check(z.regex(TICKET_IMAGE_PATH)),
+  width: z.int().check(z.gt(0)),
+  height: z.int().check(z.gt(0)),
+});
+
+export type ImageReference = z.infer<typeof ImageReferenceSchema>;
+
+export const MessageImageSchema = z.union([ImageAttachmentSchema, ImageReferenceSchema]);
+
+export type MessageImage = z.infer<typeof MessageImageSchema>;
+
+export const MessageImagesSchema = z.array(MessageImageSchema).check(z.maxLength(MAX_IMAGES));
+
+export const isImageReference = (image: MessageImage): image is ImageReference => 'url' in image;
+
+export const imageUrl = (image: MessageImage) =>
+  isImageReference(image) ? image.url : `data:${image.mimeType};base64,${image.data}`;

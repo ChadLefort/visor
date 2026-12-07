@@ -1,8 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, EntryId, Harness } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { isChat } from '@visor/shared/types';
-import type { DiffScope } from '@visor/shared/types';
+import type { DiffScope, Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { withArchiveMark } from '~/server/archive/archive';
@@ -12,9 +13,11 @@ import type { ApplicationModelState } from '~/server/models/application-models';
 import { contextBurden } from '~/server/models/context-burden';
 import type { UsageReader } from '~/server/models/runtime';
 import type { CommitCounts } from '~/server/runtime/commits';
+import { durableId } from '~/server/runtime/durable-ids';
 import { directoryOrHome } from '~/server/runtime/home';
 import { createCacheMissCounter } from '~/server/runtime/snapshot/session-usage';
 import { readEarlier, readSnapshot } from '~/server/runtime/snapshot/snapshot';
+import { entryImages } from '~/server/runtime/snapshot/snapshot-messages';
 import type { ReadSettings } from '~/server/settings/repository';
 import { artifactResponse, readArtifact, removeArtifacts } from '~/server/workflow/artifacts';
 import { WorkspaceDoc } from '~/server/workflow/documents';
@@ -50,13 +53,82 @@ const contextEstimates = (commits: CommitCounts) => {
   };
 };
 
-export const createConversationViews = (
+type InlineMessage = Omit<Message, 'images'> & { images?: ImageAttachment[] };
+
+type InlineConversationSnapshot = Omit<ConversationSnapshot, 'messages'> & {
+  messages: InlineMessage[];
+};
+
+const readEntryImage = async (engine: Engine, key: string, entryId: number, index: number) => {
+  const conversation = await engine.conversationFor(key);
+  const target = durableId<EntryId>(entryId);
+
+  const {
+    items: [entry],
+  } = await conversation.entries({ minEntryId: target, maxEntryId: target }, 1, undefined, context);
+
+  const found = entry?.id === target ? entryImages(entry)[index] : undefined;
+
+  if (!found) return undefined;
+
+  return new Response(Buffer.from(found.data, 'base64'), {
+    headers: {
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+      'Content-Type': found.mimeType,
+      'Cache-Control': 'private, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+};
+
+const createSnapshotReader = (
   { harness, root, engine, modelState, readSettings }: ConversationViewDependencies,
+  usage: UsageReader,
+  estimate: (conversation: Conversation) => Promise<number>,
+) => {
+  async function snapshot(key: string): Promise<InlineConversationSnapshot>;
+  async function snapshot(
+    key: string,
+    options?: { imageRefs?: boolean },
+  ): Promise<ConversationSnapshot>;
+  async function snapshot(
+    key: string,
+    options?: { imageRefs?: boolean },
+  ): Promise<ConversationSnapshot> {
+    const conversation = await engine.conversationFor(key);
+    const contextTokens = await estimate(conversation);
+    const settings = await readSettings();
+    const workflowOf = workflowLookup(settings);
+
+    await modelState.whenLoaded();
+
+    return harness.commit(
+      (tx) =>
+        readSnapshot(tx, conversation.id, {
+          models: modelState.models,
+          workflowOf,
+          contextTokens,
+          providerUsage: usage.read,
+          archived: (read, ticket) => withArchiveMark(read, root.id, ticket),
+          thinking: settings.showThinking === true,
+          ...(options?.imageRefs ? { imageRefsKey: key } : {}),
+        }),
+      context,
+    );
+  }
+
+  return snapshot;
+};
+
+export const createConversationViews = (
+  dependencies: ConversationViewDependencies,
   usage: UsageReader,
   commits: CommitCounts,
 ) => {
+  const { harness, engine, readSettings } = dependencies;
   const estimate = contextEstimates(commits);
   const readCacheMisses = createCacheMissCounter();
+  const snapshot = createSnapshotReader(dependencies, usage, estimate);
 
   return {
     conversationId: async (key: string) => (await engine.conversationFor(key)).id,
@@ -66,27 +138,7 @@ export const createConversationViews = (
 
       return directoryOrHome(ticket.workspace ?? ticket.repository);
     },
-    snapshot: async (key: string): Promise<ConversationSnapshot> => {
-      const conversation = await engine.conversationFor(key);
-      const contextTokens = await estimate(conversation);
-      const settings = await readSettings();
-      const workflowOf = workflowLookup(settings);
-
-      await modelState.whenLoaded();
-
-      return harness.commit(
-        (tx) =>
-          readSnapshot(tx, conversation.id, {
-            models: modelState.models,
-            workflowOf,
-            contextTokens,
-            providerUsage: usage.read,
-            archived: (read, ticket) => withArchiveMark(read, root.id, ticket),
-            thinking: settings.showThinking === true,
-          }),
-        context,
-      );
-    },
+    snapshot,
     cacheMisses: async (key: string) => {
       const conversation = await engine.conversationFor(key);
 
@@ -94,12 +146,21 @@ export const createConversationViews = (
     },
     contextBurden: async (key: string) =>
       contextBurden(await (await engine.conversationFor(key)).context(context)),
-    earlier: async (key: string, pages: number) => {
+    earlier: async (key: string, pages: number, options?: { imageRefs?: boolean }) => {
       const conversation = await engine.conversationFor(key);
       const thinking = (await readSettings()).showThinking === true;
 
-      return harness.commit((tx) => readEarlier(tx, conversation.id, pages, { thinking }), context);
+      return harness.commit(
+        (tx) =>
+          readEarlier(tx, conversation.id, pages, {
+            thinking,
+            ...(options?.imageRefs ? { imageRefsKey: key } : {}),
+          }),
+        context,
+      );
     },
+    image: (key: string, entryId: number, index: number) =>
+      readEntryImage(engine, key, entryId, index),
     artifact: async (key: string, id: string, version?: number) => {
       const conversation = await engine.conversationFor(key);
       const found = await readArtifact(harness, conversation.id, id, version, context);
