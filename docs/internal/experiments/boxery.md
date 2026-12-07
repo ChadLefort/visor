@@ -8,7 +8,7 @@ Should Visor give agents VMs, and with which tool? [Improvements](../improvement
 
 ## What Visor has today
 
-- **Worktrees.** Tickets run in Git worktrees on the host or in a `visor managed` dev container. Shell commands route through `visor managed exec`, while `git`, `gh`, and `jira` stay on the host for owner logins. Dev containers are not security sandboxes ([dev containers](../dev-containers.md)).
+- **Worktrees.** Tickets run in Git worktrees on the host or in a `visor managed` dev container. Shell commands route through `visor managed exec`, while `git`, `gh`, and `jira` stay on the host for owner logins. Dev containers are not security sandboxes.
 - **Shell sandbox.** Opt-in (mainly for crons), hiding named secret stores while leaving the rest of the machine open ([agent tools](https://visor.chadlefort.com/docs/using/agent-tools/)).
 - **Agent Desktop.** Drives the owner's single Mac desktop, so parallel tickets and tasks cannot use it. Per-conversation Chrome covers most web work, leaving parallel native GUI work as the main gap.
 

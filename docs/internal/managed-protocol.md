@@ -115,7 +115,7 @@ An in-container Bash supervisor wraps installs and agent commands while the CLI 
 ### Limits and validation status
 
 - Git and Jira/GitHub logins stay on the host, and copied env files may contain external config. Containers are dev environments, not network sandboxes.
-- Forced cancellation was checked once on a throwaway Docker stack; fake-runner tests do not exercise live Docker or image pulls. See [dev container limits](dev-containers.md).
+- Forced cancellation was checked once on a throwaway Docker stack; fake-runner tests do not exercise live Docker or image pulls.
 
 ## Source and builds
 
