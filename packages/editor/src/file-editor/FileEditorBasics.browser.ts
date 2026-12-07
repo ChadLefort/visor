@@ -572,11 +572,8 @@ test('tags: add, change, keep attributes with Enter, and delete', async ({ page,
   await expect(line(page, 1)).toHaveText('<b>word</b>');
 });
 
-test("plain s, S, d, c and y keep Vim's meaning beside surround", async ({ page, openEditor }) => {
+test("plain S, d, c and y keep Vim's meaning beside surround", async ({ page, openEditor }) => {
   await openEditor({ search: opening(WORDS) });
-  await page.keyboard.type('sX');
-  await page.keyboard.press('Escape');
-  await expect(line(page, 0)).toHaveText('Xne two three');
   await page.keyboard.type('Syy');
   await page.keyboard.press('Escape');
   await expect(line(page, 0)).toHaveText('yy');

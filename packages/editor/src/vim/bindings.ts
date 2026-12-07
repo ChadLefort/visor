@@ -58,6 +58,7 @@ export const EDITOR_BINDINGS: readonly EditorBinding[] = [
   ['gCC', 'Comment on this line'],
   ['gc', 'Toggle code comment', undefined, undefined, true],
   ['gcc', 'Toggle code comment on this line'],
+  ['s', 'Jump to a label on screen', undefined, undefined, true],
   ['ys', 'Surround a motion, then a character', { operator: 'surroundAdd' }, [undefined]],
   ['yss', 'Surround this line'],
   ['ds', 'Delete what surrounds the cursor'],

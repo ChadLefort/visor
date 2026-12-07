@@ -17,6 +17,17 @@ const openFields = async (
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 };
 
+test('s jumps to a label in a Vim box too', async ({ page, openFixture }) => {
+  await openFields(page, openFixture);
+
+  await fieldVim(page, 'focus', 'first');
+  await page.keyboard.press('Escape');
+  await page.keyboard.type('0stw');
+  await expect(page.locator('.cm-flash-label')).toHaveText(['a']);
+  await page.keyboard.type('ax');
+  expect(await fieldVim(page, 'text', 'first')).toBe('one wo');
+});
+
 test('dot repeats what was typed in its own box, not in another', async ({ page, openFixture }) => {
   await openFields(page, openFixture);
 

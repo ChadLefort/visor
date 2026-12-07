@@ -11,6 +11,7 @@ import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 import type { VimModeName } from '@visor/ui/vim/VimMode';
 
 import { lineAfterMove } from '../file-editor/folds';
+import { defineFlashKeys, flash } from './flash';
 import { followVimMappings } from './mappings';
 import { findTextObject, TEXT_OBJECTS } from './vim-text-objects';
 
@@ -138,6 +139,7 @@ export const configureVim = (own?: () => void) => {
     configured = true;
     defineTextObjects();
     defineBackspace();
+    defineFlashKeys();
     followRegisters();
     keepInsertChangesApart();
   }
@@ -223,6 +225,7 @@ export const vimHistory = () =>
 
 export const vimEditing = () => [
   vim(),
+  flash,
   heldLeaveKeysFirst,
   noteEdits,
   movesStayOutOfHistory,

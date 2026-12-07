@@ -50,9 +50,12 @@ Search and command boxes open over the file, scrolling keeps 4 lines around the 
 | Ctrl+/, ⌘/ without Vim             | Toggle code comment                            |
 | Alt-j / Alt-k                      | Move lines; Alt+arrow without Vim              |
 | `za`, `zc`, `zo`, `zR`, `zM`       | Toggle, close, open, open all, close all folds |
+| `s` + characters + label           | Jump to a match on screen, like `flash.nvim`   |
 | Space `u w`, `:set wrap`           | Wrap long lines                                |
 | Space `u L`, `:set relativenumber` | Relative line numbers; `:set number` restores  |
 | Space `u g`                        | Toggle indent guides                           |
+
+After `s`, labels skip any letter that could continue the search, so typing more narrows the matches. Esc cancels, and in visual mode the selection extends to the label. `s` replaces Vim's substitute; use `cl` instead.
 
 Wrap, relative numbers, and indent guides are also in Settings, Editor. The status line shows language, indentation, line endings, encoding, and selection size.
 
