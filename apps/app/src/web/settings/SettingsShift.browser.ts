@@ -154,6 +154,7 @@ const SCREENS = [
   '.se-bar',
   '.se-strip',
   '.se-strip .se-group > :last-child',
+  '.se-strip .se-tabs > :first-child',
   '.se-center .frame-stage-frame',
 ];
 
