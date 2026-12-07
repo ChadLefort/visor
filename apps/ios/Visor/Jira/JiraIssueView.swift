@@ -18,7 +18,7 @@ struct JiraIssueView: View {
   @FocusState private var typing: Bool
 
   var body: some View {
-    List {
+    CardList {
       if let detail {
         header(detail)
         details(detail)
@@ -31,11 +31,10 @@ struct JiraIssueView: View {
 
         comments(detail)
       } else if issue.problem == nil {
-        GhostSections(label: "Loading \(key)", rows: [1, 4, 3])
+        GhostCardSections(label: "Loading \(key)", rows: [1, 4, 3])
       }
     }
     .animation(.easeOut(duration: 0.25), value: detail == nil)
-    .listScreen()
     .pageTitle(key, more: detail?.issue.summary)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
@@ -62,7 +61,7 @@ struct JiraIssueView: View {
   private func header(_ detail: JiraIssueDetail) -> some View {
     let issue = detail.issue
 
-    return Section {
+    return SwipeCard(inset: 16) {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 8) {
           Text(issue.key).font(.mono(14, weight: .medium)).foregroundStyle(
@@ -84,10 +83,10 @@ struct JiraIssueView: View {
         .accessibilityIdentifier("jira-status")
       }
       .padding(.vertical, 4)
+      .cardRowSurface()
 
-      if canStart(detail) { start }
+      if canStart(detail) { start.cardRowSurface() }
     }
-    .listRowBackground(Palette.panel)
   }
 
   private var start: some View {
@@ -131,8 +130,25 @@ struct JiraIssueView: View {
     }
   }
 
+  @ViewBuilder
   private func description(_ detail: JiraIssueDetail) -> some View {
-    Section {
+    HStack {
+      Text("Description")
+      Spacer()
+
+      if detail.descriptionEditable {
+        Button("Edit description", systemImage: "pencil") {
+          if detail.descriptionLocked == nil { describing = true } else { explaining.toggle() }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .foregroundStyle(Palette.accent)
+        .accessibilityIdentifier("jira-description-edit")
+      }
+    }
+    .cardTitle()
+
+    SwipeCard(inset: 16) {
       if explaining, let locked = detail.descriptionLocked {
         VStack(alignment: .leading, spacing: 8) {
           Text(locked).foregroundStyle(Palette.muted)
@@ -143,34 +159,26 @@ struct JiraIssueView: View {
             } label: {
               Label("Edit it in Jira", mark: .jira)
             }
+            .buttonStyle(.borderless)
+            .foregroundStyle(Palette.accent)
           }
         }
+        .cardRowSurface()
       }
 
       if detail.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-        Text("No description.").foregroundStyle(Palette.dim)
+        Text("No description.").foregroundStyle(Palette.dim).cardRowSurface()
       } else {
-        MarkdownText(text: detail.description, images: .jira)
-      }
-    } header: {
-      HStack {
-        Text("Description")
-        Spacer()
-
-        if detail.descriptionEditable {
-          Button("Edit description", systemImage: "pencil") {
-            if detail.descriptionLocked == nil { describing = true } else { explaining.toggle() }
-          }
-          .labelStyle(.iconOnly)
-          .accessibilityIdentifier("jira-description-edit")
-        }
+        MarkdownText(text: detail.description, images: .jira).cardRowSurface()
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
+  @ViewBuilder
   private func details(_ detail: JiraIssueDetail) -> some View {
-    Section("Details") {
+    Text("Details").cardTitle()
+
+    SwipeCard(inset: 16) {
       Button {
         assigning = true
       } label: {
@@ -183,21 +191,33 @@ struct JiraIssueView: View {
           Text("Assignee").foregroundStyle(Palette.text)
         }
       }
+      .buttonStyle(CardRowStyle())
       .accessibilityIdentifier("jira-assignee")
 
-      LabeledContent("Reporter") { person(detail.reporter) }
+      LabeledContent("Reporter") { person(detail.reporter) }.cardRowSurface()
 
-      if !detail.issue.priority.isEmpty { LabeledContent("Priority", value: detail.issue.priority) }
+      if !detail.issue.priority.isEmpty {
+        LabeledContent("Priority", value: detail.issue.priority).cardRowSurface()
+      }
 
-      if !detail.labels.isEmpty { LabeledContent("Labels", value: detail.labels.joined(separator: ", ")) }
+      if !detail.labels.isEmpty {
+        LabeledContent("Labels", value: detail.labels.joined(separator: ", ")).cardRowSurface()
+      }
 
       if let parent = detail.issue.parent {
         NavigationLink(value: Route.jiraIssue(parent.key)) {
-          LabeledContent("Parent") { Text(parent.key).font(.mono(14)) }
+          HStack(spacing: 8) {
+            LabeledContent {
+              Text(parent.key).font(.mono(14)).foregroundStyle(Palette.muted)
+            } label: {
+              Text("Parent").foregroundStyle(Palette.text)
+            }
+            RowChevron()
+          }
         }
+        .buttonStyle(CardRowStyle())
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
   @ViewBuilder
@@ -212,31 +232,40 @@ struct JiraIssueView: View {
     }
   }
 
+  @ViewBuilder
   private func subtasks(_ detail: JiraIssueDetail) -> some View {
-    Section("Subtasks") {
+    Text("Subtasks").cardTitle()
+
+    SwipeCard(inset: 16) {
       ForEach(detail.subtasks) { subtask in
         NavigationLink(value: Route.jiraIssue(subtask.key)) {
-          VStack(alignment: .leading, spacing: 4) {
-            HStack {
-              Text(subtask.key).font(.mono(13)).foregroundStyle(Palette.dim)
-              Spacer()
-              StagePill(label: subtask.status, stage: board.stage(subtask.status, subtask.statusCategory))
+          HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+              HStack {
+                Text(subtask.key).font(.mono(13)).foregroundStyle(Palette.dim)
+                Spacer()
+                StagePill(label: subtask.status, stage: board.stage(subtask.status, subtask.statusCategory))
+              }
+              Text(subtask.summary).foregroundStyle(Palette.text).lineLimit(2)
             }
-            Text(subtask.summary).foregroundStyle(Palette.text).lineLimit(2)
+            RowChevron()
           }
         }
+        .buttonStyle(CardRowStyle())
       }
     }
-    .listRowBackground(Palette.panel)
   }
 
+  @ViewBuilder
   private func comments(_ detail: JiraIssueDetail) -> some View {
-    Section {
+    Text("Comments \(detail.comments.count)").cardTitle()
+
+    SwipeCard(inset: 16) {
       ForEach(detail.comments) { item in
         VStack(alignment: .leading, spacing: 8) {
           HStack(spacing: 8) {
             PersonPhoto(name: item.author?.name ?? "?", photo: item.author?.avatar, source: .jira, size: 24)
-            Text(item.author?.name ?? "Someone").font(.subheadline.weight(.semibold))
+            Text(item.author?.name ?? "Someone").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
             Spacer()
             Text(ISO8601.date(item.created)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
           }
@@ -244,10 +273,10 @@ struct JiraIssueView: View {
           MarkdownText(text: item.body, images: .jira)
         }
         .padding(.vertical, 4)
+        .cardRowSurface()
         .iconSwipeActions(edge: .leading) {
           Button("Reply", systemImage: "arrowshape.turn.up.left") { reply(to: item) }.swipe(.other)
         }
-        .swipeRowBackground(row: item.id, of: detail.comments.map(\.id))
       }
 
       HStack(alignment: .bottom, spacing: 8) {
@@ -268,10 +297,8 @@ struct JiraIssueView: View {
         .tint(Palette.accent)
         .disabled(sending || comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
-    } header: {
-      Text("Comments \(detail.comments.count)")
+      .cardRowSurface()
     }
-    .listRowBackground(Palette.panel)
   }
 
   // Jira's API has no threads, so a reply quotes the comment and mentions its author, as the web's.
