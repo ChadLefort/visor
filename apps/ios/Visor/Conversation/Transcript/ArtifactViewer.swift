@@ -23,6 +23,9 @@ struct ArtifactCard: View {
     let artifact = model.snapshot?.artifacts?.first { $0.id == saved.id }
 
     Button {
+      // oxlint-disable-next-line visor/comments
+      // A composer still focused under the sheet takes the viewer's first tap, so its More menu wouldn't open.
+      UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
       opened = true
     } label: {
       HStack(spacing: 12) {
