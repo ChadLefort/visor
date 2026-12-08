@@ -25,6 +25,10 @@ class Prefs(context: Context) {
     get() = prefs.getBoolean(PAUSED, false)
     set(value) = prefs.edit().putBoolean(PAUSED, value).apply()
 
+  var awake: Boolean
+    get() = prefs.getBoolean(AWAKE, false)
+    set(value) = prefs.edit().putBoolean(AWAKE, value).apply()
+
   var webCookieChecked: Boolean
     get() = prefs.getBoolean(WEB_COOKIE_CHECKED, false)
     set(value) = prefs.edit().putBoolean(WEB_COOKIE_CHECKED, value).apply()
@@ -71,6 +75,7 @@ class Prefs(context: Context) {
     private const val KEYS = "keys"
     private const val WEB = "web"
     private const val PAUSED = "paused"
+    private const val AWAKE = "awake"
     private const val COOKIES = "cookies"
     private const val WEB_COOKIE_CHECKED = "webCookieChecked"
     private const val CALENDAR_FILTER = "calendarFilter"

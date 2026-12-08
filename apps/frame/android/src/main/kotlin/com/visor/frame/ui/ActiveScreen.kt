@@ -366,7 +366,7 @@ class ActiveScreen(
   private val media = MediaDetail(ui, store, actions) { show(Screen(screen.tab)) }
   private val today = TodayScreens(ui, store, formats, actions, { chat -> show(Screen(screen.tab, Detail(DetailKind.CHAT, chat))) }) { show(Screen(screen.tab)) }
   private val sheet = EntitySheet(ui, store, formats, actions) { show(Screen(screen.tab)) }
-  val quick = QuickSheet(ui, store, formats, actions, quickHost)
+  val quick = QuickSheet(ui, store, actions, quickHost)
   private val quickButton = ui.iconButton("settings", "Quick controls")
   private val seen = HashSet<String>()
   private var camerasOn = false

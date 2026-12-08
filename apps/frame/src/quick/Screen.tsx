@@ -5,15 +5,12 @@ import { useState } from 'react';
 import type { PointerEvent } from 'react';
 
 import { store, useFrame } from '../data/store';
-import { clockText } from '../time/format';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { changeBrightness } from './api';
 import * as look from './look';
 import { Toggle } from './Toggle';
 
 const { day: DAY_RANGE, night: NIGHT_RANGE } = FRAME_BRIGHTNESS_RANGE;
-
-const AWAKE_MS = 3_600_000;
 
 type Range = { readonly min: number; readonly max: number };
 
@@ -185,12 +182,10 @@ export const Screen = ({ onNightNow }: { onNightNow: () => void }) => {
       <div style={look.BIG_BUTTONS}>
         <BigButton
           icon="eye"
-          title={awake === undefined ? 'Stay awake' : `Awake until ${clockText(new Date(awake))}`}
-          note={awake === undefined ? 'For an hour, no photos or night' : 'Tap to end it now'}
-          pressed={awake !== undefined}
-          onPress={() =>
-            store.set('awake', awake === undefined ? Date.now() + AWAKE_MS : undefined)
-          }
+          title={awake ? 'Staying awake' : 'Stay awake'}
+          note={awake ? 'Tap to end it' : 'Until you tap it again, no photos or night'}
+          pressed={awake === true}
+          onPress={() => store.set('awake', awake ? undefined : true)}
         />
         <BigButton
           icon="moon"

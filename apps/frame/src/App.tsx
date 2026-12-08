@@ -72,23 +72,6 @@ const useIdleReturn = (active: boolean, onIdle: () => void) => {
   }, [active, awake, onIdle, idleAfter, night]);
 };
 
-const useAwakeEnd = () => {
-  const awake = useFrame('awake');
-
-  useEffect(() => {
-    if (awake === undefined) return undefined;
-
-    const timer = setTimeout(
-      () => {
-        if (store.get('awake') === awake) store.set('awake', undefined);
-      },
-      Math.max(0, awake - Date.now()),
-    );
-
-    return () => clearTimeout(timer);
-  }, [awake]);
-};
-
 export const App = () => {
   const connection = useFrame('connection');
   const pairing = useFrame('pairing');
@@ -108,7 +91,6 @@ export const App = () => {
   };
 
   useIdleReturn(view !== undefined, goIdle);
-  useAwakeEnd();
 
   if (pairing === 'failed') return <PairScreen failed />;
 

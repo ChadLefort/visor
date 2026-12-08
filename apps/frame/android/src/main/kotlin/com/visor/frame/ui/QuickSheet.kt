@@ -89,7 +89,7 @@ class QuickSlider(private val ui: Ui, private val range: IntRange, label: String
   }
 }
 
-class QuickSheet(private val ui: Ui, private val store: Store, private val formats: Formats, private val actions: Actions, private val host: QuickHost) {
+class QuickSheet(private val ui: Ui, private val store: Store, private val actions: Actions, private val host: QuickHost) {
   val view: FrameLayout = ui.layer()
   private val panel = ui.column(18f)
   private val dayValue = ui.text(19f)
@@ -176,10 +176,7 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
     addView(night, ui.linear(ui.match(), ui.wrap()))
     addView(View(ui.context), ui.linear(ui.match(), 0, 1f))
     val buttons = ui.row(12f)
-    awake.view.setOnClickListener {
-      val now = System.currentTimeMillis()
-      store.set(Key.AWAKE, if (Quick.awake(store.awake, now)) null else now + Quick.AWAKE_MS)
-    }
+    awake.view.setOnClickListener { store.set(Key.AWAKE, !store.awake) }
     nightNow.view.setOnClickListener { host.nightNow() }
     nightNow.set("Night clock now", "Until you touch it", false)
     buttons.addView(awake.view, ui.linear(0, ui.wrap(), 1f))
@@ -253,11 +250,10 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
     val nightLevel = nightDragged ?: brightness.night
     night.set(nightLevel)
     nightValue.say("$nightLevel%")
-    val until = store.awake?.takeIf { Quick.awake(it, now) }
     awake.set(
-      until?.let { "Awake until ${formats.clock(it)}" } ?: "Stay awake",
-      if (until != null) "Tap to end it now" else "For an hour, no photos or night",
-      until != null,
+      if (store.awake) "Staying awake" else "Stay awake",
+      if (store.awake) "Tap to end it" else "Until you tap it again, no photos or night",
+      store.awake,
     )
     pause.set(store.paused)
     renderInfo(now)

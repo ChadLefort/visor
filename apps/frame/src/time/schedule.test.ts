@@ -33,10 +33,9 @@ it('shows the night clock in the night hours unless Stay awake runs, and wheneve
   const at = local(23, 30);
 
   expect(nightClock(at, night, undefined, undefined)).toBe(true);
-  expect(nightClock(at, night, at.getTime() + 60_000, undefined)).toBe(false);
-  expect(nightClock(at, night, at.getTime() - 60_000, undefined)).toBe(true);
+  expect(nightClock(at, night, true, undefined)).toBe(false);
   expect(nightClock(local(12), night, undefined, undefined)).toBe(false);
-  expect(nightClock(local(12), night, local(13).getTime(), true)).toBe(true);
+  expect(nightClock(local(12), night, true, true)).toBe(true);
 });
 
 it("dims to the dragged level, then the night's or the day's, and keeps the system's without a day", () => {

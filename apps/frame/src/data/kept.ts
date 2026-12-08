@@ -18,15 +18,11 @@ const read = (key: Kept) => {
   }
 };
 
-export const keptState = (now = Date.now()): Pick<FrameState, Kept> => {
-  const awake = Number(read('awake'));
-
-  return {
-    paused: read('paused') === '1',
-    awake: awake > now ? awake : undefined,
-    nightNow: read('nightNow') === '1' || undefined,
-  };
-};
+export const keptState = (): Pick<FrameState, Kept> => ({
+  paused: read('paused') === '1',
+  awake: read('awake') === '1' || undefined,
+  nightNow: read('nightNow') === '1' || undefined,
+});
 
 export const keepState = (store: FrameStore) => {
   for (const key of KEPT) {
@@ -34,8 +30,8 @@ export const keepState = (store: FrameStore) => {
       const value = store.get(key);
 
       try {
-        if (value === undefined || value === false) localStorage.removeItem(KEYS[key]);
-        else localStorage.setItem(KEYS[key], value === true ? '1' : String(value));
+        if (value) localStorage.setItem(KEYS[key], '1');
+        else localStorage.removeItem(KEYS[key]);
       } catch {
         // The store still holds it for now.
       }

@@ -22,9 +22,9 @@ export const isNight = (now: Date, night: { start: string; end: string } | undef
 export const nightClock = (
   now: Date,
   night: { start: string; end: string } | undefined,
-  awake: number | undefined,
+  awake: boolean | undefined,
   asked: boolean | undefined,
-) => asked === true || (isNight(now, night) && !(awake !== undefined && awake > now.getTime()));
+) => asked === true || (isNight(now, night) && awake !== true);
 
 export const screenLevel = (
   brightness: { day?: number; night: number } | undefined,

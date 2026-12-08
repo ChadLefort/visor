@@ -31,7 +31,7 @@ export type FrameState = Partial<Sections> & {
   confirm?: PendingConfirm;
   ring?: HeardRing;
   servers?: string;
-  awake?: number;
+  awake?: boolean;
   nightNow?: boolean;
   paused?: boolean;
   preview?: number;

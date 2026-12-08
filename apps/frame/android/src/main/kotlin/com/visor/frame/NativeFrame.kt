@@ -113,6 +113,7 @@ class NativeFrame(
   private var pairAttempt = 0
   private var nextReload = Schedule.nextReload(System.currentTimeMillis(), formats)
   private var nightHours = false
+  private var restored = false
 
   private val scheduler = object : Scheduler {
     override fun post(run: Runnable) {
@@ -217,9 +218,6 @@ class NativeFrame(
   }
   private val buildAhead = Runnable { buildNextTab() }
   private val pairRetry = Runnable { pairCode?.let(::pair) }
-  private val awakeEnd = Runnable {
-    if (!Quick.awake(store.awake, System.currentTimeMillis())) store.set(Key.AWAKE, null) else followAwake()
-  }
 
   private var idleTimes: ShowTimes? = null
   private var idleSeen = false
@@ -254,6 +252,7 @@ class NativeFrame(
     root.clipChildren = false
     actions?.onPending = { renderCards() }
     store.set(Key.PAUSED, prefs.paused)
+    store.set(Key.AWAKE, prefs.awake)
     slideshow.paused = store.paused
     subscribe()
     placeIdle(System.currentTimeMillis())
@@ -281,7 +280,7 @@ class NativeFrame(
     }
     store.subscribe(Key.PREVIEW) { applyBacklight() }
     store.subscribe(Key.AWAKE) {
-      followAwake()
+      prefs.awake = store.awake
       // Stay awake holds off the photos; once it ends the owner's wait starts again from now, at
       // night too, rather than the night clock at once.
       touched()
@@ -342,6 +341,8 @@ class NativeFrame(
     stream?.start()
     pairCode?.let(::pair)
     tick()
+    if (store.awake && !restored) wake()
+    restored = true
     if (!showingActive && !idle.dark && !ringScreen.shown) slideshow.start()
     if (showingActive) {
       touched()
@@ -349,7 +350,6 @@ class NativeFrame(
     }
     renderVoice()
     renderRing()
-    followAwake()
     main.postDelayed(buildActive, ACTIVE_BUILD_MS)
   }
 
@@ -378,7 +378,6 @@ class NativeFrame(
     main.removeCallbacks(buildActive)
     main.removeCallbacks(buildAhead)
     main.removeCallbacks(pairRetry)
-    main.removeCallbacks(awakeEnd)
   }
 
   fun destroy() {
@@ -480,7 +479,7 @@ class NativeFrame(
     if (!showingActive) return
     cancelIdle()
     val now = System.currentTimeMillis()
-    if (Quick.awake(store.awake, now)) return
+    if (store.awake) return
     val night = Schedule.isNight(formats.minuteOfDay(now), store.night)
     IdleAfter.delayMs(store.layout.idleAfter, night)?.let {
       idleAt = now + it
@@ -493,12 +492,6 @@ class NativeFrame(
   private fun cancelIdle() {
     main.removeCallbacks(goIdle)
     idleAt = null
-  }
-
-  private fun followAwake() {
-    main.removeCallbacks(awakeEnd)
-    val until = store.awake ?: return
-    if (started) main.postDelayed(awakeEnd, maxOf(0L, until - System.currentTimeMillis()) + 50)
   }
 
   private fun applyBacklight() {
@@ -709,7 +702,7 @@ class NativeFrame(
     val hours = Schedule.isNight(formats.minuteOfDay(now), store.night)
     val began = hours && !nightHours
     nightHours = hours
-    val dark = Quick.nightClock(hours, store.awake, now, store.nightNow)
+    val dark = Quick.nightClock(hours, store.awake, store.nightNow)
     if (idle.setDark(dark)) {
       // Night hours win over the owner's choice, Never too: the night clock comes as they begin, but
       // not as Stay awake ends in them.

@@ -11,12 +11,10 @@ import org.junit.Test
 class QuickTest {
   @Test
   fun showsTheNightClockInTheNightHoursUnlessAwakeAndWheneverAsked() {
-    val now = 1_000_000L
-    assertTrue(Quick.nightClock(nightHours = true, awakeUntil = null, now = now, asked = false))
-    assertFalse(Quick.nightClock(nightHours = true, awakeUntil = now + 1, now = now, asked = false))
-    assertTrue(Quick.nightClock(nightHours = true, awakeUntil = now - 1, now = now, asked = false))
-    assertFalse(Quick.nightClock(nightHours = false, awakeUntil = null, now = now, asked = false))
-    assertTrue(Quick.nightClock(nightHours = false, awakeUntil = now + 1, now = now, asked = true))
+    assertTrue(Quick.nightClock(nightHours = true, awake = false, asked = false))
+    assertFalse(Quick.nightClock(nightHours = true, awake = true, asked = false))
+    assertFalse(Quick.nightClock(nightHours = false, awake = false, asked = false))
+    assertTrue(Quick.nightClock(nightHours = false, awake = true, asked = true))
   }
 
   @Test

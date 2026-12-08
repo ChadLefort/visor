@@ -4,12 +4,7 @@ import com.visor.frame.data.Brightness
 import kotlin.math.roundToInt
 
 object Quick {
-  const val AWAKE_MS = 3_600_000L
-
-  fun awake(until: Long?, now: Long) = until != null && until > now
-
-  fun nightClock(nightHours: Boolean, awakeUntil: Long?, now: Long, asked: Boolean) =
-    asked || (nightHours && !awake(awakeUntil, now))
+  fun nightClock(nightHours: Boolean, awake: Boolean, asked: Boolean) = asked || (nightHours && !awake)
 
   fun level(brightness: Brightness, dark: Boolean, preview: Int?): Int? = preview ?: if (dark) brightness.night else brightness.day
 

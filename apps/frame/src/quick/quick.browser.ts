@@ -174,27 +174,23 @@ test("dims a modal dialog's card as much as the page under it", async ({
   ).toBeCloseTo(0.4);
 });
 
-test('stays awake for an hour, holding off the photos, until tapped again', async ({
-  page,
-  openFrame,
-}) => {
-  await page.clock.install();
+test('stays awake, holding off the photos, until tapped again', async ({ page, openFrame }) => {
+  await page.clock.install({ time: new Date('2026-11-11T12:00:05') });
 
   const sheet = await openQuick(page, openFrame);
-  const awake = sheet.getByRole('button', { name: /Stay awake/ });
 
-  await awake.tap();
-  await expect(sheet.getByRole('button', { name: /Awake until/ })).toHaveAttribute(
+  await sheet.getByRole('button', { name: /Stay awake/ }).tap();
+  await expect(sheet.getByRole('button', { name: /Staying awake/ })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   await sheet.getByRole('button', { name: 'Close quick controls' }).tap();
 
-  await page.clock.runFor(5 * 60_000);
+  await page.clock.runFor(90 * 60_000);
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Quick controls', exact: true }).tap();
-  await sheet.getByRole('button', { name: /Awake until/ }).tap();
+  await sheet.getByRole('button', { name: /Staying awake/ }).tap();
   await expect(sheet.getByRole('button', { name: /Stay awake/ })).toHaveAttribute(
     'aria-pressed',
     'false',
@@ -232,14 +228,15 @@ test('keeps Stay awake and the night clock asked for through a reload', async ({
   const sheet = await openQuick(page, openFrame);
 
   await sheet.getByRole('button', { name: /Stay awake/ }).tap();
-  await expect(sheet.getByRole('button', { name: /Awake until/ })).toBeVisible();
-
-  const until = await sheet.getByRole('button', { name: /Awake until/ }).textContent();
+  await expect(sheet.getByRole('button', { name: /Staying awake/ })).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
   await page.getByRole('button', { name: 'Quick controls', exact: true }).tap();
-  await expect(sheet.getByRole('button', { name: /Awake until/ })).toHaveText(until ?? '');
+  await expect(sheet.getByRole('button', { name: /Staying awake/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   await sheet.getByRole('button', { name: /Night clock now/ }).tap();
   await expect(page.locator('.idle.is-night')).toBeVisible();

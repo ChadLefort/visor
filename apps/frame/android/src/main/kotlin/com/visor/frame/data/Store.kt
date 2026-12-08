@@ -80,7 +80,7 @@ class Store {
   val notice: Notice? get() = read(Key.NOTICE)
   val confirm: PendingConfirm? get() = read(Key.CONFIRM)
 
-  val awake: Long? get() = read(Key.AWAKE)
+  val awake: Boolean get() = read(Key.AWAKE) ?: false
   val nightNow: Boolean get() = read(Key.NIGHT_NOW) ?: false
   val paused: Boolean get() = read(Key.PAUSED) ?: false
   val preview: Int? get() = read(Key.PREVIEW)

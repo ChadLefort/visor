@@ -10,7 +10,7 @@ Tap the gear icon in the [wall frame](/docs/frame/overview/)'s header to open **
 - **Brightness.** Sets daytime backlight from 5 to 100%, saving on release.
 - **Use the frame's own brightness.** Uses the device's system daytime brightness (default on new frames) and disables the slider.
 - **At night.** Sets the [night clock](/docs/frame/night/)'s backlight from 1 to 40%.
-- **Stay awake.** Keeps tabs open for one hour (**Awake until**), delaying photos and night clock until it expires or you tap it again.
+- **Stay awake.** Keeps tabs open (**Staying awake**), holding off photos and the night clock until you tap it again.
 - **Night clock now.** Switches immediately to the night clock at night brightness until touched.
 
 Brightness syncs across all frames and Settings, Frame. **Stay awake** and **Night clock now** apply only to that frame and survive its nightly reload. Browsers cannot control hardware backlights and dim the page instead. The preview in Settings, Frame never dims.

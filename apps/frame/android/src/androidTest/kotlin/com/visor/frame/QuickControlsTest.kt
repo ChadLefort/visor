@@ -31,8 +31,8 @@ class QuickControlsTest {
 
   @Before
   fun pair() {
-    // A pause another test left would hold every photo.
     Prefs(context).paused = false
+    Prefs(context).awake = false
     Fake.reset()
     Device.setup(Fake.setup())
     waitFor("the photos and the clock") {
@@ -43,6 +43,7 @@ class QuickControlsTest {
   @After
   fun unpause() {
     Prefs(context).paused = false
+    Prefs(context).awake = false
   }
 
   private fun wake() {
@@ -59,8 +60,6 @@ class QuickControlsTest {
   private fun backlight() = onMain { Device.activity?.window?.attributes?.screenBrightness ?: -2f }
 
   private fun frame() = Device.activity?.nativeFrame ?: error("No native frame")
-
-  private fun awakeUntil() = onMain { Device.text { it.startsWith("Awake until ") }?.text?.toString() } ?: error("Not awake")
 
   private fun shown(label: String) = described(label) ?: error("No $label on screen")
 
@@ -148,15 +147,29 @@ class QuickControlsTest {
     openQuick()
     waitFor("the owner's 30 seconds counting") { frame().idleAt != null }
     tapDescribed("Stay awake")
-    waitFor("awake") { described("Stay awake") == null && Device.text { it.startsWith("Awake until ") } != null }
+    waitFor("awake") { described("Stay awake") == null && described("Staying awake")?.isSelected == true }
     tapDescribed("Close quick controls")
     waitFor("the sheet closed") { text("Quick controls") == null }
     assertNull(onMain { frame().idleAt })
     tapDescribed("Quick controls")
-    tapDescribed(awakeUntil())
+    tapDescribed("Staying awake")
     waitFor("awake no more") { described("Stay awake") != null }
     val left = onMain { frame().idleAt?.minus(System.currentTimeMillis()) } ?: error("Nothing counts down")
     assertTrue("30 seconds from now: $left", left in 20_000L..30_000L)
+  }
+
+  @Test
+  fun staysAwakeOnTheDashboardThroughAReload() {
+    openQuick()
+    tapDescribed("Stay awake")
+    waitFor("awake") { described("Staying awake") != null }
+    assertTrue("remembered", Prefs(context).awake)
+    val before = Device.activity
+    tapText("Reload")
+    waitFor("a new activity on the dashboard") { Device.activity.let { it != null && it !== before } && text("Needs you")?.isShown == true }
+    assertNull(onMain { frame().idleAt })
+    tapDescribed("Quick controls")
+    waitFor("still awake") { described("Staying awake")?.isSelected == true }
   }
 
   @Test
@@ -165,8 +178,8 @@ class QuickControlsTest {
     waitFor("the night clock") { described("Night clock")?.isShown == true }
     openQuick()
     tapDescribed("Stay awake")
-    waitFor("awake") { Device.text { it.startsWith("Awake until ") } != null }
-    tapDescribed(awakeUntil())
+    waitFor("awake") { described("Staying awake") != null }
+    tapDescribed("Staying awake")
     waitFor("awake no more") { described("Stay awake") != null }
     onMain {
       assertTrue(text("Quick controls")?.isShown == true && described("Night clock")?.isShown != true)
