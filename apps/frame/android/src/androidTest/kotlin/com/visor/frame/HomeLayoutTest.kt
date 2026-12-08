@@ -11,6 +11,7 @@ import com.visor.frame.Device.onMain
 import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.waitFor
 import com.visor.frame.data.Card
+import com.visor.frame.logic.Dial
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.LightSlider
 import java.io.File
@@ -224,10 +225,9 @@ class HomeLayoutTest {
   private fun dial(card: View, headerBottom: Int, factor: Float, lines: MutableList<String>, problems: MutableList<String>) {
     val dial = views(card).filterIsInstance<com.visor.frame.ui.DialView>().first { it.isShown }
     val d = dial.screen()
-    // Topmost drawn edge: arc stroke (0.03 = half of 0.06 stroke) or knob ring (9.5/200 = 0.0475).
-    val angle = Math.toRadians((com.visor.frame.logic.Dial.START + com.visor.frame.logic.Dial.fraction(71.0, 50.0 to 90.0) * com.visor.frame.logic.Dial.SWEEP).toDouble())
-    val knobTop = dial.width * (0.5f + 0.4f * Math.sin(angle).toFloat() - 0.0475f)
-    val arcTop = d.top + Math.round(minOf(dial.width * (0.5f - 0.4f - 0.03f), knobTop))
+    val angle = Math.toRadians((Dial.START + Dial.fraction(71.0, 50.0 to 90.0) * Dial.SWEEP).toDouble())
+    val knobTop = dial.width * (0.5f + Dial.RING * Math.sin(angle).toFloat() - Dial.KNOB - Dial.KNOB_STROKE / 2)
+    val arcTop = d.top + Math.round(minOf(dial.width * (0.5f - Dial.RING - Dial.STROKE / 2), knobTop))
     val texts = views(card).filterIsInstance<TextView>().filter { it.isShown }
     val target = texts.first { it.text.toString().matches(Regex("^\\d+(\\.\\d)?$")) }
     val glyphs = Rect().also { target.paint.getTextBounds(target.text.toString(), 0, target.text.length, it) }

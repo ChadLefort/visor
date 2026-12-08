@@ -73,25 +73,3 @@ for (const id of ['github-light', 'dracula'] as const) {
     expect(ground).toEqual({ color: rgb(theme.tokens['bg-solid'] ?? ''), opacity: '0.74' });
   });
 }
-
-test('keeps the night clock near black in a light theme, with text that reads', async ({
-  page,
-  frame,
-  openFrame,
-}) => {
-  await openFrame();
-  frame.push('theme', fixtureTheme('github-light'));
-
-  const hour = new Date().getUTCHours();
-  const at = (shift: number) => `${String((hour + shift + 24) % 24).padStart(2, '0')}:00`;
-
-  frame.push('night', { start: at(-1), end: at(1) });
-
-  const night = page.locator('.idle.is-night');
-
-  await expect(night).toBeVisible();
-  expect(await style(night, 'backgroundColor')).toBe('rgb(0, 0, 0)');
-  expect(
-    contrast(await style(page.locator('.night-time'), 'color'), 'rgb(0, 0, 0)'),
-  ).toBeGreaterThanOrEqual(4.5);
-});

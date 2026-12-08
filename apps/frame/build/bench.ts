@@ -14,6 +14,8 @@ import * as z from 'zod/mini';
 import { fixtureHome } from '../src/testing/sections.fixture';
 import { FIXTURE_CODE, startFrameServer } from '../src/testing/server.fixture';
 import type { FrameServer } from '../src/testing/server.fixture';
+import { encodeQr } from '../src/today/qr';
+import { QR_CASES, qrText } from '../src/today/qr-cases';
 import { buildFrame } from './bundle';
 
 /**
@@ -223,6 +225,21 @@ const idle = async (page: Page, frame: FrameServer) => {
   };
 };
 
+const largestQr = () => {
+  const longest = QR_CASES.find(({ name }) => name === 'version 40 full');
+
+  if (!longest) throw new Error('The QR cases have no version 40 code.');
+
+  // Once first, so the JIT's warm-up doesn't count.
+  encodeQr(qrText(longest));
+
+  const started = performance.now();
+
+  encodeQr(qrText(longest));
+
+  return performance.now() - started;
+};
+
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
@@ -260,6 +277,7 @@ try {
       ms: median(mornings.map((times) => times[name] ?? Number.NaN)),
     })),
     ...Object.entries(await measure(idle)).map(([name, ms]) => ({ name, ms })),
+    { name: 'largest QR code', ms: largestQr() },
   ];
 
   console.log(`${TIMINGS_LINE}${JSON.stringify(timings)}`);

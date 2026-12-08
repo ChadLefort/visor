@@ -16,7 +16,6 @@ enum class SensorRange(val days: String?, val label: String, val hours: Int) {
   MONTH("30", "30 days", 30 * 24),
 }
 
-/** Mirrors web `home/sensor.ts`. */
 object SensorView {
   data class Stat(val label: String, val value: Double, val note: String)
 
@@ -83,7 +82,6 @@ object SensorView {
   }
 }
 
-/** Mirrors web `home/media.ts`. */
 object Speakers {
   fun can(entity: Entity, control: String) = control in entity.mediaControls
 

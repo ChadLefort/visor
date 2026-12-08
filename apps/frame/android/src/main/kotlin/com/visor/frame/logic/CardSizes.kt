@@ -73,6 +73,9 @@ object Dial {
 
   const val RING = 0.4f
 
+  const val KNOB = 0.04f
+  const val KNOB_STROKE = 0.015f
+
   /** A dial card's parts in px at scale 1, as the web's `DIAL_PARTS`. */
   const val PAD_TOP = 14f
   const val PAD_SIDE = 18f
@@ -120,7 +123,6 @@ object Dial {
     return if (sides >= below) Plan(sides, Steps.SIDES, true) else Plan(below, Steps.BELOW, true)
   }
 
-  /** Mirrors web `dialPlan`: drops the footer before the dial shrinks under 200 px. */
   fun plan(width: Float, height: Float, scale: Float, footer: Boolean): Plan {
     val inner = width - 2 * PAD_SIDE * scale
     val room = height - (PAD_TOP + PAD_BOTTOM + TITLE + MODES) * scale

@@ -6,7 +6,6 @@ import kotlin.math.roundToInt
 
 data class FanSpeed(val percent: Int, val label: String)
 
-/** Mirrors web `home/devices.ts`. */
 object Devices {
   private const val MOST_SPEEDS = 6
   private val QUARTERS = listOf(25, 50, 75, 100)

@@ -6,7 +6,6 @@ import com.visor.frame.generated.FrameCardRules
 import java.util.Locale
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -87,30 +86,19 @@ class CardSizesTest {
 
   @Test
   fun plansTheDialAsTheWebDoes() {
-    fun card(w: Int, h: Int, scale: Float = 1f) = (w * 80 - 16 + 16 - 16 * scale) to (h * 80 - 16 + 16 - 16 * scale)
-    fun plan(w: Int, h: Int, scale: Float = 1f, footer: Boolean = true) = card(w, h, scale).let { (width, height) -> Dial.plan(width, height, scale, footer) }
-    // Mirrors web `cards.test.ts`.
-    assertEquals(Dial.Plan(428f, Dial.Steps.GAP, true), plan(6, 9))
-    val wide = plan(7, 6)
-    assertEquals(Dial.Steps.SIDES, wide.steps)
-    assertTrue(wide.footer)
-    assertTrue(wide.diameter > 280)
-    assertEquals(Dial.Plan(348f, Dial.Steps.BELOW, true), plan(5, 9))
-    val short = plan(5, 4)
-    assertEquals(Dial.Steps.SIDES, short.steps)
-    assertFalse(short.footer)
-    val large = plan(5, 5, 1.2f)
-    assertEquals(164.8f, large.diameter, 0.01f)
-    assertTrue(large.footer)
-    assertFalse(plan(5, 4, footer = false).footer)
-    val big = Dial.text(400f, 1f)
-    assertEquals(22f, big.action, 0.001f)
-    assertEquals(18f, big.now, 0.001f)
-    assertEquals(112f, big.target, 0.01f)
-    val small = Dial.text(150f, 1f)
-    assertEquals(14f, small.action, 0.001f)
-    assertEquals(13f, small.now, 0.001f)
-    assertEquals(42f, small.target, 0.01f)
+    for (case in FrameCardRules.DIAL_PLAN_CASES) {
+      val label = "${case.width} by ${case.height} at ${case.scale}, footer ${case.footer}"
+      val plan = Dial.plan(case.width, case.height, case.scale, case.footer)
+      assertEquals(label, case.diameter, plan.diameter, 0.01f)
+      assertEquals(label, case.steps, plan.steps)
+      assertEquals(label, case.showsFooter, plan.footer)
+    }
+    for (case in FrameCardRules.DIAL_TEXT_CASES) {
+      val text = Dial.text(case.diameter, case.scale)
+      assertEquals("action at ${case.diameter}", case.action, text.action, 0.01f)
+      assertEquals("target at ${case.diameter}", case.target, text.target, 0.01f)
+      assertEquals("now at ${case.diameter}", case.now, text.now, 0.01f)
+    }
   }
 
   @Test

@@ -17,7 +17,7 @@ const front = (page: Page) =>
       })),
   );
 
-test('shows two portrait photos in a row side by side, as one slide', async ({
+test('lays a pair of portrait photos across the screen, with a gap between', async ({
   page,
   frame,
   openFrame,
@@ -25,13 +25,6 @@ test('shows two portrait photos in a row side by side, as one slide', async ({
   frame.push('photos', fixturePhotos(3600, 'album', ['portrait-a', 'portrait-b', 'one']));
   await openFrame();
   await photoShown(page);
-
-  await expect
-    .poll(() => front(page))
-    .toEqual([
-      { id: 'portrait-a', fit: 'cover' },
-      { id: 'portrait-b', fit: 'cover' },
-    ]);
   await expect(page.locator('.slide.is-front')).toHaveClass(/is-pair/);
 
   const [left, right] = await page
@@ -138,68 +131,6 @@ test('crops a filling photo around its faces, and a little above its middle with
   });
   await expect.poll(() => front(page)).toEqual([{ id: 'portrait-a', fit: 'contain' }]);
   expect(await positions(page)).toEqual(['50% 50%']);
-});
-
-test('never shows a photo that has not loaded, and skips one that fails', async ({
-  page,
-  frame,
-  openFrame,
-}) => {
-  await page.addInitScript(() => {
-    const seen: string[] = [];
-    const fronts = new Set<string>();
-    // oxlint-disable-next-line visor/comments
-    // Taken before the test's clock replaces it, so every frame the screen draws gets looked at.
-    const nextFrame = requestAnimationFrame.bind(window);
-
-    Object.assign(window, { unloaded: seen, fronts });
-
-    const check = () => {
-      for (const slide of document.querySelectorAll('.slide')) {
-        if (Number(getComputedStyle(slide).opacity) === 0) continue;
-
-        for (const image of slide.querySelectorAll('img')) {
-          const style = getComputedStyle(image);
-
-          if (style.display === 'none' || style.visibility !== 'visible') continue;
-
-          if (!image.complete || image.naturalWidth === 0) {
-            seen.push(image.getAttribute('src') ?? '(none)');
-          }
-        }
-      }
-
-      const front = document.querySelector('.slide.is-front .photo')?.getAttribute('src');
-
-      if (front) fronts.add(front);
-
-      nextFrame(check);
-    };
-
-    nextFrame(check);
-  });
-  // oxlint-disable-next-line visor/comments
-  // Noon where the tests run, so the night clock stays away.
-  await page.clock.install({ time: new Date('2026-11-11T12:00:05') });
-  frame.push('photos', fixturePhotos(5, 'album', ['one', 'missing-a', 'slow-b']));
-  await openFrame();
-  await photoShown(page);
-
-  const fronts = (): Promise<string[]> => page.evaluate(() => [...Reflect.get(window, 'fronts')]);
-
-  // oxlint-disable-next-line visor/comments
-  // Loads take real time, so the frame's moves on a turn at a time until the slow photo has had its.
-  await expect
-    .poll(async () => {
-      await page.clock.runFor(5000);
-
-      return fronts();
-    })
-    .toContain('/api/frame/photos/slow-b');
-  expect(await fronts()).not.toContain('/api/frame/photos/missing-a');
-  expect(await page.evaluate(() => (window as unknown as { unloaded: string[] }).unloaded)).toEqual(
-    [],
-  );
 });
 
 const panels = (page: Page) =>

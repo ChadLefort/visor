@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { DIAL, dialPaths, dialPlan, dialText } from './dial';
+import { DIAL_PLAN_CASES, DIAL_TEXT_CASES } from './dial-cases';
 import { sparkPaths } from './graph';
 
 it("draws a day's readings as a smooth curve that never overshoots, with a flat area under it", () => {
@@ -53,36 +54,28 @@ it('lays the dial out as the design does: three quarters of a turn, lit by the m
   expect(dialPaths(200, range, 'heat').knob).toEqual({ x: 156.6, y: 156.6 });
 });
 
+const hundredths = (value: number) => Math.round(value * 100) / 100;
+
 it('fits the dial to the space the title, modes and footer leave, the steps where they fit', () => {
-  expect(dialPlan({ w: 6, h: 9 }, 1, true)).toEqual({
-    diameter: 428,
-    steps: 'gap',
-    footer: true,
-  });
+  for (const { size, scale, footer, shows } of DIAL_PLAN_CASES) {
+    const plan = dialPlan(size, scale, footer);
 
-  const wide = dialPlan({ w: 7, h: 6 }, 1, true);
+    expect({ size, scale, room: footer, ...plan, diameter: hundredths(plan.diameter) }).toEqual({
+      size,
+      scale,
+      room: footer,
+      ...shows,
+    });
+  }
 
-  expect(wide).toMatchObject({ steps: 'sides', footer: true });
-  expect(wide.diameter).toBeGreaterThan(280);
+  for (const { diameter, scale, shows } of DIAL_TEXT_CASES) {
+    const text = dialText(diameter, scale);
 
-  expect(dialPlan({ w: 5, h: 9 }, 1, true)).toEqual({
-    diameter: 348,
-    steps: 'below',
-    footer: true,
-  });
-
-  expect(dialPlan({ w: 5, h: 4 }, 1, true)).toMatchObject({
-    steps: 'sides',
-    footer: false,
-  });
-  expect(dialPlan({ w: 5, h: 5 }, 1.2, true)).toMatchObject({
-    diameter: 164.8,
-    footer: true,
-  });
-  expect(dialPlan({ w: 5, h: 4 }, 1, false).footer).toBe(false);
-
-  expect(dialText(400, 1)).toMatchObject({ action: 22, now: 18 });
-  expect(dialText(400, 1).target).toBeCloseTo(112);
-  expect(dialText(150, 1)).toMatchObject({ action: 14, now: 13 });
-  expect(dialText(150, 1).target).toBeCloseTo(42);
+    expect({
+      diameter,
+      action: hundredths(text.action),
+      target: hundredths(text.target),
+      now: hundredths(text.now),
+    }).toEqual({ diameter, ...shows });
+  }
 });

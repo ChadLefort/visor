@@ -4,7 +4,6 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Choreographer
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import com.visor.frame.MainActivity
 import com.visor.frame.logic.ShowTimes
@@ -31,31 +30,4 @@ fun logWhenDrawn(view: View, times: ShowTimes) {
       Choreographer.getInstance().postFrameCallback { Log.i(MainActivity.TAG, times.line(laidOut, SystemClock.uptimeMillis())) }
     }
   })
-}
-
-/** Diagnostic touch-dispatch trace for [Fades.DETAIL_FADE]; never logs view text (may contain user data). */
-fun logTouch(root: View, action: String, x: Float, y: Float) {
-  val path = StringBuilder()
-  val at = IntArray(2)
-  var view: View? = root
-  while (view != null) {
-    path.append(view.javaClass.simpleName)
-    if (view.visibility != View.VISIBLE) path.append("(hidden)")
-    if (view.alpha < 1f) path.append("(a=").append(view.alpha).append(')')
-    if (view.isClickable) path.append('*')
-    val group = view as? ViewGroup ?: break
-    path.append(" > ")
-    var next: View? = null
-    for (i in group.childCount - 1 downTo 0) {
-      val child = group.getChildAt(i)
-      if (child.visibility != View.VISIBLE) continue
-      child.getLocationOnScreen(at)
-      if (x >= at[0] && x < at[0] + child.width && y >= at[1] && y < at[1] + child.height) {
-        next = child
-        break
-      }
-    }
-    view = next
-  }
-  Log.d(MainActivity.TAG, "Touch $action at ${x.toInt()},${y.toInt()}: $path")
 }

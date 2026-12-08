@@ -21,8 +21,6 @@ import com.visor.frame.net.FrameCookies
 import com.visor.frame.net.VisorApi
 import com.visor.frame.net.VisorError
 import com.visor.frame.net.VisorHttp
-import com.visor.frame.ui.Fades
-import com.visor.frame.ui.logTouch
 import com.visor.frame.update.Installer
 import kotlin.math.hypot
 
@@ -368,9 +366,6 @@ class MainActivity : Activity() {
   }
 
   override fun dispatchTouchEvent(e: MotionEvent): Boolean {
-    if (Fades.DETAIL_FADE && (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_UP)) {
-      logTouch(window.decorView, if (e.actionMasked == MotionEvent.ACTION_DOWN) "down" else "up", e.rawX, e.rawY)
-    }
     when (e.actionMasked) {
       // A new first finger: clear any touch the page still thinks is down (see cancelPageTouches).
       MotionEvent.ACTION_DOWN -> {

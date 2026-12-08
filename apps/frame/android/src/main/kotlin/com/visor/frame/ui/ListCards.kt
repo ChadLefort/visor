@@ -330,7 +330,6 @@ class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCar
     open.addView(words, ui.linear(0, ui.wrap(), 1f))
     row.addView(open, ui.linear(0, ui.wrap(), 1f))
     boxTarget.setOnClickListener {
-      if (Fades.DETAIL_FADE) android.util.Log.d(com.visor.frame.MainActivity.TAG, "To-do box clicked")
       ticks[todo.id] = !done to todo.done
       bind(System.currentTimeMillis())
       deps.actions.setTodo(todo.id, todo.title, !done) {

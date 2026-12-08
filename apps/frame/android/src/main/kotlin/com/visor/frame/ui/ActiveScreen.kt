@@ -581,7 +581,6 @@ class ActiveScreen(
 
   private fun fadeIn(screen: View, ms: Long, rise: Boolean = false) {
     if (ms == 0L) return
-    if (Fades.DETAIL_FADE) android.util.Log.d(com.visor.frame.MainActivity.TAG, "Fade in ${screen.javaClass.simpleName}")
     screen.alpha = 0f
     screen.translationY = if (rise) ui.pxf(Fades.RISE) else 0f
     screen.animate().alpha(1f).translationY(0f).setDuration(ms).onLayer(screen).start()

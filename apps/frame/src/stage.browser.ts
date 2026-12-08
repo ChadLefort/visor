@@ -47,42 +47,40 @@ test.describe('in a kiosk', () => {
   });
 });
 
-for (const [width, height] of [
-  [1920, 1080],
-  [1024, 768],
-  [390, 844],
-] as const) {
-  test.describe(`at ${width} by ${height}`, () => {
-    test.use({ viewport: { width, height } });
+// oxlint-disable-next-line visor/comments -- only a browser lays out the page
+// stage.test.ts holds the fit for each window size; this proves the page applies one.
+test.describe('in a window of another shape', () => {
+  const [width, height] = [390, 844];
 
-    test('fits the whole frame into the window, letterboxed, with no scrolling', async ({
-      page,
-      frame,
-    }) => {
-      await signIn(page, frame.origin);
-      await page.goto(frame.url);
-      await photoShown(page);
+  test.use({ viewport: { width, height } });
 
-      const stage = await page
-        .locator('#root')
-        .evaluate((root) => root.getBoundingClientRect().toJSON());
+  test('fits the whole frame into the window, letterboxed, with no scrolling', async ({
+    page,
+    frame,
+  }) => {
+    await signIn(page, frame.origin);
+    await page.goto(frame.url);
+    await photoShown(page);
 
-      const scale = Math.min(width / 1280, height / 800);
+    const stage = await page
+      .locator('#root')
+      .evaluate((root) => root.getBoundingClientRect().toJSON());
 
-      expect(stage.width).toBeCloseTo(1280 * scale, 0);
-      expect(stage.height).toBeCloseTo(800 * scale, 0);
-      expect(stage.x).toBeCloseTo((width - 1280 * scale) / 2, 0);
-      expect(stage.y).toBeCloseTo((height - 800 * scale) / 2, 0);
+    const scale = Math.min(width / 1280, height / 800);
 
-      const scrolls = await page.evaluate(() => ({
-        x: document.documentElement.scrollWidth > window.innerWidth,
-        y: document.documentElement.scrollHeight > window.innerHeight,
-      }));
+    expect(stage.width).toBeCloseTo(1280 * scale, 0);
+    expect(stage.height).toBeCloseTo(800 * scale, 0);
+    expect(stage.x).toBeCloseTo((width - 1280 * scale) / 2, 0);
+    expect(stage.y).toBeCloseTo((height - 800 * scale) / 2, 0);
 
-      expect(scrolls).toEqual({ x: false, y: false });
+    const scrolls = await page.evaluate(() => ({
+      x: document.documentElement.scrollWidth > window.innerWidth,
+      y: document.documentElement.scrollHeight > window.innerHeight,
+    }));
 
-      await page.getByRole('button', { name: 'Show today' }).tap();
-      await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
-    });
+    expect(scrolls).toEqual({ x: false, y: false });
+
+    await page.getByRole('button', { name: 'Show today' }).tap();
+    await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
   });
-}
+});

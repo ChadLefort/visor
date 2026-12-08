@@ -71,11 +71,11 @@ class DialView(context: Context, private val ui: Ui) : View(context) {
     val y = cy + radius * sin(angle).toFloat()
     paint.style = Paint.Style.FILL
     paint.color = t["text"]
-    canvas.drawCircle(x, y, width * 0.04f, paint)
+    canvas.drawCircle(x, y, width * Dial.KNOB, paint)
     paint.style = Paint.Style.STROKE
-    paint.strokeWidth = width * 0.015f
+    paint.strokeWidth = width * Dial.KNOB_STROKE
     paint.color = tone
-    canvas.drawCircle(x, y, width * 0.04f, paint)
+    canvas.drawCircle(x, y, width * Dial.KNOB, paint)
   }
 
   override fun onTouchEvent(event: MotionEvent): Boolean {

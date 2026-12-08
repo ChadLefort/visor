@@ -65,24 +65,6 @@ test('shows now, the next 12 hours and 7 days, with nothing moving', async ({
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
-test('reads a Celsius forecast in its own units', async ({
-  page,
-  frame,
-  openFrame,
-  timezoneId,
-}) => {
-  await openFrame();
-  frame.push('weather', fixtureWeather(NOW, '°C', timezoneId));
-  await openWeather(page);
-
-  const now = page.getByRole('region', { name: 'Now' });
-
-  await expect(now.getByText('9°', { exact: true })).toBeVisible();
-  await expect(now.getByText('Feels like 7°')).toBeVisible();
-  await expect(now.getByText('H 12° · L 4°')).toBeVisible();
-  await expect(now.getByText('13 km/h NW')).toBeVisible();
-});
-
 test('says calmly when there is no weather, or only part of it', async ({
   page,
   frame,

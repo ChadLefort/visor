@@ -7,7 +7,6 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/** Mirrors web `home/upkeep.ts`. */
 object UpkeepText {
   const val DUE_PERCENT = 15.0
 

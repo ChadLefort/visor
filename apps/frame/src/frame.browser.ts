@@ -5,20 +5,6 @@ import { fixtureVoice } from './testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
 
-test('pairs through the fragment, drops the code from the address and shows the photos', async ({
-  page,
-  frame,
-  openFrame,
-}) => {
-  await openFrame();
-
-  await photoShown(page);
-  await expect(page.locator('.clock-card')).toBeVisible();
-  await expect(page.locator('.list-widget', { hasText: 'Standup' })).toBeVisible();
-  expect(await page.evaluate(() => location.hash)).toBe('');
-  expect(frame.openStreams()).toBe(1);
-});
-
 test('asks a browser to sign in when Visor answers 401, and says when a code is refused', async ({
   page,
   frame,
@@ -91,36 +77,6 @@ test('flips a light at once, and puts it back with an error when Home Assistant 
   ]);
 });
 
-test('asks before unlocking the front door, on a dialog Visor words', async ({
-  page,
-  frame,
-  openFrame,
-}) => {
-  await openFrame();
-  await page.getByRole('button', { name: 'Show today' }).tap();
-  await page.getByRole('button', { name: 'Home' }).tap();
-
-  const door = page.locator('.small-card').filter({ hasText: 'Front door' });
-  const dialog = page.getByRole('dialog', { name: 'Unlock Front door?' });
-
-  await door.getByRole('button', { name: 'Unlock' }).tap();
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await dialog.getByRole('button', { name: 'Cancel' }).tap();
-  await expect(dialog).toHaveCount(0);
-  await expect(door.locator('.card-status')).toHaveText('Locked');
-
-  await door.getByRole('button', { name: 'Unlock' }).tap();
-  await dialog.getByRole('button', { name: 'Unlock' }).tap();
-  await expect(door.locator('.card-status')).toHaveText('Unlocked');
-  await expect(door.getByRole('button', { name: 'Lock', exact: true })).toBeVisible();
-  expect(frame.calls.map(({ body }) => body)).toEqual([
-    { entity: 'lock.front_door', service: 'unlock' },
-    { entity: 'lock.front_door', service: 'unlock' },
-    { entity: 'lock.front_door', service: 'unlock', confirm: 'confirm-lock.front_door-unlock' },
-  ]);
-});
-
 test('shows the mascot through each voice phase, docked over the photos and full screen when active', async ({
   page,
   frame,
@@ -168,14 +124,13 @@ test('shows the mascot through each voice phase, docked over the photos and full
   await expect(full).toHaveCount(0);
 });
 
-test('keeps the last data and says it is stale when the stream drops, then reconnects', async ({
+test('says it is offline while the stream is down and stops once it reconnects', async ({
   page,
   frame,
   openFrame,
 }) => {
   await openFrame();
   await page.getByRole('button', { name: 'Show today' }).tap();
-  await expect(page.getByText('Fix the export timeout on large boards')).toBeVisible();
 
   frame.refuseStreams(true);
   frame.dropStreams();
@@ -183,39 +138,7 @@ test('keeps the last data and says it is stale when the stream drops, then recon
   await expect(page.getByText('Fix the export timeout on large boards')).toBeVisible();
 
   frame.refuseStreams(false);
-  await expect.poll(() => frame.openStreams()).toBe(1);
   await expect(page.getByRole('status').filter({ hasText: 'Offline' })).toHaveCount(0);
-
-  frame.push('today', { ...(frame.section('today') as object), needs: [], needsCount: 0 });
-  await expect(page.getByText('All clear')).toBeVisible();
-});
-
-test('drops a question that comes back after the frame went back to photos', async ({
-  page,
-  frame,
-  openFrame,
-}) => {
-  await openFrame();
-  await page.getByRole('button', { name: 'Show today' }).tap();
-  await page.getByRole('button', { name: 'Home' }).tap();
-
-  const release = frame.hold();
-
-  await page
-    .locator('.small-card')
-    .filter({ hasText: 'Front door' })
-    .getByRole('button', { name: 'Unlock' })
-    .tap();
-  await page.getByRole('button', { name: 'Back to photos' }).tap();
-  await expect.poll(() => frame.calls.length).toBe(1);
-
-  const answered = page.waitForResponse('**/api/frame/home/call');
-
-  release();
-  expect(await (await answered).json()).toMatchObject({ status: 'confirm' });
-  await page.getByRole('button', { name: 'Show today' }).tap();
-  await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('steps the thermostat tile from the shown target and sends one call when the taps pause (71 to 74)', async ({

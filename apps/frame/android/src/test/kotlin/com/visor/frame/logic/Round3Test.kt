@@ -152,7 +152,6 @@ class Round3Test {
     assertEquals("clear-night", WeatherText.backdrop("sunny", night = true))
     assertEquals("partly-cloudy-night", WeatherText.backdrop("partlycloudy", night = true))
     assertEquals("rain", WeatherText.backdrop("rainy", night = true))
-    // Home Assistant sends the next sunrise and sunset: the sunrise first means it's night.
     val forecast = { rise: Long, set: Long -> com.visor.frame.data.Forecast(null, emptyList(), emptyList(), rise, set) }
     assertTrue(WeatherText.night(forecast(1_000, 2_000), 500))
     assertFalse(WeatherText.night(forecast(2_000, 1_000), 500))

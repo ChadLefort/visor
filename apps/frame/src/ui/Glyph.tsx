@@ -18,7 +18,6 @@ export const Glyph = ({
     fill={filled ? 'currentColor' : 'none'}
     stroke={filled ? 'none' : 'currentColor'}
     strokeWidth={strokeWidth}
-    // Its size follows the owner's scale with the text beside it.
     style={{ width: `calc(${size}px * var(--scale))`, height: `calc(${size}px * var(--scale))` }}
     strokeLinecap="round"
     strokeLinejoin="round"

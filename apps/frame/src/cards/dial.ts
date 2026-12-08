@@ -36,7 +36,7 @@ export const dialPaths = (target: number, range: { min: number; max: number }, m
 
 const MARGIN = 8;
 
-const cardPixels = (size: CardSize, scale: number) => {
+export const cardPixels = (size: CardSize, scale: number) => {
   const box = cardBox(size);
 
   return {

@@ -5,7 +5,8 @@ import com.visor.frame.data.Usage
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** Mirrors web `beszel-format.ts`: binary (1024) units labeled KB/MB/GB/TB as Beszel does. */
+// oxlint-disable-next-line visor/comments -- Beszel's own unit labels
+/** Binary (1024) units labeled KB/MB/GB/TB, as Beszel labels them. */
 object ServerText {
   private val UNITS = listOf("B", "KB", "MB", "GB", "TB")
   private val STEPS = listOf(1, 2, 4, 5, 8, 10, 20, 40, 50, 80, 100, 200, 400, 500, 800, 1000)

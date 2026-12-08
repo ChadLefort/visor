@@ -123,7 +123,8 @@ object Device {
       val shown = views(root).filter { it.isShown }
       val now = shown.map { view ->
         val at = IntArray(2).also(view::getLocationOnScreen)
-        // Ignore pulsing views (scaleX != 1f), like the listening ring.
+        // oxlint-disable-next-line visor/comments -- the listening ring's pulse animation
+        // The listening ring pulses in place, so alpha counts only for a group at full scale.
         listOf(System.identityHashCode(view), at[0], at[1], view.width, view.height, if (view is ViewGroup && view.scaleX == 1f) view.alpha else 1f)
       }.toList()
       val still = now == before && activity?.hasWindowFocus() == true && !root.isLayoutRequested && shown.none { it is com.visor.frame.ui.PhotosView && it.fading }

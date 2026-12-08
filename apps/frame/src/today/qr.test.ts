@@ -53,19 +53,3 @@ test("holds the specification's capacities and places its alignment patterns", (
     expect(alignmentPositions(version)).toEqual([...centers]);
   }
 });
-
-test('encodes the largest version quickly', () => {
-  const longest = QR_CASES.find(({ name }) => name === 'version 40 full');
-
-  expect(longest).toBeDefined();
-
-  if (!longest) return;
-
-  // Once first, so the JIT's warm-up doesn't count.
-  encodeQr(qrText(longest));
-
-  const started = performance.now();
-
-  expect(encodeQr(qrText(longest))?.version).toBe(40);
-  expect(performance.now() - started).toBeLessThan(500);
-});

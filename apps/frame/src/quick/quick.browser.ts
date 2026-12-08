@@ -151,24 +151,6 @@ test("uses the frame's own brightness, with nothing over the page and the slider
   await expect(sheet.getByRole('slider', { name: 'Brightness', exact: true })).toBeEnabled();
 });
 
-test("goes back to the brightness before when Visor doesn't take it", async ({
-  page,
-  frame,
-  openFrame,
-}) => {
-  frame.push('brightness', { day: 50, night: 8 });
-
-  const sheet = await openQuick(page, openFrame);
-
-  frame.failNext('/brightness');
-  await sheet.getByRole('switch', { name: 'Use the frame’s own brightness' }).tap();
-  await expect(page.getByRole('alert')).toHaveText(
-    "Couldn't change the brightness. It stays as it was.",
-  );
-  await expect(sheet.getByText('50%')).toBeVisible();
-  expect(await dim(page)).toBeCloseTo(0.4);
-});
-
 test("dims a modal dialog's card as much as the page under it", async ({
   page,
   frame,

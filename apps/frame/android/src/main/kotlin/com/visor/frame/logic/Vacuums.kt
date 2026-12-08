@@ -3,7 +3,6 @@ package com.visor.frame.logic
 import com.visor.frame.data.Entity
 import kotlin.math.roundToInt
 
-/** Mirrors web `home/vacuum.ts`. */
 object Vacuums {
   enum class Phase { CLEANING, HOME, DOCKED, PAUSED, IDLE, NEEDS }
 

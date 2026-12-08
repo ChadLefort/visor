@@ -155,9 +155,17 @@ test("a cover's window is its slider, with its steps and tilt", async ({
 
 test('unlocking asks first, locking never does', async ({ page, frame, openFrame }) => {
   await showHome(page, frame, openFrame);
-  await card(page, 'Front door')
-    .getByRole('button', { name: /settings/ })
-    .tap();
+
+  const door = card(page, 'Front door');
+  const prompt = page.getByRole('dialog', { name: 'Unlock Front door?' });
+
+  await door.getByRole('button', { name: 'Unlock', exact: true }).tap();
+  await expect(prompt.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await prompt.getByRole('button', { name: 'Cancel' }).tap();
+  await expect(prompt).toHaveCount(0);
+  await expect(door.locator('.card-status')).toHaveText('Locked');
+
+  await door.getByRole('button', { name: /settings/ }).tap();
 
   await expect(page.locator('.lock-ring')).toHaveClass(/is-locked/);
   await expect(page.locator('.lock-ring')).toContainText('Locked');
@@ -175,6 +183,7 @@ test('unlocking asks first, locking never does', async ({ page, frame, openFrame
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   expect(homeCalls(frame).map((body) => (body as { service: string }).service)).toEqual([
+    'unlock',
     'unlock',
     'unlock',
     'lock',

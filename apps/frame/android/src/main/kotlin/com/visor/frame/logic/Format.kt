@@ -11,7 +11,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/** Mirrors web `time/format.ts`. Main thread only: `SimpleDateFormat` is not thread-safe. */
+// oxlint-disable-next-line visor/comments -- SimpleDateFormat is not thread-safe
+/** Main thread only: `SimpleDateFormat` is not thread-safe. */
 class Formats(
   private var locale: Locale = Locale.getDefault(),
   zone: TimeZone = TimeZone.getDefault(),

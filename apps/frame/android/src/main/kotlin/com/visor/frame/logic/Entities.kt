@@ -11,7 +11,6 @@ import kotlin.math.roundToInt
 
 data class White(val kelvin: Int, val label: String, val color: Int)
 
-/** Mirrors web `home/entity.ts`. */
 object Entities {
   val TOGGLES = setOf(EntityKind.LIGHT, EntityKind.SWITCH, EntityKind.FAN)
   val WHITES = FrameCardRules.WHITES

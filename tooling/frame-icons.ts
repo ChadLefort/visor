@@ -231,10 +231,8 @@ ${LICENSE}
 /** One of the icons the owner may give a tab or a card. */
 export type FrameIconName = (typeof FRAME_ICON_NAMES)[number];
 
-/** An SVG element: its tag, like \`path\` or \`circle\`, and its attributes. */
 export type FrameIconElement = readonly [tag: string, attributes: Readonly<Record<string, string>>];
 
-/** An icon: what searching finds it by, and its elements. */
 export type FrameIcon = { label: string; node: readonly FrameIconElement[] };
 
 /** The icons a frame's tabs and cards may use, so Settings and both frames draw the same shapes. */

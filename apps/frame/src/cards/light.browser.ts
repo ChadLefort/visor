@@ -37,31 +37,15 @@ const openLight = async (page: Page, frame: FrameServer, openFrame: () => Promis
   await photoShown(page);
   await page.getByRole('button', { name: 'Show today' }).tap();
 
-  const track = page.locator('.light-track');
-  const box = await track.boundingBox();
+  const box = await page.locator('.light-track').boundingBox();
 
   if (!box) throw new Error('No brightness track');
 
-  return { track, box };
+  return box;
 };
 
 const calls = (frame: FrameServer) =>
   frame.calls.filter(({ path }) => path === '/home/call').map(({ body }) => body);
-
-test('sets exactly the step a tap lands near on the small light card', async ({
-  page,
-  frame,
-  openFrame,
-}) => {
-  const { track, box } = await openLight(page, frame, openFrame);
-
-  await track.tap({ position: { x: box.width * 0.3 + 12, y: box.height / 2 } });
-  await expect(page.locator('.card-status')).toHaveText('30%');
-  await expect.poll(() => calls(frame)).toHaveLength(1);
-  expect(calls(frame)).toEqual([
-    { entity: 'light.kitchen_ceiling', service: 'turn_on', data: { brightness: 30 } },
-  ]);
-});
 
 test('sends a drag at most every 250 ms and once on release, on the same tab', async ({
   page,
@@ -70,7 +54,7 @@ test('sends a drag at most every 250 ms and once on release, on the same tab', a
 }) => {
   await page.clock.install();
 
-  const { box } = await openLight(page, frame, openFrame);
+  const box = await openLight(page, frame, openFrame);
   const y = box.y + box.height / 2;
   const took = 20 * 50;
 

@@ -7,6 +7,7 @@ import { FRAME_WEATHER_COLORS as WEATHER_COLORS } from '@visor/shared/frame/fram
 import { fixtureTheme } from '../testing/sections.fixture';
 import { themeStyle } from './apply';
 import { derivedTokens } from './derived';
+import { DERIVED_CASES } from './derived-cases';
 
 const declarations = (style: string) =>
   Object.fromEntries(style.split('; ').map((part) => part.split(': ') as [string, string]));
@@ -77,6 +78,12 @@ it('leaves the defaults when a theme lacks the colors the frame works from', () 
     'series-first',
     'series-second',
   ]);
+});
+
+it("derives the frame's own tokens from a theme's ground, accent, dim, blue and orange", () => {
+  for (const { name, colors, shows } of DERIVED_CASES) {
+    expect({ name, ...derivedTokens(colors) }).toMatchObject({ name, ...shows });
+  }
 });
 
 const contrastOnBlack = (hex: string) => {
