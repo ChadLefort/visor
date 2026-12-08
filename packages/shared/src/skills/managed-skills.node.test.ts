@@ -93,6 +93,25 @@ test('installs, reports current, updates outdated, and removes managed skills cl
   ]);
 });
 
+test('sets up and removes only the skills it names', async () => {
+  const dir = await tempDir();
+  const bundles = [skill('alpha'), skill('beta'), skill('gamma')];
+
+  const installed = await setupSkills(dir, bundles, { names: ['gamma', 'alpha'] });
+
+  expect(installed.results.map(({ name, action }) => [name, action])).toEqual([
+    ['alpha', 'installed'],
+    ['gamma', 'installed'],
+  ]);
+  expect(existsSync(join(dir, 'beta'))).toBe(false);
+
+  const removed = await removeSkills(dir, bundles, { names: ['alpha'] });
+
+  expect(removed.results.map(({ name, action }) => [name, action])).toEqual([['alpha', 'removed']]);
+  expect(existsSync(join(dir, 'alpha'))).toBe(false);
+  expect(existsSync(join(dir, 'gamma', 'SKILL.md'))).toBe(true);
+});
+
 test('ignores and preserves disable-model-invocation across status and updates', async () => {
   const dir = await tempDir();
   const v1 = skill('alpha', '# v1\n');

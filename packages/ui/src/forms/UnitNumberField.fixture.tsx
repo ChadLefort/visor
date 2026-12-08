@@ -8,7 +8,7 @@ import '../assets/styles/components.css';
 
 import { UnitNumberField } from './UnitNumberField';
 
-const Fixture = () => {
+export const UnitNumberFields = () => {
   const [minutes, setMinutes] = useState(5);
 
   return (
@@ -44,4 +44,4 @@ const Fixture = () => {
 
 const root = document.getElementById('root');
 
-if (root) createRoot(root).render(<Fixture />);
+if (root) createRoot(root).render(<UnitNumberFields />);

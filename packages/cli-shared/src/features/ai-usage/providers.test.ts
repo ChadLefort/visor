@@ -1,25 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
-const actualFs = { ...(await import('node:fs')) };
-
-// Credential readers must not consult the owner's filesystem.
-await mock.module('node:fs', async () => {
-  const actual = actualFs;
-
-  return {
-    ...actual,
-    existsSync: mock(() => false),
-    readFileSync: mock(() => ''),
-  };
-});
-
-const { mkdtempSync, rmSync } = await import('node:fs');
-const { tmpdir } = await import('node:os');
-const { join } = await import('node:path');
 
 let claudeCodeLogin = true;
 
@@ -32,37 +19,6 @@ await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
 
 const { getAiUsageProviders } = await import('@visor/cli-shared/features/ai-usage/providers');
 const { fakeUsageHost } = await import('@visor/cli-shared/features/ai-usage/pi-usage/host.fixture');
-
-const { fetchAnthropicUsage } =
-  await import('@visor/cli-shared/features/ai-usage/providers/anthropic');
-
-describe('provider HTTP error handling', () => {
-  let mockFetch: ReturnType<typeof mock>;
-
-  beforeEach(() => {
-    mockFetch = mock();
-    globalThis.fetch = Object.assign(mockFetch, { preconnect: originalFetch.preconnect });
-  });
-
-  afterEach(() => {
-    mock.restore();
-    globalThis.fetch = originalFetch;
-  });
-
-  it('anthropic returns error on !res.ok', async () => {
-    mockFetch.mockResolvedValue({
-      ok: false,
-      status: 401,
-      statusText: 'Unauthorized',
-      headers: { get: () => null },
-    });
-
-    const result = await fetchAnthropicUsage('token');
-
-    expect(result.status).toBe('error');
-    expect(result.errorMessage).toContain('expired or invalid');
-  });
-});
 
 describe('getAiUsageProviders', () => {
   let mockFetch: ReturnType<typeof mock>;

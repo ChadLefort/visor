@@ -66,8 +66,6 @@ export const useWorktreeRemoveController = ({
       setForceRemove(true);
       setStep('confirm-remove');
     },
-    // Imperative remove flow keeps side effects in execution order
-    // fallow-ignore-next-line complexity
     confirmRemove: async () => {
       if (!selected) return;
 

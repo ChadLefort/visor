@@ -46,8 +46,6 @@ const handleNormalKey = (key: string, options: GithubLogKeyboardOptions) => {
 };
 
 export const useGithubLogViewerKeyboard = (options: GithubLogKeyboardOptions) => {
-  // Compact keyboard hook delegates to small handlers
-  // fallow-ignore-next-line complexity
   useViewKeyboard((event) => {
     if (event.eventType !== 'press') return;
 

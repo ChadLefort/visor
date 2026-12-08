@@ -31,8 +31,6 @@ const resetLastKey = (lastKeyRef: React.RefObject<string>) => {
   lastKeyRef.current = '';
 };
 
-// Keyboard action dispatch is clearer inline than split across handlers.
-// fallow-ignore-next-line complexity
 const runNameInputAction = (
   action: ReturnType<typeof getNameInputAction>,
   options: NameInputKeyboardOptions,

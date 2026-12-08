@@ -107,14 +107,6 @@ describe('buildRepo', () => {
     mockCommandResult(mock, { exitCode: 0, stdout: 'example/repo\n', stderr: '' });
 
     expect(expectOkResult(await buildRepo(undefined))).toBe('example/repo');
-    expect(mock).toHaveBeenCalledWith('gh', [
-      'repo',
-      'view',
-      '--json',
-      'nameWithOwner',
-      '--jq',
-      '.nameWithOwner',
-    ]);
   });
 
   it('fails outside a GitHub checkout instead of picking a repository', async () => {
@@ -214,6 +206,7 @@ describe('fetchMyPRs', () => {
       checks: 'passed',
     });
     expect(result[0].checks.map((check) => check.state)).toEqual(['passed', 'passed', 'passed']);
+    expect(mock).toHaveBeenCalledWith('gh', expect.arrayContaining(['--author', '@me']));
     expect(result[0].changedFiles).toBe(10);
   });
 
@@ -261,47 +254,6 @@ describe('fetchMyPRs', () => {
 
     expect(undecided.pull).toMatchObject({ review: 'none', mergeable: 'unknown' });
     expect(blocked.pull).toMatchObject({ review: 'changes', mergeable: 'conflicting' });
-  });
-
-  it('passes correct args to gh CLI', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 0, stdout: '[]', stderr: '' });
-
-    await fetchMyPRs(REPO);
-
-    expect(mock).toHaveBeenCalledWith(
-      'gh',
-      expect.arrayContaining(['pr', 'list', '--repo', 'acme/app', '--author', '@me']),
-    );
-  });
-
-  it('returns error on failure', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'auth failed' });
-
-    const result = await fetchMyPRs(REPO);
-
-    expect(result.ok).toBe(false);
-
-    if (result.ok) return;
-
-    expect(result.error).toBe('auth failed');
-  });
-
-  it('returns error on invalid JSON', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 0, stdout: 'nope', stderr: '' });
-
-    const result = await fetchMyPRs(REPO);
-
-    expect(result.ok).toBe(false);
-
-    if (result.ok) return;
-
-    expect(result.error).toStartWith('Failed to parse PR list: ');
   });
 
   it('handles empty statusCheckRollup', async () => {
@@ -355,30 +307,7 @@ describe('fetchReviewRequests', () => {
     expect(result).toHaveLength(1);
     expect(result[0].pull).toMatchObject({ number: 568, mergeable: 'mergeable' });
     expect(result[0].checks).toHaveLength(3);
-  });
-
-  it('returns error on failure', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'not found' });
-
-    const result = await fetchReviewRequests(REPO);
-
-    expect(result.ok).toBe(false);
-  });
-
-  it('returns error on invalid JSON', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 0, stdout: 'oops', stderr: '' });
-
-    const result = await fetchReviewRequests(REPO);
-
-    expect(result.ok).toBe(false);
-
-    if (result.ok) return;
-
-    expect(result.error).toStartWith('Failed to parse review requests: ');
+    expect(mock).toHaveBeenCalledWith('gh', expect.arrayContaining(['review-requested:@me']));
   });
 });
 
@@ -415,43 +344,11 @@ describe('fetchPRDetail', () => {
 
     expect(detail.pull.base).toBe('main');
   });
-
-  it('passes PR number to gh CLI', async () => {
-    const mock = await mockGhSuccess(makePRJson({ body: '', comments: [] }));
-
-    await fetchPRDetail(567, REPO);
-
-    expect(mock).toHaveBeenCalledWith('gh', expect.arrayContaining(['pr', 'view', '567']));
-  });
-
-  it('returns error on failure', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'not found' });
-
-    const result = await fetchPRDetail(999, REPO);
-
-    expect(result.ok).toBe(false);
-  });
-
-  it('returns error on invalid JSON', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 0, stdout: '{oops', stderr: '' });
-
-    const result = await fetchPRDetail(567, REPO);
-
-    expect(result.ok).toBe(false);
-
-    if (result.ok) return;
-
-    expect(result.error).toStartWith('Failed to parse PR detail: ');
-  });
 });
 
 describe('fetchAllRuns', () => {
   it('reads runs in the shape the app shows', async () => {
-    const mock = await mockGhSuccess([
+    await mockGhSuccess([
       {
         databaseId: 123,
         displayTitle: 'Fix the thing',
@@ -478,7 +375,6 @@ describe('fetchAllRuns', () => {
         createdAt: '2026-04-02T19:05:33Z',
       },
     ]);
-    expect(mock).toHaveBeenCalledWith('gh', expect.arrayContaining(['run', 'list', REPO]));
   });
 
   it('skips a run without an id', async () => {
@@ -526,44 +422,6 @@ describe('fetchRunJobs', () => {
       { id: 456, name: 'lint', state: 'passed', steps: [{ name: 'Run lint', state: 'passed' }] },
     ]);
   });
-
-  it('passes run ID to gh CLI', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 0, stdout: JSON.stringify({ jobs: [] }), stderr: '' });
-
-    await fetchRunJobs(789, REPO);
-
-    expect(mock).toHaveBeenCalledWith('gh', expect.arrayContaining(['run', 'view', '789']));
-  });
-
-  it('returns error on failure', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'no jobs' });
-
-    const result = await fetchRunJobs(123, REPO);
-
-    expect(result.ok).toBe(false);
-
-    if (result.ok) return;
-
-    expect(result.error).toBe('no jobs');
-  });
-
-  it('returns error on invalid JSON', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 0, stdout: '{bad', stderr: '' });
-
-    const result = await fetchRunJobs(123, REPO);
-
-    expect(result.ok).toBe(false);
-
-    if (result.ok) return;
-
-    expect(result.error).toStartWith('Failed to parse run jobs: ');
-  });
 });
 
 describe('fetchJobLog', () => {
@@ -576,69 +434,39 @@ describe('fetchJobLog', () => {
 
     expect(result).toContain('Step 1: success');
   });
-
-  it('returns error on failure', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'not found' });
-
-    const result = await fetchJobLog(999, REPO);
-
-    expect(result.ok).toBe(false);
-  });
 });
 
-describe('openPRInBrowser', () => {
-  it('returns success', async () => {
+describe('when gh fails', () => {
+  it.each([
+    ['fetchMyPRs', () => fetchMyPRs(REPO), 'Failed to parse PR list: '],
+    ['fetchReviewRequests', () => fetchReviewRequests(REPO), 'Failed to parse review requests: '],
+    ['fetchPRDetail', () => fetchPRDetail(567, REPO), 'Failed to parse PR detail: '],
+    ['fetchRunJobs', () => fetchRunJobs(123, REPO), 'Failed to parse run jobs: '],
+  ] as const)(
+    "%s passes on gh's error, and names what it couldn't parse",
+    async (_name, fetch, unparsed) => {
+      const mock = await mockRunCapture();
+
+      mock.mockResolvedValueOnce({ exitCode: 1, stdout: '', stderr: 'gh failed' });
+      expect(await fetch()).toEqual({ ok: false, error: 'gh failed' });
+
+      mock.mockResolvedValueOnce({ exitCode: 0, stdout: '{not json', stderr: '' });
+
+      const result = await fetch();
+
+      expect(!result.ok && result.error).toStartWith(unparsed);
+    },
+  );
+
+  it.each([
+    ['fetchJobLog', () => fetchJobLog(999, REPO)],
+    ['openPRInBrowser', () => openPRInBrowser(567, REPO)],
+    ['openRunInBrowser', () => openRunInBrowser('https://github.com/run/123')],
+  ] as const)('%s reports a failed gh', async (_name, run) => {
     const mock = await mockRunCapture();
 
-    mock.mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' });
-
-    const result = await openPRInBrowser(567, REPO);
-
-    expect(result.ok).toBe(true);
-  });
-
-  it('passes PR number and --web flag', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' });
-
-    await openPRInBrowser(567, REPO);
-
-    expect(mock).toHaveBeenCalledWith('gh', expect.arrayContaining(['pr', 'view', '567', '--web']));
-  });
-
-  it('returns error on failure', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 1, stdout: '', stderr: '' });
-
-    const result = await openPRInBrowser(567, REPO);
-
-    expect(result.ok).toBe(false);
-  });
-});
-
-describe('openRunInBrowser', () => {
-  it('returns success', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' });
-
-    const result = await openRunInBrowser('https://github.com/run/123');
-
-    expect(result.ok).toBe(true);
-  });
-
-  it('returns error on failure', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({ exitCode: 1, stdout: '', stderr: '' });
-
-    const result = await openRunInBrowser('https://github.com/run/123');
-
-    expect(result.ok).toBe(false);
+    mock.mockResolvedValueOnce({ exitCode: 1, stdout: '', stderr: '' });
+    expect((await run()).ok).toBe(false);
   });
 });
 

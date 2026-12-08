@@ -292,14 +292,16 @@ export const writeRoutes = async (
 
 type DesiredRoutes = Awaited<ReturnType<typeof writeRoutes>>;
 
-const rawData = (host: string) =>
-  new Promise<{ status?: number; body: string } | undefined>((resolve) => {
+type RawData = { status?: number; body: string } | undefined;
+
+export const traefikRawData = (port = 80) =>
+  new Promise<RawData>((resolve) => {
     const request = get(
       {
         host: '127.0.0.1',
-        port: 80,
+        port,
         path: '/api/rawdata',
-        headers: { Host: host },
+        headers: { Host: PROXY_DASHBOARD_HOST },
         timeout: 2000,
       },
       (response) => {
@@ -323,6 +325,13 @@ const rawData = (host: string) =>
     request.on('error', () => resolve(undefined));
   });
 
+export type ProxyProbe = {
+  rawData: () => Promise<RawData>;
+  sleep: (ms: number) => Promise<unknown>;
+};
+
+export const traefikProbe: ProxyProbe = { rawData: () => traefikRawData(), sleep };
+
 const RawDataSchema = z.object({
   routers: ObjectOrEmptySchema,
   services: ObjectOrEmptySchema,
@@ -335,8 +344,8 @@ const EnabledServiceSchema = z.object({
   loadBalancer: z.object({ servers: z.unknown() }),
 });
 
-const routesReady = async (desired: DesiredRoutes) => {
-  const response = await rawData(PROXY_DASHBOARD_HOST);
+const routesReady = async (desired: DesiredRoutes, probe: ProxyProbe) => {
+  const response = await probe.rawData();
 
   if (response?.status !== 200) return false;
 
@@ -362,28 +371,32 @@ const routesReady = async (desired: DesiredRoutes) => {
   }
 };
 
-const waitForRoutes = async (desired: DesiredRoutes, tries: number) => {
+const waitForRoutes = async (desired: DesiredRoutes, tries: number, probe: ProxyProbe) => {
   for (let attempt = 0; attempt < tries; attempt++) {
-    if (await routesReady(desired)) return true;
+    if (await routesReady(desired, probe)) return true;
 
-    if (attempt + 1 < tries) await sleep(250);
+    if (attempt + 1 < tries) await probe.sleep(250);
   }
 
   return false;
 };
 
-export const awaitRoutes = async (desired: DesiredRoutes, run: ContainerRun = runContainer) => {
+export const awaitRoutes = async (
+  desired: DesiredRoutes,
+  run: ContainerRun = runContainer,
+  probe = traefikProbe,
+) => {
   const hostnames = Object.values(desired.routers).map(({ rule }) => rule.slice(6, -2));
 
-  if (!hostnames.length || (await waitForRoutes(desired, 20))) return;
+  if (!hostnames.length || (await waitForRoutes(desired, 20, probe))) return;
 
   // Docker Desktop's file sharing can miss a watcher event for a newly published route file.
   const recovered = await withProxyLock(async () => {
-    if (await routesReady(desired)) return true;
+    if (await routesReady(desired, probe)) return true;
 
     await run('docker', ['restart', PROXY_NAME]);
 
-    return waitForRoutes(desired, 40);
+    return waitForRoutes(desired, 40, probe);
   });
 
   if (recovered) return;

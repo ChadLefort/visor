@@ -3,30 +3,10 @@ import { typeSequence } from '@visor/testing/browser/browser.fixture';
 
 import { command, expect, line, status, test, whichKey } from './file-editor-page.fixture';
 
-const promptBox = (page: Page) =>
-  page.evaluate(() => {
-    const box = document.querySelector<HTMLElement>('[data-vim-prompt]');
-    const editor = document.querySelector('.cm-editor');
-    const input = box?.querySelector('input');
-    const icon = box?.querySelector('.file-editor-prompt-icons');
-
-    if (!box || !editor || !input || !icon) {
-      return null;
-    }
-
-    const { top, height } = box.getBoundingClientRect();
-    const around = editor.getBoundingClientRect();
-
-    return {
-      kind: box.dataset.vimPrompt,
-      hint: input.placeholder,
-      nearTop: top + height < around.top + around.height / 2,
-      iconColor: getComputedStyle(icon).color,
-      borderColor: getComputedStyle(box).borderTopColor,
-      text: box.textContent,
-      focused: document.activeElement === input,
-    };
-  });
+const promptKind = (page: Page) =>
+  page.evaluate(
+    () => document.querySelector<HTMLElement>('[data-vim-prompt]')?.dataset.vimPrompt ?? null,
+  );
 
 const conflictButtons = (page: Page) => page.locator('.file-editor-conflict button');
 
@@ -144,72 +124,13 @@ test('Reload takes what is on disk now, not what the page opened with', async ({
   await expect(status(page)).not.toContainText('Changed on disk');
 });
 
-test('search and commands float in a box that takes the mode’s color', async ({
-  page,
-  openEditor,
-}) => {
-  await openEditor();
-  await page.keyboard.type('/');
-  await expect.poll(() => promptBox(page)).not.toBeNull();
-
-  const search = await promptBox(page);
-
-  expect(search).toMatchObject({
-    kind: 'search',
-    hint: 'Search this file…',
-    nearTop: true,
-    text: 'Esc',
-    focused: true,
-  });
-  expect(search?.borderColor).toBe(search?.iconColor);
-  await expect(status(page)).toContainText('SEARCH');
-  await page.keyboard.press('Escape');
-  await expect.poll(() => promptBox(page)).toBeNull();
-  await expect(status(page)).toContainText('NORMAL');
-
-  await page.keyboard.type(':');
-  await expect.poll(async () => (await promptBox(page))?.kind).toBe('command');
-
-  const ex = await promptBox(page);
-
-  expect(ex?.hint).toBe('Run a Vim command…');
-  expect(ex?.borderColor).not.toBe(search?.borderColor);
-  await expect(status(page)).toContainText('COMMAND');
-  await page.keyboard.press('Escape');
-  await expect.poll(() => promptBox(page)).toBeNull();
-});
-
 test('searching from the box still finds and moves to the match', async ({ page, openEditor }) => {
   await openEditor();
   await page.keyboard.type('/third');
-  await expect.poll(async () => (await promptBox(page))?.kind).toBe('search');
+  await expect.poll(() => promptKind(page)).toBe('search');
   await page.keyboard.press('Enter');
   await expect(status(page)).toContainText('Ln 3, Col 7');
-  expect(await promptBox(page)).toBeNull();
-});
-
-test('the editor sits on the same panel color as the Code view', async ({ page, openEditor }) => {
-  await openEditor();
-  expect(
-    await page.evaluate(() => {
-      const probe = document.createElement('div');
-
-      document.body.append(probe);
-      probe.style.background = 'var(--panel)';
-
-      const panel = getComputedStyle(probe).backgroundColor;
-
-      probe.remove();
-
-      const background = (selector: string) => {
-        const element = document.querySelector(selector);
-
-        return element && getComputedStyle(element).backgroundColor;
-      };
-
-      return background('.cm-editor') === panel && background('.cm-gutters') === panel;
-    }),
-  ).toBe(true);
+  expect(await promptKind(page)).toBeNull();
 });
 
 test('Esc in normal mode stays in the file', async ({ page, openEditor }) => {

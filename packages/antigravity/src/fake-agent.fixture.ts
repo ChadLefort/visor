@@ -86,10 +86,16 @@ const edit = async (sessionId: string) => {
   });
 };
 
+const hanging = new Map<string, number>();
+
 const prompt = async (id: number, params: { sessionId: string; prompt: { text: string }[] }) => {
   const { sessionId } = params;
 
-  if (process.env.FAKE_AGENT_HANG) return;
+  if (process.env.FAKE_AGENT_HANG) {
+    hanging.set(sessionId, id);
+
+    return;
+  }
 
   if (process.env.FAKE_AGENT_LEAVE_MODE) {
     mode = 'yolo';
@@ -147,6 +153,19 @@ const handle = (message: {
   log({ method: message.method, params: message.params });
 
   const { id, method, params } = message;
+
+  // oxlint-disable-next-line visor/comments -- ACP's cancel protocol
+  // ACP has an agent end a cancelled prompt by answering it with stopReason cancelled.
+  if (method === 'session/cancel') {
+    const sessionId = String(params?.sessionId);
+    const pending = hanging.get(sessionId);
+
+    hanging.delete(sessionId);
+
+    if (pending !== undefined) {
+      send({ jsonrpc: '2.0', id: pending, result: { stopReason: 'cancelled' } });
+    }
+  }
 
   if (id === undefined) return;
 

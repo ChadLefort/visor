@@ -1,75 +1,18 @@
 import { afterEach, expect, it, mock } from 'bun:test';
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
+import { execa } from 'execa';
 
+import { ManagedError } from '../provider';
+import type { ManagedProvider } from '../provider';
+import { fakeTraefik } from '../proxy/traefik.fixture';
+import { containerCommand, containerExec, containerFiles } from './container';
 import type { ContainerRun } from './run';
 
 const originalEnv = { ...process.env };
-
-// The proxy check asks Traefik over HTTP; tests answer for it without touching port 80.
-const actualHttp = { ...(await import('node:http')) };
-
-await mock.module('node:http', async () => {
-  const { EventEmitter: Emitter } = await import('node:events');
-
-  return {
-    ...actualHttp,
-    get: (_options: unknown, respond: (response: unknown) => void) => {
-      const response = Object.assign(new Emitter(), {
-        setEncoding: () => {},
-        statusCode: 200,
-      });
-
-      queueMicrotask(() => {
-        void (async () => {
-          const directory = proxyDirectory();
-          const files = (await readdir(directory)).filter((name) => name.endsWith('.yaml'));
-
-          const configs = await Promise.all(
-            files.map(async (name) => JSON.parse(await readFile(join(directory, name), 'utf8'))),
-          );
-
-          const routers = Object.fromEntries(
-            configs.flatMap((config) =>
-              Object.entries(config.http.routers).map(([name, router]) => [
-                `${name}@file`,
-                { ...(router as object), status: 'enabled' },
-              ]),
-            ),
-          );
-
-          const services = Object.fromEntries(
-            configs.flatMap((config) =>
-              Object.entries(config.http.services).map(([name, service]) => [
-                `${name}@file`,
-                { ...(service as object), status: 'enabled' },
-              ]),
-            ),
-          );
-
-          respond(response);
-          response.emit('data', JSON.stringify({ routers, services }));
-          response.emit('end');
-        })();
-      });
-
-      return new Emitter();
-    },
-  };
-});
-
-const { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } =
-  await import('node:fs/promises');
-
-const { tmpdir } = await import('node:os');
-const { join } = await import('node:path');
-const { execa } = await import('execa');
-const { containerCommand, containerExec, containerFiles } = await import('./container');
-
-import type { ManagedProvider } from '../provider';
-
-const { ManagedError } = await import('../provider');
-const { proxyDirectory } = await import('../proxy/proxy');
 
 const directories: string[] = [];
 
@@ -408,6 +351,7 @@ it.each([false, true])(
     const workspace = await fixture();
     const files = await containerFiles(workspace);
     const run = fakeRunner({ dockerComposeFile: 'compose.yml' });
+    const traefik = fakeTraefik();
 
     if (existing) {
       await writeFile(join(workspace, '.devcontainer.json'), '{"dockerComposeFile":"compose.yml"}');
@@ -425,6 +369,7 @@ it.each([false, true])(
         ['astro-site'],
         run,
         'chat-feature',
+        traefik.probe,
       );
 
       expect(result).toMatchObject({
@@ -440,9 +385,17 @@ it.each([false, true])(
         ...result,
         running: true,
       });
-      expect(await containerCommand(provider, workspace, 'start', ['astro-site'], run)).toEqual(
-        result,
-      );
+      expect(
+        await containerCommand(
+          provider,
+          workspace,
+          'start',
+          ['astro-site'],
+          run,
+          undefined,
+          traefik.probe,
+        ),
+      ).toEqual(result);
 
       const directory = join(workspace, 'config/visor/managed-proxy');
       const routes = (await readdir(directory)).filter((name) => name.endsWith('.yaml'));
@@ -483,7 +436,15 @@ it.each([false, true])(
 
       await containerCommand(provider, workspace, 'stop', [], run);
       expect((await readdir(directory)).filter((name) => name.endsWith('.yaml'))).toEqual([]);
-      await containerCommand(provider, workspace, 'start', ['astro-site'], run);
+      await containerCommand(
+        provider,
+        workspace,
+        'start',
+        ['astro-site'],
+        run,
+        undefined,
+        traefik.probe,
+      );
       await containerCommand(provider, workspace, 'remove', [], run);
       expect((await readdir(directory)).filter((name) => name.endsWith('.yaml'))).toEqual([]);
     } finally {

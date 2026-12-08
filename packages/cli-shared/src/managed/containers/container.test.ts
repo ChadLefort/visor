@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, it, mock } from 'bun:test';
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { afterAll, afterEach, beforeAll, describe, expect, it, mock } from 'bun:test';
+import { existsSync } from 'node:fs';
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
+import { eventually } from '@visor/testing/eventually.fixture';
 import { execa } from 'execa';
 
 import type { ManagedProvider } from '../provider';
@@ -15,12 +17,21 @@ const originalEnv = { ...process.env };
 
 const directories: string[] = [];
 
+let template: string;
+
+beforeAll(async () => {
+  template = await mkdtemp(join(tmpdir(), 'managed-container-template-'));
+  await execa('git', ['init', '-b', 'main', template]);
+});
+
+afterAll(() => rm(template, { recursive: true, force: true }));
+
 const fixture = async () => {
   const workspace = await mkdtemp(join(tmpdir(), 'managed-container-'));
 
   directories.push(workspace);
   process.env['XDG_CONFIG_HOME'] = join(workspace, 'config');
-  await execa('git', ['init', '-b', 'main', workspace]);
+  await cp(template, workspace, { recursive: true });
 
   return workspace;
 };
@@ -413,7 +424,7 @@ it.each(['prepare', 'start'] as const)(
   },
 );
 
-const ownershipRunner = () => {
+const ownershipRunner = (whileUp: (owner: string) => Promise<unknown> = async () => undefined) => {
   let owner = '';
 
   const run = mock<ContainerRun>(async (command, args) => {
@@ -437,10 +448,7 @@ const ownershipRunner = () => {
           : JSON.parse(await readFile(config.dockerComposeFile, 'utf8'));
 
       owner = compose.services.workspace.labels['pi.workspace'];
-      // Keep the first preparation in flight while the competing call acquires the project lock.
-      await new Promise((resolve) => {
-        setTimeout(resolve, 30);
-      });
+      await whileUp(owner);
 
       return {
         stdout: JSON.stringify({ outcome: 'success', containerId: 'container' }),
@@ -506,8 +514,16 @@ it.each([false, true])(
   async (devcontainer) => {
     const first = await fixture();
     const second = await fixture();
-    const run = ownershipRunner();
     const owned = ownedProvider(devcontainer);
+
+    const competitor = {
+      [await realpath(first)]: (await containerFiles(second)).state,
+      [await realpath(second)]: (await containerFiles(first)).state,
+    };
+
+    const run = ownershipRunner((owner) =>
+      eventually(() => existsSync(`${competitor[owner]}.lock`)),
+    );
 
     await saveRouting(first, 'same-host');
     await saveRouting(second, 'same-host');

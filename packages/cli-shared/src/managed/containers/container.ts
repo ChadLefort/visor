@@ -24,6 +24,7 @@ import {
   routeCompose,
   saveRouting,
   serviceOrigin,
+  traefikProbe,
 } from '../proxy/proxy';
 import type { Routing } from '../proxy/proxy';
 import { workspaceFiles, workspaceFilesIn } from '../workspace-files';
@@ -408,6 +409,7 @@ const lockedCommand = async (
   requested: string[] = [],
   run: ContainerRun = runContainer,
   host?: string,
+  probe = traefikProbe,
 ) => {
   if (!provider.container) {
     throw new ManagedError(`${provider.name} does not support container workspaces.`);
@@ -433,6 +435,7 @@ const lockedCommand = async (
         requested,
         run,
         routing,
+        probe,
       );
     }
 

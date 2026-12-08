@@ -21,7 +21,7 @@ import {
   serviceOrigin,
   writeRoutes,
 } from '../proxy/proxy';
-import type { Routing } from '../proxy/proxy';
+import type { ProxyProbe, Routing } from '../proxy/proxy';
 import { workspaceFilesIn } from '../workspace-files';
 import { runContainerExec } from './exec';
 import { assertProjectOwner, lifecycleCommand, ownCompose } from './project';
@@ -101,6 +101,7 @@ type DevcontainerContext = {
   run: ContainerRun;
   routing?: Routing;
   provider: ManagedProvider;
+  probe: ProxyProbe;
 };
 
 const readState = async (files: Files) => {
@@ -499,7 +500,13 @@ const waitForDevServer = async (
   );
 };
 
-const routeExistingContainer = async ({ files, state, run, routing }: DevcontainerContext) => {
+const routeExistingContainer = async ({
+  files,
+  state,
+  run,
+  routing,
+  probe,
+}: DevcontainerContext) => {
   if (!routing || state.config === files.config || !state.services.length) return;
 
   if (!state.containerId || state.port === undefined) {
@@ -515,7 +522,7 @@ const routeExistingContainer = async ({ files, state, run, routing }: Devcontain
     state.port,
   );
 
-  await awaitRoutes(desired, run);
+  await awaitRoutes(desired, run, probe);
 };
 
 const setUpContainer = async (
@@ -626,10 +633,11 @@ export const devcontainerCommand = async (
   command: 'prepare' | 'start' | 'status' | 'stop' | 'remove',
   requested: string[],
   run: ContainerRun,
-  routing?: Routing,
+  routing: Routing | undefined,
+  probe: ProxyProbe,
 ) => {
   const { saved, state } = await readState(files);
-  const context = { workspace, files, state, run, routing, provider };
+  const context = { workspace, files, state, run, routing, provider, probe };
 
   if (command === 'prepare' || command === 'start') {
     return prepareOrStart(context, provider, command, requested, saved);

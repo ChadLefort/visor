@@ -9,8 +9,6 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { getPortColor } from './kill-process-colors';
 import type { KillableProcess, KillProcessResult } from './kill-processes/types';
 
-// Focused card styling branches are local presentation details
-// fallow-ignore-next-line complexity
 const KillProcessListItem = ({
   port,
   process,
@@ -113,8 +111,6 @@ export const KillProcessesConfirm = ({
   <Confirm message={`Kill process ${selectedPid}?`} onConfirm={onConfirm} onCancel={onCancel} />
 );
 
-// Success/error result rendering is clearer inline
-// fallow-ignore-next-line complexity
 export const KillProcessesResult = ({
   selectedPid,
   result,

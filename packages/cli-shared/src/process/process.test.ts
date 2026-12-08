@@ -1,25 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, mock, vi } from 'bun:test';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
+
+import type { ExecResult } from '@visor/cli-shared/process/shell';
 
 import { advanceTime } from '../timers.fixture';
+import { filterByPortRange, getRunningProcesses, killProcess, parseLsofOutput } from './process';
 import type { RunningProcess } from './process';
 
-const identity = { started: 'fixture', present: true };
-
-await mock.module('./process-owner', () => ({
-  readProcessOwner: async (pid: number) => ({
-    pid,
-    started: identity.present ? identity.started : '',
-  }),
-  ownsProcess: async (owner: { started: string }) =>
-    identity.present && owner.started === identity.started,
-  isRunning: () => identity.present,
-}));
-
-await mock.module('@visor/cli-shared/process/shell', () => ({
-  runCapture: mock(),
-}));
-
-const { filterByPortRange, parseLsofOutput } = await import('@visor/cli-shared/process/process');
+const answering =
+  (answers: Record<string, Partial<ExecResult>>) =>
+  async (command: string): Promise<ExecResult> => ({
+    exitCode: 0,
+    stdout: '',
+    stderr: '',
+    ...answers[command],
+  });
 
 describe('parseLsofOutput', () => {
   it('parses typical lsof LISTEN lines', () => {
@@ -101,275 +95,171 @@ describe('filterByPortRange', () => {
 });
 
 describe('getRunningProcesses', () => {
-  afterEach(() => {
-    mock.restore();
-  });
-
   it('returns empty array when lsof fails', async () => {
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const mockRunCapture = runCapture as ReturnType<typeof mock>;
-
-    mockRunCapture.mockResolvedValue({ exitCode: 1, stdout: '', stderr: '' });
-
-    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
-    const result = await getRunningProcesses();
-
-    expect(result).toEqual([]);
+    expect(await getRunningProcesses(undefined, answering({ lsof: { exitCode: 1 } }))).toEqual([]);
   });
 
   it('reports lsof execution errors', async () => {
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const mockRunCapture = runCapture as ReturnType<typeof mock>;
-
-    mockRunCapture.mockResolvedValue({
-      exitCode: 127,
-      stdout: '',
-      stderr: 'lsof: command not found',
-    });
-
-    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
-
-    await expect(getRunningProcesses()).rejects.toThrow(
-      'Unable to inspect running processes: lsof: command not found',
-    );
+    await expect(
+      getRunningProcesses(
+        undefined,
+        answering({ lsof: { exitCode: 127, stderr: 'lsof: command not found' } }),
+      ),
+    ).rejects.toThrow('Unable to inspect running processes: lsof: command not found');
   });
 
   it('uses partial lsof output when warnings produce a nonzero exit', async () => {
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const mockRunCapture = runCapture as ReturnType<typeof mock>;
-
-    mockRunCapture
-      .mockResolvedValueOnce({
+    const run = answering({
+      lsof: {
         exitCode: 1,
         stdout: 'node 1001 user 22u IPv4 0x1234 0t0 TCP *:3000 (LISTEN)',
         stderr: 'lsof: warning',
-      })
-      .mockResolvedValueOnce({ exitCode: 0, stdout: '1001 node server.js', stderr: '' });
+      },
+      ps: { stdout: '1001 node server.js' },
+    });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
-    const result = await getRunningProcesses();
-
-    expect(result).toHaveLength(1);
-    expect(result[0].port).toBe(3000);
+    expect((await getRunningProcesses(undefined, run)).map(({ port }) => port)).toEqual([3000]);
   });
 
   it('filters out excluded processes like Chrome and Electron', async () => {
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const mockRunCapture = runCapture as ReturnType<typeof mock>;
-
-    mockRunCapture.mockResolvedValueOnce({
-      exitCode: 0,
-      stdout: `node      1001 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)
+    const run = answering({
+      lsof: {
+        stdout: `node      1001 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)
 node      1002 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)`,
-      stderr: '',
-    });
-
-    mockRunCapture.mockResolvedValueOnce({
-      exitCode: 0,
-      stdout: `1001 /usr/local/bin/node /project/node_modules/.bin/vite
+      },
+      ps: {
+        stdout: `1001 /usr/local/bin/node /project/node_modules/.bin/vite
 1002 /Applications/Google Chrome.app/Contents/Frameworks/Chrome Helper`,
-      stderr: '',
+      },
     });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
-    const result = await getRunningProcesses();
-
-    expect(result).toHaveLength(1);
-    expect(result[0].port).toBe(3000);
-    expect(result[0].detail).toBe('(vite dev server)');
+    expect(await getRunningProcesses(undefined, run)).toEqual([
+      { port: 3000, pid: 1001, process: 'node', detail: '(vite dev server)' },
+    ]);
   });
 
   it("leaves Visor's own backend out on a Mac and on Linux, though it runs as bun like a dev server", async () => {
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const mockRunCapture = runCapture as ReturnType<typeof mock>;
-
-    mockRunCapture.mockResolvedValueOnce({
-      exitCode: 0,
-      stdout: `bun       1001 user   22u  IPv4 0x1234  0t0  TCP 127.0.0.1:3141 (LISTEN)
+    const run = answering({
+      lsof: {
+        stdout: `bun       1001 user   22u  IPv4 0x1234  0t0  TCP 127.0.0.1:3141 (LISTEN)
 bun       1002 user   23u  IPv4 0x1235  0t0  TCP *:3000 (LISTEN)
 bun       1003 user   24u  IPv4 0x1236  0t0  TCP 127.0.0.1:3142 (LISTEN)`,
-      stderr: '',
-    });
-
-    mockRunCapture.mockResolvedValueOnce({
-      exitCode: 0,
-      stdout: `1001 /Applications/Visor.app/Contents/MacOS/bun /Applications/Visor.app/Contents/Resources/app/server/shared-backend.js
+      },
+      ps: {
+        stdout: `1001 /Applications/Visor.app/Contents/MacOS/bun /Applications/Visor.app/Contents/Resources/app/server/shared-backend.js
 1002 /Users/owner/.bun/bin/bun run dev
 1003 /opt/visor-desktop/bin/bun /opt/visor-desktop/Resources/app/server/shared-backend.js`,
-      stderr: '',
+      },
     });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
-
-    expect((await getRunningProcesses(['bun'])).map(({ port }) => port)).toEqual([3000]);
+    expect((await getRunningProcesses(['bun'], run)).map(({ port }) => port)).toEqual([3000]);
   });
 
   it('uses custom matchers', async () => {
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const mockRunCapture = runCapture as ReturnType<typeof mock>;
-
-    mockRunCapture.mockResolvedValueOnce({
-      exitCode: 0,
-      stdout: `ruby      2001 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)`,
-      stderr: '',
-    });
-    mockRunCapture.mockResolvedValueOnce({
-      exitCode: 0,
-      stdout: '2001 ruby /app/server.rb',
-      stderr: '',
+    const run = answering({
+      lsof: { stdout: 'ruby      2001 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)' },
+      ps: { stdout: '2001 ruby /app/server.rb' },
     });
 
-    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
-    const result = await getRunningProcesses(['ruby']);
+    expect(await getRunningProcesses(['ruby'], run)).toEqual([
+      { port: 3000, pid: 2001, process: 'ruby', detail: '' },
+    ]);
+  });
 
-    expect(result).toHaveLength(1);
-    expect(result[0].port).toBe(3000);
-    expect(result[0].process).toBe('ruby');
+  it.each([
+    ['/usr/local/bin/node --inspect /project/dist/main.js', '(node debugger)'],
+    ['/usr/local/bin/node --debug /project/dist/main.js', '(node debugger)'],
+    ['/usr/local/bin/node /project/node_modules/.bin/vite', '(vite dev server)'],
+    ['/usr/local/bin/node /project/node_modules/.bin/nest start', '(nest cli)'],
+    ['/usr/local/bin/node /project/node_modules/.bin/next dev', '(next.js)'],
+    ['node /project/node_modules/webpack-dev-server/bin/webpack', '(webpack dev server)'],
+    ['/usr/local/bin/nodemon server.js', '(nodemon)'],
+    ['/usr/local/bin/node /app/server.js', '(server.js)'],
+    ['/usr/local/bin/node', ''],
+  ])('describes %s as %j', async (command, detail) => {
+    const run = answering({
+      lsof: { stdout: 'node      5001 user   22u  IPv4 0x1234  0t0  TCP *:5000 (LISTEN)' },
+      ps: { stdout: `5001 ${command}` },
+    });
+
+    expect((await getRunningProcesses(undefined, run)).map((found) => found.detail)).toEqual([
+      detail,
+    ]);
   });
 });
 
-describe('detectProcessDetail', () => {
-  afterEach(() => {
-    mock.restore();
-  });
+const fakeProcess = (
+  onSignal: (signal: string, process: { started: string; present: boolean }) => void,
+) => {
+  const process = { started: 'fixture', present: true };
+  const signals: string[] = [];
 
-  const makeProcessTest = (cmdLine: string, expectedDetail: string) => async () => {
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const mockRunCapture = runCapture as ReturnType<typeof mock>;
+  return {
+    signals,
+    system: {
+      run: async (_command: string, [signal = '']: string[]) => {
+        signals.push(signal);
+        onSignal(signal, process);
 
-    mockRunCapture.mockResolvedValueOnce({
-      exitCode: 0,
-      stdout: `node      5001 user   22u  IPv4 0x1234  0t0  TCP *:5000 (LISTEN)`,
-      stderr: '',
-    });
-    mockRunCapture.mockResolvedValueOnce({
-      exitCode: 0,
-      stdout: `5001 ${cmdLine}`,
-      stderr: '',
-    });
-
-    const { getRunningProcesses } = await import('@visor/cli-shared/process/process');
-    const result = await getRunningProcesses();
-
-    expect(result).toHaveLength(1);
-    expect(result[0].detail).toBe(expectedDetail);
+        return { exitCode: 0, stdout: '', stderr: '' };
+      },
+      owner: async (pid: number) => ({ pid, started: process.present ? process.started : '' }),
+      running: () => process.present,
+    },
   };
-
-  it(
-    'detects node debugger (--inspect)',
-    makeProcessTest('/usr/local/bin/node --inspect /project/dist/main.js', '(node debugger)'),
-  );
-  it(
-    'detects node debugger (--debug)',
-    makeProcessTest('/usr/local/bin/node --debug /project/dist/main.js', '(node debugger)'),
-  );
-  it(
-    'detects vite',
-    makeProcessTest('/usr/local/bin/node /project/node_modules/.bin/vite', '(vite dev server)'),
-  );
-  it(
-    'detects nest',
-    makeProcessTest('/usr/local/bin/node /project/node_modules/.bin/nest start', '(nest cli)'),
-  );
-  it(
-    'detects next',
-    makeProcessTest('/usr/local/bin/node /project/node_modules/.bin/next dev', '(next.js)'),
-  );
-  it(
-    'detects webpack',
-    makeProcessTest(
-      'node /project/node_modules/webpack-dev-server/bin/webpack',
-      '(webpack dev server)',
-    ),
-  );
-  it('detects nodemon', makeProcessTest('/usr/local/bin/nodemon server.js', '(nodemon)'));
-  it(
-    'detects script name when no known tool matches',
-    makeProcessTest('/usr/local/bin/node /app/server.js', '(server.js)'),
-  );
-  it('returns empty when no match', makeProcessTest('/usr/local/bin/node', ''));
-});
+};
 
 describe('killProcess', () => {
-  beforeEach(() => {
-    identity.started = 'fixture';
-    identity.present = true;
-  });
-
   afterEach(() => vi.useRealTimers());
 
   it('returns as soon as SIGTERM terminates the process', async () => {
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const command = runCapture as ReturnType<typeof mock>;
-
-    command.mockReset().mockImplementation(async () => {
-      identity.present = false;
-
-      return { exitCode: 0, stdout: '', stderr: '' };
+    const { signals, system } = fakeProcess((_signal, process) => {
+      process.present = false;
     });
-
-    const { killProcess } = await import('@visor/cli-shared/process/process');
 
     vi.useFakeTimers();
 
-    const completed = killProcess(12_345);
+    const completed = killProcess(12_345, system);
 
     await advanceTime(0);
     expect(await completed).toEqual({ ok: true, data: { method: 'killed' } });
-    expect(command).toHaveBeenCalledTimes(1);
+    expect(signals).toEqual(['-TERM']);
   });
 
   it('allows graceful termination before escalating to SIGKILL', async () => {
-    vi.useFakeTimers();
-
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const command = runCapture as ReturnType<typeof mock>;
-
-    command.mockReset().mockImplementation(async (_command: string, args: string[]) => {
-      if (args[0] === '-9') identity.present = false;
-
-      return { exitCode: 0, stdout: '', stderr: '' };
+    const { signals, system } = fakeProcess((signal, process) => {
+      if (signal === '-9') process.present = false;
     });
 
-    const { killProcess } = await import('@visor/cli-shared/process/process');
-    const completed = killProcess(12_345);
+    vi.useFakeTimers();
+
+    const completed = killProcess(12_345, system);
 
     await advanceTime(2000);
     expect(await completed).toEqual({ ok: true, data: { method: 'force killed' } });
-    expect(command.mock.calls.some(([, args]) => args[0] === '-9')).toBe(true);
+    expect(signals).toEqual(['-TERM', '-TERM', '-9']);
   });
 
   it('does not signal a new process that reused the PID during termination', async () => {
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const command = runCapture as ReturnType<typeof mock>;
-
-    command.mockReset().mockImplementation(async () => {
-      identity.started = 'replacement';
-
-      return { exitCode: 0, stdout: '', stderr: '' };
+    const { signals, system } = fakeProcess((_signal, process) => {
+      process.started = 'replacement';
     });
-
-    const { killProcess } = await import('@visor/cli-shared/process/process');
 
     vi.useFakeTimers();
 
-    const completed = killProcess(12_345);
+    const completed = killProcess(12_345, system);
 
     await advanceTime(1000);
     expect(await completed).toEqual({ ok: true, data: { method: 'killed' } });
-    expect(command).toHaveBeenCalledTimes(1);
+    expect(signals).toEqual(['-TERM']);
   });
 
   it('reports failure when the owned process survives every signal', async () => {
+    const { system } = fakeProcess(() => {});
+
     vi.useFakeTimers();
 
-    const { runCapture } = await import('@visor/cli-shared/process/shell');
-    const command = runCapture as ReturnType<typeof mock>;
-
-    command.mockReset().mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' });
-
-    const { killProcess } = await import('@visor/cli-shared/process/process');
-    const completed = killProcess(12_345);
+    const completed = killProcess(12_345, system);
 
     await advanceTime(3000);
     expect(await completed).toEqual({ ok: false, error: 'Failed to kill process 12345' });

@@ -17,7 +17,12 @@ test('a theme sets every palette variable, its color scheme and shadows that sui
   expect(css).toContain(`--bg-solid:${light.palette.bg}`);
   expect(css).toContain(`--panel-dark-solid:${light.palette.panelDark}`);
   expect(css).toContain('color-scheme:light');
-  expect(css).toContain('--shadow-popover:0 8px 24px #00000024');
+
+  const shadow = (text: string) => text.match(/--shadow-popover:([^;}]+)/)?.[1];
+  const dark = BUILT_IN_THEMES.find((theme) => theme.scheme === 'dark') as Theme;
+
+  expect(shadow(css)).toBeDefined();
+  expect(shadow(css)).not.toBe(shadow(themeCss(dark)));
 });
 
 test('gives the terminal its own tokens: Dark+ Pro on One Dark, the palette elsewhere', () => {

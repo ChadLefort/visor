@@ -22,7 +22,6 @@ const TAGGED_MAX = 20;
 const cachedValue = <T>(path: string, schema: z.core.$ZodType<T>, options?: RequestInit) => {
   const cached = options?.method ? undefined : tagged.get(path);
 
-  // The value was parsed with this same schema when it arrived.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the cache holds every read's value, so only the schema identity check above ties it to T
   if (cached?.schema === schema) return { etag: cached.etag, value: cached.value as T };
 };

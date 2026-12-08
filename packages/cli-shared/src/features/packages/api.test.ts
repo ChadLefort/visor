@@ -11,8 +11,14 @@ const capture = mock(async (_command: string, _args: string[], _options?: { cwd:
 
 await mock.module('@visor/cli-shared/process/shell', () => ({ runCapture: capture }));
 
-const { ansiLink, getInstalledPackages, getOutdatedPackages, parseSemver, stripMarkdown } =
-  await import('@visor/cli-shared/features/packages/api');
+const {
+  ansiLink,
+  getInstalledPackages,
+  getOutdatedPackages,
+  getVersionBumpLabel,
+  parseSemver,
+  stripMarkdown,
+} = await import('@visor/cli-shared/features/packages/api');
 
 describe('getInstalledPackages', () => {
   let tempDir: string;
@@ -238,5 +244,15 @@ describe('parseSemver', () => {
   it('returns null for invalid version', () => {
     expect(parseSemver('not-a-version')).toBeNull();
     expect(parseSemver('')).toBeNull();
+  });
+});
+
+describe('getVersionBumpLabel', () => {
+  it.each([
+    ['2.0.0', 'major'],
+    ['1.1.0', 'minor'],
+    ['1.0.1', 'patch'],
+  ])('reads 1.0.0 to %s as a %s bump', (target, bump) => {
+    expect(getVersionBumpLabel('1.0.0', target)).toBe(bump);
   });
 });

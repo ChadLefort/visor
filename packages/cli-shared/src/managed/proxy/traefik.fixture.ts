@@ -1,0 +1,64 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { proxyDirectory } from './proxy';
+import type { ProxyProbe } from './proxy';
+
+type RouteFile = { http: { routers: object; services: Record<string, object> } };
+
+const routeFiles = async () => {
+  const directory = proxyDirectory();
+  const names = await readdir(directory).catch(() => []);
+
+  return Promise.all(
+    names
+      .filter((name) => name.endsWith('.yaml'))
+      .map(async (name) => JSON.parse(await readFile(join(directory, name), 'utf8')) as RouteFile),
+  );
+};
+
+const enabled = (entries: [string, object][]) =>
+  Object.fromEntries(
+    entries.map(([name, value]) => [`${name}@file`, { ...value, status: 'enabled' }]),
+  );
+
+export const fakeTraefik = () => {
+  const traefik = { unrouted: 0, status: 200, body: undefined as string | undefined, stale: false };
+
+  const rawData = async () => {
+    const routed = traefik.unrouted <= 0;
+
+    traefik.unrouted -= 1;
+
+    if (traefik.body !== undefined) return { status: traefik.status, body: traefik.body };
+
+    const files = await routeFiles();
+    const routers = enabled(files.flatMap((file) => Object.entries(file.http.routers)));
+
+    const services = enabled(
+      files.flatMap((file) =>
+        Object.entries(file.http.services).map(([name, service]): [string, object] => [
+          name,
+          traefik.stale
+            ? { ...service, loadBalancer: { servers: [{ url: 'http://old-target:9999' }] } }
+            : service,
+        ]),
+      ),
+    );
+
+    return {
+      status: traefik.status,
+      body: JSON.stringify({ routers: routed ? routers : {}, services }),
+    };
+  };
+
+  const probe: ProxyProbe = {
+    rawData,
+    sleep: () =>
+      new Promise((resolve) => {
+        setImmediate(resolve);
+      }),
+  };
+
+  return Object.assign(traefik, { probe });
+};

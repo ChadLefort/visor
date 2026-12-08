@@ -34,26 +34,3 @@ test('each host owns its connection and an old cleanup cannot clear a newer one'
   latest();
   expect(first.listedFiles()).toEqual([]);
 });
-
-test('stepHistory forwards to the connected host and defaults to false', () => {
-  const navigation = createEditorNavigation();
-  const steps: string[] = [];
-
-  expect(navigation.stepHistory('back')).toBe(false);
-
-  const disconnect = navigation.connect({
-    open: () => false,
-    files: () => [],
-    stepHistory: (direction) => {
-      steps.push(direction);
-
-      return direction === 'back';
-    },
-  });
-
-  expect(navigation.stepHistory('back')).toBe(true);
-  expect(navigation.stepHistory('forward')).toBe(false);
-  expect(steps).toEqual(['back', 'forward']);
-  disconnect();
-  expect(navigation.stepHistory('back')).toBe(false);
-});

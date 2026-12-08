@@ -15,8 +15,6 @@ type KillProcessesProps = {
   onBack: () => void;
 };
 
-// Compact TUI step rendering is more readable than another wrapper component.
-// fallow-ignore-next-line complexity
 export const KillProcesses = ({ onBack }: KillProcessesProps) => {
   const {
     data: processes = [],

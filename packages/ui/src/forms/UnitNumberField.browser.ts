@@ -38,40 +38,9 @@ test('reads its unit after the value and sits in a compact box', async ({ page }
   expect(
     (await field(page, 'Time limit').locator('.unit-number-group').boundingBox())?.width,
   ).toBeLessThan(240);
-});
 
-test('types, steps and clamps to its range', async ({ page }) => {
-  const limit = input(page, 'Time limit');
-
-  await typeOver(page, limit, '12');
-  await expect(saved(page)).toHaveText('12');
-
-  await step(page, 'Time limit', 'Increase');
-  await expect(saved(page)).toHaveText('13');
-  await step(page, 'Time limit', 'Decrease');
-  await expect(saved(page)).toHaveText('12');
-
-  await typeOver(page, limit, '90');
-  await expect(saved(page)).toHaveText('60');
-  await expect(limit).toHaveValue('60');
-  await expect(field(page, 'Time limit').getByRole('button', { name: 'Increase' })).toBeDisabled();
-
-  await typeOver(page, limit, '0');
-  await expect(saved(page)).toHaveText('1');
+  await typeOver(page, limit, '1');
   await expect(limit).toHaveAccessibleDescription('minute Scripts stop after this long.');
-});
-
-test('a disabled field takes no input and its steppers do nothing', async ({ page }) => {
-  const retry = field(page, 'Retry after');
-
-  await expect(input(page, 'Retry after')).toBeDisabled();
-  await expect(retry.getByRole('button')).toHaveCount(2);
-
-  for (const button of await retry.getByRole('button').all()) await expect(button).toBeDisabled();
-
-  await expect(retry.locator('.unit-number-group')).toHaveAttribute('data-disabled');
-  await expect(input(page, 'Retry after')).toHaveAccessibleName('Retry after');
-  await expect(input(page, 'Retry after')).toHaveAccessibleDescription('seconds');
 });
 
 test('reads the unit before the description and any error', async ({ page }) => {

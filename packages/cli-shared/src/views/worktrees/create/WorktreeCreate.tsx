@@ -156,7 +156,6 @@ const useWorktreeCreate = ({ onBack, autoStartProfile, onChosen }: WorktreeCreat
   };
 };
 
-// fallow-ignore-next-line complexity -- One case per wizard step reads better than splitting the steps apart.
 export const WorktreeCreate = ({ onBack, autoStartProfile, onChosen }: WorktreeCreateProps) => {
   const {
     state,

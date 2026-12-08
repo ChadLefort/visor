@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
+import { currentColors } from '@visor/cli-shared/theme/colors';
+import { getAiUsageKeyAction } from '@visor/cli-shared/views/ai-usage/ai-usage-keyboard';
+import { getProviderStatusMessage } from '@visor/cli-shared/views/ai-usage/provider-status';
 import { usageColumns } from '@visor/cli-shared/views/ai-usage/ProviderUsage';
 import {
   getVisibleUsageLimits,
@@ -151,4 +154,28 @@ describe('usageColumns', () => {
     expect(narrow.bar).toBeLessThan(medium.bar);
     expect(narrow.width).toBeLessThanOrEqual(58);
   });
+});
+
+describe('provider status', () => {
+  it.each<[Partial<ProviderResult>, string]>([
+    [{ status: 'not-configured' }, 'Not configured'],
+    [{ status: 'error' }, 'Error: Unknown error'],
+    [{ status: 'error', errorMessage: 'No token' }, 'Error: No token'],
+    [{ detail: 'Ready', limits: [] }, 'Ready'],
+    [{ limits: [] }, 'Active'],
+  ])('reads %j as %s', (overrides, text) => {
+    expect(
+      getProviderStatusMessage(currentColors(), { ...createResult('openai-codex'), ...overrides }),
+    ).toMatchObject({ text });
+  });
+
+  it('says nothing once there are limits to show', () => {
+    expect(getProviderStatusMessage(currentColors(), createResult('openai-codex'))).toBeNull();
+  });
+});
+
+it('refresh waits while usage is loading, but the other keys still work', () => {
+  expect(getAiUsageKeyAction('r', true)).toBeNull();
+  expect(getAiUsageKeyAction('r', false)).toBe('refresh');
+  expect(getAiUsageKeyAction('m', true)).toBe('toggle-more');
 });

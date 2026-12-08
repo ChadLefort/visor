@@ -184,3 +184,19 @@ export const pickFromMenu = async (page: Page, label: string) => {
     .click();
   await expect(menuItems(page)).toHaveCount(0);
 };
+
+type Opened = { path?: string; text?: string; vim?: 'off' };
+
+export const opening = ({ path, text, vim }: Opened = {}) =>
+  `?${new URLSearchParams({
+    ...(path ? { path } : {}),
+    ...(text === undefined ? {} : { text }),
+    ...(vim ? { vim } : {}),
+  })}`;
+
+export const WORDS = { text: 'one two three\nfour five six\n' };
+
+export const lines = (page: Page) => page.locator('.cm-line');
+
+export const languageLoaded = (page: Page) =>
+  expect(page.locator('.cm-content[data-language]')).toBeAttached();

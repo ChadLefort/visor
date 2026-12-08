@@ -65,6 +65,35 @@ test('keeps standalone sheets scrollable on small screens and restores keyboard 
   }
 });
 
+test.describe('a standalone menu', () => {
+  test.use({ viewport: { width: 390, height: 740 } });
+
+  test('defers its autofocus until the native sheet entrance finishes', async ({
+    page,
+    openFixture,
+  }) => {
+    const actions = page.getByRole('button', { name: 'Open actions' });
+
+    await openFixture(new URL('./BottomSheet.fixture.tsx', import.meta.url));
+    await expect(page.locator('output')).toBeAttached();
+    await actions.focus();
+    await page.keyboard.press('Enter');
+    await sheetSettled(page);
+    await expect(page.locator('[role=menu]:focus-within')).toBeAttached();
+    expect(
+      await page
+        .locator('.bottom-sheet')
+        .evaluate((sheet) => sheet.getBoundingClientRect().bottom <= innerHeight + 1),
+    ).toBe(true);
+    await page.keyboard.press('End');
+    await expect(page.locator('[data-key=last]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.bottom-sheet-overlay')).toHaveCount(0);
+    await expect(page.locator('output')).toHaveText('last');
+    await expect(actions).toBeFocused();
+  });
+});
+
 test('swipes away once it has entered', async ({ page, openFixture }) => {
   await openFixture(new URL('./BottomSheet.fixture.tsx', import.meta.url));
   await page.setViewportSize({ width: 390, height: 740 });

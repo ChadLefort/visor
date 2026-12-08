@@ -48,8 +48,6 @@ const useReleaseViewerKeyboard = ({
 }) => {
   const { toast } = useToast();
 
-  // Key dispatch is already backed by tested action mapping
-  // fallow-ignore-next-line complexity
   useViewKeyboard((event) => {
     if (event.eventType !== 'press') return;
 

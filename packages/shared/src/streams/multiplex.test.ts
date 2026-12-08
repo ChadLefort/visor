@@ -9,18 +9,42 @@ import {
 import { createMultiplexHub, createMultiplexStream, createSseParser } from './multiplex-hub';
 import type { MultiplexSink } from './multiplex-hub';
 
-const fakeSink = (sent: { event: string; data: string }[]): MultiplexSink => ({
-  send: (event, data) => {
-    sent.push({ event, data });
-  },
-  sendChannel: (_channelId, event, data) => {
+const recordingSink = () => {
+  const sent: { event: string; data: string }[] = [];
+  const checks = new Set<() => void>();
+
+  const record = (event: string, data: string) => {
     sent.push({ event, data });
 
-    return true;
-  },
-  dropChannel: () => {},
-  closed: () => false,
-});
+    for (const check of checks) check();
+  };
+
+  const until = (done: () => boolean) =>
+    new Promise<void>((resolve) => {
+      const check = () => {
+        if (!done()) return;
+
+        checks.delete(check);
+        resolve();
+      };
+
+      checks.add(check);
+      check();
+    });
+
+  const sink: MultiplexSink = {
+    send: record,
+    sendChannel: (_channelId, event, data) => {
+      record(event, data);
+
+      return true;
+    },
+    dropChannel: () => {},
+    closed: () => false,
+  };
+
+  return { sent, sink, until };
+};
 
 const readParsedEvents = async (
   reader: ReadableStreamDefaultReader<Uint8Array>,
@@ -99,12 +123,12 @@ test('parses SSE events across split CRLF boundaries, comments, empty payloads, 
 
 test('multiplex hub isolates owners, forwards channel lifecycle, and aborts closed channels', async () => {
   const hub = createMultiplexHub();
-  const sent: { event: string; data: string }[] = [];
+  const { sent, sink, until } = recordingSink();
   const stream = new TransformStream<string, string>();
   const writer = stream.writable.getWriter();
   let aborted = false;
 
-  const session = hub.openSession('owner-a', fakeSink(sent));
+  const session = hub.openSession('owner-a', sink);
 
   expect(session).toBeDefined();
 
@@ -159,7 +183,7 @@ test('multiplex hub isolates owners, forwards channel lifecycle, and aborts clos
   ).toEqual([{ id: 'bad', reason: 'invalid' }]);
 
   await writer.write('event: dashboard\ndata: {"ok":true}\n\n');
-  await Bun.sleep(10);
+  await until(() => sent.length === 3);
 
   expect(sent.map((item) => item.event)).toEqual([
     MULTIPLEX_EVENTS.session,
@@ -175,7 +199,7 @@ test('multiplex hub isolates owners, forwards channel lifecycle, and aborts clos
   expect(hub.closeChannels(id, 'owner-b', ['1'])).toBe(false);
   expect(hub.closeChannels(id, 'owner-a', ['1'])).toBe(true);
   expect(aborted).toBe(true);
-  await Bun.sleep(10);
+  await writer.closed.catch(() => {});
   expect(sent).toHaveLength(3);
 
   session!.dispose();
@@ -183,8 +207,8 @@ test('multiplex hub isolates owners, forwards channel lifecycle, and aborts clos
 
 test('multiplex hub enforces the channel cap and distinguishes refused from ended child streams', async () => {
   const hub = createMultiplexHub();
-  const sent: { event: string; data: string }[] = [];
-  const session = hub.openSession('owner-a', fakeSink(sent))!;
+  const { sent, sink, until } = recordingSink();
+  const session = hub.openSession('owner-a', sink)!;
 
   const channels = Array.from({ length: MAX_MULTIPLEX_CHANNELS }, (_, index) => ({
     id: String(index),
@@ -232,11 +256,11 @@ test('multiplex hub enforces the channel cap and distinguishes refused from ende
     }),
   ).toEqual([{ id: 'overflow', reason: 'full' }]);
 
-  await Bun.sleep(10);
+  const ends = () => sent.filter((item) => item.event === MULTIPLEX_EVENTS.channelEnd);
 
-  const ended = sent
-    .filter((item) => item.event === MULTIPLEX_EVENTS.channelEnd)
-    .map((item) => JSON.parse(item.data));
+  await until(() => ends().length === 3);
+
+  const ended = ends().map((item) => JSON.parse(item.data));
 
   expect(ended).toContainEqual({ id: '0', reason: 'refused' });
   expect(ended).toContainEqual({ id: '1', reason: 'refused' });
@@ -250,6 +274,7 @@ test('overflowing channel is evicted alone and frees its queued bytes while sibl
   const writers = new Map<string, WritableStreamDefaultWriter<string>>();
   const aborted = new Set<string>();
   const ready = Promise.withResolvers<void>();
+  const evicted = Promise.withResolvers<void>();
   let sessionId = '';
 
   const stream = createMultiplexStream({ backlog: 4096, channelBacklog: 1024 }, (sink) => {
@@ -279,7 +304,11 @@ test('overflowing channel is evicted alone and frees its queued bytes while sibl
       const pipe = new TransformStream<string, string>();
 
       writers.set(path, pipe.writable.getWriter());
-      request.signal.addEventListener('abort', () => aborted.add(path));
+      request.signal.addEventListener('abort', () => {
+        aborted.add(path);
+
+        if (path === '/api/terminals/home/events') evicted.resolve();
+      });
 
       if (writers.size === 2) {
         ready.resolve();
@@ -303,7 +332,7 @@ test('overflowing channel is evicted alone and frees its queued bytes while sibl
   }
 
   await quietWriter.write('event: dashboard\ndata: {"seq":1}\n\n');
-  await Bun.sleep(10);
+  await evicted.promise;
 
   expect(aborted.has('/api/terminals/home/events')).toBe(true);
   expect(aborted.has('/api/events')).toBe(false);
@@ -346,6 +375,7 @@ test('single oversized channel event evicts only that channel and keeps the pare
   const writers = new Map<string, WritableStreamDefaultWriter<string>>();
   const aborted = new Set<string>();
   const ready = Promise.withResolvers<void>();
+  const evicted = Promise.withResolvers<void>();
   let sessionId = '';
 
   const stream = createMultiplexStream({ backlog: 1024 }, (sink) => {
@@ -374,7 +404,11 @@ test('single oversized channel event evicts only that channel and keeps the pare
       const pipe = new TransformStream<string, string>();
 
       writers.set(path, pipe.writable.getWriter());
-      request.signal.addEventListener('abort', () => aborted.add(path));
+      request.signal.addEventListener('abort', () => {
+        aborted.add(path);
+
+        if (path === '/api/terminals/home/events') evicted.resolve();
+      });
 
       if (writers.size === 2) {
         ready.resolve();
@@ -392,7 +426,7 @@ test('single oversized channel event evicts only that channel and keeps the pare
     .write(`event: data\ndata: "${'x'.repeat(2048)}"\n\n`)
     .catch(() => {});
   await writers.get('/api/events')!.write('event: dashboard\ndata: {"ok":true}\n\n');
-  await Bun.sleep(10);
+  await evicted.promise;
 
   expect(aborted.has('/api/terminals/home/events')).toBe(true);
   expect(aborted.has('/api/events')).toBe(false);

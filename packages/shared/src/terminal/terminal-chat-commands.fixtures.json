@@ -3,7 +3,7 @@
     {
       "harness": "claude",
       "modelId": " claude-opus-4-6 ",
-      "sessionId": "sess-1",
+      "sessionId": " sess-1 ",
       "modelPicker": "/model",
       "modelSwitch": "/model claude-opus-4-6",
       "resumePicker": "/resume",

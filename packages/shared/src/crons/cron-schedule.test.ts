@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
 import { describeSchedule, nextRun, nextRuns } from './cron-schedule';
-import fixtures from './cron-schedule.fixtures.json';
-import { CronScheduleSchema } from './crons';
 import type { CronSchedule } from './crons';
 
 const iso = (dates: Date[]) => dates.map((date) => date.toISOString());
@@ -281,23 +279,34 @@ describe('nextRun across daylight saving changes', () => {
   });
 });
 
-test('schedules read as plain English', () => {
-  expect(describeSchedule({ kind: 'weekly', days: [5, 1, 2, 3, 4], times: ['09:00'] })).toBe(
-    'Weekdays at 9:00 AM',
-  );
-  expect(describeSchedule({ kind: 'weekly', days: [0, 6], times: ['18:30', '07:05'] })).toBe(
-    'Weekends at 7:05 AM and 6:30 PM',
-  );
-  expect(describeSchedule({ kind: 'monthly', day: 22, times: ['00:00'] })).toBe(
-    'Monthly on the 22nd at 12:00 AM',
-  );
-  expect(describeSchedule({ kind: 'interval', every: 1, unit: 'hours' })).toBe('Every hour');
-});
-
-// The iPhone app reads the same file, so its copy of describeSchedule can't drift from it. One-off
-// times aren't here: they go through each engine's Intl, which words them differently.
-test('the schedules the phone shares read the same here', () => {
-  for (const { schedule, summary } of fixtures) {
-    expect(describeSchedule(CronScheduleSchema.parse(schedule))).toBe(summary);
-  }
+test.each<[CronSchedule, string]>([
+  [{ kind: 'weekly', days: [3, 0, 1, 2, 4, 5, 6], times: ['07:00'] }, 'Every day at 7:00 AM'],
+  [{ kind: 'weekly', days: [5, 1, 2, 3, 4], times: ['09:00'] }, 'Weekdays at 9:00 AM'],
+  [
+    { kind: 'weekly', days: [5, 4, 3, 2, 1], times: ['17:30', '07:00'] },
+    'Weekdays at 7:00 AM and 5:30 PM',
+  ],
+  [{ kind: 'weekly', days: [0, 6], times: ['18:30', '07:05'] }, 'Weekends at 7:05 AM and 6:30 PM'],
+  [{ kind: 'weekly', days: [2], times: ['00:05'] }, 'Tuesdays at 12:05 AM'],
+  [{ kind: 'weekly', days: [3, 1], times: ['13:00'] }, 'Mon and Wed at 1:00 PM'],
+  [
+    { kind: 'weekly', days: [5, 1, 3], times: ['23:59', '09:00', '12:00'] },
+    'Mon, Wed and Fri at 9:00 AM, 12:00 PM and 11:59 PM',
+  ],
+  [{ kind: 'monthly', day: 1, times: ['09:00'] }, 'Monthly on the 1st at 9:00 AM'],
+  [{ kind: 'monthly', day: 2, times: ['09:00'] }, 'Monthly on the 2nd at 9:00 AM'],
+  [{ kind: 'monthly', day: 3, times: ['09:00'] }, 'Monthly on the 3rd at 9:00 AM'],
+  [{ kind: 'monthly', day: 11, times: ['09:00'] }, 'Monthly on the 11th at 9:00 AM'],
+  [{ kind: 'monthly', day: 12, times: ['09:00'] }, 'Monthly on the 12th at 9:00 AM'],
+  [{ kind: 'monthly', day: 13, times: ['09:00'] }, 'Monthly on the 13th at 9:00 AM'],
+  [{ kind: 'monthly', day: 22, times: ['00:00'] }, 'Monthly on the 22nd at 12:00 AM'],
+  [
+    { kind: 'monthly', day: 31, times: ['18:00', '06:00'] },
+    'Monthly on the 31st at 6:00 AM and 6:00 PM',
+  ],
+  [{ kind: 'interval', every: 15, unit: 'minutes' }, 'Every 15 minutes'],
+  [{ kind: 'interval', every: 1, unit: 'hours' }, 'Every hour'],
+  [{ kind: 'interval', every: 6, unit: 'hours' }, 'Every 6 hours'],
+])('%j reads as %s', (schedule, summary) => {
+  expect(describeSchedule(schedule)).toBe(summary);
 });

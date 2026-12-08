@@ -164,3 +164,17 @@ test('the status line has the language, indent, line endings and what’s select
   await page.evaluate(`changeOnDisk('one\\r\\ntwo\\r\\n')`);
   await expect(status(page)).toContainText('CRLF');
 });
+
+test('the status line has a Save button once there’s something to save', async ({
+  page,
+  openEditor,
+}) => {
+  const { saves } = await openEditor();
+  const button = status(page).getByRole('button', { name: 'Save', exact: true });
+
+  await expect(button).toHaveCount(0);
+  await page.keyboard.type('Ohello');
+  await page.keyboard.press('Escape');
+  await button.click();
+  await expect.poll(() => saves.length).toBe(1);
+});

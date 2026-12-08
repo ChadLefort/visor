@@ -142,8 +142,11 @@ const enrichProcesses = (processes: RunningProcess[], commandsByPid: Map<number,
   return filtered;
 };
 
-export const getRunningProcesses = async (matchers?: string[]): Promise<RunningProcess[]> => {
-  const result = await runCapture('lsof', ['-i', '-P', '-n']);
+export const getRunningProcesses = async (
+  matchers?: string[],
+  run = runCapture,
+): Promise<RunningProcess[]> => {
+  const result = await run('lsof', ['-i', '-P', '-n']);
 
   if (!result.stdout) {
     if (result.exitCode !== 0 && result.stderr.trim()) {
@@ -158,7 +161,7 @@ export const getRunningProcesses = async (matchers?: string[]): Promise<RunningP
   if (processes.length === 0) return [];
 
   const pids = processes.map((process) => String(process.pid));
-  const psResult = await runCapture('ps', ['-p', pids.join(','), '-o', 'pid=,args=']);
+  const psResult = await run('ps', ['-p', pids.join(','), '-o', 'pid=,args=']);
 
   const commandsByPid =
     psResult.exitCode === 0 && psResult.stdout
@@ -169,9 +172,9 @@ export const getRunningProcesses = async (matchers?: string[]): Promise<RunningP
 };
 
 // Checked without `ps`: the PID was ours a moment ago, and nothing reuses one that quickly.
-const waitForExit = async (pid: number) => {
+const waitForExit = async (pid: number, running: (pid: number) => boolean) => {
   for (const deadline = Date.now() + 500; ;) {
-    if (!isRunning(pid)) return true;
+    if (!running(pid)) return true;
 
     if (Date.now() >= deadline) return false;
 
@@ -181,8 +184,13 @@ const waitForExit = async (pid: number) => {
   }
 };
 
-export const killProcess = async (pid: number): Promise<Result<{ method: string }>> => {
-  const owner = await readProcessOwner(pid);
+const localProcesses = { run: runCapture, owner: readProcessOwner, running: isRunning };
+
+export const killProcess = async (
+  pid: number,
+  { run, owner: readOwner, running } = localProcesses,
+): Promise<Result<{ method: string }>> => {
+  const owner = await readOwner(pid);
 
   if (!owner.started) return { ok: true, data: { method: 'killed' } };
 
@@ -192,11 +200,13 @@ export const killProcess = async (pid: number): Promise<Result<{ method: string 
     ['-9', -pid],
     ['-9', pid],
   ] as const) {
-    if (!(await ownsProcess(owner))) return { ok: true, data: { method: 'killed' } };
+    if (!(await ownsProcess(owner, readOwner))) {
+      return { ok: true, data: { method: 'killed' } };
+    }
 
-    await runCapture('kill', [signal, String(target)]);
+    await run('kill', [signal, String(target)]);
 
-    if (await waitForExit(pid)) {
+    if (await waitForExit(pid, running)) {
       return { ok: true, data: { method: signal === '-9' ? 'force killed' : 'killed' } };
     }
   }

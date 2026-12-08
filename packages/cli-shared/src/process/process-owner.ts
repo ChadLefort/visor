@@ -14,8 +14,8 @@ export const readProcessOwner = async (pid: number): Promise<ProcessOwner> => {
   return { pid, started: result.exitCode === 0 ? result.stdout.trim() : '' };
 };
 
-export const ownsProcess = async (owner: ProcessOwner) =>
-  Boolean(owner.started) && (await readProcessOwner(owner.pid)).started === owner.started;
+export const ownsProcess = async (owner: ProcessOwner, read = readProcessOwner) =>
+  Boolean(owner.started) && (await read(owner.pid)).started === owner.started;
 
 export const readProcesses = async (): Promise<(ProcessOwner & { pgid: number })[]> => {
   const result = await execa('ps', ['-axo', 'pid=,pgid=,stat=,lstart=']);

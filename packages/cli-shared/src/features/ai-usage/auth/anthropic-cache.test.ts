@@ -226,6 +226,23 @@ describe('fetchAnthropicUsage', () => {
     ]);
   });
 
+  it('reads HTTP 401 as an expired or invalid login', async () => {
+    globalThis.fetch = Object.assign(
+      mock().mockResolvedValue({
+        ok: false,
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: { get: () => null },
+      }),
+      { preconnect: originalFetch.preconnect },
+    );
+
+    const result = await fetchAnthropicUsage('token');
+
+    expect(result.status).toBe('error');
+    expect(result.errorMessage).toContain('expired or invalid');
+  });
+
   it('includes retry guidance for HTTP 429', async () => {
     globalThis.fetch = Object.assign(
       mock().mockResolvedValue({

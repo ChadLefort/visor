@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import { screen } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 import { useState } from 'react';
+import { Form } from 'react-aria-components';
 
 import { PasswordField } from './PasswordField';
 
@@ -72,5 +73,36 @@ describe('PasswordField', () => {
     expect(
       screen.getByRole('meter', { name: 'Password strength' }).getAttribute('aria-valuenow'),
     ).toBe('4');
+  });
+  test('keeps what was typed and never submits the form while it shows and hides', async () => {
+    let submitted = false;
+
+    const { user } = renderComponent(
+      <Form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitted = true;
+        }}
+      >
+        <PasswordField label="Password" name="password" />
+        <PasswordField label="Disabled password" name="disabled" isDisabled />
+      </Form>,
+    );
+
+    const input = screen.getByLabelText<HTMLInputElement>('Password');
+    const [toggle, disabledToggle] = screen.getAllByRole('button', { name: 'Show password' });
+
+    expect(input.hasAttribute('data-bwignore')).toBe(false);
+    expect(screen.getByLabelText<HTMLInputElement>('Disabled password').disabled).toBe(true);
+    expect(disabledToggle?.hasAttribute('disabled')).toBe(true);
+
+    await user.type(input, 'fixture password');
+    await user.click(toggle);
+    expect(input.type).toBe('text');
+    expect(input.value).toBe('fixture password');
+    await user.click(toggle);
+    expect(input.type).toBe('password');
+    expect(input.value).toBe('fixture password');
+    expect(submitted).toBe(false);
   });
 });

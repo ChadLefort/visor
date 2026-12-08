@@ -32,7 +32,7 @@ it.each(['docker', 'devcontainer'] as const)(
 );
 
 // Fake the container's session boundary and log group signals; the watchdog and traps run in real Bash.
-const fakeContainer = (cancel?: string, disconnect = false) => {
+const fakeContainer = (cancel?: string, disconnect = false, heartbeat = '') => {
   const run = mock<ContainerRun>(async (_command, args, options) => {
     const script = args[args.indexOf('-c') + 1];
 
@@ -53,10 +53,14 @@ kill() {
 }
 `;
 
-    const child = execa('bash', ['-c', prelude + script, ...args.slice(args.indexOf('-c') + 2)], {
-      reject: false,
-      stdin: 'pipe',
-    });
+    const child = execa(
+      'bash',
+      ['-c', prelude + heartbeat + script, ...args.slice(args.indexOf('-c') + 2)],
+      {
+        reject: false,
+        stdin: 'pipe',
+      },
+    );
 
     child.stdin?.write(`${Buffer.from(options?.input ?? '').toString('base64')}\n`);
 
@@ -84,25 +88,41 @@ it('preserves a normal nonzero exit and literal arguments', async () => {
   expect(result.stdout).not.toContain('group -KILL');
 });
 
+const stubborn = ['bash', '-c', 'trap "" TERM; exec sleep 30'];
+
 it.each([
   ['INT', false, 130],
   ['TERM', false, 143],
   [undefined, true, 143],
-  [undefined, false, 143],
-] as const)(
-  'cleans up on signal=%s disconnect=%s, including heartbeat expiry',
-  async (signal, disconnect, exitCode) => {
-    const result = await runContainerExec(
-      fakeContainer(signal, disconnect),
-      'docker',
-      ['exec'],
-      ['bash', '-c', 'trap "" TERM; while :; do :; done'],
-    );
+] as const)('cleans up on signal=%s disconnect=%s', async (signal, disconnect, exitCode) => {
+  const result = await runContainerExec(
+    fakeContainer(signal, disconnect),
+    'docker',
+    ['exec'],
+    stubborn,
+  );
 
-    expect(result.exitCode).toBe(exitCode);
-    expect(result.stdout).toMatch(/group -TERM[\s\S]*group -KILL/);
-  },
-);
+  expect(result.exitCode).toBe(exitCode);
+  expect(result.stdout).toMatch(/group -TERM[\s\S]*group -KILL/);
+});
+
+it('cleans up once the heartbeat stops arriving', async () => {
+  // oxlint-disable-next-line visor/comments -- the watcher's heartbeat interval, set in another module
+  // The watcher's two-second wait for the next heartbeat, cut short; the first read keeps its wait.
+  const quickHeartbeat = `
+read() { if [ "$4" = message ]; then builtin read -r -t 0.1 message; else builtin read "$@"; fi; }
+`;
+
+  const result = await runContainerExec(
+    fakeContainer(undefined, false, quickHeartbeat),
+    'docker',
+    ['exec'],
+    stubborn,
+  );
+
+  expect(result.exitCode).toBe(143);
+  expect(result.stdout).toMatch(/group -TERM[\s\S]*group -KILL/);
+});
 
 it.each([0, 47])(
   'delivers finite install input and removes the credential file on exit %s',
@@ -121,13 +141,9 @@ it.each([0, 47])(
 );
 
 it('removes install credentials after killing the cancelled command group', async () => {
-  const result = await runContainerExec(
-    fakeContainer('TERM'),
-    'docker',
-    ['exec'],
-    ['bash', '-c', 'trap "" TERM; while :; do :; done'],
-    { input: 'secret\n' },
-  );
+  const result = await runContainerExec(fakeContainer('TERM'), 'docker', ['exec'], stubborn, {
+    input: 'secret\n',
+  });
 
   expect(result.exitCode).toBe(143);
   expect(result.stdout).toMatch(/group -KILL[\s\S]*removed -f -- \/dev\/shm\/managed-npmrc/);

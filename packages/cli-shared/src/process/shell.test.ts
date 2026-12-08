@@ -1,157 +1,45 @@
-import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
+import { expect, it } from 'bun:test';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-const mockExeca = mock();
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
+import { runCapture, runForeground, runShell } from '@visor/cli-shared/process/shell';
 
-beforeEach(() => {
-  mockExeca.mockClear();
+it('a foreground command that ends on Ctrl-C counts as a clean exit, and other codes pass through', async () => {
+  expect(await runForeground('sh', ['-c', 'exit 130'])).toBe(0);
+  expect(await runForeground('sh', ['-c', 'exit 2'])).toBe(2);
+  expect(await runForeground('visor-missing-binary', [])).toBe(1);
 });
 
-await mock.module('execa', () => ({
-  execa: mockExeca,
-}));
+it('captures output and the exit code in the directory and environment it is given', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'visor-shell-'));
 
-const { runCapture, runForeground, runShell } = await import('@visor/cli-shared/process/shell');
-
-describe('runCapture', () => {
-  it('returns stdout on success', async () => {
-    mockExeca.mockResolvedValue({
-      exitCode: 0,
-      stdout: 'output',
-      stderr: '',
-    });
-
-    const result = await runCapture('echo', ['hi']);
-
-    expect(result).toEqual({ exitCode: 0, stdout: 'output', stderr: '' });
-  });
-
-  it('returns non-zero exit code on failure', async () => {
-    mockExeca.mockResolvedValue({
-      exitCode: 1,
-      stdout: '',
-      stderr: 'bad',
-    });
-
-    const result = await runCapture('bad', ['cmd']);
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toBe('bad');
-  });
-
-  it('catches thrown errors', async () => {
-    mockExeca.mockRejectedValue(new Error('ENOENT'));
-
-    const result = await runCapture('missing', []);
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toBe('ENOENT');
-  });
+  try {
+    expect(
+      await runCapture('sh', ['-c', 'pwd; echo "$FOO" >&2; exit 3'], {
+        cwd: directory,
+        env: { FOO: 'bar' },
+      }),
+    ).toEqual({ exitCode: 3, stdout: await realpath(directory), stderr: 'bar' });
+    expect(await runShell('echo ok && exit 4')).toEqual({ exitCode: 4, stdout: 'ok', stderr: '' });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
-describe('runForeground', () => {
-  it('returns 0 on success', async () => {
-    mockExeca.mockResolvedValue({ exitCode: 0 });
-
-    const code = await runForeground('node', ['-e', '""']);
-
-    expect(code).toBe(0);
-  });
-
-  it('treats SIGINT (130) as clean exit', async () => {
-    mockExeca.mockResolvedValue({ exitCode: 130 });
-
-    const code = await runForeground('node', ['-e', '""']);
-
-    expect(code).toBe(0);
-  });
-
-  it('returns exit code on failure', async () => {
-    mockExeca.mockResolvedValue({ exitCode: 2 });
-
-    const code = await runForeground('bad', ['cmd']);
-
-    expect(code).toBe(2);
-  });
-
-  it('passes env and cwd options', async () => {
-    mockExeca.mockResolvedValue({ exitCode: 0 });
-
-    await runForeground('cmd', [], { cwd: '/tmp', env: { FOO: 'bar' } });
-    expect(mockExeca).toHaveBeenCalledWith('cmd', [], {
-      stdio: 'inherit',
-      cwd: '/tmp',
-      env: expect.objectContaining({ FOO: 'bar' }),
-      // Without this execa merges process.env back in, undoing the color normalization.
-      extendEnv: false,
-      reject: false,
-    });
-  });
-
-  it('strips NO_COLOR from subprocess env', async () => {
-    mockExeca.mockResolvedValue({ exitCode: 0 });
-
-    const previousNoColor = process.env.NO_COLOR;
-    const previousForceColor = process.env.FORCE_COLOR;
-
-    process.env.NO_COLOR = '1';
-    process.env.FORCE_COLOR = '0';
-
-    try {
-      await runForeground('cmd', []);
-
-      const passedEnv = mockExeca.mock.calls[0]?.[2]?.env as NodeJS.ProcessEnv;
-
-      expect(passedEnv.NO_COLOR).toBeUndefined();
-      expect(passedEnv.FORCE_COLOR).toBeUndefined();
-    } finally {
-      if (previousNoColor === undefined) {
-        delete process.env.NO_COLOR;
-      } else {
-        process.env.NO_COLOR = previousNoColor;
-      }
-
-      if (previousForceColor === undefined) {
-        delete process.env.FORCE_COLOR;
-      } else {
-        process.env.FORCE_COLOR = previousForceColor;
-      }
-    }
-  });
-
-  it('returns 1 on thrown error', async () => {
-    mockExeca.mockRejectedValue(new Error('spawn failed'));
-
-    const stderrWrite = spyOn(process.stderr, 'write').mockImplementation(() => true);
-
-    const code = await runForeground('missing', []);
-
-    expect(code).toBe(1);
-    expect(stderrWrite).toHaveBeenCalledWith('runForeground failed: spawn failed\n');
-
-    stderrWrite.mockRestore();
-  });
+it('reports a command that could not start as exit 1', async () => {
+  expect((await runCapture('visor-missing-binary', [])).exitCode).toBe(1);
 });
 
-describe('runShell', () => {
-  it('returns stdout on success', async () => {
-    mockExeca.mockResolvedValue({
-      exitCode: 0,
-      stdout: 'ok',
-      stderr: '',
-    });
+it("keeps the owner's NO_COLOR out of a child's environment", async () => {
+  const originalEnv = { ...process.env };
 
-    const result = await runShell('echo ok');
+  process.env.NO_COLOR = '1';
 
-    expect(result).toEqual({ exitCode: 0, stdout: 'ok', stderr: '' });
-    expect(mockExeca).toHaveBeenLastCalledWith('echo ok', expect.objectContaining({ shell: true }));
-  });
-
-  it('catches thrown errors', async () => {
-    mockExeca.mockRejectedValue(new Error('shell fail'));
-
-    const result = await runShell('bad');
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toBe('shell fail');
-  });
+  try {
+    expect((await runCapture('sh', ['-c', 'echo "${NO_COLOR-unset}"'])).stdout).toBe('unset');
+  } finally {
+    restoreEnv(originalEnv);
+  }
 });

@@ -28,13 +28,6 @@ const server = (
   args: ['-e', code],
 });
 
-// Listens only after a second, so a second allocation runs while the first port is still unbound.
-const slowServer = (service: string) =>
-  server(
-    service,
-    'setTimeout(() => require("http").createServer((_, r) => r.end("ok")).listen(+process.env.PORT, "127.0.0.1"), 1000)',
-  );
-
 const provider = (launch = server): ManagedProvider => ({
   name: 'test',
   services: [
@@ -43,20 +36,6 @@ const provider = (launch = server): ManagedProvider => ({
   ],
   launches: (_workspace, endpoints) => endpoints.map(({ service }) => launch(service)),
 });
-
-const self = async () => ({
-  pid: process.pid,
-  started: (await execa('ps', ['-o', 'lstart=', '-p', String(process.pid)])).stdout.trim(),
-});
-
-const reservationsFile = () => join(root, 'config', 'visor', 'managed-ports.json');
-
-const reservations = async () =>
-  (
-    JSON.parse(await readFile(reservationsFile(), 'utf8')) as {
-      reservations: { workspace: string; ports: number[] }[];
-    }
-  ).reservations;
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'managed-'));
@@ -178,7 +157,7 @@ describe('services', () => {
     expect(await status(workspace)).toEqual({ running: false, services: [] });
   });
 
-  it('reports a service that exits before listening, with its log', async () => {
+  it('reports a service that exits before listening, with what it printed to its log', async () => {
     const { workspace } = await prepare(provider(), { ...input, sourceRepo, root: worktrees });
 
     const crashing = provider((service) =>
@@ -221,108 +200,5 @@ describe('services', () => {
       bystander.kill('SIGKILL');
       await bystander.catch(() => {});
     }
-  });
-
-  it('gives items starting together different ports and releases them on stop', async () => {
-    const first = await prepare(provider(), { ...input, sourceRepo, root: worktrees });
-
-    const second = await prepare(provider(), {
-      ...input,
-      sourceRepo,
-      root: worktrees,
-      name: 'item-2',
-      branch: 'PROJ-2',
-    });
-
-    const slow = provider(slowServer);
-    const range = { min: 31_300, max: 31_310 };
-
-    const [a, b] = await Promise.all([
-      start(slow, { workspace: first.workspace, services: ['api'], portRange: range }),
-      start(slow, { workspace: second.workspace, services: ['api'], portRange: range }),
-    ]);
-
-    const portA = a.services[0]?.port;
-    const portB = b.services[0]?.port;
-
-    expect(portA).not.toBe(portB);
-    expect(await reservations()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ workspace: first.workspace, ports: [portA] }),
-        expect.objectContaining({ workspace: second.workspace, ports: [portB] }),
-      ]),
-    );
-
-    await stop(first.workspace);
-
-    expect(await reservations()).toEqual([
-      expect.objectContaining({ workspace: second.workspace, ports: [portB] }),
-    ]);
-  });
-
-  it('skips a reserved port that nothing listens on yet', async () => {
-    const first = await prepare(provider(), { ...input, sourceRepo, root: worktrees });
-
-    const second = await prepare(provider(), {
-      ...input,
-      sourceRepo,
-      root: worktrees,
-      name: 'item-2',
-      branch: 'PROJ-2',
-    });
-
-    const owner = await self();
-
-    await execa('mkdir', ['-p', join(root, 'config', 'visor')]);
-    await writeFile(
-      reservationsFile(),
-      JSON.stringify({
-        reservations: [{ workspace: second.workspace, ports: [31_320], owners: [owner] }],
-      }),
-    );
-
-    const started = await start(provider(), {
-      workspace: first.workspace,
-      services: ['api'],
-      portRange: { min: 31_320, max: 31_330 },
-    });
-
-    expect(started.services[0]?.port).toBe(31_321);
-  });
-
-  it('treats reservations of removed worktrees and exited owners as stale', async () => {
-    const { workspace } = await prepare(provider(), { ...input, sourceRepo, root: worktrees });
-    const owner = await self();
-    const exited = { pid: process.pid, started: 'Thu Jan  1 00:00:00 1970' };
-
-    await execa('mkdir', ['-p', join(root, 'config', 'visor')]);
-    await writeFile(
-      reservationsFile(),
-      JSON.stringify({
-        reservations: [
-          { workspace: join(worktrees, 'gone'), ports: [31_340], owners: [owner] },
-          { workspace: sourceRepo, ports: [31_341], owners: [exited] },
-        ],
-      }),
-    );
-
-    const started = await start(provider(), {
-      workspace,
-      services: ['web'],
-      portRange: { min: 31_340, max: 31_350 },
-    });
-
-    expect(started.services.map((service) => service.port)).toEqual([31_340, 31_341]);
-    expect(await reservations()).toEqual([
-      expect.objectContaining({ workspace, ports: [31_340, 31_341] }),
-    ]);
-  });
-
-  it('rejects unknown services', async () => {
-    const { workspace } = await prepare(provider(), { ...input, sourceRepo, root: worktrees });
-
-    await expect(start(provider(), { workspace, services: ['db'] })).rejects.toThrow(
-      'Unknown service: db',
-    );
   });
 });

@@ -27,22 +27,24 @@ const getNodeVersionStatus = (version: string, required: string | undefined): Di
   return { label: 'Node.js', status: 'ok', detail: version };
 };
 
-const checkNodeVersion = async (): Promise<DiagnosticCheck> => {
-  const result = await runCapture('node', ['--version']);
+type Run = typeof runCapture;
+
+const checkNodeVersion = async (run: Run, cwd: string): Promise<DiagnosticCheck> => {
+  const result = await run('node', ['--version']);
 
   if (result.exitCode !== 0) {
     return { label: 'Node.js', status: 'error', detail: 'not found' };
   }
 
-  return getNodeVersionStatus(result.stdout.trim(), readPackageJson(process.cwd())?.engines?.node);
+  return getNodeVersionStatus(result.stdout.trim(), readPackageJson(cwd)?.engines?.node);
 };
 
-const checkGlobalTool = async (tool: string): Promise<DiagnosticCheck> => {
-  const result = await runCapture('which', [tool]);
+const checkGlobalTool = async (run: Run, tool: string): Promise<DiagnosticCheck> => {
+  const result = await run('which', [tool]);
 
   if (result.exitCode === 0) return { label: tool, status: 'ok' };
 
-  const npxResult = await runCapture('npx', [tool, '--version']);
+  const npxResult = await run('npx', [tool, '--version']);
 
   if (npxResult.exitCode === 0) {
     return { label: tool, status: 'ok', detail: 'available via npx' };
@@ -83,8 +85,8 @@ const buildGitDetail = (branchLine: string, dirtyCount: number) => {
   };
 };
 
-const checkGitStatus = async (): Promise<DiagnosticCheck> => {
-  const result = await runCapture('git', ['status', '--porcelain', '--branch']);
+const checkGitStatus = async (run: Run, cwd: string): Promise<DiagnosticCheck> => {
+  const result = await run('git', ['status', '--porcelain', '--branch'], { cwd });
 
   if (result.exitCode !== 0) {
     return { label: 'Git', status: 'error', detail: 'not a git repository' };
@@ -100,8 +102,8 @@ const checkGitStatus = async (): Promise<DiagnosticCheck> => {
   };
 };
 
-const checkDatabase = async (host: string): Promise<DiagnosticCheck> => {
-  const result = await runCapture('pg_isready', ['-h', host]);
+const checkDatabase = async (run: Run, host: string): Promise<DiagnosticCheck> => {
+  const result = await run('pg_isready', ['-h', host]);
 
   if (result.exitCode === 127 || result.stderr.includes('not found')) {
     return { label: 'PostgreSQL', status: 'warn', detail: 'pg_isready not installed' };
@@ -127,8 +129,7 @@ const getInstallMarker = (
   return null;
 };
 
-const checkDependencyFreshness = async (): Promise<DiagnosticCheck> => {
-  const cwd = process.cwd();
+const checkDependencyFreshness = async (cwd: string): Promise<DiagnosticCheck> => {
   const lockfile = getPackageManagerLockfile(cwd);
   const nodeModulesPath = join(cwd, 'node_modules');
 
@@ -167,13 +168,14 @@ const checkDependencyFreshness = async (): Promise<DiagnosticCheck> => {
 
 export const runAllDiagnostics = async (
   requirements?: NonNullable<ManagedProvider['maintenance']>['diagnostics'],
+  { run = runCapture, cwd = process.cwd() }: { run?: Run; cwd?: string } = {},
 ): Promise<DiagnosticCheck[]> => {
   const [node, git, deps, tools, database] = await Promise.all([
-    checkNodeVersion(),
-    checkGitStatus(),
-    checkDependencyFreshness(),
-    Promise.all((requirements?.tools ?? []).map(checkGlobalTool)),
-    requirements?.databaseHost ? checkDatabase(requirements.databaseHost) : undefined,
+    checkNodeVersion(run, cwd),
+    checkGitStatus(run, cwd),
+    checkDependencyFreshness(cwd),
+    Promise.all((requirements?.tools ?? []).map((tool) => checkGlobalTool(run, tool))),
+    requirements?.databaseHost ? checkDatabase(run, requirements.databaseHost) : undefined,
   ]);
 
   return [node, ...tools, git, ...(database ? [database] : []), deps];

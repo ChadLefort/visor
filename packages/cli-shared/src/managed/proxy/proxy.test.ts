@@ -1,100 +1,17 @@
 import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
-import { setImmediate } from 'node:timers';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
+import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
+import { execa } from 'execa';
 
+import { ContainerFailure } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
-
-const originalEnv = { ...process.env };
-
-const traefik = {
-  unrouted: 0,
-  status: 200,
-  body: undefined as string | undefined,
-  stale: false,
-};
-
-let desiredProxyConfig: {
-  routers: Record<string, object>;
-  services: Record<string, { loadBalancer: { servers: { url: string }[] } }>;
-} = { routers: {}, services: {} };
-const actualHttp = { ...(await import('node:http')) };
-const timerPromises = { ...(await import('node:timers/promises')) };
-
-await mock.module('node:timers/promises', () => ({
-  ...timerPromises,
-  setTimeout: () =>
-    new Promise((resolve) => {
-      setImmediate(resolve);
-    }),
-}));
-await mock.module('node:http', async () => {
-  const { EventEmitter: Emitter } = await import('node:events');
-
-  return {
-    ...actualHttp,
-    get: (options: { headers: { Host: string } }, respond: (response: unknown) => void) => {
-      const routed = traefik.unrouted <= 0;
-      const known = options.headers.Host === 'proxy.visor.localhost';
-
-      const response = Object.assign(new Emitter(), {
-        setEncoding: () => {},
-        statusCode: known ? traefik.status : 404,
-      });
-
-      traefik.unrouted -= 1;
-      queueMicrotask(() => {
-        const configurations = [{ http: structuredClone(desiredProxyConfig) }];
-
-        const routers = Object.fromEntries(
-          configurations.flatMap((config) =>
-            Object.entries(config.http.routers).map(([name, router]) => [
-              `${name}@file`,
-              { ...router, status: 'enabled' },
-            ]),
-          ),
-        );
-
-        const services = Object.fromEntries(
-          configurations.flatMap((config) =>
-            Object.entries(config.http.services).map(([name, service]) => [
-              `${name}@file`,
-              {
-                ...service,
-                status: 'enabled',
-              },
-            ]),
-          ),
-        );
-
-        if (traefik.stale) {
-          for (const service of Object.values(services)) {
-            service.loadBalancer.servers = [{ url: 'http://old-target:9999' }];
-          }
-        }
-
-        respond(response);
-        response.emit(
-          'data',
-          traefik.body ?? JSON.stringify({ routers: routed ? routers : {}, services }),
-        );
-        response.emit('end');
-      });
-
-      return new Emitter();
-    },
-  };
-});
-
-const { mkdtemp, readdir, readFile, rm } = await import('node:fs/promises');
-const { tmpdir } = await import('node:os');
-const { join } = await import('node:path');
-const { execa } = await import('execa');
-const { ManagedError } = await import('../provider');
-const { ContainerFailure } = await import('../containers/run');
-
-const {
-  awaitRoutes: waitForDesiredRoutes,
+import { ManagedError } from '../provider';
+import {
+  awaitRoutes as waitForDesiredRoutes,
   ensureProxy,
   joinProxy,
   leaveProxy,
@@ -104,23 +21,25 @@ const {
   routeCompose,
   saveRouting,
   serviceOrigin,
+  traefikRawData,
   validateHost,
   writeRoutes,
-} = await import('./proxy');
+} from './proxy';
+import { fakeTraefik } from './traefik.fixture';
+
+const originalEnv = { ...process.env };
+
+let traefik = fakeTraefik();
 
 const awaitRoutes = async (
   endpoints: { service: string; port: number; origin: string }[],
   run: ContainerRun,
-) => {
-  const desired = await writeRoutes(
-    { key: 'fixture', host: 'fixture', repo: 'fixture' },
-    endpoints,
+) =>
+  waitForDesiredRoutes(
+    await writeRoutes({ key: 'fixture', host: 'fixture', repo: 'fixture' }, endpoints),
+    run,
+    traefik.probe,
   );
-
-  desiredProxyConfig = desired;
-
-  return waitForDesiredRoutes(desired, run);
-};
 
 const bookshop = {
   hosts: {
@@ -138,6 +57,7 @@ const bookshop = {
 let root: string;
 
 beforeEach(async () => {
+  traefik = fakeTraefik();
   root = await mkdtemp(join(tmpdir(), 'managed-proxy-'));
   process.env['XDG_CONFIG_HOME'] = root;
   await execa('git', ['init', '-b', 'main', root]);
@@ -327,20 +247,15 @@ it('restarts the proxy when its watcher misses new routes, and fails if they sti
 
   traefik.unrouted = 25;
 
-  const healed = awaitRoutes(endpoints, run);
-
-  await healed;
+  await awaitRoutes(endpoints, run);
   expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
 
   traefik.unrouted = 1000;
 
-  const failed = awaitRoutes(endpoints, run).catch((error: unknown) => error);
-
-  const failure = await failed;
+  const failure = await awaitRoutes(endpoints, run).catch((error: unknown) => error);
 
   expect(failure).toBeInstanceOf(ManagedError);
   expect((failure as Error).message).toContain("isn't serving proj-1.web.site.localhost");
-  traefik.unrouted = 0;
 });
 
 it('restarts the proxy when its status API is unavailable', async () => {
@@ -348,17 +263,13 @@ it('restarts the proxy when its status API is unavailable', async () => {
 
   const run = mock<ContainerRun>(async () => ({ stdout: '', exitCode: 0 }));
 
-  try {
-    const failed = awaitRoutes(
-      [{ service: 'web', port: 3000, origin: 'http://test.localhost' }],
-      run,
-    ).catch((error: unknown) => error);
+  const failed = awaitRoutes(
+    [{ service: 'web', port: 3000, origin: 'http://test.localhost' }],
+    run,
+  ).catch((error: unknown) => error);
 
-    expect(await failed).toBeInstanceOf(ManagedError);
-    expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
-  } finally {
-    traefik.status = 200;
-  }
+  expect(await failed).toBeInstanceOf(ManagedError);
+  expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
 });
 
 it('serializes shared recovery and rechecks the routes before restarting', async () => {
@@ -370,15 +281,10 @@ it('serializes shared recovery and rechecks the routes before restarting', async
     return { stdout: '', exitCode: 0 };
   });
 
-  try {
-    const endpoints = [{ service: 'web', port: 3000, origin: 'http://test.localhost' }];
-    const completed = Promise.all([awaitRoutes(endpoints, run), awaitRoutes(endpoints, run)]);
+  const endpoints = [{ service: 'web', port: 3000, origin: 'http://test.localhost' }];
 
-    await completed;
-    expect(run).toHaveBeenCalledTimes(1);
-  } finally {
-    traefik.unrouted = 0;
-  }
+  await Promise.all([awaitRoutes(endpoints, run), awaitRoutes(endpoints, run)]);
+  expect(run).toHaveBeenCalledTimes(1);
 });
 
 it('does not accept a disabled route as ready', async () => {
@@ -395,17 +301,13 @@ it('does not accept a disabled route as ready', async () => {
 
   const run = mock<ContainerRun>(async () => ({ stdout: '', exitCode: 0 }));
 
-  try {
-    const failed = awaitRoutes(
-      [{ service: 'web', port: 3000, origin: 'http://test.localhost' }],
-      run,
-    ).catch((error: unknown) => error);
+  const failed = awaitRoutes(
+    [{ service: 'web', port: 3000, origin: 'http://test.localhost' }],
+    run,
+  ).catch((error: unknown) => error);
 
-    expect(await failed).toBeInstanceOf(ManagedError);
-    expect(run).toHaveBeenCalledTimes(1);
-  } finally {
-    traefik.body = undefined;
-  }
+  expect(await failed).toBeInstanceOf(ManagedError);
+  expect(run).toHaveBeenCalledTimes(1);
 });
 
 it('joins only when needed and propagates network connection failures', async () => {
@@ -450,17 +352,13 @@ it.each([502, 504])('does not accept a proxy gateway error %s as ready', async (
 
   const run = mock<ContainerRun>(async () => ({ stdout: '', exitCode: 0 }));
 
-  const failed = awaitRoutes(
+  const failure = await awaitRoutes(
     [{ service: 'web', port: 3000, origin: 'http://test.localhost' }],
     run,
   ).catch((error: unknown) => error);
 
-  const failure = await failed;
-
   expect(failure).toBeInstanceOf(ManagedError);
   expect((failure as Error).message).toContain("isn't serving");
-  traefik.status = 200;
-  traefik.unrouted = 0;
 });
 
 it('leaves the proxy with one disconnect, taking not connected as already left', async () => {
@@ -490,15 +388,31 @@ it('reconciles an enabled route still pointing at a previous backend', async () 
     return { stdout: '', exitCode: 0 };
   });
 
-  try {
-    const ready = awaitRoutes(
-      [{ service: 'web', port: 3000, origin: 'http://test.localhost' }],
-      run,
-    );
+  await awaitRoutes([{ service: 'web', port: 3000, origin: 'http://test.localhost' }], run);
+  expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
+});
 
-    await ready;
-    expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
+it("reads Traefik's routes through its dashboard host and hands back any other status as it is", async () => {
+  const body = JSON.stringify({ routers: {}, services: {} });
+  let status = 200;
+
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: (request) =>
+      new URL(request.url).pathname === '/api/rawdata' &&
+      request.headers.get('host') === PROXY_DASHBOARD_HOST
+        ? new Response(body, { status })
+        : new Response('Not found', { status: 404 }),
+  });
+
+  try {
+    expect(await traefikRawData(server.port)).toEqual({ status: 200, body });
+
+    status = 503;
+
+    expect(await traefikRawData(server.port)).toEqual({ status: 503, body });
   } finally {
-    traefik.stale = false;
+    await server.stop(true);
   }
 });
