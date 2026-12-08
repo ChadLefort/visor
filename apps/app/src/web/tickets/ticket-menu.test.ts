@@ -1,9 +1,8 @@
 import { afterEach, expect, it } from 'bun:test';
 
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
-
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import { ticketMenuSections } from './ticket-menu';
 

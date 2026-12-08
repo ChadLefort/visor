@@ -38,8 +38,8 @@
   "packages/shared/src/jira/jira-board-list.fixtures.json",
   "packages/shared/src/jira/jira-reachable.fixtures.json",
   "packages/shared/src/jira/jira-startable.fixtures.json",
-  "packages/shared/src/jira/ticket-description.fixtures.json",
   "packages/shared/src/models/model-reference.fixtures.json",
+  "packages/shared/src/models/model-search.fixtures.json",
   "packages/shared/src/models/model-settings.fixtures.json",
   "packages/shared/src/models/usage-labels.fixtures.json",
   "packages/shared/src/navigation/rail.fixtures.json",
@@ -58,5 +58,7 @@
   "packages/shared/src/terminal/terminal-chat-questions.fixtures.json",
   "packages/shared/src/todos/planning-links.fixtures.json",
   "packages/shared/src/todos/todo-groups.fixtures.json",
-  "packages/shared/src/todos/todo-project.fixtures.json"
+  "packages/shared/src/todos/todo-project.fixtures.json",
+  "packages/shared/src/todos/todo-repeat.fixtures.json",
+  "packages/shared/src/workflow/split-line-ids.fixtures.json"
 ]

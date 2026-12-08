@@ -117,7 +117,6 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'timers.fixture.ts',
   ],
   'packages/editor/src': [
-    'git-jump.ts',
     'host.tsx',
     'idle-reconnect.test.ts',
     'idle-reconnect.ts',
@@ -200,7 +199,6 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'Contract.swift',
     'DeepLink.swift',
     'FilterOption.swift',
-    'ServerRules.swift',
   ],
   'apps/ios/VisorKit/Tests/VisorKitTests': [
     'ContractTests.swift',

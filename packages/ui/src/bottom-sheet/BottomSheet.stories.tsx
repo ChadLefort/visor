@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { DialogTrigger, Menu, MenuItem } from 'react-aria-components';
+import { Button, DialogTrigger, Menu, MenuItem } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { Button } from '../controls/controls';
 import { ResponsivePopover } from '../responsive/ResponsivePopover';
 import { BottomSheet } from './BottomSheet';
 

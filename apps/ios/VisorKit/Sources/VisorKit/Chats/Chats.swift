@@ -57,6 +57,14 @@ public struct NewChatLinks: Encodable, Sendable, Hashable {
   var linkedTickets: [Ticket]?
   var pullRequest: String?
   var pullRequests: [String]?
+  var guidedReview: String?
+
+  // oxlint-disable-next-line visor/comments -- older Visors drop the guidedReview field
+  /// A guided review of `pull`, linked as a plain pull request too for Visors without the field.
+  public init(guidedReview pull: String) {
+    guidedReview = pull
+    pullRequest = pull
+  }
 
   public init?(tickets: [(key: String, summary: String?)], pulls: [String]) {
     let linked = tickets.map { ticket in

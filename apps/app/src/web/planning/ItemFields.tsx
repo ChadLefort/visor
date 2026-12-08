@@ -1,6 +1,5 @@
-import { TextArea } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
-import { TextField } from 'react-aria-components';
+import { TextArea, TextField } from 'react-aria-components';
 
 import './assets/planning.css';
 

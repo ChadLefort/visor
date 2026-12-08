@@ -1,9 +1,8 @@
 import { expect, test } from 'bun:test';
 
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 import type { Run } from '@visor/shared/workflow/orchestration';
-
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import {
   orchestratorReason,

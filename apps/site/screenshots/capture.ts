@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
 import { chromeExecutable } from '@visor/testing/browser/chrome';
+import { demoBannerPattern } from '@visor/testing/demo/demo-output';
 import { chromium } from 'playwright';
 import type { Browser, Page } from 'playwright';
 import sharp from 'sharp';
@@ -11,7 +12,7 @@ import * as z from 'zod/mini';
 
 import { FRAME_SHOTS, FRAME_VIEW, startFrameShots } from './frame';
 import type { FrameShots } from './frame';
-import { DEMO_NOW, visible } from './shot';
+import { DEMO_NOW, readLine, visible } from './shot';
 import type { Demo, Shot } from './shot';
 import { SITE_SHOTS } from './site';
 import { takeTerminal } from './terminal';
@@ -165,12 +166,6 @@ const SHOTS: Shot[] = [
     prepare: (page) => visible(page, 'test-chambers'),
   },
   {
-    name: 'todos',
-    demo: 'seeded',
-    path: () => '/todos',
-    prepare: (page) => visible(page, 'Collect ideas for the next iteration'),
-  },
-  {
     name: 'github',
     demo: 'seeded',
     path: () => '/github',
@@ -216,40 +211,6 @@ const SHOTS: Shot[] = [
   },
 ];
 
-const freePort = () => {
-  const server = Bun.serve({ port: 0, fetch: () => new Response() });
-  const { port } = server;
-
-  void server.stop(true);
-
-  return port;
-};
-
-const waitForBanner = async (stream: ReadableStream<Uint8Array>) => {
-  const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let seen = '';
-
-  while (!seen.includes('Visor demo: http')) {
-    const { done, value } = await reader.read();
-
-    if (done) {
-      throw new Error(`The demo stopped before it served:\n${seen}`);
-    }
-
-    seen += decoder.decode(value, { stream: true });
-  }
-
-  // Keeps reading so the demo never blocks on a full pipe.
-  void (async () => {
-    for (;;) {
-      if ((await reader.read()).done) {
-        break;
-      }
-    }
-  })();
-};
-
 const settle = async (origin: string) => {
   let previous = '';
 
@@ -278,8 +239,6 @@ const settle = async (origin: string) => {
 };
 
 const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> => {
-  const port = freePort();
-
   const child = Bun.spawn(
     [
       'bun',
@@ -287,7 +246,7 @@ const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> =>
       'src/dev-demo.ts',
       '--no-open',
       `--now=${DEMO_NOW}`,
-      `--port=${port}`,
+      '--port=0',
       '--no-chrome',
       ...(kind === 'fresh' ? ['--fresh'] : []),
       ...(kind === 'site' ? ['--linked'] : []),
@@ -307,9 +266,7 @@ const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> =>
   };
 
   try {
-    await waitForBanner(child.stdout);
-
-    const origin = `http://127.0.0.1:${port}`;
+    const origin = (await readLine(child.stdout, demoBannerPattern())).groups?.origin ?? '';
 
     return { origin, repository: kind === 'fresh' ? '' : await settle(origin), stop };
   } catch (error) {

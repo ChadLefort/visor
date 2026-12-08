@@ -12,11 +12,11 @@ import {
   timeLabel,
 } from '@visor/shared/integrations/beszel-format';
 import type { ServerContainer } from '@visor/shared/integrations/beszel-system';
-import { Button } from '@visor/ui/controls/controls';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { ChartSkeleton, LineChart } from './charts';
 import { RangePicker } from './parts';

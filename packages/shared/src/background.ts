@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { formatBytes } from './bytes';
+
 // Names only, never values, and a bounded few of them, so a launch's report fits a control message.
 const VariableNames = z
   .array(z.string().check(z.regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/)))
@@ -22,13 +24,16 @@ export const describeEnvironmentChanges = ({ added, changed, removed }: Environm
     .filter(Boolean)
     .join('; ');
 
+export const SHELL_READ_TIMEOUT_MS = 15_000;
+export const SHELL_READ_MAX_BYTES = 1024 * 1024;
+
 export const SHELL_PROBLEMS = ['timed out', 'too large', 'failed', 'unusable'] as const;
 
 export type ShellProblem = (typeof SHELL_PROBLEMS)[number];
 
 const SHELL_PROBLEM_TEXT: Record<ShellProblem, string> = {
-  'timed out': 'it took longer than 15 seconds',
-  'too large': 'it printed more than 1 MB',
+  'timed out': `it took longer than ${SHELL_READ_TIMEOUT_MS / 1000} seconds`,
+  'too large': `it printed more than ${formatBytes(SHELL_READ_MAX_BYTES)}`,
   failed: 'it exited with an error',
   unusable: "its environment had no PATH or another HOME, or wasn't readable",
 };

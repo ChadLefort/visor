@@ -9,11 +9,11 @@ import type {
 } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import type { Static } from '@earendil-works/pi-schema';
-import { PANE_ADDRESS_CHARS, PANE_TYPE_CHARS } from '@visor/shared/browser/browser-pane-relay';
 import { objectKeys } from '@visor/shared/object-keys';
 import { TOOL_CATALOG, TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { LRUCache } from 'lru-cache';
 
+import { PANE_ADDRESS_CHARS, PANE_TYPE_CHARS } from '~/server/browser/relay/pane-relay';
 import { personalSection } from '~/server/chats/capabilities';
 import { DEVICE_BUTTONS, isDeviceScreen, pageScreen } from '~/server/devices/screens';
 import type { DeviceScreens } from '~/server/devices/screens';

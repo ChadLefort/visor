@@ -1,4 +1,5 @@
 import type { PermissionRequest } from '@visor/shared/agents/agent-access';
+import { openQuestion } from '@visor/shared/agents/ask-question';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
@@ -6,7 +7,6 @@ import { voiceRoles } from '@visor/shared/speech/voice-roles';
 import { supportsRepository } from '@visor/shared/types';
 import type { PendingMessage } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { Button } from 'react-aria-components';
 
 import { ConnectedTab } from '~/web/browser/extension/ConnectedTab';
 import { useDirectoryComments } from '~/web/code/comment-threads';
@@ -55,12 +56,7 @@ import { useLiveReplies } from './messages/useLiveReplies';
 import { conversationOutline, OUTLINE_ANCHOR } from './outline';
 import { pendingText } from './pending-text';
 import { PermissionPrompt } from './PermissionPrompt';
-import {
-  conversationMessages,
-  openQuestion,
-  withEmptyTurnNotice,
-  withLiveShells,
-} from './presentation';
+import { conversationMessages, withEmptyTurnNotice, withLiveShells } from './presentation';
 import { QuestionPrompt } from './QuestionPrompt';
 import { QuoteProvider } from './QuoteContext';
 import { reviewFiles } from './review-threads/open-threads';
@@ -637,7 +633,7 @@ const ConversationBottom = ({
   const { split, council } = snapshot;
 
   return (
-    <div className="conversation-bottom">
+    <div className="conversation-bottom" data-run-shape="bottom">
       <StageActivity ticket={ticket} />
       {pending.length > 0 && (
         <PendingMessages

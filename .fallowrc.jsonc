@@ -274,10 +274,6 @@
     { "file": "packages/shared/src/fs-errors.ts", "exports": ["isMissing"] },
     { "file": "packages/shared/src/github/github.ts", "exports": ["GithubPull"] },
     {
-      "file": "packages/shared/src/jira/jira-issues.ts",
-      "exports": ["parseJiraIssue", "parseJiraIssueDetail"],
-    },
-    {
       "file": "packages/shared/src/jira/jira-panel.ts",
       "exports": [
         "DEFAULT_JIRA_BOARD",
@@ -347,6 +343,10 @@
       "**/*.e2e.ts",
       "**/*.visual.ts",
       "**/*.browser.ts",
+      // Generated from Lucide by tooling/frame-icons.ts, so their repeats can't be merged by hand.
+      "packages/shared/src/frame/frame-glyphs.ts",
+      "packages/shared/src/frame/frame-icons.ts",
+      "packages/shared/src/frame/frame-weather-glyphs.ts",
     ],
   },
   "health": {
@@ -396,7 +396,6 @@
       "entryPoints": [
         "apps/app/desktop/main.ts",
         "apps/app/desktop/post-build.ts",
-        "apps/app/desktop/verify-sdk.ts",
         // main.ts imports the native host lazily and the startup test swaps in its fixture.
         "apps/app/desktop/electrobun-host.ts",
         "apps/app/desktop/startup-entry.fixture.ts",
@@ -415,12 +414,6 @@
       "configPatterns": ["doctor.config.mjs"],
       // Lint loads its rules in tooling/lint/lint.ts.
       "toolingDependencies": ["oxlint-plugin-react-doctor"],
-    },
-    {
-      "name": "visor-diff-highlighter",
-      "enablers": ["@pierre/diffs"],
-      // Vite's shiki alias supplies this module to the external diff renderer.
-      "entryPoints": ["packages/editor/src/code-view/shiki.ts"],
     },
     {
       "name": "visor-devcontainers",

@@ -1,7 +1,7 @@
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useRetryModel } from './availability';
 import type { ChosenModel, Unavailable } from './availability';

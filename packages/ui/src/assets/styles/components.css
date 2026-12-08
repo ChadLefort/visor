@@ -1287,6 +1287,8 @@ input[data-vim='normal'] {
   margin-top: -7px;
 }
 
+/* oxlint-disable-next-line visor/comments -- the site's Vite build has no @custom-media support */
+/* PHONE_QUERY written out, since the site imports this file and doesn't expand @custom-media. */
 @media (max-width: 760px) {
   /* As tall as the part of the screen the keyboard leaves, so a toast raised while typing sits
      above the keyboard rather than behind it, and above the bar pinned to the foot, like the

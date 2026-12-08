@@ -32,15 +32,16 @@ Leave the sandbox off for jobs that must act as you, including pushing branches,
 | Other agents' and CLIs' logins                                                                                            | Hides `~/.hermes`, `~/.config/gws`, Bitwarden CLI data, Pi sign-ins and `mcp.json`, Antigravity login and conversations, and Codex and Claude login files, respecting `PI_CODING_AGENT_DIR`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, and `BITWARDENCLI_APPDATA_DIR`. The rest of Pi's directory is read-only. |
 | Other harnesses' MCP configs, which hold tokens                                                                           | Hides `~/.claude.json`, `~/.codex/config.toml`, and `~/.gemini/config/mcp_config.json`, respecting `CODEX_HOME` and `CLAUDE_CONFIG_DIR`.                                                                                                                                                                 |
 | Headless Chrome profile under `~/.local/share/visor`                                                                      | Cookies and saved sign-ins stay hidden.                                                                                                                                                                                                                                                                  |
+| Rex's directory, `~/Library/Application Support/rex` on macOS or `rex` in `$XDG_RUNTIME_DIR` on Linux                     | Its control socket types into Rex panes, which run outside the sandbox, so it stays hidden even before Rex starts, respecting `REX_SERVER`.                                                                                                                                                              |
 
 ### What it can't sign in with
 
 A sandboxed chat has no credentials to push or publish as you:
 
-- GitHub and GitLab CLI logins in `~/.config/gh` and `~/.config/glab-cli`, so `gh` runs signed out.
+- GitHub and GitLab CLI logins in `~/.config/gh`, `~/.config/hub` and `~/.config/glab-cli`, so `gh` runs signed out.
 - SSH keys and agents, including `~/.ssh`, the SSH agent, and the 1Password agent on macOS.
 - Signing keys in `~/.gnupg`.
-- Git credentials in `~/.git-credentials`, the credential cache, and the macOS Keychain, which also covers Keychain-only logins like Claude Code's.
+- Git credentials in `~/.git-credentials` and `~/.netrc`, the credential cache, and the macOS Keychain, which also covers Keychain-only logins like Claude Code's.
 - Package registries and cloud logins, including `~/.npmrc`, `~/.yarnrc.yml`, `~/.pypirc`, Cargo, RubyGems, `~/.docker/config.json`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube`, Terraform, and the 1Password CLI.
 - Linux desktop session bus and keyring sockets.
 

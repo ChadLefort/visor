@@ -1,9 +1,13 @@
 import { homedir, userInfo } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { Readable } from 'node:stream';
 
-import { demoBanner } from '~/demo/arguments';
+import { BACKEND_PORT, DEMO_PORT } from '@visor/shared/network';
+import { demoBanner } from '@visor/testing/demo/demo-output';
+
 import { DEMO_NOW } from '~/demo/clock';
-import { BACKEND_PORT, DEMO_PORT, freePort } from '~/lib/ports.server';
+import { freePort } from '~/lib/ports.server';
 import { backendEnvironment } from '~/server/local-backend/launch';
 
 import { movePageClock } from './browser';
@@ -35,22 +39,12 @@ const keepLog = async (
   log: string[],
   watch: (line: string) => void,
 ) => {
-  const decoder = new TextDecoder();
-  let pending = '';
-
-  for await (const chunk of stream) {
-    const lines = (pending + decoder.decode(chunk, { stream: true })).split('\n');
-
-    pending = lines.pop() ?? '';
-    log.push(...lines);
-    lines.forEach(watch);
-  }
-
-  pending += decoder.decode();
-
-  if (pending) {
-    log.push(pending);
-    watch(pending);
+  for await (const line of createInterface({
+    input: Readable.from(stream),
+    crlfDelay: Infinity,
+  })) {
+    log.push(line);
+    watch(line);
   }
 };
 

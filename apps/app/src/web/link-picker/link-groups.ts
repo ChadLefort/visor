@@ -1,4 +1,4 @@
-import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { parsePullUrl } from '@visor/shared/github/github';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import { WebUrlsSchema } from '@visor/shared/links';
 import { SUGGESTED } from '@visor/shared/search';
@@ -62,12 +62,17 @@ const typedTicket = (term: string, tickets: TicketResult[]): TicketResult[] =>
     : [];
 
 const typedPull = (term: string, pulls: PullResult[]): PullResult[] => {
-  const match = PULL_REQUEST_URL.exec(term);
+  const pull = parsePullUrl(term);
 
-  if (!match || pulls.some(({ url }) => url === term)) return [];
+  if (!pull || pulls.some(({ url }) => url === term)) return [];
 
   return [
-    { url: term, number: Number(match[3]), repository: `${match[1]}/${match[2]}`, title: '' },
+    {
+      url: term,
+      number: Number(pull.number),
+      repository: `${pull.owner}/${pull.repo}`,
+      title: '',
+    },
   ];
 };
 

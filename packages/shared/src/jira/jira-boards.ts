@@ -132,7 +132,7 @@ export const CATEGORY_STAGES: Record<JiraStatusCategory, JiraStage> = {
   done: 'done',
 };
 
-export const namedStage = (name: string) => COMMON_STAGES.get(name.trim().toLowerCase());
+const namedStage = (name: string) => COMMON_STAGES.get(name.trim().toLowerCase());
 
 export const guessStage = (name: string, category?: JiraStatusCategory) => {
   const named = namedStage(name);
@@ -140,6 +140,15 @@ export const guessStage = (name: string, category?: JiraStatusCategory) => {
   if (named) return { stage: named, sure: true };
 
   return { stage: category ? CATEGORY_STAGES[category] : 'new', sure: false } as const;
+};
+
+export const statusStage = (status: string, board: JiraBoard, category?: JiraStatusCategory) => {
+  const name = status.trim().toLowerCase();
+
+  return (
+    boardLanes(board).find((lane) => lane.name.toLowerCase() === name)?.stage ??
+    guessStage(name, category).stage
+  );
 };
 
 // Done and Stopped both end a ticket, so neither comes after the other.

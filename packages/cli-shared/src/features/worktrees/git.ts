@@ -7,6 +7,7 @@ import { getInstallCommand } from '@visor/cli-shared/managed/plan';
 import { runCapture } from '@visor/cli-shared/process/shell';
 import type { ExecResult } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
+import { parseWorktreeList } from '@visor/shared/git/worktree-list';
 
 import { copySetupFiles } from './copy';
 
@@ -24,21 +25,6 @@ export type Worktree = {
 const splitLines = (stdout: string) => stdout.split('\n').filter(Boolean).sort();
 
 const parseRemoteRef = (ref: string) => ref.replace(/^origin\//, '');
-
-const pushParsedWorktree = (
-  worktrees: Worktree[],
-  currentPath: string,
-  currentBranch: string,
-  worktreesRoot: string,
-) => {
-  if (!currentPath.startsWith(`${worktreesRoot}/`)) return;
-
-  worktrees.push({
-    name: currentPath.slice(worktreesRoot.length + 1),
-    path: currentPath,
-    branch: currentBranch ? currentBranch.replace(/^refs\/heads\//, '') : '(detached)',
-  });
-};
 
 const toResult = (result: ExecResult, error: string): Result => {
   if (result.exitCode !== 0) {
@@ -76,28 +62,11 @@ export const listWorktrees = async (repo: string, worktreesRoot: string): Promis
 
   if (result.exitCode !== 0) return [];
 
-  const worktrees: Worktree[] = [];
-  let currentPath = '';
-  let currentBranch = '';
-
-  for (const line of result.stdout.split('\n')) {
-    if (line === '') {
-      pushParsedWorktree(worktrees, currentPath, currentBranch, worktreesRoot);
-      currentPath = '';
-      currentBranch = '';
-      continue;
-    }
-
-    if (line.startsWith('worktree ')) {
-      currentPath = line.slice('worktree '.length);
-    } else if (line.startsWith('branch ')) {
-      currentBranch = line.slice('branch '.length);
-    }
-  }
-
-  pushParsedWorktree(worktrees, currentPath, currentBranch, worktreesRoot);
-
-  return worktrees;
+  return parseWorktreeList(result.stdout).flatMap(({ path, branch }) =>
+    path.startsWith(`${worktreesRoot}/`)
+      ? [{ name: path.slice(worktreesRoot.length + 1), path, branch: branch ?? '(detached)' }]
+      : [],
+  );
 };
 
 export const validateWorktreeName = async (name: string): Promise<string | null> => {

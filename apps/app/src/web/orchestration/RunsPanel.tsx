@@ -2,7 +2,7 @@ import type { Ticket } from '@visor/shared/types';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { toast } from '@visor/ui/toasts/toast';
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Link, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Link, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { useProjectOf } from '~/web/chats/projects/useProjectOf';
 import { ProgressSection } from '~/web/conversation/ProgressSection';

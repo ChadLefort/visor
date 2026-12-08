@@ -1,0 +1,32 @@
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 36px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.checkbox-indicator {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-xs);
+  background: var(--panel-dark);
+  color: transparent;
+  font-size: 14px;
+}
+
+.checkbox[data-selected] .checkbox-indicator {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.checkbox[data-focus-visible] .checkbox-indicator {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

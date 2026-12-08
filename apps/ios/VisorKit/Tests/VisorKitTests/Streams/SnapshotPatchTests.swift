@@ -11,6 +11,16 @@ private struct PatchCase: Decodable {
   let expected: [String: JSONValue]?
 }
 
+func applyPatch(_ base: [String: JSONValue], _ patch: SnapshotPatch<JSONValue>, split: String) -> [String: JSONValue]? {
+  guard
+    case .array(let list) = base[split], let list = patch.list(list), var value = patch.fields(base, split: split)
+  else { return nil }
+
+  if !patch.unset.contains(split) { value[split] = .array(list) }
+
+  return value
+}
+
 @Test func appliesPatchesLikeTypeScript() throws {
   let cases = try sharedFixture("packages/shared/src/streams/snapshot-patch.fixtures.json", as: [PatchCase].self)
 

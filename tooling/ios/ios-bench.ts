@@ -22,9 +22,9 @@ import {
   bootFully,
   IOS,
   keptDerivedData,
-  pinnedRuntime,
-  simctl,
-  SIMULATOR_DEVICE,
+  requirePinnedRuntime,
+  withSimulators,
+  xcodebuildArgs,
   xcodeEnv,
 } from './xcode';
 
@@ -33,26 +33,20 @@ const APP = join(DERIVED, 'release/Build/Products/Release-iphoneos/Visor.app');
 const FAILED_RESULTS = join(ROOT, 'test-results/ios-bench.xcresult');
 const env = xcodeEnv();
 
-const xcodebuild = (args: string[], extra: Record<string, string> = {}) => {
-  const ran = Bun.spawnSync(
-    [
-      'xcodebuild',
-      ...args,
-      '-project',
-      `${IOS}/Visor.xcodeproj`,
-      '-scheme',
-      'Visor',
-      '-onlyUsePackageVersionsFromResolvedFile',
-    ],
-    { cwd: ROOT, env: { ...env, ...extra }, stdout: 'pipe', stderr: 'pipe' },
-  );
+const xcodebuild = (action: string, args: string[], extra: Record<string, string> = {}) => {
+  const ran = Bun.spawnSync(['xcodebuild', ...xcodebuildArgs(action, 'Visor', args)], {
+    cwd: ROOT,
+    env: { ...env, ...extra },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
 
   const log = `${ran.stdout.toString()}\n${ran.stderr.toString()}`;
 
   if (ran.exitCode !== 0) {
     const worth = log.split('\n').filter((line) => /error:|failed|\*\* .+ \*\*/i.test(line));
 
-    throw new Error(`xcodebuild ${args[0]} failed:\n${worth.slice(-40).join('\n')}`);
+    throw new Error(`xcodebuild ${action} failed:\n${worth.slice(-40).join('\n')}`);
   }
 };
 
@@ -63,8 +57,7 @@ const BENCH_APP = ['-xcconfig', `${IOS}/Bench.xcconfig`];
 const OPTIMIZED = ['SWIFT_OPTIMIZATION_LEVEL=-O', 'SWIFT_COMPILATION_MODE=wholemodule'];
 
 const build = (device: string | undefined) => {
-  xcodebuild([
-    'build-for-testing',
+  xcodebuild('build-for-testing', [
     '-destination',
     device ? `id=${device}` : 'generic/platform=iOS Simulator',
     '-derivedDataPath',
@@ -74,8 +67,7 @@ const build = (device: string | undefined) => {
     ...OPTIMIZED,
   ]);
   // What a phone installs, before the App Store thins it, unsigned since nothing runs it.
-  xcodebuild([
-    'build',
+  xcodebuild('build', [
     '-configuration',
     'Release',
     '-destination',
@@ -131,8 +123,8 @@ const measure = (
   results: string,
 ) => {
   xcodebuild(
+    'test-without-building',
     [
-      'test-without-building',
       '-destination',
       `id=${destination}`,
       '-derivedDataPath',
@@ -176,49 +168,39 @@ const measure = (
   return JSON.parse(metrics.stdout.toString()) as unknown;
 };
 
-const test = (run: Run) => {
+type Destination = { platform: string; name: string; os: string };
+
+const test = async (run: Run) => {
   const scratch = mkdtempSync(join(tmpdir(), 'visor-ios-bench-'));
   const results = join(scratch, 'bench.xcresult');
-  const runtime = run.device ? undefined : pinnedRuntime();
+  const removeScratch = () => rmSync(scratch, { recursive: true, force: true });
 
-  if (!run.device && !runtime) {
-    throw new Error(
-      "The bench runs on iOS 27.2's first release, which this Mac doesn't have. Add it in Xcode's Components settings.",
-    );
-  }
-
-  const simulator = runtime
-    ? simctl(['create', `Visor bench ${process.pid}`, SIMULATOR_DEVICE, runtime.identifier])
-    : undefined;
-
-  let cleaned = false;
-
-  const cleanUp = () => {
-    if (cleaned) return;
-
-    cleaned = true;
-
-    if (simulator) simctl(['delete', simulator]);
-
-    rmSync(scratch, { recursive: true, force: true });
-  };
-
-  // The bench stops its children with SIGTERM, which would otherwise leave the simulator behind.
-  process.once('SIGTERM', () => {
-    cleanUp();
-    process.exit(143);
-  });
-
-  try {
-    if (simulator) bootFully(simulator);
-
-    const tests = measure(run, simulator ?? run.device ?? '', results);
-
-    const destination = runtime
-      ? { platform: 'iphonesimulator', name: 'iPhone 17 simulator', os: `iOS ${runtime.version}` }
-      : { platform: 'iphoneos', name: `iPhone ${run.device}`, os: 'iOS' };
+  const record = (device: string, destination: Destination) => {
+    const tests = measure(run, device, results);
 
     writeFileSync(run.out, JSON.stringify({ destination, appBytes: bytesIn(APP), tests }));
+  };
+
+  try {
+    if (run.device) {
+      record(run.device, { platform: 'iphoneos', name: `iPhone ${run.device}`, os: 'iOS' });
+    } else {
+      const runtime = requirePinnedRuntime('The bench runs');
+
+      await withSimulators(
+        [`Visor bench ${process.pid}`],
+        runtime.identifier,
+        async ([simulator]) => {
+          bootFully(simulator);
+          record(simulator, {
+            platform: 'iphonesimulator',
+            name: 'iPhone 17 simulator',
+            os: `iOS ${runtime.version}`,
+          });
+        },
+        removeScratch,
+      );
+    }
   } catch (error) {
     if (existsSync(results)) {
       rmSync(FAILED_RESULTS, { recursive: true, force: true });
@@ -228,7 +210,7 @@ const test = (run: Run) => {
 
     throw error;
   } finally {
-    cleanUp();
+    removeScratch();
   }
 };
 
@@ -275,7 +257,7 @@ if (command === 'build' && positionals.length === 1) {
   values['ticket-reply'] &&
   values.out
 ) {
-  test({
+  await test({
     server: values.server,
     chat: values.chat,
     reply: values.reply,

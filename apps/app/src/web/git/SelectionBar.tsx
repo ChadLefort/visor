@@ -1,7 +1,8 @@
 import type { GitAction } from '@visor/shared/git/git';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { Minus, Plus, Undo2, X } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 type SelectionBarProps = {
   staged?: readonly string[];

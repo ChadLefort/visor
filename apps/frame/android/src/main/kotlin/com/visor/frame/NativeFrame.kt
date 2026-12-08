@@ -19,6 +19,7 @@ import com.visor.frame.data.Phase
 import com.visor.frame.data.Section
 import com.visor.frame.data.Sections
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.IdleAfter
 import com.visor.frame.logic.IdleFade
@@ -314,7 +315,7 @@ class NativeFrame(
     store.subscribe(Key.NOTICE) {
       active?.renderNotice(System.currentTimeMillis())
       main.removeCallbacks(noticeEnd)
-      main.postDelayed(noticeEnd, Store.NOTICE_MS + 50)
+      main.postDelayed(noticeEnd, FrameWire.NOTICE_MS + 50)
     }
     store.subscribe(Key.CONFIRM) { active?.renderConfirm(showingActive) ?: actions?.confirm(false) }
   }

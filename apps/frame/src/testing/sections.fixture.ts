@@ -2,6 +2,7 @@ import { colorTokens } from '@visor/frame/build/tokens';
 import { chipTime } from '@visor/shared/calendar/calendar-view';
 import { DEFAULT_FRAME_LAYOUT, FRAME_BRIGHTNESS_DEFAULT } from '@visor/shared/frame/frame';
 import type {
+  FrameCard,
   FrameChat,
   FrameEntity,
   FrameForecast,
@@ -18,7 +19,7 @@ import type { FrameCalendar } from '@visor/shared/frame/frame-calendar';
 import type { FrameCameraToday } from '@visor/shared/frame/frame-camera';
 import { FRAME_SENSOR_RANGES } from '@visor/shared/frame/frame-devices';
 import type { FrameMediaQueue, FrameSensorHistory } from '@visor/shared/frame/frame-devices';
-import { packEntityCards } from '@visor/shared/frame/frame-layout';
+import { defaultCardSize, findSpot, firstRow } from '@visor/shared/frame/frame-layout';
 import type { FrameServers } from '@visor/shared/frame/frame-servers';
 import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
 
@@ -667,6 +668,25 @@ export const fixtureMediaQueue = (): FrameMediaQueue => ({
   items: [{ title: 'Towers', artist: 'Bon Iver', duration: 188 }],
 });
 
+const packEntities = (
+  entities: readonly string[],
+  size: (entity: string) => { w: number; h: number },
+) => {
+  const cards: FrameCard[] = [];
+
+  for (const entity of entities) {
+    const placed = [size(entity), defaultCardSize('entity', entity), { w: 2, h: 1 }]
+      .map((fits) => ({ fits, spot: findSpot(cards, fits, firstRow(false)) }))
+      .find(({ spot }) => spot);
+
+    if (placed?.spot) {
+      cards.push({ id: entity, kind: 'entity', entity, ...placed.spot, ...placed.fits });
+    }
+  }
+
+  return cards;
+};
+
 const fixtureHomeLayout = (): FrameLayout => {
   const entities = fixtureHome().entities;
 
@@ -674,7 +694,7 @@ const fixtureHomeLayout = (): FrameLayout => {
     entities.filter(({ kind }) => kind === 'climate' || kind === 'media').map(({ id }) => id),
   );
 
-  const cards = packEntityCards(
+  const cards = packEntities(
     entities.map(({ id }) => id),
     (id) => ({ w: wide.has(id) ? 8 : 4, h: 2 }),
   );

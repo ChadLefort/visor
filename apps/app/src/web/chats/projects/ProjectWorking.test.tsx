@@ -8,10 +8,10 @@ import {
   mixHex,
   readablePalette,
 } from '@visor/shared/appearance/themes';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { PROJECT_COLORS } from '@visor/shared/projects/projects';
 import type { Project, Ticket } from '@visor/shared/types';
 
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { setProjectFolded } from '~/web/preferences/layout';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 import { useLinkedItems } from '~/web/tickets/linked-items';

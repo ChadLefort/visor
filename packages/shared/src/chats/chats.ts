@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 import { FileMentionsSchema } from '../code/file-mentions';
 import { MessageMentionsSchema } from '../composer/mentions';
-import { PULL_REQUEST_URL } from '../github/github';
+import { parsePullUrl, PULL_REQUEST_URL } from '../github/github';
 import { ImageAttachmentsSchema } from '../images/attachments';
 import { JIRA_KEY } from '../jira/jira-panel';
 import { isTaskKey } from '../tasks/local-tasks';
@@ -24,15 +24,17 @@ const TicketLinkSchema = z.object({
 
 const PullLinkSchema = z.pipe(
   z.string().check(z.regex(PULL_REQUEST_URL)),
-  z.transform((url) => ({ number: Number(PULL_REQUEST_URL.exec(url)?.[3]), url })),
+  z.transform((url) => ({ number: Number(parsePullUrl(url)?.number), url })),
 );
 
+// oxlint-disable-next-line visor/comments -- older Visors read only the single fields
 /**
  * Links to change; a missing field leaves that link alone. `linkedTicket` sets the chat's primary
  * ticket, the one its branch and checks follow, or with null takes it off and the next one linked
  * takes its place. `linkedTickets` adds tickets beside it and `unlinkTicket` takes one off. A pull
  * request, alone or in `pullRequests`, adds to the ones already linked, and `unlinkPullRequest`
- * takes one off. Older instances read only the single fields.
+ * takes one off. `guidedReview` adds a pull request marked as the one the chat is a guided review
+ * of. Older instances read only the single fields.
  */
 export const ItemLinksSchema = z.object({
   linkedTicket: z.optional(z.nullable(TicketLinkSchema)),
@@ -41,6 +43,7 @@ export const ItemLinksSchema = z.object({
   pullRequest: z.optional(z.nullable(PullLinkSchema)),
   pullRequests: z.optional(z.array(PullLinkSchema).check(z.maxLength(MAX_CHAT_LINKS))),
   unlinkPullRequest: z.optional(z.string().check(z.regex(PULL_REQUEST_URL))),
+  guidedReview: z.optional(PullLinkSchema),
 });
 
 export type ItemLinks = z.infer<typeof ItemLinksSchema>;
@@ -199,12 +202,12 @@ export const parseChatLink = (link?: string): ChatLink | undefined => {
     return { kind: 'jira', label: link, links: { linkedTicket: { key: link } } };
   }
 
-  const pull = PULL_REQUEST_URL.exec(link);
+  const pull = parsePullUrl(link);
 
   if (pull) {
     return {
       kind: 'pull',
-      label: `${pull[1]}/${pull[2]}#${pull[3]}`,
+      label: `${pull.owner}/${pull.repo}#${pull.number}`,
       links: { pullRequest: link },
     };
   }

@@ -4,13 +4,13 @@ import type { NeedDismissalMode } from '@visor/shared/needs-you/needs-you-dismis
 import { stageNameOf } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
-import { Button } from '@visor/ui/controls/controls';
 import { InstanceMark } from '@visor/ui/marks/InstanceMark';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { chatView } from '~/web/router/workspace-state';

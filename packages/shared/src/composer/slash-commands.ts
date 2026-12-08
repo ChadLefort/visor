@@ -15,7 +15,14 @@ export const SLASH_COMMANDS = {
   },
   stop: { description: 'Stop the current response' },
   copy: { description: "Copy Visor's last reply" },
-  worktree: { argument: '<branch>', description: 'Move this chat into its own worktree' },
+  worktree: {
+    argument: '<branch>',
+    description: 'Move this chat into its own worktree',
+    prompt:
+      'Move into a worktree now: call prepare_workspace with branch "{branch}" and no services, then keep working there.',
+  },
+  approve: { description: 'Approve the {stage} stage' },
+  fast: { description: 'Turn fast mode {state}' },
   model: { argument: '<model>', description: 'Switch the model' },
   context: { description: "Show what's in the context window" },
   pr: { description: 'Open the pull request' },
@@ -26,7 +33,10 @@ export const SLASH_COMMANDS = {
     description: 'Show or hide thinking, or set the thinking level',
   },
   voice: { description: "Listen on Visor's replies in this conversation" },
-} as const satisfies Record<string, { argument?: string; description: string }>;
+} as const satisfies Record<string, { argument?: string; description: string; prompt?: string }>;
+
+export const fillSlashTemplate = (template: string, values: Record<string, string>) =>
+  template.replaceAll(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
 
 export const matchingCommands = <Command extends { name: string; searchOnly?: boolean }>(
   commands: readonly Command[],

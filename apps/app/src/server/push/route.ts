@@ -9,6 +9,7 @@ import {
   PUSH_DESK_PATH,
   PUSH_DESKTOP_PATH,
   PUSH_RELAY_PATH,
+  PUSH_ROUTES,
   PushDeviceRemoveSchema,
   PushDismissedSchema,
   PushPresenceSchema,
@@ -34,7 +35,7 @@ export const createPushRoutes = (
   hooks: (c: Context<ApiEnv>) => StreamHooks,
 ) =>
   new Hono<ApiEnv>()
-    .get('/push', (c) => c.json(push.settings()))
+    .get(PUSH_ROUTES.settings, (c) => c.json(push.settings()))
     .get('/push/notices', (c) =>
       ownedEventStream(c.req.raw, hooks(c), { backlog: NOTICE_BACKLOG }, (events) =>
         push.listen({
@@ -54,38 +55,38 @@ export const createPushRoutes = (
     .post('/push/unsubscribe', jsonBody(UnsubscribeSchema), async (c) =>
       c.json(await push.unsubscribe(c.req.valid('json'))),
     )
-    .post('/push/devices/remove', jsonBody(PushDeviceRemoveSchema), async (c) =>
+    .post(PUSH_ROUTES.removeDevice, jsonBody(PushDeviceRemoveSchema), async (c) =>
       c.json(await push.removeDevice(c.req.valid('json').id)),
     )
     .post('/push/apns/enabled', jsonBody(ApnsToggleSchema), async (c) =>
       c.json(await push.setApnsEnabled(c.req.valid('json').enabled)),
     )
-    .post('/push/apns/register', jsonBody(ApnsRegisterSchema), async (c) =>
+    .post(PUSH_ROUTES.register, jsonBody(ApnsRegisterSchema), async (c) =>
       c.json(await push.registerPhone(c.req.valid('json'))),
     )
-    .post('/push/apns/unregister', jsonBody(ApnsUnregisterSchema), async (c) => {
+    .post(PUSH_ROUTES.unregister, jsonBody(ApnsUnregisterSchema), async (c) => {
       await push.unregisterPhone(c.req.valid('json').token);
 
       return c.json({ ok: true } as const);
     })
-    .post('/push/apns/activity', jsonBody(ApnsActivitySchema), async (c) => {
+    .post(PUSH_ROUTES.activity, jsonBody(ApnsActivitySchema), async (c) => {
       await push.registerActivity(c.req.valid('json'));
 
       return c.json({ ok: true } as const);
     })
-    .post('/push/apns/activity-start', jsonBody(ApnsActivityStartSchema), async (c) => {
+    .post(PUSH_ROUTES.activityStart, jsonBody(ApnsActivityStartSchema), async (c) => {
       await push.registerActivityStart(c.req.valid('json'));
 
       return c.json({ ok: true } as const);
     })
-    .post('/push/dismissed', jsonBody(PushDismissedSchema, { limit: 64 * 1024 }), async (c) => {
+    .post(PUSH_ROUTES.dismissed, jsonBody(PushDismissedSchema, { limit: 64 * 1024 }), async (c) => {
       await push.dismissed(c.req.valid('json'));
 
       return c.json({ ok: true } as const);
     })
-    .get('/push/dismissed', (c) => c.json({ ids: push.cleared() }))
+    .get(PUSH_ROUTES.dismissed, (c) => c.json({ ids: push.cleared() }))
     // What an open page is showing, said often, so it's small and answers only how often to say it.
-    .post('/push/presence', jsonBody(PushPresenceSchema, { limit: 1024 }), (c) => {
+    .post(PUSH_ROUTES.presence, jsonBody(PushPresenceSchema, { limit: 1024 }), (c) => {
       push.presence(c.req.valid('json'));
 
       return c.json({ ok: true, everyMs: PRESENCE_EVERY_MS } as const);

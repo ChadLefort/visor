@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { checksByWorkflow } from '@visor/shared/ci/checks';
 import type { GithubCheck, GithubRunDetail } from '@visor/shared/github/github';
-import { Button } from '@visor/ui/controls/controls';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 

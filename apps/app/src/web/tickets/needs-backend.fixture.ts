@@ -4,10 +4,10 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { LinkedNow } from '@visor/shared/link/link';
-import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import { NEEDS_EVENT } from '@visor/shared/needs-you/needs-you-rows';
 import type { Todo } from '@visor/shared/todos/todo-list';
 
+import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 import { needsDependencies } from '~/server/needs/needs.fixture';
 import { createNeeds } from '~/server/needs/service';
 import { DASHBOARD_KEY, NEEDS_KEY } from '~/web/data/query-keys';

@@ -1,8 +1,4 @@
 import { getLogger } from '@logtape/logtape';
-import { PANE_CHECK_WAIT_MS } from '@visor/shared/browser/browser-pane-check';
-import type { PaneRefusal } from '@visor/shared/browser/browser-pane-refusal';
-import { PANE_OPERATIONS } from '@visor/shared/browser/browser-pane-relay';
-import type { PaneOperation, PaneResponse } from '@visor/shared/browser/browser-pane-relay';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { LRUCache } from 'lru-cache';
 import type * as z from 'zod/mini';
@@ -25,6 +21,10 @@ import {
   snapshotScreen,
   typeScreen,
 } from './page-operations';
+import { PANE_CHECK_WAIT_MS } from './pane-check';
+import type { PaneRefusal } from './pane-refusal';
+import { PANE_OPERATIONS } from './pane-relay';
+import type { PaneOperation, PaneResponse } from './pane-relay';
 import { linkedPartition } from './partition';
 
 const logger = getLogger(['visor', 'browser', 'relay']);

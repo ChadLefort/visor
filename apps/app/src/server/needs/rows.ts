@@ -6,7 +6,6 @@ import { serverNeeds } from '@visor/shared/integrations/beszel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import { withInstanceColor } from '@visor/shared/link/instances';
 import type { LinkedNow } from '@visor/shared/link/link';
-import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import { modelNeeds } from '@visor/shared/models/model-availability';
 import { byUrgency, needMark, needPage, needsYouItems } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
@@ -31,6 +30,8 @@ import { isChat, stageNameOf } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';
+
+import type { LinkedNeedsNow } from './linked-needs';
 
 export type Clock = { now: number; timeZone: string };
 

@@ -29,9 +29,8 @@ import { GitModal } from '~/web/git/GitWindow';
 import { PullFiles } from '~/web/github/PullFiles';
 import { useReviewDraft } from '~/web/shared/review/draft';
 import '~/web/github/assets/github.css';
-import { Button } from '@visor/ui/controls/controls';
-
-import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import { Button } from 'react-aria-components';
 
 import { ExpandedNavigationProvider, ExpandedRail } from './ExpandedNavigation';
 import { Sidebar } from './Sidebar';

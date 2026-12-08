@@ -1,6 +1,7 @@
-import { parseAbsolute, parseDate, toCalendarDate } from '@internationalized/date';
+import { parseDate } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
 import type { CalendarRange } from '@visor/shared/calendar/calendar';
+import { daysInRange, instantDay } from '@visor/shared/calendar/calendar-view';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
 import { describeSchedule, nextRun } from '@visor/shared/crons/cron-schedule';
 import { MIN_INTERVAL_MINUTES } from '@visor/shared/crons/crons';
@@ -10,8 +11,6 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Todo } from '@visor/shared/todos/todo-list';
 
 export type Planning = Pick<Dashboard, 'tickets' | 'chats' | 'todos' | 'crons'>;
-
-const instantDay = (at: string, zone: string) => toCalendarDate(parseAbsolute(at, zone)).toString();
 
 const MOST_RUNS_A_DAY = Math.ceil((24 * 60) / MIN_INTERVAL_MINUTES) + 1;
 
@@ -103,17 +102,14 @@ const cronRuns = (crons: Cron[], days: CalendarDate[], zone: string, now: number
   return items;
 };
 
-const daysOf = ({ start, end }: CalendarRange) => {
-  const days: CalendarDate[] = [];
-
-  for (let day = parseDate(start); day.toString() < end; day = day.add({ days: 1 })) days.push(day);
-
-  return days;
-};
-
 export const plannedItems = (dashboard: Planning, range: CalendarRange, now: number) =>
   [
     ...dueTodos(dashboard.todos ?? [], range.timeZone),
     ...snoozedChats(dashboard, range.timeZone),
-    ...cronRuns(dashboard.crons ?? [], daysOf(range), range.timeZone, now),
+    ...cronRuns(
+      dashboard.crons ?? [],
+      daysInRange(parseDate(range.start), parseDate(range.end)),
+      range.timeZone,
+      now,
+    ),
   ].filter((item) => item.day >= range.start && item.day < range.end);

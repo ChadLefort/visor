@@ -1,4 +1,5 @@
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
 import type { Dispatch, SetStateAction } from 'react';
 
 type GithubLogKeyboardOptions = {
@@ -9,8 +10,6 @@ type GithubLogKeyboardOptions = {
   setSearching: (value: boolean) => void;
   setShowLineNumbers: Dispatch<SetStateAction<boolean>>;
 };
-
-const isBackKey = (key: string) => key === 'h' || key === 'q' || key === 'escape';
 
 const handleSearchKey = (key: string, setSearching: (value: boolean) => void) => {
   if (key !== 'escape') return false;

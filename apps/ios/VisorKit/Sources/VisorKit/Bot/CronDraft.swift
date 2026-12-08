@@ -1,7 +1,7 @@
 import Foundation
 
 public struct CronDraft: Sendable, Hashable {
-  public enum Kind: String, Sendable, CaseIterable {
+  public enum Kind: String, Sendable, CaseIterable, Decodable {
     case once, weekly, monthly, interval
   }
 
@@ -14,6 +14,7 @@ public struct CronDraft: Sendable, Hashable {
   public static var maxTimes: Int { Contract.shared.crons.maxTimes }
   public static var scriptMinutesRange: ClosedRange<Int> { Contract.shared.crons.scriptMinutes.range }
   public static var defaultScriptMinutes: Int { Contract.shared.crons.scriptMinutes.default }
+  static var defaults: CronLimits.Draft { Contract.shared.crons.draft }
 
   public var thinking: ThinkingLevel { model?.thinking ?? Contract.shared.cronThinkingLevel }
 
@@ -27,13 +28,13 @@ public struct CronDraft: Sendable, Hashable {
   public var name = ""
   public var prompt = ""
   public var enabled = true
-  public var kind = Kind.weekly
+  public var kind = Self.defaults.kind
   public var at: String
-  public var days: Set<Int> = [1, 2, 3, 4, 5]
-  public var times = ["09:00"]
-  public var day = 1
-  public var every = 30
-  public var unit = CronSchedule.Unit.minutes
+  public var days = Set(Self.defaults.days)
+  public var times = [Self.defaults.time]
+  public var day = Self.defaults.day
+  public var every = Self.defaults.every
+  public var unit = Self.defaults.unit
   public var project: String?
   public var discord = Discord.off
   public var keepFinishedRuns = false
@@ -52,7 +53,7 @@ public struct CronDraft: Sendable, Hashable {
     let calendar = Self.calendar(timeZone) ?? Calendar.current
     let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
 
-    at = String(Self.wallClock(tomorrow, calendar: calendar).prefix(11)) + "09:00"
+    at = String(Self.wallClock(tomorrow, calendar: calendar).prefix(11)) + Self.defaults.time
 
     guard let cron else { return }
 
@@ -195,8 +196,18 @@ struct CronLimits: Decodable, Sendable {
     var range: ClosedRange<Int> { min...max }
   }
 
+  struct Draft: Decodable, Sendable {
+    let kind: CronDraft.Kind
+    let days: [Int]
+    let time: String
+    let day: Int
+    let every: Int
+    let unit: CronSchedule.Unit
+  }
+
   let maxTimes: Int
   let minutes: Bounds
   let hours: Bounds
   let scriptMinutes: ScriptMinutes
+  let draft: Draft
 }

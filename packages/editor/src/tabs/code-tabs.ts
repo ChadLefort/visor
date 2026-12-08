@@ -1,6 +1,7 @@
 import { latest } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
+import { nameOf } from '../tree/paths';
 import { workspace } from '../workspace/store';
 import type { DirectoryTabs } from '../workspace/store';
 import { isViewTab } from './view-tabs';
@@ -66,18 +67,15 @@ export const withTabsMoved = (
   ...(previous ? { previous: moved(previous) } : {}),
 });
 
-export const tabLabels = (paths: string[]) => {
-  const name = (path: string) => path.split('/').at(-1) ?? path;
-
-  return new Map(
+export const tabLabels = (paths: string[]) =>
+  new Map(
     paths.map((path) => {
-      const shared = paths.some((other) => other !== path && name(other) === name(path));
+      const shared = paths.some((other) => other !== path && nameOf(other) === nameOf(path));
       const directory = path.split('/').at(-2);
 
-      return [path, { name: name(path), folder: shared ? directory : undefined }] as const;
+      return [path, { name: nameOf(path), folder: shared ? directory : undefined }] as const;
     }),
   );
-};
 
 export const directoryTabs = (directory: string) => workspace.getState().tabs[directory] ?? NONE;
 

@@ -8,8 +8,18 @@ import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema, parseOrThrow 
 import { WORK_STAGES } from './work-stage';
 
 export const PULL_REQUEST_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/;
-export const PULL_REQUEST_PREFIX = new RegExp(PULL_REQUEST_URL.source.slice(0, -1));
+const PULL_REQUEST_PREFIX = new RegExp(PULL_REQUEST_URL.source.slice(0, -1));
 export const PULL_REQUEST_IN_TEXT = new RegExp(PULL_REQUEST_URL.source.slice(1, -1));
+
+const pullParts = (match: RegExpExecArray | null) => {
+  const [, owner, repo, number] = match ?? [];
+
+  return owner && repo && number ? { owner, repo, number } : undefined;
+};
+
+export const parsePullUrl = (url: string) => pullParts(PULL_REQUEST_URL.exec(url));
+
+export const parsePullPrefix = (url: string) => pullParts(PULL_REQUEST_PREFIX.exec(url));
 
 /** A git object id: SHA-1, or SHA-256 in a repository that uses it. */
 export const OBJECT_ID = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;

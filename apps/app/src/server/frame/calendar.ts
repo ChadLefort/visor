@@ -1,4 +1,4 @@
-import { parseAbsolute, parseDate, startOfMonth, toCalendarDate } from '@internationalized/date';
+import { parseDate, startOfMonth } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
 import {
   DEFAULT_APPEARANCE,
@@ -22,12 +22,17 @@ import type {
 import {
   calendarRange,
   chipTime,
+  daysInRange,
+  eventDays,
+  instantDay,
   periodLabel,
+  shownReminder,
   showsDay,
 } from '@visor/shared/calendar/calendar-view';
 import type { CalendarView } from '@visor/shared/calendar/calendar-view';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
+import { descriptionFormat } from '@visor/shared/calendar/rich-text';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import type { Cron } from '@visor/shared/crons/crons';
 import { FRAME_LIMITS } from '@visor/shared/frame/frame';
@@ -138,36 +143,14 @@ const colorResolver = (frameTheme: FrameTheme) => {
   return { kindColors, markOf };
 };
 
-const daysInRange = (start: string, end: string) => {
-  const days: CalendarDate[] = [];
-
-  for (let day = parseDate(start); day.toString() < end; day = day.add({ days: 1 })) days.push(day);
-
-  return days;
-};
-
-const instantDay = (at: string, zone: string) => toCalendarDate(parseAbsolute(at, zone)).toString();
-
-const eventDays = (
-  time: CalendarEvent['time'] | HomeCalendarEvent['time'],
-  days: readonly CalendarDate[],
-  zone: string,
-) =>
-  days.filter((day) =>
-    time.kind === 'all-day'
-      ? day.toString() >= time.startDate && day.toString() < time.endDate
-      : day.toDate(zone).toISOString() < time.end &&
-        day.add({ days: 1 }).toDate(zone).toISOString() > time.start,
-  );
-
 const reminderFields = (
   time: CalendarEvent['time'] | HomeCalendarEvent['time'],
   reminder: Reminder | undefined,
   fallback: Reminder,
 ) => {
-  if (!reminder || (time.kind !== 'all-day' && reminder === fallback)) return {};
+  const shown = shownReminder(time, reminder, fallback);
 
-  return frameReminderText(reminder);
+  return shown ? frameReminderText(shown) : {};
 };
 
 type Resolver = ReturnType<typeof colorResolver>;
@@ -200,7 +183,7 @@ const visorEventItems = (
         calendarKey: 'pi',
         calendar: 'Visor calendar',
         ...(event.location?.trim() ? { location: clip(event.location.trim(), TITLE) } : {}),
-        ...notesText(event.body),
+        ...notesText(event.body, 'text'),
         ...reminderFields(event.time, event.reminder, fallback),
       };
     }),
@@ -242,7 +225,7 @@ const externalEventItems = (
         calendarKey: clip(key, ID_MAX),
         calendar: clip(event.calendar.name, TITLE),
         ...(event.location?.trim() ? { location: clip(event.location.trim(), TITLE) } : {}),
-        ...notesText(event.description),
+        ...notesText(event.description, descriptionFormat(source)),
         ...reminderFields(event.time, event.reminder, fallback),
       };
     });
@@ -482,7 +465,7 @@ export const buildFrameCalendar = ({
 
   const items = collectCalendarItems(
     sources,
-    daysInRange(range.start, range.end),
+    daysInRange(parseDate(range.start), parseDate(range.end)),
     range,
     byKey,
     resolver,

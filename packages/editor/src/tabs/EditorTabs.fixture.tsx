@@ -13,7 +13,6 @@ import { runShortcut } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
 import { CodeFile } from '../browser/CodeFile';
-import { setAutosaveMode } from '../file-editor/autosave-mode';
 import { EditorHostContext } from '../host';
 import { editorSettings } from '../settings/store';
 import { openTab } from './code-tabs';
@@ -22,7 +21,7 @@ import { noteRecentFile } from './file-history';
 import { RecentFiles } from './RecentFiles';
 
 editorSettings.setState({ inApp: true });
-Object.assign(window, { setAutosaveMode });
+Object.assign(window, { editorSettings });
 
 const DIRECTORY = '/repo';
 const FILES = ['src/a.ts', 'src/b.ts', 'src/crlf.ts', 'README.md', 'logo.png', 'logo.svg'];

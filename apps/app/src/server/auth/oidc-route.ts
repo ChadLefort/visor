@@ -7,23 +7,23 @@ import {
   OidcLinkStartSchema,
   OidcSaveSchema,
   OidcStartSchema,
-  PkceCodeChallengeSchema,
 } from '@visor/shared/auth/auth';
 import { MICROSOFT_TENANT_ISSUER_ERROR } from '@visor/shared/auth/oidc';
 import { isSafeNext } from '@visor/shared/link/link';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
+import { jsonBody } from '~/lib/http/middleware.server';
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json, readBody } from '~/lib/http/response.server';
 
 import { tooManyAttempts } from './attempts';
 import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
-import { mobileCallback, redirectResponse } from './mobile-sign-in';
+import { mobileCallback, pkceChallenge, redirectResponse } from './mobile-sign-in';
 import { confirmPassword } from './password-confirmation';
 import type { ProfileAuthentication } from './service';
-import { signedInSession } from './signed-in-session';
+import { signedInOwner, signedInSession } from './signed-in-session';
 
 const OIDC_FIELD_LABELS: Record<string, string> = {
   preset: 'Identity provider',
@@ -86,22 +86,9 @@ const handleStartLink = async (
   request: Request,
   { auth, attempts, origin }: OidcRoute,
   address: string,
+  password: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal))) {
-    return json(401, { error: 'Sign in to link single sign-on.' });
-  }
-
-  const parsed = OidcLinkStartSchema.safeParse(await readBody(request));
-
-  if (!parsed.success) return json(400, { error: 'Provide your current password.' });
-
-  const refused = await confirmPassword(
-    auth,
-    attempts,
-    address,
-    parsed.data.password,
-    request.signal,
-  );
+  const refused = await confirmPassword(auth, attempts, address, password, request.signal);
 
   if (refused) return refused;
 
@@ -133,11 +120,8 @@ const handleStartSignIn = async (
   request: Request,
   { auth, attempts, origin }: OidcRoute,
   address: string,
+  input: z.output<typeof OidcStartSchema>,
 ) => {
-  const parsed = OidcStartSchema.safeParse(await readBody(request));
-
-  if (!parsed.success) return json(400, { error: 'Invalid single sign-on request.' });
-
   if (!attempts.take(startAttempt(address))) return tooManyAttempts();
 
   const status = await auth.oidc.status(request.signal);
@@ -146,7 +130,7 @@ const handleStartSignIn = async (
     return json(400, { error: 'Single sign-on is not enabled.' });
   }
 
-  const returnPath = safeReturnPath(parsed.data.returnPath);
+  const returnPath = safeReturnPath(input.returnPath);
   const publicOrigin = await origin();
 
   const response = await auth.oidc.startSignIn(
@@ -154,7 +138,7 @@ const handleStartSignIn = async (
     {
       callbackURL: `${publicOrigin}${returnPath}`,
       errorCallbackURL: `${publicOrigin}/?oidc=error`,
-      rememberMe: parsed.data.rememberMe ?? true,
+      rememberMe: input.rememberMe ?? true,
     },
     publicOrigin,
   );
@@ -162,16 +146,12 @@ const handleStartSignIn = async (
   return redirectUrlJsonResponse(response);
 };
 
-const handleMobileRedeem = async (request: Request, auth: ProfileAuthentication) => {
-  const parsed = MobileRedeemSchema.safeParse(await readBody(request));
-
-  if (!parsed.success) return json(400, { error: 'Provide a valid sign-in claim and verifier.' });
-
-  const response = await auth.redeemMobileClaim(
-    parsed.data.claim,
-    parsed.data.codeVerifier,
-    request.signal,
-  );
+const handleMobileRedeem = async (
+  request: Request,
+  auth: ProfileAuthentication,
+  { claim, codeVerifier }: z.output<typeof MobileRedeemSchema>,
+) => {
+  const response = await auth.redeemMobileClaim(claim, codeVerifier, request.signal);
 
   if (!response.ok) return json(401, { error: 'Invalid or expired sign-in claim.' });
 
@@ -184,10 +164,6 @@ const handleSaveConfig = async (
   closeStreams: () => void,
   address: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal))) {
-    return json(401, { error: 'Sign in to configure single sign-on.' });
-  }
-
   const parsed = OidcSaveSchema.safeParse(await readBody(request));
 
   if (!parsed.success) {
@@ -214,36 +190,48 @@ export const createOidcRoutes = (route: OidcRoute, closeStreams: () => void) => 
   const { auth } = route;
 
   return new Hono<PublicEnv>()
-    .put('/api/auth/oidc', (c) => handleSaveConfig(c.req.raw, route, closeStreams, c.env.address))
-    .delete('/api/auth/oidc', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
-        return json(401, { error: 'Sign in to remove single sign-on.' });
-      }
+    .put('/api/auth/oidc', signedInOwner(auth, 'Sign in to configure single sign-on.'), (c) =>
+      handleSaveConfig(c.req.raw, route, closeStreams, c.env.address),
+    )
+    .delete(
+      '/api/auth/oidc',
+      signedInOwner(auth, 'Sign in to remove single sign-on.'),
+      async (c) => {
+        const status = await auth.oidc.remove(c.req.raw.signal);
 
-      const status = await auth.oidc.remove(c.req.raw.signal);
+        closeStreams();
 
-      closeStreams();
+        return c.json(status);
+      },
+    )
+    .post(
+      '/api/auth/oidc/link/start',
+      signedInOwner(auth, 'Sign in to link single sign-on.'),
+      jsonBody(OidcLinkStartSchema, { message: 'Provide your current password.' }),
+      (c) => handleStartLink(c.req.raw, route, c.env.address, c.req.valid('json').password),
+    )
+    .post(
+      '/api/auth/oidc/unlink',
+      signedInOwner(auth, 'Sign in to unlink single sign-on.'),
+      jsonBody(NoInputSchema, { message: 'Unlinking takes no input.' }),
+      async (c) => {
+        const status = await auth.oidc.unlink(c.req.raw.signal);
 
-      return c.json(status);
-    })
-    .post('/api/auth/oidc/link/start', (c) => handleStartLink(c.req.raw, route, c.env.address))
-    .post('/api/auth/oidc/unlink', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
-        return json(401, { error: 'Sign in to unlink single sign-on.' });
-      }
+        closeStreams();
 
-      const parsed = NoInputSchema.safeParse(await readBody(c.req.raw));
-
-      if (!parsed.success) return json(400, { error: 'Unlinking takes no input.' });
-
-      const status = await auth.oidc.unlink(c.req.raw.signal);
-
-      closeStreams();
-
-      return c.json(status);
-    })
-    .post('/api/auth/oidc/start', (c) => handleStartSignIn(c.req.raw, route, c.env.address))
-    .post(AUTH_ENDPOINTS.mobileRedeem, (c) => handleMobileRedeem(c.req.raw, auth));
+        return c.json(status);
+      },
+    )
+    .post(
+      '/api/auth/oidc/start',
+      jsonBody(OidcStartSchema, { message: 'Invalid single sign-on request.' }),
+      (c) => handleStartSignIn(c.req.raw, route, c.env.address, c.req.valid('json')),
+    )
+    .post(
+      AUTH_ENDPOINTS.mobileRedeem,
+      jsonBody(MobileRedeemSchema, { message: 'Provide a valid sign-in claim and verifier.' }),
+      (c) => handleMobileRedeem(c.req.raw, auth, c.req.valid('json')),
+    );
 };
 
 // The identity provider sends the browser back to one origin, and the state cookie has to be set
@@ -257,14 +245,9 @@ const handleMobileStart = async (
   address: string,
 ) => {
   const search = new URL(request.url).searchParams;
-  const codeChallenge = search.get('code_challenge') ?? '';
+  const codeChallenge = pkceChallenge(search);
 
-  if (
-    search.get('code_challenge_method') !== 'S256' ||
-    !PkceCodeChallengeSchema.safeParse(codeChallenge).success
-  ) {
-    return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.invalidRequest });
-  }
+  if (!codeChallenge) return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.invalidRequest });
 
   const status = await auth.oidc.status(request.signal);
 

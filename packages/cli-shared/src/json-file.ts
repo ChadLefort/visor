@@ -1,30 +1,8 @@
-import { randomUUID } from 'node:crypto';
-import { existsSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
-
+import { writeFileAtomicSync } from '@visor/shared/files/write-atomic.node';
 import lockfile from 'proper-lockfile';
 
-export const writeJsonFile = (
-  path: string,
-  data: Record<string, unknown>,
-  mode = 0o600,
-): boolean => {
-  const temporaryPath = `${path}.${randomUUID()}.tmp`;
-
-  try {
-    writeFileSync(temporaryPath, `${JSON.stringify(data, null, 2)}\n`, { mode });
-    renameSync(temporaryPath, path);
-
-    return true;
-  } catch {
-    try {
-      if (existsSync(temporaryPath)) unlinkSync(temporaryPath);
-    } catch {
-      // Best-effort cleanup after a failed write.
-    }
-
-    return false;
-  }
-};
+export const writeJsonFile = (path: string, data: Record<string, unknown>, mode = 0o600) =>
+  writeFileAtomicSync(path, `${JSON.stringify(data, null, 2)}\n`, mode);
 
 /**
  * A lock whose holder crashed is taken over after 30 seconds; a live holder refreshes it every 10,

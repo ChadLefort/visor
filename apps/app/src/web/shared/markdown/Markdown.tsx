@@ -1,5 +1,5 @@
 import { Markdown as MarkdownRenderer } from '@tanstack/markdown/react';
-import { ticketDescription } from '@visor/shared/jira/ticket-description';
+import type { Ticket } from '@visor/shared/types';
 import { IconButton } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { Clipboard, ClipboardCheck } from 'lucide-react';
@@ -207,20 +207,19 @@ export const Markdown: React.FC<MarkdownProps> = ({ className, ...props }) => (
   </div>
 );
 
-type TicketDescriptionProps = { raw: string };
+type TicketDescriptionProps = Pick<Ticket, 'description' | 'descriptionDocument'>;
 
-export const TicketDescription: React.FC<TicketDescriptionProps> = ({ raw }) => {
-  const description = ticketDescription(raw);
-
-  return (
-    <>
-      <Markdown text={description.text || 'No description provided.'} />
-      {description.raw && (
-        <details className="payload-details">
-          <summary>Original ticket document</summary>
-          <pre>{description.raw}</pre>
-        </details>
-      )}
-    </>
-  );
-};
+export const TicketDescription: React.FC<TicketDescriptionProps> = ({
+  description,
+  descriptionDocument,
+}) => (
+  <>
+    <Markdown text={description || 'No description provided.'} />
+    {descriptionDocument && (
+      <details className="payload-details">
+        <summary>Original ticket document</summary>
+        <pre>{descriptionDocument}</pre>
+      </details>
+    )}
+  </>
+);

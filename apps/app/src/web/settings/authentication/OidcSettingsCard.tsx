@@ -11,7 +11,7 @@ import {
 } from '@visor/shared/auth/oidc';
 import type { OidcPresetId, OidcStatus } from '@visor/shared/auth/oidc';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
@@ -20,6 +20,7 @@ import { Check, ChevronDown, ExternalLink, Link2Off, Trash2 } from 'lucide-react
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   CheckboxButton,
   CheckboxField,
   FieldError,
@@ -48,7 +49,7 @@ import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { CopyCode } from '~/web/shared/CopyCode';
 
 import type { OidcReturnState } from '../routes';
-import '../assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 
 const OidcPresetIcon = lazy(() =>
   import('~/web/auth/oidc-presets').then((module) => ({ default: module.OidcPresetIcon })),
@@ -493,8 +494,8 @@ const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, errors,
               }}
               isDisabled={disabled}
             >
-              <CheckboxButton className="settings-checkbox">
-                <span className="settings-check-indicator" aria-hidden="true">
+              <CheckboxButton className="checkbox">
+                <span className="checkbox-indicator" aria-hidden="true">
                   <Check size={14} aria-hidden="true" />
                 </span>
                 Remove saved client secret

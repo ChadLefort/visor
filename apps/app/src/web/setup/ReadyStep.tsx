@@ -1,11 +1,12 @@
 import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
-import { Button } from '@visor/ui/controls/controls';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
-import { ownerInitials, useOwnerName, useOwnerPhoto } from '~/web/profile/api';
+import { useOwnerName, useOwnerPhoto } from '~/web/profile/api';
 import { useModelLogins } from '~/web/settings/model-logins/api';
+import { initialsOf } from '~/web/shared/initials';
 import { useAppearance } from '~/web/themes/apply';
 
 import { useSkillChecks, useToolChecks } from './api';
@@ -103,7 +104,7 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
       <ul className="setup-summary">
         <SummaryRow step="you" label="You" ready={Boolean(name)} onEdit={onEdit}>
           <span className="setup-avatar setup-avatar-small" aria-hidden="true">
-            {photo ? <img src={photo} alt="" width={28} height={28} /> : ownerInitials(name)}
+            {photo ? <img src={photo} alt="" width={28} height={28} /> : initialsOf(name)}
           </span>
           {name}
         </SummaryRow>

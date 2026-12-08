@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import { writeFileAtomicSync } from '@visor/shared/files/write-atomic.node';
 import {
   isAppUsageFamily,
   PROVIDER_USAGE_ANSWER_MS,
@@ -18,7 +19,6 @@ import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { within } from '~/server/cache/promises';
-import { writeFileAtomicSync } from '~/server/files/write-atomic';
 
 import { OutdatedCliError } from './provider-usage-protocol';
 import { createProviderUsageTransport } from './provider-usage-transport';

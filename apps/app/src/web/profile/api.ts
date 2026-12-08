@@ -59,14 +59,6 @@ const setPhotoVersion = (client: QueryClient, version: string | undefined) =>
     return version === undefined ? rest : { ...rest, photoVersion: version };
   });
 
-export const ownerInitials = (name: string | undefined) =>
-  (name ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0]?.toUpperCase())
-    .join('');
-
 export const useOwnerName = () => useSession().data?.owner?.name;
 
 // The middle square of the picture, small enough to send and sharp enough for an avatar.

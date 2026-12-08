@@ -57,7 +57,7 @@ Project chats and tickets never load personal memory or Home Assistant tools, re
 
 ## Run scripts
 
-Place executable scripts at the top level of `~/.config/visor/scripts`. Tests are ignored; keep helpers and tests in a subdirectory like `lib`:
+Place scripts at the top level of `~/.config/visor/scripts`. They need no exec bit, since the extension picks the runner. Tests are ignored; keep helpers and tests in a subdirectory like `lib`:
 
 | Extension            | Runner  |
 | -------------------- | ------- |
@@ -65,6 +65,6 @@ Place executable scripts at the top level of `~/.config/visor/scripts`. Tests ar
 | `.sh`                | bash    |
 | `.py`                | python3 |
 
-Scripts run in that directory with a 5-minute timeout, configurable up to one hour on crons, and receive `~/.config/visor/scripts/.env`, `HASS_URL`, `HASS_TOKEN`, and a 1-hour `GOOGLE_WORKSPACE_CLI_TOKEN`.
+Scripts run in that directory with a 5-minute timeout, configurable up to one hour on crons, and receive `~/.config/visor/scripts/.env`, `VISOR_SCRIPTS` (the scripts directory), `HASS_URL`, `HASS_TOKEN`, and a 1-hour `GOOGLE_WORKSPACE_CLI_TOKEN`.
 
 A cron pre-run script receives `VISOR_CRON_AT`, plus `VISOR_CRON_MANUAL=1` on **Run now**, and prepends its output to the prompt. Failed scripts still start a chat to report the error; silent scripts skip the run with "Nothing to send". Scheduled ticks skip if an earlier scheduled tick is still running, while **Run now** runs independently. General chats can also call scripts directly via `run_script` with the 5-minute limit.

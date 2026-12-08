@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { getLocalTimeZone, setLocalTimeZone } from '@internationalized/date';
+import { MAX_LINKS } from '@visor/shared/links';
 
 import { dueLabel, todoDateTime, todoDueAt } from './todo-dates';
 import { todoDraft, todoDraftProblem, todoInput } from './todo-draft';
@@ -50,7 +51,7 @@ it('validates repeats, links, zones and real wall times before saving', () => {
   expect(todoDraftProblem({ ...draft, urlsText: 'javascript:alert(1)' })).toBe(links);
   expect(todoDraftProblem({ ...draft, urlsText: 'https://user:secret@example.com' })).toBe(links);
   expect(todoDraftProblem({ ...draft, conversationKeys: ['not-a-conversation'] })).toBe(
-    'Choose up to 32 distinct conversations or tickets.',
+    `Choose up to ${MAX_LINKS} distinct conversations or tickets.`,
   );
   expect(todoDraftProblem({ ...draft, due: '2026-02-30T09:00', timeZone: 'UTC' })).toStartWith(
     when,

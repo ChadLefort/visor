@@ -14,7 +14,6 @@ it('lists the pinned chats and tickets, not projects', () => {
 });
 
 it('says why a list is empty', () => {
-  expect(emptyListText('chats', true, 2)).toBe('No matching chats.');
-  expect(emptyListText('chats', false, 2)).toBe('No other chats.');
-  expect(emptyListText('tickets', false, 0)).toBe('No tickets yet.');
+  expect(emptyListText('chats', 2)).toBe('No other chats.');
+  expect(emptyListText('tickets', 0)).toBe('No tickets yet.');
 });

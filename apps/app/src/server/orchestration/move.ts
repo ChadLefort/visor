@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
 import { cantCloneWords } from '@visor/shared/link/instance-refusal';
-import { LinkedRepositoryReplySchema, PENDING_MARK } from '@visor/shared/link/linked-runs';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '~/server/processes/git';
@@ -11,6 +10,7 @@ import type { StoredItem } from '~/server/workflow/documents';
 import { noteRuns, runCopy, runKey, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import { lineIds } from './lines';
+import { LinkedRepositoryReplySchema, PENDING_MARK } from './linked-runs';
 import { fetchAndLand } from './remote-landing';
 import type { LandingDependencies } from './remote-landing';
 import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';

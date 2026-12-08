@@ -6,8 +6,8 @@ import { pullStanding } from '../github/github-stage';
 import { boardStage, boardStatuses } from '../jira/jira-panel';
 import type { JiraBoard, JiraIssue } from '../jira/jira-panel';
 import { LinkMemberSchema } from '../link/link';
-import { ModelFallbackSchema } from '../models/model-availability';
-import { calendarNeeds, CalendarNeedTargetSchema } from './needs-you-calendar';
+import { fallbackPath, ModelFallbackSchema } from '../models/model-availability';
+import { calendarNeedPath, calendarNeeds, CalendarNeedTargetSchema } from './needs-you-calendar';
 import type { CalendarNeedsInput } from './needs-you-calendar';
 
 /** Needs you rows shown before "Show more", the same in the app and in `visor`. */
@@ -43,34 +43,27 @@ const NeedsYouTargetSchema = z.union([
 
 export type NeedsYouTarget = z.infer<typeof NeedsYouTargetSchema>;
 
-const MODEL_PAGES: Record<Extract<NeedsYouTarget, { kind: 'model' }>['view'], string> = {
-  cron: '/bot',
-  heartbeat: '/bot/heartbeat',
-  voice: '/bot/connectors',
-  memory: '/settings/memory',
-  models: '/settings/models',
+export const needHref = (target: NeedsYouTarget) => {
+  switch (target.kind) {
+    case 'jira':
+      return `/jira/${target.key}`;
+    case 'pull':
+      return `/github/${target.repository}/pull/${target.number}`;
+    case 'model':
+      return fallbackPath(target);
+    case 'server':
+      return `/servers/${encodeURIComponent(target.id)}`;
+    case 'todo':
+    case 'event':
+      return calendarNeedPath(target);
+  }
 };
 
 /**
  * The page of the app a Needs you row opens, without the search the web adds to pick out its event
  * or todo: for opening it on another instance, and for clients like the iPhone app.
  */
-export const needPage = (target: NeedsYouTarget) => {
-  switch (target.kind) {
-    case 'jira':
-      return `/jira/${target.key}`;
-    case 'pull':
-      return `/github/${target.repository}/pull/${target.number}`;
-    case 'todo':
-      return '/todos';
-    case 'model':
-      return MODEL_PAGES[target.view];
-    case 'server':
-      return `/servers/${encodeURIComponent(target.id)}`;
-    case 'event':
-      return '/calendar';
-  }
-};
+export const needPage = (target: NeedsYouTarget) => needHref(target).split('?')[0];
 
 export const NeedsYouItemSchema = z.object({
   /** Names the need, like a notice's id, so a new need for the same ticket is a new item. */

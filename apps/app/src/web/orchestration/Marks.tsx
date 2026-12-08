@@ -1,7 +1,7 @@
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { CornerUpLeft, GitFork } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';

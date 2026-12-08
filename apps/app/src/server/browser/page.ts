@@ -2,8 +2,6 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
-import { PanePageRefusalSchema } from '@visor/shared/browser/browser-pane-refusal';
-import type { PanePageRefusal } from '@visor/shared/browser/browser-pane-refusal';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { PositiveIdSchema, shownText } from '@visor/shared/shown-text';
 import { parseOrThrow } from '@visor/shared/wire';
@@ -11,6 +9,8 @@ import escapeStringRegexp from 'escape-string-regexp';
 import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
+import { PanePageRefusalSchema } from '~/server/browser/relay/pane-refusal';
+import type { PanePageRefusal } from '~/server/browser/relay/pane-refusal';
 import { parseScreen } from '~/server/devices/screens';
 import type { DeviceScreens } from '~/server/devices/screens';
 import type { ShownSize } from '~/server/images/screenshot';

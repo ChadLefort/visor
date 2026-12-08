@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { PhoneHostContext } from '~/web/commands/phone-host';
+import { PhoneHostContext } from '~/web/phone-host/phone-host';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import '~/web/assets/styles/styles.css';

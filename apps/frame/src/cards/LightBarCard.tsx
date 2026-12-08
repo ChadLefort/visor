@@ -1,47 +1,19 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
 import { stepButtons } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
-import type { View } from '../active/view';
-import { tint, unavailable } from '../home/entity';
 import { StepButtons } from '../home/LevelSteps';
-import { LevelBar } from '../home/LightDetail';
+import { LevelTrack } from '../home/LevelTrack';
 import { useBrightness } from '../home/useBrightness';
-import { CardIcon } from '../ui/OwnerIcon';
+import { LightPowerButton } from './LightPowerButton';
+import type { LightCardProps } from './LightPowerButton';
 
-export const LightBarCard = ({
-  entity,
-  icon,
-  size,
-  steps,
-  tab,
-  onView,
-}: {
-  entity: FrameEntity;
-  icon?: FrameIconName;
-  size: CardSize;
-  steps: readonly number[];
-  tab: string;
-  onView: (view: View) => void;
-}) => {
+export const LightBarCard = ({ entity, icon, size, steps, tab, onView }: LightCardProps) => {
   const { on, level, color, brightness, power, onMove, onRelease } = useBrightness(entity);
 
   return (
     <div className={on ? 'tile light-card is-on' : 'tile light-card'}>
       <div className="light-card-main">
         <div className="light-card-side">
-          <button
-            type="button"
-            className="tile-icon"
-            aria-pressed={on}
-            aria-label={`${entity.name} power`}
-            disabled={unavailable(entity)}
-            style={on ? { color, background: tint(color, 0.14) } : undefined}
-            onClick={power}
-          >
-            <CardIcon owner={icon} name="bulb" />
-          </button>
+          <LightPowerButton entity={entity} icon={icon} on={on} color={color} onPower={power} />
           <button
             type="button"
             className="tile-link"
@@ -51,7 +23,14 @@ export const LightBarCard = ({
             <span className="tile-state">{on ? `${level}%` : 'Off'}</span>
           </button>
         </div>
-        <LevelBar level={level} color={color} steps={steps} onMove={onMove} onRelease={onRelease} />
+        <LevelTrack
+          axis="y"
+          level={level}
+          color={color}
+          steps={steps}
+          onMove={onMove}
+          onRelease={onRelease}
+        />
       </div>
       {stepButtons(size) && <StepButtons steps={steps} level={level} onPick={brightness} />}
     </div>

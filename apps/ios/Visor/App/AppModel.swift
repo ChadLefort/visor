@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import Observation
 import SwiftUI
 import UIKit
@@ -13,6 +14,9 @@ final class AppModel {
 
     return AppModel()
   }()
+
+  private static let log = Logger(subsystem: "visor", category: "session")
+  private static let shownInstanceKey = "shownInstance"
 
   let live = LiveDashboard()
   let group = LinkedGroup()
@@ -249,35 +253,29 @@ final class AppModel {
   private func loadSession() async {
     guard let client else { return }
 
-    // A linked instance's session came from a one-time sign-in, never the owner's password, so one
-    // that's gone takes the app back to this phone's own Visor.
-    if let instance = viewing {
-      do {
-        let state = try await client.session()
-
-        if state.authenticated {
-          owner = state.owner
-        } else {
-          leaveLinked(instance)
-        }
-      } catch let error as VisorError where error.signedOut {
-        leaveLinked(instance)
-      } catch let error as VisorError where error == .serverOutdated {
-        failure = error.message
-      } catch {}
-
-      return
-    }
+    let instance = viewing
 
     do {
       let state = try await client.session()
 
-      if state.authenticated { owner = state.owner } else { await renewSession() }
+      if state.authenticated { owner = state.owner } else { await sessionGone(instance) }
     } catch let error as VisorError where error.signedOut {
-      await renewSession()
+      await sessionGone(instance)
     } catch let error as VisorError where error == .serverOutdated {
       failure = error.message
-    } catch {}
+    } catch {
+      let connection = (error as? VisorError).map { $0.kind == .offline || $0.kind == .unreachable } ?? false
+
+      if !connection, !(error is CancellationError) {
+        Self.log.error("Session check failed: \(String(describing: error))")
+      }
+    }
+  }
+
+  // A linked instance's session came from a one-time sign-in, never the owner's password, so one
+  // that's gone takes the app back to this phone's own Visor.
+  private func sessionGone(_ instance: LinkMember?) async {
+    if let instance { leaveLinked(instance) } else { await renewSession() }
   }
 
   private func leaveLinked(_ instance: LinkMember) {
@@ -340,7 +338,7 @@ final class AppModel {
     returnedToInstance = true
 
     guard viewing == nil, paths.values.allSatisfy(\.isEmpty),
-      let url = UserDefaults.standard.string(forKey: AppPreferences.shownInstance),
+      let url = UserDefaults.standard.string(forKey: Self.shownInstanceKey),
       let member = link.others.first(where: { $0.url == url })
     else { return }
 
@@ -387,7 +385,7 @@ final class AppModel {
       }
 
       viewing = instance
-      UserDefaults.standard.set(instance.url, forKey: AppPreferences.shownInstance)
+      UserDefaults.standard.set(instance.url, forKey: Self.shownInstanceKey)
       leaveTabs()
       show(linked)
     } catch {
@@ -399,7 +397,7 @@ final class AppModel {
     guard let ownVisor else { return }
 
     viewing = nil
-    UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)
+    UserDefaults.standard.removeObject(forKey: Self.shownInstanceKey)
     self.ownVisor = nil
     ownURL = nil
     leaveTabs()
@@ -600,7 +598,7 @@ extension AppModel {
     AppGroup.save(.empty)
     Task { await Surfaces.badge(count: 0) }
     viewing = nil
-    UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)
+    UserDefaults.standard.removeObject(forKey: Self.shownInstanceKey)
     ownVisor = nil
     ownURL = nil
     homeName = nil

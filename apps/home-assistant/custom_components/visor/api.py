@@ -14,7 +14,7 @@ import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import TIMEOUT_SECONDS, VOICE_PATH
+from .const import TIMEOUT_SECONDS, VOICE_KEY_PREFIX, VOICE_PATH
 
 FINGERPRINT = re.compile(r"^([0-9A-F]{2}:){31}[0-9A-F]{2}$")
 
@@ -50,7 +50,7 @@ class Visor:
         except (binascii.Error, ValueError, KeyError, TypeError, AttributeError) as error:
             raise InvalidSetupCode from error
 
-        if not visor.url.startswith("https://") or not visor.key.startswith("vsv_"):
+        if not visor.url.startswith("https://") or not visor.key.startswith(VOICE_KEY_PREFIX):
             raise InvalidSetupCode
 
         if not FINGERPRINT.match(visor.fingerprint):

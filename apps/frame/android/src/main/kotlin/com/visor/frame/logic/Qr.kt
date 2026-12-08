@@ -4,10 +4,11 @@ class QrCode(val version: Int, val mask: Int, val size: Int, val dark: BooleanAr
   fun at(x: Int, y: Int) = dark[y * size + x]
 }
 
+// oxlint-disable-next-line visor/comments -- QR spec limits and the web twin's shared cases
 /**
  * ISO/IEC 18004 byte-mode (UTF-8) QR encoder at error correction level M (versions 1 to 40, max
- * 2,331 bytes). Mirrors web `today/qr.ts`; both run against `today/qr-cases.ts` generated as
- * [com.visor.frame.generated.FrameQrCases].
+ * 2,331 bytes). The web frame's `today/qr.ts` wraps uqr; both run against `today/qr-cases.ts`, generated
+ * here as [com.visor.frame.generated.FrameQrCases].
  */
 object Qr {
   const val QUIET_ZONE = 4

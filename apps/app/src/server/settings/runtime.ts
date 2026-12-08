@@ -4,22 +4,8 @@ import type {
   SettingsValues,
 } from '@visor/shared/settings/settings';
 
-import { createApplicationModelState } from '~/server/models/application-models';
-import type { ApplicationOptions } from '~/server/runtime/options';
 import { createInstanceList } from '~/server/settings/instance-list';
 import type { ReadSettings, SettingsRepository } from '~/server/settings/repository';
-
-export const openSettings = async ({
-  config,
-  modelOptions,
-  modelsAfter,
-  settings,
-}: Pick<ApplicationOptions, 'config' | 'modelOptions' | 'modelsAfter' | 'settings'>) => {
-  const readSettings = async () => (await settings.read()).settings;
-  const modelState = createApplicationModelState(config, modelOptions, readSettings, modelsAfter);
-
-  return { settings, readSettings, modelState };
-};
 
 type Applies = { apply: (settings: SettingsValues) => void };
 

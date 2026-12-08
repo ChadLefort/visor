@@ -7,7 +7,6 @@ type Step = 'daemon code' | 'server bundle' | 'profile' | 'app' | 'listening' | 
 type Part =
   | 'login shell'
   | 'migrations'
-  | 'settings'
   | 'services'
   | 'sandbox rules'
   | 'tools'
@@ -27,7 +26,6 @@ const PARTS_OF: Partial<Record<Step | 'before exec' | 'process start', Part[]>> 
   'before exec': ['login shell'],
   profile: ['migrations'],
   app: [
-    'settings',
     'services',
     'sandbox rules',
     'tools',

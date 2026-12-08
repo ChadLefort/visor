@@ -2,7 +2,7 @@ import type { GitFileChange } from '@visor/shared/git/git';
 
 import { PhoneInputs } from '~/web/code/phone-protocol';
 import type { PhoneMessage } from '~/web/code/phone-protocol';
-import { createPhoneHost, held } from '~/web/commands/phone-host';
+import { createPhoneHost, held } from '~/web/phone-host/phone-host';
 
 import type { GitSide } from './git-api';
 

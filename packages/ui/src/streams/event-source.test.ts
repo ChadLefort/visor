@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
+import { IMAGE_REFS_HEADER, IMAGE_REFS_VALUE } from '@visor/shared/images/attachments';
 import { MULTIPLEX_EVENTS, MULTIPLEX_STREAM_PATH } from '@visor/shared/streams/multiplex';
 import { SSE_STALE_MS } from '@visor/shared/streams/transport';
 
@@ -782,6 +783,46 @@ test('410 on a control request reconnects the parent instead of closing channels
   expect(second.readyState).toBe(1);
 
   mux.reset();
+});
+
+test('channel opens ask for image refs', async () => {
+  const sent: Headers[] = [];
+
+  const mux = createStreamMultiplexer({
+    createSource: (url) => new FakeParent(url) as unknown as EventSource,
+    fetch: async (_url, init) => {
+      sent.push(new Headers(init?.headers));
+
+      return Response.json({ ok: true, rejected: [] });
+    },
+  });
+
+  mux.open('/api/events');
+  FakeParent.opened[0]?.emit(MULTIPLEX_EVENTS.session, 'session-1');
+  await flush();
+
+  expect(sent.map((headers) => headers.get(IMAGE_REFS_HEADER))).toEqual([IMAGE_REFS_VALUE]);
+  expect(sent[0]?.get('content-type')).toBe('application/json');
+
+  mux.reset();
+});
+
+test('reset fails live channels so their owners open them again', () => {
+  const mux = createStreamMultiplexer({
+    createSource: (url) => new FakeParent(url) as unknown as EventSource,
+    fetch: async () => Response.json({ ok: true, rejected: [] }),
+  });
+
+  const channel = mux.open('/api/events');
+  let errors = 0;
+
+  channel.addEventListener('error', () => {
+    errors += 1;
+  });
+  mux.reset();
+
+  expect(channel.readyState).toBe(2);
+  expect(errors).toBe(1);
 });
 
 test('default openEventSource multiplexes known stream paths and passes other paths through', async () => {

@@ -1,40 +1,8 @@
-import {
-  CalendarDateTime,
-  fromDate,
-  getDayOfWeek,
-  toCalendarDate,
-  toZoned,
-} from '@internationalized/date';
-import type { CalendarDate } from '@internationalized/date';
 import type { MemoryReviewSettings } from '@visor/shared/agents/memory';
+import { nextRun } from '@visor/shared/crons/cron-schedule';
+import { EVERY_DAY } from '@visor/shared/crons/crons';
 
 type When = Pick<MemoryReviewSettings, 'time' | 'days' | 'timeZone'>;
 
-// Days count from Sunday, which en-US weeks start on.
-const onDay = (date: CalendarDate, days: When['days']) =>
-  !days || days.includes(getDayOfWeek(date, 'en-US'));
-
-const at = (date: CalendarDate, time: string, timeZone: string) => {
-  const [hour = 0, minute = 0] = time.split(':').map(Number);
-
-  return toZoned(new CalendarDateTime(date.year, date.month, date.day, hour, minute), timeZone)
-    .toDate()
-    .getTime();
-};
-
-/** A time a clock change skips runs just after it. */
-export const nextReview = (now: number, { time, days, timeZone }: When) => {
-  const today = toCalendarDate(fromDate(new Date(now), timeZone));
-
-  for (let offset = 0; offset <= 7; offset++) {
-    const date = today.add({ days: offset });
-
-    if (!onDay(date, days)) continue;
-
-    const next = at(date, time, timeZone);
-
-    if (next > now) return next;
-  }
-
-  return undefined;
-};
+export const nextReview = (now: number, { time, days = EVERY_DAY, timeZone }: When) =>
+  nextRun({ kind: 'weekly', days, times: [time] }, timeZone, new Date(now))?.getTime();

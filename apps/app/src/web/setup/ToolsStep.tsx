@@ -1,5 +1,5 @@
 import type { LinkedTool, ToolCheck } from '@visor/shared/setup';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { Loading } from '@visor/ui/feedback/ui';
 import {
@@ -12,7 +12,7 @@ import {
   TerminalSquare,
 } from 'lucide-react';
 import type { FC } from 'react';
-import { Meter } from 'react-aria-components';
+import { Button, Meter } from 'react-aria-components';
 
 import { useCopilotServer } from '~/web/settings/editor/copilot-server';
 import { CopilotDownload } from '~/web/settings/editor/CopilotDownload';

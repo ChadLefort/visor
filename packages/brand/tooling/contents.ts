@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 
+import { PNG_SIGNATURE } from '../src/image.node';
 import { ROOT } from './renders';
-
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 // oxlint-disable-next-line visor/comments
 // Bun's deflate encoder changes between releases (1.4.6 replaced zlib-ng), so the same pixels can

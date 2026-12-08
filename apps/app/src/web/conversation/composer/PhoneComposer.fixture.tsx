@@ -6,6 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
@@ -18,7 +19,6 @@ import { unseenChats } from '~/web/chats/unseen-chats';
 import { TicketSheet } from '~/web/dashboard/sheet/TicketSheet';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
 import { useFrameInsets } from '~/web/instances/useFrameInsets';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { RunTitle } from '~/web/runs/RunHeader';

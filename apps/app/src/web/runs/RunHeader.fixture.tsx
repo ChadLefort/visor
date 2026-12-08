@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
 
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';

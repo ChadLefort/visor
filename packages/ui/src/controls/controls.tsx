@@ -2,14 +2,13 @@ import { Check, Copy, RefreshCw } from 'lucide-react';
 import { use } from 'react';
 import type { FC, ReactNode, Ref } from 'react';
 import {
-  Button as AriaButton,
+  Button,
   Input as AriaInput,
   Modal as AriaModal,
   RadioButton,
   RadioField,
   SelectionIndicator,
   Tab,
-  TextArea as AriaTextArea,
   ToggleButton,
   Tooltip as AriaTooltip,
   TooltipTrigger as AriaTooltipTrigger,
@@ -21,7 +20,6 @@ import type {
   RadioButtonProps,
   RadioFieldProps,
   TabProps,
-  TextAreaProps,
   ToggleButtonProps,
   TooltipProps,
   TooltipTriggerComponentProps,
@@ -33,10 +31,6 @@ import { useTextFieldVim } from '../vim/useTextFieldVim';
 import type { TextFieldVim } from '../vim/useTextFieldVim';
 import { TooltipInset } from './tooltip-inset';
 import { useCopy } from './useCopy';
-
-export const Button: FC<ButtonProps & { ref?: Ref<HTMLButtonElement> }> = (props) => (
-  <AriaButton {...props} />
-);
 
 const NOT_A_LOGIN = {
   'data-bwignore': true,
@@ -84,10 +78,6 @@ export const Input: FC<ControlInputProps> = ({ noPasswordManager, vim, ...props 
     />
   );
 };
-
-export const TextArea: FC<TextAreaProps & { ref?: Ref<HTMLTextAreaElement> }> = (props) => (
-  <AriaTextArea {...props} />
-);
 
 export const TooltipTrigger: FC<TooltipTriggerComponentProps> = (props) => (
   <AriaTooltipTrigger delay={100} closeDelay={0} {...props} />

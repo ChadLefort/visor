@@ -32,7 +32,7 @@ const standIns = (file: string) =>
 
 const loaderOf = (file: string) => (/\.[cm]?[jt]sx$/.test(file) ? 'tsx' : 'ts');
 
-const named = (file: string, source: string) => {
+export const specifiers = (file: string, source: string) => {
   if (file.endsWith('.css')) return Array.from(source.matchAll(CSS_IMPORT), (match) => match[1]);
 
   if (!CODE.test(file)) return [];
@@ -68,7 +68,7 @@ export const changeReach = (directory: string, changed: readonly string[]) => {
     if (seen) return seen;
 
     const found = existsSync(file)
-      ? [...named(file, readFileSync(file, 'utf8')), standIns(file)].flatMap((name) => {
+      ? [...specifiers(file, readFileSync(file, 'utf8')), standIns(file)].flatMap((name) => {
           const target = name ? resolve(root, name, dirname(file)) : undefined;
 
           return target ? [target] : [];

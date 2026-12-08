@@ -1,6 +1,6 @@
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { dashboardEventsPath } from '@visor/shared/streams/transport';
 import { chromeExecutable } from '@visor/testing/browser/chrome';
-import { ticketPath } from '@visor/ui/api';
 import { chromium, errors } from 'playwright';
 import type { Browser, BrowserContextOptions, CDPSession, Page } from 'playwright';
 import * as z from 'zod/mini';
@@ -371,7 +371,7 @@ type Recorder = ReturnType<typeof recordEvents>;
 const exchange = async (origin: string, key: string, content: string, conversation: Recorder) => {
   const sent = performance.now();
 
-  await post(origin, `/api/tickets/${key}/messages`, { content, requestId: crypto.randomUUID() });
+  await post(origin, `${ticketPath(key)}/messages`, { content, requestId: crypto.randomUUID() });
   await conversation.quiet(sent);
 
   return (conversation.counts.lastAt - sent) / 1000;

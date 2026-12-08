@@ -3,10 +3,9 @@ import type { CalendarDate } from '@internationalized/date';
 import { REMINDER_LABELS } from '@visor/shared/calendar/calendar';
 import type { Reminder } from '@visor/shared/calendar/calendar';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
-import { calendarRange, chipTime } from '@visor/shared/calendar/calendar-view';
+import { calendarRange, chipTime, daysInRange } from '@visor/shared/calendar/calendar-view';
 import type { CalendarView as View } from '@visor/shared/calendar/calendar-view';
 import type { Cron } from '@visor/shared/crons/crons';
-import { Button } from '@visor/ui/controls/controls';
 import { slideSideColumn } from '@visor/ui/controls/disclosure-motion';
 import { Bone, lineWidth, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -15,6 +14,7 @@ import { Bell, BellOff } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';
 import {
+  Button,
   Calendar,
   CalendarCell,
   CalendarGrid,
@@ -28,14 +28,7 @@ import { useStore } from 'zustand';
 import { layout, setFold } from '~/web/preferences/layout';
 
 import { useAgendaBones, useRememberAgenda } from './agenda-shape';
-import {
-  continues,
-  daysInRange,
-  externalLook,
-  isEventItem,
-  ITEM_LABELS,
-  itemTime,
-} from './calendar-items';
+import { continues, externalLook, isEventItem, ITEM_LABELS, itemTime } from './calendar-items';
 import type { CalendarItem } from './calendar-items';
 import { kindStyle, lookStyle } from './calendar-style';
 import { CalendarHeader } from './CalendarHeader';

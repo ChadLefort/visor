@@ -43,12 +43,26 @@ export const request = async (path: string, init: RequestInit = {}) => {
 
 export const send = (path: string, init?: RequestInit) => request(path, init).then(discard);
 
-export const post = (path: string, body: unknown) =>
-  request(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+export const jsonBody = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+export const post = (path: string, body: unknown) => request(path, jsonBody(body));
+
+export const requestJson = async <T>(
+  path: string,
+  schema: z.ZodMiniType<T>,
+  init?: RequestInit,
+) => {
+  const response = await request(path, init);
+  const result = schema.safeParse(await response.json().catch(() => undefined));
+
+  if (!result.success) throw new FrameRequestError(response.status);
+
+  return result.data;
+};
 
 export const sendJson = (path: string, body: unknown) => post(path, body).then(discard);
 

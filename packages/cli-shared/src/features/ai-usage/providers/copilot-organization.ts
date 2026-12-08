@@ -1,14 +1,14 @@
-import { readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
 
-import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { runCapture } from '@visor/cli-shared/process/shell';
 import {
   copilotBillingPath,
-  parseUsageAccounts,
-  USAGE_ACCOUNTS_FILE,
+  usageAccountsPath,
+  UsageAccountsSchema,
   usageShare,
 } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageErrorReason } from '@visor/shared/models/provider-usage';
+import { readOwnedJson } from '@visor/shared/profile/owned-json.node';
 import { z } from 'zod';
 
 import { formatResetDate } from '../formatting';
@@ -23,20 +23,13 @@ const CREDITS_PER_SEAT: Record<string, number> = { business: 1900, enterprise: 3
 
 const MAX_CHOICE_BYTES = 4096;
 
-// A small regular file only, checked before opening, so a FIFO can't stall the read.
-const readChoiceFile = (path: string) => {
-  const stats = statSync(path);
-
-  return stats.isFile() && stats.size <= MAX_CHOICE_BYTES ? readFileSync(path, 'utf8') : null;
-};
-
-export const copilotOrganization = (path = sharedStatePath(USAGE_ACCOUNTS_FILE)) => {
+export const copilotOrganization = (path = usageAccountsPath(process.env, homedir())) => {
   try {
-    const text = readChoiceFile(path);
+    const parsed = UsageAccountsSchema.safeParse(
+      readOwnedJson(path, 'Usage accounts are unavailable.', MAX_CHOICE_BYTES),
+    );
 
-    return text === null
-      ? null
-      : (parseUsageAccounts(text)['github-copilot']?.organization ?? null);
+    return parsed.success ? (parsed.data['github-copilot']?.organization ?? null) : null;
   } catch {
     return null;
   }

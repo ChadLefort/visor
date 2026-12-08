@@ -1,8 +1,8 @@
 import { inflateSync } from 'node:zlib';
 
-export type Rgba = { width: number; height: number; pixels: Uint8Array };
+import { sniffImageType } from './sniff';
 
-const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+export type Rgba = { width: number; height: number; pixels: Uint8Array };
 
 const CHANNELS: Partial<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
@@ -132,9 +132,7 @@ const toRgba = (
  * images, or anything malformed, is refused.
  */
 export const decodePng = (bytes: Uint8Array): Rgba => {
-  if (bytes.length < 8 || SIGNATURE.some((value, index) => bytes[index] !== value)) {
-    throw new Error("That isn't a PNG.");
-  }
+  if (sniffImageType(bytes) !== 'image/png') throw new Error("That isn't a PNG.");
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const data: Uint8Array[] = [];

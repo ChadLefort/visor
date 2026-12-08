@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   Text,
   UNSTABLE_Toast as Toast,
   UNSTABLE_ToastContent as ToastContent,
@@ -11,7 +12,7 @@ import {
 import type { QueuedToast } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { Button, IconButton } from '../controls/controls';
+import { IconButton } from '../controls/controls';
 import { isAssertive, toastQueue, toastViews } from './toast';
 import type { ToastKind, ToastView } from './toast';
 

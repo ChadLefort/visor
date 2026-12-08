@@ -8,6 +8,19 @@ import type { ChatOrigin } from '../types';
 export const PUSH_RELAY_PATH = '/api/push/relay';
 export const PUSH_DESK_PATH = '/api/push/desk';
 
+// oxlint-disable-next-line visor/comments -- the iOS contract generator carries these to the phone
+/** The routes the iPhone app calls under `/api`, read through its generated contract. */
+export const PUSH_ROUTES = {
+  settings: '/push',
+  register: '/push/apns/register',
+  unregister: '/push/apns/unregister',
+  activity: '/push/apns/activity',
+  activityStart: '/push/apns/activity-start',
+  removeDevice: '/push/devices/remove',
+  dismissed: '/push/dismissed',
+  presence: '/push/presence',
+} as const;
+
 /** Default stateless APNs relay for instances without their own Apple Push signing key. */
 export const DEFAULT_APNS_RELAY_URL = SITE_ORIGIN;
 

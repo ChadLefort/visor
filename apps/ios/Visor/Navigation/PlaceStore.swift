@@ -7,16 +7,18 @@ final class PlaceStore {
   static let shared = PlaceStore()
   static let defaultTabs: [Place] = [.chats, .work, .terminal]
   static let tabLimit = 3
+  private static let tabsKey = "tabPlaces"
+  private static let orderKey = "slideOutOrder"
 
   private(set) var tabs: [Place]
   private(set) var order: [Place]?
 
   init() {
     tabs =
-      UserDefaults.standard.stringArray(forKey: AppPreferences.tabPlaces).map {
+      UserDefaults.standard.stringArray(forKey: Self.tabsKey).map {
         Array($0.compactMap(Place.init).filter { $0 != .home }.prefix(Self.tabLimit))
       } ?? Self.defaultTabs
-    order = UserDefaults.standard.stringArray(forKey: AppPreferences.slideOutOrder)?.compactMap(Place.init)
+    order = UserDefaults.standard.stringArray(forKey: Self.orderKey)?.compactMap(Place.init)
   }
 
   func bar(_ reachable: (Place) -> Bool) -> [Place] { [.home] + tabs.filter(reachable) }
@@ -43,7 +45,7 @@ final class PlaceStore {
 
     moved.move(fromOffsets: source, toOffset: destination)
     order = moved
-    UserDefaults.standard.set(moved.map(\.rawValue), forKey: AppPreferences.slideOutOrder)
+    UserDefaults.standard.set(moved.map(\.rawValue), forKey: Self.orderKey)
   }
 
   func moveTabs(from source: IndexSet, to destination: Int) {
@@ -68,11 +70,11 @@ final class PlaceStore {
   func reset() {
     tabs = Self.defaultTabs
     order = nil
-    UserDefaults.standard.removeObject(forKey: AppPreferences.tabPlaces)
-    UserDefaults.standard.removeObject(forKey: AppPreferences.slideOutOrder)
+    UserDefaults.standard.removeObject(forKey: Self.tabsKey)
+    UserDefaults.standard.removeObject(forKey: Self.orderKey)
   }
 
   private func saveTabs() {
-    UserDefaults.standard.set(tabs.map(\.rawValue), forKey: AppPreferences.tabPlaces)
+    UserDefaults.standard.set(tabs.map(\.rawValue), forKey: Self.tabsKey)
   }
 }

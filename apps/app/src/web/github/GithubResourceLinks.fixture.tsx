@@ -9,7 +9,7 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
 import { ResourceLinks } from '~/web/ci/ResourceLinks';
 import '~/web/ci/assets/ci.css';
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import '~/web/runs/assets/toolbar.css';
 
 const viewport = document.createElement('meta');

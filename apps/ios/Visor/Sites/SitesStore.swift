@@ -5,7 +5,7 @@ import VisorKit
 final class SitesStore {
   let read = Resource<SiteList>()
   private(set) var recents: [RecentSite]
-  @ObservationIgnored private let saved = SiteRecents(key: AppPreferences.siteRecents)
+  @ObservationIgnored private let saved = SiteRecents(key: SiteSettings.recents)
 
   init() {
     recents = saved.load()

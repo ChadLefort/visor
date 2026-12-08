@@ -12,7 +12,7 @@ import type {
 } from '@visor/shared/cli/deploy';
 import type { GithubRunDetail } from '@visor/shared/github/github';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, Input } from '@visor/ui/controls/controls';
+import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
@@ -35,6 +35,7 @@ import { useState } from 'react';
 import type { FC } from 'react';
 import {
   Autocomplete,
+  Button,
   CheckboxButton,
   CheckboxField,
   DialogTrigger,
@@ -84,10 +85,7 @@ const AppIcon: FC<{ targets: Targets; app?: string }> = ({ targets, app }) => {
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-const list = (items: string[]) =>
-  items.length < 3
-    ? items.join(' and ')
-    : `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
+const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const production = (targets: Targets, env: string) => targets.production.includes(env) || undefined;
 
@@ -486,7 +484,7 @@ const ConfirmDeploy: FC<ConfirmProps> = ({
     <ConfirmDialog
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      title={`Deploy ${list(tags)} to ${list(selection.envs)}?`}
+      title={`Deploy ${LIST.format(tags)} to ${LIST.format(selection.envs)}?`}
       confirmLabel={`Start ${plural(count, 'workflow')}`}
       pendingLabel="Starting…"
       pending={starting}

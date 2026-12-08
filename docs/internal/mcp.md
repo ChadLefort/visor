@@ -1,6 +1,6 @@
 # Visor's MCP server
 
-Visor exposes its tools over MCP for Antigravity and for the harnesses the owner lets in, at `/api/mcp` (`AGENT_MCP_PATH`), using `@modelcontextprotocol/server` 2.4.0 (exact pins) with `createMcpHandler`. One Streamable HTTP route handles both the 2025 `initialize` handshake and the 2026-07-28 `server/discover` handshake, tested with the SDK client for both (`agent-mcp.test.ts`). The transport is stateless: there are no session ids.
+Visor exposes its tools over MCP for Antigravity and for the harnesses the owner lets in, at `/api/mcp` (`AGENT_MCP_PATH`), using `@modelcontextprotocol/server` (exact pin in `apps/app/package.json`) with `createMcpHandler`. One Streamable HTTP route handles both the 2025 `initialize` handshake and the 2026-07-28 `server/discover` handshake, tested with the SDK client for both (`agent-mcp.test.ts`). The transport is stateless: there are no session ids.
 
 ## Who may call
 
@@ -41,7 +41,7 @@ A client's chat (`chats.ts`) has the key `mcp-<client id>` and the client's name
 
 The API leaves an event-stream response's request to the route that sent it, so `route.ts` releases a 2025 client's request once its stream was read or dropped.
 
-The MCP tasks extension is not built (`@modelcontextprotocol/server` 2.4.0 ships only `ext/skills`), so every tool returns a single synchronous result.
+The MCP tasks extension is not built (the pinned `@modelcontextprotocol/server` ships only `ext/skills`), so every tool returns a single synchronous result.
 
 ## Visor's own MCP servers
 

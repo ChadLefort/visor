@@ -49,6 +49,7 @@ test('readFileDiff accepts exit code 0 with empty stdout from git diff --no-inde
   expect(await readFileDiff(fakeGit, 'empty.txt', 'unstaged')).toEqual({
     path: 'empty.txt',
     patch: '',
+    head: '',
     binary: false,
     hunks: [],
   });

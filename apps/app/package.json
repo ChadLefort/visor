@@ -44,7 +44,8 @@
     "storybook:build": "storybook build --output-dir storybook-static --disable-telemetry",
     "storybook:test": "bun run storybook:build && bun src/build/storybook-test.ts",
     "e2e:visual": "bun e2e/container.ts --project=visual",
-    "e2e:visual:update": "bun e2e/container.ts --project=visual --update-snapshots"
+    "e2e:visual:update": "bun e2e/container.ts --project=visual --update-snapshots",
+    "profile": "bun src/build/profile/profile.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.30",

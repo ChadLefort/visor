@@ -101,17 +101,14 @@ It reads Anthropic, Claude Code and every signed-in Pi provider supported by [pi
 
 ## What it offers Visor
 
-Visor probes `visor capabilities` once per CLI build to discover supported features:
+Visor asks `visor capabilities` once per CLI build which features it supports, and shows a feature's UI only when the CLI offers it:
 
-```json
-{
-  "version": 1,
-  "cli": { "id": "default", "name": "Visor", "version": "0.3.0" },
-  "capabilities": ["workspaces", "environment-check"]
-}
-```
+- **Workspaces.** `visor managed` prepares worktrees and dev servers.
+- **Environment checks.** `visor status` checks a repository's env files.
+- **Skills.** `visor skill` installs and updates the [bundled skills](/docs/install/first-launch/#7-skills) for setup and Settings.
+- **Deploys.** GitHub's Deploy tab, for a CLI that defines deploys.
 
-Every build provides `workspaces` (`visor managed` worktrees and dev servers) and `environment-check` (`visor status` env checks). Extra UI appears only when advertised, such as GitHub's Deploy tab when the CLI reports `deploy`. Older CLIs or unsupported protocol versions expose no extra features. The optional `name` field sets the label shown in Settings, Projects (falling back to `id`). `visor` also selects the worktree provider per repository, shown beside each project.
+Every build offers workspaces, environment checks and skills. An older CLI, or one whose answer this Visor can't read, gets none of this extra UI. Settings, Projects labels the CLI by the name it reports (or its id), and `visor` also selects the worktree provider per repository, shown beside each project.
 
 ## Using your own visor
 
@@ -126,7 +123,7 @@ export VISOR_CLI_PATH="$HOME/bin/visor"
 - **Isolation.** Chat shells don't receive `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY` or `VISOR_CLI_OUT`. Sandboxed chats can read the executable but not modify it.
 - **Deploy restriction.** Agents can never run `deploy` or `deploy-json` through your `visor`, symlinks to it, PATH copies or source runs via `bun`, `node` or `tsx`. Don't place a renamed copy where agents can run it; trigger deploys from the Deploy tab.
 
-Visor calls `visor capabilities` and `visor managed provider` on your binary, plus `visor deploy-json` when `deploy` is advertised. Settings, Projects displays the active CLI name, version, path, capabilities and any configuration or version errors.
+Visor calls `visor capabilities`, `visor managed provider` and `visor skill` on your binary, plus `visor deploy-json` when it offers deploys. Settings, Projects displays the active CLI name, version, path, capabilities and any configuration or version errors.
 
 ## Where it keeps its files
 

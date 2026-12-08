@@ -1,8 +1,10 @@
 import { access, chmod, mkdir, realpath } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
 import { $ } from 'bun';
+import { build } from 'plist';
 
 import { sharedProfilePaths } from '../server/database/profile-paths';
 import { searchPath } from '../server/setup/search-path';
@@ -28,28 +30,39 @@ Usage: bun run setup [--service] [--hostname NAME.local] [--no-start] [--no-voic
 
 export type SetupOptions = { service: boolean; start: boolean; voice: boolean; hostname: string };
 
+const SETUP_FLAGS = {
+  help: { type: 'boolean', default: false },
+  service: { type: 'boolean', default: false },
+  'no-start': { type: 'boolean', default: false },
+  'no-voice': { type: 'boolean', default: false },
+  hostname: { type: 'string', default: DEFAULT_HOSTNAME },
+} as const;
+
+const readSetupFlags = (args: string[]) => {
+  try {
+    return parseArgs({ args, options: SETUP_FLAGS }).values;
+  } catch (error) {
+    throw new Error(`${error instanceof Error ? error.message : String(error)}\nUse --help.`, {
+      cause: error,
+    });
+  }
+};
+
 export const parseSetupArguments = (args: string[]): SetupOptions | 'help' => {
-  const options: SetupOptions = {
-    service: false,
-    start: true,
-    voice: true,
-    hostname: DEFAULT_HOSTNAME,
-  };
+  const flags = readSetupFlags(args);
 
-  for (let index = 0; index < args.length; index += 1) {
-    const flag = args[index];
+  if (flags.help) return 'help';
 
-    if (flag === '--help') return 'help';
-
-    if (flag === '--service') options.service = true;
-    else if (flag === '--no-start') options.start = false;
-    else if (flag === '--no-voice') options.voice = false;
-    else if (flag === '--hostname' && LOCAL_HOSTNAME.test(args[index + 1] ?? '')) {
-      options.hostname = args[++index] ?? options.hostname;
-    } else throw new Error(`Unknown or invalid option ${flag}. Use --help.`);
+  if (!LOCAL_HOSTNAME.test(flags.hostname)) {
+    throw new Error(`--hostname takes a .local name, not ${flags.hostname}. Use --help.`);
   }
 
-  return options;
+  return {
+    service: flags.service,
+    start: !flags['no-start'],
+    voice: !flags['no-voice'],
+    hostname: flags.hostname,
+  };
 };
 
 export const systemdUnit = (repo: string, hostname: string, bun: string) => `[Unit]
@@ -72,35 +85,20 @@ WantedBy=default.target
 `;
 
 // launchd keeps a job's processes only while it runs, so the detached backend needs AbandonProcessGroup.
-export const launchAgent = (
-  repo: string,
-  hostname: string,
-  log: string,
-  bun: string,
-) => `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>${LAUNCH_AGENT}</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>/bin/sh</string>
-    <string>-c</string>
-    <string>"$0" ${CLI} start &amp;&amp; "$0" ${CLI} share --hostname ${hostname}</string>
-    <string>${Bun.escapeHTML(bun)}</string>
-  </array>
-  <key>WorkingDirectory</key>
-  <string>${Bun.escapeHTML(repo)}</string>
-  <key>RunAtLoad</key>
-  <true/>
-  <key>AbandonProcessGroup</key>
-  <true/>
-  <key>StandardErrorPath</key>
-  <string>${Bun.escapeHTML(log)}</string>
-</dict>
-</plist>
-`;
+export const launchAgent = (repo: string, hostname: string, log: string, bun: string) =>
+  build({
+    Label: LAUNCH_AGENT,
+    ProgramArguments: [
+      '/bin/sh',
+      '-c',
+      `"$0" ${CLI} start && "$0" ${CLI} share --hostname ${hostname}`,
+      bun,
+    ],
+    WorkingDirectory: repo,
+    RunAtLoad: true,
+    AbandonProcessGroup: true,
+    StandardErrorPath: log,
+  });
 
 const exists = (path: string) =>
   access(path).then(

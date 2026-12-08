@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { ClockTimeSchema } from '../time/clock-time';
 import { FrameCamerasSchema } from './frame-camera';
 import { FRAME_ICON_NAMES } from './frame-icon-names';
 import { FrameAppSchema, FrameUpdateStatusSchema } from './frame-update';
@@ -91,6 +92,12 @@ const instant = z.string().check(z.maxLength(40));
 
 export const FRAME_SETUP_VERSION = 2;
 
+export const FRAME_SETUP = {
+  urlMax: 200,
+  fingerprint: /^[0-9a-f]{64}$/,
+  code: { min: 16, max: 128 },
+} as const;
+
 /**
  * What the owner gives a frame once, from Settings, Frame: base64url JSON the kiosk APK takes as
  * `--es setup <code>`. The fingerprint pins Visor's LAN certificate, since Android 6 trusts neither
@@ -101,12 +108,12 @@ export const FRAME_SETUP_VERSION = 2;
 export const FrameSetupSchema = z.strictObject({
   v: z.literal(FRAME_SETUP_VERSION),
   /** Visor's LAN origin, by IP address: Android 6 resolves no `.local` names. */
-  url: z.string().check(z.maxLength(200)),
+  url: z.string().check(z.maxLength(FRAME_SETUP.urlMax)),
   /** SHA-256 of the certificate's DER bytes, lowercase hex without separators. */
-  fingerprint: z.string().check(z.regex(/^[0-9a-f]{64}$/)),
+  fingerprint: z.string().check(z.regex(FRAME_SETUP.fingerprint)),
   /** SHA-256 of Visor's certificate authority's DER bytes, the same form. */
-  ca: z.optional(z.string().check(z.regex(/^[0-9a-f]{64}$/))),
-  code: z.string().check(z.minLength(16), z.maxLength(128)),
+  ca: z.optional(z.string().check(z.regex(FRAME_SETUP.fingerprint))),
+  code: z.string().check(z.minLength(FRAME_SETUP.code.min), z.maxLength(FRAME_SETUP.code.max)),
 });
 
 export type FrameSetup = z.infer<typeof FrameSetupSchema>;
@@ -317,6 +324,10 @@ export const FrameMediaControlSchema = z.enum(['seek', 'volume', 'shuffle', 'rep
 
 export type FrameMediaControl = z.infer<typeof FrameMediaControlSchema>;
 
+// oxlint-disable-next-line visor/comments -- both frames step through repeat taps in this order
+/** In the order a tap on a speaker's repeat button steps through them. */
+export const FRAME_MEDIA_REPEATS = ['off', 'all', 'one'] as const;
+
 export const FrameEntitySchema = z.object({
   id,
   kind: FrameEntityKindSchema,
@@ -358,7 +369,7 @@ export const FrameEntitySchema = z.object({
   volume: z.optional(z.number()),
   muted: z.optional(z.boolean()),
   shuffle: z.optional(z.boolean()),
-  repeat: z.optional(z.enum(['off', 'all', 'one'])),
+  repeat: z.optional(z.enum(FRAME_MEDIA_REPEATS)),
   /** The speakers playing with it, itself first when it leads, from Home Assistant's group. */
   groupMembers: z.optional(z.array(id).check(z.maxLength(20))),
   mediaControls: z.optional(z.array(FrameMediaControlSchema).check(z.maxLength(8))),
@@ -606,12 +617,79 @@ export const FramePhotosSchema = z.object({
 
 export type FramePhotos = z.infer<typeof FramePhotosSchema>;
 
-const clockTime = z.string().check(z.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/));
-
 /** When the frame dims to its night clock, as local 24-hour `HH:MM`; equal times mean no night. */
-export const FrameNightSchema = z.object({ start: clockTime, end: clockTime });
+export const FrameNightSchema = z.object({ start: ClockTimeSchema, end: ClockTimeSchema });
 
 export type FrameNight = z.infer<typeof FrameNightSchema>;
+
+export const frameClockMinutes = (time: string) =>
+  Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+export const isFrameNight = (minute: number, night: FrameNight) => {
+  const start = frameClockMinutes(night.start);
+  const end = frameClockMinutes(night.end);
+
+  if (start === end) return false;
+
+  return start < end ? minute >= start && minute < end : minute >= start || minute < end;
+};
+
+export const FRAME_NIGHT_CASES: readonly {
+  name: string;
+  night: FrameNight;
+  minute: number;
+  dark: boolean;
+}[] = [
+  {
+    name: 'late evening in hours that cross midnight',
+    night: { start: '23:00', end: '06:00' },
+    minute: 23 * 60 + 30,
+    dark: true,
+  },
+  {
+    name: 'small hours in hours that cross midnight',
+    night: { start: '23:00', end: '06:00' },
+    minute: 2 * 60,
+    dark: true,
+  },
+  {
+    name: 'the last minute before the end',
+    night: { start: '22:00', end: '07:00' },
+    minute: 6 * 60 + 59,
+    dark: true,
+  },
+  {
+    name: 'the end minute is day',
+    night: { start: '23:00', end: '06:00' },
+    minute: 6 * 60,
+    dark: false,
+  },
+  { name: 'noon', night: { start: '23:00', end: '06:00' }, minute: 12 * 60, dark: false },
+  {
+    name: 'the start minute is night',
+    night: { start: '13:00', end: '15:00' },
+    minute: 13 * 60,
+    dark: true,
+  },
+  {
+    name: 'inside hours within one day',
+    night: { start: '13:00', end: '15:00' },
+    minute: 14 * 60,
+    dark: true,
+  },
+  {
+    name: 'after hours within one day',
+    night: { start: '13:00', end: '15:00' },
+    minute: 15 * 60 + 30,
+    dark: false,
+  },
+  {
+    name: 'equal times mean no night',
+    night: { start: '00:00', end: '00:00' },
+    minute: 0,
+    dark: false,
+  },
+];
 
 /**
  * The brightness sliders' ranges, in whole percent of the backlight: never so dim by day that the
@@ -871,6 +949,17 @@ export const FrameEventNames = [
  * (`frame-servers.ts`), so those schemas stay out of the first paint.
  */
 export const FRAME_SERVERS_EVENT = 'servers';
+
+// oxlint-disable-next-line visor/comments -- Visor, the web frame and the Android frame share it
+/** `silenceMs` is two missed pings and some slack before a frame calls the link dead. */
+export const FRAME_STREAM = {
+  pingMs: 30_000,
+  silenceMs: 70_000,
+  firstRetryMs: 1000,
+  lastRetryMs: 60_000,
+} as const;
+
+export const FRAME_NOTICE_MS = 6000;
 
 export const FrameStreamSchemas = {
   today: FrameTodaySchema,

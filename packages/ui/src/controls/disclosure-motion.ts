@@ -1,8 +1,11 @@
 import type { RefCallback } from 'react';
 import { flushSync } from 'react-dom';
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// oxlint-disable-next-line visor/comments -- element.animate() needs literal timing
+// The panel timing in packages/design-system/README.md's motion rules. Web Animations take a literal
+// duration and easing, so this can't use the CSS motion tokens.
 const TIMING = { duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
 
 // Hold the final keyframe with fill: 'forwards' until flushSync(done) commits, avoiding a flash.
@@ -85,7 +88,7 @@ export const growOver = (
   apply: () => unknown,
   behind?: Element | null,
 ) => {
-  if (!(element instanceof HTMLElement) || still()) {
+  if (!(element instanceof HTMLElement) || prefersReducedMotion()) {
     void apply();
 
     return;
@@ -107,7 +110,7 @@ export const growOver = (
 };
 
 export const shrinkBack = (find: () => Element | null, apply: () => unknown) => {
-  if (still() || !find()) {
+  if (prefersReducedMotion() || !find()) {
     void apply();
 
     return;
@@ -132,7 +135,7 @@ export const shrinkBack = (find: () => Element | null, apply: () => unknown) => 
 };
 
 const growOpen = (element: HTMLElement) => {
-  if (still()) return;
+  if (prefersReducedMotion()) return;
 
   run(element, [
     { height: '0px', opacity: 0 },
@@ -141,7 +144,7 @@ const growOpen = (element: HTMLElement) => {
 };
 
 export const reflow = (element: Element | null, change: () => void) => {
-  if (!(element instanceof HTMLElement) || still()) {
+  if (!(element instanceof HTMLElement) || prefersReducedMotion()) {
     change();
 
     return;
@@ -157,7 +160,7 @@ export const reflow = (element: Element | null, change: () => void) => {
 };
 
 const shrinkClosed = (element: HTMLElement, done: () => void) => {
-  if (still()) {
+  if (prefersReducedMotion()) {
     done();
 
     return;
@@ -195,7 +198,7 @@ export const toggleSection = (
 };
 
 export const glide = (element: Element | null, before: DOMRect | undefined) => {
-  if (!before || !(element instanceof HTMLElement) || still()) return;
+  if (!before || !(element instanceof HTMLElement) || prefersReducedMotion()) return;
 
   const after = element.getBoundingClientRect();
 
@@ -308,7 +311,7 @@ const holdFirstPane = (grid: HTMLElement, widths: number[]) => {
 };
 
 export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () => void) => {
-  if (!(grid instanceof HTMLElement) || still()) {
+  if (!(grid instanceof HTMLElement) || prefersReducedMotion()) {
     apply();
 
     return;
@@ -345,7 +348,7 @@ export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () 
 };
 
 export const slidePanel = (find: () => Element | null, hide: boolean, apply: () => void) => {
-  if (still()) {
+  if (prefersReducedMotion()) {
     apply();
 
     return;
@@ -424,7 +427,7 @@ const resize = (
   to: string,
   done?: () => void,
 ) => {
-  if (still() || from === to) {
+  if (prefersReducedMotion() || from === to) {
     done?.();
 
     return;
@@ -454,7 +457,7 @@ export const animateDetails = () => {
 
     pressed.add(details);
 
-    if (!details.open || still()) return;
+    if (!details.open || prefersReducedMotion()) return;
 
     const parts = contents(details);
 

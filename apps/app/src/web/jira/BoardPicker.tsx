@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { boardMatches, groupBoards, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
 import type { JiraBoardSummary } from '@visor/shared/jira/jira-boards';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Loading } from '@visor/ui/feedback/ui';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
@@ -15,6 +15,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   DialogTrigger,
   GridList,
   GridListHeader,

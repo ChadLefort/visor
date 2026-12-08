@@ -1,13 +1,3 @@
-export type DesktopRPC = {
-  bun: {
-    requests: {
-      claimSession: { params: undefined; response: { claim: string } };
-    };
-    messages: Record<never, never>;
-  };
-  webview: { requests: Record<never, never>; messages: Record<never, never> };
-};
-
 export const createTrustedClaim = (
   claim: () => Promise<{ claim: string }>,
   assertRunning: () => void,

@@ -1,19 +1,13 @@
 import { FrameCallResultSchema, framePath } from '@visor/shared/frame/frame';
-import type { FrameCallResult, FrameHomeCall } from '@visor/shared/frame/frame';
+import type { FrameHomeCall } from '@visor/shared/frame/frame';
 
-import { FrameRequestError, post } from './api';
+import { jsonBody, requestJson } from './api';
 import { showNotice, store as frameStore } from './store';
 import type { FrameStore } from './store';
 import { visit } from './visits';
 
-const callHome = async (call: FrameHomeCall): Promise<FrameCallResult> => {
-  const response = await post(framePath('homeCall'), call);
-  const result = FrameCallResultSchema.safeParse(await response.json().catch(() => undefined));
-
-  if (!result.success) throw new FrameRequestError(response.status);
-
-  return result.data;
-};
+const callHome = (call: FrameHomeCall) =>
+  requestJson(framePath('homeCall'), FrameCallResultSchema, jsonBody(call));
 
 /**
  * Sends a Home Assistant call. A sensitive one answers `confirm` first, which puts the question up

@@ -20,15 +20,17 @@ final class ReplyVoice {
     choice = Self.choices[chat]
   }
 
+  private static let choicesKey = "chatVoices"
+
   private static var choices: [String: Bool] {
-    UserDefaults.standard.dictionary(forKey: AppPreferences.chatVoices) as? [String: Bool] ?? [:]
+    UserDefaults.standard.dictionary(forKey: Self.choicesKey) as? [String: Bool] ?? [:]
   }
 
   func choose(_ on: Bool) {
     var all = Self.choices
 
     all[chat] = on
-    UserDefaults.standard.set(all, forKey: AppPreferences.chatVoices)
+    UserDefaults.standard.set(all, forKey: Self.choicesKey)
     choice = on
 
     if !on { stop() }

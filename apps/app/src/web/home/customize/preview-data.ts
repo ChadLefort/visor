@@ -4,6 +4,10 @@ import type { ServersOverview } from '@visor/shared/integrations/beszel';
 import type { HomeWeather } from '@visor/shared/integrations/home-assistant';
 import { useState } from 'react';
 
+import { HOME_FORECAST_KEY } from '~/web/home/forecast';
+import { HOME_WEATHER_KEY } from '~/web/home/weather';
+import { serversOptions } from '~/web/servers/queries';
+
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const GB = 1024 ** 3;
@@ -60,9 +64,9 @@ const SAMPLE_FORECAST = (now: number): FrameForecast => ({
 
 const samples = (now: number) =>
   [
-    [['servers', 'overview', '1h'], SAMPLE_SERVERS(now)],
-    [['home-weather'], { weather: SAMPLE_WEATHER }],
-    [['home-forecast'], { forecast: SAMPLE_FORECAST(now) }],
+    [serversOptions('1h').queryKey, SAMPLE_SERVERS(now)],
+    [HOME_WEATHER_KEY, { weather: SAMPLE_WEATHER }],
+    [HOME_FORECAST_KEY, { forecast: SAMPLE_FORECAST(now) }],
   ] as const;
 
 // What the app has read so far, and samples where it hasn't. A sample counts as stale, so a card

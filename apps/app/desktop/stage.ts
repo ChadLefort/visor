@@ -349,7 +349,6 @@ const bootstrap = join(repository, 'node_modules/electrobun/bin/electrobun.cjs')
 
 await run([bootstrap, 'build', '--env=stable']);
 await run(['--check', '--tsconfig-override', 'desktop/tsconfig.json']);
-await run(['desktop/verify-sdk.ts']);
 
 const archive = join(project, ARTIFACTS, layout.archive);
 const app = await materializeReleaseArchive(archive, artifact, env, layout.bundle);

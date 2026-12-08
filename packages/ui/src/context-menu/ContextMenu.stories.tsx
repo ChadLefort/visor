@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
-import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { Button } from '../controls/controls';
 import { ContextMenuProvider, useContextMenu } from './ContextMenu';
 
 const ContextTarget = () => {

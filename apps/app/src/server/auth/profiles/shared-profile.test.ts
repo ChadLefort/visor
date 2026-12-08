@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { hashKey } from '~/server/auth/key-hash';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
+import { CONFIG_FILE } from '~/server/settings/machine-settings';
 
 import { prepareSharedProfile } from './shared-profile';
 
@@ -45,7 +46,6 @@ test('shared paths are portable and fresh settings default to a private, disable
   expect(f.paths).toEqual({
     root: join(f.home, '.config/visor'),
     database: join(f.home, '.config/visor/state.sqlite'),
-    settings: join(f.home, '.config/visor/config.json'),
     credentials: join(f.home, '.config/visor/credentials'),
     launches: join(f.home, '.config/visor/launches'),
   });
@@ -63,7 +63,7 @@ test('shared paths are portable and fresh settings default to a private, disable
     expect((await lstat(path)).mode & 0o777).toBe(0o700);
   }
 
-  for (const path of [f.paths.database, f.paths.settings]) {
+  for (const path of [f.paths.database, join(f.paths.root, CONFIG_FILE)]) {
     expect((await lstat(path)).mode & 0o777).toBe(0o600);
   }
 

@@ -1,5 +1,11 @@
+import { capture } from '~/server/processes/capture';
+
 const DEFAULT_TIMEOUT_MS = 250;
 
+// oxlint-disable-next-line visor/comments -- lsof's exit code and hangs on dead mounts
+// Output is kept whatever the exit code: lsof exits 1 when any part of a request fails, yet prints
+// what it found. The answer can't wait for the command to exit because lsof stuck on a dead mount
+// may outlast even SIGKILL.
 export const runBoundedCommand = async (
   argv: string[],
   {
@@ -7,28 +13,18 @@ export const runBoundedCommand = async (
     env,
   }: { timeoutMs?: number; env?: Record<string, string | undefined> } = {},
 ): Promise<string | undefined> => {
-  let proc: ReturnType<typeof Bun.spawn> | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = Promise.withResolvers<undefined>();
+  const timer = setTimeout(() => late.resolve(undefined), timeoutMs);
 
   try {
-    proc = Bun.spawn(argv, { stdout: 'pipe', stderr: 'ignore', ...(env ? { env } : {}) });
-
-    const stdout = proc.stdout;
-
-    if (!stdout || typeof stdout === 'number') return undefined;
-
     return await Promise.race([
-      new Response(stdout).text(),
-      new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => {
-          proc?.kill();
-          resolve(undefined);
-        }, timeoutMs);
-      }),
+      capture(argv, { stderr: 'ignore', timeout: timeoutMs, env }).then(
+        (result) => result.stdout,
+        () => undefined,
+      ),
+      late.promise,
     ]);
-  } catch {
-    return undefined;
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
   }
 };

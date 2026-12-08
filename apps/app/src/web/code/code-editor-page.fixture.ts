@@ -3,9 +3,8 @@ import {
   expect,
   test as editorTest,
 } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { fakeBackend, typeSequence } from '@visor/testing/browser/browser.fixture';
-
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 const agentBackend = () => {
   const asks: string[] = [];

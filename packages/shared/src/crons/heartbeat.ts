@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { ClockTimeSchema } from '../time/clock-time';
 import { AgentSettingsSchema } from '../types';
 import { withError } from '../wire';
 import { TimeZoneSchema } from './crons';
@@ -39,12 +40,10 @@ const DEFAULT_HEARTBEAT_INSTRUCTIONS = `Message me about:
 
 Stay quiet about things that need nothing from me.`;
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
 const unique = (values: readonly unknown[]) => new Set(values).size === values.length;
 
 export const HeartbeatWindowSchema = z
-  .object({ start: z.string().check(z.regex(TIME)), end: z.string().check(z.regex(TIME)) })
+  .object({ start: ClockTimeSchema, end: ClockTimeSchema })
   .check(z.refine(({ start, end }) => start < end));
 
 export type HeartbeatWindow = z.infer<typeof HeartbeatWindowSchema>;

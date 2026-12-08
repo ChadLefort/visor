@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
 import { freePort } from '~/lib/ports.server';
 import { connectBackend } from '~/server/local-backend/control';
@@ -21,12 +21,7 @@ const answering = async (profile: string, deadline: number) => {
   while (performance.now() < deadline) {
     const canonical = await realpath(profile).catch(() => undefined);
 
-    const backend =
-      canonical &&
-      (await connectBackend({
-        root: canonical,
-        database: join(canonical, PROFILE_DATABASE),
-      }).catch(() => undefined));
+    const backend = canonical && (await connectBackend({ root: canonical }).catch(() => undefined));
 
     if (backend) return;
 

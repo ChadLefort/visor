@@ -1,10 +1,10 @@
 # @visor/ui
 
-Shared controls, overlays, keybindings, Vim navigation, themes, and styles built on [React Aria Components](https://react-spectrum.adobe.com/react-aria/components.html) and [`DESIGN.md`](../../DESIGN.md) tokens. May import only `@visor/brand`, `@visor/shared`, and npm packages.
+Shared controls, overlays, keybindings, Vim navigation, themes, and styles built on [React Aria Components](https://react-spectrum.adobe.com/react-aria/components.html) and [`DESIGN.md`](../../DESIGN.md) tokens. Its imports follow the [package table](monorepo.md#packages).
 
 ## Rules
 
-- Add a component here only when multiple features need it, with zero dependency on tickets, conversations, or dashboard state.
+- Add a component here only when multiple features need it. It may present shared types from `@visor/shared`, like `TicketStatus`, but never reads ticket, conversation or dashboard state or knows app routes.
 - Import modules by subpath (`@visor/ui/controls/controls`, `@visor/ui/commands/registry`); expose paths in `package.json` `exports` only for cross-package consumers.
 - Use design tokens, never raw hex colors. Global styles and fonts live in `packages/ui/src/assets/`; feature CSS stays with its feature.
 - `api.ts` exports `call` for feature Hono clients, plus schema-validated `request` and `post`.

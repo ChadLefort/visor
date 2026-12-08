@@ -1,10 +1,10 @@
-import { Button } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { displayTime } from '@visor/ui/display-time';
 import { Bone, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useRememberCounts, useRememberedCount } from '~/web/settings/remembered-counts';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';

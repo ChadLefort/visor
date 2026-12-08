@@ -50,6 +50,8 @@ struct Contract: Decodable, Sendable {
   let search: SearchRules
   let snooze: SnoozeRules
   let greetings: GreetingRules
+  let homeCards: [String: HomeCard.Kind.Label]
+  let home: HomeGrid.Rules
   let typing: TypingPace
   let look: MascotLook
   let intro: MascotIntro
@@ -94,6 +96,7 @@ struct Contract: Decodable, Sendable {
   let errorReportingOffVariables: [String]
   let errorReportFacts: ErrorReportFacts
   let git: GitContract
+  let pushEndpoints: PushEndpoints
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.
@@ -371,4 +374,33 @@ public struct ProviderMarkRule: Decodable, Sendable {
     Contract.shared.providerMarks.first { provider.range(of: $0.pattern, options: .regularExpression) != nil }
       .map { "Provider-\($0.name)" }
   }
+}
+
+public struct AttachmentLimits: Decodable, Sendable {
+  public let images: Int
+  /// A picture's most base64 characters.
+  public let imageLength: Int
+  public let files: Int
+
+  public static var server: AttachmentLimits { Contract.shared.limits.attachments }
+}
+
+public struct ServerLimits: Decodable, Sendable {
+  public let todoTitle: Int
+  public let todoNotes: Int
+  /// A web link's most characters, counted in UTF-16 as JavaScript counts them.
+  public let webLink: Int
+  public let links: Int
+  public let ticketSummary: Int
+  public let homeAssistantToken: Int
+  let highlight: Int
+  let githubImage: Int
+  public let commitMessage: Int
+  let modelProvider: Int
+  let modelId: Int
+  let calendarRangeDays: Int
+  let quote: Int
+  let attachments: AttachmentLimits
+
+  public static var server: ServerLimits { Contract.shared.limits }
 }

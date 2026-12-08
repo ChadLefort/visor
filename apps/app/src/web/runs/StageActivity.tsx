@@ -1,9 +1,9 @@
 import { hasStages, stageNameOf } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { toast } from '@visor/ui/toasts/toast';
 import { CircleDot, CirclePause, MessageCircleQuestion, Play, TriangleAlert } from 'lucide-react';
 import type * as React from 'react';
+import { Button } from 'react-aria-components';
 
 import { useTicketAction } from './ticket-actions';
 import './assets/stage-activity.css';
@@ -44,7 +44,12 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
   const action = useTicketAction(ticket.key);
 
   const failure = ticket.failure && (
-    <section className="stage-activity" aria-label="Response failure" data-state="blocked">
+    <section
+      className="stage-activity"
+      aria-label="Response failure"
+      data-state="blocked"
+      data-run-shape="stage"
+    >
       <div className="stage-activity-label" role="alert">
         <TriangleAlert size={16} />
         <span>Visor's last response failed</span>
@@ -62,7 +67,12 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
   return (
     <>
       {failure}
-      <section className="stage-activity" aria-label="Stage activity" data-state={ticket.status}>
+      <section
+        className="stage-activity"
+        aria-label="Stage activity"
+        data-state={ticket.status}
+        data-run-shape="stage"
+      >
         <div className="stage-activity-row">
           <div className="stage-activity-label" role="status">
             <ActivityIcon ticket={ticket} size={16} />

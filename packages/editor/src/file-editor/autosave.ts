@@ -1,6 +1,6 @@
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
-import { autosaveMode } from './autosave-mode';
+import { editorSettings } from '../settings/store';
 
 type Readiness = 'save' | 'wait' | 'never';
 
@@ -35,7 +35,7 @@ type Autosave = { readiness: () => Readiness; save: () => void; quietMs?: number
 
 export const startAutosave = ({ readiness, save, quietMs = QUIET_MS }: Autosave) => {
   const check = () => {
-    if (autosaveMode() !== 'delay') return;
+    if (editorSettings.getState().autosave !== 'delay') return;
 
     const now = readiness();
 
@@ -50,7 +50,7 @@ export const startAutosave = ({ readiness, save, quietMs = QUIET_MS }: Autosave)
     left: () => {
       quiet.cancel();
 
-      if (autosaveMode() !== 'off' && readiness() === 'save') save();
+      if (editorSettings.getState().autosave !== 'off' && readiness() === 'save') save();
     },
     stop: quiet.cancel,
   };

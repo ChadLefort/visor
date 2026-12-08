@@ -6,14 +6,9 @@ import {
   parsePatchFiles,
   renderDiffWithHighlighter,
 } from '@pierre/diffs';
-import { isSupportedLanguage } from '@pierre/highlights';
 import { SYNTAX_THEMES } from '@visor/shared/appearance/themes';
 
-import {
-  getHighlightLanguage,
-  isBundledLanguage,
-  withHighlightLanguage,
-} from './highlight-language';
+import { getHighlightLanguage, withHighlightLanguage } from './highlight-language';
 import { highlightHtml, highlightTokens, themeForeground } from './highlights';
 import { HIGHLIGHT_LANGUAGES } from './languages';
 
@@ -41,11 +36,20 @@ type TextTree = { value?: string; children?: readonly TextTree[] };
 const textContent = (node: TextTree): string =>
   node.value ?? node.children?.map(textContent).join('') ?? '';
 
+// oxlint-disable-next-line visor/comments -- @pierre/highlights keeps its language table out of its exports
+// @pierre/highlights doesn't export its language table, so this reads the file beside its entry.
+const supportedLanguages = async () => {
+  const table: { default: object } = await import(
+    new URL('./languages.js', import.meta.resolve('@pierre/highlights')).href
+  );
+
+  return Object.keys(table.default);
+};
+
 const checkBundledLanguages = async () => {
-  for (const language of HIGHLIGHT_LANGUAGES) {
-    expect(isSupportedLanguage(language)).toBe(true);
-    expect(isBundledLanguage(language)).toBe(true);
-  }
+  const supported = await supportedLanguages();
+
+  expect([...HIGHLIGHT_LANGUAGES].toSorted()).toEqual(supported.toSorted());
 
   for (const language of ['typescript', 'tsx', 'python', 'rust', 'swift', 'bash', 'cpp', 'ruby']) {
     const result = await highlightTokens('const value = 42', {
@@ -131,6 +135,7 @@ describe('local diff highlighting', () => {
     ['build.zig', 'zig'],
     ['example.cpp', 'cpp'],
     ['example.rb', 'ruby'],
+    ['src/main.cr', 'crystal'],
     ['unknown.unrecognized', 'text'],
   ])('%s uses %s', (name, language) => {
     expect<string>(getHighlightLanguage(parseFile(name))).toBe(language);
@@ -144,7 +149,7 @@ describe('local diff highlighting', () => {
     expect(getHighlightLanguage({ ...file, lang: 'text' })).toBe('text');
   });
 
-  test('every listed language is supported by @pierre/highlights', checkBundledLanguages);
+  test('the language list matches @pierre/highlights', checkBundledLanguages);
 
   test('every Visor syntax theme loads and resolves a foreground color', checkThemes);
 

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 
+import { localOrigin } from './provider';
 import type { ManagedProvider } from './provider';
 
 // Astro 7 daemonizes `astro dev` when it detects an AI agent; ASTRO_DEV_BACKGROUND is the flag its own
@@ -17,7 +18,7 @@ export const genericProvider: ManagedProvider = {
       args: [
         'dev',
         '--host',
-        origin === `http://127.0.0.1:${port}` ? '127.0.0.1' : '0.0.0.0',
+        origin === localOrigin(port) ? '127.0.0.1' : '0.0.0.0',
         '--port',
         String(port),
       ],

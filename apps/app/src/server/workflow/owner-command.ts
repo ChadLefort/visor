@@ -1,4 +1,4 @@
-import { askMode, readAskedQuestion } from '@visor/shared/agents/ask-question';
+import { openQuestion } from '@visor/shared/agents/ask-question';
 import type { Message } from '@visor/shared/types';
 
 import { capture } from '~/server/processes/capture';
@@ -40,26 +40,14 @@ export const askableCommand = (command: string) => {
   return only.words;
 };
 
-const argumentsOf = (call: Message) => {
-  try {
-    const input: unknown = JSON.parse(call.toolArguments ?? '');
-
-    return input;
-  } catch {
-    return undefined;
-  }
-};
-
 export const openCommand = (messages: readonly Message[]) => {
-  const at = messages.findLastIndex(
-    (message) => askMode(message) === 'waiting' && message.toolPhase === 'call',
-  );
-
+  const asked = openQuestion(messages);
+  const at = messages.findIndex((message) => message.id === asked?.id);
   const call = messages[at];
 
-  if (!call) return undefined;
+  if (!asked?.command || !call) return undefined;
 
-  const answeredOnlyByReports = messages
+  const untouched = messages
     .slice(at + 1)
     .every(
       (message) =>
@@ -69,7 +57,7 @@ export const openCommand = (messages: readonly Message[]) => {
         (message.toolCallId === call.toolCallId && !message.error),
     );
 
-  return answeredOnlyByReports ? readAskedQuestion(argumentsOf(call))?.command : undefined;
+  return untouched ? asked.command : undefined;
 };
 
 const OUTPUT_LIMIT = 4000;

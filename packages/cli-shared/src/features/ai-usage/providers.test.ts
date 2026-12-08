@@ -13,7 +13,6 @@ let claudeCodeLogin = true;
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
   getClaudeKeychainToken: async () => null,
   readClaudeCodeFileToken: () => null,
-  refreshClaudeKeychainToken: async () => null,
   claudeCodeLoginAvailable: () => claudeCodeLogin,
 }));
 

@@ -5,15 +5,15 @@ import type { FrameChat } from '@visor/shared/frame/frame';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HomeWeather } from '@visor/shared/integrations/home-assistant';
 import type { LinkView } from '@visor/shared/link/link';
-import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import type { Message } from '@visor/shared/types';
 
 import { readActiveTheme } from '~/server/appearance/appearance';
-import { machineTimeZone } from '~/server/chats/day-chats';
 import type { SecretRows } from '~/server/database/secret-rows';
+import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 import { snoozeConversation } from '~/server/notices/cleared';
 import type { NoticeContext } from '~/server/notices/context';
 import type { SettingsRepository } from '~/server/settings/repository';
+import { machineTimeZone } from '~/server/time/local-day';
 import type { TodoActions } from '~/server/todos/actions';
 
 import type { FrameAuthoritiesSource } from './authorities';

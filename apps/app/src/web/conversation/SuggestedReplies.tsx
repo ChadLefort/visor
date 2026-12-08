@@ -1,12 +1,12 @@
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import type { SuggestedReplies as Suggestions } from '@visor/shared/composer/suggested-replies';
 import type { Message, TicketStatus } from '@visor/shared/types';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Reply, X } from 'lucide-react';
 import type * as React from 'react';
 import { useId, useState } from 'react';
-import { Toolbar } from 'react-aria-components';
+import { Button, Toolbar } from 'react-aria-components';
 
 import type { useComposerDraft } from './composer/useComposerDraft';
 import './assets/suggested-replies.css';

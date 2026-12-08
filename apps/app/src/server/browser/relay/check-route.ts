@@ -1,5 +1,6 @@
-import { PANE_CHECK_PATH, paneCheckPathNonce } from '@visor/shared/browser/browser-pane-check';
 import { Hono } from 'hono';
+
+import { PANE_CHECK_PATH, paneCheckPathNonce } from './pane-check';
 
 /**
  * Where the backend sends a pane to tell which view it is. It answers every well-formed nonce the

@@ -1,7 +1,7 @@
 import { commentLocation } from '@visor/editor/comments/review';
-import { Button } from '@visor/ui/controls/controls';
 import { Send, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 import type { ReviewDraftState } from '~/web/shared/review/draft';

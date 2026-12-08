@@ -27,6 +27,23 @@ export const SPLIT_BRIEF_LIMIT = 8000;
 
 const LineIdSchema = z.string().check(z.regex(/^[a-z0-9-]{1,40}$/));
 
+const slug = (title: string) =>
+  title
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
+    .slice(0, 34)
+    .replace(/-+$/, '') || 'part';
+
+export const lineIdFor = (title: string, taken: ReadonlySet<string>) => {
+  const base = slug(title);
+  let id = base;
+
+  for (let count = 2; taken.has(id); count++) id = `${base}-${count}`;
+
+  return id;
+};
+
 const oneLine = (max: number, empty: string) =>
   z.string().check(
     z.trim(),

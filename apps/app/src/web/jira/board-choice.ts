@@ -4,6 +4,8 @@ import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
+import { boardKey } from './board-shape';
+
 const BoardChoiceSchema = z.object({
   current: z.nullable(PositiveIdSchema),
   recent: z.array(PositiveIdSchema),
@@ -32,14 +34,11 @@ export const useBoardChoice = () => useStore(boardChoice, (state) => state.curre
 
 export const useRecentBoards = () => useStore(boardChoice, (state) => state.recent);
 
-// The built-in board isn't from Jira, so it has no id of its own.
-const backlogKey = ({ id }: JiraBoard) => (id === undefined ? 'built-in' : String(id));
-
 export const useBacklogShown = (board: JiraBoard) =>
-  useStore(boardChoice, (state) => state.backlogs.includes(backlogKey(board)));
+  useStore(boardChoice, (state) => state.backlogs.includes(boardKey(board)));
 
 export const showBacklog = (board: JiraBoard, shown: boolean) => {
-  const key = backlogKey(board);
+  const key = boardKey(board);
   const others = latest(boardChoice).backlogs.filter((item) => item !== key);
 
   boardChoice.setState({ backlogs: shown ? [key, ...others].slice(0, BACKLOGS) : others });

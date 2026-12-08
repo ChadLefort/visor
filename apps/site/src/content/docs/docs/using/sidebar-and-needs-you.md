@@ -132,6 +132,8 @@ Visor auto-archives finished work once per trigger, skipping pinned items, activ
 - Ticketless chats whose pull request merges on GitHub.
 - Clean [cron runs](/docs/using/bot/#schedule-a-cron).
 
+Visor checks Jira tickets and pull requests from an open browser or desktop window, with the Jira view on for tickets and the GitHub view on for pull requests (see [Settings, Sidebar](/docs/settings/settings/#sidebar)). Until such a window opens, those chats stay where they are.
+
 Archiving does not delete chats; [chat cleanup](/docs/settings/settings/#chat-cleanup) handles retention normally.
 
 ## Search conversations

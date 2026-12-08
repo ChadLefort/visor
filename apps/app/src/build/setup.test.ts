@@ -1,5 +1,7 @@
 import { expect, it } from 'bun:test';
 
+import { parse } from 'plist';
+
 import { launchAgent, parseSetupArguments, systemdUnit } from './setup';
 
 it('reads service, hostname and skip flags, and rejects anything else', () => {
@@ -48,10 +50,18 @@ it('keeps the detached backend alive under launchd and escapes paths', () => {
     '/Users/me/B&B/.bun/bin/bun',
   );
 
-  expect(plist).toContain('<key>AbandonProcessGroup</key>\n  <true/>');
-  expect(plist).toContain('<string>/Users/me/B&amp;B/.bun/bin/bun</string>\n  </array>');
-  expect(plist).toContain('<string>/Users/me/R&amp;D/visor</string>');
-  expect(plist).toContain('start &amp;&amp; "$0" src/server/local-backend/cli.ts share');
+  expect(parse(plist)).toEqual({
+    Label: 'dev.visor.backend',
+    ProgramArguments: [
+      '/bin/sh',
+      '-c',
+      '"$0" src/server/local-backend/cli.ts start && "$0" src/server/local-backend/cli.ts share --hostname visor.local',
+      '/Users/me/B&B/.bun/bin/bun',
+    ],
+    WorkingDirectory: '/Users/me/R&D/visor',
+    RunAtLoad: true,
+    AbandonProcessGroup: true,
+    StandardErrorPath: '/Users/me/log',
+  });
   expect(plist).not.toContain('R&D');
-  expect(plist).not.toContain('B&B');
 });

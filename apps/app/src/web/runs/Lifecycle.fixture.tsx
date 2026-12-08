@@ -1,8 +1,7 @@
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Stage, Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { createRoot } from 'react-dom/client';
-
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';

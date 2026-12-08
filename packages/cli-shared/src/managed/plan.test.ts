@@ -56,6 +56,24 @@ describe('package manager detection', () => {
     expect(getInstallCommand(cwd)).toEqual({ command: 'pnpm', args: ['install'], manager: 'pnpm' });
   });
 
+  it.each([
+    [undefined, 'yarn.lock', ['install', '--frozen-lockfile']],
+    ['yarn@1.22.22', 'yarn.lock', ['install', '--frozen-lockfile']],
+    ['yarn@4.0.0', 'yarn.lock', ['install', '--immutable']],
+    ['pnpm@10.0.0', 'yarn.lock', ['install']],
+    [undefined, 'package-lock.json', ['ci']],
+  ] as const)(
+    'with packageManager %p and %s, a frozen install runs %p',
+    (packageManager, lockfile, args) => {
+      const cwd = createTempDir();
+
+      writeFileSync(join(cwd, 'package.json'), JSON.stringify({ packageManager }));
+      writeFileSync(join(cwd, lockfile), '');
+
+      expect(getInstallCommand(cwd, { frozen: true }).args).toEqual([...args]);
+    },
+  );
+
   it('detects the workspace package manager from a nested package', () => {
     const cwd = createTempDir();
     const packageDirectory = join(cwd, 'packages', 'ui');

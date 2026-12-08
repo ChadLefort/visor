@@ -4,6 +4,7 @@ import com.visor.frame.data.Entity
 import com.visor.frame.data.EntityKind
 import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Instants
+import com.visor.frame.generated.FrameWire
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -100,9 +101,10 @@ object Speakers {
     return if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:$rest" else "$minutes:$rest"
   }
 
-  private val REPEATS = listOf("off", "all", "one")
-
-  fun nextRepeat(repeat: String?): String = REPEATS[(REPEATS.indexOf(repeat ?: "off").coerceAtLeast(0) + 1) % REPEATS.size]
+  fun nextRepeat(repeat: String?): String {
+    val repeats = FrameWire.MEDIA_REPEATS
+    return repeats[(repeats.indexOf(repeat ?: "off").coerceAtLeast(0) + 1) % repeats.size]
+  }
 
   fun line(room: String?, entity: Entity, state: String): String? {
     val doing = entity.mediaSource?.takeIf { state == "playing" || state == "paused" }?.let { "$state from $it" }

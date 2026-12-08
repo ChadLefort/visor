@@ -42,8 +42,6 @@ export const JiraColumnSchema = z.object({
   statuses: z.array(JiraBoardStatusSchema).check(z.maxLength(30)),
 });
 
-export type JiraColumn = z.infer<typeof JiraColumnSchema>;
-
 export const JiraBoardSchema = z
   .object({
     /** Jira's id for the board; the built-in board isn't read from Jira and has none. */

@@ -1,10 +1,19 @@
 import type { GitAction } from '@visor/shared/git/git';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { Cherry, Combine, FastForward, GitCompareArrows, GitMerge, Upload } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC } from 'react';
-import { Dialog, Form, Heading, Menu, MenuItem, Popover, TextField } from 'react-aria-components';
+import {
+  Button,
+  Dialog,
+  Form,
+  Heading,
+  Menu,
+  MenuItem,
+  Popover,
+  TextField,
+} from 'react-aria-components';
 
 import { actionVerb, insteadOf } from './action-names';
 import { PreviewBody } from './GitDialogs';

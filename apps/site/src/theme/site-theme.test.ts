@@ -1,0 +1,80 @@
+import { afterEach, expect, it } from 'bun:test';
+
+import { memoryStorage } from '@visor/testing/memory-storage.fixture';
+import { themeCache } from '@visor/ui/themes/cache';
+
+import { chosenTheme, siteTheme, siteThemeScript } from './site-theme';
+
+memoryStorage();
+
+afterEach(() => {
+  for (const name of ['window', 'document', 'CSSStyleSheet', 'matchMedia']) {
+    Reflect.deleteProperty(globalThis, name);
+  }
+});
+
+const page = (systemDark: boolean) => {
+  const replaced: string[] = [];
+
+  const document = {
+    adoptedStyleSheets: [] as unknown[],
+    documentElement: { dataset: {} as DOMStringMap },
+  };
+
+  Object.assign(globalThis, {
+    window: Object.create(null),
+    document,
+    matchMedia: () => ({ matches: systemDark }),
+    CSSStyleSheet: class {
+      replaceSync(css: string) {
+        replaced.push(css);
+      }
+    },
+  });
+
+  return { replaced, dataset: document.documentElement.dataset };
+};
+
+it('draws Auto in One Dark on a dark system and GitHub Light on a light one', () => {
+  expect(chosenTheme('auto', true).id).toBe('one-dark');
+  expect(chosenTheme('auto', false).id).toBe('github-light');
+  expect(chosenTheme('dracula', false).id).toBe('dracula');
+});
+
+it("paints Auto in the system's theme, not the one cached last time", () => {
+  siteTheme.setState({ id: 'auto' });
+  themeCache.setState({ css: ':root{--bg-solid:#000}' });
+
+  const { replaced, dataset } = page(false);
+
+  new Function(siteThemeScript)();
+
+  expect(dataset.siteTheme).toBe('github-light');
+  expect(replaced).toHaveLength(1);
+  expect(replaced[0]).toContain('color-scheme:light');
+});
+
+it('paints any other choice from the cache and names it', () => {
+  siteTheme.setState({ id: 'dracula' });
+  themeCache.setState({ css: ':root{--bg-solid:#191a21}' });
+
+  const { replaced, dataset } = page(false);
+
+  new Function(siteThemeScript)();
+
+  expect(dataset.siteTheme).toBe('dracula');
+  expect(replaced).toEqual([':root{--bg-solid:#191a21}']);
+});
+
+it("names One Dark for a stored theme it doesn't know", () => {
+  localStorage.setItem(
+    'visor:site:theme',
+    JSON.stringify({ state: { id: 'retired' }, version: 1 }),
+  );
+
+  const { dataset } = page(true);
+
+  new Function(siteThemeScript)();
+
+  expect(dataset.siteTheme).toBe('one-dark');
+});

@@ -1,18 +1,15 @@
 import { useState } from 'react';
 import type { FC } from 'react';
 
+import { initialsOf } from './initials';
+
 export const Initials: FC<{ name: string; size?: number }> = ({ name, size }) => (
   <span
     className="avatar-initials"
     aria-hidden="true"
     style={size ? { width: size, height: size } : undefined}
   >
-    {name
-      .split(/[\s._-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join('') || '?'}
+    {initialsOf(name) || '?'}
   </span>
 );
 

@@ -1,17 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { LinkMember } from '@visor/shared/link/link';
-import {
-  LinkedRepositoryRequestSchema,
-  LinkedRunBundleRequestSchema,
-  LinkedRunRequestSchema,
-} from '@visor/shared/link/linked-runs';
-import type {
-  LinkedRunBundleRequest,
-  LinkedRunLook,
-  LinkedRunReply,
-  LinkedRunRequest,
-} from '@visor/shared/link/linked-runs';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -26,8 +15,8 @@ import {
 import { json } from '~/lib/http/response.server';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { projectWorkflowOf } from '~/server/chats/projects';
-import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { StartChat } from '~/server/chats/start-chat-tool';
+import { repositoryIdentity } from '~/server/git/repository-identity';
 import { captureGit } from '~/server/processes/git';
 import { BoardDoc, ItemDoc, requireItem, ticketId } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -36,6 +25,17 @@ import type { Engine } from '~/server/workflow/engine';
 import { createCloner } from './clone';
 import { runKey } from './documents';
 import { execBundle } from './exec';
+import {
+  LinkedRepositoryRequestSchema,
+  LinkedRunBundleRequestSchema,
+  LinkedRunRequestSchema,
+} from './linked-runs';
+import type {
+  LinkedRunBundleRequest,
+  LinkedRunLook,
+  LinkedRunReply,
+  LinkedRunRequest,
+} from './linked-runs';
 import { movingBundle } from './move-bundle';
 import { plainReason } from './peer-carry';
 import { createPeerExec } from './peer-exec';
@@ -57,6 +57,7 @@ export type PeerRunDependencies = {
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
   readRun: (key: string) => Promise<RunRead | null>;
+  noteRunState: (key: string, state: RunState) => Promise<void>;
   fetchBundle: FetchBundle;
   temp: string;
   removeConversation?: (key: string) => Promise<unknown>;
@@ -280,16 +281,6 @@ const headOf = async (item: StoredItem) => {
   return code === 0 ? stdout.trim() : undefined;
 };
 
-const noteState = async (dependencies: PeerRunDependencies, key: string, state: RunState) => {
-  const conversation = await dependencies.engine().conversationFor(key);
-
-  await conversation.commit(async (tx) => {
-    const item = await requireItem(tx, conversation.id);
-
-    if (item.runOf && item.runOf.state !== state) item.runOf.state = state;
-  }, dependencies.context);
-};
-
 const dirtyAt = async (item: StoredItem) => {
   if (!item.workspace) return false;
 
@@ -309,7 +300,7 @@ const look = async (dependencies: PeerRunDependencies, key: string, item: Stored
   const seen = lookOf(read, workflowLookup({ ...settings, orchestrator: true }));
   const head = await headOf(item);
 
-  await noteState(dependencies, key, seen.state);
+  await dependencies.noteRunState(key, seen.state);
 
   const answer: LinkedRunLook = {
     state: seen.state,

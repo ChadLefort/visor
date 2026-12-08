@@ -7,7 +7,7 @@ import {
 } from '@visor/shared/auth/auth';
 import type { PasskeySummary } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
@@ -15,7 +15,7 @@ import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Fingerprint, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Form, Label, Link, TextField } from 'react-aria-components';
+import { Button, Form, Label, Link, TextField } from 'react-aria-components';
 
 import {
   browserOrigin,

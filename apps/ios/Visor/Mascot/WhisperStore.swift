@@ -12,13 +12,15 @@ final class WhisperStore {
   }
 
   static let shared = WhisperStore()
+  private static let engineKey = "dictationEngine"
+  private static let modelKey = "whisperModel"
 
   var engine: DictationEngine {
-    didSet { UserDefaults.standard.set(engine.rawValue, forKey: AppPreferences.dictationEngine) }
+    didSet { UserDefaults.standard.set(engine.rawValue, forKey: Self.engineKey) }
   }
 
   var selectedModelId: String {
-    didSet { UserDefaults.standard.set(selectedModelId, forKey: AppPreferences.whisperModel) }
+    didSet { UserDefaults.standard.set(selectedModelId, forKey: Self.modelKey) }
   }
 
   private(set) var installed: Set<String> = []
@@ -29,10 +31,10 @@ final class WhisperStore {
   @ObservationIgnored private var downloads: [String: ModelDownload] = [:]
 
   init() {
-    let savedEngine = UserDefaults.standard.string(forKey: AppPreferences.dictationEngine)
+    let savedEngine = UserDefaults.standard.string(forKey: Self.engineKey)
 
     engine = savedEngine.flatMap(DictationEngine.init(rawValue:)) ?? .apple
-    selectedModelId = UserDefaults.standard.string(forKey: AppPreferences.whisperModel) ?? WhisperModel.defaultId
+    selectedModelId = UserDefaults.standard.string(forKey: Self.modelKey) ?? WhisperModel.defaultId
     refreshInstalled()
   }
 

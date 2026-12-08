@@ -1,9 +1,9 @@
+import { statusStage } from '@visor/shared/jira/jira-boards';
 import type { JiraStatusCategory } from '@visor/shared/jira/jira-panel';
 import type { FC } from 'react';
 
 import { StatusMark } from '~/web/shared/StatusMark';
 
-import { statusStage } from './status';
 import { useJiraBoard } from './useJiraBoard';
 
 type JiraStatusProps = { status: string; category?: JiraStatusCategory };

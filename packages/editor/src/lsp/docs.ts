@@ -61,19 +61,17 @@ export const sanitizeDocs = (html: string) => {
 
 const fenceLanguage = (code: Element) => /language-(\S+)/.exec(code.className)?.[1];
 
-export const renderDocs = async (view: EditorView, html: string) => {
+export const renderDocs = (view: EditorView, html: string) => {
   const dom = docsBox();
 
   dom.innerHTML = html;
 
-  await Promise.all(
-    [...dom.querySelectorAll('pre code')].map((code) => {
-      // Line breaks can come as tags, depending on which way the Markdown went.
-      for (const br of code.querySelectorAll('br')) br.replaceWith('\n');
+  for (const code of dom.querySelectorAll('pre code')) {
+    // Line breaks can come as tags, depending on which way the Markdown went.
+    for (const br of code.querySelectorAll('br')) br.replaceWith('\n');
 
-      return colorCode(view, code, fenceLanguage(code));
-    }),
-  );
+    void colorCode(view, code, fenceLanguage(code));
+  }
 
   return dom;
 };

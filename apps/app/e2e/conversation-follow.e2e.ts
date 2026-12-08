@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import * as z from 'zod/mini';
 
-import { expect, test, visit } from './demo.fixture';
+import { demoWrite, expect, test, visit } from './demo.fixture';
 
 // A chat follows its reply to the bottom as it streams, through everything that grows under it,
 // until the owner scrolls back to read. Each test starts a chat of its own on the demo, whose
@@ -11,19 +11,14 @@ const LONG = 'Explain it at length.';
 
 const ChatSchema = z.object({ key: z.string() });
 
-const startChat = async (
-  request: APIRequestContext,
-  origin: string,
-  content: string,
-  directory: string,
-) => {
-  const response = await request.post('/api/chats', {
-    // Writes need the app's own origin.
-    headers: { origin },
-    data: { content, mode: 'folder', folder: directory },
-  });
-
-  expect(response.status(), 'POST /api/chats').toBe(201);
+const startChat = async (request: APIRequestContext, content: string, directory: string) => {
+  const response = await demoWrite(
+    request,
+    'POST',
+    '/api/chats',
+    { content, mode: 'folder', folder: directory },
+    201,
+  );
 
   return ChatSchema.parse(await response.json()).key;
 };
@@ -102,13 +97,10 @@ const pinnedThroughout = async (page: Page) => {
 const openChat = async (
   page: Page,
   request: APIRequestContext,
-  baseURL: string | undefined,
   repository: string,
   first: string,
 ) => {
-  if (!baseURL) throw new Error('The e2e project has no baseURL.');
-
-  const key = await startChat(request, baseURL, first, repository);
+  const key = await startChat(request, first, repository);
 
   await visit(page, `/chat/${key}`);
   await expect(transcript(page)).toBeVisible();
@@ -138,10 +130,9 @@ for (const phone of [false, true]) {
     test('a long streamed reply stays pinned to the bottom throughout', async ({
       page,
       request,
-      baseURL,
       demo,
     }) => {
-      await openChat(page, request, baseURL, demo.repository, 'Draft a short note for the team.');
+      await openChat(page, request, demo.repository, 'Draft a short note for the team.');
       await expect(panel(page).getByText('Want it shorter, or grouped by area?')).toBeVisible();
       await watch(page);
       await send(page, LONG);
@@ -164,10 +155,9 @@ for (const phone of [false, true]) {
     test("a ticket chat's tool cards, links and artifact keep it pinned", async ({
       page,
       request,
-      baseURL,
       demo,
     }) => {
-      await openChat(page, request, baseURL, demo.repository, 'Look at TEST-428 for me.');
+      await openChat(page, request, demo.repository, 'Look at TEST-428 for me.');
       await watch(page);
       await expect(panel(page).getByText('Reading the login code.')).toBeVisible();
       await nudge(page);
@@ -179,10 +169,9 @@ for (const phone of [false, true]) {
     test('scrolling back stops following; Jump to latest resumes it', async ({
       page,
       request,
-      baseURL,
       demo,
     }) => {
-      await openChat(page, request, baseURL, demo.repository, 'Draft a short note for the team.');
+      await openChat(page, request, demo.repository, 'Draft a short note for the team.');
       await expect(panel(page).getByText('Want it shorter, or grouped by area?')).toBeVisible();
       await send(page, LONG);
       await step(page, 3);

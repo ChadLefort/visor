@@ -1,9 +1,8 @@
 import { Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
-import { DialogTrigger } from 'react-aria-components';
+import { Button, DialogTrigger } from 'react-aria-components';
 
 import { ResponsivePopover } from '../responsive/ResponsivePopover';
-import { Button } from './controls';
 import './assets/property-chip.css';
 
 type PropertyChipProps = {

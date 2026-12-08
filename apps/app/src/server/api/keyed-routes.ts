@@ -1,10 +1,10 @@
 import { EXTENSION_LINK_PATH } from '@visor/shared/browser/browser-extension';
-import { PANE_LINK_PATH } from '@visor/shared/browser/browser-pane-relay';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createExtensionLinkedRoutes } from '~/server/browser-extension/linked-route';
 import { createPaneLinkedRoutes } from '~/server/browser/relay/host-route';
+import { PANE_LINK_PATH } from '~/server/browser/relay/pane-relay';
 import { createVoiceRoutes } from '~/server/home-assistant/route';
 import { createHomepageStatusRoutes } from '~/server/homepage/route';
 import { createLinkedServerRoutes } from '~/server/link/keyed-route';

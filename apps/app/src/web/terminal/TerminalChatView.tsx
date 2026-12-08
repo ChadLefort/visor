@@ -5,6 +5,7 @@ import { parseModelReferenceParts } from '@visor/shared/models/model-preferences
 import {
   modelPickerCommand,
   modelSwitchCommand,
+  resumePickerCommand,
   resumeSessionCommand,
   TERMINAL_CHAT_COMMANDS,
   TERMINAL_CHAT_LIMITS,
@@ -17,14 +18,15 @@ import type {
   TerminalChatSnapshot,
   TerminalMenuItem,
 } from '@visor/shared/terminal/terminal-chat';
+import { modelReference } from '@visor/shared/types';
 import type { ModelOption } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';
 import { ArrowDown, Brain, Gauge } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject, SyntheticEvent } from 'react';
+import { Button } from 'react-aria-components';
 
 import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
@@ -42,15 +44,7 @@ import { ContextDetails, StatusDetails } from '~/web/runs/statusline/StatusDetai
 import '~/web/conversation/assets/outline.css';
 import '~/web/runs/assets/statusline.css';
 
-import {
-  sendTerminalMessage,
-  sendTerminalModelSwitch,
-  sendTerminalOpenModelPicker,
-  sendTerminalOpenResume,
-  sendTerminalPrompt,
-  sendTerminalResumeSession,
-  terminalComposerOptions,
-} from './api';
+import { sendTerminalMessage, sendTerminalPrompt, terminalComposerOptions } from './api';
 import type { ActiveTerminalChatHarness } from './api';
 import { earlierChatLimit, useChatHistory } from './chat-history';
 import { TerminalAgentSwitcher } from './TerminalAgentSwitcher';
@@ -84,7 +78,7 @@ const terminalModelPickerData = (
 
   const pushEntry = (entry: TerminalChatModel) => {
     const option = toModelOption(mark, entry);
-    const key = `${option.provider}\0${option.id}`;
+    const key = modelReference(option.provider, option.id);
 
     if (rawByKey.has(key)) return option;
 
@@ -112,9 +106,11 @@ const terminalModelPickerData = (
   return {
     models,
     selected,
-    resolveId: (option: ModelOption) =>
-      rawByKey.get(`${option.provider}\0${option.id}`) ??
-      (option.provider === mark ? option.id : `${option.provider}/${option.id}`),
+    resolveId: (option: ModelOption) => {
+      const key = modelReference(option.provider, option.id);
+
+      return rawByKey.get(key) ?? (option.provider === mark ? option.id : key);
+    },
   };
 };
 
@@ -611,7 +607,7 @@ const useTerminalChatActions = (
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The terminal's chat and harness streams push what typing changes.
   const switchModel = useMutation({
     retry: false,
-    mutationFn: (modelId: string) => sendTerminalModelSwitch(terminalId, activeHarness, modelId),
+    mutationFn: (command: string) => sendTerminalPrompt(terminalId, command),
     onError: (error) => {
       setPendingModel(undefined);
       toast.error("Couldn't switch model", { error });
@@ -628,7 +624,7 @@ const useTerminalChatActions = (
       : snapshot?.model;
 
   const openTerminalModel = () => {
-    void sendTerminalOpenModelPicker(terminalId, activeHarness).catch((error: unknown) =>
+    void sendTerminalPrompt(terminalId, modelPickerCommand(activeHarness)).catch((error: unknown) =>
       toast.error("Couldn't open model picker in terminal", { error }),
     );
     onSwitchToTerminal();
@@ -660,7 +656,9 @@ const useTerminalChatActions = (
     );
 
   const selectModel = (modelId: string) => {
-    if (!modelSwitchCommand(modelId, activeHarness)) {
+    const command = modelSwitchCommand(modelId, activeHarness);
+
+    if (!command) {
       openTerminalModel();
 
       return;
@@ -671,7 +669,7 @@ const useTerminalChatActions = (
         ? undefined
         : { target: modelId, from: snapshot?.model, sessionId: activeSessionId },
     );
-    switchModel.mutate(modelId);
+    switchModel.mutate(command);
   };
 
   return {
@@ -717,7 +715,7 @@ const useTerminalChatSession = (
   };
 
   const openTerminalResume = () => {
-    void sendTerminalOpenResume(terminalId, harness).catch((error: unknown) =>
+    void sendTerminalPrompt(terminalId, resumePickerCommand(harness)).catch((error: unknown) =>
       toast.error("Couldn't open session picker in terminal", { error }),
     );
     onSwitchToTerminal();
@@ -726,7 +724,9 @@ const useTerminalChatSession = (
   const selectSession = (nextId: string) => {
     if (nextId === snapshot?.sessionId) return;
 
-    if (!resumeSessionCommand(harness, nextId)) {
+    const command = resumeSessionCommand(harness, nextId);
+
+    if (!command) {
       openTerminalResume();
 
       return;
@@ -735,7 +735,7 @@ const useTerminalChatSession = (
     setSelectedSession(nextId);
     setSelectedAgent(undefined);
     setLimit(undefined);
-    void sendTerminalResumeSession(terminalId, harness, nextId).catch((error: unknown) =>
+    void sendTerminalPrompt(terminalId, command).catch((error: unknown) =>
       toast.error("Couldn't resume session in terminal", { error }),
     );
   };

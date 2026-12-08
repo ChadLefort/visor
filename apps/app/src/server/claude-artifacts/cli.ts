@@ -14,6 +14,8 @@ import { ClaudeArtifactSchema } from '@visor/shared/chats/artifacts';
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
 import { JsonObjectSchema } from '@visor/shared/wire';
 
+import { capture } from '~/server/processes/capture';
+
 import { DEFAULT_CLAUDE_ARTIFACT_TITLE, extractClaudeArtifacts } from './extract';
 import type { DetectedClaudeArtifact } from './extract';
 
@@ -64,10 +66,7 @@ export type ClaudeArtifactRunnerOptions = {
 };
 
 const DEFAULT_TIMEOUT_MS = 180_000;
-const KILL_GRACE_MS = 2000;
 const INLINE_CONTENT_BYTES = 128 * 1024;
-const MAX_OUTPUT_BYTES = 4_000_000;
-const MAX_STDERR_BYTES = 32_768;
 const MAX_ERROR_TAIL = 400;
 const MAX_TURNS = 8;
 
@@ -414,48 +413,6 @@ const tail = (text: string) => {
   return trimmed.length > MAX_ERROR_TAIL ? `…${trimmed.slice(-MAX_ERROR_TAIL)}` : trimmed;
 };
 
-const readCapped = async (stream: ReadableStream<Uint8Array>, limit: number) => {
-  const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let text = '';
-
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-
-      if (done) break;
-
-      text += decoder.decode(value, { stream: true });
-
-      if (text.length > limit) text = text.slice(-limit);
-    }
-
-    text += decoder.decode();
-
-    return text.length > limit ? text.slice(-limit) : text;
-  } finally {
-    reader.releaseLock();
-  }
-};
-
-const terminate = (child: ReturnType<typeof Bun.spawn>) => {
-  try {
-    child.kill('SIGTERM');
-  } catch {
-    return;
-  }
-
-  const hardKill = setTimeout(() => {
-    try {
-      child.kill('SIGKILL');
-    } catch {
-      // The subprocess already exited before SIGKILL ran.
-    }
-  }, KILL_GRACE_MS);
-
-  hardKill.unref();
-};
-
 const runClaudeCli: ClaudeCliRunner = async ({
   command,
   args,
@@ -467,45 +424,21 @@ const runClaudeCli: ClaudeCliRunner = async ({
 }) => {
   signal?.throwIfAborted();
 
-  const child = Bun.spawn([command, ...args], {
+  const deadline = AbortSignal.timeout(timeoutMs);
+
+  const { code, stdout, stderr } = await capture([command, ...args], {
     cwd,
     env,
-    stdin: 'pipe',
-    stdout: 'pipe',
-    stderr: 'pipe',
+    input: stdin,
+    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
   });
 
-  let timedOut = false;
-
-  const onAbort = () => terminate(child);
-
-  signal?.addEventListener('abort', onAbort, { once: true });
-
-  const timer = setTimeout(() => {
-    timedOut = true;
-    terminate(child);
-  }, timeoutMs);
-
-  timer.unref();
-
-  try {
-    const stdoutPromise = readCapped(child.stdout, MAX_OUTPUT_BYTES);
-    const stderrPromise = readCapped(child.stderr, MAX_STDERR_BYTES);
-
-    try {
-      await child.stdin.write(stdin);
-      await child.stdin.end();
-    } catch {
-      // Closing stdin can raise EPIPE if `claude` exits before consuming the prompt.
-    }
-
-    const [stdout, stderr, code] = await Promise.all([stdoutPromise, stderrPromise, child.exited]);
-
-    return { code, stdout, stderr, ...(timedOut ? { timedOut: true } : {}) };
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', onAbort);
-  }
+  return {
+    code,
+    stdout,
+    stderr,
+    ...(deadline.aborted && !signal?.aborted ? { timedOut: true } : {}),
+  };
 };
 
 export const publishClaudeArtifact = async (

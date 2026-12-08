@@ -1,7 +1,7 @@
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
-import { Button } from '@visor/ui/controls/controls';
 import { RotateCcw } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useRerunSetup } from '~/web/settings/rerun-setup';
 

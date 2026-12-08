@@ -95,15 +95,3 @@ public struct SnapshotPatch<Item: Decodable & Sendable>: Decodable, Sendable {
     return value
   }
 }
-
-public func applyPatch(
-  _ base: [String: JSONValue], _ patch: SnapshotPatch<JSONValue>, split: String
-) -> [String: JSONValue]? {
-  guard
-    case .array(let list) = base[split], let list = patch.list(list), var value = patch.fields(base, split: split)
-  else { return nil }
-
-  if !patch.unset.contains(split) { value[split] = .array(list) }
-
-  return value
-}

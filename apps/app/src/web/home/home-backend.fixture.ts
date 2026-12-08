@@ -1,5 +1,6 @@
 import type { FrameForecast } from '@visor/shared/frame/frame';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { HomeCard } from '@visor/shared/home/home-cards';
 import type { ServerCard, ServersOverview } from '@visor/shared/integrations/beszel';
 import type { LinkedNow } from '@visor/shared/link/link';
@@ -11,7 +12,6 @@ import type { Ticket } from '@visor/shared/types';
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { answerNeeds } from '~/web/tickets/needs-backend.fixture';
 import { todo } from '~/web/todos/todo.fixture';
 

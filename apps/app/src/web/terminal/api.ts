@@ -1,15 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import {
-  modelPickerCommand,
-  modelSwitchCommand,
-  resumePickerCommand,
-  resumeSessionCommand,
-} from '@visor/shared/terminal/terminal-chat';
-import type {
-  TerminalChatHarness,
-  TerminalChatKeyStep,
-  TerminalChatSent,
-} from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatKeyStep, TerminalChatSent } from '@visor/shared/terminal/terminal-chat';
 import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -82,29 +72,3 @@ export const sendTerminalPrompt = (id: string, text: string) =>
 
 export const sendTerminalMessage = (id: string, text: string) =>
   sendTerminalKeySteps(id, promptSteps(text), { text, images: 0 });
-
-export const sendTerminalModelSwitch = (
-  id: string,
-  harness: TerminalChatHarness | null,
-  modelId: string,
-) => {
-  const command = modelSwitchCommand(modelId, harness);
-
-  return command ? sendTerminalPrompt(id, command) : Promise.resolve();
-};
-
-export const sendTerminalOpenModelPicker = (id: string, harness: TerminalChatHarness | null) =>
-  sendTerminalPrompt(id, modelPickerCommand(harness));
-
-export const sendTerminalResumeSession = (
-  id: string,
-  harness: TerminalChatHarness | null,
-  sessionId: string,
-) => {
-  const command = resumeSessionCommand(harness, sessionId);
-
-  return command ? sendTerminalPrompt(id, command) : Promise.resolve();
-};
-
-export const sendTerminalOpenResume = (id: string, harness: TerminalChatHarness | null = null) =>
-  sendTerminalPrompt(id, resumePickerCommand(harness));

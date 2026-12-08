@@ -278,7 +278,7 @@ export const META = {
     TextField: 'packages/ui/src/assets/styles/components.css',
     Select: 'packages/ui/src/assets/styles/components.css',
     Switch: 'packages/ui/src/assets/styles/components.css',
-    Checkbox: 'apps/app/src/web/settings/assets/checkbox.css',
+    Checkbox: 'packages/ui/src/controls/assets/checkbox.css',
     Badge: 'packages/ui/src/assets/styles/components.css',
     PropertyChip: 'packages/ui/src/controls/PropertyChip.tsx',
     Tooltip: 'packages/ui/src/controls/controls.tsx',

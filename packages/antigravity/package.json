@@ -7,7 +7,6 @@
     "./fake-turn": "./src/fake-turn.fixture.ts",
     "./live": "./src/live.ts",
     "./provider": "./src/provider.ts",
-    "./relay": "./src/relay.ts",
     "./turn": "./src/turn.ts",
     "./turn-tool": "./src/turn-tool.ts",
     "./usage": "./src/usage.ts"

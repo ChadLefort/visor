@@ -7,6 +7,7 @@ import type { AgentSettings } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 
 import { ARCHIVED_KEY } from '~/web/archive/archive';
+import { CALENDAR_KEY } from '~/web/calendar/hooks';
 import { conversation, conversations, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { invalidatePlanning } from '~/web/planning/queries';
@@ -25,6 +26,7 @@ export type NewChat = {
     linkedTickets?: { key: string; summary?: string }[];
     pullRequest?: string;
     pullRequests?: string[];
+    guidedReview?: string;
   };
   planningSource?: PlanningSource;
   context?: string;
@@ -43,7 +45,7 @@ export const useCreateChat = (onCreated: (key: string) => void) => {
 
       if (input.planningSource) {
         await invalidatePlanning(client);
-        void client.invalidateQueries({ queryKey: ['calendar'] });
+        void client.invalidateQueries({ queryKey: CALENDAR_KEY });
       }
 
       onCreated(chat.key);

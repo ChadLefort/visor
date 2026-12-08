@@ -52,6 +52,7 @@ export const rememberBoard = (board: string, loaded: BoardShape) => {
   });
 };
 
+// The built-in board isn't from Jira, so it has no id of its own.
 export const boardKey = (board: JiraBoard) =>
   board.id === undefined ? 'built-in' : String(board.id);
 

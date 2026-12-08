@@ -17,8 +17,8 @@ import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { localDay } from '~/server/chats/day-chats';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { localDay, machineTimeZone } from '~/server/time/local-day';
 
 import type { Signal } from './signals';
 
@@ -50,7 +50,7 @@ export const HeartbeatDoc = defineDoc<HeartbeatState>({
 
 /** This machine's zone until the owner saves one from their browser. */
 const settingsOf = (state: HeartbeatState | undefined) =>
-  state?.settings ?? defaultHeartbeat(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  state?.settings ?? defaultHeartbeat(machineTimeZone());
 
 // A plain copy: nested values read inside a commit stop working once it settles.
 export const publicHeartbeat = (state: HeartbeatState | undefined, now: number): HeartbeatView => {

@@ -1,7 +1,7 @@
 import { framePath, FramePhotoChoicesSchema } from '@visor/shared/frame/frame';
 import type { FrameBrightness, FramePhotoChoice } from '@visor/shared/frame/frame';
 
-import { FrameRequestError, request, sendJson } from '../data/api';
+import { requestJson, sendJson } from '../data/api';
 import { showNotice, store as frameStore } from '../data/store';
 import type { FrameStore } from '../data/store';
 
@@ -20,15 +20,7 @@ export const changeBrightness = async (next: FrameBrightness, store: FrameStore 
   }
 };
 
-export const photoChoices = async () => {
-  const response = await request(framePath('photoSource'));
-
-  const parsed = FramePhotoChoicesSchema.safeParse(await response.json().catch(() => undefined));
-
-  if (!parsed.success) throw new FrameRequestError(response.status);
-
-  return parsed.data;
-};
+export const photoChoices = () => requestJson(framePath('photoSource'), FramePhotoChoicesSchema);
 
 export const choosePhotos = async (choice: FramePhotoChoice, store: FrameStore = frameStore) => {
   try {

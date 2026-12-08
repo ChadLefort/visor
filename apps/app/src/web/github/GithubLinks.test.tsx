@@ -3,9 +3,9 @@ import { expect, it } from 'bun:test';
 
 import { createRoute, Outlet } from '@tanstack/react-router';
 import { screen, waitFor, within } from '@testing-library/react';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 
 import { ResourceLinks } from '~/web/ci/ResourceLinks';
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { PullChecks } from './PullChecks';

@@ -62,7 +62,7 @@ const fixture = async (appearance?: { choose?: (theme: string) => Promise<Appear
     await rm(root, { recursive: true, force: true });
   });
 
-  const client = await connectBackend({ root, database });
+  const client = await connectBackend({ root });
 
   if (!client) throw new Error('The fixture backend is not answering.');
 

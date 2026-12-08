@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { EditProjectSchema } from '@visor/shared/projects/projects';
 import type { EditProjectDto } from '@visor/shared/projects/projects';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 const projectServer = (path = '/repos/site') => {

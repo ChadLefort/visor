@@ -7,7 +7,7 @@ import {
 import { MAX_PICK_HTML } from '@visor/shared/browser/browser-pick';
 
 import manifest from '../manifest.json';
-import { prepareDomCapture } from './capture/dom';
+import { prepareDomCapture, topFrameResult } from './capture/dom';
 import { installPicker } from './capture/picker';
 import { PickerResultSchema } from './capture/picker-result';
 import type { PickerResult } from './capture/picker-result';
@@ -160,14 +160,7 @@ const startPick = async (
       ],
     });
 
-    if (
-      results.length !== 1 ||
-      results[0]?.frameId !== 0 ||
-      results[0]?.documentId !== source.documentId
-    ) {
-      throw new Error('The source document changed. Try again.');
-    }
-
+    topFrameResult(results, source.documentId);
     await connections.assertCurrent(entry);
   } catch (error) {
     await connections.stopPicker(entry);

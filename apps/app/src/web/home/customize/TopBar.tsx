@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { Button } from '@visor/ui/controls/controls';
 import { ChevronLeft } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { SaveState } from '~/web/settings/frame/SaveState';
 import { changesTo, SETTING_CHANGES } from '~/web/settings/setting-changes';

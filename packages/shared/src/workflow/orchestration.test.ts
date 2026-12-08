@@ -6,11 +6,13 @@ import {
   chatRunWorkflows,
   defaultStopsAfter,
   laterStages,
+  lineIdFor,
   opensPullRequest,
   runWorkflows,
   stoppedAfter,
   stopStages,
 } from './orchestration';
+import lineIdCases from './split-line-ids.fixtures.json';
 import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from './workflow-config';
 import type { NamedWorkflow } from './workflow-config';
 
@@ -105,4 +107,8 @@ test('each workflow a run can follow names the stages it can stop after', () => 
     ['quiet', ['look', 'change', 'tidy']],
   ]);
   expect(workflows[1]?.stops[0]).toEqual({ id: 'plan', name: 'Plan' });
+});
+
+test.each(lineIdCases)('a part titled $title takes the id $id', ({ title, taken, id }) => {
+  expect(lineIdFor(title, new Set(taken))).toBe(id);
 });

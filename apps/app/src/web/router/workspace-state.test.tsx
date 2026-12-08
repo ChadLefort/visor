@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+
 import { isChatKey, movedItemView } from '~/web/router/workspace-state';
 
 it('a chat whose local task started is a ticket, and a ticket continued as a chat is a chat', () => {

@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { needPage } from '@visor/shared/needs-you/needs-you';
+import { needHref, needPage } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem, NeedsYouTarget } from '@visor/shared/needs-you/needs-you';
 
 import { switchInstance } from '~/web/instances/useInstances';
@@ -8,55 +8,8 @@ import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 export const useOpenTarget = (onNavigate?: () => void) => {
   const navigate = useNavigate();
 
-  const openModel = ({ view, label }: Extract<NeedsYouTarget, { kind: 'model' }>) => {
-    if (view === 'cron') return navigate({ to: '/bot', search: { q: label } });
-
-    if (view === 'heartbeat') return navigate({ to: '/bot/heartbeat' });
-
-    if (view === 'voice') return navigate({ to: '/bot/connectors' });
-
-    return navigate({
-      to: '/settings/$section',
-      params: { section: view === 'memory' ? 'memory' : 'models' },
-    });
-  };
-
-  const go = (target: NeedsYouTarget) => {
-    switch (target.kind) {
-      case 'jira':
-        return navigate({ to: '/jira/$key', params: { key: target.key } });
-      case 'pull': {
-        const [owner = '', repo = ''] = target.repository.split('/');
-
-        return navigate({
-          to: '/github/$owner/$repo/pull/$number',
-          params: { owner, repo, number: String(target.number) },
-          search: (previous) => ({ ...previous, tab: undefined }),
-        });
-      }
-      case 'todo':
-        return navigate({ to: '/todos', search: { todo: target.id } });
-      case 'model':
-        return openModel(target);
-      case 'server':
-        return navigate({ to: '/servers/$id', params: { id: target.id } });
-      case 'event':
-        return navigate({
-          to: '/calendar',
-          search: {
-            date: target.day,
-            ...{
-              pi: { event: target.id },
-              'home-assistant': { home: target.id },
-              google: { google: target.id },
-            }[target.source],
-          },
-        });
-    }
-  };
-
   return (target: NeedsYouTarget) => {
-    void go(target);
+    void navigate({ href: needHref(target) });
     onNavigate?.();
   };
 };

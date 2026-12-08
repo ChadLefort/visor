@@ -1,3 +1,4 @@
+import { createParser } from 'eventsource-parser';
 import * as z from 'zod/mini';
 
 import {
@@ -33,92 +34,6 @@ export const StreamOpenBatchSchema = z.object({
 export const StreamCloseBatchSchema = z.object({
   ids: z.array(ChannelIdSchema).check(z.minLength(1), z.maxLength(MAX_MULTIPLEX_CHANNELS)),
 });
-
-export const createSseParser = (onEvent: (event: string, data: string) => void) => {
-  let buffer = '';
-  let sawCarriageReturn = false;
-  let eventName = '';
-  let dataLines: string[] = [];
-
-  const flushEvent = () => {
-    if (dataLines.length > 0) {
-      onEvent(eventName || 'message', dataLines.join('\n'));
-    }
-
-    eventName = '';
-    dataLines = [];
-  };
-
-  const handleLine = (line: string) => {
-    if (line === '') {
-      flushEvent();
-
-      return;
-    }
-
-    if (line.startsWith(':')) {
-      return;
-    }
-
-    const colon = line.indexOf(':');
-    const field = colon === -1 ? line : line.slice(0, colon);
-    const raw = colon === -1 ? '' : line.slice(colon + 1);
-    const value = raw.startsWith(' ') ? raw.slice(1) : raw;
-
-    if (field === 'event') {
-      eventName = value;
-    } else if (field === 'data') {
-      dataLines.push(value);
-    }
-  };
-
-  const feed = (chunk: string) => {
-    let start = 0;
-
-    if (sawCarriageReturn) {
-      sawCarriageReturn = false;
-
-      if (chunk.startsWith('\n')) {
-        start = 1;
-      }
-    }
-
-    for (let index = start; index < chunk.length; index += 1) {
-      const char = chunk[index];
-
-      if (char !== '\n' && char !== '\r') {
-        continue;
-      }
-
-      handleLine(buffer + chunk.slice(start, index));
-      buffer = '';
-
-      if (char === '\r') {
-        if (index + 1 < chunk.length && chunk[index + 1] === '\n') {
-          index += 1;
-        } else if (index + 1 === chunk.length) {
-          sawCarriageReturn = true;
-        }
-      }
-
-      start = index + 1;
-    }
-
-    if (start < chunk.length) {
-      buffer += chunk.slice(start);
-    }
-  };
-
-  return {
-    feed,
-    finish: () => {
-      if (buffer.length > 0) {
-        handleLine(buffer);
-        buffer = '';
-      }
-    },
-  };
-};
 
 const forwardStreamHeaders = (source: Headers) => {
   const headers = new Headers(source);
@@ -158,7 +73,10 @@ const pumpSseResponse = async (
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
-  const parser = createSseParser(handlers.event);
+
+  const parser = createParser({
+    onEvent: ({ event = 'message', data }) => handlers.event(event, data),
+  });
 
   const stopReading = () => {
     void reader.cancel().catch(() => {});
@@ -176,16 +94,6 @@ const pumpSseResponse = async (
       }
 
       parser.feed(decoder.decode(read.value, { stream: true }));
-    }
-
-    if (handlers.active()) {
-      const tail = decoder.decode();
-
-      if (tail) {
-        parser.feed(tail);
-      }
-
-      parser.finish();
     }
   } finally {
     signal.removeEventListener('abort', stopReading);

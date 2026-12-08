@@ -1,5 +1,5 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { isChat, isIdleChat, stageNameOf } from '@visor/shared/types';
+import { isChat, isIdleChat, modelReference, stageNameOf } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { FolderGit2, Gauge, GitBranch } from 'lucide-react';
@@ -12,7 +12,6 @@ import { useAgentPicks, useModelCatalog } from '~/web/runs/model/queries';
 
 import { FastToggle } from '../model/FastToggle';
 import { ModelPicker } from '../model/ModelPicker';
-import { modelKey } from '../model/runtime-model';
 import { ThinkingPicker } from '../model/ThinkingPicker';
 import { AccountLimits } from './AccountLimits';
 import { contextColor, contextPercent } from './color';
@@ -177,7 +176,12 @@ const ModelGroup = ({
       marks={marks}
       isDisabled={disabled}
       onChange={(model) => {
-        if (modelKey(model) !== modelKey(agent.model)) picks.model(agent, model);
+        if (
+          modelReference(model.provider, model.id) !==
+          modelReference(agent.model.provider, agent.model.id)
+        ) {
+          picks.model(agent, model);
+        }
       }}
     />
     <ThinkingPicker

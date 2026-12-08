@@ -1,7 +1,7 @@
 import type { Connection } from '@visor/shared/integrations/connection';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
-import { Label, Text, TextField } from 'react-aria-components';
+import { Button, Label, Text, TextField } from 'react-aria-components';
 
 import { ConnectorSection } from './ConnectorSection';
 import type { ConnectorForm } from './ConnectorSection';

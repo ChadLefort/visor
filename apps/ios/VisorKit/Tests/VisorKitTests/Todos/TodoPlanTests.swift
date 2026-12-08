@@ -17,24 +17,53 @@ private func todo(_ fields: String, id: String = "t1") throws -> OwnerTodo {
   let due = try #require(ISO8601.date("2026-11-21T15:00:00Z"))
 
   #expect(
-    TodoRepeat.daily.schedule(due: due, zone: chicago, current: nil)
-      == CronSchedule.weekly(days: Array(0...6), times: ["09:00"]).json)
-  #expect(
     TodoRepeat.weekly.schedule(due: due, zone: chicago, current: nil)
       == CronSchedule.weekly(days: [6], times: ["09:00"]).json)
   #expect(
     TodoRepeat.monthly.schedule(due: due, zone: chicago, current: nil)
       == CronSchedule.monthly(day: 21, times: ["09:00"]).json)
-  #expect(TodoRepeat.never.schedule(due: due, zone: chicago, current: .null) == nil)
-  #expect(TodoRepeat.custom.schedule(due: due, zone: chicago, current: .string("kept")) == .string("kept"))
 }
 
-@Test func readsHowATodoRepeats() {
-  #expect(TodoRepeat(nil) == .never)
-  #expect(TodoRepeat(CronSchedule.weekly(days: Array(0...6), times: ["09:00"]).json) == .daily)
-  #expect(TodoRepeat(CronSchedule.weekly(days: [1, 3], times: ["09:00"]).json) == .weekly)
-  #expect(TodoRepeat(CronSchedule.monthly(day: 3, times: ["09:00"]).json) == .monthly)
-  #expect(TodoRepeat(CronSchedule.interval(every: 2, unit: .hours).json) == .custom)
+private struct RepeatCases: Decodable {
+  struct Case: Decodable {
+    let kind: String
+    let schedule: JSONValue?
+  }
+
+  struct Due: Decodable {
+    let weekday: Int
+    let day: Int
+    let time: String
+  }
+
+  struct Schedules: Decodable {
+    let due: Due
+    let current: JSONValue
+    let cases: [Case]
+  }
+
+  let kinds: [Case]
+  let schedules: Schedules
+}
+
+@Test func readsAndBuildsRepeatsLikeTypeScript() throws {
+  let cases = try sharedFixture("packages/shared/src/todos/todo-repeat.fixtures.json", as: RepeatCases.self)
+  let due = cases.schedules.due
+
+  try #require(!cases.kinds.isEmpty && !cases.schedules.cases.isEmpty)
+
+  for item in cases.kinds { #expect(TodoRepeat(item.schedule).rawValue == item.kind) }
+
+  for item in cases.schedules.cases {
+    let kind = try #require(TodoRepeat(rawValue: item.kind))
+
+    #expect(
+      kind.schedule(weekday: due.weekday, day: due.day, time: due.time, current: cases.schedules.current)
+        == item.schedule, "\(item.kind)")
+  }
+}
+
+@Test func picksTheDaysOfAWeeklyRepeat() {
   #expect(
     TodoRepeat.on([3, 1], CronSchedule.weekly(days: [6], times: ["09:00"]).json)
       == CronSchedule.weekly(days: [1, 3], times: ["09:00"]).json)

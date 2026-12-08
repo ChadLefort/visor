@@ -109,7 +109,7 @@ final class VoiceSession {
   func speak(
     _ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void
   ) async -> Bool {
-    guard AppPreferences.speaksReplies else { return false }
+    guard VoiceSettings.speaksReplies else { return false }
 
     let clip: VoiceClip
     let audio: Data

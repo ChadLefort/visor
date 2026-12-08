@@ -1,8 +1,8 @@
-import { Button } from '@visor/ui/controls/controls';
 import { toggleSection } from '@visor/ui/controls/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 type SectionToggleProps = {
   label: string;
@@ -21,6 +21,7 @@ export const SectionToggle: FC<SectionToggleProps> = ({
 }) => (
   <Button
     className="nav-heading ticket-heading-toggle"
+    data-list-toggle
     aria-expanded={!collapsed}
     aria-controls={controls}
     onPress={() => toggleSection(() => document.getElementById(controls), !collapsed, onToggle)}

@@ -3,12 +3,12 @@ import { expect, it } from 'bun:test';
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { Project } from '@visor/shared/types';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import type { DesktopBrowserBridge } from '~/desktop/interactions';
 import { fixtureEvent } from '~/web/calendar/event.fixture';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 import { todo } from '~/web/todos/todo.fixture';

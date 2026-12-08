@@ -1,9 +1,8 @@
 import type { GithubCheckState } from '@visor/shared/github/github';
-import { Button } from '@visor/ui/controls/controls';
 import { ChevronRight } from 'lucide-react';
 import type * as React from 'react';
 import { useState } from 'react';
-import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { CiStatusIcon } from './CiStatusIcon';
 

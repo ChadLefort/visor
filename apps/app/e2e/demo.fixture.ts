@@ -6,7 +6,7 @@ import { failIfTouched } from '@visor/testing/isolation/isolation';
 
 import { freezeClock } from './visual/capture.fixture';
 
-export const demoOrigin = () => {
+const demoOrigin = () => {
   const origin = process.env.VISOR_E2E_ORIGIN;
 
   if (!origin) throw new Error('No demo origin: run the tests with playwright.e2e.config.ts.');
@@ -28,19 +28,31 @@ export const readDashboard = async (request: APIRequestContext) =>
 export const readSettings = async (request: APIRequestContext) =>
   SettingsSnapshotSchema.parse(await readJson(request, '/api/settings'));
 
+// Writes need the app's own origin.
+export const demoWrite = async (
+  request: APIRequestContext,
+  method: 'POST' | 'PUT',
+  path: string,
+  data: unknown,
+  status = 200,
+) => {
+  const response = await request.fetch(path, { method, headers: { origin: demoOrigin() }, data });
+
+  expect(response.status(), `${method} ${path}`).toBe(status);
+
+  return response;
+};
+
 export const updateSettings = async (
   request: APIRequestContext,
   patch: Partial<Awaited<ReturnType<typeof readSettings>>['settings']>,
 ) => {
   const { revision, settings } = await readSettings(request);
 
-  const response = await request.put('/api/settings', {
-    // Writes need the app's own origin.
-    headers: { origin: demoOrigin() },
-    data: { revision, settings: { ...settings, ...patch } },
+  await demoWrite(request, 'PUT', '/api/settings', {
+    revision,
+    settings: { ...settings, ...patch },
   });
-
-  expect(response.status(), 'PUT /api/settings').toBe(200);
 };
 
 type Demo = {

@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { AGENT_DESKTOP } from '@visor/app/desktop/agent-desktop-pin';
 import release from '@visor/app/desktop/release.json';
 import { VOICES } from '@visor/app/src/server/speech/voices';
 import * as z from 'zod/mini';
 
+import { GHOSTTY_COMMIT } from '../ios/ghostty-pin';
 import { copyrightLines } from './licenses';
 import type { Flag, Licensed, Text } from './licenses';
 
@@ -126,18 +128,10 @@ const desktopRuntime = (root: string) => {
   ];
 };
 
-// Read from the stage's pin rather than imported, as the stage's module reaches the app's server code.
-const AGENT_DESKTOP_PIN = 'apps/app/desktop/agent-desktop.ts';
-
-const agentDesktop = (root: string) => {
-  const pin = readFileSync(join(root, AGENT_DESKTOP_PIN), 'utf8');
-  const version = /const AGENT_DESKTOP = \{\s*version: '([^']+)'/.exec(pin)?.[1];
-
-  if (!version) throw new Error(`${AGENT_DESKTOP_PIN} no longer pins agent-desktop's version.`);
-
-  return declare(root, {
+const agentDesktop = (root: string) =>
+  declare(root, {
     name: 'agent-desktop',
-    version,
+    version: AGENT_DESKTOP.version,
     license: 'Apache-2.0',
     // The release and its Apache text name no copyright holder; the project is Vercel Labs'.
     copyright: ['vercel-labs/agent-desktop contributors'],
@@ -151,7 +145,6 @@ const agentDesktop = (root: string) => {
       ),
     ],
   });
-};
 
 const FONT_NAMES: Record<string, { name: string; license: string; flags?: Flag[] }> = {
   'JetBrainsMono-OFL.txt': { name: 'JetBrains Mono', license: 'OFL-1.1' },
@@ -319,7 +312,6 @@ export const androidLibraries = (root: string) => {
 };
 
 const IOS_PINS = {
-  ghostty: { file: 'tooling/ios/ios-ghostty.ts', version: /const COMMIT = '([0-9a-f]{12})/ },
   whisper: {
     file: 'apps/ios/WhisperCore/Package.swift',
     version: /releases\/download\/v([\d.]+)\//,
@@ -342,7 +334,7 @@ const iosPin = (root: string, name: keyof typeof IOS_PINS) => {
 export const iosLibraries = (root: string) => [
   declare(root, {
     name: 'libghostty-vt (Ghostty)',
-    version: iosPin(root, 'ghostty'),
+    version: GHOSTTY_COMMIT.slice(0, 12),
     license: 'MIT',
     texts: [`${TEXTS}/Ghostty-MIT.txt`],
     note: 'The terminal, built from Ghostty at that commit by `bun run ios:ghostty` and linked into the app.',

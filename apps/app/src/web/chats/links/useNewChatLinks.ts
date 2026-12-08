@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { parseChatLink } from '@visor/shared/chats/chats';
 import type { ChatLink } from '@visor/shared/chats/chats';
-import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { parsePullUrl } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Worktree } from '@visor/shared/projects/repositories';
@@ -50,11 +50,9 @@ const placeRequest = (project: Project | undefined, place: Place) => {
 };
 
 const pullTarget = (url: string | undefined) => {
-  const [, owner, repo, number] = (url && PULL_REQUEST_URL.exec(url)) || [];
+  const pull = url ? parsePullUrl(url) : undefined;
 
-  return owner && repo && number
-    ? { repository: `${owner}/${repo}`, number: Number(number) }
-    : undefined;
+  return pull && { repository: `${pull.owner}/${pull.repo}`, number: Number(pull.number) };
 };
 
 const seededTickets = (link: string | undefined): DraftTicket[] => {

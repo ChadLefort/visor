@@ -3,13 +3,13 @@ import { expect, it } from 'bun:test';
 
 import { useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 import type { Split, SplitLine } from '@visor/shared/workflow/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 
 import { snapshotKey } from '~/web/data/query-keys';
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { renderWebComponent } from '~/web/testing/render.fixture';

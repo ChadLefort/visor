@@ -7,7 +7,7 @@ struct MascotView: View {
   @State private var eye = MascotEye()
   @State private var holding = false
   @Environment(\.openURL) private var openURL
-  @AppStorage(AppPreferences.handsFree) private var handsFree = false
+  @AppStorage(VoiceSettings.handsFree) private var handsFree = VoiceSettings.defaultHandsFree
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {

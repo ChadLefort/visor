@@ -3,6 +3,11 @@ import type { BackendStatus } from '@visor/shared/link/link';
 
 const logger = getLogger(['visor', 'backend']);
 
+// oxlint-disable-next-line visor/comments -- Bun's server.stop(true) cuts open connections at once.
+// The drain stops every listener with stop(true), so the restart waits for the response to this
+// request to reach the client. A graceful stop would wait on open event streams.
+const RESPONSE_FLUSH_MS = 500;
+
 export type BackendRestart = {
   status: () => BackendStatus;
   request: (bootId: unknown) => BackendStatus;
@@ -62,7 +67,7 @@ export const createBackendRestart = (options: {
       restarting = true;
 
       if (options.schedule) options.schedule(restart);
-      else setTimeout(() => void restart(), 500);
+      else setTimeout(() => void restart(), RESPONSE_FLUSH_MS);
 
       return status();
     },

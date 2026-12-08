@@ -20,15 +20,6 @@ class DevicesTest {
   private val blinds = desk.copy(id = "cover.blinds", deviceClass = "blind", position = 50.0, tilt = 50.0)
 
   @Test
-  fun givesAFanAButtonPerSpeedOrQuarterStepsWhenItHasMany() {
-    assertEquals(listOf(25, 50, 75, 100), Devices.fanSpeeds(fan).map { it.percent })
-    assertEquals(listOf("1", "2", "3", "4"), Devices.fanSpeeds(fan).map { it.label })
-    assertEquals(listOf(33, 67, 100), Devices.fanSpeeds(fan.copy(speeds = 3)).map { it.percent })
-    assertEquals(listOf("25%", "50%", "75%", "100%"), Devices.fanSpeeds(fan.copy(speeds = 100)).map { it.label })
-    assertTrue(Devices.fanSpeeds(plainFan).isEmpty())
-  }
-
-  @Test
   fun saysTheSpeedAFanRunsAt() {
     assertEquals(1, Devices.fanSpeedAt(fan, 50.0))
     assertEquals(2, Devices.fanSpeedAt(fan, 70.0))

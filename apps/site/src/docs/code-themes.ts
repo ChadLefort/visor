@@ -1,5 +1,6 @@
 import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/themes';
-import { SHIKI_THEMES } from '@visor/ui/themes/shiki-themes';
+
+import { SHIKI_THEMES } from './shiki-themes';
 
 export const codeThemes = () =>
   Promise.all(

@@ -9,7 +9,7 @@ import {
 } from '@visor/shared/sharing/network-names';
 import type { AuthorityChange, SharingView } from '@visor/shared/sharing/sharing';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, Input } from '@visor/ui/controls/controls';
+import { IconButton, Input } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
@@ -17,6 +17,7 @@ import { Check, ChevronRight, CircleCheck, Copy, ShieldAlert, Smartphone } from 
 import { use, useId, useState } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   Disclosure,
   DisclosurePanel,
   Label,
@@ -26,7 +27,7 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { HelpTip } from '~/web/shared/HelpTip';
+import { HelpTip } from '~/web/settings/HelpTip';
 
 import { SettingsDraftContext } from '../draft-context';
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';

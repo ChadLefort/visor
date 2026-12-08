@@ -1,7 +1,6 @@
 import { AlertCircle, ArrowUpRight } from 'lucide-react';
 import type { ReactNode } from 'react';
-
-import { Button } from '../controls/controls';
+import { Button } from 'react-aria-components';
 
 export const ErrorNotice = ({ children, retry }: { children: ReactNode; retry?: () => void }) => (
   <div className="notice notice-error" role="alert">

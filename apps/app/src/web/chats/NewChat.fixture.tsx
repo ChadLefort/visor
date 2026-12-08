@@ -22,8 +22,9 @@ import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
 import '~/web/assets/styles/desktop-frame.css';
 import '~/web/shared/layout/assets/scrollbars.css';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+
 import { App } from '~/web/dashboard/App';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { worktreesOptions } from '~/web/repositories/worktrees';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { chatAgentOptions } from '~/web/runs/model/queries';

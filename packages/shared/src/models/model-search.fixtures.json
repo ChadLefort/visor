@@ -1,0 +1,60 @@
+{
+  "models": [
+    {
+      "provider": "anthropic",
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "thinkingLevels": []
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "thinkingLevels": []
+    },
+    {
+      "provider": "anthropic",
+      "id": "opus",
+      "name": "Opus",
+      "thinkingLevels": []
+    }
+  ],
+  "cases": [
+    {
+      "typed": "GPT-6-astra",
+      "found": "gpt-6-astra"
+    },
+    {
+      "typed": "claude opus 5.5",
+      "found": "claude-opus-5-5"
+    },
+    {
+      "typed": "opus",
+      "found": "opus"
+    },
+    {
+      "typed": "5.5",
+      "found": "claude-opus-5-5"
+    },
+    {
+      "typed": "  astra\n",
+      "found": "gpt-6-astra"
+    },
+    {
+      "typed": "anthropic",
+      "found": null
+    },
+    {
+      "typed": "gemini",
+      "found": null
+    },
+    {
+      "typed": " ",
+      "found": null
+    },
+    {
+      "typed": "",
+      "found": null
+    }
+  ]
+}

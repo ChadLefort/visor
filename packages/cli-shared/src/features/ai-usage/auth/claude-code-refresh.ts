@@ -1,11 +1,12 @@
+import { lstatSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/json-file';
 import { z } from 'zod';
 
 import type { UsageRequestOptions } from '../request';
 import type { KeychainCredentials } from '../types';
-import { createFileRefresher, replaceCredentialFile, settleRefresh } from './credential-file';
 import { readJsonFile } from './json';
 
 // Claude Code's OAuth client, as Pi's pi-ai and CodexBar refresh it.
@@ -87,7 +88,17 @@ const saveRefresh = (
     },
   };
 
-  return replaceCredentialFile(path, next) ? toLogin(next) : null;
+  try {
+    const stat = lstatSync(path);
+
+    if (!stat.isFile() || stat.nlink !== 1) return null;
+
+    writeJsonFile(path, next, stat.mode & 0o777);
+  } catch {
+    return null;
+  }
+
+  return toLogin(next);
 };
 
 const refreshUnderLock = async (
@@ -107,7 +118,7 @@ const refreshUnderLock = async (
 
   if (!refreshToken) return 'sign-in-required';
 
-  const request = (options.fetch ?? fetch)(CLAUDE_TOKEN_URL, {
+  const response = await (options.fetch ?? fetch)(CLAUDE_TOKEN_URL, {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -116,23 +127,30 @@ const refreshUnderLock = async (
       client_id: CLAUDE_CLIENT_ID,
     }),
     signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
-  });
+  }).catch(() => null);
 
-  return settleRefresh(request, throwIfCompromised, {
-    tokens: TokenResponseSchema,
-    signedOut,
-    save: (tokens) => saveRefresh(path, stored, tokens),
-    afterSignOut: () => {
-      const current = readCredentials(path);
+  if (!response) return null;
 
-      return current && current.claudeAiOauth.accessToken !== usedToken
-        ? toLogin(current)
-        : 'sign-in-required';
-    },
-  });
+  if (response.ok) {
+    const refreshed = TokenResponseSchema.safeParse(await response.json().catch(() => null));
+
+    if (!refreshed.success) return null;
+
+    throwIfCompromised();
+
+    return saveRefresh(path, stored, refreshed.data);
+  }
+
+  if (!(await signedOut(response))) return null;
+
+  const current = readCredentials(path);
+
+  return current && current.claudeAiOauth.accessToken !== usedToken
+    ? toLogin(current)
+    : 'sign-in-required';
 };
 
-const refreshFile = createFileRefresher<ClaudeCodeRefresh>();
+const running = new Map<string, Promise<ClaudeCodeRefresh>>();
 
 export const claudeCodeLoginExpiresSoon = (expiresAt: number, now = Date.now()) =>
   expiresAt > 0 && expiresAt <= now + REFRESH_WINDOW_MS;
@@ -144,8 +162,15 @@ export const claudeCodeLoginExpiresSoon = (expiresAt: number, now = Date.now()) 
  */
 export const refreshClaudeCodeLogin = (usedToken: string, options: UsageRequestOptions = {}) => {
   const path = claudeCodeCredentialsPath();
+  const pending = running.get(path);
 
-  return refreshFile(path, (throwIfCompromised) =>
+  if (pending) return pending;
+
+  const next = withJsonFileLock(path, (throwIfCompromised) =>
     refreshUnderLock(path, usedToken, options, throwIfCompromised),
-  );
+  ).finally(() => running.delete(path));
+
+  running.set(path, next);
+
+  return next;
 };

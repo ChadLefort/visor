@@ -118,9 +118,11 @@ enum Notifications {
     return registered && !RelayAttest.renewalDue ? .newData : .failed
   }
 
+  private static let deviceKey = "apnsDevice"
+
   /// This phone's APNs device token, kept across launches, which Live Activity tokens are sent with
   /// so unregistering the phone forgets them too.
-  private static var device = UserDefaults.standard.string(forKey: AppPreferences.pushDevice)
+  private static var device = UserDefaults.standard.string(forKey: deviceKey)
   private static var waitingForDevice: [CheckedContinuation<String, Never>] = []
 
   private(set) static var listedDevice: String?
@@ -130,7 +132,7 @@ enum Notifications {
     let hex = hex(token)
 
     device = hex
-    UserDefaults.standard.set(hex, forKey: AppPreferences.pushDevice)
+    UserDefaults.standard.set(hex, forKey: deviceKey)
     for waiting in waitingForDevice { waiting.resume(returning: hex) }
     waitingForDevice = []
 

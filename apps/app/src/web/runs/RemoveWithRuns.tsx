@@ -11,7 +11,7 @@ import { snapshotKey } from '~/web/data/query-keys';
 import { removeTitle } from './remove-name';
 import { useRemovableRuns, useRemoveWithRuns } from './remove-runs';
 import { RemoveText } from './RemoveText';
-import '~/web/settings/assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 
 type RunsChoiceProps = {
   choice: NonNullable<RemovableRuns['choice']>;
@@ -22,8 +22,8 @@ type RunsChoiceProps = {
 const RunsChoice: FC<RunsChoiceProps> = ({ choice, selected, onChange }) => (
   <>
     <CheckboxField isSelected={selected} onChange={onChange}>
-      <CheckboxButton className="settings-checkbox">
-        <span className="settings-check-indicator" aria-hidden="true">
+      <CheckboxButton className="checkbox">
+        <span className="checkbox-indicator" aria-hidden="true">
           ✓
         </span>
         {choice.label}

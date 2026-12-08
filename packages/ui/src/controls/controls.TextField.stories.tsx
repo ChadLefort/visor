@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { FieldError, Label, Text, TextField } from 'react-aria-components';
+import { FieldError, Label, Text, TextArea, TextField } from 'react-aria-components';
 
-import { Input, TextArea } from './controls';
+import { Input } from './controls';
 
 const meta = {
   title: 'Controls/TextField',

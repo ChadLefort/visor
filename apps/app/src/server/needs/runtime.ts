@@ -2,13 +2,13 @@ import type { CalendarList } from '@visor/shared/calendar/calendar-sources';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type { LinkView } from '@visor/shared/link/link';
-import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import type { Message } from '@visor/shared/types';
 
-import { machineTimeZone } from '~/server/chats/day-chats';
 import type { Panels } from '~/server/integrations/panel-http';
+import { machineTimeZone } from '~/server/time/local-day';
 import type { TodoActions } from '~/server/todos/actions';
 
+import type { LinkedNeedsNow } from './linked-needs';
 import { createNeeds } from './service';
 
 export type NeedsApplication = {

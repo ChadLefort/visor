@@ -5,6 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { LinkedItem } from '@visor/shared/link/link';
 import { priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
@@ -13,7 +14,6 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import '~/web/assets/styles/styles.css';

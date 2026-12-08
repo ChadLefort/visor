@@ -3,7 +3,6 @@ import type {
   ExtensionLinkedOperation,
   ExtensionLinkedRequest,
 } from '@visor/shared/browser/browser-extension-linked';
-import type { PaneOperation, PaneRequest } from '@visor/shared/browser/browser-pane-relay';
 import { instanceHandle } from '@visor/shared/composer/mentions';
 import type {
   LINK_CHAT_PATH,
@@ -31,14 +30,6 @@ import {
   LinkedItemsSchema,
   linkedSignInPage,
 } from '@visor/shared/link/link';
-import { SharedNeedsSchema } from '@visor/shared/link/linked-needs';
-import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
-import type {
-  LinkedRunBundleRequest,
-  LinkedRunExecRequest,
-  LinkedRunRequest,
-} from '@visor/shared/link/linked-runs';
-import type { LinkedTodoRequest } from '@visor/shared/link/linked-todos';
 import {
   PUSH_CLEARED_PATH,
   PUSH_DESK_PATH,
@@ -51,9 +42,18 @@ import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { hashKey } from '~/server/auth/key-hash';
+import type { PaneOperation, PaneRequest } from '~/server/browser/relay/pane-relay';
 import { createAwayWatch } from '~/server/cache/away';
 import { createPromiseCache } from '~/server/cache/promises';
+import { SharedNeedsSchema } from '~/server/needs/linked-needs';
+import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
+import type {
+  LinkedRunBundleRequest,
+  LinkedRunExecRequest,
+  LinkedRunRequest,
+} from '~/server/orchestration/linked-runs';
 import { createSerial } from '~/server/runtime/serialize';
+import type { LinkedTodoRequest } from '~/server/todos/linked-todos';
 
 import { createLinkedBackends } from './backends';
 import { extensionRequest } from './browser-extension';

@@ -2,11 +2,11 @@
 import { expect, it } from 'bun:test';
 
 import { screen } from '@testing-library/react';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { GridList } from 'react-aria-components';
 
 import { NeedsYouCard } from '~/web/home/NeedsYouCard';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { NeedsYouRow } from './NeedsYouRow';

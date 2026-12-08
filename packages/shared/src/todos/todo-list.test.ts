@@ -1,8 +1,19 @@
 import { expect, it } from 'bun:test';
 
-import { TodoInputSchema, todoProject, TodoSchema } from './todo-list';
-import type { Todo } from './todo-list';
+import * as z from 'zod/mini';
+
+import { MAX_LINKS } from '../links';
+import {
+  TODO_FIELDS,
+  TodoInputSchema,
+  todoProject,
+  todoRepeatKind,
+  todoRepeatSchedule,
+  TodoSchema,
+} from './todo-list';
+import type { Todo, TodoRepeatKind } from './todo-list';
 import projectCases from './todo-project.fixtures.json';
+import repeatCases from './todo-repeat.fixtures.json';
 
 const todo: Todo = {
   id: 'todo-12345678-1234-4234-8234-123456789abc',
@@ -50,7 +61,7 @@ it.each([
   { dueAt: '2099-01-01T09:00:00Z', repeat: { kind: 'interval', every: 24, unit: 'hours' } },
   { conversationKeys: ['../../secrets'] },
   { conversationKeys: ['PROJ-123', 'PROJ-123'] },
-  { conversationKeys: Array.from({ length: 33 }, (_, i) => `PROJ-${i}`) },
+  { conversationKeys: Array.from({ length: MAX_LINKS + 1 }, (_, i) => `PROJ-${i}`) },
   { urls: ['not a URL'] },
   { urls: ['javascript:alert(1)'] },
   { urls: ['file:///etc/passwd'] },
@@ -75,3 +86,20 @@ it.each([
 it.each(projectCases.map((item) => [item.name, item]))('%s', (_, item) => {
   expect(todoProject(item.todo, item.jiraProjects)).toBe(item.project);
 });
+
+const repeat = (schedule: unknown) => z.parse(TODO_FIELDS.repeat, schedule);
+
+it.each(repeatCases.kinds.map((item) => [item.kind, item]))('reads a repeat as %s', (_, item) => {
+  expect<string>(todoRepeatKind(repeat(item.schedule))).toBe(item.kind);
+});
+
+it.each(repeatCases.schedules.cases.map((item) => [item.kind, item]))(
+  '%s repeats from the due date',
+  (_, item) => {
+    const { due, current } = repeatCases.schedules;
+
+    expect(todoRepeatSchedule(item.kind as TodoRepeatKind, due, repeat(current))).toEqual(
+      repeat(item.schedule),
+    );
+  },
+);

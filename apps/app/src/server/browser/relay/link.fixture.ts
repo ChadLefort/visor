@@ -1,7 +1,7 @@
-import type { PaneOperation, PaneResponse } from '@visor/shared/browser/browser-pane-relay';
 import type { LinkView } from '@visor/shared/link/link';
 
 import { createRelayedPanes } from './client';
+import type { PaneOperation, PaneResponse } from './pane-relay';
 
 export const CAKE = 'https://cake.example';
 export const MAC = 'https://mac.example';

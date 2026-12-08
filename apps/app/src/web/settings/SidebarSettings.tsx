@@ -1,9 +1,9 @@
 import { DIVIDER, railOrder, viewById } from '@visor/shared/navigation/views';
 import type { RailEntry, ViewId } from '@visor/shared/navigation/views';
-import { Button } from '@visor/ui/controls/controls';
 import { GripVertical, Plus, X } from 'lucide-react';
 import type { FC, KeyboardEvent } from 'react';
 import {
+  Button,
   DropIndicator,
   GridList,
   GridListItem,

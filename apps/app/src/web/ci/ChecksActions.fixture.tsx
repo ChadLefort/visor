@@ -18,7 +18,7 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
 import { PullChecks } from '~/web/github/PullChecks';
 import '~/web/github/assets/github.css';
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import '~/web/panels/assets/panels.css';
 
 import { ChecksButton } from './ChecksDialog';

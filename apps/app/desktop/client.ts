@@ -1,7 +1,5 @@
 import { realpath } from 'node:fs/promises';
-import { join } from 'node:path';
 
-import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import type { InstanceList } from '@visor/shared/link/instances';
 
 import type { DesktopApplication } from '../src/desktop/host';
@@ -57,7 +55,7 @@ export const startDesktopClient = async (
   current: () => Promise<BackendClient | undefined> = async () => {
     const root = await realpath(options.root);
 
-    return connectBackend({ root, database: join(root, PROFILE_DATABASE) });
+    return connectBackend({ root });
   },
   waitToRetry: () => Promise<unknown> = () => Bun.sleep(LIST_RETRY_MS),
 ): Promise<DesktopBackendClient> => {

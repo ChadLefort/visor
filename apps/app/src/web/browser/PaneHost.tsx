@@ -1,8 +1,9 @@
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { Globe } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { windowInstance, windowName } from '~/web/shared/desktop-bridge';
 

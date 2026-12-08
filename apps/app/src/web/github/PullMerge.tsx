@@ -12,12 +12,12 @@ import {
   mergeReadiness,
 } from '@visor/shared/github/pull-merge';
 import { call } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ChevronDown, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   CheckboxButton,
   CheckboxField,
   Label,

@@ -12,10 +12,10 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 import { SetupPage } from './SetupPage';
 

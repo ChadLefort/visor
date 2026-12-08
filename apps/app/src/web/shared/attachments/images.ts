@@ -1,17 +1,9 @@
 import { IMAGE_TYPES, MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 
+import { blobBase64 } from '~/web/shared/blob-base64';
+
 const MAX_SIDE = 1600;
-
-const base64 = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () =>
-      resolve((typeof reader.result === 'string' ? reader.result : '').replace(/^data:[^,]*,/, ''));
-    reader.onerror = () => reject(new Error('The file could not be read.'));
-    reader.readAsDataURL(blob);
-  });
 
 const encode = (canvas: HTMLCanvasElement, type: string) =>
   new Promise<Blob | null>((resolve) => {
@@ -43,7 +35,7 @@ export const readImage = async (file: Blob): Promise<ImageAttachment> => {
   if (type === 'image/gif' || (scale === 1 && file.size < MAX_IMAGE_LENGTH * 0.7)) {
     bitmap.close();
 
-    const data = await base64(file);
+    const data = await blobBase64(file);
 
     if (data.length > MAX_IMAGE_LENGTH) throw new Error('The image is too large to attach.');
 
@@ -64,7 +56,7 @@ export const readImage = async (file: Blob): Promise<ImageAttachment> => {
 
   if (!blob || !converted) throw new Error('The image could not be converted.');
 
-  const data = await base64(blob);
+  const data = await blobBase64(blob);
 
   if (data.length > MAX_IMAGE_LENGTH) throw new Error('The image is too large to attach.');
 

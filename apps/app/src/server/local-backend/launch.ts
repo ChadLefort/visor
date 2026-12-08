@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
 
 import { privateStat } from '~/server/files/private-files';
@@ -256,7 +256,7 @@ const POLL_MS = 25;
 
 const waitForBackend = async (
   connect: typeof connectBackend,
-  identity: { root: string; database: string },
+  identity: { root: string },
   timeoutMs: number,
   launchedAt: number,
 ) => {
@@ -347,7 +347,7 @@ export const ensureBackend = async (
   await privateStat(options.root, 'directory', uid);
 
   const root = await realpath(options.root);
-  const identity = { root, database: join(root, PROFILE_DATABASE) };
+  const identity = { root };
   const connect = dependencies.connect ?? connectBackend;
   const existing = await connect(identity);
   const timeoutMs = dependencies.timeoutMs ?? 15_000;

@@ -7,7 +7,7 @@ import { RequestError } from '@visor/shared/responses';
 import { eq, like } from 'drizzle-orm';
 
 import { strictArguments } from '~/server/cli/arguments';
-import { openOwnedStore, profileHeld } from '~/server/database/owned-store';
+import { isProfileLocked, openOwnedStore, profileHeld } from '~/server/database/owned-store';
 import type { OwnedStore } from '~/server/database/owned-store';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import {
@@ -34,11 +34,14 @@ Usage: visor auth <command> [options]
 Commands:
   status                    Show owner authentication status (no secrets printed).
   reset-password            Set a new owner password interactively on a local TTY.
-  reset-2fa                 Disable 2FA, clear 2FA verification rows, revoke non-local sessions.
+  reset-2fa                 Disable 2FA, clear 2FA verification rows, revoke non-local sessions,
+                            forget trusted browsers, and remove every MCP client.
   clear-passkeys            Delete all passkeys and revoke passkey sessions.
   disable-oidc [--unlink]   Disable OIDC SSO (and optionally unlink the bound account).
   unlock                    Clear 2FA lockout counters without disabling 2FA.
-  recover [--yes]           Disable 2FA, clear passkeys, disable OIDC, and clear lockouts.
+  recover [--yes]           Disable 2FA, clear passkeys, disable OIDC, and clear lockouts; like
+                            reset-2fa, also revoke non-local sessions, forget trusted browsers,
+                            and remove every MCP client.
 
 Options:
   --root PATH               Absolute private profile directory (default: ~/.config/visor).
@@ -126,21 +129,19 @@ const parseAuthArgs = (args: string[]) => {
   } as const;
 };
 
-const isLockError = (error: unknown) =>
-  error instanceof Error &&
-  ('code' in error ? error.code === 'ELOCKED' : error.message.includes('Lock file is already'));
+const STOP_FIRST = 'Stop the backend first with visor durable stop.';
+
+const assertStopped = async (database: string) => {
+  if (await profileHeld(database).catch(() => false)) throw new AuthRecoveryCliError(STOP_FIRST);
+};
 
 const openOfflineStore = async (database: string): Promise<OwnedStore> => {
-  if (await profileHeld(database).catch(() => false)) {
-    throw new AuthRecoveryCliError('Stop the backend first with visor durable stop.');
-  }
+  await assertStopped(database);
 
   try {
     return await openOwnedStore({ database });
   } catch (error) {
-    if (isLockError(error)) {
-      throw new AuthRecoveryCliError('Stop the backend first with visor durable stop.');
-    }
+    if (isProfileLocked(error)) throw new AuthRecoveryCliError(STOP_FIRST);
 
     throw error;
   }
@@ -261,9 +262,7 @@ const confirmInteractive = async (question: string) => {
 };
 
 const runResetPassword = async (database: string, dependencies: RecoveryCliDependencies) => {
-  if (await profileHeld(database).catch(() => false)) {
-    throw new AuthRecoveryCliError('Stop the backend first with visor durable stop.');
-  }
+  await assertStopped(database);
 
   const isTty = dependencies.isTty ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
 
@@ -280,9 +279,7 @@ const runResetPassword = async (database: string, dependencies: RecoveryCliDepen
   try {
     await resetOwnerPassword(database, password);
   } catch (error) {
-    if (isLockError(error)) {
-      throw new AuthRecoveryCliError('Stop the backend first with visor durable stop.');
-    }
+    if (isProfileLocked(error)) throw new AuthRecoveryCliError(STOP_FIRST);
 
     if (error instanceof RequestError) throw new AuthRecoveryCliError(error.message);
 
@@ -311,7 +308,7 @@ const runRecover = async (
     }
 
     const confirmed = await (dependencies.confirm ?? confirmInteractive)(
-      'Disable 2FA, clear passkeys, disable OIDC, and clear lockouts? [y/N]: ',
+      'Disable 2FA, clear passkeys, disable OIDC, clear lockouts, revoke non-local sessions, forget trusted browsers, and remove every MCP client? [y/N]: ',
     );
 
     if (!confirmed) {
@@ -326,7 +323,9 @@ const runRecover = async (
     clearPasskeys(store, ownerId);
     disableOidc(store, ownerId, false);
   });
-  log('Recovery complete: 2FA disabled, passkeys cleared, OIDC disabled, and lockouts cleared.');
+  log(
+    'Recovery complete: 2FA disabled, passkeys cleared, OIDC disabled, lockouts cleared, non-local sessions revoked, trusted browsers forgotten, and MCP clients removed.',
+  );
 };
 
 export const runAuthRecoveryCli = async (
@@ -359,7 +358,9 @@ export const runAuthRecoveryCli = async (
       log(formatStatus(store, owner));
     } else if (parsed.command === 'reset-2fa') {
       store.db.transaction(() => clearTwoFactor(store, owner.id));
-      log('Two-factor authentication disabled and non-local sessions revoked.');
+      log(
+        'Two-factor authentication disabled, non-local sessions revoked, trusted browsers forgotten, and MCP clients removed.',
+      );
     } else if (parsed.command === 'clear-passkeys') {
       store.db.transaction(() => clearPasskeys(store, owner.id));
       log('All passkeys cleared and passkey sessions revoked.');

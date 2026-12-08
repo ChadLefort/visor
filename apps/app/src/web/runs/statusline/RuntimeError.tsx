@@ -1,6 +1,6 @@
-import { Button } from '@visor/ui/controls/controls';
 import { AlertCircle, LoaderCircle, RotateCcw } from 'lucide-react';
 import type * as React from 'react';
+import { Button } from 'react-aria-components';
 
 import '../assets/runtime-error.css';
 

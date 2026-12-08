@@ -1,5 +1,6 @@
 import {
   FRAME_SERVERS_EVENT,
+  FRAME_STREAM,
   FrameEventNames,
   framePath,
   FrameStreamSchemas,
@@ -43,16 +44,14 @@ const keepServers = (
     }
   });
 
-const FIRST_RETRY_MS = 1000;
-const LAST_RETRY_MS = 60_000;
-
 export const retryDelay = (attempt: number, random = Math.random) => {
-  const base = Math.min(LAST_RETRY_MS, FIRST_RETRY_MS * 2 ** Math.min(attempt, 10));
+  const base = Math.min(
+    FRAME_STREAM.lastRetryMs,
+    FRAME_STREAM.firstRetryMs * 2 ** Math.min(attempt, 10),
+  );
 
   return Math.round(base * (0.75 + random() * 0.5));
 };
-
-export const SILENCE_MS = 70_000;
 
 type Source = {
   addEventListener(name: string, listener: (event: Event) => void): void;
@@ -117,7 +116,7 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
 
     if (watchdog !== undefined) deps.clearTimer(watchdog);
 
-    watchdog = deps.setTimer(() => fail(), SILENCE_MS);
+    watchdog = deps.setTimer(() => fail(), FRAME_STREAM.silenceMs);
   };
 
   const receive = (name: SectionName, data: string) => {

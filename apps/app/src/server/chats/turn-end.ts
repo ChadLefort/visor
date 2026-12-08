@@ -1,4 +1,4 @@
-import { askMode, outsidePrompt, readAskedQuestion } from '@visor/shared/agents/ask-question';
+import { openQuestion, outsidePrompt } from '@visor/shared/agents/ask-question';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import type { Message } from '@visor/shared/types';
 
@@ -7,31 +7,11 @@ export const lastAssistantText = (messages: readonly Message[]) =>
     .findLast((message) => message.role === 'assistant' && !message.toolName && message.text.trim())
     ?.text.trim();
 
-const parseQuestion = (value: string | undefined) => {
-  try {
-    return readAskedQuestion(JSON.parse(value ?? ''));
-  } catch {
-    // Malformed historical question output is not an actionable question.
-
-    return undefined;
-  }
-};
-
-export const pendingQuestion = (messages: Message[]) => {
-  const asked = messages.findLastIndex(
-    (message) => askMode(message) === 'waiting' && message.toolPhase === 'call',
-  );
-
-  // A background subagent's report isn't the owner answering.
-  const answered = messages.findLastIndex(
-    (message) => message.role === 'user' && message.source !== 'agent',
-  );
-
-  const call = asked > answered ? messages[asked] : undefined;
-  const question = parseQuestion(call?.toolArguments);
+export const pendingQuestion = (messages: readonly Message[]) => {
+  const question = openQuestion(messages);
 
   // The id tells this question from a later one with the same options.
-  return call && question ? { ...outsidePrompt(question), id: call.id } : undefined;
+  return question && { ...outsidePrompt(question), id: question.id };
 };
 
 // Like the buttons under the answer, any message after them, a subagent's report too, ends the offer.

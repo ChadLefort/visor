@@ -1,9 +1,9 @@
 import { useSearch } from '@tanstack/react-router';
 import { INSTRUCTIONS_NAMES } from '@visor/shared/agents/instructions';
 import type { InstructionsName } from '@visor/shared/agents/instructions';
-import { Button } from '@visor/ui/controls/controls';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { EditorBarBones, ToolbarBones } from '~/web/shared/markdown-editor/EditorBones';
 import '~/web/shared/markdown-editor/assets/markdown-editor.css';

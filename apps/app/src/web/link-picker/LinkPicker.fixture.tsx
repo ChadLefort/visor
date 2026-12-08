@@ -5,12 +5,12 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-preference';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 

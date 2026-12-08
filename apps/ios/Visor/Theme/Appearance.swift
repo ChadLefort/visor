@@ -3,10 +3,11 @@ import UIKit
 import VisorKit
 
 enum Appearance {
-  private static var override: String { UserDefaults.standard.string(forKey: AppPreferences.themeOverride) ?? "" }
+  private static var override: String { UserDefaults.standard.string(forKey: ThemeSettings.override) ?? "" }
 
   private static var iconFollowsTheme: Bool {
-    UserDefaults.standard.object(forKey: AppPreferences.iconFollowsTheme) as? Bool ?? true
+    UserDefaults.standard.object(forKey: ThemeSettings.iconFollowsTheme) as? Bool
+      ?? ThemeSettings.defaultIconFollowsTheme
   }
 
   static func choices(_ dashboard: Dashboard?) -> [VisorTheme] {

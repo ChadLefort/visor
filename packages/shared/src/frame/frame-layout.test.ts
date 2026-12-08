@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
+import { overlapping } from '../grid/grid';
 import {
   DEFAULT_FRAME_LAYOUT,
   FRAME_LIGHT_STEPS,
@@ -17,9 +18,7 @@ import {
   findSpot,
   FRAME_CENTER_CASES,
   FRAME_PACK_CASES,
-  overlapping,
   packCards,
-  packEntityCards,
   pinnedEntities,
   tidyCards,
   tidyLayout,
@@ -65,12 +64,6 @@ describe('frame layout rules', () => {
     expect(findSpot(cards, { w: 7, h: 1 }, 1)).toBeUndefined();
   });
 
-  test('marks every card that overlaps another', () => {
-    expect(
-      overlapping([card('a', 0, 1, 4, 4), card('b', 3, 3, 2, 2), card('c', 8, 1, 2, 2)]),
-    ).toEqual(new Set(['a', 'b']));
-  });
-
   test('keeps only idle kinds over the photos, and caps pinned entities', () => {
     const cells = (ids: string[]): FrameCard[] =>
       ids.map((entity, index) => ({
@@ -114,17 +107,10 @@ describe('frame layout rules', () => {
     expect(tidy.idle.map((item) => item.id)).toEqual(['clock']);
   });
 
-  test("packs entities at their kind's size, smaller when space runs out", () => {
+  test("sizes a new card by its kind, or an entity's by its domain", () => {
     expect(defaultCardSize('entity', 'climate.hall')).toEqual({ w: 6, h: 4 });
+    expect(defaultCardSize('entity', 'switch.attic')).toEqual({ w: 4, h: 2 });
     expect(defaultCardSize('camera')).toEqual({ w: 6, h: 4 });
-
-    const packed = packEntityCards(['climate.a', 'climate.b', 'switch.c'], () => ({ w: 16, h: 5 }));
-
-    expect(packed.map(({ x, y, w, h }) => [x, y, w, h])).toEqual([
-      [0, 1, 16, 5],
-      [0, 6, 6, 4],
-      [6, 6, 4, 2],
-    ]);
   });
 
   test('keeps brightness steps on lights only', () => {

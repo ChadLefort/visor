@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import '../assets/styles/styles.css';
@@ -8,7 +8,7 @@ import '../assets/styles/tokens.css';
 import '../assets/styles/components.css';
 import '../dialogs/assets/confirm-dialog.css';
 
-import { Button, Modal } from '../controls/controls';
+import { Modal } from '../controls/controls';
 import { toast, toastQueue } from './toast';
 import { Toasts } from './Toasts';
 

@@ -39,19 +39,11 @@
     /// `-VisorMascotDemo speaking`, `listening` or `thinking`.
     static var mascot: String? { defaults.string(forKey: "VisorMascotDemo") }
 
-    static var dictating: Bool { defaults.bool(forKey: "VisorDictatingDemo") }
-
-    static var terminalPhoto: String? { defaults.string(forKey: "VisorTerminalPhoto") }
-
     static var demoVoiceLevels: [Float] {
       (0..<VoiceLevels.count).map { Float(0.22 + 0.68 * abs(sin(Double($0) * 0.85 + 0.4))) }
     }
 
     static var standBy: Bool { defaults.bool(forKey: "VisorStandByDemo") }
-
-    /// Types into a conversation's composer, from the environment since arguments would mangle its
-    /// newlines: `VisorDraft`.
-    static var draft: String? { ProcessInfo.processInfo.environment["VisorDraft"] }
 
     static var panel: String? { defaults.string(forKey: "VisorShow") }
 

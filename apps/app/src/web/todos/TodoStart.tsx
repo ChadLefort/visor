@@ -1,11 +1,11 @@
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import { isChat, stageNameOf } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { Play } from 'lucide-react';
 import { useId } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';

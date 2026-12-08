@@ -1,16 +1,17 @@
-import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { parsePullUrl } from '@visor/shared/github/github';
 import type { PullRequest } from '@visor/shared/types';
 
 /** `repo#12`, short enough for a button; the owner shows when two repositories share a name. */
 export const pullLabel = (pull: PullRequest, all: PullRequest[] = [pull]) => {
-  const [, owner = '', repo = ''] = PULL_REQUEST_URL.exec(pull.url) ?? [];
+  const parts = parsePullUrl(pull.url);
 
-  const shared = all.some(
-    (other) =>
-      other.url !== pull.url &&
-      PULL_REQUEST_URL.exec(other.url)?.[2] === repo &&
-      PULL_REQUEST_URL.exec(other.url)?.[1] !== owner,
-  );
+  if (!parts) return `#${pull.number}`;
 
-  return repo ? `${shared ? `${owner}/` : ''}${repo}#${pull.number}` : `#${pull.number}`;
+  const shared = all.some((other) => {
+    const them = other.url !== pull.url && parsePullUrl(other.url);
+
+    return them && them.repo === parts.repo && them.owner !== parts.owner;
+  });
+
+  return `${shared ? `${parts.owner}/` : ''}${parts.repo}#${pull.number}`;
 };

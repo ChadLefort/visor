@@ -1,6 +1,6 @@
 import { foldsThinking, THINKING_FOLD } from '@visor/shared/chats/thinking';
-import { Button } from '@visor/ui/controls/controls';
 import { useState } from 'react';
+import { Button } from 'react-aria-components';
 
 import '../assets/thinking.css';
 

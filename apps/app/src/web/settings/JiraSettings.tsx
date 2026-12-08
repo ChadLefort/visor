@@ -3,7 +3,6 @@ import { boardWarnings, savedBoard } from '@visor/shared/jira/jira-boards';
 import { linkedProjectKeys, orList } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
@@ -13,6 +12,7 @@ import { ChevronDown, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   Label,
   ListBox,
   ListBoxItem,

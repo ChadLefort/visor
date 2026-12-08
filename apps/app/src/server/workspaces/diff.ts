@@ -2,6 +2,7 @@ import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { scopeCommit } from '@visor/shared/git/diff-scopes';
+import { parseWorktreeList } from '@visor/shared/git/worktree-list';
 import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { isChat } from '@visor/shared/types';
@@ -319,14 +320,10 @@ export const linkedWorktree = async (repository: string, key: string) => {
     const root = await realpath(repository);
     const list = await gitRunner(root)(['worktree', 'list', '--porcelain']);
 
-    const worktrees = list.split('\n\n').flatMap((entry) => {
-      const path = /^worktree (.+)$/m.exec(entry)?.[1];
-      const branch = /^branch refs\/heads\/(.+)$/m.exec(entry)?.[1];
-
-      return path && branch && path !== root && branchBelongsTo(branch, key) ? [path] : [];
-    });
-
-    return worktrees.at(-1);
+    return parseWorktreeList(list).findLast(
+      ({ path, branch, prunable }) =>
+        path !== root && !prunable && !!branch && branchBelongsTo(branch, key),
+    )?.path;
   } catch {
     return undefined;
   }

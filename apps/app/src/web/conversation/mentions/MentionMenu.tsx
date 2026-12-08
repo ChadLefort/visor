@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import { useInteractOutside } from 'react-aria';
 import { Pressable } from 'react-aria-components';
 
-import { useRoomAbove } from '~/web/shared/layout/useRoomAbove';
+import { useRoomAbove } from '~/web/conversation/useRoomAbove';
 
 import { InlineMention, OwnModelIdentity } from './InlineMention';
 import { mentionKind, MENU_GROUPS } from './mention-kinds';

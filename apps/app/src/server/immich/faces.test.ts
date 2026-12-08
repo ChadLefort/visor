@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { FramePhotosSchema } from '@visor/shared/frame/frame';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { encodePng, paint } from '~/server/images/png.fixture';
 
 import type { ImmichFace } from './client';
 import { createFaceCache, faceFocus, FACES_FILE } from './faces';
-import { encodePng, paint } from './png.fixture';
 import { openImmich } from './service';
 
 const KEY = 'k'.repeat(43);

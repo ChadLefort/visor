@@ -7,7 +7,7 @@ import type {
   EditCouncil,
 } from '@visor/shared/agents/council';
 import { ROLE_HEADINGS } from '@visor/shared/agents/council-progress';
-import { Button, IconButton, TextArea } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -15,12 +15,14 @@ import { Bot, Check, ChevronRight, Plus, Users, X } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   CheckboxButton,
   CheckboxField,
   Disclosure,
   DisclosurePanel,
   Heading,
   Label,
+  TextArea,
   TextField,
 } from 'react-aria-components';
 
@@ -44,7 +46,7 @@ import {
 import type { Part, SlotChange } from './lineup';
 import { useCouncilDraft } from './useCouncilDraft';
 import '~/web/orchestration/assets/split-card.css';
-import '~/web/settings/assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 import './assets/council.css';
 
 // A definition's name is its file's, so it can't hold a slash.
@@ -325,8 +327,8 @@ export const CouncilCard: FC<CouncilCardProps> = ({ ticketKey, proposal }) => {
         isSelected={edit.lineup.digest}
         onChange={(digest) => update({ lineup: { ...edit.lineup, digest } })}
       >
-        <CheckboxButton className="settings-checkbox">
-          <span className="settings-check-indicator" aria-hidden="true">
+        <CheckboxButton className="checkbox">
+          <span className="checkbox-indicator" aria-hidden="true">
             <Check size={14} />
           </span>
           Give reviewers a short digest of this conversation

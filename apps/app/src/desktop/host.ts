@@ -3,7 +3,6 @@ import { DEFAULT_LAUNCH_COLORS } from '@visor/shared/appearance/launch-colors';
 import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
-import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 import { DEFAULT_EDITOR_PREFERENCES } from '@visor/shared/code/editor';
 import type { EditorPreferences } from '@visor/shared/code/editor';
 import type {
@@ -13,6 +12,7 @@ import type {
   InstanceList,
 } from '@visor/shared/link/instances';
 
+import type { PaneSeen } from '~/server/browser/relay/pane-check';
 import type { LaunchTiming } from '~/server/runtime/launch-timing';
 
 import { desktopInstances } from './instances';
@@ -42,11 +42,11 @@ export type DesktopWindowSetup = {
   color?: InstanceColor;
   icon?: InstanceIcon;
   windowLook?: WindowLook;
-  saveWindowLook?: (look: WindowLook) => Promise<void>;
+  saveWindowLook: (look: WindowLook) => Promise<void>;
   launchColors?: LaunchColors;
-  saveLaunchColors?: (colors: LaunchColors) => Promise<void>;
+  saveLaunchColors: (colors: LaunchColors) => Promise<void>;
   editorPreferences?: EditorPreferences;
-  saveEditorPreferences?: (preferences: EditorPreferences) => Promise<void>;
+  saveEditorPreferences: (preferences: EditorPreferences) => Promise<void>;
 };
 
 export type DesktopLaunch = {
@@ -177,7 +177,7 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
       if (colors.background === kept.background && colors.accent === kept.accent) return;
 
       kept = colors;
-      void setup.saveLaunchColors?.(colors).catch((error: unknown) => {
+      void setup.saveLaunchColors(colors).catch((error: unknown) => {
         logger.warning('Visor could not save the launch colors: {error}', { error });
       });
     },
@@ -210,15 +210,9 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
     instances: desktopInstances(origin, setup.instances ?? [], setup),
     look: setup.windowLook ?? DEFAULT_WINDOW_LOOK,
     editorPreferences: setup.editorPreferences ?? DEFAULT_EDITOR_PREFERENCES,
-    saveEditorPreferences: async (preferences) => {
-      if (!setup.saveEditorPreferences) {
-        throw new Error('Update the desktop app to save editor preferences.');
-      }
-
-      await setup.saveEditorPreferences(preferences);
-    },
+    saveEditorPreferences: setup.saveEditorPreferences,
     saveLook: (look) => {
-      void setup.saveWindowLook?.(look).catch((error: unknown) => {
+      void setup.saveWindowLook(look).catch((error: unknown) => {
         logger.warning('Visor could not save the window look: {error}', { error });
       });
     },

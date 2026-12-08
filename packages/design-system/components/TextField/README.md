@@ -14,6 +14,6 @@ A labelled text input: label above, a 40px field on `bg`, optional description a
 
 **Focus.** A field rings only when Tab brought focus there (`data-tab-focus` on the root, from `packages/ui/src/controls/tab-focus.ts`). A clicked field, or one a popover, menu or dialog focused, shows just its caret. A Vim-mode field always rings, in its mode's color. A field made of several parts (search with an icon) rings once around the whole field.
 
-**The consumer provides** a visible label, the value and `onChange` through TanStack Form, an optional description and validation message. Render React Aria's `TextField` with the shared `Input` or `TextArea` from `controls.tsx`, which keeps password managers off non-login fields.
+**The consumer provides** a visible label, the value and `onChange` through TanStack Form, an optional description and validation message. Render React Aria's `TextField` with the shared `Input` from `controls.tsx` or React Aria's `TextArea`. Give `Input` `noPasswordManager` to keep password managers off a field that isn't a login; `TextArea` takes no such guard.
 
 **Don't** shrink the text below 16px on phones (iOS zooms), or repeat the label as placeholder text.

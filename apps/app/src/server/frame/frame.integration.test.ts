@@ -35,7 +35,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
-import { encodePng } from '~/server/home-assistant/png.fixture';
+import { encodePng, paint } from '~/server/images/png.fixture';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -659,7 +659,7 @@ describe('the frame API', () => {
 
       if (pathname.endsWith('/thumbnail')) {
         return previews
-          ? new Response(encodePng(4, 4, () => [40, 80, 120, 255]))
+          ? new Response(encodePng(paint(4, 4, () => [40, 80, 120, 255])))
           : new Response('{}', { status: 500 });
       }
 
@@ -742,7 +742,7 @@ describe('the frame API', () => {
       if (pathname === '/api/faces') return Response.json([]);
 
       if (pathname.endsWith('/thumbnail')) {
-        return new Response(encodePng(4, 4, () => [40, 80, 120, 255]));
+        return new Response(encodePng(paint(4, 4, () => [40, 80, 120, 255])));
       }
 
       return Response.json({});

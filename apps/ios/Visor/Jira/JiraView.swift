@@ -3,7 +3,7 @@ import VisorKit
 
 struct JiraView: View {
   @Environment(AppModel.self) private var app
-  @AppStorage(AppPreferences.jiraBacklog) private var showsBacklog = false
+  @AppStorage(JiraSettings.backlog) private var showsBacklog = false
   @State private var model = JiraBoardModel()
   @State private var reading = Resource<(issues: [JiraIssue], subtasks: [JiraIssue])>()
   @State private var narrowing = JiraBoardFilter()

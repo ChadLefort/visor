@@ -2,12 +2,11 @@ import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { dismissKey, muteKey } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { DismissedNeed } from '@visor/shared/needs-you/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
-import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Undo2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FC } from 'react';
-import { Disclosure, DisclosurePanel, GridList, GridListItem } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, GridList, GridListItem } from 'react-aria-components';
 
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';

@@ -7,6 +7,7 @@ import {
   FRAME_PAGE_CARDS_MAX,
   FRAME_PAGES_MAX,
   FRAME_ROUTES,
+  FRAME_STREAM,
   FRAME_TABS_MAX,
   FrameBrightnessSchema,
   FrameHomeCallSchema,
@@ -29,7 +30,6 @@ import {
   FrameUpdateReportSchema,
   FrameUpdateSendSchema,
 } from '@visor/shared/frame/frame-update';
-import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { TODO_ID } from '@visor/shared/todos/todo-list';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';
@@ -39,11 +39,12 @@ import * as z from 'zod/mini';
 
 import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
 import type { ApiEnv, PublicEnv } from '~/lib/http/middleware.server';
-import { json, ownedEventStream } from '~/lib/http/response.server';
+import { HEARTBEAT_MS, json, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 
 import { createFrameCameraRoutes } from './camera-route';
 import type { Frame } from './service';
+import { isFrameChatKey } from './today';
 
 type FrameEnv = PublicEnv & { Variables: { device: string } };
 
@@ -64,11 +65,16 @@ const MAX_IN_FLIGHT = 32;
 const SETTINGS_BYTES =
   FRAME_TABS_MAX * FRAME_PAGES_MAX * FRAME_PAGE_CARDS_MAX * FRAME_CARD_BYTES + 65_536;
 
+// oxlint-disable-next-line visor/comments -- SSE comments never reach the page's EventSource
 /**
- * A comment keeps the connection open each heartbeat without waking the page; every sixth, about
- * 30 seconds, a named ping lets it tell a dead link from a quiet one.
+ * A comment keeps the connection open each heartbeat without waking the page; a named ping, as
+ * often as the frame expects one, lets it tell a dead link from a quiet one.
  */
-const NAMED_PING = { text: 'event: ping\ndata: {}\n\n', every: 6 };
+const NAMED_PING = {
+  text: 'event: ping\ndata: {}\n\n',
+  every: Math.round(FRAME_STREAM.pingMs / HEARTBEAT_MS),
+};
+
 const PHOTO_ID = /^[A-Za-z0-9-]{1,64}$/;
 const VACUUM_ID = /^vacuum\.[a-z0-9_]{1,200}$/;
 const SENSOR_ID = /^sensor\.[a-z0-9_]{1,200}$/;
@@ -340,9 +346,7 @@ const createFramePhotoSourceRoutes = (frame: Frame, paired: MiddlewareHandler<Fr
       return c.json({ ok: true as const });
     });
 
-const FRAME_CHAT = new RegExp(`^(?:linked~[\\da-z]{1,13}~)?${CHAT_ID.source.slice(1)}`);
-
-const chatKey = paramOf(z.object({ key: z.string().check(z.regex(FRAME_CHAT)) }), notFound);
+const chatKey = paramOf(z.object({ key: z.string().check(z.refine(isFrameChatKey)) }), notFound);
 
 const createFrameChatRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>) =>
   new Hono<FrameEnv>()

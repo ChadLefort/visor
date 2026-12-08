@@ -6,7 +6,7 @@ import { CheckboxButton, CheckboxField, Meter } from 'react-aria-components';
 
 import { useSkillChecks } from './api';
 import type { StepProps } from './steps';
-import '~/web/settings/assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 import '~/web/settings/assets/settings.css';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
@@ -37,8 +37,8 @@ const SkillRow: FC<SkillRowProps> = ({ skill, checked, disabled, onToggle }) =>
   ) : (
     <li className="setup-row setup-skill" data-tone="optional">
       <CheckboxField isSelected={checked} isDisabled={disabled} onChange={onToggle}>
-        <CheckboxButton className="settings-checkbox setup-skill-choice">
-          <span className="settings-check-indicator" aria-hidden="true">
+        <CheckboxButton className="checkbox setup-skill-choice">
+          <span className="checkbox-indicator" aria-hidden="true">
             <Check size={14} />
           </span>
           <SkillText skill={skill} />

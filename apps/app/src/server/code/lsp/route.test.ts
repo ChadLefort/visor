@@ -3,6 +3,8 @@ import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { LspSessionSchema } from '@visor/shared/code/lsp-providers';
+
 import type { StreamHooks } from '~/lib/http/response.server';
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import type { Application } from '~/server/runtime/application.ts';
@@ -114,7 +116,7 @@ it('won’t pass on questions about files Code doesn’t serve', async () => {
   const leaving = new AbortController();
   const stream = await events('/tmp', 'typescript', leaving.signal);
   const opened = await firstEvent(stream);
-  const id = JSON.parse(/data: (.*)/.exec(opened)?.[1] ?? '""') as string;
+  const { id } = LspSessionSchema.parse(JSON.parse(/data: (.*)/.exec(opened)?.[1] ?? '{}'));
 
   const ask = (uri: string) =>
     routes.fetch(
@@ -138,7 +140,10 @@ it('won’t pass on questions about files Code doesn’t serve', async () => {
 
 it('ends a session once its directory leaves the Code view, even for a message naming no file', async () => {
   const stream = await events('/tmp', 'typescript');
-  const id = JSON.parse(/data: (.*)/.exec(await firstEvent(stream))?.[1] ?? '""') as string;
+
+  const { id } = LspSessionSchema.parse(
+    JSON.parse(/data: (.*)/.exec(await firstEvent(stream))?.[1] ?? '{}'),
+  );
 
   const search = () =>
     routes.fetch(

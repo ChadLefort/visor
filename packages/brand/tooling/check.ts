@@ -2,7 +2,7 @@ import { ASSETS } from './assets';
 import { sameContents } from './contents';
 import { fileHash, readManifest, sourceHash } from './renders';
 
-export const brandDrift = () => {
+const brandDrift = () => {
   const manifest = readManifest();
 
   return ASSETS.flatMap((asset) => {

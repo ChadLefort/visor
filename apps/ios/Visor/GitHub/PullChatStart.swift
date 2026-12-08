@@ -10,7 +10,8 @@ extension AppModel {
     guard let archived else { return }
 
     let linked = open + archived.filter { item in !open.contains { $0.key == item.key } }
-    let existing = guided ? linked.first(where: PullChat.isGuidedReview) : linked.max { $0.updated < $1.updated }
+    let guide = linked.first { PullChat.isGuidedReview($0, of: pull.url) }
+    let existing = guided ? guide : linked.max { $0.updated < $1.updated }
 
     if let existing {
       path.append(.conversation(existing.key))
@@ -21,7 +22,7 @@ extension AppModel {
     let started: StartedChat? = await attempt(what) { client in
       let chat = try await client.pullChat(pull.repository, pull.number, guided: guided)
 
-      return try await client.startChat(chat.start(about: pull))
+      return try await client.startChat(chat.start(about: pull, guided: guided))
     }
 
     if let started { path.append(.conversation(started.key)) }

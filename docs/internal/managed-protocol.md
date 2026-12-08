@@ -40,7 +40,7 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 
 ## Host worktrees
 
-- `prepare` creates `root/name` on `branch` from local `main` or `master` (no fetch) or reuses an existing worktree on that branch. It copies missing setup files without overwriting local edits and installs via the lockfile's package manager unless `node_modules` exists.
+- `prepare` creates `root/name` on `branch` from local `main` or `master` (no fetch) or reuses an existing worktree on that branch. It copies missing setup files without overwriting local edits and, when it has a lockfile, runs a frozen install with the package manager its `packageManager` field names (or its lockfile implies) unless `node_modules` exists.
 - `start` adds dependencies, leases ports, starts each service in its own process group with `PORT`, and waits up to 3 minutes for all ports. Starting the same running set returns existing endpoints; if one exits early, the rest stop and its log tail is returned.
 - `stop` and `remove` send SIGTERM to recorded process groups, SIGKILL after 10 s, and release ports (including phone servers).
 - For missing or non-worktree directories, `stop`, `remove`, and `status` report nothing running; other commands error by name.
@@ -91,7 +91,7 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 
 ### The generic provider
 
-- Runs Dev Containers CLI 0.90.0 against Compose-based `.devcontainer/devcontainer.json` or `.devcontainer.json`. Rejects nonempty `initializeCommand` (runs on host) and skips create/start/attach hooks (may prompt for credentials).
+- Runs the Dev Containers CLI pinned in `packages/cli-shared/package.json` against Compose-based `.devcontainer/devcontainer.json` or `.devcontainer.json`. Rejects nonempty `initializeCommand` (runs on host) and skips create/start/attach hooks (may prompt for credentials).
 - Installs frozen dependencies by lockfile (Bun, pnpm, Yarn, or npm). Uses service id `astro-site` and runs `dev` with `--host 0.0.0.0` and `--port`.
 - Configs must publish a Docker port; editor-only `forwardPorts` is insufficient.
 

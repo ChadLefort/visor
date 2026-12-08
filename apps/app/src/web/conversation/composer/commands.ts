@@ -1,5 +1,9 @@
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import { readThinkingCommand, SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
+import {
+  fillSlashTemplate,
+  readThinkingCommand,
+  SLASH_COMMANDS,
+} from '@visor/shared/composer/slash-commands';
 import { BRANCH_NAME } from '@visor/shared/github/github';
 import { findModel } from '@visor/shared/models/model-search';
 import type { SkillInfo } from '@visor/shared/tools/capabilities';
@@ -43,12 +47,11 @@ const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand
       ? [
           {
             name: 'worktree',
-            ...SLASH_COMMANDS.worktree,
+            argument: SLASH_COMMANDS.worktree.argument,
+            description: SLASH_COMMANDS.worktree.description,
             run: (branch) => {
               if (BRANCH_NAME.test(branch)) {
-                actions.send(
-                  `Move into a worktree now: call prepare_workspace with branch "${branch}" and no services, then keep working there.`,
-                );
+                actions.send(fillSlashTemplate(SLASH_COMMANDS.worktree.prompt, { branch }));
               }
             },
           },
@@ -63,7 +66,9 @@ const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand
       ? [
           {
             name: 'approve',
-            description: `Approve the ${stageNameOf(ticket, ticket.stage)} stage`,
+            description: fillSlashTemplate(SLASH_COMMANDS.approve.description, {
+              stage: stageNameOf(ticket, ticket.stage),
+            }),
             run: actions.approve,
           },
         ]
@@ -119,7 +124,9 @@ const modelCommands = (agent: AgentStatus, actions: CommandActions): SlashComman
     ? [
         {
           name: 'fast',
-          description: `Turn fast mode ${agent.fast ? 'off' : 'on'}`,
+          description: fillSlashTemplate(SLASH_COMMANDS.fast.description, {
+            state: agent.fast ? 'off' : 'on',
+          }),
           run: actions.toggleFast,
         },
       ]

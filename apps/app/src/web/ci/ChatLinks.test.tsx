@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
 import type { CalendarEvent } from '@visor/shared/calendar/calendar';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { planningEvent } from '@visor/shared/todos/planning';
 import type { LinkedPlanning } from '@visor/shared/todos/planning';
 import type { Todo } from '@visor/shared/todos/todo-list';
@@ -12,7 +13,6 @@ import { displayDay } from '@visor/ui/display-time';
 import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
 
 import { useDashboardPart } from '~/web/data/dashboard';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { TicketLinks } from './TicketLinks';

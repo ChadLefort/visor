@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { CouncilDefinition } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { mentionInstances, resolveMention } from '@visor/shared/composer/mentions';
 import type {
   CouncilChoice,
@@ -44,9 +45,7 @@ const remoteChatsOptions = (key: string | undefined, handOffs: number, enabled: 
   queryOptions({
     queryKey: ['remote-chats', key, handOffs],
     queryFn: ({ signal }) =>
-      request(`/api/tickets/${encodeURIComponent(key ?? '')}/remote-chats`, RemoteChatsSchema, {
-        signal,
-      }),
+      request(`${ticketPath(key ?? '')}/remote-chats`, RemoteChatsSchema, { signal }),
     enabled: enabled && Boolean(key),
     staleTime: 15_000,
   });

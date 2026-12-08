@@ -21,8 +21,8 @@ enum SiteLayout: String, CaseIterable, Hashable {
   }
 
   static var remembered: SiteLayout {
-    get { UserDefaults.standard.string(forKey: AppPreferences.siteLayout).flatMap(SiteLayout.init) ?? .phone }
-    set { UserDefaults.standard.set(newValue.rawValue, forKey: AppPreferences.siteLayout) }
+    get { UserDefaults.standard.string(forKey: SiteSettings.layout).flatMap(SiteLayout.init) ?? .phone }
+    set { UserDefaults.standard.set(newValue.rawValue, forKey: SiteSettings.layout) }
   }
 
   var contentMode: WKWebpagePreferences.ContentMode {

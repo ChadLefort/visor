@@ -1,13 +1,13 @@
 import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
 import { withStanding } from '@visor/shared/github/github-stage';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { LinkedNowSchema } from '@visor/shared/link/link';
 import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 import { manyArchivedChats } from '~/web/archive/archived-backend.fixture';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { orchestratorChats } from '~/web/orchestration/runs-data.fixture';
 
 export const sidebarRouteDashboard: Dashboard = {

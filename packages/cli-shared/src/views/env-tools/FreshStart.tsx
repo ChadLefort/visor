@@ -7,7 +7,7 @@ import {
   FreshStartConfirm,
   FreshStartResult,
 } from '@visor/cli-shared/views/env-tools/FreshStartContentViews';
-import { useFreshStartKeyboard } from '@visor/cli-shared/views/env-tools/useFreshStartKeyboard';
+import { useBackKeyboard } from '@visor/cli-shared/views/env-tools/useBackKeyboard';
 import { useEffect, useRef, useState } from 'react';
 
 type Step = 'confirm' | FreshProgress['step'] | 'result';
@@ -31,7 +31,7 @@ export const FreshStart = ({ onBack }: FreshStartProps) => {
   const controllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
-  useFreshStartKeyboard(step === 'result', onBack);
+  useBackKeyboard(step === 'result', onBack);
 
   const startFresh = () => {
     if (controllerRef.current) return;

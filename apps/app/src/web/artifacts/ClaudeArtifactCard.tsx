@@ -1,9 +1,8 @@
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
-import { Button } from '@visor/ui/controls/controls';
 import { ExternalLink, FileCode2, Globe } from 'lucide-react';
 import type * as React from 'react';
 import { createContext, use } from 'react';
-import { Link } from 'react-aria-components';
+import { Button, Link } from 'react-aria-components';
 
 import './assets/artifacts.css';
 

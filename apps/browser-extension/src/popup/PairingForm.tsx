@@ -1,9 +1,9 @@
 import { useForm } from '@tanstack/react-form';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { FieldError, Form, Label, Text, TextField } from 'react-aria-components';
+import { Button, FieldError, Form, Label, Text, TextField } from 'react-aria-components';
 
 import { usePairingDraft, usePairingSteps } from './onboarding';
 import type { DraftStatus } from './onboarding';

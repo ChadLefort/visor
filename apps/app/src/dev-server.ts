@@ -2,7 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import { createServer } from 'vite';
 
 import developmentConfig from '../vite.config';
-import * as runtime from './lib/runtime/runtime.server';
+import * as runtime from './server/runtime/runtime.server';
 
 const logger = getLogger(['visor', 'runtime']);
 let closing: Promise<void> | undefined;

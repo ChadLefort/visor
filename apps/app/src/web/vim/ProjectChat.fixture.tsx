@@ -8,8 +8,8 @@ import {
 } from '@tanstack/react-router';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { Composer } from '~/web/conversation/composer/Composer';

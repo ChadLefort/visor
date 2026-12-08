@@ -63,6 +63,7 @@ const PullLink: FC<PullLinkProps> = ({ pull, selected, onNavigate }) => {
       params={{ owner, repo, number: String(pull.number) }}
       search={(previous) => ({ ...previous, tab: undefined })}
       className={`ticket-item${selected ? ' selected' : ''}`}
+      data-list-row
       aria-current={selected ? 'page' : undefined}
       onClick={onNavigate}
       {...{ [VIM.item]: true }}
@@ -90,7 +91,7 @@ type RepositoryPullsProps = {
 
 const RepositoryPulls: FC<RepositoryPullsProps> = ({ group, repository, number, onNavigate }) => (
   <section aria-label={group.repository}>
-    <div className="ticket-heading">
+    <div className="ticket-heading" data-list-heading>
       <Link
         className="nav-heading"
         to="/github"

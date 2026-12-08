@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DialogTrigger, Menu, MenuItem, MenuTrigger } from 'react-aria-components';
+import { Button, DialogTrigger, Menu, MenuItem, MenuTrigger } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import '../assets/styles/styles.css';
@@ -7,7 +7,7 @@ import '../assets/styles/typography.css';
 import '../assets/styles/tokens.css';
 import '../assets/styles/components.css';
 
-import { Button, Input } from '../controls/controls';
+import { Input } from '../controls/controls';
 import { ResponsivePopover } from './ResponsivePopover';
 
 const Fixture = () => {

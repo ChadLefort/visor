@@ -68,7 +68,7 @@ const openSession = (
     return refuse(`The ${named(server)} couldn’t start.`);
   }
 
-  send(SSE_EVENTS.session, JSON.stringify(id));
+  send(SSE_EVENTS.session, JSON.stringify({ id, provider: server.provider ?? 'standard' }));
 
   return () => sessions.close(id);
 };

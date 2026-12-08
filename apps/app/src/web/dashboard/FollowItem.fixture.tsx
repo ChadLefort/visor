@@ -8,12 +8,12 @@ import {
 } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';

@@ -1,15 +1,15 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 import { LINKED_PARTITION } from '@visor/shared/browser/browser-partition';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createDesktopBrowsers } from '~/server/browser/desktop';
 import { SCREENSHOT_BYTES } from '~/server/browser/page';
-import { noisyPng } from '~/server/images/noisy-png.fixture';
+import { noisyPng } from '~/server/images/png.fixture';
 
 import { createLentPanes } from './host';
 import { CAKE, MAC, STUDIO } from './link.fixture';
+import type { PaneSeen } from './pane-check';
 import { fakeLink, fakePane, fixtureResolve, REBOUND } from './pane.fixture';
 import { linkedPartition } from './partition';
 

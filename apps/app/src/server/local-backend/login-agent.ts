@@ -4,10 +4,11 @@ import { dirname, join, resolve } from 'node:path';
 
 import type { BackgroundStatus } from '@visor/shared/background';
 import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
+import { build } from 'plist';
 
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 
-import { writeFileAtomic } from '../files/write-atomic';
 import { capture } from '../processes/capture';
 import { appBundle } from '../runtime/app-bundle';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
@@ -64,8 +65,6 @@ export const daemonLaunch = (
   };
 };
 
-const string = (text: string) => `<string>${Bun.escapeHTML(text)}</string>`;
-
 /**
  * Starts the backend at login as the app does: the same runtime, script, paths and clean
  * environment, never the owner's shell variables. It comes back after a crash, not after a clean
@@ -83,28 +82,18 @@ export const loginAgentPlist = (
   // Interactive runs it with no more limits than an app: the backend answers the window, browsers
   // and linked instances, and an agent with no ProcessType gets launchd's light limits on CPU and
   // disk.
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>${string(LABEL)}
-  <key>ProgramArguments</key>
-  <array>${program.map(string).join('')}</array>
-  <key>WorkingDirectory</key>${string(resources)}
-  <key>EnvironmentVariables</key>
-  <dict>${Object.entries(environment)
-    .map(([name, value]) => `<key>${Bun.escapeHTML(name)}</key>${string(value)}`)
-    .join('')}</dict>
-  <key>StandardOutPath</key>${string(log)}
-  <key>StandardErrorPath</key>${string(log)}
-  <key>Umask</key><integer>63</integer>
-  <key>ProcessType</key>${string('Interactive')}
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key>
-  <dict><key>Crashed</key><true/></dict>
-</dict>
-</plist>
-`;
+  return build({
+    Label: LABEL,
+    ProgramArguments: program,
+    WorkingDirectory: resources,
+    EnvironmentVariables: environment,
+    StandardOutPath: log,
+    StandardErrorPath: log,
+    Umask: 0o077,
+    ProcessType: 'Interactive',
+    RunAtLoad: true,
+    KeepAlive: { Crashed: true },
+  });
 };
 
 // systemd reads % as a specifier everywhere. Paths like WorkingDirectory take the line as it is.

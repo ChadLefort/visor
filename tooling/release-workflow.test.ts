@@ -65,7 +65,7 @@ test("the site's download buttons find each desktop package in the release", () 
     browser_download_url: name,
   }));
 
-  const { mac, deb, rpm, arch } = pickDownloads('v0.1.0', assets);
+  const { mac, deb, rpm, arch } = pickDownloads(assets);
   const links = [mac, deb, rpm, arch];
 
   expect(links).not.toContain(LATEST_RELEASE);

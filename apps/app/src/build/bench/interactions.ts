@@ -1,4 +1,4 @@
-import { ticketPath } from '@visor/ui/api';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { Page } from 'playwright';
 import * as z from 'zod/mini';
 

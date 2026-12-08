@@ -3,7 +3,9 @@ package com.visor.frame.logic
 import com.visor.frame.data.Entity
 import com.visor.frame.data.EntityKind
 import com.visor.frame.data.Instants
+import com.visor.frame.data.Night
 import com.visor.frame.generated.FrameCardRules
+import com.visor.frame.generated.FrameLayoutContract
 import com.visor.frame.generated.FrameWeather
 import java.util.Locale
 import java.util.TimeZone
@@ -26,6 +28,14 @@ class SharedCasesTest {
   }
 
   @Test
+  fun givesAFanItsSpeedButtonsAsTheSharedRulesDo() {
+    for (case in FrameCardRules.FAN_SPEED_CASES) {
+      val entity = Entity("fan.case", EntityKind.FAN, "Case", null, "on", false, speeds = case.speeds)
+      assertEquals(case.name, case.shows, Devices.fanSpeeds(entity))
+    }
+  }
+
+  @Test
   fun saysWhenAToDoIsDueAsTheSharedRulesDo() {
     val zone = TimeZone.getTimeZone("America/New_York")
     val formats = Formats(Locale.US, zone, is24 = false)
@@ -33,6 +43,14 @@ class SharedCasesTest {
       val noon = Instants.parse("${case.today}T12:00:00", zone) ?: error("Bad day ${case.today}")
       assertEquals("${case.due} on ${case.today}", case.label, formats.due(case.due, case.overdue, noon))
     }
+  }
+
+  @Test
+  fun tellsTheNightHoursAsTheSharedRulesDo() {
+    for (case in FrameLayoutContract.NIGHT_CASES) {
+      assertEquals(case.name, case.dark, Schedule.isNight(case.minute, Night(case.start, case.end)))
+    }
+    assertEquals(false, Schedule.isNight(0, null))
   }
 
   @Test

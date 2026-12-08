@@ -1,12 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Play, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { github, pullsOptions, repositoryParam, runOptions, runsOptions } from './queries';
 import '~/web/runs/assets/toolbar.css';

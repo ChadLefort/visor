@@ -1,39 +1,55 @@
 import { expect, test } from 'bun:test';
 
-import { settledDashboard } from './service';
+import { todayDashboard } from './service';
 import { dashboard } from './today.fixture';
 
 const upcoming = { events: [], home: [] };
 
-test("Today looks again while a calendar's first read is still going", async () => {
+test("Today looks again once a calendar's first read is done", async () => {
   const answers = [
     dashboard({ upcoming: { ...upcoming, reading: true } }),
     dashboard({ upcoming }),
   ];
 
-  const waits: number[] = [];
+  const ranges: unknown[] = [];
 
-  const settled = await settledDashboard(
-    async () => answers.shift() ?? dashboard(),
-    async (ms) => {
-      waits.push(ms);
+  const settled = await todayDashboard(
+    {
+      dashboard: async () => answers.shift() ?? dashboard(),
+      calendar: {
+        read: async (range) => {
+          ranges.push(range);
+
+          return { events: [], home: [] };
+        },
+        calendars: async () => ({ calendars: [], newEvents: 'pi', errors: [] }),
+      },
     },
+    Date.parse('2026-11-12T15:00:00Z'),
   );
 
   expect(settled.upcoming).toEqual(upcoming);
-  expect(waits).toEqual([2000]);
+  expect(ranges).toHaveLength(1);
 });
 
 test('a dashboard whose calendars answered is used at once', async () => {
-  const waits: number[] = [];
+  let reads = 0;
 
-  const settled = await settledDashboard(
-    async () => dashboard({ upcoming }),
-    async (ms) => {
-      waits.push(ms);
+  const settled = await todayDashboard(
+    {
+      dashboard: async () => dashboard({ upcoming }),
+      calendar: {
+        read: async () => {
+          reads++;
+
+          return { events: [], home: [] };
+        },
+        calendars: async () => ({ calendars: [], newEvents: 'pi', errors: [] }),
+      },
     },
+    Date.now(),
   );
 
   expect(settled.upcoming).toEqual(upcoming);
-  expect(waits).toEqual([]);
+  expect(reads).toBe(0);
 });

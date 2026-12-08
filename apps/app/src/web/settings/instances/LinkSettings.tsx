@@ -1,6 +1,6 @@
 import type { LinkMember, LinkSync, LinkView } from '@visor/shared/link/link';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
@@ -8,7 +8,7 @@ import { InstanceName } from '@visor/ui/marks/InstanceMark';
 import { toast } from '@visor/ui/toasts/toast';
 import { useId, useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Label, SwitchButton, SwitchField, Text, TextField } from 'react-aria-components';
+import { Button, Label, SwitchButton, SwitchField, Text, TextField } from 'react-aria-components';
 
 import { CopyCode } from '~/web/shared/CopyCode';
 

@@ -4,6 +4,7 @@ import type {
   GoogleCalendarEvent,
   HomeCalendarEvent,
 } from '@visor/shared/calendar/calendar-sources';
+import { descriptionFormat, richTextPlain } from '@visor/shared/calendar/rich-text';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { PropertyChips } from '@visor/ui/controls/PropertyChip';
 import { CalendarDays, ExternalLink, MapPin, X } from 'lucide-react';
@@ -21,7 +22,6 @@ import { CalendarItemIcon } from './CalendarItemIcon';
 import { whenLabel } from './event-draft';
 import { useExternalReminder } from './hooks';
 import { ReminderChip } from './ReminderChip';
-import { richTextPlain } from './rich-text';
 import { SafeRichText } from './SafeRichText';
 import '@visor/ui/dialogs/assets/form-modal.css';
 import '~/web/planning/assets/planning.css';
@@ -42,9 +42,6 @@ const homeWhen = ({ time }: ExternalEvent, timeZone: string) =>
       });
 
 type Source = 'home-assistant' | 'google';
-
-// Google descriptions are HTML; Home Assistant's are plain text.
-const descriptionFormat = (source: Source) => (source === 'google' ? 'html' : 'text');
 
 const eventPrompt = (event: ExternalEvent, when: string | undefined, source: Source) =>
   [

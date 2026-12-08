@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { captureOrigin } from '@visor/shared/browser/browser-extension';
+import { captureOrigin, hasCaptureOrigin } from '@visor/shared/browser/browser-extension';
 import { useEffect, useState } from 'react';
 import type * as z from 'zod/mini';
 
@@ -91,7 +91,7 @@ const useSourceTab = () => {
     const updated = (tabId: number, change: chrome.tabs.OnUpdatedInfo) => {
       if (tabId !== source?.tabId || !change.url) return;
 
-      if (URL.canParse(change.url) && new URL(change.url).origin === source.origin) return;
+      if (hasCaptureOrigin(change.url, source.origin)) return;
 
       clear('This tab moved to another site. Reopen the extension to use it there.');
     };

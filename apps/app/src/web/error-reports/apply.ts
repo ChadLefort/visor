@@ -63,7 +63,7 @@ const apply = async (
     }
   } catch (error) {
     reporter = undefined;
-    console.warn('Error reports could not load.', error);
+    console.warn('Error reports could not change.', error);
   }
 };
 

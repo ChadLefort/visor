@@ -7,7 +7,7 @@ Run Visor from a Git checkout on headless servers, to test a branch, or to build
 
 ## Before you start
 
-Install `git` and [Bun](https://bun.sh), then switch to Bun canary (required until Bun 1.4.4 ships):
+Install `git` and [Bun](https://bun.sh), then switch to Bun canary, since no stable release has `bun lint` yet:
 
 ```sh
 bun upgrade --canary

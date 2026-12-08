@@ -10,12 +10,14 @@ import type { Message } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
-import { linkDayChat, localDay } from '~/server/chats/day-chats';
+import { currentSettings, waitThenRun } from '~/server/automation/scheduled-task';
+import { linkDayChat } from '~/server/chats/day-chats';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import { turnFinished, turnMessages } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { lastAssistantText } from '~/server/chats/turn-end';
 import { abortTask } from '~/server/runtime/harness';
+import { localDay } from '~/server/time/local-day';
 import { unlessGone } from '~/server/workflow/documents';
 
 import { checkPrompt, dayIntro, decide, isQuiet } from './decide';
@@ -83,11 +85,6 @@ const lastReply = (messages: Message[]) => lastAssistantText(messages) ?? '';
 const read = async ({ runtime, context }: Check) =>
   runtime.snapshot(HeartbeatDoc, runtime.conversationId, context);
 
-const current = (state: HeartbeatState | undefined, input: HeartbeatInput) =>
-  state?.settings && state.revision === input.revision && (state.settings.enabled || input.force)
-    ? state.settings
-    : undefined;
-
 const retire = ({ runtime, context }: Check) =>
   runtime.commit(
     () => ({ status: 'terminal', outcome: { status: 'completed', result: 'replaced' } }),
@@ -113,7 +110,7 @@ const finish = (
 
     if (memory && state.revision === input.revision) Object.assign(state, memory);
 
-    const settings = current(state, input);
+    const settings = currentSettings(state, input);
     const next = settings?.enabled ? nextBeat(runtime.now(), settings) : undefined;
 
     if (settings) state.nextAt = next;
@@ -281,7 +278,7 @@ const handOff = async (
 const check = async (task: Check, at: number) => {
   const { dependencies, runtime, context, input } = task;
   const state = await read(task);
-  const settings = current(state, input);
+  const settings = currentSettings(state, input);
 
   if (!state || !settings) return retire(task);
 
@@ -421,19 +418,13 @@ const deliverOrFail = async (task: Check, checkpoint: Reply) => {
   }
 };
 
-const waitAndCheck = async (task: Check, at: number) => {
-  const { runtime, context } = task;
-
-  if (at > runtime.now()) return runtime.sleepUntil(at, { phase: 'wait', at }, context);
-
-  try {
-    await check(task, at);
-  } catch (error) {
-    if (runtime.signal.aborted) throw error;
-
-    await finish(task, { beat: { at: iso(at), outcome: 'failed', error: errorText(error) } });
-  }
-};
+const waitAndCheck = (task: Check, at: number) =>
+  waitThenRun(
+    task,
+    at,
+    () => check(task, at),
+    (error) => finish(task, { beat: { at: iso(at), outcome: 'failed', error: errorText(error) } }),
+  );
 
 export const createHeartbeatTask = (dependencies: HeartbeatDependencies) =>
   defineTask<HeartbeatInput, Checkpoint, string>({

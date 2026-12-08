@@ -111,7 +111,7 @@ const PickedBones: FC = () => (
         <Bone width="85%" />
       </span>
     </FieldBone>
-    <span className="settings-checkbox se-check">
+    <span className="checkbox se-check">
       <Bone width={20} height={20} className="bone-icon" />
       <Bone width={120} />
     </span>

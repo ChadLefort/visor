@@ -1,9 +1,9 @@
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
-import { Button } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { Copy, MessageSquarePlus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useMessageQuote } from '../QuoteContext';
 import { watchSelection } from './selection-watch';

@@ -4,12 +4,6 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { RunningTask, TaskId, TaskRuntime } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import {
-  EXEC_KEEP_MS,
-  EXEC_TAIL_LIMIT,
-  LinkedRunExecRequestSchema,
-} from '@visor/shared/link/linked-runs';
-import type { LinkedRunExecReply, LinkedRunExecRequest } from '@visor/shared/link/linked-runs';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
@@ -18,6 +12,8 @@ import { removeWorktree } from '~/server/repositories/worktrees';
 import { durableId } from '~/server/runtime/durable-ids';
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
 
+import { EXEC_KEEP_MS, EXEC_TAIL_LIMIT, LinkedRunExecRequestSchema } from './linked-runs';
+import type { LinkedRunExecReply, LinkedRunExecRequest } from './linked-runs';
 import { plainReason } from './peer-carry';
 import { checkout, cloneRefusal } from './peer-starts';
 import type { CloneDependencies, CloneOnce, Peer } from './peer-starts';

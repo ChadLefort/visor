@@ -1,10 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { Fingerprint, Smartphone } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { verifyPhonePasskey } from './auth-client';
 import { assertPasskey } from './passkey-assertion';

@@ -1,7 +1,7 @@
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { OidcPresetId, OidcPublicMethod } from '@visor/shared/auth/oidc';
-import { Button } from '@visor/ui/controls/controls';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 type OidcPresetIconProps = {
   preset: OidcPresetId;

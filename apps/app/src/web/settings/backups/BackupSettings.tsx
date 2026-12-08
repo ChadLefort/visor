@@ -3,7 +3,6 @@ import type { Backup, BackupResult, BackupsView } from '@visor/shared/profile/ba
 import { BACKUP_KEEP } from '@visor/shared/profile/backups';
 import { BACKUPS_DIRECTORY, REPLACED } from '@visor/shared/profile/profile-layout';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -12,7 +11,7 @@ import { toast } from '@visor/ui/toasts/toast';
 import { Archive } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
+import { Button, SwitchButton, SwitchField } from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 

@@ -5,8 +5,8 @@ import { QueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@visor/shared/types';
 
 import { PhoneMessageSchema } from '~/web/code/phone-protocol';
-import { recordingPhone } from '~/web/commands/phone-host.fixture';
 import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
+import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
 
 import { changedFile, phoneDiff } from './phone-diff';
 

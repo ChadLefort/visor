@@ -359,9 +359,7 @@ it('rejects symlinked root, runtime, database, descriptor, and socket paths', as
 
   await symlink(f.root, `${f.root}-link`);
   cleanup.push(() => unlink(`${f.root}-link`));
-  await expect(
-    connectBackend({ root: `${f.root}-link`, database: join(`${f.root}-link`, 'state.sqlite') }),
-  ).rejects.toThrow();
+  await expect(connectBackend({ root: `${f.root}-link` })).rejects.toThrow();
   await symlink(join(f.root, 'missing'), f.database);
   await expect(connectBackend(f)).rejects.toThrow();
   await unlink(f.database);

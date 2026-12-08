@@ -6,7 +6,6 @@ import type { HomepageSettingsView } from '@visor/shared/integrations/homepage';
 import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
 import type { VaultSettingsView } from '@visor/shared/integrations/vault';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import {
@@ -20,6 +19,7 @@ import {
 } from '@visor/ui/marks/BrandIcons';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 import {

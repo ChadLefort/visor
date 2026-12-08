@@ -1,12 +1,12 @@
-import { Button } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 /* oxlint-disable react-doctor/only-export-components -- The row renderer sits beside the rows it draws. */
 import { Check, Replace as ReplaceIcon } from 'lucide-react';
 import { createContext, useContext } from 'react';
 import type { FC, ReactNode } from 'react';
-import { ToggleButton } from 'react-aria-components';
+import { Button, ToggleButton } from 'react-aria-components';
 
+import { splitPath } from '../tree/paths';
 import type { Row } from './FinderResults';
 import { FinderField } from './GrepFilters';
 import type { FinderFieldShared } from './GrepFilters';
@@ -50,7 +50,7 @@ const Pick: FC<PickProps> = ({ label, isSelected, isDisabled, onChange }) => (
 
 const FileRowView: FC<{ row: FileRow; choices: RowChoices }> = ({ row, choices }) => {
   const { path, matches, id } = row;
-  const slash = path.lastIndexOf('/');
+  const { name, directory } = splitPath(path);
   const unsaved = choices.isDirty(path);
   const going = matches.filter((match) => !choices.excluded.has(match)).length;
 
@@ -62,8 +62,8 @@ const FileRowView: FC<{ row: FileRow; choices: RowChoices }> = ({ row, choices }
         isDisabled={unsaved || !matches.length}
         onChange={() => choices.toggle(id)}
       />
-      <span className="finder-name">{path.slice(slash + 1)}</span>
-      <span className="finder-directory">{path.slice(0, slash + 1)}</span>
+      <span className="finder-name">{name}</span>
+      <span className="finder-directory">{directory}</span>
       {unsaved ? (
         <span className="finder-replace-note">Unsaved edits</span>
       ) : (

@@ -1137,7 +1137,7 @@ test('a linked report says what the chat waits on the owner for there, and nothi
     messages: [
       {
         id: 'ask',
-        role: 'assistant',
+        role: 'tool',
         text: '',
         toolName: 'ask',
         toolPhase: 'call',

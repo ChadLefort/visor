@@ -117,44 +117,11 @@ export const getOutdatedPackages = async (cwd = '.'): Promise<Record<string, Out
   }
 };
 
-type SemVer = {
-  major: number;
-  minor: number;
-  patch: number;
-  pre: string;
-};
-
-export const parseSemver = (v: string): SemVer | null => {
-  const clean = v.replace(/^v/, '');
-  const match = clean.match(/^(\d+)\.(\d+)\.(\d+)(.*)$/);
-
-  if (!match) return null;
-
-  return {
-    major: Number.parseInt(match[1], 10),
-    minor: Number.parseInt(match[2], 10),
-    patch: Number.parseInt(match[3], 10),
-    pre: match[4] || '',
-  };
-};
-
-const compareSemver = (a: SemVer, b: SemVer): number => {
-  if (a.major !== b.major) return a.major - b.major;
-
-  if (a.minor !== b.minor) return a.minor - b.minor;
-
-  return a.patch - b.patch;
-};
-
-const formatSemver = (v: SemVer): string => `${v.major}.${v.minor}.${v.patch}`;
-
-const semverBumpType = (current: SemVer, target: SemVer): string => {
-  if (target.major > current.major) return 'major';
-
-  if (target.minor > current.minor) return 'minor';
-
-  return 'patch';
-};
+// oxlint-disable-next-line visor/comments -- Bun.semver behavior
+// Bun.semver.order throws on an empty version and orders anything else it can't read, so it only
+// sees these. Only a plain release is offered as newer.
+const VERSION = /^v?(\d+)\.(\d+)\.\d+(?:[-+][\w.-]+)?$/;
+const RELEASE = /^v?\d+\.\d+\.\d+$/;
 
 const VersionsSchema = z.union([VersionSchema, z.array(z.catch(VersionSchema, ''))]);
 
@@ -169,28 +136,29 @@ export const getNewerVersions = async (
   try {
     const versions = z.safeParse(VersionsSchema, JSON.parse(result.stdout));
     const allVersions = versions.success ? [versions.data].flat() : [];
-    const current = parseSemver(currentVersion);
 
-    if (!current) return [];
+    if (!VERSION.test(currentVersion)) return [];
 
     return allVersions
-      .map(parseSemver)
-      .filter((v): v is SemVer => v !== null && v.pre === '' && compareSemver(v, current) > 0)
-      .sort(compareSemver)
-      .reverse()
-      .map(formatSemver);
+      .filter((version) => RELEASE.test(version) && Bun.semver.order(version, currentVersion) > 0)
+      .sort((a, b) => Bun.semver.order(b, a))
+      .map((version) => version.replace(/^v/, ''));
   } catch {
     return [];
   }
 };
 
 export const getVersionBumpLabel = (currentVersion: string, targetVersion: string): string => {
-  const current = parseSemver(currentVersion);
-  const target = parseSemver(targetVersion);
+  const current = VERSION.exec(currentVersion)?.slice(1).map(Number);
+  const target = VERSION.exec(targetVersion)?.slice(1).map(Number);
 
   if (!current || !target) return '';
 
-  return semverBumpType(current, target);
+  if (target[0] > current[0]) return 'major';
+
+  if (target[1] > current[1]) return 'minor';
+
+  return 'patch';
 };
 
 const PackageViewSchema = z.object({

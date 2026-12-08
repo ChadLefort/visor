@@ -1,27 +1,16 @@
-const minutesOf = (time: string) => {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(time);
+import {
+  FRAME_IDLE_AFTER_DEFAULT,
+  frameClockMinutes,
+  isFrameNight,
+} from '@visor/shared/frame/frame';
+import type { FrameIdleAfter, FrameNight } from '@visor/shared/frame/frame';
 
-  if (!match) return undefined;
-
-  const minutes = Number(match[1]) * 60 + Number(match[2]);
-
-  return minutes < 24 * 60 ? minutes : undefined;
-};
-
-export const isNight = (now: Date, night: { start: string; end: string } | undefined) => {
-  const start = night && minutesOf(night.start);
-  const end = night && minutesOf(night.end);
-
-  if (start === undefined || end === undefined || start === end) return false;
-
-  const at = now.getHours() * 60 + now.getMinutes();
-
-  return start < end ? at >= start && at < end : at >= start || at < end;
-};
+export const isNight = (now: Date, night: FrameNight | undefined) =>
+  night !== undefined && isFrameNight(now.getHours() * 60 + now.getMinutes(), night);
 
 export const nightClock = (
   now: Date,
-  night: { start: string; end: string } | undefined,
+  night: FrameNight | undefined,
   awake: boolean | undefined,
   asked: boolean | undefined,
 ) => asked === true || (isNight(now, night) && awake !== true);
@@ -111,15 +100,10 @@ export const scheduleDailyReload = (
   };
 };
 
-const IDLE_AFTER_DEFAULT = 60;
+const nextNightStart = (now: Date, night: FrameNight | undefined) => {
+  if (!night || night.start === night.end) return undefined;
 
-const IDLE_AFTER_CHOICES = new Set([0, 30, 60, 120, 300, 600]);
-
-const nextNightStart = (now: Date, night: { start: string; end: string } | undefined) => {
-  const start = night && minutesOf(night.start);
-  const end = night && minutesOf(night.end);
-
-  if (start === undefined || end === undefined || start === end) return undefined;
+  const start = frameClockMinutes(night.start);
 
   const at = new Date(now);
 
@@ -131,19 +115,18 @@ const nextNightStart = (now: Date, night: { start: string; end: string } | undef
 };
 
 export const idleWait = (
-  idleAfter: number | undefined,
-  night: { start: string; end: string } | undefined,
+  idleAfter: FrameIdleAfter | undefined,
+  night: FrameNight | undefined,
   now: Date,
 ) => {
-  const seconds =
-    idleAfter !== undefined && IDLE_AFTER_CHOICES.has(idleAfter) ? idleAfter : IDLE_AFTER_DEFAULT;
+  const seconds = idleAfter ?? FRAME_IDLE_AFTER_DEFAULT;
 
   const awake = isNight(now, night) ? undefined : nextNightStart(now, night);
   const untilNight = awake ? awake.getTime() - now.getTime() : Number.POSITIVE_INFINITY;
 
   if (seconds > 0) return Math.min(seconds * 1000, untilNight);
 
-  if (isNight(now, night)) return IDLE_AFTER_DEFAULT * 1000;
+  if (isNight(now, night)) return FRAME_IDLE_AFTER_DEFAULT * 1000;
 
   return Number.isFinite(untilNight) ? untilNight : undefined;
 };

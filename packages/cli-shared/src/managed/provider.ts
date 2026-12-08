@@ -52,6 +52,8 @@ export const WORKSPACE_LABEL = 'pi.workspace';
 
 export const PROXY_NAME = 'visor-managed-proxy';
 
+export const localOrigin = (port: number) => `http://127.0.0.1:${port}`;
+
 /** The proxy's hostname on each stack network, which workspace containers forward port 80 to. */
 export const PROXY_HOST = 'managed-proxy';
 

@@ -7,6 +7,7 @@ import {
   pwaIconPath,
   WORKER_MESSAGE,
 } from '@visor/shared/navigation/web-shell';
+import { NOTICE_PATH } from '@visor/shared/notifications/notices';
 
 import { offlineCsp, offlineHtml } from './offline-page';
 import { themeColorMeta } from './theme-color';
@@ -34,8 +35,9 @@ export const manifest = {
 // No lifecycle takeover: an update waits until existing app windows close.
 export const serviceWorker = `const offlineHtml = ${JSON.stringify(offlineHtml)};
 const APP_PAGE = new RegExp(${JSON.stringify(NOTIFICATION_ITEM_PATTERN)});
-const PLANNING_PAGE = /^\\/(calendar|todos)$/;
+const NOTICE_PATH = new RegExp(${JSON.stringify(NOTICE_PATH.source)});
 const text = (value) => (typeof value === 'string' ? value : '');
+const serverPath = (path) => path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/');
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch {}
@@ -64,9 +66,9 @@ self.addEventListener('notificationclick', (event) => {
   let url;
   try { url = new URL(value, self.location.origin); } catch { return; }
   const page = APP_PAGE.exec(url.pathname);
-  const planning = PLANNING_PAGE.test(url.pathname);
   const here = url.origin === self.location.origin;
-  if ((!page && !planning) || (!here && url.protocol !== 'https:')) return;
+  // A push never carries a Rex pane, so this is all of the shared rule a tap needs.
+  if (!NOTICE_PATH.test(url.pathname + url.search) || serverPath(url.pathname) || (!here && url.protocol !== 'https:')) return;
   // Tickets, chats and reminders open through the app's router, so a draft in the open window survives.
   const ticket = here && page ? decodeURIComponent(page[2]) : undefined;
   event.waitUntil((async () => {
@@ -78,11 +80,11 @@ self.addEventListener('notificationclick', (event) => {
       await app.focus();
     } else if (!here) {
       await self.clients.openWindow(${JSON.stringify('/?' + INSTANCE_QUERY + '=')} + encodeURIComponent(url.href));
-    } else if (app && planning) {
-      app.postMessage({ type: ${JSON.stringify(WORKER_MESSAGE.page)}, path: url.pathname + url.search });
+    } else if (app && ticket) {
+      app.postMessage({ type: ${JSON.stringify(WORKER_MESSAGE.ticket)}, ticket });
       await app.focus();
     } else if (app) {
-      app.postMessage({ type: ${JSON.stringify(WORKER_MESSAGE.ticket)}, ticket });
+      app.postMessage({ type: ${JSON.stringify(WORKER_MESSAGE.page)}, path: url.pathname + url.search });
       await app.focus();
     } else {
       await self.clients.openWindow(url.href);
@@ -93,7 +95,7 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || request.method !== 'GET' || request.mode !== 'navigate') return;
-  if (url.pathname.startsWith('/api/') || url.pathname === '/api' || url.pathname.startsWith('/auth/') || url.pathname === '/auth') return;
+  if (serverPath(url.pathname)) return;
   const offline = () => new Response(offlineHtml, {
     status: 503,
     headers: {

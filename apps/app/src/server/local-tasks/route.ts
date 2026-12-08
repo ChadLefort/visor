@@ -13,10 +13,8 @@ import {
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
+import type { LocalTaskActions } from './actions';
 import { parseLocalRevision } from './documents';
-import type { localTaskActions } from './runtime';
-
-type LocalTasks = ReturnType<typeof localTaskActions>;
 
 const notFound = () => json(404, { error: 'Local task endpoint not found.' });
 const task = paramOf(z.object({ id: z.string().regex(LOCAL_TASK_ID) }), notFound);
@@ -29,7 +27,7 @@ const ready = defineMiddleware<ApiEnv>(async (c, next) => {
 // Checked before the action, not after: a change that already happened isn't reported as refused.
 const signedIn = stillSignedIn('Sign in to manage tasks.');
 
-export const createLocalTaskRoutes = (app: LocalTasks) =>
+export const createLocalTaskRoutes = (app: LocalTaskActions) =>
   new Hono<ApiEnv>()
     .basePath('/local-tasks')
     .use(noQuery('Local task actions take no query parameters.'))

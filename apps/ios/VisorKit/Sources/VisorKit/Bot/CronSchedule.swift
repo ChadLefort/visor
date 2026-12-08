@@ -1,7 +1,7 @@
 import Foundation
 
 public enum CronSchedule: Sendable, Hashable {
-  public enum Unit: String, Sendable, CaseIterable {
+  public enum Unit: String, Sendable, CaseIterable, Decodable {
     case minutes, hours
   }
 

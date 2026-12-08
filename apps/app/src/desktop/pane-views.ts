@@ -1,6 +1,7 @@
-import { PANE_CHECK_WAIT_MS, paneCheckNonce } from '@visor/shared/browser/browser-pane-check';
-import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 import * as z from 'zod/mini';
+
+import { PANE_CHECK_WAIT_MS, paneCheckNonce } from '~/server/browser/relay/pane-check';
+import type { PaneSeen } from '~/server/browser/relay/pane-check';
 
 /**
  * How long a reported nonce stays burned and a flood keeps the host quiet; it outlasts the

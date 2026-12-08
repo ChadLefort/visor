@@ -5,8 +5,7 @@ export type AnsiSegment = {
 };
 
 const ESC = String.fromCharCode(0x1b);
-const ANSI_RE = new RegExp(`${ESC}\\[[0-9;]*m`, 'g');
-const ANSI_TOKEN_RE = new RegExp(`${ESC}\\[([0-9;]*)m`, 'g');
+const ANSI_RE = new RegExp(`${ESC}\\[([0-9;]*)m`, 'g');
 
 const ANSI_PALETTE = [
   '#000000',
@@ -171,7 +170,7 @@ export const parseAnsiSegments = (text: string): AnsiSegment[] => {
 
   let lastIndex = 0;
 
-  for (const match of text.matchAll(ANSI_TOKEN_RE)) {
+  for (const match of text.matchAll(ANSI_RE)) {
     const index = match.index ?? 0;
 
     pushSegment(segments, text.slice(lastIndex, index), style);

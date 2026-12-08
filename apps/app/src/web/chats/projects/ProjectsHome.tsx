@@ -1,12 +1,11 @@
 import type { Project, Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { Bone, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Plus } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Disclosure, DisclosurePanel } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 

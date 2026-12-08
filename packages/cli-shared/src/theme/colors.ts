@@ -64,11 +64,14 @@ export const wearColors = (colors: CliColors) => {
 
 const isRole = (color: string): color is CliColor => Object.hasOwn(DEFAULT_COLORS, color);
 
+// oxlint-disable-next-line visor/comments -- cli-shared may not import @visor/ui, which owns the marks
+// The brand colors the app's provider marks use. Its GitHub mark has none, so Copilot's blue is
+// the CLI's own.
 export const providerColors = {
-  openai: '#10B981',
-  codex: '#10B981',
+  openai: '#10A37F',
+  codex: '#10A37F',
   'github-copilot': '#3B82F6',
-  anthropic: '#D4A27F',
+  anthropic: '#D97757',
   antigravity: '#3186FF',
   other: '#94A3B8',
   jira: '#2684FF',

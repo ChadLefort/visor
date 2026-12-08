@@ -3,12 +3,12 @@ import { hostnameOf } from '@visor/shared/sharing/network-names';
 import { nearbyKey } from '@visor/shared/sharing/sharing';
 import type { Nearby } from '@visor/shared/sharing/sharing';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { skeleton } from '@visor/ui/feedback/Skeleton';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { TextBones } from '../SettingsBones';

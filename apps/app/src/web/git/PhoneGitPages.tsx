@@ -3,8 +3,8 @@ import type { GitTarget } from '@visor/shared/git/git';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { FC } from 'react';
 
-import { useServedInPhone } from '~/web/commands/phone-host';
 import type { DiffSurface } from '~/web/diff/DiffBrowser';
+import { useServedInPhone } from '~/web/phone-host/phone-host';
 import { useThemeSync } from '~/web/themes/apply';
 
 import { ChangeView } from './ChangeView';

@@ -2,8 +2,20 @@ import { existsSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
+import * as z from 'zod/mini';
+
 const root = resolve(import.meta.dir, '../../..');
-const IMAGE = 'visor-e2e:playwright-1.65.1-bun-1.4.4';
+
+// oxlint-disable-next-line visor/comments -- host Bun can be an unpublished canary
+// Not the host's Bun, which can be a canary build npm doesn't publish.
+const BUN = '1.4.4';
+
+const { devDependencies } = z
+  .object({ devDependencies: z.object({ playwright: z.string() }) })
+  .parse(await Bun.file(join(root, 'package.json')).json());
+
+const PLAYWRIGHT = devDependencies.playwright;
+const IMAGE = `visor-e2e:playwright-${PLAYWRIGHT}-bun-${BUN}`;
 const PLATFORM = 'linux/arm64';
 const BASELINES = 'apps/app/e2e/visual/__screenshots__';
 
@@ -27,6 +39,10 @@ const built = docker([
   PLATFORM,
   '--tag',
   IMAGE,
+  '--build-arg',
+  `PLAYWRIGHT_VERSION=${PLAYWRIGHT}`,
+  '--build-arg',
+  `BUN_VERSION=${BUN}`,
   resolve(root, 'apps/app/e2e'),
 ]);
 

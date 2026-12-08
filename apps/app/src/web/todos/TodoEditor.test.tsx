@@ -2,9 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { isMac } from '@visor/ui/keys/keymap';
-
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import { todo } from './todo.fixture';
 import { item, openTodos, titleField } from './todos-page.fixture';

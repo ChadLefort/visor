@@ -1,11 +1,11 @@
 import { useRouter } from '@tanstack/react-router';
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { Button, Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 

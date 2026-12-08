@@ -101,7 +101,7 @@ it('opens a notification ticket in an existing app window and rejects external t
     'https://foreign.example/api/tickets',
     '/api/tickets/PROJ-123/stop',
     'http://[',
-    '/',
+    '/auth/callback',
   ]) {
     await dispatch(url);
   }
@@ -110,7 +110,7 @@ it('opens a notification ticket in an existing app window and rejects external t
   expect(client.postMessage).toHaveBeenCalledTimes(2);
 });
 
-it('opens a reminder in Calendar or Todos through the app, or a new window', async () => {
+it('opens any other page a notice points to through the app, or a new window', async () => {
   const { dispatch, openWindow, setWindows } = notificationWorker();
   const event = '/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1';
 
@@ -124,10 +124,15 @@ it('opens a reminder in Calendar or Todos through the app, or a new window', asy
   };
 
   setWindows([app]);
-  await dispatch('/todos?todo=todo-1');
-  await dispatch('/calendar/elsewhere');
+
+  for (const path of ['/todos?todo=todo-1', '/bot?q=Nightly%20digest', '/settings/instances']) {
+    await dispatch(path);
+  }
+
   expect(app.postMessage.mock.calls).toEqual([
     [{ type: 'visor-open-page', path: '/todos?todo=todo-1' }],
+    [{ type: 'visor-open-page', path: '/bot?q=Nightly%20digest' }],
+    [{ type: 'visor-open-page', path: '/settings/instances' }],
   ] as never);
 });
 
@@ -198,9 +203,19 @@ it('shows each push as a notification that links where the notice points', async
   });
 });
 
-it('keeps project URLs out of notification navigation', async () => {
-  const { dispatch, openWindow } = notificationWorker();
+it('opens a project URL as a page, not as a ticket', async () => {
+  const { dispatch, setWindows } = notificationWorker();
 
+  const app = {
+    url: `${origin}/development/PROJ-9`,
+    postMessage: mock(() => {}),
+    focus: mock(() => Promise.resolve()),
+  };
+
+  setWindows([app]);
   await dispatch('/projects/chat-1');
-  expect(openWindow).not.toHaveBeenCalled();
+  expect(app.postMessage).toHaveBeenCalledWith({
+    type: 'visor-open-page',
+    path: '/projects/chat-1',
+  });
 });

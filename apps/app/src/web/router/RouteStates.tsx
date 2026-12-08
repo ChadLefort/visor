@@ -1,10 +1,10 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import type { ErrorComponentProps } from '@tanstack/react-router';
-import { Button } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { Compass, RotateCcw, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { PageRowsSkeleton } from '~/web/panels/PageSkeletons';
 

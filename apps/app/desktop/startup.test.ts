@@ -44,7 +44,12 @@ const fixtureDependencies = (
   prepareWindow: async () => {
     calls.push('setup');
 
-    return { origin: application.origin };
+    return {
+      origin: application.origin,
+      saveWindowLook: async () => {},
+      saveLaunchColors: async () => {},
+      saveEditorPreferences: async () => {},
+    };
   },
   startApplication: async () => {
     calls.push('start');

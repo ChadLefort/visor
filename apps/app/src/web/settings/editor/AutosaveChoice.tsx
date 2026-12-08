@@ -1,9 +1,9 @@
-import { setAutosaveMode, useAutosaveMode } from '@visor/editor/file-editor/autosave-mode';
-import { AUTOSAVE_MODES } from '@visor/editor/settings/store';
+import { AUTOSAVE_MODES, editorSettings } from '@visor/editor/settings/store';
 import type { AutosaveMode } from '@visor/editor/settings/store';
 import { Segment } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { Label, RadioGroup } from 'react-aria-components';
+import { useStore } from 'zustand';
 
 const LABELS: Record<AutosaveMode, string> = {
   off: 'Off',
@@ -17,9 +17,9 @@ const isMode = (value: string): value is AutosaveMode =>
 export const AutosaveChoice: FC = () => (
   <RadioGroup
     className="field"
-    value={useAutosaveMode()}
+    value={useStore(editorSettings, (state) => state.autosave)}
     onChange={(mode) => {
-      if (isMode(mode)) setAutosaveMode(mode);
+      if (isMode(mode)) editorSettings.setState({ autosave: mode });
     }}
     data-setting-field
     data-setting-id="editor.autosave"

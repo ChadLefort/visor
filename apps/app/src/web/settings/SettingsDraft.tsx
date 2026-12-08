@@ -1,13 +1,13 @@
 import { useBlocker } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth/auth';
 import type { SettingId, SettingsSnapshot } from '@visor/shared/settings/settings';
-import { Button, Modal } from '@visor/ui/controls/controls';
+import { Modal } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
-import { useDesktopRestart } from '~/web/commands/useDesktopMenu';
+import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 
 import { draftOver, editedSettings } from './draft';
@@ -117,7 +117,7 @@ const SettingsNotices: FC<SettingsNoticesProps> = ({
   refreshing,
   onReload,
 }) => {
-  const restart = useDesktopRestart();
+  const restart = useDesktopBridge()?.restartBackend;
 
   return (
     <>
@@ -221,7 +221,7 @@ const SaveBar: FC<SaveBarProps> = (props) => {
     onSave,
   } = props;
 
-  const restart = useDesktopRestart();
+  const restart = useDesktopBridge()?.restartBackend;
 
   return (
     <div className="settings-save" role="region" aria-label="Save settings" {...PINNED_BAR}>

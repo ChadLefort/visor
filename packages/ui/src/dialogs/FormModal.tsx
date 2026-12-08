@@ -1,10 +1,10 @@
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Dialog, Form, FormContext, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Dialog, Form, FormContext, Heading, ModalOverlay } from 'react-aria-components';
 
 import { errorText } from '../api';
-import { Button, IconButton, Modal } from '../controls/controls';
+import { IconButton, Modal } from '../controls/controls';
 import { ErrorNotice } from '../feedback/ErrorNotice';
 import { onDraftSubmit, submitDraft } from '../forms/form';
 import type { DraftForm } from '../forms/form';

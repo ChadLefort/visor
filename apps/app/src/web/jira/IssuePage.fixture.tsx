@@ -7,11 +7,11 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { ticketPullsOptions } from '~/web/github/queries';
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { settingsOptions } from '~/web/settings/data';

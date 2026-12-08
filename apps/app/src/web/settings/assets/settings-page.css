@@ -390,8 +390,8 @@ body:has(.settings-page),
   gap: var(--space-3) var(--space-6);
 }
 
-.settings-action-row > :is(p, .settings-checkbox),
-.settings-action-row > .react-aria-CheckboxField > .settings-checkbox {
+.settings-action-row > :is(p, .checkbox),
+.settings-action-row > .react-aria-CheckboxField > .checkbox {
   flex: 1 1 320px;
   margin: 0;
 }

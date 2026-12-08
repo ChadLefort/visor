@@ -114,11 +114,8 @@ const readState = async (files: Files) => {
   return { saved, state };
 };
 
-const saveState = (files: Files, state: State) => {
-  if (!writeJsonFile(files.state, { ...state, project: files.project })) {
-    throw new ManagedError('Could not save container workspace state.');
-  }
-};
+const saveState = (files: Files, state: State) =>
+  writeJsonFile(files.state, { ...state, project: files.project });
 
 const cleanupCompose = async (
   { workspace, files, state, run }: DevcontainerContext,
@@ -242,13 +239,8 @@ const writeGenericConfig = async (
   state.composeFiles = [files.compose];
 };
 
-const initializeConfig = async (
-  context: DevcontainerContext,
-  commands: PackageCommands | undefined,
-) => {
-  const { workspace, files, state } = context;
-
-  if (await exists(workspaceFilesIn(dirname(files.state)).state)) {
+export const assertNeverHosted = async (workspace: string, stateFile: string) => {
+  if (await exists(workspaceFilesIn(dirname(stateFile)).state)) {
     throw new ManagedError(
       `${workspace} already ran on the host. Remove that worktree (or use another branch), then prepare it in container mode again.`,
     );
@@ -259,6 +251,15 @@ const initializeConfig = async (
       `${workspace} has host node_modules from a host-mode run. Remove that worktree (or use another branch), then prepare it in container mode again.`,
     );
   }
+};
+
+const initializeConfig = async (
+  context: DevcontainerContext,
+  commands: PackageCommands | undefined,
+) => {
+  const { workspace, files, state } = context;
+
+  await assertNeverHosted(workspace, files.state);
 
   for (const candidate of DEVCONTAINER_CONFIGS) {
     if (await exists(join(workspace, candidate))) {

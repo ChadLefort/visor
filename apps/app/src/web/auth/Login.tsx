@@ -8,7 +8,7 @@ import {
 } from '@visor/shared/auth/auth';
 import type { AuthMethods, Session, TwoFactorChallenge } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
@@ -16,9 +16,16 @@ import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField, Form, Label, TextField } from 'react-aria-components';
+import {
+  Button,
+  CheckboxButton,
+  CheckboxField,
+  Form,
+  Label,
+  TextField,
+} from 'react-aria-components';
 
-import '~/web/settings/assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 import { AUTH_METHODS_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { eyeOf, readAlong } from '~/web/shared/mascot-eye';
 import { TypedText } from '~/web/shared/TypedText';
@@ -325,8 +332,8 @@ const PasswordLoginCard: FC<PasswordLoginCardProps> = ({ methods, flow }) => {
       </header>
       <CredentialsFields form={form} />
       <CheckboxField isSelected={flow.rememberMe} onChange={flow.setRememberMe}>
-        <CheckboxButton className="settings-checkbox">
-          <span className="settings-check-indicator" aria-hidden="true">
+        <CheckboxButton className="checkbox">
+          <span className="checkbox-indicator" aria-hidden="true">
             <Check size={14} aria-hidden="true" />
           </span>
           Keep me signed in

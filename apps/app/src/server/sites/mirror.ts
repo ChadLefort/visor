@@ -3,6 +3,7 @@ import { FRAME_COOKIE } from '@visor/shared/frame/frame';
 import { SITE_TICKET_PARAM } from '@visor/shared/sites/sites';
 import type { Server, ServerWebSocket } from 'bun';
 
+import { HOP_HEADERS } from '~/lib/http/hop-headers.server';
 import { AUTH_COOKIE_PREFIX } from '~/server/auth/engine-options';
 import { isThisComputer } from '~/server/browser/local-address';
 
@@ -17,19 +18,6 @@ export type SiteOrigins = {
   mirrors: ReadonlyMap<string, string>;
   locals: ReadonlyMap<string, string>;
 };
-
-// Hop-by-hop headers, and the length, which the body Bun hands over may no longer match.
-const HOP = [
-  'connection',
-  'keep-alive',
-  'proxy-authenticate',
-  'proxy-authorization',
-  'te',
-  'trailer',
-  'transfer-encoding',
-  'upgrade',
-  'content-length',
-];
 
 const OWN_COOKIE = new RegExp(
   `^\\s*(?:(?:__Secure-|__Host-)?${AUTH_COOKIE_PREFIX}\\.|${FRAME_COOKIE}=)`,
@@ -55,7 +43,7 @@ const swapOrigin = (value: string, origins: ReadonlyMap<string, string>) => {
 const upstreamHeaders = (request: Request, locals: SiteOrigins['locals'], withCookies: boolean) => {
   const headers = new Headers(request.headers);
 
-  for (const name of [...HOP, 'host', 'accept-encoding', 'cookie']) headers.delete(name);
+  for (const name of [...HOP_HEADERS, 'host', 'accept-encoding', 'cookie']) headers.delete(name);
 
   const cookie = withCookies ? siteCookies(request.headers.get('cookie') ?? '') : '';
 
@@ -105,7 +93,7 @@ const downstreamHeaders = (
 ) => {
   const headers = new Headers(source);
 
-  for (const name of [...HOP, 'content-encoding', 'set-cookie']) headers.delete(name);
+  for (const name of [...HOP_HEADERS, 'content-encoding', 'set-cookie']) headers.delete(name);
 
   for (const cookie of source.getSetCookie()) {
     if (!OWN_COOKIE.test(cookie)) {

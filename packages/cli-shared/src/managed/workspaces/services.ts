@@ -28,7 +28,7 @@ import { runContainer } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
 import { exists, hasPackages } from '../files';
 import { planServices } from '../plan';
-import { ManagedError } from '../provider';
+import { localOrigin, ManagedError } from '../provider';
 import type { Launch, ManagedProvider } from '../provider';
 import {
   awaitRoutes,
@@ -168,9 +168,7 @@ const withWorkspaceLock = async <T>(
   return result;
 };
 
-const saveState = (files: WorkspaceFiles, state: State) => {
-  if (!writeJsonFile(files.state, state)) throw new ManagedError("Couldn't save managed state.");
-};
+const saveState = (files: WorkspaceFiles, state: State) => writeJsonFile(files.state, state);
 
 const allReady = async (system: ServiceSystem, services: Recorded[]) =>
   (await Promise.all(services.map((service) => serving(system, service)))).every(Boolean);
@@ -210,10 +208,12 @@ const reserve = async (
 
     throwIfCompromised();
 
-    return writeJsonFile(path, { reservations: reservation ? [...others, reservation] : others });
+    writeJsonFile(path, { reservations: reservation ? [...others, reservation] : others });
+
+    return true;
   });
 
-  if (!written) throw new ManagedError(`Couldn't update the port reservations in ${path}.`);
+  if (!written) throw new ManagedError(`Couldn't lock the port reservations in ${path}.`);
 };
 
 const allocate = async (
@@ -230,7 +230,7 @@ const allocate = async (
 
     if (port > range.max) throw new ManagedError(`No free port left in ${range.min}–${range.max}.`);
 
-    endpoints.push({ service, port, origin: `http://127.0.0.1:${port}` });
+    endpoints.push({ service, port, origin: localOrigin(port) });
     port++;
   }
 

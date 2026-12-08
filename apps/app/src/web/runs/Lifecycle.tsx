@@ -1,5 +1,4 @@
 import type { Ticket, TicketStatus } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import {
   Check,
   ChevronRight,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-react';
 import type * as React from 'react';
 import {
+  Button,
   Dialog,
   DialogTrigger,
   Disclosure,

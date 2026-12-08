@@ -4,7 +4,7 @@ import { dirname, join, relative } from 'node:path';
 import * as z from 'zod/mini';
 
 import { packageOf } from '../lint/package-boundaries';
-import { namedBeside } from '../test-lanes/import-graph';
+import { specifiers } from '../test-lanes/import-graph';
 
 export type Platform = { os: string; cpu: string; libc?: string };
 
@@ -50,9 +50,6 @@ export type Shipped = {
   whole: boolean;
 };
 
-const CODE = /\.(?:[cm]?[jt]sx?)$/;
-const CSS_IMPORT = /@import\s+(?:url\()?['"]([^'"]+)['"]/g;
-
 const readPackage = (path: string) => PackageSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
 
 const packageDirectory = (root: string, file: string) => {
@@ -65,25 +62,6 @@ const packageDirectory = (root: string, file: string) => {
   const name = rest.slice(0, rest[0]?.startsWith('@') ? 2 : 1).join('/');
 
   return `${path.slice(0, at)}node_modules/${name}`;
-};
-
-const specifiers = (file: string) => {
-  const source = readFileSync(file, 'utf8');
-
-  if (file.endsWith('.css')) return Array.from(source.matchAll(CSS_IMPORT), (match) => match[1]);
-
-  if (!CODE.test(file) || file.endsWith('.d.ts')) return [];
-
-  try {
-    const loader = file.endsWith('x') ? 'tsx' : 'ts';
-
-    return [
-      ...new Bun.Transpiler({ loader }).scanImports(source).map(({ path }) => path),
-      ...namedBeside(source),
-    ];
-  } catch {
-    return [];
-  }
 };
 
 const resolveFrom = (specifier: string, directory: string) => {
@@ -104,7 +82,9 @@ export const reachedPackages = (root: string, entries: string[], stops: Set<stri
 
     visited.add(file);
 
-    for (const specifier of specifiers(file)) {
+    const named = file.endsWith('.d.ts') ? [] : specifiers(file, readFileSync(file, 'utf8'));
+
+    for (const specifier of named) {
       if (!specifier) continue;
 
       const target = resolveFrom(specifier, dirname(file));

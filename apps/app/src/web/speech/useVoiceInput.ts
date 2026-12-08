@@ -5,23 +5,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import type { SpeechApp } from '~/server/speech/route';
+import { blobBase64 } from '~/web/shared/blob-base64';
 
 const speech = hc<SpeechApp>('/api').speech;
 
 type Recording = 'idle' | 'recording' | 'hearing';
 
-const base64 = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () =>
-      resolve((typeof reader.result === 'string' ? reader.result : '').replace(/^data:[^,]*,/, ''));
-    reader.onerror = () => reject(new Error('The recording could not be read.'));
-    reader.readAsDataURL(blob);
-  });
-
 const transcribe = async (chunks: Blob[], type: string) =>
-  call(speech.transcribe.$post({ json: { data: await base64(new Blob(chunks, { type })) } }));
+  call(speech.transcribe.$post({ json: { data: await blobBase64(new Blob(chunks, { type })) } }));
 
 const startRecorder = (stream: MediaStream, onStop: (chunks: Blob[], type: string) => void) => {
   const media = new MediaRecorder(stream);

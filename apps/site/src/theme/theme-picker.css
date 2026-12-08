@@ -55,6 +55,8 @@
   border-radius: 50%;
 }
 
+/* oxlint-disable-next-line visor/comments -- the site's Vite build has no @custom-media support */
+/* @visor/ui's PHONE_QUERY written out, since the site's build doesn't expand @custom-media. */
 @media (max-width: 760px) {
   .theme-picker .select-trigger {
     min-width: 0;

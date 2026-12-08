@@ -61,31 +61,14 @@ test('refuses a directory that is not a Home Assistant config directory', async 
   expect(await readdir(directory)).toEqual([]);
 });
 
-test('over SSH it packs the directory, then checks the config and replaces all but the cache', () => {
-  const { pack, unpack } = remoteCommands(
+test('over SSH it quotes a config path holding a single quote for the remote shell', () => {
+  const [, host, script] = remoteCommands(
     { host: 'ha', path: "/home/o'neil/config/" },
     '/src/visor',
-  );
+  ).unpack;
 
-  expect(pack).toEqual([
-    'tar',
-    '--no-xattrs',
-    '--exclude',
-    '__pycache__',
-    '-czf',
-    '-',
-    '-C',
-    '/src',
-    'visor',
-  ]);
-  expect(unpack).toEqual([
-    'ssh',
-    'ha',
-    [
-      String.raw`test -f '/home/o'\''neil/config/configuration.yaml'`,
-      String.raw`mkdir -p '/home/o'\''neil/config/custom_components/visor'`,
-      String.raw`find '/home/o'\''neil/config/custom_components/visor' -mindepth 1 -maxdepth 1 ! -name __pycache__ -exec rm -rf {} +`,
-      String.raw`tar -xzf - -C '/home/o'\''neil/config/custom_components'`,
-    ].join(' && '),
-  ]);
+  expect(host).toBe('ha');
+  expect(script).not.toContain("o'neil");
+  expect(script).toContain(String.raw`test -f '/home/o'\''neil/config/configuration.yaml'`);
+  expect(script).toContain(String.raw`tar -xzf - -C '/home/o'\''neil/config/custom_components'`);
 });

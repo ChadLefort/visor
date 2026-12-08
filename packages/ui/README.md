@@ -14,7 +14,7 @@ bun run storybook        # the controls and their states
 
 ## Where it fits
 
-This sits below the editor and the app, and above `@visor/brand` and `@visor/shared`. It never imports the editor or the app. Import each file by its own path, such as `@visor/ui/controls/controls`.
+This sits below the editor and the app, and never imports either. The [package table](../../docs/internal/monorepo.md#packages) lists what it may import. Import each file by its own path, such as `@visor/ui/controls/controls`.
 
 ## Docs
 

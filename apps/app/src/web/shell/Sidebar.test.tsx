@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-router';
 import { screen, within } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { Ticket } from '@visor/shared/types';
@@ -19,7 +20,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { boardIssuesOptions } from '~/web/jira/queries';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { layout, setFold } from '~/web/preferences/layout';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';

@@ -1,12 +1,11 @@
-import { PANE_CHECK_PATH } from '@visor/shared/browser/browser-pane-check';
-import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
-
 import { desktopBrowserMarker } from '~/server/browser/desktop';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { createLinkService } from '~/server/link/service';
 
 import { CAKE, MAC, PNG, STUDIO } from './link.fixture';
+import { PANE_CHECK_PATH } from './pane-check';
+import type { PaneSeen } from './pane-check';
 
 type FakeView = {
   id: string;

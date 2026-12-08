@@ -9,7 +9,6 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/editor/testing/browser/assets/code.css';
 
-import { setAutosaveMode } from '@visor/editor/file-editor/autosave-mode';
 import { EditorHostContext } from '@visor/editor/host';
 import { editorSettings } from '@visor/editor/settings/store';
 import { CodeFile } from '@visor/editor/testing/browser/CodeFile.tsx';
@@ -20,8 +19,8 @@ import { RecentFiles } from '@visor/editor/testing/tabs/RecentFiles.tsx';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { recordingPhone } from '~/web/commands/phone-host.fixture';
 import { setVimMode } from '~/web/keys/vim-preference';
+import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 import { editorHost } from './editor-host';
@@ -29,7 +28,7 @@ import { phoneEditor } from './phone-editor';
 
 setVimMode(true);
 editorSettings.setState({ inApp: true });
-Object.assign(window, { setAutosaveMode });
+Object.assign(window, { editorSettings });
 
 const DIRECTORY = '/repo';
 const FILES = ['src/a.ts', 'src/b.ts', 'src/crlf.ts', 'README.md', 'logo.png', 'logo.svg'];

@@ -1,3 +1,4 @@
+import { overlaps } from '@visor/shared/grid/grid';
 import { DEFAULT_HOME_CARDS, HOME_CARDS_MAX, HOME_GRID } from '@visor/shared/home/home-cards';
 import type { HomeCard, HomeCardKind, HomeWeatherShows } from '@visor/shared/home/home-cards';
 import {
@@ -6,7 +7,6 @@ import {
   homeCardPresets,
   inReadingOrder,
   moveInReadingOrder,
-  overlaps,
   placeHomeCards,
 } from '@visor/shared/home/home-grid';
 import type { HomeBox, HomeCardPreset, PlacedHomeCard } from '@visor/shared/home/home-grid';

@@ -289,7 +289,7 @@ struct TicketDetailsView: View {
 
       Section("Ticket details") {
         if !ticket.description.isEmpty {
-          MarkdownText(text: ADF.description(ticket.description)).listRowBackground(Palette.panel)
+          MarkdownText(text: ticket.description).listRowBackground(Palette.panel)
         }
 
         if let key = ticket.shownKey {

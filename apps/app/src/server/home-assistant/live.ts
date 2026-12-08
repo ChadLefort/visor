@@ -30,7 +30,6 @@ type Attached = { session: LiveSession; end: () => void };
 
 export type LiveOptions = {
   config: () => Promise<HomeAssistantConfig>;
-  WebSocket?: typeof WebSocket;
   backoff?: { first: number; max: number };
   idleMs?: number;
   /** How often Visor pings Home Assistant; a ping still unanswered at the next one drops it. */
@@ -312,7 +311,6 @@ const openFollowedSocket = ({
   const current = openHomeSocket({
     url,
     token,
-    WebSocket: options.WebSocket ?? WebSocket,
     heartbeatMs: options.heartbeatMs ?? 30_000,
     commandMs: options.commandMs ?? 20_000,
     onReady: () => {

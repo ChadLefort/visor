@@ -11,8 +11,6 @@ export const DISK_FULL_PERCENT = 90;
 
 export const ServerStatusSchema = z.enum(['up', 'down', 'paused', 'pending']);
 
-export type ServerStatus = z.infer<typeof ServerStatusSchema>;
-
 export const SERVER_TEXT_MAX = 200;
 
 const id = z.string().check(z.minLength(1), z.maxLength(SERVER_TEXT_MAX));

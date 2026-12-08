@@ -1,10 +1,9 @@
 import { describeEnvironmentChanges, describeShellProblem } from '@visor/shared/background';
 import type { EnvironmentNotice } from '@visor/shared/background';
-import { Button } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
+import { Button, SwitchButton, SwitchField } from 'react-aria-components';
 
-import { useDesktopRestart, useDesktopStop } from '~/web/commands/useDesktopMenu';
+import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { useBackground, useSetBackground, useSetKeepEnvironment } from '../background';
@@ -51,8 +50,9 @@ const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
 export const BackgroundSettings: FC = () => {
   const background = useBackground();
   const save = useSetBackground();
-  const restart = useDesktopRestart();
-  const stop = useDesktopStop();
+  const bridge = useDesktopBridge();
+  const restart = bridge?.restartBackend;
+  const stop = bridge?.stopBackend;
 
   if (!restart || !background.data?.available) return null;
 

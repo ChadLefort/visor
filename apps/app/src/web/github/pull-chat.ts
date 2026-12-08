@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { GUIDED_REVIEW } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';
+import { ticketPulls } from '@visor/shared/home/dashboard';
 import { toast } from '@visor/ui/toasts/toast';
 
 import { useDashboard } from '~/web/data/dashboard';
@@ -22,7 +22,10 @@ export const usePullChat = (pull: Pull | undefined) => {
   );
 
   const latest = linked.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  const guide = linked.find(({ summary }) => summary.startsWith(GUIDED_REVIEW));
+
+  const guide = linked.find((item) =>
+    ticketPulls(item).some(({ url, guidedReview }) => guidedReview && url === pull?.url),
+  );
 
   const start = useMutation({
     mutationFn: async ({ guided, pull }: { guided: boolean; pull: Pull }) => {
@@ -32,7 +35,7 @@ export const usePullChat = (pull: Pull | undefined) => {
         ...chat,
         images: [],
         mode: 'folder',
-        links: { pullRequest: pull.url },
+        links: guided ? { guidedReview: pull.url } : { pullRequest: pull.url },
       });
     },
     // No Try again: starting is work, and the button is still there for another go.

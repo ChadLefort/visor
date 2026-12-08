@@ -1,5 +1,4 @@
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
@@ -7,7 +6,7 @@ import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, GitFork } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
-import { GridListItem } from 'react-aria-components';
+import { Button, GridListItem } from 'react-aria-components';
 
 import { currentRow, useRowPress } from '~/web/conversation-list/row';
 import { usePrefetchSnapshot } from '~/web/data/snapshots';

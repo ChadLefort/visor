@@ -337,7 +337,7 @@ test('autosave saves a file on leaving it, and its kept state agrees', async ({
 }) => {
   const { saves } = await openTabs(page, openFixture);
 
-  await page.evaluate(`window.setAutosaveMode('leave')`);
+  await page.evaluate(`window.editorSettings.setState({ autosave: 'leave' })`);
   await edit(page, 'src/b.ts', 'y');
   await expect(dots(page)).toHaveCount(1);
   expect(saves).toEqual([]);
@@ -360,7 +360,7 @@ test('closing a tab and throwing its edits away doesn’t save them', async ({
 }) => {
   const { saves } = await openTabs(page, openFixture);
 
-  await page.evaluate(`window.setAutosaveMode('leave')`);
+  await page.evaluate(`window.editorSettings.setState({ autosave: 'leave' })`);
   await edit(page, 'src/b.ts', 'y');
   await ex(page, 'q');
   await dialog(page)

@@ -2,11 +2,15 @@ import { useInputLockStore } from '@visor/cli-shared/input-lock/store';
 import { processKeybind } from '@visor/cli-shared/which-key/keybind-sequences';
 import type { LeaderTree, SequenceBuffer } from '@visor/cli-shared/which-key/keybind-sequences';
 import { createWhichKeySession } from '@visor/cli-shared/which-key/session';
+import {
+  setWhichKeyActive,
+  setWhichKeyPrefix,
+  useWhichKeyStore,
+} from '@visor/cli-shared/which-key/useWhichKeyLock';
 import { useEffect, useRef } from 'react';
 
 import { plainView } from '../app/sections';
 import type { View, ViewName } from '../app/view';
-import { setWhichKeyActive, setWhichKeyPrefix, useWhichKeyStore } from './useWhichKeyLock';
 
 type GlobalKeybindActions = {
   tree: LeaderTree;

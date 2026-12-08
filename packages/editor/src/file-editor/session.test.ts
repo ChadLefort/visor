@@ -79,7 +79,7 @@ test('the language server attaches, and an edit brings it back after an idle sto
   const session = openEditor('/wake-edit', 'app.ts');
 
   await eventually(() => sourcesFor('typescript').length === 1);
-  sourcesFor('typescript')[0]?.emit('session', 'first');
+  sourcesFor('typescript')[0]?.emit('session', { id: 'first', provider: 'typescript' });
   await eventually(() => Boolean(session.view && LSPPlugin.get(session.view)));
 
   // Server idle timeout closes the SSE stream cleanly, which fires EventSource error.
@@ -88,6 +88,6 @@ test('the language server attaches, and an edit brings it back after an idle sto
 
   session.view?.dispatch({ changes: { from: 0, insert: 'x' } });
   await eventually(() => sourcesFor('typescript').length === 2);
-  sourcesFor('typescript')[1]?.emit('session', 'second');
+  sourcesFor('typescript')[1]?.emit('session', { id: 'second', provider: 'typescript' });
   await eventually(() => Boolean(session.view && LSPPlugin.get(session.view)));
 });

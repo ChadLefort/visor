@@ -1,8 +1,14 @@
-import { Button } from '@visor/ui/controls/controls';
 import { Check, ChevronDown, MessageSquarePlus } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Dialog, DialogTrigger, ListBox, ListBoxItem, Popover } from 'react-aria-components';
+import {
+  Button,
+  Dialog,
+  DialogTrigger,
+  ListBox,
+  ListBoxItem,
+  Popover,
+} from 'react-aria-components';
 import type { Selection } from 'react-aria-components';
 
 import { NEW_SIDE_CHAT } from '~/web/side-chats/side-chat';

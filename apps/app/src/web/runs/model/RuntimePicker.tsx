@@ -1,9 +1,8 @@
-import { Button } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 type RuntimeOption = { id: string; label: string; description?: string; isDisabled?: boolean };
 

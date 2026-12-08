@@ -1,8 +1,8 @@
 import { modelReference } from '@visor/shared/types';
 import type { InstanceAnswer } from '@visor/shared/workflow/orchestration';
 
-import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { Targets } from '~/server/chats/targets-section';
+import { repositoryIdentity } from '~/server/git/repository-identity';
 import { createInstanceStatus } from '~/server/instances/status';
 import type { LinkService } from '~/server/link/service';
 import { modelOption } from '~/server/models/agent';

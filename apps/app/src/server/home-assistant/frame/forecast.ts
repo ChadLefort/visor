@@ -8,7 +8,7 @@ import type {
 import { lenient, looseList, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { localDay, machineTimeZone } from '~/server/chats/day-chats';
+import { localDay, machineTimeZone } from '~/server/time/local-day';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
 import { text } from '../socket';

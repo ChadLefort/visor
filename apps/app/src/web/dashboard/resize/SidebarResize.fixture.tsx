@@ -5,11 +5,11 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { SidebarResizeHarness } from './SidebarResizeHarness.fixture';

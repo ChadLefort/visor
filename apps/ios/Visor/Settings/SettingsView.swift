@@ -281,8 +281,8 @@ private struct SettingsRow: Identifiable {
 }
 
 struct ActionButtonView: View {
-  @AppStorage(AppPreferences.speakReplies) private var speakReplies = AppPreferences.speaksRepliesByDefault
-  @AppStorage(AppPreferences.handsFree) private var handsFree = false
+  @AppStorage(VoiceSettings.speakReplies) private var speakReplies = VoiceSettings.speaksRepliesByDefault
+  @AppStorage(VoiceSettings.handsFree) private var handsFree = VoiceSettings.defaultHandsFree
 
   var body: some View {
     List {
@@ -391,8 +391,8 @@ struct ProjectsView: View {
 struct AppearanceView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
-  @AppStorage(AppPreferences.themeOverride) private var override = ""
-  @AppStorage(AppPreferences.iconFollowsTheme) private var iconFollows = true
+  @AppStorage(ThemeSettings.override) private var override = ""
+  @AppStorage(ThemeSettings.iconFollowsTheme) private var iconFollows = ThemeSettings.defaultIconFollowsTheme
 
   var body: some View {
     List {

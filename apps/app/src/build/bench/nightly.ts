@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
 import { root } from './build';
 import { BASELINE, runBench } from './cli';
@@ -123,18 +124,16 @@ export const formatNightly = async (
 };
 
 export const runNightly = async (args: string[]) => {
-  let baseline = BASELINE;
-  let history = DEFAULT_HISTORY;
+  const { values } = parseArgs({
+    args,
+    options: {
+      baseline: { type: 'string', default: BASELINE },
+      history: { type: 'string', default: DEFAULT_HISTORY },
+    },
+  });
 
-  for (let index = 0; index < args.length; index += 2) {
-    const value = args[index + 1];
-
-    if (!value || value.startsWith('--')) throw new Error(`${args[index]} needs a file.`);
-
-    if (args[index] === '--baseline') baseline = resolve(value);
-    else if (args[index] === '--history') history = resolve(value);
-    else throw new Error(`Unknown nightly option ${args[index]}.`);
-  }
+  const baseline = resolve(values.baseline);
+  const history = resolve(values.history);
 
   const outcome = await runBench(
     ['--compare', '--baseline', baseline, '--record', '--history', history],

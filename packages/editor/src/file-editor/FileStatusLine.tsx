@@ -1,14 +1,16 @@
 import { runCommand } from '@visor/ui/commands/registry';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { VimMode } from '@visor/ui/vim/VimMode';
 import { ListTree, MessageSquarePlus, SquareTerminal, X } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
+import { useStore } from 'zustand';
 
 import type { EditorPane } from '../browser/editor-pane';
 import { commentOnFile } from '../comments/file-comments';
 import { OpenInEditor } from '../open-in/OpenInEditor';
+import { editorSettings } from '../settings/store';
 import { CLOSE_PANE, CODE_TERMINAL_PANE, SYMBOL_MAP } from '../tab-commands';
-import { useAutosaveMode } from './autosave-mode';
 import { undoFileEdits } from './file-undo';
 import { PreviewToggle } from './FilePreview';
 import type { FileEditorStatus, FileSession } from './session';
@@ -118,7 +120,7 @@ const SaveStatus: FC<SaveStatusProps> = ({
   large,
   undoFiles,
 }) => {
-  const autosave = useAutosaveMode();
+  const autosave = useStore(editorSettings, (state) => state.autosave);
   const quiet = autosave === 'delay' && !readOnly && !status.error && !status.changedOnDisk;
 
   return (

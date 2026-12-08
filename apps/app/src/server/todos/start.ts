@@ -1,6 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Tx } from '@earendil-works/pi-durable';
-import type { LinkedTodoProgress } from '@visor/shared/link/linked-todos';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { isGoing, MAX_STARTS, preferredWork } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoProgress, TodoWork } from '@visor/shared/todos/todo-list';
@@ -20,7 +19,7 @@ import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { ChatStarter } from '~/server/chats/actions';
 import { projectDirectories } from '~/server/chats/projects';
-import { checkoutOf } from '~/server/chats/repository-identity';
+import { checkoutOf } from '~/server/git/repository-identity';
 import { JiraIntakeError } from '~/server/jira/intake';
 import { startJiraTicket } from '~/server/jira/runtime';
 import type { SyncRecord } from '~/server/link/record-store';
@@ -34,6 +33,7 @@ import type { AdmissionLink } from '~/server/workflow/engine';
 import { linkTodoConversation } from './actions';
 import { conversationsIn } from './conversations';
 import { bumpRevision, publicTodo, requireTodo, TodoListDoc } from './documents';
+import type { LinkedTodoProgress } from './linked-todos';
 import { createForwards, createLooks, createTodoPeer, startThere, targetOf } from './peer-start';
 import type { SettledNotes, TodoForwards, TodoLooks, TodoPeers } from './peer-start';
 

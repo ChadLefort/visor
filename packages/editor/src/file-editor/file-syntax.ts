@@ -72,19 +72,19 @@ export type SyntaxSource = { language: string; theme: SyntaxTheme };
 const VIEWPORT_BUFFER = 60;
 const MIN_WINDOW_LINES = 120;
 const MAX_CACHED_LINES = 4000;
-const CODE_WAIT_MS = 200;
 
-export const seedOf = ({ colors, lines }: Pick<CodeHighlight, 'colors' | 'lines'>): SyntaxSeed => ({
-  foreground: colors[0] ?? '',
-  lines: lines.map((runs) =>
-    runs.map(([length, color]): [number, string] => [length, colors[color] ?? '']),
-  ),
-});
-
-const unpackLines = (colors: readonly string[], lines: readonly CompactRun[][]): SyntaxLine[] =>
+const unpackLines = (
+  colors: readonly string[],
+  lines: readonly (readonly [length: number, colorIndex: number, ...number[]])[][],
+): SyntaxLine[] =>
   lines.map((runs) =>
     runs.map(([length, color]): [number, string] => [length, colors[color] ?? '']),
   );
+
+export const seedOf = ({ colors, lines }: Pick<CodeHighlight, 'colors' | 'lines'>): SyntaxSeed => ({
+  foreground: colors[0] ?? '',
+  lines: unpackLines(colors, lines),
+});
 
 const marks = new Map<string, Decoration>();
 
@@ -591,20 +591,15 @@ export const colorCode = async (view: EditorView, code: Element, language?: stri
   const syntax = view.state.facet(syntaxSource);
   const text = (code.textContent ?? '').replace(/\n$/, '');
 
-  const result = await Promise.race([
-    requestLines((id) => ({
-      type: 'snippet',
-      id,
-      code: text,
-      language: language ?? syntax.language,
-      theme: syntax.theme,
-    })),
-    new Promise<undefined>((resolve) => {
-      setTimeout(resolve, CODE_WAIT_MS);
-    }),
-  ]);
+  const result = await requestLines((id) => ({
+    type: 'snippet',
+    id,
+    code: text,
+    language: language ?? syntax.language,
+    theme: syntax.theme,
+  }));
 
-  if (!result?.lines.length) {
+  if (!result.lines.length) {
     return;
   }
 

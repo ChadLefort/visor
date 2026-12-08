@@ -36,6 +36,7 @@ export const installPicker = (
   overlay.focus({ preventScroll: true });
 
   let finished = false;
+  const listeners = new AbortController();
 
   const cleanup = () => {
     if (finished) return;
@@ -52,13 +53,7 @@ export const installPicker = (
 
     overlay.remove();
     clearTimeout(timer);
-    document.removeEventListener('pointermove', move, true);
-    document.removeEventListener('focusin', focus, true);
-    document.removeEventListener('click', choose, true);
-    document.removeEventListener('keydown', key, true);
-    document.removeEventListener('keydown', dismiss, true);
-    window.removeEventListener('pagehide', cleanup);
-    window.removeEventListener('visor-extension-cancel-picker', cleanup);
+    listeners.abort();
   };
 
   const finish = (result: PickerResult['result']) => {
@@ -141,34 +136,6 @@ export const installPicker = (
   const blocked =
     'input,textarea,select,option,script,style,iframe,object,embed,canvas,svg,video,audio,[contenteditable],[hidden],[aria-hidden="true"],[autocomplete]';
 
-  const visibleText = (node: Text) => {
-    if (!node.parentElement) return false;
-
-    const bounds = window.__visorDomCapture?.bounds(node.parentElement);
-
-    if (!bounds) return false;
-
-    const range = document.createRange();
-
-    range.setStart(node, 0);
-    range.setEnd(node, Math.min(node.length, policy.limits.text));
-
-    const rects = Array.from(range.getClientRects()).filter(
-      (rect) => rect.width > 0 && rect.height > 0,
-    );
-
-    return (
-      rects.length > 0 &&
-      rects.every(
-        (rect) =>
-          rect.left >= bounds.left &&
-          rect.top >= bounds.top &&
-          rect.right <= bounds.right &&
-          rect.bottom <= bounds.bottom,
-      )
-    );
-  };
-
   const contentOf = (target: Element) => {
     let remaining = policy.limits.text;
 
@@ -176,7 +143,7 @@ export const installPicker = (
       if (--remaining < 0 || depth > 12) return null;
 
       if (node instanceof Text) {
-        return visibleText(node)
+        return window.__visorDomCapture?.textVisible(node, policy.limits.text)
           ? document.createTextNode(node.data.slice(0, policy.limits.text))
           : null;
       }
@@ -191,22 +158,7 @@ export const installPicker = (
         return null;
       }
 
-      const bounds = window.__visorDomCapture?.bounds(node);
-
-      if (
-        !bounds ||
-        !Array.from(node.getClientRects()).some(
-          (rect) =>
-            rect.width > 0 &&
-            rect.height > 0 &&
-            rect.right > bounds.left &&
-            rect.bottom > bounds.top &&
-            rect.left < bounds.right &&
-            rect.top < bounds.bottom,
-        )
-      ) {
-        return null;
-      }
+      if (!window.__visorDomCapture?.visible(node)) return null;
 
       const copy = document.createElement(node.localName);
 
@@ -314,13 +266,15 @@ export const installPicker = (
 
   const timer = setTimeout(cancel, Math.max(0, policy.expiresAt - Date.now()));
 
-  document.addEventListener('pointermove', move, true);
-  document.addEventListener('focusin', focus, true);
-  document.addEventListener('click', choose, true);
-  document.addEventListener('keydown', key, true);
-  document.addEventListener('keydown', dismiss, true);
-  window.addEventListener('pagehide', cleanup, { once: true });
-  window.addEventListener('visor-extension-cancel-picker', cleanup, { once: true });
+  const options = { capture: true, signal: listeners.signal };
+
+  document.addEventListener('pointermove', move, options);
+  document.addEventListener('focusin', focus, options);
+  document.addEventListener('click', choose, options);
+  document.addEventListener('keydown', key, options);
+  document.addEventListener('keydown', dismiss, options);
+  window.addEventListener('pagehide', cleanup, { signal: listeners.signal });
+  window.addEventListener('visor-extension-cancel-picker', cleanup, { signal: listeners.signal });
 };
 
 export const cancelPicker = () => window.dispatchEvent(new Event('visor-extension-cancel-picker'));

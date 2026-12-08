@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { Button, Tooltip, TooltipTrigger } from './controls';
+import { Tooltip, TooltipTrigger } from './controls';
 
 const meta = {
   title: 'Controls/Tooltip',

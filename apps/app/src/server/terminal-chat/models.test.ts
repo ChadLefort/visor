@@ -155,4 +155,21 @@ describe('createTerminalModelCatalog', () => {
       { id: 'gemini-4-argon-high', label: 'Gemini 4 Argon (High)' },
     ]);
   });
+
+  test("reads a pi model's window from pi's catalog and guesses one it doesn't list", async () => {
+    const loaded = Promise.withResolvers<void>();
+
+    const catalog = createTerminalModelCatalog({
+      piModels: async () => [{ id: 'fixture/aperture', label: 'Aperture', contextWindow: 123_456 }],
+    });
+
+    catalog.peek('pi', '/tmp', undefined, loaded.resolve);
+    await loaded.promise;
+
+    expect(catalog.peek('pi', '/tmp', 'fixture/aperture').models).toEqual([
+      { id: 'fixture/aperture', label: 'Aperture' },
+    ]);
+    expect(catalog.contextWindow('pi', 'fixture/aperture')).toBe(123_456);
+    expect(catalog.contextWindow('pi', 'anthropic/claude-haiku-5-5')).toBe(1_000_000);
+  });
 });

@@ -8,6 +8,7 @@ import {
   cssProperty as property,
   cssRules as rules,
   cssVariables as variables,
+  defaultVariables,
   drawnToken as drawn,
   rawToken as raw,
   rootDeclarations,
@@ -203,10 +204,7 @@ const typography = (base: Map<string, string>, scale: Map<string, string>) => {
 };
 
 const palettes = () => {
-  const defaults = new Map([
-    ...variables(rootDeclarations(read(BASE_CSS))),
-    ...variables(rootDeclarations(read(TOKENS_CSS))),
-  ]);
+  const defaults = defaultVariables([read(BASE_CSS), read(TOKENS_CSS)]);
 
   return THEMES.map((id) => {
     const theme = BUILT_IN_THEMES.find((item) => item.id === id);

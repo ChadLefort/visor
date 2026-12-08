@@ -15,6 +15,7 @@ bun run extension:build
 - Output goes to `apps/browser-extension/dist`. Load it unpacked or reload after rebuilding; see the [user guide](https://visor.chadlefort.com/docs/connect/browser-extension/) for desktop and backend pairing requirements.
 - The build targets Bun's browser runtime with the React Compiler and fails on compiler diagnostics.
 - Popup styles come from `base.css`, `tokens.css`, and `components.css`, not the app stylesheet. `apps/browser-extension/build.ts` renders `icon-{16,32,48,128}.png` directly into `dist/` via `mascotIconPng` from `@visor/brand/image.node`.
+- `build.ts` writes the manifest's `optional_host_permissions` from `EXTENSION_LOOPBACK_HOSTS` in `@visor/shared`, the list `ExtensionOriginSchema` accepts for HTTP, so every origin pairing allows is one Chrome can grant.
 
 ## Source layout
 
@@ -24,11 +25,11 @@ bun run extension:build
 - `src/control/` for explicitly approved agent commands
 - `src/testing/` for shared Chrome fixtures
 
-Tests live beside their feature. Only popup/worker entrypoints, the message protocol, and environment types sit at the source root.
+Tests live beside their feature. Only the files on `ROOT_FILES` in `tooling/lint/feature-directories.ts` sit at the source root: the popup and worker entrypoints, the message protocols, `origins.ts`, `log.ts`, and environment types.
 
 ## Package scripts
 
-Inside `apps/browser-extension/`, `bun run typecheck`, `bun run build`, and `bun run test` scope to this package. `bun run lint`, `bun run format:spacing`, `bun run format`, and `bun run check` delegate to the root across the whole workspace. Run spacing before formatting, and run tests from the repo root so the credential-isolating preload applies.
+Inside `apps/browser-extension/`, `bun run typecheck`, `bun run build`, and `bun run test` scope to this package. Run tests from the repo root so the credential-isolating preload applies.
 
 ## Isolated validation
 

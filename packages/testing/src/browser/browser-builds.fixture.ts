@@ -50,7 +50,7 @@ const CUSTOM_MEDIA = new Map(
 
 export const expandMedia = (css: string) =>
   css
-    .replaceAll(/@custom-media[^;]*;/g, '')
+    .replaceAll(/@custom-media\s+--[^;]*;/g, '')
     .replaceAll(/@media[^{]+/g, (prelude) =>
       prelude.replaceAll(/\((--[\w-]+)\)/g, (name, bare: string) => CUSTOM_MEDIA.get(bare) ?? name),
     );

@@ -1,10 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { PANE_CHECK_PATH } from '@visor/shared/browser/browser-pane-check';
-import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
-import { PANE_LINK_PATH, PANE_OPERATIONS } from '@visor/shared/browser/browser-pane-relay';
-import type { PaneOperation } from '@visor/shared/browser/browser-pane-relay';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
@@ -19,6 +15,10 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { createLentPanes } from './host';
 import { createPaneLinkedRoutes } from './host-route';
 import { CAKE, MAC } from './link.fixture';
+import { PANE_CHECK_PATH } from './pane-check';
+import type { PaneSeen } from './pane-check';
+import { PANE_LINK_PATH, PANE_OPERATIONS } from './pane-relay';
+import type { PaneOperation } from './pane-relay';
 import { fakeLink, fakePane, fixtureResolve } from './pane.fixture';
 import { linkedPartition } from './partition';
 

@@ -7,13 +7,14 @@ import {
   resolveTheme,
 } from '@visor/shared/appearance/themes';
 import type { Appearance, Theme } from '@visor/shared/appearance/themes';
-import { Button, Segment } from '@visor/ui/controls/controls';
+import { Segment } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   Label,
   RadioButton,
   RadioField,

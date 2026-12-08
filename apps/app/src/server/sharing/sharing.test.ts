@@ -19,6 +19,7 @@ import {
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 import { FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame/frame-update';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import {
   LINK_BACKEND_PATH,
   LINK_INSTANCE_HEADER,
@@ -33,7 +34,6 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { createLinkService } from '~/server/link/service';
 import { createMcpRoute } from '~/server/mcp/route';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { LanSharingCleanupError, sharingClient, startLanSharing } from './sharing';

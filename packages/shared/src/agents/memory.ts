@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { TimeZoneSchema } from '../crons/crons';
+import { ClockTimeSchema } from '../time/clock-time';
 import { AgentSettingsSchema } from '../types';
 import { withError } from '../wire';
 
@@ -36,10 +37,6 @@ export type MemorySettings = z.infer<typeof MemorySettingsSchema>;
 export const MemoryChangeSchema = z
   .partial(MemoryFilesSchema)
   .check(z.refine((change) => Object.keys(change).length > 0));
-
-export const BOT_MEMORIES = ['user', 'memory'] as const;
-
-export type BotMemory = (typeof BOT_MEMORIES)[number];
 
 export const ALL_PROJECTS_MEMORY = 'projects';
 
@@ -83,13 +80,11 @@ const MemorySummarySchema = z.object({
 
 export type MemorySummary = z.infer<typeof MemorySummarySchema>;
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
 const unique = (values: readonly unknown[]) => new Set(values).size === values.length;
 
 const REVIEW_FIELDS = {
   enabled: z.boolean(),
-  time: z.string().check(z.regex(TIME, 'Give the time as HH:MM.')),
+  time: ClockTimeSchema,
   /** The days it runs, counted from Sunday like `Date.getDay()`; left out for every day. */
   days: z.optional(
     z

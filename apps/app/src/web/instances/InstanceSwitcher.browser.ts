@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
-
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 type FixtureState = {
   refreshes: number;

@@ -1,11 +1,4 @@
 import {
-  PANE_IMAGE_CHARS,
-  PANE_SNAPSHOT_CHARS,
-  SCREENSHOT_TYPES,
-} from '@visor/shared/browser/browser-pane-relay';
-import type { PaneRequest, PaneResponse } from '@visor/shared/browser/browser-pane-relay';
-
-import {
   capture,
   mutate,
   navigatePage,
@@ -19,6 +12,9 @@ import {
 import type { Scope } from '~/server/browser/page';
 import { replyTooLarge } from '~/server/browser/refusal';
 import { sizedScreenshot } from '~/server/images/screenshot';
+
+import { PANE_IMAGE_CHARS, PANE_SNAPSHOT_CHARS, SCREENSHOT_TYPES } from './pane-relay';
+import type { PaneRequest, PaneResponse } from './pane-relay';
 
 const textOf = ({ output }: { output: { text: string }[] }) =>
   output.map((item) => item.text).join('\n');

@@ -1,7 +1,7 @@
 import type { NativeTabs, TabActions } from '@visor/editor/host';
 
-import { held } from '~/web/commands/phone-host';
-import type { PhoneHost } from '~/web/commands/phone-host';
+import { held } from '~/web/phone-host/phone-host';
+import type { PhoneHost } from '~/web/phone-host/phone-host';
 
 import { PhoneInputs } from './phone-protocol';
 

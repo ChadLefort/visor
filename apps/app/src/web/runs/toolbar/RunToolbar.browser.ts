@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
-
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 const MORE = '[aria-label="More conversation actions"]';
 

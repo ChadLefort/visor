@@ -1,7 +1,7 @@
 import type { GithubCheckState } from '@visor/shared/github/github';
-import { Button } from '@visor/ui/controls/controls';
 import { RefreshCw } from 'lucide-react';
 import type * as React from 'react';
+import { Button } from 'react-aria-components';
 
 import { CiStatusIcon } from './CiStatusIcon';
 

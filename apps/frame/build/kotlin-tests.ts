@@ -25,6 +25,8 @@ const sdkDir = () => {
 const missing = !hasJdk() ? 'JDK' : !existsSync(sdkDir() ?? '') ? 'Android SDK' : undefined;
 
 if (missing) {
+  // oxlint-disable-next-line visor/comments -- apps can't import tooling, so this repeats its SKIPPED
+  // `skipped:` is the marker the test lanes report as a lane that didn't run.
   console.log(`Kotlin tests skipped: no ${missing} here.`);
   process.exit(0);
 }

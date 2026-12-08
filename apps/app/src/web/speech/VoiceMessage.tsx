@@ -1,8 +1,8 @@
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { AudioLines } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useSpokenClip, useVoiceClip } from './hooks';
 import { VoicePlayer } from './VoicePlayer';

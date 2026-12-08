@@ -1,6 +1,7 @@
 ---
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
-import { siteThemeScript } from '@visor/ui/themes/site-theme';
+
+import { siteThemeScript } from '../theme/site-theme';
 
 // Starlight's own light styles key on data-theme, so it carries the chosen theme's scheme.
 const schemes = Object.fromEntries(BUILT_IN_THEMES.map((theme) => [theme.id, theme.scheme]));
@@ -15,7 +16,7 @@ try {
 <script is:inline set:html={script} />
 
 <script>
-  import { followSiteTheme } from '@visor/ui/themes/site-theme';
+  import { followSiteTheme } from '../theme/site-theme';
 
   followSiteTheme(({ scheme }) => {
     document.documentElement.dataset.theme = scheme;

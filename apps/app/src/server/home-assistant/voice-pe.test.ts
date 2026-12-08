@@ -135,8 +135,8 @@ const fixture = async ({
   const state = { ring, tokens: ONE_DARK as Record<string, string> };
   const themeListeners = new Set<() => void>();
   const calls: Call[] = [];
-  const counts = { scheduled: 0, retained: 0 };
-  const idles: Call[][] = [];
+  const counts = { retained: 0 };
+  const starts: Call[][] = [];
 
   const open = () =>
     createVoicePeSync({
@@ -160,10 +160,14 @@ const fixture = async ({
 
           return [];
         },
-        services: async () => [
-          { domain: 'light', services: { turn_on: {}, turn_off: {} } },
-          { domain: 'esphome', services: firmware ? ESPHOME_ACTIONS : {} },
-        ],
+        services: async () => {
+          starts.push([...calls]);
+
+          return [
+            { domain: 'light', services: { turn_on: {}, turn_off: {} } },
+            { domain: 'esphome', services: firmware ? ESPHOME_ACTIONS : {} },
+          ];
+        },
       },
       ring: async () => state.ring,
       tokens: async () => state.tokens,
@@ -174,14 +178,6 @@ const fixture = async ({
       },
       debounceMs: 10,
       retry: { first: 300, max: 300 },
-      schedule: (run, ms) => {
-        counts.scheduled++;
-
-        const timer = setTimeout(run, ms);
-
-        return () => clearTimeout(timer);
-      },
-      onIdle: () => idles.push([...calls]),
     });
 
   const sync = open();
@@ -194,20 +190,22 @@ const fixture = async ({
     for (const listener of themeListeners) listener();
   };
 
-  const idleWhen = (check: (sent: Call[]) => boolean) =>
-    eventually(() => idles.find(check), { message: 'The syncs never went idle like that.' });
-
+  // oxlint-disable-next-line visor/comments -- the sync asks Home Assistant for its services first, one sync at a time
   /**
-   * What had been sent once the syncs `cause` starts finish with none left to run. A sync only goes
-   * idle with nothing waiting, so whatever an earlier one meant to send has been sent: the
-   * sentinel before checking what wasn't.
+   * What had been sent once the sync `cause` starts finishes: an unchanged theme starts one more
+   * sync, and what had been sent when that one asks for the services is everything before it.
    */
   const syncAfter = async (cause: () => unknown) => {
-    const before = idles.length;
+    const before = starts.length;
 
     await cause();
+    await eventually(() => starts.length > before, { message: 'No sync ran.' });
 
-    return eventually(() => idles[before], { message: 'No sync ran.' });
+    const after = starts.length;
+
+    changeTheme(state.tokens);
+
+    return eventually(() => starts[after], { message: 'The sync never finished.' });
   };
 
   let probes = 0;
@@ -219,7 +217,7 @@ const fixture = async ({
     await heard;
   };
 
-  return { home, sync, calls, state, counts, changeTheme, idleWhen, syncAfter, heardAll };
+  return { home, sync, calls, state, counts, changeTheme, syncAfter, heardAll };
 };
 
 const callsTo = (calls: Call[], id: string) => calls.filter(({ data }) => data.entity_id === id);
@@ -358,21 +356,18 @@ test("Visor's firmware also gets the whole palette through its action", async ()
 });
 
 test('a ring Home Assistant refuses holds no other ring back and is retried slowly', async () => {
-  const { sync, idleWhen } = await fixture({ firmware: true, failing: ['light.office_halo'] });
+  const { sync, calls } = await fixture({ firmware: true, failing: ['light.office_halo'] });
 
   await sync.refresh();
+  await eventually(() => callsTo(calls, 'light.office_halo').length === 2, {
+    message: 'The refused ring was never retried.',
+  });
 
-  const first = await idleWhen((sent) => callsTo(sent, 'light.office_halo').length === 1);
-
-  expect(callsTo(first, 'light.kitchen_voice_led_ring')).toEqual(
+  expect(callsTo(calls, 'light.kitchen_voice_led_ring')).toEqual(
     themedOff('light.kitchen_voice_led_ring'),
   );
-  expect(first.filter(({ domain }) => domain === 'esphome')).toHaveLength(1);
-  expect(callsTo(first, 'light.office_halo')).toHaveLength(1);
-
-  const retried = await idleWhen((sent) => callsTo(sent, 'light.office_halo').length === 2);
-
-  expect(retried).toHaveLength(1 + 2 + 2 + 1 + 1);
+  expect(calls.filter(({ domain }) => domain === 'esphome')).toHaveLength(1);
+  expect(calls).toHaveLength(1 + 2 + 2 + 1 + 1);
 });
 
 test('after Home Assistant restarts, rings already themed are not flashed again', async () => {
@@ -409,27 +404,24 @@ test('a Voice PE that restarts is themed again when it comes back', async () => 
 });
 
 test('nothing is called and Home Assistant is not reached while it is off', async () => {
-  const { home, sync, calls, counts, changeTheme, state, idleWhen } = await fixture({
+  const { home, sync, calls, counts, changeTheme, state } = await fixture({
     ring: VOICE_PE_RING_DEFAULT,
   });
 
   await sync.refresh();
   changeTheme(LIGHT);
-  expect(counts).toEqual({ scheduled: 0, retained: 0 });
+  expect(counts.retained).toBe(0);
   expect(home.connections()).toBe(0);
 
   state.ring = { ...VOICE_PE_RING_DEFAULT, enabled: true };
   await sync.refresh();
-  await idleWhen((sent) => sent.length === 6);
+  await eventually(() => calls.length === 6);
 
   state.ring = VOICE_PE_RING_DEFAULT;
   await sync.refresh();
   await eventually(() => home.open() === 0, { message: 'It held on to Home Assistant.' });
 
-  const { scheduled } = counts;
-
   calls.length = 0;
   changeTheme(ONE_DARK);
-  expect(counts.scheduled).toBe(scheduled);
   expect(calls).toEqual([]);
 });

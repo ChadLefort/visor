@@ -6,7 +6,7 @@ import type { GithubCheckState } from '@visor/shared/github/github';
 import type { ticketPulls } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -14,6 +14,7 @@ import { ExternalLink as ExternalLinkIcon, RefreshCw, X } from 'lucide-react';
 import type * as React from 'react';
 import { useRef, useState } from 'react';
 import {
+  Button,
   Dialog,
   Heading,
   ModalOverlay,

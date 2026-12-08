@@ -8,14 +8,14 @@ import type { GitAction, GitActionResult, GitStatus, GitTarget } from '@visor/sh
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import { modelReference } from '@visor/shared/types';
 import type { ModelOption } from '@visor/shared/types';
-import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { LoaderCircle, MessageSquare, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
-import { Form } from 'react-aria-components';
+import { Button, Form } from 'react-aria-components';
 
 import { useUnavailable } from '~/web/runs/model/availability';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';

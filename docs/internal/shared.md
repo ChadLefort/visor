@@ -4,37 +4,40 @@ Shared types, Zod schemas, and domain rules for Visor's server and clients under
 
 ## Where things are
 
-| Path                                           | Contents                                                           |
-| ---------------------------------------------- | ------------------------------------------------------------------ |
-| `types.ts`                                     | Core types: tickets, messages, tools, models                       |
-| `responses.ts`, `wire.ts`                      | Shared route response schemas and schema helpers                   |
-| `home/`                                        | Dashboard state, Home cards and grid, greetings, and pins          |
-| `chats/`                                       | Chats, conversation snapshots and actions, archive, and hand-offs  |
-| `composer/`                                    | Mentions, slash commands, notes, suggested replies, and uploads    |
-| `tools/`                                       | Agent tool names, display metadata, registration flags, and scopes |
-| `agents/`                                      | Subagents, council, instructions, memory, and permission prompts   |
-| `navigation/`                                  | Places and views, item pages, and the editable owner keymap        |
-| `settings/`, `setup.ts`, `auth/`               | Settings, setup, and sign-in payloads                              |
-| `workflow/`                                    | Per-stage workflow rules and orchestration                         |
-| `needs-you/`                                   | Needs You items, rows, dismissals, and priority                    |
-| `jira/`, `github/`, `git/`, `ci/`              | Jira, pull requests, Git panel, CI run/log parsing and safe links  |
-| `todos/`, `calendar/`, `crons/`                | Todos and planning, calendar sources, crons and heartbeat          |
-| `link/`, `sharing/`                            | Linked instances and LAN sharing                                   |
-| `frame/`                                       | Wall frame wire contract, layout, icons, and weather               |
-| `browser/`                                     | Browser pane relay and Chrome extension protocol                   |
-| `terminal/`, `rex/`                            | Terminals, terminal chat, shell commands, and Rex                  |
-| `cli/`                                         | CLI capabilities, deploy, and managed workspace protocol           |
-| `profile/`, `build/`                           | Profile layout and backups, desktop runtime and build versions     |
-| `notifications/`, `streams/`, `error-reports/` | Push and notices, live view streams, error report scrubbing        |
-| `projects/`, `sites/`                          | Projects and repositories, browser sites                           |
-| `code/`                                        | Code view types, comment IDs, file mentions, and Vim mappings      |
-| `models/`                                      | Model preferences, thinking levels, and provider usage             |
-| `tasks/`                                       | Local tasks (staged work started from todos)                       |
-| `images/`                                      | Attachments plus local and GitHub images                           |
-| `integrations/`                                | Discord, Google, Home Assistant, Homepage, and vault               |
-| `appearance/`                                  | Themes, window appearance, sidebar widths, and stage colors        |
+| Path                                           | Contents                                                                               |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `types.ts`                                     | Core types: tickets, messages, tools, models                                           |
+| `responses.ts`, `wire.ts`                      | Shared route response schemas and schema helpers                                       |
+| `home/`, `grid/`                               | Dashboard state, Home cards and grid, greetings, and pins                              |
+| `chats/`                                       | Chats, conversation snapshots and actions, archive, and hand-offs                      |
+| `composer/`                                    | Mentions, slash commands, notes, suggested replies, and uploads                        |
+| `tools/`                                       | Agent tool names, display metadata, registration flags, and scopes                     |
+| `agents/`                                      | Subagents, council, instructions, memory, and permission prompts                       |
+| `skills/`                                      | Managed skill manifests and their install state                                        |
+| `navigation/`                                  | Places and views, item pages, and the editable owner keymap                            |
+| `settings/`, `setup.ts`, `auth/`               | Settings, setup, and sign-in payloads                                                  |
+| `workflow/`                                    | Per-stage workflow rules and orchestration                                             |
+| `needs-you/`                                   | Needs You items, rows, dismissals, and priority                                        |
+| `jira/`, `github/`, `git/`, `ci/`              | Jira, pull requests, Git panel, CI run/log parsing and safe links                      |
+| `todos/`, `calendar/`, `crons/`                | Todos and planning, calendar sources, crons and heartbeat                              |
+| `link/`, `sharing/`                            | Linked instances and LAN sharing                                                       |
+| `frame/`                                       | Wall frame wire contract, layout, icons, and weather                                   |
+| `browser/`                                     | Chrome extension protocol, browser partitions, and element picks                       |
+| `terminal/`, `rex/`                            | Terminals, terminal chat, shell commands, and Rex                                      |
+| `cli/`                                         | CLI capabilities, deploy, and managed workspace protocol                               |
+| `profile/`, `build/`, `files/`                 | Profile layout and backups, desktop runtime and build versions, atomic writes          |
+| `notifications/`, `streams/`, `error-reports/` | Push and notices, live view streams, error report scrubbing                            |
+| `projects/`, `sites/`                          | Projects and repositories, browser sites                                               |
+| `code/`                                        | Code view types, comment IDs, file mentions, and Vim mappings                          |
+| `models/`                                      | Model preferences, thinking levels, and provider usage                                 |
+| `speech/`                                      | Spoken replies and voice roles                                                         |
+| `time/`                                        | Clock times shared by schedules, memory reviews, and the frame                         |
+| `tasks/`                                       | Local tasks (staged work started from todos)                                           |
+| `images/`                                      | Attachments plus local and GitHub images                                               |
+| `integrations/`                                | Discord, Google, Home Assistant, Homepage, Beszel, Immich, vault, and connection state |
+| `appearance/`                                  | Themes, window appearance, sidebar widths, and stage colors                            |
 
-The few root files are small cross-cutting helpers and single features such as `speech.ts` and `devices.ts`.
+The few root files are small cross-cutting helpers and single features such as `devices.ts` and `site.ts`.
 
 ## Using it
 
@@ -48,7 +51,7 @@ import { type Ticket, TicketSchema } from '@visor/shared/types';
 ## Working on it
 
 - Put only code shared by server and client here; keep single-side code on that side.
-- Define wire formats with `zod/mini` and derive types via `z.infer` so validation and types stay synced (server parses requests; client parses responses).
+- Define wire formats with `zod/mini` and derive types via `z.infer` so validation and types stay synced (the server parses requests; the web parses responses through `request` and `post` from `@visor/ui/api`, while `call` trusts Hono RPC types for routes the same build serves).
 - Add a path to `package.json` `exports` only when another package imports it.
 
 See [the monorepo guide](monorepo.md) for package boundaries.

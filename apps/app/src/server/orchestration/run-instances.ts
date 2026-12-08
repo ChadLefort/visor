@@ -1,11 +1,11 @@
-import { LinkedRepositoryReplySchema } from '@visor/shared/link/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
 
-import { repositoryIdentity } from '~/server/chats/repository-identity';
+import { repositoryIdentity } from '~/server/git/repository-identity';
 import type { LinkService } from '~/server/link/service';
 
 import { withVerdicts } from './instance-verdicts';
+import { LinkedRepositoryReplySchema } from './linked-runs';
 
 const ANSWER_MS = 10_000;
 

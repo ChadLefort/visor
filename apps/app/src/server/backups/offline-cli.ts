@@ -2,16 +2,12 @@ import { hostPlatform } from '@visor/shared/profile/profile-files.node';
 import type { Platform } from '@visor/shared/profile/profile-files.node';
 import { BACKUPS_DIRECTORY, REPLACED } from '@visor/shared/profile/profile-layout';
 
-import { withProfileLock } from '~/server/database/owned-store';
-import { sharedProfilePaths } from '~/server/database/profile-paths';
-import { clearStartupError } from '~/server/local-backend/startup-error';
 import { homeDirectory } from '~/server/runtime/home';
 
-import { backupDirectory, formatBackupLines, readBackups, refuseDuringTrial } from './backups';
+import { formatBackupLines } from './backups';
 import { piLeftOutNote } from './contents';
+import { restoreNamedBackup } from './offline-restore';
 import { piAgentDirectory } from './place';
-import { restoreFromBackup } from './restore';
-import { clearAfterRestore } from './state';
 
 const HELP = `Visor offline backups
 
@@ -32,10 +28,6 @@ export type OfflineBackupCliDependencies = {
   now?: () => Date;
   log?: (message: string) => void;
 };
-
-const isLockError = (error: unknown) =>
-  error instanceof Error &&
-  ('code' in error ? error.code === 'ELOCKED' : error.message.includes('Lock file is already'));
 
 export const runOfflineBackupCli = async (
   args: string[],
@@ -64,18 +56,6 @@ export const runOfflineBackupCli = async (
     );
   }
 
-  try {
-    await backupDirectory(home, name);
-    await refuseDuringTrial(home);
-  } catch (error) {
-    throw new OfflineBackupCliError(error instanceof Error ? error.message : String(error), {
-      cause: error,
-    });
-  }
-
-  const paths = sharedProfilePaths(home);
-  const restoredAt = (await readBackups(home)).find((item) => item.name === name)?.at;
-
   const place = {
     home,
     agent: await (dependencies.agent ?? piAgentDirectory)(),
@@ -83,28 +63,11 @@ export const runOfflineBackupCli = async (
     now: dependencies.now ?? (() => new Date()),
   };
 
-  let restored: Awaited<ReturnType<typeof restoreFromBackup>>;
-
-  try {
-    restored = await withProfileLock(paths.database, async () => {
-      const done = await restoreFromBackup(place, name);
-
-      await clearAfterRestore(home, restoredAt);
-      await clearStartupError(paths.root).catch(() => {});
-
-      return done;
-    });
-  } catch (error) {
-    if (isLockError(error)) {
-      throw new OfflineBackupCliError('Stop the Visor backend before restoring a backup.', {
-        cause: error,
-      });
-    }
-
+  const restored = await restoreNamedBackup(place, name).catch((error: unknown) => {
     throw new OfflineBackupCliError(error instanceof Error ? error.message : String(error), {
       cause: error,
     });
-  }
+  });
 
   for (const part of restored.parts) log(`   put back: ~/${part}`);
 

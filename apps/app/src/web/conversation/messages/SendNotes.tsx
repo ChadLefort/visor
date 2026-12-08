@@ -2,10 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
 import type { ModelChoice, SendOutcome } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { AlertCircle } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';

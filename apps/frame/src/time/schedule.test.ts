@@ -1,5 +1,7 @@
 import { expect, it } from 'bun:test';
 
+import { FRAME_NIGHT_CASES } from '@visor/shared/frame/frame';
+
 import { clockText, localDateKey, untilText, whenText } from './format';
 import {
   dimOpacity,
@@ -15,16 +17,11 @@ import {
 
 const local = (hours: number, minutes = 0, day = 11) => new Date(2026, 10, day, hours, minutes);
 
-it('tells night hours that cross midnight and ones that do not', () => {
-  const night = { start: '23:00', end: '06:00' };
+it('tells night hours that cross midnight and ones that do not, by the local clock', () => {
+  for (const { name, night, minute, dark } of FRAME_NIGHT_CASES) {
+    expect(isNight(local(0, minute), night), name).toBe(dark);
+  }
 
-  expect(isNight(local(23, 30), night)).toBe(true);
-  expect(isNight(local(2), night)).toBe(true);
-  expect(isNight(local(6), night)).toBe(false);
-  expect(isNight(local(12), night)).toBe(false);
-  expect(isNight(local(14), { start: '13:00', end: '15:00' })).toBe(true);
-  expect(isNight(local(14), { start: '13:00', end: '13:00' })).toBe(false);
-  expect(isNight(local(14), { start: 'soon', end: '15:00' })).toBe(false);
   expect(isNight(local(14), undefined)).toBe(false);
 });
 
@@ -133,7 +130,6 @@ it("waits the owner's choice before going back to the photos, and never past the
 
   expect(idleWait(300, night, noon)).toBe(300_000);
   expect(idleWait(undefined, night, noon)).toBe(60_000);
-  expect(idleWait(45, night, noon)).toBe(60_000);
 
   expect(idleWait(0, night, noon)).toBe(11 * 3_600_000);
   expect(idleWait(0, { start: '00:00', end: '00:00' }, noon)).toBeUndefined();

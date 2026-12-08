@@ -37,6 +37,9 @@ describe('offered answers', () => {
     expect(offeredAnswers([suggest])).toEqual(['Ship it', 'Wait']);
     expect(offeredAnswers([suggest, ask])).toEqual(['A', 'B']);
     expect(offeredAnswers([ask, message({ role: 'user', text: 'A' })])).toEqual([]);
+    expect(
+      offeredAnswers([ask, message({ role: 'user', text: 'Done.', source: 'agent' })]),
+    ).toEqual(['A', 'B']);
     expect(offeredAnswers([message({ toolName: 'ask', toolArguments: '{' })])).toEqual([]);
     expect(offeredAnswers([{ ...suggest, error: true }])).toEqual([]);
   });

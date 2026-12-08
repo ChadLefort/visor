@@ -1,19 +1,15 @@
-import { LinkedRunReplySchema } from '@visor/shared/link/linked-runs';
-import type {
-  LinkedRunExecRequest,
-  LinkedRunLook,
-  LinkedRunRequest,
-} from '@visor/shared/link/linked-runs';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { ModelChoice } from '@visor/shared/types';
 
-import { repositoryIdentity } from '~/server/chats/repository-identity';
 import { inheritedBy } from '~/server/chats/start-chat-tool';
+import { repositoryIdentity } from '~/server/git/repository-identity';
 import type { LinkService } from '~/server/link/service';
 import type { StoredItem } from '~/server/workflow/documents';
 
 import type { StoredRun } from './documents';
+import { LinkedRunReplySchema } from './linked-runs';
+import type { LinkedRunExecRequest, LinkedRunLook, LinkedRunRequest } from './linked-runs';
 import type { RunLook } from './run-report';
 import type { RunWatchInput } from './split';
 

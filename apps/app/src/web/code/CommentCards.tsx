@@ -5,16 +5,16 @@ import { addSnippet, dismissSent } from '@visor/editor/comments/snippets';
 import type { AgentCard, SentCard, ThreadReply } from '@visor/editor/host';
 import type { AgentComment } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { toast } from '@visor/ui/toasts/toast';
 import { CircleCheck, MessageSquare, Reply } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
+import { refreshDashboard, updateDashboard, withConversations } from '~/web/data/update-dashboard';
 import { Avatar } from '~/web/profile/Avatar';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { ReviewCommentCard, ReviewCommentEditor } from '~/web/shared/review/Comment';
@@ -187,13 +187,9 @@ const useAgentCommentChange = (directory: string, key: string) => {
       if (change.action === 'dismiss') dismissSent(directory, change.id);
 
       await client.cancelQueries({ queryKey: DASHBOARD_KEY, exact: true });
-      updateDashboard(client, (dashboard) => ({
-        ...dashboard,
-        tickets: dashboard.tickets.map((item) => applyCommentChange(item, change)),
-        ...(dashboard.chats && {
-          chats: dashboard.chats.map((item) => applyCommentChange(item, change)),
-        }),
-      }));
+      updateDashboard(client, (dashboard) =>
+        withConversations(dashboard, (item) => applyCommentChange(item, change)),
+      );
     },
     failed: ({ action, label }) => `${action} the comment on ${label}`,
     retry: true,

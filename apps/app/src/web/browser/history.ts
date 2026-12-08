@@ -1,6 +1,8 @@
 import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
+import { BROWSER_HISTORY_KEY } from './history-key';
+
 const LIMIT = 100;
 
 const VisitSchema = z.object({
@@ -18,7 +20,7 @@ const HistorySchema = z.object({ visits: z.array(VisitSchema) });
  * bar reads it as it opens, and it's capped at a hundred visits.
  */
 export const browserHistory = persistedStore<z.infer<typeof HistorySchema>>({
-  key: 'visor:browser:history',
+  key: BROWSER_HISTORY_KEY,
   defaults: { visits: [] },
   schema: HistorySchema,
 });

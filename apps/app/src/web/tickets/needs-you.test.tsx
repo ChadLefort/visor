@@ -4,15 +4,15 @@ import { expect, it } from 'bun:test';
 import type { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { NeedDismissalsRequest } from '@visor/shared/needs-you/needs-you-dismissals';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
+import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 import { DASHBOARD_KEY, NEEDS_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';
 import { invalidatePull } from '~/web/github/queries';
 import { rereadIssue } from '~/web/jira/issue-changes';
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { deliverySettingsFixture } from '~/web/settings/fixtures.test-utils';
 import {

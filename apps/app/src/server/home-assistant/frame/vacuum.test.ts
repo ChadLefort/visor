@@ -3,9 +3,10 @@ import { afterEach, expect, test } from 'bun:test';
 import { FrameHomeSchema } from '@visor/shared/frame/frame';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { encodePng, paint } from '~/server/images/png.fixture';
+
 import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
-import { encodePng } from '../png.fixture';
 import { createFrameHome } from './home';
 
 const cleanup: (() => unknown)[] = [];
@@ -126,17 +127,19 @@ const fixture = async (platform = 'roborock') => {
     client: {
       mediaArt: async () => ({ bytes: new Uint8Array(), type: 'image/jpeg' }),
       image: async () =>
-        encodePng(10, 10, (x, y) => {
-          if (x === 2 && y === 4) {
-            return [147, 194, 238, 255];
-          }
+        encodePng(
+          paint(10, 10, (x, y) => {
+            if (x === 2 && y === 4) {
+              return [147, 194, 238, 255];
+            }
 
-          if (x === 7 && y === 5) {
-            return [255, 255, 255, 255];
-          }
+            if (x === 7 && y === 5) {
+              return [255, 255, 255, 255];
+            }
 
-          return x < 5 ? [133, 193, 233, 255] : [245, 176, 65, 255];
-        }),
+            return x < 5 ? [133, 193, 233, 255] : [245, 176, 65, 255];
+          }),
+        ),
       callService: async (domain, service, data) => {
         calls.push({ domain, service, data });
 

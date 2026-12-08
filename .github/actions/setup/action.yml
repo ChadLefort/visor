@@ -5,7 +5,7 @@ description: Installs Bun and the dependencies, and builds, so the generated rou
 runs:
   using: composite
   steps:
-    # The canary, like the owner's machines; back to latest once Bun 1.4.4 ships.
+    # Bun's canary, like the owner's machines: `bun lint` is in no stable release yet.
     - uses: oven-sh/setup-bun@v2
       with:
         bun-version: canary

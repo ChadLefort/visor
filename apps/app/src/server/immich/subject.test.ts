@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { encodePng, paint } from './png.fixture';
+import { encodePng, paint } from '~/server/images/png.fixture';
+
 import { subjectCenter, subjectFocus } from './subject';
 
 const noise = (seed: number) => {

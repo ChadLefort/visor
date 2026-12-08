@@ -4,8 +4,8 @@ import { isApiPath } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod/mini';
 
 import { clientAssetResponse } from '~/lib/http/client-assets.server';
-import { getRuntimeConfig, onRuntimeClose } from '~/lib/runtime/runtime.server';
 import type ServerEntry from '~/server';
+import { getRuntimeConfig, onRuntimeClose } from '~/server/runtime/runtime.server';
 
 import { BUILD } from './build';
 

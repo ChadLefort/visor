@@ -13,12 +13,12 @@ import {
 } from '@tanstack/react-router';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { Button } from '@visor/ui/controls/controls';
+import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';

@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RemovableRunsSchema, RemovedSchema } from '@visor/shared/chats/chats';
-import { post, request, ticketPath } from '@visor/ui/api';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
+import { post, request } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 
 import { refreshDashboard } from '~/web/data/update-dashboard';

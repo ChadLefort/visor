@@ -1,14 +1,8 @@
+import { signalGroup } from '~/lib/processes/process-termination.server';
+
 const owned = new Set<() => Promise<void>>();
 
 // Each owned child starts detached, so its descendants share a private process group.
-const signalGroup = (child: Bun.Subprocess, signal: NodeJS.Signals) => {
-  try {
-    process.kill(-child.pid, signal);
-  } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error;
-  }
-};
-
 export const ownChild = (child: Bun.Subprocess, grace = 15_000) => {
   let stopping: Promise<void> | undefined;
 

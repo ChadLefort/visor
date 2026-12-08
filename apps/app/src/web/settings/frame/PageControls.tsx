@@ -1,11 +1,10 @@
 import type { FrameCard, FrameLayout, FrameScreen } from '@visor/shared/frame/frame';
 import { FRAME_PAGES_MAX } from '@visor/shared/frame/frame';
-import { Button } from '@visor/ui/controls/controls';
 import { ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
 import {
-  Button as AriaButton,
+  Button,
   GridList,
   GridListItem,
   Label,
@@ -40,9 +39,9 @@ const PageRow: FC<{ item: Item; only: boolean; onRemove: () => void }> = ({
   onRemove,
 }) => (
   <GridListItem id={item.id} textValue={`Page ${item.at + 1}`} className="se-page-row">
-    <AriaButton slot="drag" className="se-page-grip" aria-label={`Move page ${item.at + 1}`}>
+    <Button slot="drag" className="se-page-grip" aria-label={`Move page ${item.at + 1}`}>
       <GripVertical size={14} aria-hidden="true" />
-    </AriaButton>
+    </Button>
     <span className="se-page-thumb">
       <ScreenThumb cards={item.cards} header kind="tab" center={item.center} />
     </span>
@@ -52,14 +51,14 @@ const PageRow: FC<{ item: Item; only: boolean; onRemove: () => void }> = ({
         {item.cards.length} {item.cards.length === 1 ? 'card' : 'cards'}
       </small>
     </span>
-    <AriaButton
+    <Button
       className="se-icon se-page-remove"
       aria-label={`Remove page ${item.at + 1}`}
       isDisabled={only}
       onPress={onRemove}
     >
       <Trash2 size={16} aria-hidden="true" />
-    </AriaButton>
+    </Button>
   </GridListItem>
 );
 
@@ -161,10 +160,10 @@ export const MoveToPage: FC<MoveProps> = ({ layout, tab, card, page, name, onPag
       }}
     >
       <Label className="se-label">Move to page</Label>
-      <AriaButton className="select-trigger">
+      <Button className="select-trigger">
         <SelectValue />
         <ChevronDown size={14} aria-hidden="true" />
-      </AriaButton>
+      </Button>
       <Popover className="popover">
         <ListBox items={choices}>
           {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}

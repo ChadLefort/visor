@@ -7,7 +7,7 @@ import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
 import { execa } from 'execa';
 
-import { ContainerFailure } from '../containers/run';
+import { ContainerFailure, PortInUseError } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
 import { ManagedError } from '../provider';
 import {
@@ -166,7 +166,7 @@ it('publishes port 80 on every interface on Kiri, which cannot bind it to loopba
 it('explains port 80 collisions without leaking Docker output', async () => {
   const run = mock<ContainerRun>(async (_command, args) => {
     if (args[0] === 'start') {
-      throw new ManagedError('A fixed host port in this dev container config is already in use.');
+      throw new PortInUseError();
     }
 
     return { stdout: '', exitCode: 0 };

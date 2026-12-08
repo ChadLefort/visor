@@ -255,7 +255,8 @@ export const ProviderUsageAccountSchema = z.object({
 
 export type ProviderUsageAccount = z.infer<typeof ProviderUsageAccountSchema>;
 
-export const USAGE_ACCOUNTS_FILE = 'usage-accounts.json';
+export const usageAccountsPath = (env: Record<string, string | undefined>, home: string) =>
+  `${env.XDG_CONFIG_HOME || `${home}/.config`}/visor/usage-accounts.json`;
 
 const GithubLoginSchema = z.string().check(z.regex(GITHUB_LOGIN));
 

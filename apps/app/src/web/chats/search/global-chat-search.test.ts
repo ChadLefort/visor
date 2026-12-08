@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { applyFilter, countFilters } from '~/web/shared/filters/filters';
 
 import fixtures from './chat-filters.fixtures.json';

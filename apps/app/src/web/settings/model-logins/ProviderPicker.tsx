@@ -1,7 +1,7 @@
 import { IMAGE_LOGIN } from '@visor/shared/setup';
 import type { ModelLoginState, ModelProvider } from '@visor/shared/setup';
 import { docsUrl } from '@visor/shared/site';
-import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { toast } from '@visor/ui/toasts/toast';
@@ -9,6 +9,7 @@ import { ChevronDown, Ellipsis, LogOut, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   Dialog,
   Disclosure,
   DisclosurePanel,

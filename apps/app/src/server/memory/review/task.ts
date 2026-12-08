@@ -10,12 +10,12 @@ import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
+import { currentSettings, waitThenRun } from '~/server/automation/scheduled-task';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import { turnFinished } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { lastAssistantText } from '~/server/chats/turn-end';
 import { MemoryDoc, recordRun, recordVerdicts } from '~/server/memory/documents';
-import type { MemoryState } from '~/server/memory/documents';
 import { abortTask } from '~/server/runtime/harness';
 
 import { parseVerdicts, reviewPrompt } from './prompt';
@@ -89,11 +89,6 @@ const iso = (time: number) => new Date(time).toISOString();
 const read = async ({ runtime, context }: Run) =>
   runtime.snapshot(MemoryDoc, runtime.conversationId, context);
 
-const current = (review: MemoryState['review'] | undefined, input: ReviewInput) =>
-  review?.settings && review.revision === input.revision && (review.settings.enabled || input.force)
-    ? review.settings
-    : undefined;
-
 const retire = ({ runtime, context, input }: Run) =>
   runtime.commit(async (tx) => {
     const { review } = await tx.doc(MemoryDoc, runtime.conversationId);
@@ -112,7 +107,7 @@ const finish = ({ runtime, context, input }: Run, run: MemoryReviewRun) =>
     // A review that replaced this one mid-run is still checking entries.
     if (state.review.running === input.revision) delete state.review.running;
 
-    const settings = current(state.review, input);
+    const settings = currentSettings(state.review, input);
     const next = settings?.enabled ? nextReview(runtime.now(), settings) : undefined;
 
     if (settings) state.review.nextAt = next;
@@ -137,7 +132,7 @@ const begin = (
   runtime.commit(async (tx) => {
     const state = await tx.doc(MemoryDoc, runtime.conversationId);
 
-    if (!current(state.review, input)) {
+    if (!currentSettings(state.review, input)) {
       if (state.review.running === input.revision) delete state.review.running;
 
       return { status: 'terminal', outcome: { status: 'completed', result: 'replaced' } };
@@ -155,7 +150,7 @@ const check = async (run: Run, at: number) => {
   const { dependencies, runtime, input } = run;
   const state = await read(run);
 
-  if (!current(state?.review, input)) return retire(run);
+  if (!currentSettings(state?.review, input)) return retire(run);
 
   const now = runtime.now();
   const force = input.force === true && at === input.at;
@@ -323,25 +318,20 @@ const reviewNext = async (run: Run, review: Review) => {
   }
 };
 
-const waitAndCheck = async (run: Run, at: number) => {
-  const { runtime, context } = run;
-
-  if (at > runtime.now()) return runtime.sleepUntil(at, { phase: 'wait', at }, context);
-
-  try {
-    await check(run, at);
-  } catch (error) {
-    if (runtime.signal.aborted) throw error;
-
-    await finish(run, {
-      at: iso(at),
-      outcome: 'failed',
-      checked: 0,
-      flagged: 0,
-      error: errorText(error),
-    });
-  }
-};
+const waitAndCheck = (run: Run, at: number) =>
+  waitThenRun(
+    run,
+    at,
+    () => check(run, at),
+    (error) =>
+      finish(run, {
+        at: iso(at),
+        outcome: 'failed',
+        checked: 0,
+        flagged: 0,
+        error: errorText(error),
+      }),
+  );
 
 export const createMemoryReviewTask = (dependencies: MemoryReviewDependencies) =>
   defineTask<ReviewInput, Checkpoint, string>({

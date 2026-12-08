@@ -8,11 +8,10 @@ import { cp, mkdir, rm, symlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { git, ROOT, run } from '../repo';
+import { GHOSTTY_COMMIT } from './ghostty-pin';
 import { GHOSTTY_PACKAGE, xcodeEnv } from './xcode';
 
 const GHOSTTY = 'https://github.com/ghostty-org/ghostty.git';
-// libghostty-vt 1.0.2, which restores the snapshots Rex 0.1.0-preview.19 sends.
-const COMMIT = '9ad3c422222e45b32c5f9ab9f4cd32e0e3694ef7';
 // Ghostty's build.zig.zon names this as its minimum; Homebrew's zig is it.
 const ZIG = '0.17.1';
 
@@ -27,7 +26,7 @@ if (!commonDir) fail('libghostty-vt builds inside a Git checkout.');
 
 const TOOLS = join(dirname(commonDir ?? ''), '.tools');
 const SOURCE = join(TOOLS, 'ghostty');
-const BUILT = join(TOOLS, 'ghostty-vt', COMMIT, 'ghostty-vt.xcframework');
+const BUILT = join(TOOLS, 'ghostty-vt', GHOSTTY_COMMIT, 'ghostty-vt.xcframework');
 const FRAMEWORK = join(ROOT, GHOSTTY_PACKAGE, 'ghostty-vt.xcframework');
 
 const zigVersion = () => {
@@ -41,10 +40,10 @@ const checkout = async () => {
 
   if (!existsSync(join(SOURCE, '.git'))) git(SOURCE, ['init', '--quiet']);
 
-  if (git(SOURCE, ['rev-parse', 'HEAD'])?.trim() === COMMIT) return;
+  if (git(SOURCE, ['rev-parse', 'HEAD'])?.trim() === GHOSTTY_COMMIT) return;
 
   for (const args of [
-    ['fetch', '--depth', '1', GHOSTTY, COMMIT],
+    ['fetch', '--depth', '1', GHOSTTY, GHOSTTY_COMMIT],
     ['checkout', '--quiet', '--force', 'FETCH_HEAD'],
   ]) {
     if ((await run(['git', '-C', SOURCE, ...args])) !== 0) fail(`git ${args[0]} failed.`);
@@ -73,7 +72,7 @@ const build = async () => {
 
   await rm(BUILT, { recursive: true, force: true });
   await cp(join(SOURCE, 'zig-out/lib/ghostty-vt.xcframework'), BUILT, { recursive: true });
-  console.log(`Built libghostty-vt at ${COMMIT.slice(0, 9)} into ${dirname(BUILT)}.`);
+  console.log(`Built libghostty-vt at ${GHOSTTY_COMMIT.slice(0, 9)} into ${dirname(BUILT)}.`);
 };
 
 const linked = () =>

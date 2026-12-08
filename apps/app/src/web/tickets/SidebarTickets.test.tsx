@@ -5,9 +5,9 @@ import { QueryClient, useQuery } from '@tanstack/react-query';
 import { createRoute } from '@tanstack/react-router';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { layout, setFold } from '~/web/preferences/layout';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

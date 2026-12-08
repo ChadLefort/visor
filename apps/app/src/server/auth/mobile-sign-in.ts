@@ -1,3 +1,4 @@
+import { PkceCodeChallengeSchema } from '@visor/shared/auth/auth';
 import type { AuthenticationSource } from '@visor/shared/auth/auth';
 import { MOBILE_SSO_CALLBACK } from '@visor/shared/auth/oidc';
 
@@ -23,3 +24,12 @@ export const mobileCallbackUrl = (answer: { claim: string } | { error: string })
 
 export const mobileCallback = (answer: { claim: string } | { error: string }) =>
   redirectResponse(mobileCallbackUrl(answer));
+
+export const pkceChallenge = (search: URLSearchParams) => {
+  const challenge = search.get('code_challenge') ?? '';
+
+  return search.get('code_challenge_method') === 'S256' &&
+    PkceCodeChallengeSchema.safeParse(challenge).success
+    ? challenge
+    : undefined;
+};

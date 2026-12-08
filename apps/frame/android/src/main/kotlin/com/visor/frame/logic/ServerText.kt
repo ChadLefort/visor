@@ -2,21 +2,14 @@ package com.visor.frame.logic
 
 import com.visor.frame.data.Server
 import com.visor.frame.data.Usage
+import com.visor.frame.generated.FrameServerText
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-// oxlint-disable-next-line visor/comments -- Beszel's own unit labels
-/** Binary (1024) units labeled KB/MB/GB/TB, as Beszel labels them. */
 object ServerText {
-  private val UNITS = listOf("B", "KB", "MB", "GB", "TB")
-  private val STEPS = listOf(1, 2, 4, 5, 8, 10, 20, 40, 50, 80, 100, 200, 400, 500, 800, 1000)
-
-  const val WARN_PERCENT = 80.0
-  const val FULL_PERCENT = 90.0
-
   private fun unitFor(bytes: Double): Int {
     var unit = 0
-    while (unit < UNITS.size - 1 && bytes / Math.pow(1024.0, unit.toDouble()) >= 1000) unit++
+    while (unit < FrameServerText.BYTE_UNITS.size - 1 && bytes / Math.pow(1024.0, unit.toDouble()) >= 1000) unit++
     return unit
   }
 
@@ -30,13 +23,13 @@ object ServerText {
 
   fun bytes(bytes: Double): String {
     val unit = unitFor(bytes)
-    return "${amount(bytes / Math.pow(1024.0, unit.toDouble()))} ${UNITS[unit]}"
+    return "${amount(bytes / Math.pow(1024.0, unit.toDouble()))} ${FrameServerText.BYTE_UNITS[unit]}"
   }
 
   fun usage(usage: Usage): String {
     val unit = unitFor(usage.total)
     val size = Math.pow(1024.0, unit.toDouble())
-    return "${amount(usage.used / size)} of ${amount(usage.total / size)} ${UNITS[unit]}"
+    return "${amount(usage.used / size)} of ${amount(usage.total / size)} ${FrameServerText.BYTE_UNITS[unit]}"
   }
 
   fun rate(bytes: Double) = "${bytes(bytes)}/s"
@@ -44,15 +37,15 @@ object ServerText {
   fun percent(value: Double) = "${value.roundToInt()}%"
 
   fun tone(percent: Double) = when {
-    percent >= FULL_PERCENT -> "danger"
-    percent >= WARN_PERCENT -> "warning"
+    percent >= FrameServerText.DISK_FULL_PERCENT -> "danger"
+    percent >= FrameServerText.DISK_WARN_PERCENT -> "warning"
     else -> "normal"
   }
 
   fun niceBytes(largest: Double): Double {
     val unit = unitFor(largest)
     val size = Math.pow(1024.0, unit.toDouble())
-    val step = STEPS.firstOrNull { it * size >= largest } ?: 1024
+    val step = FrameServerText.NICE_BYTE_STEPS.firstOrNull { it * size >= largest } ?: 1024
     return step * size
   }
 

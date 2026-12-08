@@ -6,6 +6,8 @@ import * as z from 'zod/mini';
 
 import type { DirectoriesApp } from '~/server/directories/route';
 
+import { RECENT_FOLDERS_KEY } from './recent-folders-key';
+
 const directories = hc<DirectoriesApp>('/api').folders;
 
 export const directorySuggestionsOptions = (query: string) =>
@@ -25,7 +27,7 @@ const RecentDirectoriesSchema = z.object({
 });
 
 export const recentDirectories = persistedStore<z.infer<typeof RecentDirectoriesSchema>>({
-  key: 'visor:chats:recent-folders',
+  key: RECENT_FOLDERS_KEY,
   defaults: { paths: [], labels: {} },
   schema: z.partial(RecentDirectoriesSchema),
 });

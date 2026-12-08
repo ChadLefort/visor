@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Button } from '@visor/ui/controls/controls';
 import { useState } from 'react';
-import { Form } from 'react-aria-components';
+import { Button, Form } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';

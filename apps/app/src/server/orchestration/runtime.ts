@@ -8,10 +8,10 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createProjectActions, projectDirectories } from '~/server/chats/projects';
 import { idleChatWait } from '~/server/chats/read-turn';
-import { checkoutOf, repositoryIdentity } from '~/server/chats/repository-identity';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import { readIdle, readTicketState } from '~/server/conversations/tickets';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
+import { checkoutOf, repositoryIdentity } from '~/server/git/repository-identity';
 import type { LinkService } from '~/server/link/service';
 import type { ApplicationModelState } from '~/server/models/application-models';
 import { chosenAgentSettings } from '~/server/models/ticket-agent-settings';
@@ -158,6 +158,7 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
       projectFor: async (repository) =>
         checkoutOf(await projectDirectories(late.harness(), late.root(), context), repository),
       readRun: runReader(late),
+      noteRunState: runStateNoter(late),
       fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
       removeConversation: (key) => late.removeChat(key),
       clone,

@@ -1,6 +1,4 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
-import { askMode, readAskedQuestion } from '@visor/shared/agents/ask-question';
-import type { AskedQuestion } from '@visor/shared/agents/ask-question';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { callLabel, mcpToolParts, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import { stageNameOf } from '@visor/shared/types';
@@ -8,6 +6,7 @@ import type { Message, TicketStage } from '@visor/shared/types';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { withoutTerminalColors } from '~/web/shared/markdown/terminal-colors';
 import { plainText } from '~/web/shared/plain-text';
 
 import { skillDocument } from './messages/skill-presentation';
@@ -41,11 +40,7 @@ const parse = (text: string): unknown => {
 
 // A summary only needs the start, so a long running output isn't scanned whole on every update.
 const short = (text: string) => {
-  const line = text
-    .slice(0, 2000)
-    .replaceAll(/\p{Control}\[[0-9;]*m/gu, '')
-    .replaceAll(/\s+/g, ' ')
-    .trim();
+  const line = withoutTerminalColors(text.slice(0, 2000)).replaceAll(/\s+/g, ' ').trim();
 
   return line.length > 220 ? `${line.slice(0, 220)}…` : line;
 };
@@ -247,25 +242,6 @@ export const toolPresentation = (
         }
       : undefined,
   };
-};
-
-export type Question = AskedQuestion & { id: string };
-
-export const openQuestion = (activity: Message[]): Question | undefined => {
-  const message = activity.findLast(
-    // A background subagent's report doesn't answer the owner's question.
-    (item) =>
-      (item.role === 'user' && item.source !== 'agent') ||
-      (askMode(item) === 'waiting' && !item.error),
-  );
-
-  if (message?.role !== 'tool') {
-    return;
-  }
-
-  const asked = readAskedQuestion(parse(message.toolArguments ?? ''));
-
-  return asked && { id: message.id, ...asked };
 };
 
 const assistantText = (message: Message | undefined) =>

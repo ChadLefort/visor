@@ -7,7 +7,7 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { chatTickets } from '@visor/shared/chats/chats';
 import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/external-links';
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
-import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { parsePullUrl } from '@visor/shared/github/github';
 import { RequestError } from '@visor/shared/responses';
 import { isChat } from '@visor/shared/types';
 import * as z from 'zod/mini';
@@ -126,24 +126,26 @@ const resolveScope = async (
   pull?: string,
 ): Promise<CiScope | undefined> => {
   const { owner, item } = await itemFor(dependencies, key, context);
-  const pr = chosenPull(item, pull)?.url.match(PULL_REQUEST_URL);
+  const url = chosenPull(item, pull)?.url;
+  const pr = url ? parsePullUrl(url) : undefined;
   const checkout = await checkoutOf(item);
-  const current = pr?.[0] === item.pullRequest?.url;
+  const current = url === item.pullRequest?.url;
 
   if (!pr || (current && !checkout)) return undefined;
 
   const cwd = checkout ?? process.cwd();
   const env = dependencies.createEnv(cwd);
+  const repo = `${pr.owner}/${pr.repo}`;
 
   const target = current
     ? await localHead(dependencies, env, cwd, item.branch, context)
-    : await githubHead(dependencies, env, cwd, `${pr[1]}/${pr[2]}`, pr[3] ?? '', context);
+    : await githubHead(dependencies, env, cwd, repo, pr.number, context);
 
   if (!target) return undefined;
 
   return {
     scopeId: createHash('sha256')
-      .update(JSON.stringify([owner, pr[0], target.head]))
+      .update(JSON.stringify([owner, url, target.head]))
       .digest('hex'),
     attemptId: `${owner}:${item.stage}`,
     ownerId: String(owner),
@@ -152,8 +154,8 @@ const resolveScope = async (
     binding: {
       workspace: cwd,
       key,
-      repo: `${pr[1]}/${pr[2]}`,
-      pr: Number(pr[3]),
+      repo,
+      pr: Number(pr.number),
       expectedHead: target.head,
       expectedBranch: target.branch,
       ...(current ? {} : { remote: true as const }),
@@ -168,7 +170,8 @@ const readLinks = async (
   context: Context,
 ): Promise<TicketExternalLinks> => {
   const { owner, item } = await itemFor(dependencies, key, context);
-  const pr = item.pullRequest?.url.match(PULL_REQUEST_URL);
+  const url = item.pullRequest?.url;
+  const pr = url ? parsePullUrl(url) : undefined;
 
   const result: TicketExternalLinks = {
     ticketId: key,
@@ -178,9 +181,11 @@ const readLinks = async (
     repository: unavailableLink('No repository link yet.'),
   };
 
-  if (pr) {
-    result.github = githubLink(pr[0], `${pr[1]}/${pr[2]}`, { pr: Number(pr[3]) });
-    result.repository = repositoryLink(`${pr[1]}/${pr[2]}`);
+  if (url && pr) {
+    const repo = `${pr.owner}/${pr.repo}`;
+
+    result.github = githubLink(url, repo, { pr: Number(pr.number) });
+    result.repository = repositoryLink(repo);
   }
 
   if (isChat(item)) {

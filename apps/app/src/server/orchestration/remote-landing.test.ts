@@ -5,12 +5,12 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import type { LinkedRunBundleRequest } from '@visor/shared/link/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
+import type { LinkedRunBundleRequest } from './linked-runs';
 import { landRemote } from './remote-landing';
 import type { LandingDependencies } from './remote-landing';
 import { bundleReply } from './run-bundle';

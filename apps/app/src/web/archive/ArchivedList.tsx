@@ -1,11 +1,12 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Ticket } from '@visor/shared/types';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { toast } from '@visor/ui/toasts/toast';
 import { ArchiveRestore } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
@@ -80,7 +81,7 @@ export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, selected, onS
 
   return (
     <>
-      <div className="ticket-heading">
+      <div className="ticket-heading" data-list-heading>
         <SectionToggle
           label="Archived"
           count={count}

@@ -1,0 +1,88 @@
+{
+  "kinds": [
+    {
+      "kind": "never"
+    },
+    {
+      "schedule": {
+        "kind": "weekly",
+        "days": [0, 1, 2, 3, 4, 5, 6],
+        "times": ["09:00"]
+      },
+      "kind": "daily"
+    },
+    {
+      "schedule": {
+        "kind": "weekly",
+        "days": [1, 3],
+        "times": ["09:00"]
+      },
+      "kind": "weekly"
+    },
+    {
+      "schedule": {
+        "kind": "monthly",
+        "day": 3,
+        "times": ["09:00"]
+      },
+      "kind": "monthly"
+    },
+    {
+      "schedule": {
+        "kind": "interval",
+        "every": 2,
+        "unit": "hours"
+      },
+      "kind": "custom"
+    }
+  ],
+  "schedules": {
+    "due": {
+      "weekday": 6,
+      "day": 21,
+      "time": "09:30"
+    },
+    "current": {
+      "kind": "interval",
+      "every": 2,
+      "unit": "hours"
+    },
+    "cases": [
+      {
+        "kind": "never"
+      },
+      {
+        "kind": "daily",
+        "schedule": {
+          "kind": "weekly",
+          "days": [0, 1, 2, 3, 4, 5, 6],
+          "times": ["09:30"]
+        }
+      },
+      {
+        "kind": "weekly",
+        "schedule": {
+          "kind": "weekly",
+          "days": [6],
+          "times": ["09:30"]
+        }
+      },
+      {
+        "kind": "monthly",
+        "schedule": {
+          "kind": "monthly",
+          "day": 21,
+          "times": ["09:30"]
+        }
+      },
+      {
+        "kind": "custom",
+        "schedule": {
+          "kind": "interval",
+          "every": 2,
+          "unit": "hours"
+        }
+      }
+    ]
+  }
+}

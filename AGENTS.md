@@ -1,6 +1,6 @@
 # Visor
 
-Visor is a local development agent built on Pi Durable and Bun. The repo covers the web/desktop app (`apps/app`), CLI/TUI (`apps/cli`), native iPhone app (`apps/ios`), wall frame web and Android apps (`apps/frame`), Chrome extension (`apps/browser-extension`), Home Assistant integration (`apps/home-assistant`), and docs site (`apps/site`).
+Visor is a local development agent built on Pi Durable and Bun. The repo covers the web/desktop app (`apps/app`), CLI/TUI (`apps/cli`), native iPhone app (`apps/ios`), wall frame web and Android apps (`apps/frame`), Chrome extension (`apps/browser-extension`), Home Assistant integration (`apps/home-assistant`), APNs push relay (`apps/push-relay`), and docs site (`apps/site`).
 
 ## Read when relevant
 
@@ -15,7 +15,7 @@ Visor is a local development agent built on Pi Durable and Bun. The repo covers 
 
 ## Architecture
 
-- Organize by feature at every level, not just `apps/app/src/server`, `web` and `desktop`. Inside a package, app or Swift module, a feature's code, tests and fixtures live in a directory named for the feature, never in a shared root and never in kind directories (`utils/`, `types/`, `constants/`). A new file joins its feature's directory, or starts one. "Follow nearby code" never means adding to a flat pile. `bun run lint` enforces this through `tooling/lint/feature-directories.ts`. Repo-wide tooling goes in `tooling/`; app-specific build tooling stays in its app. Package import boundaries (`packages/*`) are enforced by `tooling/lint/package-boundaries.test.ts` during `bun run test` / `bun run test:affected`.
+- Organize by feature at every level, not just `apps/app/src/server`, `web` and `desktop`. Inside a package, app or Swift module, a feature's code, tests and fixtures live in a directory named for the feature, never in a shared root and never in kind directories (`utils/`, `types/`, `constants/`). A new file joins its feature's directory, or starts one. "Follow nearby code" never means adding to a flat pile. `bun run lint` enforces this through `tooling/lint/feature-directories.ts`. Repo-wide tooling, and tooling that crosses workspaces like `tooling/ios` and `tooling/frame-icons.ts`, goes in `tooling/`; build tooling for one app stays in that app. Package import boundaries (`packages/*`) are enforced by `tooling/lint/package-boundaries.test.ts` during `bun run test` / `bun run test:affected`.
 - Pi Durable owns conversation persistence, recovery, scheduling and cancellation. Do not build parallel systems around it.
 - One backend owns the SQLite database. Use the owned store and Drizzle for app data, and Pi Durable's APIs for its data. Generate and embed migrations; never rewrite shipped migrations or use schema push.
 - In `apps/app/src/web`, TanStack Query owns server state, Router search params hold linkable state, and Zustand holds client state. Persist through `persistedStore`, not browser storage directly. Other apps use their own platform storage (`apps/frame` `localStorage`, extension `chrome.storage`, iOS Keychain/UserDefaults, Android SharedPreferences).

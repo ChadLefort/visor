@@ -1,3 +1,4 @@
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { useRef, useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
@@ -8,14 +9,20 @@ import oneDark from '../media/theme-one-dark.webp';
 import tokyoNight from '../media/theme-tokyo-night.webp';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
+import { THEME_SHOTS } from './theme-shots';
 
-const THEMES = [
-  { id: 'one-dark', src: oneDark, name: 'One Dark' },
-  { id: 'tokyo-night', src: tokyoNight, name: 'Tokyo Night' },
-  { id: 'github-light', src: githubLight, name: 'GitHub Light' },
-  { id: 'dracula', src: dracula, name: 'Dracula' },
-  { id: 'catppuccin-latte', src: catppuccin, name: 'Catppuccin Latte' },
-];
+const SHOTS: Record<(typeof THEME_SHOTS)[number], typeof oneDark> = {
+  'one-dark': oneDark,
+  'tokyo-night': tokyoNight,
+  'github-light': githubLight,
+  dracula,
+  'catppuccin-latte': catppuccin,
+};
+const THEMES = THEME_SHOTS.map((id) => ({
+  id,
+  src: SHOTS[id],
+  name: BUILT_IN_THEMES.find((theme) => theme.id === id)?.name ?? id,
+}));
 const HOLD = 2.6;
 
 export const Themes = () => {
@@ -31,8 +38,8 @@ export const Themes = () => {
           Pick a theme
         </h2>
         <p className="lede">
-          A theme colors every panel, the terminal and the editor. Eleven are built in, and you can
-          make your own.
+          A theme colors every panel, the terminal and the editor. Visor comes with{' '}
+          {BUILT_IN_THEMES.length}, and you can make your own.
         </p>
         <ToggleButtonGroup
           className="theme-chips"

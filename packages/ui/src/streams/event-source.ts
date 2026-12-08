@@ -1,3 +1,4 @@
+import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import {
   ChannelEndEventSchema,
   ChannelMessageEventSchema,
@@ -10,11 +11,7 @@ import {
   multiplexOpenPath,
   StreamOpenResponseSchema,
 } from '@visor/shared/streams/multiplex';
-import {
-  SSE_BACKOFF_FIRST_MS,
-  SSE_BACKOFF_MAX_MS,
-  SSE_STALE_MS,
-} from '@visor/shared/streams/transport';
+import { backoffDelay, SSE_STALE_MS } from '@visor/shared/streams/transport';
 import * as z from 'zod/mini';
 
 const CONNECTING = 0;
@@ -150,9 +147,6 @@ const chunk = <T>(items: readonly T[], size: number): T[][] => {
   return parts;
 };
 
-const backoffDelay = (attempt: number) =>
-  Math.min(SSE_BACKOFF_MAX_MS, SSE_BACKOFF_FIRST_MS * 2 ** attempt);
-
 const isAuthStatus = (status: number) => status === 401 || status === 403;
 
 const isRetryableStatus = (status: number) => status === 429 || status >= 500;
@@ -189,7 +183,7 @@ type ParentSource = Pick<EventSource, 'addEventListener' | 'close'> & {
   readonly readyState?: number;
 };
 
-export type StreamFetch = (url: string, init?: RequestInit) => Promise<Response>;
+type StreamFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export type StreamMultiplexerOptions = {
   createSource?: (url: string, init?: EventSourceInit) => ParentSource;
@@ -242,7 +236,9 @@ const postJson = (
   fetcher(url, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
+    // oxlint-disable-next-line visor/comments -- the server hub hands each channel the open request's headers
+    // Channels reach their routes with the open request's headers, so every one gets image refs.
+    headers: { 'Content-Type': 'application/json', ...IMAGE_REFS_HEADERS },
     body: JSON.stringify(body),
     signal,
   });
@@ -877,11 +873,15 @@ export const createStreamMultiplexer = (options: StreamMultiplexerOptions = {}) 
       stopReconnectWait(runtime);
       runtime.reconnectAttempt = 0;
 
-      for (const channel of runtime.channels.values()) {
-        channel.cancelRetry();
-      }
+      // oxlint-disable-next-line visor/comments -- stream owners reopen from their error listener
+      // A listener can reopen as it fails, so the map is cleared first to keep that new channel.
+      const live = Array.from(runtime.channels.values());
 
       runtime.channels.clear();
+
+      for (const channel of live) {
+        channel.fail();
+      }
     },
   };
 };

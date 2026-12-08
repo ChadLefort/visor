@@ -16,20 +16,10 @@ singleQuote = true
 semi = true
 sortImports = true
 sortPackageJson = true
+# fmt and lint also skip what .gitignore lists, so their patterns name only what Git doesn't ignore.
 ignorePatterns = [
   # Other agents' checkouts of this repository, as for tests.
   ".claude/**",
-  "apps/app/src/routeTree.gen.ts",
-  ".research/**",
-  ".tools/**",
-  ".tanstack/**",
-  "**/dist/**",
-  ".cache/**",
-  ".output/**",
-  "apps/app/storybook-static/**",
-  "apps/app/perf/build/**",
-  "apps/app/perf/results/**",
-  "apps/app/e2e/.build/**",
   "**/fonts/*",
   # Skills agents read, some kept close to their upstream text; padded tables only cost tokens.
   "apps/app/desktop/skills/**",
@@ -56,18 +46,8 @@ ignorePatterns = [
 
 [lint]
 plugins = ["oxlint-plugin-react-doctor"]
-ignorePatterns = [
-  "apps/app/src/routeTree.gen.ts",
-  ".research/**",
-  ".tools/**",
-  ".tanstack/**",
-  "**/dist/**",
-  ".cache/**",
-  ".output/**",
-  "apps/app/storybook-static/**",
-  "apps/app/perf/build/**",
-  "apps/app/e2e/.build/**",
-]
+# Other agents' checkouts of this repository, as for tests and fmt.
+ignorePatterns = [".claude/**"]
 
 [lint.rules]
 # Counts code only, so blank lines and comments never push a function over.

@@ -1,9 +1,10 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
 import { noop, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { VIEW_STREAMS } from '@visor/shared/streams/transport';
-import { call, ticketPath } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { fallbackPolling, useEventStream } from '~/web/data/event-stream';

@@ -57,10 +57,9 @@ enum SlashCommands {
     commands += self.model(now: agent.model.shortName, app: app) { model.choose(model: $0) }
 
     if agent.model.fast == true {
-      commands.append(
-        .init(name: "fast", description: "Turn fast mode \(agent.fast ? "off" : "on")") { _ in
-          model.choose(fast: !agent.fast)
-        })
+      let description = SlashCommandWords.of("fast")?.described(["state": agent.fast ? "off" : "on"]) ?? ""
+
+      commands.append(.init(name: "fast", description: description) { _ in model.choose(fast: !agent.fast) })
     }
 
     if ticket.status == .running {
@@ -84,11 +83,9 @@ enum SlashCommands {
 
       return [
         .init("worktree") { branch in
-          guard BranchName.accepts(branch) else { return }
+          guard BranchName.accepts(branch), let prompt = SlashCommandWords.of("worktree")?.prompt else { return }
 
-          model.send(
-            "Move into a worktree now: call prepare_workspace with branch \"\(branch)\" and no services, then keep working there."
-          )
+          model.send(SlashCommandWords.fill(prompt, ["branch": branch]))
         }
       ]
     }
@@ -96,8 +93,9 @@ enum SlashCommands {
     var commands: [SlashCommand] = []
 
     if ticket.status == .approval {
-      commands.append(
-        .init(name: "approve", description: "Approve the \(ticket.stageName) stage") { _ in model.approve() })
+      let description = SlashCommandWords.of("approve")?.described(["stage": ticket.stageName]) ?? ""
+
+      commands.append(.init(name: "approve", description: description) { _ in model.approve() })
     }
 
     let auto = ticket.mode == .auto
@@ -222,13 +220,7 @@ enum SlashCommands {
         name: "model", argument: words?.argument,
         description: (words?.description ?? "") + (now.map { " (now \($0))" } ?? "")
       ) { text in
-        let typed = text.lowercased()
-        let exact = app.catalog.models.first { $0.id.lowercased() == typed || $0.name.lowercased() == typed }
-        let found =
-          exact
-          ?? app.catalog.models.first { $0.name.lowercased().contains(typed) || $0.id.lowercased().contains(typed) }
-
-        if let found, !typed.isEmpty { set(found) }
+        if let found = ModelSearch.find(app.catalog.models, typed: text) { set(found) }
       }
     ]
   }

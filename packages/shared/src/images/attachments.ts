@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { ticketPath } from '../chats/ticket-path';
+
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const;
 
 export const MAX_IMAGES = 6;
@@ -15,15 +17,14 @@ export const wantsImageRefs = (headers: Headers) =>
   headers.get(IMAGE_REFS_HEADER)?.trim() === IMAGE_REFS_VALUE;
 
 export const ticketImagePath = (key: string, entryId: number | string, index: number) =>
-  `/api/tickets/${encodeURIComponent(key)}/images/${entryId}/${index}`;
+  `${ticketPath(key)}/images/${entryId}/${index}`;
 
 export const agentImagePath = (
   key: string,
   agentId: string,
   entryId: number | string,
   index: number,
-) =>
-  `/api/tickets/${encodeURIComponent(key)}/agents/${encodeURIComponent(agentId)}/images/${entryId}/${index}`;
+) => `${ticketPath(key)}/agents/${encodeURIComponent(agentId)}/images/${entryId}/${index}`;
 
 const TICKET_IMAGE_PATH = /^\/api\/tickets\/[^/?#]+(?:\/agents\/\d{1,20})?\/images\/\d+\/\d+$/;
 

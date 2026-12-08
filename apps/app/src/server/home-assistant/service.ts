@@ -1,4 +1,5 @@
 import {
+  HomeAssistantSetupCodeSchema,
   VOICE_PE_RING_DEFAULT,
   VoiceRequestSchema,
 } from '@visor/shared/integrations/home-assistant';
@@ -111,7 +112,12 @@ const createVoiceSetup = async (options: ServiceOptions): Promise<VoiceSetup> =>
   }
 
   const { key, hash } = createVoiceKey();
-  const setup = { url: lan.url, key, fingerprint: lan.fingerprint };
+
+  const setup = HomeAssistantSetupCodeSchema.parse({
+    url: lan.url,
+    key,
+    fingerprint: lan.fingerprint,
+  });
 
   await options.config.write({ ...(await options.config.read()), voiceKeyHash: hash });
 

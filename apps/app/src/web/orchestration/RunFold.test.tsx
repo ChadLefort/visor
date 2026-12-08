@@ -2,6 +2,7 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
@@ -9,7 +10,6 @@ import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { renderSidebar } from '~/web/conversation-list/SidebarWorkspace.fixture';
 import { clearSelection } from '~/web/conversation-list/store';
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 import { TicketItem } from '~/web/tickets/TicketItem';
 

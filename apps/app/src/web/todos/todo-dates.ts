@@ -8,6 +8,7 @@ import {
   toCalendarDateTime,
   toZoned,
 } from '@internationalized/date';
+import { todoRepeatKind } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 
 const LOCALE = new Intl.DateTimeFormat().resolvedOptions().locale;
@@ -82,7 +83,7 @@ export const repeatLabel = (repeat: TodoInput['repeat']) => {
   if (!repeat) return undefined;
 
   if (repeat.kind === 'weekly') {
-    return repeat.days.length === 7 ? 'Repeats daily' : 'Repeats weekly';
+    return todoRepeatKind(repeat) === 'daily' ? 'Repeats daily' : 'Repeats weekly';
   }
 
   if (repeat.kind === 'monthly') return `Repeats monthly on day ${repeat.day}`;

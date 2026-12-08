@@ -2,10 +2,10 @@
 import { expect, it } from 'bun:test';
 
 import { screen } from '@testing-library/react';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { LinkedRow } from './LinkedRow';

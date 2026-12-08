@@ -1,8 +1,8 @@
 import { ARTIFACT_KIND_LABELS } from '@visor/shared/chats/artifacts';
 import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
-import { Button } from '@visor/ui/controls/controls';
 import type * as React from 'react';
 import { createContext, use, useState } from 'react';
+import { Button } from 'react-aria-components';
 
 import { ArtifactViewer, KIND_ICONS } from './ArtifactViewer';
 

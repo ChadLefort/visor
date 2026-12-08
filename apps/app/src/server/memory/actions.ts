@@ -24,6 +24,7 @@ import * as z from 'zod/mini';
 import { MEMORY_LIMITS } from '~/server/memory/files';
 import type { MemoryStore } from '~/server/memory/files';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { machineTimeZone } from '~/server/time/local-day';
 
 import { entryHash, entryView, forgetVerdicts, MemoryDoc } from './documents';
 import type { MemoryState } from './documents';
@@ -44,7 +45,7 @@ const logger = getLogger(['visor', 'memory', 'actions']);
 const invalid = (error: unknown, fallback: string) =>
   new WorkflowControlError('invalid-request', error instanceof Error ? error.message : fallback);
 
-const defaultReview = () => defaultMemoryReview(Intl.DateTimeFormat().resolvedOptions().timeZone);
+const defaultReview = () => defaultMemoryReview(machineTimeZone());
 
 // This machine's zone until the owner saves one from their browser.
 const reviewSettings = (state: MemoryState | undefined) => {

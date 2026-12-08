@@ -1,8 +1,7 @@
 import type { Cron } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
-
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 
 const chat = (key: string, status: Ticket['status'], createdAt: string): Ticket => ({
   ...generalTicket,

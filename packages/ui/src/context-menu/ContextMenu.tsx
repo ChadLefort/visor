@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react';
 import type { FC, ReactNode, Ref, RefObject } from 'react';
 import {
+  Button,
   Keyboard,
   Menu,
   MenuItem,
@@ -16,7 +17,6 @@ import {
 
 import { useBottomSheetReady } from '../bottom-sheet/bottom-sheet-state';
 import { BottomSheet } from '../bottom-sheet/BottomSheet';
-import { Button } from '../controls/controls';
 import { useIsMobile } from '../responsive/useIsMobile';
 import { fallbackSections } from './fallback';
 import { listenForLongPress } from './long-press';

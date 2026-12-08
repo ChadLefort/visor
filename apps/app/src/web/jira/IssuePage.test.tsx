@@ -5,11 +5,11 @@ import { QueryClient } from '@tanstack/react-query';
 import { createRoute, Outlet } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { ticketPullsOptions } from '~/web/github/queries';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';

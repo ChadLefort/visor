@@ -1,5 +1,4 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { setAutosaveMode } from '@visor/editor/file-editor/autosave-mode';
 import { EditorHostContext } from '@visor/editor/host';
 import { editorSettings } from '@visor/editor/settings/store';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -32,7 +31,7 @@ const asked = new URLSearchParams(location.search);
 
 setVimMode((asked.get('vim') ?? 'on') === 'on');
 editorSettings.setState({ inApp: !asked.has('read-only') });
-Object.assign(window, { setAutosaveMode });
+Object.assign(window, { editorSettings });
 
 const DIRECTORY = '/repo';
 

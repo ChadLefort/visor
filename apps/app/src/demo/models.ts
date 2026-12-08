@@ -4,11 +4,11 @@ import type {
   FauxModelDefinition,
   FauxResponseFactory,
 } from '@earendil-works/pi-ai/providers/faux';
-import { usageResetLabel } from '@visor/shared/models/provider-usage';
+import { usageAccountsPath, usageResetLabel } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
-import { usageAccountsPath } from '~/server/models/usage/copilot-source';
+import { homeDirectory } from '~/server/runtime/home';
 
 const IMAGES: FauxModelDefinition['input'] = ['text', 'image'];
 
@@ -169,7 +169,7 @@ export const createDemoModels = (respond: FauxResponseFactory, tokensPerSecond =
     providerUsage: { transport: demoUsage(), ttlMs: 30_000 },
     // No Copilot seat to find, so choosing whose pool Copilot's usage comes from never runs gh.
     usageAccounts: {
-      file: usageAccountsPath(),
+      file: usageAccountsPath(process.env, homeDirectory()),
       github: async () => new Response(null, { status: 404 }),
     },
   };

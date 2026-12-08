@@ -1,12 +1,14 @@
 import { expect, test } from 'bun:test';
 
+import { createParser } from 'eventsource-parser';
+
 import {
   isMultiplexedStreamPath,
   MAX_MULTIPLEX_CHANNELS,
   MAX_MULTIPLEX_SESSIONS,
   MULTIPLEX_EVENTS,
 } from './multiplex';
-import { createMultiplexHub, createMultiplexStream, createSseParser } from './multiplex-hub';
+import { createMultiplexHub, createMultiplexStream } from './multiplex-hub';
 import type { MultiplexSink } from './multiplex-hub';
 
 const recordingSink = () => {
@@ -52,7 +54,10 @@ const readParsedEvents = async (
 ) => {
   const decoder = new TextDecoder();
   const events: { event: string; data: string }[] = [];
-  const parser = createSseParser((event, data) => events.push({ event, data }));
+
+  const parser = createParser({
+    onEvent: ({ event = 'message', data }) => events.push({ event, data }),
+  });
 
   while (!stop(events)) {
     const read = await reader.read();
@@ -100,25 +105,6 @@ test('allows only known web event stream paths and rejects traversal or non-stre
   ]) {
     expect(isMultiplexedStreamPath(rejected)).toBe(false);
   }
-});
-
-test('parses SSE events across split CRLF boundaries, comments, empty payloads, and multiline data', () => {
-  const received: [string, string][] = [];
-  const parser = createSseParser((event, data) => received.push([event, data]));
-
-  parser.feed(': ping\r\n\r\nevent: ping\ndata:\n\n');
-  parser.feed('event: patch\r');
-  parser.feed('\ndata: line one\r\ndata:line two\r\n\r');
-  parser.feed('\ndata: default event\n\n');
-  parser.feed('event: ignored-without-data\n\n');
-  parser.feed('data: trailing-without-blank-line');
-  parser.finish();
-
-  expect(received).toEqual([
-    ['ping', ''],
-    ['patch', 'line one\nline two'],
-    ['message', 'default event'],
-  ]);
 });
 
 test('multiplex hub isolates owners, forwards channel lifecycle, and aborts closed channels', async () => {

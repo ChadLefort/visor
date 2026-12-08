@@ -66,22 +66,16 @@ const openAtCursor = (view: EditorView, box: HTMLElement) => {
   });
 };
 
-export const showOldLines = async (view: EditorView, old: readonly string[]) => {
+export const showOldLines = (view: EditorView, old: readonly string[]) => {
   const dom = popupBox();
   const pre = document.createElement('pre');
   const code = document.createElement('code');
 
   pre.append(code);
   dom.append(pre);
-
-  const { doc, selection } = view.state;
-
   code.textContent = old.join('\n');
-  await colorCode(view, code);
-
-  if (view.dom.isConnected && view.state.doc === doc && view.state.selection.eq(selection)) {
-    openAtCursor(view, dom);
-  }
+  openAtCursor(view, dom);
+  void colorCode(view, code);
 };
 
 const SHORT_COMMIT = 8;

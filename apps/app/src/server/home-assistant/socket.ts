@@ -8,7 +8,6 @@ type Terminable = WebSocket & { terminate?: () => void };
 export type HomeSocketOptions = {
   url: string;
   token: string;
-  WebSocket: typeof WebSocket;
   heartbeatMs: number;
   commandMs: number;
   onReady: () => void;
@@ -103,7 +102,7 @@ const createCommands = (send: (message: Record<string, unknown>) => void, comman
 };
 
 export const openHomeSocket = (options: HomeSocketOptions) => {
-  const socket: Terminable = new options.WebSocket(websocketUrl(options.url));
+  const socket: Terminable = new WebSocket(websocketUrl(options.url));
   const send = (message: Record<string, unknown>) => socket.send(JSON.stringify(message));
   const commands = createCommands(send, options.commandMs);
   const subscriptions = new Map<number, (event: Record<string, unknown>) => void>();

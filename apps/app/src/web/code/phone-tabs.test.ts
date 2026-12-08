@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { recordingPhone } from '~/web/commands/phone-host.fixture';
+import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
 
 import { phoneTabs } from './phone-tabs';
 

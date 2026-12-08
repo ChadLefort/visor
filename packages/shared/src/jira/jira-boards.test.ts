@@ -8,10 +8,11 @@ import {
   jiraLinkSuggestionsJql,
   reconcileBoard,
   savedBoard,
+  statusStage,
 } from './jira-boards';
 import type { JiraBoardRead } from './jira-boards';
-import { DEFAULT_JIRA_BOARD, JiraBoardSchema } from './jira-panel';
-import type { JiraBoard, JiraMapping } from './jira-panel';
+import { boardStatusNames, DEFAULT_JIRA_BOARD, JiraBoardSchema } from './jira-panel';
+import type { JiraBoard, JiraMapping, JiraStatusCategory } from './jira-panel';
 
 const read: JiraBoardRead = {
   id: 1,
@@ -286,4 +287,57 @@ test('link suggestions are your working cards, then the backlog, then your finis
     `project = PROJ AND status IN ("To Do", "In Progress", "In Review") ${cards} AND assignee = currentUser() ORDER BY rank`,
     `project = PROJ AND status IN ("Done") ${cards} AND assignee = currentUser() ORDER BY rank`,
   ]);
+});
+
+const defaultStage = (status: string, category?: JiraStatusCategory) =>
+  statusStage(status, DEFAULT_JIRA_BOARD, category);
+
+test('each board lane is its own stage, in board order', () => {
+  expect(boardStatusNames(DEFAULT_JIRA_BOARD).map((status) => defaultStage(status))).toEqual([
+    'new',
+    'building',
+    'review',
+    'done',
+  ]);
+});
+
+test('other workflows’ names for the same steps match their lane, whatever the case', () => {
+  expect(defaultStage('Backlog')).toBe('new');
+  expect(defaultStage('In Development', 'indeterminate')).toBe('building');
+  expect(defaultStage('Code Review', 'indeterminate')).toBe('review');
+  expect(defaultStage(' qa passed ')).toBe('approved');
+  expect(defaultStage('Closed', 'done')).toBe('done');
+  expect(defaultStage("Won't Do", 'done')).toBe('stopped');
+});
+
+test('a status off the board follows Jira’s category', () => {
+  expect(defaultStage('Waiting for Info', 'indeterminate')).toBe('building');
+  expect(defaultStage('Parked', 'done')).toBe('done');
+  expect(defaultStage('Triage', 'new')).toBe('new');
+  expect(defaultStage('Mystery')).toBe('new');
+});
+
+test("a configured board's lanes take its stages ahead of the common names", () => {
+  const board: JiraBoard = {
+    name: 'TEST Bug triage',
+    projectKeys: ['TEST'],
+    columns: [
+      { name: 'Verify', statuses: [{ id: '10', name: 'Ready for QA' }] },
+      { name: 'Fixing', statuses: [{ id: '3', name: 'In Progress' }] },
+      {
+        name: 'Shipped',
+        statuses: [
+          { id: '11', name: 'Shipped' },
+          { id: '12', name: 'Parked' },
+        ],
+      },
+    ],
+    stages: { 10: 'testing', 3: 'building', 11: 'merged', 12: 'ignore' },
+  };
+
+  expect(statusStage('ready for qa', board)).toBe('testing');
+  expect(statusStage('Shipped', board, 'done')).toBe('merged');
+  expect(statusStage('Parked', board, 'done')).toBe('done');
+  expect(statusStage('Mystery', board)).toBe('new');
+  expect(statusStage('In Review', board)).toBe('review');
 });

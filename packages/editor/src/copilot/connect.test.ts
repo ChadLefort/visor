@@ -67,7 +67,7 @@ test('Copilot attaches its ghost text, and focusing the pane brings it back afte
   const view = openCopilotView('/copilot-wake');
 
   await eventually(() => FakeEventSource.opened.length === 1);
-  FakeEventSource.opened[0]?.emit('session', 'first');
+  FakeEventSource.opened[0]?.emit('session', { id: 'first', provider: 'copilot' });
   await eventually(() => attached(view));
 
   FakeEventSource.opened[0]?.emit('error');
@@ -75,6 +75,6 @@ test('Copilot attaches its ghost text, and focusing the pane brings it back afte
 
   view.dom.dispatchEvent(new FocusEvent('focusin'));
   await eventually(() => FakeEventSource.opened.length === 2);
-  FakeEventSource.opened[1]?.emit('session', 'second');
+  FakeEventSource.opened[1]?.emit('session', { id: 'second', provider: 'copilot' });
   await eventually(() => attached(view));
 });

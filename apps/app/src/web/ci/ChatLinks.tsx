@@ -1,6 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
+import { parsePullPrefix } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { PlanningEvent, PlanningTodo } from '@visor/shared/todos/planning';
 import type { Ticket } from '@visor/shared/types';
@@ -29,7 +30,6 @@ import { useTodosWith } from '~/web/todos/data';
 
 import { useChatLinkChanges } from './chat-links';
 import type { ChatLinkChanges } from './chat-links';
-import { pullOf } from './link-targets';
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
@@ -81,7 +81,7 @@ const useOpenItems = (target: HeaderLinkTarget): ContextMenuSections[number] => 
     ];
   }
 
-  const pull = pullOf(target.url);
+  const pull = parsePullPrefix(target.url);
 
   return [
     pull && {

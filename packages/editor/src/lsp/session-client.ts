@@ -149,7 +149,7 @@ export class SessionClient extends LSPClient {
 
   constructor(
     config: LSPClientConfig,
-    readonly provider: LspProvider,
+    public provider: LspProvider = 'standard',
   ) {
     super({
       timeout: LSP_REQUEST_TIMEOUT_MS,

@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import type { TerminalChatQueued as Queued } from '@visor/shared/terminal/terminal-chat';
-import { Button } from '@visor/ui/controls/controls';
 import { toast } from '@visor/ui/toasts/toast';
 import { Clock3, SendHorizontal } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { pendingText } from '~/web/conversation/pending-text';
 

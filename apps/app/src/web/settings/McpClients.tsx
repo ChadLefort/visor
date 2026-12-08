@@ -11,7 +11,7 @@ import type { CreatedMcpClient, McpClient } from '@visor/shared/tools/agent-mcp'
 import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
 import type { McpTier } from '@visor/shared/tools/tool-catalog';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { displayTime } from '@visor/ui/display-time';
@@ -22,10 +22,18 @@ import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { Form, Label, RadioButton, RadioField, RadioGroup, TextField } from 'react-aria-components';
+import {
+  Button,
+  Form,
+  Label,
+  RadioButton,
+  RadioField,
+  RadioGroup,
+  TextField,
+} from 'react-aria-components';
 
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
-import { HelpTip } from '~/web/shared/HelpTip';
+import { HelpTip } from '~/web/settings/HelpTip';
 
 import { mcpClientsQuery, useCreateMcpClient, useRevokeMcpClient } from './mcp-clients';
 import { useRememberCounts, useRememberedCount } from './remembered-counts';

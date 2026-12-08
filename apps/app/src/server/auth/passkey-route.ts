@@ -9,22 +9,28 @@ import {
   PasskeyVerifyAuthenticateSchema,
   PasskeyVerifyMobileSchema,
   PasskeyVerifyRegisterSchema,
-  PkceCodeChallengeSchema,
 } from '@visor/shared/auth/auth';
 import { isLoopbackHost } from '@visor/shared/network';
 import { Hono } from 'hono';
+import type * as z from 'zod';
 
+import { jsonBody } from '~/lib/http/middleware.server';
 import type { PublicEnv } from '~/lib/http/middleware.server';
-import { json, readBody } from '~/lib/http/response.server';
+import { json } from '~/lib/http/response.server';
 
 import { tooManyAttempts } from './attempts';
 import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
-import { mobileCallback, mobileCallbackUrl, redirectResponse } from './mobile-sign-in';
+import {
+  mobileCallback,
+  mobileCallbackUrl,
+  pkceChallenge,
+  redirectResponse,
+} from './mobile-sign-in';
 import { PASSKEY_ORIGIN_UNSUPPORTED } from './passkey-engine';
 import { confirmPassword } from './password-confirmation';
 import type { ProfileAuthentication } from './service';
-import { signedInSession } from './signed-in-session';
+import { signedInOwner, signedInSession } from './signed-in-session';
 
 type ResolvePasskeyOrigins = () => Promise<string[]>;
 
@@ -81,42 +87,23 @@ type PasskeyRoute = {
   origins: ResolvePasskeyOrigins;
 };
 
-const registrationOrigin = async (
+const handleRegisterOptions = async (
   request: Request,
-  { auth, origins }: PasskeyRoute,
-  requested: string | undefined,
+  { auth, attempts, origins }: PasskeyRoute,
+  address: string,
+  input: z.output<typeof PasskeyStartRegisterSchema>,
 ) => {
-  if (!(await auth.session(request.headers, request.signal))) {
-    return { error: json(401, { error: 'Sign in to register a passkey.' }) };
-  }
-
-  return resolvePasskeyOrigin(requested, origins);
-};
-
-const handleRegisterOptions = async (request: Request, route: PasskeyRoute, address: string) => {
-  const parsed = PasskeyStartRegisterSchema.safeParse(await readBody(request));
-
-  if (!parsed.success) {
-    return json(400, { error: 'Provide your current password and a valid passkey name.' });
-  }
-
-  const resolved = await registrationOrigin(request, route, parsed.data.origin);
+  const resolved = await resolvePasskeyOrigin(input.origin, origins);
 
   if ('error' in resolved) return resolved.error;
 
-  const refused = await confirmPassword(
-    route.auth,
-    route.attempts,
-    address,
-    parsed.data.password,
-    request.signal,
-  );
+  const refused = await confirmPassword(auth, attempts, address, input.password, request.signal);
 
   if (refused) return refused;
 
-  const response = await route.auth.passkey.registerOptions(
+  const response = await auth.passkey.registerOptions(
     request.headers,
-    parsed.data.name,
+    input.name,
     request.signal,
     resolved.origin,
   );
@@ -126,20 +113,18 @@ const handleRegisterOptions = async (request: Request, route: PasskeyRoute, addr
   return json(200, await response.json(), copySetCookies(response));
 };
 
-const handleRegisterVerify = async (request: Request, route: PasskeyRoute) => {
-  const parsed = PasskeyVerifyRegisterSchema.safeParse(await readBody(request, 65_536));
-
-  if (!parsed.success) {
-    return json(400, { error: 'Provide a valid passkey registration response.' });
-  }
-
-  const resolved = await registrationOrigin(request, route, parsed.data.origin);
+const handleRegisterVerify = async (
+  request: Request,
+  { auth, origins }: PasskeyRoute,
+  input: z.output<typeof PasskeyVerifyRegisterSchema>,
+) => {
+  const resolved = await resolvePasskeyOrigin(input.origin, origins);
 
   if ('error' in resolved) return resolved.error;
 
-  const result = await route.auth.passkey.verifyRegistration(
+  const result = await auth.passkey.verifyRegistration(
     request.headers,
-    { response: parsed.data.response, name: parsed.data.name, origin: resolved.origin },
+    { response: input.response, name: input.name, origin: resolved.origin },
     request.signal,
   );
 
@@ -154,14 +139,11 @@ const handleAuthenticateOptions = async (
   request: Request,
   { auth, attempts, origins }: PasskeyRoute,
   address: string,
+  requested: string | undefined,
 ) => {
-  const parsed = PasskeyStartAuthenticateSchema.safeParse(await readBody(request));
-
-  if (!parsed.success) return json(400, { error: 'Passkey challenge takes no input.' });
-
   if (!attempts.take(`passkey-challenge:${address}`)) return tooManyAttempts();
 
-  const resolved = await resolvePasskeyOrigin(parsed.data.origin, origins);
+  const resolved = await resolvePasskeyOrigin(requested, origins);
 
   if ('error' in resolved) return resolved.error;
 
@@ -178,20 +160,20 @@ const handleAuthenticateOptions = async (
   return json(200, await response.json(), copySetCookies(response));
 };
 
-const handleAuthenticateVerify = async (request: Request, { auth, origins }: PasskeyRoute) => {
-  const parsed = PasskeyVerifyAuthenticateSchema.safeParse(await readBody(request, 65_536));
-
-  if (!parsed.success) return json(400, { error: 'Provide a valid passkey assertion.' });
-
-  const resolved = await resolvePasskeyOrigin(parsed.data.origin, origins);
+const handleAuthenticateVerify = async (
+  request: Request,
+  { auth, origins }: PasskeyRoute,
+  input: z.output<typeof PasskeyVerifyAuthenticateSchema>,
+) => {
+  const resolved = await resolvePasskeyOrigin(input.origin, origins);
 
   if ('error' in resolved) return resolved.error;
 
   const response = await auth.passkey.verifyAuthentication(
     request.headers,
     {
-      response: parsed.data.response,
-      rememberMe: parsed.data.rememberMe,
+      response: input.response,
+      rememberMe: input.rememberMe,
       origin: resolved.origin,
     },
     request.signal,
@@ -210,15 +192,9 @@ const handleMobileStart = async (
   { auth, attempts, origins }: PasskeyRoute,
   address: string,
 ) => {
-  const search = new URL(request.url).searchParams;
-  const codeChallenge = search.get('code_challenge') ?? '';
+  const codeChallenge = pkceChallenge(new URL(request.url).searchParams);
 
-  if (
-    search.get('code_challenge_method') !== 'S256' ||
-    !PkceCodeChallengeSchema.safeParse(codeChallenge).success
-  ) {
-    return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.invalidRequest });
-  }
+  if (!codeChallenge) return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.invalidRequest });
 
   if (!attempts.take(`passkey-mobile-start:${address}`)) return tooManyAttempts();
 
@@ -235,18 +211,18 @@ const handleMobileStart = async (
   );
 };
 
-const handleMobileVerify = async (request: Request, { auth, origins }: PasskeyRoute) => {
-  const parsed = PasskeyVerifyMobileSchema.safeParse(await readBody(request, 65_536));
-
-  if (!parsed.success) return json(400, { error: 'Provide a valid passkey assertion.' });
-
-  const resolved = await resolvePasskeyOrigin(parsed.data.origin, origins);
+const handleMobileVerify = async (
+  request: Request,
+  { auth, origins }: PasskeyRoute,
+  input: z.output<typeof PasskeyVerifyMobileSchema>,
+) => {
+  const resolved = await resolvePasskeyOrigin(input.origin, origins);
 
   if ('error' in resolved) return resolved.error;
 
   const { response, claim } = await auth.passkey.verifyForPhone(
     request.headers,
-    { ...parsed.data, origin: resolved.origin },
+    { ...input, origin: resolved.origin },
     request.signal,
   );
 
@@ -257,65 +233,81 @@ const handleMobileVerify = async (request: Request, { auth, origins }: PasskeyRo
   return json(200, { url: mobileCallbackUrl({ claim }) });
 };
 
+const ASSERTION_ERROR = 'Provide a valid passkey assertion.';
+
 export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => void) => {
   const { auth } = route;
+  const registerGate = signedInOwner(auth, 'Sign in to register a passkey.');
 
   return new Hono<PublicEnv>()
-    .get('/api/auth/passkey/list', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
-        return json(401, { error: 'Sign in to view passkeys.' });
-      }
-
-      return c.json({ passkeys: await auth.passkey.list(c.req.raw.signal) });
-    })
-    .post('/api/auth/passkey/register/options', (c) =>
-      handleRegisterOptions(c.req.raw, route, c.env.address),
+    .get('/api/auth/passkey/list', signedInOwner(auth, 'Sign in to view passkeys.'), async (c) =>
+      c.json({ passkeys: await auth.passkey.list(c.req.raw.signal) }),
     )
-    .post('/api/auth/passkey/register/verify', (c) => handleRegisterVerify(c.req.raw, route))
-    .patch('/api/auth/passkey/:id', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
-        return json(401, { error: 'Sign in to rename a passkey.' });
-      }
-
-      const parsed = PasskeyRenameSchema.safeParse(await readBody(c.req.raw));
-
-      if (!parsed.success) return json(400, { error: 'Provide a valid passkey name.' });
-
-      const passkey = await auth.passkey.rename(
-        c.req.param('id'),
-        parsed.data.name,
-        c.req.raw.signal,
-      );
-
-      if (!passkey) return json(404, { error: 'Passkey not found.' });
-
-      return c.json({ passkey });
-    })
-    .delete('/api/auth/passkey/:id', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
-        return json(401, { error: 'Sign in to delete a passkey.' });
-      }
-
-      const deleted = await auth.passkey.remove(
-        c.req.param('id'),
-        c.req.raw.headers,
-        c.req.raw.signal,
-      );
-
-      if (!deleted) return json(404, { error: 'Passkey not found.' });
-
-      closeStreams();
-
-      return c.json({ deleted: true });
-    })
-    .post('/api/auth/passkey/authenticate/options', (c) =>
-      handleAuthenticateOptions(c.req.raw, route, c.env.address),
+    .post(
+      '/api/auth/passkey/register/options',
+      registerGate,
+      jsonBody(PasskeyStartRegisterSchema, {
+        message: 'Provide your current password and a valid passkey name.',
+      }),
+      (c) => handleRegisterOptions(c.req.raw, route, c.env.address, c.req.valid('json')),
     )
-    .post('/api/auth/passkey/authenticate/verify', (c) =>
-      handleAuthenticateVerify(c.req.raw, route),
+    .post(
+      '/api/auth/passkey/register/verify',
+      registerGate,
+      jsonBody(PasskeyVerifyRegisterSchema, {
+        message: 'Provide a valid passkey registration response.',
+      }),
+      (c) => handleRegisterVerify(c.req.raw, route, c.req.valid('json')),
+    )
+    .patch(
+      '/api/auth/passkey/:id',
+      signedInOwner(auth, 'Sign in to rename a passkey.'),
+      jsonBody(PasskeyRenameSchema, { message: 'Provide a valid passkey name.' }),
+      async (c) => {
+        const passkey = await auth.passkey.rename(
+          c.req.param('id'),
+          c.req.valid('json').name,
+          c.req.raw.signal,
+        );
+
+        if (!passkey) return json(404, { error: 'Passkey not found.' });
+
+        return c.json({ passkey });
+      },
+    )
+    .delete(
+      '/api/auth/passkey/:id',
+      signedInOwner(auth, 'Sign in to delete a passkey.'),
+      async (c) => {
+        const deleted = await auth.passkey.remove(
+          c.req.param('id'),
+          c.req.raw.headers,
+          c.req.raw.signal,
+        );
+
+        if (!deleted) return json(404, { error: 'Passkey not found.' });
+
+        closeStreams();
+
+        return c.json({ deleted: true });
+      },
+    )
+    .post(
+      '/api/auth/passkey/authenticate/options',
+      jsonBody(PasskeyStartAuthenticateSchema, { message: 'Passkey challenge takes no input.' }),
+      (c) => handleAuthenticateOptions(c.req.raw, route, c.env.address, c.req.valid('json').origin),
+    )
+    .post(
+      '/api/auth/passkey/authenticate/verify',
+      jsonBody(PasskeyVerifyAuthenticateSchema, { message: ASSERTION_ERROR }),
+      (c) => handleAuthenticateVerify(c.req.raw, route, c.req.valid('json')),
     )
     .get(AUTH_ENDPOINTS.passkeyMobileStart, (c) =>
       handleMobileStart(c.req.raw, route, c.env.address),
     )
-    .post('/api/auth/passkey/mobile/verify', (c) => handleMobileVerify(c.req.raw, route));
+    .post(
+      '/api/auth/passkey/mobile/verify',
+      jsonBody(PasskeyVerifyMobileSchema, { message: ASSERTION_ERROR }),
+      (c) => handleMobileVerify(c.req.raw, route, c.req.valid('json')),
+    );
 };

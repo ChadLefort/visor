@@ -1,13 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { parsePullUrl } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { PullRequest, Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, GitPullRequest, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Menu, MenuItem, MenuSection, MenuTrigger, Separator, Text } from 'react-aria-components';
+import {
+  Button,
+  Menu,
+  MenuItem,
+  MenuSection,
+  MenuTrigger,
+  Separator,
+  Text,
+} from 'react-aria-components';
 
 import { PullStateIcon, PullStatus } from '~/web/github/parts';
 import { pullOptions } from '~/web/github/queries';
@@ -16,11 +23,11 @@ import { pullLabel } from './pulls';
 import './assets/ci.css';
 
 const PullItem: FC<{ pull: PullRequest; all: PullRequest[] }> = ({ pull, all }) => {
-  const [, owner = '', repo = ''] = PULL_REQUEST_URL.exec(pull.url) ?? [];
+  const target = parsePullUrl(pull.url);
 
   const detail = useQuery({
-    ...pullOptions(`${owner}/${repo}`, pull.number),
-    enabled: Boolean(repo),
+    ...pullOptions(`${target?.owner}/${target?.repo}`, pull.number),
+    enabled: Boolean(target),
   }).data?.pull;
 
   return (
@@ -95,11 +102,9 @@ const usePullActions = (onRemove: (url: string) => void) => {
       return;
     }
 
-    const [, owner = '', repo = '', number = ''] = PULL_REQUEST_URL.exec(url) ?? [];
+    const target = parsePullUrl(url);
 
-    if (repo) {
-      void navigate({ to: '/github/$owner/$repo/pull/$number', params: { owner, repo, number } });
-    }
+    if (target) void navigate({ to: '/github/$owner/$repo/pull/$number', params: target });
   };
 };
 

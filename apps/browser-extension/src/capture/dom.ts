@@ -1,8 +1,9 @@
-type ClipBounds = { left: number; top: number; right: number; bottom: number };
-
 declare global {
   interface Window {
-    __visorDomCapture?: { bounds: (element: Element) => ClipBounds | null };
+    __visorDomCapture?: {
+      visible: (element: Element) => boolean;
+      textVisible: (node: Text, limit: number) => boolean;
+    };
   }
 }
 
@@ -58,7 +59,68 @@ export const installDomCapture = () => {
     return current || left >= right || top >= bottom ? null : { left, top, right, bottom };
   };
 
-  window.__visorDomCapture = { bounds };
+  const visible = (element: Element) => {
+    const clip = bounds(element);
+
+    return (
+      clip !== null &&
+      Array.from(element.getClientRects()).some(
+        (rect) =>
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.right > clip.left &&
+          rect.bottom > clip.top &&
+          rect.left < clip.right &&
+          rect.top < clip.bottom,
+      )
+    );
+  };
+
+  const textVisible = (node: Text, limit: number) => {
+    const clip = node.parentElement ? bounds(node.parentElement) : null;
+
+    if (!clip) return false;
+
+    const range = document.createRange();
+
+    range.setStart(node, 0);
+    range.setEnd(node, Math.min(node.length, limit));
+
+    const rects = Array.from(range.getClientRects()).filter(
+      (rect) => rect.width > 0 && rect.height > 0,
+    );
+
+    return (
+      rects.length > 0 &&
+      rects.every(
+        (rect) =>
+          rect.left >= clip.left &&
+          rect.top >= clip.top &&
+          rect.right <= clip.right &&
+          rect.bottom <= clip.bottom,
+      )
+    );
+  };
+
+  window.__visorDomCapture = { visible, textVisible };
+};
+
+export const topFrameResult = <T>(
+  results: chrome.scripting.InjectionResult<T>[],
+  documentId?: string,
+) => {
+  const [result] = results;
+
+  if (
+    results.length !== 1 ||
+    result?.frameId !== 0 ||
+    !result.documentId ||
+    (documentId && result.documentId !== documentId)
+  ) {
+    throw new Error('The source document changed. Try again.');
+  }
+
+  return result;
 };
 
 export const prepareDomCapture = async (
@@ -72,16 +134,5 @@ export const prepareDomCapture = async (
     func: installDomCapture,
   });
 
-  const result = results[0];
-
-  if (
-    results.length !== 1 ||
-    result?.frameId !== 0 ||
-    !result.documentId ||
-    (documentId && result.documentId !== documentId)
-  ) {
-    throw new Error('The source document changed.');
-  }
-
-  return result.documentId;
+  return topFrameResult(results, documentId).documentId;
 };

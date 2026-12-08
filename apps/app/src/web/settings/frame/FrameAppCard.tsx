@@ -2,13 +2,12 @@ import type { FrameDevice, FrameSettingsView } from '@visor/shared/frame/frame';
 import { frameUpdateRefusal } from '@visor/shared/frame/frame-update';
 import type { FrameApp, FrameUpdateStatus } from '@visor/shared/frame/frame-update';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Check, Smartphone, Upload } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField, FileTrigger } from 'react-aria-components';
+import { Button, CheckboxButton, CheckboxField, FileTrigger } from 'react-aria-components';
 
 import { FRAME_APP_INTRO, heldText, shortFingerprint } from './frame-app-text';
 import { useSendFrameUpdate, useUploadFrameApp } from './frame-hooks';
@@ -65,8 +64,8 @@ const FrameUpdateRow: FC<{ device: FrameDevice; app: FrameApp | undefined }> = (
         </div>
         {same && (
           <CheckboxField isSelected={reinstall} onChange={setReinstall}>
-            <CheckboxButton className="settings-checkbox">
-              <span className="settings-check-indicator" aria-hidden="true">
+            <CheckboxButton className="checkbox">
+              <span className="checkbox-indicator" aria-hidden="true">
                 <Check size={14} />
               </span>
               Reinstall this version

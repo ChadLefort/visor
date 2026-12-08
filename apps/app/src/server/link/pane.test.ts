@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { PANE_LINK_PATH } from '@visor/shared/browser/browser-pane-relay';
 import { LINK_INSTANCE_HEADER } from '@visor/shared/link/link';
+
+import { PANE_LINK_PATH } from '~/server/browser/relay/pane-relay';
 
 import { linkedState, LOCAL, REMOTE } from './link-state.fixture';
 import { PaneRefusedError, paneRequest } from './pane';

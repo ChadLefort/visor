@@ -8,7 +8,6 @@ import {
   coverWords,
   fanHasView,
   fanSpeedAt,
-  fanSpeeds,
   fanStatus,
   positionText,
   speedsFit,
@@ -31,25 +30,6 @@ const plainFan: FrameEntity = {
   state: 'on',
   sensitive: false,
 };
-
-it('gives a fan a button per speed, or quarter steps when it has many', () => {
-  const fan = byId('fan.bedroom');
-
-  expect(fanSpeeds(fan)).toEqual([
-    { percent: 25, label: '1' },
-    { percent: 50, label: '2' },
-    { percent: 75, label: '3' },
-    { percent: 100, label: '4' },
-  ]);
-  expect(fanSpeeds({ ...fan, speeds: 3 }).map(({ percent }) => percent)).toEqual([33, 67, 100]);
-  expect(fanSpeeds({ ...fan, speeds: 100 }).map(({ label }) => label)).toEqual([
-    '25%',
-    '50%',
-    '75%',
-    '100%',
-  ]);
-  expect(fanSpeeds(plainFan)).toEqual([]);
-});
 
 it('says the speed a fan runs at, nearest the speed it reports', () => {
   const fan = byId('fan.bedroom');

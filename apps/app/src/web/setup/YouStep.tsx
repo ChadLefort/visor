@@ -3,14 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth/auth';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Check, CircleCheck, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
-import { Form } from 'react-aria-components';
+import { Button, Form } from 'react-aria-components';
 
 import { getAuthenticationMetadata, setOwnerPassword } from '~/web/auth/auth-client';
 import { OwnerUsername } from '~/web/auth/OwnerUsername';

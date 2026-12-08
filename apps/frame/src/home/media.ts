@@ -1,3 +1,4 @@
+import { FRAME_MEDIA_REPEATS } from '@visor/shared/frame/frame';
 import type { FrameEntity, FrameHomeCall, FrameMediaControl } from '@visor/shared/frame/frame';
 
 export const canDo = (entity: FrameEntity, control: FrameMediaControl) =>
@@ -25,10 +26,10 @@ export const trackTime = (seconds: number) => {
   return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
 };
 
-const REPEATS = ['off', 'all', 'one'] as const;
-
 export const nextRepeat = (repeat: FrameEntity['repeat']) =>
-  REPEATS[(REPEATS.indexOf(repeat ?? 'off') + 1) % REPEATS.length] ?? 'off';
+  FRAME_MEDIA_REPEATS[
+    (FRAME_MEDIA_REPEATS.indexOf(repeat ?? 'off') + 1) % FRAME_MEDIA_REPEATS.length
+  ] ?? 'off';
 
 export const mediaLine = (
   room: string | undefined,

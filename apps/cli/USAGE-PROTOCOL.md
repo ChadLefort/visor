@@ -44,7 +44,7 @@ API keys instead of OAuth sign-ins for `anthropic`, `openai-codex`, `github-copi
 
 ### GitHub Copilot from an organization's pool
 
-Organization-paid Copilot seats share one included AI credit pool. Settings, Providers saves the org in `usage-accounts.json` under `$XDG_CONFIG_HOME/visor` or `~/.config/visor`:
+Organization-paid Copilot seats share one included AI credit pool. Settings, Providers saves the org in `usage-accounts.json` under `$XDG_CONFIG_HOME/visor` or `~/.config/visor`. `visor` reads it only as a regular file you own, never through a link:
 
 ```json
 { "github-copilot": { "organization": "acme" } }
@@ -59,12 +59,12 @@ The account sets `accountName` to the org and `credentialSource` to `github-cli`
 
 ### Refresh Claude Code's credentials file
 
-Claude Code's file token (`~/.claude/.credentials.json` or under `CLAUDE_CONFIG_DIR`) expires in ~8 hours. Within five minutes of `expiresAt` or on HTTP 401, `visor` refreshes it under the same lock, re-read, compare, and single-link checks used for Codex:
+Claude Code's file token (`~/.claude/.credentials.json` or under `CLAUDE_CONFIG_DIR`) expires in ~8 hours. Within five minutes of `expiresAt` or on HTTP 401, `visor` refreshes it under a file lock, re-reads it, and writes back only when the login is still the one it used and the file is a regular file with a single link:
 
 1. POST the refresh grant JSON to `https://platform.claude.com/v1/oauth/token` with Claude Code's client ID.
 2. Atomically write `claudeAiOauth.accessToken`, `refreshToken` (keeping the old one if omitted), and `expiresAt` (ms) via temp file and rename, preserving mode and other fields.
 
-An `invalid_grant` response leaves the file alone and returns `SIGN_IN_REQUIRED` (run `claude` and `/login`). macOS Keychain entries are never written. Discovery checks only fixed paths without walking ancestors, and unsafe or malformed files return sanitized unavailable errors.
+An `invalid_grant` response leaves the file alone and returns `SIGN_IN_REQUIRED` (run `claude` and `/login`). On macOS without the file, `visor` reads Claude Code's Keychain entry as it is and never refreshes or writes it; Claude Code refreshes its own. Discovery checks only fixed paths without walking ancestors, and unsafe or malformed files return sanitized unavailable errors.
 
 ## Read a response
 

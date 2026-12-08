@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 
+import { ROOT } from '../repo';
+
 /** Lowest first: a package may only import the ones before it, and never an app. */
 const PACKAGE_ORDER = ['shared', 'antigravity', 'brand', 'ui', 'testing', 'editor'] as const;
 
@@ -64,11 +66,6 @@ export const packageOf = (specifier: string) => {
   return name === 'bun' ? undefined : name;
 };
 
-/**
- * What breaks the one-way rule: app -> editor -> testing -> ui -> brand -> shared. Tests count too, since a
- * package that only passes its tests beside the app isn't apart from it. The one way back is
- * `@visor/testing`, which UI's tests may import and nothing that ships may.
- */
 export const packageViolations = (root: string) => {
   const violations: string[] = [];
 
@@ -266,15 +263,13 @@ export const harnessViolation = (file: string, specifier: string) => {
     : undefined;
 };
 
-const WORKSPACES: Record<string, string> = {
-  '@visor/app': 'apps/app',
-  '@visor/browser-extension': 'apps/browser-extension',
-  '@visor/cli': 'apps/cli',
-  '@visor/frame': 'apps/frame',
-  '@visor/home-assistant': 'apps/home-assistant',
-  '@visor/site': 'apps/site',
-  '@visor/cli-shared': 'packages/cli-shared',
-};
+const WORKSPACES = new Map(
+  [...new Bun.Glob('{apps,packages}/*/package.json').scanSync({ cwd: ROOT })].flatMap((path) => {
+    const name: unknown = Reflect.get(JSON.parse(readFileSync(join(ROOT, path), 'utf8')), 'name');
+
+    return typeof name === 'string' ? [[name, dirname(path)] as const] : [];
+  }),
+);
 
 const workspaceOf = (path: string) => /^(?:apps|packages)\/[^/]+/.exec(path)?.[0];
 
@@ -296,7 +291,7 @@ const importTarget = (file: string, specifier: string) => {
     return undefined;
   }
 
-  return WORKSPACES[npm] ?? `packages/${npm.slice('@visor/'.length)}`;
+  return WORKSPACES.get(npm);
 };
 
 const CLI_CODE = new Set(['apps/cli', 'packages/cli-shared']);

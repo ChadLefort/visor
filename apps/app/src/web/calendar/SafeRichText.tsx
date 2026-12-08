@@ -1,8 +1,3 @@
-import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
-import { createElement, Fragment } from 'react';
-import type { FC, ReactNode } from 'react';
-import { Link } from 'react-aria-components';
-
 import {
   DROPPED_TAGS,
   KEPT_TAGS,
@@ -10,8 +5,12 @@ import {
   namesPlace,
   parseRichText,
   textOf,
-} from './rich-text';
-import type { RichNode, RichTextFormat } from './rich-text';
+} from '@visor/shared/calendar/rich-text';
+import type { RichNode, RichTextFormat } from '@visor/shared/calendar/rich-text';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { createElement, Fragment } from 'react';
+import type { FC, ReactNode } from 'react';
+import { Link } from 'react-aria-components';
 import './assets/rich-text.css';
 
 const BARE_URL = /\bhttps?:\/\/[^\s<>"']+/g;

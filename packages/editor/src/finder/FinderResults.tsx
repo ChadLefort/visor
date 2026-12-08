@@ -3,6 +3,8 @@ import type { CodeSearch, CodeStatus } from '@visor/shared/code/code';
 import type { FC, Key, ReactNode } from 'react';
 import { ListBox, ListBoxItem } from 'react-aria-components';
 
+import { splitPath } from '../tree/paths';
+
 export type Row = {
   id: string;
   path: string;
@@ -25,12 +27,6 @@ export const toRows = (result?: CodeSearch): Row[] => {
     id: `${index}:${match.path}:${match.line}`,
     ...match,
   }));
-};
-
-const split = (path: string) => {
-  const slash = path.lastIndexOf('/');
-
-  return { name: path.slice(slash + 1), directory: path.slice(0, slash + 1) };
 };
 
 const Highlighted: FC<{ text: string; ranges: [number, number][]; tone?: Row['tone'] }> = ({
@@ -60,7 +56,7 @@ const Highlighted: FC<{ text: string; ranges: [number, number][]; tone?: Row['to
 };
 
 const ResultRow: FC<{ row: Row }> = ({ row }) => {
-  const { name, directory } = split(row.path);
+  const { name, directory } = splitPath(row.path);
 
   if (row.text === undefined) {
     return (

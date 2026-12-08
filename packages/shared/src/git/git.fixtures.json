@@ -77,7 +77,7 @@
   "file": {
     "path": "index.html",
     "patch": "diff --git a/index.html b/index.html\nindex 9d94512..7645a11 100644\n--- a/index.html\n+++ b/index.html\n@@ -5,7 +5,7 @@\n   </head>\n   <body>\n     <main>\n-      <h1>Welcome</h1>\n+      <h1>Welcome, test subject</h1>\n       <a href=\"/login\">Log on</a>\n     </main>\n   </body>\n",
-    "binary": false,
+    "head": "diff --git a/index.html b/index.html\nindex 9d94512..7645a11 100644\n--- a/index.html\n+++ b/index.html",
     "hunks": [
       {
         "id": "64d5a6ae93a68e94",
@@ -85,9 +85,11 @@
         "oldStart": 5,
         "oldLines": 7,
         "newStart": 5,
-        "newLines": 7
+        "newLines": 7,
+        "text": "@@ -5,7 +5,7 @@\n   </head>\n   <body>\n     <main>\n-      <h1>Welcome</h1>\n+      <h1>Welcome, test subject</h1>\n       <a href=\"/login\">Log on</a>\n     </main>\n   </body>"
       }
-    ]
+    ],
+    "binary": false
   },
   "graph": {
     "rows": [

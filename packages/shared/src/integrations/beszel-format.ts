@@ -30,12 +30,12 @@ export const meterTone = (percent: number) => {
   return percent >= DISK_WARN_PERCENT ? 'warning' : 'normal';
 };
 
-const STEPS = [1, 2, 4, 5, 8, 10, 20, 40, 50, 80, 100, 200, 400, 500, 800, 1000];
+export const NICE_BYTE_STEPS = [1, 2, 4, 5, 8, 10, 20, 40, 50, 80, 100, 200, 400, 500, 800, 1000];
 
 export const niceBytes = (largest: number) => {
   const unit = unitFor(largest);
   const size = 1024 ** unit;
-  const step = STEPS.find((candidate) => candidate * size >= largest) ?? 1024;
+  const step = NICE_BYTE_STEPS.find((candidate) => candidate * size >= largest) ?? 1024;
 
   return step * size;
 };
@@ -59,3 +59,43 @@ export const statusText = (system: ServerSystem) => {
 
   return system.uptime === undefined ? 'Up' : formatUptime(system.uptime);
 };
+
+const MIB = 1024 ** 2;
+const GIB = 1024 ** 3;
+
+// oxlint-disable-next-line visor/comments -- the Android generator emits these as JVM tests
+/** The Android frame's tests read these too, through `apps/frame/android/tools/generate.ts`. */
+export const BESZEL_FORMAT_CASES = {
+  usage: [
+    { used: 11.5 * GIB, total: 16 * GIB, text: '11.5 of 16 GB' },
+    { used: 205.4 * GIB, total: 254 * GIB, text: '205 of 254 GB' },
+    { used: 900 * GIB, total: 1900 * GIB, text: '0.9 of 1.9 TB' },
+    { used: 0.3 * GIB, total: 0.42 * GIB, text: '307 of 430 MB' },
+  ],
+  bytes: [
+    { bytes: 1000, text: '1 KB' },
+    { bytes: 0, text: '0 B' },
+  ],
+  rate: [
+    { bytes: 1.4 * MIB, text: '1.4 MB/s' },
+    { bytes: 380_000, text: '371 KB/s' },
+  ],
+  niceRate: [
+    { bytes: 1.4 * MIB, text: '2 MB/s' },
+    { bytes: 3.1 * MIB, text: '4 MB/s' },
+    { bytes: 610_000, text: '800 KB/s' },
+    { bytes: 0, text: '1 B/s' },
+  ],
+  uptime: [
+    { seconds: 41 * 86_400 + 5, text: 'Up 41 days' },
+    { seconds: 86_400, text: 'Up 1 day' },
+    { seconds: 2 * 3600, text: 'Up 2 hours' },
+    { seconds: 30, text: 'Up 1 minute' },
+  ],
+  tone: [
+    { percent: 79.9, tone: 'normal' },
+    { percent: 80, tone: 'warning' },
+    { percent: 89.9, tone: 'warning' },
+    { percent: 90, tone: 'danger' },
+  ],
+} as const;

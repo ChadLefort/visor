@@ -1,8 +1,8 @@
 import type { FileTree } from '@pierre/trees';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { Search, X } from 'lucide-react';
 import type { FC, KeyboardEvent, RefObject } from 'react';
-import { SearchField } from 'react-aria-components';
+import { Button, SearchField } from 'react-aria-components';
 
 import { plainPath } from './paths';
 import { focusRow } from './rows';

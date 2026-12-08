@@ -17,7 +17,7 @@ Load `dist` at `chrome://extensions` with **Load unpacked**, then click **Reload
 
 ## Where it fits
 
-This is a private workspace app, `@visor/browser-extension`. It imports shared wire schemas from `@visor/shared` and controls from `@visor/ui`, never the app or the CLI. Root `build`, `typecheck`, and `check` include it.
+This is a private workspace app, `@visor/browser-extension`. It imports shared wire schemas from `@visor/shared` and controls from `@visor/ui`. Production code never imports the app or the CLI; only the broker test and fixture load the app's real broker. Root `build`, `typecheck`, and `check` include it.
 
 ## Docs
 

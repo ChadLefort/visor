@@ -8,7 +8,6 @@ import type { Pointer } from 'bun:ffi';
 // because of WebKit bug 327446: on shipped macOS 27, WKWebViewConfiguration's writingToolsBehavior
 // set to none doesn't hide the button. Delete this module once Electrobun exposes writingToolsBehavior
 // and macOS ships that fix. Anything missing leaves WebKit as it is.
-const HIDE_AFFORDANCE = true;
 
 type Handle = Pointer | bigint;
 
@@ -56,7 +55,7 @@ export const hideWritingToolsAffordance = (
   runtime: () => ObjcRuntime = loadRuntime,
   platform: NodeJS.Platform = process.platform,
 ) => {
-  if (!HIDE_AFFORDANCE || attempted || platform !== 'darwin') return false;
+  if (attempted || platform !== 'darwin') return false;
 
   attempted = true;
 

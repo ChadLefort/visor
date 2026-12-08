@@ -9,13 +9,21 @@ import {
 } from '@visor/shared/auth/auth';
 import type { Session, TwoFactorChallenge, TwoFactorMethod } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { ArrowLeft, ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField, Form, Label, Text, TextField } from 'react-aria-components';
+import {
+  Button,
+  CheckboxButton,
+  CheckboxField,
+  Form,
+  Label,
+  Text,
+  TextField,
+} from 'react-aria-components';
 
 import { verifyTwoFactorBackupCode, verifyTwoFactorTotp } from './auth-client';
 
@@ -174,8 +182,8 @@ export const TwoFactorStep: FC<TwoFactorStepProps> = ({ challenge, onVerified, o
       <form.Field name="trustDevice">
         {(field) => (
           <CheckboxField isSelected={field.state.value} onChange={field.handleChange}>
-            <CheckboxButton className="settings-checkbox">
-              <span className="settings-check-indicator" aria-hidden="true">
+            <CheckboxButton className="checkbox">
+              <span className="checkbox-indicator" aria-hidden="true">
                 <Check size={14} aria-hidden="true" />
               </span>
               Trust this browser for {TRUST_DEVICE_DAYS} days

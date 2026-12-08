@@ -1,4 +1,7 @@
+import { join } from 'node:path';
+
 import { docsUrl, SITE_ORIGIN } from '@visor/shared/site';
+import type { APIRoute } from 'astro';
 
 import { FROM_CHECKOUT, GITHUB, INSTALL_STEPS } from '../links';
 
@@ -70,3 +73,12 @@ export const llmsFull = (readme: string) => {
     ...body.flatMap((text) => [text, '']),
   ].join('\n');
 };
+
+// oxlint-disable-next-line visor/comments -- Astro runs with apps/site as the working directory
+// Astro builds the routes from apps/site, so the root README is two directories up.
+export const llmsRoute =
+  (render: (readme: string) => string): APIRoute =>
+  async () =>
+    new Response(render(await Bun.file(join(process.cwd(), '../../README.md')).text()), {
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });

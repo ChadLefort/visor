@@ -1,4 +1,4 @@
-import { singleQuote } from '@visor/shared/terminal/shell-quote';
+import { shellWord } from '@visor/shared/terminal/shell-quote';
 import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as z from 'zod/mini';
@@ -6,7 +6,6 @@ import * as z from 'zod/mini';
 import { testLanguage } from './test-names';
 import type { TestName } from './test-names';
 
-const PLAIN = /^[\w@%+=:,./-]+$/;
 const CONTROL = /\p{Cc}/u;
 
 const ansiEscape = (character: string) => {
@@ -21,13 +20,8 @@ const ansiEscape = (character: string) => {
  * Text for a shell to read back exactly. This is typed at a prompt, where a control character would
  * act as a key, like Ctrl-C or Enter, so those are written out in the `$'…'` form.
  */
-export const shellQuote = (text: string) => {
-  if (PLAIN.test(text)) return text;
-
-  if (CONTROL.test(text)) return `$'${Array.from(text).map(ansiEscape).join('')}'`;
-
-  return singleQuote(text);
-};
+export const shellQuote = (text: string) =>
+  CONTROL.test(text) ? `$'${Array.from(text).map(ansiEscape).join('')}'` : shellWord(text);
 
 export const namePattern = (names: readonly TestName[]) => {
   const pattern = names

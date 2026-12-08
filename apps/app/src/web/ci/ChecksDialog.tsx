@@ -3,10 +3,10 @@ import { overallCiState, pullsCiState } from '@visor/shared/ci/checks';
 import type { CiView } from '@visor/shared/ci/view';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import type * as React from 'react';
 import { lazy, Suspense, useState } from 'react';
+import { Button } from 'react-aria-components';
 
 import { CiStatusIcon } from '~/web/github/CiStatusIcon';
 

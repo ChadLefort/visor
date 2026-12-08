@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AUTO_ARCHIVE_MAX, isArchived } from '@visor/shared/chats/archive';
 import { chatTickets } from '@visor/shared/chats/chats';
-import { PULL_REQUEST_URL, pullId } from '@visor/shared/github/github';
+import { parsePullUrl, pullId } from '@visor/shared/github/github';
 import type { GithubPulls } from '@visor/shared/github/github';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -38,9 +38,9 @@ const jiraKeys = (item: Ticket) =>
 const chatPull = (item: Ticket) => {
   if (!isChat(item) || jiraKeys(item).length || !item.pullRequest) return undefined;
 
-  const [, owner, name, number] = PULL_REQUEST_URL.exec(item.pullRequest.url) ?? [];
+  const pull = parsePullUrl(item.pullRequest.url);
 
-  return owner && name && number ? `${owner}/${name}#${number}` : undefined;
+  return pull && `${pull.owner}/${pull.repo}#${pull.number}`;
 };
 
 // Only what's done with the owner for now; the server checks again.

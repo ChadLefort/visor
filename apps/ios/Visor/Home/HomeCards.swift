@@ -2,19 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension HomeCard.Kind {
-  var title: String {
-    switch self {
-    case .needs: "Needs you"
-    case .today: "Today"
-    case .todos: "Todos"
-    case .working: "Working"
-    case .weather: "Weather"
-    case .clock: "Clock"
-    case .server: "Server"
-    case .containers: "Busiest containers"
-    }
-  }
-
   var symbol: String {
     switch self {
     case .needs: "checkmark.shield"
@@ -27,20 +14,6 @@ extension HomeCard.Kind {
     case .containers: "shippingbox"
     }
   }
-
-  var hint: String {
-    switch self {
-    case .needs: "What's waiting on you"
-    case .today: "The rest of the day"
-    case .todos: "Open ones, soonest first"
-    case .working: "Agents and next crons"
-    case .weather: "Now, the hours or the days"
-    case .clock: "Time and date"
-    case .server: "One system from Beszel"
-    case .containers: "Across your servers"
-    }
-  }
-
 }
 
 extension HomeCard.Shows {

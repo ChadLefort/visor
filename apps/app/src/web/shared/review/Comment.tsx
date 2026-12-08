@@ -1,10 +1,9 @@
-import { Button } from '@visor/ui/controls/controls';
 import { matchesAction } from '@visor/ui/keys/keymap';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Form } from 'react-aria-components';
+import { Button, Form } from 'react-aria-components';
 
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 import { Markdown } from '~/web/shared/markdown/Markdown';

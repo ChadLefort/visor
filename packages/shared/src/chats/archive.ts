@@ -67,10 +67,6 @@ export const ExistQuerySchema = z.object({
   ),
 });
 
-export type ExistQuery = z.infer<typeof ExistQuerySchema>;
-
-export const ExistAnswerSchema = z.object({ keys: z.array(z.string()) });
-
 export const ArchivedPageSchema = z.object({
   items: z.array(TicketSchema),
   total: z.number(),

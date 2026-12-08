@@ -40,7 +40,7 @@ const open = (onEnd: () => void) => {
 
   const held = holdLspClient('/repo', onEnd, 'typescript');
 
-  Source.current.emit('session', 'test-session');
+  Source.current.emit('session', { id: 'test-session', provider: 'typescript' });
 
   return held;
 };

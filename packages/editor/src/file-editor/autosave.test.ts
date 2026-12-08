@@ -1,11 +1,11 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
+import { editorSettings } from '../settings/store';
 import { autosaveReadiness, startAutosave } from './autosave';
-import { setAutosaveMode } from './autosave-mode';
 
 afterEach(() => {
   vi.useRealTimers();
-  setAutosaveMode('off');
+  editorSettings.setState({ autosave: 'off' });
 });
 
 const file = (status: object = {}, rest: object = {}) => ({
@@ -63,7 +63,7 @@ const counting = (readiness: () => 'save' | 'wait' | 'never') => {
 };
 
 test('it saves once, a second after the last edit in a run', () => {
-  setAutosaveMode('delay');
+  editorSettings.setState({ autosave: 'delay' });
 
   const { count, pass, autosave } = counting(() => 'save');
 
@@ -82,7 +82,7 @@ test('it saves once, a second after the last edit in a run', () => {
 });
 
 test('it keeps waiting while typing goes on, and gives up on what can’t be saved', () => {
-  setAutosaveMode('delay');
+  editorSettings.setState({ autosave: 'delay' });
 
   let now: 'save' | 'wait' | 'never' = 'wait';
   const { count, pass, autosave } = counting(() => now);
@@ -110,7 +110,7 @@ test('off, or only on leaving, nothing saves after a delay', () => {
   pass(5000);
   expect(count.saves).toBe(0);
 
-  setAutosaveMode('leave');
+  editorSettings.setState({ autosave: 'leave' });
   autosave.edited();
   pass(5000);
   expect(count.saves).toBe(0);
@@ -124,7 +124,7 @@ test('leaving saves at once, unless it’s off or something’s being typed', ()
   autosave.left();
   expect(count.saves).toBe(0);
 
-  setAutosaveMode('leave');
+  editorSettings.setState({ autosave: 'leave' });
   autosave.left();
   expect(count.saves).toBe(1);
 
@@ -132,7 +132,7 @@ test('leaving saves at once, unless it’s off or something’s being typed', ()
   autosave.left();
   expect(count.saves).toBe(1);
 
-  setAutosaveMode('delay');
+  editorSettings.setState({ autosave: 'delay' });
   now = 'save';
   autosave.edited();
   autosave.left();

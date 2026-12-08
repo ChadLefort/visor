@@ -1,22 +1,16 @@
+import { sniffImageType, startsWith } from './sniff';
+
 export type ImageDimensions = {
   width: number;
   height: number;
 };
 
-const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
-const GIF87_SIG = [0x47, 0x49, 0x46, 0x38, 0x37, 0x61] as const;
-const GIF89_SIG = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61] as const;
-const RIFF_SIG = [0x52, 0x49, 0x46, 0x46] as const;
-const WEBP_SIG = [0x57, 0x45, 0x42, 0x50] as const;
 const EXIF_PREFIX = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00] as const;
 const VP8_START = [0x9d, 0x01, 0x2a] as const;
 
 const SOF_MARKERS = new Set([
   0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
 ]);
-
-const matches = (bytes: Uint8Array, prefix: readonly number[], at = 0) =>
-  at + prefix.length <= bytes.length && prefix.every((byte, index) => bytes[at + index] === byte);
 
 const ascii4 = (bytes: Uint8Array, at: number) =>
   String.fromCharCode(bytes[at] ?? 0, bytes[at + 1] ?? 0, bytes[at + 2] ?? 0, bytes[at + 3] ?? 0);
@@ -75,7 +69,7 @@ const tiffOrientation = (bytes: Uint8Array) => {
 };
 
 const exifOrientation = (payload: Uint8Array) =>
-  tiffOrientation(matches(payload, EXIF_PREFIX) ? payload.subarray(6) : payload);
+  tiffOrientation(startsWith(payload, EXIF_PREFIX) ? payload.subarray(6) : payload);
 
 const TRUNCATED = 'truncated';
 
@@ -141,7 +135,7 @@ const webpChunkDimensions = (
     fourcc === 'VP8 ' &&
     size >= 10 &&
     ((bytes[data] ?? 1) & 1) === 0 &&
-    matches(bytes, VP8_START, data + 3)
+    startsWith(bytes, VP8_START, data + 3)
   ) {
     return {
       width: view.getUint16(data + 6, true) & 0x3f_ff,
@@ -229,7 +223,7 @@ const jpegDimensions = (bytes: Uint8Array): Parsed => {
 
     if (at + length > bytes.length) return TRUNCATED;
 
-    if (marker === 0xe1 && orientation === 1 && matches(bytes, EXIF_PREFIX, at + 2)) {
+    if (marker === 0xe1 && orientation === 1 && startsWith(bytes, EXIF_PREFIX, at + 2)) {
       orientation = tiffOrientation(bytes.subarray(at + 8, at + length));
     } else if (SOF_MARKERS.has(marker) && length >= 7 && !width) {
       height = view.getUint16(at + 3, false);
@@ -243,17 +237,18 @@ const jpegDimensions = (bytes: Uint8Array): Parsed => {
 };
 
 const parseDimensions = (bytes: Uint8Array): Parsed => {
-  if (matches(bytes, PNG_SIG)) return pngDimensions(bytes);
-
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    return jpegDimensions(bytes);
+  switch (sniffImageType(bytes)) {
+    case 'image/png':
+      return pngDimensions(bytes);
+    case 'image/jpeg':
+      return jpegDimensions(bytes);
+    case 'image/gif':
+      return gifDimensions(bytes);
+    case 'image/webp':
+      return webpDimensions(bytes);
+    default:
+      return undefined;
   }
-
-  if (matches(bytes, GIF87_SIG) || matches(bytes, GIF89_SIG)) return gifDimensions(bytes);
-
-  if (matches(bytes, RIFF_SIG) && matches(bytes, WEBP_SIG, 8)) return webpDimensions(bytes);
-
-  return undefined;
 };
 
 const HEADER_BASE64_LENGTH = 16_384;

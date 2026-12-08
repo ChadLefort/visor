@@ -1,6 +1,7 @@
 import { AgentDoc, InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { ticketDescription } from '@visor/shared/jira/ticket-description';
 import { RequestError } from '@visor/shared/responses';
 import { hasFinishedResponse, isChat, TICKET_KINDS, TicketSchema } from '@visor/shared/types';
 import type { Ticket, TicketStage, TicketState } from '@visor/shared/types';
@@ -60,8 +61,14 @@ const publicTicket = (stored: StoredItem, id: ConversationId): TicketState | und
 
   const { pullRequests: linkedPulls, stages: _stages, ...ticket } = result.data;
   const pulls = pullRequestsOf({ ...ticket, linkedPulls });
+  const { text, raw } = ticketDescription(ticket.description);
 
-  return { ...ticket, ...(pulls.length ? { pullRequests: pulls } : {}) };
+  return {
+    ...ticket,
+    description: text,
+    ...(raw ? { descriptionDocument: raw } : {}),
+    ...(pulls.length ? { pullRequests: pulls } : {}),
+  };
 };
 
 export const readIdle = async (tx: Tx, id: ConversationId) => {

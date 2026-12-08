@@ -8,6 +8,9 @@ export const isLoopbackHost = (host: string) => LOOPBACK_HOSTS.includes(host);
 export const isLoopbackAddress = (address: string) =>
   isLoopbackHost(address) || address === '::ffff:127.0.0.1';
 
+export const BACKEND_PORT = 3141;
+export const DEMO_PORT = 3142;
+
 export const MIN_PORT = 1;
 export const MAX_PORT = 65_535;
 export const MIN_MANAGED_PORT = 1024;

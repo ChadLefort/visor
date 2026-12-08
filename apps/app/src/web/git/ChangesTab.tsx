@@ -1,10 +1,10 @@
 import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git/git';
-import { Button, ToggleIconButton } from '@visor/ui/controls/controls';
+import { ToggleIconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GitCommitHorizontal, List, ListTree } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Toolbar } from 'react-aria-components';
+import { Button, Toolbar } from 'react-aria-components';
 import type { Key, Selection } from 'react-aria-components';
 import { useStore } from 'zustand';
 

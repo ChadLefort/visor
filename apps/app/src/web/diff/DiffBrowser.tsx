@@ -12,7 +12,7 @@ import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button, SegmentToggle } from '@visor/ui/controls/controls';
+import { SegmentToggle } from '@visor/ui/controls/controls';
 import { slideStartColumn } from '@visor/ui/controls/disclosure-motion';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
@@ -39,6 +39,7 @@ import {
 } from 'react';
 import type { CSSProperties, FC, ReactNode, RefObject } from 'react';
 import {
+  Button,
   CheckboxButton,
   CheckboxField,
   ToggleButton,

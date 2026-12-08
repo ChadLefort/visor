@@ -1,8 +1,9 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { statusStage } from '@visor/shared/jira/jira-boards';
 import type { JiraIssueDetail, JiraPerson } from '@visor/shared/jira/jira-panel';
 import { call, errorText } from '@visor/ui/api';
 import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, UserMinus, UserRound } from 'lucide-react';
@@ -10,6 +11,7 @@ import { useState } from 'react';
 import type { FC } from 'react';
 import {
   Autocomplete,
+  Button,
   DialogTrigger,
   Menu,
   MenuItem,
@@ -34,7 +36,6 @@ import type { AssigneeChange, StatusChange } from './issue-changes';
 import { JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { assignableOptions, issueOptions, issues, transitionsOptions } from './queries';
-import { statusStage } from './status';
 import { useJiraBoard } from './useJiraBoard';
 import '~/web/runs/assets/toolbar.css';
 import '~/web/shared/assets/stage.css';

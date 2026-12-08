@@ -2,10 +2,10 @@ import type { ModelPickerPreferences } from '@visor/shared/models/model-preferen
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import type { AgentSettings, ModelOption, ThinkingLevel } from '@visor/shared/types';
 import { CRON_THINKING_LEVEL } from '@visor/shared/workflow/orchestration';
-import { Button } from '@visor/ui/controls/controls';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
+  Button,
   Label,
   ListBox,
   ListBoxItem,

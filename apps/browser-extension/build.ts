@@ -5,6 +5,7 @@ import { mascotIconPng } from '@visor/brand/image.node';
 
 import manifest from './manifest.json';
 import extensionPackage from './package.json';
+import { HOST_PERMISSIONS } from './src/origins';
 
 export const buildExtension = async (outdir = resolve(import.meta.dir, 'dist')) => {
   const result = await Bun.build({
@@ -42,7 +43,15 @@ export const buildExtension = async (outdir = resolve(import.meta.dir, 'dist')) 
     ),
     Bun.write(
       resolve(outdir, 'manifest.json'),
-      `${JSON.stringify({ ...manifest, version: extensionPackage.version }, null, 2)}\n`,
+      `${JSON.stringify(
+        {
+          ...manifest,
+          version: extensionPackage.version,
+          optional_host_permissions: HOST_PERMISSIONS,
+        },
+        null,
+        2,
+      )}\n`,
     ),
   ]);
 };

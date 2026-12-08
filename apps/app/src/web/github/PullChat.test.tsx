@@ -55,7 +55,7 @@ it('Guided review opens a side chat whose hot spots open the diff, and reopens i
   expect(backend.requests.find(({ path }) => path.endsWith('/chat'))?.search).toBe('?kind=guided');
   expect(started?.body).toMatchObject({
     folder: '/code/scroll',
-    links: { pullRequest: 'https://github.com/fixture/scroll/pull/1' },
+    links: { guidedReview: 'https://github.com/fixture/scroll/pull/1' },
   });
   expect(String(started?.body?.content)).toStartWith('Guided review of #1 ');
   expect(String(started?.body?.context)).toContain('```diff\ndiff --git a/src/a.ts');

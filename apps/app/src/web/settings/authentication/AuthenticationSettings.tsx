@@ -1,11 +1,10 @@
 import { AuthenticationMetadataSchema } from '@visor/shared/auth/auth';
 import type { AuthenticationMetadata, AuthenticationSource } from '@visor/shared/auth/auth';
-import { Button } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import type { FC } from 'react';
-import { Disclosure, DisclosurePanel } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel } from 'react-aria-components';
 import * as z from 'zod/mini';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';

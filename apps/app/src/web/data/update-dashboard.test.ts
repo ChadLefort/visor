@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
 import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 import { refreshDashboard, updateDashboard } from './update-dashboard';
 

@@ -7,12 +7,14 @@ const ISSUES = new Set(['TEST-412', 'TEST-398', 'GEL-77']);
 const finder = (
   exists = mock(async (key: string): Promise<boolean | undefined> => ISSUES.has(key)),
 ) => {
-  let now = 0;
+  // oxlint-disable-next-line visor/comments -- lru-cache behavior
+  // lru-cache reads an entry stored at 0 as one with no ttl.
+  let now = 1;
 
   const find = createTicketFinder({
     keys: async () => ['TEST', 'GEL', 'CORE'],
     exists,
-    now: () => now,
+    perf: { now: () => now },
   });
 
   return { find, exists, later: (ms: number) => (now += ms) };
@@ -48,7 +50,7 @@ test('what Jira said is remembered for an hour', async () => {
   await find('TEST-2026');
   expect(exists).toHaveBeenCalledTimes(1);
 
-  later(60 * 60_000);
+  later(60 * 60_000 + 1);
   await find('TEST-2026');
   expect(exists).toHaveBeenCalledTimes(2);
 });
@@ -70,7 +72,7 @@ test("a Jira that fails links nothing, and isn't asked again for a minute", asyn
   expect(await find('TEST-412-fix-checkout')).toBeUndefined();
   expect(exists).toHaveBeenCalledTimes(1);
 
-  later(60_000);
+  later(60_000 + 1);
   await find('TEST-412-fix-checkout');
   expect(exists).toHaveBeenCalledTimes(2);
 });

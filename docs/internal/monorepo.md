@@ -10,6 +10,7 @@ Visor is a single Bun workspace with one lockfile and root-level checks. `apps/`
 - `apps/browser-extension` is the Chrome MV3 extension, importing only shared schemas and small UI controls.
 - `apps/frame` holds the `/frame/` wall-frame page for Chrome 106 WebView (budgets in `build/bundle.test.ts`) and its Kotlin app in `android/` ([README](../../apps/frame/README.md)).
 - `apps/home-assistant` holds the Home Assistant integration and Voice PE firmware with no workspace imports.
+- `apps/push-relay` is the stateless Cloudflare Worker that signs iPhone pushes and delivers them to APNs. See [Notifications](ios-app.md#notifications-and-the-live-activity).
 - `apps/ios` is the native SwiftUI iPhone app (outside the Bun workspace). See [iOS app](ios-app.md).
 - `apps/site` is the Astro marketing site and Starlight docs. See [Marketing site](#marketing-site).
 - The root holds the lockfile, `bunfig.toml`, Fallow/React Doctor/Playwright configs, docs, and repo-wide `tooling/`. Per-app build tooling stays in the app (like `apps/app/src/build`).
@@ -47,7 +48,7 @@ Packages export TypeScript source directly with no build step.
 - Each feature's `route.ts` mounts full paths under `/api` so clients always use `hc<FeatureApp>('/api')`. Inject narrow services only, never `Application`.
 - Validate HTTP, linked-instance, and URL data with `zod/mini` schemas in `packages/shared`, deriving types via `z.infer`.
 - Use [shared middleware](../../apps/app/src/lib/http/middleware.server.ts) (`jsonBody`, `parsedBody` with byte limits, `queryOf`, `paramOf`, `c.req.valid`, and `requestContext(c)` for aborts).
-- Read external bodies with [`readBounded` or `readBoundedJson`](../../packages/shared/src/bounded-body.ts), never `response.json()`.
+- Read external bodies with [`readBounded` or `readBoundedJson`](../../packages/shared/src/bounded-body.ts), never `response.json()`, `.text()` or `.arrayBuffer()`. Responses from in-process handlers like better-auth's, and from the device hub Visor starts on loopback, are exempt.
 - Wrap long-lived streams in [`ownStream` or `ownedEventStream`](../../apps/app/src/lib/http/response.server.ts) so they close on session end, abort, or sign-out. Call `stillSignedIn` after slow operations.
 - Use literal paths and plain `:params` (regex params break typed `hc` and Hono routing), and return `c.json` for typed clients. Schema-check linked-instance responses via `request` or `post`.
 
@@ -79,7 +80,7 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 - `Bun.spawn` and `Bun.which` miss variables loaded later by the owner's shell. Run processes via [`processes/capture.ts`](../../apps/app/src/server/processes/capture.ts) or pass `env: process.env`, and resolve binaries with `Bun.which(name, { PATH: searchPath() })`.
 - [Pass fixture binary paths in tests](testing.md#how) instead of mutating PATH.
 - Keep execution and credentials server-only. Log via LogTape (`getLogger(['visor', 'feature'])`) without tokens, request bodies, or file contents; only human-facing CLI output may use `console`.
-- Only `app.chats.createChat` (`POST /api/chats`) may start a chat outside configured projects via `ownerFolder` (`apps/app/src/server/directories/owner-directories.ts`), allowing real paths only and blocking home, its ancestors, Visor's profile, system directories, `~/Library`, and hidden directories in home. Agent tools, crons, Discord, and linked instances stay inside projects and worktrees.
+- Only `app.chats.createChat` (`POST /api/chats`) may start a chat outside configured projects via `ownerDirectory` (`checkOwnerDirectory` in `apps/app/src/server/directories/owner-directories.ts`), allowing real paths only and blocking home, its ancestors, Visor's profile, system directories, `~/Library`, and hidden directories in home. Agent tools, crons, Discord, and linked instances stay inside projects and worktrees.
 - Require auth before binding beyond loopback, and serve/search only FFF-indexed files so Git-ignored files stay hidden ([sandbox behavior](https://visor.chadlefort.com/docs/using/agent-tools/#sandbox)).
 
 ## CLI boundaries

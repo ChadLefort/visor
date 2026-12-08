@@ -323,7 +323,7 @@ test('autosave saves a shared file once, rather than conflict with itself', asyn
 
   const { saves } = await openSplitFocused(page, openFixture);
 
-  await page.evaluate(`window.setAutosaveMode('delay')`);
+  await page.evaluate(`window.editorSettings.setState({ autosave: 'delay' })`);
   await command(page, 'vs');
   await page.keyboard.type('ix');
   await page.keyboard.press('Escape');

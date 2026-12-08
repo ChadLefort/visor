@@ -117,13 +117,5 @@ export const call = async <T extends ClientResponse<unknown>>(pending: Promise<T
   });
 };
 
-/**
- * For the page's head, before any module builds a schema: Zod's fast parsers compile with `new
- * Function`, which the page's policy refuses, so they stay off rather than trip it.
- */
-export const jitlessScript = 'globalThis.__zod_globalConfig = { jitless: true };';
-
-export const ticketPath = (key: string) => `/api/tickets/${encodeURIComponent(key)}`;
-
 export const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'Something went wrong. Please try again.';

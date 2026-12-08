@@ -7,10 +7,10 @@ import { linkGhostty } from './ios-ghostty';
 import {
   appWarnings,
   IOS,
-  pinnedRuntime,
+  requirePinnedRuntime,
   simctl,
-  SIMULATOR_DEVICE,
-  SIMULATOR_RUNTIME_BUILD,
+  withSimulators,
+  xcodebuildArgs,
   xcodeEnv,
 } from './xcode';
 
@@ -32,18 +32,14 @@ const xcodebuild = (action: string, device: string, derived: string, update: boo
   const ran = Bun.spawnSync(
     [
       'xcodebuild',
-      action,
-      '-project',
-      `${IOS}/Visor.xcodeproj`,
-      '-scheme',
-      'VisorSnapshots',
-      '-destination',
-      `id=${device}`,
-      '-derivedDataPath',
-      derived,
-      '-onlyUsePackageVersionsFromResolvedFile',
-      '-parallel-testing-enabled',
-      'NO',
+      ...xcodebuildArgs(action, 'VisorSnapshots', [
+        '-destination',
+        `id=${device}`,
+        '-derivedDataPath',
+        derived,
+        '-parallel-testing-enabled',
+        'NO',
+      ]),
     ],
     {
       cwd: ROOT,
@@ -103,33 +99,24 @@ const run = (device: string, derived: string, update: boolean) => {
   return count('recorded an issue') > count('Automatically recorded snapshot') ? 1 : 0;
 };
 
-const snapshots = (update: boolean) => {
-  const runtime = pinnedRuntime();
-
-  if (!runtime) {
-    console.error(
-      `The snapshots draw on iOS 27.2 (${SIMULATOR_RUNTIME_BUILD}), which this Mac doesn't have. Add it in Xcode's Components settings.`,
-    );
-
-    return 1;
-  }
-
+const snapshots = async (update: boolean) => {
+  const runtime = requirePinnedRuntime('The snapshots draw');
   const scratch = mkdtempSync(join(tmpdir(), 'visor-snapshots-'));
-
-  const device = simctl([
-    'create',
-    `Visor snapshots ${process.pid}`,
-    SIMULATOR_DEVICE,
-    runtime.identifier,
-  ]);
+  const removeScratch = () => rmSync(scratch, { recursive: true, force: true });
 
   try {
-    prepare(device);
+    return await withSimulators(
+      [`Visor snapshots ${process.pid}`],
+      runtime.identifier,
+      async ([device]) => {
+        prepare(device);
 
-    return run(device, `${scratch}/derived`, update);
+        return run(device, `${scratch}/derived`, update);
+      },
+      removeScratch,
+    );
   } finally {
-    simctl(['delete', device]);
-    rmSync(scratch, { recursive: true, force: true });
+    removeScratch();
   }
 };
 
@@ -142,4 +129,4 @@ if (args.some((arg) => arg !== '--update')) {
 
 await linkGhostty();
 
-process.exit(snapshots(args.includes('--update')));
+process.exit(await snapshots(args.includes('--update')));

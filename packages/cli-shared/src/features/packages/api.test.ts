@@ -14,9 +14,9 @@ await mock.module('@visor/cli-shared/process/shell', () => ({ runCapture: captur
 const {
   ansiLink,
   getInstalledPackages,
+  getNewerVersions,
   getOutdatedPackages,
   getVersionBumpLabel,
-  parseSemver,
   stripMarkdown,
 } = await import('@visor/cli-shared/features/packages/api');
 
@@ -222,28 +222,13 @@ describe('ansiLink', () => {
   });
 });
 
-describe('parseSemver', () => {
-  it('parses standard semver', () => {
-    const result = parseSemver('5.4.1');
+describe('getNewerVersions', () => {
+  it('lists newer releases, newest first, past prereleases and what is not a version', async () => {
+    const versions = ['0.9.0', '1.0.0', '1.1.0', '2.0.0-beta.1', '', 'latest', '1.10.0', '1.2.0'];
 
-    expect(result).toEqual({ major: 5, minor: 4, patch: 1, pre: '' });
-  });
+    capture.mockResolvedValueOnce({ exitCode: 0, stdout: JSON.stringify(versions), stderr: '' });
 
-  it('strips v prefix', () => {
-    const result = parseSemver('v2.0.0');
-
-    expect(result).toEqual({ major: 2, minor: 0, patch: 0, pre: '' });
-  });
-
-  it('captures pre-release suffix', () => {
-    const result = parseSemver('3.0.0-beta.1');
-
-    expect(result).toEqual({ major: 3, minor: 0, patch: 0, pre: '-beta.1' });
-  });
-
-  it('returns null for invalid version', () => {
-    expect(parseSemver('not-a-version')).toBeNull();
-    expect(parseSemver('')).toBeNull();
+    expect(await getNewerVersions('demo', '1.0.0')).toEqual(['1.10.0', '1.2.0', '1.1.0']);
   });
 });
 
@@ -254,5 +239,11 @@ describe('getVersionBumpLabel', () => {
     ['1.0.1', 'patch'],
   ])('reads 1.0.0 to %s as a %s bump', (target, bump) => {
     expect(getVersionBumpLabel('1.0.0', target)).toBe(bump);
+  });
+
+  it('reads a v prefix and a prerelease, and nothing that is not a version', () => {
+    expect(getVersionBumpLabel('v2.0.0', '3.0.0-beta.1')).toBe('major');
+    expect(getVersionBumpLabel('not-a-version', '1.0.0')).toBe('');
+    expect(getVersionBumpLabel('1.0.0', '')).toBe('');
   });
 });

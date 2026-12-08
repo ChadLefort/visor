@@ -432,7 +432,6 @@ object Sections {
   )
 
   private val ART = Regex("^[a-z0-9]{1,40}$")
-  private val REPEATS = setOf("off", "all", "one")
 
   private fun entity(j: JsonFields): Entity? {
     val kind = EntityKind.of(j.string("kind")) ?: return null
@@ -469,7 +468,7 @@ object Sections {
       volume = j.numberOrNull("volume"),
       muted = j.booleanOrNull("muted"),
       shuffle = j.booleanOrNull("shuffle"),
-      repeat = j.stringOrNull("repeat")?.takeIf { it in REPEATS },
+      repeat = j.stringOrNull("repeat")?.takeIf { it in FrameWire.MEDIA_REPEATS },
       groupMembers = j.stringsOrNull("groupMembers") ?: emptyList(),
       mediaControls = j.stringsOrNull("mediaControls") ?: emptyList(),
       deviceClass = j.stringOrNull("deviceClass"),

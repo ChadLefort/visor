@@ -1,11 +1,11 @@
 import type { Cron } from '@visor/shared/crons/crons';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { preloadable } from '@visor/ui/preloadable';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Clock, MoreHorizontal } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import type { FC } from 'react';
-import { Menu, MenuItem, MenuTrigger } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger } from 'react-aria-components';
 
 import { useStartNewChat } from '~/web/chats/hooks';
 import { nextLabel } from '~/web/crons/next-run';

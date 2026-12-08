@@ -14,14 +14,14 @@ import {
 import type { Chord, KeyAction, Keybindings, KeyGroup } from '@visor/shared/navigation/keybindings';
 import { offActions, sidebarLayout } from '@visor/shared/navigation/views';
 import { objectKeys } from '@visor/shared/object-keys';
-import { Button, IconButton, Input } from '@visor/ui/controls/controls';
+import { IconButton, Input } from '@visor/ui/controls/controls';
 import { isMac, pressedChord } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { KeyGroupIcon } from '@visor/ui/vim/KeyGroupIcon';
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, ReactNode, Ref } from 'react';
-import { Dialog, DialogTrigger, Popover, TextField } from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Popover, TextField } from 'react-aria-components';
 
 import { useDashboard } from '~/web/data/dashboard';
 import { useSaveKeybindings } from '~/web/keys/hooks';

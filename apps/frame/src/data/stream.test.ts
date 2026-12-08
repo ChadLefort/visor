@@ -1,8 +1,10 @@
 import { afterEach, expect, it } from 'bun:test';
 
+import { FRAME_STREAM } from '@visor/shared/frame/frame';
+
 import { fixtureHome, fixtureToday } from '../testing/sections.fixture';
 import { createStore } from './store';
-import { parseSection, retryDelay, SILENCE_MS, startStream, STREAM_URL } from './stream';
+import { parseSection, retryDelay, startStream, STREAM_URL } from './stream';
 import type { StreamDeps } from './stream';
 
 class FakeSource {
@@ -210,7 +212,7 @@ it('reconnects after a long silence once Visor has pinged', async () => {
   expect(timers).toHaveLength(0);
 
   source()?.send('ping', {});
-  expect(timers.map(({ ms }) => ms)).toEqual([SILENCE_MS]);
+  expect(timers.map(({ ms }) => ms)).toEqual([FRAME_STREAM.silenceMs]);
 
   fire();
   await settle();

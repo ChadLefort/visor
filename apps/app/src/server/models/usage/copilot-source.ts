@@ -1,26 +1,14 @@
 import { mkdir, readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { GITHUB_LOGIN } from '@visor/shared/github/github';
-import {
-  copilotBillingPath,
-  parseUsageAccounts,
-  USAGE_ACCOUNTS_FILE,
-} from '@visor/shared/models/provider-usage';
+import { copilotBillingPath, parseUsageAccounts } from '@visor/shared/models/provider-usage';
 import type { CopilotUsageSources } from '@visor/shared/models/provider-usage';
 import * as z from 'zod/mini';
 
-import { writeFileAtomic } from '~/server/files/write-atomic';
 import { GithubFailure } from '~/server/github/failures';
 import type { GithubFetch } from '~/server/github/rest';
-import { homeDirectory } from '~/server/runtime/home';
-
-export const usageAccountsPath = () =>
-  join(
-    process.env.XDG_CONFIG_HOME || join(homeDirectory(), '.config'),
-    'visor',
-    USAGE_ACCOUNTS_FILE,
-  );
 
 const readAccounts = async (path: string) =>
   parseUsageAccounts(await readFile(path, 'utf8').catch(() => ''));

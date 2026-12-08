@@ -3,7 +3,6 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { setAutosaveMode } from '../file-editor/autosave-mode';
 import { createTestEditorHost, FixturePreferences } from '../file-editor/editor-host.fixture';
 import { EditorHostContext } from '../host';
 import { editorSettings } from '../settings/store';
@@ -27,7 +26,7 @@ import { useSplitKeys } from './useSplitKeys';
 const asked = new URLSearchParams(location.search);
 
 editorSettings.setState({ inApp: !asked.has('read-only') });
-Object.assign(window, { setAutosaveMode });
+Object.assign(window, { editorSettings });
 
 const DIRECTORY = '/repo';
 

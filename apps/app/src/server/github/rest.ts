@@ -1,3 +1,4 @@
+import { readBoundedJson } from '@visor/shared/bounded-body';
 import { logLineParts } from '@visor/shared/ci/log';
 import { CI_LOG_MAX_BYTES } from '@visor/shared/ci/view';
 import * as z from 'zod/mini';
@@ -113,6 +114,32 @@ export const prefixJobLog = (job: string, steps: Step[], log: string) => {
     .join('\n');
 };
 
+const JOB_BYTES = 1024 * 1024;
+
+// oxlint-disable-next-line visor/comments -- GitHub job logs carry ANSI color codes, stripped after this read
+// Room for the color codes stripped before the log is cut to CI_LOG_MAX_BYTES.
+const LOG_TAIL_BYTES = 4 * CI_LOG_MAX_BYTES;
+
+const readLogTail = async (body: ReadableStream<Uint8Array> | null) => {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+
+  if (!body) return '';
+
+  for await (const chunk of body) {
+    chunks.push(chunk);
+    size += chunk.byteLength;
+
+    while (size - (chunks[0]?.byteLength ?? size) >= LOG_TAIL_BYTES) {
+      size -= chunks.shift()?.byteLength ?? 0;
+    }
+  }
+
+  const bytes = Buffer.concat(chunks);
+
+  return bytes.toString('utf8', Math.max(0, bytes.length - LOG_TAIL_BYTES));
+};
+
 export const readJobLog = async (
   github: GithubFetch,
   repository: string,
@@ -130,9 +157,9 @@ export const readJobLog = async (
 
   if (failed) throw await httpFailure(failed);
 
-  const { data } = JobSchema.safeParse(await metadata.json());
+  const { data } = JobSchema.safeParse(await readBoundedJson(metadata.body, { limit: JOB_BYTES }));
 
-  return prefixJobLog(data?.name ?? 'job', data?.steps ?? [], await log.text());
+  return prefixJobLog(data?.name ?? 'job', data?.steps ?? [], await readLogTail(log.body));
 };
 
 export const boundJobLog = (text: string) => {

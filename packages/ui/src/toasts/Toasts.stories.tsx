@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect } from 'react';
+import { Button } from 'react-aria-components';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
-import { Button } from '../controls/controls';
 import { toast, toastQueue } from './toast';
 import type { ToastKind, ToastOptions } from './toast';
 import { Toasts } from './Toasts';

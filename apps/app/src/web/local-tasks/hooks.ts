@@ -17,7 +17,7 @@ export const deleteLocalTask = (id: string, input: DeleteLocalTaskInput) =>
 export const useDeleteLocalTask = (id: string, onDeleted?: (id: string) => void) => {
   const client = useQueryClient();
 
-  const mutation = useMutation({
+  return useMutation({
     mutationKey: localTaskWriteKey(id),
     retry: false,
     mutationFn: (input: DeleteLocalTaskInput) => deleteLocalTask(id, input),
@@ -29,9 +29,4 @@ export const useDeleteLocalTask = (id: string, onDeleted?: (id: string) => void)
       void refreshDashboard(client, { streamed: true });
     },
   });
-
-  return {
-    ...mutation,
-    pending: mutation.isPending,
-  };
 };

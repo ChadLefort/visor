@@ -94,7 +94,7 @@ const room = (element: Element) => {
 
 // The heading's own words, without the count beside them, which can change by the next load.
 const headed = (element: Element): SectionShape => {
-  const toggle = element.querySelector('.ticket-heading-toggle') ?? element;
+  const toggle = element.querySelector('[data-list-toggle]') ?? element;
 
   return {
     heading: [...toggle.childNodes]
@@ -102,20 +102,20 @@ const headed = (element: Element): SectionShape => {
       .map((node) => node.textContent)
       .join('')
       .trim(),
-    action: Boolean(element.querySelector('.ticket-heading-actions')),
+    action: Boolean(element.querySelector('[data-list-actions]')),
     open: toggle.getAttribute('aria-expanded') !== 'false',
     rows: 0,
     height: 0,
   };
 };
 
-const ROW = '[role="row"], .project-row';
+const ROW = '[role="row"], [data-list-row]';
 
 const readSections = (content: Element) => {
   const sections: SectionShape[] = [];
 
   for (const child of content.children) {
-    if (child.classList.contains('ticket-heading')) {
+    if (child.hasAttribute('data-list-heading')) {
       sections.push(headed(child));
       continue;
     }
@@ -141,7 +141,7 @@ const readSections = (content: Element) => {
  */
 export const readHeadedSections = (list: Element) =>
   [...list.querySelectorAll(':scope > section')].map((section): SectionShape => {
-    const heading = section.querySelector(':scope > .ticket-heading');
+    const heading = section.querySelector(':scope > [data-list-heading]');
 
     const below = heading
       ? heading.getBoundingClientRect().bottom +
@@ -152,7 +152,7 @@ export const readHeadedSections = (list: Element) =>
       heading: '',
       action: false,
       open: true,
-      rows: [...section.querySelectorAll('.ticket-item')].filter(shown).length,
+      rows: [...section.querySelectorAll('[data-list-row]')].filter(shown).length,
       height: Math.round((section.getBoundingClientRect().bottom - below) * 100) / 100,
     };
   });

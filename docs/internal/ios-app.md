@@ -20,6 +20,7 @@ Debug launch arguments for simulator states and screenshots:
 - Only `-VisorServer` (`Server.parseDemo`) also takes `http://` to this network (`10/8`, `172.16/12`, `192.168/16`, link-local `169.254/16` or `.local`), so a phone reaches the bench's demo on the Mac. `-VisorHeader "Name: value"` sends that header with each demo request, as the bench's gate asks. Release builds have neither.
 - `-VisorOffline YES` simulates offline mode; `-VisorHold 600` delays non-session requests to show skeletons; `-VisorHoldLaunch YES` holds the session too.
 - `-VisorActivityDemo working|chat|many|crowd|needs` shows sample Live Activities; `-VisorStandByDemo YES` renders StandBy full screen.
+- `-VisorMascotDemo speaking|listening|thinking` holds the mascot in that phase with a sample question and reply, since the simulator has no microphone.
 - `-VisorNotifyDemo TEST-428` sends that chat's reply notice once the app is in the background, so tapping it opens the chat as a real notification does.
 - `-VisorFresh <token>` forgets everything the app saved the first time it launches with that token. `DemoTestCase` passes one per test.
 
@@ -31,7 +32,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against demos
 - A Rex demo (`TEST_RUNNER_VISOR_REX_SERVER`), also `--linked`, driving a throwaway Rex server whose shells start in an empty home. Each Rex test sets up the sessions it needs through Visor's Rex API (`RexSetup`).
 - GLaDOS (`TEST_RUNNER_VISOR_LINKED_SERVER`), started with `--rex-fixture`, which the app reaches for the linked Visor through `-VisorLinkedServer`.
 
-Every other test sets up what it needs itself, through the demo's API (`DemoAPI`) or a launch argument such as `-VisorHold`. The runner leaves out three classes:
+Every other test sets up what it needs itself through the demo's API (`DemoAPI`), and `DemoTestCase` launches each one with `-VisorFresh` and `-VisorSkipIntro YES`, adding `-VisorOpen` when a test starts on a link. The runner leaves out three classes:
 
 - `PerformanceTests` runs from `bun run bench --only ios`, which names the long chat it opens in `TEST_RUNNER_VISOR_BENCH_CHAT` and the heavy one in `TEST_RUNNER_VISOR_BENCH_HEAVY_CHAT` (see [the bench](bench.md#iphone)). `TEST_RUNNER_VISOR_DEMO_HEADER` becomes `-VisorHeader`.
 - `OnDevice` runs only on a phone, against the owner's Visor.
@@ -52,8 +53,8 @@ Every other test sets up what it needs itself, through the demo's API (`DemoAPI`
 - **Fixture parity.** `bun run ios:fixtures <demo origin>` captures `VisorKit/Tests/VisorKitTests/Fixtures` from a `--port 0` demo (excluding `code-highlight.json`, `conversation.sse`, and `needs.sse`). `check:generated` validates committed captures against server schemas.
 - **Shared rules.** Logic duplicated in TypeScript and Swift keeps a `*.fixtures.json` file listed in `packages/shared/shared-fixtures.json`. Swift's `sharedFixture` loads only listed files, and edits trigger Swift tests.
 - **Generated contract.** `tooling/ios/ios-contract.ts` exports the tool catalog, the mascot mark, themes, provider marks, JetBrains Mono, and server limits into the app; `check:generated` verifies freshness.
-- **Client-side slash commands.** The Swift composer mirrors `commands.ts`.
-- **Web-owned settings.** Home cards follow web `homeCards` and the drawer follows the web rail. Only `tabPlaces` and device settings (such as Action button) live on the phone.
+- **Client-side slash commands.** The Swift composer mirrors `commands.ts`. `SLASH_COMMANDS` owns each command's words, its description templates and the `/worktree` prompt, which reach Swift through the contract, and `/model`'s lookup follows `model-search.fixtures.json`.
+- **Web-owned settings.** Home cards follow web `homeCards` and the drawer follows the web rail. Only `tabPlaces` and device settings (such as Action button) live on the phone. The grid's size, card kinds, defaults and presets reach `HomeGrid` through the contract's `home` block, and `ContractTests` fails when shared adds a card kind the phone lacks.
 
 ## Talking to the backend
 
@@ -64,19 +65,22 @@ Every other test sets up what it needs itself, through the demo's API (`DemoAPI`
 - **Cleartext.** `Server.parse` takes `http://` only for loopback (the demo), and a saved `http://` sign-in to anywhere else signs in again. Debug demo mode alone widens it to this network (see the launch arguments above).
 - **Requests.** `VisorClient.request` refuses an absolute address off its origin and any `.` or `..` path segment, escaped or not, so the cookie never leaves its Visor.
 - **Sign-out.** `AppModel.signOut` posts `/api/auth/sign-out` (`AUTH_ENDPOINTS.signOut`) best effort, then clears local state, drafts included. Signing in to another Visor through pairing does the same for the one before, once the new sign-in works.
-- **SSE streams.** Uses `/api/events` and `/api/tickets/:key/events` with UTF-16 patch offsets; revision gaps drop state and reconnect (no resume). Reconnects match `apps/app/src/web/data/event-stream.ts` (30 s max backoff, 15 s silence timeout, reopen on foreground or network change).
+- **SSE streams.** `LiveStream` follows `/api/events`, `/api/needs/events`, `/api/tickets/:key/events`, `/api/rex/events` and `/api/rex/blocks/:session/:block/chat/events`. The conversation stream patches with UTF-16 offsets; revision gaps drop state and reconnect (no resume). Reconnects match `apps/app/src/web/data/event-stream.ts` (30 s max backoff, 15 s silence timeout, reopen on foreground or network change).
 - **Server-owned Needs you.** Reads `GET /api/needs` directly; do not duplicate its rules in Swift.
 - **Backward compatibility.** When an older Visor lacks the editor phone host or `/api/code/highlight`, the app falls back to the web editor toolbar and plain diffs. When `/api/rex` is missing, `TerminalsView` keeps the Visor `Home` shell and shows an error note inside the `Rex` section.
 
 ## Web pages inside the app
 
-- **Editor and diffs.** The editor's web view keeps to the Visor origin (other links open outside the app), takes the session cookie as HttpOnly, and reads `visorEditor` messages only from frames on that origin. Loads web pages in a web view with `?phone=true` to hide web toolbars from first paint, dispatching commands via `apps/app/src/web/commands/phone-host.ts`. Pages report open files (`code/phone-tabs.ts`), comment threads (`code/phone-comments.ts`), and diff threads (`diff/phone-diff.ts`) for native menus and sheets; the page builds each message and the app posts it.
+- **Editor and diffs.** The editor's web view keeps to the Visor origin (other links open outside the app), takes the session cookie as HttpOnly, and reads `visorEditor` messages only from frames on that origin. Loads web pages in a web view with `?phone=true` to hide web toolbars from first paint, dispatching commands via `apps/app/src/web/phone-host/phone-host.ts`. Pages report open files (`code/phone-tabs.ts`), comment threads (`code/phone-comments.ts`), and diff threads (`diff/phone-diff.ts`) for native menus and sheets; the page builds each message and the app posts it.
 - **Artifacts.** `create_artifact` results show as cards in the transcript, and the Details panel lists them; the viewer picks versions and deletes. Markdown renders natively with the transcript's local image policy; other kinds load by address in a web view with its own non-persistent store, so the server's `sandbox` policy applies. The session cookie leaves that store before the page runs, and links or new windows open outside the app.
 - **Browser.** Fetches a fresh `address` on every open because mirrored site tickets expire in 1 minute. `Site.listed` in `VisorKit` classifies listed sites. Desktop mode gives the web view the picked screen's size (`DesktopScreen`) because iOS WebKit desktop mode only changes the user agent and WebKit shapes the page's window like the web view. `SiteFrame` zooms that screen-sized web view in a scroll view of its own, from the whole screen to 100%, and `DesktopZoom` tells the Fit button and navigator what shows.
 
+## Widgets
+
+- **Snapshot.** The app alone writes the widget snapshot (`AppGroup.save`, with when it saved). Widgets and the Needs you control show it while it's under 15 minutes old, and otherwise read `/api/needs` and `/api/dashboard` themselves for what they show, without writing back. Lock Screen families are `privacySensitive`.
+
 ## Share extension
 
-- **Widgets.** The app alone writes the widget snapshot (`AppGroup.save`, with when it saved). Widgets and the Needs you control show it while it's under 15 minutes old, and otherwise read `/api/needs` and `/api/dashboard` themselves for what they show, without writing back. Lock Screen families are `privacySensitive`.
 - Runs independently of the app. Sign-in writes the server URL to app group defaults and copies the session cookie to app group Keychain (`VisorKit/Sharing/SharedSession.swift`); sign-out clears both. The owner password never enters the app group.
 - Under tight extension memory limits, `ShrunkPicture.swift` downscales images to 2048 px while reading, and `VisorClient.upload` streams request bodies from disk.
 - Share extensions cannot launch the main app, so the sheet simply confirms the chat started.
@@ -101,7 +105,7 @@ Every other test sets up what it needs itself, through the demo's API (`DemoAPI`
 
 ## Error reports
 
-- **App target only.** Links Sentry Cocoa (the only external error-reporting package; local packages `GhosttyVT` and `WhisperCore` are also app-target only, and `VisorSnapshotTests` links `swift-snapshot-testing`) into the main app, never `VisorKit`, `VisorWidgets`, or `VisorShare`.
+- **App target only.** Sentry Cocoa links into the main app alone (see **Packages** under [How the app is built](#how-the-app-is-built)).
 - **Server-controlled.** `GET /api/error-reports` returns `unavailable`, `blocked` (naming `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING`), `off`, or `on` with the iOS DSN. The app stores no DSN or env checks; toggling Settings > Error reports saves `errorReports` and re-queries.
 - **No launch persistence.** Sentry starts only after `ErrorReporting.ask` hears `on` (on sign-in and foreground), so a crash before that answer goes unreported. Any other answer, an unreachable server or sign-out closes Sentry.
 - **Scrubbing.** `ErrorReporting.start` disables sessions, performance tracing, app hangs, network/failed-request capture, MetricKit, swizzling, breadcrumbs, screenshots, and view hierarchies. `beforeSend` strips user ID, server name, extra, breadcrumbs, request, transaction and modules, keeps only the contexts `scrubReport` keeps (`ErrorReportScrub.contexts`, from `contract.json` `KEPT_CONTEXTS`, so Cocoa's device, app and culture contexts stay home), and scrubs messages/exceptions with `ErrorReportScrub` (from `contract.json` `MESSAGE_RULES`, verified by `error-report-scrub.fixtures.json`). Settings, Error reports shows `ErrorReportFacts` from the same contract as the web.
@@ -133,7 +137,7 @@ Backend route changes follow [testing](testing.md) with colocated Bun tests. Swi
 
 - **Lint.** `bun run lint` runs `swift-format` and SwiftLint 0.65.1. `tooling/ios/swiftlint.ts` downloads and SHA-256 verifies SwiftLint into `.cache/swiftlint` (failing with `bun run swift:lint:fetch` if offline).
 - **Rules.** `apps/ios/.swiftlint.yml` mirrors TS limits (80 lines/function, complexity 35, 400 lines/type, 600 lines/file) and bans force unwraps/casts/tries, `print`, and TODOs. Line disables require `disable:next` or `disable:this`, rule names, and a 10+ char reason (for example `// swiftlint:disable:next force_cast - the reason`).
-- **Build and unit tests.** `bun run test:swift` (~5 min) builds and tests `VisorKit` and the terminal package from scratch, then builds `Visor`, `VisorSnapshots` and `VisorTests` for a new iPhone 17 simulator on iOS 27.2 and runs `VisorTests`, the app-module tests hosted in the app (links `ghostty-vt.xcframework` through `bun run ios:ghostty` first).
+- **Build and unit tests.** `bun run test:swift` (~5 min) builds and tests `VisorKit`, the terminal package (`GhosttyVT`) and `WhisperCore` from scratch, then builds `Visor`, `VisorSnapshots` and `VisorTests` for a new iPhone 17 simulator on iOS 27.2 and runs `VisorTests`, the app-module tests hosted in the app (links `ghostty-vt.xcframework` through `bun run ios:ghostty` first).
 - **Unused code analyzer.** SwiftLint checks compiled app modules from Xcode build logs, failing if files are missed or unassigned to a target. `Shared` declarations count as unused only if all three targets report them; open intents are excluded and `unused_import` stays off (false positives like Foundation for `exp`).
 - **Warnings and isolation.** Warnings are errors, and build logs are scanned for leaked concurrency warnings. UI tests keep `nonisolated` default isolation to avoid XCTest initializer clashes, marking base classes and helpers `@MainActor` and overriding `async setUp`.
 - **Snapshots.** See [iPhone snapshots](testing.md#iphone-snapshots).

@@ -1,7 +1,7 @@
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { ModelChoice } from '@visor/shared/types';
-import { SplitLinesSchema } from '@visor/shared/workflow/orchestration';
+import { lineIdFor, SplitLinesSchema } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import {
   enabledStages,
@@ -90,22 +90,11 @@ export const checkLines = async (
   }
 };
 
-const slug = (title: string) =>
-  title
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '')
-    .slice(0, 34)
-    .replace(/-+$/, '') || 'part';
-
 export const lineIds = (titles: readonly string[], used: readonly string[]) => {
   const taken = new Set(used);
 
   return titles.map((title) => {
-    const base = slug(title);
-    let id = base;
-
-    for (let count = 2; taken.has(id); count++) id = `${base}-${count}`;
+    const id = lineIdFor(title, taken);
 
     taken.add(id);
 

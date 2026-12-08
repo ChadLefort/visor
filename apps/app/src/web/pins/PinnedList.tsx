@@ -69,7 +69,7 @@ export const PinnedList: FC<PinnedListProps> = ({ dashboard, selected, onSelect 
 
   return (
     <>
-      <div className="ticket-heading">
+      <div className="ticket-heading" data-list-heading>
         <SectionToggle
           label="Pinned"
           count={pins.length}

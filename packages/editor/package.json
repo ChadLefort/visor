@@ -22,7 +22,6 @@
     "./code-view/pierre": "./src/code-view/pierre.ts",
     "./comments/review": "./src/comments/review.ts",
     "./comments/snippets": "./src/comments/snippets.ts",
-    "./file-editor/autosave-mode": "./src/file-editor/autosave-mode.ts",
     "./file-editor/drafts": "./src/file-editor/drafts.ts",
     "./file-editor/file-opener": "./src/file-editor/file-opener.ts",
     "./file-editor/file-syntax": "./src/file-editor/file-syntax.ts",
@@ -40,13 +39,14 @@
     "./open-in/useEditorLaunch": "./src/open-in/useEditorLaunch.ts",
     "./queries": "./src/queries.ts",
     "./settings/store": "./src/settings/store.ts",
-    "./git-jump": "./src/git-jump.ts",
+    "./git/jump": "./src/git/jump.ts",
     "./tab-commands": "./src/tab-commands.ts",
     "./tree/FileTypeIcon": "./src/tree/FileTypeIcon.tsx",
     "./tree/tree-css": "./src/tree/tree-css.ts",
     "./vim/editor-keys": "./src/vim/editor-keys.ts",
     "./vim/useFieldVim": "./src/vim/useFieldVim.ts",
     "./workspace/store": "./src/workspace/store.ts",
+    "./workspace/workspace-key": "./src/workspace/workspace-key.ts",
     "./testing/*": "./src/*"
   },
   "dependencies": {

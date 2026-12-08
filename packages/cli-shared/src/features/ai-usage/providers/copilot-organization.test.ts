@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -234,6 +234,13 @@ describe('the chosen Copilot pool', () => {
       writeFileSync(file, broken);
       expect(copilotOrganization()).toBeNull();
     }
+
+    const target = join(home, 'elsewhere.json');
+
+    writeFileSync(target, JSON.stringify({ 'github-copilot': { organization: 'acme' } }));
+    rmSync(file);
+    symlinkSync(target, file);
+    expect(copilotOrganization()).toBeNull();
 
     rmSync(file);
     mkdirSync(file);

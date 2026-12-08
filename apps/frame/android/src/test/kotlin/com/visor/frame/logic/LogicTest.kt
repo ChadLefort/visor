@@ -6,7 +6,6 @@ import com.visor.frame.data.Event
 import com.visor.frame.data.ForecastDay
 import com.visor.frame.data.ForecastHour
 import com.visor.frame.data.Instants
-import com.visor.frame.data.Night
 import com.visor.frame.data.WeatherNow
 import java.util.Locale
 import java.util.TimeZone
@@ -83,18 +82,6 @@ class LogicTest {
     assertFalse(local.update(TimeZone.getTimeZone("Europe/London"), Locale.US, is24 = true))
     assertEquals("Severe weather", WeatherText.label("exceptional"))
     assertTrue(com.visor.frame.generated.FrameGlyphs.SHAPES.containsKey(WeatherText.icon("exceptional")))
-  }
-
-  @Test
-  fun knowsTheNightHoursAcrossMidnight() {
-    val night = Night("22:00", "07:00")
-    assertTrue(Schedule.isNight(23 * 60, night))
-    assertTrue(Schedule.isNight(6 * 60 + 59, night))
-    assertFalse(Schedule.isNight(7 * 60, night))
-    assertFalse(Schedule.isNight(12 * 60, night))
-    assertTrue(Schedule.isNight(13 * 60, Night("12:00", "14:00")))
-    assertFalse(Schedule.isNight(0, Night("00:00", "00:00")))
-    assertFalse(Schedule.isNight(0, null))
   }
 
   @Test

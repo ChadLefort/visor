@@ -1,9 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { startedChat } from '@visor/shared/chats/chats';
-import { Button } from '@visor/ui/controls/controls';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ArrowRight, MessagesSquare } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { switchInstance } from '~/web/instances/useInstances';

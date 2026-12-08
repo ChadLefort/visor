@@ -120,6 +120,12 @@ const origin = 'http://127.0.0.1:3141';
 const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
 const server = { name: 'Server', url: 'https://server.example.com:3443' };
 
+const savers = {
+  saveWindowLook: async () => {},
+  saveLaunchColors: async () => {},
+  saveEditorPreferences: async () => {},
+};
+
 const application = (): DesktopApplication => ({
   origin,
   claimSession: async () => ({ claim: 'a'.repeat(64) }),
@@ -169,7 +175,7 @@ test.each(Object.entries(launches))(
     const { promise, resolve } = Promise.withResolvers<DesktopApplication>();
 
     attachDesktopHost(
-      { setup: { origin, instances: [tower, server] }, application: promise },
+      { setup: { origin, instances: [tower, server], ...savers }, application: promise },
       createElectrobunHost(),
     );
 
@@ -199,7 +205,10 @@ test.each(Object.entries(launches))(
 
 test("a new window for this Mac's or an instance's page loads here, and what the API serves or another site opens in the browser", async () => {
   attachDesktopHost(
-    { setup: { origin, instances: [tower] }, application: Promise.resolve(application()) },
+    {
+      setup: { origin, instances: [tower], ...savers },
+      application: Promise.resolve(application()),
+    },
     createElectrobunHost(),
   );
 
@@ -234,7 +243,10 @@ test("a new window for this Mac's or an instance's page loads here, and what the
 
 test("a switch to an instance's one-time sign-in loads in the window, and no other API page does", async () => {
   attachDesktopHost(
-    { setup: { origin, instances: [tower] }, application: Promise.resolve(application()) },
+    {
+      setup: { origin, instances: [tower], ...savers },
+      application: Promise.resolve(application()),
+    },
     createElectrobunHost(),
   );
 
@@ -277,7 +289,7 @@ test('a view that tries a check address reaches the backend with the partition i
     },
   });
 
-  attachDesktopHost({ setup: { origin }, application: ready }, createElectrobunHost());
+  attachDesktopHost({ setup: { origin, ...savers }, application: ready }, createElectrobunHost());
 
   const opened = windows.at(-1);
 
@@ -321,7 +333,7 @@ const openFollowing = async (instances: (typeof tower)[], platform: NodeJS.Platf
 
   attachDesktopHost(
     {
-      setup: { origin, instances },
+      setup: { origin, instances, ...savers },
       application: Promise.resolve({ ...application(), followInstances: followed.resolve }),
     },
     createElectrobunHost(platform),

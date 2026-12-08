@@ -26,7 +26,7 @@ export const modelMatches = (model: SearchModel, query: string, mode: MatchMode)
     : terms.every((term) => text.includes(term));
 };
 
-export const findModel = (models: ModelOption[], typed: string) => {
+export const findModel = <Model extends SearchModel>(models: readonly Model[], typed: string) => {
   const query = typed.trim().toLowerCase();
 
   if (!query) return undefined;

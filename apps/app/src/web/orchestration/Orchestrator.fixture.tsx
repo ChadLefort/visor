@@ -18,9 +18,10 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
+
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { Conversation } from '~/web/conversation/Conversation';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';

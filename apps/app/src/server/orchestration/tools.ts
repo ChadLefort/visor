@@ -4,7 +4,6 @@ import { defineTool } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, bool, int, obj, opt, str } from '@earendil-works/pi-schema';
 import type { Static } from '@earendil-works/pi-schema';
-import { EXEC_COMMAND_LIMIT, EXEC_MINUTES_LIMIT } from '@visor/shared/link/linked-runs';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import {
   SPLIT_BRIEF_LIMIT,
@@ -20,6 +19,7 @@ import { refuseSubagent } from '~/server/workflow/primary-only';
 import { carryOnRun } from './carry-on';
 import { startExec } from './exec';
 import type { ExecDependencies } from './exec';
+import { EXEC_COMMAND_LIMIT, EXEC_MINUTES_LIMIT } from './linked-runs';
 import { moveRun } from './move';
 import type { MoveDependencies } from './move';
 import { proposeSplit } from './propose';

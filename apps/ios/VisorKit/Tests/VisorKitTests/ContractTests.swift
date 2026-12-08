@@ -50,6 +50,11 @@ import Testing
   #expect(Set(TicketKind.allCases.map(\.rawValue)) == Set(Contract.shared.ticketKinds.keys))
 }
 
+@Test func homeCardKindsAndWeatherViewsAreTheServers() {
+  #expect(HomeCard.Kind.allCases.map(\.rawValue) == Contract.shared.home.kinds)
+  #expect(HomeCard.Shows.allCases.map(\.rawValue) == Contract.shared.home.shows)
+}
+
 @Test func onlyAChatHasNoStagesToMarkDoneOrLeave() {
   #expect(TicketKind.allCases.filter { !$0.hasStages } == [.chat])
 }

@@ -1,5 +1,5 @@
 // A handful of fixed signatures; `file-type` would bring an async reader for formats Visor never shows.
-const startsWith = (bytes: Uint8Array, prefix: readonly number[], at = 0) =>
+export const startsWith = (bytes: Uint8Array, prefix: readonly number[], at = 0) =>
   prefix.every((byte, index) => bytes[at + index] === byte);
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

@@ -4,7 +4,7 @@ import { ApiError, call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
 import type { BackupsApp } from '~/server/backups/route';
-import { waitForNewBoot } from '~/web/shared/reconnect';
+import { waitForNewBoot } from '~/web/settings/reconnect';
 
 const api = hc<BackupsApp>('/api');
 

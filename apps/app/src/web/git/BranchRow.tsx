@@ -1,8 +1,7 @@
 import type { GitAction, GitDistance, GitStatus } from '@visor/shared/git/git';
-import { Button } from '@visor/ui/controls/controls';
 import { ArrowDown, ArrowUp, ChevronDown, GitBranch, GitPullRequestArrow } from 'lucide-react';
 import type { FC } from 'react';
-import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 
 import { branchRemote } from './remotes';
 

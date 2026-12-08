@@ -15,6 +15,17 @@ export const HomeCardKindSchema = z.enum(HOME_CARD_KINDS);
 
 export type HomeCardKind = z.infer<typeof HomeCardKindSchema>;
 
+export const HOME_CARD_LABELS = {
+  needs: { title: 'Needs you', hint: "What's waiting on you" },
+  today: { title: 'Today', hint: 'The rest of the day' },
+  todos: { title: 'Todos', hint: 'Open ones, soonest first' },
+  working: { title: 'Working', hint: 'Agents and next crons' },
+  weather: { title: 'Weather', hint: 'Now, the hours or the days' },
+  clock: { title: 'Clock', hint: 'Time and date' },
+  server: { title: 'Server', hint: 'One system from Beszel' },
+  containers: { title: 'Busiest containers', hint: 'Across your servers' },
+} as const satisfies Record<HomeCardKind, { title: string; hint: string }>;
+
 export const HOME_CARDS_MAX = 24;
 
 const CARD_ROWS = 12;

@@ -18,7 +18,7 @@ import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { LinkedWaiting, Ticket } from '@visor/shared/types';
 
-import { chatKeyFor } from '~/server/chats/chat-key';
+import { stableKey } from '~/server/chats/chat-key';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import { turnFinished } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
@@ -224,7 +224,7 @@ type LinkedChatsOptions = {
 
 const handOffKey = (caller: LinkMember, request: LinkedChatRequest) =>
   request.idempotencyKey
-    ? chatKeyFor([caller.url, request.origin.key, request.idempotencyKey])
+    ? stableKey('chat', [caller.url, request.origin.key, request.idempotencyKey])
     : undefined;
 
 const briefFrom = (caller: LinkMember, { origin }: LinkedChatRequest) =>

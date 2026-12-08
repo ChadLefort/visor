@@ -3,10 +3,10 @@ import { FRAME_GRID, FRAME_PANEL } from '@visor/shared/frame/frame';
 import type { FrameLayout, FrameWeatherNow } from '@visor/shared/frame/frame';
 import { frameCondition } from '@visor/shared/frame/frame-conditions';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { useLayoutEffect, useRef, useState } from 'react';
 import type { FC, ReactNode, Ref } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
+import { useElementSize } from '~/web/shared/layout/useElementSize';
 import { useNow } from '~/web/shared/useNow';
 
 import { FrameIcon } from './FrameIcon';
@@ -17,33 +17,10 @@ const WIDTH = FRAME_GRID.columns * FRAME_GRID.cell;
 const HEIGHT = FRAME_GRID.rows * FRAME_GRID.cell;
 
 const useFit = () => {
-  const box = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0);
+  const [{ width, height }, box] = useElementSize();
 
-  useLayoutEffect(() => {
-    const node = box.current;
-
-    if (!node) return;
-
-    const read = () => {
-      const { width, height } = node.getBoundingClientRect();
-
-      // Less the frame's 6 px bezel each side.
-      setScale(Math.max(0, Math.min((width - 12) / WIDTH, (height - 12) / HEIGHT)));
-    };
-
-    read();
-
-    if (typeof ResizeObserver !== 'function') return;
-
-    const observer = new ResizeObserver(read);
-
-    observer.observe(node);
-
-    return () => observer.disconnect();
-  }, []);
-
-  return { box, scale };
+  // Less the frame's 6 px bezel each side.
+  return { box, scale: Math.max(0, Math.min((width - 12) / WIDTH, (height - 12) / HEIGHT)) };
 };
 
 export type AreaChip = { id: string; name: string; icon?: FrameIconName };

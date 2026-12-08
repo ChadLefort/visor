@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { callFlag, TOOL_NAMES } from '../tools/tool-catalog';
 import type { Message } from '../types';
+import { MAX_PARSE_LENGTH } from '../wire';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from './agent-access';
 
 const QuestionSchema = z.object({
@@ -26,7 +27,7 @@ export const PERMISSION_OPTIONS = [{ label: PERMISSION_ALLOW }, { label: PERMISS
 export const outsidePrompt = (asked: AskedQuestion): AskedQuestion =>
   asked.command ? { question: `${asked.question}\n\n${asked.command}`, options: [] } : asked;
 
-export const readAskedQuestion = (input: unknown): AskedQuestion | undefined => {
+const readAskedQuestion = (input: unknown): AskedQuestion | undefined => {
   const asked = QuestionSchema.safeParse(input);
 
   if (!asked.success) return undefined;
@@ -50,6 +51,16 @@ export const readAskedQuestion = (input: unknown): AskedQuestion | undefined => 
   return { question, options };
 };
 
+const parse = (text: string): unknown => {
+  if (text.length > MAX_PARSE_LENGTH) return undefined;
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
 // oxlint-disable-next-line visor/comments
 // Questions from other agents' transcripts carry no flag, and every one of them waits.
 export const askMode = ({
@@ -59,4 +70,32 @@ export const askMode = ({
   if (toolName !== TOOL_NAMES.ask) return undefined;
 
   return callFlag(toolArguments, 'waiting') === false ? 'replies' : 'waiting';
+};
+
+export type OpenQuestion = AskedQuestion & { id: string };
+
+export const openQuestion = (messages: readonly Message[]): OpenQuestion | undefined => {
+  const refused = new Set(
+    messages.flatMap((message) =>
+      askMode(message) && message.toolPhase === 'result' && message.error && message.toolCallId
+        ? [message.toolCallId]
+        : [],
+    ),
+  );
+
+  const call = messages.findLast(
+    // A background subagent's report doesn't answer the owner's question.
+    (message) =>
+      (message.role === 'user' && message.source !== 'agent') ||
+      (askMode(message) === 'waiting' &&
+        message.toolArguments !== undefined &&
+        !message.error &&
+        !refused.has(message.toolCallId ?? '')),
+  );
+
+  if (call?.role !== 'tool') return undefined;
+
+  const asked = readAskedQuestion(parse(call.toolArguments ?? ''));
+
+  return asked && { id: call.id, ...asked };
 };

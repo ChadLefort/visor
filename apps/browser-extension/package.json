@@ -6,11 +6,7 @@
   "scripts": {
     "build": "bun build.ts",
     "typecheck": "bun --check --tsconfig-override tsconfig.json",
-    "test": "cd ../.. && bun test apps/browser-extension/",
-    "check": "cd ../.. && bun run check",
-    "lint": "cd ../.. && bun run lint",
-    "format:spacing": "cd ../.. && bun run format:spacing",
-    "format": "cd ../.. && bun run format"
+    "test": "cd ../.. && bun test apps/browser-extension/"
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.6",

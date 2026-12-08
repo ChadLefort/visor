@@ -8,7 +8,7 @@ import {
 } from '@visor/ui/vim/dom';
 import { isEditable } from '@visor/ui/vim/keys';
 import type { MotionKey } from '@visor/ui/vim/motions';
-import { clamp, paneName, visible } from '@visor/ui/vim/regions';
+import { clamp, paneName, usable } from '@visor/ui/vim/regions';
 
 const CONTROL = 'button, a[href], select, [tabindex]:not([tabindex="-1"])';
 
@@ -32,9 +32,8 @@ const controlsOf = (bars: readonly Element[]) =>
     .flatMap((bar) => [...bar.querySelectorAll<HTMLElement>(CONTROL)])
     .filter(
       (control) =>
-        visible(control) &&
+        usable(control) &&
         bars.some((bar) => bar === vimKeyOwner(control)) &&
-        !control.matches(':disabled, [aria-disabled="true"]') &&
         !isEditable(control) &&
         !control.parentElement?.closest(CONTROL),
     );

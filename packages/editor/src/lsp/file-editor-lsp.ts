@@ -107,7 +107,7 @@ const mouseHover = hoverTooltip(async (view, pos) => {
 
   if (!hover?.contents) return null;
 
-  const dom = await renderDocs(view, plugin.docToHTML(hover.contents, 'markdown'));
+  const dom = renderDocs(view, plugin.docToHTML(hover.contents, 'markdown'));
 
   return {
     pos: hover.range ? plugin.fromPosition(hover.range.start) : pos,
@@ -195,7 +195,7 @@ export const showHover = async (view: EditorView) => {
 
   if (!hover?.contents) return 'Nothing to show about this';
 
-  const dom = await renderDocs(view, plugin.docToHTML(hover.contents, 'markdown'));
+  const dom = renderDocs(view, plugin.docToHTML(hover.contents, 'markdown'));
 
   if (stillAt(view, doc, pos)) {
     view.dispatch({ effects: setKeyHover.of({ pos, create: () => ({ dom }) }) });

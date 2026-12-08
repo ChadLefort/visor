@@ -8,8 +8,8 @@ import {
   KillProcessesResult,
   KillProcessesSelectStep,
 } from './KillProcessesViews';
+import { useBackKeyboard } from './useBackKeyboard';
 import { useKillProcessesController } from './useKillProcessesController';
-import { useKillProcessesKeyboard } from './useKillProcessesKeyboard';
 
 type KillProcessesProps = {
   onBack: () => void;
@@ -25,7 +25,7 @@ export const KillProcesses = ({ onBack }: KillProcessesProps) => {
   const { step, selectedPid, result, selectPid, confirmKill } = useKillProcessesController();
   const noProcesses = !loading && processes.length === 0;
 
-  useKillProcessesKeyboard(step === 'result' || noProcesses || Boolean(error), onBack);
+  useBackKeyboard(step === 'result' || noProcesses || Boolean(error), onBack);
 
   if (loading) return <PaneLoader label="Scanning for processes..." />;
 

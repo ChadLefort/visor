@@ -1,6 +1,3 @@
-import { PANE_REFUSAL_STATUS } from '@visor/shared/browser/browser-pane-refusal';
-import { PANE_OPERATIONS } from '@visor/shared/browser/browser-pane-relay';
-import type { PaneOperation } from '@visor/shared/browser/browser-pane-relay';
 import { objectKeys } from '@visor/shared/object-keys';
 import { Hono } from 'hono';
 import type * as z from 'zod/mini';
@@ -10,6 +7,9 @@ import { linked } from '~/server/link/middleware';
 import type { LinkedEnv } from '~/server/link/middleware';
 
 import type { LentPanes } from './host';
+import { PANE_REFUSAL_STATUS } from './pane-refusal';
+import { PANE_OPERATIONS } from './pane-relay';
+import type { PaneOperation } from './pane-relay';
 
 const BODY_LIMIT = Math.max(...Object.values(PANE_OPERATIONS).map((operation) => operation.limit));
 

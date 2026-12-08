@@ -9,7 +9,7 @@ import {
 } from '@visor/shared/agents/council-progress';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/types';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -17,7 +17,7 @@ import { Check, ChevronRight, CircleDashed, Ellipsis, LoaderCircle, Square, X } 
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { ProgressSection } from '~/web/conversation/ProgressSection';
 import { AgentRuntime, AgentSheet } from '~/web/runs/agents/AgentSheet';

@@ -1,6 +1,6 @@
-# Cloudflare Pages headers. Astro names its built scripts, styles, fonts and images by content hash
-# under /_astro/, and the docs' under /docs/_astro/, so they cache for a year; pages revalidate, so a deploy shows at once. Pages joins
-# every matching rule, so /_astro/* drops the pages' Cache-Control first.
+# Cloudflare Workers static-assets headers. Astro names its built scripts, styles, fonts and images by
+# content hash under /_astro/, so they cache for a year; pages revalidate, so a deploy shows at once.
+# Every matching rule applies, so /_astro/* drops the pages' Cache-Control first.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -12,10 +12,6 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /_astro/*
-  ! Cache-Control
-  Cache-Control: public, max-age=31536000, immutable
-
-/docs/_astro/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 

@@ -1,9 +1,12 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { Readable } from 'node:stream';
 import { parseArgs } from 'node:util';
 
 import { AGENT_CLIS } from '@visor/shared/terminal/terminals';
+import { DEMO_IDLE, demoBannerPattern } from '@visor/testing/demo/demo-output';
 import * as z from 'zod/mini';
 
 import { ROOT } from '../repo';
@@ -13,12 +16,11 @@ import { planShards } from './ios-ui-shards';
 import {
   appWarnings,
   bootFully,
-  IOS,
   keptDerivedData,
-  pinnedRuntime,
+  requirePinnedRuntime,
   simctl,
-  SIMULATOR_DEVICE,
-  SIMULATOR_RUNTIME_BUILD,
+  withSimulators,
+  xcodebuildArgs,
   xcodeEnv,
 } from './xcode';
 
@@ -44,17 +46,12 @@ const own = <Spawned extends Child>(child: Spawned) => {
 };
 
 const eachLine = async (stream: ReadableStream<Uint8Array>, onLine: (line: string) => void) => {
-  const decoder = new TextDecoder();
-  let pending = '';
-
-  for await (const chunk of stream) {
-    const lines = (pending + decoder.decode(chunk, { stream: true })).split('\n');
-
-    pending = lines.pop() ?? '';
-    lines.forEach(onLine);
+  for await (const line of createInterface({
+    input: Readable.from(stream),
+    crlfDelay: Infinity,
+  })) {
+    onLine(line);
   }
-
-  if (pending) onLine(pending);
 };
 
 const xcodebuild = async (
@@ -96,19 +93,13 @@ const build = async () => {
   for (const name of xctestruns()) rmSync(join(PRODUCTS, name));
 
   const built = await xcodebuild(
-    [
-      'build-for-testing',
-      '-project',
-      `${IOS}/Visor.xcodeproj`,
-      '-scheme',
-      'Visor',
-      '-onlyUsePackageVersionsFromResolvedFile',
+    xcodebuildArgs('build-for-testing', 'Visor', [
       '-destination',
       'generic/platform=iOS Simulator',
       '-derivedDataPath',
       DERIVED,
       'ARCHS=arm64',
-    ],
+    ]),
     {},
     /error:|\*\* .+ \*\*/,
     '',
@@ -251,9 +242,9 @@ const startDemo = async (
 
   const watch = (line: string) => {
     log.push(line);
-    origin ??= /^Visor demo: (http:\S+)$/.exec(line)?.[1];
+    origin ??= demoBannerPattern().exec(line)?.groups?.origin;
 
-    if (line === 'Visor demo is idle.' && origin) idle.resolve(origin);
+    if (line === DEMO_IDLE && origin) idle.resolve(origin);
   };
 
   void eachLine(child.stdout, watch);
@@ -275,18 +266,6 @@ const startDemo = async (
   } finally {
     clearTimeout(timer);
   }
-};
-
-const pinned = () => {
-  const runtime = pinnedRuntime();
-
-  if (!runtime) {
-    throw new Error(
-      `The UI tests run on iOS 27.2 (${SIMULATOR_RUNTIME_BUILD}), which this Mac doesn't have. Add it in Xcode's Components settings.`,
-    );
-  }
-
-  return runtime.identifier;
 };
 
 const bootSimulators = (devices: readonly string[]) => {
@@ -443,19 +422,14 @@ const { values } = parseArgs({
 
 const shards = planShards(values.only, SHARDS);
 const scratch = mkdtempSync(join(tmpdir(), 'visor-ios-ui-'));
-const devices: string[] = [];
 let cleaning: Promise<void> | undefined;
 
 const cleanUp = () => {
   cleaning ??= (async () => {
     for (const child of children) child.kill('SIGTERM');
 
-    try {
-      if (devices.length) simctl(['delete', ...devices]);
-    } finally {
-      await Promise.all(children.map((child) => child.exited));
-      rmSync(scratch, { recursive: true, force: true });
-    }
+    await Promise.all(children.map((child) => child.exited));
+    rmSync(scratch, { recursive: true, force: true });
   })();
 
   return cleaning;
@@ -468,6 +442,8 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
 }
 
 try {
+  const runtime = requirePinnedRuntime('The UI tests run');
+
   await linkGhostty();
   rmSync(RESULTS, { recursive: true, force: true });
 
@@ -493,24 +469,18 @@ try {
     ),
   ]);
 
-  const runtime = pinned();
+  const runs = await withSimulators(
+    started.map((_, index) => `Visor UI tests ${process.pid} ${index + 1}`),
+    runtime.identifier,
+    async (devices) => {
+      bootSimulators(devices);
 
-  const placed = started.map((run, index) => {
-    const device = simctl([
-      'create',
-      `Visor UI tests ${process.pid} ${index + 1}`,
-      SIMULATOR_DEVICE,
-      runtime,
-    ]);
-
-    devices.push(device);
-
-    return { ...run, xctestrun, device };
-  });
-
-  bootSimulators(devices);
-
-  const runs = await Promise.all(placed.map(test));
+      return Promise.all(
+        started.map((run, index) => test({ ...run, xctestrun, device: devices[index] })),
+      );
+    },
+    cleanUp,
+  );
 
   process.exitCode = report(runs);
   keepResults(runs.map(({ bundle }) => bundle));

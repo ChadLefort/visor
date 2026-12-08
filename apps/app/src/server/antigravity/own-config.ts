@@ -1,12 +1,11 @@
 import { readFile, realpath } from 'node:fs/promises';
 
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 import { AGENT_MCP_SERVER } from '@visor/shared/tools/agent-mcp';
 import { applyEdits, modify, parse } from 'jsonc-parser';
 import type { ParseError } from 'jsonc-parser';
 import * as z from 'zod';
-
-import { writeFileAtomic } from '~/server/files/write-atomic';
 
 const ConfigSchema = z.object({
   mcpServers: z.record(z.string(), z.object({ serverUrl: z.optional(z.string()) }).catch({})),

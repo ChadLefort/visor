@@ -3,7 +3,6 @@ import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import type { Context } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -24,6 +23,7 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { createSettingsRepository } from '~/server/settings/repository';
 
 import { CAKE, MAC } from './link.fixture';
+import type { PaneSeen } from './pane-check';
 import { fakePane } from './pane.fixture';
 
 const SITE = 'https://example.com/form';

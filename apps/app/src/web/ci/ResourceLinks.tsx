@@ -1,9 +1,9 @@
 import type { Ticket } from '@visor/shared/types';
-import { Button, CopyButton } from '@visor/ui/controls/controls';
+import { CopyButton } from '@visor/ui/controls/controls';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Container, ExternalLink, Smartphone } from 'lucide-react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { isGithubUrl } from '~/web/github/links';
 

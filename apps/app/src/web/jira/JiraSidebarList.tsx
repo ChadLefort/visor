@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import type { WorkStage } from '@visor/shared/github/work-stage';
+import { statusStage } from '@visor/shared/jira/jira-boards';
 import { boardStage, boardStatusNames, JIRA_END_STAGES } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira/jira-panel';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
@@ -16,7 +17,6 @@ import { SidebarListSkeleton } from '~/web/shell/SidebarListSkeleton';
 
 import { usePendingIssueChanges } from './issue-changes';
 import { JiraStatus } from './JiraStatus';
-import { statusStage } from './status';
 import { useBoardIssuesOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';
 import './assets/status.css';
@@ -158,7 +158,7 @@ export const JiraSidebarList: FC<JiraSidebarListProps> = ({ handoffs, onNavigate
         />
       </SidebarSearch>
       <div className="sidebar-content">
-        <div className="ticket-heading">
+        <div className="ticket-heading" data-list-heading>
           <span className="nav-heading">
             My tickets <span className="subtle-count">{visible.length}</span>
           </span>

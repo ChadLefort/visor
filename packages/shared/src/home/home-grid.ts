@@ -1,4 +1,5 @@
 // Kept separate from frame-layout so Home does not pull frame modules into its bundle.
+import { freeSpot, overlaps } from '../grid/grid';
 import { HOME_GRID } from './home-cards';
 import type { StoredHomeCard } from './home-cards';
 
@@ -69,28 +70,8 @@ export const clampHomeBox = ({ x, y, w, h }: HomeBox): HomeBox => {
   };
 };
 
-export const overlaps = (a: HomeBox, b: HomeBox) =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
-export const overlappingHomeCards = (cards: readonly PlacedHomeCard[]) =>
-  new Set(
-    cards.flatMap((card) =>
-      cards.some((other) => other.id !== card.id && overlaps(card, other)) ? [card.id] : [],
-    ),
-  );
-
 const atOrAfter = (spot: Spot, from: Spot) =>
   spot.y > from.y || (spot.y === from.y && spot.x >= from.x);
-
-const scan = (cards: readonly HomeBox[], { w, h }: Size, from: Spot) => {
-  for (let y = from.y; y + h <= HOME_GRID.rows; y++) {
-    for (let x = y === from.y ? from.x : 0; x + w <= HOME_GRID.columns; x++) {
-      if (!cards.some((card) => overlaps(card, { x, y, w, h }))) return { x, y };
-    }
-  }
-
-  return undefined;
-};
 
 export const findSpot = (cards: readonly HomeBox[], size: Size, from: Spot = { x: 0, y: 0 }) => {
   const fits = {
@@ -99,8 +80,8 @@ export const findSpot = (cards: readonly HomeBox[], size: Size, from: Spot = { x
   };
 
   return (
-    scan(cards, fits, from) ??
-    scan(cards, fits, { x: 0, y: 0 }) ?? { x: 0, y: HOME_GRID.rows - fits.h }
+    freeSpot(cards, fits, HOME_GRID, from) ??
+    freeSpot(cards, fits, HOME_GRID, { x: 0, y: 0 }) ?? { x: 0, y: HOME_GRID.rows - fits.h }
   );
 };
 

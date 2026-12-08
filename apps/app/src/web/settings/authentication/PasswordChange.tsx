@@ -6,14 +6,13 @@ import {
   PASSWORD_MIN_LENGTH,
 } from '@visor/shared/auth/auth';
 import { docsUrl } from '@visor/shared/site';
-import { Button } from '@visor/ui/controls/controls';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
 import type { FC } from 'react';
-import { Form } from 'react-aria-components';
+import { Button, Form } from 'react-aria-components';
 
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
-import { HelpTip } from '~/web/shared/HelpTip';
+import { HelpTip } from '~/web/settings/HelpTip';
 
 import { isNewOwnerPassword } from './authentication';
 

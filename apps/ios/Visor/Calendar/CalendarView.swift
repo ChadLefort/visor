@@ -3,12 +3,12 @@ import VisorKit
 
 struct CalendarView: View {
   @Environment(AppModel.self) private var app
-  @AppStorage(AppPreferences.calendarScope) private var savedScope = CalendarScope.month
+  @AppStorage(CalendarSettings.scope) private var savedScope = CalendarSettings.defaultScope
   // oxlint-disable-next-line visor/comments
   // A change to an AppStorage value lands outside withAnimation's transaction, so the zoom runs on a copy.
   @State private var scope: CalendarScope
   @State private var window: DateInterval
-  @AppStorage(AppPreferences.calendarHidden) private var hiddenKeys = ""
+  @AppStorage(CalendarSettings.hidden) private var hiddenKeys = ""
   @State private var reading = Resource<CalendarRead>()
   @State private var planned = Resource<[PlannedItem]>()
   @State private var days = CalendarDays()
@@ -29,7 +29,9 @@ struct CalendarView: View {
   private static let zooming = Animation.spring(response: 0.42, dampingFraction: 0.86)
 
   init() {
-    let scope = UserDefaults.standard.string(forKey: AppPreferences.calendarScope).flatMap(CalendarScope.init) ?? .month
+    let scope =
+      UserDefaults.standard.string(forKey: CalendarSettings.scope).flatMap(CalendarScope.init)
+      ?? CalendarSettings.defaultScope
 
     _scope = State(initialValue: scope)
     _window = State(initialValue: scope.window(around: .now))

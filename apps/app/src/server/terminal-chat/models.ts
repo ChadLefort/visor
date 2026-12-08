@@ -5,6 +5,7 @@ import type { TerminalChatHarness, TerminalChatModel } from '@visor/shared/termi
 import { LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { capture } from '~/server/processes/capture';
 import { which } from '~/server/setup/search-path';
 
 import { parseOpenCodeModelState } from './adapters/opencode';
@@ -123,15 +124,12 @@ const runCliModels = async (command: string): Promise<string> => {
 
   if (!bin) return '';
 
-  const proc = Bun.spawn([bin, 'models'], {
-    stdout: 'pipe',
+  const result = await capture([bin, 'models'], {
     stderr: 'ignore',
     timeout: CLI_MODELS_TIMEOUT_MS,
   });
 
-  const [output, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
-
-  return code === 0 ? output : '';
+  return result.ok ? result.stdout : '';
 };
 
 export const parseOpenCodeModelsOutput = (output: string): TerminalChatModel[] =>
@@ -229,23 +227,23 @@ const resolveActiveModels = (
   return { models, model };
 };
 
+type PiModel = TerminalChatModel & { contextWindow?: number };
+
 export type TerminalModelCatalogOptions = {
   runAgyModels?: () => Promise<string>;
   runOpenCodeModels?: () => Promise<string>;
-  piModels?: () => Promise<TerminalChatModel[]>;
+  piModels?: () => Promise<PiModel[]>;
   ttlMs?: number;
   failureTtlMs?: number;
-};
-
-type CacheEntry = {
-  models: TerminalChatModel[];
-  expiresAt: number;
 };
 
 type FetchResult = {
   models: TerminalChatModel[];
   discovered: boolean;
+  windows?: ReadonlyMap<string, number>;
 };
+
+type CacheEntry = Omit<FetchResult, 'discovered'> & { expiresAt: number };
 
 const fallbackFor = (harness: TerminalChatHarness): TerminalChatModel[] => {
   switch (harness) {
@@ -280,9 +278,17 @@ const fetchHarnessModels = async (
         : { models: [...ANTIGRAVITY_FALLBACK_MODELS], discovered: false };
     }
     case 'pi': {
-      const models = (await sources.piModels?.().catch(() => [])) ?? [];
+      const listed = (await sources.piModels?.().catch(() => [])) ?? [];
 
-      return { models, discovered: models.length > 0 };
+      return {
+        models: listed.map(({ id, label }) => ({ id, label })),
+        discovered: listed.length > 0,
+        windows: new Map(
+          listed.flatMap(({ id, contextWindow }) =>
+            contextWindow ? [[id, contextWindow] as const] : [],
+          ),
+        ),
+      };
     }
     case 'opencode': {
       const cliModels = parseOpenCodeModelsOutput(
@@ -323,7 +329,11 @@ export const createTerminalModelCatalog = ({
         .then((result) => {
           const entryTtl = result.discovered ? ttlMs : Math.min(ttlMs, failureTtlMs);
 
-          cache.set(harness, { models: result.models, expiresAt: Date.now() + entryTtl });
+          cache.set(harness, {
+            models: result.models,
+            windows: result.windows,
+            expiresAt: Date.now() + entryTtl,
+          });
 
           return result;
         })
@@ -338,7 +348,13 @@ export const createTerminalModelCatalog = ({
     return resolveActiveModels(cached?.models ?? fallbackFor(harness), activeModel);
   };
 
-  return { peek };
+  // oxlint-disable-next-line visor/comments -- only Pi's catalog lists context windows
+  // Pi's catalog records each model's window; the other CLIs' windows are guessed from the name.
+  const contextWindow = (harness: TerminalChatHarness, model: string | undefined) =>
+    (model === undefined ? undefined : cache.get(harness)?.windows?.get(model)) ??
+    contextWindowOf(harness, model);
+
+  return { peek, contextWindow };
 };
 
 export type TerminalModelCatalog = ReturnType<typeof createTerminalModelCatalog>;

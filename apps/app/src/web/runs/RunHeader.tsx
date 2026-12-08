@@ -29,7 +29,7 @@ export const RunHeader = ({ ticket }: { ticket: Ticket }) => {
 
   return (
     <>
-      <header className="run-header" {...runHeaderProps} {...jump}>
+      <header className="run-header" data-run-shape="header" {...runHeaderProps} {...jump}>
         <div className="run-heading-row">
           <h1 title={ticket.summary} data-run-title={ticket.key}>
             {ticket.summary}

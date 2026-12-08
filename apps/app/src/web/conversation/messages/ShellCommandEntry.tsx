@@ -1,6 +1,6 @@
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
-import { Button } from '@visor/ui/controls/controls';
 import { toast } from '@visor/ui/toasts/toast';
+import { Button } from 'react-aria-components';
 
 import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
 

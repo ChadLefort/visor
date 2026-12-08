@@ -1,9 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { SplitSchema } from '@visor/shared/workflow/orchestration';
 import type { CombineRuns, Split, SplitLine } from '@visor/shared/workflow/orchestration';
-import { ApiError, call, post, ticketPath } from '@visor/ui/api';
-import * as z from 'zod/mini';
+import { ApiError, call } from '@visor/ui/api';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { snapshotKey } from '~/web/data/query-keys';
@@ -30,8 +28,6 @@ export const useSaveSplit = (key: string) =>
     onSuccess: useShowSplit(key),
   });
 
-const StartedSchema = z.object({ split: z.optional(SplitSchema) });
-
 const isStale = (error: unknown) => error instanceof ApiError && error.code === 'stale';
 
 /**
@@ -44,7 +40,7 @@ export const useStartSplit = (key: string) => {
   return useMutation({
     retry: false,
     mutationFn: (lines: SplitLine[]) =>
-      post(`${ticketPath(key)}/split/start`, StartedSchema, { lines }),
+      call(conversation.split.start.$post({ ...keyed(key), json: { lines } })),
     onSuccess: useShowSplit(key),
     onError: (error) => {
       if (isStale(error)) void client.invalidateQueries({ queryKey: snapshotKey(key) });
@@ -58,7 +54,7 @@ export const useMoveRun = (key: string) =>
   useMutation({
     retry: false,
     mutationFn: ({ run, instance }: { run: string; instance: string }) =>
-      post(`${ticketPath(key)}/runs/${encodeURIComponent(run)}/move`, StartedSchema, { instance }),
+      call(conversation.runs[':run'].move.$post({ param: { key, run }, json: { instance } })),
     onSuccess: useShowSplit(key),
   });
 
@@ -73,15 +69,13 @@ export const useStopRun = (key: string) =>
 export const useCarryOnRun = (key: string) =>
   useMutation({
     mutationFn: ({ run, stage }: { run: string; stage: string }) =>
-      post(`${ticketPath(key)}/runs/${encodeURIComponent(run)}/carry-on`, StartedSchema, {
-        stage,
-      }),
+      call(conversation.runs[':run']['carry-on'].$post({ param: { key, run }, json: { stage } })),
     onSuccess: useShowSplit(key),
   });
 
 export const useCombineRuns = (key: string) =>
   useMutation({
     mutationFn: (input: CombineRuns) =>
-      post(`${ticketPath(key)}/split/combine`, StartedSchema, input),
+      call(conversation.split.combine.$post({ ...keyed(key), json: input })),
     onSuccess: useShowSplit(key),
   });

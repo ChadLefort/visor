@@ -1,7 +1,7 @@
-import { Button } from '@visor/ui/controls/controls';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { ChevronLeft } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useRememberedHeights } from '~/web/shared/remembered-heights';
 

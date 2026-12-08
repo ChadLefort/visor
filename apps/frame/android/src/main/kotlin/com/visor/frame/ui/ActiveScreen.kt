@@ -18,6 +18,7 @@ import com.visor.frame.logic.Packing
 import com.visor.frame.generated.FrameCardRules
 import com.visor.frame.generated.FrameIcons
 import com.visor.frame.generated.FrameLayoutContract
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.data.TabLayout
 import com.visor.frame.logic.CardSizes
 import com.visor.frame.logic.Formats
@@ -666,7 +667,7 @@ class ActiveScreen(
   }
 
   fun renderNotice(now: Long) {
-    val current = store.notice?.takeIf { now - it.at < Store.NOTICE_MS }
+    val current = store.notice?.takeIf { now - it.at < FrameWire.NOTICE_MS }
     notice.say(current?.text)
     notice.shown(current != null)
   }

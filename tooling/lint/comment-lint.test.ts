@@ -291,7 +291,11 @@ test('skips generated files and ignored paths', async () => {
 
   expect(await checkFileComments('packages/shared/src/gen.ts', generated, null)).toEqual([]);
   expect(
-    await checkFileComments('apps/app/src/routeTree.gen.ts', '// comment\nexport {};\n', null),
+    await checkFileComments(
+      'apps/app/src/server/database/migrations/embedded.ts',
+      '// comment\nexport {};\n',
+      null,
+    ),
   ).toEqual([]);
 });
 

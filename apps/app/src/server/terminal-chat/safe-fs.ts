@@ -1,4 +1,4 @@
-import { lstat, open, realpath } from 'node:fs/promises';
+import { lstat, realpath, stat } from 'node:fs/promises';
 
 import { contains } from '@visor/shared/profile/paths.node';
 
@@ -37,52 +37,33 @@ export const assertSafeTranscriptFile = async (
   };
 };
 
+// oxlint-disable-next-line visor/comments -- Bun.file's behavior for a missing file
+// Bun.file reads a missing file as empty, so the size comes from stat, which throws ENOENT.
+const readBytes = async (filePath: string, start: number, end: number) => {
+  const bytes = await Bun.file(filePath).slice(start, end).bytes();
+
+  return { text: Buffer.from(bytes).toString('utf8'), offset: start + bytes.length };
+};
+
 export const readBoundedTail = async (filePath: string, maxBytes = DEFAULT_MAX_BYTES) => {
-  const handle = await open(filePath, 'r');
+  const { size } = await stat(filePath);
+  const start = Math.max(size - maxBytes, 0);
+  const { text, offset } = await readBytes(filePath, start, size);
 
-  try {
-    const { size } = await handle.stat();
+  if (start === 0) return { text, offset, truncated: false };
 
-    if (size === 0) return { text: '', offset: 0, truncated: false };
+  const newline = text.indexOf('\n');
 
-    const truncated = size > maxBytes;
-    const start = truncated ? size - maxBytes : 0;
-    const length = size - start;
-    const buffer = Buffer.allocUnsafe(length);
-    const { bytesRead } = await handle.read(buffer, 0, length, start);
-    const decoded = buffer.subarray(0, bytesRead).toString('utf8');
-
-    if (!truncated) return { text: decoded, offset: start + bytesRead, truncated: false };
-
-    const newline = decoded.indexOf('\n');
-    const text = newline === -1 ? '' : decoded.slice(newline + 1);
-
-    return { text, offset: start + bytesRead, truncated: true };
-  } finally {
-    await handle.close();
-  }
+  return { text: newline === -1 ? '' : text.slice(newline + 1), offset, truncated: true };
 };
 
 export const readRange = async (filePath: string, offset: number, maxBytes = DEFAULT_MAX_BYTES) => {
-  const handle = await open(filePath, 'r');
+  const { size } = await stat(filePath);
 
-  try {
-    const { size } = await handle.stat();
+  if (size < offset) return { text: '', offset: size, reset: true };
 
-    if (size < offset) return { text: '', offset: size, reset: true };
-
-    if (size === offset) return { text: '', offset, reset: false };
-
-    const length = Math.min(size - offset, maxBytes);
-    const buffer = Buffer.allocUnsafe(length);
-    const { bytesRead } = await handle.read(buffer, 0, length, offset);
-
-    return {
-      text: buffer.subarray(0, bytesRead).toString('utf8'),
-      offset: offset + bytesRead,
-      reset: false,
-    };
-  } finally {
-    await handle.close();
-  }
+  return {
+    ...(await readBytes(filePath, offset, Math.min(size, offset + maxBytes))),
+    reset: false,
+  };
 };

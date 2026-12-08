@@ -22,7 +22,9 @@ type PngOptions = {
   background?: string;
 };
 
-const chunk = (type: string, data: Uint8Array) => {
+export const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+export const pngChunk = (type: string, data: Uint8Array) => {
   const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
   const frame = Buffer.alloc(body.length + 8);
 
@@ -124,10 +126,10 @@ export const mascotPng = ({
 
   return new Uint8Array(
     Buffer.concat([
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      chunk('IHDR', header),
-      chunk('IDAT', deflateSync(rows)),
-      chunk('IEND', new Uint8Array()),
+      PNG_SIGNATURE,
+      pngChunk('IHDR', header),
+      pngChunk('IDAT', deflateSync(rows)),
+      pngChunk('IEND', new Uint8Array()),
     ]),
   );
 };

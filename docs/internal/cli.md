@@ -20,7 +20,7 @@ The app queries `visor capabilities` instead of checking which CLI is installed,
 - The app checks `version` first. Other versions resolve as `unsupported`, and errors or help text resolve as `missing`; either disables everything beyond the managed protocol.
 - `runVisor` auto-adds `workspaces`, `environment-check`, `skills`, and `deploy` (when the entry defines `deployJson`). Entries declare extra capabilities like `phone` ([phone mode](managed-protocol.md#phone-mode)).
 - `cli.name` is optional (single plain line, max 32 chars; invalid values are dropped). Unknown capabilities are ignored.
-- The backend probes once per binary path, size, and mtime (`apps/app/src/server/cli/capabilities.ts`), with a 5 s timeout and no caching on failure. `/api/tools` passes the result to the web, where `useCliOffers` gates the Deploy tab.
+- The backend probes once per binary path, size, and mtime (`apps/app/src/server/cli/capabilities.ts`), with a 5 s timeout and no caching on failure. `/api/tools` passes the result to the web, where `useDeploys` (`apps/app/src/web/github/GithubView.tsx`) shows the Deploy tab only when the CLI offers `deploy`.
 
 ### Using your own visor
 

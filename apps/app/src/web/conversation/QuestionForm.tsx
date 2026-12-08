@@ -1,11 +1,12 @@
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
-import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { ArrowUp, Check, MessageCircleQuestion, ShieldAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, ReactNode } from 'react';
 import {
+  Button,
   CheckboxButton,
   CheckboxField,
   Form,
@@ -15,7 +16,7 @@ import {
 } from 'react-aria-components';
 
 import './assets/question.css';
-import '~/web/settings/assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 
 type QuestionFormItem = {
   question: string;
@@ -248,8 +249,8 @@ const QuestionOptions: FC<QuestionOptionsProps> = ({
           isDisabled={disabled}
           onChange={() => onToggle(index)}
         >
-          <CheckboxButton className="question-option settings-checkbox">
-            <span className="settings-check-indicator" aria-hidden="true">
+          <CheckboxButton className="question-option checkbox">
+            <span className="checkbox-indicator" aria-hidden="true">
               <Check size={14} />
             </span>
             <OptionBody number={index + 1} option={option} />

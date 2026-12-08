@@ -12,6 +12,9 @@ import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { BACKEND_PORT, DEMO_PORT } from '@visor/shared/network';
+import { accountLookupCommand, parseAccount } from '@visor/shared/profile/os-account.node';
+
 /**
  * Tests run against a home, config and tools of their own. A test process starts from an
  * environment of its own too: `forgetOwnerEnvironment` keeps only what a run needs (`KEPT`), so
@@ -106,23 +109,20 @@ const isStandIn = (path: string) => {
 
 const accountHome = () => {
   const uid = process.getuid?.();
+  const platform = process.platform === 'darwin' ? 'darwin' : 'linux';
 
-  const command =
-    process.platform === 'darwin'
-      ? ['/usr/bin/dscacheutil', '-q', 'user', '-a', 'uid', String(uid)]
-      : ['getent', 'passwd', String(uid)];
+  if (uid !== undefined) {
+    try {
+      const { stdout } = Bun.spawnSync(accountLookupCommand(platform, uid), {
+        env: { LC_ALL: 'C' },
+      });
 
-  try {
-    const output = Bun.spawnSync(command, { env: { LC_ALL: 'C' } }).stdout.toString();
+      const home = parseAccount(platform, stdout.toString(), uid)?.home;
 
-    const home =
-      process.platform === 'darwin'
-        ? /^dir: (.+)$/m.exec(output)?.[1]
-        : output.trim().split(':')[5];
-
-    if (home) return canonical(home);
-  } catch {
-    // Fall back to userInfo().homedir below when the OS lookup fails.
+      if (home) return canonical(home);
+    } catch {
+      // Fall back to userInfo().homedir below when the OS lookup fails.
+    }
   }
 
   return canonical(userInfo().homedir);
@@ -203,9 +203,7 @@ const spawnProblems = (command: readonly string[], env: Env, realHome: string, c
 
 const LOOPBACK = /^(?:localhost|127(?:\.\d{1,3}){3}|::1|\[::1\]|0\.0\.0\.0|.+\.localhost)$/i;
 
-// The owner's own Visor answers on these on loopback: BACKEND_PORT and DEMO_PORT in
-// apps/app/src/lib/ports.server.ts, which the guard sits below.
-const OWNER_PORTS: Record<number, string> = { 3141: 'backend', 3142: 'demo' };
+const OWNER_PORTS: Record<number, string> = { [BACKEND_PORT]: 'backend', [DEMO_PORT]: 'demo' };
 
 type Target = { unix: string } | { host: string; port: number };
 

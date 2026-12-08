@@ -1,5 +1,5 @@
-import { Button } from '@visor/ui/controls/controls';
 import {
+  Button,
   Dialog,
   DialogTrigger,
   ListBox,

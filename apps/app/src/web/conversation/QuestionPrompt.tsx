@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { OpenQuestion } from '@visor/shared/agents/ask-question';
 import { call } from '@visor/ui/api';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -7,7 +8,6 @@ import { useSession } from '~/web/auth/queries';
 import { conversation, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 
-import type { Question } from './presentation';
 import { QuestionForm } from './QuestionForm';
 
 const useAnswer = (ticketKey: string, onSent?: () => void) => {
@@ -48,7 +48,7 @@ export const QuestionPrompt = ({
   onSent,
 }: {
   ticketKey: string;
-  question: Question;
+  question: OpenQuestion;
   children?: ReactNode;
   onSent?: () => void;
 }) => {

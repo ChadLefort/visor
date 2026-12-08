@@ -11,6 +11,7 @@ import {
 import type { AnyRootRoute, AnyRoute } from '@tanstack/react-router';
 import { act, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard as dashboardFixture } from '@visor/shared/home/dashboard.fixture';
 import {
   renderComponent,
   restoreAfterTest,
@@ -22,7 +23,6 @@ import type { ReactElement } from 'react';
 
 import type { DesktopBrowserBridge } from '~/desktop/interactions';
 import { DASHBOARD_KEY, NEEDS_KEY } from '~/web/data/query-keys';
-import { dashboard as dashboardFixture } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { forgetRememberedSearch } from '~/web/router/remembered-search';
 import { forgetClocks } from '~/web/shared/useNow';

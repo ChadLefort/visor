@@ -454,3 +454,54 @@ it('names each ticket’s stages from its own workflow, and the default’s once
     await harness.close(BACKGROUND_CONTEXT);
   }
 });
+
+it('sends a Jira document description as Markdown, with the document it came from', async () => {
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry: createRegistry() },
+    BACKGROUND_CONTEXT,
+  );
+
+  try {
+    const conversation = await harness.createConversation(
+      { ownership: { kind: 'ownerless' } },
+      BACKGROUND_CONTEXT,
+    );
+
+    const document = JSON.stringify({
+      type: 'doc',
+      version: 1,
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Fix the *login* page' }] }],
+    });
+
+    const at = '2026-11-07T00:00:00.000Z';
+
+    await conversation.commit(async (tx) => {
+      (await tx.doc(ItemDoc, conversation.id)).item = {
+        key: 'PROJ-2',
+        source: 'jira',
+        kind: 'coding',
+        summary: 'Fixture',
+        description: document,
+        conversationId: conversation.id,
+        mode: 'manual',
+        status: 'running',
+        stage: 'research',
+        results: [],
+        createdAt: at,
+        updatedAt: at,
+        owner: FIXTURE_OWNER,
+      };
+    }, BACKGROUND_CONTEXT);
+
+    const ticket = await harness.commit(
+      (tx) => readTicket(tx, conversation.id, defaultOnly),
+      BACKGROUND_CONTEXT,
+    );
+
+    expect(ticket.description).toBe(String.raw`Fix the \*login\* page`);
+    expect(ticket.descriptionDocument).toBe(document);
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+  }
+});

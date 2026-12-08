@@ -1,7 +1,7 @@
 import type { GitAction, GitPreview } from '@visor/shared/git/git';
-import { Button } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { actionVerb, insteadOf } from './action-names';
 import type { GitActions } from './git-actions';

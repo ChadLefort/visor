@@ -107,7 +107,7 @@
   font-weight: 600;
 }
 
-.calendar-filter-source[data-indeterminate] .settings-check-indicator {
+.calendar-filter-source[data-indeterminate] .checkbox-indicator {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);

@@ -52,10 +52,12 @@ export const weatherCondition = (condition: string) => ({
   words: weatherWords(condition),
 });
 
+export const HOME_WEATHER_KEY = ['home-weather'] as const;
+
 /** The server reads Home Assistant at most every ten minutes, so Home asks no more often. */
 export const useHomeWeather = (connected: boolean) =>
   useQuery({
-    queryKey: ['home-weather'],
+    queryKey: HOME_WEATHER_KEY,
     queryFn: ({ signal }) =>
       call(api['home-assistant'].weather.$get(undefined, { init: { signal } })),
     select: (data) => data.weather,

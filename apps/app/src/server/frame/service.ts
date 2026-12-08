@@ -40,15 +40,16 @@ import type { FrameServers } from '@visor/shared/frame/frame-servers';
 import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkMember } from '@visor/shared/link/link';
-import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import { dayOf, dayStart } from '@visor/shared/needs-you/needs-you-calendar';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Message, Ticket } from '@visor/shared/types';
 
-import { createPromiseCache } from '~/server/cache/promises';
+import { createPromiseCache, within } from '~/server/cache/promises';
+import { aroundToday } from '~/server/calendar/sources';
 import { clip } from '~/server/chats/text';
 import type { SecretRows } from '~/server/database/secret-rows';
 import { createAnswerCache } from '~/server/needs/answers';
+import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 
 import { createFrameActions } from './actions';
 import type { FrameOperations } from './actions';
@@ -71,7 +72,14 @@ import { createFramePresence } from './presence';
 import type { FramePresence } from './presence';
 import { createFrameSettings } from './settings';
 import type { FrameSettingsStore } from './settings';
-import { buildToday, frameChat, frameNeeds, linkedChatOf, unlistedTodoLinks } from './today';
+import {
+  buildToday,
+  frameChat,
+  frameNeeds,
+  isLinkedChatKey,
+  linkedChatOf,
+  unlistedTodoLinks,
+} from './today';
 
 const logger = getLogger(['visor', 'frame']);
 
@@ -172,22 +180,27 @@ export type FrameDependencies = {
 const COMMIT_POLL_MS = 1000;
 const LINKED_POLL_MS = 10_000;
 const MINUTE = 60_000;
-const READING_RETRY_MS = 2000;
+const CALENDAR_WAIT_MS = 10_000;
 
+// oxlint-disable-next-line visor/comments -- a calendar's first read can still be going at startup
 /**
- * The dashboard for Today. Right after Visor starts, a calendar's first read may still be going,
- * and the dashboard leaves its events out meanwhile: one more look a moment later finds them,
- * rather than a minute of no events on the frame.
+ * Right after Visor starts, a calendar's first read may still be going, and the dashboard leaves its
+ * events out meanwhile. Reading the same range joins that read, so Today looks again once it's done
+ * rather than show a minute of no events on the frame.
  */
-export const settledDashboard = async (
-  dashboard: () => Promise<Dashboard>,
-  wait: (ms: number) => Promise<unknown> = Bun.sleep,
+export const todayDashboard = async (
+  { dashboard, calendar }: Pick<FrameDependencies, 'dashboard' | 'calendar'>,
+  now: number,
 ) => {
   const first = await dashboard();
 
-  if (!first.upcoming?.reading) return first;
+  if (!first.upcoming?.reading || !calendar) return first;
 
-  await wait(READING_RETRY_MS);
+  await within(
+    calendar.read(aroundToday(now)).catch(() => undefined),
+    CALENDAR_WAIT_MS,
+    undefined,
+  );
 
   return dashboard();
 };
@@ -310,7 +323,7 @@ const needsOf = (parts: Parts, dashboard: Dashboard, linked: LinkedNeedsNow) => 
 const todaySource = (parts: Parts): FrameSources['today'] => ({
   read: async () => {
     const [dashboard, weather] = await Promise.all([
-      settledDashboard(parts.dependencies.dashboard),
+      todayDashboard(parts.dependencies, parts.now()),
       parts.dependencies.weather().catch(() => null),
     ]);
 
@@ -681,7 +694,7 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
 
   return {
     chat: async (key: string) => {
-      if (key.startsWith('linked~')) return linkedChat(key);
+      if (isLinkedChatKey(key)) return linkedChat(key);
 
       const chat = await readFrameChat(dependencies, now(), key);
 

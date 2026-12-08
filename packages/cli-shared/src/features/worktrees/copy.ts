@@ -1,4 +1,4 @@
-import { constants, copyFile, lstat, mkdir, readdir, stat } from 'node:fs/promises';
+import { constants, copyFile, lstat, mkdir, readdir, stat, symlink } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 
 import { runCapture } from '@visor/cli-shared/process/shell';
@@ -152,9 +152,9 @@ const symlinkFromRepo = async (
     return { ok: false, error: `Failed to create parent directory for ${relPath}` };
   }
 
-  const result = await runCapture('ln', ['-sn', srcPath, dstPath]);
-
-  if (result.exitCode !== 0) {
+  try {
+    await symlink(srcPath, dstPath);
+  } catch {
     return { ok: false, error: `Failed to symlink ${relPath}` };
   }
 

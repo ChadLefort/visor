@@ -4,13 +4,13 @@ import { expect, it } from 'bun:test';
 import { QueryClient, useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { ConversationSnapshot, ModelCatalog } from '@visor/shared/chats/conversation';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { AgentSettings } from '@visor/shared/types';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { DASHBOARD_KEY, modelCatalogKey, snapshotKey } from '~/web/data/query-keys';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { RunStatusline } from './RunStatusline';

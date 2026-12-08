@@ -3,7 +3,7 @@ import { MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects/projects';
 import type { FoundRepository } from '@visor/shared/projects/repositories';
 import type { Project } from '@visor/shared/types';
 import { call, errorText } from '@visor/ui/api';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Loading } from '@visor/ui/feedback/ui';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -11,6 +11,7 @@ import { Check, FolderGit2, FolderPlus, FolderSearch } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   CheckboxButton,
   CheckboxField,
   CheckboxGroup,
@@ -24,7 +25,7 @@ import { conversations } from '~/web/data/conversations';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 import { useProjectActions } from '../hooks';
-import '~/web/settings/assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 import '../assets/add-project.css';
 
 type Step = { kind: 'start' } | { kind: 'type'; scan: boolean } | { kind: 'pick'; folder: string };
@@ -122,8 +123,8 @@ const FoundList: FC<FoundListProps> = ({ close, directory, found }) => {
         <Label>Repositories in {directory}</Label>
         {found.map((item) => (
           <CheckboxField key={item.path} value={item.path}>
-            <CheckboxButton className="settings-checkbox">
-              <span className="settings-check-indicator" aria-hidden="true">
+            <CheckboxButton className="checkbox">
+              <span className="checkbox-indicator" aria-hidden="true">
                 <Check size={14} />
               </span>
               <span className="add-project-name">

@@ -11,7 +11,6 @@ const piAnthropic = mock(async (): Promise<{ token: string } | 'sign-in-required
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
   getClaudeKeychainToken: mock(),
   readClaudeCodeFileToken: mock(() => null),
-  refreshClaudeKeychainToken: mock(),
 }));
 
 const { mkdtempSync, rmSync } = await import('node:fs');

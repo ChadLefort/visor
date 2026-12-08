@@ -336,13 +336,19 @@ describe("the frame's Today", () => {
       'Agenda (www.example.com/agenda), or see https://docs.example.com/a.',
     ].join('<br>');
 
-    expect(notesText(invite)).toEqual({
+    expect(notesText(invite, 'html')).toEqual({
       notes: [
         'Join Zoom Meeting',
         'acme.zoom.us link',
         'Passcode hidden',
         'Agenda (example.com link), or see docs.example.com link.',
       ].join('\n'),
+    });
+  });
+
+  test('keeps plain notes as written, angle brackets and entities included', () => {
+    expect(notesText('Pick <one> of A &amp; B', 'text')).toEqual({
+      notes: 'Pick <one> of A &amp; B',
     });
   });
 

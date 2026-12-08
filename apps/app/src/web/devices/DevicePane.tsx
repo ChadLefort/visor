@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { Device, DeviceInput, DeviceList } from '@visor/shared/devices';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
 import {
@@ -18,7 +18,7 @@ import {
 import { useEffect, useId, useState } from 'react';
 import type { FC } from 'react';
 import {
-  Button as AriaButton,
+  Button,
   Header,
   Link,
   ListBox,
@@ -53,10 +53,10 @@ const DevicePicker: FC<{ devices: Device[]; selected: Device }> = ({ devices, se
       if (typeof key === 'string') chooseDevice(key);
     }}
   >
-    <AriaButton className="select-trigger">
+    <Button className="select-trigger">
       <SelectValue />
       <ChevronDown size={16} aria-hidden="true" />
-    </AriaButton>
+    </Button>
     <Popover className="popover device-menu">
       <ListBox>
         {PLATFORMS.map(({ platform, label }) => {

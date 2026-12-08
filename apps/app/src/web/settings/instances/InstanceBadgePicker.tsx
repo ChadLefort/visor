@@ -5,12 +5,13 @@ import {
   InstanceIconSchema,
 } from '@visor/shared/link/instances';
 import type { InstanceColor, InstanceIcon } from '@visor/shared/link/instances';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { INSTANCE_ICON_LABELS } from '@visor/ui/marks/instance-icons';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
+  Button,
   ColorField,
   ColorPicker,
   ColorSwatch,

@@ -1,4 +1,5 @@
 import {
+  HOME_ASSISTANT_VOICE_KEY_PREFIX,
   HomeAssistantUpdateSchema,
   VoicePeRingSchema,
 } from '@visor/shared/integrations/home-assistant';
@@ -10,7 +11,7 @@ import * as z from 'zod';
 import * as mini from 'zod/mini';
 
 import { createBearerKey } from '~/server/auth/key-hash';
-import { readConnectorSecret, secretsAtOrigin } from '~/server/connectors/secrets';
+import { connectorStore, secretsAtOrigin } from '~/server/connectors/secrets';
 import type { SecretRow } from '~/server/database/secret-rows';
 
 /**
@@ -42,10 +43,8 @@ const StoredHomeAssistantSchema = z.object({
   voicePe: mini.optional(VoicePeRingSchema),
 });
 
-export const createHomeAssistantConfigStore = (row: SecretRow): HomeAssistantConfigStore => ({
-  read: () => readConnectorSecret(row, StoredHomeAssistantSchema, {}),
-  write: (config) => row.write(config),
-});
+export const createHomeAssistantConfigStore = (row: SecretRow): HomeAssistantConfigStore =>
+  connectorStore(row, StoredHomeAssistantSchema, () => ({}));
 
 export const parseHomeAssistantUpdate = (input: unknown) =>
   parseRequest(
@@ -76,4 +75,4 @@ export const applyHomeAssistantUpdate = (
   };
 };
 
-export const createVoiceKey = () => createBearerKey('vsv');
+export const createVoiceKey = () => createBearerKey(HOME_ASSISTANT_VOICE_KEY_PREFIX);

@@ -21,11 +21,15 @@ import Testing
   #expect(back?.keys.sorted() == ["brief", "id", "title"])
 }
 
-@Test func newPartsTakeAnIdFromTheirTitleThatIsntTaken() {
-  #expect(SplitLine.newId("  Load test: the API!  ", taken: []) == "load-test-the-api")
-  #expect(SplitLine.newId("Docs", taken: ["docs", "docs-2"]) == "docs-3")
-  #expect(SplitLine.newId("!!!", taken: []) == "part")
-  #expect(SplitLine.newId(String(repeating: "a", count: 33) + " b", taken: []) == String(repeating: "a", count: 33))
+private struct LineIdCase: Decodable, Sendable {
+  let title: String
+  let taken: [String]
+  let id: String
+}
+
+@Test(arguments: try sharedFixture("packages/shared/src/workflow/split-line-ids.fixtures.json", as: [LineIdCase].self))
+private func newPartsTakeAnIdFromTheirTitleThatIsntTaken(_ item: LineIdCase) {
+  #expect(SplitLine.newId(item.title, taken: Set(item.taken)) == item.id, "\(item.title)")
 }
 
 private let workflows = try? JSONDecoder().decode(

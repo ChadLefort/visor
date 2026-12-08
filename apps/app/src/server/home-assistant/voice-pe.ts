@@ -131,13 +131,9 @@ type VoicePeSyncOptions = {
   watchTheme: (changed: () => void) => () => void;
   debounceMs?: number;
   retry?: { first: number; max: number };
-  schedule?: Schedule;
-  onIdle?: () => void;
 };
 
-type Schedule = (run: () => void, ms: number) => () => void;
-
-const later: Schedule = (run, ms) => {
+const later = (run: () => void, ms: number) => {
   const timer = setTimeout(run, ms);
 
   return () => clearTimeout(timer);
@@ -210,7 +206,7 @@ const createLedger = (retry: { first: number; max: number }) => {
 
 const createRunner = (
   job: () => Promise<void>,
-  { debounceMs = 250, schedule: wait = later, onIdle }: VoicePeSyncOptions,
+  { debounceMs = 250 }: VoicePeSyncOptions,
   active: () => boolean,
 ) => {
   let cancel: (() => void) | undefined;
@@ -238,15 +234,13 @@ const createRunner = (
           again = false;
           schedule();
         }
-
-        if (!cancel) onIdle?.();
       });
   };
 
   const schedule = () => {
     if (!active() || cancel) return;
 
-    cancel = wait(run, debounceMs);
+    cancel = later(run, debounceMs);
   };
 
   return {
@@ -370,7 +364,6 @@ const readRingEnabled = (options: VoicePeSyncOptions, fallback: boolean) =>
 export const createVoicePeSync = (options: VoicePeSyncOptions) => {
   const ledger = createLedger(options.retry ?? { first: 5000, max: 300_000 });
   const watch = createRingWatch(options.live);
-  const schedule = options.schedule ?? later;
   let release: (() => void) | undefined;
   let cancelRetry = () => {};
   let closed = false;
@@ -382,7 +375,7 @@ export const createVoicePeSync = (options: VoicePeSyncOptions) => {
 
     const wait = ledger.nextRetry();
 
-    cancelRetry = wait === undefined ? () => {} : schedule(runner.schedule, wait);
+    cancelRetry = wait === undefined ? () => {} : later(runner.schedule, wait);
   };
 
   const runner = createRunner(sync, options, () => !closed && release !== undefined);

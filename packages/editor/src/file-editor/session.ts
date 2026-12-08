@@ -39,12 +39,12 @@ import {
   setReview,
 } from '../review/field';
 import type { ReviewStatus } from '../review/field';
+import { editorSettings } from '../settings/store';
 import { moveTabFiles } from '../tabs/code-tabs';
 import type { PendingKeys } from '../vim/editor-keys';
 import { connectVim, quitPane } from '../vim/file-editor-vim';
 import type { VimPrompt } from '../vim/prompt';
 import { autosaveReadiness, startAutosave } from './autosave';
-import { autosaveMode } from './autosave-mode';
 import {
   discardDraft,
   draftKey,
@@ -943,7 +943,7 @@ const autosaveFor = (session: FileSession, view: EditorView) => () =>
 
 const saveOnLeaving = (session: FileSession, events: SessionEvents) => {
   if (
-    autosaveMode() !== 'off' &&
+    editorSettings.getState().autosave !== 'off' &&
     autosaveReadiness({ ...session, vim: false, typing: false }) === 'save'
   ) {
     void saveKeptFile(session.folder, session.path).then(events.onSaved, () => {});

@@ -48,7 +48,6 @@ import { createPullTicketLinker } from '~/server/chats/pull-ticket';
 import { createChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
 import { createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
 import type { ChatRemoval } from '~/server/chats/remove';
-import { repositoryIdentity } from '~/server/chats/repository-identity';
 import { createChatScopes } from '~/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '~/server/chats/startup';
 import { createCopilotServer } from '~/server/code/lsp/copilot';
@@ -80,6 +79,7 @@ import { openFrame } from '~/server/frame/runtime';
 import { createMemoryAvatarRows } from '~/server/git/avatar-rows';
 import { createAvatars } from '~/server/git/avatars';
 import { gitDependencies } from '~/server/git/checkouts';
+import { repositoryIdentity } from '~/server/git/repository-identity';
 import { createGit } from '~/server/git/service';
 import { readJobLog } from '~/server/github/rest';
 import { createGoogleServices, openGoogle } from '~/server/google/runtime';
@@ -125,7 +125,7 @@ import { createMemoryActions } from '~/server/memory/actions';
 import { createMemoryFiles } from '~/server/memory/files';
 import { createMemoryReview } from '~/server/memory/review/runtime';
 import { createMemoryReviewService } from '~/server/memory/review/service';
-import { harnessModels } from '~/server/models/application-models';
+import { createApplicationModelState, harnessModels } from '~/server/models/application-models';
 import type { ApplicationModelState } from '~/server/models/application-models';
 import { createCommitMessageCompleter } from '~/server/models/commit-completion';
 import { createFastMode } from '~/server/models/fast-mode';
@@ -170,7 +170,7 @@ import { findSandbox, withBlocked } from '~/server/sandbox/shell';
 import { prepareShellExecution } from '~/server/sandbox/tools';
 import { createProfileScripts } from '~/server/scripts/runtime';
 import type { ReadSettings } from '~/server/settings/repository';
-import { createSettingsFeature, openSettings } from '~/server/settings/runtime';
+import { createSettingsFeature } from '~/server/settings/runtime';
 import { createCapabilitiesReader } from '~/server/setup/capabilities';
 import { createSetup } from '~/server/setup/setup';
 import { createCliSkills } from '~/server/setup/skills';
@@ -810,10 +810,14 @@ const openApplicationCore = async (
   options: ApplicationOptions,
   lateServices: ReturnType<typeof createLateServices>,
 ) => {
-  const { config } = options;
+  const { config, settings } = options;
+  const readSettings = async () => (await settings.read()).settings;
 
-  const { settings, readSettings, modelState } = await timeStartupAsync('settings', () =>
-    openSettings(options),
+  const modelState = createApplicationModelState(
+    config,
+    options.modelOptions,
+    readSettings,
+    options.modelsAfter,
   );
 
   const { opened, late } = lateServices;
@@ -1139,6 +1143,7 @@ const createDeveloperServices = (
           (await core.modelState.availableModels()).map((model) => ({
             id: `${model.provider}/${model.id}`,
             label: model.name || model.id,
+            contextWindow: model.contextWindow,
           })),
       },
       providerUsage: usage.read,

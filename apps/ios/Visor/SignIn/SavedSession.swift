@@ -20,9 +20,9 @@ enum SavedSignIn: Sendable {
 
 enum SavedSession {
   private static let log = Logger(subsystem: "visor", category: "auth")
-  private static let passwordAccount = "password"
-  private static let usernameAccount = "username"
-  private static let trustDeviceAccount = "trust_device"
+  private static let passwordItem = KeychainItem.app("password")
+  private static let usernameItem = KeychainItem.app("username")
+  private static let trustDeviceItem = KeychainItem.app("trust_device")
 
   private struct StoredTrustDevice: Codable {
     let origin: URL
@@ -64,7 +64,7 @@ enum SavedSession {
 
       return .signedIn(cookie)
     case .twoFactorRequired(let pendingCookie, let methods):
-      Keychain.delete(trustDeviceAccount)
+      trustDeviceItem.delete()
 
       return .twoFactorRequired(
         PendingTwoFactor(
@@ -84,7 +84,7 @@ enum SavedSession {
     if let trustCookie {
       saveTrustDevice(trustCookie, for: pending.server)
     } else if !trustDevice {
-      Keychain.delete(trustDeviceAccount)
+      trustDeviceItem.delete()
     }
 
     try keep(pending.server, cookie: cookie)
@@ -109,16 +109,16 @@ enum SavedSession {
   }
 
   static func username() -> String? {
-    Keychain.read(usernameAccount).map { String(decoding: $0, as: UTF8.self) }
+    usernameItem.read().map { String(decoding: $0, as: UTF8.self) }
   }
 
   static func password() -> String? {
-    Keychain.read(passwordAccount, prompt: "Sign in to Visor again").map { String(decoding: $0, as: UTF8.self) }
+    passwordItem.read(prompt: "Sign in to Visor again").map { String(decoding: $0, as: UTF8.self) }
   }
 
   static func trustDeviceCookie(for server: Server) -> SessionCookie? {
     guard
-      let data = Keychain.read(trustDeviceAccount),
+      let data = trustDeviceItem.read(),
       let stored = try? JSONDecoder().decode(StoredTrustDevice.self, from: data),
       stored.origin == server.origin
     else { return nil }
@@ -133,7 +133,7 @@ enum SavedSession {
 
   private static func saveCredentials(username: String, password: String) {
     do {
-      try Keychain.write(Data(username.utf8), for: usernameAccount, protection: .afterFirstUnlockThisDeviceOnly)
+      try usernameItem.write(Data(username.utf8), protection: .afterFirstUnlockThisDeviceOnly)
     } catch {
       log.error("Failed to save username in Keychain: \(error.localizedDescription, privacy: .public)")
     }
@@ -141,23 +141,23 @@ enum SavedSession {
     // Without a passcode the Keychain won't keep it behind Face ID; signing in still works, and
     // the owner signs in by hand when the session ends.
     do {
-      try Keychain.write(Data(password.utf8), for: passwordAccount, protection: .biometry)
+      try passwordItem.write(Data(password.utf8), protection: .biometry)
     } catch {
       log.warning("Failed to save password in Keychain: \(error.localizedDescription, privacy: .public)")
     }
   }
 
   private static func clearCredentials() {
-    Keychain.delete(passwordAccount)
-    Keychain.delete(usernameAccount)
-    Keychain.delete(trustDeviceAccount)
+    passwordItem.delete()
+    usernameItem.delete()
+    trustDeviceItem.delete()
   }
 
   private static func saveTrustDevice(_ cookie: SessionCookie, for server: Server) {
     do {
       let data = try JSONEncoder().encode(StoredTrustDevice(origin: server.origin, cookie: cookie))
 
-      try Keychain.write(data, for: trustDeviceAccount, protection: .afterFirstUnlockThisDeviceOnly)
+      try trustDeviceItem.write(data, protection: .afterFirstUnlockThisDeviceOnly)
     } catch {
       log.error("Failed to save trust_device cookie in Keychain: \(error.localizedDescription, privacy: .public)")
     }

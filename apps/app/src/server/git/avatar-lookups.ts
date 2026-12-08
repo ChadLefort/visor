@@ -3,12 +3,12 @@ import { GITHUB_REPOSITORY } from '@visor/shared/github/github';
 import { lenient, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { GithubFetch } from '~/server/github/rest';
 
 import { keyOfAccount } from './avatar-keys';
 import { RETRY_MS } from './avatar-rows';
 import type { AvatarRows } from './avatar-rows';
+import { repositoryIdentity } from './repository-identity';
 
 const logger = getLogger(['visor', 'git', 'avatars']);
 

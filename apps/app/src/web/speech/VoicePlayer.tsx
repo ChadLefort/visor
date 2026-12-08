@@ -1,10 +1,9 @@
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { VoiceClip } from '@visor/shared/speech/speech';
-import { Button } from '@visor/ui/controls/controls';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';
-import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
+import { Button, Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 import { createStore } from 'zustand';
 
 import './assets/voice.css';

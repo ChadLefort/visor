@@ -13,9 +13,9 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/editor/testing/browser/assets/code.css';
 
-import { setAutosaveMode } from '@visor/editor/file-editor/autosave-mode';
 import { setLanguageSettings } from '@visor/editor/file-editor/language-settings';
 import { EditorHostContext } from '@visor/editor/host';
+import { editorSettings } from '@visor/editor/settings/store';
 import FileEditor from '@visor/editor/testing/file-editor/FileEditor.tsx';
 import { sanitizeDocs } from '@visor/editor/testing/lsp/docs.ts';
 import { runCommand, useCommands, useRegisteredCommands } from '@visor/ui/commands/registry';
@@ -24,8 +24,8 @@ import { setKeybindings } from '@visor/ui/keys/keymap';
 import { FileSearch } from 'lucide-react';
 import { useState } from 'react';
 
-import { recordingPhone } from '~/web/commands/phone-host.fixture';
 import { setVimMode } from '~/web/keys/vim-preference';
+import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 import { sendToConversation } from './ask-agent';
@@ -97,7 +97,7 @@ Object.assign(window, {
   makeReadOnly: () => addToEditor(EditorState.readOnly.of(true)),
   setKeybindings,
   setLanguageSettings,
-  setAutosaveMode,
+  editorSettings,
   vimOff: () => setVimMode(false),
   sanitizeDocs,
   noConversations: () => setConversations([]),

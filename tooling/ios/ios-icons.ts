@@ -5,8 +5,9 @@ import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees
 import { mascotPaths } from '@visor/brand/svg';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { objectKeys } from '@visor/shared/object-keys';
-import { JiraIcon, PROVIDER_MARKS, ProviderIcon } from '@visor/ui/marks/BrandIcons';
+import { JiraIcon, ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { INSTANCE_ICON_LABELS, InstanceGlyph } from '@visor/ui/marks/instance-icons';
+import { PROVIDER_MARKS } from '@visor/ui/marks/provider-marks';
 import { chromium } from 'playwright';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';

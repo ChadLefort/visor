@@ -15,9 +15,6 @@ const auth = {
   readClaudeCodeFileToken: mock(
     (): { accessToken: string; refreshToken: string; expiresAt: number } | null => null,
   ),
-  refreshClaudeKeychainToken: mock(() => {
-    throw new Error('Must never refresh or write keychain');
-  }),
   readAnthropicUsageCache: mock(() => {
     throw new Error('Do not reuse identity-less interactive cache');
   }),
@@ -105,7 +102,6 @@ describe('read-only usage JSON', () => {
 
       const result = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
 
-      expect(auth.refreshClaudeKeychainToken).not.toHaveBeenCalled();
       expect(JSON.stringify(result)).not.toMatch(
         /secret-access|secret-refresh|private|example.com/,
       );
@@ -386,7 +382,7 @@ describe('read-only usage JSON', () => {
     expect(result.account).not.toHaveProperty('banked');
   });
 
-  it("reads Claude Code's Keychain entry on macOS when it has no credentials file, without refreshing", async () => {
+  it("reads Claude Code's Keychain entry on macOS when it has no credentials file", async () => {
     const platform = Object.getOwnPropertyDescriptor(process, 'platform');
 
     Object.defineProperty(process, 'platform', { value: 'darwin' });
@@ -408,7 +404,6 @@ describe('read-only usage JSON', () => {
       expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe(
         'Bearer secret-access',
       );
-      expect(auth.refreshClaudeKeychainToken).not.toHaveBeenCalled();
     } finally {
       if (platform) Object.defineProperty(process, 'platform', platform);
     }

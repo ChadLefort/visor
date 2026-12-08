@@ -1,11 +1,10 @@
 import type { TerminalChatAgent } from '@visor/shared/terminal/terminal-chat';
-import { Button } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Check, ChevronDown, Workflow } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { DialogTrigger, Heading, ListBox, ListBoxItem } from 'react-aria-components';
+import { Button, DialogTrigger, Heading, ListBox, ListBoxItem } from 'react-aria-components';
 
 const SESSION = ':session';
 

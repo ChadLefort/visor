@@ -1,5 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
-import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { parsePullUrl } from '@visor/shared/github/github';
 
 import type { GithubPanel } from '~/server/github/panel';
 import type { FindTicket } from '~/server/jira/tickets';
@@ -20,13 +20,13 @@ type PullTicketOptions = {
 export const createPullTicketLinker =
   ({ engine, readPull, findTicket, context }: PullTicketOptions) =>
   async (chat: string, url: string) => {
-    const pull = PULL_REQUEST_URL.exec(url);
+    const pull = parsePullUrl(url);
 
     if (!pull) return;
 
     const detail = await readPull(
-      `${pull[1]}/${pull[2]}`,
-      Number(pull[3]),
+      `${pull.owner}/${pull.repo}`,
+      Number(pull.number),
       AbortSignal.timeout(READ_MS),
     );
 

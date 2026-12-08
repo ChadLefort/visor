@@ -5,7 +5,7 @@ import { IMAGE_TYPES } from '@visor/shared/images/attachments';
 import { held } from '@visor/shared/navigation/keybindings';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { matchesAction, matchingChord } from '@visor/ui/keys/keymap';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -21,11 +21,11 @@ import type {
   RefObject,
   SyntheticEvent,
 } from 'react';
-import { FileTrigger, Form, Pressable, ToggleButton } from 'react-aria-components';
+import { Button, FileTrigger, Form, Pressable, ToggleButton } from 'react-aria-components';
 
+import { useRoomAbove } from '~/web/conversation/useRoomAbove';
 import { setVimPreference } from '~/web/keys/vim-preference';
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
-import { useRoomAbove } from '~/web/shared/layout/useRoomAbove';
 import { useSpeechReady } from '~/web/speech/hooks';
 import { RecordButton } from '~/web/speech/RecordButton';
 import { useVoiceInput } from '~/web/speech/useVoiceInput';

@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { docsUrl } from '@visor/shared/site';
 import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
 import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
@@ -171,10 +171,7 @@ const openBackendClient = (
           ? join(resourcesPath, DESKTOP_RUNTIME.daemon)
           : join(import.meta.dir, 'daemon.ts'),
       })
-    : (dependencies.connect ?? connectBackend)({
-        root,
-        database: join(root, PROFILE_DATABASE),
-      });
+    : (dependencies.connect ?? connectBackend)({ root });
 
 const shareFromCli = async (
   client: BackendClient,

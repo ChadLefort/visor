@@ -750,7 +750,7 @@ test('the filter lists each Home Assistant calendar in its own color and icon, h
           option.textContent,
           option instanceof HTMLElement ? option.style.getPropertyValue('--calendar-kind') : '',
           option
-            .querySelector('svg:not(.settings-check-indicator svg)')
+            .querySelector('svg:not(.checkbox-indicator svg)')
             ?.getAttribute('class')
             ?.split(' ')
             .find((name) => name.startsWith('lucide-')),

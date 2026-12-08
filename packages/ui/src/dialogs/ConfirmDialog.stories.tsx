@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { Button } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { Button } from '../controls/controls';
 import { ConfirmDialog } from './ConfirmDialog';
 
 const meta = {

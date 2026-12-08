@@ -1,4 +1,4 @@
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 
 import { sendFrameMessage } from './tabs';
 import {

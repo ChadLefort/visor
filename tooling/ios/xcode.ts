@@ -36,10 +36,12 @@ export const xcodeEnv = () => ({
 });
 
 /** The phone the simulator runs share, so their timings and images match from run to run. */
-export const SIMULATOR_DEVICE = 'com.apple.CoreSimulator.SimDeviceType.iPhone-17';
+const SIMULATOR_DEVICE = 'com.apple.CoreSimulator.SimDeviceType.iPhone-17';
+
+const SIMULATOR_RUNTIME_VERSION = '27.2';
 
 // iOS 27.2's first release. Another 27.2 build ships for newer phones, so the build decides.
-export const SIMULATOR_RUNTIME_BUILD = '24B8117';
+const SIMULATOR_RUNTIME_BUILD = '24B8117';
 
 // oxlint-disable-next-line visor/comments
 // Kept between runs, outside the checkout so the demo's dev server never sees it, so a run after a
@@ -75,10 +77,77 @@ const Runtimes = z.object({
   ),
 });
 
-export const pinnedRuntime = () =>
-  Runtimes.parse(JSON.parse(simctl(['list', 'runtimes', '--json']))).runtimes.find(
-    (runtime) => runtime.isAvailable && runtime.buildversion === SIMULATOR_RUNTIME_BUILD,
+export const requirePinnedRuntime = (what: string) => {
+  const runtime = Runtimes.parse(JSON.parse(simctl(['list', 'runtimes', '--json']))).runtimes.find(
+    (each) => each.isAvailable && each.buildversion === SIMULATOR_RUNTIME_BUILD,
   );
+
+  if (!runtime) {
+    throw new Error(
+      `${what} on iOS ${SIMULATOR_RUNTIME_VERSION} (${SIMULATOR_RUNTIME_BUILD}), which this Mac doesn't have. Add it in Xcode's Components settings.`,
+    );
+  }
+
+  return runtime;
+};
+
+export const xcodebuildArgs = (action: string, scheme: string, args: readonly string[] = []) => [
+  action,
+  '-project',
+  `${IOS}/Visor.xcodeproj`,
+  '-scheme',
+  scheme,
+  '-onlyUsePackageVersionsFromResolvedFile',
+  ...args,
+];
+
+const SIGNAL_EXITS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
+
+// oxlint-disable-next-line visor/comments -- a signal skips finally
+// Ctrl-C, a timeout's SIGTERM or a closed terminal's SIGHUP ends Bun without running finally, which
+// would leave the simulators behind, about 6 GB each once booted.
+export const withSimulators = async <Result>(
+  names: readonly string[],
+  runtime: string,
+  use: (devices: string[]) => Promise<Result>,
+  stop?: () => unknown,
+) => {
+  const devices: string[] = [];
+  let deleted = false;
+
+  const deleteAll = () => {
+    if (deleted || !devices.length) return;
+
+    deleted = true;
+    simctl(['delete', ...devices]);
+  };
+
+  const traps = Object.entries(SIGNAL_EXITS).map(([signal, code]) => {
+    const trap = () => {
+      const stopping = stop?.();
+
+      try {
+        deleteAll();
+      } finally {
+        void Promise.resolve(stopping).finally(() => process.exit(code));
+      }
+    };
+
+    process.once(signal, trap);
+
+    return () => process.off(signal, trap);
+  });
+
+  try {
+    for (const name of names) devices.push(simctl(['create', name, SIMULATOR_DEVICE, runtime]));
+
+    return await use(devices);
+  } finally {
+    for (const untrap of traps) untrap();
+
+    deleteAll();
+  }
+};
 
 export const swiftFiles = async (directories: readonly string[] = IOS_SWIFT_DIRECTORIES) => {
   const files: string[] = [];

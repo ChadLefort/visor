@@ -17,8 +17,6 @@ export const CodeHighlightInputSchema = z.object({
   theme,
 });
 
-export type CodeHighlightInput = z.infer<typeof CodeHighlightInputSchema>;
-
 /**
  * A run of text: its length in UTF-16 code units, as JavaScript counts, its color's index in
  * `colors`, and Shiki's style bits when it has any: 1 italic, 2 bold, 4 underline.

@@ -18,8 +18,6 @@ export const PlannedItemSchema = z.discriminatedUnion('kind', [
 
 export type PlannedItem = z.infer<typeof PlannedItemSchema>;
 
-export const PlannedItemsSchema = z.array(PlannedItemSchema);
-
 export const PLANNED_KINDS = {
   todo: { label: 'Due todo', color: 'yellow' },
   snoozed: { label: 'Wakes', color: 'purple' },

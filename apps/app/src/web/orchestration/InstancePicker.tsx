@@ -1,11 +1,10 @@
 import type { Ticket } from '@visor/shared/types';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
-import { Button } from '@visor/ui/controls/controls';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ResponsiveSelectPopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Monitor } from 'lucide-react';
 import type { FC } from 'react';
-import { ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components';
+import { Button, ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components';
 import type { PopoverProps } from 'react-aria-components';
 
 import { useInstanceChoices } from './instances';

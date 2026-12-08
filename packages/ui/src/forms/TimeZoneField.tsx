@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
+  Button,
   ComboBox,
   Group,
   Label,
@@ -10,7 +11,7 @@ import {
   useFilter,
 } from 'react-aria-components';
 
-import { Button, Input } from '../controls/controls';
+import { Input } from '../controls/controls';
 
 const zones = (current: string) => {
   const known = Intl.supportedValuesOf('timeZone');

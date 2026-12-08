@@ -13,7 +13,6 @@ struct GithubContract: Decodable, Sendable {
     let runs: [Filter]
   }
 
-  let guidedReview: String
   let mergeMethods: [String: String]
   let filters: Filters
 }

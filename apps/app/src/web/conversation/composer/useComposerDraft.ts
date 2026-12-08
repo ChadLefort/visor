@@ -31,6 +31,7 @@ import { markFeedbackSent, waitingFeedback } from '~/web/shared/review/waiting-f
 import { mentionedFiles } from '../mentions/useMentionMenu';
 import { useMessageQuote } from '../QuoteContext';
 import { useShellDraft } from '../shell-commands';
+import { STASH_KEY } from './stash-key';
 
 export type Message = {
   content: string;
@@ -60,7 +61,7 @@ const StashesSchema = z.object({ drafts: z.record(z.string(), StashSchema) });
 
 // One parked draft per conversation, images and all, so IndexedDB rather than localStorage.
 export const stashes = persistedStore<z.infer<typeof StashesSchema>>({
-  key: 'visor:composer:stash',
+  key: STASH_KEY,
   storage: 'indexeddb',
   defaults: { drafts: {} },
   schema: z.partial(StashesSchema),

@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Project, RefusedProject } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { hc } from 'hono/client';
 import { FolderGit2, FolderX, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { FieldError, Label, Text, TextField } from 'react-aria-components';
+import { Button, FieldError, Label, Text, TextField } from 'react-aria-components';
 
 import type { RepositoriesApp } from '~/server/repositories/route';
 import { useEditProject } from '~/web/chats/hooks';

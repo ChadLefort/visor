@@ -1,3 +1,4 @@
+import { BoundedBodyError, readBoundedJson } from '@visor/shared/bounded-body';
 import {
   ALERT_PLACEHOLDER,
   APNS_RELAY_CHALLENGE_PATH,
@@ -22,6 +23,8 @@ import {
   credentialFor,
   credentialIsValid,
   fromBase64,
+  mac,
+  sha256,
   toBase64Url,
 } from './credentials';
 
@@ -112,20 +115,11 @@ const relayConfig = (env: RelayEnv): RelayConfig | undefined => {
     : undefined;
 };
 
-const hex = (buffer: ArrayBuffer) =>
-  [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+const hex = (bytes: Uint8Array) =>
+  [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
-const collapseHeader = async (secret: string, token: string, id: string) => {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-
-  return hex(await crypto.subtle.sign('HMAC', key, encoder.encode(`collapse ${token} ${id}`)));
-};
+const collapseHeader = async (secret: string, token: string, id: string) =>
+  hex(await mac(secret, encoder.encode(`collapse ${token} ${id}`)));
 
 const ReasonSchema = z.object({ reason: z.string() });
 
@@ -223,16 +217,17 @@ const readBody = async <T>(
 
   if (unread) return { ok: false, response: unread };
 
-  const text = await request.text();
-
-  if (encoder.encode(text).byteLength > maxBytes) return { ok: false, response: TOO_LARGE() };
-
   let raw: unknown;
 
   try {
-    raw = JSON.parse(text);
-  } catch {
-    return { ok: false, response: refusal(400, 'Invalid JSON body.') };
+    raw = await readBoundedJson(request.body, { limit: maxBytes });
+  } catch (error) {
+    if (!(error instanceof BoundedBodyError)) throw error;
+
+    return {
+      ok: false,
+      response: error.reason === 'too-large' ? TOO_LARGE() : refusal(400, 'Invalid JSON body.'),
+    };
   }
 
   const parsed = schema.safeParse(raw);
@@ -241,9 +236,6 @@ const readBody = async <T>(
     ? { ok: true, data: parsed.data }
     : { ok: false, response: refusal(400, 'That is not a request this relay takes.') };
 };
-
-const sha256 = async (text: string) =>
-  new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(text)));
 
 type Handle = (request: Request, config: RelayConfig) => Promise<Response>;
 
@@ -279,7 +271,7 @@ const registerRoute =
     const attested = await verifyAttestation({
       attestation: fromBase64(attestation),
       keyId: fromBase64(keyId),
-      clientDataHash: await sha256(`${challenge}${token}${environment}`),
+      clientDataHash: await sha256(encoder.encode(`${challenge}${token}${environment}`)),
       appId: config.appId,
       root,
       now: new Date(now()),

@@ -12,11 +12,11 @@ import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser/browser-extension-control';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { LinkView } from '@visor/shared/link/link';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { createBrowserExtension } from './service';

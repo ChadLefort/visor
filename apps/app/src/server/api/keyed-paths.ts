@@ -7,7 +7,6 @@ import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser/browser-extension-control';
-import { PANE_LINK_PATH, PANE_OPERATIONS } from '@visor/shared/browser/browser-pane-relay';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { HOMEPAGE_STATUS_PATH } from '@visor/shared/integrations/homepage';
 import {
@@ -40,6 +39,8 @@ import {
 // Apart from the routes themselves, so the LAN proxy, which the desktop app bundles, doesn't
 // bring every keyed route's server code with it.
 import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
+
+import { PANE_LINK_PATH, PANE_OPERATIONS } from '~/server/browser/relay/pane-relay';
 
 // Each keyed route with the one method it answers. keyed-routes.test.ts checks this against
 // `createKeyedRoutes` and the MCP route, which checks its bearer token before the API's Host gate.

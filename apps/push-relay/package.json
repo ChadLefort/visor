@@ -8,11 +8,7 @@
     "deploy": "WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 deploy",
     "dev": "WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 dev",
     "typecheck": "bun --check --tsconfig-override tsconfig.json",
-    "test": "cd ../.. && bun test apps/push-relay/",
-    "check": "cd ../.. && bun run check",
-    "lint": "cd ../.. && bun run lint",
-    "format:spacing": "cd ../.. && bun run format:spacing",
-    "format": "cd ../.. && bun run format"
+    "test": "cd ../.. && bun test apps/push-relay/"
   },
   "dependencies": {
     "@peculiar/x509": "^3.1.0",

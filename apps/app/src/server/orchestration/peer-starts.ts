@@ -1,6 +1,4 @@
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
-import { PENDING_MARK } from '@visor/shared/link/linked-runs';
-import type { LinkedRunReply, LinkedRunRequest } from '@visor/shared/link/linked-runs';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { checkOwnerDirectory } from '~/server/directories/owner-directories';
@@ -9,6 +7,8 @@ import { abortTask, ensureTask } from '~/server/runtime/harness';
 
 import { repositoryAddress } from './clone';
 import type { CloneRepository, createCloner } from './clone';
+import { PENDING_MARK } from './linked-runs';
+import type { LinkedRunReply, LinkedRunRequest } from './linked-runs';
 import { carryBranch, plainReason } from './peer-carry';
 import type { PeerRunDependencies } from './peer-runs';
 

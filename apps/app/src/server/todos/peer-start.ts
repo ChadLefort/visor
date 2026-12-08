@@ -2,24 +2,18 @@ import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
 import type { LinkMember } from '@visor/shared/link/link';
-import {
-  LinkedTodoReplySchema,
-  LinkedTodoRequestSchema,
-  LOOK_MAX,
-} from '@visor/shared/link/linked-todos';
-import type {
-  LinkedTodoProgress,
-  LinkedTodoReply,
-  LinkedTodoRequest,
-} from '@visor/shared/link/linked-todos';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { isGoing } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todos/todo-start';
+import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
 import { createPromiseCache } from '~/server/cache/promises';
 import type { SyncRecord } from '~/server/link/record-store';
+
+import { LinkedTodoReplySchema, LinkedTodoRequestSchema, LOOK_MAX } from './linked-todos';
+import type { LinkedTodoProgress, LinkedTodoReply, LinkedTodoRequest } from './linked-todos';
 
 const logger = getLogger(['visor', 'todos', 'peers']);
 
@@ -178,11 +172,8 @@ const lookAround = async (
         const looked = await lookOn(peers, url, ids, how);
 
         for (const [id, there] of Object.entries(looked.progress ?? {})) {
-          seen.answers.delete(`${id} ${url}`);
           seen.answers.set(`${id} ${url}`, { state: there.state, asked });
         }
-
-        if (seen.answers.size > 5000) seen.answers.delete(seen.answers.keys().next().value ?? '');
 
         if (looked.progress) quiet.delete(url);
         else quiet.set(url, now() + QUIET_MS);
@@ -194,7 +185,7 @@ const lookAround = async (
 
 type Seen = {
   forwards: TodoForwards;
-  answers: Map<string, { state: LinkedTodoProgress['state']; asked: number }>;
+  answers: LRUCache<string, { state: LinkedTodoProgress['state']; asked: number }>;
 };
 
 // The instances a todo's note names that last said, since any press sent there settled, that
@@ -228,7 +219,7 @@ export const createLooks = (
   now = Date.now,
 ) => {
   const quiet = new Map<string, number>();
-  const seen: Seen = { forwards, answers: new Map() };
+  const seen: Seen = { forwards, answers: new LRUCache({ max: 5000 }) };
   const answers = createPromiseCache<string, Looked[]>({ ttlMs: 5000, maxEntries: 32, now });
 
   const around = (ids: readonly string[], how: LookHow) =>
@@ -323,7 +314,7 @@ const startRequest = async (peers: TodoPeers, todo: Todo) => {
  */
 export const createForwards = () => {
   const forwards = new Map<string, { flying: number; taken: boolean }>();
-  const settledAt = new Map<string, number>();
+  const settledAt = new LRUCache<string, number>({ max: 5000 });
   let count = 0;
 
   const send = (id: string, url: string) => {
@@ -336,10 +327,7 @@ export const createForwards = () => {
     return (taken: boolean) => {
       entry.flying -= 1;
       entry.taken ||= taken;
-      settledAt.delete(key);
       settledAt.set(key, ++count);
-
-      if (settledAt.size > 5000) settledAt.delete(settledAt.keys().next().value ?? key);
 
       if (entry.flying === 0) forwards.delete(key);
 

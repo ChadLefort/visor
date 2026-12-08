@@ -3,9 +3,9 @@ import { join } from 'node:path';
 
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { repositoryIdentity } from '~/server/chats/repository-identity';
 import { checkOwnerDirectory } from '~/server/directories/owner-directories';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
+import { repositoryIdentity } from '~/server/git/repository-identity';
 import { capture } from '~/server/processes/capture';
 import { gitEnvironment } from '~/server/processes/git';
 

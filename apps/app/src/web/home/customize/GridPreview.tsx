@@ -11,8 +11,8 @@ import { HOME_GAP, HOME_ROW } from '~/web/home/home-card-size';
 import { useHomeSources } from '~/web/home/home-sources';
 import type { HomeSources } from '~/web/home/home-sources';
 import { HomeCardView } from '~/web/home/HomeCardView';
-import { useFrameWidth } from '~/web/settings/useFrameWidth';
 import { useGridCard, useGridEdit } from '~/web/shared/grid-edit';
+import { useElementSize } from '~/web/shared/layout/useElementSize';
 
 import { HOME_CARD_DRAG, presetOf, settle } from './home-edit';
 import type { PlacedCard } from './home-edit';
@@ -136,7 +136,7 @@ const Grid: FC<GridPreviewProps> = (props) => {
   const { cards, picked, name, hiddenBy, onPick, onRemove, onRest } = props;
   const sources = useHomeSources(props.dashboard);
   const { grid, dragged, handlers, dropProps, isDropTarget } = useHomeGridEdit(props);
-  const [width, measure] = useFrameWidth();
+  const [{ width }, measure] = useElementSize();
   const scale = Math.min(1, width / WIDTH || 1);
   const shown = dragged ? settle(cards, dragged) : cards;
   const rows = Math.max(MIN_ROWS, ...shown.map((card) => card.y + card.h + SPARE_ROWS));

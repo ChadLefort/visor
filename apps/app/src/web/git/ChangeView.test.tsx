@@ -29,6 +29,7 @@ const changedPage = (hosted: boolean) => {
   client.setQueryData(fileDiffQuery(TARGET, 'index.html', 'unstaged').queryKey, {
     path: 'index.html',
     patch: '',
+    head: '',
     binary: false,
     hunks: [],
   });

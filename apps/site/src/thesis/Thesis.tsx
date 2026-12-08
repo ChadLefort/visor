@@ -8,7 +8,7 @@ import pullRequest from '../media/linked-pr.webp';
 import sideChat from '../media/linked-side.webp';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
-import { useClock } from '../motion/useClock';
+import { useClock, useTypingClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
 
 const VIEWS = [
@@ -60,7 +60,7 @@ export const Thesis = () => {
   const ref = useRef<HTMLElement>(null);
   const seen = useInView(ref, 0.25);
   const active = useActive(ref);
-  const typing = useClock(active, 600, 600);
+  const typing = useTypingClock(active, 0.3);
   const t = useClock(active, VIEWS.length * GLANCE, 2);
   const glance = VIEWS[Math.floor(t / GLANCE) % VIEWS.length];
 
@@ -72,7 +72,7 @@ export const Thesis = () => {
       aria-labelledby="thesis-title"
     >
       <h2 id="thesis-title" className="display thesis-title">
-        <TypedLine text="One conversation per task" elapsed={typing - 0.3} />
+        <TypedLine text="One conversation per task" elapsed={typing} />
       </h2>
       <p className="lede">
         The ticket, the code, the review and the pull request all link to that one chat.

@@ -5,10 +5,9 @@ import { LRUCache } from 'lru-cache';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
+import { withoutTerminalColors } from './terminal-colors';
 import './assets/code-output.css';
 
-// Terminal colors only mean something once highlighted, so plain text drops them.
-const ANSI_COLORS = /\p{Control}\[[0-9;]*m/gu;
 const MAX_HIGHLIGHT_CHARS = 100_000;
 
 const htmlCache = new LRUCache<string, string>({
@@ -142,7 +141,8 @@ export const CodeOutput = ({ text, language, plain = false, startLine }: CodeOut
     );
   }
 
-  const shown = lang === 'ansi' ? text.replace(ANSI_COLORS, '') : text;
+  // Terminal colors only mean something once highlighted, so plain text drops them.
+  const shown = lang === 'ansi' ? withoutTerminalColors(text) : text;
 
   return (
     <div ref={host} className="tool-code" {...numbered}>

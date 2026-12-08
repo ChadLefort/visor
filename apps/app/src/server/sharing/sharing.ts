@@ -11,6 +11,7 @@ import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assis
 import { LINK_SIGNED_HEADERS } from '@visor/shared/link/link';
 
 import { compressResponse } from '~/lib/compression.server';
+import { HOP_HEADERS } from '~/lib/http/hop-headers.server';
 import { killWithGrace } from '~/lib/processes/process-termination.server';
 import { KEYED_PATHS } from '~/server/api/keyed-paths';
 import {
@@ -158,14 +159,8 @@ const responseHeaders = (source: Headers, privateOrigin: string, publicOrigin: s
 
   // Fetch may decode the body; let the TLS listener frame the streamed bytes.
   for (const name of [
-    'connection',
-    'keep-alive',
-    'transfer-encoding',
+    ...HOP_HEADERS,
     'content-encoding',
-    'content-length',
-    'upgrade',
-    'proxy-authenticate',
-    'proxy-authorization',
     'access-control-allow-origin',
     'access-control-allow-credentials',
   ]) {

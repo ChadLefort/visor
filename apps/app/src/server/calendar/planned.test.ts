@@ -1,9 +1,10 @@
 import { expect, it } from 'bun:test';
 
-import { PlannedItemsSchema } from '@visor/shared/calendar/planned';
+import { PlannedItemSchema } from '@visor/shared/calendar/planned';
 import type { Cron } from '@visor/shared/crons/crons';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import type { Ticket } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import { plannedItems, scheduledRuns } from './planned';
 import type { Planning } from './planned';
@@ -50,7 +51,8 @@ const cron: Cron = {
 };
 
 const planned = (dashboard: Partial<Planning>, start: string, end: string, timeZone = 'UTC') =>
-  PlannedItemsSchema.parse(
+  z.parse(
+    z.array(PlannedItemSchema),
     plannedItems({ tickets: [], ...dashboard }, { start, end, timeZone }, NOW),
   );
 

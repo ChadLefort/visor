@@ -14,14 +14,14 @@ import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
 import { isUnattended } from '~/server/automation/gate';
+import { repositoryIdentity } from '~/server/git/repository-identity';
 import { readOwnedItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import type { ReadWorkflows } from '~/server/workflow/transitions';
 
-import { chatKeyFor } from './chat-key';
+import { stableKey } from './chat-key';
 import { RemoteChatsDoc } from './remote-chats';
-import { repositoryIdentity } from './repository-identity';
 
 export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true };
 
@@ -171,7 +171,7 @@ export const startChatFor =
     // oxlint-disable-next-line visor/comments
     // Keyed on the harness's task for the call, since providers may leave call ids empty or reuse
     // them, so a rerun after a crash finds the chat it started rather than a second.
-    const key = chatKeyFor([String(api.conversationId), String(api.taskId)]);
+    const key = stableKey('chat', [String(api.conversationId), String(api.taskId)]);
 
     const remote = {
       idempotencyKey: key,

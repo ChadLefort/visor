@@ -82,6 +82,9 @@ export const PROFILE_LOCK_STALE_MS = PROFILE_LOCK.stale;
 
 export const profileHeld = (database: string) => lockfile.check(database, PROFILE_LOCK);
 
+export const isProfileLocked = (error: unknown) =>
+  error instanceof Error && 'code' in error && error.code === 'ELOCKED';
+
 const lockProfile = (
   path: string,
   input: ProfileOwnershipOptions,

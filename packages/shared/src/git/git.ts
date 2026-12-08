@@ -87,6 +87,7 @@ export const GitHunkSchema = z.object({
   oldLines: z.number(),
   newStart: z.number(),
   newLines: z.number(),
+  text: z.string(),
 });
 
 export type GitHunk = z.infer<typeof GitHunkSchema>;
@@ -94,11 +95,14 @@ export type GitHunk = z.infer<typeof GitHunkSchema>;
 export const GitFileDiffSchema = z.object({
   path: z.string(),
   patch: z.string(),
+  head: z.string(),
   hunks: z.array(GitHunkSchema),
   binary: z.boolean(),
 });
 
 export type GitFileDiff = z.infer<typeof GitFileDiffSchema>;
+
+export const hunkAsPatch = (head: string, hunk: Pick<GitHunk, 'text'>) => `${head}\n${hunk.text}\n`;
 
 export const GitPersonSchema = z.object({ name: z.string(), email: z.string() });
 

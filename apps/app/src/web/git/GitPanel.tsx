@@ -2,13 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git/git';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GitBranch, History, Network } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { usePaneJump } from '~/web/vim/usePaneJump';
 

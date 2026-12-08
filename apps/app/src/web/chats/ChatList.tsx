@@ -1,7 +1,8 @@
 import type { Ticket } from '@visor/shared/types';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Plus } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { emptyListText } from '~/web/pins/hooks';
@@ -29,7 +30,7 @@ const ChatsHeading: FC<ChatsHeadingProps> = ({ count, collapsed, listId, onToggl
   const startNew = useStartNewChat();
 
   return (
-    <div className="ticket-heading">
+    <div className="ticket-heading" data-list-heading>
       <SectionToggle
         label="Recent"
         count={count}
@@ -37,7 +38,7 @@ const ChatsHeading: FC<ChatsHeadingProps> = ({ count, collapsed, listId, onToggl
         controls={listId}
         onToggle={onToggle}
       />
-      <div className="ticket-heading-actions">
+      <div className="ticket-heading-actions" data-list-actions>
         <TooltipTrigger>
           <Button
             className="sidebar-toggle ticket-refresh"
@@ -73,9 +74,7 @@ export const ChatList: FC<ChatListProps> = ({ chats, pinned = 0, selected, onSel
           className="ticket-list"
           aria-label="Chats"
           selected={selected}
-          renderEmptyState={() => (
-            <p className="sidebar-empty">{emptyListText('chats', false, pinned)}</p>
-          )}
+          renderEmptyState={() => <p className="sidebar-empty">{emptyListText('chats', pinned)}</p>}
         >
           {general.map((chat) => (
             <ChatItem

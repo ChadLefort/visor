@@ -1,8 +1,8 @@
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { StartupLoading } from '@visor/ui/feedback/ui';
 import { useState } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { resumeInstance, showInstance } from './frame';
 import { resumePage } from './recovery';

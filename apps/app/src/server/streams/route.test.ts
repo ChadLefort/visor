@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { createConnection } from 'node:net';
 
 import { MULTIPLEX_EVENTS } from '@visor/shared/streams/multiplex';
-import { createSseParser } from '@visor/shared/streams/multiplex-hub';
+import { createParser } from 'eventsource-parser';
 import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';
@@ -16,10 +16,12 @@ const readEvents = (body: ReadableStream<Uint8Array>) => {
   const reader = body.getReader();
   const decoder = new TextDecoder();
 
-  const parser = createSseParser((event, data) => {
-    events.push({ event, data });
+  const parser = createParser({
+    onEvent: ({ event = 'message', data }) => {
+      events.push({ event, data });
 
-    for (const wake of waiters.splice(0)) wake();
+      for (const wake of waiters.splice(0)) wake();
+    },
   });
 
   const reading = (async () => {
@@ -258,7 +260,10 @@ test('ends only the flooding channel over the stream route while keeping the par
   const rawReader = response.body!.getReader();
   const decoder = new TextDecoder();
   const events: { event: string; data: string }[] = [];
-  const parser = createSseParser((event, data) => events.push({ event, data }));
+
+  const parser = createParser({
+    onEvent: ({ event = 'message', data }) => events.push({ event, data }),
+  });
 
   const firstChunk = await rawReader.read();
 
@@ -327,10 +332,12 @@ const createChunkedSseClient = (port: number) => {
   const waiters: (() => void)[] = [];
   const decoder = new TextDecoder();
 
-  const parser = createSseParser((event, data) => {
-    events.push({ event, data });
+  const parser = createParser({
+    onEvent: ({ event = 'message', data }) => {
+      events.push({ event, data });
 
-    for (const wake of waiters.splice(0)) wake();
+      for (const wake of waiters.splice(0)) wake();
+    },
   });
 
   let raw: Buffer = Buffer.alloc(0);

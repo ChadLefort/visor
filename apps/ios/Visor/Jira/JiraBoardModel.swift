@@ -6,7 +6,7 @@ import VisorKit
 final class JiraBoardModel {
   let boardsRead = Resource<JiraBoards>()
   let drag = BoardDrag()
-  private(set) var choice = UserDefaults.standard.integer(forKey: AppPreferences.jiraBoard)
+  private(set) var choice = UserDefaults.standard.integer(forKey: JiraSettings.board)
 
   var boards: JiraBoards? { boardsRead.value }
 
@@ -14,7 +14,7 @@ final class JiraBoardModel {
 
   func choose(_ id: Int) {
     choice = id
-    UserDefaults.standard.set(choice, forKey: AppPreferences.jiraBoard)
+    UserDefaults.standard.set(choice, forKey: JiraSettings.board)
   }
 
   func stage(_ status: String, _ category: String?) -> String {

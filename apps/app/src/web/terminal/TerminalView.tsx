@@ -2,7 +2,6 @@ import { TERMINAL_KEYS, terminalVariable } from '@visor/shared/appearance/themes
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { call, errorText } from '@visor/ui/api';
 import { runShortcut } from '@visor/ui/commands/registry';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { openEventSource } from '@visor/ui/streams/event-source';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
@@ -11,6 +10,7 @@ import wasm from 'ghostty-web/ghostty-vt.wasm?url';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useAppearance } from '~/web/themes/apply';
 

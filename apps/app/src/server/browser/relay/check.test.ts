@@ -1,9 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
-
 import { createPaneChecks } from './check';
 import { MAC, PARTITION } from './link.fixture';
+import type { PaneSeen } from './pane-check';
 import { fakePane } from './pane.fixture';
 
 const stops: (() => Promise<void> | void)[] = [];

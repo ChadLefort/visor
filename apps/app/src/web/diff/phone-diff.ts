@@ -11,9 +11,9 @@ import type {
   PhoneMessage,
   PhoneMethods,
 } from '~/web/code/phone-protocol';
-import { createPhoneHost, held } from '~/web/commands/phone-host';
-import type { PhoneHost } from '~/web/commands/phone-host';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+import { createPhoneHost, held } from '~/web/phone-host/phone-host';
+import type { PhoneHost } from '~/web/phone-host/phone-host';
 
 import type { DiffComments } from './comment-diff-threads';
 import type { DiffSurface } from './DiffBrowser';

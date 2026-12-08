@@ -1,9 +1,8 @@
-import { Button } from '@visor/ui/controls/controls';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronsUpDown } from 'lucide-react';
 import type { FC } from 'react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { switchInstance, useInstanceAvailability, useLinkedNowErrors } from './useInstances';
 import type { InstanceChoice } from './useInstances';

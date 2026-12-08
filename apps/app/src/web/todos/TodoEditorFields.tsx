@@ -1,12 +1,12 @@
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
-import { Button } from '@visor/ui/controls/controls';
 import { PropertyChip, PropertyChips } from '@visor/ui/controls/PropertyChip';
 import { DatePickerField } from '@visor/ui/forms/DatePickerField';
 import { TimeZoneField } from '@visor/ui/forms/TimeZoneField';
 import { CalendarDays, Globe, Repeat2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { ItemTitle } from '~/web/planning/ItemFields';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';

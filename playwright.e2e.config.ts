@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test';
 
 import { VISUAL } from './apps/app/e2e/visual/capture.fixture';
 import { DEMO_NOW } from './apps/app/src/demo/clock';
+import { DEMO_IDLE, demoBannerPattern } from './packages/testing/src/demo/demo-output';
 import { sharedConfig } from './tooling/test-lanes/playwright-shared';
 
 const shared = sharedConfig('e2e');
@@ -42,12 +43,16 @@ export default defineConfig({
         `bun --bun vite build --configLoader native --outDir ${build} --logLevel warn`,
         `env -u NODE_ENV bun --no-env-file --preload ../../packages/testing/src/isolation/isolation-preload.ts --preload ./src/build/bench/production-preload.ts src/dev-demo.ts --no-open --no-chrome --clock ${DEMO_NOW} --port 0`,
       ].join(' && '),
-      wait: { stdout: /^Visor demo: (?<visor_e2e_origin>http:\S+)$[\s\S]*^Visor demo is idle\.$/m },
+      wait: {
+        stdout: new RegExp(
+          `${demoBannerPattern('visor_e2e_origin').source}[\\s\\S]*^${RegExp.escape(DEMO_IDLE)}$`,
+          'm',
+        ),
+      },
       env: { TZ: 'UTC', DEMO_PRODUCTION_BUILD: build },
       timeout: 180_000,
       cwd: 'apps/app',
       reuseExistingServer: false,
-      // Ctrl-C's signal lets the demo delete its data; on SIGTERM it exits without.
       gracefulShutdown: { signal: 'SIGINT', timeout: 15_000 },
     },
     ...(VISUAL

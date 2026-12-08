@@ -7,13 +7,13 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage, UserEntry } from '@earendil-works/pi-durable';
 import { IMAGE_REFS_HEADER, IMAGE_REFS_VALUE } from '@visor/shared/images/attachments';
 import { MULTIPLEX_EVENTS } from '@visor/shared/streams/multiplex';
-import { createSseParser } from '@visor/shared/streams/multiplex-hub';
 import {
   applyPatch,
   SnapshotPatchSchema,
   StreamSnapshotSchema,
 } from '@visor/shared/streams/snapshot-patch';
 import { eventually } from '@visor/testing/eventually.fixture';
+import { createParser } from 'eventsource-parser';
 
 import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
@@ -188,22 +188,24 @@ const readStream = (response: Response) => {
     value?: Record<string, unknown>;
   } = { events: [], patches: [] };
 
-  const parser = createSseParser((event, data) => {
-    if (event === 'snapshot') {
-      const parsed = StreamSnapshotSchema.parse(JSON.parse(data));
+  const parser = createParser({
+    onEvent: ({ event = 'message', data }) => {
+      if (event === 'snapshot') {
+        const parsed = StreamSnapshotSchema.parse(JSON.parse(data));
 
-      state.value = parsed.value;
-      state.events.push('snapshot');
-    } else if (event === 'patch' && state.value) {
-      const patch = SnapshotPatchSchema.parse(JSON.parse(data));
-      const next = applyPatch(state.value, patch, 'messages');
+        state.value = parsed.value;
+        state.events.push('snapshot');
+      } else if (event === 'patch' && state.value) {
+        const patch = SnapshotPatchSchema.parse(JSON.parse(data));
+        const next = applyPatch(state.value, patch, 'messages');
 
-      if (!next) throw new Error('Failed to apply patch.');
+        if (!next) throw new Error('Failed to apply patch.');
 
-      state.value = next;
-      state.patches.push(patch);
-      state.events.push('patch');
-    }
+        state.value = next;
+        state.patches.push(patch);
+        state.events.push('patch');
+      }
+    },
   });
 
   const decoder = new TextDecoder();
@@ -401,16 +403,18 @@ test('forwards the opt-in header through multiplexed /api/streams channel opens'
   let sessionId = '';
   let snapshotValue: Record<string, unknown> | undefined;
 
-  const parser = createSseParser((event, data) => {
-    if (event === MULTIPLEX_EVENTS.session) {
-      sessionId = JSON.parse(data);
-    } else if (event === MULTIPLEX_EVENTS.channelEvent) {
-      const payload = JSON.parse(data) as { event: string; data: string };
+  const parser = createParser({
+    onEvent: ({ event = 'message', data }) => {
+      if (event === MULTIPLEX_EVENTS.session) {
+        sessionId = JSON.parse(data);
+      } else if (event === MULTIPLEX_EVENTS.channelEvent) {
+        const payload = JSON.parse(data) as { event: string; data: string };
 
-      if (payload.event === 'snapshot') {
-        snapshotValue = StreamSnapshotSchema.parse(JSON.parse(payload.data)).value;
+        if (payload.event === 'snapshot') {
+          snapshotValue = StreamSnapshotSchema.parse(JSON.parse(payload.data)).value;
+        }
       }
-    }
+    },
   });
 
   const decoder = new TextDecoder();

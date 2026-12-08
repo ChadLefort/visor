@@ -14,7 +14,6 @@ import { useSignOut } from '~/web/auth/useSignOut';
 import { useDesktopBrowser, useDesktopBrowserSync } from '~/web/browser/hooks';
 import type { DesktopBrowser } from '~/web/browser/hooks';
 import { useCodeEverywhere, useCodeTerminal } from '~/web/code/hooks';
-import { useDesktopRestart } from '~/web/commands/useDesktopMenu';
 import { useDashboard } from '~/web/data/dashboard';
 import { useEventStream } from '~/web/data/event-stream';
 import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY } from '~/web/data/query-keys';
@@ -32,6 +31,7 @@ import {
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { useRerunSetup } from '~/web/settings/rerun-setup';
 import { useSettings } from '~/web/settings/useSettings';
+import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
 import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
 import { TERMINAL_HARNESSES } from '~/web/terminal/harnesses';
@@ -61,7 +61,7 @@ const useWorkspaceCommands = ({
 
   useSidebarCommand(sidebar, zen ? () => setTicketsOpen(!ticketsOpen) : undefined);
 
-  const restart = useDesktopRestart();
+  const restart = useDesktopBridge()?.restartBackend;
   const settings = useSettings().data;
   const rerun = useRerunSetup();
   const terminalAction = terminalToggle([terminal, setTerminal]);

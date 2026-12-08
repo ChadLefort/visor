@@ -1,10 +1,9 @@
-import type { LinkedRunBundleRequest } from '@visor/shared/link/linked-runs';
-
 import { json } from '~/lib/http/response.server';
-import { repositoryIdentity } from '~/server/chats/repository-identity';
+import { repositoryIdentity } from '~/server/git/repository-identity';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import { originId, SplitDoc } from './documents';
+import type { LinkedRunBundleRequest } from './linked-runs';
 import type { PeerRunDependencies } from './peer-runs';
 import type { Peer } from './peer-starts';
 import { bundleReply } from './run-bundle';

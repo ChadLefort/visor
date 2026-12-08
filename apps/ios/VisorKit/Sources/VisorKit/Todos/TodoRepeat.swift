@@ -26,14 +26,21 @@ public enum TodoRepeat: String, Sendable, CaseIterable {
     calendar.timeZone = zone
 
     let parts = calendar.dateComponents([.hour, .minute, .weekday, .day], from: due)
-    let times = [String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)]
 
-    return switch self {
+    return schedule(
+      weekday: (parts.weekday ?? 1) - 1, day: parts.day ?? 1,
+      time: String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0), current: current)
+  }
+
+  // oxlint-disable-next-line visor/comments -- Calendar weekdays start at 1, cron's at 0
+  /// `weekday` counts from 0 for Sunday, as cron does, not from 1 as Calendar does.
+  func schedule(weekday: Int, day: Int, time: String, current: JSONValue?) -> JSONValue? {
+    switch self {
     case .never: nil
     case .custom: current
-    case .daily: CronSchedule.weekly(days: Array(0...6), times: times).json
-    case .weekly: CronSchedule.weekly(days: [(parts.weekday ?? 1) - 1], times: times).json
-    case .monthly: CronSchedule.monthly(day: parts.day ?? 1, times: times).json
+    case .daily: CronSchedule.weekly(days: Array(0...6), times: [time]).json
+    case .weekly: CronSchedule.weekly(days: [weekday], times: [time]).json
+    case .monthly: CronSchedule.monthly(day: day, times: [time]).json
     }
   }
 

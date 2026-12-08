@@ -1,10 +1,10 @@
 import { objectKeys } from '@visor/shared/object-keys';
 import type { WorkspaceRuntime } from '@visor/shared/types';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Container, Laptop } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 type WorkspaceRuntimeChoiceProps = {
   value: WorkspaceRuntime;

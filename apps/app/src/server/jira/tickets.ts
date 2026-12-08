@@ -1,56 +1,39 @@
 import { ticketKeys } from '@visor/shared/jira/jira-panel';
+import { LRUCache } from 'lru-cache';
+import type { Perf } from 'lru-cache';
 
 const KNOWN_MS = 60 * 60_000;
 // A Jira that didn't answer is asked again only after this, so a list of worktrees doesn't wait on
 // it once per branch.
 const FAILED_MS = 60_000;
-const MAX_KNOWN = 1000;
 
 type TicketFinderOptions = {
   keys: () => Promise<string[]>;
   /** Whether Jira has the issue, or undefined when there's no Jira to ask. Throws when it fails. */
   exists: (key: string) => Promise<boolean | undefined>;
-  now?: () => number;
+  perf?: Perf;
 };
 
-type Known = { found: boolean; until: number };
+export const createTicketFinder = ({ keys, exists, perf }: TicketFinderOptions) => {
+  const known = new LRUCache<string, boolean>({
+    max: 1000,
+    ttl: KNOWN_MS,
+    // oxlint-disable-next-line visor/comments -- lru-cache behavior
+    // lru-cache otherwise reuses a clock reading for a millisecond, which a clock passed in skips past.
+    ...(perf ? { perf, ttlResolution: 0 } : {}),
+    fetchMethod: async (key, _stale, { options }) => {
+      try {
+        return await exists(key);
+      } catch {
+        // Jira didn't answer, so the key waits rather than linking a ticket that may not be there.
+        options.ttl = FAILED_MS;
 
-export const createTicketFinder = ({ keys, exists, now = Date.now }: TicketFinderOptions) => {
-  const known = new Map<string, Known>();
-  const asking = new Map<string, Promise<boolean>>();
+        return false;
+      }
+    },
+  });
 
-  const remember = (key: string, found: boolean, ms: number) => {
-    if (known.size >= MAX_KNOWN) known.clear();
-
-    known.set(key, { found, until: now() + ms });
-
-    return found;
-  };
-
-  const ask = async (key: string) => {
-    try {
-      const found = await exists(key);
-
-      return found === undefined ? true : remember(key, found, KNOWN_MS);
-    } catch {
-      // Jira didn't answer, so the key waits rather than linking a ticket that may not be there.
-      return remember(key, false, FAILED_MS);
-    } finally {
-      asking.delete(key);
-    }
-  };
-
-  const check = (key: string) => {
-    const hit = known.get(key);
-
-    if (hit && now() < hit.until) return Promise.resolve(hit.found);
-
-    const pending = asking.get(key) ?? ask(key);
-
-    asking.set(key, pending);
-
-    return pending;
-  };
+  const check = async (key: string) => (await known.fetch(key)) ?? true;
 
   return async (branch: string, title = '') => {
     const projects = await keys();

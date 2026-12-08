@@ -1,20 +1,16 @@
-import { dlopen, FFIType, ptr } from 'bun:ffi';
+import { dlopen, FFIType } from 'bun:ffi';
 import type { Pointer } from 'bun:ffi';
+
+import { loadObjc, OBJC_LIBRARY } from './objc';
 
 // What Electrobun's `transparent` window option does, done here instead: that option also turns
 // every CEF browser pane in the window into an off-screen view, which never learns its new size
 // and stretches its first frame to fit. AppKit wants these on the main thread, so each setter runs
 // there through performSelectorOnMainThread.
-const library = '/usr/lib/libobjc.A.dylib';
-
 const load = () => {
-  const objc = dlopen(library, {
-    objc_getClass: { args: [FFIType.ptr], returns: FFIType.ptr },
-    sel_registerName: { args: [FFIType.ptr], returns: FFIType.ptr },
-    objc_msgSend: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.ptr },
-  });
+  const { selector, findClass, send } = loadObjc();
 
-  const perform = dlopen(library, {
+  const perform = dlopen(OBJC_LIBRARY, {
     objc_msgSend: {
       args: [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.bool],
       returns: FFIType.void,
@@ -22,24 +18,22 @@ const load = () => {
   });
 
   // NSColor's colorWithSRGBRed:green:blue:alpha:, whose components are CGFloats.
-  const rgb = dlopen(library, {
+  const rgb = dlopen(OBJC_LIBRARY, {
     objc_msgSend: {
       args: [FFIType.ptr, FFIType.ptr, FFIType.f64, FFIType.f64, FFIType.f64, FFIType.f64],
       returns: FFIType.ptr,
     },
   });
 
-  const name = (text: string) => ptr(Buffer.from(`${text}\0`));
-  const selector = (text: string) => objc.symbols.sel_registerName(name(text));
   const onMain = selector('performSelectorOnMainThread:withObject:waitUntilDone:');
-  const color = objc.symbols.objc_getClass(name('NSColor'));
+  const color = findClass('NSColor');
 
-  const background = (window: Pointer, fill: ReturnType<typeof objc.symbols.objc_msgSend>) =>
+  const background = (window: Pointer, fill: ReturnType<typeof send>) =>
     perform.symbols.objc_msgSend(window, onMain, selector('setBackgroundColor:'), fill, false);
 
   return {
     clear: (window: Pointer) => {
-      background(window, objc.symbols.objc_msgSend(color, selector('clearColor')));
+      background(window, send(color, selector('clearColor')));
       // A nil object reads as NO for these BOOL setters.
       perform.symbols.objc_msgSend(window, onMain, selector('setOpaque:'), null, false);
       perform.symbols.objc_msgSend(window, onMain, selector('setHasShadow:'), null, false);

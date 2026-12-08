@@ -1,10 +1,10 @@
 import { IMAGE_LOGIN } from '@visor/shared/setup';
 import type { ModelProvider } from '@visor/shared/setup';
-import { Button } from '@visor/ui/controls/controls';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useModelLogins, useStartModelLogin } from './api';
 import { LoginPanel } from './ProviderLogin';

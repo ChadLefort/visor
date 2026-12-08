@@ -205,7 +205,11 @@ const namedWorkflow = async (
 };
 
 const startingLinks = (links: ItemLinks) => {
-  const pulls = [...(links.pullRequest ? [links.pullRequest] : []), ...(links.pullRequests ?? [])];
+  const pulls = [
+    ...(links.guidedReview ? [{ ...links.guidedReview, guidedReview: true as const }] : []),
+    ...(links.pullRequest ? [links.pullRequest] : []),
+    ...(links.pullRequests ?? []),
+  ];
 
   const [linkedTicket, ...linkedTickets] = chatTickets({
     ...(links.linkedTicket ? { linkedTicket: links.linkedTicket } : {}),

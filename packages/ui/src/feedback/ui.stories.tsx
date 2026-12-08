@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { TicketStatus } from '@visor/shared/types';
+import { Button } from 'react-aria-components';
 
-import { Button } from '../controls/controls';
 import { Empty, Loading, StatusIcon } from './ui';
 
 const STATUSES: TicketStatus[] = [

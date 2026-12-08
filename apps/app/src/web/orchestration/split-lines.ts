@@ -1,23 +1,9 @@
-import { SPLIT_LINE_LIMIT, SplitLinesSchema } from '@visor/shared/workflow/orchestration';
+import {
+  lineIdFor,
+  SPLIT_LINE_LIMIT,
+  SplitLinesSchema,
+} from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
-
-// The server's ids come from the title the same way; any id it takes is checked again there.
-const slug = (title: string) =>
-  title
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '')
-    .slice(0, 34)
-    .replace(/-+$/, '') || 'part';
-
-const newLineId = (title: string, taken: readonly string[]) => {
-  const base = slug(title);
-  let id = base;
-
-  for (let count = 2; taken.includes(id); count++) id = `${base}-${count}`;
-
-  return id;
-};
 
 export const canAddLine = (lines: readonly SplitLine[]) => lines.length < SPLIT_LINE_LIMIT;
 
@@ -30,7 +16,7 @@ export const addLine = (
 ): SplitLine[] => {
   if (!canAddLine(lines)) return [...lines];
 
-  const id = newLineId(title, [...used, ...lines.map((line) => line.id)]);
+  const id = lineIdFor(title, new Set([...used, ...lines.map((line) => line.id)]));
 
   return [...lines, { id, title, brief }];
 };

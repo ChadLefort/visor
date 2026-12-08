@@ -2,6 +2,7 @@ import { basename } from 'node:path';
 
 import { REX_STATUSES } from '@visor/shared/rex/rex';
 import type { RexStatus } from '@visor/shared/rex/rex';
+import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
 import type { RexStatusListener } from './bridge';
@@ -107,18 +108,11 @@ const STATUS_EVENTS = new Set(['program_status_changed', 'program_status_removed
 
 const MAX_BLOCKS = 1024;
 
-const keep = <T>(kept: Map<string, T>, key: string, value: T) => {
-  kept.delete(key);
-  kept.set(key, value);
-
-  if (kept.size > MAX_BLOCKS) kept.delete(kept.keys().next().value ?? key);
-};
-
-const changes = <T>(
+const changes = <T extends string>(
   read: (session: string, block: string) => Promise<T>,
   changed: (block: string, value: T, session: string) => void,
 ) => {
-  const sent = new Map<string, T>();
+  const sent = new LRUCache<string, T>({ max: MAX_BLOCKS });
   const reading = new Map<string, { again: boolean }>();
 
   return async (session: string, block: string) => {
@@ -142,7 +136,7 @@ const changes = <T>(
       const value = await read(session, block);
 
       if (sent.get(block) !== value) {
-        keep(sent, block, value);
+        sent.set(block, value);
         changed(block, value, session);
       }
     }
@@ -155,8 +149,8 @@ const changes = <T>(
 // Rex sends process_changed each time a client starts reading a pane, even when nothing changed, and
 // session_view_changed out of revision order, so only a new program or a newer revision counts.
 const sessionChanges = (changed: (session: string) => void) => {
-  const programs = new Map<string, string>();
-  const revisions = new Map<string, number>();
+  const programs = new LRUCache<string, string>({ max: MAX_BLOCKS });
+  const revisions = new LRUCache<string, number>({ max: MAX_BLOCKS });
 
   return {
     changed,
@@ -170,7 +164,7 @@ const sessionChanges = (changed: (session: string) => void) => {
       if (event.type === 'session_view_changed') {
         if (event.payload.revision <= (revisions.get(session) ?? -1)) return;
 
-        keep(revisions, session, event.payload.revision);
+        revisions.set(session, event.payload.revision);
 
         return changed(session);
       }
@@ -182,7 +176,7 @@ const sessionChanges = (changed: (session: string) => void) => {
 
       if (programs.get(block) === program) return;
 
-      keep(programs, block, program);
+      programs.set(block, program);
       changed(session);
     },
   };

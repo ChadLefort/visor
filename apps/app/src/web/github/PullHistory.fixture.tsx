@@ -16,9 +16,9 @@ import {
 } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
 import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { createRoot } from 'react-dom/client';
 
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';
 
 import { GithubSearchSchema } from './filters';

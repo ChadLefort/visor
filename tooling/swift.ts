@@ -14,12 +14,11 @@ import {
   GHOSTTY_PACKAGE as GHOSTTY,
   IOS,
   IOS_SWIFT_DIRECTORIES,
-  pinnedRuntime,
-  simctl,
-  SIMULATOR_DEVICE,
-  SIMULATOR_RUNTIME_BUILD,
+  requirePinnedRuntime,
   swiftFiles,
   WHISPER_PACKAGE as WHISPER,
+  withSimulators,
+  xcodebuildArgs,
   xcodeEnv,
 } from './ios/xcode';
 import { git, ROOT } from './repo';
@@ -147,16 +146,7 @@ const isAppSwift = (file: string) =>
 
 const xcodebuild = (action: string, scheme: string, device: string, derived: string) => [
   'xcodebuild',
-  action,
-  '-project',
-  `${IOS}/Visor.xcodeproj`,
-  '-scheme',
-  scheme,
-  '-destination',
-  `id=${device}`,
-  '-derivedDataPath',
-  derived,
-  '-onlyUsePackageVersionsFromResolvedFile',
+  ...xcodebuildArgs(action, scheme, ['-destination', `id=${device}`, '-derivedDataPath', derived]),
 ];
 
 // oxlint-disable-next-line visor/comments -- which Xcode schemes hold which tests
@@ -202,104 +192,75 @@ const testBuiltApp = (device: string, derived: string) => {
   return appStep.exited;
 };
 
-const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
-
 // Checks warnings explicitly since swiftc lets some concurrency warnings through warnings-as-errors.
 const testApp = async () => {
-  const runtime = pinnedRuntime();
+  const runtime = requirePinnedRuntime("The app's tests run");
+  const scratch = mkdtempSync(join(tmpdir(), 'visor-ios-'));
 
-  if (!runtime) {
-    console.log(
-      `The app's tests run on iOS 27.2 (${SIMULATOR_RUNTIME_BUILD}), which this Mac doesn't have. Add it in Xcode's Components settings.`,
+  const stop = () => {
+    appStep?.kill();
+    rmSync(scratch, { recursive: true, force: true });
+  };
+
+  try {
+    return await withSimulators(
+      [`Visor tests ${process.pid}`],
+      runtime.identifier,
+      ([device]) => testOnSimulator(device, scratch),
+      stop,
     );
+  } finally {
+    stop();
+  }
+};
+
+const testOnSimulator = async (device: string, scratch: string) => {
+  let log = '';
+
+  for (const scheme of SCHEMES) {
+    const built = await buildApp(scheme, device, `${scratch}/derived`);
+
+    log += built.log;
+
+    if (built.exitCode !== 0) {
+      showBuildFailure(built.log, `The ${scheme} scheme`);
+
+      return built.exitCode;
+    }
+  }
+
+  const warnings = appWarnings(log);
+
+  if (warnings.length) {
+    console.log(warnings.join('\n'));
+    console.log('The app built with warnings, which count as errors.');
 
     return 1;
   }
 
-  const scratch = mkdtempSync(join(tmpdir(), 'visor-ios-'));
-  let device: string | undefined;
-  let cleaned = false;
+  const modules = await appModules(log, scratch);
+  const built = new Set(modules.flatMap(({ files }) => files));
 
-  const cleanUp = () => {
-    if (cleaned) return;
+  const unbuilt = (
+    await swiftFiles(IOS_SWIFT_DIRECTORIES.filter((path) => !PACKAGES.includes(path)))
+  )
+    .map((file) => join(ROOT, file))
+    .filter((file) => !built.has(file));
 
-    cleaned = true;
-    appStep?.kill();
+  if (unbuilt.length) {
+    console.log(unbuilt.map((file) => relative(ROOT, file)).join('\n'));
+    console.log("These files aren't in any target the build logged, so nothing checks them.");
 
-    try {
-      if (device) simctl(['delete', device]);
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
-    }
-  };
-
-  // oxlint-disable-next-line visor/comments -- a signal skips finally
-  // Ctrl-C or a timeout's SIGTERM ends Bun without running finally, which would leave the
-  // simulator behind, booted once the tests start, at about 6 GB.
-  const stop = () => {
-    try {
-      cleanUp();
-    } finally {
-      process.exit(130);
-    }
-  };
-
-  for (const signal of SIGNALS) process.once(signal, stop);
-
-  try {
-    device = simctl(['create', `Visor tests ${process.pid}`, SIMULATOR_DEVICE, runtime.identifier]);
-
-    let log = '';
-
-    for (const scheme of SCHEMES) {
-      const built = await buildApp(scheme, device, `${scratch}/derived`);
-
-      log += built.log;
-
-      if (built.exitCode !== 0) {
-        showBuildFailure(built.log, `The ${scheme} scheme`);
-
-        return built.exitCode;
-      }
-    }
-
-    const warnings = appWarnings(log);
-
-    if (warnings.length) {
-      console.log(warnings.join('\n'));
-      console.log('The app built with warnings, which count as errors.');
-
-      return 1;
-    }
-
-    const modules = await appModules(log, scratch);
-    const built = new Set(modules.flatMap(({ files }) => files));
-
-    const unbuilt = (
-      await swiftFiles(IOS_SWIFT_DIRECTORIES.filter((path) => !PACKAGES.includes(path)))
-    )
-      .map((file) => join(ROOT, file))
-      .filter((file) => !built.has(file));
-
-    if (unbuilt.length) {
-      console.log(unbuilt.map((file) => relative(ROOT, file)).join('\n'));
-      console.log("These files aren't in any target the build logged, so nothing checks them.");
-
-      return 1;
-    }
-
-    const analyzed = await analyzeSwift(modules);
-
-    if (analyzed !== 0) return analyzed;
-
-    bootFully(device);
-
-    return await testBuiltApp(device, `${scratch}/derived`);
-  } finally {
-    for (const signal of SIGNALS) process.off(signal, stop);
-
-    cleanUp();
+    return 1;
   }
+
+  const analyzed = await analyzeSwift(modules);
+
+  if (analyzed !== 0) return analyzed;
+
+  bootFully(device);
+
+  return testBuiltApp(device, `${scratch}/derived`);
 };
 
 const appModules = async (log: string, scratch: string) => {

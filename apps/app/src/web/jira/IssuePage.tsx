@@ -8,12 +8,13 @@ import {
 } from '@visor/shared/jira/jira-panel';
 import type { JiraComment, JiraIssueDetail, JiraPerson } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
-import { Button, CopyButton, RefreshButton } from '@visor/ui/controls/controls';
+import { CopyButton, RefreshButton } from '@visor/ui/controls/controls';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, Play, Reply } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { ticketPullsOptions } from '~/web/github/queries';

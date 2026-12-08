@@ -1,11 +1,11 @@
 import { MAX_INSTANCES } from '@visor/shared/link/instances';
 import type { Instance } from '@visor/shared/link/instances';
-import { Button, IconButton, Input } from '@visor/ui/controls/controls';
+import { IconButton, Input } from '@visor/ui/controls/controls';
 import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, Text, TextField } from 'react-aria-components';
+import { Button, Label, Text, TextField } from 'react-aria-components';
 
-import { useDesktopRestart } from '~/web/commands/useDesktopMenu';
+import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 
 import type { SettingsGroupProps } from '../draft';
 import { useRememberedCount } from '../remembered-counts';
@@ -147,7 +147,7 @@ export const InstanceSettings: FC<SectionProps> = (props) => {
   const link = useLink();
   const wasLinked = useRememberedCount(INSTANCE_COUNT_KEYS.linkMembers, 0) > 0;
   const linked = link.data ? link.data.linked : wasLinked;
-  const restart = useDesktopRestart();
+  const restart = useDesktopBridge()?.restartBackend;
 
   return (
     <fieldset className="settings-section">

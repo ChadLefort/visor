@@ -1,4 +1,5 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { Instance } from '@visor/shared/link/instances';
 import type { LinkView } from '@visor/shared/link/link';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -15,7 +16,6 @@ import type { InstanceAnswer } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
 import { withVerdicts } from '~/server/orchestration/instance-verdicts';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { todo } from './todo.fixture';

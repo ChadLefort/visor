@@ -11,7 +11,6 @@ import '../src/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import '../src/web/settings/assets/checkbox.css';
 import '../src/web/settings/assets/settings.css';
 import '../src/web/shell/assets/sidebar.css';
 import './preview.css';

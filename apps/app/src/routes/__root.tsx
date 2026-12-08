@@ -8,7 +8,6 @@ import {
   Scripts,
 } from '@tanstack/react-router';
 import { TOUCH_ICON } from '@visor/shared/navigation/web-shell';
-import { jitlessScript } from '@visor/ui/api';
 import monoFont from '@visor/ui/assets/fonts/jetbrains-mono.woff2?url';
 import textFont from '@visor/ui/assets/fonts/roboto.woff2?url';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
@@ -21,8 +20,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { ExtensionReceiver } from '~/web/browser/extension/ExtensionReceiver';
 import { CommandPalette } from '~/web/commands/CommandPalette';
-import { PhoneHostContext, PhoneHostSearchSchema, usePhoneHost } from '~/web/commands/phone-host';
-import { useDesktopFrame, useDesktopMenu } from '~/web/commands/useDesktopMenu';
+import { useDesktopMenu } from '~/web/commands/useDesktopMenu';
 import { BulkActions } from '~/web/conversation-actions/BulkActions';
 import { ErrorReportsGate } from '~/web/error-reports/ErrorReportsGate';
 import { InstanceFrame } from '~/web/instances/InstanceFrame';
@@ -31,6 +29,7 @@ import { useFrameInsets } from '~/web/instances/useFrameInsets';
 import { useResume } from '~/web/instances/useResume';
 import { KeymapSync } from '~/web/keys/KeymapSync';
 import { NotificationListener } from '~/web/notifications/useNotificationNavigation';
+import { PhoneHostContext, PhoneHostSearchSchema, usePhoneHost } from '~/web/phone-host/phone-host';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { launchIntroScript } from '~/web/pwa/launch-intro';
 import { LaunchIntro } from '~/web/pwa/LaunchIntro';
@@ -43,6 +42,7 @@ import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { useScrollActivity } from '~/web/shared/layout/useScrollActivity';
 import { useToastInset } from '~/web/shared/layout/useToastInset';
 import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
+import { useDesktopFrame } from '~/web/shell/useDesktopFrame';
 import { ThemeChoice } from '~/web/themes/apply';
 import { AppKeys } from '~/web/vim/LeaderKeys';
 import { useWindowLookSync } from '~/web/window-look/useWindowLook';
@@ -55,6 +55,12 @@ import '@visor/ui/assets/styles/motion.css';
 import '~/web/assets/styles/desktop-frame.css';
 import '~/web/assets/styles/phone-host.css';
 import '~/web/shared/layout/assets/scrollbars.css';
+
+/**
+ * For the page's head, before any module builds a schema: Zod's fast parsers compile with `new
+ * Function`, which the page's policy refuses, so they stay off rather than trip it.
+ */
+const jitlessScript = 'globalThis.__zod_globalConfig = { jitless: true };';
 
 // A production build drops the import along with the flag, so none of it ships.
 const Devtools = import.meta.env.DEV

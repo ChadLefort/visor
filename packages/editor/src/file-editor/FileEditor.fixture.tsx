@@ -21,7 +21,7 @@ import { useState } from 'react';
 
 import { EditorHostContext } from '../host';
 import { sanitizeDocs } from '../lsp/docs';
-import { setAutosaveMode } from './autosave-mode';
+import { editorSettings } from '../settings/store';
 import FileEditor from './FileEditor';
 import { setLanguageSettings } from './language-settings';
 
@@ -74,7 +74,7 @@ Object.assign(window, {
   makeReadOnly: () => addToEditor(EditorState.readOnly.of(true)),
   setKeybindings,
   setLanguageSettings,
-  setAutosaveMode,
+  editorSettings,
   sanitizeDocs,
 });
 

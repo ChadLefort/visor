@@ -7,7 +7,7 @@ import {
 } from '@visor/shared/auth/auth';
 import type { TwoFactorSetupResponse } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -16,7 +16,7 @@ import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Check, Copy, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Form, Label, Text, TextField } from 'react-aria-components';
+import { Button, Form, Label, Text, TextField } from 'react-aria-components';
 
 import {
   disableTwoFactor,

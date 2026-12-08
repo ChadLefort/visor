@@ -3,12 +3,12 @@ import { expect, it } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { AgentComment, Ticket } from '@visor/shared/types';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { WithRouter } from '~/web/router/test-router.fixture';
 

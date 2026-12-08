@@ -11,10 +11,9 @@ import {
   MemoryChangeSchema,
 } from '@visor/shared/agents/memory';
 import type { MemoryFiles } from '@visor/shared/agents/memory';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { parseRequest } from '@visor/shared/responses';
-
-import { writeFileAtomic } from '~/server/files/write-atomic';
 
 /** The memory files cap what goes into every prompt, the same budget Hermes uses. */
 export const MEMORY_LIMITS = { memory: 2200, user: 1375, soul: 8000 } as const;

@@ -1,14 +1,13 @@
 import type { ModelMark } from '@visor/shared/models/model-availability';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import type { ModelOption } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { ChevronDown, Cpu } from 'lucide-react';
 import type * as React from 'react';
 import { useId, useState } from 'react';
-import { DialogTrigger } from 'react-aria-components';
+import { Button, DialogTrigger } from 'react-aria-components';
 
 import { useModelFavorites } from '~/web/runs/model/queries';
 

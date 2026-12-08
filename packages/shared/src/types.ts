@@ -32,7 +32,11 @@ export const TicketStatusSchema = z.enum([
 
 export type TicketStatus = z.infer<typeof TicketStatusSchema>;
 
-export const PullRequestSchema = z.object({ number: z.number(), url: z.string() });
+export const PullRequestSchema = z.object({
+  number: z.number(),
+  url: z.string(),
+  guidedReview: z.optional(z.literal(true)),
+});
 
 export type PullRequest = z.infer<typeof PullRequestSchema>;
 
@@ -192,6 +196,7 @@ export const TicketSchema = z.object({
   kind: z.enum(['coding', 'general', 'chat']),
   summary: z.string(),
   description: z.string(),
+  descriptionDocument: z.optional(z.string()),
   conversationId: z.string(),
   mode: WorkflowModeSchema,
   status: TicketStatusSchema,

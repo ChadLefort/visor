@@ -1,9 +1,9 @@
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { choose, preferences } from '~/web/preferences/store';

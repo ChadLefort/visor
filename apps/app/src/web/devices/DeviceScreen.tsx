@@ -1,8 +1,8 @@
 import type { Device, DeviceInput } from '@visor/shared/devices';
-import { Button } from '@visor/ui/controls/controls';
 import { AlertCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, PointerEvent, RefObject } from 'react';
+import { Button } from 'react-aria-components';
 
 import { DeviceMessage, DeviceShell, ScreenBones } from './DeviceShell';
 import { rememberShape, useScreenShape } from './state';

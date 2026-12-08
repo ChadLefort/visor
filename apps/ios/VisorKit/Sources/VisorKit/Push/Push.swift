@@ -16,6 +16,17 @@ public struct PushDevice: Decodable, Sendable, Hashable, Identifiable {
   public var name: String { kind == "phone" ? "iPhone app" : "Browser through \(service ?? "a push service")" }
 }
 
+struct PushEndpoints: Decodable, Sendable {
+  let settings: String
+  let register: String
+  let unregister: String
+  let activity: String
+  let activityStart: String
+  let removeDevice: String
+  let dismissed: String
+  let presence: String
+}
+
 public struct PushRegistration: Sendable {
   public let pushKey: String
   public let device: String
@@ -37,8 +48,8 @@ extension VisorClient {
 
     func register(_ relayCredential: String) async throws -> Answer {
       try await post(
-        "/api/push/apns/register", ["token": token, "environment": environment, "relayCredential": relayCredential],
-        as: Answer.self)
+        Contract.shared.pushEndpoints.register,
+        ["token": token, "environment": environment, "relayCredential": relayCredential], as: Answer.self)
     }
 
     let answer = try await register(credential(false))
@@ -51,25 +62,27 @@ extension VisorClient {
   public func pushRelay() async throws -> URL? {
     nonisolated struct Answer: Decodable { let relayUrl: URL? }
 
-    return try await get("/api/push", as: Answer.self).relayUrl
+    return try await get(Contract.shared.pushEndpoints.settings, as: Answer.self).relayUrl
   }
 
-  public func pushSettings() async throws -> PushSettings { try await get("/api/push") }
+  public func pushSettings() async throws -> PushSettings { try await get(Contract.shared.pushEndpoints.settings) }
 
   public func removePushDevice(_ id: String) async throws -> PushSettings {
-    try await post("/api/push/devices/remove", ["id": id])
+    try await post(Contract.shared.pushEndpoints.removeDevice, ["id": id])
   }
 
   public func unregisterPush(_ token: String) async throws {
-    try await send("/api/push/apns/unregister", ["token": token])
+    try await send(Contract.shared.pushEndpoints.unregister, ["token": token])
   }
 
   public func registerActivity(_ token: String, device: String, environment: String) async throws {
-    try await send("/api/push/apns/activity", ["token": token, "device": device, "environment": environment])
+    try await send(
+      Contract.shared.pushEndpoints.activity, ["token": token, "device": device, "environment": environment])
   }
 
   public func registerActivityStart(_ token: String, device: String, environment: String) async throws {
-    try await send("/api/push/apns/activity-start", ["token": token, "device": device, "environment": environment])
+    try await send(
+      Contract.shared.pushEndpoints.activityStart, ["token": token, "device": device, "environment": environment])
   }
 
   public func dismissed(_ ids: [String], device: String?) async throws {
@@ -77,13 +90,13 @@ extension VisorClient {
 
     if let device { body["device"] = .string(device) }
 
-    try await send("/api/push/dismissed", body)
+    try await send(Contract.shared.pushEndpoints.dismissed, body)
   }
 
   public func clearedNotices() async throws -> [String] {
     nonisolated struct Answer: Decodable { let ids: [String] }
 
-    return try await get("/api/push/dismissed", as: Answer.self).ids
+    return try await get(Contract.shared.pushEndpoints.dismissed, as: Answer.self).ids
   }
 
   @discardableResult
@@ -94,6 +107,6 @@ extension VisorClient {
 
     if let key { body["conversation"] = .string(key) }
 
-    return .milliseconds(try await post("/api/push/presence", body, as: Answer.self).everyMs)
+    return .milliseconds(try await post(Contract.shared.pushEndpoints.presence, body, as: Answer.self).everyMs)
   }
 }

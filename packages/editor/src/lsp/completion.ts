@@ -108,7 +108,7 @@ const toOption = (plugin: LSPPlugin, item: CompletionItem): Completion => {
 
       const html = plugin.docToHTML({ kind: 'markdown', value: markdown }, 'markdown');
 
-      return { dom: await renderDocs(plugin.view, html) };
+      return { dom: renderDocs(plugin.view, html) };
     },
     apply: (view, completion, from, to) => {
       if (item.insertTextFormat === 2) {

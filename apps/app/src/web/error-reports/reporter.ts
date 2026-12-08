@@ -42,7 +42,6 @@ const loadSentry = async () => {
 };
 
 let sentry: Awaited<ReturnType<typeof loadSentry>> | undefined;
-let queue: Promise<void> = Promise.resolve();
 
 const start = async (status: Extract<ErrorReportsStatus, { state: 'on' }>) => {
   const { web } = status.dsn;
@@ -73,7 +72,7 @@ const start = async (status: Extract<ErrorReportsStatus, { state: 'on' }>) => {
   running = true;
 };
 
-const settle = async (status: ErrorReportsStatus | undefined) => {
+export const applyStatus = async (status: ErrorReportsStatus | undefined) => {
   if (status?.state === 'on') {
     if (!running) await start(status);
 
@@ -84,17 +83,6 @@ const settle = async (status: ErrorReportsStatus | undefined) => {
 
   running = false;
   await sentry?.close();
-};
-
-export const applyStatus = (status: ErrorReportsStatus | undefined) => {
-  queue = queue
-    .then(() => settle(status))
-    .catch((error: unknown) => {
-      running = false;
-      console.warn('Error reports could not change.', error);
-    });
-
-  return queue;
 };
 
 export const report = (error: unknown) => {

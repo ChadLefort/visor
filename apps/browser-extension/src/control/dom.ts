@@ -59,32 +59,11 @@ export const controlDom = (request: DomRequest): DomResult => {
     return refused('Source authority changed.');
   }
 
-  const bounds = (element: Element) => {
-    if (
-      !element.isConnected ||
-      element.ownerDocument !== document ||
-      element.closest('[hidden], [inert], [aria-hidden="true"]')
-    ) {
-      return null;
-    }
-
-    return window.__visorDomCapture?.bounds(element) ?? null;
-  };
-
-  const visible = (element: Element) => {
-    const clip = bounds(element);
-    const box = element.getBoundingClientRect();
-
-    return (
-      clip &&
-      box.width > 0 &&
-      box.height > 0 &&
-      box.right > clip.left &&
-      box.bottom > clip.top &&
-      box.left < clip.right &&
-      box.top < clip.bottom
-    );
-  };
+  const visible = (element: Element) =>
+    element.isConnected &&
+    element.ownerDocument === document &&
+    !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
+    window.__visorDomCapture?.visible(element) === true;
 
   const secret = (element: Element) => {
     const autocomplete = (element.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/);
@@ -169,31 +148,15 @@ export const controlDom = (request: DomRequest): DomResult => {
           lines.push(line);
           size += line.length;
         } else if (
-          current.nodeType === Node.TEXT_NODE &&
-          !element.closest('textarea, select, option')
+          current instanceof Text &&
+          !element.closest('textarea, select, option') &&
+          window.__visorDomCapture?.textVisible(current, current.length)
         ) {
-          const range = document.createRange();
+          const text = current.data.replaceAll(/\s+/g, ' ').trim().slice(0, 500);
 
-          range.selectNode(current);
-
-          const rect = range.getBoundingClientRect();
-          const clip = bounds(element);
-
-          if (
-            clip &&
-            rect.width > 0 &&
-            rect.height > 0 &&
-            rect.top >= clip.top &&
-            rect.bottom <= clip.bottom &&
-            rect.left >= clip.left &&
-            rect.right <= clip.right
-          ) {
-            const text = (current.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 500);
-
-            if (text) {
-              lines.push(text);
-              size += text.length;
-            }
+          if (text) {
+            lines.push(text);
+            size += text.length;
           }
         }
       }

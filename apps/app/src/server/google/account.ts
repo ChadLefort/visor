@@ -1,3 +1,4 @@
+import { readBoundedJson } from '@visor/shared/bounded-body';
 import type { GoogleStatus } from '@visor/shared/integrations/google';
 import * as z from 'zod';
 
@@ -6,6 +7,7 @@ import type { GoogleCredentials } from './config';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const TOKEN_INFO_URL = 'https://www.googleapis.com/oauth2/v3/tokeninfo';
 const SCOPE_PREFIX = 'https://www.googleapis.com/auth/';
+const ANSWER_BYTES = 64 * 1024;
 
 type AccountOptions = {
   credentials: () => Promise<GoogleCredentials | undefined>;
@@ -68,11 +70,9 @@ export const createGoogleAccount = ({
     });
 
     const body = TokenSchema.parse(
-      await response
-        .json()
-        .catch(
-          () => /* A non-JSON token response follows the missing-token error path below. */ ({}),
-        ),
+      await readBoundedJson(response.body, { limit: ANSWER_BYTES }).catch(
+        () => /* A non-JSON token response follows the missing-token error path below. */ ({}),
+      ),
     );
 
     if (!response.ok || body.access_token === undefined) {
@@ -107,9 +107,7 @@ export const createGoogleAccount = ({
         const response = await request(url, { signal: AbortSignal.timeout(15_000) });
 
         const info = TokenInfoSchema.parse(
-          await response
-            .json()
-            .catch(() => /* A non-JSON token inspection cannot verify the Google sign-in. */ ({})),
+          await readBoundedJson(response.body, { limit: ANSWER_BYTES }).catch(() => ({})),
         );
 
         // A token revoked since it was minted is turned down here, so the next one is minted fresh.

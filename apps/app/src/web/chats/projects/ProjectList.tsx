@@ -3,7 +3,7 @@ import { projectGroups } from '@visor/shared/projects/project-groups';
 import type { Project, Ticket } from '@visor/shared/types';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { StatusGlyph } from '@visor/ui/feedback/ui';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
@@ -11,7 +11,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ArrowDown, ArrowUp, ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC, HTMLAttributes } from 'react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
@@ -197,6 +197,7 @@ export const ProjectRow: FC<ProjectRowProps> = ({
     <div
       {...drag}
       className="project-row"
+      data-list-row
       style={projectStyle(project)}
       data-colored={Boolean(project.color && project.color !== 'default') || undefined}
       data-working={working > 0 || undefined}
@@ -322,7 +323,7 @@ type ProjectsHeadingProps = {
 };
 
 const ProjectsHeading: FC<ProjectsHeadingProps> = ({ projects, collapsed, listId, onToggle }) => (
-  <div className="ticket-heading projects-heading">
+  <div className="ticket-heading projects-heading" data-list-heading>
     <SectionToggle
       label="Projects"
       count={projects.length}
@@ -330,7 +331,7 @@ const ProjectsHeading: FC<ProjectsHeadingProps> = ({ projects, collapsed, listId
       controls={listId}
       onToggle={onToggle}
     />
-    <div className="ticket-heading-actions">
+    <div className="ticket-heading-actions" data-list-actions>
       <AddProject projects={projects} />
     </div>
   </div>

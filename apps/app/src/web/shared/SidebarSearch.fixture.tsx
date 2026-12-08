@@ -15,8 +15,9 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+
 import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { Sidebar } from '~/web/shell/Sidebar';
 import { seedAgentNeeds } from '~/web/tickets/needs-seed.fixture';

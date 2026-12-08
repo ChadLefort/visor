@@ -2,7 +2,6 @@ import type { GithubPullDetail } from '@visor/shared/github/github';
 import { pullStage, pullState } from '@visor/shared/github/github-stage';
 import { pullStatusActions } from '@visor/shared/github/pull-merge';
 import type { PullStatusAction } from '@visor/shared/github/pull-merge';
-import { Button } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import {
   ChevronDown,
@@ -12,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { FC } from 'react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { PullStatePill } from './parts';
 import { PULL_STATES } from './stage';

@@ -14,28 +14,18 @@ afterEach(() => {
   setVimMode(false);
 });
 
-it('follows the server, and hands it Vim mode when it has no choice yet', () => {
-  const fetch = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ enabled: true }));
+it('follows the server once it has a choice, without saving one back', () => {
+  const fetch = spyOn(globalThis, 'fetch');
 
   followVimPreference(true);
   expect(preferences.getState().vim).toBe(true);
-  expect(fetch).not.toHaveBeenCalled();
 
   followVimPreference(undefined);
-
-  const firstUrl = fetch.mock.calls[0]?.[0];
-
-  expect(
-    typeof firstUrl === 'string'
-      ? firstUrl
-      : firstUrl instanceof URL
-        ? firstUrl.href
-        : firstUrl?.url,
-  ).toEndWith('/api/vim');
-  expect(fetch.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ enabled: true }));
+  expect(preferences.getState().vim).toBe(true);
 
   followVimPreference(false);
   expect(preferences.getState().vim).toBe(false);
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 // Each save waits until the test answers it, so answers can come in any order. `answer` resolves

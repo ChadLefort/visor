@@ -1,13 +1,10 @@
-import { PaneRefusalSchema } from '@visor/shared/browser/browser-pane-refusal';
-import type { PaneRefusal } from '@visor/shared/browser/browser-pane-refusal';
-import { PANE_LINK_PATH, PANE_OPERATIONS } from '@visor/shared/browser/browser-pane-relay';
-import type {
-  PaneOperation,
-  PaneRequest,
-  PaneResponse,
-} from '@visor/shared/browser/browser-pane-relay';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
+
+import { PaneRefusalSchema } from '~/server/browser/relay/pane-refusal';
+import type { PaneRefusal } from '~/server/browser/relay/pane-refusal';
+import { PANE_LINK_PATH, PANE_OPERATIONS } from '~/server/browser/relay/pane-relay';
+import type { PaneOperation, PaneRequest, PaneResponse } from '~/server/browser/relay/pane-relay';
 
 import { memberCall } from './member-call';
 import type { LinkState } from './trade';

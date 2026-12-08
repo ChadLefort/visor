@@ -8,20 +8,26 @@ import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
 export const updateDashboard = (client: QueryClient, update: (dashboard: Dashboard) => Dashboard) =>
   client.setQueryData<Dashboard>(DASHBOARD_KEY, (dashboard) => dashboard && update(dashboard));
 
+export const withConversations = (
+  dashboard: Dashboard,
+  update: (item: Ticket) => Ticket,
+): Dashboard => ({
+  ...dashboard,
+  tickets: dashboard.tickets.map(update),
+  ...(dashboard.chats ? { chats: dashboard.chats.map(update) } : {}),
+});
+
+export const withConversation = (
+  dashboard: Dashboard,
+  key: string,
+  update: (item: Ticket) => Ticket,
+) => withConversations(dashboard, (item) => (item.key === key ? update(item) : item));
+
 export const updateConversation = (
   client: QueryClient,
   key: string,
   update: (item: Ticket) => Ticket,
-) =>
-  updateDashboard(client, (dashboard) => {
-    const each = (items: Ticket[]) => items.map((item) => (item.key === key ? update(item) : item));
-
-    return {
-      ...dashboard,
-      tickets: each(dashboard.tickets),
-      ...(dashboard.chats ? { chats: each(dashboard.chats) } : {}),
-    };
-  });
+) => updateDashboard(client, (dashboard) => withConversation(dashboard, key, update));
 
 type Refresh = {
   conversation?: string;

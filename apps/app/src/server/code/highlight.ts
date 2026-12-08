@@ -7,9 +7,11 @@ import type { CodeHighlight } from '@visor/shared/code/highlight';
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
+import { LRUCache } from 'lru-cache';
 
 import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
+import { within } from '~/server/cache/promises';
 
 type Highlighting = { text: string; path?: string; language?: string; theme: SyntaxTheme };
 
@@ -32,28 +34,14 @@ export const highlightTarget = ({ text, path = '', language, theme }: Highlighti
   return { text, language: lang, theme, etag: `"${hash}"` };
 };
 
-// Recent answers by ETag, so a file opened again, or on another device, isn't colored twice. Bounded
-// by about how many bytes their runs take, since one large file outweighs many small ones.
-const recent = new Map<string, { runs: HighlightRuns; bytes: number }>();
+// oxlint-disable-next-line visor/comments -- lru-cache rejects zero sizes
+// lru-cache rejects a size of 0, which text with no lines would otherwise give.
+const recent = new LRUCache<string, HighlightRuns>({
+  maxSize: 16 * 1024 * 1024,
+  sizeCalculation: (runs) => runs.lines.reduce((sum, line) => sum + 8 + line.length * 12, 1),
+});
+
 const inFlight = new Map<string, Promise<HighlightRuns>>();
-const RECENT_BYTES = 16 * 1024 * 1024;
-let recentBytes = 0;
-
-const remember = (etag: string, runs: HighlightRuns) => {
-  const bytes = runs.lines.reduce((sum, line) => sum + 8 + line.length * 12, 0);
-
-  recent.set(etag, { runs, bytes });
-  recentBytes += bytes;
-
-  for (const [old, entry] of recent) {
-    if (recentBytes <= RECENT_BYTES) {
-      break;
-    }
-
-    recent.delete(old);
-    recentBytes -= entry.bytes;
-  }
-};
 
 const SLICE = 32_000;
 
@@ -147,10 +135,7 @@ export const highlightCode = async (target: Target): Promise<CodeHighlight> => {
   const known = recent.get(target.etag);
 
   if (known) {
-    recent.delete(target.etag);
-    recent.set(target.etag, known);
-
-    return { language: target.language, theme: target.theme, ...known.runs };
+    return { language: target.language, theme: target.theme, ...known };
   }
 
   let running = inFlight.get(target.etag);
@@ -162,7 +147,7 @@ export const highlightCode = async (target: Target): Promise<CodeHighlight> => {
       theme: target.theme,
     })
       .then((runs) => {
-        remember(target.etag, runs);
+        recent.set(target.etag, runs);
 
         return runs;
       })
@@ -191,10 +176,11 @@ export const withQuickColors = async (
 
   const coloring = highlightCode(highlightTarget({ text: file.text, path: file.path, theme }));
 
-  const highlight = await Promise.race([
+  const highlight = await within(
     coloring.catch(() => undefined),
-    Bun.sleep(waitMs).then(() => undefined),
-  ]);
+    waitMs,
+    undefined,
+  );
 
   return highlight ? { ...file, highlight } : file;
 };

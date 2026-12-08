@@ -44,6 +44,14 @@ export class ContainerFailure extends ManagedError {
   }
 }
 
+export class PortInUseError extends ManagedError {
+  constructor() {
+    super(
+      'A fixed host port in this dev container config is already in use. Stop the other worktree or use Docker-assigned host ports.',
+    );
+  }
+}
+
 export const CREDENTIALS_FILE = '/dev/shm/managed-npmrc';
 
 // Token shapes, credential assignments like an npmrc's `_authToken=…`, and `Bearer …` headers.
@@ -148,9 +156,7 @@ export const runContainer: ContainerRun = async (command, args, options = {}) =>
             `${result.stderr ?? ''}${result.stdout ?? ''}`,
           )
         ) {
-          throw new ManagedError(
-            'A fixed host port in this dev container config is already in use. Stop the other worktree or use Docker-assigned host ports.',
-          );
+          throw new PortInUseError();
         }
 
         throw new ContainerFailure(

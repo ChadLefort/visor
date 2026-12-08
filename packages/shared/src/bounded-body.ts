@@ -1,5 +1,5 @@
-// Reads a body from outside this process without holding more of it, or waiting longer, than the
-// caller allows. Web-standard, so the server and the browser extension share it.
+// oxlint-disable-next-line visor/comments -- the push relay and the extension run it outside Bun
+// Web-standard, so the server, the push relay and the browser extension share it.
 
 export type BoundedBodyFailure = 'too-large' | 'timeout' | 'cancelled' | 'malformed';
 

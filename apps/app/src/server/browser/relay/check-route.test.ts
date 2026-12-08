@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { PANE_CHECK_PATH } from '@visor/shared/browser/browser-pane-check';
-
 import { createPaneCheckRoutes } from './check-route';
+import { PANE_CHECK_PATH } from './pane-check';
 
 const navigate = (path: string, method = 'GET') =>
   createPaneCheckRoutes().request(path, { method });

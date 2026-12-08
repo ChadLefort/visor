@@ -1,7 +1,6 @@
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { readOwnedJson } from '@visor/shared/profile/owned-json.node';
 import * as z from 'zod/mini';
-
-import { writeFileAtomic } from '../files/write-atomic';
 
 export const readRecord = <T extends z.ZodMiniType>(path: string, schema: T) => {
   try {

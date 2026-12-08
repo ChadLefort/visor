@@ -4,7 +4,9 @@ import { Form } from 'react-aria-components';
 
 import { PermissionsSection } from '~/web/settings/permissions/PermissionsSection';
 
-import { CapabilitySettings } from './CapabilitySettings';
+import { CapabilitySettings } from './capabilities/CapabilitySettings';
+import { useToolTab } from './capabilities/tool-tabs';
+import { ToolTabs } from './capabilities/ToolTabs';
 import { SettingsDraftContext } from './draft-context';
 import { EditorSettings } from './editor/EditorSettings';
 import { ErrorReportSettings } from './ErrorReportSettings';
@@ -13,8 +15,6 @@ import { McpClients } from './McpClients';
 import { OrchestratorSettings } from './OrchestratorSettings';
 import { PortSettings } from './PortSettings';
 import type { SectionProps } from './sections';
-import { useToolTab } from './tool-tabs';
-import { ToolTabs } from './ToolTabs';
 
 export const EditorSection: FC<SectionProps> = ({ local, disabled }) => (
   <EditorSettings editor={local} saving={disabled} />

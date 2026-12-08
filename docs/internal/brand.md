@@ -39,4 +39,4 @@ Run `bun run brand:build` and commit both the output and `renders.json`. If the 
 
 `bun run brand:build` generates every file in `packages/brand/tooling/assets.ts`. It renders rasters in Playwright's pinned Chromium and records hashes of each raster's inputs (HTML, size, loaded files) and output image in `renders.json`. Unchanged rasters are skipped to avoid cross-machine Chromium pixel churn; pass `--force` to redraw all.
 
-`bun run brand:check` (run by `bun run check`) verifies code-generated files byte-for-byte. For rasters, it verifies that current input hashes and committed image hashes match `renders.json` without redrawing. Editing a template, font, frame, or raster fails the check until you re-run `bun run brand:build`.
+`bun run brand:check` (run by `bun run check`) verifies code-generated files byte-for-byte, except PNGs, which it compares by their decoded image data because Bun's deflate output changes between releases. For rasters, it verifies that current input hashes and committed image hashes match `renders.json` without redrawing. Editing a template, font, frame, or raster fails the check until you re-run `bun run brand:build`.

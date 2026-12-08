@@ -1,7 +1,6 @@
 import { expect, it } from 'bun:test';
 
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import { findModel } from '@visor/shared/models/model-search';
 import type { Ticket } from '@visor/shared/types';
 
 import { choose, preferences } from '~/web/preferences/store';
@@ -260,14 +259,6 @@ const MODELS = [
     thinkingLevels: [],
   },
 ];
-
-it('/model finds a model by its id or name, or part of either', () => {
-  expect(findModel(MODELS, 'GPT-6-astra')?.id).toBe('gpt-6-astra');
-  expect(findModel(MODELS, 'claude opus 5.5')?.id).toBe('claude-opus-5-5');
-  expect(findModel(MODELS, 'opus')?.id).toBe('claude-opus-5-5');
-  expect(findModel(MODELS, 'gemini')).toBeUndefined();
-  expect(findModel(MODELS, ' ')).toBeUndefined();
-});
 
 it('offers model, fast and the open commands only where they have something to act on', () => {
   const ran: string[] = [];

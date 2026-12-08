@@ -1,3 +1,5 @@
+import { descriptionFormat, richTextPlain } from '@visor/shared/calendar/rich-text';
+import type { RichTextFormat } from '@visor/shared/calendar/rich-text';
 import { isArchived } from '@visor/shared/chats/archive';
 import { FRAME_LIMITS } from '@visor/shared/frame/frame';
 import type { FrameInstance, FrameNeed, FrameToday, FrameWeather } from '@visor/shared/frame/frame';
@@ -5,7 +7,6 @@ import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { LinkedNow, LinkMember } from '@visor/shared/link/link';
-import type { LinkedNeedsNow } from '@visor/shared/link/linked-needs';
 import { sidebarLayout, viewOn } from '@visor/shared/navigation/views';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import {
@@ -18,12 +19,14 @@ import { linkedPlace, remoteItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { signature } from '@visor/shared/needs-you/signature';
 import { isSnoozed } from '@visor/shared/notifications/notices';
+import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { isChat, needsOwner, stageNameOf } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';
 import { badgeOf } from '~/server/frame/badge';
 import { frameReadable } from '~/server/frame/readable';
+import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 import { needViews, sharedBy } from '~/server/needs/rows';
 import type { Clock } from '~/server/needs/rows';
 
@@ -38,9 +41,14 @@ export type Answers = (ticket: Ticket) => string[];
 
 const TITLE = FRAME_LIMITS.title;
 
-const LINKED_CHAT = /^linked~([\da-z]+)~(.+)$/;
+const LINKED_CHAT = /^linked~([\da-z]{1,13})~(.+)$/;
 
 export const linkedChatKey = (url: string, key: string) => `linked~${signature(url)}~${key}`;
+
+export const isLinkedChatKey = (value: string) => LINKED_CHAT.test(value);
+
+export const isFrameChatKey = (value: string) =>
+  CHAT_ID.test(LINKED_CHAT.exec(value)?.[2] ?? value);
 
 export const linkedChatOf = <T extends { url: string }>(value: string, instances: readonly T[]) => {
   const [, instance, key] = LINKED_CHAT.exec(value) ?? [];
@@ -161,15 +169,6 @@ const timedEvents = (dashboard: Dashboard): Occurrence[] => {
 
 const instant = (at: string | number) => new Date(at).toISOString();
 
-const ENTITIES: Record<string, string> = {
-  '&nbsp;': ' ',
-  '&lt;': '<',
-  '&gt;': '>',
-  '&quot;': '"',
-  '&#39;': "'",
-  '&amp;': '&',
-};
-
 const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"'()[\]]+/gi;
 const PASSCODE = /\b(pass(?:code|word))\s*:\s*\S+/gi;
 
@@ -186,38 +185,41 @@ const linkText = (link: string) => {
   }
 };
 
-/**
- * Notes as the frame shows them: plain text, Google's HTML descriptions without their tags,
- * clipped; none when there's nothing to say. A link shows as its site, since the frame can't
- * open it and a meeting link carries its password, and a written passcode is left out.
- */
-export const notesText = (text: string | undefined) => {
-  const plain = (text ?? '')
-    .replaceAll(/<br\s*\/?>|<\/(?:p|div|li)>/gi, '\n')
-    .replaceAll(/<[^>]*>/g, '')
-    .replaceAll(/&(?:nbsp|lt|gt|quot|#39|amp);/g, (entity) => ENTITIES[entity] ?? entity)
+// oxlint-disable-next-line visor/comments -- meeting links carry their password
+// A link shows as its site, since the frame can't open it and a meeting link carries its password.
+export const notesText = (text: string | undefined, format: RichTextFormat) => {
+  const plain = richTextPlain(text ?? '', format)
     .replace(LINK, linkText)
     .replace(PASSCODE, '$1 hidden')
-    .replaceAll(/\n{3,}/g, '\n\n')
-    .trim();
+    .replaceAll(/\n{3,}/g, '\n\n');
 
   return plain ? { notes: clip(plain, FRAME_LIMITS.notes) } : {};
 };
 
-type EventDetails = { calendar: string; location?: string; notes?: string };
+type EventDetails = {
+  calendar: string;
+  location?: string;
+  notes?: string;
+  format: RichTextFormat;
+};
 
 const eventDetails = (sources: Dashboard['upcoming']) =>
   new Map<string, EventDetails>([
     ...(sources?.events ?? []).map((event): [string, EventDetails] => [
       `pi:${event.id}`,
-      { calendar: 'Visor calendar', location: event.location, notes: event.body },
+      { calendar: 'Visor calendar', location: event.location, notes: event.body, format: 'text' },
     ]),
     ...[
-      ...(sources?.home ?? []).map((event) => ({ source: 'home-assistant', event })),
-      ...(sources?.google ?? []).map((event) => ({ source: 'google', event })),
+      ...(sources?.home ?? []).map((event) => ({ source: 'home-assistant' as const, event })),
+      ...(sources?.google ?? []).map((event) => ({ source: 'google' as const, event })),
     ].map(({ source, event }): [string, EventDetails] => [
       `${source}:${event.id}`,
-      { calendar: event.calendar.name, location: event.location, notes: event.description },
+      {
+        calendar: event.calendar.name,
+        location: event.location,
+        notes: event.description,
+        format: descriptionFormat(source),
+      },
     ]),
   ]);
 
@@ -226,7 +228,7 @@ const detailsOf = (details: EventDetails | undefined) =>
     ? {
         calendar: clip(details.calendar, TITLE),
         ...(details.location?.trim() ? { location: clip(details.location.trim(), TITLE) } : {}),
-        ...notesText(details.notes),
+        ...notesText(details.notes, details.format),
       }
     : {};
 
@@ -326,7 +328,7 @@ export const todoDetails = (
   archived: readonly Ticket[],
   now: number,
 ) => ({
-  ...notesText(todo.notes),
+  ...notesText(todo.notes, 'text'),
   ...(todo.repeat ? { repeats: true } : {}),
   ...todoLinks(todo, dashboard, archived, now),
 });

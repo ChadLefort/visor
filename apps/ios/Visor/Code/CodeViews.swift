@@ -161,9 +161,10 @@ enum OpenDirectories {
   }
 
   private static let limit = 30
+  private static let keptKey = "codeOpenFolders"
 
   private static var kept: [Kept] {
-    UserDefaults.standard.data(forKey: AppPreferences.openDirectories)
+    UserDefaults.standard.data(forKey: Self.keptKey)
       .flatMap { try? JSONDecoder().decode([Kept].self, from: $0) } ?? []
   }
 
@@ -176,7 +177,7 @@ enum OpenDirectories {
     let next = (open.isEmpty ? others : [Kept(folder: directory, open: open.sorted())] + others).prefix(limit)
 
     if let data = try? JSONEncoder().encode(Array(next)) {
-      UserDefaults.standard.set(data, forKey: AppPreferences.openDirectories)
+      UserDefaults.standard.set(data, forKey: Self.keptKey)
     }
   }
 }

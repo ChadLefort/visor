@@ -1,0 +1,5 @@
+{
+  "voicePath": "/api/home-assistant/voice",
+  "keyPrefix": "vsv_",
+  "replyWithinSeconds": 50
+}

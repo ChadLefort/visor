@@ -3,8 +3,8 @@ import type { FC } from 'react';
 import { FieldError, Label, SwitchButton, SwitchField, TextField } from 'react-aria-components';
 
 import { lendPaneLabel } from '~/web/browser/this-computer';
+import { HelpTip } from '~/web/settings/HelpTip';
 import { useOwnWindow } from '~/web/shared/desktop-bridge';
-import { HelpTip } from '~/web/shared/HelpTip';
 
 import { ABOUT, CHROME_ADDRESS_LABEL, LINKED_PANE_ABOUT } from './browser-words';
 import { optionalText } from './draft';

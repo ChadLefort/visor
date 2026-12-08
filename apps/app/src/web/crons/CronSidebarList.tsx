@@ -76,7 +76,7 @@ const CronConversationGroup: FC<CronConversationGroupProps> = ({
 
   return (
     <>
-      <div className="ticket-heading">
+      <div className="ticket-heading" data-list-heading>
         <SectionToggle
           label={title}
           count={items.length}

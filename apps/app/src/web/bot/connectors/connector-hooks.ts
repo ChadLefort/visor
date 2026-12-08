@@ -19,6 +19,7 @@ import type { HomeAssistantApp } from '~/server/home-assistant/route';
 import type { ImmichApp } from '~/server/immich/route';
 import type { VaultApp } from '~/server/vault/route';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+import { SERVERS_KEY } from '~/web/servers/queries';
 
 type Connectors = {
   beszel: { view: BeszelSettingsView; update: BeszelUpdate };
@@ -30,6 +31,8 @@ type Connectors = {
 };
 
 type Connector = keyof Connectors;
+
+export const connectorKey = (connector: Connector) => [connector] as const;
 
 type ConnectorApi<K extends Connector> = {
   read: (signal: AbortSignal) => Promise<Connectors[K]['view']>;
@@ -50,7 +53,7 @@ const CONNECTORS: { [K in Connector]: ConnectorApi<K> } = {
   beszel: {
     read: (signal) => call(beszel.$get(undefined, { init: { signal } })),
     save: (update) => call(beszel.$post({ json: update })),
-    refresh: (client) => void client.invalidateQueries({ queryKey: ['servers'] }),
+    refresh: (client) => void client.invalidateQueries({ queryKey: SERVERS_KEY }),
   },
   discord: {
     read: (signal) => call(discord.$get(undefined, { init: { signal } })),
@@ -77,7 +80,10 @@ const CONNECTORS: { [K in Connector]: ConnectorApi<K> } = {
 };
 
 export const useConnector = <K extends Connector>(connector: K) =>
-  useQuery({ queryKey: [connector], queryFn: ({ signal }) => CONNECTORS[connector].read(signal) });
+  useQuery({
+    queryKey: connectorKey(connector),
+    queryFn: ({ signal }) => CONNECTORS[connector].read(signal),
+  });
 
 export const useSaveConnector = <K extends Connector>(connector: K) => {
   const client = useQueryClient();
@@ -85,7 +91,7 @@ export const useSaveConnector = <K extends Connector>(connector: K) => {
   return useMutation({
     mutationFn: (update: Connectors[K]['update']) => CONNECTORS[connector].save(update),
     onSuccess: (saved: Connectors[K]['view']) => {
-      client.setQueryData([connector], saved);
+      client.setQueryData(connectorKey(connector), saved);
       CONNECTORS[connector].refresh?.(client);
     },
   });

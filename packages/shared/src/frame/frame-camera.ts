@@ -81,8 +81,6 @@ export const FrameCameraEvents = {
   closed: FrameCameraClosedSchema,
 } as const;
 
-export type FrameIceServer = z.infer<typeof FrameIceServerSchema>;
-
 export type FrameCameraConfig = z.infer<typeof FrameCameraConfigSchema>;
 
 export type FrameCameraOffer = z.infer<typeof FrameCameraOfferSchema>;
@@ -90,8 +88,6 @@ export type FrameCameraOffer = z.infer<typeof FrameCameraOfferSchema>;
 export type FrameCameraStarted = z.infer<typeof FrameCameraStartedSchema>;
 
 export type FrameCameraCandidate = z.infer<typeof FrameCameraCandidateSchema>;
-
-export type FrameCameraError = z.infer<typeof FrameCameraErrorSchema>;
 
 export type FrameCameraClosed = z.infer<typeof FrameCameraClosedSchema>;
 

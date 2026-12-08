@@ -15,26 +15,26 @@ struct SiteBrowserTests {
   }
 
   @Test func rememberedLayoutDefaultsToPhoneAndPersistsChanges() {
-    let previous = UserDefaults.standard.object(forKey: AppPreferences.siteLayout)
+    let previous = UserDefaults.standard.object(forKey: SiteSettings.layout)
     defer {
       if let previous {
-        UserDefaults.standard.set(previous, forKey: AppPreferences.siteLayout)
+        UserDefaults.standard.set(previous, forKey: SiteSettings.layout)
       } else {
-        UserDefaults.standard.removeObject(forKey: AppPreferences.siteLayout)
+        UserDefaults.standard.removeObject(forKey: SiteSettings.layout)
       }
     }
 
-    UserDefaults.standard.removeObject(forKey: AppPreferences.siteLayout)
+    UserDefaults.standard.removeObject(forKey: SiteSettings.layout)
     #expect(SiteLayout.remembered == .phone)
 
     SiteLayout.remembered = .desktop
     #expect(SiteLayout.remembered == .desktop)
-    #expect(UserDefaults.standard.string(forKey: AppPreferences.siteLayout) == "desktop")
+    #expect(UserDefaults.standard.string(forKey: SiteSettings.layout) == "desktop")
 
     SiteLayout.remembered = .phone
     #expect(SiteLayout.remembered == .phone)
 
-    UserDefaults.standard.set("unknown", forKey: AppPreferences.siteLayout)
+    UserDefaults.standard.set("unknown", forKey: SiteSettings.layout)
     #expect(SiteLayout.remembered == .phone)
   }
 

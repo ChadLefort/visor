@@ -6,7 +6,7 @@ import * as z from 'zod/mini';
 
 import { strictArguments } from '~/server/cli/arguments';
 
-import { openOwnedStore, withPinnedProfile } from './owned-store';
+import { isProfileLocked, openOwnedStore, withPinnedProfile } from './owned-store';
 
 const databaseHelp = `Visor database tools
 
@@ -127,14 +127,11 @@ const databasePath = (args: string[]) => {
   return database;
 };
 
-const lockHeld = (error: unknown) =>
-  error instanceof Error && 'code' in error && error.code === 'ELOCKED';
-
 const owned = async <T>(work: () => Promise<T>) => {
   try {
     return await work();
   } catch (error) {
-    if (lockHeld(error)) {
+    if (isProfileLocked(error)) {
       throw new DatabaseCliError(
         'A running backend owns this database. Stop it first with bun run backend:stop.',
       );

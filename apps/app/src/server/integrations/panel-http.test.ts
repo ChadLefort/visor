@@ -11,7 +11,8 @@ import type {
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
-import { createGithubPanel, GithubError } from '~/server/github/panel';
+import { createGithubPanel } from '~/server/github/panel';
+import { GithubError } from '~/server/github/panel-reads';
 import type { RemoteImage } from '~/server/images/remote-image';
 
 import { createPanelRoutes } from './panel-http.fixture';

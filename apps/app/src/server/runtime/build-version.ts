@@ -3,22 +3,16 @@ import { join } from 'node:path';
 import { BuildVersionSchema, describeBuild, knownCommit } from '@visor/shared/build/build-version';
 import * as z from 'zod/mini';
 
+import { captureGit } from '~/server/processes/git';
+
 const RecordSchema = z.object({ visorBuild: BuildVersionSchema });
 
 const checkoutCommit = async (directory: string) => {
-  try {
-    const git = Bun.spawn(['git', '-C', directory, 'rev-parse', '--short=9', 'HEAD'], {
-      stdin: 'ignore',
-      stdout: 'pipe',
-      stderr: 'ignore',
-    });
+  const result = await captureGit(['-C', directory, 'rev-parse', '--short=9', 'HEAD'], {
+    stderr: 'ignore',
+  }).catch(() => undefined);
 
-    const [stdout, exitCode] = await Promise.all([new Response(git.stdout).text(), git.exited]);
-
-    return exitCode === 0 ? knownCommit(stdout.trim()) : undefined;
-  } catch {
-    return undefined;
-  }
+  return result?.ok ? knownCommit(result.stdout.trim()) : undefined;
 };
 
 /**

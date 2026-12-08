@@ -1,12 +1,13 @@
 import type { Project } from '@visor/shared/types';
 import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
-import { Button, IconButton, Input } from '@visor/ui/controls/controls';
+import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { MessageSquarePlus } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import {
   Autocomplete,
+  Button,
   DialogTrigger,
   Menu,
   MenuItem,

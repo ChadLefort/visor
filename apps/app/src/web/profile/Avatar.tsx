@@ -1,11 +1,13 @@
 import { User } from 'lucide-react';
 import type { FC } from 'react';
 
-import { ownerInitials, useOwnerName, useOwnerPhoto } from './api';
+import { initialsOf } from '~/web/shared/initials';
+
+import { useOwnerName, useOwnerPhoto } from './api';
 
 export const Avatar: FC = () => {
   const photo = useOwnerPhoto();
-  const initials = ownerInitials(useOwnerName());
+  const initials = initialsOf(useOwnerName());
 
   if (photo) {
     return (

@@ -8,14 +8,15 @@ import { Hono } from 'hono';
 import { renderSVG } from 'uqr';
 import * as z from 'zod/mini';
 
+import { jsonBody } from '~/lib/http/middleware.server';
 import type { PublicEnv } from '~/lib/http/middleware.server';
-import { json, readBody } from '~/lib/http/response.server';
+import { json } from '~/lib/http/response.server';
 
 import { passwordAttempt, tooManyAttempts } from './attempts';
 import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import type { ProfileAuthentication } from './service';
-import { signedInSession } from './signed-in-session';
+import { signedInOwner, signedInSession } from './signed-in-session';
 
 const ErrorCodeSchema = z.object({ code: z.string() });
 
@@ -85,12 +86,14 @@ type TwoFactorRoute = {
   closeStreams: () => void;
 };
 
-const counted = async (attempts: Attempts, key: string, check: () => Promise<Response>) => {
-  if (!attempts.take(key)) return { limited: tooManyAttempts() };
+const attempt = async (attempts: Attempts, key: string, check: () => Promise<Response>) => {
+  if (!attempts.take(key)) return { refused: tooManyAttempts() };
 
   const response = await check();
 
-  if (response.ok) attempts.forget(key);
+  if (!response.ok) return { refused: await twoFactorErrorResponse(response) };
+
+  attempts.forget(key);
 
   return { response };
 };
@@ -101,15 +104,8 @@ const handleSetup = async (
   request: Request,
   { auth, attempts }: TwoFactorRoute,
   address: string,
+  password: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal))) {
-    return json(401, { error: 'Sign in to enable two-factor authentication.' });
-  }
-
-  const parsed = TwoFactorPasswordSchema.safeParse(await readBody(request));
-
-  if (!parsed.success) return json(400, { error: 'Provide your current password.' });
-
   const metadata = await auth.metadata(request.headers);
 
   if (!metadata.passwordConfigured) {
@@ -118,13 +114,11 @@ const handleSetup = async (
     });
   }
 
-  const { response, limited } = await counted(attempts, passwordAttempt(address), () =>
-    auth.setupTwoFactor(request.headers, parsed.data.password, request.signal),
+  const { response, refused } = await attempt(attempts, passwordAttempt(address), () =>
+    auth.setupTwoFactor(request.headers, password, request.signal),
   );
 
-  if (limited) return limited;
-
-  if (!response.ok) return twoFactorErrorResponse(response);
+  if (refused) return refused;
 
   const { data } = SetupSchema.safeParse(await response.json());
 
@@ -141,42 +135,14 @@ const handleSetup = async (
   );
 };
 
-const handleVerifyTotp = async (
-  request: Request,
+const handleVerify = async (
   { auth, attempts }: TwoFactorRoute,
   address: string,
+  verify: () => Promise<Response>,
 ) => {
-  const parsed = TwoFactorVerifyTotpSchema.safeParse(await readBody(request));
+  const { response, refused } = await attempt(attempts, codeAttempt(address), verify);
 
-  if (!parsed.success) return json(400, { error: 'Enter the 6-digit verification code.' });
-
-  const { response, limited } = await counted(attempts, codeAttempt(address), () =>
-    auth.verifyTotp(request.headers, parsed.data, request.signal),
-  );
-
-  if (limited) return limited;
-
-  if (!response.ok) return twoFactorErrorResponse(response);
-
-  return json(200, await signedInSession(auth), copySetCookies(response));
-};
-
-const handleVerifyBackupCode = async (
-  request: Request,
-  { auth, attempts }: TwoFactorRoute,
-  address: string,
-) => {
-  const parsed = TwoFactorVerifyBackupSchema.safeParse(await readBody(request));
-
-  if (!parsed.success) return json(400, { error: 'Enter a valid backup code.' });
-
-  const { response, limited } = await counted(attempts, codeAttempt(address), () =>
-    auth.verifyBackupCode(request.headers, parsed.data, request.signal),
-  );
-
-  if (limited) return limited;
-
-  if (!response.ok) return twoFactorErrorResponse(response);
+  if (refused) return refused;
 
   return json(200, await signedInSession(auth), copySetCookies(response));
 };
@@ -185,22 +151,13 @@ const handleDisable = async (
   request: Request,
   { auth, attempts, closeStreams }: TwoFactorRoute,
   address: string,
+  password: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal))) {
-    return json(401, { error: 'Sign in to disable two-factor authentication.' });
-  }
-
-  const parsed = TwoFactorPasswordSchema.safeParse(await readBody(request));
-
-  if (!parsed.success) return json(400, { error: 'Provide your current password.' });
-
-  const { response, limited } = await counted(attempts, passwordAttempt(address), () =>
-    auth.disableTwoFactor(request.headers, parsed.data.password, request.signal),
+  const { response, refused } = await attempt(attempts, passwordAttempt(address), () =>
+    auth.disableTwoFactor(request.headers, password, request.signal),
   );
 
-  if (limited) return limited;
-
-  if (!response.ok) return twoFactorErrorResponse(response);
+  if (refused) return refused;
 
   closeStreams();
 
@@ -211,22 +168,13 @@ const handleRegenerateBackupCodes = async (
   request: Request,
   { auth, attempts }: TwoFactorRoute,
   address: string,
+  password: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal))) {
-    return json(401, { error: 'Sign in to regenerate backup codes.' });
-  }
-
-  const parsed = TwoFactorPasswordSchema.safeParse(await readBody(request));
-
-  if (!parsed.success) return json(400, { error: 'Provide your current password.' });
-
-  const { response, limited } = await counted(attempts, passwordAttempt(address), () =>
-    auth.regenerateBackupCodes(request.headers, parsed.data.password, request.signal),
+  const { response, refused } = await attempt(attempts, passwordAttempt(address), () =>
+    auth.regenerateBackupCodes(request.headers, password, request.signal),
   );
 
-  if (limited) return limited;
-
-  if (!response.ok) return twoFactorErrorResponse(response);
+  if (refused) return refused;
 
   const { data } = BackupCodesSchema.safeParse(await response.json());
 
@@ -234,6 +182,10 @@ const handleRegenerateBackupCodes = async (
 
   return json(200, { backupCodes: data.backupCodes }, copySetCookies(response));
 };
+
+const passwordBody = jsonBody(TwoFactorPasswordSchema, {
+  message: 'Provide your current password.',
+});
 
 export const createTwoFactorRoutes = (
   auth: ProfileAuthentication,
@@ -243,15 +195,39 @@ export const createTwoFactorRoutes = (
   const route = { auth, attempts, closeStreams };
 
   return new Hono<PublicEnv>()
-    .post('/api/auth/two-factor/setup', (c) => handleSetup(c.req.raw, route, c.env.address))
-    .post(AUTH_ENDPOINTS.twoFactorVerifyTotp, (c) =>
-      handleVerifyTotp(c.req.raw, route, c.env.address),
+    .post(
+      '/api/auth/two-factor/setup',
+      signedInOwner(auth, 'Sign in to enable two-factor authentication.'),
+      passwordBody,
+      (c) => handleSetup(c.req.raw, route, c.env.address, c.req.valid('json').password),
     )
-    .post(AUTH_ENDPOINTS.twoFactorVerifyBackup, (c) =>
-      handleVerifyBackupCode(c.req.raw, route, c.env.address),
+    .post(
+      AUTH_ENDPOINTS.twoFactorVerifyTotp,
+      jsonBody(TwoFactorVerifyTotpSchema, { message: 'Enter the 6-digit verification code.' }),
+      (c) =>
+        handleVerify(route, c.env.address, () =>
+          auth.verifyTotp(c.req.raw.headers, c.req.valid('json'), c.req.raw.signal),
+        ),
     )
-    .post('/api/auth/two-factor/disable', (c) => handleDisable(c.req.raw, route, c.env.address))
-    .post('/api/auth/two-factor/backup-codes', (c) =>
-      handleRegenerateBackupCodes(c.req.raw, route, c.env.address),
+    .post(
+      AUTH_ENDPOINTS.twoFactorVerifyBackup,
+      jsonBody(TwoFactorVerifyBackupSchema, { message: 'Enter a valid backup code.' }),
+      (c) =>
+        handleVerify(route, c.env.address, () =>
+          auth.verifyBackupCode(c.req.raw.headers, c.req.valid('json'), c.req.raw.signal),
+        ),
+    )
+    .post(
+      '/api/auth/two-factor/disable',
+      signedInOwner(auth, 'Sign in to disable two-factor authentication.'),
+      passwordBody,
+      (c) => handleDisable(c.req.raw, route, c.env.address, c.req.valid('json').password),
+    )
+    .post(
+      '/api/auth/two-factor/backup-codes',
+      signedInOwner(auth, 'Sign in to regenerate backup codes.'),
+      passwordBody,
+      (c) =>
+        handleRegenerateBackupCodes(c.req.raw, route, c.env.address, c.req.valid('json').password),
     );
 };

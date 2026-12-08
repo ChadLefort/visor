@@ -17,8 +17,6 @@ export const FRAME_CALENDAR_LIMITS = {
 
 export const FRAME_CALENDAR_KINDS = ['event', 'home', 'google', 'todo', 'snoozed', 'run'] as const;
 
-export type FrameCalendarKind = (typeof FRAME_CALENDAR_KINDS)[number];
-
 export const FRAME_CALENDAR_VIEWS = [
   { id: 'month', label: 'Month' },
   { id: 'week', label: 'Week' },
@@ -71,8 +69,6 @@ export const FrameCalendarScheduleSchema = z.object({
   schedule: text,
   enabled: z.boolean(),
 });
-
-export type FrameCalendarSchedule = z.infer<typeof FrameCalendarScheduleSchema>;
 
 export const FrameCalendarTodoSchema = z.object({
   id,

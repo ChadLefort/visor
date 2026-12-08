@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Search, X } from 'lucide-react';
 import { useState } from 'react';
-import { SearchField } from 'react-aria-components';
+import { Button, SearchField } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { Button, Input } from './controls';
+import { Input } from './controls';
 
 type DemoProps = {
   initial?: string;

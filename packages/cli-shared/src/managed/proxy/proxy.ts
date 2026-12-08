@@ -19,9 +19,9 @@ import lockfile from 'proper-lockfile';
 import * as z from 'zod/mini';
 
 import { ComposeSchema } from '../containers/project';
-import { ContainerFailure, runContainer } from '../containers/run';
+import { ContainerFailure, PortInUseError, runContainer } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
-import { ManagedError, PROXY_HOST, PROXY_NAME } from '../provider';
+import { localOrigin, ManagedError, PROXY_HOST, PROXY_NAME } from '../provider';
 import type { ManagedProvider } from '../provider';
 import { workspaceFiles } from '../workspace-files';
 
@@ -114,7 +114,7 @@ export const saveRouting = async (workspace: string, host?: string, sourceRepo?:
         .slice(0, PROXY_ROUTE_KEY_LENGTH),
     };
 
-    if (!writeJsonFile(path, routing)) throw new ManagedError('Could not save workspace host.');
+    writeJsonFile(path, routing);
 
     return host ? { ...routing, host } : undefined;
   } finally {
@@ -128,7 +128,7 @@ export const serviceOrigin = (
   service: string,
   port: number,
 ) => {
-  if (!routing) return `http://127.0.0.1:${port}`;
+  if (!routing) return localOrigin(port);
 
   return hosts
     ? `http://${routing.host}.${hosts.services[service] ?? service}.${hosts.domain}.localhost`
@@ -144,10 +144,7 @@ const startProxy = async (run: ContainerRun) => {
   try {
     await run('docker', ['start', PROXY_NAME]);
   } catch (error) {
-    if (
-      error instanceof ManagedError &&
-      /port.*(?:in use|allocated)|address already in use/i.test(error.message)
-    ) {
+    if (error instanceof PortInUseError) {
       throw new ManagedError(
         'Port 80 is already in use. Check another Traefik container, a web server, or Docker port bindings (lsof -nP -iTCP:80 -sTCP:LISTEN).',
       );
@@ -264,12 +261,15 @@ export const writeRoutes = async (
 ) => {
   const routers: Record<string, { rule: string; entryPoints: string[]; service: string }> = {};
   const services: Record<string, { loadBalancer: { servers: { url: string }[] } }> = {};
+  const hostnames: string[] = [];
 
   for (const endpoint of endpoints) {
     const id = proxyRouteName(routing.key, endpoint.service);
+    const { hostname } = new URL(endpoint.origin);
 
+    hostnames.push(hostname);
     routers[id] = {
-      rule: `Host(\`${new URL(endpoint.origin).hostname}\`)`,
+      rule: `Host(\`${hostname}\`)`,
       entryPoints: ['web'],
       service: id,
     };
@@ -281,13 +281,9 @@ export const writeRoutes = async (
   await mkdir(proxyDirectory(), { recursive: true });
 
   // JSON is valid YAML.
-  if (
-    !writeJsonFile(join(proxyDirectory(), `${routing.key}.yaml`), { http: { routers, services } })
-  ) {
-    throw new ManagedError('Could not write proxy routes.');
-  }
+  writeJsonFile(join(proxyDirectory(), `${routing.key}.yaml`), { http: { routers, services } });
 
-  return { routers, services };
+  return { routers, services, hostnames };
 };
 
 type DesiredRoutes = Awaited<ReturnType<typeof writeRoutes>>;
@@ -386,9 +382,7 @@ export const awaitRoutes = async (
   run: ContainerRun = runContainer,
   probe = traefikProbe,
 ) => {
-  const hostnames = Object.values(desired.routers).map(({ rule }) => rule.slice(6, -2));
-
-  if (!hostnames.length || (await waitForRoutes(desired, 20, probe))) return;
+  if (!desired.hostnames.length || (await waitForRoutes(desired, 20, probe))) return;
 
   // Docker Desktop's file sharing can miss a watcher event for a newly published route file.
   const recovered = await withProxyLock(async () => {
@@ -402,7 +396,7 @@ export const awaitRoutes = async (
   if (recovered) return;
 
   throw new ManagedError(
-    `The proxy isn't serving ${hostnames.join(', ')}. Check the ${PROXY_NAME} routes and upstream service logs.`,
+    `The proxy isn't serving ${desired.hostnames.join(', ')}. Check the ${PROXY_NAME} routes and upstream service logs.`,
   );
 };
 

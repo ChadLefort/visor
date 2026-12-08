@@ -9,7 +9,7 @@ import { CheckboxButton, CheckboxField, CheckboxGroup, Label } from 'react-aria-
 import { ChoiceChip } from './LineChoices';
 import { useRunWorkflows } from './run-workflows';
 import { useCombineRuns } from './split-api';
-import '~/web/settings/assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 
 type CombineDialogProps = {
   orchestrator: string;
@@ -83,8 +83,8 @@ export const CombineDialog: FC<CombineDialogProps> = ({ orchestrator, runs, onCl
         <Label className="run-dialog-label">Branches to stack, in this order</Label>
         {runs?.map((run) => (
           <CheckboxField key={run.key} value={run.key}>
-            <CheckboxButton className="settings-checkbox">
-              <span className="settings-check-indicator" aria-hidden="true">
+            <CheckboxButton className="checkbox">
+              <span className="checkbox-indicator" aria-hidden="true">
                 <Check size={14} />
               </span>
               <span>

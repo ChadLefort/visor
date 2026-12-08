@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { writeFileAtomic } from '../files/write-atomic';
 import { BRIEF_CALL_MS, knock, unreachableReason } from '../link/peer-call';
 import type { PeerFetch } from '../link/peer-call';
 import { capture } from '../processes/capture';

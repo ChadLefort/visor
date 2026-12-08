@@ -9,6 +9,7 @@ import {
   APP_USAGE_FAMILIES,
   OWN_USAGE_FAMILIES,
   PI_USAGE_FAMILIES,
+  usageAccountsPath,
 } from '@visor/shared/models/provider-usage';
 import type { AgentSettings } from '@visor/shared/types';
 
@@ -24,16 +25,13 @@ import type { ModelAvailabilityStore } from '~/server/models/model-availability'
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import { updateTicketAgentSettings } from '~/server/models/ticket-agent-settings';
 import { requireRunnable } from '~/server/models/unattended-model';
-import {
-  copilotUsageSources,
-  saveCopilotOrganization,
-  usageAccountsPath,
-} from '~/server/models/usage/copilot-source';
+import { copilotUsageSources, saveCopilotOrganization } from '~/server/models/usage/copilot-source';
 import { createProviderUsage, USAGE_TTL_MS } from '~/server/models/usage/provider-usage';
 import type { ProviderUsageSelection } from '~/server/models/usage/provider-usage';
 import { requireProject } from '~/server/repositories/repositories';
 import { runningBundle } from '~/server/runtime/app-bundle';
 import type { Config } from '~/server/runtime/config';
+import { homeDirectory } from '~/server/runtime/home';
 import { serialize } from '~/server/runtime/serialize';
 import type { ReadSettings, SettingsRepository } from '~/server/settings/repository';
 import { which } from '~/server/setup/search-path';
@@ -88,7 +86,9 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
     },
   });
 
-  const accounts = modelOptions?.usageAccounts?.file ?? usageAccountsPath();
+  const accounts =
+    modelOptions?.usageAccounts?.file ?? usageAccountsPath(process.env, homeDirectory());
+
   const github = modelOptions?.usageAccounts?.github ?? createGithubFetch();
 
   const timer = setInterval(providerUsage.readAgain, BACKGROUND_REFRESH_MS);

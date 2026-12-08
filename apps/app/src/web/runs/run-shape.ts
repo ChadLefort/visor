@@ -92,9 +92,9 @@ const detailsOf = (panel: Element) => {
 };
 
 const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
-  const links = run.querySelector(':scope > .run-header .ticket-links');
-  const bottom = run.querySelector('.conversation-panel .conversation-bottom');
-  const panel = run.querySelector('.desktop-run-details .evidence-panel');
+  const links = run.querySelector(':scope > [data-run-shape="header"] [data-run-shape="links"]');
+  const bottom = run.querySelector('[data-run-shape="bottom"]');
+  const panel = run.querySelector('[data-run-shape="details"] [data-run-shape="evidence"]');
   const details = panel && height(panel) > 0 ? detailsOf(panel) : undefined;
 
   return {
@@ -104,8 +104,8 @@ const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
       links: [...links.children].map((link) => sizeOf(link, 'width')),
     }),
     ...(bottom && {
-      stage: height(bottom.querySelector(':scope > .stage-activity')),
-      progress: height(bottom.querySelector(':scope > .conversation-progress')),
+      stage: height(bottom.querySelector(':scope > [data-run-shape="stage"]')),
+      progress: height(bottom.querySelector(':scope > [data-run-shape="progress"]')),
     }),
     ...(details && { details }),
   };

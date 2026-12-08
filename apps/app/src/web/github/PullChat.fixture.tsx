@@ -3,11 +3,11 @@ import type { AnyRootRoute } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { GithubPullChat } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard as baseDashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
-import { dashboard as baseDashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { scrollPull } from '~/web/panels/detail-scroll-data.fixture';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SideChat } from '~/web/side-chats/SideChat';
@@ -43,8 +43,8 @@ const guided: Ticket = {
   key: 'chat-guided',
   kind: 'chat',
   source: 'local',
-  summary: `Guided review of #${pull.number} ${pull.title}`,
-  pullRequests: [{ number: pull.number, url: pull.url }],
+  summary: 'Migration questions',
+  pullRequests: [{ number: pull.number, url: pull.url, guidedReview: true }],
 };
 
 const answer = [
@@ -56,7 +56,7 @@ const snapshot: ConversationSnapshot = {
   ...activitySnapshot('waiting', ''),
   ticket: guided,
   messages: [
-    { id: 'question', role: 'user', text: guided.summary },
+    { id: 'question', role: 'user', text: `Guided review of #${pull.number} ${pull.title}` },
     { id: 'reply', role: 'assistant', text: answer },
   ],
 };

@@ -1,12 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { CiIdentity, CiJob, CiRun } from '@visor/shared/ci/view';
-import { Button } from '@visor/ui/controls/controls';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { latest } from '@visor/ui/state/persisted';
 import { ArrowLeft, Check, Ellipsis, RefreshCw, RotateCcw, Workflow, WrapText } from 'lucide-react';
 import type * as React from 'react';
-import { Menu, MenuItem, MenuSection, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { CiStatusIcon } from '~/web/github/CiStatusIcon';

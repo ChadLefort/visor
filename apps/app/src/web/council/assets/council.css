@@ -108,11 +108,11 @@
   list-style: none;
 }
 
-.council-finding .settings-checkbox {
+.council-finding .checkbox {
   align-items: flex-start;
 }
 
-.council-finding .settings-check-indicator {
+.council-finding .checkbox-indicator {
   margin-top: 2px;
 }
 

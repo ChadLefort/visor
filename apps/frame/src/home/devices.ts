@@ -1,21 +1,5 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
-
-const MOST_SPEEDS = 6;
-
-const QUARTERS = [25, 50, 75, 100];
-
-export const fanSpeeds = (entity: FrameEntity) => {
-  const count = entity.speeds;
-
-  if (count === undefined || count < 2) return [];
-
-  if (count > MOST_SPEEDS) return QUARTERS.map((percent) => ({ percent, label: `${percent}%` }));
-
-  return Array.from({ length: count }, (_, index) => ({
-    percent: Math.round(((index + 1) * 100) / count),
-    label: String(index + 1),
-  }));
-};
+import { fanSpeeds, FRAME_FAN_MOST_SPEEDS } from '@visor/shared/frame/frame-fans';
 
 export const fanSpeedAt = (entity: FrameEntity, percent: number | undefined) => {
   const speeds = fanSpeeds(entity);
@@ -38,7 +22,7 @@ export const fanStatus = (entity: FrameEntity, on: boolean, percent = entity.per
 
   if (at === undefined) return 'On';
 
-  return (entity.speeds ?? 0) > MOST_SPEEDS
+  return (entity.speeds ?? 0) > FRAME_FAN_MOST_SPEEDS
     ? `On, ${Math.round(percent ?? 0)}%`
     : `Speed ${at + 1} of ${entity.speeds}`;
 };

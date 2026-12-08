@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { CronScheduleSchema, TimeZoneSchema } from '../crons/crons';
+import { CronScheduleSchema, EVERY_DAY, TimeZoneSchema } from '../crons/crons';
 import { JIRA_KEY, ticketProjectKey } from '../jira/jira-panel';
 import { KeySchema } from '../link/link';
 import { ConversationKeysSchema, WebUrlsSchema } from '../links';
@@ -57,6 +57,39 @@ export const repeatHasDate = (todo: { repeat?: unknown; dueAt?: string; timeZone
   !todo.repeat || Boolean(todo.dueAt && todo.timeZone);
 
 export const TodoInputSchema = z.strictObject(TODO_FIELDS).check(z.refine(repeatHasDate));
+
+type TodoRepeat = z.infer<typeof TodoRepeatSchema>;
+
+export type TodoRepeatKind = 'never' | 'daily' | 'weekly' | 'monthly' | 'custom';
+
+export const todoRepeatKind = (repeat: TodoRepeat | undefined): TodoRepeatKind => {
+  if (!repeat) return 'never';
+
+  if (repeat.kind === 'weekly') return repeat.days.length === 7 ? 'daily' : 'weekly';
+
+  return repeat.kind === 'monthly' ? 'monthly' : 'custom';
+};
+
+// oxlint-disable-next-line visor/comments -- callers pass calendar parts in the todo's zone
+/** `due` is the todo's due date in its time zone: `weekday` from 0 for Sunday, `time` as HH:MM. */
+export const todoRepeatSchedule = (
+  kind: TodoRepeatKind,
+  due: { weekday: number; day: number; time: string },
+  current: TodoRepeat | undefined,
+): TodoRepeat | undefined => {
+  switch (kind) {
+    case 'never':
+      return undefined;
+    case 'custom':
+      return current;
+    case 'daily':
+      return { kind: 'weekly', days: EVERY_DAY, times: [due.time] };
+    case 'weekly':
+      return { kind: 'weekly', days: [due.weekday], times: [due.time] };
+    case 'monthly':
+      return { kind: 'monthly', day: due.day, times: [due.time] };
+  }
+};
 
 export type TodoInput = z.infer<typeof TodoInputSchema>;
 

@@ -1,5 +1,5 @@
 import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
-import { captureOrigin } from '@visor/shared/browser/browser-extension';
+import { captureOrigin, hasCaptureOrigin } from '@visor/shared/browser/browser-extension';
 import * as z from 'zod/mini';
 
 import { cancelPicker } from '../capture/picker';
@@ -34,9 +34,6 @@ const PREFIX = 'visor-connection:';
 
 // Chrome's toolbar can't read the page's tokens, so the badge takes Visor's default palette.
 const { palette } = resolveTheme(DEFAULT_APPEARANCE);
-
-const hasOrigin = (value: string | undefined, origin: string) =>
-  value !== undefined && captureOrigin(value) === origin;
 
 export const createConnections = (
   api: Pick<typeof chrome, 'storage' | 'tabs' | 'scripting' | 'action'>,
@@ -155,8 +152,9 @@ export const createConnections = (
       const source = await api.tabs.get(binding.tabId);
 
       if (
-        !hasOrigin(source.url, binding.sourceOrigin) ||
-        (source.pendingUrl && !hasOrigin(source.pendingUrl, binding.sourceOrigin))
+        !source.url ||
+        !hasCaptureOrigin(source.url, binding.sourceOrigin) ||
+        (source.pendingUrl && !hasCaptureOrigin(source.pendingUrl, binding.sourceOrigin))
       ) {
         return false;
       }
@@ -290,15 +288,7 @@ export const createConnections = (
 
     if (!entry) return;
 
-    let crossedOrigin = false;
-
-    if (url !== undefined) {
-      try {
-        crossedOrigin = !hasOrigin(url, entry.binding.sourceOrigin);
-      } catch {
-        crossedOrigin = true;
-      }
-    }
+    const crossedOrigin = url !== undefined && !hasCaptureOrigin(url, entry.binding.sourceOrigin);
 
     if (closed || crossedOrigin || !(await valid(entry.binding))) {
       if (entries.get(tabId) === entry) await disconnect(tabId);

@@ -58,11 +58,10 @@ const write = (cache: AnthropicUsageCache, slot: AnthropicUsageSlot) => {
 
   try {
     mkdirSync(dirname(path), { recursive: true });
+    writeJsonFile(path, cache);
   } catch {
-    return;
+    // The cache only spares requests, so a usage reading never fails over it.
   }
-
-  writeJsonFile(path, cache);
 };
 
 export const isAnthropicUsageFresh = (cache: AnthropicUsageCache, now = Date.now()) =>

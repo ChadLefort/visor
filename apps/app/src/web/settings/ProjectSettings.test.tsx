@@ -3,11 +3,11 @@ import { expect, it } from 'bun:test';
 
 import { screen, within } from '@testing-library/react';
 import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import type { InstalledTools } from '~/server/integrations/installed-tools-route';
 import { installedToolsOptions } from '~/web/data/installed-tools';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';

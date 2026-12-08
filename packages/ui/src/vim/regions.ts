@@ -64,7 +64,7 @@ export const paneName = (element: Element) => {
   return name && name !== 'true' ? name : undefined;
 };
 
-const usable = (element: HTMLElement) =>
+export const usable = (element: HTMLElement) =>
   visible(element) && !element.matches(':disabled, [aria-disabled="true"]');
 
 type Pane = { key: HTMLElement; elements: HTMLElement[]; box: Box; parts: Box[] };

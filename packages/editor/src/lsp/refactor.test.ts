@@ -18,7 +18,7 @@ class Source {
     const language = new URL(url, 'http://fixture').searchParams.get('language') ?? '';
 
     Source.servers.set(language, this);
-    queueMicrotask(() => this.emit('session', language));
+    queueMicrotask(() => this.emit('session', { id: language, provider: 'standard' }));
   }
 
   addEventListener(name: string, listener: (event: { data: string }) => void) {

@@ -1,13 +1,6 @@
-import { PortSchema } from '@visor/shared/network';
+import { DEMO_PORT, PortSchema } from '@visor/shared/network';
 
-import { DEMO_PORT } from '~/lib/ports.server';
 import { strictArguments } from '~/server/cli/arguments';
-
-/** Stdout line matched by E2E, bench, and screenshot runners to discover the demo origin. */
-export const demoBanner = (origin: string) => `Visor demo: ${origin}`;
-
-/** Stdout line matched by E2E tests to wait until seeded work finishes. */
-export const DEMO_IDLE = 'Visor demo is idle.';
 
 export const DEMO_USAGE = `Usage: bun run dev:demo [options]
 

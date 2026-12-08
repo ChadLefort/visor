@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { parsePullPrefix } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import {
@@ -12,7 +13,7 @@ import {
   supportsRepository,
 } from '@visor/shared/types';
 import type { PullRequest, Ticket } from '@visor/shared/types';
-import { Button, CopyButton } from '@visor/ui/controls/controls';
+import { CopyButton } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -30,10 +31,10 @@ import {
   Undo2,
 } from 'lucide-react';
 import { Fragment } from 'react';
+import { Button } from 'react-aria-components';
 
 import { ArtifactCard } from '~/web/artifacts/ArtifactsContext';
 import { ClaudeArtifactCard } from '~/web/artifacts/ClaudeArtifactCard';
-import { pullOf } from '~/web/ci/link-targets';
 import { usePhone } from '~/web/ci/phone';
 import { ticketLinksOptions } from '~/web/ci/queries';
 import { resourceContainers, useResourceLinks } from '~/web/ci/resources';
@@ -73,6 +74,7 @@ export const EvidencePanel = ({
     <aside
       className="evidence-panel"
       aria-label="Run context and evidence"
+      data-run-shape="evidence"
       {...{ [VIM.list]: 'controls' }}
       {...jump}
     >
@@ -222,7 +224,10 @@ const TicketDetails = ({ ticket }: TicketDetailsProps) => (
     ) : (
       <>
         <div className="brief">
-          <TicketDescription raw={ticket.description} />
+          <TicketDescription
+            description={ticket.description}
+            descriptionDocument={ticket.descriptionDocument}
+          />
           {!supportsRepository(ticket) && <p>{GENERAL_SCOPE}</p>}
         </div>
         <TicketKey ticket={ticket} />
@@ -306,7 +311,7 @@ const ResultCard = ({ result, stages, open }: ResultCardProps) => {
 type PartPullProps = { pull: PullRequest };
 
 const PartPull = ({ pull }: PartPullProps) => {
-  const target = pullOf(pull.url);
+  const target = parsePullPrefix(pull.url);
 
   if (target) {
     return (

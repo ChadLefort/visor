@@ -3,12 +3,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { GithubReviewInput } from '@visor/shared/github/github';
 import { call, errorText } from '@visor/ui/api';
-import { Button, Modal } from '@visor/ui/controls/controls';
+import { Modal } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { submitDraft } from '@visor/ui/forms/form';
 import { MessageSquareText } from 'lucide-react';
 import type { FC } from 'react';
 import {
+  Button,
   Dialog,
   Heading,
   ModalOverlay,

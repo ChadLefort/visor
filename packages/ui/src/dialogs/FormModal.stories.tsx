@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Label, TextField } from 'react-aria-components';
+import { Button, Label, TextArea, TextField } from 'react-aria-components';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
-import { Button, Input, TextArea } from '../controls/controls';
+import { Input } from '../controls/controls';
 import { FormModal } from './FormModal';
 
 type DemoArgs = {

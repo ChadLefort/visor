@@ -1,6 +1,6 @@
 import { relinkedTickets } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { PULL_REQUEST_URL } from '@visor/shared/github/github';
+import { parsePullUrl } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
@@ -9,7 +9,7 @@ import * as z from 'zod/mini';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
-import { refreshDashboard } from '~/web/data/update-dashboard';
+import { refreshDashboard, withConversation } from '~/web/data/update-dashboard';
 import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 const ChatLinkChangeSchema = z.discriminatedUnion('kind', [
@@ -50,33 +50,19 @@ export const relinked = (item: Ticket, change: ChatLinkChange): Ticket => {
   const next = { ...item };
 
   const others = ticketPulls(item).filter((pull) => pull.url !== change.url);
-  const number = Number(PULL_REQUEST_URL.exec(change.url)?.[3] ?? 0);
+  const number = Number(parsePullUrl(change.url)?.number ?? 0);
 
   if (!change.set && next.pullRequest?.url === change.url) delete next.pullRequest;
 
   return { ...next, pullRequests: change.set ? [...others, { number, url: change.url }] : others };
 };
 
-export const withConversation = (
-  dashboard: Dashboard,
-  key: string,
-  update: (item: Ticket) => Ticket,
-): Dashboard => {
-  const each = (item: Ticket) => (item.key === key ? update(item) : item);
-
-  return {
-    ...dashboard,
-    tickets: dashboard.tickets.map(each),
-    ...(dashboard.chats ? { chats: dashboard.chats.map(each) } : {}),
-  };
-};
-
 const changeName = (change: ChatLinkChange) => {
   if (change.kind === 'ticket') return change.key;
 
-  const [, , repo, number] = PULL_REQUEST_URL.exec(change.url) ?? [];
+  const pull = parsePullUrl(change.url);
 
-  return repo ? `${repo}#${number}` : change.url;
+  return pull ? `${pull.repo}#${pull.number}` : change.url;
 };
 
 export const useChatLinkChanges = (ticket: Ticket) => {

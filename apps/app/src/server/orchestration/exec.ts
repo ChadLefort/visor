@@ -11,12 +11,6 @@ import type {
   TaskRuntime,
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
-import { EXEC_KEEP_MS, LinkedRunExecReplySchema } from '@visor/shared/link/linked-runs';
-import type {
-  LinkedRunBundleRequest,
-  LinkedRunExecReply,
-  LinkedRunExecRequest,
-} from '@visor/shared/link/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { json } from '~/lib/http/response.server';
@@ -28,6 +22,12 @@ import { ItemDoc } from '~/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 import { originId } from './documents';
+import { EXEC_KEEP_MS, LinkedRunExecReplySchema } from './linked-runs';
+import type {
+  LinkedRunBundleRequest,
+  LinkedRunExecReply,
+  LinkedRunExecRequest,
+} from './linked-runs';
 import type { Peers } from './remote-runs';
 import { bundleReply, execRef } from './run-bundle';
 

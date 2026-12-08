@@ -1,9 +1,17 @@
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Check, ChevronDown, ListFilter, X } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC, Ref } from 'react';
-import { Header, Menu, MenuItem, MenuSection, MenuTrigger, Text } from 'react-aria-components';
+import {
+  Button,
+  Header,
+  Menu,
+  MenuItem,
+  MenuSection,
+  MenuTrigger,
+  Text,
+} from 'react-aria-components';
 
 import type { FilterOption } from './filters';
 

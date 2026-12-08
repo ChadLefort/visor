@@ -6,7 +6,7 @@ import type { GitStatus } from '@visor/shared/git/git';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button, IconButton, Modal, ToggleIconButton } from '@visor/ui/controls/controls';
+import { IconButton, Modal, ToggleIconButton } from '@visor/ui/controls/controls';
 import { morph } from '@visor/ui/controls/disclosure-motion';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { persistedStore } from '@visor/ui/state/persisted';
@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Dialog, Heading, ModalOverlay, ToggleButton } from 'react-aria-components';
+import { Button, Dialog, Heading, ModalOverlay, ToggleButton } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 

@@ -7,8 +7,7 @@ import { join } from 'node:path';
 import { parseAppearance } from '@visor/shared/appearance/themes';
 import type { Appearance } from '@visor/shared/appearance/themes';
 import { readBoundedJson } from '@visor/shared/bounded-body';
-import { PaneSeenSchema } from '@visor/shared/browser/browser-pane-check';
-import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
+import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 import { InstanceListSchema } from '@visor/shared/link/instances';
 import { ProviderUsageSnapshotSchema } from '@visor/shared/models/provider-usage';
@@ -23,6 +22,8 @@ import {
 import type { CreatedMcpClient, McpClient } from '@visor/shared/tools/agent-mcp';
 import * as z from 'zod';
 
+import { PaneSeenSchema } from '~/server/browser/relay/pane-check';
+import type { PaneSeen } from '~/server/browser/relay/pane-check';
 import type { TaggedInstanceList } from '~/server/settings/instance-list';
 import { parseSharingOptions, parseSharingStatus } from '~/server/sharing/sharing-runtime';
 import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
@@ -496,9 +497,8 @@ const backendClient = (
 
 export const connectBackend = async (input: {
   root: string;
-  database: string;
 }): Promise<BackendClient | undefined> => {
-  const paths = await controlPaths(input.root, input.database, false);
+  const paths = await controlPaths(input.root, join(input.root, PROFILE_DATABASE), false);
 
   if (!paths) {
     return undefined;

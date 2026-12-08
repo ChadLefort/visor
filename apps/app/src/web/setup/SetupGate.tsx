@@ -1,4 +1,5 @@
 import { SCAN_MS } from '@visor/brand/intro';
+import { prefersReducedMotion } from '@visor/ui/controls/disclosure-motion';
 import { StartupLoading } from '@visor/ui/feedback/ui';
 import { preloadable } from '@visor/ui/preloadable';
 import { Suspense, useEffect, useState } from 'react';
@@ -14,8 +15,7 @@ const SetupPage = preloadable(() => import('./SetupPage').then((module) => modul
 // as a scan finishes, its eye resting at centre, once at least one whole scan has played.
 const introEnd = (now: number) => Math.max(1, Math.ceil(now / SCAN_MS)) * SCAN_MS;
 
-const playsIntro = (rerun: boolean) =>
-  !rerun && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const playsIntro = (rerun: boolean) => !rerun && !prefersReducedMotion();
 
 const useIntro = (rerun: boolean | undefined) => {
   const [playing, setPlaying] = useState(true);

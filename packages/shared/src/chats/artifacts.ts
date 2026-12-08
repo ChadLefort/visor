@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { toolOutputText } from '../tools/tool-output';
+import { ticketPath } from './ticket-path';
 
 export const ARTIFACT_KINDS = ['html', 'markdown', 'svg', 'mermaid'] as const;
 
@@ -46,7 +47,7 @@ export const savedArtifact = (output: string) => {
 export const MERMAID_SCRIPT_PATH = '/api/artifacts/mermaid.min.js';
 
 export const artifactPath = (ticketKey: string, id: string, version?: number) =>
-  `/api/tickets/${encodeURIComponent(ticketKey)}/artifacts/${id}${version ? `?version=${version}` : ''}`;
+  `${ticketPath(ticketKey)}/artifacts/${id}${version ? `?version=${version}` : ''}`;
 
 export const CLAUDE_ARTIFACT_ORIGIN = 'https://claude.ai';
 export const CLAUDE_ARTIFACT_ID_SOURCE = '[A-Za-z0-9][A-Za-z0-9_-]{0,127}';

@@ -1,5 +1,6 @@
 import type { Time } from '@internationalized/date';
 import { parseTime } from '@internationalized/date';
+import { frameClockMinutes } from '@visor/shared/frame/frame';
 import type { FrameNight, FrameSettingsView } from '@visor/shared/frame/frame';
 import { Moon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
@@ -15,12 +16,6 @@ import { clockLabel } from './layout-editor';
 
 const DAY = 24 * 60;
 const STEP = 15;
-
-const minutesOf = (time: string) => {
-  const [hours = 0, minutes = 0] = time.split(':').map(Number);
-
-  return hours * 60 + minutes;
-};
 
 const timeOf = (minutes: number) => {
   const wrapped = ((minutes % DAY) + DAY) % DAY;
@@ -67,8 +62,8 @@ const TimeBox: FC<TimeProps> = ({ label, value, onCommit }) => {
 };
 
 const Dark: FC<{ night: FrameNight }> = ({ night }) => {
-  const start = minutesOf(night.start);
-  const end = minutesOf(night.end);
+  const start = frameClockMinutes(night.start);
+  const end = frameClockMinutes(night.end);
 
   if (start === end) return null;
 
@@ -229,20 +224,20 @@ export const NightCard: FC<CardProps> = ({ view, change }) => {
       </h2>
       <div className="sp-band-box">
         <div className="sp-band">
-          <span className="sp-day" style={{ left: share(minutesOf(night.end)) }}>
+          <span className="sp-day" style={{ left: share(frameClockMinutes(night.end)) }}>
             Photos and the dashboard
           </span>
           <Dark night={night} />
         </div>
         <Handle
           edge="start"
-          value={minutesOf(night.start)}
+          value={frameClockMinutes(night.start)}
           onMove={move('start')}
           onCommit={commit('start')}
         />
         <Handle
           edge="end"
-          value={minutesOf(night.end)}
+          value={frameClockMinutes(night.end)}
           onMove={move('end')}
           onCommit={commit('end')}
         />

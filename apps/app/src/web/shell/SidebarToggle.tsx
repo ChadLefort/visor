@@ -1,6 +1,7 @@
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import type { useSidebarLayout } from './useSidebarLayout';
 import './assets/sidebar-toggle.css';

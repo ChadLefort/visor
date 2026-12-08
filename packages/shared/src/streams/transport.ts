@@ -21,6 +21,9 @@ export const SSE_STALE_MS = 15_000;
 export const SSE_BACKOFF_FIRST_MS = 1000;
 export const SSE_BACKOFF_MAX_MS = 30_000;
 
+export const backoffDelay = (attempt: number) =>
+  Math.min(SSE_BACKOFF_MAX_MS, SSE_BACKOFF_FIRST_MS * 2 ** attempt);
+
 export const VIEW_STREAMS = {
   dashboard: { event: SSE_EVENTS.dashboard, notice: SSE_EVENTS.pairingsChanged },
   snapshot: { event: SSE_EVENTS.snapshot, notice: SSE_EVENTS.controlChanged },

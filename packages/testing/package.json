@@ -8,6 +8,7 @@
     "./browser/browser-touch.fixture": "./src/browser/browser-touch.fixture.ts",
     "./browser/browser.fixture": "./src/browser/browser.fixture.ts",
     "./browser/chrome": "./src/browser/chrome.ts",
+    "./demo/demo-output": "./src/demo/demo-output.ts",
     "./eventually.fixture": "./src/eventually.fixture.ts",
     "./isolation/isolation": "./src/isolation/isolation.ts",
     "./memory-storage.fixture": "./src/memory-storage.fixture.ts",

@@ -11,12 +11,13 @@ import { CodeBrowser } from '@visor/editor/browser/CodeBrowser';
 import type { CodeViewSearch } from '@visor/editor/browser/search';
 import { EditorHostContext } from '@visor/editor/host';
 import { codeDirectoriesOptions } from '@visor/editor/queries';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { NavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Menu } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { setVimMode } from '~/web/keys/vim-preference';

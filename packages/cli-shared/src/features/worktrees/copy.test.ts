@@ -4,7 +4,9 @@ await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
 }));
 
-const { mkdir, mkdtemp, readFile, rm, symlink, writeFile } = await import('node:fs/promises');
+const { mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } =
+  await import('node:fs/promises');
+
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 
@@ -103,42 +105,25 @@ describe('copySetupFiles', () => {
         '# Nested Claude guidance\n',
       );
 
-      const lnCalls = (mockRunCapture.mock.calls as Array<[string, string[]]>).filter(
-        (call) => call[0] === 'ln',
-      );
+      const linked = (path: string) => readlink(join(dstDir, path)).catch(() => undefined);
 
-      expect(lnCalls).toEqual(
-        expect.arrayContaining([
-          ['ln', ['-sn', join(srcRepo, 'AGENTS.md'), join(dstDir, 'AGENTS.md')]],
-          [
-            'ln',
-            [
-              '-sn',
-              join(srcRepo, 'apps', 'client', 'AGENTS.md'),
-              join(dstDir, 'apps', 'client', 'AGENTS.md'),
-            ],
-          ],
-          ['ln', ['-sn', join(srcRepo, '.codex'), join(dstDir, '.codex')]],
-          ['ln', ['-sn', join(srcRepo, '.pi'), join(dstDir, '.pi')]],
-          [
-            'ln',
-            [
-              '-sn',
-              join(srcRepo, 'react-doctor.config.json'),
-              join(dstDir, 'react-doctor.config.json'),
-            ],
-          ],
-        ]),
-      );
+      for (const path of [
+        'AGENTS.md',
+        join('apps', 'client', 'AGENTS.md'),
+        '.codex',
+        '.pi',
+        'react-doctor.config.json',
+      ]) {
+        expect(await linked(path)).toBe(join(srcRepo, path));
+      }
 
-      const symlinkTargets = lnCalls.map(([, args]) => args.at(-1));
+      for (const path of ['CLAUDE.md', '.vscode', join('apps', 'client', 'CLAUDE.md')]) {
+        expect(await linked(path)).toBeUndefined();
+      }
 
-      expect(symlinkTargets).not.toContain(join(dstDir, 'CLAUDE.md'));
-      expect(symlinkTargets).not.toContain(join(dstDir, '.vscode'));
       expect(await readFile(join(dstDir, '.vscode', 'settings.json'), 'utf8')).toBe(
         '{"own":true}\n',
       );
-      expect(symlinkTargets).not.toContain(join(dstDir, 'apps', 'client', 'CLAUDE.md'));
 
       const cpCalls = (mockRunCapture.mock.calls as Array<[string, string[]]>).filter(
         (call) => call[0] === 'cp',

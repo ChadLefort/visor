@@ -1,18 +1,15 @@
 import { join } from 'node:path';
 
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
-import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
-import * as z from 'zod/mini';
+import { parseOrThrow } from '@visor/shared/wire';
 
 import { privateFilePath, readPrivateFile } from '~/server/files/private-files';
-import { writeFileAtomic } from '~/server/files/write-atomic';
 
 import { ConfigFileError, parseSettingsJson } from './config-file';
-import { LOCAL_FILE } from './machine-settings';
+import { LOCAL_FILE, LocalFileSchema } from './machine-settings';
 
 const LIMIT = 128 * 1024;
-
-const LocalFileSchema = z.object({ version: z.literal(1), settings: JsonObjectSchema });
 
 const settingsOf = (text: string) =>
   parseOrThrow(

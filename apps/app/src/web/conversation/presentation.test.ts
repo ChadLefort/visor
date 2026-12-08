@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test';
 
+import { openQuestion } from '@visor/shared/agents/ask-question';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import { toolKind } from '@visor/shared/tools/tool-catalog';
 import type { Message } from '@visor/shared/types';
@@ -9,7 +10,6 @@ import { kickoffPrompt, stageInstructions, workflowContext } from '~/server/work
 
 import {
   conversationMessages,
-  openQuestion,
   stageContext,
   toolPresentation,
   withEmptyTurnNotice,
@@ -340,29 +340,6 @@ it('presents workflow stage instructions as ticket context, never owner-authored
   expect(stageContext({ ...message, role: 'assistant' })).toBeUndefined();
 });
 
-it('keeps the last question open until the owner replies', () => {
-  const asked: Message = {
-    id: 'ask',
-    role: 'tool',
-    text: 'Asked the owner.',
-    toolCallId: 'call-1',
-    toolName: 'ask',
-    toolPhase: 'result',
-    toolArguments: JSON.stringify({
-      question: 'Which database?',
-      options: [{ label: 'SQLite', description: 'Local file' }, { label: 'Postgres' }],
-    }),
-  };
-
-  expect(openQuestion([{ id: 'u', role: 'user', text: 'Start' }, asked])).toEqual({
-    id: 'ask',
-    question: 'Which database?',
-    options: [{ label: 'SQLite', description: 'Local file' }, { label: 'Postgres' }],
-  });
-  expect(openQuestion([asked, { id: 'reply', role: 'user', text: 'SQLite' }])).toBeUndefined();
-  expect(openQuestion([{ ...asked, error: true }])).toBeUndefined();
-});
-
 // The iPhone app reads the same transcripts, as the stream sends them, in its own port.
 it.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
   'reads the open question and suggested replies when %s',
@@ -370,6 +347,7 @@ it.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
     const activity = conversationMessages(fixture.messages as Message[]);
 
     expect(openQuestion(activity) ?? null).toEqual(fixture.question);
+    expect(openQuestion(fixture.messages as Message[]) ?? null).toEqual(fixture.question);
     expect(suggestedReplies(activity) ?? null).toEqual(fixture.replies);
     expect(suggestedReplies(fixture.messages as Message[]) ?? null).toEqual(fixture.replies);
   },

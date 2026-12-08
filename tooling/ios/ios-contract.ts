@@ -62,6 +62,7 @@ import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
 import {
+  CRON_DRAFT_DEFAULTS,
   MAX_CRON_TIMES,
   MAX_INTERVAL_HOURS,
   MAX_INTERVAL_MINUTES,
@@ -96,16 +97,20 @@ import {
   GIT_ROUTES,
   MAX_COMMIT_MESSAGE_LENGTH,
 } from '@visor/shared/git/git';
-import {
-  BRANCH_NAME,
-  GithubReviewerSchema,
-  GUIDED_REVIEW,
-  PULL_REQUEST_URL,
-} from '@visor/shared/github/github';
+import { BRANCH_NAME, GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github/github';
 import { PULL_REVIEWS } from '@visor/shared/github/github-stage';
 import { PULL_FILTERS } from '@visor/shared/github/pull-lists';
 import { GITHUB_MERGE_METHOD_LABELS } from '@visor/shared/github/pull-merge';
 import { GREETINGS } from '@visor/shared/home/greeting';
+import {
+  DEFAULT_HOME_CARDS,
+  HOME_CARD_KINDS,
+  HOME_CARD_LABELS,
+  HOME_CARDS_MAX,
+  HOME_GRID,
+  HOME_WEATHER_SHOWS,
+} from '@visor/shared/home/home-cards';
+import { homeCardPresets } from '@visor/shared/home/home-grid';
 import {
   IMAGE_REFS_HEADER,
   IMAGE_REFS_VALUE,
@@ -147,6 +152,7 @@ import {
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
   PUSH_ENVELOPE,
+  PUSH_ROUTES,
   PUSH_RUN_MAC,
   RELAY_CREDENTIAL,
 } from '@visor/shared/notifications/push';
@@ -210,7 +216,7 @@ import {
   DEFAULT_WORKFLOW_NAME,
   SHIPPED_WORKFLOWS,
 } from '@visor/shared/workflow/workflow-config';
-import { PROVIDER_MARKS } from '@visor/ui/marks/BrandIcons';
+import { PROVIDER_MARKS } from '@visor/ui/marks/provider-marks';
 import * as z from 'zod/mini';
 
 import { ROOT } from '../repo';
@@ -328,6 +334,19 @@ const crons = () => ({
   minutes: { min: MIN_INTERVAL_MINUTES, max: MAX_INTERVAL_MINUTES },
   hours: { min: 1, max: MAX_INTERVAL_HOURS },
   scriptMinutes: { min: 1, max: MAX_SCRIPT_TIMEOUT_MINUTES, default: SCRIPT_TIMEOUT_MINUTES },
+  draft: CRON_DRAFT_DEFAULTS,
+});
+
+const homeContract = () => ({
+  ...HOME_GRID,
+  most: HOME_CARDS_MAX,
+  kinds: HOME_CARD_KINDS,
+  shows: HOME_WEATHER_SHOWS,
+  defaults: DEFAULT_HOME_CARDS,
+  presets: Object.fromEntries(HOME_CARD_KINDS.map((kind) => [kind, homeCardPresets({ kind })])),
+  weather: Object.fromEntries(
+    HOME_WEATHER_SHOWS.map((shows) => [shows, homeCardPresets({ kind: 'weather', shows })]),
+  ),
 });
 
 const planningContract = () => ({
@@ -489,7 +508,6 @@ const linkPatterns = () => ({
 });
 
 const GITHUB = {
-  guidedReview: GUIDED_REVIEW,
   mergeMethods: GITHUB_MERGE_METHOD_LABELS,
   filters: PULL_FILTERS,
 };
@@ -525,6 +543,9 @@ const githubContract = () => ({
   github: GITHUB,
   jiraBoardTypes: JIRA_BOARD_TYPES,
 });
+
+const pushEndpoints = () =>
+  Object.fromEntries(Object.entries(PUSH_ROUTES).map(([name, path]) => [name, `/api${path}`]));
 
 export const iosContract = () =>
   `${JSON.stringify(
@@ -569,6 +590,8 @@ export const iosContract = () =>
       search: search(),
       snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
       greetings: GREETINGS,
+      homeCards: HOME_CARD_LABELS,
+      home: homeContract(),
       typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
       look: { reach: MASCOT_REACH },
       intro: { ms: INTRO_MS, fadeMs: INTRO_FADE_MS, steps: introSteps() },
@@ -581,6 +604,7 @@ export const iosContract = () =>
       burdenTones: BURDEN_TONES,
       stageColors: STAGE_COLORS,
       git: git(),
+      pushEndpoints: pushEndpoints(),
       ...chatsContract(),
       serverStatuses: ServerStatusSchema.options,
       workspaceRuntimes: WorkspaceRuntimeSchema.options,

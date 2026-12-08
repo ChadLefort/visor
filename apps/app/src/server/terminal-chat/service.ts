@@ -45,7 +45,7 @@ import { createLocalImageLoader } from './images';
 import type { LocalImageLoader } from './images';
 import { createSessionMatcher } from './match';
 import type { OpenFilesReader, ScreenTextReader } from './match';
-import { contextWindowOf, createTerminalModelCatalog } from './models';
+import { createTerminalModelCatalog } from './models';
 import type { TerminalModelCatalog, TerminalModelCatalogOptions } from './models';
 import { clampMessageLimit } from './normalize';
 import { readPromptId } from './prompt';
@@ -232,10 +232,10 @@ type SnapshotFields = {
 };
 
 const buildContext = (
-  harness: TerminalChatHarness,
+  { harness, modelCatalog }: Pick<FollowerContext, 'harness' | 'modelCatalog'>,
   parsed: ParsedTranscript,
 ): ContextSnapshot | undefined => {
-  const windowSize = parsed.contextWindow ?? contextWindowOf(harness, parsed.model);
+  const windowSize = parsed.contextWindow ?? modelCatalog.contextWindow(harness, parsed.model);
 
   if (parsed.contextTokens === undefined && windowSize === null) return undefined;
 
@@ -662,7 +662,7 @@ const emitSelectedSnapshot = async (
         ),
     queued,
     availableModels,
-    context: buildContext(context.harness, parsed),
+    context: buildContext(context, parsed),
     providerUsage,
     candidates: toSessionList(candidates),
     state: matchState,

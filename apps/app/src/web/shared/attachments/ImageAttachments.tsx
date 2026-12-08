@@ -1,10 +1,10 @@
 import { imageUrl, isImageReference } from '@visor/shared/images/attachments';
 import type { ImageAttachment, MessageImage } from '@visor/shared/images/attachments';
-import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { Check, Copy, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-components';
 import './assets/image-attachments.css';
 
 type ImagePreviewProps = {

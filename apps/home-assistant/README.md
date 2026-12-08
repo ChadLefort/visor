@@ -28,7 +28,7 @@ Restart Home Assistant after copying. On first install, add the integration unde
 ### Checks
 
 ```sh
-bun run home-assistant:check      # every Python file parses, the JSON loads, and strings.json matches translations/en.json
+bun run home-assistant:check      # every Python file parses, the JSON loads, and const.py matches Visor's voice contract
 bun run home-assistant:typecheck  # the copy script
 bun test apps/home-assistant/     # from the repository root
 ```

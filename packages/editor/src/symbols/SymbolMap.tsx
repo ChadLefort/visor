@@ -1,10 +1,10 @@
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Search } from 'lucide-react';
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FC, Key, RefObject } from 'react';
-import { TextField, Tree, TreeItem, TreeItemContent } from 'react-aria-components';
+import { Button, TextField, Tree, TreeItem, TreeItemContent } from 'react-aria-components';
 
 import { TreeResize } from '../code-view/TreeResize';
 import { SYMBOL_MAP_WIDTH, useEditorLayout } from '../layout';

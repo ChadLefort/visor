@@ -1,10 +1,9 @@
 import type { CalendarIcon, CalendarInfo } from '@visor/shared/calendar/calendar-sources';
 import type { Cron } from '@visor/shared/crons/crons';
-import { Button } from '@visor/ui/controls/controls';
 import { Check, Minus } from 'lucide-react';
 import { useRef } from 'react';
 import type { CSSProperties, FC, ReactNode } from 'react';
-import { CheckboxButton, CheckboxField, CheckboxGroup, Label } from 'react-aria-components';
+import { Button, CheckboxButton, CheckboxField, CheckboxGroup, Label } from 'react-aria-components';
 
 import {
   FILTER_KINDS,
@@ -19,7 +18,7 @@ import { ITEM_LABELS } from './calendar-items';
 import { calendarLook, kindStyle, lookStyle } from './calendar-style';
 import { CalendarItemIcon } from './CalendarItemIcon';
 import { useReadable } from './useReadable';
-import '~/web/settings/assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 import '~/web/settings/assets/settings.css';
 
 type FilterOptionProps = {
@@ -32,12 +31,8 @@ type FilterOptionProps = {
 
 const FilterOption: FC<FilterOptionProps> = ({ value, kind, icon, style, children }) => (
   <CheckboxField value={value}>
-    <CheckboxButton
-      className="settings-checkbox calendar-filter-option"
-      data-kind={kind}
-      style={style}
-    >
-      <span className="settings-check-indicator" aria-hidden="true">
+    <CheckboxButton className="checkbox calendar-filter-option" data-kind={kind} style={style}>
+      <span className="checkbox-indicator" aria-hidden="true">
         <Check size={14} />
       </span>
       {kind && <CalendarItemIcon kind={kind} />}
@@ -71,10 +66,10 @@ const SourceCheckbox: FC<SourceCheckboxProps> = ({ title, shown, total, onChange
     isIndeterminate={shown > 0 && shown < total}
     onChange={onChange}
   >
-    <CheckboxButton className="settings-checkbox calendar-filter-source">
+    <CheckboxButton className="checkbox calendar-filter-source">
       {({ isIndeterminate }) => (
         <>
-          <span className="settings-check-indicator" aria-hidden="true">
+          <span className="checkbox-indicator" aria-hidden="true">
             {isIndeterminate ? <Minus size={14} /> : <Check size={14} />}
           </span>
           {title}

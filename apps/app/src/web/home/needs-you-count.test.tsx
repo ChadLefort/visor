@@ -10,6 +10,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
 import { needsYouItems } from '@visor/shared/needs-you/needs-you';
 import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
@@ -20,7 +21,6 @@ import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { pullsOptions } from '~/web/github/queries';
 import { HomeOverview } from '~/web/home/HomeOverview';
 import { boardIssuesOptions } from '~/web/jira/queries';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { deliverySettingsFixture } from '~/web/settings/fixtures.test-utils';

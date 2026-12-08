@@ -11,6 +11,7 @@ import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
 import { sandboxRules } from '~/server/sandbox/rules';
 import type { SandboxRule } from '~/server/sandbox/rules';
+import { CONFIG_FILE } from '~/server/settings/machine-settings';
 import { searchPath } from '~/server/setup/search-path';
 
 // The visor VISOR_CLI_PATH names runs outside the sandbox with the backend's environment, so like
@@ -21,7 +22,7 @@ export const visorCliRules = (named?: string): SandboxRule[] =>
 // oxlint-disable-next-line visor/comments
 // A config.json stowed from a dotfiles repo can sit where a chat writes, and it sets what chats get.
 const stowedConfigRules = (profile: string): SandboxRule[] => [
-  { path: join(profile, 'config.json'), access: 'read' },
+  { path: join(profile, CONFIG_FILE), access: 'read' },
 ];
 
 // What the sandbox hides from a sandboxed conversation: the app's profile, beside the database,

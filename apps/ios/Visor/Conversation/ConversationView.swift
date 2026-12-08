@@ -114,10 +114,6 @@ struct ConversationView: View {
       }
       .environment(\.mediaClient, .resolved(model.client))
       .onChange(of: draft) { _, next in
-        #if DEBUG
-          if DemoMode.draft != nil { return }
-        #endif
-
         DraftStore.shared.set(next, for: draftKey)
       }
       .onChange(of: draftImages) { _, next in
@@ -281,11 +277,6 @@ struct ConversationView: View {
       }
       #if DEBUG
         .task {
-          if let draft = DemoMode.draft {
-            self.draft = draft
-            composing = true
-          }
-
           switch DemoMode.panel {
           case "progress": showsProgress = true
           case "details": openPanel(.details)

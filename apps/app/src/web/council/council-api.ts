@@ -1,26 +1,24 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CouncilDefinitionSchema, CouncilSchema } from '@visor/shared/agents/council';
 import type { ApplyCouncil, Council, EditCouncil } from '@visor/shared/agents/council';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { ApiError, post, request, ticketPath } from '@visor/ui/api';
-import * as z from 'zod/mini';
+import { ApiError, call } from '@visor/ui/api';
 
+import { conversation, conversations, keyed } from '~/web/data/conversations';
 import { snapshotKey } from '~/web/data/query-keys';
 
-const CouncilsSchema = z.object({ councils: z.array(CouncilDefinitionSchema) });
-
 export const COUNCILS_KEY = ['councils'] as const;
-
-const councilsPath = (key?: string, project?: string) =>
-  key
-    ? `${ticketPath(key)}/councils`
-    : `/api/councils${project ? `?${new URLSearchParams({ project })}` : ''}`;
 
 export const councilsOptions = (key?: string, project?: string) =>
   queryOptions({
     queryKey: [...COUNCILS_KEY, key ?? null, project ?? null],
     queryFn: async ({ signal }) =>
-      (await request(councilsPath(key, project), CouncilsSchema, { signal })).councils,
+      (
+        await call(
+          key
+            ? conversation.councils.$get(keyed(key), { init: { signal } })
+            : conversations.councils.$get({ query: { project } }, { init: { signal } }),
+        )
+      ).councils,
     staleTime: 60_000,
   });
 
@@ -28,7 +26,8 @@ export const allCouncilsOptions = () =>
   queryOptions({
     queryKey: [...COUNCILS_KEY, 'all'],
     queryFn: async ({ signal }) =>
-      (await request('/api/councils?all=true', CouncilsSchema, { signal })).councils,
+      (await call(conversations.councils.$get({ query: { all: 'true' } }, { init: { signal } })))
+        .councils,
     staleTime: 60_000,
   });
 
@@ -44,11 +43,10 @@ const useShowCouncil = (key: string) => {
     );
 };
 
-const councilPath = (key: string, rest = '') => `${ticketPath(key)}/council${rest}`;
-
 export const useSaveCouncil = (key: string) =>
   useMutation({
-    mutationFn: (edit: EditCouncil) => post(councilPath(key), CouncilSchema, edit),
+    mutationFn: (edit: EditCouncil) =>
+      call(conversation.council.$post({ ...keyed(key), json: edit })),
     onSuccess: useShowCouncil(key),
   });
 
@@ -58,7 +56,8 @@ export const useStartCouncil = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: (edit: EditCouncil) => post(councilPath(key, '/start'), CouncilSchema, edit),
+    mutationFn: (edit: EditCouncil) =>
+      call(conversation.council.start.$post({ ...keyed(key), json: edit })),
     onSuccess: useShowCouncil(key),
     onError: (error) => {
       if (isStale(error)) void client.invalidateQueries({ queryKey: snapshotKey(key) });
@@ -68,22 +67,21 @@ export const useStartCouncil = (key: string) => {
 
 export const useDismissCouncil = (key: string) =>
   useMutation({
-    mutationFn: (id: string) => post(councilPath(key, '/dismiss'), CouncilSchema, { id }),
+    mutationFn: (id: string) =>
+      call(conversation.council.dismiss.$post({ ...keyed(key), json: { id } })),
     onSuccess: useShowCouncil(key),
   });
 
-const runPath = (key: string, run: string, action: string) =>
-  councilPath(key, `/runs/${encodeURIComponent(run)}/${action}`);
-
 export const useStopCouncil = (key: string) =>
   useMutation({
-    mutationFn: (run: string) => post(runPath(key, run, 'stop'), CouncilSchema),
+    mutationFn: (run: string) =>
+      call(conversation.council.runs[':run'].stop.$post({ param: { key, run } })),
     onSuccess: useShowCouncil(key),
   });
 
 export const useApplyCouncil = (key: string) =>
   useMutation({
     mutationFn: ({ run, pick }: { run: string; pick: ApplyCouncil }) =>
-      post(runPath(key, run, 'apply'), CouncilSchema, pick),
+      call(conversation.council.runs[':run'].apply.$post({ param: { key, run }, json: pick })),
     onSuccess: useShowCouncil(key),
   });

@@ -1,10 +1,10 @@
 import type { MemoryEntry, MemorySummary } from '@visor/shared/agents/memory';
-import { Button } from '@visor/ui/controls/controls';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check, Plus, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { FC, RefObject } from 'react';
+import { Button } from 'react-aria-components';
 
 import { Markdown } from '~/web/shared/markdown/Markdown';
 

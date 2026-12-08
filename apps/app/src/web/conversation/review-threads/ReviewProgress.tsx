@@ -1,8 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { Button } from '@visor/ui/controls/controls';
 import { ChevronRight, MessageSquareCode } from 'lucide-react';
 import type { FC } from 'react';
-import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { ProgressSection } from '../ProgressSection';
 import type { ReviewFile } from './open-threads';

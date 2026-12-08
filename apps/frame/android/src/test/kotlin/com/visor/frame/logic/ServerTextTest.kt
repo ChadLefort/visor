@@ -2,34 +2,27 @@ package com.visor.frame.logic
 
 import com.visor.frame.data.Layout
 import com.visor.frame.data.Usage
+import com.visor.frame.generated.FrameServerText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ServerTextTest {
-  private val gib = 1024.0 * 1024 * 1024
-
   @Test
-  fun saysSizesAsTheWebFrameDoes() {
-    assertEquals("11.5 of 16 GB", ServerText.usage(Usage(11.5 * gib, 16 * gib)))
-    assertEquals("205 of 254 GB", ServerText.usage(Usage(205.4 * gib, 254 * gib)))
-    assertEquals("0.9 of 1.9 TB", ServerText.usage(Usage(900 * gib, 1900 * gib)))
-    assertEquals("307 of 430 MB", ServerText.usage(Usage(0.3 * gib, 0.42 * gib)))
-    assertEquals("1 KB", ServerText.bytes(1000.0))
-    assertEquals("0 B", ServerText.bytes(0.0))
-    assertEquals("1.4 MB/s", ServerText.rate(1.4 * 1024 * 1024))
-    assertEquals("2 MB/s", ServerText.rate(ServerText.niceBytes(1.4 * 1024 * 1024)))
+  fun saysSizesAndRatesAsTheSharedRulesDo() {
+    for (case in FrameServerText.USAGE_CASES) assertEquals(case.text, ServerText.usage(Usage(case.used, case.total)))
+    for (case in FrameServerText.BYTES_CASES) assertEquals(case.text, ServerText.bytes(case.bytes))
+    for (case in FrameServerText.RATE_CASES) assertEquals(case.text, ServerText.rate(case.bytes))
+    for (case in FrameServerText.NICE_RATE_CASES) assertEquals(case.text, ServerText.rate(ServerText.niceBytes(case.bytes)))
   }
 
   @Test
-  fun turnsYellowAt80AndRedAt90() {
-    assertEquals(listOf("normal", "warning", "warning", "danger"), listOf(79.9, 80.0, 89.9, 90.0).map(ServerText::tone))
+  fun tonesAMeterAsTheSharedRulesDo() {
+    for (case in FrameServerText.TONE_CASES) assertEquals("${case.percent}%", case.tone, ServerText.tone(case.percent))
   }
 
   @Test
-  fun saysHowLongItsBeenUp() {
-    assertEquals("Up 41 days", ServerText.uptime(41 * 86_400.0 + 5))
-    assertEquals("Up 1 day", ServerText.uptime(86_400.0))
-    assertEquals("Up 2 hours", ServerText.uptime(7200.0))
+  fun saysHowLongItsBeenUpAsTheSharedRulesDo() {
+    for (case in FrameServerText.UPTIME_CASES) assertEquals(case.text, ServerText.uptime(case.seconds))
   }
 
   @Test

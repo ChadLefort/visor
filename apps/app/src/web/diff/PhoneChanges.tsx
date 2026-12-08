@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { FC } from 'react';
 
 import { AuthGate } from '~/web/auth/AuthGate';
-import { useServedInPhone } from '~/web/commands/phone-host';
+import { useServedInPhone } from '~/web/phone-host/phone-host';
 import { useThemeSync } from '~/web/themes/apply';
 
 import { DiffViewer } from './DiffViewer';

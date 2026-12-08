@@ -1,8 +1,8 @@
 import type { VaultSettingsView } from '@visor/shared/integrations/vault';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { VaultwardenIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
-import { Label, Text, TextField } from 'react-aria-components';
+import { Button, Label, Text, TextField } from 'react-aria-components';
 
 import type { VaultDraft } from './connectors-draft';
 import { ConnectorSection } from './ConnectorSection';

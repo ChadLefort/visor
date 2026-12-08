@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
-
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import { lifecycleSteps } from './lifecycle-steps';
 

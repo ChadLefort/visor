@@ -1,4 +1,4 @@
-import { EXTENSION_LIMITS } from '@visor/shared/browser/browser-extension';
+import { EXTENSION_LIMITS, hasCaptureOrigin } from '@visor/shared/browser/browser-extension';
 import {
   CONTROL_LEASE_MS,
   CONTROL_POLL_MS,
@@ -8,7 +8,7 @@ import {
 import type { ExtensionControlOutput } from '@visor/shared/browser/browser-extension-control';
 import * as z from 'zod/mini';
 
-import { prepareDomCapture } from '../capture/dom';
+import { prepareDomCapture, topFrameResult } from '../capture/dom';
 import type { createCapture } from '../capture/screenshot';
 import type { Authority, Lease } from '../connection/authority';
 import type { Backend } from '../connection/backend';
@@ -141,7 +141,7 @@ export const createControl = (
     if (
       !source.url ||
       (loaded && source.pendingUrl) ||
-      new URL(source.url).origin !== grant.entry.binding.sourceOrigin
+      !hasCaptureOrigin(source.url, grant.entry.binding.sourceOrigin)
     ) {
       throw new Error('The source is navigating. Inspect it once navigation finishes.');
     }
@@ -242,17 +242,8 @@ export const createControl = (
 
           authority();
 
-          const result = results[0];
-          const parsed = DomResultSchema.parse(result?.result);
-
-          if (
-            results.length !== 1 ||
-            result?.frameId !== 0 ||
-            !result.documentId ||
-            (action.type !== 'snapshot' && result.documentId !== observation?.documentId)
-          ) {
-            throw new Error('The source document changed.');
-          }
+          const result = topFrameResult(results, documentId);
+          const parsed = DomResultSchema.parse(result.result);
 
           if (action.type === 'snapshot' && parsed.outcome === 'executed') {
             grant.observation = { documentId: result.documentId, snapshot };
@@ -484,18 +475,12 @@ export const createControl = (
 
     if (navigated) grant.observation = undefined;
 
-    for (const value of [url, pendingUrl]) {
-      if (!value) continue;
-
-      try {
-        if (new URL(value).origin === grant.entry.binding.sourceOrigin) continue;
-      } catch {
-        /* Invalid URLs also revoke the grant. */
-      }
-
+    if (
+      [url, pendingUrl].some(
+        (value) => value && !hasCaptureOrigin(value, grant.entry.binding.sourceOrigin),
+      )
+    ) {
       revoke(tabId);
-
-      return;
     }
   };
 

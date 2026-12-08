@@ -1,7 +1,7 @@
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { PermissionRow } from './PermissionRow';
 import { useMacPermissionChecks, useMacPermissions } from './permissions';

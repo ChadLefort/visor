@@ -117,7 +117,5 @@ class Store {
       Section.CAMERAS -> Key.CAMERAS
       Section.SERVERS -> Key.SERVERS
     }
-
-    const val NOTICE_MS = 6000L
   }
 }

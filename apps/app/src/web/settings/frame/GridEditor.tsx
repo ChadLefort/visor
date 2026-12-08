@@ -1,6 +1,7 @@
 import { FRAME_GRID } from '@visor/shared/frame/frame';
 import type { FrameCard, FrameEntityCatalog, FrameLayout } from '@visor/shared/frame/frame';
-import { centerOffset, clampCard, firstRow, overlapping } from '@visor/shared/frame/frame-layout';
+import { centerOffset, clampCard, firstRow } from '@visor/shared/frame/frame-layout';
+import { overlapping } from '@visor/shared/grid/grid';
 import type { FC } from 'react';
 import { ToggleButton } from 'react-aria-components';
 

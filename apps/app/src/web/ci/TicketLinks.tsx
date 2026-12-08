@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
+import { parsePullPrefix } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
@@ -20,7 +21,7 @@ import { useChatLinkChanges } from './chat-links';
 import type { ChatLinkChanges } from './chat-links';
 import { AddChatLink, ChatPlanningChips, Removable } from './ChatLinks';
 import { ChecksButton } from './ChecksDialog';
-import { jiraKeyOf, pullOf } from './link-targets';
+import { jiraKeyOf } from './link-targets';
 import { pullLabel } from './pulls';
 import { PullsMenu } from './PullsMenu';
 import { ticketLinksOptions } from './queries';
@@ -64,7 +65,7 @@ const JiraLink: React.FC<{ url: string }> = ({ url }) => {
 };
 
 const PullLink: React.FC<{ url: string; label: string }> = ({ url, label }) => {
-  const target = pullOf(url);
+  const target = parsePullPrefix(url);
 
   const read = useQuery({
     ...pullOptions(`${target?.owner}/${target?.repo}`, Number(target?.number)),
@@ -188,7 +189,11 @@ const TicketExtras: React.FC<{ ticket: Ticket }> = ({ ticket }) => (
 );
 
 export const TicketLinks: React.FC<{ ticket: Ticket }> = ({ ticket }) => (
-  <nav className="ticket-links" aria-label={isChat(ticket) ? 'Chat links' : 'Ticket links'}>
+  <nav
+    className="ticket-links"
+    data-run-shape="links"
+    aria-label={isChat(ticket) ? 'Chat links' : 'Ticket links'}
+  >
     {isChat(ticket) ? <ChatTicketLinks ticket={ticket} /> : <RunTicketLinks ticket={ticket} />}
   </nav>
 );

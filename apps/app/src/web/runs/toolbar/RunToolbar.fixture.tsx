@@ -17,9 +17,9 @@ import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { RunTitle } from '~/web/runs/RunHeader';
 import '~/web/dashboard/assets/mobile.css';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { IconButton } from '@visor/ui/controls/controls';
 
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import '~/web/assets/styles/styles.css';

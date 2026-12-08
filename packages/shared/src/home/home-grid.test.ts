@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
+import { overlapping } from '../grid/grid';
 import { HOME_GRID } from './home-cards';
 import type { StoredHomeCard } from './home-cards';
 import {
@@ -8,7 +9,6 @@ import {
   homeCardPresets,
   inReadingOrder,
   moveInReadingOrder,
-  overlappingHomeCards,
   phoneHeight,
   phoneOrder,
   placeHomeCards,
@@ -41,7 +41,7 @@ describe('placing', () => {
       { id: 'todos', x: 4, y: 6, w: 4, h: 6 },
     ]);
     expect(ids(inReadingOrder(placed))).toEqual(ids(cards));
-    expect(overlappingHomeCards(placed).size).toBe(0);
+    expect(overlapping(placed).size).toBe(0);
   });
 
   test('a card with a box keeps it inside the grid; one with part of a box is packed around it', () => {
@@ -56,7 +56,7 @@ describe('placing', () => {
       { id: 'needs', x: 0, y: 0, w: 4, h: 6 },
       { id: 'todos', x: 4, y: 5, w: 4, h: 6 },
     ]);
-    expect(overlappingHomeCards(placed).size).toBe(0);
+    expect(overlapping(placed).size).toBe(0);
   });
 
   test('two servers sit side by side, each its own card', () => {
@@ -78,7 +78,7 @@ describe('placing', () => {
       { id: 'c', kind: 'todos', x: 8, y: 0, w: 4, h: 3 },
     ]);
 
-    expect(overlappingHomeCards(placed)).toEqual(new Set(['a', 'b']));
+    expect(overlapping(placed)).toEqual(new Set(['a', 'b']));
   });
 
   test('a new card goes in the first free spot, or under them all', () => {
@@ -170,7 +170,7 @@ describe('moving in reading order', () => {
   const invariants = (moved: PlacedHomeCard[], order: string[]) => {
     expect(ids(moved)).toEqual(order);
     expect(ids(inReadingOrder(moved))).toEqual(order);
-    expect(overlappingHomeCards(moved).size).toBe(0);
+    expect(overlapping(moved).size).toBe(0);
     expect(ids(moved).toSorted()).toEqual(ids(layout).toSorted());
 
     for (const card of moved) {
@@ -228,7 +228,7 @@ describe('moving in reading order', () => {
 
     const moved = moveInReadingOrder(overlapped, 'todos', 2);
 
-    expect(overlappingHomeCards(moved).size).toBe(0);
+    expect(overlapping(moved).size).toBe(0);
     expect(boxes(moved)).toEqual([
       { id: 'clock', x: 0, y: 0, w: 6, h: 3 },
       { id: 'weather', x: 6, y: 0, w: 4, h: 3 },
@@ -259,7 +259,7 @@ describe('moving in reading order', () => {
 
         expect(ids(moved)).toEqual(expected);
         expect(ids(inReadingOrder(moved))).toEqual(expected);
-        expect(overlappingHomeCards(moved).size).toBe(0);
+        expect(overlapping(moved).size).toBe(0);
         expect(new Set(ids(moved)).size).toBe(mixed.length);
         expect(moveInReadingOrder(mixed, card.id, toIndex)).toEqual(moved);
 

@@ -25,6 +25,7 @@ import {
   realDirectory,
 } from '~/server/directories/owner-directories';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
+import { checkoutOf } from '~/server/git/repository-identity';
 import { readPins } from '~/server/pins/pins';
 import {
   directoryRepositories,
@@ -32,8 +33,6 @@ import {
   ownsRepository,
 } from '~/server/repositories/repositories';
 import type { FeatureContext } from '~/server/runtime/feature-context';
-
-import { checkoutOf } from './repository-identity';
 
 type ProjectEntry = {
   addedAt: string;

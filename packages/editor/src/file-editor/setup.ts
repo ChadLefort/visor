@@ -24,12 +24,11 @@ import {
   rectangularSelection,
 } from '@codemirror/view';
 import type { BlockInfo, ViewUpdate } from '@codemirror/view';
-import { getFiletypeFromFileName } from '@pierre/diffs';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import { runCommand } from '@visor/ui/commands/registry';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 
-import { isBundledLanguage } from '../code-view/highlight-language';
+import { highlightLanguage } from '../code-view/highlight-language';
 import { commentPlaces } from '../comments/comments';
 import { threadGutter } from '../comments/thread-markers';
 import { gitChanges } from '../git/markers';
@@ -286,12 +285,6 @@ const editingKeys = (vim: boolean): Extension =>
         ]),
       ];
 
-export const languageOf = (path: string) => {
-  const language = getFiletypeFromFileName(path);
-
-  return isBundledLanguage(language) ? language : 'text';
-};
-
 type FileStateOptions = {
   path: string;
   text: string;
@@ -299,7 +292,8 @@ type FileStateOptions = {
   theme: SyntaxTheme;
   vim: boolean;
   readOnly: boolean;
-  /** Too big for Shiki's worker, which would have the whole file to color each time. */
+  // oxlint-disable-next-line visor/comments -- TextMate grammars tokenize from the top of the file
+  /** Too big for the syntax worker, which would have the whole file to color each time. */
   plain?: boolean;
   seed?: SyntaxSeed;
 };
@@ -425,7 +419,7 @@ export const resetHistory = (view: EditorView, vim: boolean) => {
 };
 
 export const showSyntax = (path: string, theme: SyntaxTheme) =>
-  syntaxCompartment.reconfigure(fileSyntax({ language: languageOf(path), theme }));
+  syntaxCompartment.reconfigure(fileSyntax({ language: highlightLanguage(path), theme }));
 
 export const fileEditorState = ({
   path,
@@ -462,7 +456,9 @@ export const fileEditorState = ({
       languageCompartment.of([]),
       lspCompartment.of([]),
       copilotCompartment.of([]),
-      syntaxCompartment.of(plain ? [] : fileSyntax({ language: languageOf(path), theme }, seed)),
+      syntaxCompartment.of(
+        plain ? [] : fileSyntax({ language: highlightLanguage(path), theme }, seed),
+      ),
       threadGutter((view, ids) => viewHandlers.get(view)?.openThreads(ids)),
       editorTheme,
       reportUpdates,
@@ -473,7 +469,8 @@ export const fileEditorState = ({
     ],
   });
 
-/** Indenting and bracket matching for the file's language. Shiki alone does its colors. */
+// oxlint-disable-next-line visor/comments -- CodeMirror's language packages bring their own syntax colors
+/** Indenting and bracket matching for the file's language. The syntax worker alone does its colors. */
 export const loadLanguage = async (view: EditorView, path: string) => {
   const description = LanguageDescription.matchFilename(languages, path);
   const support = await description?.load().catch(() => undefined);

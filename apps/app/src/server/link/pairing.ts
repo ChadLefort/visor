@@ -16,6 +16,7 @@ import type {
 import { WorkflowControlError } from '@visor/shared/responses';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import { isOwnAddress } from '@visor/shared/sharing/sharing';
+import { LRUCache } from 'lru-cache';
 import * as z from 'zod';
 
 import { createRateLimit } from '~/server/runtime/rate-limit';
@@ -185,15 +186,12 @@ const live = <T extends { until: number }>(state: PairingState, side: T | undefi
 const MAX_CLIENTS = 256;
 
 const createClientLimit = (perMinute: number, now: () => number) => {
-  const clients = new Map<string, () => boolean>();
+  const clients = new LRUCache<string, () => boolean>({ max: MAX_CLIENTS });
 
   return (client: string) => {
     const allow = clients.get(client) ?? createRateLimit(perMinute, now);
 
-    clients.delete(client);
     clients.set(client, allow);
-
-    if (clients.size > MAX_CLIENTS) clients.delete(clients.keys().next().value ?? client);
 
     return allow();
   };

@@ -4,9 +4,13 @@ import {
   parseAbsolute,
   startOfMonth,
   startOfWeek,
+  toCalendarDate,
 } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
 import * as z from 'zod/mini';
+
+import type { CalendarEvent, Reminder } from './calendar';
+import type { HomeCalendarEvent } from './calendar-sources';
 
 export const CalendarViewSchema = z.enum(['month', 'week', 'agenda']);
 
@@ -31,6 +35,35 @@ export const showsDay = (day: CalendarDate, date: CalendarDate, view: CalendarVi
 
   return day.compare(start) >= 0 && day.compare(end) < 0;
 };
+
+export const daysInRange = (start: CalendarDate, end: CalendarDate) => {
+  const days: CalendarDate[] = [];
+
+  for (let day = start; day.compare(end) < 0; day = day.add({ days: 1 })) days.push(day);
+
+  return days;
+};
+
+export const instantDay = (at: string, timeZone: string) =>
+  toCalendarDate(parseAbsolute(at, timeZone)).toString();
+
+type EventTime = CalendarEvent['time'] | HomeCalendarEvent['time'];
+
+// Every day an event covers, so one that runs past midnight or over days shows on each.
+export const eventDays = (time: EventTime, days: readonly CalendarDate[], timeZone: string) =>
+  days.filter((day) =>
+    time.kind === 'all-day'
+      ? day.toString() >= time.startDate && day.toString() < time.endDate
+      : day.toDate(timeZone).toISOString() < time.end &&
+        day.add({ days: 1 }).toDate(timeZone).toISOString() > time.start,
+  );
+
+// An all-day event's default is the morning of, so any reminder of its own is worth showing.
+export const shownReminder = (
+  time: EventTime,
+  reminder: Reminder | undefined,
+  fallback: Reminder,
+) => (reminder && (time.kind === 'all-day' || reminder !== fallback) ? reminder : undefined);
 
 export const chipTime = (at: string | undefined, continues: boolean, timeZone: string) => {
   if (!at || continues) return undefined;

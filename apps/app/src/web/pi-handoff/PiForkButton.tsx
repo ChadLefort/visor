@@ -6,13 +6,22 @@ import type {
   PiForkPreparation,
 } from '@visor/shared/chats/pi-handoff';
 import { errorText } from '@visor/ui/api';
-import { Button, IconButton, Modal, TextArea } from '@visor/ui/controls/controls';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Copy, GitFork, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC } from 'react';
-import { Dialog, Heading, Label, Link, ModalOverlay, TextField } from 'react-aria-components';
+import {
+  Button,
+  Dialog,
+  Heading,
+  Label,
+  Link,
+  ModalOverlay,
+  TextArea,
+  TextField,
+} from 'react-aria-components';
 
 import { createPiFork, piForkDownloadPath, readPiForkCommand, readPiForkPreparation } from './api';
 import { canRefreshPiForkAttempt, nextFork, refreshPiForkAttempt } from './attempt';

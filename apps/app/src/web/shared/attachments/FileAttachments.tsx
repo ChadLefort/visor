@@ -1,8 +1,8 @@
 import { mediaKind } from '@visor/shared/images/local-images';
-import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { ExternalLink, File, LoaderCircle, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-components';
 
 import { uploadPath } from './uploads';
 import './assets/image-attachments.css';

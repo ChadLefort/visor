@@ -1,5 +1,5 @@
 import { closestVimPane, KEY_OVERLAY, lightNode, MODAL, VIM_SELECTOR } from '@visor/ui/vim/dom';
-import { visible } from '@visor/ui/vim/regions';
+import { usable, visible } from '@visor/ui/vim/regions';
 
 const TABS = `[role="tablist"], ${VIM_SELECTOR.tabs}`;
 
@@ -29,9 +29,7 @@ export const switchTab = (target: Element, step: 1 | -1) => {
 
   if (!row) return false;
 
-  const tabs = [...row.querySelectorAll<HTMLElement>(TAB)].filter(
-    (tab) => visible(tab) && !tab.matches(':disabled, [aria-disabled="true"]'),
-  );
+  const tabs = [...row.querySelectorAll<HTMLElement>(TAB)].filter(usable);
 
   const at = tabs.findIndex((tab) => tab.matches(CURRENT));
   const next = tabs.at((at + step) % tabs.length);

@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { DEFAULT_FRAME_LAYOUT, FrameLayoutSchema } from '@visor/shared/frame/frame';
 import type { FrameCard } from '@visor/shared/frame/frame';
-import { centerOffset, firstRow, overlaps } from '@visor/shared/frame/frame-layout';
+import { centerOffset, firstRow } from '@visor/shared/frame/frame-layout';
+import { overlaps } from '@visor/shared/grid/grid';
 import * as z from 'zod/mini';
 
 import {

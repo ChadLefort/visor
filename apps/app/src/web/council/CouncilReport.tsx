@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Message } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { Check, Users } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField } from 'react-aria-components';
+import { Button, CheckboxButton, CheckboxField } from 'react-aria-components';
 
 import { useMessageQuote } from '~/web/conversation/QuoteContext';
 import { snapshotOptions } from '~/web/data/snapshots';
@@ -14,7 +13,7 @@ import { CouncilCompare } from './CouncilCompare';
 import { fixMessage, parseReport, reportFindings, severityTone } from './findings';
 import type { Finding } from './findings';
 import { ReviewTabs } from './ReviewTabs';
-import '~/web/settings/assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 import './assets/council.css';
 
 const BADGE_TONES = {
@@ -28,8 +27,8 @@ type FindingRowProps = { finding: Finding; ticked: boolean; onTick: (ticked: boo
 const FindingRow: FC<FindingRowProps> = ({ finding, ticked, onTick }) => (
   <li className="council-finding">
     <CheckboxField isSelected={ticked} onChange={onTick}>
-      <CheckboxButton className="settings-checkbox">
-        <span className="settings-check-indicator" aria-hidden="true">
+      <CheckboxButton className="checkbox">
+        <span className="checkbox-indicator" aria-hidden="true">
           <Check size={14} />
         </span>
         <span className="council-finding-text">

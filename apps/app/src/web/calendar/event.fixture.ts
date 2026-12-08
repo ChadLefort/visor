@@ -5,10 +5,10 @@ import type {
 } from '@visor/shared/calendar/calendar-sources';
 import type { Cron } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { todo } from '~/web/todos/todo.fixture';
 
 export const fixtureConversation: Ticket = {

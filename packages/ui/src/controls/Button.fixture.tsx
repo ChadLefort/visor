@@ -1,12 +1,11 @@
 import { useState } from 'react';
+import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import '../assets/styles/styles.css';
 import '../assets/styles/typography.css';
 import '../assets/styles/tokens.css';
 import '../assets/styles/components.css';
-
-import { Button } from './controls';
 
 const Fixture = () => {
   const [disabled, setDisabled] = useState(true);

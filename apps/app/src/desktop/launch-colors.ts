@@ -2,19 +2,16 @@ import { join } from 'node:path';
 
 import { DEFAULT_LAUNCH_COLORS, LaunchColorsSchema } from '@visor/shared/appearance/launch-colors';
 import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
-import * as z from 'zod';
-
-import { writeFileAtomic } from '~/server/files/write-atomic';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 
 const FILE = 'desktop-launch.json';
 
 export const readLaunchColors = async (root: string): Promise<LaunchColors> => {
   try {
-    const saved: unknown = await Bun.file(join(root, FILE)).json();
-
-    return z.validate(LaunchColorsSchema, saved)
-      ? { background: saved.background, accent: saved.accent }
-      : DEFAULT_LAUNCH_COLORS;
+    return (
+      LaunchColorsSchema.safeParse(await Bun.file(join(root, FILE)).json()).data ??
+      DEFAULT_LAUNCH_COLORS
+    );
   } catch {
     return DEFAULT_LAUNCH_COLORS;
   }

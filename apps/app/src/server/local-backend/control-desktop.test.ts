@@ -31,7 +31,7 @@ const fixture = async (desktop: Partial<Parameters<typeof startBackendControl>[0
     await rm(root, { recursive: true, force: true });
   });
 
-  const client = await connectBackend({ root, database });
+  const client = await connectBackend({ root });
 
   if (!client) throw new Error('The fixture backend is not answering.');
 

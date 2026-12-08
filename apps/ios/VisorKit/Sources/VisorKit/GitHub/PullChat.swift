@@ -5,8 +5,10 @@ public struct GithubPullChat: Decodable, Sendable {
   public let context: String
   public let folder: String?
 
-  public func start(about pull: GithubPull) -> NewChat {
-    var chat = NewChat(content: content, links: NewChatLinks(tickets: [], pulls: [pull.url]), folder: folder)
+  public func start(about pull: GithubPull, guided: Bool) -> NewChat {
+    let links: NewChatLinks? =
+      guided ? NewChatLinks(guidedReview: pull.url) : NewChatLinks(tickets: [], pulls: [pull.url])
+    var chat = NewChat(content: content, links: links, folder: folder)
 
     chat.context = context
 
@@ -15,8 +17,8 @@ public struct GithubPullChat: Decodable, Sendable {
 }
 
 public enum PullChat {
-  public static func isGuidedReview(_ chat: Ticket) -> Bool {
-    chat.summary.hasPrefix(Contract.shared.github.guidedReview)
+  public static func isGuidedReview(_ chat: Ticket, of pull: String) -> Bool {
+    chat.pulls.contains { $0.url == pull && $0.guidedReview == true }
   }
 }
 

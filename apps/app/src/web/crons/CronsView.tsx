@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import type { Cron } from '@visor/shared/crons/crons';
-import { Button } from '@visor/ui/controls/controls';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -11,6 +10,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Pencil, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { FilterBar, FilteredEmpty } from '~/web/shared/filters/FilterChips';

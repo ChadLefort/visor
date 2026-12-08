@@ -44,11 +44,11 @@ To recover access after a forgotten password, a lost authenticator, a broken sin
 2. Run a recovery command with `visor auth`. If `visor` isn't on your PATH, run the copy the app carries: `/Applications/Visor.app/Contents/Resources/app/bin/visor` on a Mac, or `/opt/visor-desktop/Resources/app/bin/visor` from the Linux package. From a checkout, `bun run auth` takes the same commands.
    - `visor auth status`: show the owner's sign-in state without printing secrets.
    - `visor auth reset-password`: set a new password, sign out every session but this machine's, forget trusted browsers and remove every MCP client.
-   - `visor auth reset-2fa`: remove 2FA, trusted-device tokens and every MCP client.
+   - `visor auth reset-2fa`: remove 2FA, sign out every session but this machine's, forget trusted browsers and remove every MCP client.
    - `visor auth clear-passkeys`: delete registered passkeys.
    - `visor auth disable-oidc`: turn off single sign-on. Add `--unlink` to remove the linked identity too.
    - `visor auth unlock`: clear a 2FA attempt lockout.
-   - `visor auth recover`: an interactive emergency unlock that turns off 2FA, clears passkeys, turns off single sign-on and clears lockouts.
+   - `visor auth recover`: an interactive emergency unlock that turns off 2FA, clears passkeys, turns off single sign-on and clears lockouts. Like `reset-2fa`, it also signs out every session but this machine's, forgets trusted browsers and removes every MCP client.
 3. Start Visor again: open the app, run `systemctl --user start visor`, or run `bun run backend:start`.
 
 ## Where accounts and secrets live

@@ -237,6 +237,8 @@ it('discloses existing compaction scope and rejects credential-shaped, oversized
       'secret: config.clientSecret,',
       'token = readToken(); password = getPassword();',
       'export PASSWORD=$DB_PASSWORD_VALUE',
+      'GitHub tokens start with ghp_ and OpenAI keys with sk-.',
+      'const curve = doc.publicKeyJwk.kty.crv; const rows = keyJson.data.items;',
     ]) {
       expect(
         buildPiForkJsonl(
@@ -250,6 +252,11 @@ it('discloses existing compaction scope and rejects credential-shaped, oversized
     for (const content of [
       'MAPBOX_ACCESS_TOKEN=sk.eyJ1IjoiZml4dHVyZSJ9.fixture',
       'Cookie: connect.sid=s%3Afixture-session-value',
+      'Try ghp_fixtureTokenValue0123456789 next.',
+      'The key was sk-fixture-key-value-0123456789.',
+      'Slack gave xoxb-fixture-0123456789.',
+      'AKIAFIXTURE012345678 is the access key.',
+      'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJvd25lciJ9.c2lnbmF0dXJl',
     ]) {
       expect(() =>
         buildPiForkJsonl(

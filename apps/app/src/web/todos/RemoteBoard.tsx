@@ -1,6 +1,6 @@
-import { Button } from '@visor/ui/controls/controls';
 import { Columns3 } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 

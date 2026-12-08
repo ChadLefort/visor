@@ -5,6 +5,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Message, ModelThinkingLevel } from '@earendil-works/pi-ai';
 import type { FileEntry, SessionEntry } from '@earendil-works/pi-coding-agent';
 import type { AgentState, Conversation } from '@earendil-works/pi-durable';
+import { JWT, VENDOR_KEY } from '@visor/shared/secret-text';
 
 export const PI_FORK_MAX_BYTES = 16 * 1024 * 1024;
 
@@ -57,12 +58,16 @@ export const capturePiForkSource = async (
 const CREDENTIAL_VALUE =
   /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|device[_-]?key|cookie|authorization|secret)\s*["']?\s*[:=]\s*(?:["'][^\s"',}]{8,}|(?!(?:process\.env|import\.meta\.env|config|settings|options|env)\.|[A-Za-z_$][\w$.]*\(|\$)[^\s"',}]{8,})/i;
 
+const JWT_TOKEN = new RegExp(String.raw`(?<![\w-])${JWT.source}`);
+
 const assertSafeTranscript = (json: string) => {
   const text = json.replaceAll(String.raw`\"`, '"').replaceAll(String.raw`\n`, '\n');
 
   if (
     /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|(?:Bearer|Basic)\s+[a-z0-9+/_.=-]{12,}/i.test(text) ||
     CREDENTIAL_VALUE.test(text) ||
+    JWT_TOKEN.test(text) ||
+    VENDOR_KEY.test(text) ||
     /(?:auth\.json|\.env(?:\.[a-z0-9_-]+)?)(?:\\n|\s|["'])[^\n]{0,80}(?:=|token|password)/i.test(
       text,
     )

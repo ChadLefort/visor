@@ -5,6 +5,8 @@ import { BasicConstraintsExtension, X509Certificate } from '@peculiar/x509';
 import { decode } from 'cborg';
 import * as z from 'zod/mini';
 
+import { sameBytes, sha256 } from './credentials';
+
 // Apple's App Attestation Root CA, from
 // https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem
 // SHA-256 of its DER: 1CB9823BA28BA6AD2D33A006941DE2AE4F513EF1D4E831B9F7E0FA7B6242C932.
@@ -44,12 +46,6 @@ export type AttestationCheck = {
   root: string;
   now: Date;
 };
-
-const sha256 = async (bytes: Uint8Array<ArrayBuffer>) =>
-  new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-
-const equal = (left: Uint8Array, right: Uint8Array) =>
-  left.length === right.length && left.every((byte, index) => byte === right[index]);
 
 const bytes = z.instanceof(Uint8Array);
 
@@ -128,12 +124,12 @@ const attested = async (check: AttestationCheck) => {
   const expected = await sha256(new Uint8Array([...attestation.authData, ...check.clientDataHash]));
 
   return (
-    equal(new Uint8Array(nonce), new Uint8Array([...NONCE_PREFIX, ...expected])) &&
-    equal(await sha256(await publicKeyOf(leaf)), check.keyId) &&
-    equal(data.rpIdHash, await sha256(encoder.encode(check.appId))) &&
+    sameBytes(new Uint8Array(nonce), new Uint8Array([...NONCE_PREFIX, ...expected])) &&
+    sameBytes(await sha256(await publicKeyOf(leaf)), check.keyId) &&
+    sameBytes(data.rpIdHash, await sha256(encoder.encode(check.appId))) &&
     data.counter === 0 &&
-    AAGUIDS.some((aaguid) => equal(data.aaguid, aaguid)) &&
-    equal(data.credentialId, check.keyId)
+    AAGUIDS.some((aaguid) => sameBytes(data.aaguid, aaguid)) &&
+    sameBytes(data.credentialId, check.keyId)
   );
 };
 

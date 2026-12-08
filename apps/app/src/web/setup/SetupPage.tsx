@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
-import { Button } from '@visor/ui/controls/controls';
 import { StartupLoading } from '@visor/ui/feedback/ui';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { toast } from '@visor/ui/toasts/toast';
 import { ArrowLeft, ArrowRight, Check, Rocket } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { profileSaved } from '~/web/profile/api';
 import { useModelLogins } from '~/web/settings/model-logins/api';

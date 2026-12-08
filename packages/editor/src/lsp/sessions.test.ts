@@ -33,7 +33,7 @@ test('a server outlasts tab switches, and stops once nothing has used it for a w
   const first = holdLspClient('/idle', noop, 'typescript');
   const [source] = FakeEventSource.opened;
 
-  source?.emit('session');
+  source?.emit('session', { id: 'fixture', provider: 'typescript' });
 
   first.release();
   vi.advanceTimersByTime(MINUTES / 2);
@@ -83,7 +83,7 @@ test('an old server’s idle timer leaves its replacement alone', () => {
 
   const replacement = holdLspClient('/replaced', noop, 'typescript');
 
-  FakeEventSource.opened[1]?.emit('session');
+  FakeEventSource.opened[1]?.emit('session', { id: 'fixture', provider: 'typescript' });
 
   vi.advanceTimersByTime(10 * MINUTES);
   holdLspClient('/replaced', () => {}, 'typescript');
@@ -132,7 +132,7 @@ test('a language with no server stays quiet until asked, then says why', () => {
   expect(explainNoServer('README.md', NO_SERVER)).toBe(NO_SERVER);
 
   holdLspClient('/rust', noop, 'rust');
-  FakeEventSource.opened[1]?.emit('session');
+  FakeEventSource.opened[1]?.emit('session', { id: 'fixture', provider: 'standard' });
   expect(explainNoServer('src/main.rs', NO_SERVER)).toBe(NO_SERVER);
   FakeEventSource.opened[1]?.emit('error');
 });
@@ -143,7 +143,7 @@ test('a session that ends during startup never reconnects from its resolved tran
   const held = holdLspClient('/startup-race', noop, 'typescript');
   const source = FakeEventSource.opened[0];
 
-  source?.emit('session');
+  source?.emit('session', { id: 'fixture', provider: 'typescript' });
   source?.emit('error');
   expect(await held.ready).toBeUndefined();
   held.release();
@@ -191,7 +191,7 @@ test('negotiates background diagnostic refresh and acknowledges it across the se
   held.client.watchDiagnostics(() => {
     second += 1;
   });
-  source?.emit('session', 'refresh');
+  source?.emit('session', { id: 'refresh', provider: 'typescript' });
 
   try {
     await held.ready;
@@ -257,7 +257,7 @@ test('negotiates the editor providers before gating their requests', async () =>
   const held = holdLspClient('/provider-negotiation', noop, 'typescript');
   const source = FakeEventSource.opened.at(-1);
 
-  source?.emit('session', 'negotiated');
+  source?.emit('session', { id: 'negotiated', provider: 'typescript' });
 
   try {
     await held.ready;

@@ -17,14 +17,19 @@ export const linkedContext = ({
   linkedTickets,
   pullRequest,
   pullRequests,
+  guidedReview,
 }: ItemLinks) => [
   ...chatTickets({
     ...(linkedTicket ? { linkedTicket } : {}),
     ...(linkedTickets ? { linkedTickets } : {}),
   }).map(ticketContext),
-  ...[...new Set([pullRequest?.url, ...(pullRequests ?? []).map(({ url }) => url)])].flatMap(
-    (url) => (url ? [pullContext(url)] : []),
-  ),
+  ...[
+    ...new Set([
+      guidedReview?.url,
+      pullRequest?.url,
+      ...(pullRequests ?? []).map(({ url }) => url),
+    ]),
+  ].flatMap((url) => (url ? [pullContext(url)] : [])),
 ];
 
 const ownerLinkContext = (links: ItemLinks) =>
@@ -85,6 +90,7 @@ export const normalizedLinks = ({
   pullRequest,
   pullRequests,
   unlinkPullRequest,
+  guidedReview,
 }: ItemLinks): ItemLinks => ({
   ...(linkedTicket === undefined
     ? {}
@@ -94,4 +100,5 @@ export const normalizedLinks = ({
   ...(pullRequest === undefined ? {} : { pullRequest }),
   ...(pullRequests?.length ? { pullRequests } : {}),
   ...(unlinkPullRequest === undefined ? {} : { unlinkPullRequest }),
+  ...(guidedReview ? { guidedReview } : {}),
 });

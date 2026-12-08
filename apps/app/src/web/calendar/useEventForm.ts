@@ -50,12 +50,7 @@ export const useEventForm = ({
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const canSave = useSelector(form.store, (state) => state.canSubmit);
 
-  const problem = useSelector(form.store, (state) =>
-    draftProblem(
-      state,
-      eventInput(state.values) ? undefined : 'Add a title, valid dates and valid links.',
-    ),
-  );
+  const problem = useSelector(form.store, (state) => draftProblem(state, state.errors[0]));
 
   return { form, pending, canSave, problem, error: actions.error, reminder };
 };

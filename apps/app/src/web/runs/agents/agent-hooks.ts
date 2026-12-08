@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AgentTranscriptSchema } from '@visor/shared/agents/stage-agents';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
-import { call, request, ticketPath } from '@visor/ui/api';
+import { call, request } from '@visor/ui/api';
 
 import { conversation } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';

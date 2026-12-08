@@ -163,8 +163,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The canary, like the owner's machines; back to latest once Bun 1.4.4 ships. Gradle runs Bun
-      # to write the frame's generated Kotlin.
+      # The canary, for the reason in .github/actions/setup/action.yml. Gradle runs Bun to write the
+      # frame's generated Kotlin.
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: canary

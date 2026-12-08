@@ -1,18 +1,17 @@
 import Foundation
-import Security
 
 /// The sign-in the app hands its share extension, which runs without the app: the server in the app
 /// group's defaults, and the session cookie in the Keychain under the app group, which both targets
 /// can read. The password that renews a session stays the app's own.
 public struct SharedSession: Sendable {
   public let group: String
+  private let cookieItem: KeychainItem
 
   private static let serverKey = "sharedServer"
-  private static let service = "visor.shared"
-  private static let account = "session"
 
   public init(group: String) {
     self.group = group
+    cookieItem = .shared("session", group: group)
   }
 
   /// Keeps what signs in to the app's own Visor. A server that trusts this device, like the demo on
@@ -24,19 +23,7 @@ public struct SharedSession: Sendable {
 
     clear()
 
-    if let data {
-      let status = SecItemAdd(
-        [
-          kSecClass as String: kSecClassGenericPassword,
-          kSecAttrService as String: Self.service,
-          kSecAttrAccount as String: Self.account,
-          kSecAttrAccessGroup as String: group,
-          kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-          kSecValueData as String: data,
-        ] as CFDictionary, nil)
-
-      guard status == errSecSuccess else { throw KeychainRefused(status: status) }
-    }
+    if let data { try cookieItem.write(data, protection: .afterFirstUnlockThisDeviceOnly) }
 
     defaults?.set(encoded, forKey: Self.serverKey)
   }
@@ -47,42 +34,15 @@ public struct SharedSession: Sendable {
       let server = try? JSONDecoder().decode(Server.self, from: data)
     else { return nil }
 
-    var result: AnyObject?
-    let status = SecItemCopyMatching(
-      [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: Self.service,
-        kSecAttrAccount as String: Self.account,
-        kSecAttrAccessGroup as String: group,
-        kSecReturnData as String: true,
-      ] as CFDictionary, &result)
-    let cookie =
-      status == errSecSuccess
-      ? (result as? Data).flatMap { try? JSONDecoder().decode(SessionCookie.self, from: $0) } : nil
+    let cookie = cookieItem.read().flatMap { try? JSONDecoder().decode(SessionCookie.self, from: $0) }
 
     return (server, cookie)
   }
 
   public func clear() {
     defaults?.removeObject(forKey: Self.serverKey)
-    SecItemDelete(
-      [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: Self.service,
-        kSecAttrAccount as String: Self.account,
-        kSecAttrAccessGroup as String: group,
-      ] as CFDictionary)
+    cookieItem.delete()
   }
 
   private var defaults: UserDefaults? { UserDefaults(suiteName: group) }
-}
-
-public struct KeychainRefused: LocalizedError {
-  public let status: OSStatus
-
-  public init(status: OSStatus) {
-    self.status = status
-  }
-
-  public var errorDescription: String? { "The Keychain didn't keep the sign-in (\(status))." }
 }

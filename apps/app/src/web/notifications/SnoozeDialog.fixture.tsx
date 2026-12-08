@@ -9,7 +9,7 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import { ContextMenuProvider, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
-import { Button } from '@visor/ui/controls/controls';
+import { Button } from 'react-aria-components';
 
 import { snoozeMenuItem, useSnoozeConversation } from './snooze';
 import { SnoozeDialog } from './SnoozeDialog';

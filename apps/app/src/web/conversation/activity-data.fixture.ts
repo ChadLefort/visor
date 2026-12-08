@@ -1,7 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { TicketStatus } from '@visor/shared/types';
-
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 export const activityScenarios = [
   'thinking',

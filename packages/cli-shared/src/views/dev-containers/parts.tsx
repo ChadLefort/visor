@@ -7,6 +7,7 @@ import { Spinner } from '@visor/cli-shared/components/Spinner';
 import type { DevWorktree, Stage } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import type { Failure } from '@visor/cli-shared/managed/containers/failure';
+import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -31,7 +32,7 @@ export const useRetryKeys = (onRetry: () => void, onBack: () => void) =>
 
     if (event.name === 'r') onRetry();
 
-    if (event.name === 'h' || event.name === 'q' || event.name === 'escape') onBack();
+    if (isBackKey(event.name)) onBack();
   });
 
 const statusOf = (hex: CliColors, worktree: DevWorktree): { label: string; color: string } => {

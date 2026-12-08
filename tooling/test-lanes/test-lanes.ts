@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import * as z from 'zod';
 
+import { SKIPPED } from '../check/check-output';
 import { IOS } from '../ios/xcode';
 import { BASE, changedFiles, ROOT } from '../repo';
 import { changeReach, namedBeside, UNIMPORTED } from './import-graph';
@@ -16,12 +17,12 @@ import { changeReach, namedBeside, UNIMPORTED } from './import-graph';
 export const HEAVY_TESTS = [
   'apps/app/src/build/auth-startup.test.ts',
   'apps/app/src/dev-server.test.ts',
-  'apps/app/src/lib/runtime/runtime.backend.test.ts',
-  'apps/app/src/lib/runtime/runtime.server.test.ts',
-  'apps/app/src/lib/runtime/runtime.web-launch.test.ts',
   'apps/app/src/server/code/search/fff-watch.test.ts',
   'apps/app/src/server/models/discovery.test.ts',
   'apps/app/src/server/models/settings/global-settings-file.test.ts',
+  'apps/app/src/server/runtime/runtime.backend.test.ts',
+  'apps/app/src/server/runtime/runtime.server.test.ts',
+  'apps/app/src/server/runtime/runtime.web-launch.test.ts',
   'apps/cli/tooling/build.test.ts',
   'packages/cli-shared/src/managed/workspaces/managed.test.ts',
 ];
@@ -73,9 +74,6 @@ export const componentTests = async (root: string) => {
 };
 
 const TIMINGS = '--timings=tooling/test-lanes/test-timings.json';
-// Bun's 5 s default trips tests that are only waiting their turn on a busy machine; a hung test
-// still fails, just later.
-const TEST_TIMEOUT = '--timeout=15000';
 
 type Lane = { name: string; args: string[]; script?: string };
 
@@ -356,6 +354,31 @@ const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOption
   ];
 };
 
+const runScript = async (script: string) => {
+  const child = Bun.spawn([process.execPath, 'run', script], {
+    cwd: ROOT,
+    stdio: ['inherit', 'pipe', 'inherit'],
+  });
+
+  const decoder = new TextDecoder();
+  let output = '';
+
+  for await (const chunk of child.stdout) {
+    process.stdout.write(chunk);
+    output += decoder.decode(chunk, { stream: true });
+  }
+
+  const skipped = output.split('\n').filter((line) => line.includes(SKIPPED));
+
+  return { code: await child.exited, skipped };
+};
+
+const runTests = (args: string[]) =>
+  Bun.spawn([process.execPath, 'test', ...args], {
+    cwd: ROOT,
+    stdio: ['inherit', 'inherit', 'inherit'],
+  }).exited;
+
 if (import.meta.main) {
   const options = laneOptions(process.argv.slice(2));
 
@@ -365,22 +388,26 @@ if (import.meta.main) {
   }
 
   let failed = 0;
+  const notRun: string[] = [];
 
   const chosen = await chooseLanes(ROOT, options);
   const lanes = options.shard ? shardLanes(chosen, options.shard) : chosen;
 
   for (const { name, args, script } of lanes) {
-    const command = script ? ['run', script] : ['test', TEST_TIMEOUT, ...args];
+    const command = script ? ['run', script] : ['test', ...args];
 
     console.log(`\n${name} lane: bun ${command.join(' ')}\n`);
 
-    const code = await Bun.spawn([process.execPath, ...command], {
-      cwd: ROOT,
-      stdio: ['inherit', 'inherit', 'inherit'],
-    }).exited;
+    const { code, skipped } = script
+      ? await runScript(script)
+      : { code: await runTests(args), skipped: [] };
+
+    notRun.push(...skipped.map((line) => `${name} lane didn't run: ${line}`));
 
     if (code !== 0) failed = code;
   }
+
+  if (notRun.length) console.log(`\n${notRun.join('\n')}`);
 
   process.exit(failed);
 }

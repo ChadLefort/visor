@@ -36,18 +36,19 @@ test('builds a self-contained MV3 popup and worker without broad default permiss
       await Bun.file(join(import.meta.dir, 'THIRD-PARTY-NOTICES.md')).text(),
     );
 
-    expect(copiedManifest).toEqual({ ...manifest, version: extensionPackage.version });
+    expect(copiedManifest).toEqual({
+      ...manifest,
+      version: extensionPackage.version,
+      optional_host_permissions: [
+        'http://localhost/*',
+        'http://127.0.0.1/*',
+        'http://[::1]/*',
+        'https://*/*',
+      ],
+    });
     expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage']);
-    expect(manifest.optional_host_permissions).toEqual([
-      'http://localhost/*',
-      'http://*.localhost/*',
-      'http://*.local/*',
-      'http://127.0.0.1/*',
-      'http://[::1]/*',
-      'https://*/*',
-    ]);
-    expect(manifest).not.toHaveProperty('host_permissions');
-    expect(manifest).not.toHaveProperty('externally_connectable');
+    expect(copiedManifest).not.toHaveProperty('host_permissions');
+    expect(copiedManifest).not.toHaveProperty('externally_connectable');
     expect(await Bun.file(join(directory, manifest.background.service_worker)).exists()).toBe(true);
 
     for (const [size, file] of Object.entries(manifest.icons)) {

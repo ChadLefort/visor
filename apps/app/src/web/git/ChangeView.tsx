@@ -1,16 +1,17 @@
 import { PatchDiff } from '@pierre/diffs/react';
 import { useQuery } from '@tanstack/react-query';
 import { DiffWorkerPool } from '@visor/editor/code-view/DiffWorkerPool';
+import { hunkAsPatch } from '@visor/shared/git/git';
 import type { GitAction, GitHunk, GitTarget } from '@visor/shared/git/git';
 import { errorText } from '@visor/ui/api';
-import { Button, SegmentToggle } from '@visor/ui/controls/controls';
+import { SegmentToggle } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Minus, Plus, Undo2 } from 'lucide-react';
 import { use, useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { SharedElementTransition, Toolbar } from 'react-aria-components';
+import { Button, SharedElementTransition, Toolbar } from 'react-aria-components';
 
 import { ToolbarEnd } from '~/web/diff/toolbar-end';
 
@@ -19,7 +20,6 @@ import { fileDiffQuery, statusQuery } from './git-api';
 import type { GitSide } from './git-api';
 import { GitDialogs } from './GitDialogs';
 import { HunkBones } from './GitViewBones';
-import { hunkPatches } from './hunk-patches';
 import '@visor/editor/code-view/assets/diff.css';
 import './assets/git.css';
 
@@ -180,7 +180,6 @@ export const ChangeView: FC<ChangeViewProps> = ({
   const actions = useGitActions(target);
   const [layout, setLayout] = useState<Layout>('unified');
   const syntax = useSyntaxTheme();
-  const patches = diff.data ? hunkPatches(diff.data.patch) : [];
 
   const options = {
     ...syntax,
@@ -214,7 +213,7 @@ export const ChangeView: FC<ChangeViewProps> = ({
         {diff.data?.binary && (
           <p className="git-note">A binary file; there's nothing to show line by line.</p>
         )}
-        {diff.data && !diff.data.binary && !patches.length && (
+        {diff.data && !diff.data.binary && !diff.data.hunks.length && (
           <p className="git-note">
             {untracked && side === 'unstaged'
               ? 'This untracked file is empty.'
@@ -222,7 +221,7 @@ export const ChangeView: FC<ChangeViewProps> = ({
           </p>
         )}
         <DiffWorkerPool>
-          {diff.data?.hunks.map((hunk, index) => (
+          {diff.data?.hunks.map((hunk) => (
             <div key={hunk.id} className="git-hunk">
               <HunkBar
                 path={path}
@@ -232,9 +231,11 @@ export const ChangeView: FC<ChangeViewProps> = ({
                 conflicted={conflicted}
                 untracked={untracked}
               />
-              {patches[index] && (
-                <PatchDiff className="themed-diff" patch={patches[index]} options={options} />
-              )}
+              <PatchDiff
+                className="themed-diff"
+                patch={hunkAsPatch(diff.data.head, hunk)}
+                options={options}
+              />
             </div>
           ))}
         </DiffWorkerPool>

@@ -1,10 +1,10 @@
 import { useForm } from '@tanstack/react-form';
 import type { ExtensionInstance } from '@visor/shared/browser/browser-extension';
-import { Button } from '@visor/ui/controls/controls';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ChevronsUpDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
+  Button,
   Label,
   ListBox,
   ListBoxItem,

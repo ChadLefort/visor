@@ -49,7 +49,7 @@ Removing a pairing may leave Chrome's host permission intact; manage site access
 
 ## Permissions and privacy
 
-The extension requests `activeTab`, `scripting`, and `storage`, granting temporary tab access only when you open the popup. Chrome prompts separately for the backend host in your code, allowing any HTTPS origin, or HTTP on localhost, `.local`, or `.localhost`.
+The extension requests `activeTab`, `scripting`, and `storage`, granting temporary tab access only when you open the popup. Chrome prompts separately for the backend host in your code, allowing any HTTPS origin, or HTTP on `localhost`, `127.0.0.1`, or `[::1]`.
 
 Chrome's host permission covers all ports on a scheme and host, like `http://127.0.0.1/*`, but the extension enforces the exact backend origin and port and never follows redirects with its token.
 

@@ -15,8 +15,8 @@ import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { localDay } from '~/server/chats/day-chats';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { localDay } from '~/server/time/local-day';
 
 const MAX_RUNS = 20;
 

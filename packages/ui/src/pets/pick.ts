@@ -1,5 +1,7 @@
 import { objectKeys } from '@visor/shared/object-keys';
 
+import { providerMarkName } from '../marks/provider-marks';
+
 /**
  * The pets a working conversation shows in place of the spinner. Clawd and Copilot's helmet are
  * pixel art drawn by the owner's Herdr pets mod (`make-clawd.mjs`); the Codex buddy is OpenAI's own
@@ -9,7 +11,7 @@ import { objectKeys } from '@visor/shared/object-keys';
 const PETS = {
   claude: {
     name: 'Clawd',
-    match: /anthropic|claude/,
+    marks: ['ClaudeCode', 'Claude'],
     variants: [
       'typing',
       'coffee',
@@ -23,12 +25,12 @@ const PETS = {
   },
   codex: {
     name: 'Codex',
-    match: /openai|codex/,
+    marks: ['OpenAI'],
     variants: ['typing', 'thinking', 'walking', 'waving', 'cheering'],
   },
   copilot: {
     name: 'Copilot',
-    match: /copilot/,
+    marks: ['Github'],
     variants: ['flying'],
   },
 } as const;
@@ -56,8 +58,11 @@ const TITLES: Record<Pet['variant'], string> = {
 
 export const petTitle = ({ family, variant }: Pet) => `${PETS[family].name} ${TITLES[variant]}`;
 
-const familyOf = (provider: string | undefined) =>
-  objectKeys(PETS).find((name) => provider && PETS[name].match.test(provider));
+const familyOf = (provider: string | undefined) => {
+  const mark = provider && providerMarkName(provider);
+
+  return objectKeys(PETS).find((name) => PETS[name].marks.some((each) => each === mark));
+};
 
 const petOf = <F extends PetFamily>(family: F, hash: number): PetOf<F> | undefined => {
   const variants: readonly (typeof PETS)[F]['variants'][number][] = PETS[family].variants;

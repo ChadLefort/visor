@@ -1,11 +1,11 @@
 import type { MemorySettings } from '@visor/shared/agents/memory';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';

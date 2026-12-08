@@ -6,9 +6,8 @@ import {
   EditorPreferencesSchema,
 } from '@visor/shared/code/editor';
 import type { EditorPreferences } from '@visor/shared/code/editor';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import * as z from 'zod/mini';
-
-import { writeFileAtomic } from '~/server/files/write-atomic';
 
 // Desktop-owned, never part of linked profile settings or a remote page's browser storage.
 const FILE = 'desktop-editor.json';

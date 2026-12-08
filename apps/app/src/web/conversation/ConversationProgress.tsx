@@ -3,11 +3,10 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 import type { Ticket, TicketStage } from '@visor/shared/types';
 import type { Run } from '@visor/shared/workflow/orchestration';
-import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Circle, CircleCheck, CircleDot } from 'lucide-react';
 import type * as React from 'react';
-import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { CouncilPanel } from '~/web/council/CouncilPanel';
 import { RunsPanel } from '~/web/orchestration/RunsPanel';
@@ -189,6 +188,7 @@ export const ConversationProgress: React.FC<ConversationProgressProps> = ({
           ref={markVerticalScrollEdges}
           className="conversation-progress"
           aria-label="Conversation progress"
+          data-run-shape="progress"
         >
           {runs && <RunsPanel {...runs} />}
           {council && (

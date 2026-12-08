@@ -3,13 +3,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { DEFINITION_FILE_LIMIT } from '@visor/shared/agents/definition-files';
 import type { AgentColor } from '@visor/shared/agents/stage-agents';
 import type { Project } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { agentToneStyle } from '~/web/runs/agents/agent-identity';
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';

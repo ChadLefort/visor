@@ -3,12 +3,12 @@ import { constants, copyFile, mkdir } from 'node:fs/promises';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
+import { errorCode } from '@visor/shared/fs-errors';
 import { execa } from 'execa';
 
 import { exists } from '../files';
 import { findGitDir } from '../git-dir';
-import { LOCKFILES } from '../plan';
-import type { PackageManager } from '../plan';
+import { getInstallCommand, getPackageManagerLockfile } from '../plan';
 import { ManagedError } from '../provider';
 import type { ManagedProvider } from '../provider';
 import { saveRouting, validateHost } from '../proxy/proxy';
@@ -55,14 +55,7 @@ const copySetupFiles = async (sourceRepo: string, workspace: string, files: stri
     const taken = await copyFile(from, to, constants.COPYFILE_EXCL).then(
       () => false,
       (error: unknown) => {
-        if (
-          typeof error === 'object' &&
-          error !== null &&
-          'code' in error &&
-          error.code === 'EEXIST'
-        ) {
-          return true;
-        }
+        if (errorCode(error) === 'EEXIST') return true;
 
         throw error;
       },
@@ -74,39 +67,33 @@ const copySetupFiles = async (sourceRepo: string, workspace: string, files: stri
   return copied;
 };
 
-const INSTALL_ARGS: Record<PackageManager, string[]> = {
-  bun: ['install', '--frozen-lockfile'],
-  pnpm: ['install', '--frozen-lockfile'],
-  yarn: ['install', '--frozen-lockfile'],
-  npm: ['ci'],
-};
-
 const install = async (workspace: string) => {
-  for (const { file, manager: command } of LOCKFILES) {
-    if (!(await exists(join(workspace, file)))) continue;
+  if (!(await exists(join(workspace, 'package.json')))) return undefined;
 
-    const args = INSTALL_ARGS[command];
+  // oxlint-disable-next-line visor/comments -- a git worktree checks out the whole repository
+  // The worktree is the repository root, so a lockfile found in a parent directory isn't its own.
+  const lockfile = getPackageManagerLockfile(workspace);
 
-    const output: string[] = [];
-    const child = spawn(command, args, { cwd: workspace, stdio: ['ignore', 'pipe', 'pipe'] });
+  if (!lockfile || lockfile.startsWith('..')) return undefined;
 
-    for (const stream of [child.stdout, child.stderr]) {
-      stream.on('data', (chunk: Buffer) => output.push(chunk.toString()));
-    }
+  const { command, args } = getInstallCommand(workspace, { frozen: true });
+  const output: string[] = [];
+  const child = spawn(command, args, { cwd: workspace, stdio: ['ignore', 'pipe', 'pipe'] });
 
-    const code = await new Promise<number | null>((resolve, reject) => {
-      child.once('error', reject);
-      child.once('close', resolve);
-    });
-
-    if (code !== 0) {
-      throw new ManagedError(
-        `${command} ${args.join(' ')} failed:\n${output.join('').slice(-2000)}`,
-      );
-    }
-
-    return `${command} ${args.join(' ')}`;
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.on('data', (chunk: Buffer) => output.push(chunk.toString()));
   }
+
+  const code = await new Promise<number | null>((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', resolve);
+  });
+
+  if (code !== 0) {
+    throw new ManagedError(`${command} ${args.join(' ')} failed:\n${output.join('').slice(-2000)}`);
+  }
+
+  return `${command} ${args.join(' ')}`;
 };
 
 const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'>) => {

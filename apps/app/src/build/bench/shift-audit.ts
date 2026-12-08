@@ -2,6 +2,7 @@
 // its loading state and its loaded one, and a table of what moved and by how much.
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
 import { closeBrowser } from './browser';
 import { buildApp, root } from './build';
@@ -24,30 +25,32 @@ const fail = (message: string): never => {
   throw new Error(`${message}\n\n${USAGE}`);
 };
 
-const parseFlags = (args: string[]) => {
-  const flags: {
-    origin?: string;
-    out: string;
-    pages?: string[];
-    sizes?: string[];
-    visits?: string[];
-  } = {
-    out: join(root, 'perf/shift'),
-  };
+const FLAGS = {
+  origin: { type: 'string' },
+  out: { type: 'string', default: join(root, 'perf/shift') },
+  pages: { type: 'string' },
+  sizes: { type: 'string' },
+  visits: { type: 'string' },
+} as const;
 
-  for (let index = 0; index < args.length; index += 2) {
-    const [flag, value] = [args[index], args[index + 1]];
-
-    if (value === undefined || value.startsWith('--')) fail(`${flag} needs a value.`);
-    else if (flag === '--origin') flags.origin = new URL(value).origin;
-    else if (flag === '--out') flags.out = resolve(value);
-    else if (flag === '--pages') flags.pages = value.split(',');
-    else if (flag === '--sizes') flags.sizes = value.split(',');
-    else if (flag === '--visits') flags.visits = value.split(',');
-    else fail(`Unknown option ${flag}.`);
+const readFlags = (args: string[]) => {
+  try {
+    return parseArgs({ args, options: FLAGS }).values;
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
   }
+};
 
-  return flags;
+const parseFlags = (args: string[]) => {
+  const { origin, out, pages, sizes, visits } = readFlags(args);
+
+  return {
+    origin: origin === undefined ? undefined : new URL(origin).origin,
+    out: resolve(out),
+    pages: pages?.split(','),
+    sizes: sizes?.split(','),
+    visits: visits?.split(','),
+  };
 };
 
 const named = ({ name }: { name: string }) => name;

@@ -2,11 +2,10 @@ import type { HomeWeatherShows } from '@visor/shared/home/home-cards';
 import type { HomeCardPreset } from '@visor/shared/home/home-grid';
 import { viewById } from '@visor/shared/navigation/views';
 import type { ViewId } from '@visor/shared/navigation/views';
-import { Button } from '@visor/ui/controls/controls';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 import {
-  Button as AriaButton,
+  Button,
   Label,
   ListBox,
   ListBoxItem,
@@ -88,10 +87,10 @@ const SystemField: FC<{
       }}
     >
       <Label className="se-label">System</Label>
-      <AriaButton className="select-trigger">
+      <Button className="select-trigger">
         <SelectValue />
         <ChevronDown size={16} aria-hidden="true" />
-      </AriaButton>
+      </Button>
       <Popover className="popover">
         <ListBox items={items}>
           {(item) => <ListBoxItem id={item.id}>{item.name}</ListBoxItem>}

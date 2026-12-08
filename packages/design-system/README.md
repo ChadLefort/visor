@@ -68,7 +68,7 @@ Visor is dark first. The default theme, **One Dark**, comes from the owner's One
 ### States and motion
 
 - Hover fills `surface-hover`; pressed fills `surface-active`; selected is `accent` text, `accent-soft` or `panel-light` with an `accent-border`, never a filled accent row in a menu. Disabled is 50% opacity.
-- Motion is quick and settled: 120ms for control state changes, 180ms and 260ms for larger moves, easing out; a touch of overshoot only for things that drop into place, like the palette. Respect `prefers-reduced-motion`.
+- Motion is quick and settled: 120ms for control state changes, 180ms and 260ms for larger moves, 220ms for panels and sections that open, close or resize in place, easing out; a touch of overshoot only for things that drop into place, like the palette. Respect `prefers-reduced-motion`.
 
 ### Layout
 
@@ -78,7 +78,7 @@ Visor is dark first. The default theme, **One Dark**, comes from the owner's One
 ## Iconography
 
 - Interface icons are **Lucide** (`lucide-react`): 24px grid, 2px stroke, round caps and joins, drawn in `currentColor` at 14 to 18px. Icons take the color of their text; status icons take the status token (`teal` running, `warning` approval, `danger` blocked, `dim` queued).
-- **Brand marks** for providers, editors and services (Claude, OpenAI, GitHub, Jira, VS Code, Zed, Neovim and others) are Simple Icons paths in `packages/ui/src/marks/BrandIcons.tsx`, padded to match Lucide's visual size and drawn in `currentColor` unless shown in their brand color.
+- **Brand marks** for providers, editors and services (Claude, OpenAI, GitHub, Jira, VS Code, Zed, Neovim and others) are Simple Icons and Lobe Icons paths in `packages/ui/src/marks/BrandIcons.tsx`, padded to match Lucide's visual size and drawn in `currentColor` unless shown in their brand color.
 - The **Visor mark** identifies the agent (see Logos). The owner is shown by their photo or initials in `Avatar`.
 - No emoji as icons, no illustrations, no decorative icon badges.
 
@@ -103,7 +103,7 @@ Headings, labels, stage names, focus outlines, diff highlights and progress conn
 ## Not synced
 
 - Themes: Gruvbox Dark, Rosé Pine and GitHub Dark are left out (a system holds at most eight themes). Custom themes are the owner's own.
-- Terminal colors, Shiki code themes and diff colors (`packages/editor`) are not carried.
+- Terminal colors, diff colors (`packages/editor`) and syntax themes (`SYNTAX_THEMES` in `packages/shared/src/appearance/themes.ts`) are not carried.
 - Variables kept out of tokens.json: the `text-*` scale, `focus-ring`, `overlay-blur`, `pinned-blur`, the easing curves and durations, `input-text` and the safe-area insets.
 - The Nerd Font glyph file (`nerd-glyphs.woff2`, the terminal's icon glyphs) is not carried.
 - Avatar and SidebarRow need the app's data layer and have no standalone stories. Their guidelines remain here.

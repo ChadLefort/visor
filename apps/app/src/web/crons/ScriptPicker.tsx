@@ -1,7 +1,7 @@
-import { Button } from '@visor/ui/controls/controls';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
+  Button,
   Label,
   ListBox,
   ListBoxItem,

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 import {
   activeSnooze,
@@ -7,8 +8,6 @@ import {
   parseSnoozeRequest,
 } from '@visor/shared/notifications/snooze';
 import type { Ticket } from '@visor/shared/types';
-
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 const now = Date.parse('2026-01-01T12:00:00Z');
 const running = { ...generalTicket, status: 'running' as const };

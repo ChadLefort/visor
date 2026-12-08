@@ -42,10 +42,7 @@ const SignInScreen = () => (
 );
 
 const useIdleReturn = (active: boolean, onIdle: () => void) => {
-  const layout = useLayout();
-
-  const idleAfter =
-    'idleAfter' in layout && typeof layout.idleAfter === 'number' ? layout.idleAfter : undefined;
+  const { idleAfter } = useLayout();
 
   const night = useFrame('night');
   const awake = useFrame('awake') !== undefined;

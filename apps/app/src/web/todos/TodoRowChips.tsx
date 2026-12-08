@@ -4,12 +4,12 @@ import { todoSeries } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { hasAnswered } from '@visor/shared/types';
 import type { Project, Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';
 import { CalendarDays, Check, Clock, Columns3, Link2, Repeat2 } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { nextLabel } from '~/web/crons/next-run';
 import { useDashboardPart } from '~/web/data/dashboard';

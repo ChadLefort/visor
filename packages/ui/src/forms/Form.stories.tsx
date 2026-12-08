@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import {
+  Button,
   CheckboxButton,
   CheckboxField,
   FieldError,
@@ -11,9 +12,10 @@ import {
 } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { Button, Input } from '../controls/controls';
+import { Input } from '../controls/controls';
 import { ErrorNotice } from '../feedback/ErrorNotice';
 import { PasswordField } from './PasswordField';
+import '../controls/assets/checkbox.css';
 
 type AccountFields = {
   name: string;
@@ -110,8 +112,8 @@ const AccountForm = () => {
           onChange={(next) => update('confirmed', next)}
           isInvalid={Boolean(errors.confirmed)}
         >
-          <CheckboxButton className="settings-checkbox">
-            <span className="settings-check-indicator" aria-hidden="true">
+          <CheckboxButton className="checkbox">
+            <span className="checkbox-indicator" aria-hidden="true">
               <Check size={14} />
             </span>
             I saved the recovery key

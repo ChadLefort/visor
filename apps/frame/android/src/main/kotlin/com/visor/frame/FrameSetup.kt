@@ -23,9 +23,8 @@ class FrameSetup private constructor(
   companion object {
     const val PAGE_PATH = FrameWire.PAGE_PATH
     private const val MAX_CODE_CHARS = 4096
-    private const val MAX_URL_CHARS = 200
-    private val FIELDS = setOf("v", "url", "fingerprint", "code")
     private const val CA = "ca"
+    private val FINGERPRINT = Regex(FrameWire.SETUP_FINGERPRINT_PATTERN)
 
     fun pageUrl(origin: String) = origin + PAGE_PATH
 
@@ -34,7 +33,7 @@ class FrameSetup private constructor(
       if (encoded.length > MAX_CODE_CHARS) throw invalid("the setup code is too long")
       val json = String(base64Url(encoded.trim()), Charsets.UTF_8)
       val fields = SetupJson(json).obj()
-      if (fields.keys - CA != FIELDS) throw invalid("the setup code has unexpected fields")
+      if (fields.keys - CA != FrameWire.SETUP_FIELDS - CA) throw invalid("the setup code has unexpected fields")
       if (fields["v"] != FrameWire.SETUP_VERSION) throw invalid("the setup code is from another version of Visor")
       val origin = origin(text(fields, "url")) ?: throw invalid("the setup code's address isn't an https origin")
       val fingerprint = text(fields, "fingerprint")
@@ -42,14 +41,14 @@ class FrameSetup private constructor(
       val ca = if (CA in fields) text(fields, CA) else null
       if (ca != null && !isFingerprint(ca)) throw invalid("the setup code's ca isn't 64 lowercase hex characters")
       val code = text(fields, "code")
-      if (code.length < 16 || code.length > 128) throw invalid("the pairing code has the wrong length")
+      if (code.length !in FrameWire.SETUP_CODE_MIN..FrameWire.SETUP_CODE_MAX) throw invalid("the pairing code has the wrong length")
       return FrameSetup(origin, fingerprint, ca, code)
     }
 
-    fun isFingerprint(value: String?) = value != null && value.matches(Regex("[0-9a-f]{64}"))
+    fun isFingerprint(value: String?) = value != null && FINGERPRINT.matches(value)
 
     fun origin(url: String?): String? {
-      if (url == null || url.length > MAX_URL_CHARS) return null
+      if (url == null || url.length > FrameWire.SETUP_URL_MAX) return null
       val uri = uri(url) ?: return null
       if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) return null
       val path = uri.rawPath

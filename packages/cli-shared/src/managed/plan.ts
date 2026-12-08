@@ -7,9 +7,9 @@ import { readPackageJson } from './package-json';
 import { ManagedError } from './provider';
 import type { ManagedProvider } from './provider';
 
-export type PackageManager = 'bun' | 'npm' | 'pnpm' | 'yarn';
+type PackageManager = 'bun' | 'npm' | 'pnpm' | 'yarn';
 
-export const LOCKFILES: Array<{ file: string; manager: PackageManager }> = [
+const LOCKFILES: Array<{ file: string; manager: PackageManager }> = [
   { file: 'bun.lock', manager: 'bun' },
   { file: 'bun.lockb', manager: 'bun' },
   { file: 'pnpm-lock.yaml', manager: 'pnpm' },
@@ -82,10 +82,24 @@ export const getPackageManagerLockfile = (cwd: string): string | null => {
   }
 };
 
-export const getInstallCommand = (cwd: string) => {
-  const manager = getPackageManager(cwd);
+// oxlint-disable-next-line visor/comments -- package managers' frozen installs refuse to touch the lockfile
+/** A frozen install fails instead of rewriting the lockfile. */
+export const getInstallCommand = (cwd: string, { frozen = false } = {}) => {
+  const { manager, declaration } = packageSelection(cwd);
 
-  return { command: manager, args: ['install'], manager };
+  if (!frozen || !getPackageManagerLockfile(cwd)) {
+    return { command: manager, args: ['install'], manager };
+  }
+
+  if (manager === 'npm') return { command: manager, args: ['ci'], manager };
+
+  const berry = manager === 'yarn' && declaration && !declaration.startsWith('yarn@1.');
+
+  return {
+    command: manager,
+    args: ['install', berry ? '--immutable' : '--frozen-lockfile'],
+    manager,
+  };
 };
 
 export const getPackageBinaryCommand = (cwd: string, binary: string, args: string[] = []) => {
@@ -118,24 +132,22 @@ export const getRebuildCommand = (cwd: string, packageName: string) => {
 
 export const containerPackageCommands = (workspace: string) => {
   const { manager, declaration } = packageSelection(workspace);
-  const lockfile = getPackageManagerLockfile(workspace);
+  const { command, args } = getInstallCommand(workspace, { frozen: true });
+  const install = [command, ...args].join(' ');
   const dev = [manager, 'run', 'dev', ...(manager === 'npm' ? ['--'] : [])];
 
   if (manager === 'bun') {
     const version = declaration?.slice('bun@'.length) ?? '1.3.3';
 
     return {
-      install: `command -v bun >/dev/null || npm install --global ${singleQuote(`bun@${version}`)}; bun install${lockfile ? ' --frozen-lockfile' : ''}`,
+      install: `command -v bun >/dev/null || npm install --global ${singleQuote(`bun@${version}`)}; ${install}`,
       dev,
     };
   }
 
-  if (manager === 'npm') return { install: lockfile ? 'npm ci' : 'npm install', dev };
+  if (manager === 'npm') return { install, dev };
 
-  const immutable = manager === 'yarn' && declaration && !declaration.startsWith('yarn@1.');
-  const flag = lockfile ? (immutable ? ' --immutable' : ' --frozen-lockfile') : '';
-
-  return { install: `corepack enable && ${manager} install${flag}`, dev };
+  return { install: `corepack enable && ${install}`, dev };
 };
 
 export const getUpgradeCommand = (cwd: string, name: string, version: string, isDev: boolean) => {

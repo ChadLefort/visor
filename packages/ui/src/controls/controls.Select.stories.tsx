@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Check, ChevronDown } from 'lucide-react';
 import {
+  Button,
   FieldError,
   Label,
   ListBox,
@@ -10,8 +11,6 @@ import {
   SelectValue,
 } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
-
-import { Button } from './controls';
 
 const BOARDS = [
   { id: 'visor', name: 'Visor core', detail: 'VSR' },

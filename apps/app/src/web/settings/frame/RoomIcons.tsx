@@ -1,11 +1,10 @@
 import type { FrameEntityCatalog, FrameLayout, FrameScreen } from '@visor/shared/frame/frame';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { tabCards } from '@visor/shared/frame/frame-layout';
-import { Button } from '@visor/ui/controls/controls';
 import { CircleDashed } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
-import { Dialog, DialogTrigger, Popover } from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 
 import { FrameIcon } from './FrameIcon';
 import { IconPicker } from './IconPicker';

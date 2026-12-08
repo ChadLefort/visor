@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { PANE_LINK_PATH } from '@visor/shared/browser/browser-pane-relay';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { PANE_LINK_PATH } from '~/server/browser/relay/pane-relay';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { savedLinks } from '~/server/link/link-state.fixture';
 import {

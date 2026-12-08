@@ -2,11 +2,12 @@ import { lstat, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BRANCH_NAME } from '@visor/shared/github/github';
-import type { LinkedRunBundleRequest } from '@visor/shared/link/linked-runs';
 
 import { json, securityHeaders } from '~/lib/http/response.server';
 import { captureGit } from '~/server/processes/git';
 import { defaultBranch } from '~/server/workspaces/git-policy';
+
+import type { LinkedRunBundleRequest } from './linked-runs';
 
 const git = (args: readonly string[]) => captureGit(args, { stderr: 'pipe', timeout: 120_000 });
 
@@ -189,7 +190,13 @@ export const landBundle = async ({
   ref: string;
   local: string;
 }): Promise<Landing> => {
-  const verified = await git(['-C', repository, 'bundle', 'verify', file]);
+  // oxlint-disable-next-line visor/comments -- git translates its messages to the locale
+  // Untranslated, since the thin check below reads git's English stderr.
+  const verified = await captureGit(['-C', repository, 'bundle', 'verify', file], {
+    stderr: 'pipe',
+    timeout: 120_000,
+    env: { LC_ALL: 'C' },
+  });
 
   if (verified.code !== 0) {
     return /lacks these prerequisite|prerequisite commits/i.test(verified.stderr)

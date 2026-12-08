@@ -63,7 +63,7 @@ const showChange = async (session: FileSession) => {
   if (!view || !change) return;
 
   if (change.kind === 'added') session.announce('New lines, so HEAD has nothing here');
-  else await showOldLines(view, change.old);
+  else showOldLines(view, change.old);
 };
 
 const revertHere = (session: FileSession, view: EditorView, change: GitChange) => {

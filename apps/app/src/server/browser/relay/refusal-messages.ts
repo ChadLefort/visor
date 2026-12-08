@@ -1,12 +1,12 @@
-import type { PaneRefusal } from '@visor/shared/browser/browser-pane-refusal';
-import type { PaneOperation } from '@visor/shared/browser/browser-pane-relay';
-
 import {
   ADDRESS_REFUSED,
   REFUSALS,
   SCREENSHOT_TOO_LARGE,
   SNAPSHOT_TOO_LARGE,
 } from '~/server/browser/page';
+
+import type { PaneRefusal } from './pane-refusal';
+import type { PaneOperation } from './pane-relay';
 
 type Reason = Extract<PaneRefusal, { code: 'refused' }>['reason'];
 

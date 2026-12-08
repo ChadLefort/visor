@@ -3,15 +3,16 @@ import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
+import { DEMO_IDLE, demoBanner } from '@visor/testing/demo/demo-output';
 import { forgetOwnerEnvironment, sealConnections } from '@visor/testing/isolation/isolation';
 
-import { freePort } from '~/lib/ports.server';
+import { killWithGrace } from '~/lib/processes/process-termination.server';
 import { AWAY } from '~/server/push/desk';
 import { bundleEnvironment } from '~/server/runtime/app-bundle';
 
-import { DEMO_IDLE, DEMO_USAGE, demoArguments, demoBanner } from './demo/arguments';
+import { DEMO_USAGE, demoArguments } from './demo/arguments';
 import { moveClock } from './demo/clock';
-import { demoIdle } from './demo/idle';
+import { demoIdle, demoUntil } from './demo/idle';
 
 // Parsed before anything starts, so help or a mistyped flag never takes the demo's port.
 const options = (() => {
@@ -108,7 +109,7 @@ try {
   if (sealed) sealConnections(() => fixturePorts);
 
   // Imported after HOME changes so nothing resolves the owner's real profile.
-  const runtime = await import('./lib/runtime/runtime.server');
+  const runtime = await import('./server/runtime/runtime.server');
 
   stopRuntime = runtime.closeRuntime;
 
@@ -195,13 +196,13 @@ try {
   const startChrome = async () => {
     if (!existsSync(CHROME)) return;
 
-    const port = freePort();
+    const profileDirectory = join(root, 'chrome');
 
     const child = Bun.spawn(
       [
         CHROME,
-        `--remote-debugging-port=${port}`,
-        `--user-data-dir=${join(root, 'chrome')}`,
+        '--remote-debugging-port=0',
+        `--user-data-dir=${profileDirectory}`,
         '--no-first-run',
         '--no-default-browser-check',
         // A fresh profile otherwise asks the macOS Keychain for Chrome Safe Storage.
@@ -214,9 +215,7 @@ try {
     );
 
     const stop = async () => {
-      child.kill('SIGTERM');
-
-      const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+      const timer = killWithGrace((signal) => child.kill(signal), 5000);
 
       try {
         await child.exited;
@@ -227,17 +226,14 @@ try {
 
     stopChrome = stop;
 
-    const endpoint = `http://127.0.0.1:${port}`;
+    // oxlint-disable-next-line visor/comments -- Chrome's DevToolsActivePort file
+    // Chrome writes the port it took on this file's first line once DevTools listens.
+    const activePort = Bun.file(join(profileDirectory, 'DevToolsActivePort'));
 
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      if (
-        await fetch(`${endpoint}/json/version`).then(
-          (response) => response.ok,
-          () => false,
-        )
-      ) {
-        return { endpoint };
-      }
+    for (let attempt = 0; attempt < 40 && child.exitCode === null; attempt += 1) {
+      const port = /^(\d+)\n/.exec(await activePort.text().catch(() => ''))?.[1];
+
+      if (port) return { endpoint: `http://127.0.0.1:${port}` };
 
       await Bun.sleep(250);
     }
@@ -494,16 +490,14 @@ try {
     );
   };
 
-  const shareMockupLater = () =>
-    (async () => {
-      for (let attempt = 0; attempt < 120; attempt += 1) {
-        if ((await app.conversations.snapshot('TEST-436')).ticket.status === 'approval') break;
-
-        await Bun.sleep(500);
-      }
-
-      await shareChamberMockup(app.conversations);
-    })();
+  const shareMockupLater = async () => {
+    await demoUntil(
+      app,
+      async () => (await app.conversations.snapshot('TEST-436')).ticket.status === 'approval',
+      { ms: 60_000, message: "TEST-436 didn't reach its approval within a minute." },
+    );
+    await shareChamberMockup(app.conversations);
+  };
 
   let mockupShared = Promise.resolve();
 
@@ -564,7 +558,16 @@ try {
   );
   console.log('Ctrl-C stops the demo and deletes its data.');
 
-  void mockupShared.then(() => demoIdle(app)).then(() => console.log(DEMO_IDLE));
+  void mockupShared
+    .then(() => demoIdle(app))
+    .then(
+      () => console.log(DEMO_IDLE),
+      async (error: unknown) => {
+        console.error(error instanceof Error ? error.message : String(error));
+        await cleanup();
+        process.exit(1);
+      },
+    );
 
   if (open && !desktop) {
     Bun.spawn(['/usr/bin/open', origin], { stdout: 'ignore', stderr: 'ignore' });

@@ -2,15 +2,17 @@ import { randomUUID } from 'node:crypto';
 
 import { defineDoc } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { HOME_ASSISTANT_VOICE_REPLY_MS } from '@visor/shared/integrations/home-assistant';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
-import { linkDayChat, localDay, machineTimeZone } from '~/server/chats/day-chats';
+import { linkDayChat } from '~/server/chats/day-chats';
 import { askOnSurface, failUnsettled, recordReplied } from '~/server/chats/surface-replies';
 import { turnFinished, turnMessages } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { localDay, machineTimeZone } from '~/server/time/local-day';
 
 import { spokenQuestion, spokenReply } from './speech';
 
@@ -21,9 +23,6 @@ const VoiceDoc = defineDoc<{ days: Record<string, string>; spoken?: string[] }>(
   ...LATEST_DOC_OPTIONS,
   initial: () => ({ days: {} }),
 });
-
-/** Home Assistant gives up on an agent after a minute; Visor answers before then. */
-const WAIT_MS = 50_000;
 
 const VOICE_ASK = 'voice:';
 
@@ -135,7 +134,7 @@ type ReplyWait = Pick<VoiceOptions, 'harness' | 'readTurn' | 'waitMs'> & {
 };
 
 const waitForReply = async (
-  { harness, readTurn, waitMs = WAIT_MS, now }: ReplyWait,
+  { harness, readTurn, waitMs = HOME_ASSISTANT_VOICE_REPLY_MS, now }: ReplyWait,
   chat: string,
   after: string | undefined,
 ): Promise<VoiceReply | undefined> => {

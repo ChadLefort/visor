@@ -1,4 +1,12 @@
-import { ExtensionOriginSchema } from '@visor/shared/browser/browser-extension';
+import {
+  EXTENSION_LOOPBACK_HOSTS,
+  ExtensionOriginSchema,
+} from '@visor/shared/browser/browser-extension';
+
+export const HOST_PERMISSIONS = [
+  ...EXTENSION_LOOPBACK_HOSTS.map((host) => `http://${host}/*`),
+  'https://*/*',
+];
 
 export const visorOrigin = (value: string) => {
   if (!ExtensionOriginSchema.safeParse(value).success) {

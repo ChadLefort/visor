@@ -7,10 +7,10 @@ plugins {
   id("org.jetbrains.kotlin.android") version "2.5.0" apply false
 }
 
+// oxlint-disable-next-line visor/comments -- what the Bun script outside Gradle writes
 /**
- * Writes the mascot's pixels, One Dark's colors and the frame's shared rules as Kotlin, from
- * `@visor/brand`, the design system and `@visor/shared`, with `tools/generate.ts`. It needs Bun:
- * `-Pbun=<path>` or `BUN` names it, else `bun` on PATH.
+ * `tools/generate.ts`, a Bun script, writes the mascot's pixels, One Dark's colors, the frame's
+ * shared rules and its Lucide icons as Kotlin.
  */
 abstract class GenerateFrameSources : DefaultTask() {
   @get:InputFiles
@@ -42,22 +42,15 @@ val repo = rootDir.resolve("../../..")
 
 val generateFrameSources = tasks.register<GenerateFrameSources>("generateFrameSources") {
   script.set(file("tools/generate.ts"))
+  // oxlint-disable-next-line visor/comments -- Gradle can't see the script's imports
+  // Whole trees rather than the files the script imports today, so a new import can't leave the
+  // Kotlin stale. bun.lock stands in for the packages it reads, lucide-react's icons among them.
   sources.from(
     "tools/generate.ts",
-    repo.resolve("packages/brand/src/mascot.ts"),
-    repo.resolve("packages/brand/src/mascot-mark.ts"),
+    repo.resolve("bun.lock"),
     repo.resolve("packages/design-system/tokens.json"),
-    repo.resolve("apps/frame/build/tokens.ts"),
-    repo.resolve("apps/frame/src/today/markdown-cases.ts"),
-    repo.resolve("apps/frame/src/today/qr-cases.ts"),
-    repo.resolve("apps/frame/src/cards/dial.ts"),
-    repo.resolve("apps/frame/src/cards/dial-cases.ts"),
-    repo.resolve("apps/frame/src/theme/derived-cases.ts"),
-    repo.resolve("packages/shared/src/calendar/calendar-sources.ts"),
-    // Every shared frame module the script reads, and those they import.
-    fileTree(repo.resolve("packages/shared/src/frame")) {
-      include("*.ts")
-      exclude("*.test.ts")
+    listOf("packages/brand/src", "packages/shared/src", "apps/frame/build", "apps/frame/src").map {
+      fileTree(repo.resolve(it)) { exclude("**/*.test.ts", "**/*.test.tsx") }
     },
   )
   bun.set(

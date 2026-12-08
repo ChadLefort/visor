@@ -1,6 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 
+import { parseWorktreeList } from '@visor/shared/git/worktree-list';
 import type { Worktree } from '@visor/shared/projects/repositories';
 
 import { captureGit } from '~/server/processes/git';
@@ -9,16 +10,10 @@ const LIST_TIMEOUT = 5000;
 const REMOVE_TIMEOUT = 120_000;
 
 // The checkout's own entry comes first; a bare, detached or missing worktree has no branch to offer.
-const parseWorktrees = (list: string) =>
-  list
-    .split('\n\n')
+const branchWorktrees = (list: string) =>
+  parseWorktreeList(list)
     .slice(1)
-    .flatMap((entry) => {
-      const path = /^worktree (.+)$/m.exec(entry)?.[1];
-      const branch = /^branch refs\/heads\/(.+)$/m.exec(entry)?.[1];
-
-      return path && branch && !/^prunable/m.test(entry) ? [{ path, branch }] : [];
-    });
+    .flatMap(({ path, branch, prunable }) => (branch && !prunable ? [{ path, branch }] : []));
 
 // Git touches a worktree's index and HEAD in its own directory under the repository's .git as it's
 // used, so the newer of the two says when that was.
@@ -56,7 +51,7 @@ export const listWorktrees = async (
   if (!result?.ok) return [];
 
   const worktrees = await Promise.all(
-    parseWorktrees(result.stdout).map(async ({ path, branch }) => {
+    branchWorktrees(result.stdout).map(async ({ path, branch }) => {
       const [ticket, used] = await Promise.all([ticketOf?.(branch), usedAt(path)]);
 
       return { path, branch, ...(ticket ? { ticket } : {}), ...(used ? { usedAt: used } : {}) };

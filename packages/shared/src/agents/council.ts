@@ -182,8 +182,6 @@ export const CouncilDecisionSchema = z.object({
   error: z.optional(z.string()),
 });
 
-export type CouncilDecision = z.infer<typeof CouncilDecisionSchema>;
-
 export const ApplyCouncilSchema = z
   .strictObject({
     choice: z.enum(COUNCIL_CHOICES),

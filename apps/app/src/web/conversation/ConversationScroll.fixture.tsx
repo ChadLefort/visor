@@ -4,8 +4,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { Button } from '@visor/ui/controls/controls';
 import { useEffect, useRef, useState } from 'react';
+import { Button } from 'react-aria-components';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 

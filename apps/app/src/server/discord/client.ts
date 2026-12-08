@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 
+import { readBounded } from '@visor/shared/bounded-body';
 import { ImageAttachmentSchema, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import {
@@ -44,7 +45,9 @@ const download = async (url: string, mimeType: ImageAttachment['mimeType']) => {
 
   if (!response.ok) throw new Error('Discord would not hand over an attached image.');
 
-  return { mimeType, data: Buffer.from(await response.arrayBuffer()).toString('base64') };
+  const bytes = await readBounded(response.body, { limit: MAX_IMAGE_BYTES });
+
+  return { mimeType, data: Buffer.from(bytes).toString('base64') };
 };
 
 /** Discord's upload limit for a bot in a server without boosts. */
@@ -61,7 +64,7 @@ const audioOf = async (message: Message) => {
 
   if (!response.ok) throw new Error('Discord would not hand over the voice message.');
 
-  return new Uint8Array(await response.arrayBuffer());
+  return readBounded(response.body, { limit: MAX_FILE_BYTES });
 };
 
 export const attachable = async (paths: string[], rules: readonly SandboxRule[]) => {

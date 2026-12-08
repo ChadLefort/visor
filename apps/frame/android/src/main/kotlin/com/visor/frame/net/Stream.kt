@@ -17,16 +17,10 @@ interface Scheduler {
   fun cancel(run: Runnable)
 }
 
-private const val FIRST_RETRY_MS = 1000.0
-private const val LAST_RETRY_MS = 60_000.0
-
 fun retryDelay(attempt: Int, random: () -> Double = Math::random): Long {
-  val base = min(LAST_RETRY_MS, FIRST_RETRY_MS * 2.0.pow(min(attempt, 10)))
+  val base = min(FrameWire.STREAM_LAST_RETRY_MS.toDouble(), FrameWire.STREAM_FIRST_RETRY_MS * 2.0.pow(min(attempt, 10)))
   return (base * (0.75 + random() * 0.5)).roundToLong()
 }
-
-/** Visor pings by name every 30 s; once it has, this long without a word means the link is dead. */
-const val SILENCE_MS = 70_000L
 
 /**
  * How long a connection may take to answer with its headers. The stream reads with no timeout, so
@@ -94,7 +88,7 @@ class FrameStream<T>(
   private fun heard() {
     if (!pinged) return
     scheduler.cancel(silence)
-    scheduler.postDelayed(silence, SILENCE_MS)
+    scheduler.postDelayed(silence, FrameWire.STREAM_SILENCE_MS)
   }
 
   private fun opened(current: EventSource) {

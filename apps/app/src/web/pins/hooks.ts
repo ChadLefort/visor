@@ -42,11 +42,8 @@ export const useSetPins = () => {
 export const pinnedKeys = (pins: readonly Pin[] | undefined) =>
   new Set((pins ?? []).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : [])));
 
-export const emptyListText = (noun: string, filtered: boolean, pinned: number) => {
-  if (filtered) return `No matching ${noun}.`;
-
-  return pinned ? `No other ${noun}.` : `No ${noun} yet.`;
-};
+export const emptyListText = (noun: string, pinned: number) =>
+  pinned ? `No other ${noun}.` : `No ${noun} yet.`;
 
 export const isPinned = (dashboard: Dashboard | undefined, pin: Pin) =>
   Boolean(dashboard?.pins?.some((existing) => samePin(existing, pin)));

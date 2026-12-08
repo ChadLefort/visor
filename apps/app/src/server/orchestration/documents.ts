@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
@@ -12,6 +10,7 @@ import {
 import type { Run, Split, SplitLine } from '@visor/shared/workflow/orchestration';
 import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
+import { stableKey } from '~/server/chats/chat-key';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { BoardDoc, ticketId } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -198,15 +197,5 @@ export const unsettledRuns = async (tx: Tx, id: ConversationId) =>
  * The key a line's run has, the same on every Start, shaped like the keys the app makes so it
  * opens where they do: `task-` for staged work and `chat-` for a chat.
  */
-export const runKey = (orchestrator: string, line: string, chat: boolean) => {
-  const hash = createHash('sha256')
-    .update(JSON.stringify([orchestrator, line]))
-    .digest();
-
-  hash[6] = (hash.readUInt8(6) & 0x0f) | 0x40;
-  hash[8] = (hash.readUInt8(8) & 0x3f) | 0x80;
-
-  const id = hash.subarray(0, 16).toString('hex');
-
-  return `${chat ? 'chat' : 'task'}-${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`;
-};
+export const runKey = (orchestrator: string, line: string, chat: boolean) =>
+  stableKey(chat ? 'chat' : 'task', [orchestrator, line]);

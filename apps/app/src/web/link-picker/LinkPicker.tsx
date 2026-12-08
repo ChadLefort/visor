@@ -1,9 +1,8 @@
-import { Button } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Plus } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { FC } from 'react';
-import { DialogTrigger } from 'react-aria-components';
+import { Button, DialogTrigger } from 'react-aria-components';
 import type { PopoverProps } from 'react-aria-components';
 
 import type { LinkSearchProps } from './LinkSearch';

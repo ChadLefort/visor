@@ -6,6 +6,16 @@ import { ConnectionSchema } from './connection';
 
 export const HOME_ASSISTANT_VOICE_PATH = '/api/home-assistant/voice';
 
+export const HOME_ASSISTANT_VOICE_KEY_PREFIX = 'vsv';
+
+export const HOME_ASSISTANT_VOICE_REPLY_MS = 50_000;
+
+export const HomeAssistantSetupCodeSchema = z.object({
+  url: z.string(),
+  key: z.string().check(z.startsWith(`${HOME_ASSISTANT_VOICE_KEY_PREFIX}_`)),
+  fingerprint: z.string(),
+});
+
 export const HomeAssistantStatusSchema = z.object({
   connected: z.boolean(),
   location: z.optional(z.string()),

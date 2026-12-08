@@ -7,7 +7,7 @@ import { SessionClient } from './session-client';
 const handlers = new Set<(message: string) => void>();
 const documents = new Map<string, string>();
 const messages: { method?: string; params?: unknown }[] = [];
-const client = new SessionClient({ rootUri: 'file:///repo' }, 'standard');
+const client = new SessionClient({ rootUri: 'file:///repo' });
 
 client.connect({
   subscribe: (handler) => {

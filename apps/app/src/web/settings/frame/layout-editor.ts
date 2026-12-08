@@ -22,8 +22,8 @@ import {
   entityDomain,
   findSpot,
   firstRow,
-  overlaps,
 } from '@visor/shared/frame/frame-layout';
+import { overlaps } from '@visor/shared/grid/grid';
 import type { CSSProperties } from 'react';
 
 import { stepBox } from '~/web/shared/grid-edit';

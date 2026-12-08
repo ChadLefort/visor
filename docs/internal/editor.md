@@ -23,14 +23,20 @@ Features live under `src/` with colocated tests and per-feature CSS in `assets/`
 | `git/`         | Gutter change markers, popup, and commands                                                                                                                  |
 | `run/`         | Running tests and tasks in the side terminal                                                                                                                |
 | `open-in/`     | Opening files in external editors (Zed, VS Code)                                                                                                            |
-| `code-view/`   | Read-only code and diff viewer (Pierre, Shiki, highlighting worker)                                                                                         |
+| `code-view/`   | Read-only code and diff viewer (`@pierre/diffs`, `@pierre/highlights`, the diff worker pool, and the language list)                                         |
+| `copilot/`     | GitHub Copilot ghost text over the language server connection                                                                                               |
+| `settings/`    | Per-device editor settings (`store.ts`), such as in-app editing and autosave                                                                                |
+| `workspace/`   | Persisted open tabs and splits per project                                                                                                                  |
+| `testing/`     | Shared test fixtures, such as a fake `EventSource`                                                                                                          |
 
 Shared root modules:
 
 - `host.tsx` defines `EditorHost`.
+- `layout.ts` shares the navigation and symbol map widths through React context.
 - `queries.ts` wraps backend requests.
 - `tab-commands.ts` lists command IDs.
-- `settings/store.ts` holds per-device editor settings (such as in-app editing).
+- `idle-reconnect.ts` holds a language server or Copilot connection and reconnects on the next edit after it stops.
+- `while-visible.ts` runs work when the window is shown or focused.
 
 ### File sessions
 

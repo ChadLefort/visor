@@ -81,6 +81,7 @@ public struct StageResult: Decodable, Sendable, Hashable {
 public struct PullRequest: Decodable, Sendable, Hashable {
   public let number: Int
   public let url: String
+  public let guidedReview: Bool?
 }
 
 public struct LinkedTicket: Decodable, Sendable, Hashable {

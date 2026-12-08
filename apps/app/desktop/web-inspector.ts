@@ -1,4 +1,6 @@
-import { dlopen, FFIType, ptr } from 'bun:ffi';
+import { dlopen, FFIType } from 'bun:ffi';
+
+import { loadObjc, OBJC_LIBRARY } from './objc';
 
 // oxlint-disable-next-line visor/comments
 // WebKit docks Web Inspector across the inspected view's superview, a tab's whole window. This
@@ -6,32 +8,22 @@ import { dlopen, FFIType, ptr } from 'bun:ffi';
 const STARTS_ATTACHED = '__WebInspectorPageGroupLevel1__.WebKit2InspectorStartsAttached';
 
 const load = () => {
-  const library = '/usr/lib/libobjc.A.dylib';
+  const { name, selector, findClass, send } = loadObjc();
 
-  const objc = dlopen(library, {
-    objc_getClass: { args: [FFIType.ptr], returns: FFIType.ptr },
-    sel_registerName: { args: [FFIType.ptr], returns: FFIType.ptr },
-    objc_msgSend: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.ptr },
-  });
-
-  const withObject = dlopen(library, {
+  const withObject = dlopen(OBJC_LIBRARY, {
     objc_msgSend: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.ptr },
   });
 
-  const withBool = dlopen(library, {
+  const withBool = dlopen(OBJC_LIBRARY, {
     objc_msgSend: { args: [FFIType.ptr, FFIType.ptr, FFIType.bool], returns: FFIType.ptr },
   });
 
-  const withPair = dlopen(library, {
+  const withPair = dlopen(OBJC_LIBRARY, {
     objc_msgSend: {
       args: [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr],
       returns: FFIType.void,
     },
   });
-
-  const name = (text: string) => ptr(Buffer.from(`${text}\0`));
-  const selector = (text: string) => objc.symbols.sel_registerName(name(text));
-  const findClass = (text: string) => objc.symbols.objc_getClass(name(text));
 
   const string = (text: string) =>
     withObject.symbols.objc_msgSend(
@@ -41,10 +33,7 @@ const load = () => {
     );
 
   return () => {
-    const defaults = objc.symbols.objc_msgSend(
-      findClass('NSUserDefaults'),
-      selector('standardUserDefaults'),
-    );
+    const defaults = send(findClass('NSUserDefaults'), selector('standardUserDefaults'));
 
     const domain = string('NSArgumentDomain');
 

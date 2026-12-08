@@ -2,10 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
+import { parsePullPrefix } from '@visor/shared/github/github';
 import type { ModelOption, Ticket } from '@visor/shared/types';
 import { copyText } from '@visor/ui/controls/useCopy';
 
-import { jiraKeyOf, pullOf } from '~/web/ci/link-targets';
+import { jiraKeyOf } from '~/web/ci/link-targets';
 import { ticketLinksOptions } from '~/web/ci/queries';
 import { useOpenCode } from '~/web/code/hooks';
 import { openCommandPalette } from '~/web/commands/CommandPalette';
@@ -30,7 +31,7 @@ const useLinkOpeners = (ticket: Ticket) => {
   };
 
   const openPull = (url: string) => {
-    const target = pullOf(url);
+    const target = parsePullPrefix(url);
 
     if (target) void navigate({ to: '/github/$owner/$repo/pull/$number', params: target });
     else window.open(url, '_blank', 'noopener');

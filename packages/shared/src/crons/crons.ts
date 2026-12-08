@@ -1,9 +1,22 @@
 import * as z from 'zod/mini';
 
 import { MAX_MESSAGE_LENGTH } from '../chats/messages';
+import { ClockTimeSchema } from '../time/clock-time';
 import { AgentSettingsSchema } from '../types';
 
 export const CRON_ID = /^cron-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export const DAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+export const EVERY_DAY = DAY_NAMES.map((_, day) => day);
 
 export const MAX_CRON_TIMES = 12;
 
@@ -20,14 +33,13 @@ export const MAX_SCRIPT_TIMEOUT_MINUTES = 60;
 
 export const CRON_REUSE = ['today', 'unresolved'] as const;
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_TIME = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/;
 const SCRIPT = /^[\w-][\w.-]{0,199}$/;
 
 const unique = (values: readonly unknown[]) => new Set(values).size === values.length;
 
 const TimesSchema = z
-  .array(z.string().check(z.regex(TIME), z.describe('HH:MM')))
+  .array(ClockTimeSchema.check(z.describe('HH:MM')))
   .check(z.minLength(1), z.maxLength(MAX_CRON_TIMES), z.refine(unique));
 
 const DaysSchema = z
@@ -69,6 +81,15 @@ export const CronScheduleSchema = z.discriminatedUnion('kind', [
 ]);
 
 export type CronSchedule = z.infer<typeof CronScheduleSchema>;
+
+export const CRON_DRAFT_DEFAULTS = {
+  kind: 'weekly',
+  days: [1, 2, 3, 4, 5],
+  time: '09:00',
+  day: 1,
+  every: 30,
+  unit: 'minutes',
+} as const;
 
 const validTimeZone = (value: string) => {
   try {

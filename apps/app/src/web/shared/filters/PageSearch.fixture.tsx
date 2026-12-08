@@ -15,8 +15,8 @@ import type { GithubPull, GithubRun } from '@visor/shared/github/github';
 import { withStanding } from '@visor/shared/github/github-stage';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { runShortcut } from '@visor/ui/commands/registry';
-import { Button } from '@visor/ui/controls/controls';
 import { themeCss } from '@visor/ui/themes/css';
+import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
@@ -26,13 +26,14 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
+
 import { GithubSearchSchema } from '~/web/github/filters';
 import { GithubView } from '~/web/github/GithubView';
 import { everyPullOptions } from '~/web/github/queries';
 import { JiraView } from '~/web/jira/JiraView';
 import { boardIssuesOptions, boardSubtasksOptions } from '~/web/jira/queries';
 import { JiraSearchSchema } from '~/web/jira/search';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 const issues: JiraIssue[] = [
   {

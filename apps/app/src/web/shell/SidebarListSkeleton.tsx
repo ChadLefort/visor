@@ -55,16 +55,17 @@ export const SidebarListSkeleton: FC<SidebarListSkeletonProps> = ({
   <div className="sidebar-list-skeleton" {...skeleton(label)}>
     {heading && (
       // The heading as SectionToggle draws it, so the real one lands on it exactly.
-      <div className="ticket-heading">
+      <div className="ticket-heading" data-list-heading>
         <span
           className="nav-heading ticket-heading-toggle"
+          data-list-toggle
           data-expanded={(open ?? rows > 0) || undefined}
         >
           <ChevronRight size={14} className="ticket-heading-chevron" aria-hidden="true" />
           {heading}
         </span>
         {action && (
-          <div className="ticket-heading-actions">
+          <div className="ticket-heading-actions" data-list-actions>
             <span className="ticket-refresh" />
           </div>
         )}

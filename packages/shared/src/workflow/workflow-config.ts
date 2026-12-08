@@ -30,10 +30,12 @@ const InstructionsSchema = z.string().check(
   z.refine((value) => !/[^\P{Cc}\n\t]/u.test(value), 'Remove control characters.'),
 );
 
+export const WORKFLOW_NAME_LIMIT = 40;
+
 const StageNameSchema = z.string().check(
   z.trim(),
   z.minLength(1, 'Name the stage.'),
-  z.maxLength(40, 'Write up to 40 characters.'),
+  z.maxLength(WORKFLOW_NAME_LIMIT, `Write up to ${WORKFLOW_NAME_LIMIT} characters.`),
   z.refine((value) => !/\p{Cc}/u.test(value), 'Write the name on one line.'),
 );
 
@@ -344,7 +346,7 @@ export const WorkflowIdSchema = StageIdSchema;
 const WorkflowNameSchema = z.string().check(
   z.trim(),
   z.minLength(1, 'Name the workflow.'),
-  z.maxLength(40, 'Write up to 40 characters.'),
+  z.maxLength(WORKFLOW_NAME_LIMIT, `Write up to ${WORKFLOW_NAME_LIMIT} characters.`),
   z.refine((value) => !/\p{Cc}/u.test(value), 'Write the name on one line.'),
 );
 

@@ -1,7 +1,6 @@
 import { NewChatSchema, RemoveConversationSchema } from '@visor/shared/chats/chats';
 import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { sideChatContext } from '@visor/shared/chats/side-chat';
 import { messageIntent } from '@visor/shared/composer/mentions';
 import type { MentionInstance } from '@visor/shared/composer/mentions';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
@@ -14,6 +13,7 @@ import { TICKET } from '~/server/conversations/paths';
 
 import { NEW_CHAT_ERROR } from './actions';
 import type { ChatStarter } from './actions';
+import { sideChatContext } from './side-chat';
 
 export const createChatRoutes = (app: {
   createChat: ChatStarter;

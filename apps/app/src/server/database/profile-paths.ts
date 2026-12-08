@@ -33,7 +33,6 @@ export const sharedProfilePaths = (home = homeDirectory()) => {
   return {
     root,
     database: join(root, PROFILE_DATABASE),
-    settings: join(root, 'config.json'),
     credentials: join(root, 'credentials'),
     launches: join(root, 'launches'),
   };

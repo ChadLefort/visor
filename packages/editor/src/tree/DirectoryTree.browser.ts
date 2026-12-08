@@ -44,7 +44,7 @@ const codeBackend = () => {
       new ReadableStream({
         start(controller) {
           lsp = controller;
-          emit('session', 'imports');
+          emit('session', { id: 'imports', provider: 'typescript' });
         },
         cancel() {
           lsp = undefined;

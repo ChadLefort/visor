@@ -31,7 +31,7 @@ extension AppModel {
 
 private struct SitePage: View {
   @Environment(AppModel.self) private var app
-  @AppStorage(AppPreferences.siteScreen) private var screen = DesktopScreen.standard
+  @AppStorage(SiteSettings.screen) private var screen = DesktopScreen.standard
   @State private var desktop = DesktopZoom()
   let browser: SiteBrowser
   let client: VisorClient
@@ -91,7 +91,7 @@ private struct SitePage: View {
 }
 
 private struct SiteMenu: View {
-  @AppStorage(AppPreferences.siteScreen) private var screen = DesktopScreen.standard
+  @AppStorage(SiteSettings.screen) private var screen = DesktopScreen.standard
   @Bindable var browser: SiteBrowser
 
   var body: some View {

@@ -13,7 +13,7 @@ let recovering = false;
  * failed module in its module map, so importing it again fails at once; the page reloads instead,
  * once Visor serves it, trying every 30 seconds until then.
  */
-const recover = () => {
+export const recover = () => {
   if (recovering) return;
 
   recovering = true;

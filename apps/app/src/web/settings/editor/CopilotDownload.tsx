@@ -1,8 +1,7 @@
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { Download, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, ProgressBar } from 'react-aria-components';
+import { Button, Label, ProgressBar } from 'react-aria-components';
 
 import './assets/editor.css';
 

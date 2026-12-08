@@ -23,6 +23,14 @@ public struct HomeBox: Sendable, Hashable {
 public struct HomeCard: Sendable, Hashable, Identifiable {
   public enum Kind: String, CaseIterable, Sendable {
     case needs, today, todos, working, weather, clock, server, containers
+
+    struct Label: Decodable, Sendable {
+      let title: String
+      let hint: String
+    }
+
+    public var title: String { Contract.shared.homeCards[rawValue]?.title ?? rawValue }
+    public var hint: String { Contract.shared.homeCards[rawValue]?.hint ?? "" }
   }
 
   public enum Shows: String, CaseIterable, Sendable {
@@ -84,9 +92,7 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
       }
   }
 
-  public static let defaults = [
-    HomeCard(id: "needs", kind: .needs), HomeCard(id: "today", kind: .today), HomeCard(id: "todos", kind: .todos),
-  ]
+  public static let defaults = Contract.shared.home.defaults.compactMap(HomeCard.init)
 
   public static func cards(_ saved: [JSONValue]?) -> [HomeCard] {
     guard let saved else { return defaults }
@@ -102,37 +108,35 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
 /// in reading order. Customize Home edits the same boxes, so the desktop's layout follows the phone's
 /// order.
 public enum HomeGrid {
-  public static let columns = 12
-  public static let cardRows = 12
-  public static let most = 24
-  public static let rows = most * cardRows
+  struct Rules: Decodable, Sendable {
+    let columns: Int
+    let rows: Int
+    let cardRows: Int
+    let most: Int
+    let kinds: [String]
+    let shows: [String]
+    let defaults: [JSONValue]
+    let presets: [String: [String: Size]]
+    let weather: [String: [String: Size]]
+  }
+
+  public static let columns = Contract.shared.home.columns
+  public static let cardRows = Contract.shared.home.cardRows
+  public static let most = Contract.shared.home.most
+  public static let rows = Contract.shared.home.rows
 
   public enum Preset: String, CaseIterable, Sendable { case small, medium, large }
 
-  public struct Size: Sendable, Hashable {
+  public struct Size: Decodable, Sendable, Hashable {
     public let w: Int
     public let h: Int
   }
 
-  private static func sizes(_ small: (Int, Int), _ medium: (Int, Int), _ large: (Int, Int)) -> [Preset: Size] {
-    [
-      .small: Size(w: small.0, h: small.1), .medium: Size(w: medium.0, h: medium.1),
-      .large: Size(w: large.0, h: large.1),
-    ]
-  }
-
   public static func presets(_ kind: HomeCard.Kind, shows: HomeCard.Shows = .now) -> [Preset: Size] {
-    switch kind {
-    case .needs, .today, .todos, .working: sizes((4, 3), (5, 6), (6, 9))
-    case .clock: sizes((3, 2), (5, 3), (8, 4))
-    case .server, .containers: kind == .server ? sizes((4, 3), (5, 4), (6, 5)) : sizes((4, 3), (5, 4), (6, 6))
-    case .weather:
-      switch shows {
-      case .now: sizes((3, 2), (4, 3), (6, 6))
-      case .hourly: sizes((8, 3), (10, 4), (12, 5))
-      case .daily: sizes((8, 3), (10, 5), (12, 6))
-      }
-    }
+    let home = Contract.shared.home
+    let sizes = (kind == .weather ? home.weather[shows.rawValue] : home.presets[kind.rawValue]) ?? [:]
+
+    return Dictionary(uniqueKeysWithValues: sizes.compactMap { key, size in Preset(rawValue: key).map { ($0, size) } })
   }
 
   static func medium(_ card: HomeCard) -> Size { presets(card.kind, shows: card.shows)[.medium] ?? Size(w: 4, h: 6) }

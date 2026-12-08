@@ -2,8 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import type { LinkChoice } from './link-choice';

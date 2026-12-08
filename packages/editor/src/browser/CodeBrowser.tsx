@@ -5,7 +5,7 @@ import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { CodeDirectory, CodeTree } from '@visor/shared/code/code';
 import { ApiError, errorText } from '@visor/ui/api';
 import { runCommand, useCommands } from '@visor/ui/commands/registry';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { slidePanel } from '@visor/ui/controls/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Empty } from '@visor/ui/feedback/ui';
@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, ReactNode, RefObject } from 'react';
+import { Button } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { TreeResize } from '../code-view/TreeResize';
@@ -34,7 +35,7 @@ import { draftKey, useDirtyDrafts } from '../file-editor/drafts';
 import { EditorDialogs } from '../file-editor/EditorDialogs';
 import type { HistoryDirection } from '../file-editor/file-opener';
 import { setViewPreference, useViewPreference } from '../file-editor/view-preferences';
-import { gitJumpCommands } from '../git-jump';
+import { gitJumpCommands } from '../git/jump';
 import { useEditorHost } from '../host';
 import { useEditorLayout } from '../layout';
 import { OpenInEditor } from '../open-in/OpenInEditor';

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { modelMatches } from './model-search';
+import { findModel, modelMatches } from './model-search';
+import fixtures from './model-search.fixtures.json';
 
 const model = { provider: 'anthropic', id: 'claude-opus-5-5', name: 'Claude Opus 5.5 [1m]' };
 
@@ -14,4 +15,8 @@ test('matching preserves literal commands, picker terms and punctuation-free men
   expect(modelMatches(model, 'opus-5.5', 'handle')).toBe(true);
   expect(modelMatches(model, 'anthropic/claude-opus', 'handle')).toBe(true);
   expect(modelMatches(model, ' ', 'words')).toBe(true);
+});
+
+test.each(fixtures.cases)('/model finds $found for "$typed"', ({ typed, found }) => {
+  expect(findModel(fixtures.models, typed)?.id ?? null).toBe(found);
 });

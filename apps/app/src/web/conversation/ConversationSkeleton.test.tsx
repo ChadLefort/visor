@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test';
 
 import { screen } from '@testing-library/react';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { ConversationSkeleton, MessagesSkeleton } from './ConversationSkeleton';

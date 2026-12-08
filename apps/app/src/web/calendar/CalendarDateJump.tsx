@@ -1,11 +1,10 @@
 import type { CalendarDate } from '@internationalized/date';
-import { Button } from '@visor/ui/controls/controls';
 import { MonthCalendar } from '@visor/ui/forms/MonthCalendar';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, Ref } from 'react';
-import { DialogTrigger } from 'react-aria-components';
+import { Button, DialogTrigger } from 'react-aria-components';
 
 type CalendarDateJumpProps = {
   date: CalendarDate;

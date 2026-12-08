@@ -16,8 +16,8 @@ import type { PushNotice } from '@visor/shared/notifications/push';
 import { repliedWhereAsked } from '@visor/shared/types';
 import type { Ticket, TicketStatus } from '@visor/shared/types';
 
-import { machineTimeZone } from '~/server/chats/day-chats';
 import { clip } from '~/server/chats/text';
+import { machineTimeZone } from '~/server/time/local-day';
 
 const logger = getLogger(['visor', 'push', 'notices']);
 

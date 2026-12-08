@@ -1,5 +1,5 @@
 import { FrameChatSchema, FrameListeningSchema, framePath } from '@visor/shared/frame/frame';
-import type { FrameChat, FrameListening } from '@visor/shared/frame/frame';
+import type { FrameChat } from '@visor/shared/frame/frame';
 import { FrameMediaQueueSchema, FrameSensorHistorySchema } from '@visor/shared/frame/frame-devices';
 import type {
   FrameMediaQueue,
@@ -9,7 +9,7 @@ import type {
 import { FrameVacuumMapSchema } from '@visor/shared/frame/frame-vacuum';
 import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
 
-import { FrameRequestError, post, sendJson } from './api';
+import { jsonBody, requestJson, sendJson } from './api';
 import { read } from './read';
 
 // What only the dashboard asks for, kept out of `api.ts`, which the idle page loads first.
@@ -38,13 +38,7 @@ export const setTodoDone = (id: string, done: boolean) =>
 export const doNeed = (id: string, action: string) =>
   sendJson(framePath('need', { id }), { action });
 
-export const listenForChat = async (key: string): Promise<FrameListening> => {
-  const response = await post(framePath('chatListen', { key }), {});
-  const result = FrameListeningSchema.safeParse(await response.json().catch(() => undefined));
-
-  if (!result.success) throw new FrameRequestError(response.status);
-
-  return result.data;
-};
+export const listenForChat = (key: string) =>
+  requestJson(framePath('chatListen', { key }), FrameListeningSchema, jsonBody({}));
 
 export const stopListening = (key: string) => sendJson(framePath('chatStop', { key }), {});

@@ -1,24 +1,19 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/forms/form';
 import { toast } from '@visor/ui/toasts/toast';
 import { Camera, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
-import { FileTrigger, Form, Label, Text, TextField } from 'react-aria-components';
+import { Button, FileTrigger, Form, Label, Text, TextField } from 'react-aria-components';
 
-import {
-  ownerInitials,
-  useOwnerName,
-  useOwnerPhoto,
-  useRemovePhoto,
-  useRenameOwner,
-  useSavePhoto,
-} from './api';
+import { initialsOf } from '~/web/shared/initials';
+
+import { useOwnerName, useOwnerPhoto, useRemovePhoto, useRenameOwner, useSavePhoto } from './api';
 import './assets/profile.css';
 
 const PhotoField: FC = () => {
   const photo = useOwnerPhoto();
-  const initials = ownerInitials(useOwnerName());
+  const initials = initialsOf(useOwnerName());
   const save = useSavePhoto();
   const remove = useRemovePhoto();
   const busy = save.isPending || remove.isPending;

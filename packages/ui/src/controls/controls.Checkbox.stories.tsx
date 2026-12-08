@@ -8,15 +8,17 @@ import {
   Label,
 } from 'react-aria-components';
 
+import './assets/checkbox.css';
+
 const meta = {
   title: 'Controls/Checkbox',
   component: CheckboxField,
   render: (args) => (
     <CheckboxField {...args}>
-      <CheckboxButton className="settings-checkbox">
+      <CheckboxButton className="checkbox">
         {({ isIndeterminate }) => (
           <>
-            <span className="settings-check-indicator" aria-hidden="true">
+            <span className="checkbox-indicator" aria-hidden="true">
               {isIndeterminate ? <Minus size={14} /> : <Check size={14} />}
             </span>
             I have saved my changes
@@ -38,8 +40,8 @@ export const Invalid: Story = {
   render: () => (
     <div className="field">
       <CheckboxField isInvalid>
-        <CheckboxButton className="settings-checkbox">
-          <span className="settings-check-indicator" aria-hidden="true">
+        <CheckboxButton className="checkbox">
+          <span className="checkbox-indicator" aria-hidden="true">
             <Check size={14} />
           </span>
           I have saved my changes
@@ -62,8 +64,8 @@ export const Group: Story = {
         ['tests', 'Affected tests'],
       ].map(([value, label]) => (
         <CheckboxField key={value} value={value}>
-          <CheckboxButton className="settings-checkbox">
-            <span className="settings-check-indicator" aria-hidden="true">
+          <CheckboxButton className="checkbox">
+            <span className="checkbox-indicator" aria-hidden="true">
               <Check size={14} />
             </span>
             {label}

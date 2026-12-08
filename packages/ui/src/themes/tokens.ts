@@ -99,12 +99,24 @@ export const rawToken = ({ variables }: ThemeVariables, name: string) => {
   return value;
 };
 
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+const mixedColor = (palette: ThemeVariables, name: string, reference: string) => {
+  const color = colorOf(palette, reference);
+
+  if (!HEX_COLOR.test(color)) throw new Error(`Can't mix --${name}: ${reference} is ${color}`);
+
+  return color;
+};
+
 export const tokenValue = (palette: ThemeVariables, name: string): string => {
   const value = rawToken(palette, name);
   const alias = ALIAS.exec(value)?.[1];
   const mix = MIX.exec(value)?.[1];
 
   if (alias) return `{${alias}}`;
+
+  if (!mix && value.startsWith('color-mix(')) throw new Error(`Can't read --${name}: ${value}`);
 
   if (!mix) return value;
 
@@ -115,10 +127,14 @@ export const tokenValue = (palette: ThemeVariables, name: string): string => {
   const share = first.share ?? 1 - (second.share ?? 0.5);
 
   if (second.color === 'transparent') {
-    return `rgba(${channels(colorOf(palette, first.color)).join(', ')}, ${share})`;
+    return `rgba(${channels(mixedColor(palette, name, first.color)).join(', ')}, ${share})`;
   }
 
-  return mixHex(colorOf(palette, first.color), colorOf(palette, second.color), 1 - share);
+  return mixHex(
+    mixedColor(palette, name, first.color),
+    mixedColor(palette, name, second.color),
+    1 - share,
+  );
 };
 
 export const colorOf = (palette: ThemeVariables, reference: string): string => {
@@ -163,14 +179,7 @@ export const concreteTokens = (theme: Theme, defaults: Map<string, string>) => {
   const tokens: Record<string, string> = {};
 
   for (const name of palette.variables.keys()) {
-    let value: string;
-
-    try {
-      value = plainHex(drawnToken(palette, name));
-    } catch {
-      // A variable that isn't a color, like a blur or an env() inset, has nothing to draw here.
-      continue;
-    }
+    const value = plainHex(drawnToken(palette, name));
 
     if (COLOR.test(value) || SHADOW.test(value)) tokens[name] = value;
   }

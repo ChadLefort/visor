@@ -1,6 +1,6 @@
 # Backups and fresh-user trials
 
-`bun run profile` backs up Visor's data before testing a build and stashes it aside for fresh-user trials on macOS and Linux. Run it with no arguments for usage; tests live in `tooling/profile`.
+`bun run profile` backs up Visor's data before testing a build and stashes it aside for fresh-user trials on macOS and Linux. Run it with no arguments for usage; tests live in `apps/app/src/build/profile`.
 
 ## Rules it keeps
 

@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { ClockTimeSchema } from '../time/clock-time';
+
 /**
  * A pinned vacuum's upkeep and history, at `GET /api/frame/home/vacuum-upkeep/:id`, read from the
  * entities on its device. Each part is there only when the vacuum reports it: its parts from its
@@ -10,7 +12,6 @@ import * as z from 'zod/mini';
 const id = z.string().check(z.minLength(1), z.maxLength(200));
 const text = z.string().check(z.maxLength(120));
 const instant = z.string().check(z.maxLength(40));
-const clock = z.string().check(z.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/));
 
 export const FrameVacuumPartKindSchema = z.enum(['brush', 'filter', 'sensor', 'mop', 'other']);
 
@@ -42,7 +43,12 @@ export const FrameVacuumUpkeepSchema = z.object({
   dock: z.optional(z.array(FrameVacuumFactSchema).check(z.maxLength(8))),
   errors: z.optional(z.array(text).check(z.maxLength(4))),
   quiet: z.optional(
-    z.object({ id, on: z.boolean(), from: z.optional(clock), to: z.optional(clock) }),
+    z.object({
+      id,
+      on: z.boolean(),
+      from: z.optional(ClockTimeSchema),
+      to: z.optional(ClockTimeSchema),
+    }),
   ),
   volume: z.optional(
     z.object({ id, value: z.number(), min: z.number(), max: z.number(), step: z.number() }),

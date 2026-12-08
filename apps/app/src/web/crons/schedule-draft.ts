@@ -1,11 +1,6 @@
-import {
-  CalendarDateTime,
-  now,
-  parseDateTime,
-  parseTime,
-  Time,
-  toCalendarDateTime,
-} from '@internationalized/date';
+import { now, parseDateTime, parseTime, toCalendarDateTime } from '@internationalized/date';
+import type { CalendarDateTime, Time } from '@internationalized/date';
+import { CRON_DRAFT_DEFAULTS } from '@visor/shared/crons/crons';
 import type { CronSchedule } from '@visor/shared/crons/crons';
 
 export type ScheduleKind = CronSchedule['kind'];
@@ -30,24 +25,23 @@ const pad = (value: number) => String(value).padStart(2, '0');
 
 const clock = (time: Time) => `${pad(time.hour)}:${pad(time.minute)}`;
 
-const tomorrowMorning = (timeZone: string) => {
-  const today = toCalendarDateTime(now(timeZone));
+const DEFAULT_TIME = parseTime(CRON_DRAFT_DEFAULTS.time);
 
-  return new CalendarDateTime(today.year, today.month, today.day, 9).add({ days: 1 });
-};
+const tomorrowAtDefault = (timeZone: string) =>
+  toCalendarDateTime(now(timeZone), DEFAULT_TIME).add({ days: 1 });
 
 export const draftFromSchedule = (
   schedule: CronSchedule | undefined,
   timeZone: string,
 ): ScheduleDraft => {
   const draft: ScheduleDraft = {
-    kind: schedule?.kind ?? 'weekly',
-    at: tomorrowMorning(timeZone),
-    days: [1, 2, 3, 4, 5],
-    times: [timeRow(new Time(9))],
-    day: 1,
-    every: 30,
-    unit: 'minutes',
+    kind: schedule?.kind ?? CRON_DRAFT_DEFAULTS.kind,
+    at: tomorrowAtDefault(timeZone),
+    days: [...CRON_DRAFT_DEFAULTS.days],
+    times: [timeRow(DEFAULT_TIME)],
+    day: CRON_DRAFT_DEFAULTS.day,
+    every: CRON_DRAFT_DEFAULTS.every,
+    unit: CRON_DRAFT_DEFAULTS.unit,
   };
 
   switch (schedule?.kind) {

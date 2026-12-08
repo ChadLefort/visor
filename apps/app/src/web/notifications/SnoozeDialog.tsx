@@ -1,13 +1,13 @@
 import { SNOOZE_PRESETS, snoozeTime } from '@visor/shared/notifications/snooze';
 import { errorText } from '@visor/ui/api';
 import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
-import { Button, Modal } from '@visor/ui/controls/controls';
+import { Modal } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { preloadable } from '@visor/ui/preloadable';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Suspense, useState } from 'react';
 import type { FC } from 'react';
-import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Button, Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import '@visor/ui/dialogs/assets/confirm-dialog.css';
 
 import { useSnoozeConversations } from './snooze';

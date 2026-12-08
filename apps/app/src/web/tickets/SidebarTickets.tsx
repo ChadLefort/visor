@@ -4,9 +4,10 @@ import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { boardStatuses, orList } from '@visor/shared/jira/jira-panel';
 import { call, errorText } from '@visor/ui/api';
-import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Info, LoaderCircle, Play, RefreshCw } from 'lucide-react';
+import { Button } from 'react-aria-components';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { conversations } from '~/web/data/conversations';
@@ -94,7 +95,7 @@ const TicketHeading = ({
   listId,
   onToggle,
 }: TicketHeadingProps) => (
-  <div className="ticket-heading">
+  <div className="ticket-heading" data-list-heading>
     <SectionToggle
       label="Tickets"
       count={total}
@@ -102,7 +103,7 @@ const TicketHeading = ({
       controls={listId}
       onToggle={onToggle}
     />
-    <div className="ticket-heading-actions">
+    <div className="ticket-heading-actions" data-list-actions>
       <TooltipTrigger>
         <Button
           className="sidebar-toggle ticket-refresh"
@@ -218,7 +219,7 @@ export const TicketsPanel = ({
           aria-label="Tickets"
           selected={selected}
           renderEmptyState={() => (
-            <p className="sidebar-empty">{emptyListText('tickets', false, groupedTickets)}</p>
+            <p className="sidebar-empty">{emptyListText('tickets', groupedTickets)}</p>
           )}
         >
           {tickets.map((ticket) => (

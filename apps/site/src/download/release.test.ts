@@ -14,8 +14,7 @@ test('picks the file for each package, never a checksum', () => {
     'visor-desktop-0.3.0-1-x86_64.pkg.tar.zst',
   ].map(asset);
 
-  expect(pickDownloads('v0.3.0', assets)).toEqual({
-    tag: 'v0.3.0',
+  expect(pickDownloads(assets)).toEqual({
     mac: 'https://example.test/Visor-0.3.0.dmg',
     deb: 'https://example.test/visor-desktop_0.3.0_amd64.deb',
     rpm: 'https://example.test/visor-desktop-0.3.0-1.x86_64.rpm',
@@ -24,5 +23,5 @@ test('picks the file for each package, never a checksum', () => {
 });
 
 test('a package the release lacks falls back to the release page', () => {
-  expect(pickDownloads('v1.0.0', [asset('Visor-1.0.0.dmg')]).deb).toBe(LATEST_RELEASE);
+  expect(pickDownloads([asset('Visor-1.0.0.dmg')]).deb).toBe(LATEST_RELEASE);
 });

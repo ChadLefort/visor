@@ -1,17 +1,21 @@
 import { expect, test } from 'bun:test';
 
-import { permissionPattern, visorOrigin } from './origins';
+import { HOST_PERMISSIONS, permissionPattern, visorOrigin } from './origins';
 import { PopupRequestSchema, PopupResponseSchema } from './popup-protocol';
 
-test('Visor origin scope allows HTTPS and loopback HTTP only', () => {
+test('Visor origin scope allows HTTPS and loopback HTTP that Chrome can grant', () => {
   for (const origin of [
     'https://pi.example',
+    'https://visor-tower.local:8443',
     'http://localhost:3141',
-    'http://127.0.0.2:3141',
+    'http://127.0.0.1:3141',
     'http://[::1]:3141',
   ]) {
+    const pattern = permissionPattern(origin);
+
     expect(visorOrigin(origin)).toBe(origin);
     expect(PopupRequestSchema.safeParse({ action: 'discover', origin }).success).toBe(true);
+    expect(HOST_PERMISSIONS).toContain(pattern.startsWith('https://') ? 'https://*/*' : pattern);
   }
 
   for (const origin of [
@@ -24,6 +28,9 @@ test('Visor origin scope allows HTTPS and loopback HTTP only', () => {
     'https://pi.example#secret',
     'https://*.example',
     'http://localhost.evil.test',
+    'http://127.0.0.2:3141',
+    'http://visor.localhost:3141',
+    'http://visor-tower.local:3141',
   ]) {
     expect(() => visorOrigin(origin)).toThrow();
     expect(PopupRequestSchema.safeParse({ action: 'discover', origin }).success).toBe(false);

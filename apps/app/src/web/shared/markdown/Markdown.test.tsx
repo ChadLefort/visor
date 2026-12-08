@@ -165,14 +165,16 @@ it('keeps picture sources from loading images around the image policy', () => {
   }
 });
 
-it('presents persisted ADF descriptions while retaining the exact document', () => {
+it('shows a ticket description with the exact Jira document it came from', () => {
   const raw = JSON.stringify({
     type: 'doc',
     version: 1,
     content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Readable ticket' }] }],
   });
 
-  const html = renderToStaticMarkup(<TicketDescription raw={raw} />);
+  const html = renderToStaticMarkup(
+    <TicketDescription description="Readable ticket" descriptionDocument={raw} />,
+  );
 
   expect(html).toContain('<p>Readable ticket</p>');
   expect(html).toContain('Original ticket document');

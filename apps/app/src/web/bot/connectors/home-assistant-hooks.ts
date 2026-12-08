@@ -5,9 +5,11 @@ import { hc } from 'hono/client';
 import type { HomeAssistantApp } from '~/server/home-assistant/route';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 
+import { connectorKey } from './connector-hooks';
+
 const api = hc<HomeAssistantApp>('/api');
 
-const HOME_ASSISTANT_KEY = ['home-assistant'] as const;
+const HOME_ASSISTANT_KEY = connectorKey('home-assistant');
 
 export const useVoiceSetup = () => {
   const client = useQueryClient();

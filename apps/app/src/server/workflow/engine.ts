@@ -1134,6 +1134,8 @@ const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
 
     for (const pull of links.pullRequests ?? []) addPull(item, pull);
 
+    if (links.guidedReview) addPull(item, { ...links.guidedReview, guidedReview: true });
+
     if (links.unlinkPullRequest) removePull(item, links.unlinkPullRequest);
   });
 

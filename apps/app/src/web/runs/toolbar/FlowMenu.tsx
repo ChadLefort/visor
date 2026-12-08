@@ -5,12 +5,11 @@ import { hasStages } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useBottomSheetReady } from '@visor/ui/bottom-sheet/bottom-sheet-state';
-import { Button } from '@visor/ui/controls/controls';
 import { toast } from '@visor/ui/toasts/toast';
 import { ArrowLeft, CircleCheck, FolderGit2, MessagesSquare } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Menu, MenuItem, Popover, SubmenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, Popover, SubmenuTrigger, Text } from 'react-aria-components';
 
 import { canMarkDone } from '~/web/conversation-actions/menu';
 import { conversation, keyed } from '~/web/data/conversations';

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowUpRight, Check, LoaderCircle, Play } from 'lucide-react';
+import { Button } from 'react-aria-components';
 
-import { Button, CopyButton, RefreshButton } from './controls';
+import { CopyButton, RefreshButton } from './controls';
 
 const meta = {
   title: 'Controls/Button',

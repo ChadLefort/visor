@@ -1,3 +1,4 @@
+import { hunkAsPatch } from '@visor/shared/git/git';
 import type { GitFileChange, GitFileDiff, GitHunk } from '@visor/shared/git/git';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
@@ -16,13 +17,11 @@ export const PATCH = [
 
 const HUNK = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 
-type Parsed = { head: string; hunks: (GitHunk & { text: string })[]; binary: boolean };
-
-const parseHunks = (path: string, patch: string): Parsed => {
+const parseHunks = (path: string, patch: string): Omit<GitFileDiff, 'path' | 'patch'> => {
   const lines = patch.split('\n');
   const first = lines.findIndex((line) => line.startsWith('@@'));
   const head = (first < 0 ? lines : lines.slice(0, first)).join('\n');
-  const hunks: Parsed['hunks'] = [];
+  const hunks: GitHunk[] = [];
 
   for (let at = Math.max(first, 0); first >= 0 && at < lines.length;) {
     let end = at + 1;
@@ -88,11 +87,11 @@ const readFilePatch = async (git: Git, path: string, side: 'staged' | 'unstaged'
   ]);
 };
 
-const answer = (path: string, patch: string): GitFileDiff => {
-  const { hunks, binary } = parseHunks(path, patch);
-
-  return { path, patch, binary, hunks: hunks.map(({ text: _text, ...hunk }) => hunk) };
-};
+const answer = (path: string, patch: string): GitFileDiff => ({
+  path,
+  patch,
+  ...parseHunks(path, patch),
+});
 
 export const readFileDiff = async (git: Git, path: string, side: 'staged' | 'unstaged') =>
   answer(path, await readFilePatch(git, path, side));
@@ -106,7 +105,7 @@ export const hunkPatch = async (
   const { head, hunks } = parseHunks(path, await readFilePatch(git, path, side));
   const hunk = hunks.find((each) => each.id === id);
 
-  return hunk && `${head}\n${hunk.text}\n`;
+  return hunk && hunkAsPatch(head, hunk);
 };
 
 const parseNameStatus = (output: string) => {

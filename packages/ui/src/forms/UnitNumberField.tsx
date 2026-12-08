@@ -1,10 +1,10 @@
 import { Minus, Plus } from 'lucide-react';
 import { useId, useRef } from 'react';
 import type { FC, PointerEvent, ReactNode } from 'react';
-import { FieldError, Group, Label, NumberField, useLocale } from 'react-aria-components';
+import { Button, FieldError, Group, Label, NumberField, useLocale } from 'react-aria-components';
 import type { NumberFieldProps } from 'react-aria-components';
 
-import { Button, Input } from '../controls/controls';
+import { Input } from '../controls/controls';
 
 type Unit = string | { one: string; other: string };
 

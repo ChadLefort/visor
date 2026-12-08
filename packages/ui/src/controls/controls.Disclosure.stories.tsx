@@ -1,9 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ChevronRight } from 'lucide-react';
-import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
-
-import { Button } from './controls';
 
 const meta = {
   title: 'Controls/Disclosure',

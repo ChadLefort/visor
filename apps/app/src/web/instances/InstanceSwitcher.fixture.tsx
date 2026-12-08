@@ -17,7 +17,7 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '~/web/instances/assets/instances.css';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
 import { InstanceSwitcher } from './InstanceSwitcher';
 import { NavigationMenuExamples } from './NavigationMenuExamples.fixture';

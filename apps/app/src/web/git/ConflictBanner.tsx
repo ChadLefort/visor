@@ -1,7 +1,7 @@
 import type { GitAction, GitOperation } from '@visor/shared/git/git';
-import { Button } from '@visor/ui/controls/controls';
 import { Sparkles, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 const VERBS: Record<GitOperation['kind'], { verb: string; onto: string }> = {
   rebase: { verb: 'Rebasing', onto: ' onto' },

@@ -7,7 +7,8 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { Button } from '@visor/ui/controls/controls';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
@@ -19,7 +20,6 @@ import { IssuePage } from '~/web/jira/IssuePage';
 import { JiraView } from '~/web/jira/JiraView';
 import { JiraSearchSchema } from '~/web/jira/search';
 import { setVimMode } from '~/web/keys/vim-preference';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';

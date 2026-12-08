@@ -5,8 +5,9 @@ import type { ModelPickerPreferences } from '@visor/shared/models/model-preferen
 import { modelReference } from '@visor/shared/types';
 import type { ModelOption } from '@visor/shared/types';
 import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
-import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
-import { ProviderIcon, sharesProviderIcon } from '@visor/ui/marks/BrandIcons';
+import { Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
+import { sharesProviderIcon } from '@visor/ui/marks/provider-marks';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { intoResultsPane, usePickerKeys } from '@visor/ui/vim/usePickerKeys';
@@ -16,6 +17,7 @@ import type * as React from 'react';
 import { useState } from 'react';
 import {
   Autocomplete,
+  Button,
   Collection,
   GridList,
   GridListHeader,
@@ -41,7 +43,6 @@ import {
 } from './model-picker';
 import { ModelPickerAlert } from './ModelPickerAlert';
 import type { AlertIds } from './ModelPickerAlert';
-import { modelKey } from './runtime-model';
 
 const supportsAnyLevel = (model: ModelOption) => model.thinkingLevels.length > 0;
 
@@ -343,7 +344,7 @@ const ModelList: React.FC<ModelListProps> = (props) => {
           </p>
         )}
         onAction={(key) => {
-          const model = filtered.find((option) => modelKey(option) === key);
+          const model = filtered.find((option) => favoriteKey(option) === key);
 
           if (model && isSelectable(context, model)) onSelect(model);
         }}
@@ -367,7 +368,7 @@ const ModelSection: React.FC<ModelSectionProps> = ({ id, section, list }) => (
       items={section.models}
       dependencies={[list.filters.favorites, list.currentKey, list.preferences, list.marks]}
     >
-      {(model) => <ModelRow id={modelKey(model)} model={model} list={list} />}
+      {(model) => <ModelRow id={favoriteKey(model)} model={model} list={list} />}
     </Collection>
   </GridListSection>
 );

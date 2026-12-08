@@ -422,7 +422,7 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
         />
         {/* Hidden, the column would still render and refetch as the reply streams. */}
         {run.detailsColumn && run.panel.open && (
-          <div className="desktop-run-details">
+          <div className="desktop-run-details" data-run-shape="details">
             <SidebarResize side="details" />
             <RunPanel ticket={ticket} snapshot={snapshot.data} dashboard={dashboard} />
           </div>

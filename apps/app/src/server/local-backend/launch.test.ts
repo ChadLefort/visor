@@ -91,8 +91,8 @@ test('waits for the winning verified owner and preserves paths with spaces', asy
 
   expect(
     await ensureBackend(options, {
-      connect: async ({ database }) => {
-        expect(database).toBe(join(options.root, 'state.sqlite'));
+      connect: async ({ root }) => {
+        expect(root).toBe(options.root);
         attempts += 1;
 
         return attempts >= 3 ? client : undefined;

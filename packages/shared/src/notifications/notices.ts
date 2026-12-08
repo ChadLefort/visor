@@ -109,8 +109,9 @@ export const taskNoticeIds = (tickets: readonly TicketState[], now = Date.now())
 // oxlint-disable-next-line visor/comments
 // A backslash reads as a slash in a URL, so "/\\host" would leave Visor like "//host" does. A Rex
 // pane has no page; Rex itself tells the owner about it.
-export const isNoticePath = (path: string) =>
-  /^\/(?![/\\])[^\s\\]*$/.test(path) && !isRexNoticePath(path);
+export const NOTICE_PATH = /^\/(?![/\\])[^\s\\]*$/;
+
+export const isNoticePath = (path: string) => NOTICE_PATH.test(path) && !isRexNoticePath(path);
 
 export const notificationUrl = (target: NotificationTarget) =>
   `/development/${encodeURIComponent(target.ticket)}`;

@@ -2,6 +2,7 @@ import { DashboardSchema } from '@visor/shared/home/dashboard';
 import type { Page } from 'playwright';
 import * as z from 'zod/mini';
 
+import { THEME_SHOTS } from '../src/features/theme-shots';
 import { visible } from './shot';
 import type { Demo, Shot } from './shot';
 
@@ -10,7 +11,7 @@ const media = (name: string) => `media/${name}.webp`;
 const worktree = (repository: string, branch: string) =>
   repository.replace(/\/development\/test-chambers$/, `/worktrees/${branch}`);
 
-const THEMES = ['tokyo-night', 'github-light', 'dracula', 'catppuccin-latte', 'one-dark'];
+const THEMES = [...THEME_SHOTS.filter((theme) => theme !== 'one-dark'), 'one-dark'];
 
 const applyTheme = async (page: Page, theme: string) => {
   await page.evaluate(async (id) => {

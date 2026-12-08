@@ -1,13 +1,12 @@
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
 import { repositoryName } from '@visor/shared/projects/project-groups';
-import { Button } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';
 import { FileCode, FolderGit2, Pencil, Play, Shield } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
+import { Button, SwitchButton, SwitchField } from 'react-aria-components';
 
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { plainText } from '~/web/shared/plain-text';

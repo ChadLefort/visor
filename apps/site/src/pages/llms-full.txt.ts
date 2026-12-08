@@ -1,10 +1,3 @@
-import { join } from 'node:path';
+import { llmsFull, llmsRoute } from '../agents/llms';
 
-import type { APIRoute } from 'astro';
-
-import { llmsFull } from '../agents/llms';
-
-export const GET: APIRoute = async () =>
-  new Response(llmsFull(await Bun.file(join(process.cwd(), '../../README.md')).text()), {
-    headers: { 'content-type': 'text/plain; charset=utf-8' },
-  });
+export const GET = llmsRoute(llmsFull);

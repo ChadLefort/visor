@@ -1,12 +1,11 @@
 import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
-import { Button } from '@visor/ui/controls/controls';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField, Form } from 'react-aria-components';
+import { Button, CheckboxButton, CheckboxField, Form } from 'react-aria-components';
 
 import { TextBones } from '../SettingsBones';
-import '../assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 
 type LocalTrustSettingsProps = {
   metadata: AuthenticationMetadata | null;
@@ -80,8 +79,8 @@ export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
         <LocalTrustNotices metadata={metadata} reading={reading} connected={connected} />
         <div className="settings-action-row">
           <CheckboxField isSelected={confirmed} onChange={setConfirmed} isDisabled={disabled}>
-            <CheckboxButton className="settings-checkbox">
-              <span className="settings-check-indicator" aria-hidden="true">
+            <CheckboxButton className="checkbox">
+              <span className="checkbox-indicator" aria-hidden="true">
                 ✓
               </span>
               I understand local app sessions will be signed out.

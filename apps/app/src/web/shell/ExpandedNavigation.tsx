@@ -2,7 +2,7 @@
 import { createContext, use, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, FC, SetStateAction } from 'react';
 
-import { useFrameButtons } from '~/web/commands/useDesktopMenu';
+import { useFrameButtons } from './useDesktopFrame';
 
 import './assets/expanded-navigation.css';
 

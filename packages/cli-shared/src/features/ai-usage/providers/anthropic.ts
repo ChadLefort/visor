@@ -6,11 +6,7 @@ import type {
 import { z } from 'zod';
 
 import { accountNameOf, claudeCodeAccountName } from '../auth/account-name';
-import {
-  getClaudeKeychainToken,
-  readClaudeCodeFileToken,
-  refreshClaudeKeychainToken,
-} from '../auth/anthropic';
+import { getClaudeKeychainToken, readClaudeCodeFileToken } from '../auth/anthropic';
 import {
   isAnthropicUsageFresh,
   readAnthropicUsageCache,
@@ -282,13 +278,6 @@ export const fetchAnthropicUsage = async (
 
 const INVALID_OAUTH_TOKEN_ERROR = 'OAuth token expired or invalid';
 
-type AuthenticatedUsage = {
-  token: string;
-  result: ProviderResult;
-};
-
-const isExpired = (credentials: { expiresAt: number }) => Date.now() >= credentials.expiresAt;
-
 const anthropicAccountName = async (token: string, options: UsageRequestOptions = {}) => {
   try {
     const response = await anthropicGet(token, 'profile', options);
@@ -339,36 +328,6 @@ const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<Provider
   if (result.errorMessage === INVALID_OAUTH_TOKEN_ERROR) return piSignInRequired();
 
   return accountName ? { ...result, accountName } : result;
-};
-
-const fetchClaudeKeychainUsage = async (): Promise<AuthenticatedUsage | null> => {
-  let credentials: KeychainCredentials | null = await getClaudeKeychainToken();
-
-  if (!credentials) return null;
-
-  let attemptedRefresh = false;
-
-  if (isExpired(credentials) && credentials.refreshToken) {
-    attemptedRefresh = true;
-    credentials = (await refreshClaudeKeychainToken()) ?? credentials;
-  }
-
-  let result = await fetchAnthropicUsage(credentials.accessToken);
-
-  if (
-    result.errorMessage === INVALID_OAUTH_TOKEN_ERROR &&
-    !attemptedRefresh &&
-    credentials.refreshToken
-  ) {
-    const refreshed = await refreshClaudeKeychainToken();
-
-    if (refreshed) {
-      credentials = refreshed;
-      result = await fetchAnthropicUsage(credentials.accessToken);
-    }
-  }
-
-  return { token: credentials.accessToken, result };
 };
 
 const claudeCodeSignInRequired = (): ProviderResult => ({
@@ -452,11 +411,15 @@ const fetchClaudeCodeUsage = async (): Promise<ProviderResult> => {
   const claudeCode = STATIC_USAGE_PROVIDERS['claude-code'];
   const file = readClaudeCodeFileToken();
 
-  const usage = file
-    ? { result: await fetchClaudeCodeFileUsage(file) }
-    : await fetchClaudeKeychainUsage();
+  if (file) return named({ ...(await fetchClaudeCodeFileUsage(file)), ...claudeCode });
 
-  return usage ? named({ ...usage.result, ...claudeCode }) : createNotConfiguredResult(claudeCode);
+  // oxlint-disable-next-line visor/comments -- Claude Code owns refreshing its Keychain token
+  // Only Claude Code refreshes its Keychain login, so this reads it as it is.
+  const keychain = await getClaudeKeychainToken();
+
+  return keychain
+    ? named({ ...(await fetchAnthropicUsage(keychain.accessToken)), ...claudeCode })
+    : createNotConfiguredResult(claudeCode);
 };
 
 const fetchPiOnlyUsage = async (options: UsageRequestOptions): Promise<ProviderResult> =>

@@ -57,7 +57,7 @@ describe('buildFrameCalendar', () => {
           createdAt: '2026-12-01T00:00:00.000Z',
           updatedAt: '2026-12-01T00:00:00.000Z',
           title: 'Overnight deploy',
-          body: '<p>Join https://meet.example.com/secret passcode: 123456</p>',
+          body: 'Join https://meet.example.com/secret passcode: 123456',
           location: 'Server room',
           reminder: '30m',
           time: {
@@ -98,7 +98,7 @@ describe('buildFrameCalendar', () => {
           calendar: { id: 'fam@group.calendar.google.com', name: 'Family' },
           title: 'Dentist',
           location: '12 Main St',
-          description: 'Bring card',
+          description: '<p>Bring <b>card</b> &amp; ID</p>',
           time: {
             kind: 'timed',
             start: '2026-12-04T18:00:00.000Z',
@@ -217,6 +217,7 @@ describe('buildFrameCalendar', () => {
     ]);
     expect(overnight[0]?.notes).toBe('Join meet.example.com link passcode hidden');
     expect(overnight[0]?.reminder).toBe('30m');
+    expect(result.items.find((item) => item.title === 'Dentist')?.notes).toBe('Bring card & ID');
 
     const standup = result.items.find((item) => item.title === 'Default reminder standup');
 

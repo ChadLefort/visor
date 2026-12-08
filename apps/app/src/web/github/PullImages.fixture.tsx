@@ -9,7 +9,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
 import '~/web/panels/assets/panels.css';
-import { Button } from '@visor/ui/controls/controls';
+import { Button } from 'react-aria-components';
 
 import { PullDescription } from './PullDescription';
 import { ThreadComments } from './PullFiles';

@@ -4,7 +4,7 @@ import { backendCaughtUp } from '@visor/testing/browser/browser.fixture';
 import { expect, line, status, test } from './file-editor-page.fixture';
 
 const autosaving = (page: Page, mode: string) =>
-  page.evaluate(`window.setAutosaveMode(${JSON.stringify(mode)})`);
+  page.evaluate(`window.editorSettings.setState({ autosave: ${JSON.stringify(mode)} })`);
 
 const leaveWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
 

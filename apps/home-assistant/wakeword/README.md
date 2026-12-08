@@ -87,12 +87,13 @@ The fastest way to train `hey_visor` ("Hey Visor"), `ok_visor` ("OK Visor"), and
 3. Run Cells 1–6 in order. The shared 13 GB datasets download once and cache on Google Drive under `MyDrive/visor-wakeword/cache/`. Each target builds its spectrogram mmaps (~60–70 GB) on Colab's fast local `/content` SSD, syncs checkpoints and final exports (`<target>.tflite`, `<target>.json`, `<target>_evaluation.json`) to `MyDrive/visor-wakeword/export/`, and cleans up its temporary SSD files before moving to the next target. Expect ~30–60 minutes per wake word on a T4 or L4 GPU (`SKIP_EXPORTED = True` resumes cleanly if Colab disconnects between targets).
 4. Cell 6 prints a side-by-side sensitivity/recall/arena comparison, prints the ESPHome `micro_wake_word` YAML snippet for loading all trained models together, and downloads all exported files. Copy the `.tflite` and `.json` files back into `apps/home-assistant/wakeword/`.
 
-The `colab` profile (`WAKEWORD_PROFILE=colab` / `--profile colab` + `training_parameters_colab.yaml`) improves on the original local recipe in four ways:
+Both profiles train on the same data choices, read from `targets.py` and `generate.py`:
 
-- **Pause variants:** 8 target phrasings in `generate.py` (`"hey visor"`, `"hey visor."`, `"hey visor!"`, `"hey visor?"`, `"hey, visor"`, `"hey, visor."`, `"hey, visor!"`, `"hey... visor"`) so 50% of positives include natural pause cadence (up from 20%).
-- **Hard negatives:** expands `NEAR_MISS_TRAIN` with close phonetic confusers (`"hey ivan"`, `"hey diver"`, `"hey driver"`, `"hey fiver"`, `"hey buyer"`, `"hey cider"`, `"hey spider"`, `"hey glider"`, `"hey rider"`, `"hey tiger"`, `"hey fiber"`, `"hey viber"`, `"hey vito"`, `"advisors"`, `"hey advisory"`, `"revised"`, `"revise her"`, `"devised"`, `"devise her"`, `"televisor"`, `"improviser"`, `"eyeliner"`, `"hi visor"`, `"hey my sir"`, etc.) while preserving the 18 benchmark phrases and adding 6 brand-new unseen confusers to `NEAR_MISS_TEST`.
-- **Broader multi-speaker Piper voices:** adds `en_US-arctic-medium` (18 speakers) alongside `en_GB-vctk-medium` (109) and `en_US-l2arctic-medium` (24) for 151 training speakers, leaving 23 unseen English Piper voices for evaluation.
-- **GPU scale and decaying schedule:** synthesizes 60,000 LibriTTS-R positives, 36,000 LibriTTS-R near misses, 12,000 Piper positives, and 8,000 Piper near misses (`batch_size=64`), then trains 24,000 steps across three stages (`[12000, 8000, 4000]`, validating every 2,000 steps) with decaying learning rates (`[0.001, 0.0005, 0.0002]`), stepped negative class weights (`[20, 20, 25]`), and stronger sampling weights on multi-speaker Piper and hard near misses.
+- **Pause variants:** each target has 8 phrasings. Half of `hey_visor`'s (`"hey, visor"`, `"hey, visor."`, `"hey, visor!"`, `"hey... visor"`) carry a natural pause cadence.
+- **Hard negatives:** each target's `near_miss_train` tuple in `targets.py` (`HEY_VISOR_NEAR_MISS_TRAIN` has 83 phrases) includes close phonetic confusers like `"hey ivan"`, `"hey diver"`, `"advisors"`, `"televisor"` and `"hi visor"`. Its `near_miss_test` tuple holds 24 benchmark phrases, some never trained on.
+- **Multi-speaker Piper voices:** `en_GB-vctk-medium` (109 speakers), `en_US-l2arctic-medium` (24) and `en_US-arctic-medium` (18) give 151 training speakers, leaving 23 unseen English Piper voices for evaluation.
+
+The `colab` profile (`WAKEWORD_PROFILE=colab` / `--profile colab` + `training_parameters_colab.yaml`) differs in scale and training schedule: it synthesizes 60,000 LibriTTS-R positives, 36,000 LibriTTS-R near misses, 12,000 Piper positives, and 8,000 Piper near misses (`batch_size=64`), then trains 24,000 steps across three stages (`[12000, 8000, 4000]`, validating every 2,000 steps) with decaying learning rates (`[0.001, 0.0005, 0.0002]`), stepped negative class weights (`[20, 20, 25]`), and stronger sampling weights on multi-speaker Piper and hard near misses.
 
 ### Train locally (Apple Silicon)
 
@@ -117,7 +118,7 @@ $root/venv-mww/bin/python -I evaluate.py $root \
 The recipe follows microWakeWord's `basic_training_notebook.ipynb` with six changes:
 
 - **Updated dependencies.** Uses 4 AudioSet Parquet parts (replacing the removed `bal_train09.tar`), PyPI `pymicro-features` 2.0.2 macOS wheels, and pinned TensorFlow/TensorBoard versions.
-- **Expanded data.** Generates 40,000 shuffled positives (vs. 1,000 sequential pairs), 8,000 Piper VCTK/L2-ARCTIC clips (133 accented speakers), and 24,000 negative near misses across 55 phrases in `generate.py`.
+- **Expanded data.** Generates 40,000 shuffled positives (vs. 1,000 sequential pairs), 8,000 clips from the three multi-speaker Piper voices, and 24,000 near-miss negatives (20,000 from the generator, 4,000 from Piper) across each target's `near_miss_train` phrases in `targets.py`.
 - **SpecAugment.** Enables two time and two frequency masks up to width 5.
 - **Training and selection.** Trains 30,000 steps (vs. 10,000) and picks the best recall under 0.5 false accepts/hour on ambient validation audio.
 - **Unseen evaluation.** Holds out 10% of reverb and noise clips and evaluates unseen voices through the streaming path in `evaluate.py`.

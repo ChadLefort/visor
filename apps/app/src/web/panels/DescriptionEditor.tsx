@@ -1,10 +1,9 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
-import { Button } from '@visor/ui/controls/controls';
 import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
 import { toast } from '@visor/ui/toasts/toast';
 import type { ComponentProps, FC } from 'react';
-import { Form } from 'react-aria-components';
+import { Button, Form } from 'react-aria-components';
 
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';

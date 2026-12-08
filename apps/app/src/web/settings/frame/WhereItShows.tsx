@@ -7,7 +7,7 @@ import type {
   FrameSetupCreated,
 } from '@visor/shared/frame/frame';
 import { errorText } from '@visor/ui/api';
-import { Button, Input, Modal } from '@visor/ui/controls/controls';
+import { Input, Modal } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { displayTime } from '@visor/ui/display-time';
@@ -16,6 +16,7 @@ import { ChevronRight, Copy, Ellipsis, Globe, Mic, Monitor, Pencil } from 'lucid
 import { Fragment, useState } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   Dialog,
   Heading,
   Menu,

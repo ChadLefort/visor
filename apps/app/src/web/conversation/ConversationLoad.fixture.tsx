@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { Keybindings } from '@visor/shared/navigation/keybindings';
@@ -22,7 +23,6 @@ import { CommandPalette } from '~/web/commands/CommandPalette';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
 import { issueOptions } from '~/web/jira/queries';
 import { setVimMode } from '~/web/keys/vim-preference';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';

@@ -4,11 +4,10 @@ import type { ModelChoice, ThinkingLevel, Ticket } from '@visor/shared/types';
 import { SPLIT_THINKING_LEVEL } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
-import { Button } from '@visor/ui/controls/controls';
 import { ResponsiveSelectPopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Brain, ChevronDown, FolderGit2, Workflow } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
-import { ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components';
+import { Button, ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';

@@ -1,7 +1,6 @@
 import { realpath } from 'node:fs/promises';
-import { join } from 'node:path';
 
-import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import { BACKEND_PORT } from '@visor/shared/network';
 import * as z from 'zod/mini';
 
 import { readEditorPreferences, writeEditorPreferences } from '../src/desktop/editor-preferences';
@@ -10,7 +9,6 @@ import { readDesktopInstances } from '../src/desktop/instances';
 import { readLaunchColors, writeLaunchColors } from '../src/desktop/launch-colors';
 import { ownedOrigin } from '../src/desktop/navigation';
 import { readWindowLook, writeWindowLook } from '../src/desktop/window-look';
-import { BACKEND_PORT } from '../src/lib/ports.server';
 import { connectBackend } from '../src/server/local-backend/control';
 import type { BackendClient } from '../src/server/local-backend/control';
 import { readMachineSettings } from '../src/server/settings/machine-settings';
@@ -37,11 +35,7 @@ const configuredOrigin = async (root: string) => {
 const runningBackend = async (root: string) => {
   const canonical = await realpath(root).catch(() => undefined);
 
-  return canonical
-    ? connectBackend({ root: canonical, database: join(canonical, PROFILE_DATABASE) }).catch(
-        () => undefined,
-      )
-    : undefined;
+  return canonical ? connectBackend({ root: canonical }).catch(() => undefined) : undefined;
 };
 
 export const prepareDesktopWindow = async (

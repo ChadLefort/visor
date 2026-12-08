@@ -4,13 +4,8 @@ import { join } from 'node:path';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
 import { capture } from '../src/server/processes/capture';
+import { AGENT_DESKTOP } from './agent-desktop-pin';
 import { sha256 } from './runtime-integrity';
-
-// The npm postinstall also rewrites global bins, so staging uses the upstream archive instead.
-const AGENT_DESKTOP = {
-  version: '0.10.1',
-  sha256: '3f1c9fbc5d31d96881bed0e741360cac5bbd2ae2c1add08643a05cfb3429244b',
-};
 
 type Download = (url: string, init?: RequestInit) => Promise<Response>;
 

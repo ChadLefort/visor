@@ -22,13 +22,13 @@ import '@visor/ui/assets/styles/components.css';
 
 import type { GithubPull } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button } from '@visor/ui/controls/controls';
 import { setKeybindings } from '@visor/ui/keys/keymap';
+import { Button } from 'react-aria-components';
 
 import { setVimMode } from '~/web/keys/vim-preference';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 import { VimKeys } from '~/web/vim/VimKeys.fixture';
 

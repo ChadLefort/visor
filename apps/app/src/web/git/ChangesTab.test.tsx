@@ -5,8 +5,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { GitAction, GitStatus } from '@visor/shared/git/git';
 import { renderComponent } from '@visor/testing/render.fixture';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
-import { Button } from '@visor/ui/controls/controls';
 import { COLLECTION } from '@visor/ui/vim/dom';
+import { Button } from 'react-aria-components';
 
 import { bulkChangeMenu, changeMenu } from './change-menu';
 import { changesLayout } from './changes-layout';

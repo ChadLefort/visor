@@ -1,9 +1,9 @@
 import { PROXY_DASHBOARD_HOST, proxyRouteService } from '@visor/shared/cli/managed-services';
+import { BACKEND_PORT, DEMO_PORT } from '@visor/shared/network';
 import { isVisorPage, VISOR_TITLE } from '@visor/shared/sites/sites';
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import * as z from 'zod/mini';
 
-import { BACKEND_PORT, DEMO_PORT } from '~/lib/ports.server';
 import { fetchPageIcon } from '~/server/images/remote-image';
 import { capture } from '~/server/processes/capture';
 import { BOOTSTRAP_PORT } from '~/server/sharing/bootstrap';

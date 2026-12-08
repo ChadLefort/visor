@@ -3,10 +3,10 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import { QueryObserver } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { planningOptions } from '~/web/planning/queries';
 
 import { PROGRESS_KEY } from './progress-cache';

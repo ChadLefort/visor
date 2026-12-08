@@ -43,7 +43,7 @@ const fixture = async () => {
     return lines.join('\n');
   };
 
-  return { root, database, tokens, cli };
+  return { root, tokens, cli };
 };
 
 it("lets a client in over the owner's control socket, shows its token once, and takes it out again", async () => {
@@ -91,8 +91,8 @@ it('says why it made or revoked nothing', async () => {
 });
 
 it('refuses a client the control socket was sent with no name worth keeping', async () => {
-  const { root, database } = await fixture();
-  const client = await connectBackend({ root, database });
+  const { root } = await fixture();
+  const client = await connectBackend({ root });
 
   await expect(client?.createMcpClient({ name: ' ', tier: 'act' })).rejects.toThrow(
     'Name the client',

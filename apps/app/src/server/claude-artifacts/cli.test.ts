@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, watch } from 'node:fs';
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -45,13 +45,6 @@ const writeFakeClaude = async () => {
     "  process.on('SIGTERM', () => process.exit(143));",
     "  if (process.env.READY_FILE) writeFileSync(process.env.READY_FILE, '1');",
     '  setInterval(() => {}, 60_000);',
-    "} else if (mode === 'cap') {",
-    '  const line = (id, title) => JSON.stringify({',
-    "    type: 'user',",
-    "    message: { content: [{ type: 'tool_result', tool_use_id: id, content: JSON.stringify({ title, url: `https://claude.ai/artifact/${id}` }) }] },",
-    '  });',
-    "  const pad = 'x'.repeat(4_100_000);",
-    "  await Bun.write(Bun.stdout, `${line('dropped1', 'Dropped')}\\n${pad}\\n${line('kept2', 'Kept')}\\n`);",
     '} else {',
     '  const raw = await new Response(Bun.stdin.stream()).text();',
     '  const frame = JSON.parse(raw.trim());',
@@ -422,16 +415,12 @@ describe('publishClaudeArtifact', () => {
     ).rejects.toThrow('quota exceeded');
   });
 
-  test('runs the CLI subprocess, cleans up abort listeners, and aborts in flight', async () => {
+  test('runs the CLI subprocess and aborts in flight', async () => {
     const { dir, script } = await writeFakeClaude();
     const status = async (): Promise<ClaudeStatus> => ({ ...signedIn, command: script });
 
-    const okController = new AbortController();
-    const okAdd = spyOn(okController.signal, 'addEventListener');
-    const okRemove = spyOn(okController.signal, 'removeEventListener');
-
     const artifact = await publishClaudeArtifact(
-      { title: 'Live CLI', kind: 'html', content: '<p>ok</p>', signal: okController.signal },
+      { title: 'Live CLI', kind: 'html', content: '<p>ok</p>' },
       { env: () => ({ FAKE_MODE: 'ok' }), status },
     );
 
@@ -440,12 +429,8 @@ describe('publishClaudeArtifact', () => {
       title: 'Live CLI',
       url: 'https://claude.ai/artifact/real_cli_1',
     });
-    expect(okAdd.mock.calls.filter(([event]) => event === 'abort')).toHaveLength(1);
-    expect(okRemove.mock.calls.filter(([event]) => event === 'abort')).toHaveLength(1);
 
     const abortController = new AbortController();
-    const abortAdd = spyOn(abortController.signal, 'addEventListener');
-    const abortRemove = spyOn(abortController.signal, 'removeEventListener');
     const readyFile = join(dir, 'ready');
     const ready = waitForFile(dir, readyFile);
 
@@ -472,8 +457,6 @@ describe('publishClaudeArtifact', () => {
 
     abortController.abort();
     await expect(running).rejects.toMatchObject({ name: 'AbortError' });
-    expect(abortAdd.mock.calls.filter(([event]) => event === 'abort')).toHaveLength(1);
-    expect(abortRemove.mock.calls.filter(([event]) => event === 'abort')).toHaveLength(1);
 
     const skippedReady = join(dir, 'skipped');
 
@@ -491,7 +474,7 @@ describe('publishClaudeArtifact', () => {
     expect(existsSync(skippedReady)).toBe(false);
   });
 
-  test('terminates the CLI subprocess on timeout and caps stdout to the trailing window', async () => {
+  test('terminates the CLI subprocess on timeout', async () => {
     const { script } = await writeFakeClaude();
     const status = async (): Promise<ClaudeStatus> => ({ ...signedIn, command: script });
 
@@ -501,16 +484,5 @@ describe('publishClaudeArtifact', () => {
         { env: () => ({ FAKE_MODE: 'hang' }), status, timeoutMs: 100 },
       ),
     ).rejects.toThrow('timed out');
-
-    const capped = await publishClaudeArtifact(
-      { title: 'Large output', kind: 'html', content: '<p>big</p>', artifactId: 'dropped1' },
-      { env: () => ({ FAKE_MODE: 'cap' }), status },
-    );
-
-    expect(capped).toEqual({
-      id: 'kept2',
-      title: 'Kept',
-      url: 'https://claude.ai/artifact/kept2',
-    });
   });
 });

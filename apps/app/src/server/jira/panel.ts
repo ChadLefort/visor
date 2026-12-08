@@ -2,13 +2,6 @@ import { RASTER_IMAGE_TYPES } from '@visor/shared/images/local-images';
 import { JIRA_ATTACHMENT_ID, jiraImages } from '@visor/shared/jira/jira-attachments';
 import { jiraLinkSuggestionsJql } from '@visor/shared/jira/jira-boards';
 import {
-  jiraName,
-  jiraPerson,
-  jiraStatusCategory,
-  parseJiraIssue,
-  parseJiraIssueDetail,
-} from '@visor/shared/jira/jira-issues';
-import {
   isStartableJiraIssue,
   JIRA_KEY,
   jiraBoardJql,
@@ -34,6 +27,13 @@ import { readImageResponse } from '~/server/images/remote-image';
 
 import { markdownToAdf } from './adf';
 import { descriptionEdit, descriptionMedia } from './description';
+import {
+  jiraName,
+  jiraPerson,
+  jiraStatusCategory,
+  parseJiraIssue,
+  parseJiraIssueDetail,
+} from './issues';
 import { JIRA_PAGE_LIMIT, JIRA_READ_FAILED, JiraReadFailure, parseJiraIssueRecord } from './jira';
 import { createIssueReconciler } from './reconcile';
 

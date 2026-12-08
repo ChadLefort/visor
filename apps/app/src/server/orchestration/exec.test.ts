@@ -4,9 +4,9 @@ import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link/link';
-import { EXEC_KEEP_MS } from '@visor/shared/link/linked-runs';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { EXEC_KEEP_MS } from './linked-runs';
 import {
   closePeers,
   context,

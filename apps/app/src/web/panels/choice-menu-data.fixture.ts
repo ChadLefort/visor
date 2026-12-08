@@ -4,9 +4,8 @@ import type {
   GithubReviewer,
   GithubReviewerChange,
 } from '@visor/shared/github/github';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
-
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 
 export const issue: JiraIssueDetail = {
   key: 'PROJ-42',

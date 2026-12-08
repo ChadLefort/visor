@@ -3,8 +3,8 @@ import { userInfo } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import { BACKEND_PORT } from '@visor/shared/network';
 
-import { BACKEND_PORT } from '~/lib/ports.server';
 import { hashKey } from '~/server/auth/key-hash';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { privateFilePath, privateStat } from '~/server/files/private-files';

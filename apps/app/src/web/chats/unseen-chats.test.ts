@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
+
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 import { unseenChats } from './unseen-chats';
 

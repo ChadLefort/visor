@@ -40,13 +40,16 @@ const keyOf = (secret: string) =>
     'verify',
   ]);
 
-const mac = async (secret: string, ...parts: Uint8Array[]) =>
+export const mac = async (secret: string, ...parts: Uint8Array[]) =>
   new Uint8Array(await crypto.subtle.sign('HMAC', await keyOf(secret), joined(...parts)));
 
 // Web Crypto verifies only a whole HMAC, and a challenge carries half of one.
-const sameBytes = (left: Uint8Array, right: Uint8Array) =>
+export const sameBytes = (left: Uint8Array, right: Uint8Array) =>
   left.length === right.length &&
   left.reduce((difference, byte, index) => difference | (byte ^ (right[index] ?? 0)), 0) === 0;
+
+export const sha256 = async (bytes: Uint8Array<ArrayBuffer>) =>
+  new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 
 const challengeMac = async (secret: string, stamp: Uint8Array, random: Uint8Array) =>
   (await mac(secret, encoder.encode('challenge'), stamp, random)).subarray(0, 16);

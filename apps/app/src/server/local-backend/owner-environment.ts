@@ -5,8 +5,13 @@ import { lstat, realpath } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { finished } from 'node:stream/promises';
 
-import { SHELL_PROBLEMS } from '@visor/shared/background';
+import {
+  SHELL_PROBLEMS,
+  SHELL_READ_MAX_BYTES,
+  SHELL_READ_TIMEOUT_MS,
+} from '@visor/shared/background';
 import type { ShellProblem } from '@visor/shared/background';
+import { accountLookupCommand, parseAccount } from '@visor/shared/profile/os-account.node';
 
 import { expandHome } from '~/server/files/paths';
 import { capture } from '~/server/processes/capture';
@@ -27,28 +32,6 @@ export type OwnerAccount = { username: string; home: string; shell?: string };
 
 const ACCOUNT_NAME = /^[^\s:/\p{Cc}]{1,256}$/u;
 
-const parseAccount = (platform: 'darwin' | 'linux', stdout: string, uid: number) => {
-  const lines = stdout.trim().split('\n');
-
-  if (platform === 'linux') {
-    const fields = lines[0]?.split(':');
-
-    return lines.length === 1 && fields?.length === 7 && fields[2] === String(uid)
-      ? { username: fields[0], home: fields[5], shell: fields[6] }
-      : undefined;
-  }
-
-  const field = (name: string) => {
-    const found = lines.filter((line) => line.startsWith(`${name}: `));
-
-    return found.length === 1 ? found[0]?.slice(name.length + 2) : undefined;
-  };
-
-  return field('uid') === String(uid)
-    ? { username: field('name'), home: field('dir'), shell: field('shell') }
-    : undefined;
-};
-
 /**
  * The owner's account from the OS directory rather than the environment: Bun's `userInfo()`
  * reads `$USER` and answers "unknown" without it, as when the Mac app starts the backend.
@@ -64,12 +47,11 @@ export const resolveOwnerAccount = async (): Promise<OwnerAccount> => {
     throw new Error('OS account lookup is unsupported.');
   }
 
-  const { ok, stdout } = await capture(
-    platform === 'darwin'
-      ? ['/usr/bin/dscacheutil', '-q', 'user', '-a', 'uid', String(uid)]
-      : ['/usr/bin/getent', 'passwd', String(uid)],
-    { maxBuffer: 16_384, timeout: 5000, env: { LC_ALL: 'C' } },
-  );
+  const { ok, stdout } = await capture(accountLookupCommand(platform, uid), {
+    maxBuffer: 16_384,
+    timeout: 5000,
+    env: { LC_ALL: 'C' },
+  });
 
   if (!ok) throw new Error('OS account lookup failed.');
 
@@ -175,7 +157,7 @@ const watchEnvironmentShell = (
     reject(failure(problem));
   };
 
-  const timer = setTimeout(() => stop('timed out'), options.timeoutMs ?? 15_000);
+  const timer = setTimeout(() => stop('timed out'), options.timeoutMs ?? SHELL_READ_TIMEOUT_MS);
   const output = child.stdio[3];
 
   if (!output || !('on' in output)) {
@@ -188,7 +170,7 @@ const watchEnvironmentShell = (
   output.on('data', (chunk: Buffer) => {
     size += chunk.length;
 
-    if (size > (options.maxBytes ?? 1024 * 1024)) stop('too large');
+    if (size > (options.maxBytes ?? SHELL_READ_MAX_BYTES)) stop('too large');
     else chunks.push(chunk);
   });
   // Bun can say the shell closed before the last of descriptor 3 arrives, so this waits for both.

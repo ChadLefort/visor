@@ -4,10 +4,10 @@ import { expect, it } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import type { Cron } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 
 import { useDashboard } from '~/web/data/dashboard';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CronCard } from './CronCard';

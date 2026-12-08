@@ -8,10 +8,10 @@ import type { LogRecord } from '@logtape/logtape';
 import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/shared/frame/frame';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { encodePng, paint } from '~/server/images/png.fixture';
 
 import { applyImmichUpdate, parseImmichUpdate } from './config';
 import { createPhotoCache, PHOTO_CACHE_CONTROL, photoTag } from './photos';
-import { encodePng, paint } from './png.fixture';
 import { openImmich } from './service';
 
 const KEY = 'k'.repeat(43);

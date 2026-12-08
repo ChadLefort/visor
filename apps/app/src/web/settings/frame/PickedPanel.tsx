@@ -7,12 +7,11 @@ import type {
   FrameScreen,
 } from '@visor/shared/frame/frame';
 import { entityDomain, tabCards } from '@visor/shared/frame/frame-layout';
-import { Button } from '@visor/ui/controls/controls';
 import { Check, ChevronDown, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
 import {
-  Button as AriaButton,
+  Button,
   CheckboxButton,
   CheckboxField,
   Label,
@@ -44,7 +43,7 @@ import { LookSlider, NameField, StepsField } from './PanelFields';
 import { RoomIcons } from './RoomIcons';
 import { Segmented } from './Segmented';
 
-import '../assets/checkbox.css';
+import '@visor/ui/controls/assets/checkbox.css';
 
 type PanelProps = {
   layout: FrameLayout;
@@ -76,8 +75,8 @@ const Choice: FC<ChoiceProps> = ({ label, hint, selected, onChange }) => {
         onChange={onChange}
         {...(hint ? { 'aria-describedby': hintId } : {})}
       >
-        <CheckboxButton className="settings-checkbox se-check">
-          <span className="settings-check-indicator" aria-hidden="true">
+        <CheckboxButton className="checkbox se-check">
+          <span className="checkbox-indicator" aria-hidden="true">
             <Check size={14} />
           </span>
           {label}
@@ -270,10 +269,10 @@ const SystemField: FC<SystemProps> = ({ card, systems, onChange }) => (
     }}
   >
     <Label className="se-label">System</Label>
-    <AriaButton className="select-trigger">
+    <Button className="select-trigger">
       <SelectValue />
       <ChevronDown size={16} aria-hidden="true" />
-    </AriaButton>
+    </Button>
     <Popover className="popover">
       <ListBox items={systems}>
         {(system) => <ListBoxItem id={system.id}>{system.name}</ListBoxItem>}

@@ -6,7 +6,7 @@ import {
   VIM_SELECTOR,
 } from '@visor/ui/vim/dom';
 import type { MotionKey } from '@visor/ui/vim/motions';
-import { clamp, paneName, visible } from '@visor/ui/vim/regions';
+import { clamp, paneName, usable } from '@visor/ui/vim/regions';
 
 const STOP = [
   VIM_SELECTOR.item,
@@ -50,8 +50,7 @@ const stopsIn = (pane: readonly HTMLElement[]) => {
     .flatMap((part) => [...part.querySelectorAll<HTMLElement>(STOP)])
     .filter(
       (stop) =>
-        visible(stop) &&
-        !stop.matches(':disabled, [aria-disabled="true"]') &&
+        usable(stop) &&
         !stop.parentElement?.closest(STOP) &&
         !stop.closest(APART) &&
         parts.has(closestPane(stop)),

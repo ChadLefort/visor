@@ -7,7 +7,7 @@ import type { ArtifactKind, ArtifactSummary } from '@visor/shared/chats/artifact
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { ApiError, call, errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button, IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -31,6 +31,7 @@ import {
 import type * as React from 'react';
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import {
+  Button,
   Dialog,
   Heading,
   ListBox,

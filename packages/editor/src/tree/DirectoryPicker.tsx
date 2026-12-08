@@ -1,10 +1,9 @@
 import type { CodeDirectory } from '@visor/shared/code/code';
-import { Button } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC } from 'react';
-import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { workspace } from '../workspace/store';
 import './assets/directory-picker.css';

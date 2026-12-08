@@ -1,9 +1,10 @@
 import { selectorName } from '@visor/shared/browser/browser-pick';
 import type { BrowserPick } from '@visor/shared/browser/browser-pick';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { PenLine, X } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { removePick, usePendingPicks } from './picks';
 import type { PendingPick } from './picks';

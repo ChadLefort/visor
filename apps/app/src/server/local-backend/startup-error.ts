@@ -2,11 +2,11 @@ import { rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 import { readOwnedJson } from '@visor/shared/profile/owned-json.node';
 import * as z from 'zod/mini';
 
-import { writeFileAtomic } from '../files/write-atomic';
 import { controlPaths, optionalStat, safeStat } from './control-files';
 
 const FILE = 'startup-error.json';

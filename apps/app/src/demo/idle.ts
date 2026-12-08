@@ -14,10 +14,22 @@ const isIdle = async (app: Application) => {
   );
 };
 
-export const demoIdle = (app: Application) =>
+type Deadline = { ms: number; message: string };
+
+export const demoUntil = (app: Application, reached: () => Promise<boolean>, deadline?: Deadline) =>
   new Promise<void>((resolve, reject) => {
     let checking = false;
     let again = false;
+    let settled = false;
+
+    const settle = (outcome: () => void) => {
+      if (settled) return;
+
+      settled = true;
+      clearTimeout(timer);
+      observation.detach();
+      outcome();
+    };
 
     const check = async () => {
       if (checking) {
@@ -32,16 +44,14 @@ export const demoIdle = (app: Application) =>
         do {
           again = false;
 
-          if (await isIdle(app)) {
-            observation.detach();
-            resolve();
+          if (await reached()) {
+            settle(resolve);
 
             return;
           }
-        } while (again);
+        } while (again && !settled);
       } catch (error) {
-        observation.detach();
-        reject(error);
+        settle(() => reject(error));
       } finally {
         checking = false;
       }
@@ -50,5 +60,10 @@ export const demoIdle = (app: Application) =>
     // Watching before the first look, so a commit during it is looked at again.
     const observation = app.harness.observeCommits({ advance: () => void check(), end: () => {} });
 
+    const timer =
+      deadline && setTimeout(() => settle(() => reject(new Error(deadline.message))), deadline.ms);
+
     void check();
   });
+
+export const demoIdle = (app: Application) => demoUntil(app, () => isIdle(app));

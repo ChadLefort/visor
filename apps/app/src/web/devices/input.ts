@@ -1,3 +1,4 @@
+import { DEVICE_INPUT_BATCH } from '@visor/shared/devices';
 import type { DeviceInput } from '@visor/shared/devices';
 import { call } from '@visor/ui/api';
 
@@ -13,7 +14,7 @@ export const createInputSender = (id: string, report: (error: unknown) => void) 
 
     if (sending || queue.length === 0) return;
 
-    const events = queue.slice(0, 64);
+    const events = queue.slice(0, DEVICE_INPUT_BATCH);
 
     queue = queue.slice(events.length);
     sending = true;

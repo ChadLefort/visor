@@ -19,7 +19,7 @@ import '@visor/ui/assets/styles/components.css';
 import '~/web/shell/assets/sidebar.css';
 import '~/web/runs/assets/toolbar.css';
 
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 
 import { ProjectList } from './ProjectList';
 import { ProjectsHome } from './ProjectsHome';

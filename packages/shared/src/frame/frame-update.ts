@@ -58,8 +58,6 @@ export const FrameUpdateStateSchema = z.enum([
   'installed',
 ]);
 
-export type FrameUpdateState = z.infer<typeof FrameUpdateStateSchema>;
-
 export const FrameUpdateReportSchema = z.strictObject({
   versionCode,
   state: z.enum(['downloading', 'downloaded', 'waiting', 'installing', 'blocked', 'failed']),

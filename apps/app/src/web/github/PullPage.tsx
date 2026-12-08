@@ -11,7 +11,6 @@ import type {
 } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
 import {
-  Button,
   CopyButton,
   IconButton,
   RefreshButton,
@@ -36,6 +35,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useLinkedProjectKeys } from '~/web/jira/useJiraBoard';
 import { FeedComposer } from '~/web/panels/FeedComposer';

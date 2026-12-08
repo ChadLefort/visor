@@ -60,7 +60,7 @@ export const SnoozedList: FC<SnoozedListProps> = ({
 
   return (
     <>
-      <div className="ticket-heading">
+      <div className="ticket-heading" data-list-heading>
         <SectionToggle
           label="Snoozed"
           count={total}

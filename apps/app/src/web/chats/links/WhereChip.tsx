@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Worktree } from '@visor/shared/projects/repositories';
 import type { Project } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Check, ChevronDown, Folder, FolderOpen, GitBranch, GitBranchPlus } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   Collection,
   Header,
   Menu,

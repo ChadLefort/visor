@@ -93,7 +93,7 @@ test('GitWindow previews an empty untracked file directly, links back to Working
   const initial = fixtureStatus();
 
   const client = createClient(initial, {
-    'notes.md': { path: 'notes.md', patch: '', binary: false, hunks: [] },
+    'notes.md': { path: 'notes.md', patch: '', head: '', binary: false, hunks: [] },
   });
 
   const views: ChatGitView[] = [];

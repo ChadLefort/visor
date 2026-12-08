@@ -2,6 +2,8 @@ import { CodeCommentSchema } from '@visor/shared/code/comments';
 import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
+import { REVIEW_KEY } from './review-key';
+
 const ReviewDraftSchema = z.object({
   note: z.string(),
   comments: z.array(CodeCommentSchema),
@@ -19,7 +21,7 @@ const ReviewSchema = z.object({
 const MAX_VIEWED = 2000;
 
 export const review = persistedStore<z.infer<typeof ReviewSchema>>({
-  key: 'visor:review:state',
+  key: REVIEW_KEY,
   defaults: { viewed: [], drafts: {} },
   schema: z.partial(ReviewSchema),
 });

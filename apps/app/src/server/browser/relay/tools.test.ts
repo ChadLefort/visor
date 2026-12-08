@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
-import type { PaneRefusal } from '@visor/shared/browser/browser-pane-refusal';
 import { toolActions } from '@visor/shared/tools/tool-catalog';
 
 import { createChatPanes } from '~/server/browser/panes';
@@ -20,6 +19,7 @@ import { ItemDoc } from '~/server/workflow/documents';
 
 import { MAC, paneBrowser, PNG, relayedPanesFixture } from './link.fixture';
 import type { PaneCall } from './link.fixture';
+import type { PaneRefusal } from './pane-refusal';
 
 const ADDRESS =
   "The pane on the other computer opens only web addresses, not that computer's files or its loopback addresses, so nothing happened.";

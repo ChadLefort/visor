@@ -104,19 +104,13 @@ public struct PkceChallenge: Sendable, Hashable {
       throw VisorError(status: 0, message: "Couldn't generate a sign-in challenge.")
     }
 
-    self.init(verifier: Self.base64URL(Data(bytes)))
+    self.init(verifier: Data(bytes).base64EncodedString(options: [.base64URLAlphabet, .omitPaddingCharacter]))
   }
 
   public init(verifier: String) {
     self.verifier = verifier
-    challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
-  }
-
-  private static func base64URL(_ data: Data) -> String {
-    data.base64EncodedString()
-      .replacingOccurrences(of: "+", with: "-")
-      .replacingOccurrences(of: "/", with: "_")
-      .replacingOccurrences(of: "=", with: "")
+    challenge = Data(SHA256.hash(data: Data(verifier.utf8)))
+      .base64EncodedString(options: [.base64URLAlphabet, .omitPaddingCharacter])
   }
 }
 

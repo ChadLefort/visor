@@ -6,10 +6,10 @@ import { isApiPath } from '@visor/shared/navigation/web-shell';
 import { compressResponse } from '~/lib/compression.server';
 import { pageHeaders } from '~/lib/http/response.server';
 import { withNonce } from '~/lib/nonce.server';
-import { getRuntime, getRuntimeConfig } from '~/lib/runtime/runtime.server';
 import { rejectUntrustedRequest } from '~/server/auth/request-policy';
 import { framePageResponse } from '~/server/frame/page';
 import { FRAME_PAGE_ROOT } from '~/server/frame/page-root';
+import { getRuntime, getRuntimeConfig } from '~/server/runtime/runtime.server';
 import { pwaResponse } from '~/web/pwa/routes.server';
 
 export { rejectUntrustedRequest } from '~/server/auth/request-policy';
@@ -28,7 +28,7 @@ export {
   onRuntimeClose,
   openRuntimeBrowserAfterListen,
   runtimeEnded,
-} from '~/lib/runtime/runtime.server';
+} from '~/server/runtime/runtime.server';
 
 // On a phone, the installed app shows the other instances inside it, so pages let them frame this one.
 const framingInstances = async (headers: Headers) => {

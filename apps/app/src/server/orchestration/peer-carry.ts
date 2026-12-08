@@ -1,8 +1,8 @@
 import { homedir } from 'node:os';
 
-import type { LinkedRunRequest } from '@visor/shared/link/linked-runs';
 import { RequestError } from '@visor/shared/responses';
 
+import type { LinkedRunRequest } from './linked-runs';
 import type { Peer } from './peer-starts';
 import { fetchLanded } from './run-bundle';
 import type { FetchBundle } from './run-bundle';

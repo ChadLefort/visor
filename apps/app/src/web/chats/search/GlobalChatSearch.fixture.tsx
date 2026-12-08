@@ -18,10 +18,10 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
+import { Button } from 'react-aria-components';
 
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';
 
 import { useGlobalChatSearch } from './global-chat-search';

@@ -6708,6 +6708,233 @@
       }
     ]
   },
+  "homeCards": {
+    "needs": {
+      "title": "Needs you",
+      "hint": "What's waiting on you"
+    },
+    "today": {
+      "title": "Today",
+      "hint": "The rest of the day"
+    },
+    "todos": {
+      "title": "Todos",
+      "hint": "Open ones, soonest first"
+    },
+    "working": {
+      "title": "Working",
+      "hint": "Agents and next crons"
+    },
+    "weather": {
+      "title": "Weather",
+      "hint": "Now, the hours or the days"
+    },
+    "clock": {
+      "title": "Clock",
+      "hint": "Time and date"
+    },
+    "server": {
+      "title": "Server",
+      "hint": "One system from Beszel"
+    },
+    "containers": {
+      "title": "Busiest containers",
+      "hint": "Across your servers"
+    }
+  },
+  "home": {
+    "columns": 12,
+    "rows": 288,
+    "cardRows": 12,
+    "most": 24,
+    "kinds": [
+      "needs",
+      "today",
+      "todos",
+      "working",
+      "weather",
+      "clock",
+      "server",
+      "containers"
+    ],
+    "shows": [
+      "now",
+      "hourly",
+      "daily"
+    ],
+    "defaults": [
+      {
+        "id": "needs",
+        "kind": "needs"
+      },
+      {
+        "id": "today",
+        "kind": "today"
+      },
+      {
+        "id": "todos",
+        "kind": "todos"
+      }
+    ],
+    "presets": {
+      "needs": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 6
+        },
+        "large": {
+          "w": 6,
+          "h": 9
+        }
+      },
+      "today": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 6
+        },
+        "large": {
+          "w": 6,
+          "h": 9
+        }
+      },
+      "todos": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 6
+        },
+        "large": {
+          "w": 6,
+          "h": 9
+        }
+      },
+      "working": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 6
+        },
+        "large": {
+          "w": 6,
+          "h": 9
+        }
+      },
+      "weather": {
+        "small": {
+          "w": 3,
+          "h": 2
+        },
+        "medium": {
+          "w": 4,
+          "h": 3
+        },
+        "large": {
+          "w": 6,
+          "h": 6
+        }
+      },
+      "clock": {
+        "small": {
+          "w": 3,
+          "h": 2
+        },
+        "medium": {
+          "w": 5,
+          "h": 3
+        },
+        "large": {
+          "w": 8,
+          "h": 4
+        }
+      },
+      "server": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 4
+        },
+        "large": {
+          "w": 6,
+          "h": 5
+        }
+      },
+      "containers": {
+        "small": {
+          "w": 4,
+          "h": 3
+        },
+        "medium": {
+          "w": 5,
+          "h": 4
+        },
+        "large": {
+          "w": 6,
+          "h": 6
+        }
+      }
+    },
+    "weather": {
+      "now": {
+        "small": {
+          "w": 3,
+          "h": 2
+        },
+        "medium": {
+          "w": 4,
+          "h": 3
+        },
+        "large": {
+          "w": 6,
+          "h": 6
+        }
+      },
+      "hourly": {
+        "small": {
+          "w": 8,
+          "h": 3
+        },
+        "medium": {
+          "w": 10,
+          "h": 4
+        },
+        "large": {
+          "w": 12,
+          "h": 5
+        }
+      },
+      "daily": {
+        "small": {
+          "w": 8,
+          "h": 3
+        },
+        "medium": {
+          "w": 10,
+          "h": 5
+        },
+        "large": {
+          "w": 12,
+          "h": 6
+        }
+      }
+    }
+  },
   "typing": {
     "letterMs": 110,
     "idleMs": 1000,
@@ -6933,6 +7160,16 @@
       }
     }
   },
+  "pushEndpoints": {
+    "settings": "/api/push",
+    "register": "/api/push/apns/register",
+    "unregister": "/api/push/apns/unregister",
+    "activity": "/api/push/apns/activity",
+    "activityStart": "/api/push/apns/activity-start",
+    "removeDevice": "/api/push/devices/remove",
+    "dismissed": "/api/push/dismissed",
+    "presence": "/api/push/presence"
+  },
   "runs": {
     "labels": {
       "working": "Working",
@@ -7090,6 +7327,20 @@
       "min": 1,
       "max": 60,
       "default": 5
+    },
+    "draft": {
+      "kind": "weekly",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "time": "09:00",
+      "day": 1,
+      "every": 30,
+      "unit": "minutes"
     }
   },
   "reminders": {
@@ -7193,7 +7444,14 @@
     },
     "worktree": {
       "argument": "<branch>",
-      "description": "Move this chat into its own worktree"
+      "description": "Move this chat into its own worktree",
+      "prompt": "Move into a worktree now: call prepare_workspace with branch \"{branch}\" and no services, then keep working there."
+    },
+    "approve": {
+      "description": "Approve the {stage} stage"
+    },
+    "fast": {
+      "description": "Turn fast mode {state}"
     },
     "model": {
       "argument": "<model>",
@@ -7240,7 +7498,6 @@
     }
   },
   "github": {
-    "guidedReview": "Guided review of",
     "mergeMethods": {
       "MERGE": "Create a merge commit",
       "SQUASH": "Squash and merge",

@@ -1,7 +1,8 @@
 import type { OpenInPiProps } from '@visor/editor/host';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { SquarePen } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useOpenCode } from './hooks';
 

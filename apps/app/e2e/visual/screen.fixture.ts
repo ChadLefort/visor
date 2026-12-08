@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
 
-import { demoOrigin, expect, readDashboard, test as demoTest } from '../demo.fixture';
+import { demoWrite, expect, readDashboard, test as demoTest } from '../demo.fixture';
 import { fontsLoaded } from './capture.fixture';
 
 /**
@@ -120,13 +120,10 @@ const savedAppearance = async (request: APIRequestContext) => {
 };
 
 const saveTheme = async (request: APIRequestContext, theme: string) => {
-  const response = await request.post('/api/appearance', {
-    // Writes need the app's own origin.
-    headers: { origin: demoOrigin() },
-    data: { ...(await savedAppearance(request)), theme },
+  await demoWrite(request, 'POST', '/api/appearance', {
+    ...(await savedAppearance(request)),
+    theme,
   });
-
-  expect(response.status(), 'POST /api/appearance').toBe(200);
 };
 
 /**

@@ -11,8 +11,8 @@ import {
 import type { AnyRootRoute } from '@tanstack/react-router';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { useState } from 'react';
+import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';

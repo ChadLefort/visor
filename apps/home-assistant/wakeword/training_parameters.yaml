@@ -1,5 +1,5 @@
 # microWakeWord training config for Hey Visor. It is basic_training_notebook.ipynb's config with
-# these changes: clips from two multi-speaker Piper voices join the generator's, the generated near
+# these changes: clips from three multi-speaker Piper voices join the generator's, the generated near
 # misses are negative sets, SpecAugment masks are on, training runs longer, and the best weights
 # are the highest recall among those under 0.5 false accepts per hour on the ambient validation
 # audio. Paths are relative to the training root that train.sh runs in.

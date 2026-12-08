@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile, realpath, writeFile } from 'node:fs/promises';
-import { dirname, join, posix } from 'node:path';
+import { join, posix } from 'node:path';
 
 import { HELD_LOCK, writeJsonFile } from '@visor/cli-shared/json-file';
 import { listeningScript, READY_TIMEOUT_MS } from '@visor/cli-shared/managed/ports';
@@ -11,7 +11,7 @@ import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 import { z } from 'zod';
 
-import { exists, hasPackages } from '../files';
+import { exists } from '../files';
 import { planServices } from '../plan';
 import { hostRequired, ManagedError } from '../provider';
 import type { ContainerPlan, ManagedProvider } from '../provider';
@@ -27,8 +27,8 @@ import {
   traefikProbe,
 } from '../proxy/proxy';
 import type { Routing } from '../proxy/proxy';
-import { workspaceFiles, workspaceFilesIn } from '../workspace-files';
-import { devcontainerCommand, devcontainerExec } from './devcontainer';
+import { workspaceFiles } from '../workspace-files';
+import { assertNeverHosted, devcontainerCommand, devcontainerExec } from './devcontainer';
 import { runContainerExec } from './exec';
 import { reportFailure } from './failure';
 import { assertProjectOwner, lifecycleCommand, lockProject, ownCompose } from './project';
@@ -97,11 +97,8 @@ const compose = async ({ files, run }: Context, ...args: string[]) =>
     ])
   ).stdout;
 
-const save = ({ files, state }: Context) => {
-  if (!writeJsonFile(files.state, { ...state, project: files.project })) {
-    throw new ManagedError('Could not save container workspace state.');
-  }
-};
+const save = ({ files, state }: Context) =>
+  writeJsonFile(files.state, { ...state, project: files.project });
 
 const cleanup = async (context: Context, remove = false) => {
   await removeRoutes(context.workspace);
@@ -161,19 +158,7 @@ const restore = async (
 const configureCompose = async (context: Context, services: string[]) => {
   const { files, workspace, plan, routing, provider, run } = context;
 
-  if (!(await exists(files.state))) {
-    if (await exists(workspaceFilesIn(dirname(files.state)).state)) {
-      throw new ManagedError(
-        `${workspace} already ran on the host. Remove that worktree (or use another branch), then prepare it in container mode again.`,
-      );
-    }
-
-    if (await hasPackages(workspace)) {
-      throw new ManagedError(
-        `${workspace} has host node_modules from a host-mode run. Remove that worktree (or use another branch), then prepare it in container mode again.`,
-      );
-    }
-  }
+  if (!(await exists(files.state))) await assertNeverHosted(workspace, files.state);
 
   const ports = Object.fromEntries(
     services.map((service) => {

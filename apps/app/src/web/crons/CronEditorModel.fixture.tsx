@@ -2,9 +2,9 @@ import { QueryClient } from '@tanstack/react-query';
 import type { ModelCatalog } from '@visor/shared/chats/conversation';
 import type { Cron } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
 import { modelCatalogKey } from '~/web/data/query-keys';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 export const cronModelFixture = (missing: boolean) => {
   const catalog: ModelCatalog = {

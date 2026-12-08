@@ -5,9 +5,9 @@ import type { AgentCard, NativeComments, SentCard } from '@visor/editor/host';
 import { commentEndLine, commentLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 
-import type { PhoneHost } from '~/web/commands/phone-host';
 import { snapshotOptions } from '~/web/data/snapshots';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+import type { PhoneHost } from '~/web/phone-host/phone-host';
 import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback';
 
 import { conversationsFrom } from './ask-agent';

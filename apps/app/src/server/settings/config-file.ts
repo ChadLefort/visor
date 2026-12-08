@@ -3,6 +3,7 @@ import type { Stats } from 'node:fs';
 import { lstat, open, readlink } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 import { RequestError } from '@visor/shared/responses';
 import { JsonObjectSchema } from '@visor/shared/wire';
@@ -16,8 +17,6 @@ import {
 } from 'jsonc-parser';
 import type { JSONPath, ParseError } from 'jsonc-parser';
 import * as z from 'zod/mini';
-
-import { writeFileAtomic } from '~/server/files/write-atomic';
 
 import { CONFIG_FILE } from './machine-settings';
 import { isLocalSetting } from './scope';

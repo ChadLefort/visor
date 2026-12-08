@@ -1,8 +1,8 @@
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { GitBranch, X } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC, MouseEvent } from 'react';
-import { isTextDropItem, useDrag, useDrop } from 'react-aria-components';
+import { Button, isTextDropItem, useDrag, useDrop } from 'react-aria-components';
 
 import { FileTypeIcon } from '../tree/FileTypeIcon';
 import { isViewTab } from './view-tabs';

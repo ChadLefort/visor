@@ -26,9 +26,9 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 
 ### Affected tests
 
-[`tooling/test-lanes/test-lanes.ts`](../../tooling/test-lanes/test-lanes.ts) runs the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), Kotlin when `apps/frame/android/` or what its Kotlin is generated from (anything `apps/frame/android/tools/generate.ts` imports) changed, and Swift (`bun run test:swift`) when `apps/ios/`, Swift tooling (`tooling/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`), or `packages/shared/shared-fixtures.json` fixtures change (full `bun run test` and `test:ci` run it too). `test:affected` traces imports via `bun test --changed`, plus:
+[`tooling/test-lanes/test-lanes.ts`](../../tooling/test-lanes/test-lanes.ts) runs the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), Kotlin when `apps/frame/android/` or what its Kotlin is generated from (anything `apps/frame/android/tools/generate.ts` imports) changed, and Swift (`bun run test:swift`) when `apps/ios/`, Swift tooling (`tooling/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`), or `packages/shared/shared-fixtures.json` fixtures change (full `bun run test` and `test:ci` run it too). A Kotlin or Swift lane that this machine can't run (no JDK, Android SDK or Xcode) passes, and the run lists it as not run at the end. `test:affected` traces imports via `bun test --changed`, plus:
 
-- `tooling/` tests always run. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload, `test-lanes.ts`, or [`import-graph.ts`](../../tooling/test-lanes/import-graph.ts) trigger all tests.
+- The `tooling/` tests `REPOSITORY_TESTS` lists always run; the rest, like `notices`, run when their imports change. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload, `test-lanes.ts`, or [`import-graph.ts`](../../tooling/test-lanes/import-graph.ts) trigger all tests.
 - Tests spawning another script must reference it as a literal path (`new URL('./daemon.ts', import.meta.url)` or `join(import.meta.dir, 'cli.ts')`) so affected tracking finds them.
 - Test files that `check:generated` or `check:budgets` run belong to `bun run check`, and the lanes leave them out.
 - Full-app build tests belong in `WHOLE_APPS`. Tests spawning servers, Vite, runtimes, or packaged apps belong in `HEAVY_TESTS` using `childHome` and `runBun` from [`bun-child.fixture.ts`](../../apps/app/src/lib/processes/bun-child.fixture.ts).
@@ -55,13 +55,13 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 `bun install` wires Git hooks via `tooling/git-hooks.ts`. Fix reported issues instead of suppressing them.
 
 - `pre-commit` runs statement spacing, Bun formatting on staged files, and `bun run check`; `pre-merge-commit` checks merges (cherry-picks, rebases, and fast-forwards skip hooks).
-- `bun run check` ([`tooling/check/check.ts`](../../tooling/check/check.ts), ~20 s) validates types, formatting, generated files, lint, Fallow, React Compiler, size budgets, and `bun run` commands named in docs against the working tree (no tests).
+- `bun run check` ([`tooling/check/check.ts`](../../tooling/check/check.ts), ~20 s) validates types, formatting, generated files, lint, Fallow, React Compiler, size budgets, and the `bun run` commands, links and repo paths docs name, against the working tree. Its generated-file, budget and docs stages run test files of their own.
 - After an agent CLI updates, run `bun run agent-commands`: it compares the terminal agents' `/` menus in [`terminal-agent-commands.ts`](../../packages/shared/src/terminal/terminal-agent-commands.ts) with the agents installed on this Mac (Codex's from its published source for that version), fails on a listed command the agent dropped, and lists the ones it added.
-- Run `bun run frame:test:kotlin`, E2E/visual tests, `bun run storybook:test`, `bun run build`, bench, and `bun run health:coverage` manually (`health:coverage` writes `coverage/`, reused until deleted). Doc links and paths aren't auto-checked.
+- Run `bun run frame:test:kotlin`, E2E/visual tests, `bun run storybook:test`, `bun run build`, bench, and `bun run health:coverage` manually (`health:coverage` writes `coverage/`, reused until deleted).
 - Fallow fails on `fallow:affected` branch issues, `health` complexity or score <92, and `dead-code` unused code or >55% entry points. Handle false positives with narrow `.fallowrc.jsonc` rules or reasoned `fallow-ignore-next-line`.
 - `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint) and on files outside feature directories ([`tooling/lint/feature-directories.ts`](../../tooling/lint/feature-directories.ts)). Disable rules per directory in `bunfig.toml` with a reason, not inline. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
 - `app:compiler` and `cli:compiler` fail on any React Compiler diagnostic, including skipped components.
-- Storybook's axe audit allows only [`contrast.ts`](../../apps/app/.storybook/contrast.ts) exceptions and doesn't replace manual keyboard/screen-reader checks.
+- Storybook's axe audit allows only [`contrast.ts`](../../apps/app/src/build/contrast.ts) exceptions and doesn't replace manual keyboard/screen-reader checks.
 
 ### CI and releases
 
@@ -122,10 +122,10 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 
 ## End-to-end and visual tests
 
-[`playwright.e2e.config.ts`](../../playwright.e2e.config.ts) builds this checkout and runs the demo frozen at [`clock.ts`](../../apps/app/e2e/clock.ts):
+[`playwright.e2e.config.ts`](../../playwright.e2e.config.ts) builds this checkout and runs the demo frozen at [`clock.ts`](../../apps/app/src/demo/clock.ts):
 
 - Reserve E2E for full-stack flows. All tests share one demo, so restore mutations and keep ticket-advancing tests exclusive per ticket; open pages via `visit` ([`demo.fixture.ts`](../../apps/app/e2e/demo.fixture.ts)).
-- Record visual baselines only inside the pinned `linux/arm64` container ([`container.ts`](../../apps/app/e2e/container.ts)). Upgrading Playwright requires updating the tag in `container.ts`, `Dockerfile`, and docs, then regenerating all baselines.
+- Record visual baselines only inside the pinned `linux/arm64` container ([`container.ts`](../../apps/app/e2e/container.ts)). The image follows the root `package.json`'s Playwright, so upgrading Playwright means regenerating all baselines.
 - Add screens with `capture` ([`screen.fixture.ts`](../../apps/app/e2e/visual/screen.fixture.ts)), run `bun run e2e:visual:update`, review PNGs, and mask live areas instead of raising tolerances.
 - [E2E workflow](../../.github/workflows/e2e.yml) runs visual tests manually only.
 

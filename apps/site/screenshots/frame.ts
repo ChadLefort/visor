@@ -16,7 +16,7 @@ import { FrameVacuumMapSchema } from '@visor/shared/frame/frame-vacuum';
 import type { Page, Route } from 'playwright';
 import * as z from 'zod/mini';
 
-import { visible } from './shot';
+import { readLine, visible } from './shot';
 import type { Demo, Shot } from './shot';
 
 const FRAME = join(import.meta.dirname, '../../frame');
@@ -49,37 +49,6 @@ const run = async (command: string[], cwd: string) => {
 
   if ((await child.exited) !== 0) {
     throw new Error(`${command.join(' ')} failed in ${cwd}.`);
-  }
-};
-
-const readLine = async (stream: ReadableStream<Uint8Array>, pattern: RegExp) => {
-  const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let seen = '';
-
-  for (;;) {
-    const match = pattern.exec(seen);
-
-    if (match) {
-      // Keeps reading so the server never blocks on a full pipe.
-      void (async () => {
-        for (;;) {
-          if ((await reader.read()).done) {
-            break;
-          }
-        }
-      })();
-
-      return match;
-    }
-
-    const { done, value } = await reader.read();
-
-    if (done) {
-      throw new Error(`The frame's server stopped before it served:\n${seen}`);
-    }
-
-    seen += decoder.decode(value, { stream: true });
   }
 };
 

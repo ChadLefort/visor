@@ -1,3 +1,5 @@
+import { freeSpot, overlaps } from '../grid/grid';
+import type { GridBox } from '../grid/grid';
 import {
   FRAME_GRID,
   FRAME_IDLE_AFTER_DEFAULT,
@@ -8,8 +10,6 @@ import {
 import type { FrameCard, FrameCardKind, FrameLayout, FramePage, FrameScreen } from './frame';
 
 type Size = { w: number; h: number };
-
-type Box = Pick<FrameCard, 'x' | 'y' | 'w' | 'h'>;
 
 export const entityDomain = (entity: string) => entity.slice(0, Math.max(0, entity.indexOf('.')));
 
@@ -42,10 +42,7 @@ export const defaultCardSize = (kind: FrameCardKind, entity?: string): Size =>
 
 export const firstRow = (idle: boolean) => (idle ? 0 : 1);
 
-export const overlaps = (a: Box, b: Box) =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
-export const clampCard = <T extends Box>(card: T, top: number): T => {
+export const clampCard = <T extends GridBox>(card: T, top: number): T => {
   const w = Math.min(Math.max(1, card.w), FRAME_GRID.columns);
   const h = Math.min(Math.max(1, card.h), FRAME_GRID.rows - top);
   const x = Math.min(Math.max(0, card.x), FRAME_GRID.columns - w);
@@ -54,22 +51,8 @@ export const clampCard = <T extends Box>(card: T, top: number): T => {
   return { ...card, x, y, w, h };
 };
 
-export const findSpot = (cards: readonly Box[], { w, h }: Size, top: number) => {
-  for (let y = top; y + h <= FRAME_GRID.rows; y++) {
-    for (let x = 0; x + w <= FRAME_GRID.columns; x++) {
-      if (!cards.some((card) => overlaps(card, { x, y, w, h }))) return { x, y };
-    }
-  }
-
-  return undefined;
-};
-
-export const overlapping = (cards: readonly FrameCard[]) =>
-  new Set(
-    cards.flatMap((card) =>
-      cards.some((other) => other.id !== card.id && overlaps(card, other)) ? [card.id] : [],
-    ),
-  );
+export const findSpot = (cards: readonly GridBox[], size: Size, top: number) =>
+  freeSpot(cards, size, FRAME_GRID, { x: 0, y: top });
 
 const sameContent = (a: FrameCard, b: FrameCard) =>
   a.kind === b.kind &&
@@ -183,31 +166,7 @@ export const tidyLayout = (layout: FrameLayout): FrameLayout => {
   };
 };
 
-export const packEntityCards = (
-  entities: readonly string[],
-  size: (entity: string) => Size = (entity) => defaultCardSize('entity', entity),
-  existing: readonly FrameCard[] = [],
-) => {
-  const cards: FrameCard[] = [...existing];
-
-  for (const entity of entities) {
-    const wanted = size(entity);
-
-    const fits = [wanted, defaultCardSize('entity', entity), { w: 2, h: 1 }].find((option) =>
-      findSpot(cards, option, firstRow(false)),
-    );
-
-    const spot = fits && findSpot(cards, fits, firstRow(false));
-
-    if (fits && spot) {
-      cards.push({ id: entity.slice(0, 64), kind: 'entity', entity, ...spot, ...fits });
-    }
-  }
-
-  return cards.slice(existing.length);
-};
-
-export const packCards = <T extends Box>(
+export const packCards = <T extends GridBox>(
   cards: readonly T[],
   columns: number = FRAME_GRID.columns,
   rows: number = FRAME_GRID.rows - 1,
@@ -215,20 +174,10 @@ export const packCards = <T extends Box>(
   const top = FRAME_GRID.rows - rows;
   const pages: T[][] = [[]];
 
-  const spotOn = (placed: readonly Box[], { w, h }: Size) => {
-    for (let y = top; y + h <= top + rows; y++) {
-      for (let x = 0; x + w <= columns; x++) {
-        if (!placed.some((card) => overlaps(card, { x, y, w, h }))) return { x, y };
-      }
-    }
-
-    return undefined;
-  };
-
   for (const card of cards) {
     const size = { w: Math.min(card.w, columns), h: Math.min(card.h, rows) };
     const page = pages.at(-1);
-    const spot = page && spotOn(page, size);
+    const spot = page && freeSpot(page, size, { columns, rows: top + rows }, { x: 0, y: top });
 
     if (page && spot) page.push({ ...card, ...size, ...spot });
     else pages.push([{ ...card, ...size, x: 0, y: top }]);
@@ -237,7 +186,7 @@ export const packCards = <T extends Box>(
   return pages.map((placed) => ({ cards: placed }));
 };
 
-export const centerOffset = (cards: readonly Box[], top: number) => {
+export const centerOffset = (cards: readonly GridBox[], top: number) => {
   if (!cards.length) return { x: 0, y: 0 };
 
   const left = Math.min(...cards.map((card) => card.x));

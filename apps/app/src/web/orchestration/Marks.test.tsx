@@ -2,9 +2,9 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 
-import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { RunHeader, RunTitle } from '~/web/runs/RunHeader';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

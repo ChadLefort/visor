@@ -1,4 +1,4 @@
-import { gitJumpCommands } from '@visor/editor/git-jump';
+import { gitJumpCommands } from '@visor/editor/git/jump';
 import { useEditorLaunch } from '@visor/editor/open-in/useEditorLaunch';
 import { OPEN_GIT } from '@visor/editor/tab-commands';
 import { isArchived } from '@visor/shared/chats/archive';

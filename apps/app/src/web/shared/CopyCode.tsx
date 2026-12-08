@@ -1,8 +1,8 @@
-import { Button, Input } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { Check, Copy } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, Text, TextField } from 'react-aria-components';
+import { Button, Label, Text, TextField } from 'react-aria-components';
 import './assets/copy-code.css';
 
 type CopyCodeProps = { label: string; code: string; description: string };

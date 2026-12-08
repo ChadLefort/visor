@@ -1,5 +1,5 @@
 import type { LSPClientConfig, Transport } from '@codemirror/lsp-client';
-import { LSP_REQUEST_TIMEOUT_MS, providerOf } from '@visor/shared/code/lsp-providers';
+import { LSP_REQUEST_TIMEOUT_MS, LspSessionSchema } from '@visor/shared/code/lsp-providers';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { OkSchema } from '@visor/shared/responses';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
@@ -32,6 +32,9 @@ const refusalReply = (message: string, reason: string) => {
     : undefined;
 };
 
+const parseSession = (data: unknown) =>
+  typeof data === 'string' ? LspSessionSchema.safeParse(JSON.parse(data)).data : undefined;
+
 const parseStringData = (data: unknown): string | undefined => {
   if (typeof data !== 'string') return undefined;
 
@@ -40,13 +43,36 @@ const parseStringData = (data: unknown): string | undefined => {
   return typeof parsed === 'string' ? parsed : undefined;
 };
 
+const sendToSession = async (
+  session: string,
+  message: string,
+  signal: AbortSignal,
+  refused: (reply: string) => void,
+) => {
+  try {
+    await request(editorApiPath('lspSession').replace(':id', session), OkSchema, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(LSP_REQUEST_TIMEOUT_MS)]),
+    });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 400) return false;
+
+    const reply = refusalReply(message, error.message);
+
+    if (reply) refused(reply);
+  }
+
+  return true;
+};
+
 const startServer = (
   directory: string,
   language: string,
   key: string,
   setup?: ClientSetup,
 ): DirectoryServer => {
-  const client = new SessionClient({ rootUri: fileUri(directory), ...setup }, providerOf(language));
+  const client = new SessionClient({ rootUri: fileUri(directory), ...setup });
 
   const source = openEventSource(
     `${editorApiPath('lspEvents')}?${new URLSearchParams({ folder: directory, language })}`,
@@ -85,23 +111,11 @@ const startServer = (
       queue = queue.then(async () => {
         if (stopped) return;
 
-        try {
-          await request(editorApiPath('lspSession').replace(':id', session), OkSchema, {
-            method: 'POST',
-            body: JSON.stringify({ message }),
-            signal: AbortSignal.any([stopping.signal, AbortSignal.timeout(LSP_REQUEST_TIMEOUT_MS)]),
-          });
-        } catch (error) {
-          if (!(error instanceof ApiError) || error.status !== 400) {
-            server.end();
+        const open = await sendToSession(session, message, stopping.signal, (reply) =>
+          receive?.(reply),
+        );
 
-            return;
-          }
-
-          const reply = refusalReply(message, error.message);
-
-          if (reply) receive?.(reply);
-        }
+        if (!open) server.end();
       });
     },
     subscribe: (handler) => {
@@ -116,7 +130,17 @@ const startServer = (
 
   source.addEventListener(SSE_EVENTS.session, ({ data }: MessageEvent<unknown>) => {
     clearTimeout(deadline);
-    session = parseStringData(data) ?? '';
+
+    const opened = parseSession(data);
+
+    if (!opened) {
+      server.end();
+
+      return;
+    }
+
+    session = opened.id;
+    client.provider = opened.provider;
     noteServerReason(language);
     queueMicrotask(() => ready.resolve(stopped ? undefined : client.connect(transport)));
   });

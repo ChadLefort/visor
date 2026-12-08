@@ -1,4 +1,4 @@
-import { DateFormatter, parseAbsolute, parseDate, toCalendarDate } from '@internationalized/date';
+import { DateFormatter, parseDate } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
 import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
 import type { CalendarEvent, Reminder } from '@visor/shared/calendar/calendar';
@@ -9,6 +9,12 @@ import type {
   GoogleCalendarEvent,
   HomeCalendarEvent,
 } from '@visor/shared/calendar/calendar-sources';
+import {
+  daysInRange,
+  eventDays,
+  instantDay,
+  shownReminder,
+} from '@visor/shared/calendar/calendar-view';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
 
@@ -58,35 +64,6 @@ export const ITEM_LABELS = {
   run: PLANNED_KINDS.run.label,
 } as const satisfies Record<CalendarItem['kind'], string>;
 
-export const daysInRange = (start: CalendarDate, end: CalendarDate) => {
-  const days: CalendarDate[] = [];
-
-  for (let day = start; day.compare(end) < 0; day = day.add({ days: 1 })) days.push(day);
-
-  return days;
-};
-
-const instantDay = (at: string, zone: string) => toCalendarDate(parseAbsolute(at, zone)).toString();
-
-// Every day an event covers, so one that runs past midnight or over days shows on each.
-const eventDays = (
-  time: CalendarEvent['time'] | HomeCalendarEvent['time'],
-  days: CalendarDate[],
-  zone: string,
-) =>
-  days.filter((day) =>
-    time.kind === 'all-day'
-      ? day.toString() >= time.startDate && day.toString() < time.endDate
-      : day.toDate(zone).toISOString() < time.end &&
-        day.add({ days: 1 }).toDate(zone).toISOString() > time.start,
-  );
-
-// An all-day event's default is the morning of, so any reminder of its own is worth showing.
-const reminderMark = (
-  { time, reminder }: CalendarEvent | HomeCalendarEvent | GoogleCalendarEvent,
-  fallback: Reminder,
-) => (reminder && (time.kind === 'all-day' || reminder !== fallback) ? reminder : undefined);
-
 export const lookFinder = (calendars: CalendarInfo[], readable: Readable) => {
   const byKey = new Map(calendars.map((calendar) => [calendar.key, calendar]));
 
@@ -116,7 +93,7 @@ const eventItems = (
       day: day.toString(),
       at: event.time.kind === 'timed' ? event.time.start : undefined,
       event,
-      reminder: reminderMark(event, reminder),
+      reminder: shownReminder(event.time, event.reminder, reminder),
     })),
   ),
   ...home.flatMap((event) =>
@@ -127,7 +104,7 @@ const eventItems = (
       day: day.toString(),
       at: event.time.kind === 'timed' ? event.time.start : undefined,
       event,
-      reminder: reminderMark(event, reminder),
+      reminder: shownReminder(event.time, event.reminder, reminder),
       look: lookOf('home-assistant', event.calendar),
     })),
   ),
@@ -139,7 +116,7 @@ const eventItems = (
       day: day.toString(),
       at: event.time.kind === 'timed' ? event.time.start : undefined,
       event,
-      reminder: reminderMark(event, reminder),
+      reminder: shownReminder(event.time, event.reminder, reminder),
       look: lookOf('google', event.calendar),
     })),
   ),

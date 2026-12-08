@@ -72,7 +72,7 @@ export const DeleteLocalTask: FC<DeleteLocalTaskProps> = ({
           label={`Delete local task: ${task.title}`}
           className="task-delete-trigger"
           onPress={() => changeOpen(true)}
-          isDisabled={actions.pending}
+          isDisabled={actions.isPending}
         >
           <Trash2 size={18} />
         </IconButton>
@@ -83,7 +83,7 @@ export const DeleteLocalTask: FC<DeleteLocalTaskProps> = ({
         title="Delete local task?"
         confirmLabel="Delete local task"
         pendingLabel="Deleting..."
-        pending={actions.pending}
+        pending={actions.isPending}
         error={actions.error}
         confirmDisabled={changed}
         onConfirm={() => {

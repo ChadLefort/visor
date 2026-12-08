@@ -14,22 +14,11 @@ import {
 } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
 
+import { DAY_NAMES } from './crons';
 import type { CronSchedule } from './crons';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-
-export const DAY_NAMES = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
-
-export const EVERY_DAY = DAY_NAMES.map((_, day) => day);
 
 const intervalMs = ({ every, unit }: Extract<CronSchedule, { kind: 'interval' }>) =>
   every * (unit === 'hours' ? HOUR : MINUTE);
@@ -124,8 +113,7 @@ const formatClock = (time: string) => {
   return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
 };
 
-const list = (items: string[]) =>
-  items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const describeDays = (days: number[]) => {
   const sorted = days.toSorted((a, b) => a - b);
@@ -139,7 +127,7 @@ const describeDays = (days: number[]) => {
 
   if (days.length === 1) return `${DAY_NAMES[days[0] ?? 0]}s`;
 
-  return list(
+  return LIST.format(
     sorted
       .map((day) => DAY_NAMES[day]?.slice(0, 3))
       .filter((name): name is string => Boolean(name)),
@@ -172,9 +160,9 @@ export const describeSchedule = (schedule: CronSchedule) => {
     case 'once':
       return `Once on ${describeOnce(schedule.at)}`;
     case 'weekly':
-      return `${describeDays(schedule.days)} at ${list(schedule.times.toSorted().map(formatClock))}`;
+      return `${describeDays(schedule.days)} at ${LIST.format(schedule.times.toSorted().map(formatClock))}`;
     case 'monthly':
-      return `Monthly on the ${ordinal(schedule.day)} at ${list(schedule.times.toSorted().map(formatClock))}`;
+      return `Monthly on the ${ordinal(schedule.day)} at ${LIST.format(schedule.times.toSorted().map(formatClock))}`;
     case 'interval':
       return `Every ${schedule.every === 1 ? schedule.unit.slice(0, -1) : `${schedule.every} ${schedule.unit}`}`;
   }

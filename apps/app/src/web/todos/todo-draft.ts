@@ -1,6 +1,8 @@
+import { MAX_LINKS } from '@visor/shared/links';
 import { TodoInputSchema } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 
+import { browserTimeZone } from '~/web/shared/time-zone';
 import { tryParse } from '~/web/shared/try-parse';
 
 import { todoDateTime, todoDueAt } from './todo-dates';
@@ -12,7 +14,7 @@ export type TodoDraft = Omit<TodoInput, 'dueAt' | 'urls'> & {
 };
 
 export const todoDraft = (todo?: Todo): TodoDraft => {
-  const timeZone = todo?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeZone = todo?.timeZone ?? browserTimeZone();
 
   return {
     title: todo?.title ?? '',
@@ -63,7 +65,9 @@ export const todoDraftProblem = (draft: TodoDraft) => {
     return 'Use distinct http or https links, one per line, without usernames or passwords.';
   }
 
-  if (field === 'conversationKeys') return 'Choose up to 32 distinct conversations or tickets.';
+  if (field === 'conversationKeys') {
+    return `Choose up to ${MAX_LINKS} distinct conversations or tickets.`;
+  }
 
   if (field === 'repeat') return 'Choose at least one repeat day and a valid repeat time.';
 

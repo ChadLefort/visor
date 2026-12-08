@@ -102,8 +102,9 @@ test('a file not colored before is colored for it when there is time', async () 
 test('a file comes without colors when none are asked for, it is large or they take too long', async () => {
   const long = { ...onDisk, text: `${SOURCE}\n`.repeat(4000) };
   const large = { ...onDisk, large: true as const };
-  // Coloring always yields between slices, so text it hasn't seen can't be done before a zero wait.
-  const slow = { ...onDisk, text: `${SOURCE}\n// not colored yet` };
+  // oxlint-disable-next-line visor/comments -- Bun fires setTimeout(0) about 1 ms late
+  // Bun runs a zero timeout a millisecond later, so the text needs several slices to outlast it.
+  const slow = { ...onDisk, text: `${SOURCE}\n`.repeat(3000) };
 
   expect(await withQuickColors(onDisk, undefined)).toEqual(onDisk);
   expect(await withQuickColors(long, 'one-dark-pro')).toEqual(long);

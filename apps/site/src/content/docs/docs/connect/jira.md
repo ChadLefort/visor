@@ -122,7 +122,7 @@ Visor's default stages (Research, Branch, Reproduce, Implement, Validate, Review
 
 - **Agent limits.** On their own, agents can only transition ticket status (by default at Publish and Babysit once a PR is open). For a comment, a new ticket or any other change, the agent asks with the exact `jira` command; **Allow** runs it once, and **Decline** or your own answer leaves it unrun. Configure allowed stages and target statuses in Settings, Workflow stages under **Jira tickets can move here** and **Statuses tickets can move to**. See [workflow stages](/docs/settings/settings/#workflow-stages).
 - **Suggestions.** Needs you suggests transitions (such as **Move to** your first Testing status when all PRs on an In review ticket pass and are approved) without moving tickets automatically.
-- **Auto-archiving.** A linked chat archives when its ticket reaches Merged, Done, Stopped or a Jira done status on the default board. Multi-ticket chats wait until every listed ticket finishes. Needs you and archiving follow the default board on every device.
+- **Auto-archiving.** A linked chat archives when its ticket reaches Merged, Done, Stopped or a Jira done status on the default board. Multi-ticket chats wait until every listed ticket finishes. Needs you and archiving follow the default board on every device. The check runs from an open browser or desktop window with the Jira view on; see [Archive](/docs/using/sidebar-and-needs-you/#archive).
 
 On a ticket's Jira page, you can use **Move to status**, **Assign to me**, **Unassign** and `@`-mention comments. See [GitHub, Jira and usage](/docs/using/github-and-jira/#jira).
 

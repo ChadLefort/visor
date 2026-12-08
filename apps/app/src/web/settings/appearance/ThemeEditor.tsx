@@ -5,11 +5,12 @@ import {
   SYNTAX_THEMES,
 } from '@visor/shared/appearance/themes';
 import type { PaletteKey, Theme } from '@visor/shared/appearance/themes';
-import { Button, Input, Segment } from '@visor/ui/controls/controls';
+import { Input, Segment } from '@visor/ui/controls/controls';
 import { ChevronDown } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC } from 'react';
 import {
+  Button,
   ColorField,
   ColorPicker,
   ColorSwatch,

@@ -95,10 +95,10 @@ const ownSize = (card: HomeCard): CardSize => {
   return { w, h };
 };
 
+// oxlint-disable-next-line visor/comments -- query keys the card modules read inside
 /**
- * One of Home's cards as Home draws it, showing what its size has room for. The server and
- * containers cards read Beszel through `serversOptions('1h')`, and the forecast cards
- * `['home-forecast']`, so a preview can seed them in the query cache.
+ * A preview seeds the server and containers cards through `serversOptions('1h')` and the forecast
+ * cards through `HOME_FORECAST_KEY` in the query cache.
  */
 export const HomeCardView: FC<HomeCardViewProps> = ({ card, size, inert, ...props }) => {
   const Card = CARDS[card.kind];

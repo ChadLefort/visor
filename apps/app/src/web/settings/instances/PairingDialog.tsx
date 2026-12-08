@@ -1,11 +1,10 @@
 import type { PairingSide } from '@visor/shared/link/link';
 import { hostnameOf } from '@visor/shared/sharing/network-names';
 import { errorText } from '@visor/ui/api';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import type { FC, ReactNode } from 'react';
-import { Heading } from 'react-aria-components';
+import { Button, Heading } from 'react-aria-components';
 
 import { InstancesDialog } from './InstancesDialog';
 import {

@@ -1,99 +1,21 @@
 import { join, resolve } from 'node:path';
-import { deflateSync } from 'node:zlib';
+import { crc32, deflateSync } from 'node:zlib';
 
 import { fixtureSheetEntities, fixtureTheme } from '@visor/frame/src/testing/sections.fixture';
 import { FIXTURE_CODE, startFrameServer } from '@visor/frame/src/testing/server.fixture';
 import type { FrameServer } from '@visor/frame/src/testing/server.fixture';
 import { FramePhotoChoicesSchema } from '@visor/shared/frame/frame';
 
+// oxlint-disable-next-line visor/comments -- adb reverse use and Android's missing SVG decoder
 /**
- * Fake Visor for Android instrumented tests via `adb reverse`. Wraps `src/testing/server.fixture.ts`,
- * converts photos/artwork to PNG (Android decodes no SVG), adds a weather fixture, and exposes a
- * control port for mutating sections, failing routes, or dropping streams.
+ * Fake Visor that Android instrumented tests reach through `adb reverse`. Photos and artwork go out
+ * as PNG, since Android decodes no SVG.
  *
  *   bun tools/fake-visor.fixture.ts [frame port, 5180] [control port, 5181]
  */
 const framePort = Number(process.argv[2] ?? 5180);
 const controlPort = Number(process.argv[3] ?? 5181);
 const dist = resolve(import.meta.dir, '../../dist');
-
-const HOUR = 3_600_000;
-
-const fixtureForecast = (now = Date.now()) => {
-  const hour = Math.floor(now / HOUR) * HOUR;
-  const rain = [10, 10, 5, 5, 0, 0, 10, 20, 40, 60, 40, 20];
-  const temperatures = [48, 48, 50, 51, 53, 54, 54, 53, 52, 50, 47, 45];
-
-  const day = (offset: number) => {
-    const date = new Date(now + offset * 24 * HOUR);
-
-    return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-      .map((part, index) => String(part).padStart(index ? 2 : 4, '0'))
-      .join('-');
-  };
-
-  return {
-    now: {
-      temperature: 48,
-      unit: '°F',
-      condition: 'partlycloudy',
-      high: 54,
-      low: 39,
-      apparent: 44,
-      humidity: 62,
-      windSpeed: 8,
-      windBearing: 315,
-      windUnit: 'mph',
-      uv: 2,
-      dewPoint: 36,
-      pressure: 30.1,
-      pressureUnit: 'inHg',
-      visibility: 10,
-      visibilityUnit: 'mi',
-      cloudCoverage: 45,
-    },
-    hourly: temperatures.map((temperature, index) => ({
-      at: new Date(hour + index * HOUR).toISOString(),
-      temperature,
-      condition: (rain[index] ?? 0) >= 50 ? 'rainy' : index < 2 ? 'partlycloudy' : 'sunny',
-      precipitation: rain[index],
-      windSpeed: 8 + (index % 5),
-    })),
-    daily: [
-      [54, 39, 'partlycloudy', 60],
-      [58, 41, 'sunny', 0],
-      [61, 44, 'sunny', 0],
-      [57, 46, 'cloudy', 20],
-      [52, 43, 'rainy', 70],
-      [49, 38, 'rainy', 40],
-      [47, 35, 'sunny', 0],
-    ].map(([high, low, condition, precipitation], index) => ({
-      date: day(index),
-      high,
-      low,
-      condition,
-      precipitation,
-    })),
-    sunrise: new Date(hour + 23 * HOUR).toISOString(),
-    sunset: new Date(hour + 9 * HOUR).toISOString(),
-  };
-};
-
-const crcTable = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xed_b8_83_20 ^ (c >>> 1) : c >>> 1;
-
-  return c >>> 0;
-});
-
-const crc32 = (bytes: Uint8Array) => {
-  let c = 0xff_ff_ff_ff;
-
-  for (const byte of bytes) c = (crcTable[(c ^ byte) & 0xff] ?? 0) ^ (c >>> 8);
-
-  return (c ^ 0xff_ff_ff_ff) >>> 0;
-};
 
 const chunk = (type: string, data: Uint8Array) => {
   const out = new Uint8Array(12 + data.length);
@@ -275,7 +197,6 @@ let pairs = 0;
 let inner: FrameServer = startFrameServer({ dist, paired: false });
 
 const seed = () => {
-  inner.push('weather', fixtureForecast());
   inner.push('home', fullHome(inner.section('home') as Parameters<typeof fullHome>[0]));
 
   inner.push('cameras', [

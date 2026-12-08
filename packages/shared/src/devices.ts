@@ -60,6 +60,8 @@ export const DeviceInputSchema = z.discriminatedUnion('type', [
 
 export type DeviceInput = z.infer<typeof DeviceInputSchema>;
 
+export const DEVICE_INPUT_BATCH = 64;
+
 export const DeviceInputBatchSchema = z.object({
-  events: z.array(DeviceInputSchema).check(z.minLength(1), z.maxLength(64)),
+  events: z.array(DeviceInputSchema).check(z.minLength(1), z.maxLength(DEVICE_INPUT_BATCH)),
 });

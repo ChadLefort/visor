@@ -16,9 +16,10 @@ it('removes the temp home and waits for Chrome after startup fails', async () =>
     await Bun.write(
       chrome,
       `#!${process.execPath}
-      await Bun.write(${JSON.stringify(marker)}, JSON.stringify({ pid: process.pid, root: process.argv.find((arg) => arg.startsWith('--user-data-dir=')).slice('--user-data-dir='.length).slice(0, -7) }));
-      const port = Number(process.argv.find((arg) => arg.startsWith('--remote-debugging-port=')).split('=')[1]);
-      Bun.serve({ hostname: '127.0.0.1', port, fetch: () => Response.json({}) });
+      const profile = process.argv.find((arg) => arg.startsWith('--user-data-dir=')).slice('--user-data-dir='.length);
+      await Bun.write(${JSON.stringify(marker)}, JSON.stringify({ pid: process.pid, root: profile.slice(0, -7) }));
+      const { port } = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => Response.json({}) });
+      await Bun.write(profile + '/DevToolsActivePort', port + '\\n/devtools/browser/probe');
     `,
     );
     await chmod(chrome, 0o755);

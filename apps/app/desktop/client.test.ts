@@ -172,7 +172,15 @@ test('failed backend drain stays visible, attached, and does not quit', async ()
   const pending = Promise.resolve(application);
 
   const { lifecycle } = attachDesktopHost(
-    { setup: { origin: application.origin }, application: pending },
+    {
+      setup: {
+        origin: application.origin,
+        saveWindowLook: async () => {},
+        saveLaunchColors: async () => {},
+        saveEditorPreferences: async () => {},
+      },
+      application: pending,
+    },
     host,
   );
 

@@ -6,11 +6,11 @@ import type {
 } from '@visor/shared/needs-you/needs-you-dismissals';
 import { isChat } from '@visor/shared/types';
 import type { Project, Ticket } from '@visor/shared/types';
-import { Button } from '@visor/ui/controls/controls';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
+import { Button } from 'react-aria-components';
 
 import { ChatItem } from '~/web/chats/ChatItem';
 import { useProjectOf } from '~/web/chats/projects/useProjectOf';
@@ -118,7 +118,7 @@ const Group: FC<GroupProps> = ({
 
   return (
     <>
-      <div className="ticket-heading">
+      <div className="ticket-heading" data-list-heading>
         <SectionToggle
           label={title}
           count={total}

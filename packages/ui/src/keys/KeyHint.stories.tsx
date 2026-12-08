@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from 'react-aria-components';
 
-import { Button } from '../controls/controls';
 import { chainLook, shortcutLook } from '../vim/key-looks';
 import { WhichKey } from '../vim/WhichKey';
 import { KeyCaption, KeyHint } from './KeyHint';

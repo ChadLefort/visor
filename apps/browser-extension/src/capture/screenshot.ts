@@ -9,6 +9,7 @@ import * as z from 'zod/mini';
 
 import type { Binding } from '../protocol';
 import { cropElementImage } from './crop';
+import { topFrameResult } from './dom';
 import type { PickerResult } from './picker-result';
 import { sameViewport } from './viewport';
 import type { Viewport } from './viewport';
@@ -90,17 +91,10 @@ export const createCapture = (api: Pick<typeof chrome, 'tabs' | 'scripting'>) =>
 
     assertAuthority();
 
-    const result = results[0];
-    const data = SnapshotSchema.parse(result?.result);
+    const result = topFrameResult(results, documentId);
+    const data = SnapshotSchema.parse(result.result);
 
-    if (
-      results.length !== 1 ||
-      result?.frameId !== 0 ||
-      !result.documentId ||
-      (documentId && result.documentId !== documentId) ||
-      captureOrigin(data.url) !== binding.sourceOrigin ||
-      data.url !== tab.url
-    ) {
+    if (captureOrigin(data.url) !== binding.sourceOrigin || data.url !== tab.url) {
       throw new Error('The source document changed. Try again.');
     }
 

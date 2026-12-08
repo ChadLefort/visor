@@ -58,7 +58,7 @@ public struct RunClaim: Sendable, Hashable {
 
     let code = Data(HMAC<SHA256>.authenticationCode(for: message, using: derived).prefix(rules.bytes))
 
-    return code.base64EncodedString().replacing("+", with: "-").replacing("/", with: "_").replacing("=", with: "")
+    return code.base64EncodedString(options: [.base64URLAlphabet, .omitPaddingCharacter])
   }
 }
 

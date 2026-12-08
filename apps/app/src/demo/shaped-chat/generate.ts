@@ -6,7 +6,7 @@ import {
   fauxToolCall,
 } from '@earendil-works/pi-ai/providers/faux';
 import type { EntryDraft } from '@earendil-works/pi-durable';
-import { mascotPng } from '@visor/brand/image.node';
+import { mascotPng, pngChunk } from '@visor/brand/image.node';
 import { savedArtifactSentence } from '@visor/shared/chats/artifacts';
 
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
@@ -195,17 +195,6 @@ const callArguments = (pen: Pen, tool: string, length: number): Arguments => {
   return build(text + 'x'.repeat(Math.max(length - measure(text), 0)), named);
 };
 
-const chunk = (type: string, data: Uint8Array) => {
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const frame = Buffer.alloc(body.length + 8);
-
-  frame.writeUInt32BE(data.length, 0);
-  body.copy(frame, 4);
-  frame.writeUInt32BE(Bun.hash.crc32(body), body.length + 4);
-
-  return frame;
-};
-
 // oxlint-disable-next-line visor/comments -- PNG ancillary chunks
 // A PNG chunk type starting with a lowercase letter is ancillary, so decoders skip the padding,
 // which brings each picture to the bytes the recorded one had.
@@ -225,7 +214,7 @@ const picture = (pen: Pen, [width, height, bytes]: Picture, index: number) => {
       ? Buffer.from(png)
       : Buffer.concat([
           png.subarray(0, end),
-          chunk('paDd', new Uint8Array(padding)),
+          pngChunk('paDd', new Uint8Array(padding)),
           png.subarray(end),
         ])
   ).toString('base64');

@@ -3,13 +3,13 @@ import { expect, it } from 'bun:test';
 
 import { act, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Ticket } from '@visor/shared/types';
 import { restoreAfterTest, testQueryClient } from '@visor/testing/render.fixture';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { useDashboard } from '~/web/data/dashboard';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { useDesktopBrowser, useDesktopBrowserSync } from './hooks';

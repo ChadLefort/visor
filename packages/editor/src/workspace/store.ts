@@ -1,6 +1,8 @@
 import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
+import { WORKSPACE_KEY } from './workspace-key';
+
 export type DirectoryTabs = {
   paths: string[];
   active?: string;
@@ -36,7 +38,7 @@ type Workspace = {
 const ListsSchema = z.record(z.string(), z.array(z.string()));
 
 export const workspace = persistedStore<Workspace>({
-  key: 'visor:code:workspace',
+  key: WORKSPACE_KEY,
   defaults: { tabs: {}, closed: {}, recent: {}, splits: {} },
   schema: z.partial(
     z.object({

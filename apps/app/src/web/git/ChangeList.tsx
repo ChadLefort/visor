@@ -1,10 +1,10 @@
 import { FileTypeIcon } from '@visor/editor/tree/FileTypeIcon';
 import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git/git';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
-import { Button, IconButton } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
 import { FileDiff, FileText, Minus, Plus, Undo2 } from 'lucide-react';
 import type { FC } from 'react';
-import { GridList, GridListItem } from 'react-aria-components';
+import { Button, GridList, GridListItem } from 'react-aria-components';
 import type { Selection } from 'react-aria-components';
 
 import { CHANGE_LETTERS, changeMenu, lineCounts } from './change-menu';

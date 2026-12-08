@@ -56,7 +56,7 @@ const sharingFixture = async () => {
     },
   });
 
-  return { root, database, state, sharing, control };
+  return { root, state, sharing, control };
 };
 
 const expectRawSharingRpcsDenied = async (root: string) => {
@@ -91,10 +91,10 @@ const expectRawSharingRpcsDenied = async (root: string) => {
 };
 
 test('private control validates sharing RPCs and preserves discovery/ownership after failed cleanup', async () => {
-  const { root, database, state, sharing, control } = await sharingFixture();
+  const { root, state, sharing, control } = await sharingFixture();
 
   try {
-    const client = await connectBackend({ root, database });
+    const client = await connectBackend({ root });
 
     expect(client).toBeDefined();
 

@@ -14,16 +14,16 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
-import { Button } from '@visor/ui/controls/controls';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
+import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { Conversation } from '~/web/conversation/Conversation';
 import { setVimMode } from '~/web/keys/vim-preference';
-import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { DETAILS_LIMITS } from '~/web/preferences/sidebar-widths';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { EvidencePanel } from '~/web/runs/RunDetails';

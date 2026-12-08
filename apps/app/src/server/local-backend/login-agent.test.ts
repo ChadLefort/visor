@@ -4,6 +4,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { parse } from 'plist';
+
 import { createLoginAgent, daemonLaunch, loginAgentPlist, loginServiceUnit } from './login-agent';
 
 const homes: string[] = [];
@@ -50,11 +52,21 @@ test('the agent starts the backend as the app does, and only a crash brings it b
     { HOME: '/Users/owner', PATH: '/usr/bin:/bin' },
   );
 
-  expect(plist).toContain(`<string>${launch.executable}</string><string>--no-env-file</string>`);
-  expect(plist).toContain('<string>/Users/owner/Visor &amp; &lt;co&gt;/backend.log</string>');
-  expect(plist).toContain('<key>Crashed</key><true/>');
-  // The private backend log stays 0600 when launchd creates it.
-  expect(plist).toContain('<key>Umask</key><integer>63</integer>');
+  expect(parse(plist)).toMatchObject({
+    ProgramArguments: [
+      launch.executable,
+      '--no-env-file',
+      launch.script,
+      '--root',
+      '/Users/owner/Visor & <co>',
+      '--resources',
+      launch.resources,
+    ],
+    StandardOutPath: '/Users/owner/Visor & <co>/backend.log',
+    KeepAlive: { Crashed: true },
+    // The private backend log stays 0600 when launchd creates it.
+    Umask: 0o077,
+  });
   expect(plist).not.toContain('SuccessfulExit');
 
   if (existsSync('/usr/bin/plutil')) {
@@ -110,7 +122,7 @@ test('turning it on writes the agent, off removes it, and a refresh only keeps o
 
   const written = await readFile(path, 'utf8');
 
-  expect(written).toContain(`<key>HOME</key><string>${home}</string>`);
+  expect(parse(written)).toMatchObject({ EnvironmentVariables: { HOME: home } });
   expect(written).not.toContain('private-secret');
 
   await writeFile(path, 'stale');
@@ -137,15 +149,17 @@ test('the agent runs the app’s Visor program when it has one, so macOS names t
   });
 
   await agent.setEnabled(true);
-  expect(await readFile(path, 'utf8')).toContain(
-    `<string>${bundled.executable}</string><string>--no-env-file`,
+  expect(parse(await readFile(path, 'utf8'))).toHaveProperty(
+    ['ProgramArguments', 0],
+    bundled.executable,
   );
 
   await mkdir(macos, { recursive: true });
   await writeFile(join(macos, 'Visor'), '');
   await agent.setEnabled(true);
-  expect(await readFile(path, 'utf8')).toContain(
-    `<string>${join(macos, 'Visor')}</string><string>--no-env-file`,
+  expect(parse(await readFile(path, 'utf8'))).toHaveProperty(
+    ['ProgramArguments', 0],
+    join(macos, 'Visor'),
   );
 });
 

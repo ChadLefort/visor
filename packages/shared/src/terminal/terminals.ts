@@ -27,8 +27,6 @@ export const AGENT_CLIS = [
   { id: 'amp', name: 'Amp', command: 'amp', mark: 'amp' },
 ] as const;
 
-export type AgentCli = (typeof AGENT_CLIS)[number];
-
 export const AgentIdSchema = z.enum(AGENT_CLIS.map(({ id }) => id));
 
 export const AgentPlaceSchema = z.discriminatedUnion('kind', [

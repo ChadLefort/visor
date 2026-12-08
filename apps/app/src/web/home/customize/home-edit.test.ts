@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import { overlapping } from '@visor/shared/grid/grid';
 import {
   DEFAULT_HOME_CARDS,
   HOME_CARD_KINDS,
@@ -8,7 +9,7 @@ import {
   HOME_WEATHER_SHOWS,
 } from '@visor/shared/home/home-cards';
 import type { HomeCard } from '@visor/shared/home/home-cards';
-import { findSpot, homeCardPresets, overlappingHomeCards } from '@visor/shared/home/home-grid';
+import { findSpot, homeCardPresets } from '@visor/shared/home/home-grid';
 
 import {
   addCard,
@@ -64,7 +65,7 @@ test('a card moved onto others keeps its place and pushes them straight down, in
   const next = withBox(ROW, { ...placed('needs'), x: 3, y: 2 });
 
   expect(boxes(next)).toEqual(['todos 8,0 4x6', 'needs 3,2 4x6', 'today 4,8 4x6']);
-  expect(overlappingHomeCards(next).size).toBe(0);
+  expect(overlapping(next).size).toBe(0);
   expect(readsInOrder(next)).toBe(true);
 });
 
@@ -72,7 +73,7 @@ test('a box past the grid is brought back inside it in whole cells', () => {
   const next = withBox(ROW, { ...placed('needs'), x: 10.6, y: -3, w: 4.2, h: 40 });
 
   expect(next.find((card) => card.id === 'needs')).toMatchObject({ x: 8, y: 0, w: 4, h: 12 });
-  expect(overlappingHomeCards(next).size).toBe(0);
+  expect(overlapping(next).size).toBe(0);
 });
 
 test('a preset sizes the card from its top left, and any other size is its own', () => {
@@ -81,7 +82,7 @@ test('a preset sizes the card from its top left, and any other size is its own',
 
   expect(needs).toMatchObject({ x: 0, y: 0, ...homeCardPresets({ kind: 'needs' }).large });
   expect(needs && presetOf(needs)).toBe('large');
-  expect(overlappingHomeCards(next).size).toBe(0);
+  expect(overlapping(next).size).toBe(0);
   expect(presetOf(placed('needs'))).toBeUndefined();
 });
 
@@ -110,7 +111,7 @@ test('a new card goes in the first free spot at its medium size, with an id of i
   const added = addCard(ROW, { kind: 'needs' });
 
   expect(added?.card).toMatchObject({ id: 'needs-2', x: 0, y: 6, w: 5, h: 6 });
-  expect(added && overlappingHomeCards(added.cards).size).toBe(0);
+  expect(added && overlapping(added.cards).size).toBe(0);
 });
 
 test('a card dropped on a cell takes it, and the cards there move down', () => {
@@ -154,7 +155,7 @@ test('a phone reorder moves the card in reading order and the grid follows, with
   const next = reorderCard(ROW, 'todos', 0);
 
   expect(next.map((card) => card.id)).toEqual(['todos', 'needs', 'today']);
-  expect(overlappingHomeCards(next).size).toBe(0);
+  expect(overlapping(next).size).toBe(0);
   expect(readsInOrder(next)).toBe(true);
 });
 
@@ -221,7 +222,7 @@ const layout = (random: () => number): PlacedCard[] => {
 const expectValid = (next: readonly PlacedCard[], from: readonly HomeCard[]) => {
   expect(next.length).toBeLessThanOrEqual(HOME_CARDS_MAX);
   expect(new Set(next.map((card) => card.id)).size).toBe(next.length);
-  expect(overlappingHomeCards(next).size).toBe(0);
+  expect(overlapping(next).size).toBe(0);
   expect(readsInOrder(next)).toBe(true);
 
   for (const card of next) {

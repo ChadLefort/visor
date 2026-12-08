@@ -2,12 +2,12 @@ import { useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import type { Todo, TodoStart } from '@visor/shared/todos/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todos/todo-start';
-import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { InstanceName } from '@visor/ui/marks/InstanceMark';
 import { ChevronRight, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button as AriaButton, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { InstanceSelect } from '~/web/orchestration/InstancePicker';
 import { useInstanceChoices } from '~/web/orchestration/instances';
@@ -205,11 +205,11 @@ export const TodoStartBar: FC<StartBarOptions> = ({ draft, todo, folded }) => {
   return (
     <Disclosure className="todo-start-bar todo-start-fold">
       <Heading level={3} className="todo-start-fold-heading">
-        <AriaButton slot="trigger" className="todo-start-summary" aria-label={`Run: ${summary}`}>
+        <Button slot="trigger" className="todo-start-summary" aria-label={`Run: ${summary}`}>
           <MessageSquare size={16} aria-hidden="true" />
           <span className="todo-start-summary-text">{summary}</span>
           <ChevronRight size={16} className="todo-start-summary-chevron" aria-hidden="true" />
-        </AriaButton>
+        </Button>
       </Heading>
       <DisclosurePanel className="todo-start-fold-panel">{choices}</DisclosurePanel>
     </Disclosure>

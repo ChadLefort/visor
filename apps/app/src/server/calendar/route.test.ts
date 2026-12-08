@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import { CalendarEventSchema } from '@visor/shared/calendar/calendar';
-import { PlannedItemsSchema } from '@visor/shared/calendar/planned';
+import { PlannedItemSchema } from '@visor/shared/calendar/planned';
 import { Hono } from 'hono';
+import * as z from 'zod/mini';
 
 import { failure } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
@@ -154,7 +155,9 @@ test('planned items are read for a range once signed in', async () => {
   auth.signedIn = true;
 
   expect((await request('/planned?start=2026-03-01&end=2026-02-01&timeZone=UTC')).status).toBe(400);
-  expect(PlannedItemsSchema.parse(await (await request(`/planned${range}`)).json())).toEqual([
+  expect(
+    z.parse(z.array(PlannedItemSchema), await (await request(`/planned${range}`)).json()),
+  ).toEqual([
     {
       id: 'todo-00000000-0000-4000-8000-000000000001',
       kind: 'todo',

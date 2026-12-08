@@ -11,7 +11,7 @@ The default palette comes from Chad's One Dark Neovim theme. Users can switch to
 | Default palette                  | `packages/ui/src/assets/styles/base.css`        |
 | Theme definitions                | `packages/shared/src/appearance/themes.ts`      |
 | Derived colors and shared tokens | `packages/ui/src/assets/styles/tokens.css`      |
-| Code highlighting                | `packages/editor/src/code-view/shiki.ts`        |
+| Code highlighting                | `packages/editor/src/code-view/highlights.ts`   |
 | Diff colors                      | `packages/editor/src/code-view/assets/diff.css` |
 
 Themes define the base palette below plus cyan, green, orange and purple. Hover, tint, Git and diff colors derive from those tokens. Feature CSS must use tokens or `color-mix()` of tokens, never hardcoded colors.

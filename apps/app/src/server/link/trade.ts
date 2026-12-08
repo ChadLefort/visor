@@ -7,7 +7,6 @@ import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bo
 import type { FrameChat } from '@visor/shared/frame/frame';
 import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
 import type { LinkedItems, LinkMember } from '@visor/shared/link/link';
-import type { SharedNeeds } from '@visor/shared/link/linked-needs';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { isLocalHostname } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
@@ -15,6 +14,7 @@ import * as z from 'zod';
 import { MAX_PHOTO_BYTES } from '~/server/auth/owner-photo';
 import type { SecretRow } from '~/server/database/secret-rows';
 import type { BackendRestart } from '~/server/local-backend/restart';
+import type { SharedNeeds } from '~/server/needs/linked-needs';
 import type { createSerial } from '~/server/runtime/serialize';
 
 import { FIELDS, mergeShared, parseShared, savedConfig } from './config';

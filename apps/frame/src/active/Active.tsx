@@ -1,3 +1,4 @@
+import { FRAME_NOTICE_MS } from '@visor/shared/frame/frame';
 import type { FrameHome, FrameScreen } from '@visor/shared/frame/frame';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { tabCards } from '@visor/shared/frame/frame-layout';
@@ -7,7 +8,7 @@ import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import { ScreenGrid } from '../cards/ScreenGrid';
 import { confirmCall } from '../data/actions';
 import { cardAreas, useLayout } from '../data/layout';
-import { NOTICE_MS, store, useFrame } from '../data/store';
+import { store, useFrame } from '../data/store';
 import { HomeDetail } from '../home/HomeDetail';
 import { HomeSheet } from '../home/HomeSheet';
 import { useMinute } from '../time/clock';
@@ -146,7 +147,7 @@ const Notice = () => {
 
     const timer = setTimeout(() => {
       if (store.get('notice') === notice) store.set('notice', undefined);
-    }, NOTICE_MS);
+    }, FRAME_NOTICE_MS);
 
     return () => clearTimeout(timer);
   }, [notice]);

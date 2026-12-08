@@ -1,3 +1,5 @@
+import * as z from 'zod/mini';
+
 export const LSP_REQUEST_TIMEOUT_MS = 30_000;
 
 const INLAY_SETTINGS = {
@@ -9,10 +11,11 @@ const INLAY_SETTINGS = {
   enumMemberValues: { enabled: true },
 };
 
-export type LspProvider = 'typescript' | 'css' | 'copilot' | 'standard';
+const LspProviderSchema = z.enum(['typescript', 'css', 'copilot', 'standard']);
 
-export const providerOf = (server: string): LspProvider =>
-  server === 'typescript' || server === 'css' || server === 'copilot' ? server : 'standard';
+export type LspProvider = z.infer<typeof LspProviderSchema>;
+
+export const LspSessionSchema = z.object({ id: z.string(), provider: LspProviderSchema });
 
 export const providerSettings = (
   provider: LspProvider,

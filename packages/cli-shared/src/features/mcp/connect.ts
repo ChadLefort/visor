@@ -1,8 +1,9 @@
-import { chmod, mkdir, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 import { AGENT_MCP_SERVER, CreatedMcpClientSchema } from '@visor/shared/tools/agent-mcp';
 import { execa } from 'execa';
@@ -38,11 +39,10 @@ const replaceFile = async (path: string, text: string) => {
     () => 0o600,
   );
 
-  const draft = `${target}.visor-${process.pid}`;
-
-  await writeFile(draft, text, { mode: 0o600 });
-  await chmod(draft, mode);
-  await rename(draft, target);
+  await writeFileAtomic(target, text, mode);
+  // oxlint-disable-next-line visor/comments -- POSIX umask masks the mode given at create
+  // The umask can drop bits from the mode the file is created with.
+  await chmod(target, mode);
 };
 
 const readOptional = async (path: string) => {

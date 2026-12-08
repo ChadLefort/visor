@@ -27,21 +27,23 @@ import { settleEach } from './settle-each';
 
 type BulkDialog = { kind: 'snooze' | 'remove'; items: readonly Picked[]; current: string };
 
-const copy = (text: string) => void copyText(text);
+const copy = async (text: string, what: string) => {
+  if (!(await copyText(text))) toast.error(`Couldn't copy the ${what}`);
+};
 
 const chats = (items: readonly Picked[]) => `${items.length} chats`;
 
-const copyTicketLinks = (client: QueryClient, items: readonly Picked[]) => {
-  void Promise.all(items.map((item) => client.query(ticketLinksOptions(item.ticket))))
-    .then((links) =>
+const copyTicketLinks = (client: QueryClient, items: readonly Picked[]) =>
+  Promise.all(items.map((item) => client.query(ticketLinksOptions(item.ticket)))).then(
+    (links) =>
       copy(
         links
           .flatMap((link) => (link.jira.state === 'available' ? [link.jira.url] : []))
           .join('\n'),
+        'Jira links',
       ),
-    )
-    .catch(() => undefined);
-};
+    (error: unknown) => toast.error("Couldn't read the Jira links", { error }),
+  );
 
 const useMarkDone = () => {
   const client = useQueryClient();
@@ -98,8 +100,8 @@ const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
           items.map((item) => ({ key: item.ticket.key, archived })),
           `Couldn't ${archived ? 'archive' : 'unarchive'} ${chats(items)}`,
         ),
-      copyKeys: () => copy(items.map((item) => item.ticket.key).join('\n')),
-      copyLinks: () => copyTicketLinks(client, items),
+      copyKeys: () => void copy(items.map((item) => item.ticket.key).join('\n'), 'ticket keys'),
+      copyLinks: () => void copyTicketLinks(client, items),
       remove: () => onDialog({ kind: 'remove', items, current }),
       pending: wake.isPending || archive.isPending || done.isPending,
     });

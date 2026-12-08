@@ -1,12 +1,20 @@
 import type { Ticket } from '@visor/shared/types';
 import type { Split, SplitLine } from '@visor/shared/workflow/orchestration';
-import { Button, IconButton, Input, TextArea } from '@visor/ui/controls/controls';
+import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, GitFork, Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { Disclosure, DisclosurePanel, Form, Heading, TextField } from 'react-aria-components';
+import {
+  Button,
+  Disclosure,
+  DisclosurePanel,
+  Form,
+  Heading,
+  TextArea,
+  TextField,
+} from 'react-aria-components';
 
 import { InstancePicker } from './InstancePicker';
 import { useLineReadiness } from './line-readiness';

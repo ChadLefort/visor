@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import type { TodayEvent } from '@visor/shared/needs-you/needs-you-calendar';
-import { Button } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { CalendarCheck } from 'lucide-react';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useOpenTarget } from '~/web/tickets/needs-you-target';
 import { VIEW_ICONS } from '~/web/views/view-icons';

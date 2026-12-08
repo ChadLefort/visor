@@ -291,7 +291,7 @@ test.each<[CronSchedule, string]>([
   [{ kind: 'weekly', days: [3, 1], times: ['13:00'] }, 'Mon and Wed at 1:00 PM'],
   [
     { kind: 'weekly', days: [5, 1, 3], times: ['23:59', '09:00', '12:00'] },
-    'Mon, Wed and Fri at 9:00 AM, 12:00 PM and 11:59 PM',
+    'Mon, Wed, and Fri at 9:00 AM, 12:00 PM, and 11:59 PM',
   ],
   [{ kind: 'monthly', day: 1, times: ['09:00'] }, 'Monthly on the 1st at 9:00 AM'],
   [{ kind: 'monthly', day: 2, times: ['09:00'] }, 'Monthly on the 2nd at 9:00 AM'],

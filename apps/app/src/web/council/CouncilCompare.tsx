@@ -1,13 +1,12 @@
 import { COUNCIL_CHOICES, memberLabel, memberTitle } from '@visor/shared/agents/council';
 import type { ApplyCouncil, CouncilMember, CouncilRun } from '@visor/shared/agents/council';
 import { CHOICE_LABELS, landedWords, STATE_WORDS } from '@visor/shared/agents/council-progress';
-import { Button } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
 import { GitCompare } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
+import { Button, Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 
 import { ChoiceChip } from '~/web/orchestration/LineChoices';
 import { Markdown } from '~/web/shared/markdown/Markdown';

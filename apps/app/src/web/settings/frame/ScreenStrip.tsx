@@ -1,10 +1,9 @@
 import { FRAME_IDLE_AFTER_DEFAULT, FRAME_PAGES_MAX } from '@visor/shared/frame/frame';
 import type { FrameLayout, FrameNight, FrameScreen } from '@visor/shared/frame/frame';
-import { Button } from '@visor/ui/controls/controls';
 import { GripVertical, Image, Moon, Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import {
-  Button as AriaButton,
+  Button,
   GridList,
   GridListItem,
   ToggleButton,
@@ -92,9 +91,9 @@ const Pages: FC<PagesProps> = ({ tab, on, page, onPage, onAdd }) => (
       </ToggleButtonGroup>
     )}
     {on && tab.pages.length < FRAME_PAGES_MAX && (
-      <AriaButton className="se-page-add" aria-label={`Add a page to ${tab.title}`} onPress={onAdd}>
+      <Button className="se-page-add" aria-label={`Add a page to ${tab.title}`} onPress={onAdd}>
         <Plus size={12} aria-hidden="true" />
-      </AriaButton>
+      </Button>
     )}
   </span>
 );
@@ -167,9 +166,9 @@ const Tabs: FC<StripProps> = ({ layout, screen, page, onScreen, onLayout }) => {
               onScreen(tab.id, tab.pages.length);
             }}
           />
-          <AriaButton slot="drag" className="se-drag" aria-label={`Move ${tab.title}`}>
+          <Button slot="drag" className="se-drag" aria-label={`Move ${tab.title}`}>
             <GripVertical size={14} aria-hidden="true" />
-          </AriaButton>
+          </Button>
         </GridListItem>
       )}
     </GridList>

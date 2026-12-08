@@ -22,7 +22,7 @@ import { SectionSearchSchema } from './routes';
 import { preloadSectionPage } from './section-pages';
 import { SectionPage } from './SectionPage';
 import { SettingsPage } from './SettingsPage';
-import { WorkflowSettings } from './WorkflowSettings';
+import { WorkflowSettings } from './workflow/WorkflowSettings';
 
 const owner: Session = {
   authenticated: true,
