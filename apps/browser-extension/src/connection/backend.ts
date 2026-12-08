@@ -380,23 +380,18 @@ export const createBackend = (
 
     return {
       conversations: result.conversations.map((conversation) => ({ ...conversation, origin })),
-      receivers: result.receivers,
     };
   };
 
-  const destination = async (origin: string, key: string, id: string, receiverId: string) => {
+  const destination = async (origin: string, key: string, id: string) => {
     const result = await conversations(origin, id);
     const conversation = result.conversations.find((item) => item.key === key);
-
-    const receiver = result.receivers.find((item) => item.id === receiverId);
 
     if (!conversation) {
       throw new Error('The conversation is unavailable. Choose it again in Visor.');
     }
 
-    if (!receiver) throw new Error('Choose an open Visor desktop window for this instance.');
-
-    return { ...conversation, receiverId: receiver.id };
+    return conversation;
   };
 
   const capture = async (
@@ -409,7 +404,6 @@ export const createBackend = (
       id: crypto.randomUUID(),
       origin: binding.origin,
       key: binding.key,
-      receiverId: binding.receiverId,
       pick,
     });
 

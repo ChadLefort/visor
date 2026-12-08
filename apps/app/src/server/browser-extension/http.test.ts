@@ -308,7 +308,7 @@ test('disconnect revokes only the current capability and owner revocation persis
   expect((await f.client('/instances', {}, second.token)).status).toBe(401);
 });
 
-test('capture succeeds only after one authenticated desktop acknowledges the chosen draft', async () => {
+test('capture succeeds only after the desktop showing its conversation acknowledges it', async () => {
   const f = await fixture();
   const pairing = await f.pair();
 
@@ -317,8 +317,8 @@ test('capture succeeds only after one authenticated desktop acknowledges the cho
     mode: 'folder',
   });
 
-  const first = { id: crypto.randomUUID(), name: 'Desktop one' };
-  const second = { id: crypto.randomUUID(), name: 'Desktop two' };
+  const first = { id: crypto.randomUUID(), key: chat.key };
+  const second = { id: crypto.randomUUID(), key: null };
 
   expect((await f.owner('/receiver/register', first)).status).toBe(200);
   expect((await f.owner('/receiver/register', second)).status).toBe(200);
@@ -328,13 +328,11 @@ test('capture succeeds only after one authenticated desktop acknowledges the cho
   );
 
   expect(found.conversations).toContainEqual({ key: chat.key, title: 'Private title fixture' });
-  expect(found.receivers).toEqual([first, second]);
 
   const input = {
     id: crypto.randomUUID(),
     origin: f.local.origin,
     key: chat.key,
-    receiverId: first.id,
     pick: {
       kind: 'view',
       url: 'https://fixture.test/page',
@@ -390,6 +388,7 @@ test('capture succeeds only after one authenticated desktop acknowledges the cho
     code: 'full',
   });
   expect((await f.owner('/receiver/unregister', { receiverId: first.id })).status).toBe(200);
+  expect((await f.owner('/receiver/unregister', { receiverId: second.id })).status).toBe(200);
 
   const absent = await f.client('/captures', { ...input, id: crypto.randomUUID() }, pairing.token);
 
@@ -413,7 +412,6 @@ test('linked capture failures keep the strict delivery envelope', async () => {
   const capture = {
     id: crypto.randomUUID(),
     key: 'fixture',
-    receiverId: crypto.randomUUID(),
     pick: {
       kind: 'view',
       url: 'https://fixture.test/page',

@@ -16,7 +16,6 @@ const captureRequest = {
   capture: {
     id: crypto.randomUUID(),
     key: 'conversation',
-    receiverId: crypto.randomUUID(),
     pick: {
       kind: 'view' as const,
       url: 'https://fixture.test/',

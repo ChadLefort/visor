@@ -10,12 +10,11 @@ import { createWorker } from '../worker';
 import { createAuthority } from './authority';
 import { createBackend } from './backend';
 
-const connect = (receiverId: string) => ({
+const connect = () => ({
   action: 'connect',
   tabId: 1,
   origin: 'http://localhost:3141',
   key: 'chat:1',
-  receiverId,
 });
 
 const connected = async () => {
@@ -23,7 +22,7 @@ const connected = async () => {
   const worker = createWorker(f.api, f.fetcher);
 
   worker.register();
-  expect((await worker.handle(connect(f.receiverId), f.popup)).ok).toBe(true);
+  expect((await worker.handle(connect(), f.popup)).ok).toBe(true);
 
   return { ...f, worker };
 };
@@ -308,20 +307,6 @@ test('capture IDs are UUIDs, delivery requires matching acknowledgment, and tran
   );
 });
 
-test.each(['none', 'multiple'])(
-  'connecting with %s desktop receivers rejects an unavailable explicit destination',
-  async (receivers) => {
-    const f = chromeFixture();
-    const worker = createWorker(f.api, f.fetcher);
-
-    f.state.receivers =
-      receivers === 'none'
-        ? []
-        : [...f.state.receivers, { id: crypto.randomUUID(), name: 'Other desktop' }];
-    expect((await worker.handle(connect(crypto.randomUUID()), f.popup)).ok).toBe(false);
-  },
-);
-
 test('an unrelated source disconnect does not invalidate this source capture', async () => {
   const f = await connected();
 
@@ -447,20 +432,6 @@ test('disconnect aborts the pending desktop acknowledgment request', async () =>
   expect(aborted).toBe(true);
   expect((await capturing).ok).toBe(false);
   expect(f.requests).toHaveLength(0);
-});
-
-test('an explicitly selected receiver works with multiple desktop windows', async () => {
-  const f = chromeFixture();
-  const worker = createWorker(f.api, f.fetcher);
-  const receiver = { id: crypto.randomUUID(), name: 'Other desktop' };
-
-  f.state.receivers.push(receiver);
-  expect(
-    await worker.handle({ action: 'discover', origin: connect(f.receiverId).origin }, f.popup),
-  ).toMatchObject({ ok: true, receivers: f.state.receivers });
-  expect((await worker.handle(connect(receiver.id), f.popup)).ok).toBe(true);
-  expect((await worker.handle({ action: 'capture', tabId: 1 }, f.popup)).ok).toBe(true);
-  expect(f.requests[0]).toMatchObject({ receiverId: receiver.id });
 });
 
 test('a redeemed pairing is revoked even if failed storage cannot be cleared', async () => {

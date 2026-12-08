@@ -228,9 +228,9 @@ export const createConnections = (
   const discover = async (origin: string) => backend.discover(visorOrigin(origin));
 
   const context = (binding: Binding) =>
-    backend.destination(binding.origin, binding.key, binding.pairingId, binding.receiverId);
+    backend.destination(binding.origin, binding.key, binding.pairingId);
 
-  const connect = async (tabId: number, origin: string, key: string, receiverId: string) => {
+  const connect = async (tabId: number, origin: string, key: string) => {
     const disconnected = disconnect(tabId);
     const lease = authority.connection(tabId);
 
@@ -251,14 +251,13 @@ export const createConnections = (
     }
 
     const sourceOrigin = captureOrigin(source.url);
-    const conversation = await backend.destination(origin, key, pairing.id, receiverId);
+    const conversation = await backend.destination(origin, key, pairing.id);
 
     const entry: ConnectionEntry = {
       binding: {
         tabId,
         sourceOrigin,
         pairingId: pairing.id,
-        receiverId: conversation.receiverId,
         origin,
         key: conversation.key,
         title: conversation.title,

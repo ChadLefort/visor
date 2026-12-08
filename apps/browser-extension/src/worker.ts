@@ -236,8 +236,8 @@ const popupHandlers = (
 
       return withState(tabId);
     },
-    connect: async ({ tabId, origin, key, receiverId }) => {
-      await connections.connect(tabId, origin, key, receiverId);
+    connect: async ({ tabId, origin, key }) => {
+      await connections.connect(tabId, origin, key);
 
       return withState(tabId);
     },

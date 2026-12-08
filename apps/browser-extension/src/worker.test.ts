@@ -6,12 +6,11 @@ import { mockCropGraphics, screenshotFixture } from './capture/crop.fixture';
 import { chromeFixture } from './testing/chrome.fixture';
 import { createWorker } from './worker';
 
-const connect = (receiverId: string) => ({
+const connect = () => ({
   action: 'connect',
   tabId: 1,
   origin: 'http://localhost:3141',
   key: 'chat:1',
-  receiverId,
 });
 
 const disconnected = {
@@ -41,7 +40,7 @@ const connected = async () => {
   const worker = createWorker(fixture.api, fixture.fetcher);
 
   worker.register();
-  expect((await worker.handle(connect(fixture.receiverId), fixture.popup)).ok).toBe(true);
+  expect((await worker.handle(connect(), fixture.popup)).ok).toBe(true);
 
   return { ...fixture, worker };
 };
@@ -74,7 +73,6 @@ test('only the exact extension popup can issue commands', async () => {
   ).toEqual({
     ok: true,
     conversations: [{ origin: 'http://localhost:3141', key: 'chat:1', title: 'Conversation' }],
-    receivers: f.state.receivers,
   });
   f.state.granted = false;
   expect(
@@ -112,7 +110,6 @@ test('bindings are per source tab, survive restart, and captures import only a s
   expect(f.requests).toMatchObject([
     {
       key: 'chat:1',
-      receiverId: f.receiverId,
       pick: {
         kind: 'view',
         url: 'https://source.test/page',
@@ -417,7 +414,7 @@ test.each([
       action === 'disconnect'
         ? { action, tabId: 1 }
         : action === 'reconnect'
-          ? connect(f.receiverId)
+          ? connect()
           : action === 'pair'
             ? { action, code: f.code }
             : { action };
@@ -480,7 +477,7 @@ test.each(
     await paused;
 
     if (change === 'disconnect') await f.worker.handle({ action: 'disconnect', tabId: 1 }, f.popup);
-    else if (change === 'reconnect') await f.worker.handle(connect(f.receiverId), f.popup);
+    else if (change === 'reconnect') await f.worker.handle(connect(), f.popup);
     else if (change === 'forget') await f.worker.handle({ action: 'forget' }, f.popup);
     else if (change === 'pair') await f.worker.handle({ action: 'pair', code: f.code }, f.popup);
     else if (change === 'revoke') {
@@ -510,7 +507,7 @@ test('disconnect during connection discovery cannot recreate the binding', async
   f.state.onContext = () => {
     void worker.handle({ action: 'disconnect', tabId: 1 }, f.popup);
   };
-  expect((await worker.handle(connect(f.receiverId), f.popup)).ok).toBe(false);
+  expect((await worker.handle(connect(), f.popup)).ok).toBe(false);
   expect(await worker.handle({ action: 'status', tabId: 1 }, f.popup)).toEqual(disconnected);
 });
 
@@ -529,7 +526,7 @@ test('source URLs with credentials or unsupported schemes cannot connect', async
 
     const worker = createWorker(f.api, f.fetcher);
 
-    expect((await worker.handle(connect(f.receiverId), f.popup)).ok).toBe(false);
+    expect((await worker.handle(connect(), f.popup)).ok).toBe(false);
     expect(f.fetches).toHaveLength(0);
   }
 });

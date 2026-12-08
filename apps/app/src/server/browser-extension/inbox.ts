@@ -17,6 +17,7 @@ const unavailable = (message: string) => new WorkflowControlError('unavailable',
 type Receiver = ExtensionReceiver & {
   sessionId: string;
   expiresAt: number;
+  shownAt: number;
   authorized: () => Promise<boolean>;
 };
 
@@ -105,14 +106,17 @@ const register = (
   }
 
   if (previous) {
+    if (previous.key !== input.key) previous.shownAt = state.now();
+
     previous.expiresAt = state.now() + EXTENSION_RECEIVER_POLICY.leaseMs;
-    previous.name = input.name;
+    previous.key = input.key;
     previous.authorized = authorized;
   } else {
     state.receivers.set(input.id, {
       ...input,
       sessionId,
       expiresAt: state.now() + EXTENSION_RECEIVER_POLICY.leaseMs,
+      shownAt: state.now(),
       authorized,
     });
   }
@@ -221,6 +225,16 @@ const enqueue = (
   return promise;
 };
 
+const receiverShowing = (state: Inbox, key: string) => {
+  const receivers = [...state.receivers.values()];
+
+  const showing = receivers
+    .filter((receiver) => receiver.key === key)
+    .toSorted((a, b) => b.shownAt - a.shownAt)[0];
+
+  return showing ?? (receivers.length === 1 ? receivers[0] : undefined);
+};
+
 const deliver = async (
   state: Inbox,
   capture: ExtensionDelivery,
@@ -248,7 +262,7 @@ const deliver = async (
 
   if (previous) return previous.promise;
 
-  const receiver = state.receivers.get(capture.receiverId);
+  const receiver = receiverShowing(state, capture.key);
 
   if (state.closed || !receiver) throw new ExtensionDeliveryError('receiverMissing');
 
@@ -286,11 +300,6 @@ export const createExtensionInbox = (now = Date.now) => {
       for (const entry of state.pending.values()) {
         if (entry.receiver.id === id) entry.finish(new ExtensionDeliveryError('receiverClosed'));
       }
-    },
-    receivers: (): ExtensionReceiver[] => {
-      sweep(state);
-
-      return [...state.receivers.values()].map(({ id, name }) => ({ id, name }));
     },
     close: () => {
       state.closed = true;

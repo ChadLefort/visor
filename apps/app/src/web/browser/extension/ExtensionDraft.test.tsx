@@ -177,7 +177,7 @@ it('an ordinary web page never registers as a desktop receiver', async () => {
   await frames();
   expect(window.visorDesktop).toBeUndefined();
   expect(page.requests.some((path) => path.endsWith('/receiver/register'))).toBe(false);
-  expect(page.service.inbox.receivers()).toEqual([]);
+  expect(page.receivers()).toEqual([]);
 });
 
 it('a signed-out desktop page never asks for the dashboard', async () => {
@@ -337,7 +337,7 @@ test('a full draft rejects delivery without dropping picks and accepts after rem
 test('signout unregisters the desktop receiver and signing in restores it without losing the draft', async (page) => {
   await seed(page);
   await click(page, 'signout');
-  await waitFor(() => expect(page.service.inbox.receivers()).toHaveLength(0));
+  await waitFor(() => expect(page.receivers()).toHaveLength(0));
   expect(chips()).toEqual(['Page · existing.example']);
   expect(text()).toBe('Keep my unsent draft.');
   await click(page, 'signin');
@@ -347,7 +347,7 @@ test('signout unregisters the desktop receiver and signing in restores it withou
 });
 
 test('the desktop receiver keeps its identity across Workspace and Settings routes', async (page) => {
-  const receivers = page.service.inbox.receivers();
+  const receivers = page.receivers();
 
   expect((await page.deliver(extensionPick('before-settings'))).ok).toBe(true);
   await click(page, 'settings');
@@ -355,12 +355,12 @@ test('the desktop receiver keeps its identity across Workspace and Settings rout
     expect(document.querySelector('.browser-extension-settings')).not.toBeNull();
     expect(document.querySelector('.composer')).toBeNull();
   });
-  expect(page.service.inbox.receivers()).toEqual(receivers);
+  expect(page.receivers()).toEqual(receivers);
   expect((await page.deliver(extensionPick('in-settings'))).ok).toBe(true);
   expect(titles('chat-extension')).toEqual(['before-settings', 'in-settings']);
   await click(page, 'workspace');
   await waitForChips(['Page · before-settings.example', 'Page · in-settings.example']);
-  expect(page.service.inbox.receivers()).toEqual(receivers);
+  expect(page.receivers()).toEqual(receivers);
   expect(page.requests.filter((path) => path.endsWith('/receiver/unregister'))).toEqual([]);
   expect((await page.deliver(extensionPick('after-settings'))).ok).toBe(true);
   await waitForChips([
@@ -381,10 +381,10 @@ test('delivery stays with its selected conversation when the desktop navigates',
   expect(titles('chat-extension')).toEqual(['old', 'background']);
 });
 
-test('receiver labels follow the current conversation', async (page) => {
-  expect(page.service.inbox.receivers().map(({ name }) => name)).toEqual(['Fixture Visor']);
+test('the desktop receiver registers the conversation the window shows', async (page) => {
+  expect(page.receivers().map(({ key }) => key)).toEqual([null]);
   await act(() => page.router.navigate({ to: '/chat/$key', params: { key: extensionTicket.key } }));
   await waitFor(() =>
-    expect(page.service.inbox.receivers()[0]?.name).toBe('Extension draft fixture · Fixture Visor'),
+    expect(page.receivers().map(({ key }) => key)).toEqual([extensionTicket.key]),
   );
 });

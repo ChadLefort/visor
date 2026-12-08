@@ -3,21 +3,16 @@ import {
   ExtensionDeliverySchema,
 } from '@visor/shared/browser/browser-extension';
 import type { ExtensionAck } from '@visor/shared/browser/browser-extension';
-import { MAX_PICKS } from '@visor/shared/browser/browser-pick';
 
-import { addPick, pendingPicks } from '../picks';
+import { addPick } from '../picks';
 
 export const createExtensionDraftReceiver = (now = Date.now) => {
   const received = new Map<string, { hash: string; expiresAt: number }>();
 
-  return async (
-    input: unknown,
-    receiverId: string,
-    active: () => boolean,
-  ): Promise<ExtensionAck['error']> => {
+  return async (input: unknown, active: () => boolean): Promise<ExtensionAck['error']> => {
     const parsed = ExtensionDeliverySchema.safeParse(input);
 
-    if (!parsed.success || parsed.data.receiverId !== receiverId) return 'invalid';
+    if (!parsed.success) return 'invalid';
 
     if (!active()) return 'closed';
 
@@ -44,9 +39,8 @@ export const createExtensionDraftReceiver = (now = Date.now) => {
 
     if (received.size >= EXTENSION_RECEIVER_POLICY.receipts) return 'busy';
 
-    if (pendingPicks(capture.key).length >= MAX_PICKS) return 'full';
+    if (!addPick(capture.key, capture.pick)) return 'full';
 
-    addPick(capture.key, capture.pick);
     received.set(capture.id, { hash, expiresAt: now() + EXTENSION_RECEIVER_POLICY.receiptMs });
 
     return undefined;

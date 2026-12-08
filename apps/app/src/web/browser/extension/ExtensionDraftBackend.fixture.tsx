@@ -1,5 +1,9 @@
-import { ExtensionCapabilitySchema } from '@visor/shared/browser/browser-extension';
-import type { ExtensionCapture } from '@visor/shared/browser/browser-extension';
+import {
+  ExtensionCapabilitySchema,
+  ExtensionReceiverPollSchema,
+  ExtensionReceiverSchema,
+} from '@visor/shared/browser/browser-extension';
+import type { ExtensionCapture, ExtensionReceiver } from '@visor/shared/browser/browser-extension';
 import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser/browser-extension-client';
 import { Hono } from 'hono';
 
@@ -79,10 +83,34 @@ export const extensionDraftBackend = (
     .use(apiHeaders)
     .route(EXTENSION_CLIENT_PATH, createExtensionClientRoutes(service));
 
-  const handle = async (request: Request) =>
-    /\/browser-extension\/(?:pairings(?:\/|$)|receiver\/)/.test(new URL(request.url).pathname)
-      ? owner.fetch(request, { address: '127.0.0.1' })
-      : client.fetch(request, { address: '127.0.0.1' });
+  const receivers = new Map<string, ExtensionReceiver>();
+
+  const track = async (path: string, request: Request, response: Response) => {
+    if (!response.ok) return;
+
+    if (path.endsWith('/receiver/register')) {
+      const receiver = ExtensionReceiverSchema.parse(await request.json());
+
+      receivers.set(receiver.id, receiver);
+    } else if (path.endsWith('/receiver/unregister')) {
+      receivers.delete(ExtensionReceiverPollSchema.parse(await request.json()).receiverId);
+    }
+  };
+
+  const handle = async (request: Request) => {
+    const path = new URL(request.url).pathname;
+
+    if (!/\/browser-extension\/(?:pairings(?:\/|$)|receiver\/)/.test(path)) {
+      return client.fetch(request, { address: '127.0.0.1' });
+    }
+
+    const sent = request.clone();
+    const response = await owner.fetch(request, { address: '127.0.0.1' });
+
+    await track(path, sent, response);
+
+    return response;
+  };
 
   // Headers are set once it's made, since happy-dom's Request drops Origin and Cookie given to it.
   const send = (path: string, method: string, headers: Record<string, string>, body?: unknown) => {
@@ -129,7 +157,7 @@ export const extensionDraftBackend = (
   const ready = async () => {
     if (!token) await pair();
 
-    await until(() => service.inbox.receivers().length === 1);
+    await until(() => receivers.size === 1);
   };
 
   const deliver = async (
@@ -139,11 +167,7 @@ export const extensionDraftBackend = (
   ) => {
     if (!token) await pair();
 
-    const receiver = service.inbox.receivers()[0];
-
-    if (!receiver) throw new Error('No fixture desktop receiver registered.');
-
-    const capture: ExtensionCapture = { id, origin, key, receiverId: receiver.id, pick };
+    const capture: ExtensionCapture = { id, origin, key, pick };
 
     return send(
       '/client/captures',
@@ -156,6 +180,7 @@ export const extensionDraftBackend = (
   return {
     service,
     handle,
+    receivers: () => [...receivers.values()],
     ready,
     deliver,
     issueCode,

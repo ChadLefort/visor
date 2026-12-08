@@ -59,6 +59,7 @@ Verify Chrome's native permission prompt and these flows by hand:
 - On a fresh profile, paste a code, click **Allow access to**, approve Chrome's prompt even if the popup closes, then reopen and verify it shows paired or **Connecting...** without retyping.
 - Deny host access and test invalid, expired, and reused codes; errors must persist with capture disabled.
 - Capture to a conversation and confirm draft text and attachments stay intact with no turn started.
+- With two desktop windows open, capture to the conversation one of them shows and confirm it lands there.
 - Test fake form values and a cross-origin frame; verify the warning shows before both controls, page capture grabs the viewport, and element capture grabs only the visible box (including sensitive pixels inside).
 - Pick a partially off-screen element at high DPI or fractional zoom and check edge pixels, markup, and outline coordinates.
 - Pick via mouse and keyboard, cancel with Escape, and check errors after reopening the popup.

@@ -3,16 +3,50 @@ import { expect, test } from 'bun:test';
 import { chromeFixture } from '../testing/chrome.fixture';
 import { createCapture } from './screenshot';
 
-test('a closed tab and window leave no epoch behind', () => {
-  const capture = createCapture(chromeFixture().api);
+const take = (
+  change: (capture: ReturnType<typeof createCapture>) => void,
+  when: 'before' | 'during',
+) => {
+  const f = chromeFixture();
+  const capture = createCapture(f.api);
 
-  capture.updated(1);
-  capture.updated(3);
-  capture.activated(10);
-  capture.activated(20);
-  capture.tabClosed(1);
-  capture.windowClosed(10);
+  if (when === 'before') {
+    f.state.onSnapshot = async (count) => {
+      if (count === 1) change(capture);
+    };
+  } else {
+    f.state.onScreenshot = () => change(capture);
+  }
 
-  expect(capture.epoch(1, 10)).toBe('0:0');
-  expect(capture.epoch(3, 20)).toBe('1:1');
+  return capture.capture(
+    {
+      tabId: 1,
+      sourceOrigin: 'https://source.test',
+      pairingId: f.pairingId,
+      origin: 'http://localhost:3141',
+      key: 'chat:1',
+      title: 'Conversation',
+    },
+    { assertAuthority: () => {} },
+  );
+};
+
+test('takes the view when its tab and window hold still, even as others change', async () => {
+  const pick = await take((capture) => {
+    capture.updated(3);
+    capture.activated(20);
+  }, 'during');
+
+  expect(pick.kind).toBe('view');
+});
+
+test.each([
+  ['tab update', 'before', 'changed before capture'],
+  ['tab update', 'during', 'changed during capture'],
+  ['window switch', 'before', 'changed before capture'],
+  ['window switch', 'during', 'changed during capture'],
+] as const)('refuses the view after a %s %s the screenshot', async (kind, when, message) => {
+  await expect(
+    take((capture) => (kind === 'tab update' ? capture.updated(1) : capture.activated(10)), when),
+  ).rejects.toThrow(message);
 });

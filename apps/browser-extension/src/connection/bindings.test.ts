@@ -3,19 +3,18 @@ import { expect, test } from 'bun:test';
 import { chromeFixture } from '../testing/chrome.fixture';
 import { createWorker } from '../worker';
 
-const connect = (receiverId: string) => ({
+const connect = () => ({
   action: 'connect',
   tabId: 1,
   origin: 'http://localhost:3141',
   key: 'chat:1',
-  receiverId,
 });
 
 test('disconnect wins over a pending session write and cannot restore that binding on restart', async () => {
   const f = chromeFixture();
   const worker = createWorker(f.api, f.fetcher);
 
-  expect((await worker.handle(connect(f.receiverId), f.popup)).ok).toBe(true);
+  expect((await worker.handle(connect(), f.popup)).ok).toBe(true);
 
   const set = f.api.storage.session.set.bind(f.api.storage.session);
   let release = () => {};
@@ -77,7 +76,7 @@ test('a re-pair during conversation discovery prevents the old connect from bind
     return undefined;
   };
 
-  const connecting = worker.handle(connect(f.receiverId), f.popup);
+  const connecting = worker.handle(connect(), f.popup);
 
   await paused;
   expect((await worker.handle({ action: 'pair', code: f.code }, f.popup)).ok).toBe(true);
@@ -94,7 +93,7 @@ test('picker cancellation still runs when session storage fails', async () => {
   const f = chromeFixture();
   const worker = createWorker(f.api, f.fetcher);
 
-  expect((await worker.handle(connect(f.receiverId), f.popup)).ok).toBe(true);
+  expect((await worker.handle(connect(), f.popup)).ok).toBe(true);
   expect((await worker.handle({ action: 'pick', tabId: 1 }, f.popup)).ok).toBe(true);
   f.api.storage.session.set = async () => {
     throw new Error('Storage failed');

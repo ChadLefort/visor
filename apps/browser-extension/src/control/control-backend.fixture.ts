@@ -16,7 +16,6 @@ const fixturePage = (leave: URL) => `<!doctype html>
 export const controlBackend = ({ now }: { now?: () => number } = {}) => {
   const broker = controlBroker({ now });
   const pairingId = crypto.randomUUID();
-  const receiverId = crypto.randomUUID();
   const token = 'f'.repeat(43);
   let submitted = 0;
 
@@ -38,10 +37,7 @@ export const controlBackend = ({ now }: { now?: () => number } = {}) => {
     }
 
     if (url.pathname.endsWith('/conversations')) {
-      return Response.json({
-        conversations: [{ key: 'chat:fixture', title: 'Fixture' }],
-        receivers: [{ id: receiverId, name: 'Fixture desktop' }],
-      });
+      return Response.json({ conversations: [{ key: 'chat:fixture', title: 'Fixture' }] });
     }
 
     if (url.pathname.endsWith('/disconnect')) return Response.json({ revoked: true });
@@ -76,7 +72,6 @@ export const controlBackend = ({ now }: { now?: () => number } = {}) => {
 
   return {
     server,
-    receiverId,
     token,
     broker,
     submitted: () => submitted,

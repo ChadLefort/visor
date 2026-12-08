@@ -151,7 +151,7 @@ test('keyboard activation picks the focused control without activating the page'
   await noDialog(page);
 });
 
-for (const outcome of ['confirmed', 'refused', 'transport failure']) {
+for (const outcome of ['confirmed', 'refused', 'refused with a reason', 'transport failure']) {
   test(`picker releases the page before delivery and reports ${outcome} without blocking or replaying`, async ({
     page,
   }) => {
@@ -168,7 +168,9 @@ for (const outcome of ['confirmed', 'refused', 'transport failure']) {
     await page.evaluate(
       outcome === 'transport failure'
         ? 'fail(new Error("Worker unavailable"))'
-        : `fixtureConfirm({ ok: ${outcome === 'confirmed'} })`,
+        : outcome === 'refused with a reason'
+          ? 'fixtureConfirm({ ok: false, error: "The draft is full." })'
+          : `fixtureConfirm({ ok: ${outcome === 'confirmed'} })`,
     );
 
     if (outcome === 'confirmed') {
@@ -176,7 +178,9 @@ for (const outcome of ['confirmed', 'refused', 'transport failure']) {
     } else {
       const status = page.locator('[role=status]');
 
-      await expect(status).toContainText('not confirmed');
+      await expect(status).toContainText(
+        outcome === 'refused with a reason' ? 'The draft is full.' : 'not confirmed',
+      );
       await noDialog(page);
       await expect(status).toHaveCSS('pointer-events', 'none');
       await page.evaluate(

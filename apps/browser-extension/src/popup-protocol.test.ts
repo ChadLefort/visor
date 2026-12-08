@@ -60,7 +60,6 @@ test('pairing commands and replies expose metadata, not capabilities', () => {
       tabId: 1,
       origin: 'http://localhost:3141',
       key: 'chat:1',
-      receiverId: crypto.randomUUID(),
     }).success,
   ).toBe(true);
 

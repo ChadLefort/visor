@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@visor/shared/auth/auth';
 import {
-  EXTENSION_LIMITS,
   EXTENSION_RECEIVER_POLICY,
   ExtensionAcknowledgedSchema,
   ExtensionInboxSchema,
@@ -13,10 +12,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { ExtensionOwnerApp } from '~/server/browser-extension/route';
 import { useAuthenticated, useSession } from '~/web/auth/queries';
-import { useDashboardPart } from '~/web/data/dashboard';
 import { SESSION_KEY } from '~/web/data/query-keys';
 import { useSelectedTicket } from '~/web/router/workspace-state';
-import { useSettings } from '~/web/settings/useSettings';
 import { inDesktopApp } from '~/web/shared/desktop-bridge';
 
 import { createExtensionDraftReceiver } from './draft-receiver';
@@ -24,38 +21,19 @@ import { useExtensionPaired } from './settings/hooks';
 
 const api = hc<ExtensionOwnerApp>('/api')['browser-extension'];
 
-// The popup tells desktop windows apart by their conversation and instance.
-const useReceiverName = (enabled: boolean) => {
-  const [key] = useSelectedTicket();
-  const settings = useSettings(enabled);
-
-  const conversation = useDashboardPart(
-    (dashboard) =>
-      [...dashboard.tickets, ...(dashboard.chats ?? [])].find((item) => item.key === key)?.summary,
-    enabled,
-  );
-
-  const instance = settings.data?.settings.instanceName || 'Visor';
-
-  return (conversation.data ? `${conversation.data} · ${instance}` : instance).slice(
-    0,
-    EXTENSION_LIMITS.receiverName,
-  );
-};
-
 type PollReceiverOptions = {
   id: string;
-  title: string;
+  key: string | null;
   signal: AbortSignal;
   active: () => boolean;
   receive: ReturnType<typeof createExtensionDraftReceiver>;
 };
 
-const pollReceiver = async ({ id, title, signal, active, receive }: PollReceiverOptions) => {
+const pollReceiver = async ({ id, key, signal, active, receive }: PollReceiverOptions) => {
   if (!active()) return null;
 
   ExtensionReceiverSchema.parse(
-    await call(api.receiver.register.$post({ json: { id, name: title } }, { init: { signal } })),
+    await call(api.receiver.register.$post({ json: { id, key } }, { init: { signal } })),
   );
 
   if (!active()) return null;
@@ -66,7 +44,7 @@ const pollReceiver = async ({ id, title, signal, active, receive }: PollReceiver
 
   await Promise.all(
     inbox.captures.map(async (capture) => {
-      const error = await receive(capture, id, active);
+      const error = await receive(capture, active);
 
       if (!active()) return;
 
@@ -97,7 +75,8 @@ export const useExtensionReceiver = () => {
   // Every window would otherwise ask the backend every couple of seconds for nothing.
   const paired = useExtensionPaired(authenticated && desktop);
   const enabled = authenticated && desktop && paired;
-  const title = useReceiverName(enabled);
+  const [selected] = useSelectedTicket();
+  const key = selected ?? null;
 
   useLayoutEffect(() => {
     if (!enabled) return;
@@ -113,7 +92,7 @@ export const useExtensionReceiver = () => {
   }, [enabled, id, owner]);
 
   useQuery({
-    queryKey: ['browser-extension', 'receiver', id, owner, title],
+    queryKey: ['browser-extension', 'receiver', id, owner, key],
     enabled,
     retry: false,
     refetchInterval: EXTENSION_RECEIVER_POLICY.pollMs,
@@ -135,7 +114,7 @@ export const useExtensionReceiver = () => {
         );
       };
 
-      return pollReceiver({ id, title, signal, active, receive });
+      return pollReceiver({ id, key, signal, active, receive });
     },
   });
 };

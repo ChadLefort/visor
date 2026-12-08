@@ -6,12 +6,9 @@ import type { ExtensionDelivery } from '@visor/shared/browser/browser-extension'
 import { addPick, clearPicks, pendingPicks } from '../picks';
 import { createExtensionDraftReceiver } from './draft-receiver';
 
-const receiverId = crypto.randomUUID();
-
 const delivery = (): ExtensionDelivery => ({
   id: crypto.randomUUID(),
   key: 'extension-fixture',
-  receiverId,
   pick: {
     kind: 'view',
     url: 'https://fixture.test/page',
@@ -30,16 +27,14 @@ test('adds a capture to the chosen draft without needing its composer mounted', 
   const receive = createExtensionDraftReceiver();
   const capture = delivery();
 
-  expect(await receive(capture, receiverId, () => true)).toBeUndefined();
+  expect(await receive(capture, () => true)).toBeUndefined();
   expect(pendingPicks(capture.key).map(({ pick }) => pick)).toEqual([capture.pick]);
-  expect(await receive(capture, receiverId, () => true)).toBeUndefined();
+  expect(await receive(capture, () => true)).toBeUndefined();
   expect(pendingPicks(capture.key)).toHaveLength(1);
   clearPicks(capture.key);
-  expect(await receive(capture, receiverId, () => true)).toBeUndefined();
+  expect(await receive(capture, () => true)).toBeUndefined();
   expect(pendingPicks(capture.key)).toEqual([]);
-  expect(await receive({ ...capture, key: 'other-conversation' }, receiverId, () => true)).toBe(
-    'invalid',
-  );
+  expect(await receive({ ...capture, key: 'other-conversation' }, () => true)).toBe('invalid');
   expect(pendingPicks('other-conversation')).toEqual([]);
 });
 
@@ -51,29 +46,24 @@ test('refuses full drafts without evicting picks and permits retry after the own
 
   const before = pendingPicks(capture.key);
 
-  expect(await receive(capture, receiverId, () => true)).toBe('full');
+  expect(await receive(capture, () => true)).toBe('full');
   expect(pendingPicks(capture.key)).toBe(before);
   clearPicks(capture.key);
-  expect(await receive(capture, receiverId, () => true)).toBeUndefined();
+  expect(await receive(capture, () => true)).toBeUndefined();
   expect(pendingPicks(capture.key)).toHaveLength(1);
 });
 
-test('rejects malformed payloads, another receiver, signout and late unmount during hashing', async () => {
+test('rejects malformed payloads, signout and late unmount during hashing', async () => {
   const receive = createExtensionDraftReceiver();
   const capture = delivery();
 
   expect(
-    await receive(
-      { ...capture, pick: { ...capture.pick, image: 'invalid' } },
-      receiverId,
-      () => true,
-    ),
+    await receive({ ...capture, pick: { ...capture.pick, image: 'invalid' } }, () => true),
   ).toBe('invalid');
-  expect(await receive(capture, crypto.randomUUID(), () => true)).toBe('invalid');
-  expect(await receive(capture, receiverId, () => false)).toBe('closed');
+  expect(await receive(capture, () => false)).toBe('closed');
 
   let active = true;
-  const pending = receive(capture, receiverId, () => active);
+  const pending = receive(capture, () => active);
 
   active = false;
   expect(await pending).toBe('closed');
@@ -85,15 +75,15 @@ test('receipt pressure is busy rather than a full draft and releases after reten
   const receive = createExtensionDraftReceiver(() => now);
 
   for (let count = 0; count < EXTENSION_RECEIVER_POLICY.receipts; count++) {
-    expect(await receive(delivery(), receiverId, () => true)).toBeUndefined();
+    expect(await receive(delivery(), () => true)).toBeUndefined();
     clearPicks('extension-fixture');
   }
 
   const capture = delivery();
 
-  expect(await receive(capture, receiverId, () => true)).toBe('busy');
+  expect(await receive(capture, () => true)).toBe('busy');
   expect(pendingPicks(capture.key)).toHaveLength(0);
   now += EXTENSION_RECEIVER_POLICY.receiptMs;
-  expect(await receive(capture, receiverId, () => true)).toBeUndefined();
+  expect(await receive(capture, () => true)).toBeUndefined();
   expect(pendingPicks(capture.key)).toHaveLength(1);
 });

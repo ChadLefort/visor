@@ -1,5 +1,5 @@
 import { useForm } from '@tanstack/react-form';
-import type { ExtensionInstance, ExtensionReceiver } from '@visor/shared/browser/browser-extension';
+import type { ExtensionInstance } from '@visor/shared/browser/browser-extension';
 import { Button } from '@visor/ui/controls/controls';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ChevronsUpDown } from 'lucide-react';
@@ -143,54 +143,18 @@ const ConversationRadios: FC<ConversationRadiosProps> = ({
   </RadioGroup>
 );
 
-type ReceiverChoiceProps = {
-  receivers: ExtensionReceiver[];
-  receiverId: string | undefined;
-  disabled: boolean;
-  onChange: (receiverId: string) => void;
-};
-
-const ReceiverChoice: FC<ReceiverChoiceProps> = ({ receivers, receiverId, disabled, onChange }) => (
-  <Select
-    className="field"
-    value={receiverId ?? null}
-    onChange={(key) => {
-      if (typeof key === 'string') onChange(key);
-    }}
-    isDisabled={disabled}
-    placeholder="Choose a desktop window"
-  >
-    <Label>Desktop window</Label>
-    <Button className="select-trigger">
-      <SelectValue />
-      <ChevronsUpDown size={14} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox items={receivers}>
-        {(item) => (
-          <ListBoxItem id={item.id} textValue={item.name}>
-            {item.name}
-          </ListBoxItem>
-        )}
-      </ListBox>
-    </Popover>
-  </Select>
-);
-
 type ConversationChoiceProps = {
   conversations: DiscoveredConversation[];
-  receivers: ExtensionReceiver[];
   disabled: boolean;
-  connect: (target: DiscoveredConversation, receiverId: string) => void;
+  connect: (target: DiscoveredConversation) => void;
 };
 
 export const ConversationChoice: FC<ConversationChoiceProps> = ({
   conversations,
-  receivers,
   disabled,
   connect,
 }) => {
-  const form = useForm({ defaultValues: { target: '', receiverId: '' } });
+  const form = useForm({ defaultValues: { target: '' } });
 
   if (conversations.length === 0) {
     return (
@@ -213,41 +177,15 @@ export const ConversationChoice: FC<ConversationChoiceProps> = ({
               disabled={disabled}
               onChange={field.handleChange}
             />
-            <form.Field name="receiverId">
-              {(receiverField) => {
-                const receiver =
-                  receivers.length === 1
-                    ? receivers[0]
-                    : receivers.find((item) => item.id === receiverField.state.value);
-
-                return (
-                  <>
-                    {receivers.length > 1 && (
-                      <ReceiverChoice
-                        receivers={receivers}
-                        receiverId={receiver?.id}
-                        disabled={disabled || !target}
-                        onChange={receiverField.handleChange}
-                      />
-                    )}
-                    {receivers.length === 0 && (
-                      <p role="status">
-                        Open a Visor desktop window. It will appear here automatically.
-                      </p>
-                    )}
-                    <Button
-                      className="button button-primary"
-                      isDisabled={disabled || !target || !receiver}
-                      onPress={() => {
-                        if (target && receiver) connect(target, receiver.id);
-                      }}
-                    >
-                      Use conversation
-                    </Button>
-                  </>
-                );
+            <Button
+              className="button button-primary"
+              isDisabled={disabled || !target}
+              onPress={() => {
+                if (target) connect(target);
               }}
-            </form.Field>
+            >
+              Use conversation
+            </Button>
           </>
         );
       }}

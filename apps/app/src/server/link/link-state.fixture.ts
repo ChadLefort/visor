@@ -80,7 +80,7 @@ export const receivedCall = (
 };
 
 export const linkedState = (
-  answer: () => Response = () => Response.json({ conversations: [], receivers: [] }),
+  answer: () => Response = () => Response.json({ conversations: [] }),
 ) => {
   const { group, signing } = sealedGroup([
     { name: 'Local', url: LOCAL },

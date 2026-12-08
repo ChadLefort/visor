@@ -409,23 +409,23 @@ test.describe('with loopback granted', () => {
 
       const code = await field.inputValue();
 
-      expect(draft.service.inbox.receivers()).toEqual([]);
+      expect(draft.receivers()).toEqual([]);
       await connect(loaded, code);
-      await expect.poll(() => draft.service.inbox.receivers().length).toBe(1);
+      await expect.poll(() => draft.receivers().length).toBe(1);
 
-      const receivers = draft.service.inbox.receivers();
+      const receivers = draft.receivers();
 
       await clickButton(popup, 'Capture page');
       await expect.poll(() => picks(desktop, '.length')).toBe(2);
       await captureAdded(popup);
-      expect(draft.service.inbox.receivers()).toEqual(receivers);
+      expect(draft.receivers()).toEqual(receivers);
       await desktop.locator('[data-workspace]').click();
       await count(desktop, 2);
       expect(await chips(desktop)).toEqual([
         'Page · existing.example',
         `Page · ${new URL(loaded.sourceUrl).host}`,
       ]);
-      expect(draft.service.inbox.receivers()).toEqual(receivers);
+      expect(draft.receivers()).toEqual(receivers);
       await clickButton(popup, 'Capture page');
       await count(desktop, 3);
     },
@@ -436,7 +436,7 @@ test.describe('with loopback granted', () => {
     async (desktop, loaded) => {
       await connect(loaded);
       await desktop.locator('[data-close-desktop]').click();
-      await expect.poll(() => loaded.draft.service.inbox.receivers().length).toBe(0);
+      await expect.poll(() => loaded.draft.receivers().length).toBe(0);
       await clickButton(loaded.popup, 'Capture page');
       await expect(loaded.popup.getByRole('alert').first()).toBeAttached();
       expect(await picks(desktop, '.map(item => item.pick.title)')).toEqual(['existing']);

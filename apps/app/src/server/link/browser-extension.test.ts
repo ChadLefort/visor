@@ -20,7 +20,6 @@ const captureRequest = {
   capture: {
     id: crypto.randomUUID(),
     key: 'conversation',
-    receiverId: crypto.randomUUID(),
     pick: {
       kind: 'view' as const,
       url: 'https://fixture.test/',
@@ -49,7 +48,6 @@ test('only current linked members receive requests, with link credentials and re
   expect(f.requests).toEqual([]);
   expect(await extensionRequest(f.state, REMOTE, LINK_EXTENSION_CONVERSATIONS, {})).toEqual({
     conversations: [],
-    receivers: [],
   });
   expect(f.requests[0]).toMatchObject({
     url: `${REMOTE}${LINK_EXTENSION_CONVERSATIONS}`,

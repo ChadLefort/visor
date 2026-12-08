@@ -33,7 +33,6 @@ const connect = (f: Fixture, tabId: number) =>
     tabId,
     origin: 'http://localhost:3141',
     key: 'chat:1',
-    receiverId: f.receiverId,
   });
 
 const control = (f: Fixture, tabId: number, enabled: boolean) =>

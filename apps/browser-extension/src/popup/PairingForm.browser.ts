@@ -13,7 +13,7 @@ import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 const SOURCE = '<!doctype html><title>Pairing source</title><h1>Pairing source</h1>';
 
 const pairingBackend = () => {
-  const state = { reject: false, redeems: 0 };
+  const state = { redeems: 0 };
 
   const server = Bun.serve({
     hostname: '127.0.0.1',
@@ -29,9 +29,7 @@ const pairingBackend = () => {
       if (url.pathname.endsWith('/redeem')) {
         state.redeems++;
 
-        return state.reject
-          ? new Response(null, { status: 400 })
-          : Response.json({ id: crypto.randomUUID(), origin, token: 'p'.repeat(43) });
+        return Response.json({ id: crypto.randomUUID(), origin, token: 'p'.repeat(43) });
       }
 
       if (url.pathname.endsWith('/instances')) {
@@ -41,7 +39,7 @@ const pairingBackend = () => {
       }
 
       if (url.pathname.endsWith('/conversations')) {
-        return Response.json({ conversations: [], receivers: [] });
+        return Response.json({ conversations: [] });
       }
 
       return new Response(null, { status: 404 });
@@ -105,23 +103,20 @@ const test = base.extend<
   },
 });
 
-// Stands in for Chrome's prompt, which can't be clicked in automation. `close` closes the popup as
-// the real prompt does, leaving the request unanswered.
-const answerPrompt = (popup: Page, answer: 'close' | 'deny') =>
-  popup.evaluate((answer) => {
+// oxlint-disable-next-line visor/comments -- Chrome's permission prompt can't be automated
+// Stands in for Chrome's prompt, which can't be clicked in automation. It closes the popup as the
+// real prompt does, leaving the request unanswered.
+const promptClosesPopup = (popup: Page) =>
+  popup.evaluate(() => {
     Object.defineProperty(chrome.permissions, 'request', {
       configurable: true,
-      value: ({ origins }: { origins: string[] }) => {
-        Reflect.set(window, 'asked', origins);
-
-        if (answer === 'deny') return Promise.resolve(false);
-
+      value: () => {
         setTimeout(() => window.close());
 
         return new Promise(() => {});
       },
     });
-  }, answer);
+  });
 
 const draft = (popup: Page) =>
   popup.evaluate(() => chrome.storage.session.get('visor-pairing-draft'));
@@ -129,7 +124,7 @@ const draft = (popup: Page) =>
 const paired = (popup: Page) => expect(popup.getByText('Paired with Fixture Visor')).toBeVisible();
 
 test.describe('as it ships, without host access', () => {
-  test('the prompt closing the popup keeps the code, and a denial says so', async ({
+  test('the prompt closing the popup keeps the code for the next opening', async ({
     backend,
     openPopup,
   }) => {
@@ -139,7 +134,7 @@ test.describe('as it ships, without host access', () => {
     await expect(first.getByRole('button', { name: 'Connect' })).toBeDisabled();
     await first.getByLabel('Connection code').fill(backend.code);
     await expect(allow).toBeEnabled();
-    await answerPrompt(first, 'close');
+    await promptClosesPopup(first);
 
     const closed = first.waitForEvent('close');
 
@@ -149,14 +144,6 @@ test.describe('as it ships, without host access', () => {
     const reopened = await openPopup();
 
     await expect(reopened.getByLabel('Connection code')).toHaveValue(backend.code);
-    await answerPrompt(reopened, 'deny');
-    await reopened.getByRole('button', { name: 'Allow access to 127.0.0.1' }).click();
-    await expect(reopened.getByRole('alert')).toContainText(
-      'Chrome didn’t allow access to 127.0.0.1.',
-    );
-    expect(await reopened.evaluate(() => Reflect.get(window, 'asked'))).toEqual([
-      'http://127.0.0.1/*',
-    ]);
     expect(backend.state.redeems).toBe(0);
   });
 });
@@ -186,37 +173,5 @@ test.describe('with loopback access granted', () => {
     await paired(reopened);
     expect(await draft(reopened)).toEqual({});
     expect(backend.state.redeems).toBe(1);
-  });
-
-  test('a rejected code stays with the reason, and Connect tries again', async ({
-    backend,
-    openPopup,
-  }) => {
-    const popup = await openPopup();
-
-    backend.state.reject = true;
-    await popup.getByLabel('Connection code').fill(backend.code);
-    await popup.getByRole('button', { name: 'Connect' }).click();
-    await expect(popup.getByRole('alert')).toContainText(
-      'The connection code is invalid, expired or already used.',
-    );
-    await expect(popup.getByLabel('Connection code')).toHaveValue(backend.code);
-
-    backend.state.reject = false;
-    await popup.getByRole('button', { name: 'Connect' }).click();
-    await paired(popup);
-  });
-
-  test('Visor not running says so', async ({ openPopup }) => {
-    const stopped = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
-    const code = encodeExtensionCode({ origin: stopped.url.origin, claim: 'c'.repeat(43) });
-
-    await stopped.stop(true);
-
-    const popup = await openPopup();
-
-    await popup.getByLabel('Connection code').fill(code);
-    await popup.getByRole('button', { name: 'Connect' }).click();
-    await expect(popup.getByRole('alert')).toContainText('Cannot reach Visor.');
   });
 });

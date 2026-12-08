@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { conversation, keyed } from '~/web/data/conversations';
 
-import { addPick } from './picks';
+import { addPick, PICKS_FULL, picksFull } from './picks';
 
 type Mode = BrowserPick['kind'];
 
@@ -45,6 +45,12 @@ export const usePicker = (ticketKey: string, tab?: string) => {
       return;
     }
 
+    if (picksFull(ticketKey)) {
+      setError(PICKS_FULL);
+
+      return;
+    }
+
     const abort = new AbortController();
 
     controller.current = abort;
@@ -52,7 +58,7 @@ export const usePicker = (ticketKey: string, tab?: string) => {
     setError(undefined);
     void requestPick(ticketKey, next, tab, abort.signal)
       .then((pick) => {
-        if (pick) addPick(ticketKey, pick);
+        if (pick && !addPick(ticketKey, pick)) setError(PICKS_FULL);
       })
       .catch((error: unknown) => {
         if (!abort.signal.aborted) setError(errorText(error));

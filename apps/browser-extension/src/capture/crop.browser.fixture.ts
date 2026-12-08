@@ -44,7 +44,6 @@ const captureFixture = async (box: BrowserPick['box'], pixels: BrowserPick['size
       tabId: 1,
       sourceOrigin: 'https://source.test',
       pairingId: f.pairingId,
-      receiverId: f.receiverId,
       origin: 'http://localhost:3141',
       key: 'chat:1',
       title: 'Conversation',

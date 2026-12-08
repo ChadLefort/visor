@@ -1030,7 +1030,6 @@ it('lists remote conversations through LAN sharing with real linked authenticati
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       conversations: [{ key: generalTicket.key, title: generalTicket.summary }],
-      receivers: [],
     });
   }
 

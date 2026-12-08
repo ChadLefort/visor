@@ -74,7 +74,12 @@ export const installPicker = (
               return;
             }
 
-            if (result) showFailure();
+            const reason =
+              typeof reply === 'object' && reply !== null && 'error' in reply
+                ? reply.error
+                : undefined;
+
+            if (result) showFailure(typeof reason === 'string' ? reason : undefined);
           },
           () => {
             if (result) showFailure();
@@ -84,8 +89,9 @@ export const installPicker = (
     );
   };
 
-  const showFailure = () => {
-    hint.textContent = 'Capture was not confirmed. Check the Visor draft before trying again.';
+  const showFailure = (reason?: string) => {
+    hint.textContent =
+      reason ?? 'Capture was not confirmed. Check the Visor draft before trying again.';
     hint.setAttribute('role', 'status');
     document.documentElement.append(hint);
     setTimeout(() => hint.remove(), 8000);

@@ -58,7 +58,7 @@ const assertAllowed = async (
   if (!(await authorized()) || !isDestination(state, url)) throw unavailable();
 };
 
-const localConversations = async ({ options, inbox }: ExtensionState) => {
+const localConversations = async ({ options }: ExtensionState) => {
   const dashboard = await options.dashboard();
 
   // Open ones only: an archived conversation is out of the dashboard unless it's running.
@@ -67,7 +67,7 @@ const localConversations = async ({ options, inbox }: ExtensionState) => {
     .slice(0, EXTENSION_LIMITS.conversations)
     .map(({ key, summary }) => ({ key, title: summary.slice(0, EXTENSION_LIMITS.title) }));
 
-  return ExtensionConversationsSchema.parse({ conversations, receivers: inbox.receivers() });
+  return ExtensionConversationsSchema.parse({ conversations });
 };
 
 const localDelivery = (

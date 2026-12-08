@@ -26,10 +26,9 @@ const LOCAL = 'https://local.example';
 const REMOTE = 'https://remote.example';
 const allowed = async () => true;
 
-const capture = (origin: string, receiverId: string): ExtensionCapture => ({
+const capture = (origin: string): ExtensionCapture => ({
   id: crypto.randomUUID(),
   origin,
-  receiverId,
   key: generalTicket.key,
   pick: {
     kind: 'view',
@@ -164,7 +163,6 @@ test('discovery uses only local settings identity and linked members, not arbitr
   });
   expect(await f.local.conversations(REMOTE, allowed)).toEqual({
     conversations: [{ key: generalTicket.key, title: generalTicket.summary }],
-    receivers: [],
   });
   await expect(f.local.conversations('https://unlinked.example', allowed)).rejects.toThrow();
   expect(f.calls).toHaveLength(1);
@@ -205,11 +203,11 @@ test('instance status discovery checks authority before and after its async read
 
 test('remote delivery rechecks the originating capability through the keyed relay before acknowledgment', async () => {
   const f = fixture();
-  const target = { id: crypto.randomUUID(), name: 'Remote desktop' };
+  const target = { id: crypto.randomUUID(), key: generalTicket.key };
 
   f.remote.inbox.register('session', target, allowed);
 
-  const input = capture(REMOTE, target.id);
+  const input = capture(REMOTE);
   const result = f.local.capture(input, allowed);
 
   await waitForCapture(f.remote, target.id);
@@ -228,12 +226,12 @@ test.each(['revocation', 'link removal', 'conversation deletion'] as const)(
   'remote pending delivery fails on late %s',
   async (change) => {
     const f = fixture();
-    const target = { id: crypto.randomUUID(), name: 'Remote desktop' };
+    const target = { id: crypto.randomUUID(), key: generalTicket.key };
     let active = true;
 
     f.remote.inbox.register('session', target, allowed);
 
-    const input = capture(REMOTE, target.id);
+    const input = capture(REMOTE);
     const result = f.local.capture(input, async () => active).catch((error: unknown) => error);
 
     await waitForCapture(f.remote, target.id);

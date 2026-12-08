@@ -15,7 +15,6 @@ export const BindingSchema = z.strictObject({
   tabId: TabIdSchema,
   sourceOrigin: z.string().check(z.url()),
   pairingId: z.uuid(),
-  receiverId: z.uuid(),
   origin: ExtensionOriginSchema,
   key: ExtensionConversationSchema.shape.key,
   title: ExtensionConversationSchema.shape.title,

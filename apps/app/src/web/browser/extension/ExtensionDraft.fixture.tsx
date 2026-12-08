@@ -259,7 +259,6 @@ const startPage = async (root: HTMLElement) => {
       requests: fixture.requests,
       sends: fixture.sends,
       sendMethods: fixture.sendMethods,
-      completeSend: fixture.completeSend,
       picks: pendingPicks,
       pairingsChanged: () => pairingsChanged(client),
     },

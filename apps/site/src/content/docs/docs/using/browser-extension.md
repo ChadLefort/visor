@@ -11,7 +11,7 @@ A separate default-off switch lets that conversation control the source tab. Nei
 
 1. Keep the destination instance open in the Visor desktop app. A running backend alone, web tab, or PWA cannot receive captures.
 2. Open the target page in Chrome and open the extension popup.
-3. Choose an **Instance** and an open **Conversation**; unarchive archived chats in Visor first. With multiple desktop windows open, select the **Desktop window**, then click **Use conversation**.
+3. Choose an **Instance** and an open **Conversation**; unarchive archived chats in Visor first. Then click **Use conversation**.
 4. Click **Capture page** or **Pick element**.
 5. Review and send the capture from the desktop draft; existing text and captures stay put.
 
@@ -23,7 +23,7 @@ Synced instances populate the list, marking the paired backend as "This system" 
 
 Destinations belong to one tab and origin. **Change conversation** resets the target; closing the tab, leaving its origin, or revoking backend host permission clears it.
 
-Delivery confirms only after the desktop app accepts it. It rejects full drafts without evicting earlier picks, does not queue offline, and uses local drafts rather than cross-device sync.
+Captures go to the desktop window showing that conversation, or the only window open. With several windows open and none showing it, open the conversation in one first. Delivery confirms only after the desktop app accepts it. It rejects full drafts without evicting earlier picks, does not queue offline, and uses local drafts rather than cross-device sync.
 
 ## Allow agent control
 

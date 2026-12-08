@@ -35,7 +35,6 @@ export const chromeFixture = () => {
 
   const stored: Record<string, unknown> = {};
   const pairingId = crypto.randomUUID();
-  const receiverId = crypto.randomUUID();
   const token = 't'.repeat(43);
 
   const local: Record<string, unknown> = {
@@ -77,7 +76,6 @@ export const chromeFixture = () => {
     granted: true,
     trustedStorage: false,
     auth: true,
-    receivers: [{ id: receiverId, name: 'Desktop' }],
     onFetch: async (_url: URL, _init?: RequestInit): Promise<Response | undefined> => undefined,
     instances: [
       { name: 'Local Visor', url: 'http://localhost:3141', availability: 'available' },
@@ -246,7 +244,7 @@ export const chromeFixture = () => {
       if (url.pathname.endsWith('/conversations')) {
         state.onContext();
 
-        return Response.json({ conversations: [state.conversation], receivers: state.receivers });
+        return Response.json({ conversations: [state.conversation] });
       }
 
       if (url.pathname.endsWith('/captures')) {
@@ -254,12 +252,7 @@ export const chromeFixture = () => {
           JSON.parse(typeof init?.body === 'string' ? init.body : ''),
         );
 
-        if (
-          request.key !== state.conversation.key ||
-          !state.receivers.some((receiver) => receiver.id === request.receiverId)
-        ) {
-          return new Response(null, { status: 409 });
-        }
+        if (request.key !== state.conversation.key) return new Response(null, { status: 409 });
 
         requests.push({ ...request, action: 'capture' });
 
@@ -277,7 +270,6 @@ export const chromeFixture = () => {
     fetches,
     local,
     pairingId,
-    receiverId,
     code,
     token,
     tabs,

@@ -1,7 +1,6 @@
 import {
   EXTENSION_LIMITS,
   ExtensionConversationSchema,
-  ExtensionConversationsSchema,
   ExtensionInstancesSchema,
   ExtensionOriginSchema,
 } from '@visor/shared/browser/browser-extension';
@@ -75,14 +74,9 @@ export const POPUP_OPERATIONS = {
       conversations: z
         .array(DiscoveredConversationSchema)
         .check(z.maxLength(EXTENSION_LIMITS.conversations)),
-      receivers: ExtensionConversationsSchema.shape.receivers,
     }),
   ),
-  connect: command(
-    'connect',
-    { tabId, origin, key: ExtensionConversationSchema.shape.key, receiverId: z.uuid() },
-    state,
-  ),
+  connect: command('connect', { tabId, origin, key: ExtensionConversationSchema.shape.key }, state),
   disconnect: command('disconnect', { tabId }, state),
   'set-control': command('set-control', { tabId, enabled: z.boolean() }, state),
   capture: command('capture', { tabId }, state),

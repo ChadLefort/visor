@@ -34,7 +34,6 @@ export const BINDING: Binding = {
   tabId: 7,
   sourceOrigin: 'https://source.example',
   pairingId: PAIRING.id,
-  receiverId: '550e8400-e29b-41d4-a716-446655440001',
   origin: PAIRING.origin,
   key: 'fixture-conversation',
   title: 'Fixture conversation',
@@ -48,7 +47,6 @@ const DISCONNECTED: ConnectionState = {
 };
 
 type PopupOptions = {
-  receivers?: { id: string; name: string }[];
   denied?: boolean;
   malformed?: boolean;
   paired?: boolean;
@@ -69,7 +67,7 @@ const fakeChrome = (options: PopupOptions) => `
   const binding = ${JSON.stringify(BINDING)};
   const options = ${JSON.stringify(options)};
   const desktop = { ...${JSON.stringify(PAIRING)}, name: options.instanceName || ${JSON.stringify(PAIRING.name)} };
-  const fixture = window.fixture = { commands: [], permissions: [], closed: false, removed: [], changed: [], receivers: options.receivers || [{ id: binding.receiverId, name: 'Desktop' }] };
+  const fixture = window.fixture = { commands: [], permissions: [], closed: false, removed: [], changed: [] };
   let pairing = options.paired || options.connected ? desktop : null;
   const disconnected = ${JSON.stringify(DISCONNECTED)};
   let state = { ...disconnected, binding: options.connected ? binding : null };
@@ -101,13 +99,13 @@ const fakeChrome = (options: PopupOptions) => `
       ] };
       if (command.action === 'discover') {
         const titles = options.conversations || [command.origin === desktop.origin ? binding.title : command.origin === 'https://tower.example' ? 'Tower conversation' : 'iMac conversation'];
-        const reply = { ok: true, receivers: fixture.receivers, conversations: titles.map((title, index) => ({ origin: command.origin, key: index === 0 ? binding.key : 'conversation-' + index, title })) };
+        const reply = { ok: true, conversations: titles.map((title, index) => ({ origin: command.origin, key: index === 0 ? binding.key : 'conversation-' + index, title })) };
         if (options.pending || fixture.holdDiscovery) return new Promise(resolve => { fixture.finishDiscovery = () => resolve(reply); });
         return reply;
       }
       if (command.action === 'capture' && options.captureError) return { ok: false, error: 'Open this instance in the Visor desktop app before capturing.' };
       if (command.action === 'capture' && options.deferCapture) return new Promise(resolve => { fixture.finishCapture = () => resolve({ ok: true, state }); });
-      if (command.action === 'connect') state = { ...state, binding: { ...binding, origin: command.origin, key: command.key, receiverId: command.receiverId } };
+      if (command.action === 'connect') state = { ...state, binding: { ...binding, origin: command.origin, key: command.key } };
       if (command.action === 'disconnect') state = { ...disconnected };
       if (command.action === 'set-control') {
         state = { ...state, control: { enabled: command.enabled, status: command.enabled ? 'ready' : 'off', error: null } };

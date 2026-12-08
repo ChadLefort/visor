@@ -66,7 +66,6 @@ export const controlFixture = ({ now }: { now?: () => number } = {}) => {
         tabId: 1,
         origin: 'http://localhost:3141',
         key: 'chat:1',
-        receiverId: fixture.receiverId,
       },
       fixture.popup,
     );

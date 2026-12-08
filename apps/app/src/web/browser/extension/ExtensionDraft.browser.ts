@@ -1,8 +1,6 @@
-import type { Page } from '@playwright/test';
 import { backendCaughtUp } from '@visor/testing/browser/browser.fixture';
 
 import { expect, test } from './extension-draft-page.fixture';
-import { extensionPick } from './extension-draft.fixture';
 
 // A framed page is a page runtime of its own, which only a real browser has.
 test('ordinary web pages and linked PWA frames never register as desktop receivers', async ({
@@ -34,13 +32,12 @@ test('ordinary web pages and linked PWA frames never register as desktop receive
     { desktop: false, registered: false },
   ]);
   await backendCaughtUp(page);
-  expect(draft.service.inbox.receivers()).toEqual([]);
+  expect(draft.receivers()).toEqual([]);
 });
 
-const chips = (page: Page) => page.locator('.composer .pick-chip-open');
-
-// A send draws each pick's screenshot on Chrome's canvas; ExtensionDraft.test.tsx covers the rest.
-test('a capture arriving during an explicit send remains unsent after the older send completes', async ({
+// oxlint-disable-next-line visor/comments -- happy-dom decodes no images
+// The drafting rules are in ExtensionDraft.test.tsx; only Chrome decodes what a send carries.
+test("a send carries each pick's screenshot as an image Chrome can draw", async ({
   page,
   openExtensionDraft,
 }) => {
@@ -51,10 +48,6 @@ test('a capture arriving during an explicit send remains unsent after the older 
   await expect(page.locator('.composer .cm-content')).toHaveText('Keep my unsent draft.');
   await page.locator('.send-button').click();
   await expect.poll(() => page.evaluate('window.extensionDraft.sends.length')).toBe(1);
-  expect((await draft.deliver(extensionPick('while-sending'))).ok).toBe(true);
-  await expect(chips(page)).toHaveText(['Page · existing.example', 'Page · while-sending.example']);
-  await page.evaluate('window.extensionDraft.completeSend()');
-  await expect(chips(page)).toHaveText(['Page · while-sending.example']);
   expect(
     await page.evaluate(`Promise.all(window.extensionDraft.sends.map(async message => {
       const [image] = message.images;

@@ -17,7 +17,7 @@ import { controlBackend } from './control-backend.fixture';
 
 const openControl = async (
   context: BrowserContext,
-  { server, receiverId, broker, submitted }: ReturnType<typeof controlBackend>,
+  { server, broker, submitted }: ReturnType<typeof controlBackend>,
 ) => {
   const source = await context.newPage();
   const sourceUrl = new URL('/source', server.url);
@@ -50,7 +50,6 @@ const openControl = async (
     tabId,
     origin: server.url.origin,
     key: 'chat:fixture',
-    receiverId,
   });
 
   if (!connected.ok) throw new Error(connected.error);

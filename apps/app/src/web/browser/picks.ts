@@ -20,11 +20,17 @@ export const pendingPicks = (ticketKey: string) => picks.getState()[ticketKey] ?
 export const usePendingPicks = (ticketKey: string) =>
   useStore(picks, (state) => state[ticketKey] ?? NONE);
 
-export const addPick = (ticketKey: string, pick: BrowserPick) =>
-  publish(ticketKey, [
-    ...pendingPicks(ticketKey).slice(-(MAX_PICKS - 1)),
-    { id: crypto.randomUUID(), pick, marks: [] },
-  ]);
+export const picksFull = (ticketKey: string) => pendingPicks(ticketKey).length >= MAX_PICKS;
+
+export const PICKS_FULL = `The draft already holds ${MAX_PICKS} picks. Send or remove one first.`;
+
+export const addPick = (ticketKey: string, pick: BrowserPick) => {
+  if (picksFull(ticketKey)) return false;
+
+  publish(ticketKey, [...pendingPicks(ticketKey), { id: crypto.randomUUID(), pick, marks: [] }]);
+
+  return true;
+};
 
 export const markPick = (ticketKey: string, id: string, marks: Mark[]) =>
   publish(

@@ -42,7 +42,6 @@ const CONNECT = {
   tabId: 7,
   origin: PAIRING.origin,
   key: BINDING.key,
-  receiverId: BINDING.receiverId,
 };
 
 test('pairs from a desktop code in a user gesture and captures the source tab', async ({
@@ -280,69 +279,10 @@ test('source origin changes invalidate the popup destination', async ({ page, op
   ).toBe(false);
 });
 
-test('multiple desktop windows require an explicit receiver choice', async ({
-  page,
-  openPopup,
-}) => {
-  const receivers = [
-    { id: BINDING.receiverId, name: 'First desktop' },
-    { id: crypto.randomUUID(), name: 'Second desktop' },
-  ];
-
-  await openPopup({
-    paired: true,
-    receivers,
-    conversations: ['Fixture conversation', 'Other conversation'],
-  });
-  await textAppears(page, 'Fixture conversation');
-  await page.locator('input[type=radio]').first().focus();
-  await page.keyboard.press(' ');
-  await expect(buttonCalled(page, 'Use conversation')).toBeDisabled();
-  await pressButton(page, 'Choose a desktop window');
-  await page.keyboard.press('End');
-  await page.keyboard.press('Enter');
-  await pressButton(page, 'Use conversation');
-  await textAppears(page, 'Capture page');
-  expect(await commands(page)).toContainEqual({ ...CONNECT, receiverId: receivers[1]?.id });
-});
-
-test('one desktop window is automatic and needs no receiver picker', async ({
-  page,
-  openPopup,
-}) => {
+test('connecting needs only an instance and a conversation', async ({ page, openPopup }) => {
   await openPopup({ paired: true });
   await textAppears(page, 'Fixture conversation');
   await expect(page.locator('body')).not.toContainText('Desktop window');
   await chooseConversation(page);
   expect(await commands(page)).toContainEqual(CONNECT);
 });
-
-for (const initial of ['missing', 'replaced']) {
-  test(`destination discovery recovers a ${initial} desktop without refreshing or losing the conversation`, async ({
-    page,
-    openPopup,
-  }) => {
-    await openPopup({
-      paired: true,
-      receivers: initial === 'missing' ? [] : [{ id: BINDING.receiverId, name: 'Old desktop' }],
-    });
-
-    const receiver = { id: crypto.randomUUID(), name: 'New desktop' };
-
-    await textAppears(page, 'Fixture conversation');
-    await page.locator('input[type=radio]').first().focus();
-    await page.keyboard.press(' ');
-    await page.evaluate(`fixture.receivers = [${JSON.stringify(receiver)}]`);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          "fixture.commands.filter(command => command.action === 'discover').length > 1",
-        ),
-      )
-      .toBe(true);
-    await expect(page.locator('input[type=radio]').first()).toBeChecked();
-    await pressButton(page, 'Use conversation');
-    await textAppears(page, 'Capture page');
-    expect(await commands(page)).toContainEqual({ ...CONNECT, receiverId: receiver.id });
-  });
-}

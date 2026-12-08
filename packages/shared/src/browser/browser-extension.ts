@@ -12,7 +12,6 @@ export const EXTENSION_LIMITS = {
   conversations: 500,
   title: 300,
   receivers: 8,
-  receiverName: 80,
   pendingCaptures: 4,
 } as const;
 
@@ -177,22 +176,17 @@ export const ExtensionCapabilitySchema = z.strictObject({
 export const ExtensionInstanceListSchema = z.strictObject({ instances: ExtensionInstancesSchema });
 export const ExtensionDestinationSchema = z.strictObject({ origin: ExtensionOriginSchema });
 
-export const ExtensionReceiverSchema = z.strictObject({
-  id: z.uuid(),
-  name: z.string().check(z.minLength(1), z.maxLength(EXTENSION_LIMITS.receiverName)),
-});
+export const ExtensionReceiverSchema = z.strictObject({ id: z.uuid(), key: z.nullable(key) });
 
 export const ExtensionConversationsSchema = z.strictObject({
   conversations: z
     .array(ExtensionConversationSchema)
     .check(z.maxLength(EXTENSION_LIMITS.conversations)),
-  receivers: z.array(ExtensionReceiverSchema).check(z.maxLength(EXTENSION_LIMITS.receivers)),
 });
 
 export const ExtensionDeliverySchema = z.strictObject({
   id: z.uuid(),
   key,
-  receiverId: z.uuid(),
   pick: ExtensionPickSchema,
 });
 
@@ -207,9 +201,9 @@ export const ExtensionDeliveredSchema = z.strictObject({
 
 export const EXTENSION_DELIVERY_ERRORS = {
   full: 'The draft is full. Remove a capture in Visor before trying again.',
-  receiverMissing: 'Open the selected Visor desktop window before capturing.',
-  receiverExpired: 'Open the selected Visor desktop window again.',
-  receiverClosed: 'The selected Visor desktop window closed.',
+  receiverMissing: 'Open this conversation in a Visor desktop window before capturing.',
+  receiverExpired: 'Reload the Visor desktop window and try again.',
+  receiverClosed: 'The Visor desktop window closed before the capture arrived.',
   timeout: 'The Visor desktop did not acknowledge the capture. Open it and retry.',
 } as const;
 

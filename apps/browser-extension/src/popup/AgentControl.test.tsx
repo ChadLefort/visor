@@ -18,7 +18,6 @@ const BINDING = {
   tabId: 7,
   sourceOrigin: 'https://source.example',
   pairingId: PAIRING.id,
-  receiverId: '550e8400-e29b-41d4-a716-446655440001',
   origin: PAIRING.origin,
   key: 'fixture-conversation',
   title: 'Fixture conversation',

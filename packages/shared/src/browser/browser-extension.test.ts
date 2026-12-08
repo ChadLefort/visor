@@ -12,6 +12,7 @@ import {
   ExtensionInstanceSchema,
   ExtensionInstancesSchema,
   ExtensionPickSchema,
+  ExtensionReceiverSchema,
   MAX_EXTENSION_IMAGE,
 } from './browser-extension';
 import type { ExtensionInstance } from './browser-extension';
@@ -85,7 +86,6 @@ test('element captures cannot include framework source data or mismatched kinds'
 test('draft delivery requires stable UUIDs, a bounded key, and an explicit exact destination', () => {
   const capture = {
     id: crypto.randomUUID(),
-    receiverId: crypto.randomUUID(),
     origin: 'https://pi.example',
     key: 'chat-1',
     pick,
@@ -95,7 +95,7 @@ test('draft delivery requires stable UUIDs, a bounded key, and an explicit exact
 
   for (const changed of [
     { id: 'not-a-uuid' },
-    { receiverId: '' },
+    { receiverId: crypto.randomUUID() },
     { key: '' },
     { key: 'x'.repeat(201) },
     { origin: 'https://pi.example/path' },
@@ -148,34 +148,45 @@ test('instance discovery allows only bounded nonsecret display metadata', () => 
   ).toBe(false);
 });
 
-test('conversation discovery bounds titles, keys, receiver names and total results', () => {
+test('conversation discovery bounds titles, keys and total results', () => {
   const conversation = { key: 'chat-1', title: 'Fixture' };
-  const receiver = { id: crypto.randomUUID(), name: 'Desktop' };
 
   expect(
     ExtensionConversationsSchema.parse({
       conversations: [{ ...conversation, private: 'discarded' }],
-      receivers: [receiver],
     }),
-  ).toEqual({ conversations: [conversation], receivers: [receiver] });
+  ).toEqual({ conversations: [conversation] });
   expect(
-    ExtensionConversationsSchema.safeParse({
-      conversations: [{ key: '', title: 'Fixture' }],
-      receivers: [],
-    }).success,
+    ExtensionConversationsSchema.safeParse({ conversations: [{ key: '', title: 'Fixture' }] })
+      .success,
   ).toBe(false);
   expect(
     ExtensionConversationsSchema.safeParse({
       conversations: Array.from({ length: 501 }, () => conversation),
-      receivers: [],
     }).success,
   ).toBe(false);
-  expect(
-    ExtensionConversationsSchema.safeParse({
-      conversations: [],
-      receivers: Array.from({ length: 9 }, () => receiver),
-    }).success,
-  ).toBe(false);
+  expect(ExtensionConversationsSchema.safeParse({ conversations: [], receivers: [] }).success).toBe(
+    false,
+  );
+});
+
+test('a desktop receiver names only its window and the conversation it shows, if any', () => {
+  const receiver = { id: crypto.randomUUID(), key: 'chat-1' };
+
+  expect(ExtensionReceiverSchema.parse(receiver)).toEqual(receiver);
+  expect(ExtensionReceiverSchema.parse({ ...receiver, key: null })).toEqual({
+    ...receiver,
+    key: null,
+  });
+
+  for (const changed of [
+    { id: 'not-a-uuid' },
+    { key: '' },
+    { key: 'x'.repeat(201) },
+    { name: 'Desktop' },
+  ]) {
+    expect(ExtensionReceiverSchema.safeParse({ ...receiver, ...changed }).success).toBe(false);
+  }
 });
 
 test('pairing codes contain only a versioned exact origin and high entropy claim', () => {
