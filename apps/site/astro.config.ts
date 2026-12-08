@@ -43,6 +43,7 @@ export default defineConfig({
           items: [
             'docs/getting-started/introduction',
             'docs/getting-started/how-visor-works',
+            'docs/getting-started/how-i-use-visor',
             'docs/getting-started/first-chat',
           ],
         },

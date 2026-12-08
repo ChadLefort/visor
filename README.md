@@ -9,11 +9,11 @@
 </p>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=DRUyw0sQ750">
+  <a href="https://www.youtube.com/watch?v=frw02vHWHIE">
     <img alt="Watch the Visor tour on YouTube: &quot;One conversation per item&quot; over TEST-436 in Development" src="packages/brand/media/tour-thumbnail.jpg" width="640">
   </a>
   <br>
-  <a href="https://www.youtube.com/watch?v=DRUyw0sQ750">Watch the tour on YouTube</a> · <a href="https://www.youtube.com/watch?v=UkMTBYWaXek">Why I built it</a> · <a href="https://visor.chadlefort.com">visor.chadlefort.com</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a>
+  <a href="https://www.youtube.com/watch?v=frw02vHWHIE">Watch the tour on YouTube</a> · <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE">Why I built it</a> · <a href="https://visor.chadlefort.com">visor.chadlefort.com</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a>
 </p>
 
 Manual mode pauses after each stage for your approval, and Auto continues until blocked. Workflow agents never merge a pull request or push the default branch. You can merge from the app yourself.
@@ -85,7 +85,7 @@ Third-party licenses ship with each download and are summarized in [THIRD-PARTY-
 ## About this project
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=UkMTBYWaXek">
+  <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE">
     <img alt="Watch &quot;Why I built Visor&quot; on YouTube" src="packages/brand/media/intro-thumbnail.jpg" width="480">
   </a>
 </p>
