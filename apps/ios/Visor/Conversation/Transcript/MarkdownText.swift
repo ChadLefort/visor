@@ -34,7 +34,7 @@ struct MarkdownText: View {
 
   private func selectable(_ comment: ReplyComment) -> some View {
     let read = MarkdownRead.of(text)
-    let pieces = read.pieces(commits: commits(read), look: "\(ThemeStore.shared.theme.id)|\(typeSize)")
+    let pieces = read.pieces(commits: commits(read), size: typeSize)
 
     return VStack(alignment: .leading, spacing: 0) {
       ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in

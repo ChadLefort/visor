@@ -5,12 +5,29 @@ import VisorKit
 extension NSAttributedString.Key {
   nonisolated static let markdownQuote = NSAttributedString.Key("VisorMarkdownQuote")
   nonisolated static let markdownMarker = NSAttributedString.Key("VisorMarkdownMarker")
+  nonisolated static let markdownBlock = NSAttributedString.Key("VisorMarkdownBlock")
+}
+
+nonisolated final class MarkdownSpan: NSObject {
+  let heading: Bool
+  let lead: String?
+
+  init(heading: Bool = false, lead: String? = nil) {
+    self.heading = heading
+    self.lead = lead
+  }
 }
 
 final class MarkdownRead {
   let blocks: [MarkdownBlock]
   let hashes: [String]
-  private var drawn: [String: [MarkdownPiece]] = [:]
+  private var drawn: (look: Look, pieces: [MarkdownPiece])?
+
+  private struct Look: Hashable {
+    let theme: VisorTheme
+    let size: DynamicTypeSize
+    let commits: [String: String]
+  }
 
   private static let cache = {
     let cache = NSCache<NSString, MarkdownRead>()
@@ -35,14 +52,15 @@ final class MarkdownRead {
     return read
   }
 
-  func pieces(commits: [String: String], look: String) -> [MarkdownPiece] {
-    let key = hashes.reduce(look) { key, hash in commits[hash].map { "\(key)|\(hash)=\($0)" } ?? key }
+  func pieces(commits: [String: String], size: DynamicTypeSize) -> [MarkdownPiece] {
+    let look = Look(
+      theme: ThemeStore.shared.theme, size: size, commits: commits.filter { hashes.contains($0.key) })
 
-    if let known = drawn[key] { return known }
+    if let drawn, drawn.look == look { return drawn.pieces }
 
     let pieces = MarkdownPiece.pieces(blocks, commits: commits)
 
-    drawn[key] = pieces
+    drawn = (look, pieces)
 
     return pieces
   }
@@ -129,7 +147,8 @@ final class MarkdownProse {
     case .heading(let level, let line):
       let font = UIFont.systemFont(ofSize: MarkdownText.em(Self.headingStyle(level)), weight: .semibold)
 
-      append(words(line, font: font, color: ink, style: Self.style(0)), spacing: spacing)
+      append(
+        words(line, font: font, color: ink, style: Self.style(0)), spacing: spacing, as: MarkdownSpan(heading: true))
     case .quote(let quoted):
       let style = Self.style(Self.bodySpacing, indent: 14, hanging: 14)
       let piece = words(quoted, font: body, color: UIColor(Palette.muted), style: style)
@@ -139,7 +158,9 @@ final class MarkdownProse {
       append(piece, spacing: spacing)
     case .list(let items):
       for (index, item) in items.enumerated() {
-        append(self.item(item, font: body, color: ink), spacing: index == 0 ? spacing : 6 - Self.bodySpacing)
+        append(
+          self.item(item, font: body, color: ink), spacing: index == 0 ? spacing : 6 - Self.bodySpacing,
+          as: MarkdownSpan(lead: Self.spoken(item.marker)))
       }
     case .code, .table, .rule, .picture:
       break
@@ -167,6 +188,17 @@ final class MarkdownProse {
     return piece
   }
 
+  // oxlint-disable-next-line visor/comments
+  // VoiceOver reads a bullet as "bullet" but a ballot box by its Unicode name.
+  private static func spoken(_ marker: String) -> String {
+    switch marker {
+    case "☐": "Unchecked,"
+    case "☑": "Checked,"
+    case "◦": "•"
+    default: marker
+    }
+  }
+
   private static func style(
     _ lineSpacing: CGFloat, indent: CGFloat = 0, hanging: CGFloat = 0
   ) -> NSMutableParagraphStyle {
@@ -179,8 +211,10 @@ final class MarkdownProse {
     return style
   }
 
-  private func append(_ piece: NSMutableAttributedString, spacing: CGFloat) {
+  private func append(_ piece: NSMutableAttributedString, spacing: CGFloat, as span: MarkdownSpan = MarkdownSpan()) {
     guard piece.length > 0 else { return }
+
+    piece.addAttribute(.markdownBlock, value: span, range: NSRange(location: 0, length: piece.length))
 
     if built.length > 0 {
       let last = built.attributes(at: built.length - 1, effectiveRange: nil)

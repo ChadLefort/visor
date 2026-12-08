@@ -56,7 +56,13 @@ struct StillMascot: View {
   @Environment(\.displayScale) private var scale
   @Environment(\.accessibilityReduceTransparency) private var plain
 
-  @MainActor private static var drawn: [String: UIImage] = [:]
+  @MainActor private static var drawn: (theme: VisorTheme, images: [Shape: UIImage])?
+
+  private struct Shape: Hashable {
+    let size: CGFloat
+    let scale: CGFloat
+    let plain: Bool
+  }
 
   var body: some View {
     let bleed = (size * 0.25).rounded(.up)
@@ -68,9 +74,11 @@ struct StillMascot: View {
   }
 
   @MainActor private static func image(size: CGFloat, bleed: CGFloat, scale: CGFloat, plain: Bool) -> UIImage {
-    let key = "\(ThemeStore.shared.theme.id)|\(size)|\(scale)|\(plain)"
+    let theme = ThemeStore.shared.theme
+    let shape = Shape(size: size, scale: scale, plain: plain)
+    var images = drawn?.theme == theme ? drawn?.images ?? [:] : [:]
 
-    if let image = drawn[key] { return image }
+    if let image = images[shape] { return image }
 
     let renderer = ImageRenderer(
       content: MascotMark(halo: plain ? 0 : 1).frame(width: size, height: size).padding(bleed))
@@ -79,7 +87,8 @@ struct StillMascot: View {
 
     let image = renderer.uiImage ?? UIImage()
 
-    drawn[key] = image
+    images[shape] = image
+    drawn = (theme, images)
 
     return image
   }

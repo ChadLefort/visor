@@ -28,7 +28,7 @@ struct SelectableLine: UIViewRepresentable {
 
   func makeCoordinator() -> Coordinator { Coordinator() }
 
-  func makeUIView(context: Context) -> UITextView {
+  func makeUIView(context: Context) -> ProseTextView {
     let view = context.coordinator.makeView()
     let accent = UIColor(Palette.accent)
 
@@ -38,7 +38,7 @@ struct SelectableLine: UIViewRepresentable {
     return view
   }
 
-  func updateUIView(_ view: UITextView, context: Context) {
+  func updateUIView(_ view: ProseTextView, context: Context) {
     let coordinator = context.coordinator
 
     coordinator.comment = comment
@@ -59,7 +59,7 @@ struct SelectableLine: UIViewRepresentable {
   // SwiftUI can ask for a size before it updates the view with a new spec, so the spec is shown first.
   // A stack also asks at zero and unbounded widths on every layout pass; zero would set the text one
   // letter a line, so it takes the unbounded answer's height.
-  func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+  func sizeThatFits(_ proposal: ProposedViewSize, uiView: ProseTextView, context: Context) -> CGSize? {
     let coordinator = context.coordinator
 
     coordinator.show(spec, in: uiView)
@@ -83,7 +83,7 @@ struct SelectableLine: UIViewRepresentable {
     // oxlint-disable-next-line visor/comments
     // TextKit 1 lays the whole text out when asked its size, where TextKit 2 estimates the height of
     // what it hasn't laid out yet, and its layout manager is what draws a quote's bar.
-    func makeView() -> UITextView {
+    func makeView() -> ProseTextView {
       let layout = MarkdownLayoutManager()
       let container = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
 
@@ -92,7 +92,7 @@ struct SelectableLine: UIViewRepresentable {
       layout.addTextContainer(container)
       storage.addLayoutManager(layout)
 
-      let view = UITextView(frame: .zero, textContainer: container)
+      let view = ProseTextView(frame: .zero, textContainer: container)
 
       view.isEditable = false
       view.isScrollEnabled = false
@@ -100,14 +100,15 @@ struct SelectableLine: UIViewRepresentable {
       view.textContainerInset = .zero
       view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
       view.delegate = self
+      view.actions = { [weak self] words, links in self?.actions(words, links) ?? [] }
 
       return view
     }
 
-    func show(_ spec: SelectableSpec, in view: UITextView) {
+    func show(_ spec: SelectableSpec, in view: ProseTextView) {
       guard shown !== spec.text else { return }
 
-      view.attributedText = spec.text
+      view.show(spec.text)
       shown = spec.text
       fits = [:]
     }
@@ -128,7 +129,7 @@ struct SelectableLine: UIViewRepresentable {
     ) -> UIMenu? {
       guard range.length > 0, let comment else { return nil }
 
-      let selected = Self.words(textView.attributedText.attributedSubstring(from: range))
+      let selected = ProseTextView.words(textView.attributedText.attributedSubstring(from: range))
       let action = UIAction(title: "Comment", image: UIImage(systemName: "text.bubble")) { _ in comment.take(selected) }
       var children = suggestedActions + [action]
 
@@ -146,14 +147,36 @@ struct SelectableLine: UIViewRepresentable {
       return UIAction { _ in openURL(url) }
     }
 
-    private static func words(_ text: NSAttributedString) -> String {
-      var words = ""
+    // oxlint-disable-next-line visor/comments
+    // VoiceOver reaches neither the edit menu nor a link inside a block, so each block offers them.
+    private func actions(_ words: String, _ links: [ProseLink]) -> [UIAccessibilityCustomAction] {
+      var actions = links.map { link in
+        UIAccessibilityCustomAction(name: "Open \(link.title)") { [weak self] _ in
+          self?.openURL?(link.url)
 
-      text.enumerateAttribute(.markdownMarker, in: NSRange(location: 0, length: text.length)) { marker, range, _ in
-        if marker == nil { words += (text.string as NSString).substring(with: range) }
+          return true
+        }
       }
 
-      return words
+      if let comment {
+        actions.append(
+          UIAccessibilityCustomAction(name: "Comment") { _ in
+            comment.take(words)
+
+            return true
+          })
+      }
+
+      if let listen {
+        actions.append(
+          UIAccessibilityCustomAction(name: "Listen") { _ in
+            listen.play(words)
+
+            return true
+          })
+      }
+
+      return actions
     }
   }
 }
