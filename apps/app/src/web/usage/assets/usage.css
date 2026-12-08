@@ -45,7 +45,7 @@
 .usage-tightest-reset {
   margin: 0;
   color: var(--muted);
-  font: var(--text-sm) var(--mono);
+  font: var(--text-sm) / 1.25rem var(--mono);
 }
 
 .usage-tightest-meter {
@@ -126,7 +126,7 @@
 .usage-card.limits-dialog .limits-reset {
   margin: 0;
   color: var(--muted);
-  font: var(--text-sm) var(--mono);
+  font: var(--text-sm) / 1.25rem var(--mono);
   white-space: nowrap;
 }
 
@@ -208,6 +208,7 @@
     order: 2;
     overflow: hidden;
     font-size: var(--text-xs);
+    line-height: 1rem;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -247,6 +248,7 @@
     grid-area: reset;
     overflow: hidden;
     font-size: var(--text-xs);
+    line-height: 1rem;
     text-overflow: ellipsis;
   }
 
