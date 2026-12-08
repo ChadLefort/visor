@@ -7,6 +7,7 @@ import * as z from 'zod/mini';
 import { HEAVY_CHAT_ROUNDS, HEAVY_CHAT_TITLE, heavyChatReply } from '~/demo/heavy-chat/history';
 import { LONG_CHAT_TITLE, LONG_CHAT_TURNS, longChatReply } from '~/demo/long-chat';
 import { REAL_CHAT_END, realChatTitle } from '~/demo/real-chat/export-format';
+import { SHAPED_CHATS } from '~/demo/shaped-chat/scenarios';
 import { discoverLanAddress } from '~/server/sharing/lan-address';
 
 import { root } from './build';
@@ -137,7 +138,11 @@ const IOS_READINGS: Reading[] = [
   },
 ];
 
-const chatReadings = (chat: 'Heavy' | 'Real', label: string, optional?: true): Reading[] => {
+const chatReadings = (
+  chat: 'Heavy' | 'Study' | 'Ticket' | 'Real',
+  label: string,
+  optional?: true,
+): Reading[] => {
   const pass = `testStreamInto${chat}Chat`;
   const hitch = { matches: HITCHES, kind: 'ios hitch', optional: true } as const;
 
@@ -223,6 +228,8 @@ export const iosMetrics = (written: unknown, realChat?: string) => {
   const readings = [
     ...IOS_READINGS,
     ...chatReadings('Heavy', 'heavy chat'),
+    ...chatReadings('Study', 'study chat'),
+    ...chatReadings('Ticket', 'ticket chat'),
     ...(realChat ? chatReadings('Real', `real chat ${realChat}`, true) : []),
   ];
 
@@ -280,6 +287,14 @@ export const measureIos = async (origin: string, device?: string, realChat?: str
         HEAVY_CHAT_TITLE,
         '--heavy-reply',
         heavyChatReply(HEAVY_CHAT_ROUNDS),
+        '--study-chat',
+        SHAPED_CHATS['long-study-chat'].title,
+        '--study-reply',
+        SHAPED_CHATS['long-study-chat'].end,
+        '--ticket-chat',
+        SHAPED_CHATS['long-ticket-chat'].title,
+        '--ticket-reply',
+        SHAPED_CHATS['long-ticket-chat'].end,
         ...(realChat
           ? ['--real-chat', realChatTitle(realChat), '--real-reply', REAL_CHAT_END]
           : []),

@@ -262,7 +262,8 @@ const PAGES: PageDefinition[] = [
   }),
   workspace('project edit', project('/projects/edit'), {
     heading: '.project-edit-heading',
-    ...blocks('.project-edit form', 5),
+    // oxlint-disable-next-line visor/comments -- React Aria's Select leaves an empty template beside it
+    ...nth('block', '.project-edit form > :not(template)', 5),
   }),
   workspace('code', '/code', {
     toolbar: '.code-toolbar',

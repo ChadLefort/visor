@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
-// Preloaded into `src/dev-demo.ts` by the bench and the end-to-end run, so the demo serves the
+// oxlint-disable-next-line visor/comments -- the swap happens in Bun's resolver, out of the demo's sight
+// Preloaded into `src/dev-demo.ts` by the bench, the end-to-end run and the iPhone UI tests, so the demo serves the
 // production build in place of Vite's dev server without the demo knowing. Nothing else resolves
 // through this.
 const production = join(import.meta.dir, 'production-vite.ts');

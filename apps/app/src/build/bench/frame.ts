@@ -25,6 +25,7 @@ export const FRAME_TIMINGS: Record<string, { kind: Kind; budget?: number }> = {
   'idle today update': { kind: 'frame idle' },
   'idle home update': { kind: 'frame idle' },
   'idle minute tick': { kind: 'frame idle' },
+  'largest QR code': { kind: 'frame task', budget: 500 },
 };
 
 const TimingsSchema = z.array(z.object({ name: z.string(), ms: z.number() }));

@@ -3,19 +3,34 @@
 // and prints one line of Apple's measurements, which the bench reads. A simulator run makes its own
 // iPhone 17 and deletes it after. `--device <udid>` builds and runs on that phone instead. Both
 // install Visor Bench (`apps/ios/Bench.xcconfig`), never over the Visor on the phone.
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { ROOT } from '../repo';
 import { linkGhostty } from './ios-ghostty';
-import { IOS, pinnedRuntime, simctl, SIMULATOR_DEVICE, xcodeEnv } from './xcode';
+import {
+  bootFully,
+  IOS,
+  keptDerivedData,
+  pinnedRuntime,
+  simctl,
+  SIMULATOR_DEVICE,
+  xcodeEnv,
+} from './xcode';
 
-// Kept between runs, outside the checkout so the demo's dev server never sees it, so a run after a
-// small change builds only what changed.
-const DERIVED = join(tmpdir(), 'visor-ios-bench');
+const DERIVED = keptDerivedData('visor-ios-bench');
 const APP = join(DERIVED, 'release/Build/Products/Release-iphoneos/Visor.app');
+const FAILED_RESULTS = join(ROOT, 'test-results/ios-bench.xcresult');
 const env = xcodeEnv();
 
 const xcodebuild = (args: string[], extra: Record<string, string> = {}) => {
@@ -86,6 +101,10 @@ type Run = {
   reply: string;
   heavyChat: string;
   heavyReply: string;
+  studyChat: string;
+  studyReply: string;
+  ticketChat: string;
+  ticketReply: string;
   realChat?: string;
   realReply?: string;
   out: string;
@@ -94,7 +113,20 @@ type Run = {
 };
 
 const measure = (
-  { server, chat, reply, heavyChat, heavyReply, realChat, realReply, header }: Run,
+  {
+    server,
+    chat,
+    reply,
+    heavyChat,
+    heavyReply,
+    studyChat,
+    studyReply,
+    ticketChat,
+    ticketReply,
+    realChat,
+    realReply,
+    header,
+  }: Run,
   destination: string,
   results: string,
 ) => {
@@ -118,6 +150,10 @@ const measure = (
       TEST_RUNNER_VISOR_BENCH_REPLY: reply,
       TEST_RUNNER_VISOR_BENCH_HEAVY_CHAT: heavyChat,
       TEST_RUNNER_VISOR_BENCH_HEAVY_REPLY: heavyReply,
+      TEST_RUNNER_VISOR_BENCH_STUDY_CHAT: studyChat,
+      TEST_RUNNER_VISOR_BENCH_STUDY_REPLY: studyReply,
+      TEST_RUNNER_VISOR_BENCH_TICKET_CHAT: ticketChat,
+      TEST_RUNNER_VISOR_BENCH_TICKET_REPLY: ticketReply,
       ...(realChat && realReply
         ? {
             TEST_RUNNER_VISOR_BENCH_REAL_CHAT: realChat,
@@ -174,8 +210,7 @@ const test = (run: Run) => {
   });
 
   try {
-    // A new simulator keeps setting itself up after `boot` returns, which would slow the first launches.
-    if (simulator) simctl(['bootstatus', simulator, '-b']);
+    if (simulator) bootFully(simulator);
 
     const tests = measure(run, simulator ?? run.device ?? '', results);
 
@@ -184,13 +219,21 @@ const test = (run: Run) => {
       : { platform: 'iphoneos', name: `iPhone ${run.device}`, os: 'iOS' };
 
     writeFileSync(run.out, JSON.stringify({ destination, appBytes: bytesIn(APP), tests }));
+  } catch (error) {
+    if (existsSync(results)) {
+      rmSync(FAILED_RESULTS, { recursive: true, force: true });
+      renameSync(results, FAILED_RESULTS);
+      console.error(`The failed run's results are in ${FAILED_RESULTS}.`);
+    }
+
+    throw error;
   } finally {
     cleanUp();
   }
 };
 
 const USAGE = `Usage: bun tooling/ios/ios-bench.ts build [--device udid]
-       bun tooling/ios/ios-bench.ts test --server origin --chat title --reply text --heavy-chat title --heavy-reply text --out file [--real-chat title --real-reply text] [--device udid] [--header 'Name: value']`;
+       bun tooling/ios/ios-bench.ts test --server origin --chat title --reply text --heavy-chat title --heavy-reply text --study-chat title --study-reply text --ticket-chat title --ticket-reply text --out file [--real-chat title --real-reply text] [--device udid] [--header 'Name: value']`;
 
 const { positionals, values } = parseArgs({
   args: process.argv.slice(2),
@@ -202,6 +245,10 @@ const { positionals, values } = parseArgs({
     reply: { type: 'string' },
     'heavy-chat': { type: 'string' },
     'heavy-reply': { type: 'string' },
+    'study-chat': { type: 'string' },
+    'study-reply': { type: 'string' },
+    'ticket-chat': { type: 'string' },
+    'ticket-reply': { type: 'string' },
     'real-chat': { type: 'string' },
     'real-reply': { type: 'string' },
     out: { type: 'string' },
@@ -222,6 +269,10 @@ if (command === 'build' && positionals.length === 1) {
   values.reply &&
   values['heavy-chat'] &&
   values['heavy-reply'] &&
+  values['study-chat'] &&
+  values['study-reply'] &&
+  values['ticket-chat'] &&
+  values['ticket-reply'] &&
   values.out
 ) {
   test({
@@ -230,6 +281,10 @@ if (command === 'build' && positionals.length === 1) {
     reply: values.reply,
     heavyChat: values['heavy-chat'],
     heavyReply: values['heavy-reply'],
+    studyChat: values['study-chat'],
+    studyReply: values['study-reply'],
+    ticketChat: values['ticket-chat'],
+    ticketReply: values['ticket-reply'],
     realChat: values['real-chat'],
     realReply: values['real-reply'],
     out: values.out,

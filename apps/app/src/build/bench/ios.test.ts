@@ -8,12 +8,26 @@ import { recordResult } from './history';
 import { iosMetrics } from './ios';
 import { ResultSchema } from './metrics';
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- where the recorded xcresulttool output came from
 // xcresulttool's output from three simulator runs, merged into one of each test, with the scroll
 // tests' CPU readings added in the same shape as the streaming one's, memory's `physical` as the
 // change over the window that a run in one process reports, and the heavy chat's tests added in the
-// shape of the long chat's.
-const tests = await Bun.file(new URL('ios-metrics.fixture.json', import.meta.url)).json();
+// shape of the long chat's. The shaped chats' tests are the heavy chat's under their names.
+const recorded: Test[] = await Bun.file(
+  new URL('ios-metrics.fixture.json', import.meta.url),
+).json();
+
+const tests = recorded.flatMap((test) =>
+  test.testIdentifier.includes('HeavyChat')
+    ? [
+        test,
+        ...['Study', 'Ticket'].map((chat) => ({
+          ...test,
+          testIdentifier: test.testIdentifier.replace('Heavy', chat),
+        })),
+      ]
+    : [test],
+);
 
 const destination = { platform: 'iphonesimulator', name: 'iPhone 17 simulator', os: 'iOS 27.2' };
 
@@ -26,7 +40,7 @@ const output = (measured: unknown = tests, appBytes = 61_234_567) => ({
 type Test = { testIdentifier: string; testRuns: { metrics: { identifier: string }[] }[] };
 
 const without = (identifier: string) =>
-  (tests as Test[]).map((test) => ({
+  tests.map((test) => ({
     ...test,
     testRuns: test.testRuns.map((run) => ({
       ...run,
@@ -67,12 +81,26 @@ it("keeps each test's median in the bench's units, with the app's size", () => {
     ['ios: heavy chat live pass instructions', 'ios instructions', 'count', 162_945_958_646],
     ['ios: memory after a heavy chat live pass', 'ios memory', 'B', 137_531_148],
     ['ios: peak memory in a heavy chat live pass', 'ios memory', 'B', 155_889_420],
+    ['ios: open study chat', 'ios timing', 'ms', 3380],
+    ['ios: scroll study chat cpu', 'ios cpu', 'ms', 2855],
+    ['ios: scroll study chat instructions', 'ios instructions', 'count', 22_666_833_750],
+    ['ios: study chat live pass cpu', 'ios cpu', 'ms', 19_962],
+    ['ios: study chat live pass instructions', 'ios instructions', 'count', 162_945_958_646],
+    ['ios: memory after a study chat live pass', 'ios memory', 'B', 137_531_148],
+    ['ios: peak memory in a study chat live pass', 'ios memory', 'B', 155_889_420],
+    ['ios: open ticket chat', 'ios timing', 'ms', 3380],
+    ['ios: scroll ticket chat cpu', 'ios cpu', 'ms', 2855],
+    ['ios: scroll ticket chat instructions', 'ios instructions', 'count', 22_666_833_750],
+    ['ios: ticket chat live pass cpu', 'ios cpu', 'ms', 19_962],
+    ['ios: ticket chat live pass instructions', 'ios instructions', 'count', 162_945_958_646],
+    ['ios: memory after a ticket chat live pass', 'ios memory', 'B', 137_531_148],
+    ['ios: peak memory in a ticket chat live pass', 'ios memory', 'B', 155_889_420],
     ['ios: app size', 'ios size', 'B', 61_234_567],
   ]);
 });
 
 it("keeps a real chat's readings when the run had one, and refuses a run that lost them", () => {
-  const real = (tests as Test[]).flatMap((test) =>
+  const real = tests.flatMap((test) =>
     test.testIdentifier.includes('HeavyChat')
       ? [test, { ...test, testIdentifier: test.testIdentifier.replace('Heavy', 'Real') }]
       : [test],
@@ -101,7 +129,7 @@ it('keeps hitches as optional, since only a phone reports them', () => {
     measurements: [2, 3, 4],
   };
 
-  const measured = (tests as Test[]).map((test) =>
+  const measured = tests.map((test) =>
     test.testIdentifier === 'PerformanceTests/testScrollLongChat()'
       ? {
           ...test,
@@ -124,7 +152,7 @@ it('refuses a missing measurement and an unexpected unit', () => {
     "didn't measure ios: launch to content, ios: open long chat",
   );
 
-  const inMinutes = (tests as Test[]).map((test) => ({
+  const inMinutes = tests.map((test) => ({
     ...test,
     testRuns: test.testRuns.map((run) => ({
       ...run,
@@ -164,6 +192,10 @@ it('records an iPhone run under its own group, with memory in MB', async () => {
     ).toEqual([
       { grp: 'ios', unit: 'MB', value: 87 },
       { grp: 'ios', unit: 'MB', value: 99 },
+      { grp: 'ios', unit: 'MB', value: 131 },
+      { grp: 'ios', unit: 'MB', value: 149 },
+      { grp: 'ios', unit: 'MB', value: 131 },
+      { grp: 'ios', unit: 'MB', value: 149 },
       { grp: 'ios', unit: 'MB', value: 131 },
       { grp: 'ios', unit: 'MB', value: 149 },
     ]);

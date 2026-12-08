@@ -71,7 +71,7 @@ const spawnDemo = (port: number, { iosChats, realChat, sealed }: DemoOptions) =>
       DEMO_NOW,
       '--port',
       String(port),
-      ...(iosChats ? ['--long-chat', '--heavy-chat'] : []),
+      ...(iosChats ? ['--long-chat', '--heavy-chat', '--shaped-chats'] : []),
       ...(realChat ? ['--real-chat', realChat] : []),
       ...(sealed ? ['--sealed'] : []),
     ],
