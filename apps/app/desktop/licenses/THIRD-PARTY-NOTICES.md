@@ -6,7 +6,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 492 |
+| MIT | 491 |
 | Apache-2.0 | 78 |
 | ISC | 34 |
 | BSD-3-Clause | 21 |
@@ -436,7 +436,6 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | hastscript | 9.0.3 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | highlight.js (copied whole) | 10.7.3 | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev. |
 | highlight.js | 11.12.0 | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev. |
-| hono (copied whole) | 4.13.23 | MIT | Copyright (c) 2021 - present, Yusuke Wada and Hono contributors |
 | hono (copied whole) | 5.0.0 | MIT | Copyright (c) 2021 - present, Yusuke Wada and Hono contributors |
 | hosted-git-info (copied whole) | 9.0.3 | ISC | Copyright (c) 2015, Rebecca Turner |
 | html-void-elements | 3.0.0 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
@@ -12497,7 +12496,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-### hono 4.13.23, hono 5.0.0
+### hono 5.0.0
 
 LICENSE:
 
