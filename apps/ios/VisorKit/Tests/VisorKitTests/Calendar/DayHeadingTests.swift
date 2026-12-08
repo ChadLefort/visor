@@ -10,10 +10,10 @@ private let calendar = {
 
   return calendar
 }()
-// 2030-04-15T12:00:00Z
-private let now = Date(timeIntervalSince1970: 1_902_484_800)
 
-@Test func aDayIsHeadedTodayTomorrowOrByItsDate() {
+@Test func aDayIsHeadedTodayTomorrowOrByItsDate() throws {
+  let now = try #require(ISO8601.date("2030-04-15T12:00:00Z"))
+
   #expect(DayHeading.of(now.addingTimeInterval(3600), now: now, calendar: calendar) == "Today")
   #expect(DayHeading.of(now.addingTimeInterval(86_400), now: now, calendar: calendar) == "Tomorrow")
 
@@ -36,7 +36,8 @@ private let now = Date(timeIntervalSince1970: 1_902_484_800)
   #expect(days == "\(start.formatted(.dateTime.month().day())) to \(last.formatted(.dateTime.month().day()))")
 }
 
-@Test func aTimedEventSaysWhenItEndsOnlyWhenItsGiven() {
+@Test func aTimedEventSaysWhenItEndsOnlyWhenItsGiven() throws {
+  let now = try #require(ISO8601.date("2030-04-15T12:00:00Z"))
   let end = now.addingTimeInterval(3600)
 
   #expect(

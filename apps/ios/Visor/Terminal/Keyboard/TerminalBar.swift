@@ -2,63 +2,6 @@ import SwiftUI
 import TerminalCore
 import VisorKit
 
-enum KeyBarItem: String, CaseIterable, Identifiable {
-  case pad, composer, snippets, control, alt, escape, tab, shiftTab, clipboard, dictation, keyboard
-
-  var id: String { rawValue }
-
-  var title: String {
-    switch self {
-    case .pad: "Arrow pad"
-    case .composer: "Composer"
-    case .snippets: "Snippets"
-    case .control: "Control"
-    case .alt: "Alt"
-    case .escape: "Escape"
-    case .tab: "Tab"
-    case .shiftTab: "Shift Tab"
-    case .clipboard: "Paste"
-    case .dictation: "Dictation"
-    case .keyboard: "Keyboard"
-    }
-  }
-}
-
-struct KeyBarLayout: Equatable {
-  var left: [KeyBarItem]
-  var middle: [KeyBarItem]
-  var right: [KeyBarItem]
-
-  static let standard = KeyBarLayout(
-    left: [.composer, .snippets], middle: [.control, .alt, .escape, .tab, .shiftTab, .clipboard, .dictation],
-    right: [.pad, .keyboard])
-
-  init(left: [KeyBarItem], middle: [KeyBarItem], right: [KeyBarItem]) {
-    self.left = left
-    self.middle = middle
-    self.right = right
-  }
-
-  init(saved: String) {
-    let parts = saved.split(separator: "|", omittingEmptySubsequences: false)
-
-    guard parts.count == 3 else {
-      self = .standard
-
-      return
-    }
-
-    var seen = Set<KeyBarItem>()
-    let read = parts.map { part in
-      part.split(separator: ",").compactMap { KeyBarItem(rawValue: String($0)) }.filter { seen.insert($0).inserted }
-    }
-
-    self.init(left: read[0], middle: read[1] + KeyBarItem.allCases.filter { !seen.contains($0) }, right: read[2])
-  }
-
-  var saved: String { [left, middle, right].map { $0.map(\.rawValue).joined(separator: ",") }.joined(separator: "|") }
-}
-
 struct TerminalBar: View {
   let host: TerminalHost
   @Binding var showsPad: Bool
@@ -222,9 +165,7 @@ private struct ArrowKey: View {
   let host: TerminalHost
   @Binding var showsPad: Bool
   let round: Bool
-  @State private var steering = false
-  @State private var steered = false
-  @State private var leaning: TerminalKey?
+  @State private var steer = ArrowSteer()
   // Resets when the touch ends or the system cancels it, which onEnded doesn't hear.
   @GestureState private var touching = false
   @State private var holding: Task<Void, Never>?
@@ -236,9 +177,9 @@ private struct ArrowKey: View {
       .foregroundStyle(showsPad ? Palette.accent : Palette.text)
       .frame(width: round ? keySize : 34, height: keySize)
       .barKey(keyShape(round), on: showsPad)
-      .opacity(steering ? 0 : 1)
+      .opacity(steer.steering ? 0 : 1)
       .anchorPreference(key: ArrowStickSpot.self, value: .bounds) {
-        steering ? ArrowStickSpot.Spot(bounds: $0, leaning: leaning) : nil
+        steer.steering ? ArrowStickSpot.Spot(bounds: $0, leaning: steer.leaning) : nil
       }
       .contentShape(keyShape(round))
       .gesture(
@@ -246,20 +187,18 @@ private struct ArrowKey: View {
           .updating($touching) { _, touching, _ in touching = true }
           .onChanged { drag in
             if holding == nil {
-              steered = false
+              steer.touched()
               holding = Task {
-                try? await Task.sleep(for: .milliseconds(250))
+                try? await Task.sleep(for: ArrowSteer.hold)
 
-                if !Task.isCancelled { steer() }
+                if !Task.isCancelled { steer.held() }
               }
             }
 
-            if hypot(drag.translation.width, drag.translation.height) > 12 { steer() }
-
-            if steering { lean(Self.arrow(drag.translation, current: leaning)) }
+            steer.dragged(drag.translation)
           }
           .onEnded { _ in
-            if !steered { showsPad.toggle() }
+            if steer.lifted() { showsPad.toggle() }
           }
       )
       .onChange(of: touching) { _, now in
@@ -267,12 +206,12 @@ private struct ArrowKey: View {
 
         holding?.cancel()
         holding = nil
-        lean(nil)
-        steering = false
+        steer.ended()
       }
-      .animation(.snappy(duration: 0.2), value: steering)
-      .sensoryFeedback(.impact(weight: .medium), trigger: steering) { _, now in now }
-      .sensoryFeedback(.selection, trigger: leaning) { _, now in now != nil }
+      .onChange(of: steer.leaning) { _, arrow in lean(arrow) }
+      .animation(.snappy(duration: 0.2), value: steer.steering)
+      .sensoryFeedback(.impact(weight: .medium), trigger: steer.steering) { _, now in now }
+      .sensoryFeedback(.selection, trigger: steer.leaning) { _, now in now != nil }
       .accessibilityElement()
       .accessibilityLabel("Arrow pad")
       .accessibilityHint("Hold and slide to press the arrows")
@@ -280,41 +219,42 @@ private struct ArrowKey: View {
       .accessibilityAction { showsPad.toggle() }
   }
 
-  private func steer() {
-    steering = true
-    steered = true
-  }
-
-  private func lean(_ arrow: TerminalKey?) {
-    guard arrow != leaning else { return }
-
+  private func lean(_ arrow: ArrowSteer.Arrow?) {
     repeating?.cancel()
-    leaning = arrow
     // Settle briefly before the first press and wait longer before repeating so holding on the
     // thumbstick steps cleanly without spraying extra arrow presses.
     repeating = arrow.map { arrow in
       KeyRepeat.start(initialDelay: 550, startInterval: 220, minInterval: 120, step: 15, settleDelay: 65) {
-        host.press(arrow)
+        host.press(arrow.key)
       }
     }
   }
+}
 
-  private static func arrow(_ lean: CGSize, current: TerminalKey?) -> TerminalKey? {
-    let distance = hypot(lean.width, lean.height)
-    let threshold: CGFloat = current == nil ? 16 : 10
+extension ArrowSteer.Arrow {
+  fileprivate var key: TerminalKey {
+    switch self {
+    case .up: .up
+    case .down: .down
+    case .left: .left
+    case .right: .right
+    }
+  }
 
-    guard distance > threshold else { return nil }
-
-    if abs(lean.width) > abs(lean.height) { return lean.width > 0 ? .right : .left }
-
-    return lean.height > 0 ? .down : .up
+  fileprivate var turn: Double {
+    switch self {
+    case .up: 0
+    case .right: 90
+    case .down: 180
+    case .left: 270
+    }
   }
 }
 
 private struct ArrowStickSpot: PreferenceKey {
   struct Spot {
     let bounds: Anchor<CGRect>
-    let leaning: TerminalKey?
+    let leaning: ArrowSteer.Arrow?
   }
 
   static var defaultValue: Spot? { nil }
@@ -323,14 +263,14 @@ private struct ArrowStickSpot: PreferenceKey {
 }
 
 private struct ArrowStick: View {
-  let leaning: TerminalKey?
+  let leaning: ArrowSteer.Arrow?
 
   var body: some View {
     ZStack {
       Circle().fill(Palette.panel)
       Circle().stroke(Palette.border, lineWidth: 1)
 
-      if let turn = leaning.flatMap(Self.turn) {
+      if let turn = leaning?.turn {
         ZStack(alignment: .top) {
           QuarterWedge().fill(Palette.accent)
           Image(systemName: "arrowtriangle.up.fill")
@@ -344,16 +284,6 @@ private struct ArrowStick: View {
       Circle().fill(Palette.bg.opacity(0.5)).frame(width: 20, height: 20)
     }
     .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
-  }
-
-  private static func turn(_ arrow: TerminalKey) -> Double? {
-    switch arrow {
-    case .up: 0
-    case .right: 90
-    case .down: 180
-    case .left: 270
-    default: nil
-    }
   }
 }
 

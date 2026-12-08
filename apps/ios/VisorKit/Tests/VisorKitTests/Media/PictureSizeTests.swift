@@ -66,8 +66,9 @@ private func decoded(_ mimeType: String, _ data: String) throws -> ImageAttachme
 }
 
 @Test func sendsAPictureAsJustItsTypeAndData() throws {
+  let data = try noisyPicture(width: 3, height: 5)
   let sent = try JSONDecoder().decode(
-    [String: String].self, from: JSONEncoder().encode(ImageAttachment(mimeType: "image/png", data: "iVBORw0KGgo=")))
+    [String: String].self, from: JSONEncoder().encode(ImageAttachment(mimeType: "image/png", data: data)))
 
-  #expect(sent == ["mimeType": "image/png", "data": "iVBORw0KGgo="])
+  #expect(sent == ["mimeType": "image/png", "data": data])
 }

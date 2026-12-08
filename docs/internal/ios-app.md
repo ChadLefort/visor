@@ -9,7 +9,7 @@ Open `apps/ios/Visor.xcodeproj`. Set `VISOR_DEVELOPMENT_TEAM = ...` in git-ignor
 | Command                | Does                                                                    |
 | ---------------------- | ----------------------------------------------------------------------- |
 | `bun run swift:format` | Formats Swift using Xcode's `swift-format` and `apps/ios/.swift-format` |
-| `bun run test:swift`   | Tests Swift packages and builds all app targets on this Mac             |
+| `bun run test:swift`   | Tests Swift packages, builds all app targets and runs `VisorTests`      |
 | `bun run check`        | Runs Swift formatting and lint alongside TypeScript checks              |
 
 The pre-commit hook formats staged Swift, and `bun run test:affected` runs Swift tests when `apps/ios` or shared contracts change. Swift steps skip when Xcode is absent.
@@ -21,16 +21,17 @@ Debug launch arguments for simulator states and screenshots:
 - `-VisorOffline YES` simulates offline mode; `-VisorHold 600` delays non-session requests to show skeletons; `-VisorHoldLaunch YES` holds the session too.
 - `-VisorActivityDemo working|chat|many|crowd|needs` shows sample Live Activities; `-VisorStandByDemo YES` renders StandBy full screen.
 - `-VisorNotifyDemo TEST-428` sends that chat's reply notice once the app is in the background, so tapping it opens the chat as a real notification does.
+- `-VisorFresh <token>` forgets everything the app saved the first time it launches with that token. `DemoTestCase` passes one per test.
 
-UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against demos only, never a real backend, paid models, or workplace services. `bun run ios:ui` builds them once, then runs them in two shards at once, each on a new iPhone 17 simulator on iOS 27.2, deletes the simulators after, and fails on any skip. Each shard's lines start with its number. `--only <Class>` or `--only <Class>/<test>`, repeated as needed, runs fewer, keeping each class to one shard. The merged results are in `test-results/ios-ui.xcresult`.
+UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against demos only, never a real backend, paid models, or workplace services. `bun run ios:ui` builds them once, with a production build of the web app for the demos to serve, then runs them in two shards at once, each on a new iPhone 17 simulator on iOS 27.2, deletes the simulators after, and fails on any skip. Each shard's lines start with its number. `--only <Class>` or `--only <Class>/<test>`, repeated as needed, runs fewer, keeping each class to one shard. The merged results are in `test-results/ios-ui.xcresult`.
 
 [`ios-ui.ts`](../../tooling/ios/ios-ui.ts) splits the classes by the seconds each took on a full run, kept in [`ios-ui-shards.ts`](../../tooling/ios/ios-ui-shards.ts), and a class missing there runs on the lightest shard. Two shards fit an 18 GB Mac, since each simulator holds about 6 GB. Each shard starts three demos of its own, which its tests change as they go:
 
-- The shown demo (`TEST_RUNNER_VISOR_SERVER`), started with `--linked` and no Rex.
+- The shown demo (`TEST_RUNNER_VISOR_SERVER`), started with `--linked`, `--heavy-chat` and `--shaped-chats` and no Rex.
 - A Rex demo (`TEST_RUNNER_VISOR_REX_SERVER`), also `--linked`, driving a throwaway Rex server whose shells start in an empty home. Each Rex test sets up the sessions it needs through Visor's Rex API (`RexSetup`).
 - GLaDOS (`TEST_RUNNER_VISOR_LINKED_SERVER`), started with `--rex-fixture`, which the app reaches for the linked Visor through `-VisorLinkedServer`.
 
-Every other test sets up what it needs itself, through the demo's API (`DemoAPI`) or a launch argument such as `-VisorHold`. The runner only adds the photo `ShareTests` shares. It leaves out three classes:
+Every other test sets up what it needs itself, through the demo's API (`DemoAPI`) or a launch argument such as `-VisorHold`. The runner leaves out three classes:
 
 - `PerformanceTests` runs from `bun run bench --only ios`, which names the long chat it opens in `TEST_RUNNER_VISOR_BENCH_CHAT` and the heavy one in `TEST_RUNNER_VISOR_BENCH_HEAVY_CHAT` (see [the bench](bench.md#iphone)). `TEST_RUNNER_VISOR_DEMO_HEADER` becomes `-VisorHeader`.
 - `OnDevice` runs only on a phone, against the owner's Visor.
@@ -95,7 +96,7 @@ Every other test sets up what it needs itself, through the demo's API (`DemoAPI`
 - **Locked phone.** Intents that read what agents do or start or approve work (`NeedsYouIntent`, `ConversationStatusIntent`, `StartChatIntent`, `ApproveConversationIntent`) require authentication, so a locked phone unlocks first.
 - **Server authority.** "What needs me" calls `GET /api/needs`, and voice approvals act only on items Needs you offers.
 - **Phrases.** App Shortcut phrases accept only entities or enums (no free text), so Siri prompts for new chat topics.
-- **Spoken output and index.** `VisorKit/Surfaces/Siri.swift` formats responses (tested in `SiriTests.swift`). `SpotlightIndex` (`Visor/Siri/SpotlightIndex.swift`) tracks the phone's own Visor and clears on sign-out.
+- **Spoken output and index.** `VisorKit/Surfaces/Siri.swift` formats responses (tested in `SiriTests.swift`). `SpotlightIndex` (`Visor/Siri/SpotlightIndex.swift`) tracks the phone's own Visor and clears on sign-out; `VisorTests/Siri/SpotlightIndexTests.swift` checks what it hands Spotlight through a recording `SearchIndexWriter`, since Spotlight's own indexer answers on its own schedule.
 - **Deferred.** On-screen awareness, Siri AI preview tool intents (which disable App Shortcuts), and `.system.searchInApp`.
 
 ## Error reports
@@ -132,7 +133,7 @@ Backend route changes follow [testing](testing.md) with colocated Bun tests. Swi
 
 - **Lint.** `bun run lint` runs `swift-format` and SwiftLint 0.65.1. `tooling/ios/swiftlint.ts` downloads and SHA-256 verifies SwiftLint into `.cache/swiftlint` (failing with `bun run swift:lint:fetch` if offline).
 - **Rules.** `apps/ios/.swiftlint.yml` mirrors TS limits (80 lines/function, complexity 35, 400 lines/type, 600 lines/file) and bans force unwraps/casts/tries, `print`, and TODOs. Line disables require `disable:next` or `disable:this`, rule names, and a 10+ char reason (for example `// swiftlint:disable:next force_cast - the reason`).
-- **Build and unit tests.** `bun run test:swift` (~5 min) builds and tests `VisorKit` and the terminal package from scratch, then builds `Visor` and `VisorSnapshots` for simulator (links `ghostty-vt.xcframework` through `bun run ios:ghostty` first).
+- **Build and unit tests.** `bun run test:swift` (~5 min) builds and tests `VisorKit` and the terminal package from scratch, then builds `Visor`, `VisorSnapshots` and `VisorTests` for a new iPhone 17 simulator on iOS 27.2 and runs `VisorTests`, the app-module tests hosted in the app (links `ghostty-vt.xcframework` through `bun run ios:ghostty` first).
 - **Unused code analyzer.** SwiftLint checks compiled app modules from Xcode build logs, failing if files are missed or unassigned to a target. `Shared` declarations count as unused only if all three targets report them; open intents are excluded and `unused_import` stays off (false positives like Foundation for `exp`).
 - **Warnings and isolation.** Warnings are errors, and build logs are scanned for leaked concurrency warnings. UI tests keep `nonisolated` default isolation to avoid XCTest initializer clashes, marking base classes and helpers `@MainActor` and overriding `async setUp`.
 - **Snapshots.** See [iPhone snapshots](testing.md#iphone-snapshots).

@@ -36,7 +36,6 @@ import VisorKit
     #expect(vad.feed(level: 0.06, at: Double(step) * 0.05) == .waiting)
   }
 
-  // Sustained 0.12 triggers speech in a quiet room, but stays below the adapted 0.06 room hum.
   #expect(vad.feed(level: 0.12, at: 0.35) == .waiting)
   #expect(vad.feed(level: 0.12, at: 0.50) == .waiting)
   #expect(!vad.spoke)

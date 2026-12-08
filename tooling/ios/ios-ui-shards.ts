@@ -1,33 +1,24 @@
-// oxlint-disable-next-line visor/comments
-// Seconds each class took on a full run, so the shards take about as long as each other. GitTests
-// leaves out a 211 s app hang since fixed. A class missing here still runs, in the
-// shard that takes whatever the others don't name.
+// oxlint-disable-next-line visor/comments -- timings measured on the simulator
+// Seconds each class took on its last measured full run, so the shards take about as long as each
+// other. A class missing here still runs, in the shard that takes whatever the others don't name.
 const CLASS_SECONDS: Record<string, number> = {
-  TerminalTests: 621,
-  ConversationTests: 420,
-  TerminalOrderTests: 421,
-  GitTests: 330,
-  HomeTests: 195,
-  PinnedBarsTests: 195,
-  SitesTests: 190,
-  NavigationTests: 164,
-  CodeTests: 141,
-  EditorTests: 140,
-  ChatsTests: 117,
-  LoadingTests: 86,
-  GitHubTests: 82,
-  SettingsTests: 80,
-  ShareTests: 80,
-  CalendarTests: 76,
-  LinkedInstanceTests: 59,
-  SiriTour: 46,
-  OpenFromOutsideTests: 43,
-  JiraTests: 35,
-  LinkPickerTests: 27,
-  TerminalSwitcherTests: 26,
-  ServersTests: 21,
-  TodosTests: 21,
-  SignInTests: 16,
+  TerminalTests: 266,
+  GitTests: 191,
+  ConversationTests: 184,
+  EditorTests: 134,
+  ChatsTests: 127,
+  TranscriptLayoutTests: 112,
+  NavigationTests: 104,
+  GitHubTests: 85,
+  OpenFromOutsideTests: 51,
+  LinkedInstanceTests: 50,
+  ShareTests: 50,
+  CalendarTests: 44,
+  PinnedBarsTests: 40,
+  TerminalOrderTests: 30,
+  HomeTests: 18,
+  SettingsTests: 16,
+  SiriTour: 16,
 };
 
 const UNKNOWN_SECONDS = 60;

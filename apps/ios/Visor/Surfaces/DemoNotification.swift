@@ -1,29 +1,49 @@
 #if DEBUG
   import Foundation
+  import SwiftUI
   import UIKit
   import UserNotifications
   import VisorKit
 
-  extension DemoMode {
-    static var replyNotice: String? { UserDefaults.standard.string(forKey: "VisorNotifyDemo") }
-
-    static func sendReplyNotice(_ key: String) {
-      Task {
-        let center = UNUserNotificationCenter.current()
-
-        guard (try? await center.requestAuthorization(options: [.alert])) == true, let content = notice(key) else {
-          return
-        }
-
-        for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
-          try? await center.add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
-
-          return
-        }
+  extension View {
+    @ViewBuilder
+    func demoReplyNotice() -> some View {
+      if let key = UserDefaults.standard.string(forKey: "VisorNotifyDemo") {
+        modifier(DemoReplyNotice(key: key))
+      } else {
+        self
       }
     }
+  }
 
-    private static func notice(_ key: String) -> UNNotificationContent? {
+  private struct DemoReplyNotice: ViewModifier {
+    let key: String
+    @State private var pending: UNNotificationContent?
+
+    func body(content: Content) -> some View {
+      content
+        .overlay(alignment: .topLeading) {
+          if pending != nil {
+            Text("ready").font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("notify-ready")
+          }
+        }
+        .task {
+          guard (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])) == true else {
+            return
+          }
+
+          pending = notice(key)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+          guard let pending else { return }
+
+          self.pending = nil
+          UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: key, content: pending, trigger: nil), withCompletionHandler: nil)
+        }
+    }
+
+    private func notice(_ key: String) -> UNNotificationContent? {
       let exp = Int(Date.now.timeIntervalSince1970) + 3600
       let json = #"{"title":"Visor","body":"\#(key) replied","exp":\#(exp),"key":"\#(key)"}"#
 

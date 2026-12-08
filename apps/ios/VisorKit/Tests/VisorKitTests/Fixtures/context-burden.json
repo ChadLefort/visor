@@ -1,0 +1,159 @@
+{
+  "tokens": 12052,
+  "parts": [
+    {
+      "label": "Instructions",
+      "tokens": 2398,
+      "items": [
+        {
+          "label": "Skills",
+          "tokens": 902
+        },
+        {
+          "label": "Code mode tools",
+          "tokens": 370
+        },
+        {
+          "label": "Code mode guidance",
+          "tokens": 286
+        },
+        {
+          "label": "Connected tabs",
+          "tokens": 277
+        },
+        {
+          "label": "Models and instances",
+          "tokens": 145
+        },
+        {
+          "label": "Browser",
+          "tokens": 127
+        },
+        {
+          "label": "Project memory",
+          "tokens": 87
+        },
+        {
+          "label": "Project AGENTS.md",
+          "tokens": 74
+        },
+        {
+          "label": "Ask guidance",
+          "tokens": 69
+        },
+        {
+          "label": "Directory AGENTS.md",
+          "tokens": 61
+        }
+      ]
+    },
+    {
+      "label": "Tools",
+      "tokens": 5876,
+      "items": [
+        {
+          "label": "screen",
+          "tokens": 1048
+        },
+        {
+          "label": "hand_off",
+          "tokens": 599
+        },
+        {
+          "label": "stage",
+          "tokens": 490
+        },
+        {
+          "label": "codemode",
+          "tokens": 477
+        },
+        {
+          "label": "ask",
+          "tokens": 381
+        },
+        {
+          "label": "comment",
+          "tokens": 365
+        },
+        {
+          "label": "create_artifact",
+          "tokens": 324
+        },
+        {
+          "label": "edit",
+          "tokens": 287
+        },
+        {
+          "label": "memory",
+          "tokens": 282
+        },
+        {
+          "label": "prepare_workspace",
+          "tokens": 217
+        },
+        {
+          "label": "link",
+          "tokens": 208
+        },
+        {
+          "label": "checklist",
+          "tokens": 189
+        },
+        {
+          "label": "grep",
+          "tokens": 168
+        },
+        {
+          "label": "read",
+          "tokens": 164
+        },
+        {
+          "label": "tool_search",
+          "tokens": 154
+        },
+        {
+          "label": "bash",
+          "tokens": 130
+        },
+        {
+          "label": "find_files",
+          "tokens": 118
+        },
+        {
+          "label": "write",
+          "tokens": 100
+        },
+        {
+          "label": "web_search",
+          "tokens": 92
+        },
+        {
+          "label": "web_fetch",
+          "tokens": 83
+        }
+      ]
+    },
+    {
+      "label": "Conversation",
+      "tokens": 3778,
+      "items": [
+        {
+          "label": "Tool results",
+          "tokens": 2204
+        },
+        {
+          "label": "Your messages",
+          "tokens": 935
+        },
+        {
+          "label": "Tool calls",
+          "tokens": 434
+        },
+        {
+          "label": "Replies",
+          "tokens": 205
+        }
+      ]
+    }
+  ]
+}

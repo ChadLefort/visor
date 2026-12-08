@@ -11,9 +11,7 @@ final class RexPanePeek {
   let current: String?
   private let pick: (RexSessions.Pane) -> Void
   private(set) var hovered: String?
-  @ObservationIgnored var frame: CGRect = .zero
-  @ObservationIgnored private var start: CGPoint?
-  @ObservationIgnored private var moved = false
+  @ObservationIgnored private var hover = RexPaneHover()
   @ObservationIgnored private let ticks = UISelectionFeedbackGenerator()
 
   init(window: String, list: RexList, current: String?, pick: @escaping (RexSessions.Pane) -> Void) {
@@ -23,23 +21,14 @@ final class RexPanePeek {
     self.pick = pick
   }
 
+  var frame: CGRect {
+    get { hover.frame }
+    set { hover.frame = newValue }
+  }
+
   func track(_ point: CGPoint, in window: RexSessions.Window) {
-    guard let start else {
-      self.start = point
-      return
-    }
-
-    moved = moved || hypot(point.x - start.x, point.y - start.y) > 8
-
-    guard moved else { return }
-
-    let pane = window.pane(at: CGPoint(x: point.x - frame.minX, y: point.y - frame.minY), in: frame.size)
-
-    guard hovered != pane?.id else { return }
-
-    hovered = pane?.id
-
-    if pane != nil { ticks.selectionChanged() }
+    if hover.track(point, in: window) { ticks.selectionChanged() }
+    if hovered != hover.hovered { hovered = hover.hovered }
   }
 
   func choose(_ pane: RexSessions.Pane) {
@@ -47,10 +36,14 @@ final class RexPanePeek {
     pick(pane)
   }
 
-  func release(in window: RexSessions.Window?) -> RexSessions.Pane? {
-    defer { hovered = nil }
+  func released(in window: RexSessions.Window?) -> Bool {
+    hovered = nil
 
-    return window?.panes.first { $0.id == hovered }
+    guard let pane = hover.release(in: window) else { return false }
+
+    choose(pane)
+
+    return true
   }
 }
 

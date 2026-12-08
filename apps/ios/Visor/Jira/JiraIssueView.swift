@@ -113,7 +113,7 @@ struct JiraIssueView: View {
 
           defer { starting = false }
 
-          if let ticket = await startWork() { app.show([.conversation(ticket)]) }
+          await app.startWork(on: key, runtime: runtime)
         }
       } label: {
         HStack(spacing: 6) {
@@ -359,10 +359,6 @@ struct JiraIssueView: View {
     await detailRead
   }
 
-  private func startWork() async -> String? {
-    await app.attempt("Couldn't start \(key)") { try await $0.startWork(on: key, runtime: runtime) }
-  }
-
   private func send() async {
     sending = true
 
@@ -377,6 +373,14 @@ struct JiraIssueView: View {
     comment = ""
     typing = false
     await load()
+  }
+}
+
+extension AppModel {
+  func startWork(on key: String, runtime: WorkspaceRuntime) async {
+    if let ticket = await attempt("Couldn't start \(key)", { try await $0.startWork(on: key, runtime: runtime) }) {
+      show([.conversation(ticket)])
+    }
   }
 }
 

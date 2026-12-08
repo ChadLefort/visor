@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { z } from 'zod';
 
@@ -18,6 +20,7 @@ export const IOS_SWIFT_DIRECTORIES = [
   `${IOS}/VisorNotifications`,
   `${IOS}/VisorUITests`,
   `${IOS}/VisorSnapshotTests`,
+  `${IOS}/VisorTests`,
   `${IOS}/Shared`,
   `${IOS}/VisorKit`,
   GHOSTTY_PACKAGE,
@@ -38,6 +41,11 @@ export const SIMULATOR_DEVICE = 'com.apple.CoreSimulator.SimDeviceType.iPhone-17
 // iOS 27.2's first release. Another 27.2 build ships for newer phones, so the build decides.
 export const SIMULATOR_RUNTIME_BUILD = '24B8117';
 
+// oxlint-disable-next-line visor/comments
+// Kept between runs, outside the checkout so the demo's dev server never sees it, so a run after a
+// small change builds only what changed.
+export const keptDerivedData = (name: string) => join(tmpdir(), name);
+
 export const simctl = (args: string[]) => {
   const ran = Bun.spawnSync(['xcrun', 'simctl', ...args], {
     env: xcodeEnv(),
@@ -51,6 +59,10 @@ export const simctl = (args: string[]) => {
 
   return ran.stdout.toString().trim();
 };
+
+// oxlint-disable-next-line visor/comments
+// A new simulator keeps setting itself up after `boot` returns, which would slow the first launches.
+export const bootFully = (device: string) => simctl(['bootstatus', device, '-b']);
 
 const Runtimes = z.object({
   runtimes: z.array(

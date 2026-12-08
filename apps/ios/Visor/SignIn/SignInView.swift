@@ -14,10 +14,14 @@ struct SignInView: View {
   @State private var browserNote: String?
   @State private var scanning = false
   @State private var scanned: PairingLink?
-  @State private var nearby = NearbyBrowser()
+  @State private var nearby: NearbyBrowser
   @State private var choosing: String?
   @State private var authMethods: AuthMethods?
   @State private var probedOrigin: URL?
+
+  init(nearby: NearbyBrowser = NearbyBrowser()) {
+    _nearby = State(initialValue: nearby)
+  }
 
   private var resolvedServer: Server? {
     guard let parsed = Server.parse(address) else { return nil }

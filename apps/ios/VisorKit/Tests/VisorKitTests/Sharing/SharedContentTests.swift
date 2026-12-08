@@ -123,6 +123,17 @@ import UniformTypeIdentifiers
   #expect(properties[kCGImagePropertyPixelHeight] as? Int == 1536)
 }
 
+@Test func aSharedPictureStartsAChatAsJustItsTypeAndData() throws {
+  let source = try #require(picture(width: 300, height: 200))
+  let attachment = try #require(ImageAttachment.shrunk(source))
+  let data = try #require(attachment.data)
+  let chat = NewChat(content: "What's in this picture?", images: [attachment])
+  let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(chat)) as? [String: Any]
+
+  #expect(attachment.pixelSize == CGSize(width: 300, height: 200))
+  #expect(body?["images"] as? [[String: String]] == [["mimeType": "image/jpeg", "data": data]])
+}
+
 private func picture(width: Int, height: Int) -> CGImageSource? {
   guard
     let context = CGContext(

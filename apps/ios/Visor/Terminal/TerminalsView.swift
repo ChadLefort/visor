@@ -49,7 +49,11 @@ struct TerminalsView: View {
   @ViewBuilder
   private var sections: some View {
     let all = machines.hosts(app, order: orderIDs)
-    let shown = all.filter { if case .linked(let linked) = $0 { keeps(linked.reach) } else { true } }
+    let shown = RexHostFilter.shown(all, chosen: filters.wrappedValue) { host in
+      guard case .linked(let linked) = host else { return nil }
+
+      return (linked.reach.online, linked.reach.sessions.count)
+    }
     let order = (all: all.map(\.id), shown: shown.map(\.id))
 
     ForEach(shown) { section in
@@ -98,7 +102,9 @@ struct TerminalsView: View {
     guard order.shown.count > 1 else { return ([], nil) }
 
     let moves = [("Move up", -1), ("Move down", 1)].compactMap { label, by in
-      RexOrder.step(order.all, id, by: by, among: order.shown).map { next in HeaderAction(label: label) { save(next) } }
+      RexOrder.step(order.all, id, by: by, among: order.shown).map { next in
+        HeaderAction(label: label) { save(next) }
+      }
     }
 
     let lift = HeaderLift(
@@ -163,16 +169,8 @@ struct TerminalsView: View {
   }
 
   private var filters: Binding<Set<RexHostFilter>> {
-    Binding(
-      get: { Set(lines(filterIDs).compactMap(RexHostFilter.init(rawValue:))) },
-      set: { filterIDs = $0.map(\.rawValue).sorted().joined(separator: "\n") })
+    Binding(get: { RexHostFilter.read(filterIDs) }, set: { filterIDs = RexHostFilter.stored($0) })
   }
-
-  private func keeps(online: Bool, sessions: Int) -> Bool {
-    filters.wrappedValue.allSatisfy { $0.keeps(online: online, sessions: sessions) }
-  }
-
-  private func keeps(_ reach: RexReach) -> Bool { keeps(online: reach.online, sessions: reach.sessions.count) }
 
   private var folded: Set<String> { lines(foldedIDs) }
 

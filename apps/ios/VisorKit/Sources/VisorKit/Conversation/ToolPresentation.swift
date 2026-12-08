@@ -221,7 +221,6 @@ extension Message {
 
       guard let key = pair(message) else { return true }
 
-      // Skip results when their call is loaded; a result only stands in when its call is missing.
       return message.toolPhase == "result" ? !called.contains(key) : !refused.contains(key)
     }
 

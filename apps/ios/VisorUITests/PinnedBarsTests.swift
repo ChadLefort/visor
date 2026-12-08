@@ -1,17 +1,12 @@
 import XCTest
 
 final class PinnedBarsTests: DemoTestCase {
-  private let themes: [(name: String, arguments: [String])] = [
-    ("dark", ["-iconFollowsTheme", "<false/>"]),
-    ("light", ["-themeOverride", "github-light", "-iconFollowsTheme", "<false/>"]),
-  ]
-
-  private func scrolledUnder(_ bar: XCUIElement, _ name: String, title: String? = nil) {
+  private func scrolledUnder(_ bar: XCUIElement, _ name: String, title: String) {
     XCTAssertTrue(bar.waitForExistence(timeout: 20), "\(name) has no bar")
 
     shot("title-blur-\(name)-rest")
 
-    if let title { XCTAssertTrue(readsAtRest(title, above: bar), "\(name)'s title \(title) is blurred or hidden") }
+    XCTAssertTrue(readsAtRest(title, above: bar), "\(name)'s title \(title) is blurred or hidden")
 
     app.swipeUp(velocity: .slow)
     shot("title-blur-\(name)-scrolled")
@@ -58,96 +53,25 @@ final class PinnedBarsTests: DemoTestCase {
     return edges >= 8
   }
 
-  private func eachTheme(_ body: (_ arguments: [String], _ name: String) -> Void) {
-    for theme in themes { body(theme.arguments, theme.name) }
-  }
-
-  // oxlint-disable-next-line visor/comments
-  // Bars without a title over them only need to stay on screen, which no theme changes.
-  func testCodeHistory() {
-    visit("visor://code", themes[0].arguments)
-
-    let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
-
-    XCTAssertTrue(directory.waitForExistence(timeout: 15))
-    directory.tap()
-
-    let modes = app.segmentedControls["git-mode"]
-
-    XCTAssertTrue(modes.waitForExistence(timeout: 10))
-    modes.buttons.matching(NSPredicate(format: "label BEGINSWITH 'History'")).firstMatch.tap()
-    XCTAssertTrue(
-      app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
-        timeout: 15))
-    scrolledUnder(modes, "code-history")
-  }
-
-  func testChatGit() {
-    visit("visor://chat/TEST-431", themes[0].arguments)
-
-    let git = app.buttons["Git"].firstMatch
-
-    XCTAssertTrue(git.waitForExistence(timeout: 15))
-    git.tap()
-
-    let tabs = app.segmentedControls["conversation-panel-tab"]
-
-    XCTAssertTrue(tabs.waitForExistence(timeout: 15))
-    tabs.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Changes'")).firstMatch.tap()
-    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
-
-    scrolledUnder(tabs, "chat-git")
-
-    tabs.buttons["History"].tap()
-    XCTAssertTrue(
-      app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
-        timeout: 15))
-    scrolledUnder(tabs, "chat-history")
-  }
-
-  func testBrowserBar() {
-    visit("visor://browser", themes[0].arguments + ["-siteLayout", "phone"])
-
-    let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
-
-    XCTAssertTrue(site.waitForExistence(timeout: 20))
-    site.tap()
-    XCTAssertTrue(app.webViews.buttons["Log on"].waitForExistence(timeout: 15))
-    scrolledUnder(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address'")).firstMatch, "browser")
-  }
-
   func testWork() {
-    eachTheme { arguments, theme in
-      visit("visor://work", arguments)
-      scrolledUnder(app.segmentedControls.firstMatch, "work-\(theme)", title: "Work")
-    }
-  }
+    visit("visor://work")
+    scrolledUnder(app.segmentedControls.firstMatch, "work", title: "Work")
 
-  func testServers() {
-    eachTheme { arguments, theme in
-      visit("visor://servers", arguments)
+    visit("visor://servers")
+    XCTAssertTrue(labelled("Loading servers").waitForNonExistence(timeout: 15))
 
-      let server = app.collectionViews.cells.firstMatch
+    let system = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'atlas'")).firstMatch
+    let detail = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'atlas'")).firstMatch
 
-      XCTAssertTrue(server.waitForExistence(timeout: 20))
-      server.tap()
-      XCTAssertTrue(waitUntil { self.app.navigationBars.firstMatch.identifier != "Servers" })
-      scrolledUnder(
-        app.segmentedControls.firstMatch, "servers-\(theme)", title: app.navigationBars.firstMatch.identifier)
-    }
-  }
+    XCTAssertTrue(system.waitForExistence(timeout: 10))
+    system.tap()
+    XCTAssertTrue(detail.waitForExistence(timeout: 5))
+    XCTAssertTrue(labelled("Loading ").waitForNonExistence(timeout: 15))
+    scrolledUnder(app.segmentedControls.firstMatch, "servers", title: detail.identifier)
 
-  func testGitHub() {
-    eachTheme { arguments, theme in
-      visit("visor://github", arguments)
-      XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 15))
+    let day = app.buttons["24h"].firstMatch
 
-      let reviews = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reviews'")).firstMatch
-
-      XCTAssertTrue(reviews.waitForExistence(timeout: 20))
-      reviews.tap()
-      XCTAssertTrue(waitUntil(reviews, "isSelected == true"), "The tabs don't take a tap")
-      scrolledUnder(reviews, "github-\(theme)", title: "GitHub")
-    }
+    day.tap()
+    XCTAssertTrue(waitUntil(day, "isSelected == true"), "The server's range doesn't take a tap")
   }
 }

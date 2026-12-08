@@ -45,6 +45,10 @@ private func demoSnapshot() throws -> String {
       #"{"revision":7,"append":{"from":\#(count - 1),"items":[\#(shot)]},"unset":["partialThinking"]}"#,
       .messages
     ),
+    (
+      #"{"revision":8,"set":{"permission":{"id":"q","title":"Run ls","options":[{"id":"allow","label":"Allow"}]}}}"#,
+      .head
+    ),
   ]
 
   for (step, change) in steps {
@@ -57,6 +61,24 @@ private func demoSnapshot() throws -> String {
   }
 
   #expect(feed.snapshot?.messages.last?.images?.first?.pixelSize == CGSize(width: 90, height: 160))
+  #expect(feed.snapshot?.permission?.options.map(\.id) == ["allow"])
+  #expect(feed.receive(.init(event: "patch", data: #"{"revision":10,"set":{}}"#)) == .restart)
+}
+
+@Test func rebuildsTheDemoConversation() throws {
+  var parser = ServerSentEventParser()
+  var feed = ConversationFeed()
+
+  for event in parser.feed(try fixture("conversation.sse")) {
+    #expect(feed.receive(event) == .updated)
+  }
+
+  let snapshot = try #require(feed.snapshot)
+
+  #expect(snapshot.ticket.key == "TEST-428")
+  #expect(snapshot.messages.contains { $0.role == .tool })
+  #expect(snapshot.agent.model.id.isEmpty == false)
+  #expect(snapshot.usage?.costLabel == "$0.00")
 }
 
 @Test func picturesSentByReferenceReadThroughSnapshotsAppendsAndDrops() throws {
@@ -130,6 +152,25 @@ private func demoSnapshot() throws -> String {
   }
 
   #expect(summary == "missing key agent")
+}
+
+@Test func saysWhereAConversationItCantReadWentWrongRatherThanStartingAgain() throws {
+  let snapshot = try demoSnapshot()
+  let raw = try JSONDecoder().decode(Whole.self, from: Data(snapshot.utf8)).value
+  let count = try #require(raw["messages"]?.array).count
+  var feed = ConversationFeed()
+
+  #expect(feed.receive(.init(event: "snapshot", data: snapshot)) == .updated)
+
+  let appended = #"{"revision":1,"append":{"from":\#(count),"items":[{"id":"x","text":"Hello"}]}}"#
+
+  guard case .unreadable(let summary) = feed.receive(.init(event: "patch", data: appended)) else {
+    Issue.record("A message without a role read as something else")
+
+    return
+  }
+
+  #expect(summary.contains("role"))
 }
 
 extension StubbedNetworkTests {

@@ -33,6 +33,7 @@ final class EditorBridge {
   func load(_ url: URL, in web: EditorWKWebView, client: VisorClient) {
     self.web = web
     web.editor = self
+    ready = false
 
     let request = URLRequest(url: url.appending(queryItems: [.init(name: "theme", value: ThemeStore.shared.theme.id)]))
 

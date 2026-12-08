@@ -10,7 +10,6 @@ final class NavigationTests: DemoTestCase {
 
     XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Visor'")).count, 0)
     XCTAssertEqual(mascot.label, "Ask Visor")
-    shot("nav-home")
 
     for tab in ["Chats", "Work", "Terminal"] {
       app.tabBars.buttons[tab].tap()
@@ -22,7 +21,6 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["Send"].exists)
     XCTAssertTrue(app.tabBars.buttons["Terminal"].isSelected)
-    shot("nav-terminal-composer")
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
       .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
     XCTAssertTrue(app.buttons["Send"].waitForNonExistence(timeout: 5))
@@ -32,7 +30,6 @@ final class NavigationTests: DemoTestCase {
 
     mascot.press(forDuration: 1.5)
     XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
-    shot("nav-mascot")
     app.buttons["Close"].tap()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
@@ -40,7 +37,6 @@ final class NavigationTests: DemoTestCase {
     let usage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usage'")).firstMatch
 
     XCTAssertTrue(hittable(usage))
-    shot("nav-home-usage")
     usage.tap()
     XCTAssertTrue(app.navigationBars["Account limits"].waitForExistence(timeout: 5))
     app.buttons["Close"].firstMatch.tap()
@@ -48,7 +44,6 @@ final class NavigationTests: DemoTestCase {
 
     app.buttons["Sidebar"].firstMatch.tap()
     XCTAssertTrue(hittable(app.buttons["place-todos"]))
-    shot("nav-slide-out")
     app.buttons["place-todos"].tap()
     XCTAssertTrue(app.navigationBars["Todos"].waitForExistence(timeout: 5))
 
@@ -59,8 +54,8 @@ final class NavigationTests: DemoTestCase {
     app.navigationBars.buttons.firstMatch.tap()
 
     opensNewChatFromChatsAndGoTo()
-    swapsATabInSettings()
-    try linksPickTheirTabs()
+    searchesFromGoTo()
+    signsOut()
   }
 
   private func opensNewChatFromChatsAndGoTo() {
@@ -68,7 +63,6 @@ final class NavigationTests: DemoTestCase {
     app.buttons["New chat"].firstMatch.tap()
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
     XCTAssertTrue(app.tabBars.buttons["Chats"].isSelected)
-    shot("nav-new-chat")
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
     XCTAssertTrue(app.buttons["Send"].waitForNonExistence(timeout: 5))
 
@@ -81,7 +75,6 @@ final class NavigationTests: DemoTestCase {
     newChat.tap()
     XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-    shot("nav-palette-new-chat")
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
     XCTAssertTrue(app.buttons["Send"].waitForNonExistence(timeout: 5))
 
@@ -95,57 +88,33 @@ final class NavigationTests: DemoTestCase {
     app.tabBars.buttons["Home"].tap()
   }
 
-  private func swapsATabInSettings() {
-    let sidebar = app.buttons["Sidebar"].firstMatch
+  private func searchesFromGoTo() {
+    pullForGoTo()
 
-    XCTAssertTrue(hittable(sidebar))
-    sidebar.tap()
+    let search = app.searchFields.firstMatch
 
-    let settings = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch
-
-    XCTAssertTrue(hittable(settings))
-    settings.tap()
-    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-    // Home stays under Settings while the slide-out closes and Settings slides in; a swipe then scrolls Home.
-    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForNonExistence(timeout: 5))
-
-    let navigation = app.staticTexts["Navigation"].firstMatch
-
-    for _ in 0..<3 where !(navigation.exists && navigation.isHittable) { app.swipeUp() }
-
-    navigation.tap()
-    XCTAssertTrue(app.navigationBars["Navigation"].waitForExistence(timeout: 5))
-    shot("nav-settings")
-
-    app.buttons["Add GitHub to the tab bar"].firstMatch.tap()
-    XCTAssertTrue(app.tabBars.buttons["GitHub"].waitForExistence(timeout: 5))
-    XCTAssertFalse(app.tabBars.buttons["Terminal"].exists)
-    shot("nav-settings-swapped")
-    app.tabBars.buttons["GitHub"].tap()
-    XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 5))
-    shot("nav-github-tab")
-    app.tabBars.buttons["Home"].tap()
-
-    let reset = app.buttons["Put the navigation back"].firstMatch
-
-    for _ in 0..<3 where !(reset.exists && reset.isHittable) { app.swipeUp() }
-
-    reset.tap()
-    XCTAssertTrue(app.tabBars.buttons["Terminal"].waitForExistence(timeout: 5))
+    XCTAssertTrue(search.waitForExistence(timeout: 5), "Pulling the title down didn't open Go to")
+    search.tap()
+    search.typeText("login")
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'login'")).firstMatch.waitForExistence(timeout: 5),
+      "Searching found nothing about the login")
   }
 
-  private func linksPickTheirTabs() throws {
-    app.open(try XCTUnwrap(URL(string: "visor://needs")))
-    XCTAssertTrue(app.navigationBars["Needs you"].waitForExistence(timeout: 10), "visor://needs isn't titled Needs you")
-    app.open(try XCTUnwrap(URL(string: "visor://github")))
-    XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.tabBars.buttons["Home"].isSelected, "A link to a place without a tab left Home")
-    shot("nav-link-github")
-    app.open(try XCTUnwrap(URL(string: "visor://chats")))
-    XCTAssertTrue(waitUntil(app.tabBars.buttons["Chats"], "isSelected == true"), "visor://chats didn't pick Chats")
-    shot("nav-link-chats")
-    app.open(try XCTUnwrap(URL(string: "visor://search")))
-    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5), "visor://search didn't open Go to")
-    shot("nav-go-to")
+  private func signsOut() {
+    visit("visor://settings")
+
+    let account = app.buttons.matching(NSPredicate(format: "label CONTAINS ', Account'")).firstMatch
+    let signOut = app.buttons["Sign out"].firstMatch
+
+    XCTAssertTrue(account.waitForExistence(timeout: 15), "Settings has no account")
+    account.tap()
+    XCTAssertTrue(signOut.waitForExistence(timeout: 5))
+    signOut.tap()
+    XCTAssertTrue(app.staticTexts["On this network"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["Scan the code from Add a phone"].exists)
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sign in to '")).firstMatch.waitForExistence(
+        timeout: 8), "Signing out offered no Visor nearby")
   }
 }

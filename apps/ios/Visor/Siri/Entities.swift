@@ -75,11 +75,11 @@ nonisolated struct ConversationQuery: EntityStringQuery, IndexedEntityQuery {
   }
 
   func reindexEntities(for identifiers: [String], indexDescription: CSSearchableIndexDescription) async throws {
-    try await SpotlightIndex.reindex()
+    try await SpotlightIndex.shared.reindex()
   }
 
   func reindexAllEntities(indexDescription: CSSearchableIndexDescription) async throws {
-    try await SpotlightIndex.reindex()
+    try await SpotlightIndex.shared.reindex()
   }
 }
 
@@ -110,11 +110,11 @@ nonisolated struct PullRequestQuery: IndexedEntityQuery {
   }
 
   func reindexEntities(for identifiers: [String], indexDescription: CSSearchableIndexDescription) async throws {
-    try await SpotlightIndex.reindex()
+    try await SpotlightIndex.shared.reindex()
   }
 
   func reindexAllEntities(indexDescription: CSSearchableIndexDescription) async throws {
-    try await SpotlightIndex.reindex()
+    try await SpotlightIndex.shared.reindex()
   }
 }
 
@@ -148,11 +148,11 @@ nonisolated struct TodoQuery: IndexedEntityQuery {
   }
 
   func reindexEntities(for identifiers: [String], indexDescription: CSSearchableIndexDescription) async throws {
-    try await SpotlightIndex.reindex()
+    try await SpotlightIndex.shared.reindex()
   }
 
   func reindexAllEntities(indexDescription: CSSearchableIndexDescription) async throws {
-    try await SpotlightIndex.reindex()
+    try await SpotlightIndex.shared.reindex()
   }
 }
 

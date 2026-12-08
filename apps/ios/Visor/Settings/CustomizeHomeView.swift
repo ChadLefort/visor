@@ -45,10 +45,14 @@ struct CustomizeHomeView: View {
 
       Section("Add a card") {
         ForEach(HomeCard.Kind.allCases, id: \.self) { kind in
-          let missing = missing(kind)
+          let missing = kind.needs(
+            homeAssistant: app.dashboard?.homeAssistant?.connected == true,
+            servers: app.homeSources.servers?.connected)
 
           Button {
-            if let added = HomeGrid.add(cards, kind: kind, system: nextSystem(cards, kind)) { save(added) }
+            let system = HomeGrid.nextSystem(cards, kind, systems: app.homeSources.servers?.systems.map(\.id) ?? [])
+
+            if let added = HomeGrid.add(cards, kind: kind, system: system) { save(added) }
           } label: {
             HStack(spacing: 12) {
               RowIcon(symbol: kind.symbol)
@@ -65,7 +69,6 @@ struct CustomizeHomeView: View {
             }
           }
           .disabled(missing != nil || cards.count >= HomeGrid.most)
-          .accessibilityIdentifier("add-\(kind.rawValue)")
         }
       }
       .listRowBackground(Palette.panel)
@@ -97,24 +100,6 @@ struct CustomizeHomeView: View {
       save(HomeGrid.remove(cards, id: card.id))
     }
   }
-
-  private func missing(_ kind: HomeCard.Kind) -> String? {
-    switch kind {
-    case .weather: app.dashboard?.homeAssistant?.connected == true ? nil : "Home Assistant"
-    case .server, .containers: app.homeSources.servers?.connected == false ? "Beszel" : nil
-    default: nil
-    }
-  }
-
-  private func nextSystem(_ cards: [HomeCard], _ kind: HomeCard.Kind) -> String? {
-    let shown = cards.filter { $0.kind == .server }
-
-    guard kind == .server, !shown.isEmpty, let systems = app.homeSources.servers?.systems else { return nil }
-
-    let ids = Set(shown.map { $0.system ?? systems.first?.id ?? "" })
-
-    return systems.first { !ids.contains($0.id) }?.id
-  }
 }
 
 private struct CardRow: View {
@@ -142,7 +127,6 @@ private struct CardRow: View {
         } label: {
           MenuValue(text: card.shows.title)
         }
-        .accessibilityIdentifier("weather-shows")
       }
 
       if on, card.kind == .server, !systems.isEmpty {

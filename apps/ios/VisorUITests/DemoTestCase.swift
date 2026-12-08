@@ -16,6 +16,10 @@ enum Demo {
   /// `VISOR_DEMO_HEADER`, `Name: value`, is the header the bench's gate in front of a demo on the
   /// Mac's LAN address lets in.
   static let header = environment["VISOR_DEMO_HEADER"].map { ["-VisorHeader", $0] } ?? []
+  // oxlint-disable-next-line visor/comments -- the system's note on an icon change
+  /// Keeps the icon put: one that follows the demo's theme makes the system note the change in an alert over the app,
+  /// whenever the theme arrives, and the simulator keeps the icon from one test to the next.
+  static let steadyIcon = ["-iconFollowsTheme", "<false/>"]
 }
 
 enum DemoAPI {
@@ -108,23 +112,40 @@ extension XCTestCase {
     return started.key
   }
 
+  func worktree(_ branch: String) async throws -> String {
+    struct Directory: Decodable { let path: String }
+
+    let directories: [Directory] = try await DemoAPI.get("/api/code/folders")
+
+    return try XCTUnwrap(
+      directories.first { $0.path.hasSuffix("/\(branch)") }?.path, "The demo lists no \(branch) worktree.")
+  }
+
+  func codeFilePath(_ path: String, in folder: String) throws -> String {
+    var link = URLComponents()
+
+    link.path = "/api/code/file"
+    link.queryItems = [.init(name: "folder", value: folder), .init(name: "path", value: path)]
+
+    return try XCTUnwrap(link.string)
+  }
+
   func sendFromElsewhere(_ content: String, to key: String) async throws {
-    var request = URLRequest(url: try XCTUnwrap(URL(string: "\(Demo.server)/api/tickets/\(key)/messages")))
+    struct Accepted: Decodable {}
 
-    request.httpMethod = "POST"
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.setValue(Demo.server, forHTTPHeaderField: "Origin")
-    request.httpBody = try JSONEncoder().encode(["content": content, "requestId": UUID().uuidString])
-
-    let (_, response) = try await URLSession.shared.data(for: request)
-
-    XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 202)
+    let _: Accepted = try await DemoAPI.post(
+      "/api/tickets/\(key)/messages", ["content": content, "requestId": UUID().uuidString])
   }
 }
 
 @MainActor
 class DemoTestCase: XCTestCase {
   var app: XCUIApplication!
+  // oxlint-disable-next-line visor/comments -- XCUITest relaunches keep app data
+  /// The app forgets what it saved the first time a test launches it with this, so no test sees what one before it
+  /// changed, and the test's own relaunches keep what it saved. It also opens past the intro, which would take the
+  /// test's first tap.
+  nonisolated private let fresh = ["-VisorFresh", UUID().uuidString, "-VisorSkipIntro", "YES"]
 
   var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
@@ -132,9 +153,13 @@ class DemoTestCase: XCTestCase {
     continueAfterFailure = false
     app = XCUIApplication()
     // Each test starts on this Visor, not one a test before it switched to.
-    app.launchArguments = ["-VisorServer", Demo.server, "-shownInstance", ""] + Demo.header
+    app.launchArguments = ["-VisorServer", Demo.server, "-shownInstance", ""] + fresh + Demo.steadyIcon + Demo.header
     addUIInterruptionMonitor(withDescription: "Permissions") { alert in
-      alert.buttons["Allow"].firstMatch.tap()
+      let allow = alert.buttons["Allow"].firstMatch
+
+      guard allow.exists else { return false }
+
+      allow.tap()
 
       return true
     }
@@ -143,27 +168,19 @@ class DemoTestCase: XCTestCase {
   func visit(_ link: String, _ arguments: [String] = [], on server: String = Demo.server) {
     app.terminate()
     app.launchArguments =
-      ["-VisorServer", server, "-shownInstance", "", "-VisorOpen", link] + Demo.header + arguments
+      ["-VisorServer", server, "-shownInstance", "", "-VisorOpen", link] + fresh + Demo.steadyIcon + Demo.header
+      + arguments
     app.launch()
-  }
-
-  func launchPastIconNote() {
-    app.launch()
-    dismissIconNote()
-  }
-
-  /// The system's note that the icon followed a change of theme hides the app from a query until
-  /// it's gone, and nothing but a tap on the app runs the interruption monitor.
-  func dismissIconNote(timeout: TimeInterval = 3) {
-    let changed = springboard.alerts.buttons["OK"].firstMatch
-
-    if changed.waitForExistence(timeout: timeout) { changed.tap() }
   }
 
   func reveal(_ element: XCUIElement, swipes: Int = 5) -> Bool {
-    for _ in 0..<swipes where !(element.exists && element.isHittable) { app.swipeUp() }
+    for _ in 0..<swipes {
+      if element.exists && element.isHittable { return true }
 
-    return hittable(element, timeout: 2)
+      app.swipeUp()
+    }
+
+    return hittable(element)
   }
 
   func show(_ segment: String, in picker: String = "git-mode") {

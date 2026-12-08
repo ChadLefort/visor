@@ -53,4 +53,66 @@ struct HomeGridTests {
 
     #expect(boxes(shown) == ["weather 0,0 10x4", "todos 0,4 5x6"])
   }
+
+  @Test func cardsAddedOneAfterAnotherEachGetTheirOwnSpot() throws {
+    var cards = HomeGrid.phoneOrder(HomeCard.defaults)
+
+    for kind: HomeCard.Kind in [.weather, .weather, .weather, .clock, .working, .server, .containers] {
+      cards = try #require(HomeGrid.add(cards, kind: kind))
+    }
+
+    cards = HomeGrid.show(HomeGrid.show(cards, id: "weather-2", .hourly), id: "weather-3", .daily)
+
+    let placed = cards.compactMap(\.box)
+
+    #expect(
+      Set(cards.map(\.id)) == [
+        "needs", "today", "todos", "weather", "weather-2", "weather-3", "clock", "working", "server", "containers",
+      ])
+    #expect(cards.first { $0.id == "weather-3" }?.shows == .daily)
+    #expect(placed.count == cards.count)
+    #expect(
+      placed.indices.allSatisfy { one in placed.indices.allSatisfy { one == $0 || !placed[one].overlaps(placed[$0]) } })
+  }
+
+  @Test func aFullHomeTakesNoMoreCards() throws {
+    var cards: [HomeCard] = []
+
+    for _ in 0..<HomeGrid.most { cards = try #require(HomeGrid.add(cards, kind: .clock)) }
+
+    #expect(HomeGrid.add(cards, kind: .clock) == nil)
+  }
+
+  @Test func aCardTurnedOffComesBackWhereItWas() throws {
+    let cards = HomeGrid.phoneOrder(HomeCard.defaults)
+    let today = try #require(cards.first { $0.id == "today" })
+    let off = HomeGrid.remove(cards, id: "today")
+
+    #expect(off.map(\.id) == cards.map(\.id).filter { $0 != "today" })
+    #expect(try #require(HomeGrid.restore(off, today)).first { $0.id == "today" }?.box == today.box)
+    #expect(HomeGrid.restore(cards, today) == nil)
+  }
+
+  @Test func weatherWaitsOnHomeAssistantAndServerCardsOnBeszel() {
+    #expect(HomeCard.Kind.weather.needs(homeAssistant: false, servers: true) == "Home Assistant")
+    #expect(HomeCard.Kind.weather.needs(homeAssistant: true, servers: false) == nil)
+    #expect(HomeCard.Kind.server.needs(homeAssistant: true, servers: false) == "Beszel")
+    #expect(HomeCard.Kind.containers.needs(homeAssistant: true, servers: false) == "Beszel")
+    #expect(HomeCard.Kind.server.needs(homeAssistant: false, servers: nil) == nil)
+    #expect(HomeCard.Kind.clock.needs(homeAssistant: false, servers: false) == nil)
+  }
+
+  @Test func anotherServerCardShowsASystemNoCardShowsYet() throws {
+    let systems = ["atlas", "pbody", "cake"]
+    let first = try #require(HomeGrid.add([], kind: .server))
+
+    #expect(HomeGrid.nextSystem([], .server, systems: systems) == nil)
+    #expect(HomeGrid.nextSystem(first, .server, systems: systems) == "pbody")
+    #expect(HomeGrid.nextSystem(first, .containers, systems: systems) == nil)
+
+    let second = try #require(HomeGrid.add(first, kind: .server, system: "pbody"))
+
+    #expect(HomeGrid.nextSystem(second, .server, systems: systems) == "cake")
+    #expect(HomeGrid.nextSystem(second, .server, systems: ["atlas", "pbody"]) == nil)
+  }
 }

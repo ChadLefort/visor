@@ -6,7 +6,13 @@ import VisorKit
 
 @Observable
 final class AppModel {
-  static let shared = AppModel()
+  static let shared: AppModel = {
+    #if DEBUG
+      DemoMode.startFresh()
+    #endif
+
+    return AppModel()
+  }()
 
   let live = LiveDashboard()
   let group = LinkedGroup()
@@ -82,7 +88,6 @@ final class AppModel {
 
         if DemoMode.quickAsk { DemoMode.walkQuickAsk() }
         if let activity = DemoMode.activity { DemoMode.showRuns(activity) }
-        if let key = DemoMode.replyNotice { DemoMode.sendReplyNotice(key) }
 
         return
       }
@@ -227,7 +232,7 @@ final class AppModel {
   private func dashboardArrived(_ dashboard: Dashboard) {
     connecting = false
 
-    if viewing == nil { SpotlightIndex.update(dashboard) }
+    if viewing == nil { SpotlightIndex.shared.update(dashboard) }
 
     homeSources.dashboardArrived()
 
@@ -602,7 +607,7 @@ extension AppModel {
     group.forget()
     linkedRex.forget()
     show(nil)
-    SpotlightIndex.clear()
+    SpotlightIndex.shared.clear()
     sites.forget()
     TerminalAgents.shared.forget()
     pullComment = nil

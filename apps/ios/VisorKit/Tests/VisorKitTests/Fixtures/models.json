@@ -1,0 +1,96 @@
+{
+  "models": [
+    {
+      "provider": "anthropic",
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "contextWindow": 200000,
+      "thinkingLevels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "contextWindow": 1000000,
+      "thinkingLevels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "contextWindow": 1000000,
+      "thinkingLevels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "provider": "ollama",
+      "id": "qwen3-coder:30b",
+      "name": "Qwen3 Coder 30B",
+      "contextWindow": 128000,
+      "thinkingLevels": [
+        "off"
+      ]
+    },
+    {
+      "provider": "openai-codex",
+      "id": "gpt-5.5-codex",
+      "name": "GPT-5.5 Codex",
+      "contextWindow": 400000,
+      "thinkingLevels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "provider": "openai-codex",
+      "id": "gpt-5.5-mini",
+      "name": "GPT-5.5 mini",
+      "contextWindow": 400000,
+      "thinkingLevels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    }
+  ],
+  "hidden": [],
+  "preferences": {
+    "favorites": []
+  },
+  "runnable": [
+    "anthropic/claude-opus-5-5",
+    "anthropic/claude-sonnet-5-5",
+    "anthropic/claude-haiku-5-5",
+    "openai-codex/gpt-5.5-codex",
+    "openai-codex/gpt-5.5-mini",
+    "ollama/qwen3-coder:30b"
+  ],
+  "availability": "available",
+  "workspace": {
+    "path": null,
+    "branch": null,
+    "reason": "A new chat has no worktree yet."
+  }
+}

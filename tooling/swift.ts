@@ -10,9 +10,14 @@ import { analyzeSwift, fetchSwiftLint, lintSwift } from './ios/swiftlint';
 import type { AnalyzedModule } from './ios/swiftlint';
 import {
   appWarnings,
+  bootFully,
   GHOSTTY_PACKAGE as GHOSTTY,
   IOS,
   IOS_SWIFT_DIRECTORIES,
+  pinnedRuntime,
+  simctl,
+  SIMULATOR_DEVICE,
+  SIMULATOR_RUNTIME_BUILD,
   swiftFiles,
   WHISPER_PACKAGE as WHISPER,
   xcodeEnv,
@@ -140,43 +145,114 @@ const isAppSwift = (file: string) =>
   file.startsWith(`${ROOT}/${IOS}/`) &&
   !PACKAGES.some((path) => file.startsWith(`${ROOT}/${path}/`));
 
-// The UI tests are in the Visor scheme and the snapshot tests in their own. libghostty-vt is built
-// for arm64 alone, and nothing here runs, so it builds for any arm64 simulator, unsigned.
-const buildApp = (scheme: string, derived: string) => {
-  const built = Bun.spawnSync(
+const xcodebuild = (action: string, scheme: string, device: string, derived: string) => [
+  'xcodebuild',
+  action,
+  '-project',
+  `${IOS}/Visor.xcodeproj`,
+  '-scheme',
+  scheme,
+  '-destination',
+  `id=${device}`,
+  '-derivedDataPath',
+  derived,
+  '-onlyUsePackageVersionsFromResolvedFile',
+];
+
+// oxlint-disable-next-line visor/comments -- which Xcode schemes hold which tests
+// The UI tests are in the Visor scheme, the snapshot tests and the hosted unit tests in their own.
+// Only the hosted unit tests run here; the others need demos or the pinned look, which
+// `bun run ios:ui` and `bun run ios:snapshots` set up.
+const SCHEMES = ['Visor', 'VisorSnapshots', 'VisorTests'];
+
+// oxlint-disable-next-line visor/comments -- why the app's steps spawn asynchronously
+// A signal's handler waits for a synchronous spawn to end, minutes for a build, so the app's steps run
+// asynchronously and the handler can stop the one running.
+let appStep: ReturnType<typeof Bun.spawn> | undefined;
+
+const buildApp = async (scheme: string, device: string, derived: string) => {
+  const built = Bun.spawn(xcodebuild('build-for-testing', scheme, device, derived), {
+    cwd: ROOT,
+    env,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+
+  appStep = built;
+
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(built.stdout).text(),
+    new Response(built.stderr).text(),
+    built.exited,
+  ]);
+
+  return { exitCode, log: `${stdout}\n${stderr}` };
+};
+
+const testBuiltApp = (device: string, derived: string) => {
+  appStep = Bun.spawn(
     [
-      'xcodebuild',
-      'build-for-testing',
-      '-project',
-      `${IOS}/Visor.xcodeproj`,
-      '-scheme',
-      scheme,
-      '-destination',
-      'generic/platform=iOS Simulator',
-      '-derivedDataPath',
-      derived,
-      '-onlyUsePackageVersionsFromResolvedFile',
-      'ARCHS=arm64',
-      'CODE_SIGNING_ALLOWED=NO',
+      ...xcodebuild('test-without-building', 'VisorTests', device, derived),
+      '-parallel-testing-enabled',
+      'NO',
     ],
-    { cwd: ROOT, env, stdout: 'pipe', stderr: 'pipe' },
+    { cwd: ROOT, env, stdout: 'inherit', stderr: 'inherit' },
   );
 
-  return {
-    exitCode: built.exitCode ?? 1,
-    log: `${built.stdout.toString()}\n${built.stderr.toString()}`,
-  };
+  return appStep.exited;
 };
+
+const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 // Checks warnings explicitly since swiftc lets some concurrency warnings through warnings-as-errors.
 const testApp = async () => {
+  const runtime = pinnedRuntime();
+
+  if (!runtime) {
+    console.log(
+      `The app's tests run on iOS 27.2 (${SIMULATOR_RUNTIME_BUILD}), which this Mac doesn't have. Add it in Xcode's Components settings.`,
+    );
+
+    return 1;
+  }
+
   const scratch = mkdtempSync(join(tmpdir(), 'visor-ios-'));
+  let device: string | undefined;
+  let cleaned = false;
+
+  const cleanUp = () => {
+    if (cleaned) return;
+
+    cleaned = true;
+    appStep?.kill();
+
+    try {
+      if (device) simctl(['delete', device]);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  };
+
+  // oxlint-disable-next-line visor/comments -- a signal skips finally
+  // Ctrl-C or a timeout's SIGTERM ends Bun without running finally, which would leave the
+  // simulator behind, booted once the tests start, at about 6 GB.
+  const stop = () => {
+    try {
+      cleanUp();
+    } finally {
+      process.exit(130);
+    }
+  };
+
+  for (const signal of SIGNALS) process.once(signal, stop);
 
   try {
+    device = simctl(['create', `Visor tests ${process.pid}`, SIMULATOR_DEVICE, runtime.identifier]);
+
     let log = '';
 
-    for (const scheme of ['Visor', 'VisorSnapshots']) {
-      const built = buildApp(scheme, `${scratch}/derived`);
+    for (const scheme of SCHEMES) {
+      const built = await buildApp(scheme, device, `${scratch}/derived`);
 
       log += built.log;
 
@@ -212,9 +288,17 @@ const testApp = async () => {
       return 1;
     }
 
-    return await analyzeSwift(modules);
+    const analyzed = await analyzeSwift(modules);
+
+    if (analyzed !== 0) return analyzed;
+
+    bootFully(device);
+
+    return await testBuiltApp(device, `${scratch}/derived`);
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    for (const signal of SIGNALS) process.off(signal, stop);
+
+    cleanUp();
   }
 };
 

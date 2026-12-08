@@ -1,8 +1,8 @@
 import XCTest
 
 final class TranscriptLayoutTests: DemoTestCase {
-  private var chatTitle = "Rebuild the chamber board with me"
-  private var chatEnd = "Your photo matches what I see, apart from the last row."
+  private var chatTitle = "Build the Clover Hill hive log app"
+  private var chatEnd = "The hive log app is ready for the first spring inspection."
 
   override func setUp() async throws {
     try await super.setUp()
@@ -38,22 +38,37 @@ final class TranscriptLayoutTests: DemoTestCase {
     return end.maxY <= composerTop && composerTop - end.maxY < 80
   }
 
-  private func openTheChat() {
-    visit("visor://chats")
-    XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 15))
+  private func openTheChat() async throws {
+    struct Listed: Decodable {
+      struct Chat: Decodable {
+        let key: String
+        let summary: String
+      }
 
-    let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", chatTitle)).firstMatch
-    let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show '")).firstMatch
+      let chats: [Chat]?
+    }
 
-    if !hittable(row, timeout: 5) && more.exists { more.tap() }
+    let listed: Listed = try await DemoAPI.get("/api/dashboard")
+    let key = try XCTUnwrap(
+      listed.chats?.first { $0.summary.contains(chatTitle) }?.key,
+      "The demo has no \(chatTitle), which bun run ios:ui adds with --shaped-chats")
 
-    XCTAssertTrue(hittable(row, timeout: 10), "The chat list has no \(chatTitle)")
-    row.tap()
+    visit("visor://chat/\(key)")
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 20))
     XCTAssertTrue(
       waitUntil(timeout: 20) { self.atTheEnd() },
       "\(chatTitle) opened somewhere other than just above the composer: \(String(describing: end)) composer \(composerTop)"
     )
+  }
+
+  // oxlint-disable-next-line visor/comments -- UITextView takes a held finger as a selection
+  // Drags start in the left margin, where no text view can take a held finger as a selection.
+  private func drag(from y: CGFloat, by distance: CGFloat, holding: TimeInterval) {
+    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: y))
+
+    start.press(
+      forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow,
+      thenHoldForDuration: holding)
   }
 
   private func shownLines() throws -> [(text: String, frame: CGRect)] {
@@ -95,25 +110,23 @@ final class TranscriptLayoutTests: DemoTestCase {
   private func expectNoOverlap(_ step: String) throws {
     let found = try overlappingLines()
 
-    shot("transcript-\(step)")
     XCTAssertTrue(found.isEmpty, "Rows overlap after \(step): \(found.prefix(3).joined(separator: "; "))")
   }
 
-  func testALongChatOpensAtItsLatestAndNeverOverlaps() throws {
-    openTheChat()
+  // oxlint-disable-next-line visor/comments
+  // Rows above come on screen with estimated heights as the reader scrolls up, and measuring them must never move
+  // what is already on screen, under a held finger or in a fling. A reply's prose is one text view, so its blocks are
+  // what the scroll follows.
+  func testScrollingNeverMovesWhatIsOnScreen() async throws {
+    try await openTheChat()
     XCTAssertTrue(
       app.buttons["Latest message"].waitForNonExistence(timeout: 5),
       "The chat opened at its latest reply but offers to jump to it")
     try expectNoOverlap("open")
 
     let before = try XCTUnwrap(end)
-    // oxlint-disable-next-line visor/comments
-    // The drag starts in the left margin, where no text view can take a held finger as a selection.
-    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.4))
 
-    start.press(
-      forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 80)), withVelocity: .slow,
-      thenHoldForDuration: 0.5)
+    drag(from: 0.4, by: 80, holding: 0.5)
 
     let after = try XCTUnwrap(end, "The chat's end left the screen when a drag began")
     let moved = after.minY - before.minY
@@ -122,39 +135,10 @@ final class TranscriptLayoutTests: DemoTestCase {
     XCTAssertTrue((50...100).contains(moved), "An 80 pt drag moved the chat's end by \(moved) pt")
     try expectNoOverlap("nudge")
 
-    for step in 1...4 {
-      app.swipeDown(velocity: .fast)
-      try expectNoOverlap("up-\(step)")
-    }
-
-    for step in 1...12 where !atTheEnd() || app.buttons["Latest message"].exists {
-      app.swipeUp(velocity: .fast)
-      try expectNoOverlap("down-\(step)")
-    }
-
-    XCTAssertTrue(waitUntil(timeout: 5) { self.atTheEnd() }, "Scrolling back down never reached the chat's end")
-    XCTAssertTrue(
-      app.buttons["Latest message"].waitForNonExistence(timeout: 5),
-      "At the latest reply the chat still offers to jump to it")
-    try expectNoOverlap("bottom")
-  }
-
-  // oxlint-disable-next-line visor/comments
-  // Rows above come on screen with estimated heights as the reader scrolls up, and measuring them must never move
-  // what is already on screen, under a held finger or in a fling. A reply's prose is one text view, so its blocks are
-  // what the scroll follows.
-  func testScrollingUpMovesWithTheFinger() throws {
-    openTheChat()
-
     for step in 1...6 {
       let tracked = try follow(step)
-      // oxlint-disable-next-line visor/comments
-      // The drag starts in the margin, where no text view can take a held finger as a selection.
-      let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.3))
 
-      start.press(
-        forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 250)), withVelocity: .slow,
-        thenHoldForDuration: 0.3)
+      drag(from: 0.3, by: 250, holding: 0.3)
 
       let after = try XCTUnwrap(
         try located(tracked, near: tracked.frame.minY + 250),
@@ -163,6 +147,7 @@ final class TranscriptLayoutTests: DemoTestCase {
 
       XCTAssertTrue(
         (180...290).contains(moved), "A 250 pt drag moved \(tracked.text.prefix(40)) by \(moved) pt at step \(step)")
+      try expectNoOverlap("drag-\(step)")
     }
 
     for step in 1...6 {
@@ -180,7 +165,19 @@ final class TranscriptLayoutTests: DemoTestCase {
         "A fling up moved \(tracked.text.prefix(40)) up, from \(tracked.frame) to \(String(describing: after?.frame)), at step \(step)"
       )
       XCTAssertFalse(atTheEnd(), "A fling up came back to the chat's end")
+      try expectNoOverlap("fling-\(step)")
     }
+
+    for step in 1...24 where !atTheEnd() || app.buttons["Latest message"].exists {
+      app.swipeUp(velocity: .fast)
+      try expectNoOverlap("down-\(step)")
+    }
+
+    XCTAssertTrue(waitUntil(timeout: 5) { self.atTheEnd() }, "Scrolling back down never reached the chat's end")
+    XCTAssertTrue(
+      app.buttons["Latest message"].waitForNonExistence(timeout: 5),
+      "At the latest reply the chat still offers to jump to it")
+    try expectNoOverlap("bottom")
   }
 
   private func follow(_ step: Int) throws -> (text: String, frame: CGRect) {

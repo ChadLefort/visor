@@ -3,7 +3,6 @@ import Foundation
 extension VisorEvent {
   static let shortest: TimeInterval = 300
 
-  /// The body of `/api/calendar` for a new event, or of `/api/calendar/<id>/edit` for `event`, which
   public static func edit(
     _ event: VisorEvent?, title: String, notes: String, location: String, allDay: Bool, start: Date, end: Date,
     links: Links? = nil, reminder: EventReminder? = nil, zone: TimeZone = .current

@@ -19,8 +19,6 @@ public actor ConversationTranscript {
   private var feed = ConversationFeed()
   private var timeline = TimelineBuilder()
   private var earlier: [Message] = []
-  // oxlint-disable-next-line visor/comments
-  // Once earlier pages show, messages that slide out of the snapshot's window stay on screen, as on the web.
   private var keepsSlid = false
   private var slid: [Message] = []
   private var latest: [Message] = []

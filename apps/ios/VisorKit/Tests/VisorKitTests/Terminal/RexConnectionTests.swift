@@ -27,7 +27,7 @@ import Testing
     {"available":true,"keys":{"split-right":["ctrl+b","shift+5"]},"popups":["lazygit"],
      "sessions":[{"id":"session:1","label":"work","active":"window:2","windows":[
        {"id":"window:1","label":"code","focused":"block:a","zoomed":null,"panes":[
-         {"id":"block:a","paneKey":"rex:session:1:block:a","label":"shell","status":"idle","rect":[0,0,0.5,1],"floating":false},
+         {"id":"block:a","paneKey":"rex:session:1:block:a","label":"claude","program":"claude","chatHarness":"claude","status":"working","rect":[0,0,0.5,1],"floating":false},
          {"id":"block:b","paneKey":"rex:session:1:block:b","label":"logs","status":"blocked","rect":[0.5,0,0.5,1],"floating":false}]},
        {"id":"window:2","label":"","focused":"block:c","zoomed":null,"panes":[
          {"id":"block:c","paneKey":"rex:session:1:block:c","label":"shell","status":"idle","rect":[0,0,1,1],"floating":false}]}]}]}
@@ -43,6 +43,7 @@ import Testing
   #expect(rex.popups == ["lazygit"])
   #expect(rex.sessions[0].windows.map { $0.name(1) } == ["code", "shell"])
   #expect(rex.locate("block:b")?.pane.status == .blocked)
+  #expect(rex.locate("block:a")?.pane.chatHarness == "claude")
 }
 
 @Test func readsAPanesStatusAndCallsOneItDoesntKnowIdle() throws {
@@ -143,4 +144,12 @@ private func action(_ body: JSONValue) throws -> RexAction {
   #expect(RexDropSide(nearest: CGPoint(x: 180, y: 5), in: row) == .top)
   #expect(RexDropSide(nearest: CGPoint(x: 180, y: 55), in: row) == .bottom)
   #expect(RexDropSide(nearest: CGPoint(x: 100, y: 30), in: .zero) == .left)
+}
+
+@Test func anEmptyNameAsksRexForItsDefault() throws {
+  let request = RexAction.renameWindow("window:2", label: "").request(block: nil)
+  let sent = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(request))
+
+  #expect(sent["action"]?.string == "rename-window")
+  #expect(sent["label"]?.string == "")
 }

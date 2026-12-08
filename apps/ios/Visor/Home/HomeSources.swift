@@ -51,10 +51,6 @@ final class HomeSources {
 
     let kinds = Set(cards.map(\.kind))
 
-    #if DEBUG
-      if let fake = DemoMode.forecast { forecast = fake }
-    #endif
-
     if kinds.contains(.weather), dashboard?.homeAssistant?.connected == true, forecast == nil {
       forecast = try? await client.forecast()
     }

@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 
 import { MemorySettingsSchema } from '@visor/shared/agents/memory';
-import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
+import { ContextBurdenSchema } from '@visor/shared/chats/context-burden';
+import { ConversationSnapshotSchema, ModelCatalogSchema } from '@visor/shared/chats/conversation';
 import { CodeHighlightSchema } from '@visor/shared/code/highlight';
 import { HeartbeatViewSchema } from '@visor/shared/crons/heartbeat';
 import {
@@ -42,6 +43,11 @@ export const CAPTURES: Record<string, Capture> = {
   'heartbeat.json': { path: '/api/heartbeat', schema: HeartbeatViewSchema },
   'home-assistant.json': { path: '/api/home-assistant', schema: HomeAssistantSettingsViewSchema },
   'memory.json': { path: '/api/memory', schema: MemorySettingsSchema },
+  'models.json': { path: '/api/models/available', schema: ModelCatalogSchema },
+  'context-burden.json': {
+    path: '/api/tickets/TEST-428/context-burden',
+    schema: ContextBurdenSchema,
+  },
   'jira-settings.json': {
     path: '/api/settings',
     schema: z.object({

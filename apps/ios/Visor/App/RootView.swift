@@ -32,6 +32,7 @@ struct RootView: View {
           .ignoresSafeArea()
         }
       }
+      .demoReplyNotice()
     #endif
     .overlay { LaunchHandoff() }
     // An overlay over everything, not a full-screen cover, which cancels the touch holding the mascot's button.

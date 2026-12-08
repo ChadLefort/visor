@@ -21,8 +21,6 @@ enum RexSetup {
   struct Pane: Decodable {
     let session: String
     let block: String
-
-    var link: String { "visor://rex/\(session)/\(block)" }
   }
 
   private struct Listing: Decodable { let sessions: [Session] }
@@ -45,14 +43,6 @@ enum RexSetup {
     let pane = try XCTUnwrap(started.focus, "Rex started no session")
 
     try await act(pane.session, ["action": "rename-session", "label": label])
-
-    return pane
-  }
-
-  static func split() async throws -> Pane {
-    let pane = try await start("panes")
-
-    try await act(pane.session, ["action": "split-right", "block": pane.block])
 
     return pane
   }

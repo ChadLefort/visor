@@ -1,26 +1,17 @@
+import VisorKit
 import XCTest
 
 final class EditorTests: DemoTestCase {
-  private struct Directory: Decodable {
-    let path: String
-  }
-
-  // oxlint-disable-next-line visor/comments
-  /// `bun run ios:ui` starts the tests once the demo is idle, after TEST-431 has made its worktree.
-  private func bannerWorktree() async throws -> String {
-    let directories: [Directory] = try await DemoAPI.get("/api/code/folders")
-
-    return try XCTUnwrap(
-      directories.first { $0.path.hasSuffix("/TEST-431-add-greeting-banner") }?.path,
-      "The demo lists no TEST-431 worktree, which has src/banner.ts.")
-  }
+  // oxlint-disable-next-line visor/comments -- ios:ui starts tests once the demo is idle
+  /// `bun run ios:ui` starts the tests once the demo is idle, after TEST-431 has made its worktree with src/banner.ts.
+  private let folder = "TEST-431-add-greeting-banner"
 
   @MainActor
-  private func openBanner() async throws {
-    let directory = try await bannerWorktree()
+  private func open(_ file: String) async throws {
+    let directory = try await worktree(folder)
     var link = try XCTUnwrap(URLComponents(string: "visor://editor"))
 
-    link.queryItems = [.init(name: "folder", value: directory), .init(name: "file", value: "src/banner.ts")]
+    link.queryItems = [.init(name: "folder", value: directory), .init(name: "file", value: file)]
     app.launchArguments += ["-VisorOpen", try XCTUnwrap(link.url).absoluteString]
     app.launch()
   }
@@ -47,7 +38,7 @@ final class EditorTests: DemoTestCase {
 
   @MainActor
   func testEditorTabs() async throws {
-    try await openBanner()
+    try await open("src/banner.ts")
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
 
     let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label ENDSWITH '.ts'")).firstMatch
@@ -59,7 +50,6 @@ final class EditorTests: DemoTestCase {
 
     XCTAssertTrue(title.waitForExistence(timeout: 15), "The title isn't a menu of open files")
     XCTAssertTrue(showing("banner.ts"))
-    shot("editor-tabs")
 
     app.buttons["More"].firstMatch.tap()
     app.buttons["Find file"].firstMatch.tap()
@@ -81,7 +71,6 @@ final class EditorTests: DemoTestCase {
 
     title.tap()
     XCTAssertTrue(app.buttons["banner.ts"].firstMatch.waitForExistence(timeout: 5))
-    shot("editor-tabs-menu")
     app.buttons["banner.ts"].firstMatch.tap()
     XCTAssertTrue(showing("banner.ts"), "The menu didn't switch files: \(title.label)")
 
@@ -91,14 +80,12 @@ final class EditorTests: DemoTestCase {
     XCTAssertTrue(app.buttons["banner.ts"].firstMatch.waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["greeting.ts"].waitForNonExistence(timeout: 5), "Close others left greeting.ts open")
     XCTAssertTrue(app.buttons["Close others"].waitForNonExistence(timeout: 5))
-    shot("editor-tabs-closed")
   }
 
   @MainActor
   func testEditorComments() async throws {
-    try await openBanner()
+    try await open("src/banner.ts")
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
-    shot("comments-editor")
 
     let threads = app.staticTexts["editor-threads"]
     let waitFor = { (text: String, timeout: TimeInterval) -> Bool in
@@ -116,7 +103,6 @@ final class EditorTests: DemoTestCase {
     let dragged = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'src/banner.ts:1-3'")).firstMatch
 
     XCTAssertTrue(dragged.waitForExistence(timeout: 10), "Dragging the numbers opened no composer")
-    shot("comments-gutter-drag")
     app.buttons["Cancel"].firstMatch.tap()
     XCTAssertTrue(dragged.waitForNonExistence(timeout: 5))
 
@@ -135,31 +121,25 @@ final class EditorTests: DemoTestCase {
     // The keyboard's first-run tip covers the sheet.
     if app.buttons["Continue"].waitForExistence(timeout: 1) { app.buttons["Continue"].tap() }
 
-    shot("comments-composer")
     app.buttons["Send"].firstMatch.tap()
 
     XCTAssertTrue(waitFor("2-open", 60), "No marker or answer: \(threads.label)")
-    shot("comments-markers")
 
     gutter(bannerLine, dx: 40).tap()
     XCTAssertTrue(app.buttons["Done"].firstMatch.waitForExistence(timeout: 5), "The marker opened no thread")
-    shot("comments-thread-marker")
     app.buttons["Done"].firstMatch.tap()
 
     app.buttons["Comments"].firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Comments"].waitForExistence(timeout: 5))
-    shot("comments-list")
     app.buttons["Open"].firstMatch.tap()
 
     let reply = app.textViews["comment-reply"].exists ? app.textViews["comment-reply"] : app.textFields["comment-reply"]
 
     XCTAssertTrue(reply.waitForExistence(timeout: 5), "The thread takes no reply")
-    shot("comments-thread")
     reply.tap()
     reply.typeText("Thanks. Leave a comment on src/banner.ts:3 as well")
     app.buttons["Send reply"].firstMatch.tap()
     XCTAssertTrue(waitFor("1-open", 60), "The agent left no comment: \(threads.label)")
-    shot("comments-replied")
 
     app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'src/banner.ts'")).buttons.firstMatch.tap()
 
@@ -168,16 +148,36 @@ final class EditorTests: DemoTestCase {
     XCTAssertTrue(agents.waitForExistence(timeout: 5), "The list doesn't have the agent's comment")
     agents.tap()
     XCTAssertTrue(reply.waitForExistence(timeout: 5))
-    shot("comments-agent-thread")
     app.buttons["More"].firstMatch.tap()
     app.buttons["Resolve"].firstMatch.tap()
     XCTAssertTrue(waitFor("-resolved", 30), "Not resolved: \(threads.label)")
-    shot("comments-resolved")
 
     app.terminate()
     app.launch()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 30))
     XCTAssertTrue(waitFor("3-open", 30), "The owner's comment didn't come back: \(threads.label)")
-    shot("comments-reopened")
+  }
+
+  @MainActor
+  func testEditsAndSavesAFile() async throws {
+    let marker = String(Int.random(in: 100_000_000...999_999_999))
+
+    try await open("index.html")
+    app.buttons["More"].firstMatch.tap()
+    app.buttons["Plain view"].firstMatch.tap()
+
+    let edit = app.buttons["Edit"].firstMatch
+
+    XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 10))
+    XCTAssertTrue(edit.waitForExistence(timeout: 10))
+    edit.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+    app.typeText(marker + "\n")
+    app.buttons["Save"].firstMatch.tap()
+    XCTAssertTrue(edit.waitForExistence(timeout: 10), "Saving didn't finish the edit")
+
+    let saved: CodeFile = try await DemoAPI.get(try codeFilePath("index.html", in: try await worktree(folder)))
+
+    XCTAssertTrue(saved.text?.contains(marker) == true, "index.html on the Mac doesn't have the saved line")
   }
 }

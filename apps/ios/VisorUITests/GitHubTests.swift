@@ -84,12 +84,9 @@ final class GitHubTests: DemoTestCase {
     XCTAssertTrue(app.staticTexts["Re-run failed jobs?"].waitForExistence(timeout: 5))
     shot("github-rerun-confirm")
 
-    // The question shows as a popover without Cancel on a phone; a tap beside it puts it away.
-    if app.buttons["Cancel"].exists {
-      app.buttons["Cancel"].tap()
-    } else {
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.97)).tap()
-    }
+    // oxlint-disable-next-line visor/comments -- an iPhone popover has no Cancel
+    // A phone shows the question as a popover without Cancel, so a tap beside it puts it away.
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.97)).tap()
 
     XCTAssertTrue(app.buttons["rerun"].waitForExistence(timeout: 5))
   }

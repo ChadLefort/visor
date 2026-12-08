@@ -18,6 +18,12 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
       } else if url.path() == "/api/rex/sessions" {
         answer(200, type: "application/json", Self.rexSessions)
         client?.urlProtocolDidFinishLoading(self)
+      } else if url.path() == "/api/models/available" {
+        answer(200, type: "application/json", try Self.fixture("models.json"))
+        client?.urlProtocolDidFinishLoading(self)
+      } else if url.path().hasPrefix("/api/tickets/"), url.path().hasSuffix("/context-burden") {
+        answer(200, type: "application/json", try Self.fixture("context-burden.json"))
+        client?.urlProtocolDidFinishLoading(self)
       } else {
         answer(404, type: "application/json", Data(#"{"error":"Not in the fixtures."}"#.utf8))
         client?.urlProtocolDidFinishLoading(self)
@@ -126,7 +132,7 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
     let app = AppModel(showing: try client())
 
     activeApp = app
-    await until { app.dashboard != nil && app.live.needsLoaded }
+    await until { app.dashboard != nil && app.live.needsLoaded && !app.catalog.models.isEmpty }
 
     return app
   }

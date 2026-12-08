@@ -1,16 +1,9 @@
-// oxlint-disable-next-line visor/comments
-// `bun run ios:ui` builds the iPhone UI tests once and runs them in shards, each on a simulator of
-// its own against demos of its own, so no test needs anything set up by hand and no shard sees
-// another's changes. A shard's shown demo is linked to GLaDOS and has no Rex. A second, also
-// linked, drives a Rex server of its own, whose shells start in a home of their own, and the Rex
-// tests set its sessions up themselves. A third stands in for GLaDOS with its fixture Rex.
-// PerformanceTests run from `bun run bench --only ios`, OnDevice on a phone and ScreenshotWalk only
-// for its pictures, so they're left out, and a skipped test fails the run.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { AGENT_CLIS } from '@visor/shared/terminal/terminals';
 import * as z from 'zod/mini';
 
 import { ROOT } from '../repo';
@@ -19,7 +12,9 @@ import type { Shard } from './ios-ui-shards';
 import { planShards } from './ios-ui-shards';
 import {
   appWarnings,
+  bootFully,
   IOS,
+  keptDerivedData,
   pinnedRuntime,
   simctl,
   SIMULATOR_DEVICE,
@@ -27,13 +22,9 @@ import {
   xcodeEnv,
 } from './xcode';
 
-// oxlint-disable-next-line visor/comments
-// Kept between runs, outside the checkout so the demo's dev server never sees it, so a run after a
-// small change builds only what changed.
-const DERIVED = join(tmpdir(), 'visor-ios-ui');
+const DERIVED = keptDerivedData('visor-ios-ui');
 const PRODUCTS = join(DERIVED, 'Build/Products');
 const RESULTS = `${ROOT}/test-results/ios-ui.xcresult`;
-const PHOTO = `${ROOT}/apps/app/src/demo/assets/phone-chambers.jpg`;
 const ELSEWHERE = ['PerformanceTests', 'OnDevice', 'ScreenshotWalk'];
 const DEMO_IDLE_MS = 180_000;
 // oxlint-disable-next-line visor/comments
@@ -142,17 +133,26 @@ const build = async () => {
   return join(PRODUCTS, xctestrun);
 };
 
-// oxlint-disable-next-line visor/comments
-// Its shells start in a home of their own, so an agent CLI a test starts there finds none of the
-// owner's sign-ins.
+// oxlint-disable-next-line visor/comments -- why Rex's shells get a home of their own
+// Its shells start in a home of their own, whose stand-ins answer for every agent CLI Visor offers,
+// so a test that starts an agent in a Rex window never starts the real one this Mac has.
 const startRex = async (scratch: string) => {
   const home = join(scratch, 'rex-home');
+  const bin = join(home, '.local/bin');
   const socket = join(scratch, 'rex.sock');
 
-  mkdirSync(home);
-  // oxlint-disable-next-line visor/comments
-  // zsh asks a new user to set it up when the home has no .zshrc.
-  writeFileSync(join(home, '.zshrc'), '');
+  mkdirSync(bin, { recursive: true });
+
+  for (const { name, command } of AGENT_CLIS) {
+    writeFileSync(join(bin, command), `#!/bin/sh\necho 'The UI tests stand in for ${name}.'\n`, {
+      mode: 0o755,
+    });
+  }
+
+  // oxlint-disable-next-line visor/comments -- zsh startup order
+  // zsh reads .zshrc in every interactive shell, login or not, after /etc/zprofile's path_helper
+  // has put the system's directories first, so the stand-ins go in front there.
+  writeFileSync(join(home, '.zshrc'), `path=(${JSON.stringify(bin)} $path)\n`);
   own(
     Bun.spawn(
       [
@@ -168,7 +168,7 @@ const startRex = async (scratch: string) => {
       {
         env: {
           PATH: process.env.PATH ?? '',
-          SHELL: process.env.SHELL ?? '/bin/zsh',
+          SHELL: '/bin/zsh',
           USER: process.env.USER ?? '',
           TMPDIR: tmpdir(),
           HOME: home,
@@ -189,16 +189,60 @@ const startRex = async (scratch: string) => {
   return `unix://${socket}`;
 };
 
-const startDemo = async (name: string, args: string[], extra: Record<string, string> = {}) => {
-  const { REX_SERVER: _owners, ...rest } = process.env;
+// oxlint-disable-next-line visor/comments -- WebKit loads Vite's unbundled modules one by one
+// The demos serve a production build: Vite's dev server sends the code page as about 1,400 modules,
+// which a busy simulator's WebKit took over a minute to load.
+const buildWeb = async (outDir: string) => {
+  const child = own(
+    Bun.spawn(
+      [
+        process.execPath,
+        '--bun',
+        'vite',
+        'build',
+        '--configLoader',
+        'native',
+        '--outDir',
+        outDir,
+        '--logLevel',
+        'warn',
+      ],
+      { cwd: `${ROOT}/apps/app`, stdout: 'ignore', stderr: 'pipe' },
+    ),
+  );
+
+  const [code, output] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+
+  if (code !== 0) throw new Error(`The web build failed:\n${output.slice(-4000)}`);
+};
+
+const startDemo = async (
+  name: string,
+  web: string,
+  args: string[],
+  extra: Record<string, string> = {},
+) => {
+  const { REX_SERVER: _owners, NODE_ENV: _mode, ...rest } = process.env;
 
   const child = own(
-    Bun.spawn([process.execPath, 'src/dev-demo.ts', '--no-open', '--port', '0', ...args], {
-      cwd: `${ROOT}/apps/app`,
-      env: { ...rest, ...extra },
-      stdout: 'pipe',
-      stderr: 'pipe',
-    }),
+    Bun.spawn(
+      [
+        process.execPath,
+        '--preload',
+        './src/build/bench/production-preload.ts',
+        'src/dev-demo.ts',
+        '--no-open',
+        '--port',
+        '0',
+        ...args,
+      ],
+      {
+        cwd: `${ROOT}/apps/app`,
+        env: { ...rest, ...extra, DEMO_PRODUCTION_BUILD: web },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      },
+    ),
   );
 
   const log: string[] = [];
@@ -248,12 +292,7 @@ const pinned = () => {
 const bootSimulators = (devices: readonly string[]) => {
   for (const device of devices) simctl(['boot', device]);
 
-  for (const device of devices) {
-    // oxlint-disable-next-line visor/comments
-    // A new simulator keeps setting itself up after `boot` returns, which would slow the first launches.
-    simctl(['bootstatus', device, '-b']);
-    simctl(['addmedia', device, PHOTO]);
-  }
+  for (const device of devices) bootFully(device);
 };
 
 type TestNode = { nodeType: string; name: string; result?: string; children?: TestNode[] };
@@ -299,17 +338,17 @@ const outcomes = (bundle: string) => {
   return found;
 };
 
-const startShardDemos = async (directory: string, shard: string) => {
+const startShardDemos = async (directory: string, web: string, shard: string) => {
   const quiet = ['--no-chrome', '--no-jira'];
 
   mkdirSync(directory);
 
   const [server, rexServer, glados] = await Promise.all([
-    startDemo(`${shard} shown`, ['--linked']),
+    startDemo(`${shard} shown`, web, ['--linked', '--heavy-chat', '--shaped-chats']),
     startRex(directory).then((rex) =>
-      startDemo(`${shard} Rex`, ['--linked', ...quiet], { DEMO_REX_SERVER: rex }),
+      startDemo(`${shard} Rex`, web, ['--linked', ...quiet], { DEMO_REX_SERVER: rex }),
     ),
-    startDemo(`${shard} GLaDOS`, [...quiet, '--rex-fixture']),
+    startDemo(`${shard} GLaDOS`, web, [...quiet, '--rex-fixture']),
   ]);
 
   return {
@@ -432,19 +471,25 @@ try {
   await linkGhostty();
   rmSync(RESULTS, { recursive: true, force: true });
 
+  // oxlint-disable-next-line visor/comments -- the server bundle resolves packages from where it sits
+  // Inside the app, so the server bundle finds the app's node_modules.
+  const web = `${ROOT}/apps/app/test-results/ios-ui-web`;
+
   const [xctestrun, started] = await Promise.all([
     build(),
-    Promise.all(
-      shards.map(async (shard, index) => {
-        const directory = join(scratch, `${index + 1}`);
+    buildWeb(web).then(() =>
+      Promise.all(
+        shards.map(async (shard, index) => {
+          const directory = join(scratch, `${index + 1}`);
 
-        return {
-          shard,
-          bundle: `${directory}.xcresult`,
-          label: shards.length > 1 ? `[${index + 1}] ` : '',
-          servers: await startShardDemos(directory, `shard ${index + 1}`),
-        };
-      }),
+          return {
+            shard,
+            bundle: `${directory}.xcresult`,
+            label: shards.length > 1 ? `[${index + 1}] ` : '',
+            servers: await startShardDemos(directory, web, `shard ${index + 1}`),
+          };
+        }),
+      ),
     ),
   ]);
 

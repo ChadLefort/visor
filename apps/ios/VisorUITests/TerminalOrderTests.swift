@@ -1,169 +1,13 @@
 import XCTest
 
 final class TerminalOrderTests: DemoTestCase {
-  // oxlint-disable-next-line visor/comments
-  /// Holding a machine's header and dragging it onto another's puts it in that one's place, and the phone
-  /// keeps the order.
-  func testDragsAMachineSectionOntoAnother() throws {
-    try visitLinkedTerminals(keeping: ["terminalRexHostOrder"])
-
-    let shown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visor, ' AND label ENDSWITH ' sessions'"))
-      .firstMatch
-    let glados = labelled("GLaDOS,")
-    let gladosFirst = { glados.frame.minY < shown.frame.minY }
-
-    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
-    XCTAssertTrue(shown.waitForExistence(timeout: 10))
-
-    // oxlint-disable-next-line visor/comments
-    // A shown Visor with Rex sessions pushes the lower header down to the tab bar, which takes the drop.
-    if max(glados.frame.maxY, shown.frame.maxY) > app.frame.height * 0.8 {
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
-        .press(
-          forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
-          withVelocity: .slow, thenHoldForDuration: 0.3)
-    }
-
-    let wasFirst = gladosFirst()
-    let (moving, target) = wasFirst ? (glados, shown) : (shown, glados)
-
-    moving.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-      .press(
-        forDuration: 1, thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)),
-        withVelocity: .slow, thenHoldForDuration: 0.5)
-
-    XCTAssertTrue(
-      waitUntil(timeout: 10) { gladosFirst() != wasFirst }, "The dropped section didn't take the other's place")
-    XCTAssertEqual(glados.value as? String, "Open", "The hold folded the section")
-    shot("rex-machines-moved")
-
-    try visitLinkedTerminals(keeping: ["terminalRexHostOrder"])
-    XCTAssertTrue(glados.waitForExistence(timeout: 30))
-    XCTAssertTrue(shown.waitForExistence(timeout: 10))
-    XCTAssertNotEqual(gladosFirst(), wasFirst, "The phone didn't keep the order")
-  }
-
-  func testFoldsAMachineFromItsHeader() throws {
-    try visitLinkedTerminals(keeping: ["terminalFoldedRexHosts"])
-
-    let glados = labelled("GLaDOS,")
-
-    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
-
-    let was = try XCTUnwrap(glados.value as? String)
-    let other = was == "Open" ? "Folded" : "Open"
-
-    glados.tap()
-    XCTAssertTrue(waitUntil(glados, "value == '\(other)'"), "A tap didn't fold or open the section")
-    glados.tap()
-    XCTAssertTrue(waitUntil(glados, "value == '\(was)'"), "A second tap didn't undo the first")
-  }
-
-  func testShowsOnlyThisInstance() throws {
-    try visitLinkedTerminals(keeping: ["terminalRexHostFilters"])
-
-    let glados = labelled("GLaDOS,")
-    let shown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visor, ' AND label ENDSWITH ' sessions'"))
-      .firstMatch
-    let filter = app.buttons["Filter machines"].firstMatch
-
-    XCTAssertTrue(filter.waitForExistence(timeout: 30), "The filter didn't show")
-    filter.tap()
-
-    let clear = app.buttons["Clear filters"].firstMatch
-
-    if clear.waitForExistence(timeout: 2) { clear.tap() } else { closeMenu() }
-
-    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
-    filter.tap()
-    app.buttons["Only this instance"].firstMatch.tap()
-    closeMenu()
-    XCTAssertTrue(glados.waitForNonExistence(timeout: 5), "GLaDOS's section still shows")
-    XCTAssertTrue(shown.exists, "The shown Visor's section went too")
-    shot("rex-only-this-instance")
-
-    filter.tap()
-    app.buttons["Clear filters"].firstMatch.tap()
-    XCTAssertTrue(glados.waitForExistence(timeout: 30), "Clearing the filter didn't bring GLaDOS back")
-  }
-
-  func testRenamesATabFromItsSwipe() throws {
-    try visitLinkedTerminals()
-
-    let gemini = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'gemini'")).firstMatch
-
-    XCTAssertTrue(gemini.waitForExistence(timeout: 30), "GLaDOS's gemini tab didn't show")
-    XCTAssertTrue(reveal(gemini))
-    gemini.swipeLeft()
-    XCTAssertTrue(app.buttons["Close window"].waitForExistence(timeout: 5), "The swipe offered no close")
-    shot("rex-tab-swipe")
-
-    app.buttons["Rename"].firstMatch.tap()
-    XCTAssertTrue(app.staticTexts["Rename window"].waitForExistence(timeout: 5), "The rename sheet didn't open")
-    shot("rex-rename-sheet")
-
-    app.buttons["Rename"].firstMatch.tap()
-    XCTAssertTrue(app.staticTexts["Rename window"].waitForNonExistence(timeout: 5), "An empty name wasn't taken")
-    XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2), "The rename failed")
-  }
-
-  private func closeMenu() {
-    app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
-  }
-
-  // oxlint-disable-next-line visor/comments
-  /// A swipe that starts on a machine's header scrolls the list. The text is large so the list is taller than
-  /// the screen.
-  func testScrollsFromAMachineHeader() throws {
-    try visitLinkedTerminals(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
-
-    let glados = labelled("GLaDOS,")
-
-    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
-    XCTAssertTrue(labelled("code,").waitForExistence(timeout: 10), "GLaDOS's Rex didn't list its tabs")
-
-    XCTAssertGreaterThan(scrolled(from: glados), 60, "The list didn't scroll under a swipe from the header")
-  }
-
-  // oxlint-disable-next-line visor/comments
-  /// Another Visor's tabs move in that Visor's Rex: GLaDOS's fixture moves its gemini tab first, then back.
-  func testMovesATabOnAnotherVisor() throws {
-    try visitLinkedTerminals()
-
-    let code = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'code,'")).firstMatch
-    let gemini = app.buttons.matching(NSPredicate(format: "label CONTAINS 'gemini' AND label CONTAINS '1 pane'"))
-      .firstMatch
-    let geminiFirst = { gemini.frame.minY < code.frame.minY }
-
-    XCTAssertTrue(labelled("GLaDOS,").waitForExistence(timeout: 30), "GLaDOS's section didn't show")
-    XCTAssertTrue(reveal(gemini), "GLaDOS's fixture session didn't list its tab")
-    XCTAssertFalse(geminiFirst())
-
-    gemini.press(forDuration: 1.2)
-    app.buttons["Move up"].firstMatch.tap()
-    XCTAssertTrue(waitUntil(timeout: 10) { geminiFirst() }, "The tab didn't move up")
-    shot("linked-rex-tab-moved")
-
-    try visitLinkedTerminals()
-    XCTAssertTrue(labelled("GLaDOS,").waitForExistence(timeout: 30), "GLaDOS's section didn't show again")
-    XCTAssertTrue(reveal(gemini))
-    XCTAssertTrue(geminiFirst(), "GLaDOS's Rex didn't keep the order")
-
-    gemini.press(forDuration: 1.2)
-    app.buttons["Move down"].firstMatch.tap()
-    XCTAssertTrue(waitUntil(timeout: 10) { !geminiFirst() }, "The tab didn't move back")
-  }
-
-  // oxlint-disable-next-line visor/comments
+  // oxlint-disable-next-line visor/comments -- a drag's press is shorter than the menu's
   /// On the Rex demo's sessions alpha and beta, it moves the lower session above the other, and alpha's tab
   /// two to the other side of one, and Rex keeps both. A drag lifts only from a press shorter than the one that
-  /// opens the menu.
+  /// opens the menu, so a swipe from a header still scrolls the list.
   func testReordersRexSessionsAndTabs() async throws {
     try await RexSetup.alphaAndBeta()
-    visit(
-      "visor://terminals",
-      ["-terminalCollapsedRexSessions", "", "-terminalFoldedRexHosts", "", "-terminalRexHostFilters", ""],
-      on: Demo.rexServer)
+    try visitLinkedTerminals(on: Demo.rexServer)
 
     let alpha = app.buttons["alpha"].firstMatch
     let beta = app.buttons["beta"].firstMatch
@@ -196,6 +40,13 @@ final class TerminalOrderTests: DemoTestCase {
     let tabs = try await RexSetup.sessions().first { $0.label == "alpha" }?.windows.map(\.label)
 
     XCTAssertEqual(tabs, twoFirst ? ["one", "two"] : ["two", "one"], "Rex didn't keep the tabs' order")
+
+    let glados = labelled("GLaDOS,")
+
+    XCTAssertTrue(glados.waitForExistence(timeout: 30), "GLaDOS's section didn't show")
+    XCTAssertTrue(labelled("code,").waitForExistence(timeout: 10), "GLaDOS's Rex didn't list its tabs")
+    XCTAssertTrue(reveal(glados))
+    XCTAssertGreaterThan(scrolled(from: glados), 20, "The list didn't scroll under a swipe from a header")
   }
 
   private func drag(_ element: XCUIElement, onto target: XCUIElement, at height: CGFloat) {

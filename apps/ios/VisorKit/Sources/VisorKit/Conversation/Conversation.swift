@@ -12,8 +12,8 @@ public struct ImageAttachment: Codable, Sendable, Hashable {
   // oxlint-disable-next-line visor/comments
   /// A same-origin path the server serves the picture's bytes at, for a picture it sent by reference.
   public let url: String?
-  // oxlint-disable-next-line visor/comments
-  /// In pixels, turned upright as the picture's EXIF orientation says; nil when its header can't be read.
+  // oxlint-disable-next-line visor/comments -- read from the picture's own header
+  /// In pixels; nil when its header can't be read.
   public let pixelSize: CGSize?
   private let digest: Int
 
@@ -64,7 +64,10 @@ public struct ImageAttachment: Codable, Sendable, Hashable {
 
     try container.encode(mimeType, forKey: .mimeType)
     try container.encodeIfPresent(data, forKey: .data)
-    try container.encodeIfPresent(url, forKey: .url)
+
+    guard let url else { return }
+
+    try container.encode(url, forKey: .url)
     try container.encodeIfPresent(pixelSize?.width, forKey: .width)
     try container.encodeIfPresent(pixelSize?.height, forKey: .height)
   }

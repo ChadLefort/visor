@@ -46,11 +46,9 @@ private let escape: UInt8 = 0x1B
 
   #expect(terminal.newline() == [escape, 0x0D])
 
-  // TUIs with Kitty keyboard protocol distinguish Shift+Enter.
   terminal.write("\u{1B}[>1u")
   #expect(terminal.newline() == [escape] + Array("[13;2u".utf8))
 
-  // Leaving Kitty keyboard mode returns to Alt+Enter.
   terminal.write("\u{1B}[<u")
   #expect(terminal.newline() == [escape, 0x0D])
 }

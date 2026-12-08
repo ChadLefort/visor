@@ -54,3 +54,64 @@ private let size = CGSize(width: 200, height: 100)
   #expect(pane("a", [0.5, 0, 0.5, 0.5]).frame(in: size) == CGRect(x: 100, y: 0, width: 100, height: 50))
   #expect(pane("bad", [0.5, 0]).frame(in: size) == CGRect(origin: .zero, size: size))
 }
+
+@Test func aHeldMapPicksOnlyThePaneTheFingerMovesOnto() {
+  let split = window(pane("a", [0, 0, 0.5, 1]), pane("b", [0.5, 0, 0.5, 1]))
+  var hover = RexPaneHover()
+
+  hover.frame = CGRect(x: 100, y: 100, width: 200, height: 100)
+
+  let came = [(250, 150), (253, 152), (150, 150), (260, 150), (270, 150)].map { x, y in
+    hover.track(CGPoint(x: x, y: y), in: split) ? hover.hovered : nil
+  }
+
+  #expect(came == [nil, nil, "a", "b", nil])
+
+  let picked = hover.release(in: split)
+  let again = hover.release(in: split)
+
+  #expect(picked?.id == "b")
+  #expect(again == nil)
+}
+
+@Test func lettingGoWithoutMovingPicksNothing() {
+  let split = window(pane("a", [0, 0, 0.5, 1]), pane("b", [0.5, 0, 0.5, 1]))
+  var hover = RexPaneHover()
+
+  hover.frame = CGRect(origin: .zero, size: size)
+  _ = hover.track(CGPoint(x: 150, y: 50), in: split)
+
+  let picked = hover.release(in: split)
+
+  #expect(picked == nil)
+}
+
+@Test func aCancelledHoldForgetsThePaneItWasOver() {
+  let split = window(pane("a", [0, 0, 0.5, 1]), pane("b", [0.5, 0, 0.5, 1]))
+  var hover = RexPaneHover()
+
+  hover.frame = CGRect(origin: .zero, size: size)
+  _ = hover.track(CGPoint(x: 40, y: 50), in: split)
+  _ = hover.track(CGPoint(x: 160, y: 50), in: split)
+
+  let cancelled = hover.release(in: nil)
+  let after = hover.release(in: split)
+
+  #expect(cancelled == nil)
+  #expect(after == nil)
+}
+
+@Test func aFingerOffTheMapHoversNoPane() {
+  let split = window(pane("a", [0, 0, 0.5, 1]), pane("b", [0.5, 0, 0.5, 1]))
+  var hover = RexPaneHover()
+
+  hover.frame = CGRect(origin: .zero, size: size)
+  _ = hover.track(CGPoint(x: 40, y: 50), in: split)
+  _ = hover.track(CGPoint(x: 160, y: 50), in: split)
+  _ = hover.track(CGPoint(x: 160, y: 300), in: split)
+
+  let picked = hover.release(in: split)
+
+  #expect(hover.hovered == nil)
+  #expect(picked == nil)
+}

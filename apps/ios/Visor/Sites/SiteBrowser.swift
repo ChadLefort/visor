@@ -73,6 +73,9 @@ final class SiteBrowser {
   }
   private(set) var title: String?
   private(set) var address: URL?
+  // oxlint-disable-next-line visor/comments -- Observation tracks reads inside computed getters
+  // Stored so the toolbar menu doesn't subscribe to address redirects during a load.
+  private(set) var hasPage = false
   private(set) var canGoBack = false
   private(set) var canGoForward = false
   private(set) var loading = false
@@ -101,6 +104,7 @@ final class SiteBrowser {
     self.start = start
     self.layout = layout
     address = start
+    hasPage = site != nil && start != nil
     starting = start == nil
     typing = start == nil ? "" : nil
   }
@@ -111,18 +115,35 @@ final class SiteBrowser {
     self.web = web
     self.client = client
     anchoredHosts = linkedHosts.union([client.server.origin.host()?.lowercased()].compactMap(\.self))
+    // oxlint-disable-next-line visor/comments -- Observation notifies on equal writes and WebKit re-fires KVO
+    // Guard unchanged KVO fires so an open toolbar menu doesn't rebuild mid-load.
     watching = [
-      web.observe(\.title) { [weak self] web, _ in MainActor.assumeIsolated { self?.title = web.title } },
+      web.observe(\.title) { [weak self] web, _ in
+        MainActor.assumeIsolated { if let self, self.title != web.title { self.title = web.title } }
+      },
       web.observe(\.url) { [weak self] web, _ in
-        MainActor.assumeIsolated { if let url = web.url { self?.address = url } }
+        MainActor.assumeIsolated {
+          guard let self, let url = web.url, self.address != url else { return }
+
+          self.address = url
+          self.updateHasPage()
+        }
       },
-      web.observe(\.canGoBack) { [weak self] web, _ in MainActor.assumeIsolated { self?.canGoBack = web.canGoBack } },
+      web.observe(\.canGoBack) { [weak self] web, _ in
+        MainActor.assumeIsolated { if let self, self.canGoBack != web.canGoBack { self.canGoBack = web.canGoBack } }
+      },
       web.observe(\.canGoForward) { [weak self] web, _ in
-        MainActor.assumeIsolated { self?.canGoForward = web.canGoForward }
+        MainActor.assumeIsolated {
+          if let self, self.canGoForward != web.canGoForward { self.canGoForward = web.canGoForward }
+        }
       },
-      web.observe(\.isLoading) { [weak self] web, _ in MainActor.assumeIsolated { self?.loading = web.isLoading } },
+      web.observe(\.isLoading) { [weak self] web, _ in
+        MainActor.assumeIsolated { if let self, self.loading != web.isLoading { self.loading = web.isLoading } }
+      },
       web.observe(\.estimatedProgress) { [weak self] web, _ in
-        MainActor.assumeIsolated { self?.progress = web.estimatedProgress }
+        MainActor.assumeIsolated {
+          if let self, self.progress != web.estimatedProgress { self.progress = web.estimatedProgress }
+        }
       },
     ]
     lay(web)
@@ -156,7 +177,10 @@ final class SiteBrowser {
 
       guard let self, let web = self.web else { return }
 
-      if self.site == nil { self.site = listed?.site ?? Site.typed(page.absoluteString) }
+      if self.site == nil {
+        self.site = listed?.site ?? Site.typed(page.absoluteString)
+        updateHasPage()
+      }
 
       origins = list?.origins ?? origins
       anchoredHosts.formUnion(list?.mirrorHosts ?? [])
@@ -205,6 +229,12 @@ final class SiteBrowser {
     notice = nil
 
     if web.url == nil || refused { open(web.url) } else { web.reload() }
+  }
+
+  private func updateHasPage() {
+    let ready = site != nil && address != nil
+
+    if hasPage != ready { hasPage = ready }
   }
 
   private func lay(_ web: WKWebView) {

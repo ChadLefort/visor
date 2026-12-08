@@ -84,12 +84,9 @@ struct RexPaneMap: View {
     case .changed:
       app.panePeek?.track(point, in: window)
     case .ended:
-      guard let peek = app.panePeek, let pane = peek.release(in: window) else { return }
-
-      app.panePeek = nil
-      peek.choose(pane)
+      if app.panePeek?.released(in: window) == true { app.panePeek = nil }
     default:
-      _ = app.panePeek?.release(in: nil)
+      _ = app.panePeek?.released(in: nil)
     }
   }
 

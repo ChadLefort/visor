@@ -151,7 +151,12 @@ struct ContextSheet: View {
   @Environment(\.dismiss) private var dismiss
   let agent: AgentStatus
   @State private var focus = ""
-  @State private var burden = Resource<ContextBurden>()
+  @State private var burden: Resource<ContextBurden>
+
+  init(agent: AgentStatus, burden: Resource<ContextBurden> = Resource()) {
+    self.agent = agent
+    _burden = State(initialValue: burden)
+  }
 
   var body: some View {
     NavigationStack {

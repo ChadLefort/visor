@@ -10,6 +10,26 @@ private let group = #"""
   {"url":"https://m1.example.com","name":"Mac M1"}]}
   """#
 
+@Test func readsTheLinkedGroupAndWhatsOnThere() throws {
+  let view = try JSONDecoder().decode(
+    LinkView.self,
+    from: Data(
+      ##"{"linked":true,"self":"https://chell.aperture.example","master":"https://chell.aperture.example","members":[{"url":"https://chell.aperture.example","name":"Visor"},{"url":"https://glados.aperture.example","name":"GLaDOS","color":"#ff8800"}],"sync":{"todos":false,"calendar":false}}"##
+        .utf8))
+
+  #expect(view.others.map(\.name) == ["GLaDOS"])
+
+  let now = try JSONDecoder().decode(
+    [LinkedNow].self,
+    from: Data(
+      #"[{"instance":{"url":"https://glados.aperture.example","name":"GLaDOS"},"items":[{"key":"TEST-9","summary":"Audit the migrations","status":"approval","updatedAt":"2026-11-20T10:00:00Z","origin":"someday"}]},{"instance":{"url":"https://wheatley.aperture.example","name":"Wheatley"},"items":[],"error":"Wheatley is busy."}]"#
+        .utf8))
+
+  #expect(now.first?.items.first?.status == .approval)
+  #expect(now.last?.error == "Wheatley is busy.")
+  #expect(try JSONDecoder().decode(LinkView.self, from: Data(#"{"linked":false}"#.utf8)).members.isEmpty)
+}
+
 @Test func theOtherVisorsKeepTheGroupsOrderAndTakeInHomeWhileALinkedOneShows() throws {
   let link = try JSONDecoder().decode(LinkView.self, from: Data(group.utf8))
 

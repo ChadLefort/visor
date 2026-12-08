@@ -5,7 +5,11 @@ import VisorKit
 /// plays the mascot intro from there.
 struct LaunchHandoff: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var shown = true
+  #if DEBUG
+    @State private var shown = !DemoMode.skipsIntro
+  #else
+    @State private var shown = true
+  #endif
   @State private var lit = true
   @State private var eye = 0
   @State private var fading = false

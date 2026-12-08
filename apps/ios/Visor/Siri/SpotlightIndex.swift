@@ -2,31 +2,61 @@ import AppIntents
 import CoreSpotlight
 import VisorKit
 
+nonisolated protocol SearchIndexWriter: Sendable {
+  func index<Entity: SearchEntity>(_ entities: [Entity]) async throws
+  func delete<Entity: SearchEntity>(_ ids: [String], of type: Entity.Type) async throws
+  func deleteAll<Entity: SearchEntity>(of type: Entity.Type) async throws
+}
+
+nonisolated private struct SpotlightWriter: SearchIndexWriter {
+  private var spotlight: CSSearchableIndex { CSSearchableIndex(name: "visor") }
+
+  func index<Entity: SearchEntity>(_ entities: [Entity]) async throws {
+    try await spotlight.indexAppEntities(entities)
+  }
+
+  func delete<Entity: SearchEntity>(_ ids: [String], of type: Entity.Type) async throws {
+    try await spotlight.deleteAppEntities(identifiedBy: ids, ofType: type)
+  }
+
+  func deleteAll<Entity: SearchEntity>(of type: Entity.Type) async throws {
+    try await spotlight.deleteAppEntities(ofType: type)
+  }
+}
+
 /// Keeps Spotlight's copy of Visor's conversations, pull requests and todos in step with the
 /// dashboard, telling it only what changed. Each launch starts it over, since what went while the app
 /// was closed isn't known.
-enum SpotlightIndex {
-  nonisolated private static let name = "visor"
-  private static var indexed: [SearchItem]?
-  private static var work: Task<Void, Never>?
-  private static var named: [String] = []
+final class SpotlightIndex {
+  static let shared = SpotlightIndex(writer: SpotlightWriter())
+
+  private let writer: any SearchIndexWriter
+  private var indexed: [SearchItem]?
+  private var named: [String] = []
+  private(set) var work: Task<Void, Never>?
+
+  init(writer: any SearchIndexWriter) { self.writer = writer }
 
   nonisolated static func suggested(_ dashboard: Dashboard) -> [SearchItem] {
     Array(SearchItems.conversations(dashboard).prefix(30))
   }
 
-  static func update(_ dashboard: Dashboard) {
+  func update(_ dashboard: Dashboard) {
     let items = SearchItems.all(dashboard)
     let changes = indexed.map { SearchIndexChanges(from: $0, to: items) }
 
     if changes?.isEmpty != true {
       indexed = items
-      queue {
-        if let changes { try await apply(changes) } else { try await replace(with: items) }
+      queue { [writer] in
+        if let changes {
+          try await Self.apply(changes, to: writer)
+        } else {
+          try await Self.replace(with: items, in: writer)
+        }
       }
     }
 
-    let names = suggested(dashboard).map(\.title)
+    let names = Self.suggested(dashboard).map(\.title)
 
     if names != named {
       named = names
@@ -34,20 +64,20 @@ enum SpotlightIndex {
     }
   }
 
-  static func clear() {
+  func clear() {
     indexed = []
     named = []
-    queue { try await removeAll() }
+    queue { [writer] in try await Self.removeAll(from: writer) }
   }
 
-  static func reindex() async throws {
+  func reindex() async throws {
     let items = SearchItems.all(try await SiriData.dashboard(fresh: true))
 
     indexed = items
-    try await replace(with: items)
+    try await Self.replace(with: items, in: writer)
   }
 
-  private static func queue(_ write: @escaping () async throws -> Void) {
+  private func queue(_ write: @escaping @Sendable () async throws -> Void) {
     let previous = work
 
     work = Task {
@@ -57,34 +87,31 @@ enum SpotlightIndex {
     }
   }
 
-  nonisolated private static func replace(with items: [SearchItem]) async throws {
-    try await removeAll()
-    try await apply(SearchIndexChanges(from: [], to: items))
+  nonisolated private static func replace(with items: [SearchItem], in writer: any SearchIndexWriter) async throws {
+    try await removeAll(from: writer)
+    try await apply(SearchIndexChanges(from: [], to: items), to: writer)
   }
 
-  nonisolated private static func removeAll() async throws {
-    let index = CSSearchableIndex(name: name)
-
-    try await index.deleteAppEntities(ofType: ConversationEntity.self)
-    try await index.deleteAppEntities(ofType: PullRequestEntity.self)
-    try await index.deleteAppEntities(ofType: TodoEntity.self)
+  nonisolated private static func removeAll(from writer: any SearchIndexWriter) async throws {
+    try await writer.deleteAll(of: ConversationEntity.self)
+    try await writer.deleteAll(of: PullRequestEntity.self)
+    try await writer.deleteAll(of: TodoEntity.self)
   }
 
-  nonisolated private static func apply(_ changes: SearchIndexChanges) async throws {
-    try await write(ConversationEntity.self, .conversation, changes)
-    try await write(PullRequestEntity.self, .pullRequest, changes)
-    try await write(TodoEntity.self, .todo, changes)
+  nonisolated private static func apply(_ changes: SearchIndexChanges, to writer: any SearchIndexWriter) async throws {
+    try await write(ConversationEntity.self, .conversation, changes, to: writer)
+    try await write(PullRequestEntity.self, .pullRequest, changes, to: writer)
+    try await write(TodoEntity.self, .todo, changes, to: writer)
   }
 
   nonisolated private static func write<Entity: SearchEntity>(
-    _ type: Entity.Type, _ kind: SearchItem.Kind, _ changes: SearchIndexChanges
+    _ type: Entity.Type, _ kind: SearchItem.Kind, _ changes: SearchIndexChanges, to writer: any SearchIndexWriter
   ) async throws {
     let changed = changes.changed.filter { $0.kind == kind }.map(Entity.init)
     let removed = changes.removed.filter { $0.kind == kind }.map(\.id)
-    let index = CSSearchableIndex(name: name)
 
-    if !changed.isEmpty { try await index.indexAppEntities(changed) }
+    if !changed.isEmpty { try await writer.index(changed) }
 
-    if !removed.isEmpty { try await index.deleteAppEntities(identifiedBy: removed, ofType: type) }
+    if !removed.isEmpty { try await writer.delete(removed, of: type) }
   }
 }

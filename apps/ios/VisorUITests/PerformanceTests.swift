@@ -1,12 +1,13 @@
 import XCTest
 
+// oxlint-disable-next-line visor/comments -- the bench's environment variables
 /// How snappy the app feels against the demo, in Apple's own metrics, which `bun run bench --only ios`
-// oxlint-disable-next-line visor/comments
 /// reads from the result bundle. It starts the demo with `--long-chat` and `--heavy-chat`, and names
 /// each chat and the start of its last reply: `VISOR_BENCH_CHAT` and `VISOR_BENCH_REPLY` for the long
-/// one, `VISOR_BENCH_HEAVY_CHAT` and `VISOR_BENCH_HEAVY_REPLY` for the heavy one. With
+/// one, `VISOR_BENCH_HEAVY_CHAT` and `VISOR_BENCH_HEAVY_REPLY` for the heavy one, and the same
+/// with `STUDY` and `TICKET` for the two made-up chats `--shaped-chats` adds. With
 /// `VISOR_BENCH_REAL=<export>` the demo also has a real chat the owner exported, named in
-/// `VISOR_BENCH_REAL_CHAT` and `VISOR_BENCH_REAL_REPLY`, which the real chat's tests need.
+/// `VISOR_BENCH_REAL_CHAT` and `VISOR_BENCH_REAL_REPLY`. Without them the real chat's tests skip.
 final class PerformanceTests: DemoTestCase {
   private struct BenchChat {
     var title = ""
@@ -15,6 +16,8 @@ final class PerformanceTests: DemoTestCase {
 
   private var longChat = BenchChat()
   private var heavyChat = BenchChat()
+  private var studyChat = BenchChat()
+  private var ticketChat = BenchChat()
   private var realChat: BenchChat?
 
   override func setUp() async throws {
@@ -23,13 +26,18 @@ final class PerformanceTests: DemoTestCase {
     let environment = ProcessInfo.processInfo.environment
 
     guard let title = environment["VISOR_BENCH_CHAT"], let reply = environment["VISOR_BENCH_REPLY"],
-      let heavyTitle = environment["VISOR_BENCH_HEAVY_CHAT"], let heavyReply = environment["VISOR_BENCH_HEAVY_REPLY"]
+      let heavyTitle = environment["VISOR_BENCH_HEAVY_CHAT"], let heavyReply = environment["VISOR_BENCH_HEAVY_REPLY"],
+      let studyTitle = environment["VISOR_BENCH_STUDY_CHAT"], let studyReply = environment["VISOR_BENCH_STUDY_REPLY"],
+      let ticketTitle = environment["VISOR_BENCH_TICKET_CHAT"],
+      let ticketReply = environment["VISOR_BENCH_TICKET_REPLY"]
     else {
       throw XCTSkip("It runs from bun run bench --only ios, whose demo has the chats it opens.")
     }
 
     longChat = BenchChat(title: title, lastReply: reply)
     heavyChat = BenchChat(title: heavyTitle, lastReply: heavyReply)
+    studyChat = BenchChat(title: studyTitle, lastReply: studyReply)
+    ticketChat = BenchChat(title: ticketTitle, lastReply: ticketReply)
 
     if let realTitle = environment["VISOR_BENCH_REAL_CHAT"], let realReply = environment["VISOR_BENCH_REAL_REPLY"] {
       realChat = BenchChat(title: realTitle, lastReply: realReply)
@@ -61,9 +69,9 @@ final class PerformanceTests: DemoTestCase {
     let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", chat.title)).firstMatch
     let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show '")).firstMatch
 
-    if !hittable(row, timeout: 5) && more.exists { more.tap() }
+    if !reveal(row), reveal(more) { more.tap() }
 
-    XCTAssertTrue(hittable(row, timeout: 10), "The chat list has no \(chat.title)")
+    XCTAssertTrue(reveal(row), "The chat list has no \(chat.title)")
 
     return row
   }
@@ -170,14 +178,26 @@ final class PerformanceTests: DemoTestCase {
     }
   }
 
-  // oxlint-disable-next-line visor/comments
-  // XCTest runs a class's tests in name order, so each chat's passes come after the tests that only
-  // read it.
-
   func testStreamIntoHeavyChat() { measureLivePasses(into: heavyChat) }
 
+  func testOpenStudyChat() { measureOpening(studyChat) }
+
+  func testScrollStudyChat() { measureScrolling(studyChat) }
+
+  func testStreamIntoStudyChat() { measureLivePasses(into: studyChat) }
+
+  func testOpenTicketChat() { measureOpening(ticketChat) }
+
+  func testScrollTicketChat() { measureScrolling(ticketChat) }
+
+  func testStreamIntoTicketChat() { measureLivePasses(into: ticketChat) }
+
   private func exportedChat() throws -> BenchChat {
-    try XCTUnwrap(realChat, "It runs with VISOR_BENCH_REAL, which adds a real chat to the bench's demo.")
+    guard let realChat else {
+      throw XCTSkip("It runs with VISOR_BENCH_REAL, which adds a real chat to the bench's demo.")
+    }
+
+    return realChat
   }
 
   func testOpenRealChat() throws { measureOpening(try exportedChat()) }
@@ -195,12 +215,10 @@ final class PerformanceTests: DemoTestCase {
     let composer = app.buttons["composer-field"]
 
     openChats()
-    // The reply each iteration adds is the chat's latest turn, so the composer says it's open.
     row(of: longChat).tap()
     XCTAssertTrue(composer.waitForExistence(timeout: 15))
 
     measure(metrics: [XCTHitchMetric(application: app), XCTCPUMetric(application: app)], options: timed) {
-      // After a send the composer stays open and focused.
       if composer.exists { composer.tap() }
 
       app.typeText("Explain it at length.")

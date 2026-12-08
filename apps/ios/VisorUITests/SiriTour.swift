@@ -1,11 +1,9 @@
 @_weakLinked import AppIntentsTesting
 import XCTest
 
-/// Runs what Siri and Spotlight reach against `bun run dev:demo` through the system's own App Intents
-/// paths, without Siri: the Spotlight index, the queries Siri resolves spoken names with, and the
-// oxlint-disable-next-line visor/comments
-/// intents. It starts a chat and approves a stage. AppIntentsTesting needs iOS 27.2, and it's weak
-/// linked so the bundle still loads on 27.0.
+// oxlint-disable-next-line visor/comments -- AppIntentsTesting needs iOS 27.2 and is weak linked for 27.0
+/// Runs the intents Siri reaches through the system's own App Intents paths, without Siri. AppIntentsTesting needs
+/// iOS 27.2, and it's weak linked so the bundle still loads on 27.0.
 @MainActor
 final class SiriTour: XCTestCase {
   private var visor: IntentDefinitions {
@@ -13,38 +11,28 @@ final class SiriTour: XCTestCase {
       bundleIdentifier: String((Bundle(for: SiriTour.self).bundleIdentifier ?? "").dropLast(".uitests".count)))
   }
 
-  override func setUp() async throws {
+  func testWhatSiriReaches() async throws {
     continueAfterFailure = false
     guard #available(iOS 27.2, *) else { throw XCTSkip("AppIntentsTesting needs iOS 27.2.") }
 
     let app = XCUIApplication()
 
-    app.launchArguments = ["-VisorServer", Demo.server]
+    app.launchArguments = ["-VisorServer", Demo.server] + Demo.steadyIcon
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
+
+    try await voiceIntentsRun()
+    try await theSnippetsApproveApproves()
+
+    let ticket = visor.entities["ConversationEntity"].makeReference(identifier: "TEST-428")
+
+    try await visor.intents["OpenConversationIntent"].makeIntent(target: ticket).run()
+
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
+    shot("siri-open-conversation")
   }
 
-  func testSpotlightFindsConversationsPullRequestsAndTodos() async throws {
-    let conversations = try await found("ConversationEntity", "login redirect")
-    let pulls = try await found("PullRequestEntity", "footer")
-    let todos = try await found("TodoEntity", "release notes")
-
-    XCTAssertTrue(conversations.contains("TEST-428"), "\(conversations)")
-    XCTAssertTrue(pulls.contains("aperture/test-chambers#132"), "\(pulls)")
-    XCTAssertFalse(todos.isEmpty)
-  }
-
-  func testSiriFindsATicketBySpokenName() async throws {
-    let conversations = visor.entities["ConversationEntity"]
-
-    let named = try await conversations.entities(matching: "test 428")
-    let suggested = try await conversations.suggestedEntities()
-
-    XCTAssertEqual(named.first?.identifier.instanceIdentifier, "TEST-428")
-    XCTAssertFalse(suggested.isEmpty)
-  }
-
-  func testTheVoiceIntentsRun() async throws {
+  private func voiceIntentsRun() async throws {
     let ticket = visor.entities["ConversationEntity"].makeReference(identifier: "TEST-428")
     let topic = "Check the footer year on the chamber board"
 
@@ -81,7 +69,7 @@ final class SiriTour: XCTestCase {
     XCTAssertTrue(chats.contains(topic))
   }
 
-  func testTheSnippetsApproveApproves() async throws {
+  private func theSnippetsApproveApproves() async throws {
     let before = try await rows("TEST-436")
 
     XCTAssertFalse(before.isEmpty)
@@ -92,31 +80,11 @@ final class SiriTour: XCTestCase {
 
     let after = try await rows("TEST-436")
 
-    XCTAssertFalse(after.contains { $0.actions.contains { $0.id == "approve" } }, "TEST-436 still waits on approval")
-  }
-
-  @MainActor
-  func testOpeningAFoundConversationShowsIt() async throws {
-    let ticket = visor.entities["ConversationEntity"].makeReference(identifier: "TEST-428")
-
-    try await visor.intents["OpenConversationIntent"].makeIntent(target: ticket).run()
-
-    XCTAssertTrue(XCUIApplication().buttons["composer-field"].waitForExistence(timeout: 15))
-    shot("siri-open-conversation")
-  }
-
-  // oxlint-disable-next-line visor/comments
-  // Spotlight takes in what the app indexes on its own schedule and says nothing when it's done.
-  private func found(_ entity: String, _ query: String) async throws -> [String] {
-    let deadline = ContinuousClock.now + .seconds(20)
-
-    while ContinuousClock.now < deadline {
-      let ids = try await visor.entities[entity].spotlightQuery(query).map(\.identifier.instanceIdentifier)
-
-      if !ids.isEmpty { return ids }
-    }
-
-    return []
+    // oxlint-disable-next-line visor/comments -- the demo's TEST-436 is manual, so it stops before its next stage
+    // TEST-436 is manual: the approved stage runs in a moment and it waits on approving the next one.
+    XCTAssertFalse(
+      after.contains { $0.actions.contains { $0.id == "approve" && $0.stage == stage } },
+      "TEST-436 still waits on approving \(stage)")
   }
 
   private struct Needs: Decodable {

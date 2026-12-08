@@ -17,6 +17,18 @@
 
     static var link: URL? { defaults.string(forKey: "VisorOpen").flatMap(URL.init(string:)) }
 
+    // oxlint-disable-next-line visor/comments -- XCUITest relaunches keep app data
+    /// `-VisorFresh <token>` clears the app's own defaults, once per token, so a UI test starts from settings no test
+    /// before it changed and its own relaunches keep what they saved. The app group and the Keychain stay.
+    static func startFresh() {
+      guard let token = defaults.string(forKey: "VisorFresh"), defaults.string(forKey: "VisorFreshened") != token,
+        let domain = Bundle.main.bundleIdentifier
+      else { return }
+
+      defaults.removePersistentDomain(forName: domain)
+      defaults.set(token, forKey: "VisorFreshened")
+    }
+
     static var quickAsk: Bool { defaults.bool(forKey: "VisorQuickAskDemo") }
 
     /// Shows stand-in runs in the Live Activity instead of the demo's: `-VisorActivityDemo working`,
@@ -53,6 +65,10 @@
 
     nonisolated static var holdLaunch: Bool { UserDefaults.standard.bool(forKey: "VisorHoldLaunch") }
 
+    // oxlint-disable-next-line visor/comments -- why UI tests skip the intro
+    /// `-VisorSkipIntro YES` starts on the app itself, since the intro takes a tap meant for what it covers to skip it.
+    static var skipsIntro: Bool { defaults.bool(forKey: "VisorSkipIntro") }
+
     static var configuration: URLSessionConfiguration {
       let configuration = URLSessionConfiguration.default
 
@@ -61,34 +77,6 @@
       if hold > 0 { configuration.protocolClasses = [HeldLoading.self] }
 
       return configuration
-    }
-
-    static var forecast: Forecast? { defaults.bool(forKey: "VisorFakeForecast") ? sampleForecast() : nil }
-
-    private static func sampleForecast() -> Forecast? {
-      let calendar = Calendar.current
-      let hour = calendar.dateInterval(of: .hour, for: .now)?.start ?? .now
-      let today = calendar.startOfDay(for: .now)
-      let hourly = (0..<12).map { index in
-        let at = ISO8601.string(hour.addingTimeInterval(Double(index) * 3600))
-        let condition = index < 4 ? "partlycloudy" : "rainy"
-
-        return
-          #"{"at":"\#(at)","temperature":\#(62 - index),"condition":"\#(condition)","precipitation":\#(index * 8)}"#
-      }
-      let daily = ["cloudy", "sunny", "sunny", "cloudy", "sunny", "sunny", "cloudy"].enumerated().map {
-        index, condition in
-        let date = ISO8601.day(calendar.date(byAdding: .day, value: index, to: today) ?? today)
-
-        return
-          #"{"date":"\#(date)","high":\#(64 + index),"low":\#(48 + index),"condition":"\#(condition)","precipitation":\#(index * 10)}"#
-      }
-      let now =
-        #"{"temperature":62.4,"unit":"°F","condition":"partlycloudy","apparent":60,"humidity":54,"windSpeed":9,"windUnit":"mph","uv":3}"#
-      let json =
-        #"{"now":\#(now),"hourly":[\#(hourly.joined(separator: ","))],"daily":[\#(daily.joined(separator: ","))]}"#
-
-      return try? JSONDecoder().decode(Forecast.self, from: Data(json.utf8))
     }
   }
 

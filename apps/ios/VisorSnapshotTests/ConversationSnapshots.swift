@@ -1,5 +1,6 @@
 import SwiftUI
 import Testing
+import UIKit
 import VisorKit
 
 @testable import Visor
@@ -47,6 +48,88 @@ extension Snapshots {
     app.compose = NewChatRequest()
 
     try assertLook(NewChatComposer().environment(app), named: "new-chat")
+  }
+
+  // oxlint-disable-next-line visor/comments -- a drawing bug at this height
+  // A transcript a little taller than its screen once drew nothing when it opened, though its rows had frames, so
+  // the transcript's own list is drawn in a screen a little shorter than its rows.
+  @Test func transcriptJustTallerThanTheScreen() async throws {
+    let (app, model) = try await conversation()
+    defer { model.stop() }
+
+    let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+    let rows = UIHostingController(
+      rootView: VStack(alignment: .leading, spacing: 18) {
+        ForEach(model.items) { item in TimelineRow(item: item) }
+      }
+      .padding(16)
+      .keepsTranscriptRows()
+      .environment(model)
+      .environment(app))
+    let tall = rows.sizeThatFits(in: CGSize(width: scene.screen.bounds.width, height: .greatestFiniteMagnitude)).height
+
+    try assertLook(
+      ConversationRows(model: model, scroll: TranscriptScroll(), tapped: {}, restore: { _ in })
+        .keepsTranscriptRows()
+        .environment(app)
+        .frame(height: tall * 0.85),
+      named: "tall-transcript", screen: false)
+  }
+
+  @Test func toolSheet() async throws {
+    let (app, model) = try await conversation()
+    defer { model.stop() }
+
+    let call = try #require(
+      model.items.lazy.compactMap { item in if case .batch(_, let calls) = item { calls.first } else { nil } }.first,
+      "The fixture has no tool call.")
+
+    try assertLook(ToolSheet(call: call).environment(app), named: "tool")
+  }
+
+  @Test func contextSheet() async throws {
+    let (_, model) = try await conversation()
+    defer { model.stop() }
+
+    let agent = try #require(model.agent, "The fixture conversation has no agent.")
+    let burden = Resource<ContextBurden>()
+
+    await burden.load(model.client) { try await $0.contextBurden(model.key) }
+
+    #expect(burden.value?.parts.isEmpty == false, "The fixture has no context burden.")
+
+    try assertLook(ContextSheet(agent: agent, burden: burden).environment(model), named: "context")
+  }
+
+  @Test func modelPicker() async throws {
+    let (app, model) = try await conversation()
+    defer { model.stop() }
+
+    let agent = try #require(model.agent, "The fixture conversation has no agent.")
+
+    #expect(
+      app.catalog.models.contains { ModelReference($0) == ModelReference(agent.model) },
+      "The fixture model list doesn't offer the conversation's model.")
+
+    try assertLook(
+      ModelPickerSheet(
+        current: agent.model, thinking: agent.thinkingLevel, fast: agent.fast, pickModel: { _ in },
+        pickThinking: { _ in }
+      )
+      .environment(app),
+      named: "model-picker")
+  }
+
+  @Test func messageWithAFileChip() async throws {
+    let app = try await FixtureVisor.app()
+
+    try assertLook(
+      MessageWithFiles(
+        text: "Here's the log.\n\n📎 build.log (2.0 KB) /p/uploads/0123456789abcdef0123456789abcdef/build.log"
+      )
+      .padding(16)
+      .environment(app),
+      named: "file-chip", screen: false)
   }
 
   @Test func usageSheet() async throws {

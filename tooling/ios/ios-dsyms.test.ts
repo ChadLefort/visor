@@ -1,7 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
-import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { fakeSentryCli } from '@visor/app/desktop/sentry-cli.fixture';
 
 import { uploadDsyms } from './ios-dsyms';
 
@@ -18,27 +20,7 @@ const fakeCli = async (signedIn: boolean) => {
 
   directories.push(directory);
 
-  const log = join(directory, 'calls.log');
-
-  await writeFile(
-    join(directory, 'sentry'),
-    `#!/bin/sh\necho "$SENTRY_ORG/$SENTRY_PROJECT $*" >> '${log}'\n[ "$1 $2" = "auth status" ] && exit ${signedIn ? 0 : 1}\nexit 0\n`,
-  );
-  await chmod(join(directory, 'sentry'), 0o755);
-
-  return {
-    env: { PATH: directory },
-    folder: directory,
-    calls: async () =>
-      (
-        await Bun.file(log)
-          .text()
-          .catch(() => '')
-      )
-        .trim()
-        .split('\n')
-        .filter(Boolean),
-  };
+  return { folder: directory, ...(await fakeSentryCli(directory, signedIn)) };
 };
 
 test('a signed-in CLI gets the dSYMs for the iOS project', async () => {

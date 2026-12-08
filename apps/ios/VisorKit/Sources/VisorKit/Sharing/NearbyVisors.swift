@@ -159,11 +159,17 @@ public final class NearbyBrowser {
   private var browser: NWBrowser?
   private var stuck = false
   private var recovering = false
+  private let fixed: Bool
 
-  public init() {}
+  public init() { fixed = false }
+
+  public init(showing found: [NearbyVisor]) {
+    self.found = found
+    fixed = true
+  }
 
   public func start() {
-    guard browser == nil else { return }
+    guard browser == nil, !fixed else { return }
 
     let browser = NWBrowser(for: .bonjourWithTXTRecord(type: NearbyVisor.service, domain: "local."), using: .tcp)
     let id = ObjectIdentifier(browser)

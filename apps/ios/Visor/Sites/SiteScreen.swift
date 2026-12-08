@@ -33,7 +33,7 @@ private struct SitePage: View {
   @Environment(AppModel.self) private var app
   @AppStorage(AppPreferences.siteScreen) private var screen = DesktopScreen.standard
   @State private var desktop = DesktopZoom()
-  @Bindable var browser: SiteBrowser
+  let browser: SiteBrowser
   let client: VisorClient
 
   var body: some View {
@@ -80,44 +80,21 @@ private struct SitePage: View {
       .safeAreaInset(edge: .top, spacing: 0) {
         if let typing = browser.typing { AddressField(browser: browser, typed: typing) }
       }
-      .overlay(alignment: .top) {
-        VStack(spacing: 8) {
-          if browser.loading {
-            ProgressView(value: browser.progress)
-              .progressViewStyle(.linear)
-              .tint(Palette.accent)
-              .frame(height: 2)
-              .accessibilityLabel("Loading")
-          }
-
-          if let notice = browser.notice, browser.problem == nil {
-            NoticeBanner(notice: notice) { browser.notice = nil }
-          }
-        }
-      }
+      .overlay(alignment: .top) { SiteLoadOverlay(browser: browser) }
+      .background { SiteHistorySync(browser: browser) }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .principal) { SiteTitle(browser: browser) }
-        ToolbarItem(placement: .topBarTrailing) { menu }
-      }
-      .onChange(of: browser.layout) { _, layout in SiteLayout.remembered = layout }
-      .onChange(of: browser.site, initial: true) { _, site in
-        if let site { app.sites.remember(site) }
-      }
-      .onChange(of: browser.title) { _, title in
-        guard let site = browser.site, let title, !title.isEmpty, onItsSite else { return }
-
-        app.sites.remember(site.titled(title))
+        ToolbarItem(placement: .topBarTrailing) { SiteMenu(browser: browser) }
       }
   }
+}
 
-  private var onItsSite: Bool {
-    guard let address = browser.address, let start = browser.start ?? browser.site?.address else { return false }
+private struct SiteMenu: View {
+  @AppStorage(AppPreferences.siteScreen) private var screen = DesktopScreen.standard
+  @Bindable var browser: SiteBrowser
 
-    return address.host() == start.host() && address.port == start.port
-  }
-
-  private var menu: some View {
+  var body: some View {
     Menu("More", systemImage: "ellipsis") {
       ControlGroup {
         Button("Back", systemImage: "chevron.backward") { browser.back() }.disabled(!browser.canGoBack)
@@ -143,17 +120,67 @@ private struct SitePage: View {
           browser.typing = ""
         }
 
-        if let site = browser.site, let address = browser.address {
+        if browser.hasPage {
           // The page at the site's own address, which a ticket the mirror spends once would only spoil.
           Button("Copy address", systemImage: "doc.on.doc") {
-            UIPasteboard.general.url = site.shareable(address)
+            if let site = browser.site, let address = browser.address {
+              UIPasteboard.general.url = site.shareable(address)
+            }
           }
 
           // Past the app's own link handling, which would open a site's address here again.
-          Button("Open in Safari", systemImage: "safari") { UIApplication.shared.open(address) }
+          Button("Open in Safari", systemImage: "safari") {
+            if let address = browser.address { UIApplication.shared.open(address) }
+          }
         }
       }
     }
+  }
+}
+
+private struct SiteLoadOverlay: View {
+  let browser: SiteBrowser
+
+  var body: some View {
+    VStack(spacing: 8) {
+      if browser.loading {
+        ProgressView(value: browser.progress)
+          .progressViewStyle(.linear)
+          .tint(Palette.accent)
+          .frame(height: 2)
+          .accessibilityLabel("Loading")
+      }
+
+      if let notice = browser.notice, browser.problem == nil {
+        NoticeBanner(notice: notice) { browser.notice = nil }
+      }
+    }
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI rebuilds toolbar menus when SitePage.body updates
+// Separate Color.clear view so title updates stay out of SitePage.body and initial onChange always mounts.
+private struct SiteHistorySync: View {
+  @Environment(AppModel.self) private var app
+  let browser: SiteBrowser
+
+  var body: some View {
+    Color.clear
+      .onChange(of: browser.layout) { _, layout in SiteLayout.remembered = layout }
+      .onChange(of: browser.site, initial: true) { _, site in
+        if let site { app.sites.remember(site) }
+      }
+      .onChange(of: browser.title) { _, title in
+        guard let site = browser.site, let title, !title.isEmpty, onItsSite else { return }
+
+        app.sites.remember(site.titled(title))
+      }
+  }
+
+  private var onItsSite: Bool {
+    guard let address = browser.address, let start = browser.start ?? browser.site?.address else { return false }
+
+    return address.host() == start.host() && address.port == start.port
   }
 }
 

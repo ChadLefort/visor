@@ -44,13 +44,13 @@ test('a full run names only classes the UI tests have', async () => {
 });
 
 test('--only keeps each class on one shard and starts no more shards than classes', () => {
-  const only = ['GitTests/testChanges', 'TerminalTests', 'GitTests/testHistory'];
+  const only = ['GitTests/testChanges', 'TerminalTests', 'GitTests/testConflict'];
   const shards = planShards(only, 3);
 
   expect(shards).toHaveLength(2);
   expect(shards.flatMap((shard) => shard.only).toSorted()).toEqual(only.toSorted());
   expect(shards.find((shard) => shard.only.includes('GitTests/testChanges'))?.only).toContain(
-    'GitTests/testHistory',
+    'GitTests/testConflict',
   );
-  expect(planShards(['SignInTests'], 2)).toEqual([{ only: ['SignInTests'], skip: [] }]);
+  expect(planShards(['ChatsTests'], 2)).toEqual([{ only: ['ChatsTests'], skip: [] }]);
 });

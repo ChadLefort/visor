@@ -39,7 +39,7 @@ final class ScreenshotWalk: DemoTestCase {
 
   func testQuickAskIsland() {
     app.launchArguments += ["-VisorQuickAskDemo", "YES"]
-    launchPastIconNote()
+    app.launch()
     XCUIDevice.shared.press(.home)
     sleep(2)
     shot("island-listening")
@@ -64,8 +64,8 @@ final class ScreenshotWalk: DemoTestCase {
 
   func testRunsIsland() {
     for demo in ["working", "chat", "many", "crowd", "needs"] {
-      app.launchArguments = ["-VisorServer", Demo.server, "-VisorActivityDemo", demo]
-      launchPastIconNote()
+      app.launchArguments = ["-VisorServer", Demo.server, "-VisorActivityDemo", demo] + Demo.steadyIcon
+      app.launch()
       sleep(3)
       XCUIDevice.shared.press(.home)
       sleep(2)
@@ -82,7 +82,7 @@ final class ScreenshotWalk: DemoTestCase {
 
   func testRunsIslandInALightTheme() {
     app.launchArguments += ["-VisorActivityDemo", "needs", "-themeOverride", "github-light"]
-    launchPastIconNote()
+    app.launch()
     sleep(3)
     XCUIDevice.shared.press(.home)
     sleep(2)
@@ -98,10 +98,11 @@ final class ScreenshotWalk: DemoTestCase {
   /// side as the phone would be.
   func testStandBy() {
     for (demo, theme) in [("needs", "one-dark"), ("many", "github-light"), ("crowd", "one-dark")] {
-      app.launchArguments = [
-        "-VisorServer", Demo.server, "-VisorActivityDemo", demo, "-VisorStandByDemo", "YES", "-themeOverride", theme,
-      ]
-      launchPastIconNote()
+      app.launchArguments =
+        Demo.steadyIcon + [
+          "-VisorServer", Demo.server, "-VisorActivityDemo", demo, "-VisorStandByDemo", "YES", "-themeOverride", theme,
+        ]
+      app.launch()
       sleep(3)
       shot("standby-\(demo)-\(theme)")
       app.terminate()

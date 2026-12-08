@@ -181,3 +181,14 @@ struct PlanningLinks: Decodable {
     #expect(OwnerTodo.linkable(cases.todos, linked: item.linked).map(\.id) == item.expected, "\(item.name)")
   }
 }
+
+@Test func readsTheDashboardsTodos() throws {
+  let todo = try JSONDecoder().decode(
+    OwnerTodo.self,
+    from: Data(
+      #"{"title":"Weekly dependency review","notes":"","dueAt":"2026-11-21T15:00:00.000Z","timeZone":"America/Chicago","repeat":{"kind":"weekly","days":[6],"times":["09:00"]},"id":"todo-1","revision":0,"createdAt":"x","updatedAt":"x"}"#
+        .utf8))
+
+  #expect(todo.repeats)
+  #expect(todo.due != nil)
+}

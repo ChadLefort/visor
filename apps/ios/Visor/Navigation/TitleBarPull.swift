@@ -71,6 +71,7 @@ struct TitleBarPull: UIViewRepresentable {
     var pulling: (CGFloat) -> Void
     var pulled: (Bool) -> Void
     private var armed = false
+    private var touchedAt: CGFloat = 0
 
     init(pulling: @escaping (CGFloat) -> Void, pulled: @escaping (Bool) -> Void) {
       self.pulling = pulling
@@ -88,7 +89,10 @@ struct TitleBarPull: UIViewRepresentable {
     }
 
     @objc private func moved(_ pan: UIPanGestureRecognizer) {
-      let progress = min(max(pan.translation(in: pan.view).y / Self.distance, 0), 1.2)
+      // oxlint-disable-next-line visor/comments -- a pan's translation starts only once it begins
+      // Measured from where the finger went down: the pan's own translation starts only when it begins, after the
+      // finger has moved, and a quick pull lost enough that way to fall short.
+      let progress = min(max((pan.location(in: nil).y - touchedAt) / Self.distance, 0), 1.2)
 
       switch pan.state {
       case .began: armed = false
@@ -110,6 +114,12 @@ struct TitleBarPull: UIViewRepresentable {
       let velocity = pan.velocity(in: pan.view)
 
       return velocity.y > 0 && velocity.y > abs(velocity.x)
+    }
+
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+      touchedAt = touch.location(in: nil).y
+
+      return true
     }
 
     func gestureRecognizer(
