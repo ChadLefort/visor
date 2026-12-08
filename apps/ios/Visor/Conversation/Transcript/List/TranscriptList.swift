@@ -10,6 +10,19 @@ final class TranscriptScroll {
   func toLatest() { owner?.toLatest() }
 }
 
+struct RowChange: Equatable {
+  let id: String
+  let apply: (() -> Void) -> Void
+
+  func callAsFunction(_ body: () -> Void) { apply(body) }
+
+  static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+}
+
+extension EnvironmentValues {
+  @Entry var rowChange: RowChange?
+}
+
 struct TranscriptList<Entry: Identifiable & Equatable, Cell: View>: UIViewControllerRepresentable
 where Entry.ID == String {
   let entries: [Entry]
@@ -106,6 +119,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
       cell.contentConfiguration = UIHostingConfiguration {
         self.content(id)
           .id(id)
+          .environment(\.rowChange, RowChange(id: id) { [weak self] in self?.change(id, $0) })
           .fixedSize(horizontal: false, vertical: true)
           .onGeometryChange(for: CGFloat.self) {
             $0.size.height
@@ -188,9 +202,57 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
   private func resized(_ cell: UICollectionViewCell?, _ id: String, to height: CGFloat) {
     guard let cell, let path = collection.indexPath(for: cell), self.id(at: path.item) == id else { return }
 
+    layout.resize(path.item, to: rounded(height))
+  }
+
+  private func rounded(_ height: CGFloat) -> CGFloat {
     let scale = max(1, collection.traitCollection.displayScale)
 
-    layout.resize(path.item, to: (height * scale).rounded(.up) / scale)
+    return (height * scale).rounded(.up) / scale
+  }
+
+  // oxlint-disable-next-line visor/comments
+  // A row that changes its own height does it here. The list takes its new layout at once and only the cells' layers
+  // ease there: animating the layout in a UIKit block also animates the views SwiftUI draws the row with, which slide.
+  private func change(_ id: String, _ body: () -> Void) {
+    guard let index = ids.firstIndex(of: id), !collection.isTracking, !collection.isDecelerating,
+      let cell = collection.cellForItem(at: IndexPath(item: index, section: 0)), let old = layout.frame(index)
+    else {
+      withAnimation(Motion.unfold, body)
+
+      return
+    }
+
+    let offset = collection.contentOffset.y
+
+    withAnimation(nil, body)
+
+    let height = rounded(
+      cell.contentView.systemLayoutSizeFitting(
+        CGSize(width: old.width, height: UIView.layoutFittingCompressedSize.height),
+        withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
+      ).height)
+
+    jumping = true
+    UIView.performWithoutAnimation {
+      layout.resize(index, to: height)
+      collection.layoutIfNeeded()
+      place(offset)
+    }
+    jumping = false
+    following = distanceToBottom <= near
+    updateAtLatest()
+
+    guard let new = layout.frame(index) else { return }
+
+    let grown = new.maxY - old.maxY
+    let shift = collection.contentOffset.y - offset
+
+    for case let moved as TranscriptCell in collection.visibleCells {
+      guard let item = collection.indexPath(for: moved)?.item else { continue }
+
+      moved.ease(moved: (item > index ? grown : 0) - shift, from: item == index ? old.height : nil)
+    }
   }
 
   func id(at index: Int) -> String? { ids.indices.contains(index) ? ids[index] : nil }
@@ -342,6 +404,41 @@ private final class TranscriptCollectionView: UICollectionView {
 }
 
 private final class TranscriptCell: UICollectionViewCell {
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    clipsToBounds = true
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { nil }
+
+  override func prepareForReuse() {
+    super.prepareForReuse()
+    layer.removeAnimation(forKey: "ease.position")
+    layer.removeAnimation(forKey: "ease.height")
+  }
+
+  func ease(moved: CGFloat, from height: CGFloat?) {
+    let grown = height.map { bounds.height - $0 } ?? 0
+
+    add("position.y", from: -(moved + grown / 2), key: "ease.position")
+
+    if grown != 0 { add("bounds.size.height", from: -grown, key: "ease.height") }
+  }
+
+  private func add(_ path: String, from offset: CGFloat, key: String) {
+    guard offset != 0 else { return }
+
+    let spring = CASpringAnimation(perceptualDuration: Motion.unfoldDuration, bounce: 0)
+
+    spring.keyPath = path
+    spring.isAdditive = true
+    spring.fromValue = offset
+    spring.toValue = 0
+    spring.duration = spring.settlingDuration
+    layer.add(spring, forKey: key)
+  }
+
   override func preferredLayoutAttributesFitting(
     _ attributes: UICollectionViewLayoutAttributes
   ) -> UICollectionViewLayoutAttributes {

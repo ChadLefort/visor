@@ -67,6 +67,7 @@ struct ComposerCard<Chips: View>: View {
   var stop: () -> Void = {}
   var showDictationAlert = true
   @Environment(\.composerCaret) private var caretEye
+  @Environment(\.accessibilityReduceMotion) private var still
   var caret: Binding<TextSelection?>?
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var ownCaret: TextSelection?
@@ -76,25 +77,27 @@ struct ComposerCard<Chips: View>: View {
     VStack(alignment: .leading, spacing: 6) {
       if let tray { tray.padding(.top, 4) }
 
-      TextField(
-        placeholder, text: $text, selection: selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
-        axis: .vertical
-      )
-      .lineLimit(2...6)
-      .font(mono ? .mono(15) : .body)
-      .keyframeAnimator(initialValue: 1.0, trigger: dictation.typed) { field, opacity in
-        field.opacity(opacity)
-      } keyframes: { _ in
-        KeyframeTrack {
-          MoveKeyframe(0)
-          CubicKeyframe(1, duration: 0.4)
+      ZStack(alignment: .topLeading) {
+        TextField(
+          placeholder, text: $text, selection: selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
+          axis: .vertical
+        )
+        .lineLimit(2...6)
+        .font(font)
+        .animation(nil) { $0.opacity(revealing == nil ? 1 : 0) }
+        .focused(focused)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.width
+        } action: {
+          fieldWidth = $0
         }
-      }
-      .focused(focused)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        fieldWidth = $0
+
+        if let revealing {
+          DictationReveal(heard: revealing, lines: 2...6) { dictation.revealed(revealing) }
+            .font(font)
+            .transition(.identity)
+            .id(revealing.count)
+        }
       }
       .padding(.horizontal, 6)
       .padding(.top, tray == nil ? 12 : 4)
@@ -105,7 +108,7 @@ struct ComposerCard<Chips: View>: View {
       }
 
       if dictation.active {
-        DictationBar(dictation: dictation)
+        DictationBar(dictation: dictation).transition(Motion.handOff)
       } else {
         HStack(spacing: 2) {
           if let attach { icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach) }
@@ -126,16 +129,23 @@ struct ComposerCard<Chips: View>: View {
             SendButton(enabled: canSend, action: send)
           }
         }
+        .transition(Motion.handOff)
       }
     }
     .padding(.horizontal, 10)
     .padding(.vertical, 8)
     .composerSurface()
-    .animation(.snappy, value: dictation.phase)
+    .animation(Motion.unfold(still: still), value: dictation.phase)
     .dictationFailureAlert(showDictationAlert ? dictation : nil)
   }
 
   private var selection: Binding<TextSelection?> { caret ?? $ownCaret }
+
+  private var font: Font { mono ? .mono(15) : .body }
+
+  // oxlint-disable-next-line visor/comments
+  // Words dictation just typed, drawn in place of the field while they come in. Editing them shows the field again.
+  private var revealing: Dictation.Heard? { dictation.heard.flatMap { $0.text == text ? $0 : nil } }
 
   private var mono: Bool {
     if case .message = mode { false } else { true }

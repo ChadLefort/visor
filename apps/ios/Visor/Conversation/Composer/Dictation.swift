@@ -4,6 +4,12 @@ import VisorKit
 
 @Observable
 final class Dictation {
+  struct Heard: Equatable {
+    let count: Int
+    let before: String
+    let text: String
+  }
+
   enum Phase: Equatable {
     case idle
     case recording
@@ -12,7 +18,7 @@ final class Dictation {
 
   private(set) var phase: Phase = .idle
   private(set) var levels: [Float] = VoiceLevels.resting
-  private(set) var typed = 0
+  private(set) var heard: Heard?
   var failure: Error?
 
   var active: Bool { phase != .idle }
@@ -35,9 +41,15 @@ final class Dictation {
     start { [weak self] heard in
       guard !heard.isEmpty else { return }
 
-      text.wrappedValue = VoiceTurn.typing(heard, after: before)
-      self?.typed += 1
+      let typed = VoiceTurn.typing(heard, after: before)
+
+      text.wrappedValue = typed
+      self?.heard = Heard(count: (self?.heard?.count ?? 0) + 1, before: before, text: typed)
     }
+  }
+
+  func revealed(_ shown: Heard) {
+    if heard == shown { heard = nil }
   }
 
   func start(done: @escaping @MainActor (String) -> Void) {
@@ -201,17 +213,23 @@ struct DictationBar: View {
 
       switch dictation.phase {
       case .recording:
-        Bars(levels: dictation.levels, color: Palette.accent, width: 3, spacing: 2.5, height: 18)
-        Text("Dictating...")
-          .font(.subheadline.weight(.medium))
-          .foregroundStyle(Palette.text)
-          .lineLimit(1)
+        HStack(spacing: 10) {
+          Bars(levels: dictation.levels, color: Palette.accent, width: 3, spacing: 2.5, height: 18)
+          Text("Dictating...")
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Palette.text)
+            .lineLimit(1)
+        }
+        .transition(Motion.handOff)
       case .transcribing(let label):
-        ProgressView().controlSize(.small).tint(Palette.accent)
-        Text(label)
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-          .lineLimit(1)
+        HStack(spacing: 10) {
+          ProgressView().controlSize(.small).tint(Palette.accent)
+          Text(label)
+            .font(.subheadline)
+            .foregroundStyle(Palette.muted)
+            .lineLimit(1)
+        }
+        .transition(Motion.handOff)
       case .idle:
         EmptyView()
       }
@@ -219,19 +237,22 @@ struct DictationBar: View {
       Spacer(minLength: 4)
 
       if dictation.phase == .recording {
-        Button("Cancel dictation", systemImage: "xmark") { dictation.cancel() }
-          .labelStyle(.iconOnly)
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(Palette.muted)
-          .frame(width: 36, height: 36)
-          .background(Palette.panelLight, in: .circle)
+        HStack(spacing: 10) {
+          Button("Cancel dictation", systemImage: "xmark") { dictation.cancel() }
+            .labelStyle(.iconOnly)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Palette.muted)
+            .frame(width: 36, height: 36)
+            .background(Palette.panelLight, in: .circle)
 
-        Button("Finish dictation", systemImage: "checkmark") { dictation.finish() }
-          .labelStyle(.iconOnly)
-          .font(.footnote.weight(.bold))
-          .foregroundStyle(Palette.onAccent)
-          .frame(width: 36, height: 36)
-          .background(Palette.accent, in: .circle)
+          Button("Finish dictation", systemImage: "checkmark") { dictation.finish() }
+            .labelStyle(.iconOnly)
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(Palette.onAccent)
+            .frame(width: 36, height: 36)
+            .background(Palette.accent, in: .circle)
+        }
+        .transition(Motion.handOff)
       }
     }
     .frame(minHeight: 40)

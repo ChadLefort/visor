@@ -269,59 +269,6 @@ struct NoteMessage: View {
   }
 }
 
-struct ToolBatchView: View {
-  @Environment(TranscriptRowState.self) private var rows
-  let calls: [ToolCall]
-  var onAsk: ((String) -> Void)?
-
-  private var key: String { "batch:\(calls.first?.id ?? "")" }
-
-  var body: some View {
-    let expanded = rows.isOpen(key)
-
-    VStack(alignment: .leading, spacing: 0) {
-      Button {
-        withAnimation(.snappy) { rows.toggle(key) }
-      } label: {
-        HStack(spacing: 10) {
-          if calls.contains(where: \.running) {
-            ProgressView().controlSize(.small).tint(Palette.accent)
-          } else if calls.contains(where: \.failed) {
-            Image(systemName: "xmark").foregroundStyle(Palette.red)
-          } else {
-            Image(systemName: "checkmark").foregroundStyle(Palette.green)
-          }
-
-          Text(calls.contains(where: \.running) ? Timeline.workingSummary(calls) : Timeline.summary(calls))
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(expanded ? Palette.text : Palette.muted)
-            .lineLimit(1)
-
-          Spacer(minLength: 0)
-
-          Image(systemName: expanded ? "chevron.down" : "chevron.right")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Palette.dim)
-        }
-        .padding(.horizontal, expanded ? 14 : 0)
-        .padding(.vertical, 12)
-        .contentShape(.rect)
-      }
-      .buttonStyle(.plain)
-
-      if expanded {
-        ForEach(calls) { call in
-          Divider().overlay(Palette.borderSubtle)
-          ToolCallRow(call: call).onTapGesture { rows.show(call, onAsk: onAsk) }
-        }
-      }
-    }
-    .background(expanded ? Palette.panel : .clear, in: .rect(cornerRadius: 14))
-    .overlay { if expanded { RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle) } }
-    .underAssistant()
-  }
-}
-
 struct ToolCallRow: View {
   let call: ToolCall
 
