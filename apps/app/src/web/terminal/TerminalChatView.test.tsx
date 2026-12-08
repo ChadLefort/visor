@@ -197,7 +197,18 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   fireEvent.click(toggle);
 
   await waitFor(() => expect(latestStream()?.url).toBe('/api/terminals/home/chat/events'));
-  expect(screen.getByText('Waiting for Claude Code...')).toBeTruthy();
+
+  const loading = screen.getByRole('status', { name: 'Waiting for Claude Code...' });
+
+  const loadingSides = [...loading.querySelectorAll('[data-skeleton-role]')].map((node) =>
+    node.getAttribute('data-skeleton-role'),
+  );
+
+  expect(loading.hasAttribute('data-messages-skeleton')).toBe(true);
+  expect(loadingSides.length).toBeGreaterThanOrEqual(8);
+  expect(loadingSides.every((side, index) => index === 0 || side !== loadingSides[index - 1])).toBe(
+    true,
+  );
 
   act(() => {
     latestStream()?.pushSnapshot(

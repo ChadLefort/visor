@@ -89,7 +89,9 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
               {errorText(snapshot.error)}
             </ErrorNotice>
           )}
-          {!data && !snapshot.error && <ConversationSkeleton label="Opening the side chat" chat />}
+          {!data && !snapshot.error && (
+            <ConversationSkeleton label="Opening the side chat" chat details={false} />
+          )}
           {data && (
             <ArtifactsProvider ticketKey={chatKey} artifacts={data.artifacts ?? []}>
               <ClaudeArtifactsProvider artifacts={data.claudeArtifacts ?? []}>

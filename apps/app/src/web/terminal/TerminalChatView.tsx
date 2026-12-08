@@ -29,6 +29,7 @@ import type { FC, ReactNode, RefObject, SyntheticEvent } from 'react';
 import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
 import type { SlashCommand } from '~/web/conversation/composer/slash-commands';
+import { MessagesSkeleton } from '~/web/conversation/ConversationSkeleton';
 import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScopedFileMentions';
 import { MessageItem } from '~/web/conversation/messages/MessageItem';
 import { TimelineItems } from '~/web/conversation/TimelineItems';
@@ -356,11 +357,9 @@ const ChatEmptyState: FC<ChatEmptyStateProps> = ({
       ? hasCandidates
         ? `New ${name} session. Send a message below, or pick an existing session.`
         : `New ${name} session. Send a message below to start.`
-      : !state
-        ? `Waiting for ${name}...`
-        : readOnly
-          ? 'No messages yet.'
-          : `Send a message to ${name}.`;
+      : readOnly
+        ? 'No messages yet.'
+        : `Send a message to ${name}.`;
 
   return (
     <div className="terminal-chat-empty" role="status">
@@ -439,6 +438,8 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
               />
             </div>
           </ClaudeArtifactsProvider>
+        ) : !snapshot && !error ? (
+          <MessagesSkeleton label={`Waiting for ${name}...`} />
         ) : (
           <ChatEmptyState
             mark={mark}

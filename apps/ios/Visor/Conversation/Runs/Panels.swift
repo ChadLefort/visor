@@ -503,7 +503,10 @@ struct SideChatSheet: View {
           ContentUnavailableView(
             "Couldn't start the side chat", systemImage: "exclamationmark.triangle", description: Text(failed))
         } else {
-          MascotLoading(caption: "Starting the side chat")
+          TranscriptGhost(label: "Loading the side chat")
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
       }
       .screenBackground()

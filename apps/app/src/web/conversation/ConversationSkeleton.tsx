@@ -1,4 +1,5 @@
 import { useParams } from '@tanstack/react-router';
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import { isTicketKey } from '@visor/shared/tasks/local-tasks';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { Bone, Lines, skeleton, wave } from '@visor/ui/feedback/Skeleton';
@@ -34,23 +35,48 @@ import '~/web/runs/assets/stage-activity.css';
 import '~/web/runs/assets/toolbar.css';
 import '~/web/shared/assets/stage.css';
 
-const MESSAGES = [
-  { role: 'user', lines: 1 },
-  { role: 'assistant', lines: 4 },
-  { role: 'user', lines: 2 },
-  { role: 'assistant', lines: 3 },
-] as const;
+type MessageRow =
+  | { id: string; kind: 'message'; role: 'user'; lines: number; bubbleWidth: number }
+  | { id: string; kind: 'message'; role: 'assistant'; lines: number; picture?: boolean }
+  | { id: string; kind: 'tool'; width: string };
+
+const MESSAGES: readonly MessageRow[] = [
+  { id: 'u1', kind: 'message', role: 'user', lines: 1, bubbleWidth: 260 },
+  { id: 't1', kind: 'tool', width: '42%' },
+  { id: 'a1', kind: 'message', role: 'assistant', lines: 3 },
+  { id: 'u2', kind: 'message', role: 'user', lines: 2, bubbleWidth: 340 },
+  { id: 'a2', kind: 'message', role: 'assistant', lines: 2, picture: true },
+  { id: 'u3', kind: 'message', role: 'user', lines: 1, bubbleWidth: 220 },
+  { id: 'a3', kind: 'message', role: 'assistant', lines: 4 },
+  { id: 't2', kind: 'tool', width: '34%' },
+  { id: 'u4', kind: 'message', role: 'user', lines: 2, bubbleWidth: 310 },
+  { id: 'a4', kind: 'message', role: 'assistant', lines: 3 },
+  { id: 'u5', kind: 'message', role: 'user', lines: 1, bubbleWidth: 240 },
+  { id: 'a5', kind: 'message', role: 'assistant', lines: 3, picture: true },
+];
+
+type MessageSkeletonProps = {
+  role: 'user' | 'assistant';
+  lines: number;
+  index: number;
+  bubbleWidth?: number;
+  picture?: boolean;
+};
 
 export const MessageSkeleton = ({
   role,
   lines,
   index,
-}: {
-  role: string;
-  lines: number;
-  index: number;
-}) => (
-  <div className={`message message-${role}`} style={wave(index)}>
+  bubbleWidth,
+  picture,
+}: MessageSkeletonProps) => (
+  <div
+    className={`message message-${role}`}
+    data-skeleton-role={role}
+    style={
+      bubbleWidth ? cssVars({ '--i': index, '--skeleton-bubble': `${bubbleWidth}px` }) : wave(index)
+    }
+  >
     <span className="message-avatar">
       <Bone width="100%" height="100%" className="bone-icon" />
     </span>
@@ -62,8 +88,16 @@ export const MessageSkeleton = ({
       </div>
       <div className="message-text">
         <Lines count={lines} offset={index * 3} />
+        {picture && <Bone className="bone-box message-skeleton-picture" />}
       </div>
     </div>
+  </div>
+);
+
+const ToolRowSkeleton = ({ width, index }: { width: string; index: number }) => (
+  <div className="skeleton-tool-row" data-skeleton-tool style={wave(index)}>
+    <Bone width={16} height={16} className="bone-icon" />
+    <Bone width={width} />
   </div>
 );
 
@@ -72,21 +106,32 @@ export const MessagesSkeleton = ({ label }: { label?: string }) => {
 
   return (
     <div
-      className="timeline-content"
+      className="timeline-content messages-skeleton"
       {...(label ? skeleton(label) : {})}
       data-timeline-content
+      data-messages-skeleton
       data-message-sides={sides ? '' : undefined}
     >
-      {MESSAGES.map((message, index) => (
-        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Static skeleton rows.
-        <MessageSkeleton key={index} {...message} index={index} />
-      ))}
+      {MESSAGES.map((row, index) =>
+        row.kind === 'tool' ? (
+          <ToolRowSkeleton key={row.id} width={row.width} index={index} />
+        ) : (
+          <MessageSkeleton
+            key={row.id}
+            role={row.role}
+            lines={row.lines}
+            bubbleWidth={row.role === 'user' ? row.bubbleWidth : undefined}
+            picture={row.role === 'assistant' ? row.picture : undefined}
+            index={index}
+          />
+        ),
+      )}
     </div>
   );
 };
 
 const ComposerSkeleton = () => (
-  <div className="composer-wrap" style={wave(MESSAGES.length)} data-skeleton-compact="">
+  <div className="composer-wrap" style={wave(6)} data-skeleton-compact="">
     <div className="composer" data-composer>
       <div className="composer-skeleton-field">
         <Bone width="34%" />
@@ -265,6 +310,7 @@ type ConversationSkeletonProps = {
   label: string;
   chat?: boolean;
   title?: ReactNode;
+  details?: boolean;
 };
 
 const HeadingSkeleton = ({ title }: Pick<ConversationSkeletonProps, 'title'>) => (
@@ -282,7 +328,12 @@ const HeadingSkeleton = ({ title }: Pick<ConversationSkeletonProps, 'title'>) =>
   </div>
 );
 
-export const ConversationSkeleton = ({ label, chat, title }: ConversationSkeletonProps) => (
+export const ConversationSkeleton = ({
+  label,
+  chat,
+  title,
+  details = true,
+}: ConversationSkeletonProps) => (
   <>
     <section
       className="conversation-panel conversation-skeleton"
@@ -301,16 +352,18 @@ export const ConversationSkeleton = ({ label, chat, title }: ConversationSkeleto
         <ComposerSkeleton />
       </div>
     </section>
-    <div className="desktop-run-details">
-      <div className="run-panel">
-        <div className="panel-tabs">
-          <Bone width={56} />
-        </div>
-        <div className="run-panel-body">
-          <EvidenceSkeleton chat={chat} />
+    {details && (
+      <div className="desktop-run-details">
+        <div className="run-panel">
+          <div className="panel-tabs">
+            <Bone width={56} />
+          </div>
+          <div className="run-panel-body">
+            <EvidenceSkeleton chat={chat} />
+          </div>
         </div>
       </div>
-    </div>
+    )}
   </>
 );
 

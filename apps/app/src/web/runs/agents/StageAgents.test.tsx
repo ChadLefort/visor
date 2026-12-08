@@ -81,3 +81,26 @@ test('finished non-council subagents offer a resume composer, while finished cou
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.getByText(/This council member has finished/)).toBeDefined();
 });
+
+test('shows a full-page alternating skeleton while the subagent transcript loads', async () => {
+  await renderWebComponent(
+    <AgentSheet ticketKey="PROJ-1" stages={[]} agent={agent} onClose={() => {}} />,
+    {
+      handleRequest: (request) => {
+        if (new URL(request.url).pathname.endsWith(`/agents/${agent.id}`)) {
+          return new Promise<Response>(() => {});
+        }
+      },
+    },
+  );
+
+  const loading = screen.getByRole('status', { name: 'Loading the conversation' });
+
+  const sides = [...loading.querySelectorAll('[data-skeleton-role]')].map((node) =>
+    node.getAttribute('data-skeleton-role'),
+  );
+
+  expect(loading.hasAttribute('data-messages-skeleton')).toBe(true);
+  expect(sides.length).toBeGreaterThanOrEqual(8);
+  expect(sides.every((side, index) => index === 0 || side !== sides[index - 1])).toBe(true);
+});
