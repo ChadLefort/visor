@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser/browser.fixture';
+import { expect, scrollEnd, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { z } from 'zod';
 
@@ -167,4 +167,61 @@ test("a typed message going out doesn't bring the replies back while it goes", a
     'Both, please',
   );
   await expect(card(page)).toHaveCount(0);
+});
+
+const transcript = (page: Page) => page.getByRole('region', { name: 'Conversation messages' });
+
+const fromBottom = (page: Page) =>
+  transcript(page).evaluate(
+    (element) => element.scrollHeight - element.scrollTop - element.clientHeight,
+  );
+
+const jumpToLatest = (page: Page) => page.getByRole('button', { name: 'Jump to latest' });
+
+const ANSWERS = [
+  {
+    name: 'a typed message',
+    search: '?long',
+    send: async (page: Page) => {
+      await composer(page).click();
+      await page.keyboard.insertText('Stop here');
+      await page.keyboard.press('Enter');
+    },
+  },
+  {
+    name: 'a suggested reply',
+    search: '?long',
+    send: (page: Page) => reply(page, 'Stop here').click(),
+  },
+  {
+    name: 'an answer to a waiting question',
+    search: '?long&waiting',
+    send: (page: Page) => page.getByRole('option', { name: /Stop here/ }).click(),
+  },
+];
+
+test.describe('read back through a long chat at 1280px', () => {
+  test.use({ viewport: { width: 1280, height: 700 } });
+
+  for (const { name, search, send } of ANSWERS) {
+    test(`${name} brings the chat back to its latest`, async ({ page, openFixture }) => {
+      await openFixture(new URL('./SuggestedReplies.fixture.tsx', import.meta.url), { search });
+
+      const box = await transcript(page).boundingBox();
+
+      if (!box) throw new Error('The transcript has no box');
+
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+      const scrolled = await scrollEnd(transcript(page));
+
+      await page.mouse.wheel(0, -3000);
+      await scrolled();
+      await expect(jumpToLatest(page)).toBeVisible();
+      await send(page);
+      await expect(transcript(page).getByText('Stop here', { exact: true })).toBeAttached();
+      await expect.poll(() => fromBottom(page)).toBeLessThan(2);
+      await expect(jumpToLatest(page)).toHaveCount(0);
+    });
+  }
 });

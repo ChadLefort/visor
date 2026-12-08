@@ -149,6 +149,7 @@ let release = () => {};
 declare global {
   interface Window {
     replyStreams: (partial: string) => void;
+    replyTextEnds: (partial: string) => void;
     replyLands: (text: string) => void;
   }
 }
@@ -178,6 +179,11 @@ Object.assign(window, {
       snapshotKey('a'),
       (current) =>
         current && { ...current, ticket: { ...current.ticket, status: 'running' }, partial },
+    ),
+  replyTextEnds: (partial: string) =>
+    void client.setQueryData<ConversationSnapshot>(
+      snapshotKey('a'),
+      (current) => current && { ...current, partial, partialEnded: true },
     ),
   replyLands: (text: string) =>
     void client.setQueryData<ConversationSnapshot>(

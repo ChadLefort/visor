@@ -10,6 +10,9 @@ const lastReply = (page: Page) => page.locator('main .message-assistant .markdow
 const streams = (page: Page, text: string) =>
   page.evaluate(`window.replyStreams(${JSON.stringify(text)})`);
 
+const textEnds = (page: Page, text: string) =>
+  page.evaluate(`window.replyTextEnds(${JSON.stringify(text)})`);
+
 const lands = (page: Page, text: string) =>
   page.evaluate(`window.replyLands(${JSON.stringify(text)})`);
 
@@ -270,5 +273,21 @@ test.describe('the cursor', () => {
     await expect(page.locator('main .message-partial')).toHaveCount(0);
     await expect(page.locator('main .stream-cursor')).toHaveCount(0);
     await expect(lastReply(page)).toHaveText(WHOLE.trimEnd());
+  });
+
+  test('blinks and goes once the text is whole, while a tool call still streams after it', async ({
+    page,
+  }) => {
+    await streams(page, FIRST);
+    await expect(partial(page)).toHaveText(FIRST);
+    await textEnds(page, FIRST);
+    await expect(page.locator('main [data-cursor-end] .stream-cursor')).toHaveCount(1);
+    expect((await cursorLook(page)).animations).toEqual(['typed-caret']);
+    await expect(page.locator('main .stream-cursor')).toHaveCount(0);
+    await expect(partial(page)).toHaveText(FIRST);
+    await lands(page, FIRST);
+    await expect(page.locator('main .message-partial')).toHaveCount(0);
+    await expect(page.locator('main .stream-cursor')).toHaveCount(0);
+    await expect(lastReply(page)).toHaveText(FIRST);
   });
 });

@@ -10,7 +10,7 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 import type { Question } from './presentation';
 import { QuestionForm } from './QuestionForm';
 
-const useAnswer = (ticketKey: string) => {
+const useAnswer = (ticketKey: string, onSent?: () => void) => {
   // One id per question, so a retried answer is delivered once.
   const [requestId] = useState(() => crypto.randomUUID());
   const client = useQueryClient();
@@ -26,6 +26,7 @@ const useAnswer = (ticketKey: string) => {
           json: { content, requestId, images: [] },
         }),
       ),
+    onSuccess: onSent,
     onSettled: () => {
       void refreshDashboard(client, { conversation: ticketKey, streamed: true });
     },
@@ -44,12 +45,14 @@ export const QuestionPrompt = ({
   ticketKey,
   question,
   children,
+  onSent,
 }: {
   ticketKey: string;
   question: Question;
   children?: ReactNode;
+  onSent?: () => void;
 }) => {
-  const { error, disabled, send } = useAnswer(ticketKey);
+  const { error, disabled, send } = useAnswer(ticketKey, onSent);
 
   return (
     <QuestionForm

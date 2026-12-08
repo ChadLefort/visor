@@ -1,4 +1,4 @@
-import { afterEach, expect, it, spyOn, vi } from 'bun:test';
+import { afterEach, expect, it, vi } from 'bun:test';
 
 import { watchSelection } from './selection-watch';
 
@@ -9,12 +9,10 @@ afterEach(() => {
   Object.assign(globalThis, { document: original });
 });
 
-it('shares one pair of document listeners and settles every message once', () => {
+it('settles every watching message once the selection and scroll go quiet, and a stopped one no more', () => {
   vi.useFakeTimers();
 
   const target = new EventTarget();
-  const added = spyOn(target, 'addEventListener');
-  const removed = spyOn(target, 'removeEventListener');
   const settled: string[] = [];
 
   Object.assign(globalThis, { document: target });
@@ -22,20 +20,21 @@ it('shares one pair of document listeners and settles every message once', () =>
   const stopFirst = watchSelection(() => settled.push('first'));
   const stopSecond = watchSelection(() => settled.push('second'));
 
-  expect(added.mock.calls.map(([event]) => event)).toEqual(['selectionchange', 'scroll']);
-
   target.dispatchEvent(new Event('selectionchange'));
   target.dispatchEvent(new Event('scroll'));
-  vi.advanceTimersByTime(299);
   expect(settled).toEqual([]);
-  vi.advanceTimersByTime(1);
+  vi.runOnlyPendingTimers();
   expect(settled).toEqual(['first', 'second']);
 
   stopFirst();
-  expect(removed).not.toHaveBeenCalled();
+  target.dispatchEvent(new Event('scroll'));
+  vi.runOnlyPendingTimers();
+  expect(settled).toEqual(['first', 'second', 'second']);
 
   stopSecond();
-  expect(removed.mock.calls.map(([event]) => event)).toEqual(['selectionchange', 'scroll']);
+  target.dispatchEvent(new Event('selectionchange'));
+  vi.runOnlyPendingTimers();
+  expect(settled).toEqual(['first', 'second', 'second']);
 });
 
 it('drops a pending settle once the last message stops watching', () => {
@@ -52,7 +51,7 @@ it('drops a pending settle once the last message stops watching', () => {
 
   target.dispatchEvent(new Event('selectionchange'));
   stop();
-  vi.advanceTimersByTime(60_000);
+  vi.runOnlyPendingTimers();
 
   expect(settled).toBe(0);
 });

@@ -14,17 +14,21 @@ const CURSOR_END_MS = 1200;
 type LiveReplyMessageProps = {
   text: string;
   live?: LiveReply;
+  ended?: boolean;
   children?: React.ReactNode;
 };
 
 type RevealingReplyProps = {
   text: string;
   fresh: boolean;
+  ended: boolean;
   children?: React.ReactNode;
 };
 
 const useCursorEnd = (done: boolean, drawn: boolean) => {
   const [gone, setGone] = useState(false);
+
+  if (gone && !done) setGone(false);
 
   useEffect(() => {
     if (!done || !drawn || gone) return;
@@ -37,18 +41,17 @@ const useCursorEnd = (done: boolean, drawn: boolean) => {
   return gone;
 };
 
+type PartialReplyProps = {
+  shown: string;
+  cursor: boolean;
+  done: boolean;
+  run: React.ContextType<typeof StreamRun>;
+};
+
 // The head keeps its text as the reply grows, so only the tail renders again.
-const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, children }) => {
-  const ended = Boolean(children);
-  const { shown, still, run } = useRevealedText(text, fresh, ended);
-  const drawn = !still;
-  const done = ended && shown.length === text.length;
-  const gone = useCursorEnd(done, drawn);
-
-  if (done && (gone || !drawn)) return children;
-
+const PartialReply: React.FC<PartialReplyProps> = ({ shown, cursor, done, run }) => {
   const { head, tail } = splitStreaming(shown);
-  const marked = drawn ? withCursor(tail) : tail;
+  const marked = cursor ? withCursor(tail) : tail;
 
   return (
     <div className="message message-assistant message-partial">
@@ -67,7 +70,7 @@ const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, children }
             <StreamRun value={run}>
               {tail && <MarkdownBlocks text={marked ?? tail} streaming />}
             </StreamRun>
-            {drawn && marked === undefined && <StreamCursor />}
+            {cursor && marked === undefined && <StreamCursor />}
           </div>
         </div>
       </div>
@@ -75,9 +78,25 @@ const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, children }
   );
 };
 
-export const LiveReplyMessage: React.FC<LiveReplyMessageProps> = ({ text, live, children }) =>
+const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, ended, children }) => {
+  const { shown, still, run } = useRevealedText(text, fresh, ended);
+  const drawn = !still;
+  const done = ended && shown.length === text.length;
+  const gone = useCursorEnd(done, drawn);
+
+  if (children && done && (gone || !drawn)) return children;
+
+  return <PartialReply shown={shown} cursor={drawn && !(done && gone)} done={done} run={run} />;
+};
+
+export const LiveReplyMessage: React.FC<LiveReplyMessageProps> = ({
+  text,
+  live,
+  ended = false,
+  children,
+}) =>
   live ? (
-    <RevealingReply text={text} fresh={live.fresh}>
+    <RevealingReply text={text} fresh={live.fresh} ended={ended || Boolean(children)}>
       {children}
     </RevealingReply>
   ) : (

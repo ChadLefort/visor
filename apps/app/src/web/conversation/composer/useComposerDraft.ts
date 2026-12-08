@@ -146,7 +146,7 @@ const useComposerWrites = (
   );
 };
 
-export const useComposerDraft = (ticket: Ticket) => {
+export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
   const ticketKey = ticket.key;
   const directory = conversationDirectory(ticket);
   const summary = ticket.summary;
@@ -221,6 +221,8 @@ export const useComposerDraft = (ticket: Ticket) => {
       if (prepared.current?.message.requestId === sentId) prepared.current = undefined;
 
       if (requestId.current === sentId) requestId.current = undefined;
+
+      onSent?.();
     },
     // Here rather than on the call, which a later send, like a voice note, replaces.
     onError: (_error, { draft }) => {

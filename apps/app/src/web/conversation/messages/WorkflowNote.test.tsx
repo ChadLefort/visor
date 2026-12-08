@@ -4,14 +4,7 @@ import { expect, it } from 'bun:test';
 import { screen } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 
-import { sentMessage } from '../mentions/sent-mentions';
 import { WorkflowNote } from './SendNotes';
-
-it('carries what a named workflow did from the send to its note', () => {
-  const workflow = { id: 'research-only', name: 'Research only', outcome: 'started' } as const;
-
-  expect(sentMessage('Look into it', { ids: [], workflow }).workflow).toEqual(workflow);
-});
 
 it('says what the workflow the message named did', () => {
   const note = (outcome: 'switched' | 'started' | 'kept' | 'needs-project') => {

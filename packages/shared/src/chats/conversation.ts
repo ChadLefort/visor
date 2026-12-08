@@ -127,6 +127,7 @@ export const ConversationSnapshotSchema = z.object({
   messages: z.array(MessageSchema),
   earlier: z.optional(z.literal(true)),
   partial: z.string(),
+  partialEnded: z.optional(z.literal(true)),
   partialThinking: z.optional(z.string()),
   tools: z.array(LiveToolSchema),
   permission: z.optional(PermissionRequestSchema),

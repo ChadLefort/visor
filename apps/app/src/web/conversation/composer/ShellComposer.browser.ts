@@ -90,7 +90,6 @@ test.describe('at 1024px', () => {
     await enterShell(page);
     await page.keyboard.insertText('!');
     await expect(badge(page)).toHaveText('bash, not shared');
-    // Its name as a screen reader or voice control has it.
     await expect(badge(page)).toHaveAccessibleName(/^bash, not shared/);
     await expect(content(page)).toHaveText('');
     await page.keyboard.insertText('printf private');

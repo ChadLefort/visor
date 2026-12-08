@@ -29,7 +29,6 @@ it('extracts bounded leading YAML metadata without treating it as Markdown', () 
   expect(activity.text).toBe('# Jira\n\nUse the documented CLI.');
   expect(activity.skill?.name).toBe('jira');
 
-  // Folded, the heading still names the skill.
   expect(
     toolPresentation(
       'read',

@@ -10,6 +10,7 @@ import {
   MemoryStorage,
   UserEntry,
 } from '@earendil-works/pi-durable';
+import type { LiveState } from '@earendil-works/pi-durable';
 import { sendEntry } from '@visor/shared/composer/send-notes';
 
 import { readClaudeArtifacts, recordClaudeArtifact } from '~/server/claude-artifacts/documents';
@@ -204,6 +205,45 @@ it('shows thinking only to a reader that asks for it, never a redacted block', a
       { text: 'They pass.', thinking: undefined },
     ]);
     expect(shown.partialThinking).toBe('Now the docs.');
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+  }
+});
+
+type GenerationMessage = NonNullable<NonNullable<LiveState['generation']>['message']>;
+
+it("says a streaming reply's text has ended once a tool call follows it", async () => {
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry: createRegistry() },
+    BACKGROUND_CONTEXT,
+  );
+
+  try {
+    const conversation = await harness.root(BACKGROUND_CONTEXT);
+    const { id } = conversation;
+
+    const streaming = async (content: GenerationMessage['content']) => {
+      await conversation.commit(async (tx) => {
+        (await tx.doc(LiveDoc, id)).generation = {
+          attempt: 1,
+          message: { ...thinkingReply, content },
+        };
+      }, BACKGROUND_CONTEXT);
+
+      return conversation.commit((tx) => readTranscript(tx, id), BACKGROUND_CONTEXT);
+    };
+
+    const text = { type: 'text' as const, text: 'Writing the test.' };
+    const call = { type: 'toolCall' as const, id: 'call-1', name: 'write', arguments: {} };
+
+    expect(await streaming([text])).not.toHaveProperty('partialEnded');
+    expect(await streaming([text, call])).toMatchObject({
+      partial: 'Writing the test.',
+      partialEnded: true,
+    });
+    expect(await streaming([call])).toMatchObject({ partial: '' });
+    expect(await streaming([call])).not.toHaveProperty('partialEnded');
   } finally {
     await harness.close(BACKGROUND_CONTEXT);
   }

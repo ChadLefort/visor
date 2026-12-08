@@ -495,7 +495,11 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
                   // The same elements as the message it becomes, so the reveal carries on through it.
                   node: (
                     <div>
-                      <LiveReplyMessage text={partial} live={replies.partial} />
+                      <LiveReplyMessage
+                        text={partial}
+                        live={replies.partial}
+                        ended={snapshot.partialEnded}
+                      />
                     </div>
                   ),
                 },
@@ -582,14 +586,16 @@ const AgentPrompt = ({
   question,
   permission,
   children,
+  onSent,
 }: {
   ticketKey: string;
   question: ReturnType<typeof openQuestion>;
   permission: PermissionRequest | undefined;
   children: ReactNode;
+  onSent: () => void;
 }) =>
   question ? (
-    <QuestionPrompt key={question.id} ticketKey={ticketKey} question={question}>
+    <QuestionPrompt key={question.id} ticketKey={ticketKey} question={question} onSent={onSent}>
       {children}
     </QuestionPrompt>
   ) : (
@@ -623,7 +629,7 @@ const ConversationBottom = ({
   const statusline = <RunStatusline ticket={ticket} agent={snapshot.agent} />;
   // Hoisted above PendingMessages so send-now and cancel still toast failures if the list unmounts mid-race.
   const pendingAction = useTicketAction(ticket.key, { toastFailures: true });
-  const draft = useComposerDraft(ticket);
+  const draft = useComposerDraft(ticket, onJumpToLatest);
   const withdraw = useWithdrawMessage(ticket.key, draft.restore);
   const directory = conversationDirectory(ticket);
   const review = reviewFiles(ticket.key, useDirectoryComments(directory));
@@ -666,7 +672,12 @@ const ConversationBottom = ({
         asking={Boolean(question)}
         draft={draft}
       />
-      <AgentPrompt ticketKey={ticket.key} question={question} permission={permission}>
+      <AgentPrompt
+        ticketKey={ticket.key}
+        question={question}
+        permission={permission}
+        onSent={onJumpToLatest}
+      >
         {statusline}
       </AgentPrompt>
       {/* Hidden rather than unmounted while Visor asks, so the draft and its attachments stay. */}

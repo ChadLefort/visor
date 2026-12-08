@@ -23,6 +23,7 @@ import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import { activitySnapshot } from './activity-data.fixture';
@@ -39,7 +40,7 @@ export const seedSuggestedReplies = (client: QueryClient) => {
   });
 };
 
-const offer = (id: string, replies: string[], question?: string): Message => ({
+const offer = (id: string, replies: string[], question?: string, waiting = false): Message => ({
   id,
   role: 'tool',
   text: 'Shown under your answer.',
@@ -48,15 +49,30 @@ const offer = (id: string, replies: string[], question?: string): Message => ({
   toolPhase: 'result',
   toolArguments: JSON.stringify({
     question,
-    waiting: false,
+    waiting,
     options: replies.map((label) => ({ label })),
   }),
 });
 
-const initial = (withoutQuestion: boolean): ConversationSnapshot => ({
+type FixtureProps = {
+  withoutQuestion?: boolean;
+  kept?: boolean;
+  long?: boolean;
+  waiting?: boolean;
+};
+
+const earlier = (long = false): Message[] =>
+  Array.from({ length: long ? 40 : 0 }, (_, index) => ({
+    id: `earlier-${index}`,
+    role: index % 2 ? 'assistant' : 'user',
+    text: `Earlier message ${index + 1}`,
+  }));
+
+const initial = ({ withoutQuestion, long, waiting }: FixtureProps): ConversationSnapshot => ({
   ...base,
   ticket: { ...base.ticket, kind: 'chat', status: 'waiting' },
   messages: [
+    ...earlier(long),
     { id: 'ask', role: 'user', text: 'The login redirect is broken.' },
     { id: 'plan', role: 'assistant', text: 'I can patch the fallback or rewrite the redirect.' },
     offer('first-offer', ['Patch the fallback', 'Rewrite the redirect']),
@@ -66,6 +82,7 @@ const initial = (withoutQuestion: boolean): ConversationSnapshot => ({
       'latest-offer',
       ['Add a test first', 'Open the pull request', 'Stop here'],
       withoutQuestion ? undefined : 'Tests or a pull request next?',
+      waiting,
     ),
   ],
 });
@@ -135,13 +152,8 @@ export const suggestedRepliesBackend = (hold = false) => {
   return { sent, handleRequest, release: () => held.shift()?.() };
 };
 
-type FixtureProps = { withoutQuestion?: boolean; kept?: boolean };
-
-export const SuggestedRepliesFixture = ({
-  withoutQuestion = false,
-  kept = false,
-}: FixtureProps) => {
-  const [snapshot, setSnapshot] = useState(() => (kept ? keptTurn() : initial(withoutQuestion)));
+export const SuggestedRepliesFixture = ({ kept = false, ...variant }: FixtureProps) => {
+  const [snapshot, setSnapshot] = useState(() => (kept ? keptTurn() : initial(variant)));
 
   useVimNavigation();
 
@@ -165,26 +177,34 @@ export const SuggestedRepliesFixture = ({
   }, []);
 
   return (
-    <main id="main-content" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
-      {snapshot.ticket.status === 'running' && (
-        <button
-          type="button"
-          onClick={() =>
-            setSnapshot((current) => ({
-              ...current,
-              ticket: { ...current.ticket, status: 'waiting' },
-              messages: [
-                ...current.messages,
-                { id: 'kept-answer', role: 'assistant', text: keptOffer.answer },
-              ],
-            }))
-          }
-        >
-          Finish the turn
-        </button>
-      )}
-      <Conversation snapshot={snapshot} />
-    </main>
+    <div className="app-shell" data-app-shell>
+      <div className="workspace-main" ref={holdWorkspaceMain}>
+        <main id="main-content" className="main-content">
+          {snapshot.ticket.status === 'running' && (
+            <button
+              type="button"
+              onClick={() =>
+                setSnapshot((current) => ({
+                  ...current,
+                  ticket: { ...current.ticket, status: 'waiting' },
+                  messages: [
+                    ...current.messages,
+                    { id: 'kept-answer', role: 'assistant', text: keptOffer.answer },
+                  ],
+                }))
+              }
+            >
+              Finish the turn
+            </button>
+          )}
+          <section className="active-run">
+            <div className="run-workspace" data-details="hidden">
+              <Conversation snapshot={snapshot} />
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
   );
 };
 
@@ -211,7 +231,9 @@ if (root) {
   const router = createRouter({
     routeTree: createRootRoute({
       validateSearch: DashboardSearchSchema,
-      component: SuggestedRepliesFixture,
+      component: () => (
+        <SuggestedRepliesFixture long={search.has('long')} waiting={search.has('waiting')} />
+      ),
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });

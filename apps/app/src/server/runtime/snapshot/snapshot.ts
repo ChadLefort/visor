@@ -90,6 +90,12 @@ export const liveText = (live: Readonly<LiveState>) =>
     .flatMap((block) => (block.type === 'text' ? [block.text] : []))
     .join('') ?? '';
 
+const liveTextEnded = (live: Readonly<LiveState>) => {
+  const last = live.generation?.message?.content.at(-1);
+
+  return last !== undefined && last.type !== 'text';
+};
+
 const liveThinking = (live: Readonly<LiveState>) =>
   live.generation?.message?.content
     .flatMap((block) => (block.type === 'thinking' && !block.redacted ? [block.thinking] : []))
@@ -105,6 +111,7 @@ export const readTranscript = async (
   earlier?: true;
   shells?: Record<string, ShellCommand>;
   partial: string;
+  partialEnded?: true;
   partialThinking?: string;
   tools: LiveTool[];
   permission?: PermissionRequest;
@@ -116,10 +123,12 @@ export const readTranscript = async (
   const turn = running.find((tool) => tool.name === TOOL_NAMES.antigravity);
   const pending = turn ? readTurnPending(turn.details) : undefined;
   const thinking = options.thinking && !turn ? liveThinking(live) : '';
+  const partial = turn ? (turn.output ?? '') : liveText(live);
 
   return {
     ...latest,
-    partial: turn ? (turn.output ?? '') : liveText(live),
+    partial,
+    ...(partial && !turn && liveTextEnded(live) ? { partialEnded: true as const } : {}),
     ...(thinking ? { partialThinking: thinking } : {}),
     tools: running.flatMap((tool) =>
       tool === turn
