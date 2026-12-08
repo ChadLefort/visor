@@ -1,10 +1,11 @@
-import { afterAll, afterEach, beforeAll } from 'bun:test';
+import { afterEach } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
+import { setGitIdentity } from '~/server/git/repo.fixture';
 import { openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -13,24 +14,9 @@ import { createDemoResponder } from '../script';
 import { sealedOverrides } from '../sealed';
 import { createDemoRepository } from '../workspace';
 
-// oxlint-disable-next-line visor/comments
-// Tests have no Git identity of their own; the demo's commit takes one from the environment.
-const IDENTITY = {
-  GIT_AUTHOR_NAME: 'Test',
-  GIT_AUTHOR_EMAIL: 'test@example.com',
-  GIT_COMMITTER_NAME: 'Test',
-  GIT_COMMITTER_EMAIL: 'test@example.com',
-};
+setGitIdentity();
 
 const cleanup: (() => Promise<void>)[] = [];
-
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
-
-afterAll(() => {
-  for (const name of Object.keys(IDENTITY)) delete process.env[name];
-});
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();

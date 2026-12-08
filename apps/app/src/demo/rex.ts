@@ -36,9 +36,6 @@ const transcript = (cwd: string) =>
     .map((entry) => JSON.stringify(entry))
     .join('\n');
 
-// oxlint-disable-next-line visor/comments
-// The fixture's first pane runs Claude Code, with no process id, in a directory of the demo's own
-// home, so its chat finds the transcript seeded there the way it finds a real one.
 export const startDemoRex = async (home: string) => {
   const rex = await rexFixture();
   const cwd = join(home, 'test-chamber');

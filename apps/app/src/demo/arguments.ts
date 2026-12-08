@@ -30,6 +30,8 @@ Options:
   --long-chat    Add a chat with 300 turns of tool calls and replies, as the iPhone bench opens.
   --heavy-chat   Add a chat with 60 rounds of photos, screenshots, diffs and tool calls. Ask it
                  to "run the next pass on the chamber board" and it adds more, one by one.
+  --shaped-chats Add two made-up chats told in the shape of long real ones, a study chat of 300
+                 entries and a ticket chat of 1,100 with about 100 pictures, which take a pass too.
   --real-chat DIR
                  Add the chat bun run bench:export-chat wrote to DIR, which takes a pass too.
   --sealed       Start no shell, project tool or Chrome for a request, and keep every directory
@@ -60,6 +62,7 @@ export const demoArguments = (args: string[]) => {
       'no-chrome': { type: 'boolean' },
       'long-chat': { type: 'boolean' },
       'heavy-chat': { type: 'boolean' },
+      'shaped-chats': { type: 'boolean' },
       'real-chat': { type: 'string' },
       sealed: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -91,6 +94,7 @@ export const demoArguments = (args: string[]) => {
     chrome: !values['no-chrome'],
     longChat: Boolean(values['long-chat']),
     heavyChat: Boolean(values['heavy-chat']),
+    shapedChats: Boolean(values['shaped-chats']),
     realChat: values['real-chat'],
     sealed: Boolean(values.sealed),
     port,

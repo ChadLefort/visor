@@ -6,9 +6,6 @@ type Call = [name: string, args: Parameters<typeof fauxToolCall>[1]];
 
 type Step = { say: string; calls: Call[] };
 
-// oxlint-disable-next-line visor/comments
-// "Next pass on the chamber board" gets a turn of tool calls, file changes and pictures, each its own
-// entry, so the iPhone bench can watch a long transcript take them one by one.
 const LIVE_PASS = /next pass on the chamber board/i;
 
 export const livePassDone = (pass: number) => `Live pass ${pass} is done.`;

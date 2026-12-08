@@ -15,7 +15,7 @@ import { createGithubPanel } from '~/server/github/panel';
 import { createJiraWatcher, JiraDoc } from '~/server/jira/jira';
 import { createJiraPanel } from '~/server/jira/panel';
 
-import { demoGh, demoJiraReader, demoJiraRest } from './integrations';
+import { createDemoJira, demoGh } from './integrations';
 import { DEMO_JIRA_BOARD } from './jira-boards';
 import { demoScenarios } from './script';
 
@@ -23,23 +23,23 @@ const TransitionsSchema = z.object({
   transitions: z.array(z.object({ id: z.string(), to: z.object({ name: z.string() }) })),
 });
 
-const move = async (key: string, status: string) => {
+type DemoJira = ReturnType<typeof createDemoJira>;
+
+const move = async ({ rest }: DemoJira, key: string, status: string) => {
   const path = `/issue/${key}/transitions`;
-  const { transitions } = TransitionsSchema.parse(await demoJiraRest.request(path));
+  const { transitions } = TransitionsSchema.parse(await rest.request(path));
   const id = transitions.find(({ to }) => to.name === status)?.id;
 
-  await demoJiraRest.request(path, { method: 'POST', body: { transition: { id } } });
+  await rest.request(path, { method: 'POST', body: { transition: { id } } });
 };
 
 const harnesses: Harness[] = [];
 
 afterEach(async () => {
   for (const harness of harnesses.splice(0)) await harness.close(BACKGROUND_CONTEXT);
-
-  await move('TEST-426', 'To Do');
 });
 
-const watchDemoJira = async () => {
+const watchDemoJira = async ({ reader }: DemoJira) => {
   const admitted: string[] = [];
 
   const watcher = createJiraWatcher(
@@ -47,7 +47,7 @@ const watchDemoJira = async () => {
     async ({ key }) => {
       admitted.push(key);
     },
-    demoJiraReader,
+    reader,
   );
 
   const registry = createRegistry();
@@ -74,26 +74,29 @@ const watchDemoJira = async () => {
 };
 
 it("reads only Chell's tickets in the Sprint board's building lane", async () => {
-  expect((await demoJiraReader(AbortSignal.timeout(1000))).map(({ key }) => key)).toEqual([
+  const { reader } = createDemoJira();
+
+  expect((await reader(new AbortController().signal)).map(({ key }) => key)).toEqual([
     'TEST-415',
     'TEST-436',
   ]);
 });
 
 it("starts one of Chell's tickets moved to In Progress on the next poll", async () => {
-  const { admitted, watch } = await watchDemoJira();
+  const jira = createDemoJira();
+  const { admitted, watch } = await watchDemoJira(jira);
 
   await eventually(async () => (await watch())?.baseline === true);
   expect((await watch())?.error).toBeUndefined();
   expect(admitted).toEqual([]);
 
-  await move('TEST-426', 'In Progress');
+  await move(jira, 'TEST-426', 'In Progress');
   await eventually(async () => (await watch())?.seen.includes('TEST-426') === true);
   expect(admitted).toEqual(['TEST-426']);
 });
 
 it('has the Jira issue for every scripted ticket and the pull request each one opens', async () => {
-  const jira = createJiraPanel(demoJiraRest, async () => DEMO_JIRA_BOARD);
+  const jira = createJiraPanel(createDemoJira().rest, async () => DEMO_JIRA_BOARD);
   const github = createGithubPanel(demoGh);
   const scenarios = demoScenarios('http://site.test');
 

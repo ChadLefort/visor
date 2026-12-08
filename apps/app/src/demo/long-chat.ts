@@ -143,11 +143,6 @@ const turnMessages = (turn: number, at: number): DemoMessage[] => {
   return [...messages, fauxAssistantMessage(reply(turn), { timestamp: at + 5000 })];
 };
 
-// oxlint-disable-next-line visor/comments
-/**
- * A chat whose history is `entries`, stored as they are rather than run through the model so
- * seeding takes a moment.
- */
 export const seedChatHistory = async (
   app: Application,
   chat: { content: string; folder?: string },

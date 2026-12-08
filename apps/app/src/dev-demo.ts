@@ -47,7 +47,9 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 
 try {
   const home = join(root, 'home');
-  const { open, fresh, desktop, linked, jira, longChat, heavyChat, realChat, sealed } = options;
+
+  const { open, fresh, desktop, linked, jira, longChat, heavyChat, shapedChats, realChat, sealed } =
+    options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
   // can take it meanwhile; the origin has to be known before then, for the profile.
@@ -132,6 +134,7 @@ try {
     { createDemoBeszel },
     { createDemoResponder, demoScenarios },
     { createDemoBundledSkills, createDemoSkills },
+    { installDemoAgent },
     { startDemoSite },
     { startDemoSites },
     {
@@ -147,6 +150,7 @@ try {
     { demoMdnsTools },
     { seedLongChat },
     { seedHeavyChat },
+    { seedShapedChats },
     { seedRealChat },
     { sealedOverrides, sealedSettings },
     { CHROME },
@@ -172,6 +176,7 @@ try {
     import('./demo/beszel'),
     import('./demo/script'),
     import('./demo/skills'),
+    import('./demo/agents'),
     import('./demo/site'),
     import('./demo/sites'),
     import('./demo/workspace'),
@@ -181,6 +186,7 @@ try {
     import('./demo/nearby'),
     import('./demo/long-chat'),
     import('./demo/heavy-chat/history'),
+    import('./demo/shaped-chat/seed'),
     import('./demo/real-chat/seed'),
     import('./demo/sealed'),
     import('@visor/testing/browser/chrome'),
@@ -263,6 +269,7 @@ try {
   await createTurretRepository(turrets);
   await createDemoSkills(join(home, '.agents/skills'), fresh);
   await createDemoBundledSkills(join(root, 'bundled-skills'));
+  await installDemoAgent(home);
 
   const origin = `http://127.0.0.1:${PORT}`;
 
@@ -523,6 +530,8 @@ try {
     if (longChat) await seedLongChat(app);
 
     if (heavyChat) await seedHeavyChat(app, repository);
+
+    if (shapedChats) await seedShapedChats(app, repository);
 
     if (realChat) await seedRealChat(app, repository, realChat);
 

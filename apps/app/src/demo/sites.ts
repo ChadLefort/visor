@@ -27,6 +27,8 @@ const measure = () => {
 };
 measure();
 window.addEventListener('resize', measure);
+// iOS WebKit can fire resize before innerWidth takes the new size, which the visual viewport then reports.
+visualViewport.addEventListener('resize', measure);
 window.addEventListener('scroll', () => show('scrolled', String(Math.round(window.scrollY))));
 show('scrolled', '0');
 show('agent', navigator.userAgent);

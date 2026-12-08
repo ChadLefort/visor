@@ -21,6 +21,7 @@
     "bench:report": "bun run --cwd apps/app bench:report",
     "bench:shift": "bun run --cwd apps/app bench:shift",
     "bench:git": "bun run --cwd apps/app bench:git",
+    "bench:chat-shape": "bun run --cwd apps/app bench:chat-shape",
     "bench:export-chat": "bun run --cwd apps/app bench:export-chat",
     "build": "bun run frame:build && bun run --cwd apps/app build && bun run typecheck && bun run cli:build && bun run extension:build",
     "start": "bun run --cwd apps/app start",

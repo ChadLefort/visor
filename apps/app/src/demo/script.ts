@@ -544,9 +544,6 @@ const slowChatSteps: Step[] = [
 // demo's steady token rate. `bun run bench` measures what streaming an answer that size costs.
 const LONG_REPLY = /explain it at length/i;
 
-// oxlint-disable-next-line visor/comments
-// "Explain every chamber" gets one of about 20 KB, which streams for about 12 seconds, so the iPhone
-// bench can flick back through the chat while a reply arrives.
 const LONGER_REPLY = /explain every chamber/i;
 
 const BRIEFING = /morning briefing/i;

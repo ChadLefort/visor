@@ -723,13 +723,16 @@ const ISSUES = [
 
 type DemoIssue = (typeof ISSUES)[number];
 
+type DemoIssues = DemoIssue[];
+
 const isSubtask = ({ key }: DemoIssue) => PARENTS.has(key);
 
-const answer = (item: DemoIssue) => {
-  const parent = ISSUES.find(({ key }) => key === PARENTS.get(item.key));
+const answer = (issues: DemoIssues) => (item: DemoIssue) => {
+  const parent = issues.find(({ key }) => key === PARENTS.get(item.key));
 
-  const subtasks = ISSUES.filter(({ key }) => PARENTS.get(key) === item.key).map(
-    ({ key, fields }) => ({
+  const subtasks = issues
+    .filter(({ key }) => PARENTS.get(key) === item.key)
+    .map(({ key, fields }) => ({
       key,
       fields: {
         summary: fields.summary,
@@ -737,8 +740,7 @@ const answer = (item: DemoIssue) => {
         issuetype: fields.issuetype,
         priority: fields.priority,
       },
-    }),
-  );
+    }));
 
   return {
     ...item,
@@ -769,7 +771,7 @@ const typeFilter = (jql: string) => {
   return () => true;
 };
 
-const boardIssues = (jql: string) => {
+const boardIssues = (issues: DemoIssues, jql: string) => {
   const projects = /project (?:= (\w+)|IN \(([^)]+)\))/.exec(jql);
   const keys = (projects?.[1] ?? projects?.[2] ?? '').split(', ');
 
@@ -784,13 +786,15 @@ const boardIssues = (jql: string) => {
   const typed = typeFilter(jql);
   const assigned = jql.includes('assignee = currentUser()');
 
-  return ISSUES.filter(
-    (item) =>
-      keys.includes(item.key.split('-')[0] ?? '') &&
-      typed(item) &&
-      (!assigned || item.fields.assignee?.accountId === 'demo-chell') &&
-      (!wanted.size || wanted.has(status(item).name) || wanted.has(status(item).id ?? '')),
-  ).map(answer);
+  return issues
+    .filter(
+      (item) =>
+        keys.includes(item.key.split('-')[0] ?? '') &&
+        typed(item) &&
+        (!assigned || item.fields.assignee?.accountId === 'demo-chell') &&
+        (!wanted.size || wanted.has(status(item).name) || wanted.has(status(item).id ?? '')),
+    )
+    .map(answer(issues));
 };
 
 const avatarSvg = (id: Person) => {
@@ -804,22 +808,11 @@ const avatarSvg = (id: Person) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="24" fill="${color}"/><text x="24" y="30" font-family="system-ui" font-size="18" font-weight="600" text-anchor="middle" fill="#1b1f24">${initials}</text></svg>`;
 };
 
-export const demoJiraRest: JiraRest = {
-  site: async () => DEMO_JIRA_SITE,
-  avatar: async (url) => {
-    const id = ownKey(PEOPLE, /\/avatars\/(\w+)\.png$/.exec(url)?.[1] ?? '');
+const DemoSearchSchema = z.object({ issues: z.array(z.unknown()) });
 
-    if (!id) throw new Error('Unknown demo avatar.');
-
-    return {
-      body: new TextEncoder().encode(avatarSvg(id)).buffer,
-      type: 'image/svg+xml',
-    };
-  },
-  attachment: async () => {
-    throw new Error('The demo has no attachments.');
-  },
-  request: async (path, options = {}) => {
+const demoJiraRequest =
+  (issues: DemoIssues): JiraRest['request'] =>
+  async (path, options = {}) => {
     if (options.api === 'agile') return demoBoardRequest(path) ?? {};
 
     if (path === '/status') return demoStatuses();
@@ -839,17 +832,17 @@ export const demoJiraRest: JiraRest = {
       const key = /^key = (\S+)/.exec(jql)?.[1];
       const text = /text ~ "(.+)"/.exec(jql)?.[1]?.toLowerCase();
 
-      if (key) return { issues: ISSUES.filter((item) => item.key === key).map(answer) };
+      if (key) return { issues: issues.filter((item) => item.key === key).map(answer(issues)) };
 
       if (text) {
         return {
-          issues: ISSUES.filter((item) => item.fields.summary.toLowerCase().includes(text)).map(
-            answer,
-          ),
+          issues: issues
+            .filter((item) => item.fields.summary.toLowerCase().includes(text))
+            .map(answer(issues)),
         };
       }
 
-      return { issues: boardIssues(jql) };
+      return { issues: boardIssues(issues, jql) };
     }
 
     if (/^\/issue\/[A-Z]+-\d+\/(comment|assignee)$/.test(path)) return {};
@@ -857,7 +850,7 @@ export const demoJiraRest: JiraRest = {
     const moving = /^\/issue\/([A-Z]+-\d+)\/transitions$/.exec(path)?.[1];
 
     if (moving) {
-      const moved = ISSUES.find((item) => item.key === moving);
+      const moved = issues.find((item) => item.key === moving);
 
       if (options.method !== 'POST') {
         return {
@@ -879,7 +872,7 @@ export const demoJiraRest: JiraRest = {
       return {};
     }
 
-    const described = ISSUES.find((item) => path === `/issue/${item.key}`);
+    const described = issues.find((item) => path === `/issue/${item.key}`);
 
     if (described && options.method === 'PUT') {
       described.fields.description = z
@@ -889,27 +882,50 @@ export const demoJiraRest: JiraRest = {
       return {};
     }
 
-    const found = ISSUES.find((item) => path.startsWith(`/issue/${item.key}?`));
+    const found = issues.find((item) => path.startsWith(`/issue/${item.key}?`));
 
     if (!found && /^\/issue\/[A-Z]+-\d+\?/.test(path)) throw new JiraNotFound(JIRA_READ_FAILED);
 
     if (!found) throw new Error('Unknown demo Jira request.');
 
     // The demo's owner can edit every description, which Jira says through the edit metadata.
-    return { ...answer(found), editmeta: { fields: { description: {} } } };
-  },
+    return { ...answer(issues)(found), editmeta: { fields: { description: {} } } };
+  };
+
+export const createDemoJira = () => {
+  const issues = structuredClone(ISSUES);
+
+  const rest: JiraRest = {
+    site: async () => DEMO_JIRA_SITE,
+    avatar: async (url) => {
+      const id = ownKey(PEOPLE, /\/avatars\/(\w+)\.png$/.exec(url)?.[1] ?? '');
+
+      if (!id) throw new Error('Unknown demo avatar.');
+
+      return {
+        body: new TextEncoder().encode(avatarSvg(id)).buffer,
+        type: 'image/svg+xml',
+      };
+    },
+    attachment: async () => {
+      throw new Error('The demo has no attachments.');
+    },
+    request: demoJiraRequest(issues),
+  };
+
+  const reader: JiraReader = async (signal) => {
+    const jql = jiraInProgressJql(DEMO_JIRA_BOARD);
+
+    if (!jql) return [];
+
+    const found = DemoSearchSchema.parse(
+      await rest.request('/search/jql', { method: 'POST', body: { jql }, signal }),
+    );
+
+    return parseJiraIssues(JSON.stringify(found.issues));
+  };
+
+  return { rest, reader };
 };
 
-const DemoSearchSchema = z.object({ issues: z.array(z.unknown()) });
-
-export const demoJiraReader: JiraReader = async (signal) => {
-  const jql = jiraInProgressJql(DEMO_JIRA_BOARD);
-
-  if (!jql) return [];
-
-  const { issues } = DemoSearchSchema.parse(
-    await demoJiraRest.request('/search/jql', { method: 'POST', body: { jql }, signal }),
-  );
-
-  return parseJiraIssues(JSON.stringify(issues));
-};
+export const { rest: demoJiraRest, reader: demoJiraReader } = createDemoJira();

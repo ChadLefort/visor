@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, expect, it } from 'bun:test';
+import { afterEach, expect, it } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,23 +6,7 @@ import { join } from 'node:path';
 import { CHAMBER_GRID_FIX } from './script';
 import { createDemoRepository } from './workspace';
 
-// Tests have no Git identity of their own; the demo's commit takes one from the environment.
-const IDENTITY = {
-  GIT_AUTHOR_NAME: 'Test',
-  GIT_AUTHOR_EMAIL: 'test@example.com',
-  GIT_COMMITTER_NAME: 'Test',
-  GIT_COMMITTER_EMAIL: 'test@example.com',
-};
-
 let repository = '';
-
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
-
-afterAll(() => {
-  for (const name of Object.keys(IDENTITY)) delete process.env[name];
-});
 
 afterEach(async () => {
   await rm(repository, { recursive: true, force: true });

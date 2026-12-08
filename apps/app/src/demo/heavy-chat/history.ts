@@ -87,8 +87,6 @@ const moduleLines = (round: number) => [
   '',
 ];
 
-// oxlint-disable-next-line visor/comments
-// The edit tool's result carries a unified patch, which the transcript draws as the diff.
 const patch = (round: number) => {
   const path = moduleOf(round - 1);
   const span = ((round - 1) % 3) + 1;
