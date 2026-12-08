@@ -93,6 +93,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     collection.keyboardDismissMode = .onDrag
     collection.selfSizingInvalidation = .enabledIncludingConstraints
     collection.allowsSelection = false
+    collection.accessibilityIdentifier = "transcript"
     collection.delegate = self
     collection.laidOut = { [weak self] in self?.laidOut() }
 
@@ -109,7 +110,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
           .onGeometryChange(for: CGFloat.self) {
             $0.size.height
           } action: { [weak self, weak cell] height in
-            self?.resized(cell, to: height)
+            self?.resized(cell, id, to: height)
           }
       }
       .margins(.all, 0)
@@ -184,8 +185,8 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     }
   }
 
-  private func resized(_ cell: UICollectionViewCell?, to height: CGFloat) {
-    guard let cell, let path = collection.indexPath(for: cell) else { return }
+  private func resized(_ cell: UICollectionViewCell?, _ id: String, to height: CGFloat) {
+    guard let cell, let path = collection.indexPath(for: cell), self.id(at: path.item) == id else { return }
 
     let scale = max(1, collection.traitCollection.displayScale)
 

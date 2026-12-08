@@ -16,6 +16,8 @@ final class TranscriptLayout: UICollectionViewLayout {
   private let spacing: CGFloat = 18
   private let insets = UIEdgeInsets(top: 12, left: 16, bottom: 31, right: 16)
   private var heights: [Key: CGFloat] = [:]
+  private var estimates: [Key: CGFloat] = [:]
+  private var replaced: [Int: CGFloat] = [:]
   private var measured: (total: CGFloat, count: Int) = (0, 0)
   private var frames: [CGRect] = []
   private var contentHeight: CGFloat = 0
@@ -57,14 +59,13 @@ final class TranscriptLayout: UICollectionViewLayout {
 
     let count = collectionView.map { $0.numberOfSections > 0 ? $0.numberOfItems(inSection: 0) : 0 } ?? 0
     let width = rowWidth
-    let fallback = estimate
     var y = insets.top
     var drawn = false
 
     frames.removeAll(keepingCapacity: true)
 
     for index in 0..<count {
-      let height = key(index).flatMap { heights[$0] } ?? fallback
+      let height = key(index).map(height) ?? estimate
 
       if height > 0 && drawn { y += spacing }
 
@@ -77,6 +78,19 @@ final class TranscriptLayout: UICollectionViewLayout {
     }
 
     contentHeight = count == 0 ? 0 : y + insets.bottom
+  }
+
+  // oxlint-disable-next-line visor/comments
+  // A row keeps the estimate it was first given until it is measured: estimates that followed the running average
+  // moved every unmeasured row above the screen, and so the screen, each time a row came on.
+  private func height(_ key: Key) -> CGFloat {
+    if let height = heights[key] ?? estimates[key] { return height }
+
+    let height = estimate
+
+    estimates[key] = height
+
+    return height
   }
 
   override var collectionViewContentSize: CGSize {
@@ -129,6 +143,7 @@ final class TranscriptLayout: UICollectionViewLayout {
     guard let key = key(index), let frame = frame(index) else { return false }
 
     let height = preferred.size.height
+    let old = heights[key] ?? frame.height
 
     if heights[key] == nil {
       measured.total += height
@@ -137,7 +152,11 @@ final class TranscriptLayout: UICollectionViewLayout {
 
     heights[key] = height
 
-    return abs(height - frame.height) > 0.25
+    guard abs(height - old) > 0.25 else { return false }
+
+    replaced[index] = old
+
+    return true
   }
 
   override func invalidationContext(
@@ -145,10 +164,12 @@ final class TranscriptLayout: UICollectionViewLayout {
     withOriginalAttributes original: UICollectionViewLayoutAttributes
   ) -> UICollectionViewLayoutInvalidationContext {
     let context = super.invalidationContext(forPreferredLayoutAttributes: preferred, withOriginalAttributes: original)
+    let index = preferred.indexPath.item
+    let replacing = replaced.removeValue(forKey: index)
 
-    guard let frame = frame(preferred.indexPath.item), owner?.keepsInPlace(frame) == true else { return context }
+    guard let frame = frame(index), owner?.keepsInPlace(frame) == true else { return context }
 
-    let old = frame.height
+    let old = replacing ?? frame.height
     let new = preferred.size.height
     let gap: CGFloat = (old > 0) == (new > 0) ? 0 : new > 0 ? spacing : -spacing
 
