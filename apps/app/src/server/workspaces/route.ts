@@ -1,4 +1,5 @@
 import { RepositoryInputSchema } from '@visor/shared/chats/conversation';
+import { wantsImageRefs } from '@visor/shared/images/attachments';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { PhoneInputSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/types';
 import { Hono } from 'hono';
@@ -16,6 +17,7 @@ export const createWorkspaceRoutes = (app: Application['workspaces']) =>
         await app.setWorkspaceRuntime(
           c.req.param('key'),
           c.req.valid('json').workspaceRuntime ?? 'host',
+          wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
         ),
       ),
     )
@@ -26,11 +28,23 @@ export const createWorkspaceRoutes = (app: Application['workspaces']) =>
       stillSignedIn('Sign in to open a client on your phone.'),
       async (c) =>
         c.json(
-          await app.phone(c.req.valid('param').key, c.req.valid('json').service, c.req.raw.signal),
+          await app.phone(
+            c.req.valid('param').key,
+            c.req.valid('json').service,
+            c.req.raw.signal,
+            wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
+          ),
         ),
     )
     .post(
       `${TICKET}/repository`,
       jsonBody(RepositoryInputSchema, { message: 'Choose a repository.' }),
-      async (c) => c.json(await app.setRepository(c.req.param('key'), c.req.valid('json'))),
+      async (c) =>
+        c.json(
+          await app.setRepository(
+            c.req.param('key'),
+            c.req.valid('json'),
+            wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
+          ),
+        ),
     );

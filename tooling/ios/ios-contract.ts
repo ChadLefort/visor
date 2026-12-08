@@ -106,7 +106,12 @@ import { PULL_REVIEWS } from '@visor/shared/github/github-stage';
 import { PULL_FILTERS } from '@visor/shared/github/pull-lists';
 import { GITHUB_MERGE_METHOD_LABELS } from '@visor/shared/github/pull-merge';
 import { GREETINGS } from '@visor/shared/home/greeting';
-import { MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
+import {
+  IMAGE_REFS_HEADER,
+  IMAGE_REFS_VALUE,
+  MAX_IMAGE_LENGTH,
+  MAX_IMAGES,
+} from '@visor/shared/images/attachments';
 import { GITHUB_IMAGE_PATHS, MAX_GITHUB_IMAGE_URL } from '@visor/shared/images/github-images';
 import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
@@ -593,6 +598,7 @@ export const iosContract = () =>
       instanceIcons: INSTANCE_ICONS,
       notifications: notificationsContract(),
       savedImage: pattern(SAVED_IMAGE),
+      imageRefs: { header: IMAGE_REFS_HEADER, value: IMAGE_REFS_VALUE },
       artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
       ...errorReportsContract(),
     },

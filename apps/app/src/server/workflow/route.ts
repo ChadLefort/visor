@@ -13,7 +13,11 @@ import {
 import { HandOffRetrySchema } from '@visor/shared/chats/hand-offs';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import { agentMentionNote } from '@visor/shared/composer/send-notes';
-import { MAX_IMAGE_BODY_BYTES, wantsImageRefs } from '@visor/shared/images/attachments';
+import {
+  IMAGE_REFS_HEADER,
+  MAX_IMAGE_BODY_BYTES,
+  wantsImageRefs,
+} from '@visor/shared/images/attachments';
 import { ShellCommandInputSchema } from '@visor/shared/terminal/shell-command';
 import { DiffScopeSchema } from '@visor/shared/types';
 import type { DiffScope } from '@visor/shared/types';
@@ -47,6 +51,7 @@ type TicketEvents = (request: Request, key: string, conversationId: Conversation
 
 const ARTIFACT = `${TICKET}/artifacts/:name` as const;
 const AGENT = `${TICKET}/agents/:id` as const;
+const AGENT_IMAGE = `${AGENT}/images/:entryId/:index` as const;
 const IMAGE = `${TICKET}/images/:entryId/:index` as const;
 
 const artifact = paramOf(
@@ -58,6 +63,15 @@ const agent = paramOf(z.object({ key: z.string(), id: z.string().regex(/^\d{1,20
 const imageParam = paramOf(
   z.object({
     key: z.string(),
+    entryId: z.string().regex(/^\d{1,15}$/),
+    index: z.string().regex(/^\d{1,6}$/),
+  }),
+);
+
+const agentImageParam = paramOf(
+  z.object({
+    key: z.string(),
+    id: z.string().regex(/^\d{1,20}$/),
     entryId: z.string().regex(/^\d{1,15}$/),
     index: z.string().regex(/^\d{1,6}$/),
   }),
@@ -139,11 +153,25 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
       );
     })
     // Polled while an agent runs, so an unchanged transcript answers 304 to the tag the page has.
-    .get(AGENT, agent, etag({ weak: true }), async (c) =>
-      c.json(
-        await app.conversations.agentTranscript(c.req.valid('param').key, c.req.valid('param').id),
-      ),
-    )
+    .get(AGENT, agent, etag({ weak: true }), async (c) => {
+      c.header('Vary', IMAGE_REFS_HEADER);
+
+      return c.json(
+        await app.conversations.agentTranscript(
+          c.req.valid('param').key,
+          c.req.valid('param').id,
+          wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
+        ),
+      );
+    })
+    .get(AGENT_IMAGE, agentImageParam, async (c) => {
+      const { key, id, entryId, index } = c.req.valid('param');
+
+      return (
+        (await app.conversations.agentImage(key, id, Number(entryId), Number(index))) ??
+        c.json({ error: 'Image not found.' }, 404)
+      );
+    })
     .get(`${TICKET}/diff`, queryOf(DiffQuerySchema), async (c) =>
       c.json(await app.conversations.diffForTicket(c.req.param('key'), c.req.valid('query').scope)),
     )

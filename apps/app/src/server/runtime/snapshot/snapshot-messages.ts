@@ -1,7 +1,11 @@
 import { CompactionEntry } from '@earendil-works/pi-durable';
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { readSendMessage } from '@visor/shared/composer/send-notes';
-import { ImageAttachmentSchema, ticketImagePath } from '@visor/shared/images/attachments';
+import {
+  agentImagePath,
+  ImageAttachmentSchema,
+  ticketImagePath,
+} from '@visor/shared/images/attachments';
 import type { ImageAttachment, MessageImage } from '@visor/shared/images/attachments';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
@@ -31,6 +35,7 @@ type ModelMessage = NonNullable<EntryRecord['model']>[number];
 export type TranscriptOptions = {
   thinking?: boolean;
   imageRefsKey?: string;
+  imageRefsAgentId?: string;
 };
 
 const assistantMessages = (
@@ -126,17 +131,24 @@ const toMessageImage = (
   image: ImageAttachment,
   entryId: EntryRecord['id'],
   imageIndex: number,
-  imageRefsKey?: string,
+  options: Pick<TranscriptOptions, 'imageRefsKey' | 'imageRefsAgentId'>,
 ): MessageImage => {
-  if (!imageRefsKey) return image;
+  if (!options.imageRefsKey) return image;
 
-  const size = cachedDimensions(`${entryId}:${imageIndex}:${image.data.length}`, image.data);
+  const scope = options.imageRefsAgentId ? `agent:${options.imageRefsAgentId}:` : '';
+
+  const size = cachedDimensions(
+    `${scope}${entryId}:${imageIndex}:${image.data.length}`,
+    image.data,
+  );
 
   if (!size) return image;
 
   return {
     mimeType: image.mimeType,
-    url: ticketImagePath(imageRefsKey, entryId, imageIndex),
+    url: options.imageRefsAgentId
+      ? agentImagePath(options.imageRefsKey, options.imageRefsAgentId, entryId, imageIndex)
+      : ticketImagePath(options.imageRefsKey, entryId, imageIndex),
     width: size.width,
     height: size.height,
   };
@@ -254,7 +266,7 @@ const modelMessages = (
   const foundImages = messageImages(message);
 
   const images = foundImages.map((item, index) =>
-    toMessageImage(item, entry.id, imageOffset + index, options.imageRefsKey),
+    toMessageImage(item, entry.id, imageOffset + index, options),
   );
 
   const sent = message.role === 'user' && !origin ? readSendMessage(text, entry) : { text };

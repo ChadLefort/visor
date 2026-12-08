@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
@@ -16,10 +17,13 @@ export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   const change = useMutation({
     mutationFn: (workspaceRuntime: NonNullable<Ticket['workspaceRuntime']>) =>
       call(
-        conversation['workspace-runtime'].$post({
-          ...keyed(ticket.key),
-          json: { workspaceRuntime },
-        }),
+        conversation['workspace-runtime'].$post(
+          {
+            ...keyed(ticket.key),
+            json: { workspaceRuntime },
+          },
+          { init: { headers: IMAGE_REFS_HEADERS } },
+        ),
       ),
     onSuccess: (snapshot) => client.setQueryData(snapshotKey(ticket.key), snapshot),
     // The choice shows the runtime the chat still has, ready for another pick.

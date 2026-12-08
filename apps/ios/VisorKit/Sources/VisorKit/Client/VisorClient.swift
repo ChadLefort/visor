@@ -144,7 +144,8 @@ public final class VisorClient: Sendable {
   /// A request to a path on this Visor. One that would leave it, by an absolute address or a `.` or
   /// `..` segment, which the server's URL parser would follow even escaped, never carries the cookie.
   func request(
-    _ path: String, method: String = "GET", body: Data? = nil, extraCookies: [SessionCookie] = []
+    _ path: String, method: String = "GET", body: Data? = nil, headers: [String: String] = [:],
+    extraCookies: [SessionCookie] = []
   ) throws -> URLRequest {
     let segments = path.prefix { $0 != "?" && $0 != "#" }.split(separator: "/", omittingEmptySubsequences: false)
 
@@ -157,6 +158,8 @@ public final class VisorClient: Sendable {
 
     request.httpMethod = method
     request.httpBody = body
+
+    for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
 
     let sentCookies = [cookie].compactMap { $0 } + extraCookies
 
@@ -210,8 +213,10 @@ public final class VisorClient: Sendable {
     return (data, http)
   }
 
-  public func get<T: Decodable>(_ path: String, as type: T.Type = T.self) async throws -> T {
-    try Self.decoder.decode(type, from: await data(for: request(path)).0)
+  public func get<T: Decodable>(
+    _ path: String, headers: [String: String] = [:], as type: T.Type = T.self
+  ) async throws -> T {
+    try Self.decoder.decode(type, from: await data(for: request(path, headers: headers)).0)
   }
 
   public func post<T: Decodable>(
@@ -291,10 +296,9 @@ public final class VisorClient: Sendable {
     _ path: String, headers: [String: String] = [:]
   ) -> AsyncThrowingStream<ServerSentEvent, any Error> {
     let request = Result {
-      var request = try request(path)
+      var request = try request(path, headers: headers)
 
       request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-      for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
       request.timeoutInterval = .infinity
 
       return request

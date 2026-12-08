@@ -155,4 +155,34 @@ extension StubbedNetworkTests {
 
     #expect(await iterator.next() == "refs")
   }
+
+  @Test func earlierMessagesAsksForPicturesByReference() async throws {
+    let (heard, hearing) = AsyncStream<(String?, String?)>.makeStream()
+    let body = #"""
+      {"messages":[{"id":"m1","role":"user","text":"Earlier","images":[
+        {"mimeType":"image/png","url":"/api/tickets/TEST-1/images/12/0","width":800,"height":600}]}],
+      "earlier":true}
+      """#
+
+    StubProtocol.handler = { request in
+      hearing.yield((request.url?.relativeString, request.value(forHTTPHeaderField: "X-Visor-Images")))
+
+      return (200, ["Content-Type": "application/json"], body)
+    }
+    defer { StubProtocol.handler = nil }
+
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
+      configuration: stubConfiguration())
+    let page = try await client.earlierMessages("TEST-1", pages: 2)
+
+    var iterator = heard.makeAsyncIterator()
+    let seen = try #require(await iterator.next())
+
+    #expect(seen.0 == "https://glados.aperture.example/api/tickets/TEST-1/earlier?pages=2")
+    #expect(seen.1 == "refs")
+    #expect(page.more)
+    #expect(page.messages.first?.images?.first?.url == "/api/tickets/TEST-1/images/12/0")
+    #expect(page.messages.first?.images?.first?.pixelSize == CGSize(width: 800, height: 600))
+  }
 }

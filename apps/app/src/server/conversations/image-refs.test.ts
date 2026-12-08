@@ -20,6 +20,7 @@ import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
+import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -508,4 +509,164 @@ test('serves entry image bytes with immutable cache header, requires auth, and 4
   ]) {
     expect((await request(missingPath, { headers: { Cookie: cookie } })).status).toBe(404);
   }
+});
+
+const attachSubagentWithPictures = async (
+  app: Awaited<ReturnType<typeof startFixture>>['app'],
+  ownerId: Awaited<ReturnType<typeof startFixture>>['id'],
+) =>
+  app.harness.commit(async (tx) => {
+    const parentEntry = await tx.appendEntry(
+      UserEntry,
+      ownerId,
+      pictureEntry('Parent picture', 1, [{ mimeType: 'image/png', data: PNG_BASE64 }]),
+    );
+
+    const child = await tx.createConversation({ ownership: { kind: 'ownerless' } });
+
+    (await tx.doc(AgentsDoc, ownerId)).agents['42'] = {
+      id: '42',
+      role: 'reviewer',
+      assignment: 'Inspect screenshot.',
+      status: 'reported',
+      conversationId: child.id,
+    };
+
+    await tx.appendEntry(UserEntry, child.id, {
+      model: [{ role: 'user', content: 'Inspect screenshot.', timestamp: 1 }],
+    });
+
+    const childEntry = await tx.appendEntry(
+      UserEntry,
+      child.id,
+      pictureEntry('Subagent screenshot', 2, [
+        { mimeType: 'image/png', data: PNG_BASE64 },
+        { mimeType: 'image/jpeg', data: ROTATED_JPEG_BASE64 },
+      ]),
+    );
+
+    return { parentEntryId: parentEntry.id, childEntryId: childEntry.id };
+  }, BACKGROUND_CONTEXT);
+
+test('honors X-Visor-Images on subagent transcripts and serves isolated subagent image bytes', async () => {
+  const { app, request, cookie, id } = await startFixture();
+  const { parentEntryId, childEntryId } = await attachSubagentWithPictures(app, id);
+  const refHeaders = { Cookie: cookie, [IMAGE_REFS_HEADER]: IMAGE_REFS_VALUE };
+
+  const inlineRes = await request('/api/tickets/PROJ-1/agents/42', {
+    headers: { Cookie: cookie },
+  });
+
+  const inline = await inlineRes.json();
+
+  expect(inline.messages.at(-1).images).toEqual([
+    { mimeType: 'image/png', data: PNG_BASE64 },
+    { mimeType: 'image/jpeg', data: ROTATED_JPEG_BASE64 },
+  ]);
+
+  const refRes = await request('/api/tickets/PROJ-1/agents/42', { headers: refHeaders });
+  const ref = await refRes.json();
+
+  expect(ref.messages.at(-1).images).toEqual([
+    {
+      mimeType: 'image/png',
+      url: `/api/tickets/PROJ-1/agents/42/images/${childEntryId}/0`,
+      width: 40,
+      height: 20,
+    },
+    {
+      mimeType: 'image/jpeg',
+      url: `/api/tickets/PROJ-1/agents/42/images/${childEntryId}/1`,
+      width: 32,
+      height: 64,
+    },
+  ]);
+
+  const etag = refRes.headers.get('ETag') ?? '';
+
+  expect(refRes.headers.get('Vary')).toContain(IMAGE_REFS_HEADER);
+  expect(etag).toStartWith('W/"');
+  expect(etag).not.toBe(inlineRes.headers.get('ETag'));
+  expect(
+    (
+      await request('/api/tickets/PROJ-1/agents/42', {
+        headers: { ...refHeaders, 'If-None-Match': etag },
+      })
+    ).status,
+  ).toBe(304);
+
+  expect((await request(`/api/tickets/PROJ-1/agents/42/images/${childEntryId}/0`)).status).toBe(
+    401,
+  );
+
+  const png = await request(`/api/tickets/PROJ-1/agents/42/images/${childEntryId}/0`, {
+    headers: { Cookie: cookie },
+  });
+
+  expect(png.status).toBe(200);
+  expect(png.headers.get('Content-Type')).toBe('image/png');
+  expect(png.headers.get('Cache-Control')).toBe('private, max-age=31536000, immutable');
+  expect(Buffer.from(await png.arrayBuffer())).toEqual(PNG_BYTES);
+
+  for (const missingPath of [
+    `/api/tickets/PROJ-1/agents/42/images/${childEntryId}/2`,
+    `/api/tickets/PROJ-1/agents/42/images/${parentEntryId}/0`,
+    `/api/tickets/PROJ-1/images/${childEntryId}/0`,
+    `/api/tickets/PROJ-1/agents/99/images/${childEntryId}/0`,
+    `/api/tickets/PROJ-2/agents/42/images/${childEntryId}/0`,
+    `/api/tickets/PROJ-1/agents/bad/images/${childEntryId}/0`,
+  ]) {
+    expect((await request(missingPath, { headers: { Cookie: cookie } })).status).toBe(404);
+  }
+});
+
+test('honors X-Visor-Images on workspace snapshot mutations', async () => {
+  const { app, request, cookie } = await startFixture();
+  const chat = await app.chats.createChat({ content: 'Runtime chat', mode: 'folder' });
+  const chatId = await app.conversations.conversationId(chat.key);
+
+  await (
+    await app.harness.conversation(chatId, BACKGROUND_CONTEXT)
+  )?.waitForIdle(BACKGROUND_CONTEXT);
+
+  const entry = await app.harness.commit(
+    (tx) =>
+      tx.appendEntry(
+        UserEntry,
+        chatId,
+        pictureEntry('With picture', 1, [{ mimeType: 'image/png', data: PNG_BASE64 }]),
+      ),
+    BACKGROUND_CONTEXT,
+  );
+
+  const inline = await (
+    await request(`/api/tickets/${chat.key}/workspace-runtime`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workspaceRuntime: 'container' }),
+    })
+  ).json();
+
+  expect(inline.messages.at(-1).images).toEqual([{ mimeType: 'image/png', data: PNG_BASE64 }]);
+
+  const ref = await (
+    await request(`/api/tickets/${chat.key}/workspace-runtime`, {
+      method: 'POST',
+      headers: {
+        Cookie: cookie,
+        'Content-Type': 'application/json',
+        [IMAGE_REFS_HEADER]: IMAGE_REFS_VALUE,
+      },
+      body: JSON.stringify({ workspaceRuntime: 'host' }),
+    })
+  ).json();
+
+  expect(ref.messages.at(-1).images).toEqual([
+    {
+      mimeType: 'image/png',
+      url: `/api/tickets/${chat.key}/images/${entry.id}/0`,
+      width: 40,
+      height: 20,
+    },
+  ]);
 });

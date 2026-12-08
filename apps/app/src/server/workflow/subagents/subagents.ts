@@ -5,6 +5,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
+import { readEntryImage } from '~/server/conversations/entry-image';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 
 import { AgentsDoc, publicAgent } from './documents';
@@ -30,11 +31,19 @@ export const createSubagents = (options: {
     return agent;
   };
 
-  const transcript = async (key: string, id: string): Promise<AgentTranscript> => {
+  const transcript = async (
+    key: string,
+    id: string,
+    readOptions?: { imageRefs?: boolean },
+  ): Promise<AgentTranscript> => {
     const stored = await find(key, id);
 
     return options.harness.commit(async (tx) => {
-      const { earlier, messages, ...rest } = await readTranscript(tx, stored.conversationId);
+      const { earlier, messages, ...rest } = await readTranscript(
+        tx,
+        stored.conversationId,
+        readOptions?.imageRefs ? { imageRefsKey: key, imageRefsAgentId: id } : undefined,
+      );
 
       return {
         agent: await publicAgent(tx, stored),
@@ -42,6 +51,19 @@ export const createSubagents = (options: {
         messages: earlier ? messages : messages.slice(1),
       };
     }, context);
+  };
+
+  const agentImage = async (key: string, id: string, entryId: number, index: number) => {
+    const owner = await options.conversationFor(key);
+    const stored = (await options.harness.snapshot(AgentsDoc, owner.id, context))?.agents[id];
+
+    if (!stored) return undefined;
+
+    const conversation = await options.harness.conversation(stored.conversationId, context);
+
+    if (!conversation) return undefined;
+
+    return readEntryImage(conversation, entryId, index, context);
   };
 
   const steer = async (key: string, id: string, content: string, requestId: string) => {
@@ -75,5 +97,5 @@ export const createSubagents = (options: {
     );
   };
 
-  return { agentTranscript: transcript, steerAgent: steer };
+  return { agentTranscript: transcript, agentImage, steerAgent: steer };
 };

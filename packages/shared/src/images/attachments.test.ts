@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import {
+  agentImagePath,
   IMAGE_REFS_HEADER,
   IMAGE_REFS_VALUE,
   ImageAttachmentSchema,
@@ -38,10 +39,23 @@ test('message image accepts either inline base64 or a ticket image reference and
   expect(
     MessageImageSchema.safeParse({ ...REF, url: '/api/tickets/PROJ-1/images/1/0?x=1' }).success,
   ).toBe(false);
+  expect(
+    MessageImageSchema.safeParse({ ...REF, url: '/api/tickets/PROJ-1/agents/42/images/1/0' })
+      .success,
+  ).toBe(true);
+  expect(
+    MessageImageSchema.safeParse({ ...REF, url: '/api/tickets/PROJ-1/agents/../images/1/0' })
+      .success,
+  ).toBe(false);
+  expect(
+    MessageImageSchema.safeParse({ ...REF, url: '/api/tickets/PROJ-1/agents/bad/images/1/0' })
+      .success,
+  ).toBe(false);
 });
 
 test('helpers build ticket image paths, resolve URLs, and parse the opt-in header', () => {
   expect(ticketImagePath('PROJ-1', 42, 0)).toBe('/api/tickets/PROJ-1/images/42/0');
+  expect(agentImagePath('PROJ-1', '42', 7, 1)).toBe('/api/tickets/PROJ-1/agents/42/images/7/1');
   expect(isImageReference(INLINE)).toBe(false);
   expect(isImageReference(REF)).toBe(true);
   expect(imageUrl(INLINE)).toBe('data:image/png;base64,iVBORw0KGgo=');

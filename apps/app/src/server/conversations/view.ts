@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Conversation, ConversationId, EntryId, Harness } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { isChat } from '@visor/shared/types';
@@ -7,17 +7,16 @@ import type { DiffScope, Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { withArchiveMark } from '~/server/archive/archive';
+import { readEntryImage } from '~/server/conversations/entry-image';
 import { readTicketState } from '~/server/conversations/tickets';
 import { estimateActiveContext } from '~/server/models/agent';
 import type { ApplicationModelState } from '~/server/models/application-models';
 import { contextBurden } from '~/server/models/context-burden';
 import type { UsageReader } from '~/server/models/runtime';
 import type { CommitCounts } from '~/server/runtime/commits';
-import { durableId } from '~/server/runtime/durable-ids';
 import { directoryOrHome } from '~/server/runtime/home';
 import { createCacheMissCounter } from '~/server/runtime/snapshot/session-usage';
 import { readEarlier, readSnapshot } from '~/server/runtime/snapshot/snapshot';
-import { entryImages } from '~/server/runtime/snapshot/snapshot-messages';
 import type { ReadSettings } from '~/server/settings/repository';
 import { artifactResponse, readArtifact, removeArtifacts } from '~/server/workflow/artifacts';
 import { WorkspaceDoc } from '~/server/workflow/documents';
@@ -57,28 +56,6 @@ type InlineMessage = Omit<Message, 'images'> & { images?: ImageAttachment[] };
 
 type InlineConversationSnapshot = Omit<ConversationSnapshot, 'messages'> & {
   messages: InlineMessage[];
-};
-
-const readEntryImage = async (engine: Engine, key: string, entryId: number, index: number) => {
-  const conversation = await engine.conversationFor(key);
-  const target = durableId<EntryId>(entryId);
-
-  const {
-    items: [entry],
-  } = await conversation.entries({ minEntryId: target, maxEntryId: target }, 1, undefined, context);
-
-  const found = entry?.id === target ? entryImages(entry)[index] : undefined;
-
-  if (!found) return undefined;
-
-  return new Response(Buffer.from(found.data, 'base64'), {
-    headers: {
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
-      'Content-Type': found.mimeType,
-      'Cache-Control': 'private, max-age=31536000, immutable',
-      'X-Content-Type-Options': 'nosniff',
-    },
-  });
 };
 
 const createSnapshotReader = (
@@ -159,8 +136,8 @@ export const createConversationViews = (
         context,
       );
     },
-    image: (key: string, entryId: number, index: number) =>
-      readEntryImage(engine, key, entryId, index),
+    image: async (key: string, entryId: number, index: number) =>
+      readEntryImage(await engine.conversationFor(key), entryId, index, context),
     artifact: async (key: string, id: string, version?: number) => {
       const conversation = await engine.conversationFor(key);
       const found = await readArtifact(harness, conversation.id, id, version, context);

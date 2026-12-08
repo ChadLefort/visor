@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 
@@ -12,8 +13,12 @@ private final class AgentTranscriptStub: URLProtocol, @unchecked Sendable {
   override func startLoading() {
     Self.seen = request
 
-    let body =
-      #"{"agent":{"id":"42","role":"reviewer","assignment":"Check.","status":"running","statusLabel":"Working"},"messages":[],"partial":"Reading…","tools":[]}"#
+    let body = #"""
+      {"agent":{"id":"42","role":"reviewer","assignment":"Check.","status":"running","statusLabel":"Working"},
+      "messages":[{"id":"5:0","role":"user","text":"Shot","images":[
+        {"mimeType":"image/png","url":"/api/tickets/PROJ-1/agents/42/images/5/0","width":40,"height":20}]}],
+      "partial":"Reading…","tools":[]}
+      """#
 
     guard let url = request.url,
       let response = HTTPURLResponse(
@@ -85,5 +90,8 @@ private struct ToneCase: Decodable {
 
   #expect(AgentTranscriptStub.seen?.httpMethod == "GET")
   #expect(AgentTranscriptStub.seen?.url?.path == "/api/tickets/PROJ-1/agents/42")
+  #expect(AgentTranscriptStub.seen?.value(forHTTPHeaderField: "X-Visor-Images") == "refs")
+  #expect(result.messages.first?.images?.first?.url == "/api/tickets/PROJ-1/agents/42/images/5/0")
+  #expect(result.messages.first?.images?.first?.pixelSize == CGSize(width: 40, height: 20))
   #expect(result.partial == "Reading…")
 }

@@ -7491,6 +7491,10 @@
     }
   },
   "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\.",
+  "imageRefs": {
+    "header": "X-Visor-Images",
+    "value": "refs"
+  },
   "artifacts": {
     "saved": "^Saved artifact \"(.*)\" \\(id ([a-z0-9-]+), version (\\d+)\\)",
     "kinds": {

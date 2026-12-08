@@ -15,6 +15,8 @@ import Testing
   #expect(Contract.shared.eventStream.backoffMaxMs >= Contract.shared.eventStream.backoffFirstMs)
   #expect(Contract.shared.terminal.chatHarnesses.contains("claude"))
   #expect(!Contract.shared.terminal.chatEvents.snapshot.isEmpty)
+  #expect(!Contract.shared.imageRefs.header.isEmpty)
+  #expect(!Contract.shared.imageRefs.value.isEmpty)
   #expect(!NotificationButtons.server.categories.isEmpty)
 }
 

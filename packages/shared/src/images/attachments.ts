@@ -17,7 +17,15 @@ export const wantsImageRefs = (headers: Headers) =>
 export const ticketImagePath = (key: string, entryId: number | string, index: number) =>
   `/api/tickets/${encodeURIComponent(key)}/images/${entryId}/${index}`;
 
-const TICKET_IMAGE_PATH = /^\/api\/tickets\/[^/?#]+\/images\/\d+\/\d+$/;
+export const agentImagePath = (
+  key: string,
+  agentId: string,
+  entryId: number | string,
+  index: number,
+) =>
+  `/api/tickets/${encodeURIComponent(key)}/agents/${encodeURIComponent(agentId)}/images/${entryId}/${index}`;
+
+const TICKET_IMAGE_PATH = /^\/api\/tickets\/[^/?#]+(?:\/agents\/\d{1,20})?\/images\/\d+\/\d+$/;
 
 export const ImageAttachmentSchema = z.strictObject({
   mimeType: z.enum(IMAGE_TYPES),

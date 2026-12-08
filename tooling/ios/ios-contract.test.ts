@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
-import { MAX_IMAGES } from '@visor/shared/images/attachments';
+import { IMAGE_REFS_HEADER, IMAGE_REFS_VALUE, MAX_IMAGES } from '@visor/shared/images/attachments';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 
 import { ROOT } from '../repo';
@@ -18,7 +18,13 @@ import {
 } from './ios-contract';
 
 test("the iPhone app's contract is what tooling/ios/ios-contract.ts makes", async () => {
-  expect(await Bun.file(join(ROOT, IOS_CONTRACT)).text()).toBe(iosContract());
+  const generated = iosContract();
+
+  expect(await Bun.file(join(ROOT, IOS_CONTRACT)).text()).toBe(generated);
+  expect(JSON.parse(generated).imageRefs).toEqual({
+    header: IMAGE_REFS_HEADER,
+    value: IMAGE_REFS_VALUE,
+  });
 });
 
 test('the iPhone app may browse for the service other Visors advertise', async () => {

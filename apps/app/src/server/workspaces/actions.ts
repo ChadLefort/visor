@@ -21,11 +21,16 @@ type WorkspaceActionDependencies = {
   workspaces: Pick<Workspaces, 'phone'>;
 };
 
+type SnapshotOptions = { imageRefs?: boolean };
+
+type SnapshotReader = (key: string, options?: SnapshotOptions) => Promise<ConversationSnapshot>;
+
 const setWorkspaceRuntime = async (
   { harness, engine }: WorkspaceActionDependencies,
-  snapshot: (key: string) => Promise<ConversationSnapshot>,
+  snapshot: SnapshotReader,
   key: string,
   mode: NonNullable<Ticket['workspaceRuntime']>,
+  options?: SnapshotOptions,
 ) => {
   const conversation = await engine.conversationFor(key);
 
@@ -49,15 +54,16 @@ const setWorkspaceRuntime = async (
     item.updatedAt = new Date().toISOString();
   }, context);
 
-  return snapshot(key);
+  return snapshot(key, options);
 };
 
 // A coding item can switch repositories until its worktree exists.
 const setRepository = async (
   { harness, root, engine }: WorkspaceActionDependencies,
-  snapshot: (key: string) => Promise<ConversationSnapshot>,
+  snapshot: SnapshotReader,
   key: string,
   input: RepositoryInput,
+  options?: SnapshotOptions,
 ) => {
   const path = requireProject(await projectDirectories(harness, root, context), input.path);
   const conversation = await engine.conversationFor(key);
@@ -80,21 +86,25 @@ const setRepository = async (
     await configure(tx, conversation.id, { cwd: path });
   }, context);
 
-  return snapshot(key);
+  return snapshot(key, options);
 };
 
 export const createWorkspaceActions = (
   core: WorkspaceActionDependencies,
-  snapshot: (key: string) => Promise<ConversationSnapshot>,
+  snapshot: SnapshotReader,
 ) => ({
-  setWorkspaceRuntime: (key: string, mode: NonNullable<Ticket['workspaceRuntime']>) =>
-    setWorkspaceRuntime(core, snapshot, key, mode),
-  phone: async (key: string, service: string, signal: AbortSignal) => {
+  setWorkspaceRuntime: (
+    key: string,
+    mode: NonNullable<Ticket['workspaceRuntime']>,
+    options?: SnapshotOptions,
+  ) => setWorkspaceRuntime(core, snapshot, key, mode, options),
+  phone: async (key: string, service: string, signal: AbortSignal, options?: SnapshotOptions) => {
     const conversation = await core.engine.conversationFor(key);
 
     await core.workspaces.phone(conversation.id, service, withAbortSignal(signal, context));
 
-    return snapshot(key);
+    return snapshot(key, options);
   },
-  setRepository: (key: string, input: RepositoryInput) => setRepository(core, snapshot, key, input),
+  setRepository: (key: string, input: RepositoryInput, options?: SnapshotOptions) =>
+    setRepository(core, snapshot, key, input, options),
 });
