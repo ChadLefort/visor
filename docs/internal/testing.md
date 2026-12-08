@@ -26,10 +26,11 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 
 ### Affected tests
 
-[`tooling/test-lanes/test-lanes.ts`](../../tooling/test-lanes/test-lanes.ts) runs the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), Kotlin when `apps/frame/android/` changed, and Swift (`bun run test:swift`) when `apps/ios/`, Swift tooling (`tooling/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`), or `packages/shared/shared-fixtures.json` fixtures change (full `bun run test` and `test:ci` run it too). `test:affected` traces imports via `bun test --changed`, plus:
+[`tooling/test-lanes/test-lanes.ts`](../../tooling/test-lanes/test-lanes.ts) runs the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), Kotlin when `apps/frame/android/` or what its Kotlin is generated from (anything `apps/frame/android/tools/generate.ts` imports) changed, and Swift (`bun run test:swift`) when `apps/ios/`, Swift tooling (`tooling/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`), or `packages/shared/shared-fixtures.json` fixtures change (full `bun run test` and `test:ci` run it too). `test:affected` traces imports via `bun test --changed`, plus:
 
 - `tooling/` tests always run. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload, `test-lanes.ts`, or [`import-graph.ts`](../../tooling/test-lanes/import-graph.ts) trigger all tests.
 - Tests spawning another script must reference it as a literal path (`new URL('./daemon.ts', import.meta.url)` or `join(import.meta.dir, 'cli.ts')`) so affected tracking finds them.
+- Test files that `check:generated` or `check:budgets` run belong to `bun run check`, and the lanes leave them out.
 - Full-app build tests belong in `WHOLE_APPS`. Tests spawning servers, Vite, runtimes, or packaged apps belong in `HEAVY_TESTS` using `childHome` and `runBun` from [`bun-child.fixture.ts`](../../apps/app/src/lib/processes/bun-child.fixture.ts).
 - Tests reading built artifacts or fixture directories aren't auto-detected; run them directly.
 - [`browser-affected.ts`](../../tooling/test-lanes/browser-affected.ts) also traces fixture pages referenced by browser tests.
@@ -64,7 +65,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 ### CI and releases
 
-- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun and browser tests (2 shards), and Kotlin when Android changed; PRs run affected tests only.
+- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun and browser tests (2 shards), and Kotlin when the change reaches it; PRs run affected tests only.
 - Pushing a `v<version>` tag triggers [Release workflow](../../.github/workflows/release.yml) (requires matching `apps/app/package.json` version, `CHANGELOG.md` entry, and secrets from `bun run release:secrets`). Run `notarytool` under `caffeinate -d` with screen unlocked, keep the frame keystore matching the installed app, and update Homebrew with `bun run release:cask`.
 
 ## What to test

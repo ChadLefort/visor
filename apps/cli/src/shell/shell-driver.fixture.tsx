@@ -25,7 +25,6 @@ const script = z
     view: z
       .custom<View>((value) => z.looseObject({ name: z.string() }).safeParse(value).success)
       .optional(),
-    settleMs: z.number().int().nonnegative().default(800),
   })
   .parse(JSON.parse(process.argv[2] ?? ''));
 
@@ -57,24 +56,55 @@ const hex = (color: RGBA) =>
 
 const BOLD = 1;
 
+// oxlint-disable-next-line visor/comments -- the CLI's animation step gap
+// Longer than the gap between two steps of an animation, like the usage bars filling over 600 ms,
+// so a frame held this long has finished moving.
+const SETTLED_FOR_MS = 250;
+const POLL_MS = 25;
+const SETTLE_LIMIT_MS = 10_000;
+
+type Runs = { text: string; fg: string; bg: string; bold: boolean; width: number }[][];
+
 const frames: string[] = [];
-const runs: { text: string; fg: string; bg: string; bold: boolean; width: number }[][][] = [];
+const runs: Runs[] = [];
+
+const draw = async () => {
+  await setup.renderOnce();
+
+  const spans: Runs = setup.captureSpans().lines.map((line) =>
+    line.spans.map((span) => ({
+      text: span.text,
+      fg: hex(span.fg),
+      bg: hex(span.bg),
+      bold: Boolean(span.attributes & BOLD),
+      width: span.width,
+    })),
+  );
+
+  return { frame: setup.captureCharFrame(), spans, drawn: JSON.stringify(spans) };
+};
 
 const capture = async () => {
-  await Bun.sleep(script.settleMs);
-  await setup.renderOnce();
-  frames.push(setup.captureCharFrame());
-  runs.push(
-    setup.captureSpans().lines.map((line) =>
-      line.spans.map((span) => ({
-        text: span.text,
-        fg: hex(span.fg),
-        bg: hex(span.bg),
-        bold: Boolean(span.attributes & BOLD),
-        width: span.width,
-      })),
-    ),
-  );
+  const deadline = Date.now() + SETTLE_LIMIT_MS;
+  let last = await draw();
+  let since = Date.now();
+
+  while (Date.now() - since < SETTLED_FOR_MS) {
+    if (Date.now() > deadline) throw new Error(`The shell never settled:\n${last.frame}`);
+
+    await Bun.sleep(POLL_MS);
+
+    const next = await draw();
+
+    if (next.drawn !== last.drawn || queryClient.isFetching() || queryClient.isMutating()) {
+      since = Date.now();
+    }
+
+    last = next;
+  }
+
+  frames.push(last.frame);
+  runs.push(last.spans);
 };
 
 await capture();

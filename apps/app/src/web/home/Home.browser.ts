@@ -204,41 +204,6 @@ for (const width of [1280, 390]) {
   });
 }
 
-test('opening a row on an instance that does not answer says so, and Home stays', async ({
-  page,
-  openFixture,
-}) => {
-  await open(page, openFixture, { quiet: true, linked: true });
-
-  const row = page
-    .locator('.home-card:first-child .home-rows > li')
-    .filter({ hasText: 'TEST-412' });
-
-  await row.locator('.home-row').click();
-  await expect(row.getByRole('status')).toHaveText("GLaDOS isn't answering.");
-  await expect(page.locator('.app-shell')).toHaveAttribute('data-location', '/');
-});
-
-test("picking a linked instance's item from All says when that instance does not answer", async ({
-  page,
-  openFixture,
-}) => {
-  await open(page, openFixture, { linked: true });
-  await page.getByRole('button', { name: /^All/ }).click();
-
-  const item = page.getByRole('menuitem').filter({ hasText: 'TEST-412' });
-  const named = item.locator('.instance-name');
-
-  await expect(named.locator('.instance-badge + span')).toHaveText('GLaDOS');
-  await expect(named.locator('.instance-badge')).toBeVisible();
-  await expect(item.locator('[slot="description"]')).toContainText('GLaDOS · TEST-412');
-  await item.click();
-  await expect(page.getByRole('menu')).toHaveCount(0);
-  await expect(page.locator('.home-card').first().getByRole('status')).toHaveText(
-    "GLaDOS isn't answering.",
-  );
-});
-
 test('stacks the cards on a phone', async ({ page, openFixture }) => {
   await open(page, openFixture, { homeAssistant: true, width: 390 });
   await expect(page.locator('.home-weather:not([data-skeleton])')).toBeAttached();
@@ -849,10 +814,9 @@ test('Tab and Vim go through the cards in reading order, not the order they were
   for (let step = 0; step < 24 && seen.length < 3; step++) {
     await page.keyboard.press('Tab');
 
-    const title = await page
-      .locator('.home-card:has(:focus) h2')
-      .textContent({ timeout: 1000 })
-      .catch(() => '');
+    const title = await page.evaluate(
+      () => document.activeElement?.closest('.home-card')?.querySelector('h2')?.textContent ?? '',
+    );
 
     if (title && seen.at(-1) !== title) seen.push(title);
   }

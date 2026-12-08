@@ -8,7 +8,7 @@ import { LRUCache } from 'lru-cache';
 import type * as z from 'zod/mini';
 
 import { ResponseTooLarge } from '~/server/browser/cdp';
-import { createDesktopBrowsers } from '~/server/browser/desktop';
+import type { DesktopBrowsers } from '~/server/browser/desktop';
 import { resolveHost } from '~/server/browser/local-address';
 import type { ResolveHost } from '~/server/browser/local-address';
 import { newPageMemory, offThisComputer, webUrl } from '~/server/browser/page';
@@ -34,7 +34,7 @@ type PaneInput<O extends PaneOperation> = z.output<(typeof PANE_OPERATIONS)[O]['
 type PaneAnswer<O extends PaneOperation> = { reply: PaneResponse<O> } | { refusal: PaneRefusal };
 
 type Options = {
-  endpoint: string;
+  desktop: Pick<DesktopBrowsers, 'guarded'>;
   origin: string;
   readSettings: () => Promise<Pick<SettingsValues, 'linkedBrowserPane'>>;
   link: Pick<LinkService, 'view'>;
@@ -71,22 +71,20 @@ const ownerOf = (caller: Caller, conversation: string): Owner => ({
 });
 
 const createPanes = (
-  endpoint: string,
+  desktop: Options['desktop'],
   checks: ReturnType<typeof createPaneChecks>,
   resolve: ResolveHost,
 ) => {
   const owners = new Map<string, Owner>();
 
-  const registry = createDesktopBrowsers(endpoint, {
-    admit: async (target, key, signal) => {
-      const owner = owners.get(key);
+  const registry = desktop.guarded(async (target, key, signal) => {
+    const owner = owners.get(key);
 
-      return owner !== undefined && checks.admit(target, partitionOf(owner), signal);
-    },
+    return owner !== undefined && checks.admit(target, partitionOf(owner), signal);
   });
 
   return {
-    endpoint,
+    endpoint: registry.endpoint,
     owners,
     registry,
     relayed: { relayed: true, resolve } as const,
@@ -253,7 +251,7 @@ export const createLentPanes = ({
   ...options
 }: Options) => {
   const checks = createPaneChecks({ origin: options.origin, waitMs: checkWaitMs });
-  const panes = createPanes(options.endpoint, checks, resolve);
+  const panes = createPanes(options.desktop, checks, resolve);
   const lends = async () => (await options.readSettings()).linkedBrowserPane === true;
 
   return {

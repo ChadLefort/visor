@@ -49,7 +49,6 @@ test('replaces the integration in a local config directory, leaving the rest alo
 
   expect(files).toContain('manifest.json');
   expect(files).not.toContain('stale.py');
-  // Home Assistant's own cache stays, since it may belong to another user.
   expect(files).toContain('__pycache__');
   expect((await readdir(join(config, 'custom_components'))).sort()).toEqual(['other', 'visor']);
   expect(JSON.parse(await readFile(join(target, 'manifest.json'), 'utf8')).domain).toBe('visor');

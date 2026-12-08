@@ -27,6 +27,7 @@ test('a swipe back over code scrolls it first, then goes back once the code is a
   page,
   openFixture,
 }) => {
+  await page.clock.install();
   await openFixture(new URL('./DesktopHistory.fixture.tsx', import.meta.url), {
     path: '/',
     search: '?from=chat',
@@ -47,7 +48,9 @@ test('a swipe back over code scrolls it first, then goes back once the code is a
   await expect.poll(() => code.evaluate((element) => element.scrollLeft)).toBe(0);
   await expect(page).toHaveURL('/?from=code');
 
-  await page.waitForTimeout(300);
+  // oxlint-disable-next-line visor/comments -- DesktopHistory's gesture gap, kept in another module
+  // Past the quiet spell after which DesktopHistory takes the next wheel as a new gesture.
+  await page.clock.runFor(300);
 
   for (let step = 0; step < 12; step++) void page.mouse.wheel(-40, 0).catch(() => undefined);
 

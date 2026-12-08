@@ -264,7 +264,7 @@ test('keeps the sidebar clear of the Mac window buttons beside its rail, expande
 
   await page.locator('.sidebar-rail .sidebar-toggle').click();
   await expect(page.locator('.sidebar[data-collapsed="true"]')).toBeAttached();
-  expect(await crowdingFrameButtons(sidebar, 'rail')).toEqual([]);
+  await expect.poll(() => crowdingFrameButtons(sidebar, 'rail')).toEqual([]);
 });
 
 test('retains the mobile file-tree drawer without a desktop rail', async ({ page }) => {

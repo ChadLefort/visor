@@ -2,7 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-// Desktop behaviour is in PageSearch.test.tsx; this keeps phone widths, sheets, layout and styles.
+// oxlint-disable-next-line visor/comments -- happy-dom has no layout or touch
+// What a search keeps and clears is in PageSearch.test.tsx; this keeps where it docks and expands,
+// taps on its menus, and how a stack lines up.
 
 const phone = 390;
 const FIELD = '.page-search input[type=search], .mobile-filter-bar input[type=search]';
@@ -206,32 +208,6 @@ const chooseStatuses = async (page: Page) => {
   );
 };
 
-const replaceQuery = async (page: Page, value: string) => {
-  await field(page).selectText();
-
-  if (value) await page.keyboard.insertText(value);
-  else await page.keyboard.press('Backspace');
-};
-
-const navigateSearch = (page: Page, action: 'back' | 'forward' | 'dialog' | 'keyboard') =>
-  page.locator(`[data-navigation="${action}"]`).click();
-
-const expectJiraQuery = async (page: Page, value: string, search?: string, status?: string) => {
-  await untilState(page, {
-    tab: 'search',
-    q: 'board',
-    ...(search ? { search } : {}),
-    ...(status ? { status } : {}),
-  });
-  await expect(field(page)).toHaveValue(value);
-  await expect(field(page)).toHaveAttribute('data-search-instance', 'original');
-};
-
-const markField = (page: Page) =>
-  field(page).evaluate((input) => {
-    if (input instanceof HTMLElement) input.dataset.searchInstance = 'original';
-  });
-
 test.describe('on a phone', () => {
   test.use({ viewport: { width: phone, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -257,158 +233,6 @@ test.describe('on a phone', () => {
       await closeAndReopen(page);
     });
   }
-
-  test(`Jira search keeps the submitted query and status until Enter or clear at ${phone}px`, async ({
-    page,
-    openFixture,
-  }) => {
-    await openSearch(
-      page,
-      openFixture,
-      '/jira/?tab=search&search=dialog&status=In%20Progress&q=board',
-    );
-    await expect(page.locator('.page-search .sidebar-search')).toHaveAttribute('data-filtering');
-    await tap(page, '.conversation-search-trigger');
-    await focused(page);
-    await expect(field(page)).toHaveValue('dialog');
-    await field(page).selectText();
-    await page.keyboard.insertText('  keyboard  ');
-    await expect(field(page)).toHaveValue('  keyboard  ');
-    expect(await searchState(page)).toEqual({
-      tab: 'search',
-      search: 'dialog',
-      status: 'In Progress',
-      q: 'board',
-    });
-    await page.keyboard.press('Enter');
-    await untilState(page, { tab: 'search', search: 'keyboard', q: 'board' });
-    await tap(page, '.page-tabs a:first-of-type');
-    await tap(page, '.conversation-search-trigger');
-    await expect(field(page)).toHaveValue('board');
-    await tap(page, '.page-tabs a:last-of-type');
-    await tap(page, '.conversation-search-trigger');
-    await expect(field(page)).toHaveValue('keyboard');
-    await chooseStatuses(page);
-    await expect(field(page)).toHaveValue('keyboard');
-    await tap(page, '[aria-label="Clear search"]');
-    await focused(page);
-    await untilState(page, { tab: 'search', q: 'board' });
-  });
-
-  test(`Jira query navigation discards drafts without remounting or losing focus at ${phone}px`, async ({
-    page,
-    openFixture,
-  }) => {
-    await openSearch(page, openFixture, '/jira/?tab=search&q=board');
-    await tap(page, '.conversation-search-trigger');
-    await focused(page);
-    await markField(page);
-    await replaceQuery(page, 'dialog');
-    await expectJiraQuery(page, 'dialog');
-    await page.keyboard.press('Enter');
-    await expectJiraQuery(page, 'dialog', 'dialog');
-    await focused(page);
-    await navigateSearch(page, 'dialog');
-    await expectJiraQuery(page, 'dialog', 'dialog', 'In Progress');
-    await focused(page);
-    await replaceQuery(page, 'keyboard');
-    await expectJiraQuery(page, 'keyboard', 'dialog', 'In Progress');
-    await page.keyboard.press('Enter');
-    await expectJiraQuery(page, 'keyboard', 'keyboard');
-    await focused(page);
-    await replaceQuery(page, 'discard this draft');
-    await tap(page, STATUS_MENU);
-    await tap(page, '[role="menuitemcheckbox"][data-key="In Review"]');
-    await expectJiraQuery(page, 'discard this draft', 'keyboard', 'In Review');
-    await closeMenu(page);
-    await field(page).focus();
-    await navigateSearch(page, 'back');
-    await expectJiraQuery(page, 'dialog', 'dialog');
-    await focused(page);
-    await navigateSearch(page, 'forward');
-    await expectJiraQuery(page, 'keyboard', 'keyboard', 'In Review');
-    await focused(page);
-    await replaceQuery(page, 'another discarded draft');
-    await navigateSearch(page, 'dialog');
-    await expectJiraQuery(page, 'dialog', 'dialog', 'In Progress');
-    await focused(page);
-    await navigateSearch(page, 'back');
-    await expectJiraQuery(page, 'keyboard', 'keyboard', 'In Review');
-    await focused(page);
-    await navigateSearch(page, 'forward');
-    await expectJiraQuery(page, 'dialog', 'dialog', 'In Progress');
-    await focused(page);
-  });
-
-  test(`Jira query navigation handles empty and trimmed drafts at ${phone}px`, async ({
-    page,
-    openFixture,
-  }) => {
-    await openSearch(
-      page,
-      openFixture,
-      '/jira/?tab=search&search=dialog&status=In%20Progress&q=board',
-    );
-    await tap(page, '.conversation-search-trigger');
-    await focused(page);
-    await markField(page);
-    await replaceQuery(page, '  dialog  ');
-    await page.keyboard.press('Enter');
-    await expectJiraQuery(page, 'dialog', 'dialog');
-    await focused(page);
-    await replaceQuery(page, '');
-    await expectJiraQuery(page, '', 'dialog');
-    await navigateSearch(page, 'keyboard');
-    await expectJiraQuery(page, 'keyboard', 'keyboard', 'In Review');
-    await focused(page);
-    await navigateSearch(page, 'back');
-    await expectJiraQuery(page, 'dialog', 'dialog');
-    await focused(page);
-    await navigateSearch(page, 'forward');
-    await expectJiraQuery(page, 'keyboard', 'keyboard', 'In Review');
-    await focused(page);
-    await replaceQuery(page, '   ');
-    await expectJiraQuery(page, '   ', 'keyboard', 'In Review');
-    await page.keyboard.press('Enter');
-    await expectJiraQuery(page, '');
-    await focused(page);
-    await navigateSearch(page, 'back');
-    await expectJiraQuery(page, 'dialog', 'dialog');
-    await focused(page);
-    await navigateSearch(page, 'forward');
-    await expectJiraQuery(page, '');
-    await focused(page);
-    await replaceQuery(page, 'discarded');
-    await tap(page, '[aria-label="Clear search"]');
-    await expectJiraQuery(page, '');
-    await focused(page);
-    await page.keyboard.press('Enter');
-    await expectJiraQuery(page, '');
-    await focused(page);
-  });
-
-  test('restores GitHub Actions search with reduced motion and preserves run filters when clearing', async ({
-    page,
-    openFixture,
-  }) => {
-    await openSearch(
-      page,
-      openFixture,
-      '/github/?tab=actions&q=dialog&repo=example/site&workflow=CI&show=passed',
-      true,
-    );
-    await page.locator('.conversation-search-trigger').tap();
-    await expect(field(page)).toHaveValue('dialog');
-    await expect(page.locator(BAR)).toHaveCSS('animation-name', 'none');
-    await field(page).press('Escape');
-    await focused(page);
-    await untilState(page, {
-      tab: 'actions',
-      repo: 'example/site',
-      workflow: 'CI',
-      show: 'passed',
-    });
-  });
 });
 
 test.describe('on a desktop', () => {

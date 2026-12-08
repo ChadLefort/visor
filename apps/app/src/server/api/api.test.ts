@@ -149,33 +149,11 @@ const start = async (workspace?: string, integrationCommands?: IntegrationComman
   return { app, request, login: () => signIn(request) };
 };
 
-it('guards metadata-only global model catalog and favorite writes before touching the application', async () => {
+it("reads the model catalog and saves only a known model's favorite", async () => {
   const { app, request, login } = await start();
-  const catalog = spyOn(app.models, 'modelsForSettings');
   const favorite = spyOn(app.models, 'setSettingsModelFavorite');
   const input = { provider: 'route-fixture', modelId: 'fixture', favorite: true };
-
-  expect((await request('/api/models')).status).toBe(401);
-  expect((await request('/api/model-favorites', undefined, 'POST', input)).status).toBe(401);
-  expect((await request('/api/model-visibility')).status).toBe(401);
-  expect(
-    (await request('/api/model-visibility', undefined, 'POST', { provider: 'x', chosen: null }))
-      .status,
-  ).toBe(401);
-  expect(catalog).not.toHaveBeenCalled();
-  expect(favorite).not.toHaveBeenCalled();
-
   const cookie = await login();
-
-  expect(
-    (
-      await request('/api/model-favorites', cookie, 'POST', input, {
-        Origin: 'https://untrusted.example',
-      })
-    ).status,
-  ).toBe(403);
-  expect(favorite).not.toHaveBeenCalled();
-
   const response = await request('/api/models', cookie);
 
   expect(response.status).toBe(200);
@@ -198,18 +176,14 @@ it('guards metadata-only global model catalog and favorite writes before touchin
   expect(await unknown.json()).toMatchObject({ error: expect.stringContaining('Only known') });
 });
 
-it("keeps Needs you behind the owner's session, read from the app's own sources", async () => {
+it("reads and streams Needs you from the app's own sources", async () => {
   const { app, request, login } = await start();
 
-  const reads = spyOn(app.panels.github, 'readPulls').mockResolvedValue({
+  spyOn(app.panels.github, 'readPulls').mockResolvedValue({
     login: 'owner',
     authored: [],
     reviewing: [],
   });
-
-  expect((await request('/api/needs')).status).toBe(401);
-  expect((await request('/api/needs/events')).status).toBe(401);
-  expect(reads).not.toHaveBeenCalled();
 
   const cookie = await login();
   const response = await request('/api/needs?timeZone=America%2FNew_York', cookie);
@@ -282,7 +256,7 @@ it('reads GitHub and Jira again for Needs you after a write through Visor', asyn
   expect(issues).toHaveBeenCalledTimes(issueReads + 1);
 });
 
-it("keeps voice asks behind the owner's session", async () => {
+it('passes a voice ask on to Home Assistant', async () => {
   const { app, request, login } = await start();
 
   const ask = spyOn(app.homeAssistant, 'ask').mockResolvedValue({
@@ -290,29 +264,14 @@ it("keeps voice asks behind the owner's session", async () => {
     listen: false,
   });
 
-  expect((await request('/api/voice/ask', undefined, 'POST', { text: 'How warm?' })).status).toBe(
-    401,
-  );
-  expect(ask).not.toHaveBeenCalled();
-
   const response = await request('/api/voice/ask', await login(), 'POST', { text: 'How warm?' });
 
   expect(response.status).toBe(200);
   expect(ask).toHaveBeenCalledWith({ text: 'How warm?' });
 });
 
-it('keeps Beszel and the servers behind the owner’s session', async () => {
-  const { app, request, login } = await start();
-  const save = spyOn(app.beszel, 'save');
-  const update = { url: 'https://beszel.example', email: 'a@example.com', password: 'secret' };
-
-  for (const path of ['/api/beszel', '/api/servers', '/api/servers/abc123']) {
-    expect((await request(path)).status).toBe(401);
-  }
-
-  expect((await request('/api/beszel', undefined, 'POST', update)).status).toBe(401);
-  expect(save).not.toHaveBeenCalled();
-
+it('reads the servers for a known range and id, with Beszel not set up', async () => {
+  const { request, login } = await start();
   const cookie = await login();
   const overview = await request('/api/servers?range=1w', cookie);
 
@@ -323,8 +282,8 @@ it('keeps Beszel and the servers behind the owner’s session', async () => {
   expect((await request('/api/beszel', cookie)).status).toBe(200);
 });
 
-const ticketActionGuardTests = () => {
-  it('guards ticket actions before invoking the application', async () => {
+const ticketActionTests = () => {
+  it('validates ticket actions before invoking the application', async () => {
     const { app, request, login } = await start();
     const approve = spyOn(app.conversations, 'approve').mockResolvedValue();
     const setMode = spyOn(app.conversations, 'setMode').mockResolvedValue();
@@ -334,26 +293,8 @@ const ticketActionGuardTests = () => {
     );
 
     const reply = { content: 'Use bun test.', requestId: 'reply-request-1' };
-
-    expect((await request('/api/tickets/PROJ-1234/approve', undefined, 'POST', {})).status).toBe(
-      401,
-    );
-
     const cookie = await login();
 
-    expect(
-      (
-        await request(
-          '/api/tickets/PROJ-1234/approve',
-          cookie,
-          'POST',
-          {},
-          {
-            Origin: 'https://untrusted.example',
-          },
-        )
-      ).status,
-    ).toBe(403);
     expect(
       (await request('/api/tickets/PROJ-1234/mode', cookie, 'POST', { mode: 'reckless' })).status,
     ).toBe(400);
@@ -389,40 +330,6 @@ const ticketActionGuardTests = () => {
 };
 
 const jiraStartActionTests = () => {
-  it('keeps explicit Jira starts authenticated and source-owned with automatic intake off', async () => {
-    const { request, login } = await start();
-
-    expect((await request('/api/jira/PROJ-1234/start', undefined, 'POST', {})).status).toBe(401);
-
-    const cookie = await login();
-
-    expect(
-      (
-        await request(
-          '/api/jira/PROJ-1234/start',
-          cookie,
-          'POST',
-          {},
-          { Origin: 'https://untrusted.example' },
-        )
-      ).status,
-    ).toBe(403);
-
-    const unavailable = await request('/api/jira/PROJ-1234/start', cookie, 'POST', {});
-
-    expect(unavailable.status).toBe(400);
-    expect(await unavailable.json()).toEqual({
-      error: 'This ticket is no longer assigned to you in In Progress. Refresh assigned tickets.',
-    });
-
-    const forged = await request('/api/jira/PROJ-1234/start', cookie, 'POST', {
-      summary: 'Replacement',
-    });
-
-    expect(forged.status).toBe(400);
-    expect((await request('/api/jira/PROJ-1234/start', cookie)).status).toBe(404);
-  });
-
   it.each([
     [new ManagedError('Setup files must stay inside the repository: ../x'), 409],
     [new WorkflowControlError('unavailable', 'The configured model is unavailable.'), 503],
@@ -443,44 +350,13 @@ const jiraStartActionTests = () => {
 };
 
 describe('ticket action API', () => {
-  ticketActionGuardTests();
+  ticketActionTests();
   jiraStartActionTests();
 });
 
 const settings = { provider: 'route-fixture', modelId: 'fixture', thinkingLevel: 'off' };
 
-const ticketSettingsAccessTests = () => {
-  it('applies authentication, Host, and Origin guards before accessing settings or catalog', async () => {
-    const { app, request, login } = await start();
-    const models = spyOn(app.models, 'modelsForTicket');
-    const update = spyOn(app.models, 'updateSettings');
-
-    expect((await request('/api/tickets/PROJ-1234/models')).status).toBe(401);
-    expect(
-      (await request('/api/tickets/PROJ-1234/settings', undefined, 'POST', settings)).status,
-    ).toBe(401);
-
-    const cookie = await login();
-
-    const untrustedHeaders: Record<string, string>[] = [
-      { Origin: 'https://untrusted.example' },
-      { Host: 'untrusted.example' },
-    ];
-
-    for (const headers of untrustedHeaders) {
-      expect(
-        (await request('/api/tickets/PROJ-1234/models', cookie, 'GET', undefined, headers)).status,
-      ).toBe(403);
-      expect(
-        (await request('/api/tickets/PROJ-1234/settings', cookie, 'POST', settings, headers))
-          .status,
-      ).toBe(403);
-    }
-
-    expect(models).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
-  });
-
+const ticketSettingsTests = () => {
   it('returns authoritative choices and the updated model choice without caching', async () => {
     const { request, login } = await start();
     const cookie = await login();
@@ -551,30 +427,18 @@ const ticketSettingsValidationTests = () => {
 };
 
 describe('ticket model and settings API', () => {
-  ticketSettingsAccessTests();
+  ticketSettingsTests();
   ticketSettingsValidationTests();
 });
 
 describe('ticket model favorites API', () => {
-  it('authenticates and validates explicit favorite changes before invoking the app', async () => {
+  it('validates explicit favorite changes before invoking the app', async () => {
     const { app, request, login } = await start();
     const answer = { favorites: ['alpha/fixture'] };
     const favorite = spyOn(app.models, 'setModelFavorite').mockResolvedValue(answer);
     const path = '/api/tickets/PROJ-1234/model-favorites';
     const input = { provider: 'alpha', modelId: 'fixture', favorite: true };
-
-    expect((await request(path, undefined, 'POST', input)).status).toBe(401);
-
     const cookie = await login();
-
-    const untrustedHeaders: Record<string, string>[] = [
-      { Origin: 'https://untrusted.example' },
-      { Host: 'evil.example' },
-    ];
-
-    for (const headers of untrustedHeaders) {
-      expect((await request(path, cookie, 'POST', input, headers)).status).toBe(403);
-    }
 
     for (const value of [
       null,
@@ -601,17 +465,7 @@ describe('ticket model favorites API', () => {
   });
 });
 
-const diffGuardAndScopeTests = () => {
-  it('authenticates before reading a snapshot or validating scope', async () => {
-    const { app, request } = await start();
-    const snapshot = spyOn(app.conversations, 'snapshot');
-    const response = await request('/api/tickets/PROJ-1234/diff?scope=invalid');
-
-    expect(response.status).toBe(401);
-    expect(snapshot).not.toHaveBeenCalled();
-    expect(response.headers.get('Cache-Control')).toBe('no-store');
-  });
-
+const diffScopeTests = () => {
   it('validates scope, defaults to working, and returns missing-workspace unavailability without a patch', async () => {
     const { app, request, login } = await start();
     const cookie = await login();
@@ -720,6 +574,6 @@ const liveDiffTests = () => {
 };
 
 describe('ticket diff API', () => {
-  diffGuardAndScopeTests();
+  diffScopeTests();
   liveDiffTests();
 });

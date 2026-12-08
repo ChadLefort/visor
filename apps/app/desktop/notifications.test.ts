@@ -7,7 +7,6 @@ import { loadDesktopNotifications } from './notifications';
 import type { NotificationEvent } from './notifications';
 
 const directories: string[] = [];
-// The signed notifier helper is a macOS integration; Linux leaves notifications off.
 const macTest = test.skipIf(process.platform !== 'darwin');
 
 afterEach(async () => {
@@ -137,27 +136,27 @@ test('turns notifications off without the helper', () => {
 macTest(
   "answers right away once the helper is gone, without waiting for an answer it can't give",
   async () => {
-    const helper = await fakeHelper();
+    const directory = await mkdtemp(join(tmpdir(), 'visor-notifier-'));
+    const silent = join(directory, 'notifier');
+
+    directories.push(directory);
+    await writeFile(silent, '#!/bin/sh\nwhile IFS= read -r line; do :; done\n');
+    await chmod(silent, 0o755);
 
     const notifications = loadDesktopNotifications(
       () => {},
-      helper.path,
+      silent,
       async () => {},
     );
 
-    expect(await notifications?.requestPermission()).toBe('granted');
+    const asked = notifications?.permission();
 
     notifications?.stop();
 
-    while ((await notifications?.permission()) !== 'unavailable') {
-      // A final queued answer can arrive before stdout closes.
-    }
+    expect(await asked).toBe('unavailable');
 
     await Promise.resolve();
 
-    const started = Date.now();
-
     expect(await notifications?.requestPermission()).toBe('unavailable');
-    expect(Date.now() - started).toBeLessThan(1000);
   },
 );

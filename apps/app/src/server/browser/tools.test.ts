@@ -13,7 +13,6 @@ import type {
 } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
-import { toolSearchTool } from '~/server/runtime/tool-search';
 import type { NewLogin, Vault } from '~/server/vault/bitwarden';
 
 import { CommandTimedOut } from './cdp';
@@ -376,7 +375,9 @@ const cdpMessage = (
   }
 };
 
-const fakeChrome = () => {
+const QUICK_CDP_MS = 500;
+
+const fakeChrome = ({ cdpTimeoutMs }: { cdpTimeoutMs?: number } = {}) => {
   const state = chromeState();
   const dom = fakeDom(state);
 
@@ -419,7 +420,10 @@ const fakeChrome = () => {
     await server.stop(true);
   });
 
-  const config: BrowserConfig = { chromeEndpoint: `http://127.0.0.1:${server.port}` };
+  const config: BrowserConfig = {
+    chromeEndpoint: `http://127.0.0.1:${server.port}`,
+    ...(cdpTimeoutMs ? { cdpTimeoutMs } : {}),
+  };
 
   return { state, config, tools: createBrowserTools(config) };
 };
@@ -938,7 +942,7 @@ const boundsTests = () => {
   });
 
   it('bounds metadata timeouts and honors an already-aborted request without opening a socket', async () => {
-    const { state, tools } = fakeChrome();
+    const { state, tools } = fakeChrome({ cdpTimeoutMs: QUICK_CDP_MS });
 
     state.metadataSilent = true;
     await expect(invoke(tools, 'screen', { action: 'list' })).rejects.toThrow();
@@ -963,7 +967,7 @@ const cdpFailureTests = () => {
 
   for (const failure of ['malformed', 'oversized', 'silent', 'abort'] as const) {
     it(`bounds ${failure} CDP responses and closes the socket`, async () => {
-      const { state, tools } = fakeChrome();
+      const { state, tools } = fakeChrome({ cdpTimeoutMs: QUICK_CDP_MS });
 
       if (failure === 'abort') {
         state.silent = true;
@@ -1136,9 +1140,9 @@ const clearFailureTests = () => {
   });
 
   it('gives a screenshot longer than other commands while Chrome draws the page', async () => {
-    const { state, tools } = fakeChrome();
+    const { state, tools } = fakeChrome({ cdpTimeoutMs: QUICK_CDP_MS });
 
-    state.slow = { method: 'Page.captureScreenshot', ms: 2500 };
+    state.slow = { method: 'Page.captureScreenshot', ms: QUICK_CDP_MS * 2 };
     expect((await screenshot(tools)).output).toEqual([
       { type: 'image', mimeType: 'image/png', data: PNG },
     ]);
@@ -1158,22 +1162,6 @@ const clearFailureTests = () => {
     await invoke(tools, 'screen', { action: 'click', screen: 'page1', node: field });
     await invoke(tools, 'screen', { action: 'type', screen: 'page1', node: field, text: 'later' });
     expect(state).toMatchObject({ clicks: 1, value: 'later' });
-  });
-
-  it('loads the screen tool for a screen search', async () => {
-    const tools = createBrowserTools({ chromeEndpoint: undefined });
-
-    const agent = {
-      conversationId: 'conversation-1',
-      snapshot: async () => undefined,
-      agent: async () => ({ deferred: tools, tools: [] }),
-    } as unknown as ToolExecutionApi;
-
-    for (const query of ['screen tools', 'screen browser open navigate screenshot']) {
-      const found = await toolSearchTool.execute({ query }, agent, BACKGROUND_CONTEXT);
-
-      expect(found.details).toEqual({ loaded: expect.arrayContaining(['screen']) });
-    }
   });
 };
 

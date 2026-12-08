@@ -1,7 +1,8 @@
 /** @vitest-environment happy-dom */
-import { expect, it } from 'bun:test';
+import { expect, it, vi } from 'bun:test';
 
 import { act, screen, waitFor, within } from '@testing-library/react';
+import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { mutedTodo, renderNeedsSidebar } from './needs-sidebar.fixture';
 
@@ -232,19 +233,30 @@ it('lists a dismissed row as Needs you does, muted, and restores it from its men
   expect(sidebar.dismissals()).toEqual([]);
 });
 
-it('prunes a dismissal once what it hid is gone, after the sources load', async () => {
-  const sidebar = await renderNeedsSidebar({ stale: true });
+const renderPruned = async (options: Parameters<typeof renderNeedsSidebar>[0]) => {
+  vi.useFakeTimers();
+  restoreAfterTest(() => vi.useRealTimers());
 
-  // Pruning waits two seconds for every source to answer.
-  await waitFor(
-    () =>
-      expect(
-        sidebar.dismissalRequests.some((request) =>
-          request.remove?.includes('dismiss:pull:example/storefront#99:failing:gone'),
-        ),
-      ).toBe(true),
-    { timeout: 5000 },
+  const sidebar = await renderNeedsSidebar(options);
+
+  act(() => {
+    vi.runOnlyPendingTimers();
+  });
+  vi.useRealTimers();
+  await waitFor(() =>
+    expect(
+      sidebar.dismissalRequests.some((request) =>
+        request.remove?.includes('dismiss:pull:example/storefront#99:failing:gone'),
+      ),
+    ).toBe(true),
   );
+
+  return sidebar;
+};
+
+it('prunes a dismissal once what it hid is gone, after the sources load', async () => {
+  const sidebar = await renderPruned({ stale: true });
+
   expect(sidebar.dismissals()).toEqual([]);
   expect(sidebar.dismissalRequests.every((request) => !request.add?.length)).toBe(true);
 });
@@ -263,19 +275,7 @@ it('says in one toast when a dismissal fails to save, and keeps the row', async 
 
 it("keeps a todo's mute while the todo is only done long ago, and prunes it once it's deleted", async () => {
   for (const state of ['done', 'deleted'] as const) {
-    const sidebar = await renderNeedsSidebar({ stale: true, mutedTodo: state });
-
-    // The closed fix's dismissal is pruned either way, so pruning has run.
-    await waitFor(
-      () =>
-        expect(
-          sidebar.dismissalRequests.some((request) =>
-            request.remove?.includes('dismiss:pull:example/storefront#99:failing:gone'),
-          ),
-        ).toBe(true),
-      { timeout: 5000 },
-    );
-
+    const sidebar = await renderPruned({ stale: true, mutedTodo: state });
     const removed = sidebar.dismissalRequests.flatMap((request) => request.remove ?? []);
 
     expect(removed.includes(`mute:todo:${mutedTodo.id}`)).toBe(state === 'deleted');

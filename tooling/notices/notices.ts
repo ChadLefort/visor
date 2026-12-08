@@ -26,7 +26,7 @@ const current = (path: string) => {
   }
 };
 
-export const staleNotices = async () =>
+const staleNotices = async () =>
   Object.entries(await noticeFiles())
     .filter(([path, text]) => current(path) !== text)
     .map(([path]) => path);

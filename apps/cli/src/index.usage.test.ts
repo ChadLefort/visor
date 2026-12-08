@@ -94,8 +94,6 @@ afterEach(() => {
   }
 });
 
-// oxlint-disable-next-line visor/comments
-// Spawned without blocking, so a child that hangs runs into the test's own timeout.
 const runBun = async (args: string[], input?: string) => {
   const child = Bun.spawn([process.execPath, '--no-env-file', '--preload', preload, ...args], {
     cwd: home,

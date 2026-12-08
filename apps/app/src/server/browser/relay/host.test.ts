@@ -4,6 +4,7 @@ import type { PaneSeen } from '@visor/shared/browser/browser-pane-check';
 import { LINKED_PARTITION } from '@visor/shared/browser/browser-partition';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { createDesktopBrowsers } from '~/server/browser/desktop';
 import { SCREENSHOT_BYTES } from '~/server/browser/page';
 import { noisyPng } from '~/server/images/noisy-png.fixture';
 
@@ -29,7 +30,7 @@ const setup = async ({ on = true } = {}) => {
   stops.push(pane.stop, links.link.close);
 
   const host = createLentPanes({
-    endpoint: pane.endpoint,
+    desktop: createDesktopBrowsers(pane.endpoint),
     origin: MAC,
     readSettings: async () => settings,
     link: links.link,
@@ -314,7 +315,7 @@ test('the address is where this instance is in the link, only while it lends its
   expect(await host.address()).toBeUndefined();
 
   const alone = createLentPanes({
-    endpoint: 'http://127.0.0.1:9',
+    desktop: createDesktopBrowsers('http://127.0.0.1:9'),
     origin: MAC,
     readSettings: async () => ({ linkedBrowserPane: true }),
     link: { view: () => ({ linked: false }) },

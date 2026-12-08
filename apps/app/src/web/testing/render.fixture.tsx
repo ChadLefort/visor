@@ -89,6 +89,15 @@ export const renderWebComponent = async (
   forgetRememberedSearch();
   forgetClocks();
 
+  // oxlint-disable-next-line visor/comments -- happy-dom keeps an address a test navigated to
+  // happy-dom only sets the address when a page navigates, so a test that sends this one to another
+  // instance would otherwise start the next test from there.
+  const address = location.href;
+
+  restoreAfterTest(() => {
+    location.href = address;
+  });
+
   // Before the router loads, as the page has both before it runs.
   if (desktop) setDesktopBridge(desktop);
 

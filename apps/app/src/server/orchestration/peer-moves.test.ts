@@ -13,10 +13,10 @@ import { BoardDoc, requireItem } from '~/server/workflow/documents';
 import type { CloneRepository } from './clone';
 import {
   asOwner,
-  checkouts,
   closePeers,
   context,
   git,
+  holdCheckouts,
   itemOf,
   MAC,
   openMac,
@@ -27,6 +27,8 @@ import {
   startsSettled,
   TOWER,
 } from './peer-runs.fixture';
+
+const checkouts = holdCheckouts();
 
 const opens: (() => void)[] = [];
 

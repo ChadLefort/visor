@@ -27,7 +27,9 @@ const statIfPresent = async (path: string) => {
   }
 };
 
-const acquireLock = async (lock: string) => {
+const LOCK_REFRESH_MS = 2000;
+
+const acquireLock = async (lock: string, refreshMs: number) => {
   let lost: Error | undefined;
 
   try {
@@ -36,7 +38,7 @@ const acquireLock = async (lock: string) => {
       realpath: false,
       retries: 0,
       stale: 10_000,
-      update: 2000,
+      update: refreshMs,
       // The default throws from a timer, which would kill an install halfway through; the swap
       // checks instead.
       onCompromised: (error) => {
@@ -113,6 +115,7 @@ type InstallOptions = {
   move?: typeof rename;
   register?: (installed: string, stale: string[]) => Promise<unknown>;
   smokeTest?: (app: string) => Promise<unknown>;
+  lockRefreshMs?: number;
   log?: (message: string) => void;
 };
 
@@ -237,10 +240,11 @@ export const installDesktop = async ({
   move = rename,
   register = registerWithLaunchServices,
   smokeTest = smokeTestBackend,
+  lockRefreshMs = LOCK_REFRESH_MS,
   log = () => {},
 }: InstallOptions) => {
   const { applications, app } = await prepareApplications(directory);
-  const lock = await acquireLock(join(applications, '.visor-install.lock'));
+  const lock = await acquireLock(join(applications, '.visor-install.lock'), lockRefreshMs);
 
   const state: InstallState = {
     temporary: undefined,

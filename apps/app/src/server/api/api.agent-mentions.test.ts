@@ -93,7 +93,7 @@ const fixture = async () => {
   const read = (path: string) => request(path, undefined, cookie);
   const send = (path: string, body: object) => request(path, body, cookie);
 
-  return { app, root, project, settings, request, read, send };
+  return { app, root, project, settings, read, send };
 };
 
 const writeProfileAgent = async (root: string, name: string, description: string) => {
@@ -134,12 +134,13 @@ const delegateCalls = (text: string): unknown[] =>
     JSON.parse(call),
   );
 
-test('reads global and overridden project agents for chats and tickets, and applies directory saves live', async () => {
+test("reads global, the profile's and overridden project agents for chats and tickets, and applies directory saves live", async () => {
   const f = await fixture();
 
-  expect((await f.request('/api/agent-definitions')).status).toBe(401);
+  await writeProfileAgent(f.root, 'Scout', 'Visor scout');
 
   const global = await (await f.read('/api/agent-definitions')).json();
+  const scout = { name: 'Scout', description: 'Visor scout', source: 'global' };
 
   expect(global).toEqual([
     { name: 'Coder', description: 'Implement changes', source: 'global' },
@@ -149,6 +150,7 @@ test('reads global and overridden project agents for chats and tickets, and appl
       source: 'global',
       model: 'unavailable/front-matter',
     },
+    scout,
   ]);
 
   const project = await (
@@ -159,6 +161,7 @@ test('reads global and overridden project agents for chats and tickets, and appl
     global[0],
     { name: 'Project', description: 'Project checks', source: 'project' },
     { name: 'Reviewer', description: 'Project review', source: 'project' },
+    scout,
   ]);
   expect((await f.read('/api/agent-definitions?project=/unavailable')).status).toBe(400);
 
@@ -193,23 +196,7 @@ test('reads global and overridden project agents for chats and tickets, and appl
   expect(updated.restartRequired).toBe(false);
   expect(await (await f.read(`/api/tickets/${chat.key}/agent-definitions`)).json()).toEqual([
     { name: 'Fresh', description: 'Fresh helper', source: 'global' },
-  ]);
-});
-
-test("reads the profile's agents directory beside the Agents directory, and prefers it", async () => {
-  const f = await fixture();
-
-  await writeProfileAgent(f.root, 'Scout', 'Visor scout');
-  await writeProfileAgent(f.root, 'Coder', 'Visor coder');
-  expect(await (await f.read('/api/agent-definitions')).json()).toEqual([
-    { name: 'Coder', description: 'Visor coder', source: 'global' },
-    {
-      name: 'Reviewer',
-      description: 'Global review',
-      source: 'global',
-      model: 'unavailable/front-matter',
-    },
-    { name: 'Scout', description: 'Visor scout', source: 'global' },
+    scout,
   ]);
 });
 

@@ -12,6 +12,7 @@ import * as z from 'zod/mini';
 import { failure } from '~/lib/http/middleware.server';
 import { createApiHandler } from '~/server/api/api';
 import { createLocalFixture } from '~/server/auth/local.fixture';
+import { createDesktopBrowsers } from '~/server/browser/desktop';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -69,7 +70,7 @@ const routes = async () => {
   cleanups.push(pane.stop, links.link.close);
 
   const host = createLentPanes({
-    endpoint: pane.endpoint,
+    desktop: createDesktopBrowsers(pane.endpoint),
     origin: MAC,
     readSettings: async () => ({ linkedBrowserPane: true }),
     link: links.link,

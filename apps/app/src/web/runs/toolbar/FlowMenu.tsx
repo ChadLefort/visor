@@ -50,7 +50,6 @@ export const useFlowMove = (ticket: Ticket) => {
     onSuccess: async () => {
       await refreshDashboard(client, { conversation: ticket.key });
 
-      // A moved conversation reopens where it now lives.
       select(ticket.key);
     },
     // The menu has closed by now, so the toast says what didn't move.

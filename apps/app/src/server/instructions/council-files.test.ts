@@ -146,7 +146,7 @@ test("a new council starts from the template, in Visor's directory for the scope
   await expect(f.files.create({ project: f.root, name: 'pair' })).rejects.toThrow();
 });
 
-test('a save writes through a link, and a rename or delete moves only the link', async () => {
+test('a save writes through a link, and a delete removes only the link', async () => {
   const f = await fixture();
   const dotfiles = join(f.root, 'dotfiles');
 
@@ -162,17 +162,11 @@ test('a save writes through a link, and a rename or delete moves only the link',
   });
   expect((await lstat(join(f.pi, 'review.md'))).isSymbolicLink()).toBe(true);
   expect(await readFile(join(dotfiles, 'review.md'), 'utf8')).toBe(council('New'));
-
-  expect(await f.files.rename({ ...place, to: 'critic' })).toMatchObject({
-    file: 'critic',
-    name: 'critic',
-  });
   expect(
     await loadCouncilCatalog({ piPrompts: f.pi, profileCouncils: f.visor }, {}, []),
-  ).toMatchObject([{ name: 'critic', path: join(await realpath(dotfiles), 'review.md') }]);
-  expect((await lstat(join(f.pi, 'critic.md'))).isSymbolicLink()).toBe(true);
+  ).toMatchObject([{ name: 'review', path: join(await realpath(dotfiles), 'review.md') }]);
 
-  await f.files.remove({ folder: 'pi', file: 'critic' });
+  await f.files.remove(place);
   expect(rows(await f.files.list())).toEqual([]);
   expect(await readFile(join(dotfiles, 'review.md'), 'utf8')).toBe(council('New'));
 });

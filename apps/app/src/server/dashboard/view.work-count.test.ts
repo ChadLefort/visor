@@ -66,8 +66,6 @@ it('reads only the chat that changed since the last read', async () => {
   expect(work.spawned).toEqual([]);
 });
 
-// Finding: a full reread, which the dashboard's stream makes every five seconds, reads every
-// archived chat's runs and transcript again, so it costs more with every chat ever made.
 it('does not read archived chats again on a full reread', async () => {
   const counted = await open();
   const [, , ...first] = await seedChats(counted, 4);
@@ -85,7 +83,6 @@ it('does not read archived chats again on a full reread', async () => {
   expect(many.work.scans).toBe(few.work.scans);
 });
 
-// Finding: the dashboard carries every archived chat whole, so each live event sends them all.
 it('carries no more for more archived chats than their count', async () => {
   const counted = await open();
   const [, , ...first] = await seedChats(counted, 4);

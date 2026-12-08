@@ -82,14 +82,37 @@ const expectFlush = async (page: Page) => {
 };
 
 const scrollKeys = (page: Page, by: number) =>
-  page.evaluate((distance) => {
+  page.evaluate(async (distance) => {
     let scroller = document.querySelector('.keybind-groups');
 
     while (scroller && scroller.scrollHeight <= scroller.clientHeight + 1) {
       scroller = scroller.parentElement;
     }
 
-    (scroller ?? document.scrollingElement)?.scrollBy(0, distance);
+    const target = scroller ?? document.scrollingElement;
+
+    if (!target) return;
+
+    const room =
+      distance > 0
+        ? target.scrollHeight - target.clientHeight - target.scrollTop
+        : target.scrollTop;
+
+    const ended = new Promise((resolve) => {
+      (target === document.scrollingElement ? document : target).addEventListener(
+        'scrollend',
+        resolve,
+        { once: true },
+      );
+    });
+
+    target.scrollBy(0, distance);
+
+    if (room > 0) await ended;
+
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
   }, by);
 
 for (const [scheme, theme] of THEMES) {
@@ -136,13 +159,7 @@ for (const [name, width, height] of [
 
     await scrollKeys(page, 1200);
 
-    let flushed!: Awaited<ReturnType<typeof expectFlush>>;
-
-    await expect(async () => {
-      flushed = await expectFlush(page);
-    }).toPass();
-
-    const { headingBox } = flushed;
+    const { headingBox } = await expectFlush(page);
 
     const next = page.locator('.keybind-row').nth(31).locator('button').first();
 

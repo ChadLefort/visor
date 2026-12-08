@@ -43,8 +43,8 @@ test('carries on past a header with no length', () => {
 });
 
 test('stops reading a server that isn’t speaking the protocol, rather than holding all of it', () => {
-  const reader = createFrameReader(() => {});
-  const chatter = Buffer.alloc(32 * 1024 * 1024, 'x');
+  const reader = createFrameReader(() => {}, 64);
+  const chatter = Buffer.alloc(32, 'x');
 
   reader(chatter);
   reader(chatter);

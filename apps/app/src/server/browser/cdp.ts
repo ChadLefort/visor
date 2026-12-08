@@ -16,14 +16,14 @@ const NAVIGATE_MS = 20_000;
 /** A screenshot waits for Chrome to draw the page, and a snapshot for it to walk the whole tree. */
 const READ_PAGE_MS = 10_000;
 
-const commandLimit = (method: Method) => {
+const commandLimit = (method: Method, timeoutMs: number) => {
   if (method === 'Page.navigate') return NAVIGATE_MS;
 
   if (method === 'Page.captureScreenshot' || method === 'Accessibility.getFullAXTree') {
     return READ_PAGE_MS;
   }
 
-  return TIMEOUT_MS;
+  return timeoutMs;
 };
 
 const invalidResponse = () => new Error('Invalid Chrome response.');
@@ -106,10 +106,13 @@ const isRedirect = (error: unknown) =>
 export const metadata = async (
   endpoint: URL,
   signal: AbortSignal,
-  path: '/json/list' | '/json/version' = '/json/list',
+  {
+    path = '/json/list',
+    timeoutMs = TIMEOUT_MS,
+  }: { path?: '/json/list' | '/json/version'; timeoutMs?: number } = {},
 ): Promise<unknown> => {
   const response = await fetch(new URL(path, endpoint), {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
     redirect: 'error',
   }).catch((error: unknown) => {
     // A cancelled call and a redirect say so themselves; anything else found no browser answering.
@@ -234,14 +237,18 @@ const sendCommand = (
   id: number,
   command: { method: Method; params: Record<string, unknown>; sessionId?: string },
   fail: () => void,
+  timeoutMs: number,
 ) =>
   new Promise<unknown>((resolve, reject) => {
     // The command that ran out of time says so; any others on the connection close with it.
-    const timer = setTimeout(() => {
-      pending.delete(id);
-      reject(new CommandTimedOut(command.method));
-      fail();
-    }, commandLimit(command.method));
+    const timer = setTimeout(
+      () => {
+        pending.delete(id);
+        reject(new CommandTimedOut(command.method));
+        fail();
+      },
+      commandLimit(command.method, timeoutMs),
+    );
 
     pending.set(id, { resolve, reject, timer });
 
@@ -278,7 +285,11 @@ const untilOpen = (
     );
   });
 
-export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BYTES } = {}) => {
+export const connect = async (
+  url: URL,
+  signal: AbortSignal,
+  { maxBytes = MAX_BYTES, timeoutMs = TIMEOUT_MS } = {},
+) => {
   signal.throwIfAborted();
 
   const socket = new WebSocket(url);
@@ -313,7 +324,7 @@ export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BY
     close(cancelled);
   };
 
-  const openTimer = setTimeout(() => fail(), TIMEOUT_MS);
+  const openTimer = setTimeout(() => fail(), timeoutMs);
 
   signal.addEventListener('abort', abort, { once: true });
   socket.addEventListener('close', () => fail());
@@ -357,6 +368,7 @@ export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BY
             ++nextId,
             { method, params, ...(sessionId ? { sessionId } : {}) },
             fail,
+            timeoutMs,
           ),
   };
 };

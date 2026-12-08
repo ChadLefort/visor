@@ -307,8 +307,9 @@ test.beforeEach(async ({ page, openFixture }) => {
   await expect(page.locator(TRIGGER)).toBeAttached();
 });
 
+// oxlint-disable-next-line visor/comments -- happy-dom has no layout or virtual scrolling
 // Layout at each width, phone sheets, virtual scrolling and choosing a row need Chrome; the filters,
-// catalogs and thinking menu's keys are in ModelPicker.component.test.tsx.
+// catalogs and thinking menu's keys are in ModelPicker.test.tsx.
 for (const width of [390, 320, 1440]) {
   test(`keeps model search, favorites, virtualization and selection at ${width}px`, async ({
     page,

@@ -1,5 +1,6 @@
+import { afterAll, beforeAll } from 'bun:test';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -30,20 +31,23 @@ const git = (cwd: string, ...args: string[]) =>
     { cwd },
   );
 
-export const createDevContainerSandbox = async () => {
-  const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-dev-containers-')));
-  const home = join(directory, 'home');
+const WORKTREES = ['box', 'fresh', 'hosted'];
+
+const temporaryDirectory = async () =>
+  realpath(await mkdtemp(join(tmpdir(), 'visor-dev-containers-')));
+
+const buildRepository = async (directory: string) => {
   const repo = join(directory, 'repo');
   const root = join(directory, 'repo.worktrees');
 
-  await mkdir(home);
+  await mkdir(join(directory, 'home'));
   await mkdir(repo);
   await git(repo, 'init', '--quiet', '--initial-branch=main');
   await writeFile(join(repo, 'README.md'), 'fixture\n');
   await git(repo, 'add', '.');
   await git(repo, 'commit', '--quiet', '-m', 'init');
 
-  for (const name of ['box', 'fresh', 'hosted']) {
+  for (const name of WORKTREES) {
     await git(repo, 'worktree', 'add', '--quiet', '-b', name, join(root, name));
   }
 
@@ -51,6 +55,12 @@ export const createDevContainerSandbox = async () => {
 
   await writeFile(join(boxGit, 'managed-container.json'), '{}');
   await mkdir(join(root, 'hosted', 'node_modules', 'astro'), { recursive: true });
+};
+
+const sandbox = (directory: string) => {
+  const home = join(directory, 'home');
+  const repo = join(directory, 'repo');
+  const root = join(directory, 'repo.worktrees');
 
   const render = async (
     script: Omit<Script, 'repo' | 'root' | 'width' | 'height' | 'running'> &
@@ -86,5 +96,32 @@ export const createDevContainerSandbox = async () => {
     root,
     render,
     cleanup: () => rm(directory, { recursive: true, force: true }),
+  };
+};
+
+export const devContainerSandboxes = () => {
+  let template = '';
+
+  beforeAll(async () => {
+    template = await temporaryDirectory();
+    await buildRepository(template);
+  });
+
+  afterAll(async () => {
+    if (template) await rm(template, { recursive: true, force: true });
+  });
+
+  return async () => {
+    const directory = await temporaryDirectory();
+
+    await cp(template, directory, { recursive: true });
+    await git(
+      join(directory, 'repo'),
+      'worktree',
+      'repair',
+      ...WORKTREES.map((name) => join(directory, 'repo.worktrees', name)),
+    );
+
+    return sandbox(directory);
   };
 };

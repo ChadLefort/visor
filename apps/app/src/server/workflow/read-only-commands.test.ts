@@ -427,7 +427,6 @@ describe('read-only commands', () => {
   });
 });
 
-// Finding: a read-only stage refuses plain reads the list doesn't know, which real use ran into.
 test('git plumbing reads and plain file checks count as read-only', () => {
   for (const command of [
     'git merge-base HEAD origin/main',

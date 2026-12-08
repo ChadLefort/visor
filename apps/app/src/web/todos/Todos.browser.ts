@@ -8,7 +8,6 @@ import { todo } from './todo.fixture';
 import { todosBackend } from './todos-backend.fixture';
 import type { TodosSeed } from './todos-backend.fixture';
 
-// What the page does is in Todos.test.tsx; this is only its layout and Vim's pane moves.
 const open = async (
   page: Page,
   openFixture: (entry: URL) => Promise<void>,

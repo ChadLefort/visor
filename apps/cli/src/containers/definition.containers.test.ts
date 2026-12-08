@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { join } from 'node:path';
 
-import { createDevContainerSandbox } from './containers-harness.fixture';
+import { devContainerSandboxes } from './containers-harness.fixture';
 import type { Step } from './containers-steps.fixture';
 
 // Drives the real OpenTUI renderer in a Bun subprocess (managed commands and Docker are fixtures).
@@ -24,10 +24,12 @@ const FAILURE = [
   'Full output: /repo/.git/worktrees/fresh/managed-container.log',
 ].join('\n');
 
-let sandbox: Awaited<ReturnType<typeof createDevContainerSandbox>>;
+const createSandbox = devContainerSandboxes();
+
+let sandbox: Awaited<ReturnType<typeof createSandbox>>;
 
 beforeEach(async () => {
-  sandbox = await createDevContainerSandbox();
+  sandbox = await createSandbox();
 });
 
 afterEach(async () => {

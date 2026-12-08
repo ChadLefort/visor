@@ -5,7 +5,6 @@ import { join } from 'node:path';
 
 import { createDesktopIcon } from './icon';
 
-// iconutil is the native macOS tool that packs the iconset into the app's icon.
 test.skipIf(process.platform !== 'darwin')(
   'draws the mascot into every app icon size, which iconutil packs into an icns',
   async () => {

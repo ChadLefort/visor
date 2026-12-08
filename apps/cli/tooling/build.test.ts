@@ -32,7 +32,7 @@ it.each(['glibc', 'musl'])(
   async (libc) => {
     const root = await mkdtemp(join(tmpdir(), 'pi-cli-build-'));
     const source = join(root, 'source');
-    const outfile = join(root, process.platform === 'win32' ? 'fixture.exe' : 'fixture');
+    const outdir = join(root, 'out');
     const foreign = libc === 'glibc' ? 'musl' : 'glibc';
 
     try {
@@ -56,7 +56,7 @@ it.each(['glibc', 'musl'])(
         define: nativeDefines('linux', {
           header: libc === 'glibc' ? { glibcVersionRuntime: '2.39' } : {},
         }),
-        compile: { outfile },
+        outdir,
         throw: false,
       });
 
@@ -64,8 +64,8 @@ it.each(['glibc', 'musl'])(
       expect(result.success).toBe(true);
       await rm(source, { recursive: true });
 
-      const child = Bun.spawn([outfile], {
-        cwd: root,
+      const child = Bun.spawn([process.execPath, join(outdir, 'index.js')], {
+        cwd: outdir,
         env: { ...process.env, OPENTUI_LIBC: foreign },
         stdout: 'pipe',
         stderr: 'pipe',

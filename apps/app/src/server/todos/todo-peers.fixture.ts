@@ -2,14 +2,8 @@
 // a sync round copying one's to the other.
 import type { Todo } from '@visor/shared/todos/todo-list';
 
-import {
-  checkouts,
-  context,
-  MAC,
-  openMac,
-  openTower,
-  TOWER,
-} from '~/server/orchestration/peer-runs.fixture';
+import { context, MAC, openMac, openTower, TOWER } from '~/server/orchestration/peer-runs.fixture';
+import type { Checkouts } from '~/server/orchestration/peer-runs.fixture';
 import { createLinkedRecords } from '~/server/planning/linked-records';
 import type { Application } from '~/server/runtime/application';
 
@@ -70,7 +64,7 @@ const alwaysLater = () => {
 
 // oxlint-disable-next-line visor/comments
 // Both instances share one clock that is always later, so no two edits share a moment.
-export const pair = async (now = alwaysLater()) => {
+export const pair = async (checkouts: Checkouts, now = alwaysLater()) => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there, {}, { now });
   const tower = await openTower(home, undefined, { now });

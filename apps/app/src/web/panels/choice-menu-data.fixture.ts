@@ -102,80 +102,32 @@ const responseFor = (url: URL) => {
   return {};
 };
 
-// With `data-hold-reviewer`, `data-hold-label`, `data-hold-status`, `data-hold-assignee` or
-// `data-hold-link` on the body, that kind of change waits, as gh, Jira or the backend do, until the
-// page gets an `answer-<kind>` event, whose detail `fail` refuses it. `data-<kind>-held` names the
-// one waiting.
-type HeldKind = 'reviewer' | 'label' | 'status' | 'assignee' | 'link';
-
-const held = async (kind: HeldKind, name: string) =>
-  document.body.dataset[`hold${kind[0]?.toUpperCase()}${kind.slice(1)}`] === 'true'
-    ? heldAnswer(kind, name)
-    : undefined;
-
-const heldAnswer = (kind: HeldKind, name: string) =>
-  new Promise<unknown>((resolve) => {
-    const held = `${kind}Held`;
-
-    document.body.dataset[held] = name;
-    document.addEventListener(
-      `answer-${kind}`,
-      (event) => {
-        delete document.body.dataset[held];
-        resolve(event instanceof CustomEvent ? event.detail : undefined);
-      },
-      { once: true },
-    );
-  });
-
-const changeLabel = async (change: GithubLabelChange) => {
-  const outcome =
-    document.body.dataset.holdLabel === 'true' ? await heldAnswer('label', change.name) : undefined;
-
-  if (outcome === 'fail') return false;
-
+const changeLabel = (change: GithubLabelChange) => {
   const label = labels.find(({ name }) => name === change.name);
 
   if (change.action === 'remove') pullLabels.delete(change.name);
   else if (label) pullLabels.set(label.name, label);
-
-  return true;
 };
 
-const changeIssue = async (path: string, body: { id?: string; accountId?: string | null }) => {
+const changeIssue = (path: string, body: { id?: string; accountId?: string | null }) => {
   if (path.endsWith('/transitions')) {
     const to = transitions.find(({ id }) => id === body.id);
 
-    if ((await held('status', to?.status ?? '')) === 'fail') {
-      return 'Jira said no: You must fill in Resolution.';
-    }
-
     if (to) jiraIssue.status = to.status;
 
-    return undefined;
+    return;
   }
 
   const person = people.find(({ accountId }) => accountId === body.accountId);
 
-  if ((await held('assignee', person?.name ?? 'nobody')) === 'fail') {
-    return 'Jira said no: User cannot be assigned issues.';
-  }
-
   if (person) jiraIssue.assignee = person;
   else delete jiraIssue.assignee;
-
-  return undefined;
 };
 
-const changeLinks = async (path: string, body: Record<string, unknown>) => {
+const changeLinks = (path: string, body: Record<string, unknown>) => {
   const chat = data.chats.find(({ key }) => path.endsWith(`/${key}/links`));
-  const linking = 'pullRequest' in body || 'linkedTickets' in body || Boolean(body.linkedTicket);
 
-  if ((await held('link', `${linking ? 'link' : 'unlink'} ${chat?.summary}`)) === 'fail') {
-    return 'The backend could not save that link.';
-  }
-
-  if (!chat) return undefined;
+  if (!chat) return;
 
   const pulls = chat.pullRequests ?? [];
 
@@ -192,8 +144,6 @@ const changeLinks = async (path: string, body: Record<string, unknown>) => {
   }
 
   if (body.linkedTicket === null || body.unlinkTicket === 'DEMO-1') delete chat.linkedTicket;
-
-  return undefined;
 };
 
 export const installChoiceMenuFetch = () => {
@@ -207,15 +157,6 @@ export const installChoiceMenuFetch = () => {
         if (url.pathname.endsWith('/reviewers')) {
           const change: GithubReviewerChange = JSON.parse(bodyText);
 
-          const outcome =
-            document.body.dataset.holdReviewer === 'true'
-              ? await heldAnswer('reviewer', change.login)
-              : undefined;
-
-          if (document.body.dataset.failReviewer === 'true' || outcome === 'fail') {
-            return Response.json({ error: 'Reviewer update failed.' }, { status: 502 });
-          }
-
           if (change.action === 'request') {
             requestedReviewers.set(change.login, { login: change.login, state: 'requested' });
           } else {
@@ -223,17 +164,10 @@ export const installChoiceMenuFetch = () => {
           }
         }
 
-        if (url.pathname.endsWith('/labels') && !(await changeLabel(JSON.parse(bodyText)))) {
-          return Response.json({ error: 'Label update failed.' }, { status: 502 });
-        }
+        if (url.pathname.endsWith('/labels')) changeLabel(JSON.parse(bodyText));
 
-        const refusal = url.pathname.startsWith('/api/jira/')
-          ? await changeIssue(url.pathname, JSON.parse(bodyText))
-          : url.pathname.endsWith('/links')
-            ? await changeLinks(url.pathname, JSON.parse(bodyText))
-            : undefined;
-
-        if (refusal) return Response.json({ error: refusal }, { status: 502 });
+        if (url.pathname.startsWith('/api/jira/')) changeIssue(url.pathname, JSON.parse(bodyText));
+        else if (url.pathname.endsWith('/links')) changeLinks(url.pathname, JSON.parse(bodyText));
 
         document.body.dataset.mutation = JSON.stringify({
           path: url.pathname,

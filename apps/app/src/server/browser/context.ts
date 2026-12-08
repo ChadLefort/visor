@@ -43,7 +43,11 @@ const browser = async (endpoint: string | undefined, context: Context) => {
   if (!endpoint) throw new Error('Configure the local Chrome endpoint before opening a page.');
 
   const url = endpointUrl(endpoint);
-  const version = parseReply(VersionSchema, await metadata(url, signal(context), '/json/version'));
+
+  const version = parseReply(
+    VersionSchema,
+    await metadata(url, signal(context), { path: '/json/version' }),
+  );
 
   if (version.webSocketDebuggerUrl === undefined) {
     throw new Error('Chrome browser debugger URL is missing.');

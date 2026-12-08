@@ -592,3 +592,45 @@ it('closes up the rows a card hidden with its view leaves empty, but not a hole 
     ['Needs you', '3 / 1 / span 6 / span 6'],
   ]);
 });
+
+it('opening a row on an instance that does not answer says so, and Home stays', async () => {
+  const { user, router } = await open({ quiet: true, linked: true });
+
+  const row = await waitFor(() => {
+    const found = needsRows().find((item) => item.textContent?.includes('TEST-412'));
+
+    if (!found) throw new Error('No TEST-412 row yet.');
+
+    return found;
+  });
+
+  await user.click(row.querySelector<HTMLElement>('.home-row')!);
+  await waitFor(() =>
+    expect(within(row as HTMLElement).getByRole('status').textContent).toBe(
+      "GLaDOS isn't answering.",
+    ),
+  );
+  expect(router.state.location.pathname).toBe('/');
+});
+
+it("picking a linked instance's item from All says when that instance does not answer", async () => {
+  const { user } = await open({ linked: true });
+
+  await user.click(screen.getByRole('button', { name: /^All/ }));
+
+  const item = (await screen.findAllByRole('menuitem')).find((each) =>
+    each.textContent?.includes('TEST-412'),
+  );
+
+  if (!item) throw new Error('No TEST-412 item in All.');
+
+  expect(item.querySelector('.instance-name .instance-badge + span')?.textContent).toBe('GLaDOS');
+  expect(item.querySelector('[slot="description"]')?.textContent).toContain('GLaDOS · TEST-412');
+  await user.click(item);
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  await waitFor(() =>
+    expect(
+      within(document.querySelector<HTMLElement>('.home-card')!).getByRole('status').textContent,
+    ).toBe("GLaDOS isn't answering."),
+  );
+});

@@ -8,13 +8,16 @@ const MAX_PENDING_BYTES = 64 * 1024 * 1024;
 export const frame = (message: string) =>
   `Content-Length: ${Buffer.byteLength(message)}${HEADER_END}${message}`;
 
-export const createFrameReader = (onMessage: (message: string) => void) => {
+export const createFrameReader = (
+  onMessage: (message: string) => void,
+  maxPendingBytes = MAX_PENDING_BYTES,
+) => {
   let pending = Buffer.alloc(0);
 
   return (chunk: Uint8Array) => {
     pending = Buffer.concat([pending, chunk]);
 
-    if (pending.length > MAX_PENDING_BYTES) throw new Error('Too much from the language server.');
+    if (pending.length > maxPendingBytes) throw new Error('Too much from the language server.');
 
     for (;;) {
       const headerEnd = pending.indexOf(HEADER_END);

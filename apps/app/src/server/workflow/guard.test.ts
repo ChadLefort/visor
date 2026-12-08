@@ -1230,7 +1230,6 @@ test('guarded chat delegates can control Home Assistant without preparing a work
   ).toBeUndefined();
 });
 
-// Finding: a read-only stage's refusal never says which command it took for a change.
 // A named workflow that reuses the default's stage ids with the read-only rule the other way round.
 test("the guard keeps to the item's own workflow's stages, not the default's", async () => {
   const flipped: NamedWorkflow = {

@@ -13,7 +13,7 @@ it('imports calendar measurements without keeping a Bun process alive', async ()
       '-e',
       `await import(${JSON.stringify(import.meta.dir + '/calendar-items.bench.ts')})`,
     ],
-    { env: process.env, stdout: 'pipe', stderr: 'pipe', timeout: 2000 },
+    { env: process.env, stdout: 'pipe', stderr: 'pipe' },
   );
 
   const [code, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);

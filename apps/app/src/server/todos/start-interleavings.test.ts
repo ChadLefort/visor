@@ -11,6 +11,7 @@ import type { SyncRecord } from '~/server/link/record-store';
 import {
   closePeers,
   context,
+  holdCheckouts,
   MAC,
   peers,
   settle,
@@ -20,6 +21,8 @@ import type { Application } from '~/server/runtime/application';
 
 import { goingOn, keysOn, random, words } from './start-checks.fixture';
 import { copy, pair, recordsOf } from './todo-peers.fixture';
+
+const checkouts = holdCheckouts();
 
 afterEach(closePeers);
 
@@ -600,8 +603,13 @@ const checkProgress = async (world: World) => {
 const open = async (): Promise<World> => {
   let clock = 0;
   let ahead = 0;
+
   // One clock for both, always later, so no two edits are made at the same moment.
-  const { tower, mac } = await pair(() => (clock = Math.max(clock + 1, Date.now() + ahead)));
+  const { tower, mac } = await pair(
+    checkouts,
+    () => (clock = Math.max(clock + 1, Date.now() + ahead)),
+  );
+
   const towerServe = peers.get(TOWER);
   const macServe = peers.get(MAC);
 

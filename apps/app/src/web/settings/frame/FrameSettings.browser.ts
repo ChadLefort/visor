@@ -10,13 +10,7 @@ import {
   openSettingsLayout,
   rememberCounts,
 } from '../settings-layout.fixture';
-import {
-  frameBackend,
-  frameSetup,
-  frameView,
-  fullHomeView,
-} from './frame-settings-backend.fixture';
-import type { FrameRefusals } from './frame-settings-backend.fixture';
+import { frameBackend, frameView, fullHomeView } from './frame-settings-backend.fixture';
 import { REMEMBERED_TABS } from './remembered-tabs';
 
 type Size = readonly [number, number];
@@ -26,9 +20,8 @@ const openFrameSettings = async (
   openFixture: OpenFixture,
   saved: unknown[],
   size: Size,
-  refusals: FrameRefusals = {},
 ) => {
-  await fakeBackend(page, frameBackend(saved, frameView, refusals));
+  await fakeBackend(page, frameBackend(saved, frameView));
   await openSettingsLayout(page, openFixture, 'frame', ...size);
   await expect(page.getByRole('heading', { name: 'Where it shows' })).toBeVisible();
 };
@@ -60,204 +53,6 @@ const savedCard = (saved: unknown[], id: string, tabId = 'home') =>
 
 const noSidewaysScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-
-test('Settings, Frame shows the wall, where it shows, and saves each choice with Undo', async ({
-  page,
-  openFixture,
-}) => {
-  const saved: unknown[] = [];
-
-  await openFrameSettings(page, openFixture, saved, [1290, 900]);
-
-  await expect(page.locator('.sp-wall .frame-stage')).toHaveAttribute('style', /photos\/photo-1/);
-  await expect(page.getByText('On the wall now: photos. A tap shows Today.')).toBeVisible();
-
-  const where = page.locator('[data-setting-id="frame.devices"]');
-
-  await expect(where.getByText('Online, showing photos')).toBeVisible();
-  await expect(where.getByText(/^YHK AEEZO · app 2\.0\.2 · paired Nov 11$/)).toBeVisible();
-  await expect(where.getByText('Office Voice PE')).toBeVisible();
-  await expect(
-    page.getByText("To crop around faces, give Visor's Immich key face.read."),
-  ).toBeVisible();
-
-  await page.locator('.segment', { hasText: 'Shuffled' }).click();
-  await expect.poll(() => saved).toEqual([{ photoOrder: 'shuffle' }]);
-  await expect(page.getByText('Photos show shuffled.')).toBeVisible();
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect.poll(() => saved).toEqual([{ photoOrder: 'shuffle' }, { photoOrder: 'album' }]);
-
-  await page.getByRole('button', { name: /Back to photos after/ }).click();
-  await page.getByRole('option', { name: '2 min' }).click();
-  await expect.poll(() => lastLayout(saved)?.idleAfter).toBe(120);
-  await expect(
-    page.getByText('After 2 min without a touch, the frame goes back to photos.'),
-  ).toBeVisible();
-
-  await page.getByRole('slider', { name: 'Night ends' }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect.poll(() => saved.at(-1)).toEqual({ night: { start: '22:00', end: '07:15' } });
-});
-
-test('Settings, Frame renames a frame in place and keeps Revoke in its menu', async ({
-  page,
-  openFixture,
-}) => {
-  const saved: unknown[] = [];
-
-  await openFrameSettings(page, openFixture, saved, [1290, 900]);
-
-  const where = page.locator('[data-setting-id="frame.devices"]');
-
-  await where.getByRole('button', { name: 'Rename Wall frame' }).click();
-  await page.getByRole('textbox', { name: 'Frame name' }).fill('Hall');
-  await page.keyboard.press('Enter');
-  await expect.poll(() => saved).toEqual([{ name: 'Hall' }]);
-
-  await where.getByRole('button', { name: 'More for Wall frame' }).click();
-  await page.getByRole('menuitem', { name: 'Revoke…' }).click();
-
-  const confirm = page.getByRole('alertdialog', { name: 'Revoke Wall frame?' });
-
-  await confirm.getByRole('button', { name: 'Revoke' }).click();
-  await expect.poll(() => saved.at(-1)).toEqual({ revoked: frameView.devices[0]?.id });
-  await expect(confirm).toBeHidden();
-  await expect(where.getByText('YHK AEEZO', { exact: false })).toHaveCount(0);
-});
-
-test('a refused change goes back and says why, and offers no Undo', async ({
-  page,
-  openFixture,
-}) => {
-  const saved: unknown[] = [];
-  const refusals: FrameRefusals = {};
-
-  await openFrameSettings(page, openFixture, saved, [1290, 900], refusals);
-  refusals.saves = 'The frame settings are read-only right now.';
-
-  await page.locator('.segment', { hasText: 'Shuffled' }).click();
-  await expect(page.getByText("Couldn't save that change to the frame")).toBeVisible();
-  await expect(page.getByText('The frame settings are read-only right now.').first()).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'In order' })).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
-  expect(saved).toEqual([]);
-
-  const where = page.locator('[data-setting-id="frame.devices"]');
-
-  await where.getByRole('button', { name: 'More for Wall frame' }).click();
-  await page.getByRole('menuitem', { name: 'Revoke…' }).click();
-
-  const confirm = page.getByRole('alertdialog', { name: 'Revoke Wall frame?' });
-
-  await confirm.getByRole('button', { name: 'Revoke' }).click();
-  await expect(confirm.getByText('The frame settings are read-only right now.')).toBeVisible();
-  await expect(where.getByText('Online, showing photos')).toBeVisible();
-});
-
-test("the Brightness card sets the frame's levels under where it shows, with Undo", async ({
-  page,
-  openFixture,
-}) => {
-  const saved: unknown[] = [];
-
-  await openFrameSettings(page, openFixture, saved, [1290, 900]);
-
-  const card = page.locator('[data-setting-id="frame.brightness"]');
-  const own = card.getByRole('switch', { name: "The frame's own by day" });
-  const day = card.getByRole('slider', { name: 'By day' });
-  const night = card.getByRole('slider', { name: 'At night' });
-
-  const [list, box] = await Promise.all([
-    page.locator('[data-setting-id="frame.devices"]').boundingBox(),
-    card.boundingBox(),
-  ]);
-
-  expect(box && list && box.y >= list.y + list.height && Math.abs(box.x - list.x) < 1).toBe(true);
-
-  await expect(own).toBeChecked();
-  await expect(day).toBeDisabled();
-  await expect(card.getByText('Auto')).toBeVisible();
-  await expect(card.getByText('5%')).toBeVisible();
-
-  await card.getByText("The frame's own by day").click();
-  await expect.poll(() => saved).toEqual([{ brightness: { day: 100, night: 5 } }]);
-  await expect(day).toBeEnabled();
-
-  await day.focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect.poll(() => saved.at(-1)).toEqual({ brightness: { day: 99, night: 5 } });
-  await expect(card.getByText('99%')).toBeVisible();
-
-  await night.focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect.poll(() => saved.at(-1)).toEqual({ brightness: { day: 99, night: 4 } });
-  await expect(page.getByText('At night the frame is at 4%.')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect.poll(() => saved.at(-1)).toEqual({ brightness: { day: 99, night: 5 } });
-
-  await card.getByText("The frame's own by day").click();
-  await expect.poll(() => saved.at(-1)).toEqual({ brightness: { night: 5 } });
-  await expect(day).toBeDisabled();
-});
-
-test('the Photos card offers Recent photos first, then the albums, and saves the source', async ({
-  page,
-  openFixture,
-}) => {
-  const saved: unknown[] = [];
-
-  await openFrameSettings(page, openFixture, saved, [1290, 900]);
-
-  const card = page.locator('[data-setting-id="frame.photos"]');
-  const menu = card.getByRole('button', { name: /Show photos from/ });
-
-  await expect(menu).toContainText('Family');
-  await expect(card.getByText('214 photos')).toBeVisible();
-
-  await menu.click();
-  await expect(page.getByRole('option')).toHaveText(['Recent photos', 'Family', 'No photos']);
-  await page.getByRole('option', { name: 'Recent photos' }).click();
-  await expect.poll(() => saved).toEqual([{ source: { kind: 'recent' } }]);
-  await expect(menu).toContainText('Recent photos');
-  await expect(card.getByText('Your last 120')).toBeVisible();
-  await expect(page.getByText('The frame shows Recent photos.')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect.poll(() => saved.at(-1)).toEqual({ source: { kind: 'album', id: 'album-1' } });
-  await expect(menu).toContainText('Family');
-
-  await menu.click();
-  await page.getByRole('option', { name: 'No photos' }).click();
-  await expect.poll(() => saved.at(-1)).toEqual({ source: null });
-});
-
-test('Pair a frame shows a setup code and its command, or why it has none', async ({
-  page,
-  openFixture,
-}) => {
-  const refusals: FrameRefusals = {};
-
-  await openFrameSettings(page, openFixture, [], [1290, 900], refusals);
-  await page.getByRole('button', { name: 'Pair a frame' }).click();
-
-  const dialog = page.getByRole('dialog', { name: 'Pair a frame' });
-
-  await expect(dialog.getByRole('textbox', { name: 'Setup command' })).toHaveValue(
-    frameSetup.command,
-  );
-  await expect(dialog.getByRole('textbox', { name: 'Setup code' })).toHaveValue(frameSetup.setup);
-  await expect(
-    dialog.getByText("The frame trusts Visor's certificate authority 9A5083F2…59FB"),
-  ).toBeVisible();
-  await dialog.getByRole('button', { name: 'Done' }).click();
-  await expect(dialog).toBeHidden();
-
-  refusals.saves = 'Turn on Share on this network first.';
-  await page.getByRole('button', { name: 'Pair a frame' }).click();
-  await expect(dialog.getByText('Turn on Share on this network first.')).toBeVisible();
-  await expect(dialog.getByRole('textbox', { name: 'Setup command' })).toHaveCount(0);
-});
 
 test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   page,
@@ -386,6 +181,14 @@ for (const size of [
     expect(
       Math.abs(edge(await page.locator('.sp-card').nth(1).boundingBox()) - edge(row)),
     ).toBeLessThan(2);
+
+    const [list, brightness] = await Promise.all([
+      page.locator('[data-setting-id="frame.devices"]').boundingBox(),
+      page.locator('[data-setting-id="frame.brightness"]').boundingBox(),
+    ]);
+
+    expect(brightness?.y ?? 0).toBeGreaterThanOrEqual((list?.y ?? 0) + (list?.height ?? 0));
+    expect(Math.abs((brightness?.x ?? 0) - (list?.x ?? 0))).toBeLessThan(1);
     await page.getByRole('link', { name: 'Edit screens' }).click();
     await tab(page, 'Home').click();
 
@@ -432,64 +235,6 @@ test("the Photos screen sets the cards' panels, previewed as they move", async (
   for (const update of saved) {
     expect(z.safeParse(FrameSettingsUpdateSchema, update).success).toBe(true);
   }
-});
-
-test("a vacuum's card shows its routines, or its buttons when picked", async ({
-  page,
-  openFixture,
-}) => {
-  const saved: unknown[] = [];
-  const grid = await openScreens(page, openFixture, saved, [1290, 700]);
-
-  await page.locator('.segment', { hasText: 'Devices' }).click();
-  await page.getByRole('option', { name: /^Scooter/ }).click();
-
-  const card = grid.locator('.fc-tile[data-domain="vacuum"]');
-
-  await expect(card.locator('.fc-routines .fc-action')).toHaveText(['After Lunch', 'Feeding Area']);
-
-  const vacuum = () =>
-    lastLayout(saved)
-      ?.tabs.find((item) => item.id === 'home')
-      ?.pages.flatMap((item) => item.cards)
-      .find((item) => item.entity === 'vacuum.scooter');
-
-  await page.locator('.segment', { hasText: 'Buttons' }).click();
-  await expect.poll(() => vacuum()?.controls).toBe(true);
-  await expect(card.locator('.fc-controls span')).toHaveCount(4);
-
-  const before = saved.length;
-
-  await page.locator('.segment', { hasText: 'Routines' }).click();
-  await expect.poll(() => saved.length).toBe(before + 1);
-  expect(vacuum()?.controls).toBeUndefined();
-});
-
-test('adds a server card for a system the tab lacks, and picks another system', async ({
-  page,
-  openFixture,
-}) => {
-  const saved: unknown[] = [];
-  const grid = await openScreens(page, openFixture, saved, [1290, 700]);
-
-  await page.getByRole('row', { name: /^Server/ }).click();
-  await expect(grid.getByRole('button', { name: /^GLaDOS/ })).toBeVisible();
-
-  const systems = () =>
-    lastLayout(saved)
-      ?.tabs.find((item) => item.id === 'home')
-      ?.pages.flatMap((item) => item.cards)
-      .flatMap((item) => (item.kind === 'server' ? [item.system] : []));
-
-  await expect.poll(systems).toEqual(['glados']);
-  await expect(grid.locator('.fc-meter')).toHaveCount(3);
-  await page
-    .locator('.se-picked')
-    .getByRole('button', { name: /GLaDOS/ })
-    .click();
-  await page.getByRole('option', { name: 'atlas' }).click();
-  await expect.poll(systems).toEqual(['atlas']);
-  await expect(grid.getByRole('button', { name: /^atlas/ })).toBeVisible();
 });
 
 const centerHome = async (page: Page, saved: unknown[]) => {
@@ -652,29 +397,6 @@ test("a tab's icon is found by any part of its name, and removed again", async (
   await expect
     .poll(() => lastLayout(saved)?.tabs.find((item) => item.id === 'home'))
     .not.toHaveProperty('icon');
-});
-
-test('room chips are offered only on a tab with devices or cameras, or chips on', async ({
-  page,
-  openFixture,
-}) => {
-  const saved: unknown[] = [];
-
-  await openScreens(page, openFixture, saved, [1290, 700]);
-
-  const chips = page.getByRole('checkbox', { name: 'Show rooms as chips above the cards' });
-
-  await expect(chips).toBeChecked();
-  await tab(page, 'Today').click();
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
-  await expect(chips).toHaveCount(0);
-
-  await tab(page, 'Home').click();
-  await page.locator('.se-check', { hasText: 'Show rooms as chips' }).click();
-  await expect(chips).not.toBeChecked();
-  await expect
-    .poll(() => lastLayout(saved)?.tabs.find((item) => item.id === 'home')?.areaChips)
-    .toBe(false);
 });
 
 test('the screen, page and picked card are in the address, so going back keeps the place', async ({

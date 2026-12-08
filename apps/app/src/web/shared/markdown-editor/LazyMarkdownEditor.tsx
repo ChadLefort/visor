@@ -1,21 +1,15 @@
-import { preloadable } from '@visor/ui/preloadable';
 import { Suspense } from 'react';
 import type { ComponentProps } from 'react';
 
 import { ImageAttachments } from '~/web/shared/attachments/ImageAttachments';
 
+import { MarkdownEditorCode } from './editor-code';
 import { editorHeightProps, useEditorHeight } from './editor-height';
 import { EditorBarBones, ToolbarBones } from './EditorBones';
 import type { MarkdownEditor } from './MarkdownEditor';
 import './assets/markdown-editor.css';
 
 type MarkdownEditorProps = ComponentProps<typeof MarkdownEditor>;
-
-// The editor brings CodeMirror and its Markdown preview, with the renderer, so it loads when a box
-// first shows rather than with the page around it.
-const Editor = preloadable(() =>
-  import('./MarkdownEditor').then((module) => module.MarkdownEditor),
-);
 
 type StandInPanelProps = Pick<MarkdownEditorProps, 'value' | 'placeholder'> & {
   canAttach: boolean;
@@ -80,6 +74,6 @@ const EditorStandIn = ({
 
 export const LazyMarkdownEditor = (props: MarkdownEditorProps) => (
   <Suspense fallback={<EditorStandIn {...props} />}>
-    <Editor {...props} />
+    <MarkdownEditorCode {...props} />
   </Suspense>
 );

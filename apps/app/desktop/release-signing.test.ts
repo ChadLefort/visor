@@ -1,32 +1,26 @@
-import { afterEach, expect, test } from 'bun:test';
-import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { copyFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { capture } from '../src/server/processes/capture';
-import { compileLauncher } from './compile-launcher';
 import { writeInfoPlist } from './info-plist';
+import { APP_INFO, macTest, nativeBinaries } from './mac-app.fixture';
 import { signMacRelease } from './release-signing';
 import { describeRuntime, recordedRuntime, verifyRuntimeBytes } from './runtime-integrity';
+import { temporaryDirectories } from './temporary.fixture';
 
-const directories: string[] = [];
+const native = nativeBinaries();
+const temporary = temporaryDirectories('visor-release-signing-');
 const entitlements = join(import.meta.dir, 'entitlements.plist');
 const unsigned = Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 1]);
 const signed = Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 2, 3, 4]);
 
-afterEach(async () => {
-  for (const directory of directories.splice(0)) {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
 const fixture = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-release-signing-'));
+  const root = await temporary();
   const app = join(root, 'Visor.app');
   const bun = join(app, 'Contents/MacOS/bun');
   const build = join(app, 'Contents/Resources/build.json');
 
-  directories.push(root);
   await mkdir(join(app, 'Contents/MacOS'), { recursive: true });
   await mkdir(join(app, 'Contents/Resources'), { recursive: true });
   await Bun.write(bun, unsigned);
@@ -192,20 +186,13 @@ const run = async (command: string[]) => {
   if (result.code !== 0) throw new Error(result.stderr);
 };
 
-test.skipIf(process.platform !== 'darwin')(
+macTest(
   'real ad-hoc codesign records the signed Bun and seals build.json against later changes',
   async () => {
-    const { root, app, bun, build, metadata } = await fixture();
-    const source = join(root, 'fixture.c');
+    const { app, bun, build, metadata } = await fixture();
 
-    await Bun.write(source, 'int main(void) { return 0; }\n');
-    await compileLauncher(source, join(app, 'Contents/MacOS/launcher'));
-    await writeInfoPlist(join(app, 'Contents/Info.plist'), {
-      CFBundleIdentifier: 'dev.visor.release-signing-fixture',
-      CFBundleExecutable: 'launcher',
-      CFBundlePackageType: 'APPL',
-      CFBundleVersion: '1.0',
-    });
+    await copyFile(native.executable, join(app, 'Contents/MacOS/launcher'));
+    await writeInfoPlist(join(app, 'Contents/Info.plist'), APP_INFO);
     await copyFile(process.execPath, bun);
     await run([
       '/usr/bin/codesign',

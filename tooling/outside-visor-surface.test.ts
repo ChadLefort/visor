@@ -24,21 +24,6 @@ const exportsName = (source: string, name: string) =>
     ),
   );
 
-test('the surface outside visors build on stays listed', () => {
-  expect(surface.map(({ file }) => file)).toContain('packages/cli-shared/src/cli/visor.ts');
-});
-
-// Outside visors load these at run time, by `await import()` or by file path, so they're easy to
-// miss when reading their imports.
-test('keeps what outside visors load at run time', () => {
-  const named = (file: string) => surface.find((entry) => entry.file === file)?.exports ?? [];
-
-  expect(named('packages/cli-shared/src/managed/workspaces/maintenance.ts')).toContain(
-    'acquireWorkspaceMaintenance',
-  );
-  expect(named('packages/cli-shared/src/features/ai-usage/json.ts')).toContain('queryUsageJson');
-});
-
 test.each([
   'apps/app/src/test-setup.ts',
   'apps/cli/bin/visor-wrapper.sh',

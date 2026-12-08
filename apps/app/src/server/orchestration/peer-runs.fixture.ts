@@ -1,5 +1,5 @@
-import { mock, spyOn } from 'bun:test';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { afterAll, beforeAll, mock, spyOn } from 'bun:test';
+import { cp, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -339,15 +339,11 @@ export const git = (cwd: string, ...args: string[]) => {
   return ran.stdout.toString().trim();
 };
 
-export const checkouts = async () => {
-  routePeers();
-
-  const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-peer-runs-')));
+const createCheckouts = async (directory: string) => {
   const tower = join(directory, 'tower');
   const mac = join(directory, 'mac');
 
-  cleanups.push(() => rm(directory, { recursive: true, force: true }));
-  Bun.spawnSync(['mkdir', '-p', tower]);
+  await mkdir(tower);
   git(tower, 'init', '-q', '-b', 'main');
   await Bun.write(join(tower, 'a.txt'), 'one\n');
   git(tower, 'add', '.');
@@ -356,9 +352,34 @@ export const checkouts = async () => {
 
   git(tower, 'remote', 'add', 'origin', ORIGIN);
   git(mac, 'remote', 'set-url', 'origin', ORIGIN);
-
-  return { folder: directory, tower, mac };
 };
+
+export const holdCheckouts = () => {
+  let template: string | undefined;
+
+  beforeAll(async () => {
+    template = await realpath(await mkdtemp(join(tmpdir(), 'visor-peer-runs-template-')));
+    await createCheckouts(template);
+  });
+  afterAll(async () => {
+    if (template) await rm(template, { recursive: true, force: true });
+  });
+
+  return async () => {
+    if (!template) throw new Error('Checkouts are copied only inside a test.');
+
+    routePeers();
+
+    const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-peer-runs-')));
+
+    cleanups.push(() => rm(directory, { recursive: true, force: true }));
+    await cp(template, directory, { recursive: true });
+
+    return { folder: directory, tower: join(directory, 'tower'), mac: join(directory, 'mac') };
+  };
+};
+
+export type Checkouts = ReturnType<typeof holdCheckouts>;
 
 export const MAC_FLOW: NamedWorkflow = {
   id: 'mac-flow',

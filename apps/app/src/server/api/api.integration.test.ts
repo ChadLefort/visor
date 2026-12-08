@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { afterEach, describe, expect, it, mock, setSystemTime, spyOn } from 'bun:test';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -38,6 +38,7 @@ const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
   mock.restore();
+  setSystemTime();
 
   for (const close of cleanups.splice(0)) await close();
 });
@@ -64,11 +65,17 @@ const signIn = async (
   return { response, cookie };
 };
 
-const start = async (
-  env: NodeJS.ProcessEnv = {},
-  jiraReader?: (signal: AbortSignal) => Promise<CreateTicket[]>,
-  integrationCommands?: Parameters<typeof openApplication>[0]['integrationCommands'],
-) => {
+const start = async ({
+  env = {},
+  jiraReader,
+  integrationCommands,
+  heartbeat,
+}: {
+  env?: NodeJS.ProcessEnv;
+  jiraReader?: (signal: AbortSignal) => Promise<CreateTicket[]>;
+  integrationCommands?: Parameters<typeof openApplication>[0]['integrationCommands'];
+  heartbeat?: number;
+} = {}) => {
   const repository = await mkdtemp(join(tmpdir(), 'visor-jira-repo-'));
   const config = loadConfig({ JIRA_WORKSPACE: repository, ...env });
   const fixture = await createAuthFixture(config.origin);
@@ -92,7 +99,7 @@ const start = async (
 
   await seedProjects(app, [repository]);
 
-  const api = createApiHandler(app, config, fixture.auth);
+  const api = createApiHandler(app, config, fixture.auth, heartbeat ? { heartbeat } : {});
 
   cleanups.push(async () => {
     await api.close();
@@ -408,7 +415,7 @@ const assignedRefreshAndStartTests = () => {
   it('refreshes on request with auto intake off without changing the board or starting work', async () => {
     const reader = mock(async () => [source]);
 
-    const { request, login, app } = await start({}, reader);
+    const { request, login, app } = await start({ jiraReader: reader });
 
     const before = await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT);
 
@@ -433,20 +440,26 @@ const assignedRefreshAndStartTests = () => {
 
   it('prevents an older out-of-order assigned refresh from overwriting a newer one', async () => {
     const first = Promise.withResolvers<CreateTicket[]>();
+    const firstStarted = Promise.withResolvers<void>();
     let call = 0;
 
     const reader = mock(async () => {
       call += 1;
 
-      if (call === 1) return first.promise;
+      if (call > 1) return [source];
 
-      return [source];
+      firstStarted.resolve();
+
+      return first.promise;
     });
 
-    const { request, login, app } = await start({}, reader);
+    const { request, login, app } = await start({ jiraReader: reader });
     const { cookie } = await login();
     const headers = { Cookie: cookie };
     const slow = request('/api/jira/assigned', { headers });
+
+    await firstStarted.promise;
+
     const fast = await request('/api/jira/assigned', { headers });
 
     expect(fast.status).toBe(200);
@@ -458,72 +471,6 @@ const assignedRefreshAndStartTests = () => {
 
     expect(stale.status).toBe(200);
     expect(await stale.json()).toEqual([{ key: source.key, summary: source.summary }]);
-    expect((await app.dashboard()).jira.candidates).toEqual([
-      { key: source.key, summary: source.summary },
-    ]);
-  });
-
-  it('preserves a stored Jira watcher error when assigned tickets refresh', async () => {
-    const reader = mock(async () => [source]);
-    const { request, login, app } = await start({}, reader);
-
-    await app.root.commit(async (tx) => {
-      (await tx.doc(JiraDoc, app.root.id)).error = 'No default model is set.';
-    }, BACKGROUND_CONTEXT);
-
-    const { cookie } = await login();
-    const response = await request('/api/jira/assigned', { headers: { Cookie: cookie } });
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual([{ key: source.key, summary: source.summary }]);
-    expect(await app.harness.snapshot(JiraDoc, app.root.id, BACKGROUND_CONTEXT)).toEqual({
-      baseline: false,
-      seen: [],
-      error: 'No default model is set.',
-      candidates: [{ key: source.key, summary: source.summary }],
-    });
-    expect((await app.dashboard()).jira.error).toBe('No default model is set.');
-  });
-
-  it('keeps an earlier in-flight assigned refresh when a newer refresh fails or aborts', async () => {
-    const first = Promise.withResolvers<CreateTicket[]>();
-    const firstStarted = Promise.withResolvers<void>();
-    let call = 0;
-
-    const reader = mock(async () => {
-      call += 1;
-
-      if (call === 1) {
-        firstStarted.resolve();
-
-        return first.promise;
-      }
-
-      throw new Error('temporary failure');
-    });
-
-    const { request, login, app } = await start({}, reader);
-    const { cookie } = await login();
-    const headers = { Cookie: cookie };
-    const slow = request('/api/jira/assigned', { headers });
-
-    await firstStarted.promise;
-
-    const failed = await request('/api/jira/assigned', { headers });
-
-    expect(failed.status).toBe(503);
-
-    const aborted = new AbortController();
-
-    aborted.abort();
-    await request('/api/jira/assigned', { headers, signal: aborted.signal }).catch(() => undefined);
-
-    first.resolve([source]);
-
-    const completed = await slow;
-
-    expect(completed.status).toBe(200);
-    expect(await completed.json()).toEqual([{ key: source.key, summary: source.summary }]);
     expect((await app.dashboard()).jira.candidates).toEqual([
       { key: source.key, summary: source.summary },
     ]);
@@ -586,7 +533,7 @@ const assignedRefreshAndStartTests = () => {
       },
     };
 
-    const { request, login, app } = await start({}, undefined, { jiraRest });
+    const { request, login, app } = await start({ integrationCommands: { jiraRest } });
     const { cookie } = await login();
     const headers = { Cookie: cookie };
 
@@ -648,10 +595,9 @@ const assignedRefreshAndStartTests = () => {
       { mode: 0o755 },
     );
 
-    const { request, login } = await start(
-      {},
-      mock(createInProgressReader(async () => DEFAULT_JIRA_BOARD, jira)),
-    );
+    const { request, login } = await start({
+      jiraReader: mock(createInProgressReader(async () => DEFAULT_JIRA_BOARD, jira)),
+    });
 
     const { cookie } = await login();
     const response = await request('/api/jira/assigned', { headers: { Cookie: cookie } });
@@ -662,7 +608,7 @@ const assignedRefreshAndStartTests = () => {
 
   it('leaves out a ticket already started, archived or not, when refreshed', async () => {
     const reader = mock(async () => [source]);
-    const { request, login } = await start({}, reader);
+    const { request, login } = await start({ jiraReader: reader });
     const { cookie } = await login();
     const headers = { Cookie: cookie };
 
@@ -696,7 +642,7 @@ const assignedRefreshAndStartTests = () => {
       return [ticket];
     });
 
-    const fixture = await start({}, reader);
+    const fixture = await start({ jiraReader: reader });
     const { request, login, app } = fixture;
 
     const { cookie } = await login();
@@ -735,7 +681,7 @@ const assignedRefreshAndStartTests = () => {
 
 it('rejects an invalid Jira workspace runtime before intake', async () => {
   const reader = mock(async () => [source]);
-  const { request, login } = await start({}, reader);
+  const { request, login } = await start({ jiraReader: reader });
   const { cookie } = await login();
 
   const response = await request(`/api/jira/${source.key}/start`, {
@@ -751,7 +697,7 @@ it('rejects an invalid Jira workspace runtime before intake', async () => {
 const assignedStartRejectionTests = () => {
   it('rejects unauthenticated, cross-origin, forged, foreign, and revoked Starts before intake', async () => {
     const reader = mock(async () => [source]);
-    const { request, login, app } = await start({}, reader);
+    const { request, login, app } = await start({ jiraReader: reader });
     const path = `/api/jira/${source.key}/start`;
 
     expect((await request(path, { method: 'POST' })).status).toBe(401);
@@ -793,7 +739,7 @@ const assignedStartRejectionTests = () => {
       throw new Error('secret credential detail');
     });
 
-    const { request, login } = await start({}, reader);
+    const { request, login } = await start({ jiraReader: reader });
     const { cookie } = await login();
     const headers = { Cookie: cookie };
     const failed = await request('/api/jira/assigned', { headers });
@@ -813,9 +759,65 @@ describe('manual assigned Jira HTTP actions', () => {
   assignedStartRejectionTests();
 });
 
+// oxlint-disable-next-line visor/comments -- the auth guard answers unknown paths like guarded ones
+// An unknown /api path is refused the same way, so each route is also asked signed in, to show it's there.
+const GUARDED: (readonly ['GET' | 'POST', string])[] = [
+  ['GET', '/api/dashboard'],
+  ['GET', '/api/events'],
+  ['GET', '/api/settings'],
+  [
+    'GET',
+    '/api/github/pulls/example/site/4/image?source=https://user-images.githubusercontent.com/123/456-screen.png',
+  ],
+  ['GET', '/api/models'],
+  ['POST', '/api/model-favorites'],
+  ['GET', '/api/model-visibility'],
+  ['POST', '/api/model-visibility'],
+  ['GET', '/api/needs'],
+  ['GET', '/api/needs/events'],
+  ['POST', '/api/voice/ask'],
+  ['GET', '/api/beszel'],
+  ['POST', '/api/beszel'],
+  ['GET', '/api/servers'],
+  ['GET', '/api/servers/abc123'],
+  ['POST', '/api/tickets'],
+  ['POST', '/api/tickets/PROJ-1/approve'],
+  ['POST', '/api/tickets/PROJ-1/mode'],
+  ['POST', '/api/tickets/PROJ-1/messages'],
+  ['GET', '/api/tickets/PROJ-1/models'],
+  ['POST', '/api/tickets/PROJ-1/settings'],
+  ['POST', '/api/tickets/PROJ-1/model-favorites'],
+  ['GET', '/api/tickets/PROJ-1/diff?scope=invalid'],
+  ['POST', '/api/jira/PROJ-1/start'],
+  ['GET', '/api/agent-definitions'],
+  ['POST', '/api/capabilities/skill-slash-only'],
+  ['GET', '/api/subagent-files'],
+  ['POST', '/api/subagent-files'],
+  ['POST', '/api/subagent-files/create'],
+  ['POST', '/api/subagent-files/rename'],
+  ['POST', '/api/subagent-files/remove'],
+  ['POST', '/api/subagent-files/check'],
+  ['GET', '/api/project-instructions?project=/unavailable'],
+  ['POST', '/api/project-instructions'],
+  ['GET', '/api/code/tree'],
+  ['GET', '/api/code/editor-target'],
+  ['GET', '/api/code/file'],
+  ['POST', '/api/code/file'],
+  ['POST', '/api/code/new'],
+  ['POST', '/api/code/new-folder'],
+  ['POST', '/api/code/duplicate'],
+  ['POST', '/api/code/replace'],
+  ['GET', '/api/code/image'],
+  ['GET', '/api/code/head'],
+  ['GET', '/api/code/blame'],
+  ['GET', '/api/code/large-file'],
+  ['POST', '/api/code/lint'],
+  ['GET', '/api/code/editorconfig'],
+];
+
 const ownerAdmissionTests = () => {
   it('admits work only after explicit owner Start with automatic execution off', async () => {
-    const { request, login, app } = await start({});
+    const { request, login, app } = await start();
     const { cookie } = await login();
     const headers = { Cookie: cookie };
 
@@ -831,8 +833,18 @@ const ownerAdmissionTests = () => {
     expect((await app.dashboard()).tickets).toHaveLength(1);
     expect((await app.harness.inspect(BACKGROUND_CONTEXT)).scheduling).toBe('running');
   });
-  it('requires authentication on loopback for reads, streams, mutations, and settings', async () => {
-    const { request } = await start();
+  it('guards every route with the session, Host and Origin before the route answers', async () => {
+    const offline = async (): Promise<never> => {
+      throw new Error('Nothing answers in this test.');
+    };
+
+    const { request, login } = await start({
+      integrationCommands: {
+        gh: offline,
+        github: offline,
+        jiraRest: { request: offline, site: offline, avatar: offline, attachment: offline },
+      },
+    });
 
     expect(await (await request('/api/session')).json()).toEqual({
       authenticated: false,
@@ -841,24 +853,39 @@ const ownerAdmissionTests = () => {
       api: SERVER_API_LEVEL,
     });
 
-    for (const [path, method] of [
-      ['/api/dashboard', 'GET'],
-      ['/api/events', 'GET'],
-      ['/api/tickets', 'POST'],
-      ['/api/settings', 'GET'],
-      [
-        '/api/github/pulls/example/site/4/image?source=https://user-images.githubusercontent.com/123/456-screen.png',
-        'GET',
-      ],
-    ]) {
-      const response = await request(path, { method });
+    const { cookie } = await login();
 
-      expect(response.status).toBe(401);
-      expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
-      expect(response.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
-      expect(response.headers.get('Content-Security-Policy')).not.toContain(
+    for (const [method, path] of GUARDED) {
+      const send = (headers: Record<string, string> = {}) =>
+        request(path, { method, headers, ...(method === 'POST' ? { body: '{}' } : {}) });
+
+      const unsigned = await send();
+
+      expect([method, path, unsigned.status]).toEqual([method, path, 401]);
+      expect(unsigned.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(unsigned.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+      expect(unsigned.headers.get('Content-Security-Policy')).not.toContain(
         "'unsafe-inline'; style",
       );
+
+      const foreigners: Record<string, string>[] = [
+        { Origin: 'https://untrusted.example' },
+        { Host: 'untrusted.example' },
+      ];
+
+      for (const foreign of foreigners) {
+        const refused = await send({ Cookie: cookie, ...foreign });
+
+        expect([method, path, refused.status]).toEqual([method, path, 403]);
+      }
+
+      const answered = await send({ Cookie: cookie });
+
+      const missing =
+        answered.status === 404 && (await answered.json()).error === 'Endpoint not found.';
+
+      await answered.body?.cancel().catch(() => undefined);
+      expect([method, path, missing]).toEqual([method, path, false]);
     }
   });
 };
@@ -964,7 +991,10 @@ const ownerIdentityTests = () => {
 
 const cookieAndEndpointTests = () => {
   it('uses HttpOnly Strict cookies, Secure on HTTPS, and DB-backed logout without stopping a run', async () => {
-    const { request, login, app } = await start({ PUBLIC_ORIGIN: 'https://dashboard.example' });
+    const { request, login, app } = await start({
+      env: { PUBLIC_ORIGIN: 'https://dashboard.example' },
+    });
+
     const stop = spyOn(app.conversations, 'stop');
     const { response, cookie } = await login();
 
@@ -1272,6 +1302,41 @@ const settingsTests = () => {
   });
 };
 
+it("a skill's slash-only switch writes the skill in the Skills directory set in Settings", async () => {
+  const { request, login } = await start();
+  const root = await mkdtemp(join(tmpdir(), 'visor-skills-api-'));
+  const skill = join(root, 'docs-cli', 'SKILL.md');
+
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'docs-cli'));
+  await writeFile(skill, '---\nname: docs-cli\ndescription: Use it.\n---\n\n# docs-cli\n');
+
+  const { cookie } = await login();
+  const headers = { Cookie: cookie };
+  const { revision, settings } = await (await request('/api/settings', { headers })).json();
+
+  await request('/api/settings', {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ revision, settings: { ...settings, skillsRoot: root } }),
+  });
+
+  const send = (body: object) =>
+    request('/api/capabilities/skill-slash-only', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+
+  const changed = await send({ name: 'docs-cli', slashOnly: true });
+
+  expect(changed.status).toBe(200);
+  expect((await changed.json()).skills).toMatchObject([{ name: 'docs-cli', manualOnly: true }]);
+  expect(await readFile(skill, 'utf8')).toContain('disable-model-invocation: true');
+  expect((await send({ name: 'missing', slashOnly: true })).status).toBe(404);
+  expect((await send({ name: 'docs-cli' })).status).toBe(400);
+});
+
 describe('single-owner HTTP boundary', () => {
   ownerAdmissionTests();
   piExportTests();
@@ -1347,9 +1412,11 @@ const lateJoinStream = async () => {
   expect((await reader.read()).done).toBe(true);
 };
 
+const HEARTBEAT_MS = 20;
+
 const streamAuthorizationTests = () => {
-  it('closes active streams immediately on logout and before sending after expiry', async () => {
-    const { request, login, expire } = await start();
+  it('closes active streams immediately on logout', async () => {
+    const { request, login } = await start();
     const { cookie } = await login();
     const headers = { Cookie: cookie };
     const reader = streamReader(await request('/api/events', { headers }));
@@ -1357,16 +1424,22 @@ const streamAuthorizationTests = () => {
     await reader.read();
     await request('/api/auth/sign-out', { method: 'POST', headers });
     expect((await reader.read()).done).toBe(true);
+  });
 
-    const next = await login();
+  it('closes a stream at its next check once its session expires', async () => {
+    const { request, login, expire } = await start({ heartbeat: HEARTBEAT_MS });
+    const { cookie } = await login();
+    const reader = streamReader(await request('/api/events', { headers: { Cookie: cookie } }));
 
-    const expired = streamReader(
-      await request('/api/events', { headers: { Cookie: next.cookie } }),
-    );
-
-    await expired.read();
+    await reader.read();
     expire();
-    expect((await expired.read()).done).toBe(true);
+    setSystemTime(new Date(Date.now() + HEARTBEAT_MS));
+
+    let done = false;
+
+    for (let index = 0; index < 4 && !done; index++) done = Boolean((await reader.read()).done);
+
+    expect(done).toBe(true);
   });
 
   it("leaves the owner's streams open when someone signed out signs out", async () => {

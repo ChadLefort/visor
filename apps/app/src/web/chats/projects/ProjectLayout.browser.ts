@@ -88,7 +88,6 @@ test.describe('on a phone', () => {
     await expect(chats).toHaveCount(3);
     await toggle.tap();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    // The selected chat stays in sight while its project is folded.
     await expect(chats).toHaveCount(1);
     await toggle.tap();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');

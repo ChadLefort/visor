@@ -100,7 +100,6 @@ const LabelSearch: FC<LabelSearchProps> = ({ repository, labels, onPick }) => {
   const { contains } = useFilter({ sensitivity: 'base' });
   const chosen = new Set(labels.map((label) => label.name));
 
-  // A failed refresh keeps the labels already read.
   if (all.error && !all.data) return <QueryErrorNotice query={all} />;
 
   return (

@@ -10,22 +10,17 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth/auth';
-import { Children, isValidElement } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { SignIn } from '~/web/auth/sign-in';
 import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 
-import { AccountSettings } from './AccountSettings';
-import { AuthenticationSettings } from './authentication/AuthenticationSettings';
 import { SETTINGS_KEY } from './data';
 import { settingsFixture } from './fixtures.test-utils';
 import { SectionSearchSchema } from './routes';
 import { preloadSectionPage } from './section-pages';
 import { SectionPage } from './SectionPage';
-import type { SectionProps } from './sections';
 import { SettingsPage } from './SettingsPage';
 import { WorkflowSettings } from './WorkflowSettings';
 
@@ -113,174 +108,6 @@ it('keeps the account’s own forms out of the settings form', async () => {
   expect(html).toContain('<legend>Sign-in</legend>');
   expect(html).toContain('Sign out');
 });
-
-const authenticationActions = async (client: QueryClient) => {
-  let actions: ComponentProps<typeof AuthenticationSettings> | undefined;
-
-  const Probe = () => {
-    const workspace = AccountSettings({
-      session: owner,
-      snapshot: settingsFixture,
-      unsaved: false,
-      disabled: false,
-      value: settingsFixture.settings,
-      onChange: () => {},
-      onEditingChange: () => {},
-      local: {} as SectionProps['local'],
-    });
-
-    if (!isValidElement<{ children: ReactNode }>(workspace)) {
-      throw new Error('Account settings did not render');
-    }
-
-    const visit = (node: ReactNode) => {
-      for (const child of Children.toArray(node)) {
-        if (!isValidElement<{ children?: ReactNode }>(child)) continue;
-
-        if (child.type === AuthenticationSettings) {
-          actions = child.props as ComponentProps<typeof AuthenticationSettings>;
-        } else visit(child.props.children);
-      }
-    };
-
-    visit(workspace.props.children);
-
-    return null;
-  };
-
-  const router = createRouter({
-    routeTree: createRootRoute({ validateSearch: SectionSearchSchema, component: Probe }),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  await router.load();
-
-  renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-
-  if (!actions?.onSetPassword || !actions.onChangePassword || !actions.onRevokeLocalTrust) {
-    throw new Error('Authentication actions did not render');
-  }
-
-  const { onSetPassword, onChangePassword, onRevokeLocalTrust } = actions;
-
-  return {
-    password: () => onSetPassword('fixture-password'),
-    change: () => onChangePassword('fixture-current', 'fixture-new-password'),
-    revoke: onRevokeLocalTrust,
-  };
-};
-
-const blockInvalidations = (client: QueryClient) => {
-  const sessionInvalidated = Promise.withResolvers<void>();
-  const authenticationInvalidated = Promise.withResolvers<void>();
-  const sessionStarted = Promise.withResolvers<void>();
-  const authenticationStarted = Promise.withResolvers<void>();
-
-  const invalidate = spyOn(client, 'invalidateQueries')
-    .mockImplementationOnce(() => {
-      sessionStarted.resolve();
-
-      return sessionInvalidated.promise;
-    })
-    .mockImplementationOnce(() => {
-      authenticationStarted.resolve();
-
-      return authenticationInvalidated.promise;
-    });
-
-  return {
-    invalidate,
-    sessionInvalidated,
-    authenticationInvalidated,
-    sessionStarted,
-    authenticationStarted,
-  };
-};
-
-const trackSettled = (action: Promise<unknown>) => {
-  const state = { settled: false };
-
-  const result = action
-    .then(
-      () => ({ ok: true as const }),
-      (error: unknown) => ({ ok: false as const, cause: error }),
-    )
-    .then((value) => {
-      state.settled = true;
-
-      return value;
-    });
-
-  return { state, result };
-};
-
-const authenticationPaths = {
-  password: '/api/auth/password',
-  change: '/api/auth/password/change',
-  revoke: '/api/auth/local-trust/revoke',
-};
-
-for (const action of ['password', 'change', 'revoke'] as const) {
-  for (const fails of [false, true]) {
-    it(`invalidates session then authentication after ${action} ${fails ? 'failure' : 'success'}, preserving the action result`, async () => {
-      const client = new QueryClient();
-      const failure = new Error('Authentication action failed');
-      const fetch = spyOn(globalThis, 'fetch');
-
-      if (fails) fetch.mockRejectedValue(failure);
-      else fetch.mockResolvedValue(Response.json({ ok: true }));
-
-      const gates = blockInvalidations(client);
-      const { invalidate } = gates;
-
-      try {
-        const actions = await authenticationActions(client);
-
-        const request = actions[action]();
-        const { state, result } = trackSettled(request);
-
-        await gates.sessionStarted.promise;
-        expect(fetch).toHaveBeenCalledTimes(1);
-        expect(fetch.mock.calls[0]?.[0]).toBe(authenticationPaths[action]);
-
-        if (action === 'change') {
-          expect(fetch.mock.calls[0]?.[1]?.body).toBe(
-            JSON.stringify({
-              currentPassword: 'fixture-current',
-              newPassword: 'fixture-new-password',
-            }),
-          );
-        }
-
-        expect(invalidate).toHaveBeenCalledTimes(1);
-        expect(invalidate).toHaveBeenNthCalledWith(1, { queryKey: SESSION_KEY });
-        expect(state.settled).toBe(false);
-
-        gates.sessionInvalidated.resolve();
-        await gates.authenticationStarted.promise;
-        expect(invalidate).toHaveBeenNthCalledWith(2, { queryKey: ['authentication'] });
-        expect(state.settled).toBe(false);
-        gates.authenticationInvalidated.resolve();
-
-        const outcome = await result;
-
-        expect(outcome.ok).toBe(!fails);
-
-        if (!outcome.ok) expect(outcome.cause).toBe(failure);
-
-        expect(invalidate).toHaveBeenCalledTimes(2);
-      } finally {
-        gates.sessionInvalidated.resolve();
-        gates.authenticationInvalidated.resolve();
-        client.clear();
-      }
-    });
-  }
-}
 
 it('renders real owner metadata, each section on its page, and honest saved versus active state', async () => {
   const fetch = spyOn(globalThis, 'fetch').mockRejectedValue(

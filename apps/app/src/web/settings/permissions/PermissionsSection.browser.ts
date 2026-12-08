@@ -149,7 +149,6 @@ test('guides permission setup and verifies changes on return, including revocati
   await expect(body(page)).toHaveAttribute('data-pane', 'full-disk');
   await expect(body(page)).not.toContainText('Approved');
   await page.setViewportSize({ width: 390, height: 900 });
-  // Three rows show one; the first, as before.
   await button(page, 'Show Visor in Finder').first().focus();
   await page.keyboard.press('Enter');
   await expect(body(page)).toHaveAttribute('data-reveal', '1');

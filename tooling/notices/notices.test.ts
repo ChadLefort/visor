@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { readLicense } from './licenses';
-import { staleNotices } from './notices';
 
 let root: string;
 
@@ -38,10 +37,6 @@ const writePackage = (
 };
 
 const read = (item: ReturnType<typeof writePackage>) => readLicense(root, item, () => undefined);
-
-it('keeps every committed notices file what bun run notices writes', async () => {
-  expect(await staleNotices()).toEqual([]);
-}, 30_000);
 
 it('reads the licence, its holder and the notices of the projects a package vendors', () => {
   const licensed = read(

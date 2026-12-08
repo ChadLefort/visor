@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   affectedLanes,
   BUNFIG_IGNORED,
+  CHECK_TESTS,
   componentTests,
   HEAVY_TESTS,
   kotlinLane,
@@ -28,30 +29,46 @@ const DOM_COMMENT = ['@vitest', 'environment happy-dom'].join('-');
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
 it('names only test files that exist, so a moved one cannot slip back into the main lane', () => {
-  for (const file of HEAVY_TESTS) expect(existsSync(`${root}/${file}`), file).toBe(true);
+  for (const file of [...HEAVY_TESTS, ...CHECK_TESTS]) {
+    expect(existsSync(`${root}/${file}`), file).toBe(true);
+  }
 });
 
-it('leaves the heavy tests out of the main lane and runs only them in the heavy one', () => {
-  const [main, heavy] = testLanes(6, ['--update-timings']);
+const IGNORED = '--path-ignore-patterns=';
 
-  for (const file of HEAVY_TESTS) {
-    expect(main?.args).toContain(`--path-ignore-patterns=${file}`);
-    expect(heavy?.args).toContain(`./${file}`);
+const runs = ({ args }: { args: string[] }, file: string) =>
+  args.some((arg) => arg.startsWith('./'))
+    ? args.includes(`./${file}`)
+    : !args.some(
+        (arg) => arg.startsWith(IGNORED) && new Bun.Glob(arg.slice(IGNORED.length)).match(file),
+      );
+
+it("runs every test file in exactly one lane, and leaves bun run check's own to it", async () => {
+  const listed = Bun.spawnSync(
+    ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '*.test.ts', '*.test.tsx'],
+    { cwd: root },
+  );
+
+  const files = listed.stdout
+    .toString()
+    .split('\n')
+    .filter((file) => /^(apps|packages|tooling)\//.test(file) && existsSync(join(root, file)));
+
+  const lanes = testLanes(4, [], await componentTests(root));
+
+  expect(files.length).toBeGreaterThan(0);
+  expect(CHECK_TESTS).toContain('apps/app/desktop/first-load-budget.build.test.ts');
+
+  for (const file of files) {
+    expect([file, lanes.filter((lane) => runs(lane, file)).map(({ name }) => name)]).toEqual([
+      file,
+      CHECK_TESTS.includes(file) ? [] : [expect.any(String)],
+    ]);
   }
 
   // The command line replaces bunfig's patterns, so the main lane keeps them itself.
-  expect(BUNFIG_IGNORED).toEqual(expect.arrayContaining(['.claude/**', '.cache/**', '**/dist/**']));
-
   for (const pattern of BUNFIG_IGNORED) {
-    expect(main?.args).toContain(`--path-ignore-patterns=${pattern}`);
-  }
-
-  expect(main?.args).toContain('--parallel=6');
-  expect(heavy?.args).toContain('--parallel=2');
-
-  for (const lane of [main, heavy]) {
-    expect(lane?.args).toContain('--timings=tooling/test-lanes/test-timings.json');
-    expect(lane?.args).toContain('--update-timings');
+    expect(lanes[0]?.args).toContain(`${IGNORED}${pattern}`);
   }
 });
 
@@ -61,33 +78,43 @@ it('runs the component tests, and only them, compiled in a lane of their own', a
   expect(components.length).toBeGreaterThan(0);
   expect(components).not.toContain('tooling/test-lanes/test-lanes.test.ts');
 
+  const lanes = testLanes(6, [], components);
+
+  expect(lanes.filter(({ args }) => args.includes('--react-compiler'))).toEqual([
+    expect.objectContaining({ name: 'components' }),
+  ]);
+
   for (const file of components) {
-    expect([file, (await Bun.file(join(root, file)).text()).slice(0, 300)]).toEqual([
-      file,
-      expect.stringContaining(DOM_COMMENT),
+    expect(lanes.filter((lane) => runs(lane, file)).map(({ name }) => name)).toEqual([
+      'components',
     ]);
-  }
-
-  const [main, compiled, heavy] = testLanes(6, [], components);
-
-  expect(compiled?.name).toBe('components');
-  expect(compiled?.args).toContain('--react-compiler');
-  expect(main?.args).not.toContain('--react-compiler');
-  expect(heavy?.args).not.toContain('--react-compiler');
-
-  for (const file of components) {
-    expect(main?.args).toContain(`--path-ignore-patterns=${file}`);
-    expect(compiled?.args).toContain(`./${file}`);
   }
 
   expect(testLanes(6, []).map(({ name }) => name)).toEqual(['main', 'heavy']);
 });
 
-it('runs the heavy lane with no more workers than the main lane', () => {
-  const [main, heavy] = testLanes(1, []);
+it('passes the worker count and timings flags to every lane, giving the heavy one fewer workers', () => {
+  const component = ['apps/app/src/web/Thing.test.tsx'];
+  const one = testLanes(1, ['--update-timings'], component);
 
-  expect(main?.args).toContain('--parallel=1');
-  expect(heavy?.args).toContain('--parallel=1');
+  expect(one.map(({ name }) => name)).toEqual(['main', 'components', 'heavy']);
+
+  for (const { args } of one) {
+    expect(args).toContain('--parallel=1');
+    expect(args).toContain('--update-timings');
+    expect(args.some((arg) => arg.startsWith('--timings='))).toBe(true);
+  }
+
+  const workers = (name: string) =>
+    Number(
+      testLanes(16, [], component)
+        .find((lane) => lane.name === name)
+        ?.args.find((arg) => arg.startsWith('--parallel='))
+        ?.slice('--parallel='.length),
+    );
+
+  expect(workers('heavy')).toBeLessThan(workers('main'));
+  expect(workers('heavy')).toBeGreaterThan(0);
 });
 
 it('reads --changed with the branch to compare against, main unless one is named', () => {
@@ -155,12 +182,18 @@ it('names the changed files every test depends on without importing them', () =>
   ).toEqual([]);
 });
 
-it("runs the frame's Kotlin tests only when its Android project changed", () => {
-  expect(kotlinLane(['apps/frame/android/src/main/kotlin/Frame.kt'])).toEqual([
+it("runs the frame's Kotlin tests when its Android project or what Gradle generates Kotlin from changed", () => {
+  const kotlin = (files: string[]) => kotlinLane(root, files);
+
+  expect(kotlin(['apps/frame/android/src/main/kotlin/Frame.kt'])).toEqual([
     { name: 'kotlin', args: [], script: 'frame:test:kotlin' },
   ]);
-  expect(kotlinLane(['apps/frame/build/kotlin-tests.ts'])).toHaveLength(1);
-  expect(kotlinLane(['apps/frame/src/frame.ts', 'apps/app/src/server/frame/route.ts'])).toEqual([]);
+  expect(kotlin(['apps/frame/build/kotlin-tests.ts'])).toHaveLength(1);
+  expect(kotlin(['packages/shared/src/frame/frame-lights.ts'])).toHaveLength(1);
+  expect(kotlin(['packages/shared/src/sharing/certificates.ts'])).toHaveLength(1);
+  expect(kotlin(['packages/design-system/tokens.json'])).toHaveLength(1);
+  expect(kotlin(['apps/frame/src/today/qr-cases.ts'])).toHaveLength(1);
+  expect(kotlin(['apps/frame/src/frame.ts', 'apps/app/src/server/frame/route.ts'])).toEqual([]);
 });
 
 it("runs the iPhone app's Swift tests only when the app or what it shares changed", () => {
@@ -215,7 +248,7 @@ it('gives every lane Bun runs its share, and leaves the Kotlin tests to their ow
   const lanes = shardLanes(
     [
       ...testLanes(1, [], ['apps/app/src/web/Thing.test.tsx']),
-      ...kotlinLane(['apps/frame/android/x']),
+      ...kotlinLane(root, ['apps/frame/android/x']),
     ],
     '--shard=2/3',
   );
@@ -290,19 +323,13 @@ it("runs a whole app's tests when the app or any package changed", async () => {
   const directory = await repository();
   const started = (changed: string[]) => startedTests(directory, [], changed);
 
-  expect(started(['apps/frame/src/frame.ts'])).toEqual(['apps/frame/build/bundle.test.ts']);
   expect(started(['apps/app/src/web/Thing.tsx'])).toEqual([
-    'apps/app/desktop/first-load-budget.build.test.ts',
-    'apps/app/src/build/auth-startup.test.ts',
-  ]);
-  expect(started(['apps/app/src/server/Thing.ts'])).toEqual([
     'apps/app/src/build/auth-startup.test.ts',
   ]);
   expect(started(['packages/shared/src/frame/frame.ts'])).toEqual([
-    'apps/app/desktop/first-load-budget.build.test.ts',
     'apps/app/src/build/auth-startup.test.ts',
-    'apps/frame/build/bundle.test.ts',
   ]);
+  expect(started(['apps/frame/src/frame.ts'])).toEqual([]);
   expect(started(['apps/frame/android/src/main/kotlin/Frame.kt'])).toEqual([]);
   expect(started(['apps/cli/src/index.ts'])).toEqual([]);
 });

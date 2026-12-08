@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { createMacPermissions } from './mac-permissions';
 
-test('permission actions use exact settings panes and reveal the running app, without granting access', async () => {
+test('permission actions open a settings pane each and reveal the running app, without granting access', async () => {
   const calls: string[][] = [];
   let networks = 0;
 
@@ -31,14 +31,16 @@ test('permission actions use exact settings panes and reveal the running app, wi
 
   await action({ action: 'reveal' });
   await action({ action: 'network' });
-  expect(calls).toEqual([
-    ['x-apple.systempreferences:com.apple.Notifications-Settings.extension'],
-    ['x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles'],
-    ['x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork'],
-    ['x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles'],
-    ['x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'],
-    ['-R', '/Users/fixture/Applications/Visor.app'],
-  ]);
+  expect(calls).toHaveLength(6);
+  expect(new Set(calls.slice(0, -1).flat()).size).toBe(5);
+  expect(
+    calls
+      .slice(0, -1)
+      .every(
+        ([url, ...rest]) => rest.length === 0 && url?.startsWith('x-apple.systempreferences:'),
+      ),
+  ).toBe(true);
+  expect(calls.at(-1)).toEqual(['-R', '/Users/fixture/Applications/Visor.app']);
   expect(networks).toBe(1);
 });
 

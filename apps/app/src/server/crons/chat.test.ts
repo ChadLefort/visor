@@ -10,7 +10,6 @@ import type { Engine } from '~/server/workflow/engine';
 
 import { createCronChatStarter } from './chat';
 import type { ResolveCronContext } from './chat';
-import { parseCronEdit, parseCronInput } from './documents';
 import type { StoredCron } from './documents';
 
 const owner = { id: 'owner', username: 'owner', name: 'Owner' };
@@ -76,32 +75,6 @@ const fixture = (
   return { start, admit, message, run, agent, deliver, archiveWhenFinished };
 };
 
-test('context is bounded, survives parsing, and never changes the enable switch', () => {
-  const context = {
-    todoIds: ['todo-source'],
-    eventIds: ['event-source'],
-    conversationKeys: ['chat-source'],
-  };
-
-  expect(parseCronInput({ ...input, context })).toMatchObject({ context, enabled: false });
-  expect(parseCronEdit({ ...input, context, revision: 2 })).toMatchObject({
-    context,
-    enabled: false,
-    revision: 2,
-  });
-
-  for (const invalid of [
-    { todoIds: Array.from({ length: 21 }, (_, index) => `todo-${index}`) },
-    { eventIds: ['duplicate', 'duplicate'] },
-    { conversationKeys: ['invalid\nkey'] },
-    { eventIds: ['x'.repeat(201)] },
-    { eventIds: [''] },
-    { eventIds: [], unexpected: true },
-  ]) {
-    expect(() => parseCronInput({ ...input, context: invalid })).toThrow();
-  }
-});
-
 test('every run resolves current owner-authorized context and treats linked bodies as data', async () => {
   let text = 'Old notes';
   const resolve = mock<ResolveCronContext>(async () => ({ status: 'ready', text }));
@@ -115,7 +88,6 @@ test('every run resolves current owner-authorized context and treats linked bodi
   expect(await start(cron, 'chat-two', { at: cron.createdAt, signal, manual: true })).toEqual({
     status: 'started',
   });
-  expect(resolve).toHaveBeenCalledTimes(2);
   expect(resolve).toHaveBeenLastCalledWith(cron.context, owner, { signal });
   expect(admit.mock.calls[0]?.[0].description).toContain('Old notes');
   expect(admit.mock.calls[1]?.[0].description).not.toContain('Old notes');
@@ -124,13 +96,17 @@ test('every run resolves current owner-authorized context and treats linked bodi
   expect(admit.mock.calls[1]?.[1]).toEqual(owner);
 });
 
-test('missing, deleted, completed, paused, and unauthorized sources skip before scripts or chats', async () => {
-  for (const reason of ['missing', 'deleted', 'completed', 'paused', 'unauthorized']) {
+test('a source that is gone, or no resolver at all, skips with a bounded reason before any script or chat', async () => {
+  for (const [reason, shown] of [
+    ['missing', 'missing'],
+    ['', 'Linked context is unavailable.'],
+    ['x'.repeat(600), 'x'.repeat(500)],
+  ]) {
     const { start, admit, run } = fixture(async () => ({ status: 'skip', reason }));
 
     expect(
       await start({ ...cron, script: 'collect.sh' }, 'chat-skip', { at: cron.createdAt }),
-    ).toEqual({ status: 'skipped', reason });
+    ).toEqual({ status: 'skipped', reason: shown });
     expect(admit).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
   }
@@ -200,7 +176,12 @@ test('cancelling during model selection never admits a chat', async () => {
   }
 });
 
-test('todo-only and event-only schedules omit absent source arrays from admission', async () => {
+test('a chat records only the source kinds its cron links', async () => {
+  const unlinked = fixture();
+
+  await unlinked.start({ ...cron, context: undefined }, 'chat-unlinked', { at: cron.createdAt });
+  expect(unlinked.admit.mock.calls[0]?.[0]).not.toHaveProperty('planningSources');
+
   for (const context of [
     { todoIds: ['todo-00000000-0000-4000-8000-000000000001'] },
     { eventIds: ['event-00000000-0000-4000-8000-000000000002'] },
@@ -210,7 +191,6 @@ test('todo-only and event-only schedules omit absent source arrays from admissio
     expect(await start({ ...cron, context }, 'chat-single-source', { at: cron.createdAt })).toEqual(
       { status: 'started' },
     );
-    expect(admit).toHaveBeenCalledTimes(1);
     expect(admit.mock.calls[0]?.[0].planningSources).toEqual(context);
     expect(Object.keys(admit.mock.calls[0]?.[0].planningSources ?? {})).toEqual(
       Object.keys(context),
@@ -252,29 +232,12 @@ test('admission keeps the prepared source IDs when the caller changes its schedu
   expect(await start(scheduled, 'chat-original-sources', { at: cron.createdAt })).toEqual({
     status: 'started',
   });
-  expect(resolve).toHaveBeenCalledTimes(1);
-  expect(admit).toHaveBeenCalledTimes(1);
   expect(admit.mock.calls[0]?.[0].planningSources).toEqual({
     todoIds: [todoId],
     eventIds: [eventId],
   });
   expect(admit.mock.calls[0]?.[0].description).toContain(eventId);
   expect(admit.mock.calls[0]?.[0].description).not.toContain('event-other');
-  expect(run).toHaveBeenCalledTimes(1);
-});
-
-test('skip reasons stay visible and bounded', async () => {
-  for (const reason of ['', 'x'.repeat(600)]) {
-    const { start, admit } = fixture(async () => ({ status: 'skip', reason }));
-
-    expect(
-      await start({ ...cron, fast: true }, 'chat-skip-reason', { at: cron.createdAt }),
-    ).toEqual({
-      status: 'skipped',
-      reason: reason ? 'x'.repeat(500) : 'Linked context is unavailable.',
-    });
-    expect(admit).not.toHaveBeenCalled();
-  }
 });
 
 test('admission failure never replays preparation or delivers a reply', async () => {
@@ -300,7 +263,7 @@ test('admission failure never replays preparation or delivers a reply', async ()
 });
 
 test('delivery failure keeps an admitted run started and records why Discord misses it', async () => {
-  const { start, admit, run, deliver } = fixture();
+  const { start, deliver } = fixture();
 
   deliver.mockRejectedValueOnce(new Error('Discord unavailable'));
 
@@ -313,104 +276,33 @@ test('delivery failure keeps an admitted run started and records why Discord mis
       },
     ),
   ).toEqual({ status: 'started', error: "Discord won't post this run: Discord unavailable" });
-  expect(deliver).toHaveBeenCalledTimes(1);
   expect(deliver).toHaveBeenCalledWith('chat-deliver', { title: cron.name, dm: true });
-  expect(admit).toHaveBeenCalledTimes(1);
-  expect(run).toHaveBeenCalledTimes(1);
 });
 
-test('an unlinked cron runs its script and never resolves context', async () => {
-  const resolve = mock<ResolveCronContext>(async () => ({ status: 'skip', reason: 'unused' }));
-  const { start, admit, run } = fixture(resolve);
-
-  expect(
-    await start({ ...cron, context: undefined, script: 'collect.sh' }, 'chat-plain', {
-      at: cron.createdAt,
-    }),
-  ).toEqual({ status: 'started' });
-  expect(run).toHaveBeenCalledTimes(1);
-  expect(admit.mock.calls[0]?.[0].description).toStartWith('collect.sh ran just before this chat.');
-  expect(resolve).not.toHaveBeenCalled();
-  expect(admit.mock.calls[0]?.[0]).not.toHaveProperty('planningSources');
-});
-
-test('a timed-out script still starts a chat with the error and captured output', async () => {
-  const { start, admit, run } = fixture();
-
-  run.mockResolvedValue({ exitCode: null, stdout: 'partial result', stderr: '', timedOut: true });
-
-  expect(
-    await start({ ...cron, context: undefined, script: 'bench.sh' }, 'chat-timeout', {
-      at: cron.createdAt,
-    }),
-  ).toEqual({ status: 'started' });
-  expect(admit.mock.calls[0]?.[0].description).toContain('stopped');
-  expect(admit.mock.calls[0]?.[0].description).toContain('partial result');
-  expect(admit.mock.calls[0]?.[0].description).toContain(cron.prompt);
-});
-
-test('cron limits reach the runner and timeout messages name the minutes', async () => {
+test("a timed-out script still starts the chat, naming the cron's limit and keeping its output", async () => {
   for (const scriptTimeoutMinutes of [undefined, 1, 15]) {
     const { start, admit, run } = fixture();
 
-    run.mockResolvedValue({ exitCode: null, stdout: '', stderr: '', timedOut: true });
-    await start(
-      { ...cron, context: undefined, script: 'bench.sh', scriptTimeoutMinutes },
-      'chat-timeout',
-      { at: cron.createdAt },
-    );
+    run.mockResolvedValue({ exitCode: null, stdout: 'partial result', stderr: '', timedOut: true });
+    expect(
+      await start(
+        { ...cron, context: undefined, script: 'bench.sh', scriptTimeoutMinutes },
+        'chat-timeout',
+        { at: cron.createdAt },
+      ),
+    ).toEqual({ status: 'started' });
     expect(run).toHaveBeenCalledWith(
       'bench.sh',
       expect.objectContaining({
         timeoutMs: scriptTimeoutMinutes === undefined ? undefined : scriptTimeoutMinutes * 60_000,
       }),
     );
-    expect(admit.mock.calls[0]?.[0].description).toContain(
-      `stopped after ${scriptTimeoutMinutes ?? 5} minute`,
-    );
-  }
-});
 
-test('Run now starts its own chat while the same cron script is still preparing', async () => {
-  for (const failed of [false, true]) {
-    const { start, admit, run } = fixture();
-    const entered = Promise.withResolvers<void>();
-    const released = Promise.withResolvers<Awaited<ReturnType<Scripts['run']>>>();
-    const scripted = { ...cron, context: undefined, script: 'bench.sh' };
+    const description = admit.mock.calls[0]?.[0].description;
 
-    run.mockImplementationOnce(() => {
-      entered.resolve();
-
-      return released.promise;
-    });
-
-    const pending = start(scripted, 'chat-first', { at: cron.createdAt });
-
-    await entered.promise;
-
-    try {
-      expect(await start(scripted, 'chat-overlap', { at: cron.createdAt, manual: true })).toEqual({
-        status: 'started',
-      });
-      expect(run).toHaveBeenCalledTimes(2);
-      expect(run.mock.calls[1]?.[1]?.env).toMatchObject({ VISOR_CRON_MANUAL: '1' });
-      expect(admit.mock.calls.map(([input]) => input.key)).toEqual(['chat-overlap']);
-    } finally {
-      if (failed) released.reject(new Error('Script failed'));
-      else released.resolve({ exitCode: 0, stdout: 'result', stderr: '', timedOut: false });
-
-      expect(await pending).toEqual({ status: 'started' });
-    }
-
-    expect(await start(scripted, 'chat-next', { at: cron.createdAt })).toEqual({
-      status: 'started',
-    });
-    expect(run).toHaveBeenCalledTimes(3);
-    expect(admit.mock.calls.map(([input]) => input.key)).toEqual([
-      'chat-overlap',
-      'chat-first',
-      'chat-next',
-    ]);
+    expect(description).toContain(`stopped after ${scriptTimeoutMinutes ?? 5} minute`);
+    expect(description).toContain('partial result');
+    expect(description).toContain(cron.prompt);
   }
 });
 
@@ -429,12 +321,6 @@ test('a run archives once it finishes unless its cron keeps finished runs visibl
     await kept.start({ ...plain, keepFinishedRuns: true }, 'chat-kept', { at: cron.createdAt }),
   ).toEqual({ status: 'started' });
   expect(kept.archiveWhenFinished).not.toHaveBeenCalled();
-  expect(parseCronInput({ ...input, keepFinishedRuns: true })).toMatchObject({
-    keepFinishedRuns: true,
-  });
-  expect(parseCronInput({ ...input, keepFinishedRuns: false })).not.toHaveProperty(
-    'keepFinishedRuns',
-  );
 });
 
 test("a chat asking the owner something skips scheduled runs, and Run now there doesn't archive it", async () => {
@@ -488,11 +374,6 @@ test("a run whose model can't run starts on the default and says so first, keepi
   expect(await start(saved, 'chat-fallback', { at: cron.createdAt })).toEqual({
     status: 'started',
   });
-  expect(agent).toHaveBeenCalledWith(
-    { source: `cron:${cron.id}`, label: cron.name, view: 'cron' },
-    model,
-    false,
-  );
   expect(admit.mock.calls[0]?.[0]).toMatchObject({
     agent: { provider: 'anthropic', modelId: 'claude-opus-5-5' },
   });

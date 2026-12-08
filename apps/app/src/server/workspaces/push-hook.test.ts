@@ -1,8 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
+import { chmod, cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { PUSH_HOOKS } from './git-policy';
 import { installPushHook, ownerPushPass } from './push-hook';
 
 const directories: string[] = [];
@@ -27,23 +28,37 @@ const pushing = (cwd: string, env: Record<string, string>, ...args: string[]) =>
 
 const git = (cwd: string, ...args: string[]) => pushing(cwd, {}, ...args);
 
-// A remote with main, a checkout of it with hooks of its own, and a worktree on a feature branch.
+let template = '';
+
+// oxlint-disable-next-line visor/comments -- Git links worktrees by absolute path
+// A remote with main, a checkout of it, and a worktree on a feature branch. Git links a worktree by
+// absolute paths unless told otherwise, so relative ones let each test copy this instead of running git.
+beforeAll(async () => {
+  template = await mkdtemp(join(tmpdir(), 'visor-push-hook-template-'));
+
+  const source = join(template, 'source');
+
+  git(template, 'init', '-q', '--bare', 'remote.git');
+  git(template, 'init', '-q', '-b', 'main', source);
+  git(source, 'commit', '-q', '--allow-empty', '-m', 'init');
+  git(source, 'remote', 'add', 'origin', '../remote.git');
+  git(source, 'push', '-q', 'origin', 'main', 'main:develop');
+  git(source, 'fetch', '-q', 'origin');
+  git(source, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+  git(source, 'worktree', 'add', '-q', '--relative-paths', '-b', 'PROJ-1-fix', '../PROJ-1-fix');
+});
+
+afterAll(() => rm(template, { recursive: true, force: true }));
+
 const setup = async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-push-hook-'));
-  const remote = join(parent, 'remote.git');
   const source = join(parent, 'source');
   const worktree = join(parent, 'PROJ-1-fix');
   const ran = join(parent, 'ran.txt');
   const passes = join(parent, 'passes');
 
   directories.push(parent);
-  git(parent, 'init', '-q', '--bare', remote);
-  git(parent, 'init', '-q', '-b', 'main', source);
-  git(source, 'commit', '-q', '--allow-empty', '-m', 'init');
-  git(source, 'remote', 'add', 'origin', remote);
-  git(source, 'push', '-q', 'origin', 'main', 'main:develop');
-  git(source, 'fetch', '-q', 'origin');
-  git(source, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+  await cp(template, parent, { recursive: true });
 
   for (const hook of ['pre-commit', 'pre-push']) {
     const path = join(source, '.git', 'hooks', hook);
@@ -55,27 +70,49 @@ const setup = async () => {
     await chmod(path, 0o755);
   }
 
-  git(source, 'worktree', 'add', '-q', '-b', 'PROJ-1-fix', worktree);
-
-  return { remote, source, worktree, ran, passes };
+  return { source, worktree, ran, passes };
 };
 
-test('a worktree never pushes the default branch, however the push is spelled', async () => {
-  const { source, worktree, passes } = await setup();
+// oxlint-disable-next-line visor/comments -- Git's pre-push stdin format
+// Git resolves however a push was spelled into one stdin line per ref before pre-push runs.
+const prePush = ({ source, worktree }: { source: string; worktree: string }, lines: string[]) => {
+  const hook = join(source, '.git', 'worktrees', 'PROJ-1-fix', PUSH_HOOKS, 'pre-push');
+
+  const result = Bun.spawnSync([hook, 'origin', '../remote.git'], {
+    cwd: worktree,
+    stdin: new TextEncoder().encode(`${lines.join('\n')}\n`),
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+
+  return { ok: result.exitCode === 0, output: result.stderr.toString() };
+};
+
+const ZERO = '0'.repeat(40);
+
+test('a worktree never pushes the default branch, whichever ref git says it lands on', async () => {
+  const repository = await setup();
+  const { source, worktree, passes } = repository;
 
   await installPushHook(worktree, passes);
   git(worktree, 'commit', '-q', '--allow-empty', '-m', 'fix');
 
-  for (const spelling of [
-    ['push', 'origin', 'HEAD:main'],
-    ['push', 'origin', 'HEAD:refs/heads/master'],
-    ['push', 'origin', '--delete', 'main'],
-    ['-c', 'alias.p=push origin HEAD:main', 'p'],
-  ]) {
-    const push = git(worktree, ...spelling);
+  const push = git(worktree, 'push', 'origin', 'HEAD:main');
 
-    expect([spelling, push.ok]).toEqual([spelling, false]);
-    expect(push.output).toContain('Visor never pushes the default branch');
+  expect(push.ok).toBe(false);
+  expect(push.output).toContain('Visor never pushes the default branch');
+
+  for (const line of [
+    `refs/heads/PROJ-1-fix ${'a'.repeat(40)} refs/heads/master ${ZERO}`,
+    `(delete) ${ZERO} refs/heads/main ${'b'.repeat(40)}`,
+  ]) {
+    const refused = prePush(repository, [
+      `refs/heads/PROJ-1-fix ${'a'.repeat(40)} refs/heads/other ${ZERO}`,
+      line,
+    ]);
+
+    expect([line, refused.ok]).toEqual([line, false]);
+    expect(refused.output).toContain('Visor never pushes the default branch');
   }
 
   expect(git(worktree, 'push', '-q', 'origin', 'PROJ-1-fix').ok).toBe(true);

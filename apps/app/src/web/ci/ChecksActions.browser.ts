@@ -5,8 +5,9 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { checksApi, link } from './checks-api.fixture';
 import type { ChecksApiOptions } from './checks-api.fixture';
 
-// Phones, touch, the log editor, scrolling and layout need Chrome; the desktop checks' requests,
-// menus and navigation are in ChecksActions.test.tsx.
+// oxlint-disable-next-line visor/comments -- happy-dom has no layout, touch or scrolling
+// Phones, touch, the log editor, scrolling and layout need Chrome; the checks' requests, menus,
+// navigation and log retries are in ChecksActions.test.tsx.
 
 type FixtureOptions = ChecksApiOptions & { listOnly?: boolean };
 
@@ -149,76 +150,49 @@ test.describe('at 1280px', () => {
   });
 });
 
-const RERUN_LABELS: Record<string, string> = {
-  job: 'Re-run job',
-  failed: 'Re-run failed jobs',
-  all: 'Re-run all jobs',
-};
-
 for (const view of ['conversation', 'pr']) {
-  for (const width of [390, 1280]) {
-    test.describe(`${view} at ${width}px`, () => {
-      atWidth(width);
+  test.describe(`${view} at 390px`, () => {
+    atWidth(390);
 
-      for (const mode of width === 390 ? ['job', 'failed', 'all'] : ['all']) {
-        test(`${view} checks confirm and refresh a ${mode} re-run at ${width}px`, async ({
-          page,
-          openFixture,
-        }) => {
-          const f = await openChecks(page, openFixture, view);
+    test(`${view} checks confirm a re-run from a phone tap at 390px`, async ({
+      page,
+      openFixture,
+    }) => {
+      const f = await openChecks(page, openFixture, view);
 
-          await expect.poll(() => rerunDisabled(page)).toBe(false);
+      await expect.poll(() => rerunDisabled(page)).toBe(false);
 
-          if (view !== 'conversation' || width !== 390) await press(page, rerunButton(page));
+      if (view !== 'conversation') await press(page, rerunButton(page));
 
-          await expect(page.locator('[role=menuitem][data-key=all]')).toBeAttached();
-          expect(
-            await page
-              .locator('[aria-label="Re-run workflow"] [role=menuitem] [slot=label]')
-              .evaluateAll((labels) =>
-                labels.every((label) => {
-                  const bounds = label.getBoundingClientRect();
+      await expect(page.locator('[role=menuitem][data-key=all]')).toBeAttached();
+      expect(
+        await page
+          .locator('[aria-label="Re-run workflow"] [role=menuitem] [slot=label]')
+          .evaluateAll((labels) =>
+            labels.every((label) => {
+              const bounds = label.getBoundingClientRect();
 
-                  return bounds.width > 150 && bounds.height < 30;
-                }),
-              ),
-          ).toBe(true);
-          await press(page, page.locator(`[role=menuitem][data-key="${mode}"]`));
+              return bounds.width > 150 && bounds.height < 30;
+            }),
+          ),
+      ).toBe(true);
+      await press(page, page.locator('[role=menuitem][data-key="failed"]'));
 
-          const modal = page.locator('.confirm-modal');
+      const modal = page.locator('.confirm-modal');
 
-          await expect(modal).toBeAttached();
-          expect(f.writes).toHaveLength(0);
-          await expect(modal).toContainText('Actions minutes');
-          await press(page, button(modal, RERUN_LABELS[mode] ?? ''));
-          await expect.poll(() => f.writes.length).toBe(1);
-          expect(f.writes[0]).toEqual({
-            path:
-              mode === 'job'
-                ? '/api/github/jobs/example/fixture/9/rerun'
-                : '/api/github/runs/example/fixture/7/rerun',
-            body: mode === 'job' ? '' : JSON.stringify({ mode }),
-          });
-          await expect(modal).toHaveCount(0);
-          await holds(
-            page,
-            `document.querySelector('.checks-mobile-heading') ? document.querySelector('.checks-mobile-heading .ci-status').dataset.state === 'running' : Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === 'Re-run')?.disabled`,
-          );
-
-          if (view === 'conversation') {
-            expect(f.reads).toContain('/api/tickets/PROJ-1/ci?refresh=1');
-            await expect
-              .poll(() => f.reads)
-              .toContain('/api/tickets/PROJ-1/ci/runs/7/jobs?refresh=1');
-          }
-
-          expect(
-            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-          ).toBe(true);
-        });
-      }
+      await expect(modal).toBeAttached();
+      await press(page, button(modal, 'Re-run failed jobs'));
+      await expect.poll(() => f.writes.length).toBe(1);
+      await expect(modal).toHaveCount(0);
+      await holds(
+        page,
+        `document.querySelector('.checks-mobile-heading') ? document.querySelector('.checks-mobile-heading .ci-status').dataset.state === 'running' : Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === 'Re-run')?.disabled`,
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
     });
-  }
+  });
 }
 
 const actionsOnScreen = (page: Page) =>
@@ -251,11 +225,11 @@ for (const view of ['conversation', 'pr']) {
   test.describe(`${view} at 390px`, () => {
     atWidth(390);
 
-    test(`${view} checks navigate to the same Actions run without starting a re-run at 390px`, async ({
+    test(`${view} checks open the Actions run from a phone tap at 390px`, async ({
       page,
       openFixture,
     }) => {
-      const f = await openChecks(page, openFixture, view);
+      await openChecks(page, openFixture, view);
 
       if (view === 'conversation') {
         await openJobMenu(page);
@@ -284,7 +258,6 @@ for (const view of ['conversation', 'pr']) {
       }
 
       await expect(page.locator('body')).toContainText('Actions run details');
-      expect(f.writes).toHaveLength(0);
     });
 
     test(`${view} checks do not offer a re-run while the workflow is running`, async ({
@@ -403,23 +376,6 @@ for (const view of ['conversation', 'pr']) {
           page,
           holdsOnly('Setup', 'setup line 0', 'setup line 199', ['unit line', 'cleanup']),
         );
-      });
-
-      if (width !== 390) return;
-
-      test(`${view} log errors stop loading and can be retried at ${width}px`, async ({
-        page,
-        openFixture,
-      }) => {
-        const f = await openChecks(page, openFixture, view, { failLog: true });
-
-        await expect(bodyText(page)).toContainText('Log temporarily unavailable.');
-        await expect(bodyText(page)).not.toContainText('Reading the log…');
-        f.state.failLog = false;
-        await press(page, button(page, 'Try again'));
-        await expect(bodyText(page)).toContainText('fixture log output');
-        await expect(bodyText(page)).not.toContainText('Log temporarily unavailable.');
-        await expect(bodyText(page)).not.toContainText('Showing the end');
       });
     });
   }

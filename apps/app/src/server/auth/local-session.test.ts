@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import { mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,7 +19,11 @@ import { openProfileAuthentication } from './service';
 
 const cleanups: (() => Promise<void>)[] = [];
 
+const HEARTBEAT_MS = 20;
+
 afterEach(async () => {
+  setSystemTime();
+
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
@@ -38,7 +42,7 @@ for (const reason of ['expiry', 'revocation'] as const) {
       storage: new MemoryStorage(),
     });
 
-    const api = createApiHandler(app, config, f.auth);
+    const api = createApiHandler(app, config, f.auth, { heartbeat: HEARTBEAT_MS });
 
     cleanups.push(async () => {
       await api.close();
@@ -78,11 +82,14 @@ for (const reason of ['expiry', 'revocation'] as const) {
       );
     }
 
+    setSystemTime(new Date(Date.now() + HEARTBEAT_MS));
+
     let done = false;
 
     for (let index = 0; index < 4 && !done; index++) done = Boolean((await reader.read()).done);
 
     expect(done).toBe(true);
+
     let closed = false;
 
     void app.harness.closed.then(() => {

@@ -1,13 +1,13 @@
-import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
-import { chmod, copyFile, link, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { chmod, copyFile, link, mkdir, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { capture } from '../src/server/processes/capture';
-import { compileLauncher } from './compile-launcher';
 import { finishMacHelperBundles } from './helper-bundles';
 import { readInfoPlist, writeInfoPlist } from './info-plist';
 import type { InfoPlist } from './info-plist';
+import { macTest, nativeBinaries, visorApp } from './mac-app.fixture';
+import { temporaryDirectories } from './temporary.fixture';
 
 const variants = ['', ' (Alerts)', ' (GPU)', ' (Plugin)', ' (Renderer)'];
 
@@ -19,39 +19,16 @@ const mainInfo = {
   CFBundleIconFile: 'AppIcon',
 };
 
-const directories: string[] = [];
-let nativeDirectory = '';
-let nativeExecutable = '';
-
-beforeAll(async () => {
-  if (process.platform !== 'darwin') return;
-
-  nativeDirectory = await mkdtemp(join(tmpdir(), 'pi-helper-native-'));
-  nativeExecutable = join(nativeDirectory, 'fixture');
-  await Bun.write(join(nativeDirectory, 'fixture.c'), 'int main(void) { return 0; }\n');
-  await compileLauncher(join(nativeDirectory, 'fixture.c'), nativeExecutable);
-});
-
-afterAll(async () => {
-  if (nativeDirectory) await rm(nativeDirectory, { recursive: true, force: true });
-});
-
-afterEach(async () => {
-  await Promise.all(
-    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
-  );
-});
+const native = nativeBinaries();
+const temporary = temporaryDirectories('visor-helpers-');
 
 const fixture = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-helpers-'));
-  const app = join(root, 'Visor.app');
+  const root = await temporary();
+  const app = await visorApp(root, mainInfo);
   const frameworks = join(app, 'Contents/Frameworks');
 
-  directories.push(root);
-  await mkdir(join(app, 'Contents/MacOS'), { recursive: true });
   await mkdir(join(app, 'Contents/Resources'), { recursive: true });
   await Bun.write(join(app, 'Contents/Resources/AppIcon.icns'), 'fixture Visor app icon');
-  await writeInfoPlist(join(app, 'Contents/Info.plist'), mainInfo);
   await Bun.write(join(app, 'Contents/MacOS/bun'), 'pinned runtime fixture');
 
   for (const variant of variants) {
@@ -69,14 +46,14 @@ const fixture = async () => {
 const nativeFixture = async () => {
   const result = await fixture();
 
-  await copyFile(nativeExecutable, join(result.app, 'Contents/MacOS/launcher'));
-  await copyFile(nativeExecutable, join(result.app, 'Contents/MacOS/bun'));
+  await copyFile(native.executable, join(result.app, 'Contents/MacOS/launcher'));
+  await copyFile(native.executable, join(result.app, 'Contents/MacOS/bun'));
 
   for (const variant of variants) {
     const executable = `bun Helper${variant}`;
 
     await copyFile(
-      nativeExecutable,
+      native.executable,
       join(result.frameworks, `${executable}.app/Contents/MacOS`, executable),
     );
   }
@@ -91,8 +68,6 @@ const codesign = async (...args: string[]) => {
 
   return result;
 };
-
-const macTest = test.skipIf(process.platform !== 'darwin');
 
 macTest(
   'all helper variants get agent metadata and sealed signatures without changing Visor or nonhelpers',

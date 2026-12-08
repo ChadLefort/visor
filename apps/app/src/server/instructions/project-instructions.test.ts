@@ -96,8 +96,6 @@ test("finds the directories' files between the conversation's directory and a fi
     join('packages', 'AGENTS.md'),
     join('packages', 'ui', 'src', 'CLAUDE.md'),
   ]);
-  // oxlint-disable-next-line visor/comments
-  // The root's own is the project's, a file beside it reaches no directory, and neither does one outside.
   expect(await directoryInstructionFiles(f.repo, join(f.repo, 'README.md'), f.places)).toEqual([]);
   expect(await directoryInstructionFiles(f.repo, join(f.worktree, 'a.ts'), f.places)).toEqual([]);
   expect(await directoryInstructionFiles(join(f.repo, 'packages'), file, f.places)).toEqual([

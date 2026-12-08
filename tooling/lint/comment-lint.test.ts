@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { CommentViolation } from './comment-lint';
 import {
   checkChangedComments,
   checkFileComments,
@@ -51,18 +52,20 @@ test('flags new comments in TS/TSX while skipping URLs, regexes, directives and 
       file: 'apps/app/src/example.tsx',
       line: 11,
       snippet: '// sort first so binary search works',
+      kind: 'comment',
     },
     {
       file: 'apps/app/src/example.tsx',
       line: 14,
       snippet: '// trailing eof comment',
+      kind: 'comment',
     },
   ]);
 });
 
 test('allows comments under an oxlint disable directive for the rule, inline or in JSX', async () => {
   const source = [
-    '// oxlint-disable-next-line visor/comments',
+    '// oxlint-disable-next-line visor/comments -- the proxy in front of the app',
     '// The proxy drops websockets, so we poll.',
     '// Second line of the same contiguous block.',
     'export const poll = true;',
@@ -70,18 +73,18 @@ test('allows comments under an oxlint disable directive for the rule, inline or 
     '// oxlint-disable-next-line no-console, visor/comments -- Safari clips sheets without this inset.',
     'export const inset = 12;',
     '',
-    '/* eslint-disable-next-line visor/comments */',
+    '/* eslint-disable-next-line visor/comments -- a library contract */',
     '/** Multi-line doc comment that is explicitly kept. */',
     'export const kept = 1;',
     '',
     'export const C = () => (',
     '  <div>',
-    '    {/* oxlint-disable-next-line visor/comments */}',
+    '    {/* oxlint-disable-next-line visor/comments -- a platform quirk */}',
     '    {/* Kept JSX comment. */}',
     '  </div>',
     ');',
     '',
-    '/* oxlint-disable visor/comments */',
+    '/* oxlint-disable visor/comments -- vendored notes */',
     '// Kept inside a disabled region.',
     'export const region = 1;',
     '/* oxlint-enable visor/comments */',
@@ -97,7 +100,7 @@ test('flags comments under a directive for another rule or after the region ends
     '// oxlint-disable-next-line no-console',
     '// Not covered by the directive above.',
     'export const a = 1;',
-    '/* oxlint-disable visor/comments */',
+    '/* oxlint-disable visor/comments -- vendored notes */',
     'export const b = 2;',
     '/* oxlint-enable visor/comments */',
     '// After the region.',
@@ -109,8 +112,14 @@ test('flags comments under a directive for another rule or after the region ends
       file: 'apps/app/src/build/example.ts',
       line: 2,
       snippet: '// Not covered by the directive above.',
+      kind: 'comment',
     },
-    { file: 'apps/app/src/build/example.ts', line: 7, snippet: '// After the region.' },
+    {
+      file: 'apps/app/src/build/example.ts',
+      line: 7,
+      snippet: '// After the region.',
+      kind: 'comment',
+    },
   ]);
 });
 
@@ -120,7 +129,7 @@ test('reads CSS block comments and skips slashes in strings and URLs', async () 
     '  background: url(https://example.com//image.png);',
     "  content: '/* not a comment */';",
     '}',
-    '/* oxlint-disable-next-line visor/comments */',
+    '/* oxlint-disable-next-line visor/comments -- Chrome 106 */',
     '/* WebView 106 has no ::backdrop. */',
     '/* stylelint-disable-next-line */',
     '.b {',
@@ -130,7 +139,12 @@ test('reads CSS block comments and skips slashes in strings and URLs', async () 
   ].join('\n');
 
   expect(await checkFileComments('apps/frame/src/example.css', css, null)).toEqual([
-    { file: 'apps/frame/src/example.css', line: 9, snippet: '/* restates the rule */' },
+    {
+      file: 'apps/frame/src/example.css',
+      line: 9,
+      snippet: '/* restates the rule */',
+      kind: 'comment',
+    },
   ]);
 });
 
@@ -145,7 +159,7 @@ test('handles Swift and Kotlin strings, raw strings, directives and nested block
     '// swiftlint:disable:next force_unwrapping - guaranteed by fixture',
     'let x = a!',
     '/* outer /* nested */ still comment */',
-    '// oxlint-disable-next-line visor/comments',
+    '// oxlint-disable-next-line visor/comments -- UIKit behavior',
     '/// Kept doc comment.',
     'let y = 1',
   ].join('\n');
@@ -155,6 +169,7 @@ test('handles Swift and Kotlin strings, raw strings, directives and nested block
       file: 'apps/ios/Visor/Example.swift',
       line: 9,
       snippet: '/* outer /* nested */ still comment */',
+      kind: 'comment',
     },
   ]);
 
@@ -170,6 +185,102 @@ test('handles Swift and Kotlin strings, raw strings, directives and nested block
       file: 'apps/frame/android/Example.kt',
       line: 3,
       snippet: '// restates the next line',
+      kind: 'comment',
+    },
+  ]);
+});
+
+test('a marker needs a reason once it or the comment it keeps is added', async () => {
+  const source = [
+    '// oxlint-disable-next-line visor/comments',
+    '// The proxy drops websockets, so we poll.',
+    'export const poll = true;',
+    '// oxlint-disable-next-line visor/comments -- the proxy in front of the app',
+    '// The proxy drops websockets, so we poll twice.',
+    'export const again = true;',
+  ].join('\n');
+
+  const check = (added: number[]) =>
+    checkFileComments('apps/app/src/example.ts', source, new Set(added));
+
+  expect(await check([2])).toEqual([
+    {
+      file: 'apps/app/src/example.ts',
+      line: 1,
+      snippet: '// oxlint-disable-next-line visor/comments',
+      kind: 'bare-marker',
+    },
+  ]);
+  expect(await check([1])).toHaveLength(1);
+  expect(await check([3, 4, 5])).toEqual([]);
+});
+
+test('flags a marker that splits a /// doc comment, whichever part is added', async () => {
+  const swift = [
+    '/// How snappy the app feels, in the metrics the bench',
+    '// oxlint-disable-next-line visor/comments -- XCTest metrics',
+    '/// reads from the result bundle.',
+    'final class PerformanceTests {}',
+  ].join('\n');
+
+  const split: CommentViolation = {
+    file: 'apps/ios/VisorUITests/PerformanceTests.swift',
+    line: 2,
+    snippet: '// oxlint-disable-next-line visor/comments -- XCTest metrics',
+    kind: 'split-doc',
+  };
+
+  const check = (added: number[] | null) =>
+    checkFileComments(split.file, swift, added === null ? null : new Set(added));
+
+  expect(await check(null)).toEqual([split]);
+  expect(await check([3])).toEqual([split]);
+  expect(await check([4])).toEqual([]);
+  expect(formatViolations([split])).toContain('splits one doc comment in two');
+});
+
+test('flags a Finding: note in a test file even under a marker, and nowhere else', async () => {
+  const source = [
+    '// oxlint-disable-next-line visor/comments -- the bug this guards',
+    '// Finding: a read-only stage refuses plain reads.',
+    "test('a read-only stage runs plain reads', () => {});",
+  ].join('\n');
+
+  for (const file of [
+    'apps/app/src/server/workflow/guard.test.ts',
+    'apps/ios/VisorKit/Tests/VisorKitTests/GuardTests.swift',
+  ]) {
+    expect(await checkFileComments(file, source.replaceAll("'", '"'), null)).toEqual([
+      {
+        file,
+        line: 2,
+        snippet: '// Finding: a read-only stage refuses plain reads.',
+        kind: 'finding-note',
+      },
+    ]);
+  }
+
+  expect(await checkFileComments('apps/app/src/server/workflow/guard.ts', source, null)).toEqual(
+    [],
+  );
+});
+
+test('flags a fallow complexity ignore without a reason', async () => {
+  const source = [
+    '// fallow-ignore-next-line complexity',
+    'export const a = () => 1;',
+    "// fallow-ignore-next-line complexity -- Ink's useInput hands every key to one callback.",
+    'export const b = () => 2;',
+    '// fallow-ignore-next-line unused-export',
+    'export const c = 3;',
+  ].join('\n');
+
+  expect(await checkFileComments('packages/cli-shared/src/example.tsx', source, null)).toEqual([
+    {
+      file: 'packages/cli-shared/src/example.tsx',
+      line: 1,
+      snippet: '// fallow-ignore-next-line complexity',
+      kind: 'bare-complexity-ignore',
     },
   ]);
 });
@@ -214,8 +325,18 @@ test('only reports comments on added lines in a git diff while leaving existing 
     const violations = await checkChangedComments(dir);
 
     expect(violations).toEqual([
-      { file: 'existing.ts', line: 3, snippet: '// Newly added redundant comment.' },
-      { file: 'brand-new.swift', line: 1, snippet: '// New comment in untracked file' },
+      {
+        file: 'existing.ts',
+        line: 3,
+        snippet: '// Newly added redundant comment.',
+        kind: 'comment',
+      },
+      {
+        file: 'brand-new.swift',
+        line: 1,
+        snippet: '// New comment in untracked file',
+        kind: 'comment',
+      },
     ]);
 
     const output = formatViolations(violations);
@@ -288,7 +409,7 @@ test('checks the pushed commits on a GitHub push', async () => {
     process.env.GITHUB_EVENT_PATH = join(dir, 'event.json');
 
     expect(await checkChangedComments(dir)).toEqual([
-      { file: 'a.ts', line: 1, snippet: '// Pushed without a reason.' },
+      { file: 'a.ts', line: 1, snippet: '// Pushed without a reason.', kind: 'comment' },
     ]);
   } finally {
     for (const [key, value] of saved) {

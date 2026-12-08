@@ -187,8 +187,8 @@ test.describe('on a phone', () => {
       };
     });
 
-    // 16px gutters either side of 390px. Playwright's Chrome hides scrollbars, as a phone overlays
-    // them, where the old harness's took 6px.
+    // oxlint-disable-next-line visor/comments -- Playwright's Chrome hides scrollbars
+    // Playwright's Chrome hides scrollbars, as a phone overlays them, so 390px leaves 16px gutters.
     expect(layout).toEqual({
       page: { x: 16, width: 358 },
       card: { x: 16, width: 358 },

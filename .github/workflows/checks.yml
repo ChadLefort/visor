@@ -21,38 +21,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # What the other jobs compare against, and whether the frame's Android project changed.
+  # What the other jobs compare against.
   plan:
     if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       base: ${{ steps.plan.outputs.base }}
-      kotlin: ${{ steps.plan.outputs.kotlin }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       # A pull request is checked out merged into its base, so what differs from the base is the
       # change. Anything else has no base and runs everything.
       - id: plan
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            echo "base=" >> "$GITHUB_OUTPUT"
-            echo "kotlin=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "base=origin/$BASE_REF" >> "$GITHUB_OUTPUT"
-
-          if git diff --name-only "origin/$BASE_REF" HEAD | grep -qE '^apps/frame/(android/|build/kotlin-tests\.ts$)'; then
-            echo "kotlin=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "kotlin=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "base=${BASE_REF:+origin/$BASE_REF}" >> "$GITHUB_OUTPUT"
 
   # macOS, since the desktop typecheck needs Electrobun's SDK for it.
   check:
@@ -170,14 +152,16 @@ jobs:
             bun run test:browser --shard=${{ matrix.shard }}/2
           fi
 
-  # The frame app's Kotlin unit tests, when its Android project changed.
+  # The frame app's Kotlin unit tests, when the change reaches its Android project or the TypeScript
+  # Gradle generates Kotlin from.
   kotlin:
     needs: plan
-    if: needs.plan.outputs.kotlin == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # The canary, like the owner's machines; back to latest once Bun 1.4.4 ships. Gradle runs Bun
       # to write the frame's generated Kotlin.
@@ -188,15 +172,25 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - uses: actions/setup-java@v4
+      - id: reach
+        name: Changes the Kotlin tests
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+        run: bun tooling/test-lanes/kotlin-changed.ts ${BASE:+"$BASE"} >> "$GITHUB_OUTPUT"
+
+      - if: steps.reach.outputs.kotlin == 'true'
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      - if: steps.reach.outputs.kotlin == 'true'
+        uses: android-actions/setup-android@v3
 
       - name: Install the Android platform
+        if: steps.reach.outputs.kotlin == 'true'
         run: sdkmanager "build-tools;36.0.0" "platforms;android-34"
 
       - name: Kotlin tests
+        if: steps.reach.outputs.kotlin == 'true'
         run: bun run frame:test:kotlin

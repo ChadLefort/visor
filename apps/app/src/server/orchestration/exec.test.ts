@@ -8,10 +8,10 @@ import { EXEC_KEEP_MS } from '@visor/shared/link/linked-runs';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import {
-  checkouts,
   closePeers,
   context,
   git,
+  holdCheckouts,
   itemOf,
   openMac,
   openTower,
@@ -19,6 +19,8 @@ import {
   RUN_ON_MAC,
   TOWER,
 } from './peer-runs.fixture';
+
+const checkouts = holdCheckouts();
 
 afterEach(closePeers);
 

@@ -116,7 +116,6 @@ const VISOR_SCRIPT = /(?:^|\/)(?:visor(?:\.ts)?|dev|(?:visor|apps\/cli)\/src\/in
 // entry is called.
 const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
 
-// What runs a script: bun and node, and the runners that hand it to one.
 const SCRIPT_RUNNERS = ['bun', 'bunx', 'npx', 'node', 'tsx'];
 
 // Words before the script itself: a package runner's subcommand, or the runner it starts.

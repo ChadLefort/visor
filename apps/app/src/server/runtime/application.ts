@@ -1090,7 +1090,7 @@ const createExternalSurfaces = (
   opened.connectedTabs = browserExtension.control;
 
   const lentPanes = createLentPanes({
-    endpoint: core.tools.desktopBrowsers.endpoint,
+    desktop: core.tools.desktopBrowsers,
     origin: core.config.origin,
     readSettings: core.readSettings,
     link: instances.link,

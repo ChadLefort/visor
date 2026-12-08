@@ -29,11 +29,11 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }
 
 if (search.has('vim')) setVimMode(true);
 
-const opened: string[] = [];
+export const opened: string[] = [];
 
 Object.assign(window, { opened });
 
-const CodePanel = () => {
+export const CodePanel = () => {
   const [tab, setTab] = useState<'changes' | 'history'>(
     search.get('tab') === 'history' ? 'history' : 'changes',
   );
@@ -67,7 +67,7 @@ const CodePanel = () => {
   );
 };
 
-const ChatPanel = () => {
+export const ChatPanel = () => {
   const [tab, setTab] = useState<'changes' | 'history'>('changes');
   const [scope, setScope] = useState<DiffScope>('working');
 
@@ -135,15 +135,19 @@ const Fixture = () => {
   );
 };
 
-createRoot(document.getElementById('root')!).render(
-  <PreferencesProvider>
-    <QueryClientProvider client={client}>
-      <ContextMenuProvider>
-        <PickerRouter>
-          <Fixture />
-          <Toasts />
-        </PickerRouter>
-      </ContextMenuProvider>
-    </QueryClientProvider>
-  </PreferencesProvider>,
-);
+const element = document.getElementById('root');
+
+if (element) {
+  createRoot(element).render(
+    <PreferencesProvider>
+      <QueryClientProvider client={client}>
+        <ContextMenuProvider>
+          <PickerRouter>
+            <Fixture />
+            <Toasts />
+          </PickerRouter>
+        </ContextMenuProvider>
+      </QueryClientProvider>
+    </PreferencesProvider>,
+  );
+}

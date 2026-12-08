@@ -74,12 +74,12 @@ const start = (directory: string, server: LanguageServer, listener: Listener): S
   }),
 });
 
-const stop = ({ process }: Session) => {
+const stop = ({ process }: Session, killAfterMs: number) => {
   const timer = killWithGrace((signal) => {
     if (signal === 'SIGTERM' || process.exitCode === null) {
       process.kill(signal);
     }
-  }, KILL_AFTER_MS);
+  }, killAfterMs);
 
   timer.unref();
 };
@@ -101,12 +101,12 @@ const evictedFor = (
   return same.slice(0, Math.max(0, same.length - limits[lane] + 1)).map(([id]) => id);
 };
 
-const pipeSession = (session: Session) =>
+const pipeSession = (session: Session, maxFrameBytes?: number) =>
   Promise.race([
     session.process.stdout
       .pipeTo(
         new WritableStream({
-          write: createFrameReader((text) => session.listener.message(text)),
+          write: createFrameReader((text) => session.listener.message(text), maxFrameBytes),
         }),
         { signal: session.reading.signal },
       )
@@ -123,7 +123,12 @@ const pipeSession = (session: Session) =>
     session.process.exited,
   ]);
 
-export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) => {
+export const createLspSessions = ({
+  limit = MAX_SESSIONS,
+  idleMs = OPEN_IDLE_MS,
+  killAfterMs = KILL_AFTER_MS,
+  maxFrameBytes,
+}: { limit?: number; idleMs?: number; killAfterMs?: number; maxFrameBytes?: number } = {}) => {
   const sessions = new Map<string, Session>();
   const crashes = createCrashGuard();
 
@@ -143,7 +148,7 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
     clearTimeout(session.idle);
     sessions.delete(id);
     session.reading.abort();
-    stop(session);
+    stop(session, killAfterMs);
     session.listener.ended(exited);
   };
 
@@ -154,7 +159,7 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
   };
 
   const watch = async (id: string, session: Session) => {
-    await pipeSession(session);
+    await pipeSession(session, maxFrameBytes);
 
     if (!sessions.has(id)) {
       return;

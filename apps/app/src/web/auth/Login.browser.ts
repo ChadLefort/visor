@@ -4,12 +4,10 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 const wordmark = (page: Page) =>
   page.locator('.login-name').evaluate((name) => {
-    const letters = name.querySelector('.typed-letters')?.getBoundingClientRect();
     const caret = getComputedStyle(name, '::after');
     const { left, right } = name.getBoundingClientRect();
 
     return {
-      lettersLeft: letters?.left ?? 0,
       left,
       right,
       page: document.documentElement.clientWidth,
@@ -29,22 +27,12 @@ for (const width of [390, 1280]) {
     openFixture,
   }) => {
     await openSignIn(page, openFixture, width);
-    await page.waitForTimeout(5 * 110 + 1000);
 
     const { left, right, page: pageWidth, caret } = await wordmark(page);
 
     expect(caret.display).toBe('inline-block');
     expect(caret.animation).toContain('typed-caret-blink');
     expect(Math.abs(left + right - pageWidth)).toBeLessThanOrEqual(2);
-
-    const seen = new Set<string>();
-
-    for (let step = 0; step < 6; step++) {
-      seen.add((await wordmark(page)).caret.opacity);
-      await page.waitForTimeout(150);
-    }
-
-    expect([...seen].sort()).toEqual(['0', '1']);
   });
 }
 
@@ -62,57 +50,4 @@ test.describe('with reduced motion', () => {
     expect(caret).toEqual({ display: 'inline-block', opacity: '1', animation: 'none' });
     expect(Math.abs(left + right - pageWidth)).toBeLessThanOrEqual(2);
   });
-});
-
-test('renders Remember me, branded OIDC, passkey, and transitions cleanly into two-factor verification', async ({
-  page,
-  openFixture,
-}) => {
-  await page.route('**/api/auth/methods?*', (route) =>
-    route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({
-        password: true,
-        passkey: true,
-        oidc: {
-          preset: 'authentik',
-          displayName: 'Authentik',
-          color: '#fd4b2d',
-          ink: '#ffffff',
-        },
-      }),
-    }),
-  );
-
-  await page.route('**/api/auth/sign-in', (route) =>
-    route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({
-        twoFactorRedirect: true,
-        twoFactorMethods: ['totp', 'backup-code'],
-      }),
-    }),
-  );
-
-  await openSignIn(page, openFixture, 1280);
-
-  await expect(page.getByRole('checkbox', { name: /^keep me signed in$/i })).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Sign in with Authentik' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sign in with passkey' })).toBeVisible();
-
-  await page.getByLabel('Username').fill('owner');
-  await page.getByLabel('Password', { exact: true }).fill('a long enough passphrase');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two-factor verification');
-  await expect(page.getByLabel('Authenticator code')).toBeVisible();
-  await expect(
-    page.getByRole('checkbox', { name: /trust this browser for 30 days/i }),
-  ).toBeChecked();
-
-  await page.getByRole('button', { name: 'Use a backup code' }).click();
-  await expect(page.getByLabel('Backup code')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Back to sign in' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
 });

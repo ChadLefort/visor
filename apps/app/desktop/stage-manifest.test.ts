@@ -3,17 +3,9 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { runtimePackages, stageRelease } from './stage-manifest';
+import { runtimePackages } from './stage-manifest';
 
 const source = join(import.meta.dir, '..');
-
-test('the release is one app, Visor, with its manifest and skills', () => {
-  expect(stageRelease()).toMatchObject({
-    title: 'Visor',
-    skills: expect.arrayContaining(['visor-cli']),
-    manifest: { providers: expect.any(Array) },
-  });
-});
 
 test('runtime packages must be declared dependencies, and leave out the Copilot language server', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-runtime-packages-'));

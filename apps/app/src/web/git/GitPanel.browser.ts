@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
-import { hugeCommit } from './git-graph.fixture';
 
 const open = async (
   page: Page,
@@ -25,71 +24,9 @@ const actions = (backend: ReturnType<typeof gitBackend>) =>
 
 test.use({ viewport: { width: 1280, height: 860 } });
 
-test('a file staged from the list moves to Staged without a preview', async ({
-  page,
-  openFixture,
-}) => {
-  const backend = await open(page, openFixture);
-
-  await panel(page).getByRole('button', { name: 'As a list' }).click();
-
-  const unstaged = page.getByRole('grid', { name: 'Unstaged files' });
-
-  await unstaged.getByRole('row', { name: /index\.html/ }).hover();
-  await unstaged
-    .getByRole('row', { name: /index\.html/ })
-    .getByRole('button', { name: 'Stage' })
-    .click();
-
-  await expect(
-    page.getByRole('grid', { name: 'Staged files' }).getByRole('row', { name: /index\.html/ }),
-  ).toBeVisible();
-  expect(actions(backend)).toEqual([
-    { action: { kind: 'stage', selection: { paths: ['index.html'] } }, override: false },
-  ]);
-  expect(backend.requests.some(({ path }) => path === '/api/git/preview')).toBe(false);
-});
-
-test("discarding asks first, saying what it loses, and sends the preview's token", async ({
-  page,
-  openFixture,
-}) => {
-  const backend = await open(page, openFixture);
-
-  await panel(page).getByRole('button', { name: 'As a list' }).click();
-  await page.getByRole('row', { name: 'index.html' }).hover();
-  await page.getByRole('button', { name: 'Discard changes to index.html' }).click();
-
-  const confirm = page.getByRole('alertdialog', { name: 'Discard changes?' });
-
-  await expect(confirm.getByRole('region', { name: 'It would lose' })).toBeVisible();
-  expect(actions(backend)).toEqual([]);
-  await confirm.getByRole('button', { name: 'Discard changes' }).click();
-  await expect(confirm).toBeHidden();
-  expect(actions(backend)).toEqual([
-    {
-      action: { kind: 'discard', selection: { paths: ['index.html'] } },
-      confirm: 'confirm-token',
-      override: false,
-    },
-  ]);
-});
-
-test('a pull whose branches diverged offers the rebase and merge the server suggests', async ({
-  page,
-  openFixture,
-}) => {
-  await open(page, openFixture);
-  await panel(page).getByRole('button', { name: 'More Git actions' }).click();
-  await page.getByRole('menuitem', { name: 'Pull' }).click();
-
-  const confirm = page.getByRole('alertdialog', { name: 'Pull?' });
-
-  await expect(confirm.getByText(/have both moved on/)).toBeVisible();
-  await expect(confirm.getByRole('button', { name: 'Pull', exact: true })).toHaveCount(0);
-  await expect(confirm.getByRole('button', { name: 'Rebase onto upstream' })).toBeVisible();
-  await expect(confirm.getByRole('button', { name: 'Merge upstream' })).toBeVisible();
-});
+// oxlint-disable-next-line visor/comments -- happy-dom draws no file tree or layout
+// GitPanel.test.tsx holds the panel's flows. These need Chrome for the file tree and history rows,
+// which happy-dom doesn't draw, the commit editor, real keys and layout.
 
 test('j and k move through the history, and Enter opens a commit in its tab', async ({
   page,
@@ -149,7 +86,7 @@ const rowMenu = async (page: Page, path: string) => {
   return names.map((name) => name.trim());
 };
 
-test("a row's ⋯ opens its menu: stage actions in the working tree, only open and copy in a comparison", async ({
+test("a row's ⋯ opens its menu: stage actions in the working tree, only open and copy in a comparison, and view for an untracked file", async ({
   page,
   openFixture,
 }) => {
@@ -166,49 +103,14 @@ test("a row's ⋯ opens its menu: stage actions in the working tree, only open a
   await expect(page.locator('[data-item-path="src/"]')).toBeVisible();
   expect(await rowMenu(page, 'src/')).toEqual(['Copy path']);
   expect(await rowMenu(page, 'index.html')).toEqual(['Open diff', 'Copy path']);
-});
 
-test("a branch with all of main can't rebase onto it", async ({ page, openFixture }) => {
-  await open(page, openFixture);
-  await panel(page).getByRole('button', { name: 'More Git actions' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Rebase onto main' })).toBeDisabled();
-});
-
-test('a rebase that ran offers Undo, which asks the server to undo it', async ({
-  page,
-  openFixture,
-}) => {
-  const backend = await open(page, openFixture, '', {
-    status: { main: { name: 'main', ahead: 2, behind: 1 } },
-  });
-
-  await panel(page).getByRole('button', { name: 'More Git actions' }).click();
-  await page.getByRole('menuitem', { name: 'Rebase onto main' }).click();
-  await page
-    .getByRole('alertdialog', { name: 'Rebase?' })
-    .getByRole('button', { name: 'Rebase', exact: true })
-    .click();
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect
-    .poll(() => backend.requests.find(({ path }) => path === '/api/git/undo')?.body)
-    .toEqual({ id: 'undo-1', override: false });
-});
-
-test('a merge stopped on conflicts waits for them, and Visor can be asked to resolve them', async ({
-  page,
-  openFixture,
-}) => {
-  const backend = await open(page, openFixture, '', { stopped: true });
-  const conflicts = panel(page).getByRole('region', { name: 'Conflicts' });
-
-  await expect(conflicts.getByRole('button', { name: 'Continue' })).toBeDisabled();
-  await conflicts.getByRole('button', { name: 'Ask Visor to resolve' }).click();
-  await expect
-    .poll(() => backend.requests.find(({ path }) => path === '/api/git/ask')?.body)
-    .toEqual({ intent: 'resolve' });
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
-    .toBe('chat:TEST-431');
+  await open(page, openFixture, '?panel=chat');
+  expect(await rowMenu(page, 'Unstaged/notes.md')).toEqual([
+    'View file',
+    'Copy path',
+    'Stage',
+    'Discard changes',
+  ]);
 });
 
 test('rows keep to their width: two labels at most, the subject always showing', async ({
@@ -274,29 +176,6 @@ test('a status that fails keeps its error up, without polling it away, until Try
   await expect(panel(page).getByRole('tab', { name: /Changes/ })).toBeVisible();
   await expect(notice).toBeHidden();
   await expect(panel(page).getByRole('button', { name: /Ask Visor to commit/ })).toBeVisible();
-});
-
-test('a clean checkout says so in a line, links its history, and keeps commit controls disabled', async ({
-  page,
-  openFixture,
-}) => {
-  await open(page, openFixture, '', { status: { staged: [], unstaged: [] } });
-
-  await expect(panel(page).getByRole('heading', { name: 'No changes' })).toBeVisible();
-  await expect(panel(page).getByRole('textbox', { name: 'Commit message' })).toBeVisible();
-  await expect(panel(page).getByRole('button', { name: 'Generate commit message' })).toBeDisabled();
-  await expect(panel(page).getByRole('button', { name: 'Ask Visor to commit' })).toBeDisabled();
-  await expect(panel(page).getByRole('button', { name: 'Commit', exact: true })).toBeDisabled();
-  await expect(
-    panel(page).locator('.git-panel-head').getByRole('button', { name: 'More Git actions' }),
-  ).toBeVisible();
-  await expect(panel(page).getByRole('group', { name: 'Show changes as' })).toHaveCount(0);
-
-  await panel(page).getByRole('button', { name: 'View history' }).click();
-  await expect(panel(page).getByRole('tab', { name: 'History' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
 });
 
 test('the commit composer keeps drafts across tabs, clears only on success, and supports sparkle generation and Ask Visor', async ({
@@ -452,26 +331,6 @@ test("History's Compare with working tree opens Changes against that commit", as
   await expect(page.locator('[data-item-path="src/banner.ts"]')).toBeVisible();
 });
 
-test("Against a commit finds one pages back by the server's search, reading history until it comes", async ({
-  page,
-  openFixture,
-}) => {
-  const backend = await open(page, openFixture, '?panel=chat', { huge: true });
-  const deep = hugeCommit(650);
-
-  await panel(page)
-    .getByRole('button', { name: /Working tree/ })
-    .click();
-  await page.getByRole('option', { name: 'Against a commit…' }).click();
-  await page.keyboard.type(deep.id);
-
-  const picker = page.getByRole('dialog', { name: 'Compare against a commit' });
-
-  await expect(picker.getByRole('option')).toHaveCount(1);
-  await expect(picker.getByRole('option')).toContainText(deep.id.slice(0, 7));
-  expect(backend.graphPages.some((search) => search.includes(`query=${deep.id}`))).toBe(true);
-});
-
 test('arrow keys and Vim h/l walk the changes toolbar across compare and layout toggles', async ({
   page,
   openFixture,
@@ -503,7 +362,7 @@ test('arrow keys and Vim h/l walk the changes toolbar across compare and layout 
   await expect(compare).toBeFocused();
 });
 
-test('multi-selecting tree rows shows bulk actions and stages them without opening files', async ({
+test('multi-selecting tree rows stages them together without opening files', async ({
   page,
   openFixture,
 }) => {
@@ -512,30 +371,13 @@ test('multi-selecting tree rows shows bulk actions and stages them without openi
   const row = (path: string) => page.locator(`[data-item-path="${path}"]`);
 
   await row('Unstaged/index.html').click({ modifiers: [modifier] });
-  await row('Unstaged/notes.md').click({ modifiers: [modifier] });
+  await row('Unstaged/notes.md').click({ modifiers: ['Shift'] });
 
   const bar = panel(page).getByRole('group', { name: 'Selected files' });
 
   await expect(bar).toContainText('2 selected');
   expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([]);
-
-  await row('Unstaged/notes.md').click({ button: 'right' });
-
-  const items = page.getByRole('menu', { name: 'Actions' }).getByRole('menuitem');
-
-  await expect(items).toHaveText(['Stage 2 files', 'Discard 2 files']);
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('menu', { name: 'Actions' })).toHaveCount(0);
-  await expect(bar).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await expect(bar).toHaveCount(0);
-
-  await row('Unstaged/index.html').click({ modifiers: [modifier] });
-  await row('Unstaged/notes.md').click({ modifiers: ['Shift'] });
-  await expect(bar).toContainText('2 selected');
   await bar.getByRole('button', { name: 'Stage' }).click();
-
   await expect(row('Staged/index.html')).toBeVisible();
   await expect(row('Staged/notes.md')).toBeVisible();
   expect(actions(backend)).toEqual([
@@ -546,7 +388,7 @@ test('multi-selecting tree rows shows bulk actions and stages them without openi
   ]);
 });
 
-test('clicking an untracked file in the chat Git panel opens a direct change preview', async ({
+test('in the chat Git panel, a tree click opens an untracked file as a change and a tracked one as a diff', async ({
   page,
   openFixture,
 }) => {
@@ -554,21 +396,15 @@ test('clicking an untracked file in the chat Git panel opens a direct change pre
 
   const row = (path: string) => page.locator(`[data-item-path="${path}"]`);
 
-  expect(await rowMenu(page, 'Unstaged/notes.md')).toEqual([
-    'View file',
-    'Copy path',
-    'Stage',
-    'Discard changes',
-  ]);
-
   await row('Unstaged/notes.md').click();
   await row('Unstaged/index.html').click();
-
-  const opened = await page.evaluate(() =>
-    (window as unknown as { opened: string[] }).opened.map((entry) => JSON.parse(entry) as unknown),
-  );
-
-  expect(opened).toEqual([
+  expect(
+    await page.evaluate(() =>
+      (window as unknown as { opened: string[] }).opened.map(
+        (entry) => JSON.parse(entry) as unknown,
+      ),
+    ),
+  ).toEqual([
     { kind: 'change', side: 'unstaged', path: 'notes.md' },
     { kind: 'diff', scope: 'working', file: 'index.html' },
   ]);

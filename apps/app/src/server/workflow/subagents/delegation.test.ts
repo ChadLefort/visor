@@ -984,7 +984,6 @@ const primaryOnlyCall = (tool: string, input: Parameters<typeof fauxToolCall>[1]
       : reply('Reviewed.');
   });
 
-// Finding: a subagent that reports the stage reads "Ticket not found.", which real ones retried.
 test('a subagent that reports the stage hears that only the primary does', async () => {
   const { heard, offered } = await primaryOnlyCall('stage', REPORT);
 
@@ -1018,7 +1017,6 @@ test('a subagent that hands off a chat hears that only the primary starts chats'
   expect(heard.primary).toEqual(['Reviewed.']);
 });
 
-// Finding: when refusals end a subagent's turn, its primary reads only "The subagent did not answer."
 test('the primary hears why a subagent stopped after three refused commands', async () => {
   const { heard } = await delegatedTurn(() => call('bash', { command: 'touch notes.txt' }));
 
@@ -1080,7 +1078,6 @@ const step = (id: string, status = 'pending') => ({
   items: [{ id, subject: `Step ${id}`, status }],
 });
 
-// Finding: a subagent's checklist replaces its primary's, which the owner's panel then loses.
 test("a subagent's checklist leaves its primary's items in place", async () => {
   const replies: string[] = [];
 

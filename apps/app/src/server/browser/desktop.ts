@@ -31,6 +31,7 @@ const TAB_ID = /^[0-9a-f-]{36}(?:-[0-9a-f]{8})?$/;
 
 type Registry = {
   origin: URL;
+  paneWaitMs: number;
   browsers: Map<string, Entry>;
   favicons: LRUCache<string, string>;
   admit?: Admit;
@@ -111,8 +112,10 @@ const startHistory = async (target: Target, signal: AbortSignal) => {
   }
 };
 
-const findTarget = async ({ origin }: Registry, tabId: string, signal: AbortSignal) => {
-  const deadline = Date.now() + 15_000;
+const PANE_WAIT_MS = 15_000;
+
+const findTarget = async ({ origin, paneWaitMs }: Registry, tabId: string, signal: AbortSignal) => {
+  const deadline = Date.now() + paneWaitMs;
 
   while (Date.now() < deadline) {
     const target = (
@@ -437,10 +440,11 @@ const publicBrowser = (entry: Entry): DesktopBrowser => ({
 
 export const createDesktopBrowsers = (
   endpoint = DESKTOP_ENDPOINT,
-  { admit }: { admit?: Admit } = {},
+  { admit, paneWaitMs = PANE_WAIT_MS }: { admit?: Admit; paneWaitMs?: number } = {},
 ) => {
   const registry: Registry = {
     origin: endpointUrl(endpoint),
+    paneWaitMs,
     browsers: new Map(),
     favicons: new LRUCache({ max: MAX_FAVICONS }),
     admitted: new Map(),
@@ -452,6 +456,7 @@ export const createDesktopBrowsers = (
 
   return {
     endpoint,
+    guarded: (gate: Admit) => createDesktopBrowsers(endpoint, { admit: gate, paneWaitMs }),
     connect: () => {
       let open = true;
 

@@ -17,10 +17,10 @@ import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
 import { SplitDoc } from './documents';
 import {
-  checkouts,
   closePeers,
   context,
   git,
+  holdCheckouts,
   itemOf,
   MAC,
   MAC_FLOW,
@@ -33,6 +33,8 @@ import {
 } from './peer-runs.fixture';
 
 const pathOf = ({ url }: Request) => new URL(url).pathname;
+
+const checkouts = holdCheckouts();
 
 afterEach(closePeers);
 

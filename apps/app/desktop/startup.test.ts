@@ -112,6 +112,9 @@ test("the window waits for the backend's spawn, not for the backend to answer", 
 
 test('the window opens anyway when the backend never says it has spawned', async () => {
   const f = fixture();
+
+  f.dependencies.windowHoldMs = 0;
+
   const { promise: windowBuilt, resolve: built } = Promise.withResolvers<void>();
   const createWindow = f.host.createWindow;
 

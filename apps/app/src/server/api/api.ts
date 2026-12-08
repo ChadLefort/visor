@@ -390,6 +390,7 @@ const createApi = (context: ApiContext) => {
     reads,
     authenticated: (request: Request) => authenticated(context, request),
     finish: (request: Request) => finishes.get(request),
+    ...(context.heartbeat ? { heartbeat: context.heartbeat } : {}),
   };
 
   const events = createEvents({ app, ...streamed });
@@ -397,7 +398,12 @@ const createApi = (context: ApiContext) => {
   const hooks: Hooks = (c) => {
     kept.add(c.req.raw);
 
-    return { streams, authorized: c.var.authorized, finish: finishes.get(c.req.raw) };
+    return {
+      streams,
+      authorized: c.var.authorized,
+      finish: finishes.get(c.req.raw),
+      ...(context.heartbeat ? { heartbeat: context.heartbeat } : {}),
+    };
   };
 
   api.onError(failure);

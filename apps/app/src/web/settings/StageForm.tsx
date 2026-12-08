@@ -400,7 +400,6 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
           <StageName {...props} />
           {/* A stage of its own starts the editor over, with its own undo history. */}
           <StageInstructions key={stage.id} {...props} />
-          {/* A stage of its own starts the field over too. */}
           <StageCommands key={`${stage.id}-commands`} {...props} />
         </div>
         <div className="stage-form-side">

@@ -16,8 +16,8 @@ afterEach(async () => {
   for (const clean of cleanups.splice(0)) await clean();
 });
 
-const opened = (limit?: number, idleMs?: number) => {
-  const sessions = createTrackedLspSessions(limit, idleMs);
+const opened = (options?: Parameters<typeof createTrackedLspSessions>[0]) => {
+  const sessions = createTrackedLspSessions(options);
 
   cleanups.push(() => sessions.closeAll());
 
@@ -112,7 +112,7 @@ it('hears about a server that exits on its own', async () => {
 });
 
 it('makes room by ending the oldest', async () => {
-  const sessions = opened(2);
+  const sessions = opened({ limit: 2 });
   const path = await directory();
   const first = listen(sessions, path);
   const second = listen(sessions, path);
@@ -181,7 +181,7 @@ it('gets real type errors out of TypeScript’s own server', async () => {
 const quit = { command: [process.execPath, '-e', 'process.exit(1)'] };
 
 it('says a server stopped by itself, which being closed or making room isn’t', async () => {
-  const sessions = opened(1);
+  const sessions = opened({ limit: 1 });
   const path = await directory();
   const heard: (boolean | undefined)[] = [];
   const listener = { message: () => {}, ended: (exited?: boolean) => void heard.push(exited) };
@@ -215,8 +215,8 @@ it('stops starting one that keeps dying, and doesn’t blame it for the others',
 });
 
 it('ends a server that writes something other than the protocol, however much', async () => {
-  const sessions = opened();
-  const noise = `process.stdin.resume(); process.stdout.write(Buffer.alloc(64 * 1024 * 1024 + 1, 'x'));`;
+  const sessions = opened({ maxFrameBytes: 1024 });
+  const noise = `process.stdin.resume(); process.stdout.write(Buffer.alloc(1025, 'x'));`;
   const ended = Promise.withResolvers<boolean | undefined>();
   const messages: string[] = [];
 
@@ -235,7 +235,7 @@ it('ends a server that writes something other than the protocol, however much', 
 });
 
 it('kills one that won’t stop when asked', async () => {
-  const sessions = opened();
+  const sessions = opened({ killAfterMs: 500 });
   const path = await directory();
   const pidFile = join(path, 'pid');
   const askedFile = join(path, 'asked');
@@ -363,7 +363,7 @@ it('refuses a failed pipe write and ends the session instead of reporting accept
 });
 
 it('ends an idle session cleanly without marking it as crashed', async () => {
-  const sessions = opened(undefined, 60);
+  const sessions = opened({ idleMs: 60 });
   const path = await directory();
   const ended = Promise.withResolvers<boolean | undefined>();
 
@@ -379,7 +379,7 @@ it('ends an idle session cleanly without marking it as crashed', async () => {
 });
 
 it('keeps an active session alive past the idle timeout while messages arrive', async () => {
-  const sessions = opened(2, 180);
+  const sessions = opened({ limit: 2, idleMs: 180 });
   const path = await directory();
   const idleEnded = Promise.withResolvers<boolean | undefined>();
   const activeEnded = Promise.withResolvers<boolean | undefined>();

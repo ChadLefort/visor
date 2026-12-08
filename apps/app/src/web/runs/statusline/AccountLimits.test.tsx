@@ -5,7 +5,6 @@ import { render } from '@testing-library/react';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageAccount, ProviderUsageRead } from '@visor/shared/models/provider-usage';
 import { Dialog } from 'react-aria-components';
-import { renderToStaticMarkup } from 'react-dom/server';
 
 import { forgetClocks } from '~/web/shared/useNow';
 
@@ -84,15 +83,31 @@ const renderContent = (value?: ProviderUsageRead) =>
     </Dialog>,
   );
 
-const content = (value?: ProviderUsageRead) =>
-  renderToStaticMarkup(
-    <Dialog>
-      <AccountLimitsContent usage={value && providerUsageSnapshot(value)} />
-    </Dialog>,
-  );
+const content = (value?: ProviderUsageRead) => {
+  const view = renderContent(value);
+  const text = view.container.textContent ?? '';
+  const meters = view.queryAllByRole('meter').map((meter) => meter.getAttribute('aria-valuetext'));
 
-const limits = (value?: ProviderUsageRead) =>
-  renderToStaticMarkup(<AccountLimits usage={value && providerUsageSnapshot(value)} />);
+  view.unmount();
+
+  return { text, meters };
+};
+
+const limits = (value?: ProviderUsageRead) => {
+  const view = render(<AccountLimits usage={value && providerUsageSnapshot(value)} />);
+  const button = view.getByRole('button');
+
+  const shown = {
+    name: button.querySelector('.sr-only')?.textContent,
+    meters: [...button.querySelectorAll('.limits-meter-item')].map((item) => item.textContent),
+    compact: button.querySelector('.limits-summary-compact')?.textContent,
+    warning: view.container.querySelector('[data-warning]') !== null,
+  };
+
+  view.unmount();
+
+  return shown;
+};
 
 it('retains usage meters during background refresh without loading text or a layout change', () => {
   const ready = { ...usage, stale: false, account: { ...account, stale: false } };
@@ -104,9 +119,9 @@ it('retains usage meters during background refresh without loading text or a lay
     account: { ...account, stale: true },
   };
 
-  expect(limits(refreshing)).toBe(limits(ready));
-  expect(content(refreshing)).toBe(content(ready));
-  expect(content(refreshing)).not.toContain('Loading usage');
+  expect(limits(refreshing)).toEqual(limits(ready));
+  expect(content(refreshing)).toEqual(content(ready));
+  expect(content(refreshing).text).not.toContain('Loading usage');
 });
 
 it('names the account by its provider alone', () => {
@@ -133,65 +148,64 @@ it('renders compact summary fallbacks for missing, unreported and loading usage'
     [{ ...usage, account: unreported }, 'Limits'],
     [{ ...usage, state: 'loading', account: null }, '…'],
   ] as const) {
-    const html = limits(value);
-
-    expect(html).toContain(`class="limits-summary-compact" aria-hidden="true">${label}</span>`);
+    expect(limits(value).compact).toBe(label);
   }
 });
 
 it('shows window meters, readable resets and one line saying how old stale limits are', () => {
   atTwelveMinutes();
 
-  const html = content({
+  const { text, meters } = content({
     ...usage,
     account: { ...account, limits: [...account.limits, ...unreported.limits] },
   });
 
   expect(limitsLabel(usage)).toBe('Limits · stale');
+  expect(meters).toEqual(['0% used', '42.5% used']);
 
-  for (const text of [
-    'aria-valuetext="0% used"',
-    'aria-valuetext="42.5% used"',
-    'width:42.5%',
+  for (const line of [
     'Not reported',
     '↻ Oct 24, 9:47 AM',
     '↻ Oct 25, 1:00 PM',
     'Reset time unavailable',
   ]) {
-    expect(html).toContain(text);
+    expect(text).toContain(line);
   }
 
-  expect(html.match(/role="meter"/g)).toHaveLength(2);
-  expect(html.match(/Couldn’t refresh, showing limits from 12 min ago\./g)).toHaveLength(1);
+  expect(text.match(/Couldn’t refresh, showing limits from 12 min ago\./g)).toHaveLength(1);
 });
 
 it('shows no time while the readings are fresh, however long ago they were first read', () => {
   setSystemTime(new Date('2026-10-17T12:00:00.000Z'));
   forgetClocks();
 
-  const html = content({ ...usage, stale: false, account: { ...account, stale: false } });
+  const { text, meters } = content({
+    ...usage,
+    stale: false,
+    account: { ...account, stale: false },
+  });
 
-  expect(html).toContain('42.5% used');
-  expect(html).not.toContain('ago');
-  expect(html).not.toContain('Updated');
-  expect(html).not.toContain('Couldn’t refresh');
+  expect(meters).toContain('42.5% used');
+  expect(text).not.toContain('ago');
+  expect(text).not.toContain('Updated');
+  expect(text).not.toContain('Couldn’t refresh');
 });
 
 it('says when usage is unavailable for the account', () => {
-  const html = content({
+  const { text } = content({
     ...usage,
     state: 'error',
     account: { ...account, status: 'error', errorCode: 'USAGE_UNAVAILABLE', limits: [] },
   });
 
-  expect(html).toContain('Usage unavailable for this account');
+  expect(text).toContain('Usage unavailable for this account');
 });
 
 it('asks for a sign-in rather than calling a signed-out account unavailable', () => {
-  const html = content({ ...usage, account: { ...account, errorCode: 'SIGN_IN_REQUIRED' } });
+  const { text } = content({ ...usage, account: { ...account, errorCode: 'SIGN_IN_REQUIRED' } });
 
-  expect(html.match(/Sign in again to read this account’s usage/g)).toHaveLength(1);
-  expect(html).not.toContain('Usage unavailable for this account');
+  expect(text.match(/Sign in again to read this account’s usage/g)).toHaveLength(1);
+  expect(text).not.toContain('Usage unavailable for this account');
 });
 
 const singleWeekly = (): ProviderUsageRead => ({
@@ -215,16 +229,11 @@ const singleWeekly = (): ProviderUsageRead => ({
 
 it('shows each window as a rounded percentage, without combining them or inventing unknown ones', () => {
   const single = singleWeekly();
-
   const trigger = limits(single);
 
-  expect(trigger).toContain(
-    '<span class="sr-only">Provider account limits: Weekly: 25% used</span>',
-  );
-  expect(trigger).toContain('>25%</span>');
-  expect(trigger).not.toContain('1 account');
-  expect(trigger).not.toContain('↻ Oct');
-  expect(content(single)).toContain('↻ Oct 24, 9:47 AM');
+  expect(trigger.name).toBe('Provider account limits: Weekly: 25% used');
+  expect(trigger.meters).toEqual(['25%']);
+  expect(content(single).text).toContain('↻ Oct 24, 9:47 AM');
 });
 
 it('shows no percentage for windows without a reported one', () => {
@@ -236,19 +245,17 @@ it('shows no percentage for windows without a reported one', () => {
     },
   });
 
-  expect(unknown).not.toContain('class="limits-meter-item"');
-  expect(unknown).not.toContain('>0%</span>');
+  expect(unknown.meters).toEqual([]);
 });
 
 it('marks stale meters', () => {
-  const stale = limits({ ...singleWeekly(), stale: true });
-
-  expect(stale).toContain('Weekly: 25% used · stale');
-  expect(stale).toContain('class="limits-meter-item" data-peak="true" style="color:var(--muted)"');
+  expect(limits({ ...singleWeekly(), stale: true }).name).toBe(
+    'Provider account limits: Weekly: 25% used · stale',
+  );
 });
 
 it('keeps account stale warnings and actual over-limit percentages visible', () => {
-  const html = content({
+  const { text, meters } = content({
     ...usage,
     stale: false,
     account: {
@@ -257,42 +264,28 @@ it('keeps account stale warnings and actual over-limit percentages visible', () 
     },
   });
 
-  expect(html).toContain(`class="limits-stale">Couldn’t refresh, showing limits from`);
-  expect(html).toContain('125% used');
-  expect(html).toContain('width:100%');
-  expect(html).not.toContain('width:125%');
+  expect(text).toContain('Couldn’t refresh, showing limits from');
+  expect(meters).toEqual(['125% used', '125% used']);
 });
 
 it.each([
-  [25, 'var(--teal)', ''],
-  [60, 'var(--yellow)', ''],
-  [90, 'var(--red)', ' data-warning="true"'],
-] as const)(
-  'matches the provider icon and chevron to the usage at %s percent',
-  (percent, color, warning) => {
-    const [first] = account.limits;
+  [25, false],
+  [60, false],
+  [90, true],
+] as const)('warns only once the usage nears its limit, at %s percent', (percent, warning) => {
+  const [first] = account.limits;
 
-    if (!first) throw new Error('Missing fixture limit.');
+  if (!first) throw new Error('Missing fixture limit.');
 
-    const html = limits({
-      ...usage,
-      stale: false,
-      account: { ...account, stale: false, limits: [{ ...first, percentage: percent }] },
-    });
+  const trigger = limits({
+    ...usage,
+    stale: false,
+    account: { ...account, stale: false, limits: [{ ...first, percentage: percent }] },
+  });
 
-    expect(html).toContain(
-      `class="runtime-segment runtime-select runtime-quota"${warning} style="color:${color}"`,
-    );
-    expect(html).toContain('class="lucide lucide-clock"');
-    expect(html).toContain('class="lucide lucide-chevron-down"');
-    expect(html).toMatch(
-      new RegExp(
-        `class="limits-meter-item"[^>]*style="color:${color.replaceAll(/[()]/g, String.raw`\$&`)}"`,
-      ),
-    );
-    expect(html).toContain(`<span>${percent}%</span>`);
-  },
-);
+  expect(trigger.warning).toBe(warning);
+  expect(trigger.meters).toEqual([`${percent}%`]);
+});
 
 it('explains unavailable providers and missing account sources without calling usage disabled', () => {
   for (const [reason, message] of [
@@ -302,16 +295,21 @@ it('explains unavailable providers and missing account sources without calling u
     ['account-not-configured', 'No account configured'],
     ['no-limits-reported', 'No usage percentages reported'],
   ] as const) {
-    const html = content({ ...usage, state: 'unavailable', reason, account: null, stale: false });
+    const { text } = content({
+      ...usage,
+      state: 'unavailable',
+      reason,
+      account: null,
+      stale: false,
+    });
 
-    expect(html).toContain(message);
-    expect(html).not.toContain('0%');
+    expect(text).toContain(message);
+    expect(text).not.toContain('0%');
   }
 });
 
 it('shows unavailable, loading and failed states without implying zero quota', () => {
-  expect(content()).toContain('Account usage is unavailable');
-  expect(content()).not.toContain('help-tip-trigger');
+  expect(content().text).toContain('Account usage is unavailable');
 
   for (const state of ['unavailable', 'loading', 'error'] as const) {
     const value = {
@@ -323,19 +321,19 @@ it('shows unavailable, loading and failed states without implying zero quota', (
       stale: false,
     };
 
-    const html = content(value);
+    const { text } = content(value);
 
-    expect(html).not.toContain('0%');
-    expect(html).not.toContain('0 tokens');
-    expect(html).not.toContain('ago');
+    expect(text).not.toContain('0%');
+    expect(text).not.toContain('0 tokens');
+    expect(text).not.toContain('ago');
     expect(limitsLabel(value)).not.toContain('%');
   }
 
-  expect(content({ ...usage, state: 'unavailable', account: null })).toContain(
+  expect(content({ ...usage, state: 'unavailable', account: null }).text).toContain(
     'Account usage is unavailable for this provider',
   );
-  expect(content({ ...usage, state: 'loading', account: null })).toContain('Loading usage');
-  expect(content({ ...usage, state: 'error', account: null })).toContain(
+  expect(content({ ...usage, state: 'loading', account: null }).text).toContain('Loading usage');
+  expect(content({ ...usage, state: 'error', account: null }).text).toContain(
     'Visor tries again in a few minutes',
   );
   expect(
@@ -345,16 +343,15 @@ it('shows unavailable, loading and failed states without implying zero quota', (
       reason: 'cli-outdated',
       cliPath: '/opt/old/visor',
       account: null,
-    }),
+    }).text,
   ).toContain('The visor at /opt/old/visor is older than this Visor. Rebuild it.');
-
-  const trigger = limits({ ...usage, account: unreported });
-
-  expect(trigger).toContain('<span class="sr-only">Provider account limits: Limits · stale</span>');
+  expect(limits({ ...usage, account: unreported }).name).toBe(
+    'Provider account limits: Limits · stale',
+  );
 });
 
 it('shows the 5-hour and weekly windows with extra usage in the status line', () => {
-  const html = limits({
+  const trigger = limits({
     ...usage,
     stale: false,
     account: {
@@ -374,10 +371,8 @@ it('shows the 5-hour and weekly windows with extra usage in the status line', ()
     },
   });
 
-  expect(html.match(/limits-meter-item/g)).toHaveLength(3);
-  expect(html).toContain('<span>43%</span>');
-  expect(html).toContain('<span>49%</span>');
-  expect(html).toContain('Extra usage: 49.4% used');
+  expect(trigger.meters).toEqual(['0%', '43%', '49%']);
+  expect(trigger.name).toContain('Extra usage: 49.4% used');
 });
 
 const claudeCode = (limits: ProviderUsageAccount['limits']): ProviderUsageRead => ({
@@ -405,21 +400,15 @@ const usageWindow = (
 it("shows a Claude Code account's Fable window beside its weekly one, and no resets it lacks", () => {
   const weekly = usageWindow('Weekly limit', 40, '10-27 12:00 AM');
 
-  const html = content(
+  const { text, meters } = content(
     claudeCode([weekly, usageWindow('Fable Weekly limit', 63, '10-28 9:00 AM', 'model')]),
   );
 
-  for (const text of ['Fable Weekly', 'aria-valuetext="63% used"', '↻ Oct 28, 9:00 AM']) {
-    expect(html).toContain(text);
-  }
-
-  expect(html.match(/role="meter"/g)).toHaveLength(2);
-  expect(html).not.toMatch(/banked|0 resets/i);
-
-  const without = content(claudeCode([weekly]));
-
-  expect(without).not.toContain('Fable');
-  expect(without).not.toContain('limits-banked');
+  expect(text).toContain('Fable Weekly');
+  expect(text).toContain('↻ Oct 28, 9:00 AM');
+  expect(meters).toEqual(['40% used', '63% used']);
+  expect(text).not.toMatch(/banked|0 resets/i);
+  expect(content(claudeCode([weekly])).text).not.toContain('Fable');
 });
 
 const work: ProviderUsageRead = {
@@ -480,12 +469,12 @@ it('warns about the limit its ring shows, so a fuller plan window on a billed ac
     account: { ...work.account!, limits: [weekly, { ...extra, percentage: 90 }] },
   });
 
-  expect(quiet).not.toContain('data-warning');
-  expect(near).toContain('data-warning="true"');
+  expect(quiet.warning).toBe(false);
+  expect(near.warning).toBe(true);
 });
 
 it('lists balances and spend apart from the limits, and says plainly when to sign in again', () => {
-  const html = content({
+  const view = renderContent({
     ...usage,
     providerId: 'vercel-ai-gateway',
     family: 'vercel-ai-gateway',
@@ -499,10 +488,12 @@ it('lists balances and spend apart from the limits, and says plainly when to sig
     },
   });
 
-  expect(html).toContain('<dt>Balance</dt><dd>12.5 EUR</dd>');
-  expect(html).not.toContain('No limits reported');
+  expect(view.getByRole('term').textContent).toBe('Balance');
+  expect(view.getByRole('definition').textContent).toBe('12.5 EUR');
+  expect(view.container.textContent).not.toContain('No limits reported');
+  view.unmount();
 
-  const expired = content({
+  const { text: expired } = content({
     ...usage,
     state: 'error',
     stale: false,
@@ -522,16 +513,16 @@ it('lists balances and spend apart from the limits, and says plainly when to sig
 it("says why a reading is old, and names the account it's for", () => {
   atTwelveMinutes();
 
-  const html = content({
+  const view = renderContent({
     ...usage,
     stale: false,
     account: { ...account, stale: true, errorReason: 'network', accountName: 'work@example.com' },
   });
 
-  expect(html).toContain(
+  expect(view.container.textContent).toContain(
     'Couldn’t refresh, showing limits from 12 min ago: the provider couldn’t be reached.',
   );
-  expect(html).toContain('<span class="limits-account-name">work@example.com</span>');
+  expect(view.getByRole('heading', { name: /work@example\.com$/ })).toBeTruthy();
 });
 
 it('shows an organization’s Copilot pool as credits used of its limit, with the spend beyond it apart', () => {
@@ -561,17 +552,17 @@ it('shows an organization’s Copilot pool as credits used of its limit, with th
     },
   };
 
-  const html = content(copilot);
+  const { text } = content(copilot);
 
   expect(providerUsageSnapshot(copilot).primary).toEqual({
     label: 'Included credits',
     kind: 'credits',
     percentage: 86,
   });
-  expect(html).toContain('acme');
-  expect(html).toContain('Included credits');
-  expect(html).toContain('6,533 of 7,600 used');
-  expect(html).toContain('Nov 30');
-  expect(html).toContain('Additional usage');
-  expect(html).toContain('$0.00');
+  expect(text).toContain('acme');
+  expect(text).toContain('Included credits');
+  expect(text).toContain('6,533 of 7,600 used');
+  expect(text).toContain('Nov 30');
+  expect(text).toContain('Additional usage');
+  expect(text).toContain('$0.00');
 });

@@ -15,7 +15,6 @@ export type ShellScript = {
   height: number;
   keys?: { key: string; ctrl?: boolean }[];
   view?: View;
-  settleMs?: number;
 };
 
 const resultSchema = z.object({

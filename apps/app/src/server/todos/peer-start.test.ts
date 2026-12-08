@@ -7,9 +7,9 @@ import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 
 import {
   asOwner,
-  checkouts,
   closePeers,
   context,
+  holdCheckouts,
   itemOf,
   MAC,
   openMac,
@@ -25,6 +25,8 @@ import { TodoListDoc } from './documents';
 import { keysOn } from './start-checks.fixture';
 import { chatsOf, pair, press, recordsOf, sync, syncBack, todoSyncOn } from './todo-peers.fixture';
 
+const checkouts = holdCheckouts();
+
 afterEach(closePeers);
 
 const TASK = 'task-12345678-1234-4234-8234-123456789abc';
@@ -38,7 +40,7 @@ const onMac = (tower: Application, input: Partial<TodoInput> = {}) =>
   );
 
 test("only a linked member's key reaches the peer todo route", async () => {
-  await pair();
+  await pair(checkouts);
 
   const serve = peers.get(MAC);
 
@@ -56,7 +58,7 @@ test("only a linked member's key reaches the peer todo route", async () => {
 });
 
 test('Start on Mac runs there, never here, and a retry answers the same chat', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const todo = await onMac(tower);
 
   await sync(tower, mac);
@@ -88,7 +90,7 @@ test('Start on Mac runs there, never here, and a retry answers the same chat', a
 });
 
 test("Mac starts nothing for a todo it lacks, holds at another version, or can't be asked about", async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const unsynced = await onMac(tower);
 
   await expect(press(tower, unsynced)).rejects.toThrow("Mac: It hasn't got this todo.");
@@ -126,7 +128,7 @@ test("Mac starts nothing for a todo it lacks, holds at another version, or can't
 });
 
 test('Mac runs a press from Tower guarded, word for word, and never sends it on again', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const skill = join(loadConfig().skillsRoot, 'tidy');
 
   await mkdir(skill, { recursive: true });
@@ -156,7 +158,7 @@ test('Mac runs a press from Tower guarded, word for word, and never sends it on 
 });
 
 test('work already going here answers here, even once another instance is chosen', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
 
   const todo = await tower.todos.createTodo(
     { title: 'Tidy the site', notes: '' },
@@ -204,7 +206,7 @@ test("Mac works in its own checkout of the project's repository, and refuses wit
 });
 
 test('a ticket Start already ran on Tower answers there from Mac, not twice', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const todo = await tower.todos.createTodo({ title: 'Split it', notes: '', ticket: 'PROJ-1' });
   const here = await press(tower, todo);
 
@@ -279,7 +281,7 @@ test('Mac refuses a made-up repository and a local task on a third instance, ask
 });
 
 test('an edit here before sync leaves the run Mac started its own, and a press again answers it', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const todo = await onMac(tower);
 
   await sync(tower, mac);
@@ -311,7 +313,7 @@ test('an edit here before sync leaves the run Mac started its own, and a press a
 });
 
 test('a todo with no instance chosen starts here at once and asks no other instance', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const todo = await tower.todos.createTodo({ title: 'Tidy the site', notes: '' });
   const serve = peers.get(TOWER);
   const asked: string[] = [];
@@ -360,7 +362,7 @@ test('a todo with no instance chosen starts here at once and asks no other insta
 });
 
 test('a run finished here gives way to the one started on Mac after it', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const todo = await tower.todos.createTodo({ title: 'Tidy the site', notes: '' });
   const here = await press(tower, todo);
 
@@ -395,7 +397,7 @@ test('a run finished here gives way to the one started on Mac after it', async (
 });
 
 test("a press from Tower stays word for word even when Mac's own copy has the owner's marker", async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const todo = await onMac(tower, { title: '@workflow:research-only tidy the site' });
 
   await sync(tower, mac);
@@ -414,7 +416,7 @@ test("a press from Tower stays word for word even when Mac's own copy has the ow
 });
 
 test('the ordinary path: Mac asleep refuses, awake starts once, a press again opens it, it ends', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const todo = await onMac(tower);
   const serve = peers.get(MAC);
 
@@ -460,7 +462,7 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
 });
 
 test('picking another instance and pressing at once starts it there, before any sync round', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
 
   await todoSyncOn(tower, mac);
 
@@ -514,7 +516,7 @@ test('picking another instance and pressing at once starts it there, before any 
 });
 
 test('a todo whose work on Mac finished is like any other, even with Mac asleep', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const todo = await onMac(tower);
 
   await sync(tower, mac);
@@ -545,7 +547,7 @@ test('a todo whose work on Mac finished is like any other, even with Mac asleep'
 });
 
 test('a note toward an instance unlinked since stops nothing, and goes', async () => {
-  const { tower, mac } = await pair();
+  const { tower, mac } = await pair(checkouts);
   const todo = await onMac(tower);
 
   await sync(tower, mac);

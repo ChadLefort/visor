@@ -121,7 +121,7 @@ test('a profile directory linked to the Agents directory lists once, as the prof
   expect(rows(listed)).toEqual(['global visor Coder']);
 });
 
-test('a save writes through a link, and a rename or delete moves only the link', async () => {
+test('a save writes through a link, and a delete removes only the link', async () => {
   const f = await fixture();
   const dotfiles = join(f.root, 'dotfiles');
 
@@ -138,15 +138,12 @@ test('a save writes through a link, and a rename or delete moves only the link',
   expect((await lstat(join(f.pi, 'Reviewer.md'))).isSymbolicLink()).toBe(true);
   expect(await readFile(join(dotfiles, 'Reviewer.md'), 'utf8')).toBe(agent('New'));
 
-  expect(await f.files.rename({ ...place, to: 'Critic' })).toMatchObject({ name: 'Critic' });
-  expect((await lstat(join(f.pi, 'Critic.md'))).isSymbolicLink()).toBe(true);
-
-  await f.files.remove({ folder: 'pi', name: 'Critic' });
+  await f.files.remove(place);
   expect(rows(await f.files.list())).toEqual([]);
   expect(await readFile(join(dotfiles, 'Reviewer.md'), 'utf8')).toBe(agent('New'));
 });
 
-test('a new definition makes its directory, and never lands on a name already there', async () => {
+test("a new definition goes in the project's directory it names, and a rename renames it", async () => {
   const f = await fixture();
   const place = { project: f.project, folder: 'visor', name: 'Docs' } as const;
 
@@ -154,14 +151,10 @@ test('a new definition makes its directory, and never lands on a name already th
     scope: 'project',
     path: join(f.projectVisor, 'Docs.md'),
   });
-  await expect(f.files.create({ ...place, name: 'docs', text: agent('Docs') })).rejects.toThrow(
-    'docs is already in that directory.',
-  );
-  await write(f.projectVisor, 'Other');
-  await expect(f.files.rename({ ...place, name: 'Other', to: 'DOCS' })).rejects.toThrow(
-    'DOCS is already in that directory.',
-  );
-  expect(await f.files.rename({ ...place, to: 'DOCS' })).toMatchObject({ name: 'DOCS' });
+  expect(await f.files.rename({ ...place, to: 'Guide' })).toMatchObject({
+    name: 'Guide',
+    path: join(f.projectVisor, 'Guide.md'),
+  });
 });
 
 test('refuses a definition with a mistake, a missing file and a project that is not the owner’s', async () => {

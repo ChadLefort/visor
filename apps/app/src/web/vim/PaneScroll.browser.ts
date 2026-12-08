@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 
-// `{` and `}` are Shift and a bracket key, as typed.
 const KEYS: Record<string, string> = {
   '{': 'Shift+BracketLeft',
   '}': 'Shift+BracketRight',

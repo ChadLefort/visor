@@ -14,7 +14,6 @@ import { changeReach, namedBeside, UNIMPORTED } from './import-graph';
  * run here too, so what they hold for the process can't reach other files.
  */
 export const HEAVY_TESTS = [
-  'apps/app/desktop/first-load-budget.build.test.ts',
   'apps/app/src/build/auth-startup.test.ts',
   'apps/app/src/dev-server.test.ts',
   'apps/app/src/lib/runtime/runtime.backend.test.ts',
@@ -23,8 +22,22 @@ export const HEAVY_TESTS = [
   'apps/app/src/server/code/search/fff-watch.test.ts',
   'apps/app/src/server/models/discovery.test.ts',
   'apps/app/src/server/models/settings/global-settings-file.test.ts',
-  'apps/frame/build/bundle.test.ts',
+  'apps/cli/tooling/build.test.ts',
+  'packages/cli-shared/src/managed/workspaces/managed.test.ts',
 ];
+
+const { scripts } = z
+  .object({ scripts: z.record(z.string(), z.string()) })
+  .parse(JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')));
+
+// oxlint-disable-next-line visor/comments -- bun run check's stages run these
+/**
+ * The test files `bun run check` runs in its generated-file and budget stages. The lanes leave them
+ * out, so each runs once.
+ */
+export const CHECK_TESTS = [scripts['check:generated'], scripts['check:budgets']]
+  .flatMap((script = '') => script.split(/\s+/))
+  .filter((word) => /\.test\.tsx?$/.test(word));
 
 const BunfigSchema = z.object({ test: z.object({ pathIgnorePatterns: z.array(z.string()) }) });
 
@@ -77,7 +90,7 @@ export const testLanes = (
     args: [
       `--parallel=${parallel}`,
       TIMINGS,
-      ...[...BUNFIG_IGNORED, ...HEAVY_TESTS, ...components].map(
+      ...[...BUNFIG_IGNORED, ...CHECK_TESTS, ...HEAVY_TESTS, ...components].map(
         (pattern) => `--path-ignore-patterns=${pattern}`,
       ),
       ...flags,
@@ -127,8 +140,12 @@ const RUNS_EVERYTHING = [
 
 const KOTLIN = /^apps\/frame\/(android\/|build\/kotlin-tests\.ts$)/;
 
-export const kotlinLane = (files: readonly string[]): Lane[] =>
-  files.some((file) => KOTLIN.test(file))
+// oxlint-disable-next-line visor/comments -- Gradle runs this by path
+// Gradle runs this to write Kotlin from the TypeScript it imports.
+const KOTLIN_GENERATOR = 'apps/frame/android/tools/generate.ts';
+
+export const kotlinLane = (root: string, files: readonly string[]): Lane[] =>
+  files.some((file) => KOTLIN.test(file)) || changeReach(root, files).reaches(KOTLIN_GENERATOR)
     ? [{ name: 'kotlin', args: [], script: 'frame:test:kotlin' }]
     : [];
 
@@ -159,14 +176,7 @@ export const runsEverything = (files: readonly string[]) =>
  * Tests that build or start a whole app from its directory, which nothing in the test names. Anything
  * in the app, or in a package it's built from, reaches them.
  */
-const WHOLE_APPS = [
-  { test: 'apps/app/src/build/auth-startup.test.ts', app: /^apps\/app\// },
-  {
-    test: 'apps/app/desktop/first-load-budget.build.test.ts',
-    app: /^apps\/app\/(?!src\/server\/|desktop\/|e2e\/)/,
-  },
-  { test: 'apps/frame/build/bundle.test.ts', app: /^apps\/frame\/(?!android\/)/ },
-];
+const WHOLE_APPS = [{ test: 'apps/app/src/build/auth-startup.test.ts', app: /^apps\/app\// }];
 
 export const startedTests = (
   root: string,
@@ -290,6 +300,7 @@ const repositoryTests = async (cwd: string) =>
     )
   )
     .flat()
+    .filter((file) => !CHECK_TESTS.includes(file))
     .sort();
 
 export const testsNamingPaths = async (root: string, components: readonly string[]) => {
@@ -297,7 +308,12 @@ export const testsNamingPaths = async (root: string, components: readonly string
   const glob = new Bun.Glob('{apps,packages}/**/*.test.{ts,tsx}');
 
   for await (const file of glob.scan({ cwd: root })) {
-    if (file.includes('node_modules/') || file.includes('/dist/') || components.includes(file)) {
+    if (
+      file.includes('node_modules/') ||
+      file.includes('/dist/') ||
+      components.includes(file) ||
+      CHECK_TESTS.includes(file)
+    ) {
       continue;
     }
 
@@ -324,14 +340,18 @@ const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOption
   if (everything.length) {
     console.log(`Every test depends on ${everything.join(', ')}, so all of them run.`);
 
-    return [...testLanes(parallel, flags, components), ...kotlinLane(files), ...swiftLane(files)];
+    return [
+      ...testLanes(parallel, flags, components),
+      ...kotlinLane(cwd, files),
+      ...swiftLane(files),
+    ];
   }
 
   const started = startedTests(cwd, await testsNamingPaths(cwd, components), files);
 
   return [
     ...affectedLanes(parallel, changed, components, await repositoryTests(cwd), started),
-    ...kotlinLane(files),
+    ...kotlinLane(cwd, files),
     ...swiftLane(files),
   ];
 };

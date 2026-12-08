@@ -1,22 +1,44 @@
 import { expect, test } from 'bun:test';
 
 import { typingTime } from '../motion/typed';
-import { ACT_LINE, NEEDS_REST, needsRows, SORT_AT } from './needs-timeline';
+import {
+  ACT_LINE,
+  NEEDS_ITEMS,
+  NEEDS_LOOP,
+  NEEDS_REST,
+  needsRows,
+  SORT_AT,
+} from './needs-timeline';
+
+const STEP = 0.05;
 
 const titles = (t: number) => needsRows(t).map(({ item }) => item.title);
 
-test('items arrive one at a time, in the order they came in', () => {
+test('items arrive one at a time, each after those already there, until the list sorts', () => {
   expect(titles(0)).toEqual([]);
-  expect(titles(1)).toEqual(['Team standup', 'Merge test-chambers#135']);
+
+  for (let t = 0; t + STEP < SORT_AT; t += STEP) {
+    const before = titles(t);
+    const after = titles(t + STEP);
+
+    expect(after.slice(0, before.length)).toEqual(before);
+    expect(after.length - before.length).toBeLessThanOrEqual(1);
+  }
 });
 
 test('the list sorts so what cannot wait leads', () => {
-  expect(titles(SORT_AT)[0]).toBe('Should the banner be dismissible?');
+  const ranks = needsRows(SORT_AT).map(({ item }) => item.rank);
+
+  expect(ranks).toEqual(ranks.toSorted((a, b) => a - b));
 });
 
-test('acting on an item labels it, then it clears', () => {
-  expect(needsRows(4.5)[0]).toMatchObject({ acted: true });
-  expect(titles(5.5)).not.toContain('Should the banner be dismissible?');
+test('acting on an item labels it, then it clears before the loop starts again', () => {
+  for (const item of NEEDS_ITEMS) {
+    if (!item.done) continue;
+
+    expect(needsRows(item.done.at).find((row) => row.item === item)).toMatchObject({ acted: true });
+    expect(titles(NEEDS_LOOP)).not.toContain(item.title);
+  }
 });
 
 test('the reduced-motion moment shows the second line typed out, with the list still showing', () => {

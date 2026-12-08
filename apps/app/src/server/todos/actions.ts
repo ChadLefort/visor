@@ -16,6 +16,7 @@ import { sameWords } from '@visor/shared/todos/todo-start';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import { keysetPage } from '~/server/paging/keyset';
 import { bury, changedAt } from '~/server/planning/tombstones';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
@@ -71,35 +72,7 @@ export const dashboardTodos = (
   doneTodos: ownedBy(doc, owner).filter((todo) => todo.completedAt).length,
 });
 
-// One plain code-unit order for sorting and the cursor: the latest completed first, then by id.
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
-type Done = Pick<StoredTodo, 'id' | 'completedAt'>;
-
-const latestDone = (a: Done, b: Done) =>
-  compare(b.completedAt ?? '', a.completedAt ?? '') || compare(a.id, b.id);
-
-const cursorOf = ({ completedAt, id }: Done) => `${completedAt ?? ''} ${id}`;
-
-const afterCursor = (cursor: string) => {
-  const space = cursor.includes(' ') ? cursor.indexOf(' ') : cursor.length;
-  const last = { completedAt: cursor.slice(0, space), id: cursor.slice(space + 1) };
-
-  return (todo: Done) => latestDone(todo, last) > 0;
-};
-
-export const donePage = <T extends Done>(done: readonly T[], { cursor, limit }: TodoDoneQuery) => {
-  const sorted = done.toSorted(latestDone);
-  const start = cursor ? sorted.findIndex(afterCursor(cursor)) : 0;
-  const page = start < 0 ? [] : sorted.slice(start, start + limit);
-  const last = page.at(-1);
-
-  return {
-    page,
-    total: sorted.length,
-    next: start >= 0 && start + limit < sorted.length && last ? cursorOf(last) : undefined,
-  };
-};
+const doneKey = ({ completedAt, id }: StoredTodo) => ({ at: completedAt ?? '', key: id });
 
 const readList = async (
   options: TodoActionOptions,
@@ -130,7 +103,7 @@ const listDoneTodos = async (
 ): Promise<TodoPage> => {
   const { principal, doc } = await readList(options, owner, context);
   const done = ownedBy(doc, principal).filter((todo) => todo.completedAt);
-  const { page, total, next } = donePage(done, query);
+  const { page, total, next } = keysetPage(done, doneKey, query);
 
   return { items: page.map(publicTodo), total, ...(next ? { next } : {}) };
 };

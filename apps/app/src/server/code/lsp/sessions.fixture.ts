@@ -1,8 +1,8 @@
 import { createLspSessions } from './sessions';
 import type { LspSessions } from './sessions';
 
-export const createTrackedLspSessions = (limit?: number, idleMs?: number) => {
-  const sessions = createLspSessions(limit, idleMs);
+export const createTrackedLspSessions = (options?: Parameters<typeof createLspSessions>[0]) => {
+  const sessions = createLspSessions(options);
   const ids: string[] = [];
 
   return {

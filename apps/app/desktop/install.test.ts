@@ -176,7 +176,7 @@ test('installs into an isolated test destination without creating a profile', as
 });
 
 test('replaces a stopped verified Visor bundle with the staged copy', async () => {
-  const options = await fixture({ launches: true });
+  const options = await fixture();
 
   await installDesktop(options);
   await writeFile(join(options.destination, `${resources}/main.js`), '/* previous version */');
@@ -388,6 +388,10 @@ test('a release failure preserves unexpected lock contents and reports the failu
   expect(await inspectResources(options.destination)).toEqual(options.manifest.files);
 });
 
+// oxlint-disable-next-line visor/comments -- proper-lockfile's refresh floor
+// The most often proper-lockfile refreshes a lock.
+const FASTEST_REFRESH_MS = 1000;
+
 test('an install keeps its lock past the first refresh', async () => {
   const options = await fixture();
   const lock = join(options.applications, '.visor-install.lock');
@@ -395,6 +399,7 @@ test('an install keeps its lock past the first refresh', async () => {
 
   await installDesktop({
     ...options,
+    lockRefreshMs: FASTEST_REFRESH_MS,
     isRunning: async () => {
       if (checks++ === 0) {
         const taken = (await stat(lock)).mtimeMs;
@@ -437,6 +442,7 @@ test('an install that loses its lock replaces nothing', async () => {
     await expect(
       installDesktop({
         ...options,
+        lockRefreshMs: FASTEST_REFRESH_MS,
         smokeTest: async () => {
           await rm(join(options.applications, '.visor-install.lock'), { recursive: true });
           await lost.promise;
@@ -733,12 +739,14 @@ test.each([
 );
 
 test('a smoke run that changes the candidate keeps it from being installed', async () => {
-  const options = await fixture({ launches: true });
+  const options = await fixture();
 
-  await restage(
-    options,
-    `await Bun.write(import.meta.dir + '/written-by-smoke-run', 'x');\n${backendScript()}`,
-  );
-  await expect(installDesktop(options)).rejects.toThrow('differs from the staged bundle');
+  await expect(
+    installDesktop({
+      ...options,
+      smokeTest: (candidate) =>
+        Bun.write(join(candidate, `${resources}/app/server/written-by-smoke-run`), 'x'),
+    }),
+  ).rejects.toThrow('differs from the staged bundle');
   expect(await readdir(options.applications)).toEqual([]);
 });

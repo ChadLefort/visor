@@ -333,12 +333,12 @@ it('follows the server from still loading to every row, without asking again', a
   const linked = Promise.withResolvers<LinkedNeedsNow>();
   const { reads, state } = await renderNeeds({ linked: linked.promise });
 
-  await waitFor(() => expect(shown().loading).toBe(true), { timeout: 5000 });
+  await waitFor(() => expect(shown().loading).toBe(true));
 
   state.linked = sidebarLinkedNow;
   linked.resolve(sidebarLinkedNow);
 
-  await waitFor(() => expect(shown().loading).toBe(false), { timeout: 5000 });
+  await waitFor(() => expect(shown().loading).toBe(false));
   expect(shown().handoffs).toContain(jiraHandoff);
   expect(reads).toHaveLength(1);
 });

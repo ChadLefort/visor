@@ -1,4 +1,5 @@
-import { expect, it, spyOn } from 'bun:test';
+/** @vitest-environment happy-dom */
+import { afterEach, expect, it, spyOn } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -9,6 +10,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
+import { screen, within } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { priorityItems } from '@visor/shared/needs-you/priority';
@@ -56,32 +58,37 @@ const renderSidebar = async (
 
   await router.load();
 
-  const html = renderToStaticMarkup(
+  document.body.innerHTML = renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-
   client.clear();
-
-  return html;
 };
+
+afterEach(() => document.body.replaceChildren());
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+
+const list = (name: string) => screen.queryByRole('grid', { name });
+
+const rowsReading = (summary: string) => screen.queryAllByText(summary, { exact: true }).length;
+
+const shows = (text: string) => document.body.textContent?.includes(text) ?? false;
 
 it('uses the shared sidebar density from the dashboard', async () => {
   const appearance = { theme: 'one-dark', custom: [], sidebarDensity: 'compact' } as const;
 
-  const compact = await renderSidebar('/', {
-    ...dashboard,
-    appearance: { ...appearance, custom: [] },
-  });
+  const cards = () => screen.getByRole('complementary').dataset.cards;
 
-  const comfortable = await renderSidebar('/', {
+  await renderSidebar('/', { ...dashboard, appearance: { ...appearance, custom: [] } });
+  expect(cards()).toBe('compact');
+
+  await renderSidebar('/', {
     ...dashboard,
     appearance: { ...appearance, custom: [], sidebarDensity: 'comfortable' },
   });
-
-  expect(compact).toContain('data-cards="compact"');
-  expect(comfortable).not.toContain('data-cards="compact"');
+  expect(cards()).not.toBe('compact');
 });
 
 it("counts the todos due today on the rail's Todos button", async () => {
@@ -93,34 +100,28 @@ it("counts the todos due today on the rail's Todos button", async () => {
     ...(dueAt === undefined ? {} : { dueAt: new Date(dueAt).toISOString() }),
   });
 
-  const html = await renderSidebar('/', {
+  await renderSidebar('/', {
     ...dashboard,
     todos: [todo(1, Date.now() - day), todo(2, Date.now()), todo(3), todo(4, Date.now() + 3 * day)],
   });
+  expect(button('Todos, 2 due today').textContent).toBe('2Todos');
+  expect(button('Development')).toBeTruthy();
 
-  expect(html).toContain('aria-label="Todos, 2 due today"');
-  expect(html).toContain('aria-hidden="true">2</b>');
-  expect(html).toContain('aria-label="Development"');
+  await renderSidebar('/', { ...dashboard, todos: [todo(3)] });
+  expect(button('Todos').textContent).toBe('Todos');
 
-  const none = await renderSidebar('/', { ...dashboard, todos: [todo(3)] });
-
-  expect(none).toContain('aria-label="Todos"');
-  expect(none).not.toContain('workspace-nav-count');
-
-  const many = await renderSidebar('/', {
+  await renderSidebar('/', {
     ...dashboard,
     todos: Array.from({ length: 120 }, (_, index) => todo(index + 10, Date.now() - day)),
   });
-
-  expect(many).toContain('aria-label="Todos, 120 due today"');
-  expect(many).toContain('aria-hidden="true">99+</b>');
+  expect(button('Todos, 120 due today').textContent).toBe('99+Todos');
 });
 
 it('offers explicit refresh with automatic intake off and makes no network request on render', async () => {
   const fetch = spyOn(globalThis, 'fetch');
 
   try {
-    const html = await renderSidebar('/', {
+    await renderSidebar('/', {
       ...dashboard,
       jira: {
         enabled: false,
@@ -129,19 +130,14 @@ it('offers explicit refresh with automatic intake off and makes no network reque
       },
     });
 
-    expect(html).toContain('aria-label="Visor home"');
-    expect(html).toContain('aria-label="Refresh assigned tickets"');
+    expect(screen.getByRole('link', { name: 'Visor home' })).toBeTruthy();
+    expect(button('Refresh assigned tickets').textContent).toBe('');
+    expect(button('Start PROJ-5011: Assigned fixture')).toBeTruthy();
 
-    const heading = html.slice(
-      html.indexOf('class="ticket-heading"'),
-      html.indexOf('class="ticket-section"'),
-    );
+    const assigned = within(screen.getByRole('heading', { name: /^Assigned/ })).getByRole('button');
 
-    expect(heading).toContain('aria-label="Refresh assigned tickets"');
-    expect(html).not.toContain('>Refresh assigned tickets</button>');
-    expect(html).toContain('Start PROJ-5011: Assigned fixture');
-    expect(html).toMatch(/class="jira-candidates-heading"><button[^>]*aria-expanded="true"/);
-    expect(html).toContain('Assigned<span class="subtle-count">1</span></button></h2>');
+    expect(assigned.textContent).toBe('Assigned1');
+    expect(assigned.getAttribute('aria-expanded')).toBe('true');
     expect(fetch).not.toHaveBeenCalled();
   } finally {
     fetch.mockRestore();
@@ -149,7 +145,7 @@ it('offers explicit refresh with automatic intake off and makes no network reque
 });
 
 it('shows persisted candidates even without a watcher baseline and excludes admitted tickets', async () => {
-  const html = await renderSidebar('/', {
+  await renderSidebar('/', {
     ...dashboard,
     jira: {
       ...dashboard.jira,
@@ -177,9 +173,9 @@ it('shows persisted candidates even without a watcher baseline and excludes admi
     ],
   });
 
-  expect(html).toContain('Start PROJ-5011: Fresh assigned fixture');
-  expect(html).not.toContain('Start PROJ-5012');
-  expect(html).toContain('Assigned<span class="subtle-count">1</span></button></h2>');
+  expect(button('Start PROJ-5011: Fresh assigned fixture')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Start PROJ-5012/ })).toBeNull();
+  expect(screen.getByRole('heading', { name: /^Assigned/ }).textContent).toBe('Assigned1');
 });
 
 it('shows loading, empty, and actionable failure states for manual refresh', async () => {
@@ -190,24 +186,19 @@ it('shows loading, empty, and actionable failure states for manual refresh', asy
     .build(loading, { queryKey: ['jira-assigned'] })
     .setState({ fetchStatus: 'fetching' });
 
-  const loadingHtml = await renderSidebar('/', dashboard, loading);
+  await renderSidebar('/', dashboard, loading);
+  expect(button('Refreshing assigned tickets')).toBeTruthy();
 
-  expect(loadingHtml).toContain('aria-label="Refreshing assigned tickets"');
-  expect(loadingHtml).toMatch(/ticket-refresh[\s\S]*class="[^"]*\bspin\b/);
+  await renderSidebar('/', dashboard);
+  expect(screen.getByRole('heading', { name: /^Assigned/ }).textContent).toBe('Assigned');
 
-  const unreadHtml = await renderSidebar('/', dashboard);
-
-  expect(unreadHtml).toContain('Assigned</button></h2>');
-
-  const emptyHtml = await renderSidebar('/', {
-    ...dashboard,
-    jira: { ...dashboard.jira, candidates: [] },
-  });
-
-  expect(emptyHtml).toContain(
-    'No unstarted tickets assigned to you in In Progress. Move one there in Jira, then refresh.',
-  );
-  expect(emptyHtml).toContain('Assigned<span class="subtle-count">0</span></button></h2>');
+  await renderSidebar('/', { ...dashboard, jira: { ...dashboard.jira, candidates: [] } });
+  expect(
+    shows(
+      'No unstarted tickets assigned to you in In Progress. Move one there in Jira, then refresh.',
+    ),
+  ).toBe(true);
+  expect(screen.getByRole('heading', { name: /^Assigned/ }).textContent).toBe('Assigned0');
 
   const failed = new QueryClient();
 
@@ -216,10 +207,9 @@ it('shows loading, empty, and actionable failure states for manual refresh', asy
     .build(failed, { queryKey: ['jira-assigned'] })
     .setState({ error: new Error('Check Jira CLI sign-in and try again.'), status: 'error' });
 
-  const html = await renderSidebar('/', dashboard, failed);
-
-  expect(html).toMatch(/role="alert"[^>]*>[^<]*Check Jira CLI sign-in and try again\./);
-  expect(html).toContain('Refresh assigned tickets');
+  await renderSidebar('/', dashboard, failed);
+  expect(screen.getByRole('alert').textContent).toContain('Check Jira CLI sign-in and try again.');
+  expect(button('Refresh assigned tickets')).toBeTruthy();
 });
 
 it("says nothing waits after the watcher's clean poll, naming the default board's building lanes", async () => {
@@ -233,45 +223,46 @@ it("says nothing waits after the watcher's clean poll, naming the default board'
     stages: { 1: 'new', 2: 'building' },
   } satisfies JiraBoard;
 
-  const render = (jira: Dashboard['jira']) => {
+  const render = async (jira: Dashboard['jira']) => {
     const client = new QueryClient();
 
     client.setQueryData(SETTINGS_KEY, {
       ...settingsFixture,
       settings: { ...settingsFixture.settings, jiraBoard: board },
     });
-
-    return renderSidebar('/', { ...dashboard, jira }, client);
+    await renderSidebar('/', { ...dashboard, jira }, client);
   };
 
   const polled = { enabled: true, baseline: true, lastPoll: '2026-11-15T10:00:00.000Z' };
 
-  expect(await render({ ...polled, candidates: [] })).toContain(
-    'No unstarted tickets assigned to you in Developing. Move one there in Jira, then refresh.',
-  );
-  expect(await render({ ...polled, candidates: [], error: 'Jira polling failed.' })).not.toContain(
-    'No unstarted tickets',
-  );
-  expect(await render({ enabled: true, baseline: false })).not.toContain('No unstarted tickets');
+  await render({ ...polled, candidates: [] });
+  expect(
+    shows(
+      'No unstarted tickets assigned to you in Developing. Move one there in Jira, then refresh.',
+    ),
+  ).toBe(true);
+
+  await render({ ...polled, candidates: [], error: 'Jira polling failed.' });
+  expect(shows('No unstarted tickets')).toBe(false);
+
+  await render({ enabled: true, baseline: false });
+  expect(shows('No unstarted tickets')).toBe(false);
 });
 
 it('opens an assigned Jira item independently of its explicit Start button and shares pending state', async () => {
   const client = new QueryClient();
   const candidate = { key: 'PROJ-5011', summary: 'Assigned fixture' };
   const data = { ...dashboard, jira: { ...dashboard.jira, candidates: [candidate] } };
-  const html = await renderSidebar('/', data, client);
-  const ready = html.slice(html.indexOf('<div class="ticket-item jira-candidate"'));
-  const link = ready.slice(ready.indexOf('<a '), ready.indexOf('</a>') + 4);
-  const start = ready.slice(ready.lastIndexOf('<button', ready.indexOf('ticket-start')));
-  const button = start.slice(0, start.indexOf('</button>') + 9);
 
-  expect(link).toContain('href="/jira/PROJ-5011"');
-  expect(link).toContain('aria-label="Open PROJ-5011: Assigned fixture"');
-  expect(link).toContain('PROJ-5011</span>');
-  expect(link).toContain('Assigned fixture</span>');
-  expect(link).not.toContain('<button');
-  expect(button).toContain('aria-label="Start PROJ-5011: Assigned fixture"');
-  expect(button).not.toContain('<a ');
+  await renderSidebar('/', data, client);
+
+  const link = screen.getByRole('link', { name: 'Open PROJ-5011: Assigned fixture' });
+  const start = button('Start PROJ-5011: Assigned fixture');
+
+  expect(link.getAttribute('href')).toBe('/jira/PROJ-5011');
+  expect(link.textContent).toBe('PROJ-5011Assigned fixture');
+  expect(link.contains(start)).toBe(false);
+  expect(start.contains(link)).toBe(false);
 
   const mutation = client
     .getMutationCache()
@@ -279,10 +270,17 @@ it('opens an assigned Jira item independently of its explicit Start button and s
 
   mutation.state = { ...mutation.state, status: 'pending' };
 
-  const pending = await renderSidebar('/', data, client);
+  await renderSidebar('/', data, client);
 
-  expect(pending).toContain('disabled=""');
-  expect(pending).toContain('aria-busy="true"');
+  const busy = button('Start PROJ-5011: Assigned fixture');
+
+  expect(busy.hasAttribute('disabled')).toBe(true);
+  expect(
+    screen
+      .getByRole('link', { name: 'Open PROJ-5011: Assigned fixture' })
+      .closest('[aria-busy="true"]')
+      ?.contains(busy),
+  ).toBe(true);
 });
 
 it('remembers the sidebar fold in layout preferences', async () => {
@@ -310,18 +308,16 @@ it('remembers the sidebar fold in layout preferences', async () => {
 });
 
 it('starts with the navigation expanded', async () => {
-  const html = await renderSidebar('/?ticket=PROJ-9');
+  await renderSidebar('/?ticket=PROJ-9');
 
-  expect(html).toContain('data-collapsed="false"');
-  expect(html).toContain('aria-label="Collapse sidebar"');
-  expect(html).toContain('aria-expanded="true"');
+  expect(button('Collapse sidebar').getAttribute('aria-expanded')).toBe('true');
 });
 
 const item = (key: string, status: Ticket['status'], updatedAt: string, kind?: 'chat') =>
   ({ key, status, updatedAt, ...(kind ? { kind } : {}) }) as Ticket;
 
 it('keeps snoozed conversations recoverable when nothing is waiting or working', async () => {
-  const html = await renderSidebar('/', {
+  await renderSidebar('/', {
     ...dashboard,
     tickets: [],
     chats: [
@@ -336,13 +332,13 @@ it('keeps snoozed conversations recoverable when nothing is waiting or working',
     ],
   });
 
-  expect(html).toContain('aria-label="Snoozed conversations"');
-  expect(html).toContain('aria-label="Unsnooze Snoozed response"');
-  expect(html).not.toContain('aria-label="Needs you and working"');
+  expect(list('Snoozed conversations')).not.toBeNull();
+  expect(button('Unsnooze Snoozed response')).toBeTruthy();
+  expect(list('Needs you and working')).toBeNull();
 });
 
 it('names a ticket’s stage in its row as the workflow names it, never by its id', async () => {
-  const html = await renderSidebar('/', {
+  await renderSidebar('/', {
     ...dashboard,
     tickets: [
       {
@@ -357,8 +353,8 @@ it('names a ticket’s stage in its row as the workflow names it, never by its i
     ],
   });
 
-  expect(html).toContain('Accessibility review');
-  expect(html).not.toContain('stage-k3x9q2ab');
+  expect(shows('Accessibility review')).toBe(true);
+  expect(document.body.innerHTML).not.toContain('stage-k3x9q2ab');
 });
 
 const groupedSidebarDashboard = (): Dashboard => {
@@ -406,51 +402,50 @@ it('partitions attention, working, snoozed and pins without losing an unseen com
   expect(groups.pins).toEqual([{ kind: 'item', key: 'pinned-idle' }]);
 
   for (const path of ['/development', '/chat', '/projects', '/code']) {
-    const html = await renderSidebar(path, data);
+    await renderSidebar(path, data);
 
     for (const key of ['needs-owner', 'worker', 'finished-chat', 'sleeping-chat', 'pinned-idle']) {
-      expect(html.match(new RegExp(`class="ticket-summary">${key}</span>`, 'g'))).toHaveLength(1);
+      expect(rowsReading(key)).toBe(1);
     }
 
-    expect(html).toContain('aria-label="Needs you"');
-    expect(html).toContain('aria-label="Working"');
-    expect(html).not.toContain('No tickets yet.');
-    expect(html.indexOf('aria-label="Snoozed conversations"')).toBeGreaterThan(
-      html.indexOf('aria-label="Pinned"'),
-    );
+    expect(list('Needs you')).not.toBeNull();
+    expect(list('Working')).not.toBeNull();
+    expect(shows('No tickets yet.')).toBe(false);
+    expect(
+      screen
+        .getByRole('grid', { name: 'Pinned' })
+        .compareDocumentPosition(screen.getByRole('grid', { name: 'Snoozed conversations' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   }
 
-  const onlyPriority = await renderSidebar('/development', {
-    ...data,
-    pins: [],
-    tickets: data.tickets.slice(0, 2),
-  });
+  await renderSidebar('/development', { ...data, pins: [], tickets: data.tickets.slice(0, 2) });
 
-  expect(onlyPriority).toContain('No other tickets.');
-  expect(onlyPriority).not.toContain('No tickets yet.');
+  expect(shows('No other tickets.')).toBe(true);
+  expect(shows('No tickets yet.')).toBe(false);
 });
 
 it('holds the lists back until Needs you has answered, so no chat moves up out of them', async () => {
   const data = groupedSidebarDashboard();
 
   for (const path of ['/development', '/chat']) {
-    const html = await renderSidebar(path, data, new QueryClient(), { answered: false });
+    await renderSidebar(path, data, new QueryClient(), { answered: false });
 
     for (const key of ['needs-owner', 'finished-chat', 'recent-chat']) {
-      expect(html).not.toContain(`class="ticket-summary">${key}</span>`);
+      expect(rowsReading(key)).toBe(0);
     }
 
-    expect(html).toContain('aria-label="Loading');
+    expect(screen.getAllByRole('status', { name: /^Loading/ }).length).toBeGreaterThan(0);
   }
 });
 
 it('keeps one global search and a filter trigger', async () => {
-  const html = await renderSidebar('/chat', dashboard);
+  await renderSidebar('/chat', dashboard);
 
-  expect(html.match(/aria-label="Search conversations" aria-expanded="false"/g)).toHaveLength(1);
-  expect(html).not.toContain('aria-label="Search conversations on this instance"');
-  expect(html).toContain('aria-label="Filter conversations"');
-  expect(html).not.toContain('class="filter-chips');
+  const search = screen.getAllByRole('button', { name: /^Search conversations/ });
+
+  expect(search).toHaveLength(1);
+  expect(search[0]?.getAttribute('aria-expanded')).toBe('false');
+  expect(button('Filter conversations')).toBeTruthy();
 });
 
 it('keeps Jira navigation scoped to the existing owner board list, not global conversations', async () => {
@@ -467,7 +462,7 @@ it('keeps Jira navigation scoped to the existing owner board list, not global co
   const fetch = spyOn(globalThis, 'fetch');
 
   try {
-    const html = await renderSidebar(
+    await renderSidebar(
       '/jira',
       {
         ...groupedSidebarDashboard(),
@@ -476,22 +471,23 @@ it('keeps Jira navigation scoped to the existing owner board list, not global co
       client,
     );
 
-    expect(html).toContain('Owner board ticket');
-    expect(html).not.toContain('Another owner');
-    expect(html).toContain('aria-label="Search my Jira tickets" aria-expanded="false"');
-    expect(html).toContain('aria-label="Filter my Jira tickets"');
-    expect(html).not.toContain('Search conversations');
-    expect(html).not.toContain('Find a ticket');
-    expect(html).not.toContain('class="filter-chips');
-    expect(html.match(/aria-label="Needs you"/g)).toHaveLength(1);
-    expect(html).toContain('class="ticket-summary">needs-owner</span>');
-    expect(html).toContain('class="ticket-summary">finished-chat</span>');
-    expect(html.indexOf('aria-label="Needs you"')).toBeLessThan(
-      html.indexOf('aria-label="Search my Jira tickets"'),
+    const search = button('Search my Jira tickets');
+
+    expect(shows('Owner board ticket')).toBe(true);
+    expect(shows('Another owner')).toBe(false);
+    expect(search.getAttribute('aria-expanded')).toBe('false');
+    expect(button('Filter my Jira tickets')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Search conversations/ })).toBeNull();
+    expect(shows('Find a ticket')).toBe(false);
+    expect(screen.getAllByRole('grid', { name: 'Needs you' })).toHaveLength(1);
+    expect(rowsReading('needs-owner')).toBe(1);
+    expect(rowsReading('finished-chat')).toBe(1);
+    expect(screen.getByRole('grid', { name: 'Needs you' }).compareDocumentPosition(search)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(html).not.toMatch(/<nav[^>]*aria-label="Working"/);
-    expect(html).not.toContain('aria-label="Pinned"');
-    expect(html).not.toContain('aria-label="Snoozed conversations"');
+    expect(list('Working')).toBeNull();
+    expect(list('Pinned')).toBeNull();
+    expect(list('Snoozed conversations')).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
   } finally {
     fetch.mockRestore();
@@ -501,7 +497,7 @@ it('keeps Jira navigation scoped to the existing owner board list, not global co
 it('keeps Bot lists scoped to cron conversations below global attention, without global working or pins', async () => {
   const data = groupedSidebarDashboard();
 
-  const html = await renderSidebar('/bot', {
+  await renderSidebar('/bot', {
     ...data,
     chats: [
       ...(data.chats ?? []),
@@ -516,26 +512,23 @@ it('keeps Bot lists scoped to cron conversations below global attention, without
     ],
   });
 
-  expect(html).toContain('Search cron conversations');
-  expect(html).not.toContain('aria-label="Needs attention"');
-  expect(html).toContain('aria-label="Recent runs"');
-  expect(html.match(/class="ticket-summary"[^>]*>Morning briefing<\/span>/g)).toHaveLength(1);
+  const search = button(/^Search cron conversations/);
 
-  for (const key of ['needs-owner', 'finished-chat']) {
-    expect(html.match(new RegExp(`class="ticket-summary">${key}</span>`, 'g'))).toHaveLength(1);
-  }
+  expect(list('Needs attention')).toBeNull();
+  expect(list('Recent runs')).not.toBeNull();
+  expect(rowsReading('Morning briefing')).toBe(1);
 
-  for (const key of ['worker', 'sleeping-chat', 'pinned-idle']) {
-    expect(html).not.toContain(`class="ticket-summary">${key}</span>`);
-  }
+  for (const key of ['needs-owner', 'finished-chat']) expect(rowsReading(key)).toBe(1);
 
-  expect(html.match(/aria-label="Needs you"/g)).toHaveLength(1);
-  expect(html.indexOf('aria-label="Needs you"')).toBeLessThan(
-    html.indexOf('aria-label="Search cron conversations"'),
+  for (const key of ['worker', 'sleeping-chat', 'pinned-idle']) expect(rowsReading(key)).toBe(0);
+
+  expect(screen.getAllByRole('grid', { name: 'Needs you' })).toHaveLength(1);
+  expect(screen.getByRole('grid', { name: 'Needs you' }).compareDocumentPosition(search)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
   );
-  expect(html).not.toContain('Search conversations');
-  expect(html).not.toContain('New cron');
-  expect(html).not.toContain('Run now');
+  expect(screen.queryByRole('button', { name: /^Search conversations/ })).toBeNull();
+  expect(shows('New cron')).toBe(false);
+  expect(shows('Run now')).toBe(false);
 });
 
 it('what needs you comes first, longest waiting first, then what works, newest first', () => {

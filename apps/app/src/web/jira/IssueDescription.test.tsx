@@ -8,8 +8,7 @@ import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import { toastViews } from '@visor/ui/toasts/toast';
 import type { FC } from 'react';
 
-// Loaded up front, so the card's own import of the editor resolves within openEditor's act.
-import '~/web/shared/markdown-editor/MarkdownEditor';
+import { MarkdownEditorCode } from '~/web/shared/markdown-editor/editor-code';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { IssueDescription } from './IssueDescription';
@@ -71,15 +70,10 @@ const openCard = async (issue = detail()) => {
   return { ...view, saves, state };
 };
 
-// Opens the editor and waits inside one act while its code arrives. React queues its retry in the
-// act that was open when the code came, so a click in an act of its own would leave the stand-in.
-const openEditor = () =>
-  act(async () => {
-    screen.getByRole('button', { name: 'Edit description' }).click();
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50);
-    });
-  });
+const openEditor = async () => {
+  await MarkdownEditorCode.preload();
+  act(() => screen.getByRole('button', { name: 'Edit description' }).click());
+};
 
 const editor = () =>
   waitFor(() => {

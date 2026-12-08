@@ -1,4 +1,4 @@
-import { expect, mock, test } from 'bun:test';
+import { beforeEach, expect, mock, test } from 'bun:test';
 
 import { linkedSignInPage } from '@visor/shared/link/link';
 
@@ -11,6 +11,7 @@ type FakeView = {
   rules: string[][];
   html: string[];
   handlers: Map<string, ((event: unknown) => void)[]>;
+  ruleWaiters: (() => void)[];
 };
 
 const events = new Map<string, ((event: unknown) => void)[]>();
@@ -25,6 +26,13 @@ const windows: {
 }[] = [];
 
 const createdHandlers = new Set<(view: unknown) => void>();
+
+beforeEach(() => {
+  events.clear();
+  createdHandlers.clear();
+
+  for (const list of [external, menus, messageBoxes, windows]) list.length = 0;
+});
 
 const emit = (
   handlers: Map<string, ((event: unknown) => void)[]>,
@@ -54,13 +62,18 @@ class BrowserWindow {
       rules: [],
       html: [],
       handlers: new Map(),
+      ruleWaiters: [],
     };
 
     this.webview = Object.assign(view, {
       on: listen(view.handlers),
       loadURL: (url: string) => view.loads.push(url),
       loadHTML: (html: string) => view.html.push(html),
-      setNavigationRules: (rules: string[]) => view.rules.push(rules),
+      setNavigationRules: (rules: string[]) => {
+        view.rules.push(rules);
+
+        for (const resolve of view.ruleWaiters.splice(0)) resolve();
+      },
       executeJavascript: () => {},
     });
     windows.push({ options, webview: view, handlers: this.handlers });
@@ -199,8 +212,6 @@ test("a new window for this Mac's or an instance's page loads here, and what the
   const before = webview.loads.length;
   const artifact = `${origin}/api/tickets/PROJ-1/artifacts/report`;
 
-  external.length = 0;
-
   for (const url of [
     `${origin}/chat/abc`,
     `${tower.url}/settings`,
@@ -237,8 +248,6 @@ test("a switch to an instance's one-time sign-in loads in the window, and no oth
   const before = webview.loads.length;
   const signIn = linkedSignInPage('c'.repeat(43), '/chat/abc');
 
-  external.length = 0;
-
   for (const page of [signIn, '/api/tickets/PROJ-1/artifacts/report']) {
     emit(events, `host-message-${webview.id}`, {
       data: {
@@ -257,10 +266,14 @@ const checkDetail = (nonce: string) =>
 test('a view that tries a check address reaches the backend with the partition it was made with', async () => {
   const seen: unknown[] = [];
 
+  const bothSeen = Promise.withResolvers<void>();
+
   const ready = Promise.resolve({
     ...application(),
     paneSeen: async (report: unknown) => {
       seen.push(report);
+
+      if (seen.length === 2) bothSeen.resolve();
     },
   });
 
@@ -278,8 +291,7 @@ test('a view that tries a check address reaches the backend with the partition i
   emit(opened.webview.handlers, 'will-navigate', {
     data: { detail: checkDetail('c'.repeat(32)) },
   });
-  await ready;
-  await Bun.sleep(0);
+  await bothSeen.promise;
 
   expect(seen).toEqual([
     { nonce: 'b'.repeat(32), view: 40, partition: 'persist:visor-_general' },
@@ -302,18 +314,15 @@ const menuInstances = () =>
     ([, label]) => label,
   );
 
+type Follow = (list: { name?: string; instances: (typeof tower)[] }) => void;
+
 const openFollowing = async (instances: (typeof tower)[], platform: NodeJS.Platform) => {
-  let follow: (list: { name?: string; instances: (typeof tower)[] }) => void = () => {};
+  const followed = Promise.withResolvers<Follow>();
 
   attachDesktopHost(
     {
       setup: { origin, instances },
-      application: Promise.resolve({
-        ...application(),
-        followInstances: (changed) => {
-          follow = changed;
-        },
-      }),
+      application: Promise.resolve({ ...application(), followInstances: followed.resolve }),
     },
     createElectrobunHost(platform),
   );
@@ -322,15 +331,20 @@ const openFollowing = async (instances: (typeof tower)[], platform: NodeJS.Platf
 
   if (!webview) throw new Error('No window opened.');
 
-  await Bun.sleep(0);
+  const follow = await followed.promise;
+
   loaded(webview, `${origin}/`);
-  messageBoxes.length = 0;
-  external.length = 0;
 
   return {
     token: homeToken(options),
     webview,
-    follow: (list: Parameters<typeof follow>[0]) => follow(list),
+    follow: async (list: Parameters<Follow>[0]) => {
+      const ruled = Promise.withResolvers<void>();
+
+      webview.ruleWaiters.push(ruled.resolve);
+      follow(list);
+      await ruled.promise;
+    },
   };
 };
 
@@ -347,8 +361,7 @@ const reopenNotice = expect.objectContaining({
 test('on macOS an instance that joins is listed, but the window asks to reopen rather than show its page without a bridge', async () => {
   const { token, webview, follow } = await openFollowing([tower], 'darwin');
 
-  follow({ name: 'Studio', instances: [tower, joined] });
-  await Bun.sleep(0);
+  await follow({ name: 'Studio', instances: [tower, joined] });
 
   expect(menuInstances()).toEqual(['Studio', 'Tower', 'Mac M1']);
   expect(webview.rules.at(-1)).toEqual(['^*', `${origin}/*`, `${tower.url}/*`]);
@@ -366,8 +379,7 @@ test('on macOS an instance that joins is listed, but the window asks to reopen r
 test('on Linux an instance that joins loads in the window, since its page scripts follow the list', async () => {
   const { token, webview, follow } = await openFollowing([tower], 'linux');
 
-  follow({ instances: [tower, joined] });
-  await Bun.sleep(0);
+  await follow({ instances: [tower, joined] });
 
   expect(webview.rules.at(-1)).toEqual(['^*', `${origin}/*`, `${tower.url}/*`, `${joined.url}/*`]);
 
@@ -386,8 +398,7 @@ const willNavigate = (view: FakeView, url: string, allowed: boolean) =>
 test('on macOS a plain link to an instance that joined, which the rules stop, gets the same notice', async () => {
   const { webview, follow } = await openFollowing([tower], 'darwin');
 
-  follow({ instances: [tower, joined] });
-  await Bun.sleep(0);
+  await follow({ instances: [tower, joined] });
 
   for (const [url, allowed] of [
     [`${joined.url}/chat/abc`, true],
@@ -395,7 +406,6 @@ test('on macOS a plain link to an instance that joined, which the rules stop, ge
     [`${tower.url}/chat/abc`, false],
   ] as const) {
     willNavigate(webview, url, allowed);
-    await Bun.sleep(0);
   }
 
   expect(messageBoxes).toEqual([]);
@@ -412,8 +422,7 @@ test.each(['darwin', 'linux'] as const)(
 
     openLink(webview, `${tower.url}/chat/abc`);
     loaded(webview, `${tower.url}/chat/abc`);
-    follow({ instances: [server] });
-    await Bun.sleep(0);
+    await follow({ instances: [server] });
 
     expect(webview.loads.slice(before)).toEqual([`${tower.url}/chat/abc`, `${origin}/`]);
     expect(menuInstances()).toEqual(['This Mac', 'Server']);

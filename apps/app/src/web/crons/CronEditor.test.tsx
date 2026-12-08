@@ -65,7 +65,6 @@ const openEditor = async () => {
     await view.user.click(await screen.findByRole('option', { name }));
   };
 
-  // Selects what the field holds and types over it, as the Chrome test inserted text.
   const typeOver = (input: HTMLInputElement, text: string) =>
     view.user.type(input, text, {
       initialSelectionStart: 0,

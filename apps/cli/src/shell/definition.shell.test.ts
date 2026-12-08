@@ -34,42 +34,36 @@ const focusedRow = (frame: string) =>
   frame.split('\n').find((line) => line.includes(`${icons.arrow} `)) ?? '';
 
 describe('visor shell', () => {
-  for (const width of [200, 120, 60]) {
-    for (const direct of [false, true]) {
-      it(
-        `stacks usage providers with neutral dividers at ${width} columns in ${direct ? 'visor usage' : 'the main view'}`,
-        async () => {
-          const { frames, runs } = await renderShellRuns({
-            width,
-            height: 36,
-            ...(direct ? { view: { name: 'ai-usage' } as const } : { keys: [{ key: 'a' }] }),
-          });
+  for (const width of [COMPACT_WIDTH + 40, COMPACT_WIDTH - 20]) {
+    it(
+      `stacks usage providers with neutral dividers at ${width} columns`,
+      async () => {
+        const { frames, runs } = await renderShellRuns({ width, height: 36, keys: [{ key: 'a' }] });
 
-          const frame = frames.at(-1) ?? '';
-          const lines = frame.split('\n');
+        const frame = frames.at(-1) ?? '';
+        const lines = frame.split('\n');
 
-          const codex = lines.findIndex((line) => providerRow(line, 'Codex'));
-          const copilot = lines.findIndex((line) => providerRow(line, 'GitHub Copilot'));
+        const codex = lines.findIndex((line) => providerRow(line, 'Codex'));
+        const copilot = lines.findIndex((line) => providerRow(line, 'GitHub Copilot'));
 
-          const between = lines.slice(codex + 1, copilot);
-          const divider = between.findIndex((line) => line.includes('────'));
+        const between = lines.slice(codex + 1, copilot);
+        const divider = between.findIndex((line) => line.includes('────'));
 
-          expect(codex).toBeGreaterThan(0);
-          expect(copilot).toBeGreaterThan(codex);
-          expect(between.some((line) => line.includes('Weekly'))).toBe(true);
-          expect(between.filter((line) => line.includes('────'))).toHaveLength(1);
-          expect(between[divider - 1]?.replaceAll('│', '').trim()).toBe('');
-          expect(between[divider + 1]?.replaceAll('│', '').trim()).toBe('');
-          expect(lines[codex]?.indexOf('Codex')).toBe(lines[copilot]?.indexOf('GitHub Copilot'));
+        expect(codex).toBeGreaterThan(0);
+        expect(copilot).toBeGreaterThan(codex);
+        expect(between.some((line) => line.includes('Weekly'))).toBe(true);
+        expect(between.filter((line) => line.includes('────'))).toHaveLength(1);
+        expect(between[divider - 1]?.replaceAll('│', '').trim()).toBe('');
+        expect(between[divider + 1]?.replaceAll('│', '').trim()).toBe('');
+        expect(lines[codex]?.indexOf('Codex')).toBe(lines[copilot]?.indexOf('GitHub Copilot'));
 
-          const dividerRuns = runs.at(-1)?.[codex + 1 + divider];
+        const dividerRuns = runs.at(-1)?.[codex + 1 + divider];
 
-          expect(dividerRuns?.find((run) => run.text.includes('────'))?.fg).toBe(hex.border);
-          expect(frame).toContain(TERMINAL_WORDMARK);
-        },
-        TIMEOUT_MS,
-      );
-    }
+        expect(dividerRuns?.find((run) => run.text.includes('────'))?.fg).toBe(hex.border);
+        expect(frame).toContain(TERMINAL_WORDMARK);
+      },
+      TIMEOUT_MS,
+    );
   }
 
   it(

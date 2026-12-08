@@ -10,6 +10,7 @@ import { readSurfaceReplies, withSurfaceReply } from '~/server/chats/surface-rep
 import { readTickets } from '~/server/conversations/tickets';
 import { ownerView } from '~/server/dashboard/board';
 import { readCompletionViews } from '~/server/notices/cleared';
+import { keysetPage } from '~/server/paging/keyset';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -22,36 +23,6 @@ export type ArchivedSources = FeatureContext & {
 };
 
 type Row = { key: string; id: ConversationId; at: string };
-
-// The cursor is the last row's archive time and key; an ISO time has no space in it.
-const cursorOf = ({ at, key }: Pick<Row, 'at' | 'key'>) => `${at} ${key}`;
-
-// One plain code-unit order for sorting and for the cursor, so a page that ends among rows
-// archived in the same millisecond picks up exactly where it stopped.
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
-const newestFirst = (a: Pick<Row, 'at' | 'key'>, b: Pick<Row, 'at' | 'key'>) =>
-  compare(b.at, a.at) || compare(a.key, b.key);
-
-const after = (cursor: string) => {
-  const space = cursor.includes(' ') ? cursor.indexOf(' ') : cursor.length;
-  const last = { at: cursor.slice(0, space), key: cursor.slice(space + 1) };
-
-  return (row: Pick<Row, 'at' | 'key'>) => newestFirst(row, last) > 0;
-};
-
-export const pageOf = <R extends Pick<Row, 'at' | 'key'>>(
-  rows: readonly R[],
-  { cursor, limit }: Pick<ArchivedQuery, 'cursor' | 'limit'>,
-) => {
-  const sorted = rows.toSorted(newestFirst);
-  const start = cursor ? sorted.findIndex(after(cursor)) : 0;
-  const page = start < 0 ? [] : sorted.slice(start, start + limit);
-  const last = page.at(-1);
-  const more = start >= 0 && start + limit < sorted.length;
-
-  return { page, next: more && last ? cursorOf(last) : undefined };
-};
 
 const pageOrder = (page: Row[]) => {
   const order = new Map(page.map((row, index) => [row.key, index]));
@@ -126,7 +97,7 @@ export const readArchivedPage = async (
     );
 
     const rows = await matching(tx, candidates, query, (path) => names.get(path));
-    const { page, next } = pageOf(rows, query);
+    const { page, next } = keysetPage(rows, (row) => row, query);
 
     const tickets = await readTickets(
       tx,

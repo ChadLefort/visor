@@ -24,6 +24,7 @@ type StartupDependencies<Setup extends DesktopWindowSetup> = {
   onWindow?: () => void;
   onLaunchShown?: () => void;
   onPageLoaded?: (application: DesktopApplication) => void;
+  windowHoldMs?: number;
 };
 
 const FAILURE: StartupFailure = {
@@ -46,7 +47,11 @@ const openWindow = async <Setup extends DesktopWindowSetup>(
 ) => {
   const { setup, application, launched } = launch;
 
-  await Promise.race([launched, application.then(), Bun.sleep(WINDOW_HOLD_MS)]).catch(() => {});
+  await Promise.race([
+    launched,
+    application.then(),
+    Bun.sleep(dependencies.windowHoldMs ?? WINDOW_HOLD_MS),
+  ]).catch(() => {});
 
   const host = (await native).createElectrobunHost();
 

@@ -119,6 +119,7 @@ const ROOT_FILES: Record<string, readonly string[]> = {
   'packages/editor/src': [
     'git-jump.ts',
     'host.tsx',
+    'idle-reconnect.test.ts',
     'idle-reconnect.ts',
     'layout.ts',
     'queries.test.ts',
@@ -203,7 +204,6 @@ const ROOT_FILES: Record<string, readonly string[]> = {
   ],
   'apps/ios/VisorKit/Tests/VisorKitTests': [
     'ContractTests.swift',
-    'DecodingTests.swift',
     'DeepLinkTests.swift',
     'DemoTicket.swift',
     'ReadingTests.swift',

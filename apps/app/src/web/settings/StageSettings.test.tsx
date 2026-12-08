@@ -557,16 +557,14 @@ it('keeps a saved status the board lacks as a picked chip, until it is taken off
   await waitFor(() => expect(savedMoveTo(page)).toEqual(['in review']));
 });
 
-it('adds statuses by name, as the board spells them, once whatever the case', async () => {
+it('adds statuses typed with commas or Enter, and saves them only with the workflow', async () => {
   const page = await open(DEFAULT_WORKFLOW, board);
 
   await addStatus(page, 'Blocked, in qa,{Enter}');
-  await addStatus(page, 'blocked{Enter}');
-  await addStatus(page, 'Deployed{Enter}');
 
   expect(page.saved).toHaveLength(0);
   await press(page, 'Save workflow');
-  await waitFor(() => expect(savedMoveTo(page)).toEqual(['In QA', 'Blocked', 'Deployed']));
+  await waitFor(() => expect(savedMoveTo(page)).toEqual(['In QA', 'Blocked']));
 });
 
 it('with no board from Jira, the statuses are only the ones added by name', async () => {

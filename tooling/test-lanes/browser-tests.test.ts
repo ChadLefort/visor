@@ -52,7 +52,10 @@ const reachingPlaywright = (starts: readonly string[]) => {
     seen.add(file);
 
     for (const imported of importsOf(file)) {
-      importers.set(imported, [...(importers.get(imported) ?? []), file]);
+      const known = importers.get(imported);
+
+      if (known) known.push(file);
+      else importers.set(imported, [file]);
 
       if (local(imported) && !seen.has(imported)) queue.push(imported);
     }

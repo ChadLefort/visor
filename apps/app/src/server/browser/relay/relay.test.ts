@@ -138,6 +138,7 @@ const openInstance = async (
   self: string,
   change: Partial<SettingsValues>,
   desktop: (origin: string) => string,
+  paneWaitMs?: number,
 ) => {
   const local = await createLocalFixture();
 
@@ -175,7 +176,10 @@ const openInstance = async (
       link: LINKS.row(self),
     }),
     jiraReader: async () => [],
-    desktopBrowsers: createDesktopBrowsers(desktop(config.origin)),
+    desktopBrowsers: createDesktopBrowsers(
+      desktop(config.origin),
+      paneWaitMs ? { paneWaitMs } : {},
+    ),
   });
 
   cleanups.push(() => app.close());
@@ -183,21 +187,30 @@ const openInstance = async (
   return { app, config, auth: local.auth, owner: local.owner };
 };
 
-const setup = async ({ on = true, chrome = false } = {}) => {
+const setup = async ({
+  on = true,
+  chrome = false,
+  paneWaitMs,
+}: { on?: boolean; chrome?: boolean; paneWaitMs?: number } = {}) => {
   routePeers();
 
   let seen = (_report: PaneSeen) => {};
   const panes: Pane[] = [];
 
   // The host watches for checks at the Mac's own origin, not its link address.
-  const mac = await openInstance(MAC, { linkedBrowserPane: on }, (origin) => {
-    const made = fakePane(origin, (report) => seen(report));
+  const mac = await openInstance(
+    MAC,
+    { linkedBrowserPane: on },
+    (origin) => {
+      const made = fakePane(origin, (report) => seen(report));
 
-    cleanups.push(made.stop);
-    panes.push(made);
+      cleanups.push(made.stop);
+      panes.push(made);
 
-    return made.endpoint;
-  });
+      return made.endpoint;
+    },
+    paneWaitMs,
+  );
 
   const [pane] = panes;
 
@@ -320,10 +333,8 @@ test("with the Mac's setting off, the agent hears to turn it on there", async ()
   expect(pane.commands).toEqual([]);
 });
 
-// The Mac looks for the pane for 15 s before it says there's none, past Bun's 5 s default, which
-// is what a file run after another gets without --isolate.
 test("with no pane in the Mac's window, the page opens in Cake's configured Chrome", async () => {
-  const { cake, pane, chrome, startChat } = await setup({ chrome: true });
+  const { cake, pane, chrome, startChat } = await setup({ chrome: true, paneWaitMs: 200 });
   const key = await startChat('open');
 
   await settleChat(cake, key);
@@ -334,4 +345,4 @@ test("with no pane in the Mac's window, the page opens in Cake's configured Chro
   expect(opened?.text).toContain(SITE);
   expect(chrome?.targets.size).toBe(1);
   expect(pane.commands).toEqual([]);
-}, 30_000);
+});

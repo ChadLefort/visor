@@ -132,14 +132,13 @@ const bitwardenFolders = ({ home, platform, bitwardenData, configHome }: RuleInp
   ...(bitwardenData ? [bitwardenData] : []),
 ];
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- the sandbox's later-rule-wins order
 /**
- * In order, later rules winning: the app's profile is hidden, which covers its database, the
- * vault's CLI data, device credentials and control socket. Chats open again. Memory and scripts
- * open only to read: every chat without a project takes its memory as its own notes, and scripts
- * run outside the sandbox with their secrets, so a conversation that could write either could
- * steer or read anything through it. Scripts' secrets stay hidden. Pi's directory is read-only too,
- * since the app loads the packages its settings name, and its sign-ins stay hidden.
+ * Later rules win where paths overlap. Hiding the app's profile covers its database, the vault's CLI
+ * data, device credentials and control socket. Memory and scripts open only to read: every chat
+ * without a project takes its memory as its own notes, and scripts run outside the sandbox with
+ * their secrets, so a conversation that could write either could steer or read anything through it.
+ * Pi's directory is read-only too, since the app loads the packages its settings name.
  */
 export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
   const {
