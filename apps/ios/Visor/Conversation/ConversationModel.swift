@@ -15,8 +15,6 @@ final class ConversationModel {
   private(set) var status: StreamStatus = .connecting
   private(set) var moreEarlier: Bool?
   private(set) var loadingEarlier = false
-  private(set) var earlierAnchor: String?
-  private(set) var earlierRevision = 0
   @ObservationIgnored private var earlierPages = 0
 
   private(set) var replies: LiveReplies?
@@ -26,6 +24,7 @@ final class ConversationModel {
 
   @ObservationIgnored private let transcript = ConversationTranscript()
   @ObservationIgnored private var stream: LiveStream?
+  @ObservationIgnored private var resuming: Task<Void, Never>?
   @ObservationIgnored private weak var app: AppModel?
   @ObservationIgnored private var seenCompletion: String?
 
@@ -81,6 +80,8 @@ final class ConversationModel {
   }
 
   func stop() {
+    resuming?.cancel()
+    resuming = nil
     stream?.stop()
     stream = nil
   }
@@ -93,9 +94,31 @@ final class ConversationModel {
     Task { await app.attempt(what, on: client, action) }
   }
 
+  // oxlint-disable-next-line visor/comments
+  // A refused stream stays, so a wake asks again. An ended session is the app's to renew, which a cold
+  // launch from a link meets before the dashboard has, and the chat then opens on the renewed client.
   private func refused(_ error: VisorError) {
-    stop()
-    app?.failure = error.message
+    guard error.signedOut, instance == nil, let app, let refusedOn = client else {
+      app?.failure = error.message
+
+      return
+    }
+
+    resuming?.cancel()
+    resuming = Task { [weak self] in
+      await app.sessionEnded()
+
+      guard let self, !Task.isCancelled, !app.signedOut else { return }
+
+      guard refusedOn.reopens(on: app.client) else {
+        app.failure = error.message
+
+        return
+      }
+
+      stream = nil
+      await start(app)
+    }
   }
 
   private func receive(_ outcome: ConversationTranscript.Outcome) {
@@ -164,24 +187,10 @@ final class ConversationModel {
         return
       }
 
-      let anchorCandidates =
-        items.prefix(3).compactMap { item -> String? in
-          if case .message = item { item.id } else { nil }
-        } + items.prefix(3).map(\.id)
-
       moreEarlier = page.more
 
       if let update = await transcript.showEarlier(page.messages) { apply(update) }
-
-      let existingIds = Set(items.map(\.id))
-
-      earlierAnchor = anchorCandidates.first(where: { existingIds.contains($0) })
-      earlierRevision += 1
     }
-  }
-
-  func consumeEarlierAnchor() {
-    earlierAnchor = nil
   }
 
   // Marks the finished reply read once it's on screen. A snapshot's ticket doesn't say whether it's unread,

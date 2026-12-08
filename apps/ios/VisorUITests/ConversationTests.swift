@@ -449,19 +449,6 @@ final class ConversationTests: DemoTestCase {
     }
   }
 
-  private func startChat(_ content: String) async throws -> String {
-    struct NewChat: Encodable {
-      let content: String
-      let mode = "folder"
-    }
-
-    struct Started: Decodable { let key: String }
-
-    let started: Started = try await DemoAPI.post("/api/chats", NewChat(content: content))
-
-    return started.key
-  }
-
   private func upload(_ name: String, _ data: Data) async throws -> Uploaded {
     let query = try XCTUnwrap(name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed))
 

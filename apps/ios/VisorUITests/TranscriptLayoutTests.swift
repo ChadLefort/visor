@@ -2,7 +2,7 @@ import XCTest
 
 final class TranscriptLayoutTests: DemoTestCase {
   private var chatTitle = "Rebuild the chamber board with me"
-  private var lastReply = "Round 60 of the chamber board is in."
+  private var chatEnd = "Your photo matches what I see, apart from the last row."
 
   override func setUp() async throws {
     try await super.setUp()
@@ -11,21 +11,31 @@ final class TranscriptLayoutTests: DemoTestCase {
 
     if let title = environment["VISOR_LAYOUT_CHAT"], let end = environment["VISOR_LAYOUT_END"] {
       chatTitle = title
-      lastReply = end
+      chatEnd = end
     }
   }
 
   // oxlint-disable-next-line visor/comments
-  // SelectableLine wraps a non-editable UITextView, so XCTest exposes its text in `value`.
-  private var latest: XCUIElement {
-    app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", lastReply)).firstMatch
+  // SelectableLine wraps a non-editable UITextView, so XCTest exposes its text in `value`. Earlier replies can end the
+  // same way, so the chat's end is the lowest match.
+  private var end: CGRect? {
+    app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", chatEnd)).allElementsBoundByIndex
+      .map(\.frame).filter { !$0.isEmpty }.max { $0.maxY < $1.maxY }
   }
+
+  private var composerTop: CGFloat { app.buttons["composer-field"].firstMatch.frame.minY }
 
   private var visibleArea: CGRect {
     let window = app.windows.firstMatch.frame
     let bar = app.navigationBars.firstMatch.frame
 
     return CGRect(x: window.minX, y: bar.maxY, width: window.width, height: window.maxY - bar.maxY)
+  }
+
+  private func atTheEnd() -> Bool {
+    guard let end else { return false }
+
+    return end.maxY <= composerTop && composerTop - end.maxY < 80
   }
 
   private func overlappingLines() throws -> [String] {
@@ -76,26 +86,43 @@ final class TranscriptLayoutTests: DemoTestCase {
 
     XCTAssertTrue(hittable(row, timeout: 10), "The chat list has no \(chatTitle)")
     row.tap()
-    XCTAssertTrue(latest.waitForExistence(timeout: 20), "\(chatTitle) never drew its latest reply")
+    XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 20))
     XCTAssertTrue(
-      waitUntil(timeout: 5) { self.latest.isHittable && self.visibleArea.intersects(self.latest.frame) },
-      "\(chatTitle) opened somewhere other than its latest reply")
+      waitUntil(timeout: 20) { self.atTheEnd() },
+      "\(chatTitle) opened somewhere other than just above the composer: \(String(describing: end)) composer \(composerTop)"
+    )
     XCTAssertTrue(
       app.buttons["Latest message"].waitForNonExistence(timeout: 5),
       "The chat opened at its latest reply but offers to jump to it")
     try expectNoOverlap("open")
+
+    let before = try XCTUnwrap(end)
+    // oxlint-disable-next-line visor/comments
+    // The drag starts in the left margin, where no text view can take a held finger as a selection.
+    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.4))
+
+    start.press(
+      forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 80)), withVelocity: .slow,
+      thenHoldForDuration: 0.5)
+
+    let after = try XCTUnwrap(end, "The chat's end left the screen when a drag began")
+    let moved = after.minY - before.minY
+
+    XCTAssertTrue(after.intersects(visibleArea), "The chat's end left the screen when a drag began: \(after)")
+    XCTAssertTrue((50...100).contains(moved), "An 80 pt drag moved the chat's end by \(moved) pt")
+    try expectNoOverlap("nudge")
 
     for step in 1...4 {
       app.swipeDown(velocity: .fast)
       try expectNoOverlap("up-\(step)")
     }
 
-    for step in 1...12 where !latest.isHittable {
+    for step in 1...12 where !atTheEnd() {
       app.swipeUp(velocity: .fast)
       try expectNoOverlap("down-\(step)")
     }
 
-    XCTAssertTrue(hittable(latest, timeout: 5), "Scrolling back down never reached the latest reply")
+    XCTAssertTrue(waitUntil(timeout: 5) { self.atTheEnd() }, "Scrolling back down never reached the chat's end")
     XCTAssertTrue(
       app.buttons["Latest message"].waitForNonExistence(timeout: 5),
       "At the latest reply the chat still offers to jump to it")

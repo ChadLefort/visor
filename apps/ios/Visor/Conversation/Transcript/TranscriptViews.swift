@@ -47,7 +47,7 @@ struct TimelineRow: View {
         }
       case .assistant:
         if let thinking = message.thinking {
-          ThinkingTrace(text: thinking)
+          ThinkingTrace(id: message.id, text: thinking)
         } else if let reply = model.replies?.stored[message.id], !message.text.isEmpty {
           TypingReply(typing: model.typing(reply), text: message.text, images: message.images ?? [], ended: true)
             .environment(\.replyComment, comment).environment(\.replyListen, listen(message))
@@ -212,20 +212,19 @@ extension AssistantMessage where Avatar == StillMascot {
 }
 
 struct StandaloneTool: View {
+  @Environment(TranscriptRowState.self) private var rows
   let call: ToolCall
   var onAsk: ((String) -> Void)?
-  @State private var shown = false
 
   var body: some View {
     if let result = call.result, let note = VoiceNote(ToolPresentation.readable(result.text)) {
       VoiceNoteView(note: note).underAssistant()
     } else if (call.result?.images ?? []).isEmpty {
       ToolCallRow(call: call)
-        .onTapGesture { shown = true }
+        .onTapGesture { rows.show(call, onAsk: onAsk) }
         .background(Palette.panel, in: .rect(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle))
         .underAssistant()
-        .sheet(isPresented: $shown) { ToolSheet(call: call, onAsk: onAsk) }
     } else {
       VStack(alignment: .leading, spacing: 4) {
         if let images = call.result?.images, !images.isEmpty {
@@ -271,15 +270,18 @@ struct NoteMessage: View {
 }
 
 struct ToolBatchView: View {
+  @Environment(TranscriptRowState.self) private var rows
   let calls: [ToolCall]
   var onAsk: ((String) -> Void)?
-  @State private var expanded = false
-  @State private var shown: ToolCall?
+
+  private var key: String { "batch:\(calls.first?.id ?? "")" }
 
   var body: some View {
+    let expanded = rows.isOpen(key)
+
     VStack(alignment: .leading, spacing: 0) {
       Button {
-        withAnimation(.snappy) { expanded.toggle() }
+        withAnimation(.snappy) { rows.toggle(key) }
       } label: {
         HStack(spacing: 10) {
           if calls.contains(where: \.running) {
@@ -310,14 +312,13 @@ struct ToolBatchView: View {
       if expanded {
         ForEach(calls) { call in
           Divider().overlay(Palette.borderSubtle)
-          ToolCallRow(call: call).onTapGesture { shown = call }
+          ToolCallRow(call: call).onTapGesture { rows.show(call, onAsk: onAsk) }
         }
       }
     }
     .background(expanded ? Palette.panel : .clear, in: .rect(cornerRadius: 14))
     .overlay { if expanded { RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle) } }
     .underAssistant()
-    .sheet(item: $shown) { call in ToolSheet(call: call, onAsk: onAsk) }
   }
 }
 
@@ -561,29 +562,6 @@ struct ShellMessage: View {
   }
 }
 
-struct TranscriptGhost: View {
-  var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      ForEach(0..<2, id: \.self) { turn in
-        HStack {
-          Spacer(minLength: 40)
-          Text(GhostSamples.line(turn + 1))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Palette.panelLight, in: .rect(cornerRadius: 18))
-        }
-        .ghost(turn * 2, label: turn == 0 ? "Loading the conversation" : nil)
-
-        HStack(alignment: .top, spacing: 12) {
-          Circle().fill(Palette.border).frame(width: 26, height: 26)
-          Text(GhostSamples.line(turn) + ". " + GhostSamples.line(turn + 3) + ". " + GhostSamples.line(turn + 5))
-        }
-        .ghost(turn * 2 + 1)
-      }
-    }
-  }
-}
-
 struct PendingText: View {
   let text: String
 
@@ -630,14 +608,16 @@ struct WorkingLabel: LabelStyle {
 }
 
 struct InstructionsRow: View {
+  @Environment(TranscriptRowState.self) private var rows
   let message: Message
   let stage: String?
-  @State private var open = false
 
   var body: some View {
+    let open = rows.isOpen(message.id)
+
     VStack(alignment: .leading, spacing: 10) {
       Button {
-        withAnimation(.snappy) { open.toggle() }
+        withAnimation(.snappy) { rows.toggle(message.id) }
       } label: {
         HStack(spacing: 8) {
           Image(systemName: "list.bullet.rectangle").foregroundStyle(Palette.dim)

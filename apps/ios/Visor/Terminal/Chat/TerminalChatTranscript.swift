@@ -99,12 +99,14 @@ struct TerminalChatTranscript: View {
       }
     }
     .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
+    .keepsTranscriptRows()
   }
 
   @ViewBuilder
   private var content: some View {
     if model.connecting {
       TranscriptGhost()
+        .containerRelativeFrame(.vertical) { height, _ in max(0, height - 43) }
     } else if let error = model.error, model.snapshot == nil {
       ContentUnavailableView {
         Label("Chat view unavailable", systemImage: "exclamationmark.triangle")
@@ -239,7 +241,7 @@ private struct TerminalChatRow: View, Equatable {
         }
       case .assistant:
         if let thinking = message.thinking {
-          ThinkingTrace(text: thinking)
+          ThinkingTrace(id: item.id, text: thinking)
         } else if !message.text.isEmpty || !(message.images ?? []).isEmpty {
           AssistantMessage(
             text: message.text, images: message.images ?? [], assistantName: assistantName, showsName: false

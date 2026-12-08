@@ -198,7 +198,7 @@ final class AppModel {
     githubInstalled = nil
     live.follow(
       client, surfaces: viewing == nil, arrived: { [weak self] in self?.dashboardArrived($0) },
-      signedOut: { [weak self] in await self?.streamSignedOut() })
+      signedOut: { [weak self] in await self?.sessionEnded() })
     homeSources.attach(client)
     catalog.attach(client)
     loading?.cancel()
@@ -236,7 +236,7 @@ final class AppModel {
 
   // A session that ended goes the way any other request finding it gone would, once the startup
   // loads, which may be signing in again already, are done.
-  private func streamSignedOut() async {
+  func sessionEnded() async {
     await loading?.value
     await loadSession()
   }

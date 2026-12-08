@@ -26,6 +26,7 @@ extension Snapshots {
         ForEach(model.items) { item in TimelineRow(item: item) }
       }
       .padding(16)
+      .keepsTranscriptRows()
       .environment(model)
       .environment(app),
       named: "transcript", screen: false)

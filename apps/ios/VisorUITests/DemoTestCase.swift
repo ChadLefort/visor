@@ -95,6 +95,19 @@ extension XCTestCase {
     waitUntil(element, "isHittable == true", timeout: timeout)
   }
 
+  func startChat(_ content: String) async throws -> String {
+    struct NewChat: Encodable {
+      let content: String
+      let mode = "folder"
+    }
+
+    struct Started: Decodable { let key: String }
+
+    let started: Started = try await DemoAPI.post("/api/chats", NewChat(content: content))
+
+    return started.key
+  }
+
   func sendFromElsewhere(_ content: String, to key: String) async throws {
     var request = URLRequest(url: try XCTUnwrap(URL(string: "\(Demo.server)/api/tickets/\(key)/messages")))
 

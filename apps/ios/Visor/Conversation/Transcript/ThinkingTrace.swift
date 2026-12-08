@@ -2,12 +2,14 @@ import SwiftUI
 import VisorKit
 
 struct ThinkingTrace: View {
+  @Environment(TranscriptRowState.self) private var rows
+  let id: String
   let text: String
   var streaming = false
-  @State private var open = false
 
   var body: some View {
     let folds = !streaming && ThinkingFold.folds(text)
+    let open = rows.isOpen(id)
 
     VStack(alignment: .leading, spacing: 4) {
       Text(text)
@@ -19,7 +21,7 @@ struct ThinkingTrace: View {
 
       if folds {
         Button(open ? "Show less" : "Show all thinking") {
-          withAnimation(.snappy) { open.toggle() }
+          withAnimation(.snappy) { rows.toggle(id) }
         }
         .font(.caption)
         .foregroundStyle(Palette.muted)

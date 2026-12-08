@@ -168,73 +168,79 @@ struct SubagentSheet: View {
 
   var body: some View {
     NavigationStack {
-      ScrollViewReader { proxy in
-        ScrollView {
-          LazyVStack(alignment: .leading, spacing: 16) {
+      Group {
+        if loading && transcript == nil {
+          VStack(alignment: .leading, spacing: 16) {
             assignmentCard
-
-            if let loadError {
-              errorCard(loadError) { refreshNonce += 1 }
-            }
-
-            if loading && transcript == nil {
-              HStack(spacing: 8) {
-                ProgressView().controlSize(.small).tint(Palette.named(current.tone))
-                Text("Loading conversation…").font(.footnote).foregroundStyle(Palette.muted)
-              }
-              .padding(.vertical, 8)
-            } else if items.isEmpty && (transcript?.partial.isEmpty ?? true) {
-              if let summary = current.summary {
-                AssistantMessage(text: summary, assistantName: current.name) {
-                  SubagentBadge(agent: current, side: 26)
-                }
-              } else if current.running {
-                Label("Working", systemImage: "circle.fill")
-                  .labelStyle(WorkingLabel())
-                  .foregroundStyle(Palette.muted)
-              }
-            } else {
-              ForEach(items) { item in
-                TimelineRow(item: item).id(item.id)
-              }
-
-              if let partial = transcript?.partial, !partial.isEmpty {
-                AssistantMessage(text: partial, assistantName: current.name) {
-                  SubagentBadge(agent: current, side: 26)
-                }
-              } else if current.running, transcript?.tools.isEmpty ?? true {
-                Label("Working", systemImage: "circle.fill")
-                  .labelStyle(WorkingLabel())
-                  .foregroundStyle(Palette.muted)
-              }
-            }
-
-            Text("\(current.name) reports to the conversation, not to you.")
-              .font(.footnote)
-              .foregroundStyle(Palette.dim)
-              .frame(maxWidth: .infinity)
-              .padding(.top, 4)
-
-            Color.clear.frame(height: 1).id(bottomAnchor)
+            TranscriptGhost()
           }
           .padding(.horizontal, 16)
           .padding(.vertical, 12)
-        }
-        .defaultScrollAnchor(.bottom, for: .initialOffset)
-        .defaultScrollAnchor(atLatest ? .bottom : .top, for: .sizeChanges)
-        .scrollDismissesKeyboard(.immediately)
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-          geometry.contentSize.height <= geometry.visibleRect.height + 24
-            || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
-        } action: { _, near in
-          atLatest = near
-        }
-        .onChange(of: tailKey) { _, _ in
-          guard atLatest else { return }
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        } else {
+          ScrollViewReader { proxy in
+            ScrollView {
+              LazyVStack(alignment: .leading, spacing: 16) {
+                assignmentCard
 
-          Task { @MainActor in
-            await Task.yield()
-            proxy.scrollTo(bottomAnchor, anchor: .bottom)
+                if let loadError {
+                  errorCard(loadError) { refreshNonce += 1 }
+                }
+
+                if items.isEmpty && (transcript?.partial.isEmpty ?? true) {
+                  if let summary = current.summary {
+                    AssistantMessage(text: summary, assistantName: current.name) {
+                      SubagentBadge(agent: current, side: 26)
+                    }
+                  } else if current.running {
+                    Label("Working", systemImage: "circle.fill")
+                      .labelStyle(WorkingLabel())
+                      .foregroundStyle(Palette.muted)
+                  }
+                } else {
+                  ForEach(items) { item in
+                    TimelineRow(item: item).id(item.id)
+                  }
+
+                  if let partial = transcript?.partial, !partial.isEmpty {
+                    AssistantMessage(text: partial, assistantName: current.name) {
+                      SubagentBadge(agent: current, side: 26)
+                    }
+                  } else if current.running, transcript?.tools.isEmpty ?? true {
+                    Label("Working", systemImage: "circle.fill")
+                      .labelStyle(WorkingLabel())
+                      .foregroundStyle(Palette.muted)
+                  }
+                }
+
+                Text("\(current.name) reports to the conversation, not to you.")
+                  .font(.footnote)
+                  .foregroundStyle(Palette.dim)
+                  .frame(maxWidth: .infinity)
+                  .padding(.top, 4)
+
+                Color.clear.frame(height: 1).id(bottomAnchor)
+              }
+              .padding(.horizontal, 16)
+              .padding(.vertical, 12)
+            }
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(atLatest ? .bottom : .top, for: .sizeChanges)
+            .scrollDismissesKeyboard(.immediately)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+              geometry.contentSize.height <= geometry.visibleRect.height + 24
+                || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
+            } action: { _, near in
+              atLatest = near
+            }
+            .onChange(of: tailKey) { _, _ in
+              guard atLatest else { return }
+
+              Task { @MainActor in
+                await Task.yield()
+                proxy.scrollTo(bottomAnchor, anchor: .bottom)
+              }
+            }
           }
         }
       }
@@ -265,6 +271,7 @@ struct SubagentSheet: View {
     .environment(\.mediaClient, .resolved(model.client))
     .task(id: pollKey) { await pollTranscript() }
     .presentsArtifacts()
+    .keepsTranscriptRows()
     .presentationDetents([.large])
   }
 
