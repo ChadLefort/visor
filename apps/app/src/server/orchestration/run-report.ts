@@ -19,7 +19,7 @@ import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import type { RunWatchInput } from './split';
 
-export type RunRead = { ticket: TicketState; messages: Message[] };
+export type RunRead = { ticket: TicketState; messages: Message[]; busy: boolean };
 
 type RunReportDependencies = {
   readRun: (key: string) => Promise<RunRead | null>;
@@ -62,7 +62,7 @@ const WAITING: Partial<Record<TicketState['status'], LinkedWaiting>> = {
 };
 
 const stateOf = (
-  { ticket, messages }: RunRead,
+  { ticket, messages, busy }: RunRead,
   question: string | undefined,
 ): Pick<RunLook, 'state' | 'waiting'> => {
   if (ticket.failure) return { state: 'waiting', waiting: 'failure' };
@@ -75,7 +75,7 @@ const stateOf = (
 
   if (ticket.status === 'stopped') return { state: 'stopped' };
 
-  if (ticket.status === 'running') return { state: 'working' };
+  if (ticket.status === 'running' || busy) return { state: 'working' };
 
   // Staged work hands back once its last stage is reported; a quiet one waits on the owner. A chat
   // hands back when its turn ends without a question.

@@ -215,7 +215,12 @@ export const captureGitFixtures = async () => {
 
     const all = { scope: 'all', lanes: 2, remotes: true, others: 'dim' } as const;
     const graph = await git.graph(target, all);
-    const found = graph.rows[2];
+
+    const found = graph.rows.find(
+      ({ subject }) => subject === 'TEST-431: Greet test subjects by name',
+    );
+
+    if (!found) throw new Error('The demo repository has no commit greeting test subjects.');
 
     const graphs = {
       search: await git.graph(target, { ...all, query: found.short }),

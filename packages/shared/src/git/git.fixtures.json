@@ -92,6 +92,40 @@
   "graph": {
     "rows": [
       {
+        "id": "976e30fb885b7b1b98948ad1c612814d1188cda4",
+        "short": "976e30f",
+        "parents": [
+          "64fc19908182b6ae696affffef42e67b3cab62a9"
+        ],
+        "author": {
+          "name": "Doug Rattmann",
+          "email": "doug.rattmann@aperture.example",
+          "avatar": "/api/git/avatar/u5002",
+          "tone": "teal"
+        },
+        "date": "2026-11-23T10:20:00Z",
+        "subject": "TEST-433: Say hi on the sign-in page",
+        "pills": [
+          {
+            "kind": "branch",
+            "name": "TEST-433-fix-sign-in-copy"
+          }
+        ],
+        "lane": 0,
+        "color": "blue",
+        "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          }
+        ],
+        "hidden": 0,
+        "own": false,
+        "dim": false
+      },
+      {
         "id": "ef177b3d60ff5f194f743d7f13d859ff480cb5e4",
         "short": "ef177b3",
         "parents": [
@@ -111,9 +145,21 @@
             "name": "TEST-433-sign-in-copy"
           }
         ],
-        "lane": 0,
-        "color": "blue",
+        "lane": 1,
+        "color": "green",
         "segments": [
+          {
+            "from": 0,
+            "to": 0,
+            "half": "top",
+            "color": "blue"
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "half": "bottom",
+            "color": "blue"
+          },
           {
             "from": 0,
             "to": 0,
@@ -146,7 +192,7 @@
           }
         ],
         "lane": 1,
-        "color": "green",
+        "color": "orange",
         "segments": [
           {
             "from": 0,
@@ -158,7 +204,7 @@
             "from": 1,
             "to": 1,
             "half": "bottom",
-            "color": "green"
+            "color": "orange"
           },
           {
             "from": 0,
@@ -197,7 +243,7 @@
           }
         ],
         "lane": 1,
-        "color": "orange",
+        "color": "purple",
         "segments": [
           {
             "from": 0,
@@ -209,13 +255,13 @@
             "from": 1,
             "to": 1,
             "half": "top",
-            "color": "green"
+            "color": "orange"
           },
           {
             "from": 1,
             "to": 1,
             "half": "bottom",
-            "color": "green"
+            "color": "orange"
           },
           {
             "from": 0,
@@ -244,7 +290,7 @@
         "subject": "TEST-431: Add the banner styles",
         "pills": [],
         "lane": 1,
-        "color": "green",
+        "color": "orange",
         "segments": [
           {
             "from": 0,
@@ -256,7 +302,7 @@
             "from": 1,
             "to": 1,
             "half": "top",
-            "color": "green"
+            "color": "orange"
           },
           {
             "from": 1,
@@ -319,7 +365,7 @@
             "from": 0,
             "to": 1,
             "half": "bottom",
-            "color": "purple"
+            "color": "teal"
           }
         ],
         "hidden": 0,
@@ -351,7 +397,7 @@
           }
         ],
         "lane": 1,
-        "color": "purple",
+        "color": "teal",
         "segments": [
           {
             "from": 0,
@@ -363,13 +409,13 @@
             "from": 1,
             "to": 1,
             "half": "top",
-            "color": "purple"
+            "color": "teal"
           },
           {
             "from": 1,
             "to": 1,
             "half": "bottom",
-            "color": "purple"
+            "color": "teal"
           },
           {
             "from": 0,
@@ -398,7 +444,7 @@
         "subject": "TEST-412: Cache saved carts for five minutes",
         "pills": [],
         "lane": 1,
-        "color": "purple",
+        "color": "teal",
         "segments": [
           {
             "from": 0,
@@ -410,13 +456,13 @@
             "from": 1,
             "to": 1,
             "half": "top",
-            "color": "purple"
+            "color": "teal"
           },
           {
             "from": 1,
             "to": 1,
             "half": "bottom",
-            "color": "purple"
+            "color": "teal"
           },
           {
             "from": 0,
@@ -457,7 +503,7 @@
             "from": 1,
             "to": 1,
             "half": "top",
-            "color": "purple"
+            "color": "teal"
           },
           {
             "from": 0,
@@ -469,7 +515,7 @@
             "from": 1,
             "to": 0,
             "half": "bottom",
-            "color": "purple"
+            "color": "teal"
           }
         ],
         "hidden": 0,
@@ -536,7 +582,7 @@
           }
         ],
         "lane": 1,
-        "color": "teal",
+        "color": "yellow",
         "segments": [
           {
             "from": 0,
@@ -548,7 +594,7 @@
             "from": 1,
             "to": 1,
             "half": "bottom",
-            "color": "teal"
+            "color": "yellow"
           },
           {
             "from": 0,
@@ -577,7 +623,7 @@
         "subject": "TEST-440: Turrets say sorry before they fire",
         "pills": [],
         "lane": 1,
-        "color": "teal",
+        "color": "yellow",
         "segments": [
           {
             "from": 0,
@@ -589,7 +635,7 @@
             "from": 1,
             "to": 1,
             "half": "top",
-            "color": "teal"
+            "color": "yellow"
           },
           {
             "from": 1,
@@ -756,6 +802,40 @@
     "search": {
       "rows": [
         {
+          "id": "976e30fb885b7b1b98948ad1c612814d1188cda4",
+          "short": "976e30f",
+          "parents": [
+            "64fc19908182b6ae696affffef42e67b3cab62a9"
+          ],
+          "author": {
+            "name": "Doug Rattmann",
+            "email": "doug.rattmann@aperture.example",
+            "avatar": "/api/git/avatar/u5002",
+            "tone": "teal"
+          },
+          "date": "2026-11-23T10:20:00Z",
+          "subject": "TEST-433: Say hi on the sign-in page",
+          "pills": [
+            {
+              "kind": "branch",
+              "name": "TEST-433-fix-sign-in-copy"
+            }
+          ],
+          "lane": 0,
+          "color": "blue",
+          "segments": [
+            {
+              "from": 0,
+              "to": 0,
+              "half": "bottom",
+              "color": "blue"
+            }
+          ],
+          "hidden": 0,
+          "own": false,
+          "dim": false
+        },
+        {
           "id": "ef177b3d60ff5f194f743d7f13d859ff480cb5e4",
           "short": "ef177b3",
           "parents": [
@@ -775,9 +855,21 @@
               "name": "TEST-433-sign-in-copy"
             }
           ],
-          "lane": 0,
-          "color": "blue",
+          "lane": 1,
+          "color": "green",
           "segments": [
+            {
+              "from": 0,
+              "to": 0,
+              "half": "top",
+              "color": "blue"
+            },
+            {
+              "from": 1,
+              "to": 0,
+              "half": "bottom",
+              "color": "blue"
+            },
             {
               "from": 0,
               "to": 0,
@@ -810,7 +902,7 @@
             }
           ],
           "lane": 1,
-          "color": "green",
+          "color": "orange",
           "segments": [
             {
               "from": 0,
@@ -822,7 +914,7 @@
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "green"
+              "color": "orange"
             },
             {
               "from": 0,
@@ -861,7 +953,7 @@
             }
           ],
           "lane": 1,
-          "color": "orange",
+          "color": "purple",
           "segments": [
             {
               "from": 0,
@@ -873,13 +965,13 @@
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "green"
+              "color": "orange"
             },
             {
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "green"
+              "color": "orange"
             },
             {
               "from": 0,
@@ -908,7 +1000,7 @@
           "subject": "TEST-431: Add the banner styles",
           "pills": [],
           "lane": 1,
-          "color": "green",
+          "color": "orange",
           "segments": [
             {
               "from": 0,
@@ -920,7 +1012,7 @@
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "green"
+              "color": "orange"
             },
             {
               "from": 1,
@@ -983,7 +1075,7 @@
               "from": 0,
               "to": 1,
               "half": "bottom",
-              "color": "purple"
+              "color": "teal"
             }
           ],
           "hidden": 0,
@@ -1015,7 +1107,7 @@
             }
           ],
           "lane": 1,
-          "color": "purple",
+          "color": "teal",
           "segments": [
             {
               "from": 0,
@@ -1027,13 +1119,13 @@
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 0,
@@ -1062,7 +1154,7 @@
           "subject": "TEST-412: Cache saved carts for five minutes",
           "pills": [],
           "lane": 1,
-          "color": "purple",
+          "color": "teal",
           "segments": [
             {
               "from": 0,
@@ -1074,13 +1166,13 @@
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 0,
@@ -1121,7 +1213,7 @@
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 0,
@@ -1133,7 +1225,7 @@
               "from": 1,
               "to": 0,
               "half": "bottom",
-              "color": "purple"
+              "color": "teal"
             }
           ],
           "hidden": 0,
@@ -1200,7 +1292,7 @@
             }
           ],
           "lane": 1,
-          "color": "teal",
+          "color": "yellow",
           "segments": [
             {
               "from": 0,
@@ -1212,7 +1304,7 @@
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "teal"
+              "color": "yellow"
             },
             {
               "from": 0,
@@ -1241,7 +1333,7 @@
           "subject": "TEST-440: Turrets say sorry before they fire",
           "pills": [],
           "lane": 1,
-          "color": "teal",
+          "color": "yellow",
           "segments": [
             {
               "from": 0,
@@ -1253,7 +1345,7 @@
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "teal"
+              "color": "yellow"
             },
             {
               "from": 1,
@@ -1415,7 +1507,7 @@
         "matches": [
           {
             "id": "81458c876d2f68388097650e47fcf4f15fa402c5",
-            "row": 2
+            "row": 3
           }
         ]
       },
@@ -1426,6 +1518,40 @@
     },
     "focus": {
       "rows": [
+        {
+          "id": "976e30fb885b7b1b98948ad1c612814d1188cda4",
+          "short": "976e30f",
+          "parents": [
+            "64fc19908182b6ae696affffef42e67b3cab62a9"
+          ],
+          "author": {
+            "name": "Doug Rattmann",
+            "email": "doug.rattmann@aperture.example",
+            "avatar": "/api/git/avatar/u5002",
+            "tone": "teal"
+          },
+          "date": "2026-11-23T10:20:00Z",
+          "subject": "TEST-433: Say hi on the sign-in page",
+          "pills": [
+            {
+              "kind": "branch",
+              "name": "TEST-433-fix-sign-in-copy"
+            }
+          ],
+          "lane": 1,
+          "color": "blue",
+          "segments": [
+            {
+              "from": 1,
+              "to": 1,
+              "half": "bottom",
+              "color": "blue"
+            }
+          ],
+          "hidden": 0,
+          "own": false,
+          "dim": true
+        },
         {
           "id": "ef177b3d60ff5f194f743d7f13d859ff480cb5e4",
           "short": "ef177b3",
@@ -1447,10 +1573,22 @@
             }
           ],
           "lane": 0,
-          "color": "blue",
+          "color": "green",
           "segments": [
             {
+              "from": 1,
+              "to": 1,
+              "half": "top",
+              "color": "blue"
+            },
+            {
               "from": 0,
+              "to": 0,
+              "half": "bottom",
+              "color": "green"
+            },
+            {
+              "from": 1,
               "to": 0,
               "half": "bottom",
               "color": "blue"
@@ -1481,25 +1619,25 @@
             }
           ],
           "lane": 1,
-          "color": "green",
+          "color": "orange",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "green"
+              "color": "orange"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -1532,31 +1670,31 @@
             }
           ],
           "lane": 1,
-          "color": "orange",
+          "color": "purple",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "green"
+              "color": "orange"
             },
             {
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "green"
+              "color": "orange"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 2,
@@ -1579,31 +1717,31 @@
           "subject": "TEST-431: Add the banner styles",
           "pills": [],
           "lane": 1,
-          "color": "green",
+          "color": "orange",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "green"
+              "color": "orange"
             },
             {
               "from": 1,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -1636,25 +1774,25 @@
             }
           ],
           "lane": 0,
-          "color": "blue",
+          "color": "green",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 0,
               "to": 1,
               "half": "bottom",
-              "color": "purple"
+              "color": "teal"
             }
           ],
           "hidden": 0,
@@ -1686,31 +1824,31 @@
             }
           ],
           "lane": 1,
-          "color": "purple",
+          "color": "teal",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -1733,31 +1871,31 @@
           "subject": "TEST-412: Cache saved carts for five minutes",
           "pills": [],
           "lane": 1,
-          "color": "purple",
+          "color": "teal",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -1780,31 +1918,31 @@
           "subject": "TEST-426: Dim the lights in the observation room",
           "pills": [],
           "lane": 0,
-          "color": "blue",
+          "color": "green",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "purple"
+              "color": "teal"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 1,
               "to": 0,
               "half": "bottom",
-              "color": "purple"
+              "color": "teal"
             }
           ],
           "hidden": 0,
@@ -1827,19 +1965,19 @@
           "subject": "TEST-428: Keep the companion cube in chamber 09 after a reset",
           "pills": [],
           "lane": 0,
-          "color": "blue",
+          "color": "green",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -1871,25 +2009,25 @@
             }
           ],
           "lane": 1,
-          "color": "teal",
+          "color": "yellow",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 1,
               "to": 1,
               "half": "bottom",
-              "color": "teal"
+              "color": "yellow"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -1912,31 +2050,31 @@
           "subject": "TEST-440: Turrets say sorry before they fire",
           "pills": [],
           "lane": 1,
-          "color": "teal",
+          "color": "yellow",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 1,
               "to": 1,
               "half": "top",
-              "color": "teal"
+              "color": "yellow"
             },
             {
               "from": 1,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -1964,19 +2102,19 @@
             }
           ],
           "lane": 0,
-          "color": "blue",
+          "color": "green",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -1999,19 +2137,19 @@
           "subject": "TEST-422: List the cake once on the rewards page",
           "pills": [],
           "lane": 0,
-          "color": "blue",
+          "color": "green",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -2034,19 +2172,19 @@
           "subject": "TEST-419: Clean chamber 07 between test subjects",
           "pills": [],
           "lane": 0,
-          "color": "blue",
+          "color": "green",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             },
             {
               "from": 0,
               "to": 0,
               "half": "bottom",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -2067,13 +2205,13 @@
           "subject": "Add the chamber board",
           "pills": [],
           "lane": 0,
-          "color": "blue",
+          "color": "green",
           "segments": [
             {
               "from": 0,
               "to": 0,
               "half": "top",
-              "color": "blue"
+              "color": "green"
             }
           ],
           "hidden": 0,
@@ -2335,16 +2473,16 @@
   "authors": {
     "authors": [
       {
-        "name": "Chell Johnson",
-        "email": "chell.johnson@aperture.example",
-        "avatar": "/api/git/avatar/u5001",
-        "tone": "orange"
-      },
-      {
         "name": "Doug Rattmann",
         "email": "doug.rattmann@aperture.example",
         "avatar": "/api/git/avatar/u5002",
         "tone": "teal"
+      },
+      {
+        "name": "Chell Johnson",
+        "email": "chell.johnson@aperture.example",
+        "avatar": "/api/git/avatar/u5001",
+        "tone": "orange"
       },
       {
         "name": "Cave Johnson",
@@ -2412,6 +2550,12 @@
   },
   "refs": {
     "refs": [
+      {
+        "kind": "branch",
+        "name": "TEST-433-fix-sign-in-copy",
+        "target": "976e30fb885b7b1b98948ad1c612814d1188cda4",
+        "date": "2026-11-23T10:20:00.000Z"
+      },
       {
         "kind": "branch",
         "name": "TEST-431-add-greeting-banner",

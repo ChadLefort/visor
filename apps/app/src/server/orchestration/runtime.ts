@@ -10,7 +10,7 @@ import { createProjectActions, projectDirectories } from '~/server/chats/project
 import { idleChatWait } from '~/server/chats/read-turn';
 import { checkoutOf, repositoryIdentity } from '~/server/chats/repository-identity';
 import type { StartChat } from '~/server/chats/start-chat-tool';
-import { readTicketState } from '~/server/conversations/tickets';
+import { readIdle, readTicketState } from '~/server/conversations/tickets';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
 import type { LinkService } from '~/server/link/service';
 import type { ApplicationModelState } from '~/server/models/application-models';
@@ -83,6 +83,7 @@ const runReader =
         messages: (await readTranscript(tx, conversation.id)).messages.filter(
           (message) => !message.shell,
         ),
+        busy: !(await readIdle(tx, conversation.id)).primary,
       }),
       context,
     );

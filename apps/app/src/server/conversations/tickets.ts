@@ -64,7 +64,7 @@ const publicTicket = (stored: StoredItem, id: ConversationId): TicketState | und
   return { ...ticket, ...(pulls.length ? { pullRequests: pulls } : {}) };
 };
 
-const readIdle = async (tx: Tx, id: ConversationId) => {
+export const readIdle = async (tx: Tx, id: ConversationId) => {
   // oxlint-disable-next-line visor/comments
   // Pi Durable's `tx.doc` creates missing docs on read; opening `AgentsDoc` before short-circuiting
   // initializes it during `admit` instead of committing on the first idle dashboard read.

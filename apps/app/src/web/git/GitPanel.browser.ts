@@ -108,8 +108,8 @@ test('j and k move through the history, and Enter opens a commit in its tab', as
   await page.keyboard.press('Enter');
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
-    .toMatch(/^\/git\/commit\/6663ff8/);
-  await expect(page.getByRole('region', { name: /^Commit 6663ff8/ })).toBeVisible();
+    .toMatch(/^\/git\/commit\/ef177b3/);
+  await expect(page.getByRole('region', { name: /^Commit ef177b3/ })).toBeVisible();
 });
 
 test("the tree's row menu stages a file, and a directory's menu its whole directory", async ({
