@@ -1,0 +1,311 @@
+{
+  "contractVersion": 2,
+  "sha": "0c9e8fc7253ad31fb2113ed75e00d0456e250e39",
+  "dirty": true,
+  "sourceFingerprint": "22b8f95d42d57098622c3523b9587cce020960be071978eb7b37c0f3be9cdb8e",
+  "date": "2026-12-08T18:33:05.392Z",
+  "machine": {
+    "host": "local",
+    "platform": "iphoneos",
+    "arch": "arm64",
+    "cpu": "Apple M3 Pro",
+    "cores": 12,
+    "memoryGB": 18,
+    "os": "iOS on iPhone 00008150-000204403C78401C",
+    "bun": "1.4.6",
+    "load": 4.12109375
+  },
+  "durationMs": 1428020,
+  "runs": 1,
+  "metrics": [
+    {
+      "name": "ios: cold launch",
+      "kind": "ios timing",
+      "value": 695.1677500000001,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: launch to content",
+      "kind": "ios timing",
+      "value": 2624.7836330000005,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: open long chat",
+      "kind": "ios timing",
+      "value": 2163.958598,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: open long chat hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: scroll cpu",
+      "kind": "ios cpu",
+      "value": 4414.864256000001,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: scroll instructions",
+      "kind": "ios instructions",
+      "value": 11476225529,
+      "unit": "count"
+    },
+    {
+      "name": "ios: scroll hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: scroll while replying cpu",
+      "kind": "ios cpu",
+      "value": 7141.336294000001,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: scroll while replying instructions",
+      "kind": "ios instructions",
+      "value": 51183471987,
+      "unit": "count"
+    },
+    {
+      "name": "ios: scroll while replying hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: streaming cpu",
+      "kind": "ios cpu",
+      "value": 3044.107812,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: streaming instructions",
+      "kind": "ios instructions",
+      "value": 11058441342,
+      "unit": "count"
+    },
+    {
+      "name": "ios: streaming hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: memory after browsing",
+      "kind": "ios memory",
+      "value": 92522480,
+      "unit": "B"
+    },
+    {
+      "name": "ios: peak memory while browsing",
+      "kind": "ios memory",
+      "value": 123963376,
+      "unit": "B"
+    },
+    {
+      "name": "ios: open heavy chat",
+      "kind": "ios timing",
+      "value": 2229.108992,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: scroll heavy chat cpu",
+      "kind": "ios cpu",
+      "value": 4123.584184,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: scroll heavy chat instructions",
+      "kind": "ios instructions",
+      "value": 11269912948,
+      "unit": "count"
+    },
+    {
+      "name": "ios: heavy chat live pass cpu",
+      "kind": "ios cpu",
+      "value": 3343.1800160000003,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: heavy chat live pass instructions",
+      "kind": "ios instructions",
+      "value": 11707957751,
+      "unit": "count"
+    },
+    {
+      "name": "ios: memory after a heavy chat live pass",
+      "kind": "ios memory",
+      "value": 106580024,
+      "unit": "B"
+    },
+    {
+      "name": "ios: peak memory in a heavy chat live pass",
+      "kind": "ios memory",
+      "value": 149882960,
+      "unit": "B"
+    },
+    {
+      "name": "ios: open heavy chat hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: scroll heavy chat hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: heavy chat live pass hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: open study chat",
+      "kind": "ios timing",
+      "value": 2165.374984,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: scroll study chat cpu",
+      "kind": "ios cpu",
+      "value": 3707.20237,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: scroll study chat instructions",
+      "kind": "ios instructions",
+      "value": 8207226194,
+      "unit": "count"
+    },
+    {
+      "name": "ios: study chat live pass cpu",
+      "kind": "ios cpu",
+      "value": 3272.796341,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: study chat live pass instructions",
+      "kind": "ios instructions",
+      "value": 12326120718,
+      "unit": "count"
+    },
+    {
+      "name": "ios: memory after a study chat live pass",
+      "kind": "ios memory",
+      "value": 109234208,
+      "unit": "B"
+    },
+    {
+      "name": "ios: peak memory in a study chat live pass",
+      "kind": "ios memory",
+      "value": 151947320,
+      "unit": "B"
+    },
+    {
+      "name": "ios: open study chat hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: scroll study chat hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: study chat live pass hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: open ticket chat",
+      "kind": "ios timing",
+      "value": 2089.6219490000003,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: scroll ticket chat cpu",
+      "kind": "ios cpu",
+      "value": 3425.995014,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: scroll ticket chat instructions",
+      "kind": "ios instructions",
+      "value": 8833839157,
+      "unit": "count"
+    },
+    {
+      "name": "ios: ticket chat live pass cpu",
+      "kind": "ios cpu",
+      "value": 3288.583924,
+      "unit": "ms"
+    },
+    {
+      "name": "ios: ticket chat live pass instructions",
+      "kind": "ios instructions",
+      "value": 11722749707,
+      "unit": "count"
+    },
+    {
+      "name": "ios: memory after a ticket chat live pass",
+      "kind": "ios memory",
+      "value": 105465888,
+      "unit": "B"
+    },
+    {
+      "name": "ios: peak memory in a ticket chat live pass",
+      "kind": "ios memory",
+      "value": 147343392,
+      "unit": "B"
+    },
+    {
+      "name": "ios: open ticket chat hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: scroll ticket chat hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: ticket chat live pass hitch ratio",
+      "kind": "ios hitch",
+      "value": 0,
+      "unit": "ms/s",
+      "optional": true
+    },
+    {
+      "name": "ios: app size",
+      "kind": "ios size",
+      "value": 99289488,
+      "unit": "B"
+    }
+  ]
+}
