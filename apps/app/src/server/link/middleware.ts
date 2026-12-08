@@ -1,4 +1,4 @@
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { readBodyBytes } from '~/lib/http/response.server';
@@ -17,7 +17,7 @@ export type LinkedEnv = PublicEnv & { Variables: { caller: LinkCaller } };
  * with the member they came from. Every failure answers alike.
  */
 export const linked = (link: Pick<LinkService, 'claimed' | 'verified'>, limit?: number) =>
-  createMiddleware<LinkedEnv>(async (c, next) => {
+  defineMiddleware<LinkedEnv>(async (c, next) => {
     const { method, headers, signal } = c.req.raw;
     const url = new URL(c.req.url);
 

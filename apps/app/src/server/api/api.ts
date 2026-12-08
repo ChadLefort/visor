@@ -8,7 +8,7 @@ import { isApiPath } from '@visor/shared/navigation/web-shell';
 import { isLoopbackAddress } from '@visor/shared/network';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 import { apiHeaders, failure, requestLog } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
@@ -160,7 +160,7 @@ const clientAddress = (request: Request, address: string) =>
   (isLoopbackAddress(address) && sharingClient(request.headers)) || address;
 
 const gate = (reject: (request: Request, origin: string) => Response | undefined, config: Config) =>
-  createMiddleware(async (c, next) => {
+  defineMiddleware(async (c, next) => {
     const rejected = reject(c.req.raw, config.origin);
 
     if (rejected) return rejected;
@@ -169,7 +169,7 @@ const gate = (reject: (request: Request, origin: string) => Response | undefined
   });
 
 const signedIn = (context: ApiContext) =>
-  createMiddleware<ApiEnv>(async (c, next) => {
+  defineMiddleware<ApiEnv>(async (c, next) => {
     const request = c.req.raw;
 
     if (!isApiPath(new URL(request.url).pathname)) return c.notFound();
@@ -325,7 +325,7 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   const { app, auth, config } = context;
 
   // This capability route has its own exact Host/Origin/body checks, inside admission/drain.
-  const launch = createMiddleware(async (c, next) => {
+  const launch = defineMiddleware(async (c, next) => {
     const response = await handleLocalLaunch(c.req.raw, auth, config.origin);
 
     if (response) return response;

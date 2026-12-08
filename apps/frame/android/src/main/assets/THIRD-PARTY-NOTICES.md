@@ -20,7 +20,7 @@ This file lists the third-party software in the Visor Frame Android app, with th
 | com.squareup.okio:okio-jvm | 3.6.0 | Apache-2.0 | Square, Inc. |
 | Home HQ kiosk (wesbos/photo-frame-dashboard) | adapted code | MIT | Copyright (c) 2026 Wes Bos |
 | JetBrains Mono | font | OFL-1.1 | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono); Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, |
-| lucide-react | 1.87.0 | ISC | Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis |
+| lucide-react | 1.89.0 | ISC | Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis |
 | org.jetbrains:annotations | 13.0 | Apache-2.0 | JetBrains (Kotlin Team) |
 | org.jetbrains.kotlin:kotlin-stdlib | 2.5.0 | Apache-2.0 | JetBrains (Kotlin Team) |
 | Roboto | font | OFL-1.1 | Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic); Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, |
@@ -582,7 +582,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ~~~~
 
-### lucide-react 1.87.0
+### lucide-react 1.89.0
 
 LICENSE:
 

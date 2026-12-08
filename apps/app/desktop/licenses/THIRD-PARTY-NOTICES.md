@@ -6,8 +6,8 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 490 |
-| Apache-2.0 | 77 |
+| MIT | 492 |
+| Apache-2.0 | 78 |
 | ISC | 34 |
 | BSD-3-Clause | 21 |
 | BlueOak-1.0.0 | 5 |
@@ -51,15 +51,16 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @aws-sdk/xml-builder (copied whole) | 3.972.43 | Apache-2.0 | Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @aws/lambda-invoke-store (copied whole) | 0.3.0 | Apache-2.0 | Copyright (c) Amazon Web Services |
 | @babel/runtime (copied whole) | 7.29.14 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors |
-| @better-auth/core (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/drizzle-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/kysely-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/memory-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/mongo-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/passkey | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/prisma-adapter (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/telemetry (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
-| @better-auth/utils (copied whole) | 0.5.1 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/core (copied whole) | 1.7.30 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/drizzle-adapter (copied whole) | 1.7.30 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/kysely-adapter (copied whole) | 1.7.30 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/memory-adapter (copied whole) | 1.7.30 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/mongo-adapter (copied whole) | 1.7.30 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/passkey | 1.7.30 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/prisma-adapter (copied whole) | 1.7.30 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/telemetry (copied whole) | 1.7.30 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/utils (copied whole) | 0.5.2 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/utils (copied whole) | 0.5.3 | MIT | Copyright (c) 2024 - present, Bereket Engida |
 | @better-fetch/fetch (copied whole) | 1.3.3 | MIT | Copyright (c) Bereket Engida |
 | @codemirror/autocomplete | 6.20.4 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/commands | 6.11.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
@@ -94,7 +95,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @codemirror/state | 6.7.6 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/streamparser | 6.0.0 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/view | 6.44.2 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
-| @devcontainers/cli (copied whole) | 0.91.0 | MIT | Copyright (c) Microsoft Corporation. |
+| @devcontainers/cli (copied whole) | 0.92.0 | MIT | Copyright (c) Microsoft Corporation. |
 | @discordjs/builders (copied whole) | 1.15.0 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2021 Vlad Frangu |
 | @discordjs/collection (copied whole) | 1.5.3 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2015 Amish Shah |
 | @discordjs/collection (copied whole) | 2.1.1 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2015 Amish Shah |
@@ -152,11 +153,11 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @logtape/logtape (copied whole) | 2.4.3 | MIT | Copyright 2024–2026 Hong Minhee; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER |
 | @logtape/redaction (copied whole) | 2.4.3 | MIT | Copyright 2024–2026 Hong Minhee; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER |
 | @marijn/find-cluster-break | 1.0.4 | MIT | Copyright (C) 2024 by Marijn Haverbeke <marijn@haverbeke.berlin> |
-| @modelcontextprotocol/core | 2.4.0 | Apache-2.0 | Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC. |
+| @modelcontextprotocol/core | 2.5.0 | Apache-2.0 | Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC. |
 | @modelcontextprotocol/sdk (copied whole) | 1.32.2 | MIT | Copyright (c) 2024 Anthropic, PBC |
-| @modelcontextprotocol/server | 2.4.0 | Apache-2.0 | Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC. |
+| @modelcontextprotocol/server | 2.5.0 | Apache-2.0 | Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC. |
 | @narumitw/pi-tui-kit | 0.75.1 | MIT | Copyright (c) 2026 narumiruna |
-| @narumitw/pi-usage | 0.70.5 | MIT | Copyright (c) 2026 narumiruna |
+| @narumitw/pi-usage | 0.71.0 | MIT | Copyright (c) 2026 narumiruna |
 | @neodrag/core | 3.0.0-next.11 | MIT | Copyright (c) 2021-2022 Puru Vijay |
 | @noble/ciphers (copied whole) | 2.4.0 | MIT | Copyright (c) 2022 Paul Miller (https://paulmillr.com); Copyright (c) 2016 Thomas Pornin <pornin@bolet.org> |
 | @noble/hashes (copied whole) | 2.4.0 | MIT | Copyright (c) 2022 Paul Miller (https://paulmillr.com) |
@@ -164,10 +165,11 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @node-datachannel/linux-x64-gnu (linux-x64 only) (copied whole) | 0.33.6 | MPL-2.0 | Not stated |
 | @one-ini/wasm (copied whole) | 0.2.3 | MIT | Copyright (c) 2019 Jed Mao |
 | @opentelemetry/api | 1.10.0 | Apache-2.0 | Copyright (c) OpenTelemetry Authors |
-| @opentui/core | 0.9.13 | MIT | Copyright (c) 2025 opentui |
-| @opentui/core-darwin-arm64 (darwin-arm64 only) | 0.9.13 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
-| @opentui/core-linux-x64 (linux-x64 only) | 0.9.13 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
-| @opentui/react | 0.9.13 | MIT | Copyright (c) 2025 opentui |
+| @opentelemetry/api | 1.9.1 | Apache-2.0 | Copyright (c) OpenTelemetry Authors |
+| @opentui/core | 0.9.17 | MIT | Copyright (c) 2025 opentui |
+| @opentui/core-darwin-arm64 (darwin-arm64 only) | 0.9.17 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
+| @opentui/core-linux-x64 (linux-x64 only) | 0.9.17 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
+| @opentui/react | 0.9.17 | MIT | Copyright (c) 2025 opentui |
 | @peculiar/asn1-android | 2.11.1 | MIT | Copyright (c) 2020 |
 | @peculiar/asn1-cms | 2.11.1 | MIT | Copyright (c) 2020 |
 | @peculiar/asn1-csr | 2.11.1 | MIT | Copyright (c) 2020 |
@@ -181,12 +183,12 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @peculiar/asn1-x509-attr | 2.11.1 | MIT | Copyright (c) 2020 |
 | @peculiar/utils | 2.0.3 | MIT | Copyright (c) 2017-2026 Peculiar Ventures, LLC |
 | @peculiar/x509 | 1.14.3 | MIT | Copyright (c) Peculiar Ventures. All rights reserved. |
-| @pierre/diffs | 1.7.2 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
-| @pierre/highlights | 0.6.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
+| @pierre/diffs | 1.7.3 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
+| @pierre/highlights | 0.7.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
 | @pierre/patches | 0.0.1 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
 | @pierre/theme | 2.1.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
 | @pierre/theming | 1.0.2 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
-| @pierre/trees | 1.1.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
+| @pierre/trees | 1.1.1 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
 | @protobufjs/aspromise (copied whole) | 1.1.2 | BSD-3-Clause | Copyright (c) 2016, Daniel Wirtz  All rights reserved. |
 | @protobufjs/base64 (copied whole) | 1.1.2 | BSD-3-Clause | Copyright (c) 2016, Daniel Wirtz  All rights reserved. |
 | @protobufjs/codegen (copied whole) | 2.0.5 | BSD-3-Clause | Copyright (c) 2016, Daniel Wirtz  All rights reserved. |
@@ -202,25 +204,25 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @sapphire/shapeshift (copied whole) | 4.0.0 | MIT | Copyright © `2021` `The Sapphire Community and its contributors` |
 | @sapphire/snowflake (copied whole) | 3.5.5 | MIT | Copyright (c) @sapphire |
 | @sec-ant/readable-stream | 0.4.1 | MIT | Copyright (c) 2022 Ze-Zheng Wu |
-| @sentry/browser | 11.23.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry |
-| @sentry/browser-utils | 11.23.0 | MIT | Copyright (c) 2020 Functional Software, Inc. dba Sentry |
-| @sentry/bun | 11.23.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
+| @sentry/browser | 11.24.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry |
+| @sentry/browser-utils | 11.24.0 | MIT | Copyright (c) 2020 Functional Software, Inc. dba Sentry |
+| @sentry/bun | 11.24.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
 | @sentry/conventions | 0.37.0 | MIT | Copyright (c) 2023-2025 Functional Software, Inc. dba Sentry |
-| @sentry/core | 11.23.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry |
-| @sentry/feedback | 11.23.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
-| @sentry/node | 11.23.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
-| @sentry/opentelemetry | 11.23.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
-| @sentry/replay | 11.23.0 | MIT | Copyright (c) 2022 Functional Software, Inc. dba Sentry |
-| @sentry/replay-canvas | 11.23.0 | MIT | Copyright (c) 2024 Functional Software, Inc. dba Sentry |
-| @sentry/server-runtime-injection | 11.23.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry |
-| @sentry/server-utils | 11.23.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry |
-| @shikijs/core | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
-| @shikijs/engine-javascript | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
-| @shikijs/engine-oniguruma | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
-| @shikijs/langs | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
-| @shikijs/primitive | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
-| @shikijs/themes | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
-| @shikijs/types | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
+| @sentry/core | 11.24.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry |
+| @sentry/feedback | 11.24.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
+| @sentry/node | 11.24.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
+| @sentry/opentelemetry | 11.24.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry |
+| @sentry/replay | 11.24.0 | MIT | Copyright (c) 2022 Functional Software, Inc. dba Sentry |
+| @sentry/replay-canvas | 11.24.0 | MIT | Copyright (c) 2024 Functional Software, Inc. dba Sentry |
+| @sentry/server-runtime-injection | 11.24.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry |
+| @sentry/server-utils | 11.24.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry |
+| @shikijs/core | 4.6.1 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
+| @shikijs/engine-javascript | 4.6.1 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
+| @shikijs/engine-oniguruma | 4.6.1 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
+| @shikijs/langs | 4.6.1 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
+| @shikijs/primitive | 4.6.1 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
+| @shikijs/themes | 4.6.1 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
+| @shikijs/types | 4.6.1 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
 | @shikijs/vscode-textmate | 10.1.0 | MIT | Copyright (c) Microsoft Corporation |
 | @silvia-odwyer/photon (copied whole) | 0.3.3 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
 | @silvia-odwyer/photon-node (copied whole) | 0.3.4 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
@@ -253,28 +255,28 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @tanstack/pacer | 0.23.1 | MIT | Copyright (c) 2025 Tanner Linsley |
 | @tanstack/pacer-devtools | 1.6.0 | MIT | Copyright (c) 2025 Tanner Linsley |
 | @tanstack/pacer-lite | 0.1.1 | MIT | Copyright (c) 2025 Tanner Linsley |
-| @tanstack/query-core | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/query-devtools | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/query-core | 5.108.7 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/query-devtools | 5.108.7 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-devtools | 0.10.15 | MIT | Copyright (c) 2025 TanStack |
 | @tanstack/react-form | 1.33.6 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-form-devtools | 0.2.35 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-pacer | 0.24.1 | MIT | Copyright (c) 2025 Tanner Linsley |
 | @tanstack/react-pacer-devtools | 0.9.1 | MIT | Copyright (c) 2025 Tanner Linsley |
-| @tanstack/react-query | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-query-devtools | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-router | 1.170.46 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-router-devtools | 1.167.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-start | 1.170.0 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-start-client | 1.168.45 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-start-server | 1.167.52 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-query | 5.108.7 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-query-devtools | 5.108.7 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-router | 1.171.0 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-router-devtools | 1.167.5 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-start | 1.170.1 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-start-client | 1.168.46 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-start-server | 1.167.53 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
-| @tanstack/router-core | 1.171.39 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/router-devtools-core | 1.168.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/router-core | 1.172.0 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/router-devtools-core | 1.168.5 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/solid-store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
-| @tanstack/start-client-core | 1.170.39 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/start-client-core | 1.170.40 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/start-fn-stubs | 1.162.0 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/start-server-core | 1.169.45 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/start-storage-context | 1.167.41 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/start-server-core | 1.169.46 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/start-storage-context | 1.167.42 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
 | @types/dom-mediacapture-transform (copied whole) | 0.1.12 | MIT | Copyright (c) Microsoft Corporation. |
 | @types/dom-webcodecs (copied whole) | 0.1.13 | MIT | Copyright (c) Microsoft Corporation. |
@@ -296,7 +298,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | asn1js | 3.1.0 | BSD-3-Clause | Copyright (c) 2014, GMO GlobalSign; Copyright (c) 2015-2022, Peculiar Ventures |
 | balanced-match (copied whole) | 4.0.4 | MIT | Not stated |
 | base64-js (copied whole) | 1.5.1 | MIT | Copyright (c) 2014 Jameson Little |
-| better-auth (copied whole) | 1.7.29 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| better-auth (copied whole) | 1.7.30 | MIT | Copyright (c) 2024 - present, Bereket Engida |
 | better-call (copied whole) | 1.4.6 | MIT | Copyright (c) 2025 Bereket Engida |
 | bignumber.js (copied whole) | 9.3.1 | MIT | Copyright © `<2025>` `Michael Mclaughlin` |
 | bluebird (copied whole) | 3.7.2 | MIT | Copyright (c) 2013-2018 Petka Antonov |
@@ -435,6 +437,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | highlight.js (copied whole) | 10.7.3 | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev. |
 | highlight.js | 11.12.0 | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev. |
 | hono (copied whole) | 4.13.23 | MIT | Copyright (c) 2021 - present, Yusuke Wada and Hono contributors |
+| hono (copied whole) | 5.0.0 | MIT | Copyright (c) 2021 - present, Yusuke Wada and Hono contributors |
 | hosted-git-info (copied whole) | 9.0.3 | ISC | Copyright (c) 2015, Rebecca Turner |
 | html-void-elements | 3.0.0 | MIT | Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
 | http_ece | 1.2.1 | MIT | Copyright (c) Martin Thomson |
@@ -478,7 +481,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | lovely-mermaid (copied whole) | 0.3.3 | Apache-2.0 | Copyright 2023-2026 SpaceXAI; Copyright 2026 Alexey Zaytsev |
 | lru_map | 0.4.1 | MIT | Copyright (c) Rasmus Andersson |
 | lru-cache (copied whole) | 11.5.4 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
-| lucide-react | 1.87.0 | ISC | Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis |
+| lucide-react | 1.89.0 | ISC | Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis |
 | magic-bytes.js (copied whole) | 1.13.1 | MIT | Copyright (c) 2022 Lars Kölpin |
 | markdown-table | 3.1.0 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | marked (copied whole) | 15.0.12 | MIT | Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/); Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/); Copyright © 2004, John Gruber |
@@ -494,7 +497,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | mdast-util-gfm-table | 2.0.1 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | mdast-util-gfm-task-list-item | 2.0.1 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | mdast-util-phrasing | 4.1.0 | MIT | Copyright (c) 2017 Titus Wormer <tituswormer@gmail.com>; Copyright (c) 2017 Victor Felder <victor@draft.li> |
-| mdast-util-to-markdown | 2.2.5 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
+| mdast-util-to-markdown | 2.2.6 | MIT | Copyright (c) Titus Wormer <tituswormer@gmail.com> |
 | mdast-util-to-string | 4.0.0 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
 | media-typer (copied whole) | 1.1.1 | MIT | Copyright (c) 2014-2017 Douglas Christopher Wilson |
 | mediabunny (copied whole) | 1.55.3 | MPL-2.0 | Copyright (c) Vanilagy |
@@ -609,7 +612,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | sharp (copied whole) | 0.35.6 | Apache-2.0 | Copyright (c) Lovell Fuller |
 | shebang-command (copied whole) | 2.0.0 | MIT | Copyright (c) Kevin Mårtensson <kevinmartensson@gmail.com> (github.com/kevva) |
 | shebang-regex (copied whole) | 3.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) |
-| shiki | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
+| shiki | 4.6.1 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
 | side-channel (copied whole) | 1.1.1 | MIT | Copyright (c) 2019 Jordan Harband |
 | side-channel-list (copied whole) | 1.0.1 | MIT | Copyright (c) 2024 Jordan Harband |
 | side-channel-map (copied whole) | 1.0.1 | MIT | Copyright (c) 2024 Jordan Harband |
@@ -634,7 +637,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | tsyringe | 4.10.0 | MIT | Copyright (c) Microsoft Corporation. All rights reserved. |
 | type-is (copied whole) | 2.1.0 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | typebox (copied whole) | 1.3.27 | MIT | Copyright (c) 2017-2026 Haydn Paterson |
-| unbash | 6.0.5 | ISC | Copyright (c) Lars Kappert |
+| unbash | 6.0.6 | ISC | Copyright (c) Lars Kappert |
 | undici (copied whole) | 6.29.1 | MIT | Copyright (c) Matteo Collina and Undici contributors |
 | undici (copied whole) | 8.12.4 | MIT | Copyright (c) Matteo Collina and Undici contributors |
 | undici-types (copied whole) | 8.9.0 | MIT | Copyright (c) Matteo Collina and Undici contributors |
@@ -1946,7 +1949,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @better-auth/core 1.7.29, @better-auth/drizzle-adapter 1.7.29, @better-auth/kysely-adapter 1.7.29, @better-auth/memory-adapter 1.7.29, @better-auth/mongo-adapter 1.7.29, @better-auth/passkey 1.7.29, @better-auth/prisma-adapter 1.7.29, @better-auth/telemetry 1.7.29, better-auth 1.7.29
+### @better-auth/core 1.7.30, @better-auth/drizzle-adapter 1.7.30, @better-auth/kysely-adapter 1.7.30, @better-auth/memory-adapter 1.7.30, @better-auth/mongo-adapter 1.7.30, @better-auth/passkey 1.7.30, @better-auth/prisma-adapter 1.7.30, @better-auth/telemetry 1.7.30, better-auth 1.7.30
 
 LICENSE.md:
 
@@ -1973,7 +1976,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @better-auth/utils 0.5.1
+### @better-auth/utils 0.5.2, @better-auth/utils 0.5.3
 
 LICENSE:
 
@@ -2169,7 +2172,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### @devcontainers/cli 0.91.0
+### @devcontainers/cli 0.92.0
 
 LICENSE.txt:
 
@@ -3499,7 +3502,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @google/genai 3.6.1, @opentelemetry/api 1.10.0, agent-desktop 0.10.1, agent-desktop skill skill, gaxios 7.3.1, gcp-metadata 8.1.2, google-auth-library 10.9.1, google-logging-utils 1.1.3, long 5.3.2
+### @google/genai 3.6.1, @opentelemetry/api 1.10.0, @opentelemetry/api 1.9.1, agent-desktop 0.10.1, agent-desktop skill skill, gaxios 7.3.1, gcp-metadata 8.1.2, google-auth-library 10.9.1, google-logging-utils 1.1.3, long 5.3.2
 
 LICENSE:
 
@@ -4515,7 +4518,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### @modelcontextprotocol/core 2.4.0, @modelcontextprotocol/server 2.4.0
+### @modelcontextprotocol/core 2.5.0, @modelcontextprotocol/server 2.5.0
 
 LICENSE:
 
@@ -4766,7 +4769,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @narumitw/pi-tui-kit 0.75.1, @narumitw/pi-usage 0.70.5
+### @narumitw/pi-tui-kit 0.75.1, @narumitw/pi-usage 0.71.0
 
 LICENSE:
 
@@ -4907,7 +4910,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @opentui/core 0.9.13, @opentui/react 0.9.13
+### @opentui/core 0.9.17, @opentui/react 0.9.17
 
 LICENSE:
 
@@ -4935,7 +4938,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @opentui/core-darwin-arm64 0.9.13, @opentui/core-linux-x64 0.9.13
+### @opentui/core-darwin-arm64 0.9.17, @opentui/core-linux-x64 0.9.17
 
 LICENSE:
 
@@ -6462,7 +6465,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @pierre/diffs 1.7.2, @pierre/theming 1.0.2
+### @pierre/diffs 1.7.3, @pierre/theming 1.0.2
 
 LICENSE.md:
 
@@ -6658,7 +6661,7 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 ~~~~
 
-### @pierre/highlights 0.6.0
+### @pierre/highlights 0.7.0
 
 LICENSE.md:
 
@@ -7488,7 +7491,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 ~~~~
 
-### @pierre/trees 1.1.0
+### @pierre/trees 1.1.1
 
 LICENSE.md:
 
@@ -7844,7 +7847,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/browser 11.23.0, @sentry/core 11.23.0
+### @sentry/browser 11.24.0, @sentry/core 11.24.0
 
 LICENSE:
 
@@ -7872,7 +7875,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/browser-utils 11.23.0
+### @sentry/browser-utils 11.24.0
 
 LICENSE:
 
@@ -7900,7 +7903,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/bun 11.23.0, @sentry/node 11.23.0
+### @sentry/bun 11.24.0, @sentry/node 11.24.0
 
 LICENSE:
 
@@ -7965,7 +7968,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/feedback 11.23.0, @sentry/opentelemetry 11.23.0
+### @sentry/feedback 11.24.0, @sentry/opentelemetry 11.24.0
 
 LICENSE:
 
@@ -7993,7 +7996,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/replay 11.23.0
+### @sentry/replay 11.24.0
 
 LICENSE:
 
@@ -8021,7 +8024,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/replay-canvas 11.23.0
+### @sentry/replay-canvas 11.24.0
 
 LICENSE:
 
@@ -8049,7 +8052,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @sentry/server-runtime-injection 11.23.0, @sentry/server-utils 11.23.0
+### @sentry/server-runtime-injection 11.24.0, @sentry/server-utils 11.24.0
 
 LICENSE:
 
@@ -8087,7 +8090,7 @@ above. It is licensed under the Functional Source License, Version 1.1, Apache
 https://github.com/getsentry/cli/blob/main/LICENSE.md
 ~~~~
 
-### @shikijs/core 4.6.0, @shikijs/engine-javascript 4.6.0, @shikijs/engine-oniguruma 4.6.0, @shikijs/langs 4.6.0, @shikijs/primitive 4.6.0, @shikijs/themes 4.6.0, @shikijs/types 4.6.0, shiki 4.6.0
+### @shikijs/core 4.6.1, @shikijs/engine-javascript 4.6.1, @shikijs/engine-oniguruma 4.6.1, @shikijs/langs 4.6.1, @shikijs/primitive 4.6.1, @shikijs/themes 4.6.1, @shikijs/types 4.6.1, shiki 4.6.1
 
 LICENSE:
 
@@ -8713,7 +8716,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @tanstack/form-core 1.33.6, @tanstack/form-devtools 0.2.35, @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/query-devtools 5.108.4, @tanstack/react-form 1.33.6, @tanstack/react-form-devtools 0.2.35, @tanstack/react-query 5.108.4, @tanstack/react-query-devtools 5.108.4, @tanstack/react-router 1.170.46, @tanstack/react-router-devtools 1.167.4, @tanstack/react-start 1.170.0, @tanstack/react-start-client 1.168.45, @tanstack/react-start-server 1.167.52, @tanstack/router-core 1.171.39, @tanstack/router-devtools-core 1.168.4, @tanstack/start-client-core 1.170.39, @tanstack/start-fn-stubs 1.162.0, @tanstack/start-server-core 1.169.45, @tanstack/start-storage-context 1.167.41
+### @tanstack/form-core 1.33.6, @tanstack/form-devtools 0.2.35, @tanstack/history 1.162.5, @tanstack/query-core 5.108.7, @tanstack/query-devtools 5.108.7, @tanstack/react-form 1.33.6, @tanstack/react-form-devtools 0.2.35, @tanstack/react-query 5.108.7, @tanstack/react-query-devtools 5.108.7, @tanstack/react-router 1.171.0, @tanstack/react-router-devtools 1.167.5, @tanstack/react-start 1.170.1, @tanstack/react-start-client 1.168.46, @tanstack/react-start-server 1.167.53, @tanstack/router-core 1.172.0, @tanstack/router-devtools-core 1.168.5, @tanstack/start-client-core 1.170.40, @tanstack/start-fn-stubs 1.162.0, @tanstack/start-server-core 1.169.46, @tanstack/start-storage-context 1.167.42
 
 LICENSE:
 
@@ -10220,7 +10223,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### decode-named-character-reference 1.3.0, hast-util-from-html 2.1.0, hast-util-from-parse5 8.0.4, hast-util-sanitize 5.0.2, hast-util-to-html 9.0.5, hast-util-to-html 9.0.7, hast-util-to-jsx-runtime 2.3.7, hast-util-to-text 4.0.5, hastscript 9.0.3, markdown-table 3.1.0, mdast-util-find-and-replace 3.0.4, mdast-util-from-markdown 2.1.0, mdast-util-gfm 3.1.0, mdast-util-gfm-autolink-literal 2.1.0, mdast-util-gfm-footnote 2.1.0, mdast-util-gfm-strikethrough 2.0.1, mdast-util-gfm-table 2.0.1, mdast-util-gfm-task-list-item 2.0.1, mdast-util-to-markdown 2.2.5, micromark 4.0.3, micromark-core-commonmark 2.0.4, micromark-extension-gfm-table 2.1.2, micromark-factory-destination 2.0.1, micromark-factory-label 2.0.1, micromark-factory-space 2.1.0, micromark-factory-title 2.0.1, micromark-factory-whitespace 2.0.1, micromark-util-character 2.1.1, micromark-util-chunked 2.0.1, micromark-util-classify-character 2.0.1, micromark-util-combine-extensions 2.0.1, micromark-util-decode-numeric-character-reference 2.0.2, micromark-util-decode-string 2.0.1, micromark-util-edit-map 1.0.0, micromark-util-encode 2.0.1, micromark-util-html-tag-name 2.0.1, micromark-util-normalize-identifier 2.0.1, micromark-util-resolve-all 2.0.1, micromark-util-sanitize-uri 2.0.1, micromark-util-subtokenize 2.1.0, unist-util-visit 5.2.0, unist-util-visit-parents 6.1.0, vfile-location 5.0.4, vfile-message 4.0.4
+### decode-named-character-reference 1.3.0, hast-util-from-html 2.1.0, hast-util-from-parse5 8.0.4, hast-util-sanitize 5.0.2, hast-util-to-html 9.0.5, hast-util-to-html 9.0.7, hast-util-to-jsx-runtime 2.3.7, hast-util-to-text 4.0.5, hastscript 9.0.3, markdown-table 3.1.0, mdast-util-find-and-replace 3.0.4, mdast-util-from-markdown 2.1.0, mdast-util-gfm 3.1.0, mdast-util-gfm-autolink-literal 2.1.0, mdast-util-gfm-footnote 2.1.0, mdast-util-gfm-strikethrough 2.0.1, mdast-util-gfm-table 2.0.1, mdast-util-gfm-task-list-item 2.0.1, mdast-util-to-markdown 2.2.6, micromark 4.0.3, micromark-core-commonmark 2.0.4, micromark-extension-gfm-table 2.1.2, micromark-factory-destination 2.0.1, micromark-factory-label 2.0.1, micromark-factory-space 2.1.0, micromark-factory-title 2.0.1, micromark-factory-whitespace 2.0.1, micromark-util-character 2.1.1, micromark-util-chunked 2.0.1, micromark-util-classify-character 2.0.1, micromark-util-combine-extensions 2.0.1, micromark-util-decode-numeric-character-reference 2.0.2, micromark-util-decode-string 2.0.1, micromark-util-edit-map 1.0.0, micromark-util-encode 2.0.1, micromark-util-html-tag-name 2.0.1, micromark-util-normalize-identifier 2.0.1, micromark-util-resolve-all 2.0.1, micromark-util-sanitize-uri 2.0.1, micromark-util-subtokenize 2.1.0, unist-util-visit 5.2.0, unist-util-visit-parents 6.1.0, vfile-location 5.0.4, vfile-message 4.0.4
 
 license:
 
@@ -12494,7 +12497,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-### hono 4.13.23
+### hono 4.13.23, hono 5.0.0
 
 LICENSE:
 
@@ -13559,7 +13562,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### lucide-react 1.87.0
+### lucide-react 1.89.0
 
 LICENSE:
 
@@ -16621,7 +16624,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### unbash 6.0.5
+### unbash 6.0.6
 
 LICENSE:
 

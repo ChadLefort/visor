@@ -1,6 +1,6 @@
 import { LOCAL_TASK_ID } from '@visor/shared/tasks/local-tasks';
 import { Hono } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod';
 
 import {
@@ -21,7 +21,7 @@ type LocalTasks = ReturnType<typeof localTaskActions>;
 const notFound = () => json(404, { error: 'Local task endpoint not found.' });
 const task = paramOf(z.object({ id: z.string().regex(LOCAL_TASK_ID) }), notFound);
 
-const ready = createMiddleware<ApiEnv>(async (c, next) => {
+const ready = defineMiddleware<ApiEnv>(async (c, next) => {
   c.req.raw.signal.throwIfAborted();
   await next();
 });

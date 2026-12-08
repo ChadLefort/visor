@@ -34,7 +34,7 @@ import { TODO_ID } from '@visor/shared/todos/todo-list';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';
 import { generateCookie, getCookie } from 'hono/cookie';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod/mini';
 
 import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
@@ -179,7 +179,7 @@ const frameStream =
 const admission = () => {
   let inFlight = 0;
 
-  return createMiddleware<FrameEnv>(async (c, next) => {
+  return defineMiddleware<FrameEnv>(async (c, next) => {
     if (inFlight >= MAX_IN_FLIGHT) return json(429, { error: 'Visor is busy. Try again shortly.' });
 
     inFlight++;
@@ -195,7 +195,7 @@ const admission = () => {
 type Active = (request: Request, device: string) => Promise<boolean>;
 
 const pairedOnly = (frame: Frame, ownerSession: FrameOwnerSession) =>
-  createMiddleware<FrameEnv>(async (c, next) => {
+  defineMiddleware<FrameEnv>(async (c, next) => {
     const device = await frame.pairings.authorize(getCookie(c, FRAME_COOKIE));
 
     const session = device ? undefined : await ownerSession(c.req.raw).catch(() => undefined);
@@ -312,7 +312,7 @@ export const createFrameClientRoutes = (
     .all('*', notFound);
 };
 
-const frameOnly = createMiddleware<FrameEnv>(async (c, next) => {
+const frameOnly = defineMiddleware<FrameEnv>(async (c, next) => {
   if (c.get('device').startsWith(OWNER)) {
     return json(403, { error: 'Only a paired frame downloads the frame app.' });
   }

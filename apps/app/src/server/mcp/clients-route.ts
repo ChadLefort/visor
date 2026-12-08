@@ -1,6 +1,6 @@
 import { McpClientNameSchema, NewMcpClientSchema } from '@visor/shared/tools/agent-mcp';
 import { Hono } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod/mini';
 
 import { jsonBody, stillSignedIn } from '~/lib/http/middleware.server';
@@ -19,7 +19,7 @@ type ConfirmPassword = (
 
 // A token works without a session, so a session alone can't make one.
 const passwordConfirmed = (confirmPassword: ConfirmPassword) =>
-  createMiddleware<ApiEnv, string, { out: { json: { password: string } } }>(async (c, next) => {
+  defineMiddleware<ApiEnv, string, { out: { json: { password: string } } }>(async (c, next) => {
     const refused = await confirmPassword(
       c.req.valid('json').password,
       c.env.address,

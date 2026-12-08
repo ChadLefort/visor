@@ -1,7 +1,7 @@
 import { PiForkInputSchema } from '@visor/shared/chats/pi-handoff';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod/mini';
 
 import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
@@ -15,7 +15,7 @@ const PATH = `${TICKET}/pi-fork` as const;
 const SIGN_IN = 'Sign in to export a Pi session.';
 
 // Exports are downloads, so they keep a stricter policy than ordinary app responses.
-const exportHeaders = createMiddleware(async (c, next) => {
+const exportHeaders = defineMiddleware(async (c, next) => {
   await next();
 
   c.header('Cache-Control', 'no-store');
@@ -72,7 +72,7 @@ const artifact = paramOf(
 type ExportEnv = ApiEnv & { Variables: { forkActions: PiForkActions } };
 
 export const createPiForkRoutes = (readActions: () => Promise<PiForkActions>) => {
-  const actions = createMiddleware<ExportEnv>(async (c, next) => {
+  const actions = defineMiddleware<ExportEnv>(async (c, next) => {
     c.set('forkActions', await readActions());
     await next();
   });

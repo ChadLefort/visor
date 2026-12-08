@@ -3,6 +3,7 @@ import { expect, mock, spyOn, test } from 'bun:test';
 import type {
   GithubLabelChange,
   GithubMergeInput,
+  GithubMergeResult,
   GithubRerunInput,
   GithubReviewerChange,
   GithubReviewInput,
@@ -28,7 +29,14 @@ const fixture = () => {
     async (_repository: string, _number: number, _input: GithubReviewInput) => {},
   );
 
-  const merge = mock(async (_repository: string, _number: number, _input: GithubMergeInput) => {});
+  const merge = mock(
+    async (
+      _repository: string,
+      _number: number,
+      _input: GithubMergeInput,
+    ): Promise<GithubMergeResult> => ({ status: 'merged' }),
+  );
+
   const describe = mock(async (_repository: string, _number: number, _body: string) => {});
   const ready = mock(async (_repository: string, _number: number) => {});
   const draft = mock(async (_repository: string, _number: number) => {});

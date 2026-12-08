@@ -4,7 +4,7 @@ import { FRAME_CAMERA_LIMITS } from '@visor/shared/frame/frame-camera';
 import type { FrameCameraChange } from '@visor/shared/frame/frame-camera';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 import { failure } from '~/lib/http/middleware.server';
 import type { PublicEnv } from '~/lib/http/middleware.server';
@@ -50,7 +50,7 @@ const fixture = (
     ...(timer ? { timer } : {}),
   });
 
-  const paired = createMiddleware<Env>(async (c, next) => {
+  const paired = defineMiddleware<Env>(async (c, next) => {
     const device = c.req.header('x-device');
 
     if (!device) return c.json({ error: 'Pair again.' }, 401);

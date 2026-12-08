@@ -6,7 +6,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Download | Notices | In the download | Components |
 | --- | --- | --- | --- |
-| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 647 |
+| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 650 |
 | the `visor` CLI | [apps/cli/src/licenses/THIRD-PARTY-NOTICES.md](apps/cli/src/licenses/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 103 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 25 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 9 |
@@ -16,8 +16,8 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 494 |
-| Apache-2.0 | 82 |
+| MIT | 496 |
+| Apache-2.0 | 83 |
 | ISC | 34 |
 | BSD-3-Clause | 21 |
 | BlueOak-1.0.0 | 5 |
@@ -40,8 +40,8 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@img/sharp-libvips-darwin-arm64 1.3.5**: LGPL-3.0-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **@node-datachannel/darwin-arm64 0.33.6**: MPL-2.0: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL.
 - **@node-datachannel/linux-x64-gnu 0.33.6**: MPL-2.0: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL.
-- **@opentui/core-darwin-arm64 0.9.13**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
-- **@opentui/core-linux-x64 0.9.13**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
+- **@opentui/core-darwin-arm64 0.9.17**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
+- **@opentui/core-linux-x64 0.9.17**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **Bun 1.4.4**: Bun statically links JavaScriptCore (LGPL-2) and tinycc (LGPL-2.1). Bun publishes its WebKit fork and how to relink at https://github.com/oven-sh/webkit, which a binary download must point at.
 - **JetBrains Mono font**: OFL-1.1: the font stays under the OFL and may not be sold alone.
 - **Roboto font**: OFL-1.1: the font stays under the OFL and may not be sold alone.

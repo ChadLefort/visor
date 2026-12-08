@@ -15,7 +15,7 @@ import {
 } from '@visor/shared/auth/auth';
 import { LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
 import { Hono } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod';
 
 import { failure } from '~/lib/http/middleware.server';
@@ -277,7 +277,7 @@ const signOut = async (
 };
 
 const createProfileRoutes = (auth: ProfileAuthentication) => {
-  const profileGate = createMiddleware<PublicEnv>(async (c, next) => {
+  const profileGate = defineMiddleware<PublicEnv>(async (c, next) => {
     const signedIn = await auth.session(c.req.raw.headers, c.req.raw.signal);
 
     if (signedIn === null) return json(401, { error: 'Sign in to manage your profile.' });

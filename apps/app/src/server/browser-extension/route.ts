@@ -13,7 +13,7 @@ import {
 } from '@visor/shared/browser/browser-extension-client';
 import { ExtensionControlLookupSchema } from '@visor/shared/browser/browser-extension-control';
 import { Hono } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod/mini';
 
 import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
@@ -42,7 +42,7 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
   const captureRequests = { inFlight: 0, attempts: 0, concurrent: 8, perMinute: 120 };
   const controlRequests = { inFlight: 0, attempts: 0, concurrent: 24, perMinute: 900 };
 
-  const admitted = createMiddleware<ClientEnv>(async (c, next) => {
+  const admitted = defineMiddleware<ClientEnv>(async (c, next) => {
     const limited = () =>
       c.json(
         { error: 'Too many extension requests. Try again shortly.' },
@@ -92,7 +92,7 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
     }
   });
 
-  const capability = createMiddleware<ClientEnv>(async (c, next) => {
+  const capability = defineMiddleware<ClientEnv>(async (c, next) => {
     const id = c.get('pairingId');
     const origin = c.req.header('origin') ?? '';
 

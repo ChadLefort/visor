@@ -3,7 +3,7 @@ import { sValidator } from '@hono/standard-validator';
 import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { routePath } from 'hono/route';
 import type * as z from 'zod';
 
@@ -21,11 +21,11 @@ export type ApiEnv = PublicEnv & {
   Variables: { session: OwnerSession; authorized: () => Promise<boolean> };
 };
 
-export const requestLog = createMiddleware(logRequest);
+export const requestLog = defineMiddleware(logRequest);
 
 export const requestContext = (c: Context) => withAbortSignal(c.req.raw.signal, BACKGROUND_CONTEXT);
 
-export const apiHeaders = createMiddleware(async (c, next) => {
+export const apiHeaders = defineMiddleware(async (c, next) => {
   await next();
 
   const { headers } = c.res;
@@ -96,7 +96,7 @@ export const jsonBody = <S extends z.core.$ZodType<object>>(
   schema: S,
   options?: BodyOptions,
 ): JsonBody<z.input<S>, z.output<S>> =>
-  createMiddleware(async (c, next) => {
+  defineMiddleware(async (c, next) => {
     c.req.addValidatedData('json', await body(c.req.raw, schema, options));
     await next();
   });
@@ -105,7 +105,7 @@ export const parsedBody = <T extends object>(
   parse: (input: Record<string, unknown>) => T,
   limit?: number,
 ): JsonBody<T, T> =>
-  createMiddleware(async (c, next) => {
+  defineMiddleware(async (c, next) => {
     c.req.addValidatedData('json', parse(await readBody(c.req.raw, limit)));
     await next();
   });
@@ -120,14 +120,14 @@ export const afterWrites =
     }
   };
 
-export const anyBody = createMiddleware(async (c, next) => {
+export const anyBody = defineMiddleware(async (c, next) => {
   await readBody(c.req.raw);
   await next();
 });
 
 /** Checks the session again after slow work like reading the body, so a sign-out meanwhile wins. */
 export const stillSignedIn = (message: string) =>
-  createMiddleware<ApiEnv>(async (c, next) => {
+  defineMiddleware<ApiEnv>(async (c, next) => {
     // A lookup that fails, as when the request goes away, isn't a session either.
     if (!(await c.var.authorized().catch(() => false))) return json(401, { error: message });
 
@@ -143,7 +143,7 @@ export const paramOf = <S extends z.core.$ZodType>(
   });
 
 export const noQuery = (message: string) =>
-  createMiddleware(async (c, next) => {
+  defineMiddleware(async (c, next) => {
     if (new URL(c.req.url).searchParams.size) return json(400, { error: message });
 
     await next();

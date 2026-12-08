@@ -31,17 +31,17 @@ This file lists the third-party software in the `visor` CLI, with the licence te
 | @google/genai | 3.6.1 | Apache-2.0 | Not stated |
 | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | Not stated |
 | @narumitw/pi-tui-kit | 0.75.1 | MIT | Copyright (c) 2026 narumiruna |
-| @narumitw/pi-usage | 0.70.5 | MIT | Copyright (c) 2026 narumiruna |
-| @opentui/core | 0.9.13 | MIT | Copyright (c) 2025 opentui |
-| @opentui/core-darwin-arm64 (darwin-arm64 only) | 0.9.13 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
-| @opentui/core-linux-x64 (linux-x64 only) | 0.9.13 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
-| @opentui/react | 0.9.13 | MIT | Copyright (c) 2025 opentui |
+| @narumitw/pi-usage | 0.71.0 | MIT | Copyright (c) 2026 narumiruna |
+| @opentui/core | 0.9.17 | MIT | Copyright (c) 2025 opentui |
+| @opentui/core-darwin-arm64 (darwin-arm64 only) | 0.9.17 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
+| @opentui/core-linux-x64 (linux-x64 only) | 0.9.17 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
+| @opentui/react | 0.9.17 | MIT | Copyright (c) 2025 opentui |
 | @sec-ant/readable-stream | 0.4.1 | MIT | Copyright (c) 2022 Ze-Zheng Wu |
 | @silvia-odwyer/photon-node | 0.3.4 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
 | @sindresorhus/merge-streams | 4.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | @stablelib/base64 | 1.0.1 | MIT | Copyright (C) 2016 Dmitry Chestnykh |
-| @tanstack/query-core | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-query | 5.108.4 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/query-core | 5.108.7 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-query | 5.108.7 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | agent-base | 7.1.4 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
 | balanced-match | 4.0.4 | MIT | Not stated |
 | base64-js | 1.5.1 | MIT | Copyright (c) 2014 Jameson Little |
@@ -445,7 +445,7 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 ~~~~
 
-### @narumitw/pi-tui-kit 0.75.1, @narumitw/pi-usage 0.70.5
+### @narumitw/pi-tui-kit 0.75.1, @narumitw/pi-usage 0.71.0
 
 LICENSE:
 
@@ -473,7 +473,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @opentui/core 0.9.13, @opentui/react 0.9.13
+### @opentui/core 0.9.17, @opentui/react 0.9.17
 
 LICENSE:
 
@@ -501,7 +501,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @opentui/core-darwin-arm64 0.9.13, @opentui/core-linux-x64 0.9.13
+### @opentui/core-darwin-arm64 0.9.17, @opentui/core-linux-x64 0.9.17
 
 LICENSE:
 
@@ -2196,7 +2196,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @tanstack/query-core 5.108.4, @tanstack/react-query 5.108.4
+### @tanstack/query-core 5.108.7, @tanstack/react-query 5.108.7
 
 LICENSE:
 

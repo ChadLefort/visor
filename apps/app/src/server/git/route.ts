@@ -13,7 +13,7 @@ import type { GitService } from './service';
 const at = (route: { path: string }) => route.path.slice(GIT_API_ROOT.length);
 const AVATAR_ROUTE = `${GIT_AVATAR_PATH.slice(GIT_API_ROOT.length)}/:key`;
 
-const targetOf = (query: Record<string, string>) =>
+const targetOf = (query: Record<string, string | undefined>) =>
   parseRequest(
     GitTargetSchema,
     { key: query.key, folder: query.folder },
