@@ -3,11 +3,15 @@ title: How I use Visor
 description: The parts of Visor I use every day, the parts I rarely touch, and what that says about how well tested each one is.
 ---
 
-I built Visor for my own work. Some parts get used hard every day, and others mostly get used when I test them. This page describes how I actually work with it, so you know which paths are well worn. The features I rarely use have tests, but they haven't had months of daily use behind them, so expect rougher edges there.
+I built Visor for my own work, and [Why I built Visor](https://www.youtube.com/watch?v=Y-Fb-2DcvUE) tells that story in a couple of minutes. This page is the day-to-day version.
+
+I don't use the most advanced parts of Visor much, and I'm not juggling dozens of agent conversations. On a normal day I have three or four small conversations going alongside two larger ones. That's the scale Visor gets most of its use at.
+
+Some parts get used hard every day, and others mostly get used when I test them. The features I rarely use have tests, but they haven't had months of daily use behind them, so expect rougher edges there.
 
 ## Small tickets go through a workflow
 
-For a small Jira ticket, I start the ticket and let its [workflow](/docs/getting-started/how-visor-works/) carry it through the stages. I step in when it needs me and merge the pull request myself.
+Workflows were the first thing I built. I did the same eight steps every time I picked up a Jira ticket, so now Visor does them. For a small ticket, I start it and let its [workflow](/docs/getting-started/how-visor-works/) carry it through the stages. I step in when it needs me and merge the pull request myself.
 
 ## Bigger work happens in a project
 
@@ -19,11 +23,15 @@ Plenty of what I do has no Jira ticket. For that, I add a [todo](/docs/using/pla
 
 ## Needs you runs my day
 
-The feature I expected to use least turned out to be the one I use most: the [Needs you](/docs/using/sidebar-and-needs-you/) column. Tickets, chats, todos and reminders all link together, and anything waiting on me lands in one list. I work down that list all day.
+After workflows, I wanted agents to link Jira tickets, pull requests and other conversations together. That turned into the feature I use most, and the one I least expected to: the [Needs you](/docs/using/sidebar-and-needs-you/) column. A teammate approving a pull request, QA passing a ticket and an agent waiting on an answer all land in one list. I work down that list all day.
 
 ## Integrations mostly feed Needs you
 
 Jira, GitHub and [Beszel](/docs/connect/beszel/) are mainly there to put things in Needs you and to link tickets to the work. Two jobs I do in Visor itself. I do my code reviews on the [GitHub](/docs/using/github-and-jira/#github) page, and I manage pull requests and Jira tickets from the GitHub and [Jira](/docs/using/github-and-jira/#jira) pages. When Visor can't do something, I follow the link out to the real site and do it there.
+
+## Other machines take the heavy runs
+
+I run Visor on more than one machine and [link them](/docs/settings/instances/#link-instances). When my laptop is busy, I ask a conversation to [hand work to another instance](/docs/using/agent-tools/#chats-on-other-instances), like running the end-to-end tests there with the model and thinking level I pick. The results report back to the conversation I asked from.
 
 ## My phone gets as much use as my desk
 
