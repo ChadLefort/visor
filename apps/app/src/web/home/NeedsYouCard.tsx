@@ -1,4 +1,5 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import type { NeedDismissalMode } from '@visor/shared/needs-you/needs-you-dismissals';
 import { stageNameOf } from '@visor/shared/types';
@@ -120,7 +121,7 @@ const HandoffRow: FC<HandoffRowProps> = ({ need, onDismiss }) => {
     <li data-context-menu onContextMenu={(event) => openMenu?.(event, needMenu(need, onDismiss))}>
       <Button
         className="home-row"
-        data-state={need.state}
+        data-tone={NEEDS_YOU_TONES[need.state]}
         isDisabled={opening}
         onPress={() => open(need)}
         {...{ [VIM.item]: true }}

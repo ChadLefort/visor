@@ -4,7 +4,9 @@ import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import {
   TERMINAL_CHAT_EVENTS,
   TerminalChatKeyStepsSchema,
+  TerminalChatStreamQuerySchema,
 } from '@visor/shared/terminal/terminal-chat';
+import type { TerminalChatStreamQuery } from '@visor/shared/terminal/terminal-chat';
 import {
   AGENT_TERMINAL,
   StartAgentSchema,
@@ -14,15 +16,14 @@ import {
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
-import { jsonBody } from '~/lib/http/middleware.server';
+import { jsonBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownDirectory } from '~/server/code/directories';
 import { homeDirectory } from '~/server/runtime/home';
 import { paneComposer } from '~/server/terminal-chat/agent-skills';
-import { parseChatStreamQuery } from '~/server/terminal-chat/service';
-import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
+import type { TerminalChatService } from '~/server/terminal-chat/service';
 import type { AgentLauncher } from '~/server/terminals/agents';
 import type { Terminals } from '~/server/terminals/sessions';
 
@@ -188,11 +189,7 @@ export const createTerminalRoutes = (
     )
     .use(TERMINAL, guardKnownId)
     .use(TERMINAL_CHAT, guardKnownId)
-    .get('/:id/chat/events', async (c) => {
-      const parsed = parseChatStreamQuery(c.req.url);
-
-      if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-
+    .get('/:id/chat/events', queryOf(TerminalChatStreamQuerySchema), async (c) => {
       const id = c.req.param('id');
       const active = await terminals.foreground(id);
 
@@ -208,7 +205,7 @@ export const createTerminalRoutes = (
           cwd,
           program: active?.program ?? '',
           pid: active?.pid,
-          ...parsed.query,
+          ...c.req.valid('query'),
         },
         hooks(c),
       );

@@ -7,10 +7,14 @@ const manifest = {
   '_shared.js': { file: 'assets/shared.js', css: ['assets/shared.css'] },
   'src/routes/settings.tsx': {
     file: 'assets/settings.js',
+    src: 'src/routes/settings.tsx',
     imports: ['_shared.js'],
     css: ['assets/settings.css', 'assets/shared.css'],
   },
-  'src/routes/_workspace.code.tsx': { file: 'assets/code.js' },
+  'src/routes/_workspace.code.tsx': {
+    file: 'assets/code.js',
+    src: 'src/routes/_workspace.code.tsx',
+  },
 };
 
 const sizes = new Map([
@@ -36,11 +40,13 @@ for (const suffix of ['', '?tsr-split=component']) {
         ...manifest,
         [`src/routes/settings.index.tsx${suffix}`]: {
           file: 'assets/settings-index.js',
+          src: `src/routes/settings.index.tsx${suffix}`,
           imports: ['_shared.js', '_index-dependency.js'],
         },
         '_index-dependency.js': { file: 'assets/index-dependency.js' },
         [`src/routes/settings.$section.tsx${suffix}`]: {
           file: 'assets/settings-section.js',
+          src: `src/routes/settings.$section.tsx${suffix}`,
           imports: ['_shared.js', '_section-dependency.js'],
           css: ['assets/section.css', 'assets/shared.css'],
         },

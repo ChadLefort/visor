@@ -1,8 +1,13 @@
 import type { JiraPerson } from '@visor/shared/jira/jira-panel';
+import { hc } from 'hono/client';
 import { UserRound } from 'lucide-react';
 import type { FC } from 'react';
 
+import type { JiraImagesApp } from '~/server/jira/route';
 import { PhotoAvatar } from '~/web/shared/PhotoAvatar';
+
+const API = '/api';
+const avatars = hc<JiraImagesApp>(API).jira.avatar;
 
 export const PersonAvatar: FC<{ person?: JiraPerson; size?: number }> = ({ person, size = 24 }) => {
   if (!person) return <UserRound size={size - 6} className="avatar-empty" aria-hidden="true" />;
@@ -11,7 +16,7 @@ export const PersonAvatar: FC<{ person?: JiraPerson; size?: number }> = ({ perso
   return (
     <PhotoAvatar
       name={person.name}
-      src={person.avatar && `/api/jira/avatar?u=${encodeURIComponent(person.avatar)}`}
+      src={person.avatar && `${API}${avatars.$path({ query: { u: person.avatar } })}`}
       size={size}
     />
   );

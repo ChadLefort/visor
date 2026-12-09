@@ -1,7 +1,11 @@
 import { resolve } from 'node:path';
 
 // Hutch's config bundler cannot resolve workspace package aliases.
-import { APP_NAME, BUNDLE_ID } from '../../packages/shared/src/build/desktop-runtime';
+import {
+  APP_NAME,
+  BUNDLE_ID,
+  DESKTOP_DEBUG_PORT,
+} from '../../packages/shared/src/build/desktop-runtime';
 import type { ElectrobunConfig } from './.hutch/devkit/api/config/ElectrobunConfig';
 import { ARTIFACTS, BUILD, STAGED } from './desktop/stage-layout';
 import { runtimePackages, STAGE_RESOURCES } from './desktop/stage-manifest';
@@ -10,7 +14,7 @@ import packageJson from './package.json';
 // The inline browser pane is driven over CDP on loopback, like a configured Chrome.
 const CHROMIUM_FLAGS = {
   'remote-debugging-address': '127.0.0.1',
-  'remote-debugging-port': '9433',
+  'remote-debugging-port': String(DESKTOP_DEBUG_PORT),
   'no-first-run': true,
   'no-default-browser-check': true,
   // CEF has no permission prompt, so this lets voice messages use the microphone.

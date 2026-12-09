@@ -1,6 +1,8 @@
 import { expect, it } from 'bun:test';
 import { runInNewContext } from 'node:vm';
 
+import appPages from '@visor/shared/navigation/app-page.fixtures.json';
+
 import { resumePage } from '~/web/instances/recovery';
 
 import { safePage } from './offline-page';
@@ -16,13 +18,9 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
   const kept = ['/', '/chat/local-1', '/chat/remote-2?diff=branch', '/development/PROJ-12'];
 
   const refused = [
-    '//evil.example/chat',
-    'https://evil.example/',
-    String.raw`/chat\back`,
-    '/chat\u0000',
+    ...appPages.filter(({ kept }) => !kept).map(({ page }) => page),
     '/api/conversations',
     '/auth/login',
-    `/${'a'.repeat(4095)}`,
     '/api/auth/linked?next=/chat/local-1',
   ];
 

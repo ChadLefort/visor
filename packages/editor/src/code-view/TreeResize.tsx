@@ -1,8 +1,14 @@
-import { clampSidebarWidth, SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
+import {
+  clampSidebarWidth,
+  navigationWidthFor,
+  SIDEBAR_LIMITS,
+  treeWidthOf,
+} from '@visor/shared/appearance/sidebar-widths';
 import { useRef, useState } from 'react';
 import type { FC, KeyboardEvent, PointerEvent } from 'react';
 
-const clampWidth = (width: number) => clampSidebarWidth('navigation', width + 60) - 60;
+const clampWidth = (width: number) =>
+  treeWidthOf(clampSidebarWidth('navigation', navigationWidthFor(width)));
 
 type Divider = {
   label: string;
@@ -14,8 +20,8 @@ type Divider = {
 
 const FILE_TREE: Divider = {
   label: 'Resize file tree',
-  min: SIDEBAR_LIMITS.navigation.min - 60,
-  max: SIDEBAR_LIMITS.navigation.max - 60,
+  min: treeWidthOf(SIDEBAR_LIMITS.navigation.min),
+  max: treeWidthOf(SIDEBAR_LIMITS.navigation.max),
   axis: 'x',
   perPixel: () => 1,
 };

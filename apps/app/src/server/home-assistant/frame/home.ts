@@ -6,6 +6,7 @@ import type {
   FrameHome,
   FrameHomeCall,
 } from '@visor/shared/frame/frame';
+import { asksFirst } from '@visor/shared/frame/frame-confirm';
 import type { FrameSensorDays, FrameSensorHistory } from '@visor/shared/frame/frame-devices';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { RequestError } from '@visor/shared/responses';
@@ -16,7 +17,7 @@ import type { HomeAssistantClient } from '../client';
 import type { HomeAssistantLive, LiveChange } from '../live';
 import { areaIcon, mdiIcon } from './area-icons';
 import { checkCall, createConfirmations, homeServiceCall } from './call';
-import { kindOf, needsConfirm, optionKindOf } from './domains';
+import { isSensitive, kindOf, optionKindOf } from './domains';
 import { entityName, frameEntity, shortName } from './entity';
 import { readSensorRange } from './history';
 import { lockFields, lockParts } from './lock';
@@ -170,7 +171,7 @@ const runCall = async (
         ? vacuumServiceCall(call, options.live)
         : { ...homeServiceCall(call, entity.attributes), entity: call.entity };
 
-  if (needsConfirm(call.entity, call.service, entity.attributes)) {
+  if (asksFirst(isSensitive(call.entity, entity.attributes), call.service)) {
     if (call.confirm === undefined) return confirmations.ask(call, entity);
 
     confirmations.spend(call);

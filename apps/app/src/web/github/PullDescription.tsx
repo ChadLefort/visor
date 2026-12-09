@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { MAX_GITHUB_BODY } from '@visor/shared/github/github';
 import type { GithubPullDetail } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls/controls';
@@ -34,7 +35,7 @@ const PullDescriptionEditor: FC<PullDescriptionEditorProps> = ({
     <DescriptionEditor
       body={body}
       placeholder="Describe this pull request, and type @ to mention someone"
-      maxLength={65_000}
+      maxLength={MAX_GITHUB_BODY}
       mentions={mentions}
       save={(text) =>
         call(

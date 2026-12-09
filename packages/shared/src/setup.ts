@@ -1,15 +1,12 @@
 import * as z from 'zod/mini';
 
+import { ProviderIdSchema } from './models/model-preferences';
 import {
   ManagedSkillStatusSchema,
   SKILL_NAME_PATTERN,
   SkillOriginSchema,
 } from './skills/managed-skills';
 import { ModelOptionSchema, ThinkingLevelSchema } from './types';
-
-const PROVIDER_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-
-export const ProviderIdSchema = z.string().check(z.regex(PROVIDER_ID));
 
 export type ModelLoginProvider = z.infer<typeof ProviderIdSchema>;
 
@@ -80,7 +77,9 @@ const providerError = 'Choose a model provider.';
 export const ModelLoginStartSchema = z.object({
   provider: z
     .string({ error: providerError })
-    .check(z.regex(PROVIDER_ID, { error: providerError })),
+    .check(
+      z.refine((value) => z.safeParse(ProviderIdSchema, value).success, { error: providerError }),
+    ),
   method: z.enum(['oauth', 'api_key'], { error: 'Sign in, or use an API key.' }),
 });
 

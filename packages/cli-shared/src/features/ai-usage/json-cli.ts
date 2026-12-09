@@ -1,15 +1,11 @@
-import type { Readable } from 'node:stream';
-
 import type { AiUsageConfig } from '@visor/cli-shared/features/ai-usage/config';
-import { readJsonRequest } from '@visor/cli-shared/features/ai-usage/json-request';
+import { readUsageRequest } from '@visor/cli-shared/features/ai-usage/json-request';
 import {
   PROVIDER_USAGE_ANSWER_MAX_BYTES,
   PROVIDER_USAGE_ERRORS,
   PROVIDER_USAGE_PROTOCOL_VERSION,
   PROVIDER_USAGE_READ_MS,
-  PROVIDER_USAGE_REQUEST_MAX_BYTES,
   PROVIDER_USAGE_REQUEST_MS,
-  ProviderUsageRequestSchema,
 } from '@visor/shared/models/provider-usage';
 import type {
   ProviderUsageErrorCode,
@@ -30,11 +26,6 @@ const failure = (code: ProviderUsageErrorCode): ProviderUsageResponse => ({
         : 'Usage is unavailable.',
   },
 });
-
-export const readUsageRequest = async (input: Readable, signal: AbortSignal) =>
-  ProviderUsageRequestSchema.parse(
-    await readJsonRequest(input, signal, PROVIDER_USAGE_REQUEST_MAX_BYTES),
-  );
 
 export const runUsageJson = async (readToggles: () => AiUsageConfig) => {
   let response: ProviderUsageResponse;

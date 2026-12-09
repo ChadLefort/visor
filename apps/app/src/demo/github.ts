@@ -1,5 +1,7 @@
 import type { GithubFetch } from '~/server/github/rest';
 
+export const DEMO_REPO = 'aperture/test-chambers';
+
 type DemoStep = { name: string; conclusion: string; lines: string[] };
 
 export type DemoJob = { name: string; steps: DemoStep[] };

@@ -15,6 +15,7 @@ import { SidebarListSkeleton, SkeletonRows } from '~/web/shell/SidebarListSkelet
 
 import { PullStateIcon } from './parts';
 import { pullOptions, pullsOptions } from './queries';
+import { pullRoute } from './route-params';
 import { githubSidebar } from './sidebar';
 import { StackGroup } from './StackGroup';
 import { stackEntries } from './stacks';
@@ -54,33 +55,29 @@ const useGithubSidebar = (handoffs: NeedsYouItem[]) => {
 
 type PullLinkProps = { pull: GithubPull; selected: boolean; onNavigate?: () => void };
 
-const PullLink: FC<PullLinkProps> = ({ pull, selected, onNavigate }) => {
-  const [owner = '', repo = ''] = pull.repository.split('/');
-
-  return (
-    <Link
-      to="/github/$owner/$repo/pull/$number"
-      params={{ owner, repo, number: String(pull.number) }}
-      search={(previous) => ({ ...previous, tab: undefined })}
-      className={`ticket-item${selected ? ' selected' : ''}`}
-      data-list-row
-      aria-current={selected ? 'page' : undefined}
-      onClick={onNavigate}
-      {...{ [VIM.item]: true }}
-    >
-      <ConversationRowContent
-        inlineHeader
-        header={
-          <>
-            <span className="mono">#{pull.number}</span>
-            <PullStateIcon pull={pull} />
-          </>
-        }
-        summary={pull.title}
-      />
-    </Link>
-  );
-};
+const PullLink: FC<PullLinkProps> = ({ pull, selected, onNavigate }) => (
+  <Link
+    to="/github/$owner/$repo/pull/$number"
+    params={pullRoute(pull.repository, pull.number)}
+    search={(previous) => ({ ...previous, tab: undefined })}
+    className={`ticket-item${selected ? ' selected' : ''}`}
+    data-list-row
+    aria-current={selected ? 'page' : undefined}
+    onClick={onNavigate}
+    {...{ [VIM.item]: true }}
+  >
+    <ConversationRowContent
+      inlineHeader
+      header={
+        <>
+          <span className="mono">#{pull.number}</span>
+          <PullStateIcon pull={pull} />
+        </>
+      }
+      summary={pull.title}
+    />
+  </Link>
+);
 
 type RepositoryPullsProps = {
   group: ReturnType<typeof githubSidebar>['groups'][number];

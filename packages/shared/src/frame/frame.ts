@@ -468,6 +468,8 @@ export const FrameServiceSchema = z.enum([
   'alarm_disarm',
 ]);
 
+export const FRAME_ALARM_CODE_MAX = 12;
+
 export const FrameHomeCallSchema = z.strictObject({
   entity: id,
   service: FrameServiceSchema,
@@ -504,7 +506,7 @@ export const FrameHomeCallSchema = z.strictObject({
       shuffle: z.optional(z.boolean()),
       members: z.optional(z.array(id).check(z.minLength(1), z.maxLength(20))),
       value: z.optional(z.number().check(z.minimum(-10_000), z.maximum(10_000))),
-      code: z.optional(z.string().check(z.regex(/^\d{1,12}$/))),
+      code: z.optional(z.string().check(z.regex(/^\d+$/), z.maxLength(FRAME_ALARM_CODE_MAX))),
     }),
   ),
   confirm: z.optional(z.string().check(z.maxLength(128))),
@@ -610,6 +612,12 @@ export const FRAME_PHOTO_FOCUS = [0.5, 0.4] as const satisfies readonly [number,
  * and two portraits side by side keep `pairGap` px between them, as the web frame's `idle.css` draws.
  */
 export const FRAME_PHOTO_FIT = { cropLimit: 0.1, pairGap: 16 } as const;
+
+// oxlint-disable-next-line visor/comments -- must match the web frame's idle.css
+/** How long the slideshow's crossfade takes, as `idle.css` draws it, and how soon it moves past a photo that didn't load. */
+export const FRAME_SLIDESHOW = { fadeMs: 1200, retryMs: 10_000 } as const;
+
+export const FRAME_GATES = { voiceLingerMs: 8000, cameraLingerMs: 10_000 } as const;
 
 type FrameSize = { width: number; height: number };
 
@@ -1062,6 +1070,18 @@ export const FRAME_STREAM = {
 } as const;
 
 export const FRAME_NOTICE_MS = 6000;
+
+// oxlint-disable-next-line visor/comments -- the web and Android frames hold a home control the same way
+/** After Home Assistant took a change, what the owner set waits this long for it to report back. */
+export const FRAME_HOME_SETTLE_MS = 10_000;
+
+export const FRAME_CHAT = { pollMs: 5000, listenMs: 60_000 } as const;
+
+export const FRAME_LINK_TITLE_MAX = 90;
+
+// oxlint-disable-next-line visor/comments -- the web and Android frames reveal a reply the same way
+/** Past this many words a voice reply shows whole, rather than starting dozens of animations at once. */
+export const FRAME_REVEAL_WORDS = 40;
 
 export const FrameStreamSchemas = {
   today: FrameTodaySchema,

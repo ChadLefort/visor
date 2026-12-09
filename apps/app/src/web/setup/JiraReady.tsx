@@ -1,10 +1,10 @@
 import { boardStatuses, linkedProjectKeys, orList } from '@visor/shared/jira/jira-panel';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import '~/web/settings/assets/jira-settings.css';
 import '~/web/settings/assets/settings.css';
+import { SettingSwitch } from '~/web/settings/SettingSwitch';
 
 import type { StepProps } from './steps';
 
@@ -15,23 +15,13 @@ const IntakeSwitch: FC<StepProps & { building: string[] }> = ({
   disabled,
   building,
 }) => (
-  <SwitchField
-    name="jiraEnabled"
+  <SettingSwitch
+    label="Start assigned Jira tickets automatically"
+    description={`New tickets assigned to you in ${orList(building)} start on their own, except sub-tasks and epics. Agents start work on them without asking.`}
     isSelected={value.jiraEnabled}
-    onChange={(jiraEnabled) => onChange({ jiraEnabled })}
     isDisabled={disabled}
-  >
-    <SwitchButton className="switch">
-      <span className="settings-switch-label">
-        <strong>Start assigned Jira tickets automatically</strong>
-        <span>
-          New tickets assigned to you in {orList(building)} start on their own, except sub-tasks and
-          epics. Agents start work on them without asking.
-        </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </SwitchButton>
-  </SwitchField>
+    onChange={(jiraEnabled) => onChange({ jiraEnabled })}
+  />
 );
 
 export const JiraReady: FC<StepProps> = (props) => {

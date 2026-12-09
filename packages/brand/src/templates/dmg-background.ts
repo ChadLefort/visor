@@ -1,7 +1,7 @@
 import { ONE_DARK } from '@visor/shared/appearance/themes';
 
 import { WORDMARK } from '../wordmark';
-import { FONT_FACE } from './fonts';
+import { canvasCss, DOT_GRID_CSS, pageHtml } from './page';
 
 /**
  * The DMG window's background. Finder opens the window at 640 by 400; the rest is the page, so a
@@ -9,7 +9,23 @@ import { FONT_FACE } from './fonts';
  */
 export const DMG_BACKGROUND = { width: 2560, height: 1600 };
 
-export const DMG_WINDOW = { width: 640, height: 400, icons: [170, 470], iconY: 200 };
+// oxlint-disable-next-line visor/comments -- Finder and dmgbuild layout quirks
+/**
+ * Finder's window, which desktop/release.ts hands dmgbuild: Visor.app and Applications sit on the
+ * tiles at `icons`, and the background and volume icon dmgbuild adds go to `hidden`, the
+ * background's far corner, out of sight when Finder shows hidden files, even in a window a tiling
+ * window manager stretches.
+ */
+export const DMG_WINDOW = {
+  width: 640,
+  height: 400,
+  icons: [170, 470],
+  iconY: 200,
+  hidden: [
+    [2240, 1480],
+    [2400, 1480],
+  ],
+};
 
 const TILE = 164;
 const LABEL = 132;
@@ -28,25 +44,8 @@ const ARROW = [
   [328, 223],
 ];
 
-const GRID = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='11' y='11' width='2' height='2'/%3E%3C/svg%3E")`;
-
-const STYLE = `${FONT_FACE}
-html, body { margin: 0; }
-body {
-  position: relative;
-  width: ${DMG_BACKGROUND.width}px;
-  height: ${DMG_BACKGROUND.height}px;
-  overflow: hidden;
-  background: ${ONE_DARK.bg};
-  font-family: '${WORDMARK.font}';
-}
-body::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: ${ONE_DARK.borderSubtle};
-  mask: ${GRID} repeat;
-}
+const STYLE = `${canvasCss(DMG_BACKGROUND, ONE_DARK.bg)}
+${DOT_GRID_CSS}
 .tile {
   position: absolute;
   top: ${DMG_WINDOW.iconY - TILE / 2}px;
@@ -82,19 +81,11 @@ body::before {
 }`;
 
 // Dim strips under each icon label stay readable for Finder's black (light mode) and white (dark mode) text.
-export const dmgBackgroundHtml = () => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<style>
-${STYLE}
-</style>
-</head>
-<body>
-${DMG_WINDOW.icons.map((x) => `<div class="tile" style="left: ${x - TILE / 2}px"></div>`).join('\n')}
+export const dmgBackgroundHtml = () =>
+  pageHtml(
+    STYLE,
+    `${DMG_WINDOW.icons.map((x) => `<div class="tile" style="left: ${x - TILE / 2}px"></div>`).join('\n')}
 ${DMG_WINDOW.icons.map((x) => `<div class="label" style="left: ${x - LABEL / 2}px"></div>`).join('\n')}
 ${ARROW.map(([x, y]) => `<div class="arrow" style="left: ${x}px; top: ${y}px"></div>`).join('\n')}
-<h1 class="name">${WORDMARK.text}</h1>
-</body>
-</html>
-`;
+<h1 class="name">${WORDMARK.text}</h1>`,
+  );

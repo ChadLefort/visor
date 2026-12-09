@@ -51,11 +51,14 @@ const STANDALONE_TITLE_LINE =
 
 const MAX_JSON_DEPTH = 12;
 
+const ARTIFACT_PREFIX = claudeArtifactUrl('');
+const CODE_ARTIFACT_PREFIX = claudeArtifactUrl('', 'code');
+
 const hasArtifactMarker = (value: string) =>
-  value.includes('claude.ai/artifact/') || value.includes('claude.ai/code/artifact/');
+  value.includes(ARTIFACT_PREFIX) || value.includes(CODE_ARTIFACT_PREFIX);
 
 const canonicalUrl = (matched: string, id: string) =>
-  claudeArtifactUrl(id, matched.includes('/code/artifact/') ? 'code' : 'artifact');
+  claudeArtifactUrl(id, matched.startsWith(CODE_ARTIFACT_PREFIX) ? 'code' : 'artifact');
 
 const cleanTitle = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined;

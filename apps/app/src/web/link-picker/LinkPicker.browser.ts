@@ -1,5 +1,11 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
+import {
+  expect,
+  fakeBackend,
+  keepScreen,
+  sheetSettled,
+  test,
+} from '@visor/testing/browser/browser.fixture';
 
 // A todo's Link menu in a real browser: rows linked and unlinked in place with real keys, with Vim,
 // and on a phone's sheet. What it lists for each offer is in LinkSearch.test.tsx.
@@ -97,17 +103,6 @@ const expectRowsOnOneLine = async (page: Page) => {
   for (const offset of offsets) expect(offset).toBeLessThanOrEqual(3);
 };
 
-const shoot = async (page: Page, name: string) => {
-  const directory = process.env.LINK_MENU_SCREENSHOTS;
-
-  if (directory) {
-    await page.screenshot({
-      path: `${directory}/todos-link-menu-${name}.png`,
-      animations: 'disabled',
-    });
-  }
-};
-
 test('links and unlinks with the keyboard while it stays open, and asks GitHub nothing', async ({
   page,
   openFixture,
@@ -129,7 +124,7 @@ test('links and unlinks with the keyboard while it stays open, and asks GitHub n
     'true',
   );
   await expectRowsOnOneLine(page);
-  await shoot(page, 'open');
+  await keepScreen(page, 'open');
 
   await page.keyboard.type('vis');
   await expect(rows(page)).toHaveCount(1);
@@ -144,7 +139,7 @@ test('links and unlinks with the keyboard while it stays open, and asks GitHub n
   const url = page.getByRole('menuitemcheckbox', { name: 'Link https://example.com/notes' });
 
   await expect(url).toBeVisible();
-  await shoot(page, 'url');
+  await keepScreen(page, 'url');
   await page.keyboard.press('Enter');
   await expect(linked(page)).toContainText('"url":["https://example.com/notes"]');
   await expect(url).toHaveAttribute('aria-checked', 'true');
@@ -218,7 +213,7 @@ test('a typed Jira key lists every pull request named after it, to tick them all
   );
   await expect(pulls.first()).toHaveAttribute('aria-checked', 'true');
   await expectRowsOnOneLine(page);
-  await shoot(page, 'pulls');
+  await keepScreen(page, 'pulls');
 });
 
 test.describe('on a tall window', () => {
@@ -292,6 +287,6 @@ test.describe('on a phone', () => {
       true,
     );
     await expectRowsOnOneLine(page);
-    await shoot(page, 'phone');
+    await keepScreen(page, 'phone');
   });
 });

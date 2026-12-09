@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Capabilities } from '@visor/shared/tools/capabilities';
 import { offeredByVisor, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
-import { expect, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
+import { expect, keepScreen, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '../fixtures.test-utils';
 import {
@@ -9,7 +9,6 @@ import {
   openHeldSection,
   openSettings,
   rememberCounts,
-  settingsScreenshot,
 } from '../settings-layout.fixture';
 import { fakeSettings } from '../settings-server.fixture';
 import { capabilitiesFixture } from './capabilities.fixture';
@@ -310,7 +309,7 @@ test('each tab shows only its part, with the directories under all three, and th
   expect(await shownLists(page)).toEqual(['Tools']);
   await expect(tab(page, 'Tools')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('textbox', { name: 'Skills directory' })).toHaveCount(0);
-  await settingsScreenshot(page, 'tools-tabs');
+  await keepScreen(page, 'tools-tabs');
 
   await tab(page, 'Skills').click();
   await expect(page.getByRole('treegrid', { name: 'Skills' })).toBeVisible();
@@ -328,7 +327,7 @@ test('each tab shows only its part, with the directories under all three, and th
     ),
   ).toBe(true);
   await expect(page.getByRole('textbox', { name: 'Agents directory' })).toHaveCount(0);
-  await settingsScreenshot(page, 'tools-tabs-skills');
+  await keepScreen(page, 'tools-tabs-skills');
 
   await tab(page, 'MCP').click();
   await expect(page.getByRole('treegrid', { name: 'MCP servers' })).toBeVisible();

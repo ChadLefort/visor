@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-import { GITHUB } from '../links';
+import { GITHUB } from '@visor/shared/site';
+
 import { absoluteLinks, llmsFull, llmsIndex, section } from './llms';
 
 test('relative README links point at GitHub, and absolute or in-page ones stay', () => {

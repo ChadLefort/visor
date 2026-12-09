@@ -6,6 +6,7 @@ import java.net.URISyntaxException
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.Locale
+import kotlin.io.encoding.Base64
 
 /**
  * Base64url JSON matching `FrameSetupSchema` in `packages/shared/src/frame/frame.ts`. Plain Kotlin
@@ -94,36 +95,10 @@ class FrameSetup private constructor(
 
     private fun invalid(reason: String) = IllegalArgumentException(reason)
 
-    /** RFC 4648 base64url, padding optional. java.util.Base64 needs API 26, the frame runs 23. */
-    fun base64Url(s: String): ByteArray {
-      var end = s.length
-      while (end > 0 && s[end - 1] == '=') end--
-      if (end % 4 == 1) throw invalid("the setup code isn't base64url")
-      val out = ByteArray(end * 3 / 4)
-      var buffer = 0
-      var bits = 0
-      var n = 0
-      for (i in 0 until end) {
-        val value = base64Value(s[i])
-        if (value < 0) throw invalid("the setup code isn't base64url")
-        buffer = (buffer shl 6) or value
-        bits += 6
-        if (bits >= 8) {
-          bits -= 8
-          out[n++] = (buffer shr bits).toByte()
-          buffer = buffer and ((1 shl bits) - 1)
-        }
-      }
-      return out.copyOf(n)
-    }
-
-    private fun base64Value(c: Char) = when (c) {
-      in 'A'..'Z' -> c - 'A'
-      in 'a'..'z' -> c - 'a' + 26
-      in '0'..'9' -> c - '0' + 52
-      '-' -> 62
-      '_' -> 63
-      else -> -1
+    private fun base64Url(s: String): ByteArray = try {
+      Base64.UrlSafe.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL).decode(s)
+    } catch (e: IllegalArgumentException) {
+      throw invalid("the setup code isn't base64url")
     }
   }
 
@@ -228,18 +203,7 @@ class FrameSetup private constructor(
 }
 
 object Pin {
-  private val HEX = "0123456789abcdef".toCharArray()
-
-  fun fingerprint(der: ByteArray): String = hex(MessageDigest.getInstance("SHA-256").digest(der))
-
-  fun hex(bytes: ByteArray): String {
-    val out = CharArray(bytes.size * 2)
-    for (i in bytes.indices) {
-      out[i * 2] = HEX[(bytes[i].toInt() shr 4) and 0xf]
-      out[i * 2 + 1] = HEX[bytes[i].toInt() and 0xf]
-    }
-    return String(out)
-  }
+  fun fingerprint(der: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(der).toHexString()
 
   fun matches(pin: String?, der: ByteArray?): Boolean {
     if (pin == null || der == null || der.isEmpty() || !FrameSetup.isFingerprint(pin)) return false

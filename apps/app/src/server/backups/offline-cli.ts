@@ -20,18 +20,7 @@ Usage: visor durable backups
 
 export class OfflineBackupCliError extends Error {}
 
-type OfflineBackupCliDependencies = {
-  home?: string;
-  agent?: () => Promise<string>;
-  log?: (message: string) => void;
-};
-
-export const runOfflineBackupCli = async (
-  args: string[],
-  dependencies: OfflineBackupCliDependencies = {},
-) => {
-  const log = dependencies.log ?? console.log;
-
+export const runOfflineBackupCli = async (args: string[], log: (message: string) => void) => {
   if (args.includes('--help')) {
     log(HELP);
 
@@ -39,7 +28,7 @@ export const runOfflineBackupCli = async (
   }
 
   const [command, name, ...rest] = args;
-  const home = dependencies.home ?? homeDirectory();
+  const home = homeDirectory();
 
   if (command === 'backups' && name === undefined) {
     for (const line of await formatBackupLines(home)) log(line);
@@ -55,7 +44,7 @@ export const runOfflineBackupCli = async (
 
   const place = {
     home,
-    agent: await (dependencies.agent ?? piAgentDirectory)(),
+    agent: await piAgentDirectory(),
     platform: hostPlatform(),
     now: () => new Date(),
   };

@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { DASHBOARD_KEY, JIRA_ASSIGNED_KEY } from '~/web/data/query-keys';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import '~/web/assets/styles/styles.css';
@@ -77,7 +77,7 @@ const client = new QueryClient({
 });
 
 client.setQueryData(DASHBOARD_KEY, data);
-client.setQueryData(['jira-assigned'], data.jira.candidates);
+client.setQueryData(JIRA_ASSIGNED_KEY, data.jira.candidates);
 seedAgentNeeds(client, data);
 client.setQueryData(
   [...boardIssuesOptions().queryKey],

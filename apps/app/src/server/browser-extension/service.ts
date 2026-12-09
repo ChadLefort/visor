@@ -7,6 +7,7 @@ import {
   LINK_EXTENSION_CONVERSATIONS,
 } from '@visor/shared/browser/browser-extension';
 import type { ExtensionCapture, ExtensionDelivery } from '@visor/shared/browser/browser-extension';
+import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -25,7 +26,7 @@ type ExtensionOptions = {
   settings: () => Promise<SettingsValues>;
   dashboard: () => Promise<Dashboard>;
   instanceStatus: () => Promise<Record<string, boolean>>;
-  link: Pick<LinkService, 'view' | 'current' | 'extensionRequest'>;
+  link: Pick<LinkService, 'peers' | 'peer' | 'current' | 'extensionRequest'>;
 };
 
 type ExtensionState = {
@@ -40,15 +41,8 @@ const unavailable = () =>
     'The pairing, linked instance, or destination changed. Reconnect and try again.',
   );
 
-const isDestination = ({ options }: ExtensionState, url: string) => {
-  const group = options.link.view();
-
-  return (
-    url === options.origin ||
-    (group.linked &&
-      group.members.some((member) => member.url === url && member.url !== group.self))
-  );
-};
+const isDestination = ({ options }: ExtensionState, url: string) =>
+  url === options.origin || options.link.peer(url) !== undefined;
 
 const assertAllowed = async (
   state: ExtensionState,
@@ -62,7 +56,7 @@ const localConversations = async ({ options }: ExtensionState) => {
   const dashboard = await options.dashboard();
 
   // Open ones only: an archived conversation is out of the dashboard unless it's running.
-  const conversations = [...dashboard.tickets, ...(dashboard.chats ?? [])]
+  const conversations = conversationsOf(dashboard)
     .filter((item) => !item.archivedAt)
     .slice(0, EXTENSION_LIMITS.conversations)
     .map(({ key, summary }) => ({ key, title: summary.slice(0, EXTENSION_LIMITS.title) }));
@@ -103,9 +97,6 @@ const instances = async (state: ExtensionState, authorized: () => Promise<boolea
 
   await assertAllowed(state, options.origin, authorized);
 
-  const group = options.link.view();
-  const others = group.linked ? group.members.filter((member) => member.url !== group.self) : [];
-
   return ExtensionInstanceListSchema.parse({
     instances: [
       {
@@ -115,7 +106,7 @@ const instances = async (state: ExtensionState, authorized: () => Promise<boolea
         icon: settings.instanceIcon,
         availability: 'available',
       },
-      ...others.map(({ name, url, color, icon }) => ({
+      ...options.link.peers().map(({ name, url, color, icon }) => ({
         name,
         url,
         color,

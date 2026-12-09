@@ -1,14 +1,15 @@
-import { TAGLINE } from '@visor/brand/wordmark';
+import { TAGLINE, WORDMARK } from '@visor/brand/wordmark';
+import { GITHUB } from '@visor/shared/site';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { Link } from 'react-aria-components';
 
 import { DownloadButton } from '../download/DownloadButton';
 import type { Downloads } from '../download/release';
-import { GITHUB, TOUR } from '../links';
+import { TOUR } from '../links';
 import { MascotHero } from './MascotHero';
 
 export const Hero = ({ downloads }: { downloads: Downloads }) => (
-  <MascotHero wordmark="VISOR" tagline={TAGLINE}>
+  <MascotHero wordmark={WORDMARK.text} tagline={TAGLINE}>
     <p className="hero-lede">
       Tasks from research to green pull requests, with one agent conversation per task.
     </p>

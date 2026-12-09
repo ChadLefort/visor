@@ -234,7 +234,7 @@ class BusyContainersCard(deps: CardDeps) : ListCard(deps, "Busiest containers", 
       body.addView(ruled(row, index == 0), ui.linear(ui.match(), ui.wrap()))
     }
     showEmpty(
-      if (containers.isEmpty()) empty(if (servers?.connected == true) "No containers running." else FrameCopy.CONNECT_BESZEL) else null,
+      if (containers.isEmpty()) empty(if (servers?.connected == true) FrameCopy.NO_CONTAINERS else FrameCopy.CONNECT_BESZEL) else null,
     )
   }
 }

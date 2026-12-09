@@ -58,31 +58,47 @@ export const projectDirectories = async (harness: Harness, root: Conversation, c
     entry.refused ? [] : [path],
   );
 
-export const worktreeDirectoryOf = async (
+const worktreeFolderOf = (entry: ProjectEntry | undefined) =>
+  entry && !entry.worktreeRefused ? entry.worktreeFolder : undefined;
+
+const checkoutsOf = (path: string, folder: string | undefined) => [
+  ...new Set([path, defaultWorktreeDirectory(path), ...(folder ? [folder] : [])]),
+];
+
+const storedEntry = async (
   harness: Harness,
   root: Conversation,
   context: Context,
   repository: string,
 ) => {
   const projects = await storedProjects(harness, root, context);
-  const entry = Object.hasOwn(projects, repository) ? projects[repository] : undefined;
 
-  return (
-    (entry && !entry.worktreeRefused && entry.worktreeFolder) ||
-    defaultWorktreeDirectory(repository)
-  );
+  return Object.hasOwn(projects, repository) ? projects[repository] : undefined;
 };
+
+export const worktreeDirectoryOf = async (
+  harness: Harness,
+  root: Conversation,
+  context: Context,
+  repository: string,
+) =>
+  worktreeFolderOf(await storedEntry(harness, root, context, repository)) ??
+  defaultWorktreeDirectory(repository);
+
+export const projectCheckoutsOf = async (
+  harness: Harness,
+  root: Conversation,
+  context: Context,
+  repository: string,
+) =>
+  checkoutsOf(repository, worktreeFolderOf(await storedEntry(harness, root, context, repository)));
 
 export const projectWorkflowOf = async (
   harness: Harness,
   root: Conversation,
   context: Context,
   repository: string,
-) => {
-  const projects = await storedProjects(harness, root, context);
-
-  return Object.hasOwn(projects, repository) ? projects[repository]?.workflow : undefined;
-};
+) => (await storedEntry(harness, root, context, repository))?.workflow;
 
 export const projectHolding = (
   projects: Readonly<Record<string, ProjectEntry>>,
@@ -95,22 +111,17 @@ export const projectHolding = (
   if (exact) return exact;
 
   const holds = ([path, entry]: [string, ProjectEntry], place: string) =>
-    contains(path, place) ||
-    contains(
-      (!entry.worktreeRefused && entry.worktreeFolder) || defaultWorktreeDirectory(path),
-      place,
-    );
+    checkoutsOf(path, worktreeFolderOf(entry)).some((checkout) => contains(checkout, place));
 
   return usable.find((project) => named.some((place) => holds(project, place)))?.[0];
 };
 
+// oxlint-disable-next-line visor/comments -- worktrees made before a refusal still exist on disk
+// Every folder a checkout might be in, refused ones too, since worktrees made before the refusal
+// are still there.
 export const projectCheckouts = async (harness: Harness, root: Conversation, context: Context) =>
-  Object.entries(await storedProjects(harness, root, context)).flatMap(
-    ([path, { worktreeFolder: worktreeDirectory }]) => [
-      path,
-      defaultWorktreeDirectory(path),
-      ...(worktreeDirectory ? [worktreeDirectory] : []),
-    ],
+  Object.entries(await storedProjects(harness, root, context)).flatMap(([path, entry]) =>
+    checkoutsOf(path, entry.worktreeFolder),
   );
 
 export const readProjectDirectories = (feature: FeatureContext) => () =>
@@ -140,17 +151,19 @@ const offeredRepositories = async (directory: string, rules: DirectoryRules) => 
   );
 };
 
-const projectOf = (path: string, entry: ProjectEntry): Project => ({
-  path,
-  name: entry.name ?? basename(path),
-  color: entry.color ?? 'default',
-  icon: entry.icon ?? 'auto',
-  ...(entry.worktreeFolder && !entry.worktreeRefused
-    ? { worktreeFolder: entry.worktreeFolder }
-    : {}),
-  ...(entry.worktreeRefused ? { worktreeFolderRefused: entry.worktreeRefused } : {}),
-  ...(entry.workflow ? { workflow: entry.workflow } : {}),
-});
+const projectOf = (path: string, entry: ProjectEntry): Project => {
+  const worktreeFolder = worktreeFolderOf(entry);
+
+  return {
+    path,
+    name: entry.name ?? basename(path),
+    color: entry.color ?? 'default',
+    icon: entry.icon ?? 'auto',
+    ...(worktreeFolder ? { worktreeFolder } : {}),
+    ...(entry.worktreeRefused ? { worktreeFolderRefused: entry.worktreeRefused } : {}),
+    ...(entry.workflow ? { workflow: entry.workflow } : {}),
+  };
+};
 
 const byPosition = (a?: number, b?: number) =>
   (a ?? Number.POSITIVE_INFINITY) - (b ?? Number.POSITIVE_INFINITY) || 0;

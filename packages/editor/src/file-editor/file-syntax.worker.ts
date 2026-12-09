@@ -5,8 +5,9 @@ import {
   highlightHtml,
   highlightTokens,
   loadHighlightTheme,
+  tokenPacker,
 } from '../code-view/highlights';
-import type { CompactRun, SyntaxRequest, SyntaxResult } from './file-syntax';
+import type { SyntaxRequest, SyntaxResult } from './file-syntax';
 
 type OpenDocument = {
   tokenizer: LiveTokenizer;
@@ -14,40 +15,6 @@ type OpenDocument = {
 };
 
 const documents = new Map<number, OpenDocument>();
-
-const packLines = (
-  foreground: string,
-  tokenLines: readonly (readonly ThemedToken[])[],
-): { colors: string[]; lines: CompactRun[][] } => {
-  const colors = [foreground];
-  const colorIndex = new Map<string, number>([[foreground.toLowerCase(), 0]]);
-
-  const indexOf = (color?: string) => {
-    if (!color) {
-      return 0;
-    }
-
-    const key = color.toLowerCase();
-    const existing = colorIndex.get(key);
-
-    if (existing !== undefined) {
-      return existing;
-    }
-
-    const next = colors.length;
-
-    colorIndex.set(key, next);
-    colors.push(color);
-
-    return next;
-  };
-
-  const lines = tokenLines.map((line) =>
-    line.map((token): CompactRun => [token.content.length, indexOf(token.color)]),
-  );
-
-  return { colors, lines };
-};
 
 const readRange = (
   id: number,
@@ -68,12 +35,15 @@ const readRange = (
     tokenLines.push(tokenizer.getLineTokens(line).tokens);
   }
 
+  const { colors, packTokenLines } = tokenPacker(foreground);
+
   return {
     type: 'lines',
     id,
     foreground,
+    colors,
     startLine: start,
-    ...packLines(foreground, tokenLines),
+    lines: packTokenLines(tokenLines),
   };
 };
 
@@ -160,12 +130,15 @@ const handle = async (request: SyntaxRequest): Promise<SyntaxResult | undefined>
         theme: request.theme,
       });
 
+      const { colors, packTokenLines } = tokenPacker(fg);
+
       return {
         type: 'lines',
         id: request.id,
         foreground: fg,
+        colors,
         startLine: 0,
-        ...packLines(fg, tokens),
+        lines: packTokenLines(tokens),
       };
     }
 

@@ -104,18 +104,6 @@ const varied = (source: Headers) => {
   return headers;
 };
 
-const concat = (chunks: Uint8Array[]) => {
-  const bytes = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.byteLength, 0));
-  let offset = 0;
-
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  return bytes;
-};
-
 const streamEncoder = (encoding: Encoding) => {
   if (encoding === 'zstd') {
     return { zlib: createZstdCompress(zstdOptions(false)), flush: constants.ZSTD_e_flush };
@@ -185,7 +173,7 @@ export const compressResponse = async (request: Request, response: Response) => 
   while (size < MIN_BYTES) {
     const { done, value } = await reader.read();
 
-    if (done) return reframe(response, concat(head), headers);
+    if (done) return reframe(response, Buffer.concat(head), headers);
 
     head.push(value);
     size += value.byteLength;

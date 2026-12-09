@@ -326,39 +326,49 @@ const useOidcForm = (
 
 type OidcFormApi = ReturnType<typeof useOidcForm>;
 
-type OidcIssuerFieldProps = {
+type OidcTextFieldProps = {
   form: OidcFormApi;
-  placeholder: string;
-  hint: string;
-  error?: string;
+  name: Exclude<OidcErrorField, 'clientSecret'>;
+  label: string;
+  errors: OidcFieldErrors;
   disabled: boolean;
+  maxLength?: number;
+  optional?: boolean;
+  mono?: boolean;
+  placeholder?: string;
+  description?: string;
 };
 
-const OidcIssuerField: FC<OidcIssuerFieldProps> = ({
+const OidcTextField: FC<OidcTextFieldProps> = ({
   form,
-  placeholder,
-  hint,
-  error,
+  name,
+  label,
+  errors,
   disabled,
+  maxLength,
+  optional = false,
+  mono = false,
+  placeholder,
+  description,
 }) => (
-  <form.Field name="issuerUrl">
+  <form.Field name={name}>
     {(field) => {
-      const shownError = visibleFieldError(error, field.state.meta, field.state.value);
+      const shownError = visibleFieldError(errors[name], field.state.meta, field.state.value);
 
       return (
         <TextField
-          className="field"
+          className={mono ? 'field field-mono' : 'field'}
           value={field.state.value}
           onChange={field.handleChange}
           onBlur={field.handleBlur}
-          maxLength={OIDC_FIELD_LIMITS.issuerUrl}
-          isRequired
+          maxLength={maxLength}
+          isRequired={!optional}
           isDisabled={disabled}
           isInvalid={Boolean(shownError)}
         >
-          <Label>Issuer URL</Label>
+          <Label>{label}</Label>
           <Input noPasswordManager placeholder={placeholder} />
-          <Text slot="description">{hint}</Text>
+          {description && <Text slot="description">{description}</Text>}
           <FieldError>{shownError}</FieldError>
         </TextField>
       );
@@ -399,38 +409,23 @@ const OidcProviderFields: FC<OidcProviderFieldsProps> = ({
         code={redirectUri}
         description="Register this callback URL with your identity provider. It uses this instance's address from Settings, Instances."
       />
-      <form.Field name="displayName">
-        {(field) => {
-          const shownError = visibleFieldError(
-            errors.displayName,
-            field.state.meta,
-            field.state.value,
-          );
-
-          return (
-            <TextField
-              className="field"
-              value={field.state.value}
-              onChange={field.handleChange}
-              onBlur={field.handleBlur}
-              maxLength={OIDC_FIELD_LIMITS.displayName}
-              isRequired
-              isDisabled={disabled}
-              isInvalid={Boolean(shownError)}
-            >
-              <Label>Display name</Label>
-              <Input noPasswordManager />
-              <FieldError>{shownError}</FieldError>
-            </TextField>
-          );
-        }}
-      </form.Field>
-      <OidcIssuerField
+      <OidcTextField
         form={form}
-        placeholder={currentPreset.issuerPlaceholder}
-        hint={currentPreset.issuerHint}
-        error={errors.issuerUrl}
+        name="displayName"
+        label="Display name"
+        errors={errors}
         disabled={disabled}
+        maxLength={OIDC_FIELD_LIMITS.displayName}
+      />
+      <OidcTextField
+        form={form}
+        name="issuerUrl"
+        label="Issuer URL"
+        errors={errors}
+        disabled={disabled}
+        maxLength={OIDC_FIELD_LIMITS.issuerUrl}
+        placeholder={currentPreset.issuerPlaceholder}
+        description={currentPreset.issuerHint}
       />
     </>
   );
@@ -513,49 +508,25 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
   disabled,
 }) => (
   <>
-    <form.Field name="clientId">
-      {(field) => {
-        const shownError = visibleFieldError(errors.clientId, field.state.meta, field.state.value);
-
-        return (
-          <TextField
-            className="field field-mono"
-            value={field.state.value}
-            onChange={field.handleChange}
-            onBlur={field.handleBlur}
-            maxLength={OIDC_FIELD_LIMITS.clientId}
-            isRequired
-            isDisabled={disabled}
-            isInvalid={Boolean(shownError)}
-          >
-            <Label>Client ID</Label>
-            <Input noPasswordManager />
-            <FieldError>{shownError}</FieldError>
-          </TextField>
-        );
-      }}
-    </form.Field>
-    <form.Field name="scopes">
-      {(field) => {
-        const shownError = visibleFieldError(errors.scopes, field.state.meta, field.state.value);
-
-        return (
-          <TextField
-            className="field field-mono"
-            value={field.state.value}
-            onChange={field.handleChange}
-            onBlur={field.handleBlur}
-            isDisabled={disabled}
-            isInvalid={Boolean(shownError)}
-          >
-            <Label>Scopes</Label>
-            <Input noPasswordManager />
-            <Text slot="description">Space-separated scopes requested during sign-in.</Text>
-            <FieldError>{shownError}</FieldError>
-          </TextField>
-        );
-      }}
-    </form.Field>
+    <OidcTextField
+      form={form}
+      name="clientId"
+      label="Client ID"
+      errors={errors}
+      disabled={disabled}
+      maxLength={OIDC_FIELD_LIMITS.clientId}
+      mono
+    />
+    <OidcTextField
+      form={form}
+      name="scopes"
+      label="Scopes"
+      errors={errors}
+      disabled={disabled}
+      optional
+      mono
+      description="Space-separated scopes requested during sign-in."
+    />
     <OwnerUsername />
     <OidcSecretFields status={status} form={form} errors={errors} disabled={disabled} />
     <form.Field name="enabled">

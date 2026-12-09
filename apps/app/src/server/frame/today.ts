@@ -201,62 +201,20 @@ export const notesText = (text: string | undefined, format: RichTextFormat) => {
   return plain ? { notes: clip(plain, FRAME_LIMITS.notes) } : {};
 };
 
-type EventDetails = {
-  calendar: string;
-  location?: string;
-  notes?: string;
-  format: RichTextFormat;
-};
-
-const eventDetails = (sources: Dashboard['upcoming']) =>
-  new Map<string, EventDetails>([
-    ...(sources?.events ?? []).map((event): [string, EventDetails] => [
-      `pi:${event.id}`,
-      { calendar: 'Visor calendar', location: event.location, notes: event.body, format: 'text' },
-    ]),
-    ...[
-      ...(sources?.home ?? []).map((event) => ({ source: 'home-assistant' as const, event })),
-      ...(sources?.google ?? []).map((event) => ({ source: 'google' as const, event })),
-    ].map(({ source, event }): [string, EventDetails] => [
-      `${source}:${event.id}`,
-      {
-        calendar: event.calendar.name,
-        location: event.location,
-        notes: event.description,
-        format: descriptionFormat(source),
-      },
-    ]),
-  ]);
-
-const detailsOf = (details: EventDetails | undefined) =>
-  details
-    ? {
-        calendar: clip(details.calendar, TITLE),
-        ...(details.location?.trim() ? { location: clip(details.location.trim(), TITLE) } : {}),
-        ...notesText(details.notes, details.format),
-      }
-    : {};
-
 /** Today's events, all day first, then what hasn't ended, soonest first, timed ones with their end. */
-const events = (dashboard: Dashboard, clock: Clock): FrameToday['events'] => {
-  const ends = new Map(timedEvents(dashboard).map((event) => [event.key, event.end]));
-  const details = eventDetails(dashboard.upcoming);
-
-  return todayEvents(calendarInput(dashboard, clock))
+const events = (dashboard: Dashboard, clock: Clock): FrameToday['events'] =>
+  todayEvents(calendarInput(dashboard, clock))
     .slice(0, FRAME_LIMITS.events)
-    .map((event) => {
-      const end = event.start === undefined ? undefined : ends.get(event.id);
-
-      return {
-        id: clip(event.id, 200),
-        title: clip(event.title, TITLE),
-        start: instant(event.start ?? dayStart(dayOf(clock.now, clock.timeZone), clock.timeZone)),
-        ...(end ? { end: instant(end) } : {}),
-        allDay: event.start === undefined,
-        ...detailsOf(details.get(event.id)),
-      };
-    });
-};
+    .map((event) => ({
+      id: clip(event.id, 200),
+      title: clip(event.title, TITLE),
+      start: instant(event.start ?? dayStart(dayOf(clock.now, clock.timeZone), clock.timeZone)),
+      ...(event.end === undefined ? {} : { end: instant(event.end) }),
+      allDay: event.start === undefined,
+      calendar: clip(event.calendar, TITLE),
+      ...(event.location?.trim() ? { location: clip(event.location.trim(), TITLE) } : {}),
+      ...notesText(event.notes, descriptionFormat(event.target.source)),
+    }));
 
 const tomorrow = (dashboard: Dashboard, { now, timeZone }: Clock) => {
   const day = dayOf(dayStart(dayOf(now, timeZone), timeZone, 1), timeZone);

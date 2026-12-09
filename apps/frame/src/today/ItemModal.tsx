@@ -1,3 +1,4 @@
+import { FRAME_LINK_TITLE_MAX } from '@visor/shared/frame/frame';
 import type { FrameEvent, FrameToday } from '@visor/shared/frame/frame';
 import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import { dayNameText, spanText, untilText } from '@visor/shared/frame/frame-format';
@@ -325,8 +326,6 @@ const LINK_BODY: CSSProperties = {
   gap: 'calc(14px * var(--scale))',
 };
 
-const TITLE_MAX = 90;
-
 export const LinkCard = ({
   href,
   words,
@@ -343,7 +342,9 @@ export const LinkCard = ({
   return (
     <ModalCard
       icon={<Glyph size={ICON_SIZE}>{LINK_GLYPHS.web}</Glyph>}
-      title={title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}
+      title={
+        title.length > FRAME_LINK_TITLE_MAX ? `${title.slice(0, FRAME_LINK_TITLE_MAX - 1)}…` : title
+      }
       when="The frame has no browser: scan the code with your phone."
       centered
       onClose={onClose}

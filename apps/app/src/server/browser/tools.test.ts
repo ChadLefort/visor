@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
@@ -12,7 +11,9 @@ import type {
   ToolRegistration,
 } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
+import { eventually } from '@visor/testing/eventually.fixture';
 
+import { noDeviceScreens } from '~/server/devices/screens.fixture';
 import type { NewLogin, Vault } from '~/server/vault/bitwarden';
 
 import { CommandTimedOut } from './cdp';
@@ -22,7 +23,7 @@ import { createBrowserTools } from './tools';
 const browserTools = (
   config: BrowserConfig,
   rules: Parameters<typeof createBrowserTools>[1] = [],
-  devices?: Parameters<typeof createBrowserTools>[2],
+  devices: Parameters<typeof createBrowserTools>[2] = noDeviceScreens,
 ) => createBrowserTools(async () => config, rules, devices);
 
 const cleanup: (() => Promise<unknown>)[] = [];
@@ -426,10 +427,7 @@ const fakeChrome = ({ cdpTimeoutMs }: { cdpTimeoutMs?: number } = {}) => {
     await server.stop(true);
   });
 
-  const config: BrowserConfig = {
-    chromeEndpoint: `http://127.0.0.1:${server.port}`,
-    ...(cdpTimeoutMs ? { cdpTimeoutMs } : {}),
-  };
+  const config: BrowserConfig = { chromeEndpoint: `http://127.0.0.1:${server.port}`, cdpTimeoutMs };
 
   return { state, config, tools: browserTools(config) };
 };
@@ -446,15 +444,12 @@ const credentials = async (
 };
 
 // A socket closes on its own schedule, which a busy machine stretches well past a few frames.
-const connectionsClosed = async (state: { active: number }) => {
-  const deadline = Date.now() + 3000;
-
-  while (state.active && Date.now() < deadline) {
-    await delay(5);
-  }
-
-  expect(state.active).toBe(0);
-};
+const connectionsClosed = (state: { active: number }) =>
+  eventually(() => state.active === 0, {
+    timeout: 3000,
+    interval: 5,
+    message: 'Expected every Chrome socket to close.',
+  });
 
 const suite = 'supervised local browser tools';
 
@@ -463,7 +458,10 @@ const pageListTests = () => {
     for (const config of [{}, { workspace: '/tmp/workspace' }]) {
       const tools = browserTools(config);
 
-      await expect(invoke(tools, 'screen', { action: 'list' })).rejects.toThrow('disabled');
+      expect(JSON.parse(textOf(await invoke(tools, 'screen', { action: 'list' })))).toEqual([]);
+      await expect(
+        invoke(tools, 'screen', { action: 'snapshot', screen: 'page:page1' }),
+      ).rejects.toThrow('disabled');
       expect(tools.filter((tool) => tool.replay === 'safe')).toEqual([]);
     }
   });
@@ -826,7 +824,7 @@ const scopeAndRedactionTests = () => {
     const { state, config } = fakeChrome();
     let workspace = await credentials('ADMIN_PASSWORD="owner-one-private"\n');
     const second = await credentials('ADMIN_PASSWORD="owner-two-private"\n');
-    const tools = createBrowserTools(async () => ({ ...config, workspace }), []);
+    const tools = createBrowserTools(async () => ({ ...config, workspace }), [], noDeviceScreens);
     const firstHandle = await snapshot(tools);
 
     workspace = second;
@@ -985,9 +983,7 @@ const cdpFailureTests = () => {
       const pending = snapshotWithSignal(tools, controller.signal);
 
       if (failure === 'abort') {
-        while (!state.active) {
-          await delay(2);
-        }
+        await eventually(() => state.active, { interval: 2 });
 
         controller.abort();
       }
@@ -1390,7 +1386,7 @@ const deviceTests = () => {
         screen: 'device:SIM-1',
         button: 'home',
       }),
-    ).rejects.toThrow('no simulators');
+    ).rejects.toThrow('No such device');
     expect(asked).toEqual([]);
   });
 };

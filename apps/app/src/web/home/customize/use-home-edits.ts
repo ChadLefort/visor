@@ -1,7 +1,8 @@
-import { HomeCardKindSchema } from '@visor/shared/home/home-cards';
+import { useDebouncer } from '@tanstack/react-pacer/debouncer';
+import { HOME_CARDS_MAX, HomeCardKindSchema } from '@visor/shared/home/home-cards';
 import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
 import { toast } from '@visor/ui/toasts/toast';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import * as z from 'zod/mini';
 
 import { HOME_CARD_INFO } from '~/web/home/home-card-kinds';
@@ -35,7 +36,7 @@ export const cardName = (card: HomeCard, systems: readonly { id: string; name: s
   return system ? `Server, ${system}` : 'Server';
 };
 
-const FULL = 'Home holds 24 cards. Remove one to add another.';
+const FULL = `Home holds ${HOME_CARDS_MAX} cards. Remove one to add another.`;
 
 const KEY_SAVE_MS = 600;
 
@@ -53,52 +54,6 @@ const useAheadCards = (cards: readonly HomeCard[]) => {
   return { saved, shown: ahead ?? saved, setAhead };
 };
 
-const useBatchedSave = (save: (next: readonly HomeCard[]) => void) => {
-  const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; cards: PlacedCard[] }>(undefined);
-
-  const flush = () => {
-    const batch = waiting.current;
-
-    waiting.current = undefined;
-
-    if (!batch) return;
-
-    clearTimeout(batch.timer);
-    save(batch.cards);
-  };
-
-  const later = (next: PlacedCard[]) => {
-    if (waiting.current) clearTimeout(waiting.current.timer);
-
-    waiting.current = { cards: next, timer: setTimeout(flush, KEY_SAVE_MS) };
-  };
-
-  const saveRef = useRef(save);
-
-  useEffect(() => {
-    saveRef.current = save;
-  });
-
-  useEffect(
-    () => () => {
-      const batch = waiting.current;
-
-      if (batch) {
-        clearTimeout(batch.timer);
-        saveRef.current(batch.cards);
-      }
-    },
-    [],
-  );
-
-  const cancel = () => {
-    clearTimeout(waiting.current?.timer);
-    waiting.current = undefined;
-  };
-
-  return { flush, later, cancel };
-};
-
 type EditOptions = {
   pick: (id: string | undefined) => void;
   newCard: (kind: HomeCardKind) => NewCard;
@@ -113,7 +68,10 @@ const useHomeSave = (cards: readonly HomeCard[]) => {
     if (!sameCards(next, saved)) changes.set('homeCards', [...next], failed);
   };
 
-  const batch = useBatchedSave(send);
+  const batch = useDebouncer(send, {
+    wait: KEY_SAVE_MS,
+    onUnmount: (debouncer) => debouncer.flush(),
+  });
 
   const offerUndo = (text: string) =>
     toast.show(text, {
@@ -141,7 +99,7 @@ const useHomeSave = (cards: readonly HomeCard[]) => {
     if (sameCards(next, shown)) return false;
 
     setAhead(next);
-    batch.later(next);
+    batch.maybeExecute(next);
 
     return true;
   };

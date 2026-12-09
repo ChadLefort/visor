@@ -1,9 +1,9 @@
-import { realpath } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 
 import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
 
 import { assetResponse } from '~/lib/compression.server';
+import { containedFile } from '~/lib/http/client-assets.server';
 import { securityHeaders } from '~/lib/http/response.server';
 
 const FRAME_CAMERA_PAGE = 'camera/';
@@ -17,16 +17,6 @@ const text = (status: number, body: string) =>
       'Cache-Control': 'no-store',
     },
   });
-
-const contained = async (root: string, target: string) => {
-  try {
-    const [base, real] = await Promise.all([realpath(root), realpath(target)]);
-
-    return real.startsWith(`${base}${sep}`) ? real : undefined;
-  } catch {
-    return undefined;
-  }
-};
 
 export const isFramePagePath = (path: string) =>
   path === FRAME_PAGE_PATH.slice(0, -1) || path.startsWith(FRAME_PAGE_PATH);
@@ -62,8 +52,7 @@ export const framePageResponse = async (request: Request, root: string) => {
 
   if (relative.startsWith(FRAME_CAMERA_PAGE)) relative = 'index.html';
 
-  const target = resolve(root, relative);
-  const file = target.startsWith(`${resolve(root)}${sep}`) && (await contained(root, target));
+  const file = await containedFile(root, resolve(root, relative));
 
   if (!file || !(await Bun.file(file).exists())) {
     return text(

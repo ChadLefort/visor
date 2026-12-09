@@ -84,10 +84,24 @@ private func mergeFixtures() throws -> MergeFixtures {
   #expect(try merge("clean").preferredChoice == .merge)
 }
 
-@Test func onlyAnApprovalOrFileCommentsGoWithoutABody() {
-  #expect(GithubReviewEvent.approve.accepts(" ", comments: 0))
-  #expect(!GithubReviewEvent.comment.accepts(" \n", comments: 0))
-  #expect(GithubReviewEvent.comment.accepts("", comments: 2))
-  #expect(!GithubReviewEvent.requestChanges.accepts("", comments: 0))
-  #expect(GithubReviewEvent.requestChanges.accepts("Needs a test", comments: 0))
+private struct ReviewFixtures: Decodable {
+  struct Review: Decodable {
+    let name: String
+    let event: String
+    let body: String
+    let comments: Int
+    let accepts: Bool
+  }
+
+  let reviews: [Review]
+}
+
+@Test func acceptsTheReviewsTheWebAccepts() throws {
+  let fixtures: ReviewFixtures = try sharedFixture("packages/shared/src/github/github.fixtures.json")
+
+  for item in fixtures.reviews {
+    let event = try #require(GithubReviewEvent(rawValue: item.event))
+
+    #expect(event.accepts(item.body, comments: item.comments) == item.accepts, "\(item.name)")
+  }
 }

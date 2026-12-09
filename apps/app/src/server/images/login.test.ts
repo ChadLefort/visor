@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test, vi } from 'bun:test';
 import { createHash } from 'node:crypto';
 
 import type { ProviderAuthInteraction } from '@earendil-works/pi-ai';
@@ -20,6 +20,26 @@ const tokens = () =>
   Promise.resolve(
     new Response(
       JSON.stringify({ access_token: token, refresh_token: 'refresh', expires_in: 3600 }),
+    ),
+  );
+
+const realFetch = globalThis.fetch;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const exchangeTokens = (bodies: URLSearchParams[]) =>
+  spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        if (input !== 'https://auth.openai.com/oauth/token') return realFetch(input, init);
+
+        bodies.push(init?.body as URLSearchParams);
+
+        return tokens();
+      },
+      { preconnect: realFetch.preconnect },
     ),
   );
 
@@ -46,14 +66,9 @@ const run = async ({ answer, controller = new AbortController(), port = 0 }: Run
     },
   };
 
-  const credential = await imageLogin(interaction, {
-    port,
-    send: (_url, init) => {
-      bodies.push(init.body as URLSearchParams);
+  exchangeTokens(bodies);
 
-      return tokens();
-    },
-  });
+  const credential = await imageLogin(interaction, { port });
 
   return { credential, page, body: bodies[0] };
 };

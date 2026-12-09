@@ -2,7 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import type { Device, DeviceInput, DeviceList, VideoFormat } from '@visor/shared/devices';
 import * as z from 'zod/mini';
 
-import { memoPromise } from '~/server/cache/promises';
+import { abortable, memoPromise } from '~/server/cache/promises';
 
 import { createDeviceCatalog, unavailable } from './catalog';
 import type { DeviceRunner } from './catalog';
@@ -61,24 +61,6 @@ const attachHelper = async (hub: Hub, device: Device) => {
   }
 };
 
-const until = <T>(work: Promise<T>, signal?: AbortSignal) => {
-  if (!signal) return work;
-
-  signal.throwIfAborted();
-
-  return new Promise<T>((resolve, reject) => {
-    const abort = () =>
-      reject(
-        signal.reason instanceof Error
-          ? signal.reason
-          : new Error(typeof signal.reason === 'string' ? signal.reason : 'Aborted'),
-      );
-
-    signal.addEventListener('abort', abort, { once: true });
-    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
-  });
-};
-
 /**
  * One attach per simulator at a time. The hub refuses a second start while one is still attaching,
  * and the list reads Booted well before Boot's attach is done, so a screen asking then waits for that
@@ -110,7 +92,7 @@ const createAttacher = (hub: HubSupervisor) => {
       attaching.set(device.id, pending);
     }
 
-    return until(pending, signal);
+    return abortable(pending, signal);
   };
 };
 

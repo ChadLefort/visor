@@ -170,8 +170,6 @@ export const createHomeAssistantService = (options: ServiceOptions) => {
       return settings();
     },
     voiceFor: (authorization: string | null) => voiceAnswerer(options, authorization),
-    voice: async (authorization: string | null, input: unknown) =>
-      (await voiceAnswerer(options, authorization))?.(input),
     ask: async (input: unknown) => {
       const request = parseVoiceRequest(input);
 

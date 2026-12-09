@@ -133,6 +133,8 @@ const ARTIFACTS: ArtifactSummary[] = [
   },
 ];
 
+const FILES_KEY = ['fixture-files'] as const;
+
 const Fixture = () => {
   useVimNavigation();
 
@@ -145,7 +147,7 @@ const Fixture = () => {
   const [terminal, setTerminal] = useState(false);
   const [zen, setZen] = useState(false);
   const review = useReviewDraft('fixture-pr');
-  const query = useQuery({ queryKey: ['fixture-files'], queryFn: () => files, initialData: files });
+  const query = useQuery({ queryKey: FILES_KEY, queryFn: () => files, initialData: files });
 
   return (
     <ExpandedNavigationProvider enabled={!mobile} rail={!zen && !mobile}>

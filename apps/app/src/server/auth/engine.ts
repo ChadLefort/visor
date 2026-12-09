@@ -43,15 +43,13 @@ type EngineInput = {
   redeemMobile?: (claim: string, codeVerifier: string) => MobileClaim['source'] | null;
 };
 
-const sessionSource = (provenance: Authentication): AuthenticationSource => {
-  if (provenance.kind === 'trusted-device') return 'trusted-local';
-
-  if (provenance.kind === 'passkey') return 'passkey';
-
-  if (provenance.kind === 'oidc') return 'oidc';
-
-  return 'password';
-};
+const SESSION_SOURCES = {
+  password: 'password',
+  passkey: 'passkey',
+  oidc: 'oidc',
+  'trusted-device': 'trusted-local',
+  'linked-claim': 'password',
+} as const satisfies Record<Authentication['kind'], AuthenticationSource>;
 
 const bootstrapEndpoint = (input: EngineInput) =>
   createAuthEndpoint('/durable-local-bootstrap', { method: 'POST' }, async (ctx) => {
@@ -226,7 +224,7 @@ const databaseHooks = (
           .insert(sessionContext)
           .values({
             sessionId: session.id,
-            source: sessionSource(provenance),
+            source: SESSION_SOURCES[provenance.kind],
             deviceId: provenance.kind === 'trusted-device' ? provenance.deviceId : null,
           })
           .run();

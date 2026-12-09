@@ -21,7 +21,6 @@ import {
   snapshotScreen,
   typeScreen,
 } from './page-operations';
-import { PANE_CHECK_WAIT_MS } from './pane-check';
 import type { PaneRefusal } from './pane-refusal';
 import { PANE_OPERATIONS } from './pane-relay';
 import type { PaneOperation, PaneResponse } from './pane-relay';
@@ -245,11 +244,7 @@ const turnedDown = (operation: PaneOperation, error: unknown) => {
   return refusal;
 };
 
-export const createLentPanes = ({
-  checkWaitMs = PANE_CHECK_WAIT_MS,
-  resolve = resolveHost,
-  ...options
-}: Options) => {
+export const createLentPanes = ({ checkWaitMs, resolve = resolveHost, ...options }: Options) => {
   const checks = createPaneChecks({ origin: options.origin, waitMs: checkWaitMs });
   const panes = createPanes(options.desktop, checks, resolve);
   const lends = async () => (await options.readSettings()).linkedBrowserPane === true;

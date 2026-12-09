@@ -18,7 +18,7 @@ import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { Ticket } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { DASHBOARD_KEY, JIRA_ASSIGNED_KEY } from '~/web/data/query-keys';
 import { boardIssuesOptions } from '~/web/jira/queries';
 import { layout, setFold } from '~/web/preferences/layout';
 import { DashboardSearchSchema } from '~/web/router/search';
@@ -183,7 +183,7 @@ it('shows loading, empty, and actionable failure states for manual refresh', asy
 
   loading
     .getQueryCache()
-    .build(loading, { queryKey: ['jira-assigned'] })
+    .build(loading, { queryKey: JIRA_ASSIGNED_KEY })
     .setState({ fetchStatus: 'fetching' });
 
   await renderSidebar('/', dashboard, loading);
@@ -204,7 +204,7 @@ it('shows loading, empty, and actionable failure states for manual refresh', asy
 
   failed
     .getQueryCache()
-    .build(failed, { queryKey: ['jira-assigned'] })
+    .build(failed, { queryKey: JIRA_ASSIGNED_KEY })
     .setState({ error: new Error('Check Jira CLI sign-in and try again.'), status: 'error' });
 
   await renderSidebar('/', dashboard, failed);

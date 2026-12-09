@@ -26,9 +26,11 @@ const dragged = async (items: DropItem[]): Promise<Dragged | undefined> => {
   }
 
   if (item?.types.has(COMMIT_TYPE)) {
-    const id = await item.getText(COMMIT_TYPE);
-
-    return { type: 'commit', id, short: id.slice(0, 7) };
+    return {
+      type: 'commit',
+      id: await item.getText(COMMIT_TYPE),
+      short: await item.getText('text/plain'),
+    };
   }
 };
 

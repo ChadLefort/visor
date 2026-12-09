@@ -6,53 +6,41 @@ import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Home
 import com.visor.frame.data.Section
 import com.visor.frame.data.Sections
+import com.visor.frame.generated.FrameDeviceCases
 import com.visor.frame.net.VisorApi
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DevicesTest {
-  private val fan = Entity("fan.bedroom", EntityKind.FAN, "Bedroom fan", null, "on", false, percentage = 50.0, speeds = 4, oscillating = true, direction = "forward")
-  private val plainFan = Entity("fan.plain", EntityKind.FAN, "Plain", null, "on", false)
-  private val desk = Entity("cover.study_desk", EntityKind.COVER, "Study Desk", null, "closed", false, canStop = true)
-  private val blinds = desk.copy(id = "cover.blinds", deviceClass = "blind", position = 50.0, tilt = 50.0)
-
   @Test
-  fun saysTheSpeedAFanRunsAt() {
-    assertEquals(1, Devices.fanSpeedAt(fan, 50.0))
-    assertEquals(2, Devices.fanSpeedAt(fan, 70.0))
-    assertNull(Devices.fanSpeedAt(fan, 0.0))
-    assertEquals("Speed 2 of 4", Devices.fanStatus(fan, true))
-    assertEquals("On, 40%", Devices.fanStatus(fan.copy(speeds = 100, percentage = 40.0), true))
-    assertEquals("Off", Devices.fanStatus(fan, false))
-    assertEquals("On", Devices.fanStatus(plainFan, true))
+  fun saysHowAFanRunsAsTheSharedRulesDo() {
+    for (case in FrameDeviceCases.FAN_STATUS_CASES) assertEquals(case.name, case.shows, Devices.fanStatus(case.device, case.on))
+    val fan = Entity("fan.bedroom", EntityKind.FAN, "Bedroom fan", null, "on", false, percentage = 50.0, speeds = 4)
     assertEquals("Speed 2 of 4", Entities.stateText(fan))
   }
 
   @Test
   fun opensAScreenOnlyForAFanOrCoverThatDoesMoreThanItsCard() {
-    assertTrue(Devices.fanHasView(fan))
-    assertFalse(Devices.fanHasView(plainFan))
-    assertTrue(Devices.fanHasView(plainFan.copy(oscillating = false)))
-    assertTrue(Devices.coverHasView(blinds))
-    assertFalse(Devices.coverHasView(desk))
+    for (case in FrameDeviceCases.VIEW_CASES) {
+      val opens = if (case.device.kind == EntityKind.FAN) Devices.fanHasView(case.device) else Devices.coverHasView(case.device)
+      assertEquals(case.name, case.opens, opens)
+    }
   }
 
   @Test
   fun fitsTheSpeedsOnAFanCardOnlyWith48PxEach() {
-    assertFalse(Devices.speedsFit(fan, 188f, 1f))
-    assertTrue(Devices.speedsFit(fan, 348f, 1f))
-    assertFalse(Devices.speedsFit(plainFan, 1000f, 1f))
+    for (case in FrameDeviceCases.SPEEDS_FIT_CASES) assertEquals("width ${case.width}", case.fits, Devices.speedsFit(case.device, case.width, 1f))
   }
 
   @Test
-  fun wordsACoversDirectionsPositionAndTilt() {
-    assertEquals("Up" to "Down", Devices.coverWords(desk))
-    assertEquals("Open" to "Close", Devices.coverWords(blinds))
-    assertEquals(listOf("Closed", "40% open", "Open"), listOf(0, 40, 100).map(Devices::positionText))
-    assertEquals(listOf(0, 50, 100), listOf(10.0, 40.0, 80.0).map(Devices::tiltAt))
+  fun wordsACoversDirectionsAndPosition() {
+    for (case in FrameDeviceCases.COVER_WORDS_CASES) assertEquals(case.shows, Devices.coverWords(case.device))
+    for ((position, shows) in FrameDeviceCases.POSITION_TEXT_CASES) assertEquals(shows, Devices.positionText(position))
+  }
+
+  @Test
+  fun opensACoverToWhereItIsDragged() {
     assertEquals(70, Devices.openAt(0.3f))
     assertEquals(100, Devices.openAt(-1f))
   }

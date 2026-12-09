@@ -1,11 +1,11 @@
 import type { AiUsageConfig } from '@visor/cli-shared/features/ai-usage/config';
+import { readBounded } from '@visor/shared/bounded-body';
 import {
   isOwnUsageFamily,
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_MAX_LIMITS,
   PROVIDER_USAGE_MAX_READINGS,
   PROVIDER_USAGE_PROTOCOL_VERSION,
-  PROVIDER_USAGE_RESET_LABEL,
 } from '@visor/shared/models/provider-usage';
 import type {
   CliUsageFamily,
@@ -19,22 +19,13 @@ import { switchedOff, USAGE_READERS } from './providers';
 import type { UsageFetch, UsageRequestOptions } from './request';
 import type { ProviderResult, UsageLimit } from './types';
 
-const toLimit = (limit: UsageLimit) => ({
-  label: limit.label,
-  kind: limit.kind,
-  ...(limit.model ? { model: limit.model } : {}),
-  ...(limit.windowMinutes ? { windowMinutes: limit.windowMinutes } : {}),
+const toLimit = ({ percentage, ...limit }: UsageLimit) => ({
+  ...limit,
   percentage:
-    typeof limit.percentage === 'number' &&
-    Number.isFinite(limit.percentage) &&
-    limit.percentage >= 0
-      ? limit.percentage
+    typeof percentage === 'number' && Number.isFinite(percentage) && percentage >= 0
+      ? percentage
       : null,
   percentageMeaning: 'used' as const,
-  resetLabel:
-    limit.resetAt && PROVIDER_USAGE_RESET_LABEL.test(limit.resetAt) ? limit.resetAt : null,
-  resetAt: limit.resetTime === undefined ? null : new Date(limit.resetTime).toISOString(),
-  ...(limit.amount ? { amount: limit.amount } : {}),
 });
 
 const toAccount = (
@@ -98,58 +89,21 @@ export const queryUsageJson = async (
   };
 };
 
-export const createBoundedUsageFetch = (
-  signal: AbortSignal,
-  transport: UsageFetch = fetch,
-): UsageFetch => {
+export const createBoundedUsageFetch = (signal: AbortSignal): UsageFetch => {
   const bounded: UsageFetch = async (input, init) => {
     signal.throwIfAborted();
 
-    const response = await transport(input, {
+    const response = await fetch(input, {
       ...init,
       redirect: 'error',
       signal: AbortSignal.any([signal, ...(init?.signal ? [init.signal] : [])]),
     });
 
-    const reader = response.body?.getReader();
+    if (!response.body) return response;
 
-    if (!reader) return response;
+    const bytes = await readBounded(response.body, { limit: 1_048_576, signal });
 
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-
-    const cancel = () => {
-      void reader.cancel().catch(() => {
-        // Cancellation can race the response stream closing.
-      });
-    };
-
-    signal.addEventListener('abort', cancel, { once: true });
-
-    try {
-      for (;;) {
-        signal.throwIfAborted();
-
-        const chunk = await reader.read();
-
-        signal.throwIfAborted();
-
-        if (chunk.done) break;
-
-        size += chunk.value.byteLength;
-
-        if (size > 1_048_576) throw new Error('Response limit exceeded');
-
-        chunks.push(chunk.value);
-      }
-    } finally {
-      signal.removeEventListener('abort', cancel);
-      await reader.cancel().catch(() => {
-        // The bounded reader may already have cancelled or exhausted this stream.
-      });
-    }
-
-    return new Response(Buffer.concat(chunks), {
+    return new Response(bytes, {
       status: response.status,
       statusText: response.statusText,
       headers: response.headers,

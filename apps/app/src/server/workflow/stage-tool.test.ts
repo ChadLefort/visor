@@ -210,7 +210,7 @@ test.each([
   [{ action: 'return', stage: 'implement' }, 'A return needs `reason`.'],
   [
     { action: 'return', stage: 'implement', reason: 'Short.', outcome: 'completed' },
-    'Leave out `outcome` for a return.',
+    "return doesn't take `outcome`.",
   ],
   [
     { action: 'finish', stage: 'review', summary: 'Done.' },
@@ -218,7 +218,7 @@ test.each([
   ],
   [
     { action: 'finish', stage: 'review', outcome: 'completed', summary: 'Done.', reason: 'Why.' },
-    'Leave out `reason` for a finish.',
+    "finish doesn't take `reason`.",
   ],
 ])('a stage call with arguments its action lacks hears which: %o', async (args, refusal) => {
   const { app, root, replies } = await openApp(args);

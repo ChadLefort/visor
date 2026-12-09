@@ -65,7 +65,9 @@ test('a new side chat starts with the comment, linked to the pull request, in it
     links: { pullRequest: pull.url },
   });
   expect(String(started?.body.content)).toStartWith('Why three?\n\nOn https://github.com');
-  expect(String(started?.body.content)).toContain('`src/app.ts:2`\n```ts\nconst b = 3;\n```');
+  expect(String(started?.body.content)).toContain(
+    '`src/app.ts:2`\n```typescript\nconst b = 3;\n```',
+  );
 
   // Two checkouts of the repository leave it a plain chat, rather than guessing.
   expect((await sending(NEW_SIDE_CHAT, ['/a/app', '/b/app']))[0]?.body.folder).toBeUndefined();

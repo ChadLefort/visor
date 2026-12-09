@@ -25,6 +25,9 @@ export const councilFilesApi = hc<CouncilFilesApp>('/api');
 
 const INSTRUCTIONS_KEY = ['instructions'] as const;
 
+export const definitionCheckKey = (noun: string, name: string, text: string | undefined) =>
+  [...INSTRUCTIONS_KEY, 'check', noun, name, text] as const;
+
 export const instructionsOptions = (project?: string) =>
   queryOptions({
     queryKey: [...INSTRUCTIONS_KEY, 'files', project ?? null],

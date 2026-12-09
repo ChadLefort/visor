@@ -28,18 +28,6 @@ const avccRecord = (tag: number, payload: Uint8Array) => {
   return record;
 };
 
-const concat = (parts: Uint8Array[]) => {
-  const joined = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
-  let offset = 0;
-
-  for (const part of parts) {
-    joined.set(part, offset);
-    offset += part.length;
-  }
-
-  return joined;
-};
-
 const nalUnits = (stream: Uint8Array) => {
   const starts: number[] = [];
 
@@ -64,7 +52,7 @@ const lengthPrefixed = (unit: Uint8Array) => {
 
   new DataView(prefix.buffer).setUint32(0, unit.length);
 
-  return concat([prefix, unit]);
+  return Buffer.concat([prefix, unit]);
 };
 
 const screenRecords = async () => {
@@ -77,17 +65,17 @@ const screenRecords = async () => {
 
   const size = (unit: Uint8Array) => [unit.length >> 8, unit.length & 0xff];
 
-  const description = concat([
+  const description = Buffer.concat([
     Uint8Array.from([1, sps[1] ?? 0, sps[2] ?? 0, sps[3] ?? 0, 0xff, 0xe1, ...size(sps)]),
     sps,
     Uint8Array.from([1, ...size(pps)]),
     pps,
   ]);
 
-  return concat([
+  return Buffer.concat([
     avccRecord(4, await Bun.file(SCREEN).bytes()),
     avccRecord(1, description),
-    avccRecord(2, concat(slices.map(lengthPrefixed))),
+    avccRecord(2, Buffer.concat(slices.map(lengthPrefixed))),
   ]);
 };
 
@@ -133,7 +121,7 @@ export const createDemoDevices = (): Devices => {
       // The closing boundary after the frame tells the image it has the whole picture.
       const encoder = new TextEncoder();
 
-      const frame = concat([
+      const frame = Buffer.concat([
         encoder.encode('--frame\r\nContent-Type: image/jpeg\r\n\r\n'),
         await Bun.file(SCREEN).bytes(),
         encoder.encode('\r\n--frame\r\n'),

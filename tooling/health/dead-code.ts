@@ -1,6 +1,8 @@
 import * as z from 'zod/mini';
 
-import { fallow } from '../check/check-output';
+import { fallow, readable } from '../check/check-output';
+import { ROOT } from '../repo';
+import { formatTestOnlyExports, testOnlyExports } from './test-only-exports';
 
 // Tests, fixtures, stories, package exports and scripts make up a bit over two fifths of the files.
 // Playwright's `testDir: '.'` once made Fallow take every file for a test, and an entry point is
@@ -46,5 +48,33 @@ if (findings) console.log(findings);
 else if (checked.exitCode === 0) {
   console.log(`No unused code in ${list.file_count} files, ${percent}% of them entry points.`);
 }
+
+const entryExports = (mode: string[]) => {
+  const reported = Bun.spawnSync(
+    [
+      'fallow',
+      'dead-code',
+      '--include-entry-exports',
+      '--unused-exports',
+      '--unused-types',
+      '--format',
+      'json',
+      '--quiet',
+      ...mode,
+    ],
+    { cwd: ROOT },
+  );
+
+  if (reported.exitCode > 1) {
+    console.error(readable(reported.stderr.toString()));
+    process.exit(reported.exitCode);
+  }
+
+  return reported.stdout.toString();
+};
+
+const testOnly = testOnlyExports(entryExports(['--production']), entryExports([]));
+
+if (testOnly.length > 0) console.error(formatTestOnlyExports(testOnly));
 
 process.exit(checked.exitCode);

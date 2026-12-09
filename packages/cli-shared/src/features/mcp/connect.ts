@@ -23,8 +23,6 @@ type Connection = z.infer<typeof ConnectionSchema>;
 type ConnectDependencies = {
   backend: (args: string[]) => Promise<string>;
   claude?: string;
-  codexHome?: string;
-  piDirectory?: string;
 };
 
 // A config file holds other servers' tokens too, so a new one is private and an old one keeps its mode.
@@ -117,8 +115,8 @@ const withoutOwnTables = (text: string) => {
 };
 
 /** Codex's own `mcp add` takes no header, so the entry is written beside whatever the file holds. */
-const connectCodex = async ({ endpoint, token }: Connection, codexHome: string) => {
-  const file = join(codexHome, 'config.toml');
+const connectCodex = async ({ endpoint, token }: Connection) => {
+  const file = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'config.toml');
   const rest = withoutOwnTables((await readOptional(file)) ?? '');
 
   const entry = [
@@ -136,8 +134,8 @@ const PiConfigSchema = z.looseObject({
   mcpServers: z.optional(z.record(z.string(), z.unknown())),
 });
 
-const connectPi = async ({ endpoint, token }: Connection, directory: string) => {
-  const file = join(directory, 'mcp.json');
+const connectPi = async ({ endpoint, token }: Connection) => {
+  const file = join(getAgentDir(), 'mcp.json');
   const text = await readOptional(file);
   let config: z.infer<typeof PiConfigSchema> = {};
 
@@ -162,7 +160,7 @@ const connectPi = async ({ endpoint, token }: Connection, directory: string) => 
 export const connectHarness = async (
   harness: HarnessId,
   tier: string | undefined,
-  { backend, claude = 'claude', codexHome, piDirectory }: ConnectDependencies,
+  { backend, claude = 'claude' }: ConnectDependencies,
 ) => {
   const name = HARNESSES[harness];
 
@@ -177,17 +175,9 @@ export const connectHarness = async (
   try {
     if (harness === 'claude') return { name, where: await connectClaude(connection, claude) };
 
-    if (harness === 'codex') {
-      return {
-        name,
-        where: await connectCodex(
-          connection,
-          codexHome ?? process.env.CODEX_HOME ?? join(homedir(), '.codex'),
-        ),
-      };
-    }
+    if (harness === 'codex') return { name, where: await connectCodex(connection) };
 
-    return { name, where: await connectPi(connection, piDirectory ?? getAgentDir()) };
+    return { name, where: await connectPi(connection) };
   } catch (error) {
     await backend(['token', 'revoke', name]).catch(() => undefined);
 

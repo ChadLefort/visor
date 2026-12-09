@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { refusingTools, testEnvironment } from '@visor/testing/isolation/isolation';
-import * as z from 'zod/mini';
 
 import { root } from './build';
-import { measured } from './metrics';
+import { childMetrics } from './child-timings';
+import type { ExpectedTimings } from './child-timings';
 import type { Metric } from './metrics';
 import { runChild } from './process';
 
@@ -39,27 +39,12 @@ export const ENDPOINT_BUDGETS: Record<string, number> = {
   settings: 3,
 };
 
-export const ENDPOINT_TIMINGS_LINE = 'endpoint timings: ';
-
-const TimingsSchema = z.array(z.object({ name: z.string(), ms: z.number() }));
-
-export const endpointMetrics = (output: string): Metric[] => {
-  const line = output.split('\n').find((candidate) => candidate.startsWith(ENDPOINT_TIMINGS_LINE));
-
-  if (!line) throw new Error(`The endpoint backend printed no timings:\n${output.slice(-2000)}`);
-
-  const timings = TimingsSchema.parse(JSON.parse(line.slice(ENDPOINT_TIMINGS_LINE.length)));
-  const timed = new Set(timings.map(({ name }) => name));
-  const untimed = Object.keys(ENDPOINT_BUDGETS).filter((name) => !timed.has(name));
-
-  if (untimed.length) throw new Error(`No timing for the budgeted ${untimed.join(', ')}.`);
-
-  return timings.map(({ name, ms }) => {
-    if (!Object.hasOwn(ENDPOINT_BUDGETS, name)) throw new Error(`${name} has no budget.`);
-
-    return measured('endpoint', `endpoint: ${name}`, ms, ENDPOINT_BUDGETS[name]);
-  });
-};
+export const ENDPOINT_TIMINGS = Object.fromEntries(
+  Object.entries(ENDPOINT_BUDGETS).map(([name, budget]) => [
+    name,
+    { kind: 'endpoint' as const, budget },
+  ]),
+) satisfies ExpectedTimings;
 
 export const measureEndpoints = async (): Promise<Metric[]> => {
   const home = await mkdtemp(join(tmpdir(), 'visor-bench-endpoints-'));
@@ -80,7 +65,7 @@ export const measureEndpoints = async (): Promise<Metric[]> => {
       },
     );
 
-    return endpointMetrics(output);
+    return childMetrics('endpoint', output, ENDPOINT_TIMINGS);
   } finally {
     await rm(home, { recursive: true, force: true });
   }

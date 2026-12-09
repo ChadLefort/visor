@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
@@ -11,49 +12,24 @@ import {
 } from '@visor/cli-shared/managed/plan';
 import type { ManagedProvider } from '@visor/cli-shared/managed/provider';
 import { acquireWorkspaceMaintenance } from '@visor/cli-shared/managed/workspaces/maintenance';
-import { runCapture, runShell } from '@visor/cli-shared/process/shell';
+import { runCapture } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
 import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-const cleanupTasks = [
-  { command: 'rm -rf node_modules', label: 'Removed ./node_modules' },
-  {
-    command: '[ ! -d packages ] || find packages -type d -name "node_modules" -exec rm -rf {} +',
-    label: 'Cleaned ./packages/**/node_modules',
-  },
-  {
-    command: '[ ! -d apps ] || find apps -type d -name "node_modules" -exec rm -rf {} +',
-    label: 'Cleaned ./apps/**/node_modules',
-  },
-  {
-    command: '[ ! -d packages ] || find packages -type d -name "out-tsc" -exec rm -rf {} +',
-    label: 'Cleaned ./packages/**/out-tsc',
-  },
-  {
-    command: '[ ! -d apps ] || find apps -type d -name "out-tsc" -exec rm -rf {} +',
-    label: 'Cleaned ./apps/**/out-tsc',
-  },
-];
+const BUILD_OUTPUT = new Bun.Glob('{packages,apps}/**/{node_modules,out-tsc}');
 
-const cleanWorkspaceArtifacts = async (
-  cwd: string,
-  signal?: AbortSignal,
-): Promise<Result<string[]>> => {
-  const results = await Promise.all(
-    cleanupTasks.map(({ command }) => runShell(command, { cwd, signal })),
-  );
+const cleanWorkspaceArtifacts = async (cwd: string) => {
+  const matches = (await Array.fromAsync(BUILD_OUTPUT.scan({ cwd, onlyFiles: false }))).toSorted();
+  const outermost = ['node_modules'];
 
-  const failedIndex = results.findIndex((result) => result.exitCode !== 0);
-
-  if (failedIndex !== -1) {
-    const result = results[failedIndex];
-    const detail = result.stderr.trim() || `exit code ${result.exitCode}`;
-
-    return { ok: false, error: `${cleanupTasks[failedIndex].label} failed: ${detail}` };
+  for (const path of matches) {
+    if (!outermost.some((kept) => path.startsWith(`${kept}/`))) outermost.push(path);
   }
 
-  return { ok: true, data: cleanupTasks.map(({ label }) => label) };
+  await Promise.all(outermost.map((path) => rm(join(cwd, path), { recursive: true, force: true })));
+
+  return outermost.map((path) => `Removed ./${path}`);
 };
 
 const usesNx = (cwd: string) => existsSync(join(cwd, 'nx.json'));
@@ -159,13 +135,11 @@ export const freshWorkspace = async (
 
     report('cleaning');
 
-    const clean = await cleanWorkspaceArtifacts(cwd, signal);
+    const removed = await cleanWorkspaceArtifacts(cwd);
 
     signal?.throwIfAborted();
 
-    if (!clean.ok) return clean;
-
-    for (const log of clean.data) report('cleaning', log);
+    for (const log of removed) report('cleaning', log);
 
     report('installing');
 

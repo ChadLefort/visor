@@ -6,9 +6,11 @@ import { toast } from '@visor/ui/toasts/toast';
 
 import { refreshDashboard } from '~/web/data/update-dashboard';
 
+const removableRunsKey = (key: string) => ['remove-runs', key] as const;
+
 export const removableRunsOptions = (key: string) =>
   queryOptions({
-    queryKey: ['remove-runs', key],
+    queryKey: removableRunsKey(key),
     queryFn: ({ signal }) => request(`${ticketPath(key)}/remove`, RemovableRunsSchema, { signal }),
     select: ({ runs, choice }) => ({ keys: runs.map((run) => run.key), choice }),
   });
@@ -27,7 +29,7 @@ export const useRemoveWithRuns = (key: string) => {
     onSuccess: ({ stayed }) => {
       if (stayed.length) toast.warning(stayed.join(' '));
     },
-    onError: () => client.invalidateQueries({ queryKey: ['remove-runs', key] }),
+    onError: () => client.invalidateQueries({ queryKey: removableRunsKey(key) }),
     onSettled: () => {
       void refreshDashboard(client, { conversation: key, streamed: true });
     },

@@ -8,7 +8,14 @@ import './assets/file-review.css';
 
 import { reviewHost } from '../comments/file-comments';
 import type { FileEditorStatus, FileSession } from '../file-editor/session';
-import { acceptAll, acceptChange, rejectAll, rejectChange, stopCompare } from './actions';
+import {
+  acceptAll,
+  acceptChange,
+  rejectable,
+  rejectAll,
+  rejectChange,
+  stopCompare,
+} from './actions';
 import { walkReview } from './commands';
 import type { ReviewStatus } from './field';
 
@@ -61,7 +68,7 @@ const AllButtons: FC<BarProps> = ({ session, status: { gone, review } }) => {
           Stop comparing
         </Button>
       )}
-      {!session.readOnly && (
+      {rejectable(session) && (
         <Button
           className="button button-quiet"
           onPress={andFocus(session, () => rejectAll(session))}
@@ -129,7 +136,7 @@ const Region: FC<RegionProps> = ({ session, review, region: { id, old }, gone })
       )}
       {!gone && (
         <div className="file-review-actions">
-          {!session.readOnly && (
+          {rejectable(session) && (
             <Button
               className="button button-quiet"
               onPress={andFocus(session, () => rejectChange(session, id))}

@@ -81,7 +81,7 @@
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-      let held = request.url?.path != "/api/session" || DemoMode.holdLaunch
+      let held = request.url?.path != VisorClient.sessionPath || DemoMode.holdLaunch
 
       waiting = Task { @Sendable [weak self] in
         if held { try? await Task.sleep(for: .seconds(DemoMode.hold)) }

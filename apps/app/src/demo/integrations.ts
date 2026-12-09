@@ -10,6 +10,7 @@ import type { JiraReader } from '~/server/jira/jira';
 import { JiraNotFound } from '~/server/jira/panel';
 import type { JiraRest } from '~/server/jira/panel';
 
+import { DEMO_REPO } from './github';
 import type { DemoJob } from './github';
 import {
   DEMO_JIRA_BOARD,
@@ -20,8 +21,6 @@ import {
   demoTransitions,
   demoTransitionStatus,
 } from './jira-boards';
-
-const WEB = 'aperture/test-chambers';
 
 const LABELS = [
   { name: 'bug', color: 'd73a4a', description: "Something isn't working" },
@@ -52,7 +51,7 @@ const pull = (
 ) => ({
   number,
   title,
-  url: `https://github.com/${options.repository ?? WEB}/pull/${number}`,
+  url: `https://github.com/${options.repository ?? DEMO_REPO}/pull/${number}`,
   state: 'OPEN',
   isDraft: options.draft ?? false,
   updatedAt: hoursAgo(number % 7),
@@ -66,7 +65,7 @@ const pull = (
   reviewDecision: options.review ?? 'REVIEW_REQUIRED',
   mergeable: 'MERGEABLE',
   author: { login: options.author ?? 'cjohnson' },
-  repository: { nameWithOwner: options.repository ?? WEB },
+  repository: { nameWithOwner: options.repository ?? DEMO_REPO },
   commits: { nodes: [{ commit: { statusCheckRollup: { state: options.checks ?? 'SUCCESS' } } }] },
   labels: labelled(options.labels),
   viewerCanUpdate: (options.author ?? 'cjohnson') === 'cjohnson',
@@ -229,14 +228,14 @@ const checksDetail = (node: ReturnType<typeof pull>) => ({
                   node.commits.nodes[0]?.commit.statusCheckRollup.state === 'FAILURE'
                     ? 'FAILURE'
                     : 'SUCCESS',
-                detailsUrl: `https://github.com/${WEB}/actions/runs/9001/job/71`,
+                detailsUrl: `https://github.com/${DEMO_REPO}/actions/runs/9001/job/71`,
                 checkSuite: { workflowRun: { workflow: { name: 'CI' } } },
               },
               {
                 name: 'e2e',
                 status: 'COMPLETED',
                 conclusion: 'SUCCESS',
-                detailsUrl: `https://github.com/${WEB}/actions/runs/9001/job/72`,
+                detailsUrl: `https://github.com/${DEMO_REPO}/actions/runs/9001/job/72`,
                 checkSuite: { workflowRun: { workflow: { name: 'CI' } } },
               },
               {
@@ -290,7 +289,7 @@ const RUNS = [
     conclusion: 'failure',
     headBranch: AUTHORED[1]?.headRefName,
     event: 'pull_request',
-    url: `https://github.com/${WEB}/actions/runs/9001`,
+    url: `https://github.com/${DEMO_REPO}/actions/runs/9001`,
     createdAt: hoursAgo(1),
   },
   {
@@ -301,7 +300,7 @@ const RUNS = [
     conclusion: 'success',
     headBranch: AUTHORED[0]?.headRefName,
     event: 'pull_request',
-    url: `https://github.com/${WEB}/actions/runs/9000`,
+    url: `https://github.com/${DEMO_REPO}/actions/runs/9000`,
     createdAt: hoursAgo(4),
   },
   {
@@ -312,7 +311,7 @@ const RUNS = [
     conclusion: '',
     headBranch: AUTHORED[2]?.headRefName,
     event: 'push',
-    url: `https://github.com/${WEB}/actions/runs/8999`,
+    url: `https://github.com/${DEMO_REPO}/actions/runs/8999`,
     createdAt: hoursAgo(0.2),
   },
 ];
@@ -324,7 +323,7 @@ const JOBS = {
       name: 'verify',
       status: 'completed',
       conclusion: 'failure',
-      url: `https://github.com/${WEB}/actions/runs/9001/job/71`,
+      url: `https://github.com/${DEMO_REPO}/actions/runs/9001/job/71`,
       steps: [
         { name: 'Set up job', status: 'completed', conclusion: 'success' },
         { name: 'Install', status: 'completed', conclusion: 'success' },
@@ -618,7 +617,7 @@ export const demoGh: GhCommand = async (args, options) => {
   if (args[0] === 'pr' && args[1] === 'diff') return PATCH;
 
   if (args[0] === 'run' && args[1] === 'list') {
-    return JSON.stringify(args.includes(WEB) ? RUNS : []);
+    return JSON.stringify(args.includes(DEMO_REPO) ? RUNS : []);
   }
 
   if (args[0] === 'run' && args[1] === 'view') return JSON.stringify(runDetail(Number(args[2])));

@@ -5,7 +5,14 @@ export const BUNDLE_ID = 'dev.visor.desktop';
 
 export const DEFAULT_APPLICATIONS = '/Applications';
 
+export const LINUX_PACKAGE = 'visor-desktop';
+export const LINUX_APP_DIRECTORY = `/opt/${LINUX_PACKAGE}`;
+
 export const PROFILE_DATABASE = 'state.sqlite';
+
+// oxlint-disable-next-line visor/comments -- CDP port is an outside protocol contract
+/** The desktop app's browser pane serves CDP here on loopback. */
+export const DESKTOP_DEBUG_PORT = 9433;
 
 export const DESKTOP_RUNTIME = {
   daemon: 'server/shared-backend.js',

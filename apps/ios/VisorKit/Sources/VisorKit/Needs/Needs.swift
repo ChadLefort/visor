@@ -64,7 +64,7 @@ extension NeedRow {
 
   public var needMark: NeedMark? { mark.flatMap(NeedMark.init) }
 
-  public var needState: String? { source?.need?.state }
+  public var needTone: String? { source?.need.flatMap { Contract.shared.needTones[$0.state] } }
 }
 
 struct NeedActions: Decodable, Sendable {

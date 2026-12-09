@@ -1,5 +1,6 @@
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
+import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { PropertyChip, PropertyChips } from '@visor/ui/controls/PropertyChip';
 import { DatePickerField } from '@visor/ui/forms/DatePickerField';
 import { TimeZoneField } from '@visor/ui/forms/TimeZoneField';
@@ -39,6 +40,7 @@ export const TodoTitle: FC<TodoDraftProps & { isNew: boolean; children?: ReactNo
         value={field.state.value}
         onChange={field.handleChange}
         placeholder="What needs doing?"
+        maxLength={MAX_TODO_TITLE}
         isDisabled={disabled}
         isNew={isNew}
       >
@@ -154,7 +156,7 @@ export const TodoNotes: FC<TodoNotesProps> = ({ draft: { form, disabled, saving 
             label="Notes"
             value={field.state.value}
             onChange={field.handleChange}
-            maxLength={30_000}
+            maxLength={MAX_TODO_NOTES}
             isDisabled={disabled}
             mentions={mentions}
             defaultPreview={preview}

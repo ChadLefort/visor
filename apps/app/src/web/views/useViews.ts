@@ -1,3 +1,4 @@
+import { settingsDashboardParts } from '@visor/shared/home/dashboard';
 import { sidebarLayout, viewOn, VIEWS, viewShown } from '@visor/shared/navigation/views';
 import type { View, ViewId } from '@visor/shared/navigation/views';
 import { useEffect } from 'react';
@@ -19,7 +20,7 @@ const useSidebar = (sidebar: Sidebar | undefined) => {
 const useSavedSidebar = (dashboard: Sidebar | undefined): Sidebar | undefined => {
   const settings = useSettings(false).data?.settings;
 
-  return dashboard ?? (settings && { order: settings.sidebarOrder, off: settings.sidebarOff });
+  return dashboard ?? (settings && settingsDashboardParts(settings).sidebar);
 };
 
 export const useViews = () => {

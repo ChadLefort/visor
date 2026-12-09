@@ -4,16 +4,15 @@ import { runSelectMenuAction } from '@visor/cli-shared/components/select-menu-lo
 
 describe('runSelectMenuAction', () => {
   const makeOptions = () => ({
-    key: 'x',
-    shift: false,
     focusIndex: 1,
     total: 3,
     itemValue: 'selected',
     focusNext: mock(),
     focusPrev: mock(),
+    focusFirst: mock(),
+    focusLast: mock(),
     onSelect: mock(),
     onBack: mock(),
-    handleJumpInput: mock(),
   });
 
   it('selects the current item with its restore state, and goes back through onBack', () => {

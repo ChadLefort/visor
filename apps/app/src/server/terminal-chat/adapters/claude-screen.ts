@@ -5,6 +5,8 @@ import type {
   TerminalChatQuestionOption,
 } from '@visor/shared/terminal/terminal-chat';
 
+import { ESC, screenText } from '../screen-text';
+
 // Claude Code's AskUserQuestion menu as Rex draws it; only one at the very bottom counts, not the scrollback.
 const SCREEN_LINES = 120;
 const OPTION = /^\s*(?:[❯›>]\s*)?(\d+)\.\s+(?:\[([ ✔✓xX])\]\s+)?(.+?)\s*$/;
@@ -15,9 +17,6 @@ const TRAILER =
 
 const TAB_BAR = /^←\s+(.+?)\s+→\s*$/;
 const LONE_TAB = /^☐\s+(.+?)\s*$/;
-const ESC = String.fromCharCode(0x1b);
-// Rex's VT format draws runs of spaces as cursor moves, which stripping the escapes would drop.
-const CURSOR_FORWARD = new RegExp(`${ESC}\\[(\\d*)C`, 'g');
 
 type Option = TerminalChatQuestionOption & { checkbox: boolean };
 
@@ -92,7 +91,7 @@ const tabs = (lines: readonly string[], above: number) => {
 };
 
 const screenLines = (screen: string) =>
-  Bun.stripANSI(screen.replace(CURSOR_FORWARD, (_move, count) => ' '.repeat(Number(count || 1))))
+  screenText(screen)
     .split('\n')
     .map((line) => line.trimEnd());
 

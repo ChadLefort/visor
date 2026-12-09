@@ -1,18 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
-import { expect, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
+import { expect, keepScreen, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 import { serveSyntaxWorker } from '~/web/testing/syntax-worker.fixture';
 
 import { settingsFixture } from '../fixtures.test-utils';
-import {
-  keepDraggedHeights,
-  openSettings,
-  openSettingsLayout,
-  settingsScreenshot,
-} from '../settings-layout.fixture';
+import { keepDraggedHeights, openSettings, openSettingsLayout } from '../settings-layout.fixture';
 
 // Stays in Chrome: Vim keys, the phone sheet and layout need a real page. Saving, importing and the
 // stage actions are in StageSettings.test.tsx, and the canvas's own drags in StageCanvas.browser.ts.
@@ -135,7 +130,7 @@ for (const [width, viewHeight, view] of [
     openFixture,
   }) => {
     await openSettingsLayout(page, openFixture, 'stages', width, viewHeight);
-    await settingsScreenshot(page, `stages-${width}`);
+    await keepScreen(page, `stages-${width}`);
 
     const babysit = view === 'canvas' ? stageNode(page, 'babysit') : stageItem(page, 'Babysit');
 
@@ -190,7 +185,7 @@ test('on a phone, the workflows wrap within the page, with room for a finger', a
   }));
 
   await openSettingsLayout(page, openFixture, 'stages', 390, 844, { workflows: named });
-  await settingsScreenshot(page, 'stage-workflows-phone');
+  await keepScreen(page, 'stage-workflows-phone');
 
   const row = page.locator('.stage-workflows');
 
@@ -230,7 +225,7 @@ test('on a phone, Rename opens in a sheet and refuses a name another workflow ha
   await sheet.getByRole('button', { name: 'Rename', exact: true }).click();
   await expect(field).toHaveAttribute('aria-invalid', 'true');
   await expect(sheet).toContainText('Another workflow has this name.');
-  await settingsScreenshot(page, 'stage-workflow-rename-phone');
+  await keepScreen(page, 'stage-workflow-rename-phone');
 
   await field.fill('Look only');
   await page.keyboard.press('Enter');
@@ -261,7 +256,7 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
   await expect(told(page)).toContainText('action `return`');
   expect(await toldScroller(page).evaluate((node) => node.clientHeight)).toBeLessThanOrEqual(600);
   await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'start' }));
-  await settingsScreenshot(page, 'stage-form-desktop');
+  await keepScreen(page, 'stage-form-desktop');
 
   await stageForm(page).getByRole('tab', { name: 'Preview' }).click();
   await expect(stageForm(page).locator('.markdown-editor-preview code').first()).toHaveText(
@@ -295,7 +290,7 @@ test('the prompt takes the rest of its column, so both columns end together, and
 
   expect(Math.abs((text ?? 0) - (side ?? 0))).toBeLessThanOrEqual(1);
   await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'end' }));
-  await settingsScreenshot(page, 'stage-form-fill');
+  await keepScreen(page, 'stage-form-fill');
 
   await told(page).click();
   await page.keyboard.insertText('line\n'.repeat(80));
@@ -345,7 +340,7 @@ for (const [width, height] of [
     await expect(stageForm(page).getByRole('separator', { name: 'Resize editor' })).toBeHidden();
     await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'end' }));
 
-    if (width === 1288) await settingsScreenshot(page, 'fill-stage-form');
+    if (width === 1288) await keepScreen(page, 'fill-stage-form');
 
     await told(page).click();
     await page.keyboard.press('i');
@@ -403,7 +398,7 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
   openFixture,
 }) => {
   await openSettingsLayout(page, openFixture, 'stages', 390, 844);
-  await settingsScreenshot(page, 'stages-phone');
+  await keepScreen(page, 'stages-phone');
 
   await expect(stageForm(page)).toHaveCount(0);
 
@@ -420,7 +415,7 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
   await expect(sheet).toBeVisible();
   await selected(page, 'Preview');
   await expect(stageForm(page).locator('.markdown-editor-preview')).toBeVisible();
-  await settingsScreenshot(page, 'stages-phone-sheet');
+  await keepScreen(page, 'stages-phone-sheet');
 
   for (const control of await sheet
     .locator('.stage-form-actions button, .stage-form-return, .switch')
@@ -510,7 +505,7 @@ test('the commands are a line each, colored as shell, and Tab leaves them', asyn
   await expect(field.locator('.cm-line').last()).toHaveText('bun run lint # the slow one');
 
   await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'start' }));
-  await settingsScreenshot(page, 'stage-commands-1440');
+  await keepScreen(page, 'stage-commands-1440');
 
   await field.click();
   await page.keyboard.press('ControlOrMeta+End');
@@ -562,7 +557,7 @@ test('on a phone, the commands keep 16px text and wrap a long one', async ({
     await commandsScroller(page).evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);
   await field.evaluate((node) => node.closest('.field')?.scrollIntoView({ block: 'center' }));
-  await settingsScreenshot(page, 'stage-commands-390');
+  await keepScreen(page, 'stage-commands-390');
 });
 
 const statuses = (page: Page) => page.locator('[data-setting-id="stages.jira"]');
@@ -592,12 +587,12 @@ for (const [width, viewHeight] of [
     // Room for a finger on a phone, as Can go back to has.
     if (width < 760) expect(await height(chip('In QA'))).toBeGreaterThanOrEqual(44);
 
-    await settingsScreenshot(page, `statuses-board-${width}`);
+    await keepScreen(page, `statuses-board-${width}`);
 
     await openSettingsLayout(page, openFixture, 'stages', width, viewHeight, { workflow });
     await statuses(page).scrollIntoViewIfNeeded();
     await expect(statuses(page).getByRole('button')).toHaveText(['In Review', 'Shipped']);
-    await settingsScreenshot(page, `statuses-no-board-${width}`);
+    await keepScreen(page, `statuses-no-board-${width}`);
   });
 }
 
@@ -623,7 +618,7 @@ test('with Orchestrator on, the rail forks into two labelled lanes, and a lane s
   ]);
 
   expect((lane?.x ?? 0) - (first?.x ?? 0)).toBeGreaterThan(8);
-  await settingsScreenshot(page, 'stages-fork-1024');
+  await keepScreen(page, 'stages-fork-1024');
 
   await stageItem(page, 'Run').click();
   await expect(stageForm(page).getByRole('heading', { level: 2 })).toHaveText('Run');
@@ -646,7 +641,7 @@ test('on a phone, the lanes and a lane stage’s choices fit, with room for a fi
     expect(await height(item)).toBeGreaterThanOrEqual(44);
   }
 
-  await settingsScreenshot(page, 'stages-fork-phone');
+  await keepScreen(page, 'stages-fork-phone');
   await stageItem(page, 'Run').click();
   await sheetSettled(page);
 
@@ -665,7 +660,7 @@ test('on a phone, the lanes and a lane stage’s choices fit, with room for a fi
       .locator('.stage-form-kind')
       .evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
   ).toBe(true);
-  await settingsScreenshot(page, 'stage-kind-phone');
+  await keepScreen(page, 'stage-kind-phone');
 });
 
 test("stacked, a stage's instructions drag taller than the form caps them, and keep the height", async ({

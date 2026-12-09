@@ -39,6 +39,8 @@ const Diff: FC<DiffProps> = ({ view, html }) =>
     />
   );
 
+const editDiffKey = (input: EditDiffInput) => ['edit-diff', input] as const;
+
 const viewKey = (view: EditDiffView) =>
   view.kind === 'patch' ? view.patch : `${view.oldFile.contents}\u0000${view.newFile.contents}`;
 
@@ -50,7 +52,7 @@ export const EditDiff: FC<EditDiffProps> = ({ path, edits, patch, running = fals
   const views = editDiffViews(input);
 
   const served = useQuery({
-    queryKey: ['edit-diff', input],
+    queryKey: editDiffKey(input),
     queryFn: () => post(editorApiPath('editDiff'), EditDiffSchema, input),
     enabled: !coloredHere,
     staleTime: Infinity,

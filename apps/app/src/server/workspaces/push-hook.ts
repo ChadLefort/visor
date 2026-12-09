@@ -1,6 +1,8 @@
 import { chmod, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
+
 import { captureGit } from '~/server/processes/git';
 
 import { DEFAULT_BRANCHES, PUSH_HOOKS } from './git-policy';
@@ -30,8 +32,6 @@ const HOOKS = [
 const OWNER_PUSH = 'VISOR_OWNER_PUSH';
 const PASS_SECONDS = 60;
 
-const quoted = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
-
 const hookScript = (passes: string) => `#!/bin/sh
 name=$(basename "$0")
 here=$(cd "$(dirname "$0")" && pwd -P)
@@ -40,7 +40,7 @@ owner_push() {
   pass="$${OWNER_PUSH}"
   case "$pass" in ''|*[!0-9a-f]*) return 1 ;; esac
   [ \${#pass} -eq 64 ] || return 1
-  file=${quoted(passes)}/"$pass"
+  file=${singleQuote(passes)}/"$pass"
   [ -f "$file" ] || return 1
   expires=$(cat "$file")
   rm -f "$file"

@@ -1,21 +1,15 @@
 import { findChanges } from '../git/changes';
-import type { GitChange } from '../git/changes';
+import type { FoundChange, GitChange } from '../git/changes';
 
-export type ReviewChange = GitChange & { id: string; at: number };
+export type ReviewChange = FoundChange & { id: string };
 
 const nowLength = ({ first, last }: GitChange) => last - first + 1;
 
-export const reviewChanges = (looked: readonly string[], now: readonly string[]) => {
-  let shift = 0;
-
-  return findChanges(looked, now).map((change): ReviewChange => {
-    const at = change.first - 1 + shift;
-
-    shift += change.old.length - nowLength(change);
-
-    return { ...change, at, id: `review-${at}` };
-  });
-};
+export const reviewChanges = (looked: readonly string[], now: readonly string[]) =>
+  findChanges(looked, now).map((change): ReviewChange => ({
+    ...change,
+    id: `review-${change.at}`,
+  }));
 
 type Edit = { start: number; remove: number; insert: readonly string[] };
 

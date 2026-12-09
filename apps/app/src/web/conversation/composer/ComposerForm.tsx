@@ -8,9 +8,11 @@ import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { matchesAction, matchingChord } from '@visor/ui/keys/keymap';
+import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
+import { vimModeLabel } from '@visor/ui/vim/vim-modes';
 import { ArrowUp, ImagePlus, Paperclip, Square, TextCursorInput, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type {
@@ -23,6 +25,7 @@ import type {
 } from 'react';
 import { Button, FileTrigger, Form, Pressable, ToggleButton } from 'react-aria-components';
 
+import { useMenuKeys } from '~/web/conversation/useMenuKeys';
 import { useRoomAbove } from '~/web/conversation/useRoomAbove';
 import { setVimPreference } from '~/web/keys/vim-preference';
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
@@ -51,13 +54,6 @@ import { useComposerAttachments } from './useComposerAttachments';
 import type { ComposerFiles, ComposerImages } from './useComposerAttachments';
 import { useComposerVim } from './useComposerVim';
 import '../assets/composer.css';
-
-const VIM_LABELS = {
-  insert: 'INSERT',
-  normal: 'NORMAL',
-  visual: 'VISUAL',
-  'visual-line': 'V-LINE',
-} as const;
 
 type Working = { onStop: () => void; stopLabel: string; isStopping: boolean };
 
@@ -108,10 +104,8 @@ type SlashMenuOptions = {
 
 const useSlashMenu = ({ commands, content, onChange, field }: SlashMenuOptions) => {
   const menuId = useId();
-  const [highlighted, setHighlighted] = useState(0);
   const [dismissed, setDismissed] = useState<string>();
   const matches = dismissed === content ? [] : matchingCommands(commands, content);
-  const active = matches[Math.min(highlighted, matches.length - 1)];
 
   const runCommand = (command: SlashCommand, argument: string) => {
     if (command.isDisabled) return;
@@ -132,29 +126,22 @@ const useSlashMenu = ({ commands, content, onChange, field }: SlashMenuOptions) 
     runCommand(command, '');
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!matches.length) return false;
+  const keys = useMenuKeys({
+    open: matches.length > 0,
+    count: matches.length,
+    choose: (index) => choose(matches[index]),
+    dismiss: () => setDismissed(content),
+  });
 
-    const next = event.key === 'ArrowDown' || matchesAction(event, 'picker.next');
-    const previous = event.key === 'ArrowUp' || matchesAction(event, 'picker.previous');
-
-    if (next || previous) {
-      setHighlighted(
-        (index) =>
-          (Math.min(index, matches.length - 1) + (next ? 1 : -1) + matches.length) % matches.length,
-      );
-    } else if ((event.key === 'Enter' || event.key === 'Tab') && active) {
-      choose(active);
-    } else if (event.key === 'Escape') {
-      setDismissed(content);
-    } else return false;
-
-    event.preventDefault();
-
-    return true;
+  return {
+    menuId,
+    matches,
+    active: matches[keys.activeIndex],
+    runCommand,
+    choose,
+    onKeyDown: keys.onKeyDown,
+    setHighlighted: keys.setHighlighted,
   };
-
-  return { menuId, matches, active, runCommand, choose, onKeyDown, setHighlighted };
 };
 
 type SubmitContext = {
@@ -614,10 +601,9 @@ const composerKeyDown = (composer: ComposerState, event: KeyboardEvent) => {
 
   // A phone's keyboard has no Shift+Return, so there Return adds a line and the send button sends.
   const typing = !vim.mode || vim.mode === 'insert';
-  const touch = window.matchMedia('(pointer: coarse)').matches;
   const chord = event.isComposing ? undefined : matchingChord(event, 'edit.send');
 
-  if (chord && (held(chord) || (typing && !touch))) {
+  if (chord && (held(chord) || (typing && !coarsePointer()))) {
     event.preventDefault();
     composer.send();
 
@@ -781,7 +767,7 @@ const ShellModeControls: FC<{ shell?: ShellMode }> = ({ shell }) => {
 type VimToggleProps = { enabled: boolean; vim: ComposerState['vim'] };
 
 const VimToggle = ({ enabled, vim }: VimToggleProps) => {
-  const shown = vim.mode ? VIM_LABELS[vim.mode] : 'VIM';
+  const shown = vim.mode ? vimModeLabel(vim.mode) : 'VIM';
 
   return (
     <TooltipTrigger>

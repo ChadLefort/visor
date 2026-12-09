@@ -114,7 +114,6 @@ const FRONTMATTER = /^---(\r?\n)([\s\S]*?)\r?\n---/u;
 const SLASH_ONLY = 'disable-model-invocation';
 const SLASH_ONLY_LINE = /^disable-model-invocation\s*:/u;
 const SLASH_ONLY_TRUE = /^disable-model-invocation\s*:\s*true\s*(?:#.*)?$/u;
-const DESCRIPTION_LINE = /^description\s*:\s*(.*)$/u;
 
 export const withSlashOnly = (text: string, slashOnly: boolean) => {
   const header = FRONTMATTER.exec(text);
@@ -130,73 +129,14 @@ export const withSlashOnly = (text: string, slashOnly: boolean) => {
 
 export const stripSlashOnly = (text: string) => withSlashOnly(text, false) ?? text;
 
+export const skillFrontMatter = (text: string) => FRONTMATTER.exec(text)?.[2];
+
 export const hasSlashOnly = (text: string) => {
-  const fields = FRONTMATTER.exec(text)?.[2];
+  const fields = skillFrontMatter(text);
 
   if (!fields) return false;
 
   return fields.split(/\r?\n/u).some((line) => SLASH_ONLY_TRUE.test(line));
-};
-
-const unquoteYamlScalar = (raw: string) => {
-  if (raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-
-      if (typeof parsed === 'string') return parsed;
-    } catch {
-      return raw.slice(1, -1);
-    }
-  }
-
-  if (raw.startsWith("'") && raw.endsWith("'") && raw.length >= 2) {
-    return raw.slice(1, -1).replaceAll("''", "'");
-  }
-
-  return raw;
-};
-
-const readBlockScalar = (lines: readonly string[], startIndex: number, folded: boolean) => {
-  const collected: string[] = [];
-
-  for (let index = startIndex; index < lines.length; index++) {
-    const line = lines[index] ?? '';
-
-    if (line.trim() === '') {
-      collected.push('');
-      continue;
-    }
-
-    if (!/^[ \t]/u.test(line)) break;
-
-    collected.push(line.trim());
-  }
-
-  return (folded ? collected.join(' ') : collected.join('\n')).trim();
-};
-
-export const parseSkillDescription = (markdown: string) => {
-  const fields = FRONTMATTER.exec(markdown)?.[2];
-
-  if (!fields) return '';
-
-  const lines = fields.split(/\r?\n/u);
-
-  for (let index = 0; index < lines.length; index++) {
-    const match = DESCRIPTION_LINE.exec(lines[index] ?? '');
-
-    if (!match) continue;
-
-    const value = (match[1] ?? '').trim();
-
-    if (/^[>|][+-]?$/u.test(value)) {
-      return readBlockScalar(lines, index + 1, value.startsWith('>'));
-    }
-
-    return unquoteYamlScalar(value);
-  }
-
-  return '';
 };
 
 export const isSafeSkillFilePath = (file: string) => {

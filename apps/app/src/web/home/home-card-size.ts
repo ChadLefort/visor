@@ -1,4 +1,5 @@
 import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { HOME_GRID } from '@visor/shared/home/home-cards';
 import { createContext, use } from 'react';
 
 /** Home's grid in px, as home.css draws it. */
@@ -8,6 +9,13 @@ export const HOME_GAP = 16;
 
 /** The room the grid needs for its 12 columns; narrower, Home stacks its cards in reading order. */
 export const HOME_WIDE = 752;
+
+export const HOME_WIDEST = 1200;
+
+export const homeCell = (width: number) => ({
+  width: (width + HOME_GAP) / HOME_GRID.columns,
+  height: HOME_ROW + HOME_GAP,
+});
 
 export type HomeCardSize = Required<CardSize> & {
   area?: string;
@@ -52,8 +60,7 @@ export const todosRoom = (room: number) => {
   return { capture, rows: rowsIn(capture ? room - CAPTURE : room, 'todo') };
 };
 
-// The grid's cells at Home's widest, 1200 px, for a card drawn outside it.
-const WIDEST = { width: (1200 + HOME_GAP) / 12, height: HOME_ROW + HOME_GAP };
+const WIDEST = homeCell(HOME_WIDEST);
 
 export const HomeCardSizeContext = createContext<HomeCardSize>({ w: 4, h: 6, cell: WIDEST });
 

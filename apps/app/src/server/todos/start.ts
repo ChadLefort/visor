@@ -32,8 +32,14 @@ import type { AdmissionLink } from '~/server/workflow/engine';
 
 import { linkTodoConversation } from './actions';
 import { conversationsIn } from './conversations';
-import { bumpRevision, publicTodo, requireTodo, TodoListDoc } from './documents';
-import type { LinkedTodoProgress } from './linked-todos';
+import {
+  bumpRevision,
+  OWNER_REQUIRED,
+  publicTodo,
+  requireTodo,
+  stampOf,
+  TodoListDoc,
+} from './documents';
 import { createForwards, createLooks, createTodoPeer, startThere, targetOf } from './peer-start';
 import type { SettledNotes, TodoForwards, TodoLooks, TodoPeers } from './peer-start';
 
@@ -68,11 +74,7 @@ type Run = {
 
 type Press = Run & { todo: Todo; start: TaskStart };
 
-const OWNER_REQUIRED = 'Sign in to manage todos.';
-
 const invalid = (message: string) => new RequestError('invalid-request', message);
-
-const stamp = (options: TodoStartOptions) => new Date(options.now?.() ?? Date.now()).toISOString();
 
 const storedTodo = async (options: TodoStartOptions, tx: Tx, id: string, owner: OwnerPrincipal) => {
   const { todos } = await tx.doc(TodoListDoc, options.root().id);
@@ -205,7 +207,7 @@ const recordStart = async (
   key: string,
 ) => {
   const todo = await storedTodo(options, tx, press.todo.id, press.owner);
-  const start = { key, at: stamp(options), ...(press.attempt ? { attempt: press.attempt } : {}) };
+  const start = { key, at: stampOf(options), ...(press.attempt ? { attempt: press.attempt } : {}) };
   const started = todo.started ?? [];
 
   if (started.some((made) => made.key === key)) return;
@@ -392,7 +394,7 @@ const addTodoTask = (
     );
 
     stored.workflow = task.id;
-    bumpRevision(stored, stamp(options));
+    bumpRevision(stored, stampOf(options));
 
     return task.id;
   }, press.context);
@@ -457,7 +459,7 @@ const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Ru
     }
 
     delete stored.workflow;
-    bumpRevision(stored, stamp(options));
+    bumpRevision(stored, stampOf(options));
   }, run.context);
 
   const fresh = await readTodo(options, todo.id, run.owner, run.context);
@@ -572,7 +574,7 @@ const peerProgress = async (options: TodoStartOptions, ids: string[], onward: bo
     onward && idle.length ? await options.looks.asked(idle) : {};
 
   return Object.fromEntries(
-    ids.map((id): [string, LinkedTodoProgress] => [id, preferredWork(here[id], there[id])]),
+    ids.map((id): [string, TodoWork] => [id, preferredWork(here[id], there[id])]),
   );
 };
 

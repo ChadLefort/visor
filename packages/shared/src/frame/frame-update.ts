@@ -11,10 +11,17 @@ export const FRAME_BUILD_HEADER = 'x-visor-frame-build';
 
 export const FRAME_SIGNER_HEADER = 'x-visor-frame-signer';
 
+export const FRAME_UPDATE_REASON_MAX = 200;
+
+export const FRAME_VERSION_CODE_MAX = 2_100_000_000;
+
+export const FRAME_VERSION_NAME_MAX = 40;
+
 const sha256 = z.string().check(z.regex(/^[0-9a-f]{64}$/));
-const versionCode = z.int().check(z.minimum(1), z.maximum(2_100_000_000));
-const versionName = z.string().check(z.minLength(1), z.maxLength(40));
+const versionCode = z.int().check(z.minimum(1), z.maximum(FRAME_VERSION_CODE_MAX));
+const versionName = z.string().check(z.minLength(1), z.maxLength(FRAME_VERSION_NAME_MAX));
 const instant = z.string().check(z.maxLength(40));
+const reason = z.string().check(z.maxLength(FRAME_UPDATE_REASON_MAX));
 
 export const FrameAppSchema = z.object({
   versionCode,
@@ -61,7 +68,7 @@ export const FrameUpdateStateSchema = z.enum([
 export const FrameUpdateReportSchema = z.strictObject({
   versionCode,
   state: z.enum(['downloading', 'downloaded', 'waiting', 'installing', 'blocked', 'failed']),
-  reason: z.optional(z.string().check(z.maxLength(200))),
+  reason: z.optional(reason),
 });
 
 export type FrameUpdateReport = z.infer<typeof FrameUpdateReportSchema>;
@@ -70,7 +77,7 @@ export const FrameUpdateStatusSchema = z.object({
   versionCode,
   versionName,
   state: FrameUpdateStateSchema,
-  reason: z.optional(z.string().check(z.maxLength(200))),
+  reason: z.optional(reason),
   at: instant,
 });
 

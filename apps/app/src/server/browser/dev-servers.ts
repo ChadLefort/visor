@@ -1,3 +1,4 @@
+import { DESKTOP_DEBUG_PORT } from '@visor/shared/build/desktop-runtime';
 import { PROXY_DASHBOARD_HOST, proxyRouteService } from '@visor/shared/cli/managed-services';
 import { BACKEND_PORT, DEMO_PORT } from '@visor/shared/network';
 import { isVisorPage, VISOR_TITLE } from '@visor/shared/sites/sites';
@@ -17,7 +18,7 @@ export type DevServer = {
   service?: string;
 };
 
-const SKIPPED = new Set([BACKEND_PORT, DEMO_PORT, BOOTSTRAP_PORT, 9222, 9433]);
+const SKIPPED = new Set([BACKEND_PORT, DEMO_PORT, BOOTSTRAP_PORT, 9222, DESKTOP_DEBUG_PORT]);
 
 /** Apps pick random ports from here; dev servers use fixed ones below it. */
 const EPHEMERAL = 49_152;

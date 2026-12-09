@@ -8,6 +8,7 @@ import type {
 import { objectKeys } from '@visor/shared/object-keys';
 import { errorText } from '@visor/ui/api';
 
+import { lineStarts } from '../file-editor/text-edits';
 import type { FilePick } from './replace-plan';
 
 type Problem = { path: string; reason: keyof typeof SKIPPED | 'failed'; detail?: string };
@@ -16,7 +17,6 @@ const SKIPPED = {
   unsaved: ['has unsaved edits', 'have unsaved edits'],
   changed: ['changed on disk', 'changed on disk'],
   long: ['has a line too long to replace here', 'have lines too long to replace here'],
-  unavailable: ['is binary or over 2 MB', 'are binary or over 2 MB'],
 } as const;
 
 export type ReplaceAccess = {
@@ -33,14 +33,6 @@ export type ReplaceOutcome = {
   files: number;
   problems: Problem[];
   undo: Prepared[];
-};
-
-const lineStarts = (text: string) => {
-  const starts = [0];
-
-  for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) starts.push(at + 1);
-
-  return starts;
 };
 
 // FFF shows the first 512 bytes of a line, up to the end of a character.
@@ -72,7 +64,7 @@ const prepare = async (pick: FilePick, access: ReplaceAccess): Promise<Prepared 
   try {
     const file = await access.read(path);
 
-    if (!('text' in file)) return { path, reason: 'unavailable' };
+    if (!('text' in file)) return { path, reason: 'failed', detail: file.unavailable };
 
     const edits = editsFor(file.text, pick);
 

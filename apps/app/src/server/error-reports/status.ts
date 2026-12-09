@@ -9,6 +9,8 @@ const isSet = (value: string | undefined) =>
 const blockedBy = (env: NodeJS.ProcessEnv) =>
   REPORTING_OFF_VARIABLES.find((name) => isSet(env[name]));
 
+export const sentryRelease = (build: string) => `visor@${build}`;
+
 type Build = {
   name: string;
   release: boolean;
@@ -32,7 +34,7 @@ export const errorReportsState = (
 
   if (!enabled) return { status: { state: 'off' } };
 
-  const release = `visor@${build.name}`;
+  const release = sentryRelease(build.name);
   const environment = build.release ? 'production' : 'development';
 
   return {

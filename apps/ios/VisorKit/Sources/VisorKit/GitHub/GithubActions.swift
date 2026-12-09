@@ -102,13 +102,7 @@ public enum GithubReviewEvent: String, Sendable, CaseIterable, Identifiable {
 
   public var id: String { rawValue }
 
-  public var label: String {
-    switch self {
-    case .comment: "Comment"
-    case .approve: "Approve"
-    case .requestChanges: "Request changes"
-    }
-  }
+  public var label: String { Contract.shared.github.reviewEvents[rawValue] ?? rawValue }
 
   // oxlint-disable-next-line visor/comments
   /// GitHub turns down an empty review unless it approves.

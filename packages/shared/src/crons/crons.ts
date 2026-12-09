@@ -234,6 +234,24 @@ export const CronRunSchema = z.object({
 
 export type CronRun = z.infer<typeof CronRunSchema>;
 
+export const CRON_RUN_LABELS: Record<CronRun['status'], string> = {
+  started: 'Started',
+  skipped: 'Nothing to send',
+  missed: 'Missed',
+  failed: 'Failed',
+};
+
+/** A skip with a reason, like paused automatic runs, isn't a script with nothing to say. */
+export const SKIPPED_WITH_REASON = 'Skipped';
+
+export const cronRunLabel = ({ status, error }: CronRun) =>
+  status === 'skipped' && error ? SKIPPED_WITH_REASON : CRON_RUN_LABELS[status];
+
+// oxlint-disable-next-line visor/comments -- skip error meaning comes from the cron runner
+// A skip with a reason lost its linked todo or event; one without just had a script with nothing to say.
+export const cronRunFailed = ({ status, error }: CronRun) =>
+  status === 'failed' || status === 'missed' || (status === 'skipped' && Boolean(error));
+
 export const CronSchema = z.object({
   ...CRON_FIELDS,
   id: z.string(),

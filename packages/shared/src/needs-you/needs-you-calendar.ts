@@ -82,6 +82,8 @@ type Occurrence = {
   calendar: string;
   key?: string;
   time: { kind: 'timed'; start: string; end: string } | { kind: 'all-day'; startDate: string };
+  location?: string;
+  notes?: string;
   reminder?: Reminder;
 };
 
@@ -93,6 +95,8 @@ const occurrences = (sources: CalendarNeedsInput['sources']): Occurrence[] => {
       title: event.title,
       calendar: 'Visor calendar',
       time: event.time,
+      location: event.location,
+      notes: event.body,
       reminder: event.reminder,
     })),
     ...(sources?.home ?? []).map((event) => ({
@@ -102,6 +106,8 @@ const occurrences = (sources: CalendarNeedsInput['sources']): Occurrence[] => {
       calendar: event.calendar.name,
       key: calendarKey('home-assistant', event.calendar.id),
       time: event.time,
+      location: event.location,
+      notes: event.description,
       reminder: event.reminder,
     })),
     ...(sources?.google ?? []).map((event) => ({
@@ -111,6 +117,8 @@ const occurrences = (sources: CalendarNeedsInput['sources']): Occurrence[] => {
       calendar: event.calendar.name,
       key: calendarKey('google', event.calendar.id),
       time: event.time,
+      location: event.location,
+      notes: event.description,
       reminder: event.reminder,
     })),
   ];
@@ -311,35 +319,45 @@ export type TodayEvent = {
   title: string;
   label: string;
   start?: number;
-  target: CalendarNeedTarget;
+  end?: number;
+  calendar: string;
+  location?: string;
+  notes?: string;
+  target: Extract<CalendarNeedTarget, { kind: 'event' }>;
 };
 
 export const todayEvents = (input: Omit<CalendarNeedsInput, 'todos'>): TodayEvent[] => {
   const { sources, now, timeZone } = switchedOn(input);
   const today = dayOf(now, timeZone);
 
-  const events = occurrences(sources).flatMap(({ id, source, title, key, calendar, time }) => {
-    const start = time.kind === 'timed' ? Date.parse(time.start) : undefined;
-    const day = time.kind === 'timed' ? dayOf(Date.parse(time.start), timeZone) : time.startDate;
+  const events = occurrences(sources).flatMap(
+    ({ id, source, title, key, calendar, time, location, notes }) => {
+      const start = time.kind === 'timed' ? Date.parse(time.start) : undefined;
+      const day = time.kind === 'timed' ? dayOf(Date.parse(time.start), timeZone) : time.startDate;
 
-    if (day !== today || (time.kind === 'timed' && Date.parse(time.end) <= now)) return [];
+      if (day !== today || (time.kind === 'timed' && Date.parse(time.end) <= now)) return [];
 
-    return [
-      {
-        id: `${source}:${id}`,
-        title,
-        label: start === undefined ? 'All day' : clock(start, timeZone),
-        ...(start === undefined ? {} : { start }),
-        target: {
-          kind: 'event' as const,
-          source,
-          id,
-          day: today,
-          ...(key ? { calendar: { key, name: calendar } } : {}),
+      return [
+        {
+          id: `${source}:${id}`,
+          title,
+          label: start === undefined ? 'All day' : clock(start, timeZone),
+          ...(start === undefined ? {} : { start }),
+          ...(time.kind === 'timed' ? { end: Date.parse(time.end) } : {}),
+          calendar,
+          ...(location ? { location } : {}),
+          ...(notes ? { notes } : {}),
+          target: {
+            kind: 'event' as const,
+            source,
+            id,
+            day: today,
+            ...(key ? { calendar: { key, name: calendar } } : {}),
+          },
         },
-      },
-    ];
-  });
+      ];
+    },
+  );
 
   return events.sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
 };

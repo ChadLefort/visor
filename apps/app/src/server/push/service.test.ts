@@ -9,6 +9,7 @@ import type {
   ApnsRelayRequest,
   LinkedActivity,
   PushCleared,
+  RelayedNotice,
   ShownNotice,
 } from '@visor/shared/notifications/push';
 import type { Ticket } from '@visor/shared/types';
@@ -75,6 +76,7 @@ type Link = PushOptions['link'];
 
 const UNLINKED: Link = {
   forward: () => undefined,
+  forwardNotice: async () => {},
   held: () => ({ todos: false, events: false, away: false }),
   now: async () => [],
   desks: async () => [],
@@ -225,11 +227,13 @@ it("refuses subscriptions that don't point at a browser push service", async () 
 it('sends notices to the leading linked instance, which sends them on for linked senders only', async () => {
   const hub = setup(undefined, { forward: () => undefined });
 
+  const forwarded: RelayedNotice[] = [];
+
   const mac = setup([], {
-    forward: () => ({
-      url: 'https://visor-tower.example.com',
-      headers: (path, body) => ({ 'x-fixture-signed': `${path} ${body}` }),
-    }),
+    forward: () => 'https://visor-tower.example.com',
+    forwardNotice: async (notice) => {
+      forwarded.push(notice);
+    },
   });
 
   await hub.push.start();
@@ -238,13 +242,9 @@ it('sends notices to the leading linked instance, which sends them on for linked
 
   mac.finish();
   await mac.push.fire();
+  expect(forwarded).toHaveLength(1);
 
-  const sent = mac.posted[0];
-
-  expect(sent?.url).toBe('https://visor-tower.example.com/api/push/relay');
-  expect(sent?.headers.get('x-fixture-signed')).toBe(`/api/push/relay ${sent?.body ?? ''}`);
-
-  const notice: unknown = JSON.parse(sent?.body ?? '{}');
+  const notice = forwarded[0];
 
   await hub.push.subscribe({
     subscription: await browserSubscription('https://fcm.googleapis.com/fcm/send/phone'),
@@ -263,10 +263,7 @@ it('stops polling when closed while still starting, and says why a start failed'
 
   const push = fakePush({
     row: createMemorySecretRows()('push'),
-    link: {
-      forward: () => ({ url: 'https://visor-tower.example.com', headers: () => ({}) }),
-    },
-    fetch: (async () => new Response(null, { status: 201 })) as unknown as typeof fetch,
+    link: { forward: () => 'https://visor-tower.example.com' },
     dashboard: async () => {
       polls++;
 
@@ -353,9 +350,7 @@ it('reads the dashboard again only after a commit or once a snooze ends', async 
     commits: () => commits,
     quietChats: async () => new Set(),
     instances: async () => [],
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
-    fetch: (async (_url: string | URL | Request, _init?: RequestInit) =>
-      new Response(null, { status: 202 })) as typeof fetch,
+    link: { forward: () => 'https://lead.example.com' },
   });
 
   setSystemTime(new Date('2026-11-01T12:00:00Z'));
@@ -402,9 +397,7 @@ it('reads the dashboard again every couple of minutes while another calendar is 
     quietChats: async () => new Set(),
     externalCalendars: async () => external,
     instances: async () => [],
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
-    fetch: (async (_url: string | URL | Request, _init?: RequestInit) =>
-      new Response(null, { status: 202 })) as typeof fetch,
+    link: { forward: () => 'https://lead.example.com' },
   });
 
   setSystemTime(new Date('2026-11-01T12:00:00Z'));
@@ -443,12 +436,12 @@ it('still sends a notice whose snooze ends while a poll looks at it', async () =
     commits: () => commits,
     quietChats: async () => new Set(),
     instances: async () => [],
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
-    fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
-      forwarded.push(typeof init?.body === 'string' ? init.body : '');
-
-      return new Response(null, { status: 202 });
-    }) as typeof fetch,
+    link: {
+      forward: () => 'https://lead.example.com',
+      forwardNotice: async (notice) => {
+        forwarded.push(JSON.stringify(notice));
+      },
+    },
   });
 
   setSystemTime(new Date('2026-11-01T12:09:59.999Z'));
@@ -531,12 +524,12 @@ it('notifies once as an event’s lead time comes and a todo comes due, with no 
     commits: () => 0,
     quietChats: async () => new Set(),
     instances: async () => [],
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
-    fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
-      forwarded.push(typeof init?.body === 'string' ? init.body : '');
-
-      return new Response(null, { status: 202 });
-    }) as typeof fetch,
+    link: {
+      forward: () => 'https://lead.example.com',
+      forwardNotice: async (notice) => {
+        forwarded.push(JSON.stringify(notice));
+      },
+    },
   });
 
   const titles = () => forwarded.map((body) => JSON.parse(body).title);
@@ -599,14 +592,12 @@ it('a reminder held while the leader is away fires late once this instance is ma
     quietChats: async () => new Set(),
     instances: async () => [],
     link: {
-      forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }),
+      forward: () => 'https://lead.example.com',
+      forwardNotice: async (notice) => {
+        forwarded.push(JSON.stringify(notice));
+      },
       held: () => held,
     },
-    fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
-      forwarded.push(typeof init?.body === 'string' ? init.body : '');
-
-      return new Response(null, { status: 202 });
-    }) as typeof fetch,
   });
 
   setSystemTime(new Date('2026-11-01T12:00:00Z'));
@@ -1028,8 +1019,13 @@ it('masks what looks like a secret in a notice on its way to phones, here and fr
 });
 
 it('masks what looks like a secret in a notice it forwards to the instance that leads', async () => {
+  const forwarded: RelayedNotice[] = [];
+
   const mac = setup([], {
-    forward: () => ({ url: 'https://visor-tower.example.com', headers: () => ({}) }),
+    forward: () => 'https://visor-tower.example.com',
+    forwardNotice: async (notice) => {
+      forwarded.push(notice);
+    },
   });
 
   await mac.push.start();
@@ -1042,10 +1038,7 @@ it('masks what looks like a secret in a notice it forwards to the instance that 
   });
   await mac.push.fire();
 
-  expect(mac.posted.map(({ body }) => (JSON.parse(body) as { body: string }).body)).toEqual([
-    'password=[REDACTED]',
-    'Replied',
-  ]);
+  expect(forwarded.map(({ body }) => body)).toEqual(['password=[REDACTED]', 'Replied']);
 });
 
 it('sends a terminal notice to phones only, since no browser has a page for it', async () => {
@@ -1256,11 +1249,14 @@ it('keeps its own notice off phones only once a linked Mac took it, as the leade
 });
 
 it('forwards a notice its desktop app showed, saying so, but not one Rex here tells', async () => {
-  const forwarded = { url: 'https://visor-tower.example.com', headers: () => ({}) };
+  const forwarded: RelayedNotice[] = [];
   const handed: ShownNotice[] = [];
 
-  const { push, posted, seat } = setup(undefined, {
-    forward: () => forwarded,
+  const { push, seat } = setup(undefined, {
+    forward: () => 'https://visor-tower.example.com',
+    forwardNotice: async (notice) => {
+      forwarded.push(notice);
+    },
     desktops: async (notice) => {
       handed.push(notice);
 
@@ -1271,7 +1267,7 @@ it('forwards a notice its desktop app showed, saying so, but not one Rex here te
   const sent = async (count: number) => {
     await push.fire();
     await Promise.resolve();
-    expect(posted).toHaveLength(count);
+    expect(forwarded).toHaveLength(count);
   };
 
   await push.start();
@@ -1282,7 +1278,7 @@ it('forwards a notice its desktop app showed, saying so, but not one Rex here te
   await push.announce({ title: 'Done', body: 'All green', path: '/rex/s/b', tag: 'r' });
   await sent(1);
 
-  expect(JSON.parse(posted[0]?.body ?? '{}')).toMatchObject({ path: '/chat/c', told: true });
+  expect(forwarded[0]).toMatchObject({ path: '/chat/c', told: true });
   expect(handed).toEqual([]);
 });
 

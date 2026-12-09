@@ -1,10 +1,10 @@
 import { messagePicks } from '@visor/shared/browser/browser-pick';
 import { hideCommentIds } from '@visor/shared/code/comment-ids';
 import { messageFiles } from '@visor/shared/composer/uploads';
+import { parseSkillBlock, skillCommand } from '@visor/shared/skills/skill-block';
 import { parseVoiceMessage } from '@visor/shared/speech/speech';
 import type { Message, TicketStage } from '@visor/shared/types';
 
-import { skillInvocation } from './messages/skill-presentation';
 import { stageContext } from './presentation';
 
 export const OUTLINE_ANCHOR = 'data-outline-anchor';
@@ -39,9 +39,9 @@ const userText = (message: string): string => {
     return [text, ...files.map((file) => `📎 ${file.name}`)].filter(Boolean).join(' ');
   }
 
-  const skill = skillInvocation(text);
+  const skill = parseSkillBlock(text);
 
-  if (skill) return `/skill:${skill.name} ${skill.request}`;
+  if (skill) return skillCommand(skill.name, skill.request);
 
   const voice = parseVoiceMessage(text);
 

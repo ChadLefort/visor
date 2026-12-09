@@ -23,7 +23,7 @@ const HOUR = 60 * MINUTE;
 const intervalMs = ({ every, unit }: Extract<CronSchedule, { kind: 'interval' }>) =>
   every * (unit === 'hours' ? HOUR : MINUTE);
 
-const at = (date: CalendarDate, time: string, timeZone: string) => {
+export const wallClock = (date: CalendarDate, time: string, timeZone: string) => {
   const [hour = 0, minute = 0] = time.split(':').map(Number);
 
   // A time skipped by a DST change runs at the first valid time after it, and a repeated one at
@@ -38,7 +38,7 @@ const at = (date: CalendarDate, time: string, timeZone: string) => {
 // earliest run rather than the first in clock order.
 const firstAfter = (dates: CalendarDate[], times: string[], timeZone: string, after: Date) => {
   for (const date of dates) {
-    const runs = times.map((time) => at(date, time, timeZone)).filter((run) => run > after);
+    const runs = times.map((time) => wallClock(date, time, timeZone)).filter((run) => run > after);
 
     if (runs.length) return new Date(Math.min(...runs.map((run) => run.getTime())));
   }

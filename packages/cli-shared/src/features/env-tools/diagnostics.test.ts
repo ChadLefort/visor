@@ -26,9 +26,15 @@ const fakeRun =
 
 let cwd: string;
 
+const executable = (path: string) => {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, '#!/bin/sh\n', { mode: 0o755 });
+};
+
 beforeEach(() => {
   cwd = mkdtempSync(join(tmpdir(), 'diagnostics-'));
   writeFileSync(join(cwd, 'package.json'), '{}');
+  executable(join(cwd, 'bin', 'pg_isready'));
 });
 
 afterEach(() => {
@@ -38,7 +44,7 @@ afterEach(() => {
 const diagnose = (answers: Answers = {}) =>
   runAllDiagnostics(
     { tools: ['op', 'nx', 'jq'], databaseHost: 'localhost' },
-    { run: fakeRun(answers), cwd },
+    { run: fakeRun(answers), cwd, path: join(cwd, 'bin') },
   );
 
 const check = async (label: string, answers: Answers = {}) =>
@@ -79,11 +85,6 @@ it.each<[string, Answers, { status: 'ok' | 'warn' | 'error'; detail?: string }]>
     { pg_isready: () => ({ exitCode: 2, stderr: 'no response' }) },
     { status: 'error', detail: 'not reachable' },
   ],
-  [
-    'PostgreSQL',
-    { pg_isready: () => ({ exitCode: 127, stderr: 'command not found' }) },
-    { status: 'warn', detail: 'pg_isready not installed' },
-  ],
 ])('%s reads %j as %j', async (label, answers, expected) => {
   expect(await check(label, answers)).toEqual({ label, ...expected });
 });
@@ -92,11 +93,6 @@ it('finds tools on PATH and in node_modules/.bin up the tree without running the
   const workspace = join(cwd, 'packages', 'app');
   const bin = join(cwd, 'bin');
   const commands: string[] = [];
-
-  const executable = (path: string) => {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, '#!/bin/sh\n', { mode: 0o755 });
-  };
 
   executable(join(bin, 'op'));
   executable(join(cwd, 'node_modules', '.bin', 'nx'));
@@ -122,6 +118,20 @@ it('finds tools on PATH and in node_modules/.bin up the tree without running the
     { label: 'visor-missing-tool', status: 'warn', detail: 'not installed' },
   ]);
   expect(commands.toSorted()).toEqual(['git', 'node']);
+});
+
+it('warns without running pg_isready when it is not on PATH', async () => {
+  rmSync(join(cwd, 'bin', 'pg_isready'));
+
+  const unexpected = () => {
+    throw new Error('pg_isready ran');
+  };
+
+  expect(await check('PostgreSQL', { pg_isready: unexpected })).toEqual({
+    label: 'PostgreSQL',
+    status: 'warn',
+    detail: 'pg_isready not installed',
+  });
 });
 
 it('warns when no supported lockfile exists', async () => {

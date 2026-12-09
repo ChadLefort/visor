@@ -1,9 +1,8 @@
-import { join } from 'node:path';
-
 import type { Locator, Page } from '@playwright/test';
 import {
   expect,
   fakeBackend,
+  keepScreen,
   scrollEnd,
   sheetSettled,
   test,
@@ -16,14 +15,6 @@ test.use({
   hasTouch: true,
   colorScheme: 'dark',
 });
-
-const screenshot = async (page: Page, name: string) => {
-  const directory = process.env.PHONE_COMPOSER_SCREENSHOT_DIR;
-
-  if (directory) {
-    await page.screenshot({ path: join(directory, `${name}.png`), animations: 'disabled' });
-  }
-};
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
@@ -104,7 +95,7 @@ test('a new chat is one slim row at rest, and opens out to its model, effort and
   await expectOneRow(page);
   await expect(chips(page)).toBeHidden();
   await expect(field(page)).toHaveAttribute('aria-label', 'First message');
-  await screenshot(page, 'home-compact');
+  await keepScreen(page, 'home-compact');
 
   await field(page).tap();
   await expectChips(page);
@@ -115,7 +106,7 @@ test('a new chat is one slim row at rest, and opens out to its model, effort and
   await expect(
     page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   ).toBeHidden();
-  await screenshot(page, 'home-open');
+  await keepScreen(page, 'home-open');
 
   await tapAway(page);
   await expect(chips(page)).toBeHidden();
@@ -145,7 +136,7 @@ test("a new chat's + attaches, links and picks its directory, and its usage ring
   await expect(page.getByRole('group', { name: 'Account usage' })).toHaveCount(0);
   await expect(item(page, 'Shell mode')).toHaveCount(0);
   await expect(item(page, 'Directory')).toContainText('No directory');
-  await screenshot(page, 'home-menu');
+  await keepScreen(page, 'home-menu');
 
   await item(page, 'Directory').tap();
   await sheetSettled(page);
@@ -183,7 +174,7 @@ test('a conversation is one row at rest, and typing grows the field over one row
   await expectOneRow(page);
   await expect(chips(page)).toBeHidden();
   await expect(field(page)).toHaveAttribute('aria-label', 'Message Visor');
-  await screenshot(page, 'conversation-compact');
+  await keepScreen(page, 'conversation-compact');
 
   await field(page).tap();
   await expectChips(page);
@@ -207,7 +198,7 @@ test('a conversation is one row at rest, and typing grows the field over one row
   ).toBe(true);
   await expectChips(page);
   await expect(page.locator('.composer-wrap .composer-toolbar')).toHaveCount(0);
-  await screenshot(page, 'conversation-typing');
+  await keepScreen(page, 'conversation-typing');
 
   await tapAway(page);
   await expectChips(page);
@@ -267,7 +258,7 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
 
   await expect(context).toBeVisible();
   await expect(usage).toBeVisible();
-  await screenshot(page, 'conversation-rings');
+  await keepScreen(page, 'conversation-rings');
   await usage.tap();
   await sheetSettled(page);
   await expect(page.getByRole('meter', { name: 'Weekly limit usage' })).toBeVisible();
@@ -282,7 +273,7 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
   await expect(item(page, 'Attach files')).toBeVisible();
   await expect(item(page, /^Model/)).toHaveCount(0);
   await expect(item(page, 'Directory')).toHaveCount(0);
-  await screenshot(page, 'conversation-menu');
+  await keepScreen(page, 'conversation-menu');
 
   await item(page, 'Shell mode').tap();
   await expect(page.locator('.composer-wrap .bash-toggle')).toBeVisible();
@@ -469,7 +460,7 @@ test('a toast sits above the composer as it grows and the keyboard comes up', as
   await expect(page.getByRole('alertdialog', { name: "Couldn't send your message" })).toBeVisible();
   await expect.poll(() => toastGap(page)).toBe(12);
   expect(await sendFree(page)).toBe(true);
-  await screenshot(page, 'toast-above-composer');
+  await keepScreen(page, 'toast-above-composer');
 
   const before = (await composer(page).boundingBox())?.height ?? 0;
 

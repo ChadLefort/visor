@@ -7,7 +7,7 @@ import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeEditorConfig, CodeFile } from '@visor/shared/code/code';
 import { ApiError, errorText } from '@visor/ui/api';
 import { matchesAction } from '@visor/ui/keys/keymap';
-import type { VimModeName } from '@visor/ui/vim/VimMode';
+import type { VimModeName } from '@visor/ui/vim/vim-modes';
 
 import { selectedLines } from '../comments/comments';
 import {
@@ -30,14 +30,7 @@ import { fileUri } from '../lsp/uri';
 import { createCodeFile, readCodeEditorConfig, saveCodeFile } from '../queries';
 import { isOwnWrite, writeBaseline } from '../review/baselines';
 import { changedBy, reviewChanges } from '../review/changes';
-import {
-  baselineOf,
-  linesOf,
-  ownSaveEffect,
-  reviewOf,
-  reviewStatus,
-  setReview,
-} from '../review/field';
+import { baselineOf, ownSaveEffect, reviewOf, reviewStatus, setReview } from '../review/field';
 import type { ReviewStatus } from '../review/field';
 import { editorSettings } from '../settings/store';
 import { moveTabFiles } from '../tabs/code-tabs';
@@ -370,7 +363,7 @@ export const revisionToSaveOver = async (session: FileSession) =>
     ? (await createCodeFile(session.folder, session.path)).revision
     : session.revision;
 
-const CHANGED_ENDINGS =
+export const CHANGED_ENDINGS =
   'Saving here would change this file’s line endings, so Visor can only show it.';
 
 const refuseSaving = (session: FileSession) => {
@@ -561,7 +554,7 @@ const nextReview = (
 
   const shown = reviewOf(view.state);
   const baseline = baselineOf(view.state, session.saved);
-  const changes = reviewChanges(linesOf(baseline), linesOf(now));
+  const changes = reviewChanges(baseline.toJSON(), now.toJSON());
 
   // The first change may beat a new file's own look back, and a reload should still see it.
   if (!shown.regions.length) void writeBaseline(session.key, baseline.toString());

@@ -7,8 +7,14 @@ private struct ModelSearchFixtures: Decodable {
     let found: String?
   }
 
+  struct Mention: Decodable {
+    let query: String
+    let found: [String]
+  }
+
   let models: [ModelOption]
   let cases: [Case]
+  let mentions: [Mention]
 }
 
 @Test func findsTheModelAsTheWebDoes() throws {
@@ -16,5 +22,15 @@ private struct ModelSearchFixtures: Decodable {
 
   for item in fixtures.cases {
     #expect(ModelSearch.find(fixtures.models, typed: item.typed)?.id == item.found, "\(item.typed)")
+  }
+}
+
+@Test func mentionsModelsAsTheWebDoes() throws {
+  let fixtures: ModelSearchFixtures = try sharedFixture("packages/shared/src/models/model-search.fixtures.json")
+
+  for item in fixtures.mentions {
+    let found = fixtures.models.filter { ModelSearch.mentions($0, query: item.query) }.map(\.id)
+
+    #expect(found == item.found, "\(item.query)")
   }
 }

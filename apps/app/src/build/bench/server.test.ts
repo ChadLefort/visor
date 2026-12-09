@@ -13,7 +13,6 @@ it('counts text tails beside agent metadata as reply traffic', async () => {
 
   const recorder = recordEvents('http://fixture.invalid', '/events');
 
-  await Bun.sleep(0);
   await recorder.stop();
   expect(recorder.counts.patches).toBe(2);
   expect(recorder.counts.refreshes).toBe(1);

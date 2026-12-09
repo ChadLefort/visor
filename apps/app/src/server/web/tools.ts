@@ -24,10 +24,7 @@ type WebPreferences = {
 };
 
 type WebOptions = {
-  /** The owner's environment, read on each call so a restarted backend picks up new keys. */
-  env?: () => NodeJS.ProcessEnv;
   preferences?: () => Promise<WebPreferences>;
-  fetch?: typeof fetch;
   resolve?: ResolveHost;
 };
 
@@ -147,7 +144,7 @@ const results = (items: unknown): SearchResult[] =>
       : [];
   });
 
-const key = (env: NodeJS.ProcessEnv, name: string) => env[name]?.trim() || undefined;
+const key = (name: string) => process.env[name]?.trim() || undefined;
 
 // Errors name the service and status only, never the request headers that carry a key.
 const failed = (service: string, response: Response) =>
@@ -184,7 +181,6 @@ const within = (signal?: AbortSignal) =>
   AbortSignal.any([AbortSignal.timeout(45_000), ...(signal ? [signal] : [])]);
 
 type WebClient = {
-  env: () => NodeJS.ProcessEnv;
   preferences: () => Promise<WebPreferences>;
   send: Send;
   resolve: ResolveHost;
@@ -243,8 +239,8 @@ const firecrawlSearch = async (
 };
 
 const search = async (client: WebClient, query: string, count: number, signal?: AbortSignal) => {
-  const brave = key(client.env(), 'BRAVE_SEARCH_API_KEY');
-  const firecrawl = key(client.env(), 'FIRECRAWL_API_KEY');
+  const brave = key('BRAVE_SEARCH_API_KEY');
+  const firecrawl = key('FIRECRAWL_API_KEY');
 
   switch ((await client.preferences()).webSearchProvider) {
     case 'brave':
@@ -352,7 +348,7 @@ const direct = async (client: WebClient, url: string, signal?: AbortSignal) => {
 };
 
 const read = async (client: WebClient, url: string, signal?: AbortSignal) => {
-  const firecrawl = key(client.env(), 'FIRECRAWL_API_KEY');
+  const firecrawl = key('FIRECRAWL_API_KEY');
 
   switch ((await client.preferences()).webFetchProvider) {
     case 'direct':
@@ -428,16 +424,13 @@ const webFetchTool = (client: WebClient) =>
   });
 
 export const createWebTools = (options: WebOptions = {}) => {
-  const request = options.fetch ?? fetch;
-
   const client: WebClient = {
-    env: options.env ?? (() => process.env),
     preferences: options.preferences ?? (async (): Promise<WebPreferences> => ({})),
     resolve: options.resolve ?? resolveHost,
     // oxlint-disable-next-line visor/comments -- fetch forwards headers on redirect
     // A redirect would carry a search key's header to wherever it points.
     send: (url, init, signal) =>
-      request(url, {
+      fetch(url, {
         redirect: 'error',
         ...init,
         signal: within(signal),

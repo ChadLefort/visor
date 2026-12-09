@@ -55,16 +55,20 @@ test('desktop startup shares the backend on the LAN without waiting on it', asyn
 
 test('a sharing failure leaves the desktop app running locally', async () => {
   const errors: unknown[] = [];
+  const logged = Promise.withResolvers<void>();
   const original = console.error;
 
-  console.error = (message: unknown) => errors.push(message);
+  console.error = (message: unknown) => {
+    errors.push(message);
+    logged.resolve();
+  };
 
   try {
     const application = await startDesktopClient(options, backend(), async () => {
       throw new Error('Configure an owner password before enabling LAN sharing.');
     });
 
-    await Bun.sleep(0);
+    await logged.promise;
     expect(await application.claimSession()).toEqual(claim);
     expect(errors).toEqual([
       'Visor LAN sharing is off. Configure an owner password before enabling LAN sharing.',
@@ -324,6 +328,7 @@ test('the window follows the instance list from whichever backend answers, until
 
   await application.close();
   held.resolve({ list: tower, tag: 'tower' });
+  // oxlint-disable-next-line visor/test-sleeps -- proves a closed client hears nothing more, and no event marks an absence
   await Bun.sleep(0);
   expect(heard).toEqual([tower, joined]);
   expect(asked).toHaveLength(4);

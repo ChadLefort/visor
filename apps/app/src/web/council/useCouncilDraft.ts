@@ -4,7 +4,9 @@ import type { CouncilProposal, EditCouncil } from '@visor/shared/agents/council'
 import { errorText } from '@visor/ui/api';
 import { useState } from 'react';
 
-import { isStale, useSaveCouncil, useStartCouncil } from './council-api';
+import { isStale } from '~/web/data/snapshots';
+
+import { useSaveCouncil, useStartCouncil } from './council-api';
 import { editProblem } from './lineup';
 
 // The proposal a draft was made from, so one the agent or another tab replaces leaves it behind.

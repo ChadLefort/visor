@@ -4,6 +4,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '../site.css';
 
+import { WORDMARK } from '@visor/brand/wordmark';
 import { ONE_DARK } from '@visor/shared/appearance/themes';
 
 import { canonical } from '../seo/seo';
@@ -25,7 +26,7 @@ const shared =
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" style={`--wordmark-tracking: ${WORDMARK.tracking}`}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

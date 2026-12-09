@@ -19,8 +19,6 @@ import {
 afterEach(() => expect(startHolder()).toBeUndefined());
 
 it('a todo started as a workflow on another instance names it and opens Todos there', async () => {
-  const glados = 'https://pi-glados.example.com';
-
   const page = await openTodos('', {
     todos: [
       {
@@ -29,7 +27,7 @@ it('a todo started as a workflow on another instance names it and opens Todos th
         workflowOn: glados,
       },
     ],
-    instances: [{ url: glados, name: 'GLaDOS' }],
+    link: linkedToGlados,
   });
 
   const chip = await screen.findByRole('button', { name: 'Open Todos on GLaDOS' });

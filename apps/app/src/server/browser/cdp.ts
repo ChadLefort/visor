@@ -1,5 +1,6 @@
 import { BoundedBodyError, readBoundedJson } from '@visor/shared/bounded-body';
 import { isLoopbackHost } from '@visor/shared/network';
+import { PositiveIdSchema } from '@visor/shared/shown-text';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -94,7 +95,7 @@ export const browserDebuggerUrl = (value: string, endpoint: URL) => {
 export class BrowserUnreachable extends Error {
   constructor(endpoint: URL, options: ErrorOptions) {
     super(
-      `The browser at ${endpoint.origin} isn't answering, so it's closed or listens elsewhere. Ask the owner to open the Visor desktop app, or to start Chrome with remote debugging at the address set in Settings under Advanced, then try again.`,
+      `The browser at ${endpoint.origin} isn't answering, so it's closed or listens elsewhere. Ask the owner to open the Visor desktop app, or to start Chrome with remote debugging at the Chrome debugging address in Settings, Browser, then try again.`,
       options,
     );
   }
@@ -382,3 +383,56 @@ export const navigateTo = async (cdp: Cdp, url: string) => {
 
   if (errorText) throw new NavigationFailed(errorText);
 };
+
+const TargetListSchema = z.array(JsonObjectSchema);
+
+export const targetList = async (endpoint: URL, signal: AbortSignal, timeoutMs?: number) =>
+  parseOrThrow(
+    TargetListSchema,
+    await metadata(endpoint, signal, { timeoutMs }),
+    () => new Error('Invalid Chrome page list.'),
+  );
+
+export const FrameSchema = z.catch(
+  z.optional(z.object({ id: z.string(), url: z.string() })),
+  undefined,
+);
+
+export type Frame = NonNullable<z.output<typeof FrameSchema>>;
+
+const FrameTreeSchema = z.object({
+  frameTree: z.object({
+    frame: JsonObjectSchema,
+    childFrames: z.catch(
+      z.array(z.catch(z.object({ frame: FrameSchema }), { frame: undefined })),
+      [],
+    ),
+  }),
+});
+
+export const frameTree = async (send: Cdp['send']) =>
+  parseReply(FrameTreeSchema, await send('Page.getFrameTree')).frameTree;
+
+const WorldSchema = z.object({ executionContextId: PositiveIdSchema });
+
+// oxlint-disable-next-line visor/comments -- CDP isolated worlds are hidden from page scripts
+/** A world of its own in the frame, which the page's scripts can't reach. */
+export const isolatedWorld = async (send: Cdp['send'], frameId: string, worldName: string) =>
+  parseReply(WorldSchema, await send('Page.createIsolatedWorld', { frameId, worldName }))
+    .executionContextId;
+
+const EvaluatedSchema = z.object({ result: z.object({ value: z.optional(z.unknown()) }) });
+
+export const evaluate = async (send: Cdp['send'], params: Record<string, unknown>) =>
+  parseReply(EvaluatedSchema, await send('Runtime.evaluate', params)).result.value;
+
+const ResolvedSchema = z.object({ object: z.object({ objectId: z.optional(z.string()) }) });
+
+export const resolveNode = async (send: Cdp['send'], params: Record<string, unknown>) =>
+  parseReply(ResolvedSchema, await send('DOM.resolveNode', params)).object.objectId;
+
+const ScreenshotSchema = z.object({ data: z.string() });
+
+export const captureScreenshot = async (send: Cdp['send'], params: Record<string, unknown>) =>
+  parseReply(ScreenshotSchema, await send('Page.captureScreenshot', { format: 'png', ...params }))
+    .data;

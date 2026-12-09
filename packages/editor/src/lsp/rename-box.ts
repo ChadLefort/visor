@@ -1,22 +1,8 @@
-import { StateEffect, StateField } from '@codemirror/state';
-import { EditorView, showTooltip } from '@codemirror/view';
-import type { Tooltip } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 
-const setBox = StateEffect.define<Tooltip | null>();
+import { tooltipSlot } from './tooltip-slot';
 
-const box = StateField.define<Tooltip | null>({
-  create: () => null,
-  update: (tip, transaction) => {
-    const set = transaction.effects.find((effect) => effect.is(setBox));
-
-    if (set?.is(setBox)) {
-      return set.value;
-    }
-
-    return transaction.docChanged ? null : tip;
-  },
-  provide: (field) => showTooltip.from(field),
-});
+const box = tooltipSlot((tip, transaction) => (transaction.docChanged ? null : tip));
 
 const renameTheme = EditorView.theme({
   '.cm-rename-box': { padding: 'var(--space-1)' },
@@ -41,7 +27,7 @@ const renameTheme = EditorView.theme({
   },
 });
 
-export const renameBox = [box, renameTheme];
+export const renameBox = [box.field, renameTheme];
 
 type RenameBoxOptions = { name: string; pos: number; onRename: (name: string) => void };
 
@@ -53,7 +39,7 @@ export const openRenameBox = (view: EditorView, { name, pos, onRename }: RenameB
 
   const close = () => {
     open = false;
-    view.dispatch({ effects: setBox.of(null) });
+    box.close(view);
   };
 
   dom.className = 'cm-rename-box';
@@ -95,7 +81,7 @@ export const openRenameBox = (view: EditorView, { name, pos, onRename }: RenameB
   });
 
   view.dispatch({
-    effects: setBox.of({
+    effects: box.set.of({
       pos,
       above: true,
       create: () => ({

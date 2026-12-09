@@ -15,7 +15,9 @@ import type {
   FramePhotoChoices,
   FramePhotos,
 } from '@visor/shared/frame/frame';
+import { asksFirst, confirmPrompt } from '@visor/shared/frame/frame-confirm';
 import type { FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
+import { FRAME_OWNER_COOKIE } from '@visor/testing/frame/frame-shots';
 
 import { createFakeRelay, ringEvent } from '../camera/relay.fixture';
 import {
@@ -60,9 +62,8 @@ const cookieOf = (request: Request, name = FRAME_COOKIE) =>
     .find((part) => part.startsWith(`${name}=`))
     ?.slice(name.length + 1);
 
-export const OWNER_COOKIE = { name: 'visor_owner', value: 'fixture-owner' } as const;
-
-const signedIn = (request: Request) => cookieOf(request, OWNER_COOKIE.name) === OWNER_COOKIE.value;
+const signedIn = (request: Request) =>
+  cookieOf(request, FRAME_OWNER_COOKIE.name) === FRAME_OWNER_COOKIE.value;
 
 const applyCall = (
   home: FrameHome,
@@ -218,40 +219,18 @@ export const startFrameServer = ({
 
     if (!target) return Response.json({ error: 'Unknown entity' }, { status: 404 });
 
-    // Stop only halts a cover, locking only secures and arming only guards, so Visor never asks
-    // first for them.
-    const asks =
-      target.sensitive &&
-      call.service !== 'stop_cover' &&
-      call.service !== 'lock' &&
-      !call.service.startsWith('alarm_arm');
-
-    if (asks && (!call.confirm || confirms.get(call.entity) !== call.confirm)) {
+    if (
+      asksFirst(target.sensitive, call.service) &&
+      (!call.confirm || confirms.get(call.entity) !== call.confirm)
+    ) {
       const token = `confirm-${call.entity}-${call.service}`;
 
       confirms.set(call.entity, token);
 
-      const open = call.service === 'unlock' || call.service === 'open_cover';
-
-      if (call.service === 'alarm_disarm') {
-        return Response.json({
-          status: 'confirm',
-          confirm: token,
-          title: `Disarm ${target.name}?`,
-          body: 'Its sensors stop watching until someone arms it again.',
-          label: 'Disarm',
-        });
-      }
-
       return Response.json({
         status: 'confirm',
         confirm: token,
-        title: `${open ? (target.kind === 'lock' ? 'Unlock' : 'Open') : 'Close'} ${target.name}?`,
-        body:
-          target.kind === 'lock'
-            ? 'Anyone at the door can open it until it locks again.'
-            : 'It stays open until you close it.',
-        label: open ? (target.kind === 'lock' ? 'Unlock' : 'Open') : 'Close',
+        ...confirmPrompt(call.service, target.name, target.deviceClass),
       });
     }
 

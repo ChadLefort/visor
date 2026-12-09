@@ -285,14 +285,7 @@ struct ConversationView: View {
         }
       #endif
       .task(id: model.client == nil) {
-        // The server forgets a page that stops saying what it shows, so this repeats while open, as
-        // often as the server asks, and every 15 s until it answers.
-        var every = Duration.seconds(15)
-
-        while !Task.isCancelled {
-          if sideChat == nil { every = await app.presence.report(onScreen, as: model.key, on: model.client) ?? every }
-          try? await Task.sleep(for: every)
-        }
+        await app.presence.follow { sideChat == nil ? (screen: onScreen, key: model.key, client: model.client) : nil }
       }
       .onDisappear {
         app.presence.leave(onScreen, on: model.client)

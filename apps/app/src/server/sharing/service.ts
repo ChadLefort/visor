@@ -53,8 +53,8 @@ export type SharingServiceOptions = ListenerOptions & {
   tools?: MdnsTools;
   security?: Security;
   spawn?: Parameters<typeof createAdvertiser>[1];
-  ask?: (holder: string, body: unknown) => Promise<unknown>;
-  tellGroup?: () => Promise<unknown>;
+  ask: (holder: string, body: unknown) => Promise<unknown>;
+  tellGroup: () => Promise<unknown>;
   listenBootstrap?: Parameters<typeof createBootstrap>[0]['listen'];
   watchMs?: number;
   now?: () => number;
@@ -123,7 +123,7 @@ const createParts = (options: SharingServiceOptions) => {
         renaming = hostname;
 
         try {
-          await options.tellGroup?.();
+          await options.tellGroup();
         } finally {
           renaming = undefined;
         }

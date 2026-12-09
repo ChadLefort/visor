@@ -1,11 +1,11 @@
 import { useParams } from '@tanstack/react-router';
-import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { sizeOf } from '~/web/shared/element-size';
+import { recentShapes } from '~/web/shared/remembered-heights';
 
 const DETAILS_SECTIONS = [
   'details',
@@ -37,38 +37,16 @@ type RunShape = z.infer<typeof RunShapeSchema>;
 
 export type DetailsSection = z.infer<typeof SectionSchema>;
 
-const RunShapesSchema = z.object({ runs: z.array(RunShapeSchema) });
-
-type RunShapes = z.infer<typeof RunShapesSchema>;
-
-const MOST_RUNS = 24;
-
-const runShapes = persistedStore<RunShapes>({
-  key: 'visor:runs:shapes',
-  defaults: { runs: [] },
-  schema: RunShapesSchema,
-});
-
-const rememberRun = (shape: RunShape) => {
-  const { runs } = runShapes.getState();
-  const earlier = runs.find(({ key }) => key === shape.key);
-  const next = { ...earlier, ...shape };
-
-  if (runs[0]?.key === shape.key && JSON.stringify(next) === JSON.stringify(earlier)) return;
-
-  runShapes.setState({
-    runs: [next, ...runs.filter(({ key }) => key !== shape.key)].slice(0, MOST_RUNS),
-  });
-};
+const runShapes = recentShapes('visor:runs:shapes', RunShapeSchema);
 
 export const useRunShape = (chat: boolean | undefined) => {
   const { key }: { key?: string } = useParams({ strict: false });
 
   return useStore(
-    runShapes,
-    ({ runs }) =>
-      runs.find((run) => run.key === key) ??
-      (chat === undefined ? undefined : runs.find((run) => run.chat === chat)),
+    runShapes.store,
+    ({ shapes }) =>
+      shapes.find((run) => run.key === key) ??
+      (chat === undefined ? undefined : shapes.find((run) => run.chat === chat)),
   );
 };
 
@@ -128,7 +106,7 @@ export const useRememberRunShape = (
     const keep = () => {
       if (run.querySelector('[data-conversation-skeleton]')) return;
 
-      rememberRun(measure(run, key, chat));
+      runShapes.remember(measure(run, key, chat));
     };
 
     const observer = new MutationObserver(() => {

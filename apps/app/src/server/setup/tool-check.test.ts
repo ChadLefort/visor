@@ -23,7 +23,10 @@ const directory = async () => {
 };
 
 test('each tool is installed or not, signed in where it has a sign-in, with what to run', async () => {
+  const own = join(await directory(), 'visor');
   const calls: string[] = [];
+
+  await writeFile(own, '#!/bin/sh\n', { mode: 0o755 });
 
   const run: ToolRunner = async (command, args) => {
     calls.push([command, ...args].join(' '));
@@ -35,11 +38,7 @@ test('each tool is installed or not, signed in where it has a sign-in, with what
     return { ok: true, output: `${command} 1.2.3\nmore` };
   };
 
-  const checks = await checkTools({
-    run,
-    executables: { visor: '/opt/bin/visor' },
-    platform: 'darwin',
-  });
+  const checks = await checkTools({ run, ownCli: own, platform: 'darwin' });
 
   expect(checks).toEqual([
     { tool: 'git', installed: true, version: 'git 1.2.3' },
@@ -51,10 +50,10 @@ test('each tool is installed or not, signed in where it has a sign-in, with what
       fix: 'gh auth login --web',
     },
     { tool: 'jira', installed: false, fix: 'brew install ankitpokhrel/jira-cli/jira-cli' },
-    { tool: 'visor', installed: true, version: '/opt/bin/visor 1.2.3' },
+    { tool: 'visor', installed: true, version: `${own} 1.2.3` },
   ]);
 
-  expect(calls).toContain('/opt/bin/visor --version');
+  expect(calls).toContain(`${own} --version`);
   expect(calls).not.toContain('jira me');
 });
 

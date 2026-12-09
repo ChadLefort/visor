@@ -6,6 +6,8 @@ import { startedChat } from '@visor/shared/chats/chats';
 import { hideCommentIds } from '@visor/shared/code/comment-ids';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import { messageFiles } from '@visor/shared/composer/uploads';
+import { parseSkillBlock } from '@visor/shared/skills/skill-block';
+import type { SkillBlock } from '@visor/shared/skills/skill-block';
 import { parseVoiceMessage } from '@visor/shared/speech/speech';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { toolOutputText } from '@visor/shared/tools/tool-output';
@@ -35,7 +37,6 @@ import { stageContext } from '../presentation';
 import { MessageComment } from './MessageComment';
 import { HandOffCards, SwitchNote, WorkflowNote } from './SendNotes';
 import { ShellCommandEntry } from './ShellCommandEntry';
-import { skillInvocation } from './skill-presentation';
 import { StartedChatCard } from './StartedChatCard';
 import { ThinkingTrace } from './ThinkingTrace';
 import '../assets/messages.css';
@@ -43,7 +44,7 @@ import '../assets/skill.css';
 import { TOOL_BATCH } from '../tools/tool-batches';
 import { ToolCallRow } from '../tools/ToolActivity';
 
-type SkillInvocationProps = { skill: NonNullable<ReturnType<typeof skillInvocation>> };
+type SkillInvocationProps = { skill: SkillBlock };
 
 const SkillInvocation = ({ skill }: SkillInvocationProps) => (
   <>
@@ -85,7 +86,7 @@ const MessageText = ({ message }: { message: Message }) => {
 
   if (voice) return <VoiceMessage clip={voice.clip} words={voice.words} />;
 
-  const skill = skillInvocation(message.text);
+  const skill = parseSkillBlock(message.text);
 
   if (skill) return <SkillInvocation skill={skill} />;
 

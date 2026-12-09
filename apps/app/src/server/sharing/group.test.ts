@@ -25,11 +25,13 @@ const instance = async ({
   self,
   ownFiles = false,
   authority = () => undefined,
-  ask,
+  ask = async () => {
+    throw new Error('This instance asks no one.');
+  },
   hosts = {},
   confirmed = () => undefined,
   now = () => Date.now(),
-  announce,
+  announce = async () => {},
 }: {
   hostname: string;
   label: string;

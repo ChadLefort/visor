@@ -2,10 +2,11 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import type { MentionInstance } from '@visor/shared/composer/mentions';
 import type { LinkView } from '@visor/shared/link/link';
-import { RunInstancesSchema, UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
+import { UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
 import type { InstanceVerdict } from '@visor/shared/workflow/orchestration';
-import { request } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 
+import { conversations } from '~/web/data/conversations';
 import { linkOptions } from '~/web/settings/instances/link-hooks';
 
 export const REPOSITORY_INSTANCES_KEY = ['link', 'repository'] as const;
@@ -14,10 +15,11 @@ export const repositoryInstancesOptions = (project: string | undefined) =>
   queryOptions({
     queryKey: [...REPOSITORY_INSTANCES_KEY, project],
     queryFn: ({ signal }) =>
-      request(
-        `/api/link/repository?project=${encodeURIComponent(project ?? '')}`,
-        RunInstancesSchema,
-        { signal },
+      call(
+        conversations.link.repository.$get(
+          { query: { project: project ?? '' } },
+          { init: { signal } },
+        ),
       ),
     enabled: Boolean(project),
     staleTime: 30_000,

@@ -115,7 +115,39 @@ struct ApproveIntent: LiveActivityIntent {
   }
 }
 
-struct StopActivityRunIntent: LiveActivityIntent {
+// oxlint-disable-next-line visor/comments -- AppIntents reads parameters from each concrete intent
+/// A Live Activity button's claim on a run. Each intent declares its own parameters, which is where
+/// AppIntents reads them.
+nonisolated protocol RunClaimIntent: LiveActivityIntent {
+  var key: String { get set }
+  var stageId: String? { get set }
+  var stage: String { get set }
+  var runTitle: String { get set }
+  var instanceURL: String? { get set }
+  var instanceName: String? { get set }
+  var mac: String { get set }
+}
+
+nonisolated extension RunClaimIntent {
+  init(_ run: RunClaim) {
+    self.init()
+    key = run.key
+    stageId = run.stageId
+    stage = run.stage
+    runTitle = run.title
+    instanceURL = run.instance?.url
+    instanceName = run.instance?.name
+    mac = run.mac
+  }
+
+  var claim: RunClaim {
+    RunClaim(
+      key: key, stageId: stageId, stage: stage, title: runTitle,
+      instance: instanceURL.map { RunsActivity.Run.Instance(url: $0, name: instanceName ?? "") }, mac: mac)
+  }
+}
+
+struct StopActivityRunIntent: RunClaimIntent {
   static let title: LocalizedStringResource = "Stop"
   static let isDiscoverable = false
   static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
@@ -130,30 +162,15 @@ struct StopActivityRunIntent: LiveActivityIntent {
 
   init() {}
 
-  init(_ run: RunClaim) {
-    key = run.key
-    stageId = run.stageId
-    stage = run.stage
-    runTitle = run.title
-    instanceURL = run.instance?.url
-    instanceName = run.instance?.name
-    mac = run.mac
-  }
-
   @MainActor
   func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.stop(
-      RunClaim(key: key, stageId: stageId, stage: stage, title: runTitle, instance: instance, mac: mac))
+    try await VisorIntents.handler?.stop(claim)
 
     return .result()
   }
-
-  private var instance: RunsActivity.Run.Instance? {
-    instanceURL.map { RunsActivity.Run.Instance(url: $0, name: instanceName ?? "") }
-  }
 }
 
-struct ApproveActivityRunIntent: LiveActivityIntent {
+struct ApproveActivityRunIntent: RunClaimIntent {
   static let title: LocalizedStringResource = "Approve"
   static let isDiscoverable = false
   static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
@@ -168,26 +185,11 @@ struct ApproveActivityRunIntent: LiveActivityIntent {
 
   init() {}
 
-  init(_ run: RunClaim) {
-    key = run.key
-    stageId = run.stageId
-    stage = run.stage
-    runTitle = run.title
-    instanceURL = run.instance?.url
-    instanceName = run.instance?.name
-    mac = run.mac
-  }
-
   @MainActor
   func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.approve(
-      RunClaim(key: key, stageId: stageId, stage: stage, title: runTitle, instance: instance, mac: mac))
+    try await VisorIntents.handler?.approve(claim)
 
     return .result()
-  }
-
-  private var instance: RunsActivity.Run.Instance? {
-    instanceURL.map { RunsActivity.Run.Instance(url: $0, name: instanceName ?? "") }
   }
 }
 

@@ -29,11 +29,51 @@ class SharedCasesTest {
   }
 
   @Test
+  fun stepsALightAsTheSharedRulesDo() {
+    for (case in FrameCardRules.LIGHT_TAP_CASES) {
+      assertEquals("tap ${case.at} of ${case.length}", case.shows, LightSteps.tap(case.at, case.length, case.steps, LightSteps.REACH))
+    }
+    for (case in FrameCardRules.LIGHT_DRAG_CASES) assertEquals("drag ${case.level}", case.shows, LightSteps.snap(case.level, case.steps))
+    for (case in FrameCardRules.LIGHT_LIT_CASES) assertEquals("lit ${case.level}", case.shows, LightSteps.lit(case.level, case.steps))
+  }
+
+  @Test
+  fun saysHomeAssistantsNamesAsTheSharedRulesDo() {
+    for ((name, shows) in FrameCardRules.HUMANIZE_CASES) assertEquals(name, shows, Entities.humanize(name))
+  }
+
+  @Test
+  fun saysWhatAThermostatIsDoingAsTheSharedRulesDo() {
+    for (case in FrameCardRules.CLIMATE_CASES) {
+      val entity = Entity("climate.case", EntityKind.CLIMATE, "Case", null, case.state, false, target = case.target, hvacAction = case.hvacAction)
+      val status = Entities.climateStatus(entity)
+      assertEquals(case.name, case.icon to case.text, status.icon to status.text)
+    }
+  }
+
+  @Test
+  fun saysAnEntitysStateAsTheSharedRulesDo() {
+    for (case in FrameCardRules.STATE_TEXT_CASES) {
+      val kind = EntityKind.of(case.kind) ?: error("Unknown kind ${case.kind}")
+      val entity = Entity(
+        "${case.kind}.case", kind, "Case", null, case.state, false,
+        unit = case.unit, brightness = case.brightness, mediaTitle = case.mediaTitle,
+      )
+      assertEquals("${case.kind} ${case.state}", case.shows, Entities.stateText(entity))
+    }
+  }
+
+  @Test
   fun givesAFanItsSpeedButtonsAsTheSharedRulesDo() {
     for (case in FrameCardRules.FAN_SPEED_CASES) {
       val entity = Entity("fan.case", EntityKind.FAN, "Case", null, "on", false, speeds = case.speeds)
       assertEquals(case.name, case.shows, Devices.fanSpeeds(entity))
     }
+  }
+
+  @Test
+  fun snapsACoversTiltAsTheSharedRulesDo() {
+    for (case in FrameCardRules.TILT_CASES) assertEquals("tilt ${case.tilt}", case.shows, Devices.tiltAt(case.tilt))
   }
 
   @Test

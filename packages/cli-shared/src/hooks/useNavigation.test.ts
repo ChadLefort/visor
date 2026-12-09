@@ -46,7 +46,7 @@ test('starts at the initial view and keeps it when going back from the root', as
 test('restores each view’s selection when unwinding several levels', async () => {
   const current = await mount();
 
-  act(() => current().push({ name: 'github-menu' }, restoreIndex(4)));
+  act(() => current().push({ name: 'section-menu', section: 'github' }, restoreIndex(4)));
   act(() => current().push({ name: 'github-my-prs' }, restoreValue('42')));
   act(() =>
     current().push(
@@ -56,7 +56,7 @@ test('restores each view’s selection when unwinding several levels', async () 
   );
   expect(current().viewStack.map(({ name }) => name)).toEqual([
     'main-menu',
-    'github-menu',
+    'section-menu',
     'github-my-prs',
     'github-pr-detail',
   ]);
@@ -74,17 +74,17 @@ test('restores each view’s selection when unwinding several levels', async () 
 test('uses the first selection when a pushed view supplies none', async () => {
   const current = await mount();
 
-  act(() => current().push({ name: 'github-menu' }));
+  act(() => current().push({ name: 'section-menu', section: 'github' }));
   act(() => current().pop());
   expect(current().restoredSelection).toEqual(restoreIndex(0));
 });
 
 test('reset restores the custom initial view and discards its saved selection', async () => {
-  const current = await mount({ name: 'env-tools' });
+  const current = await mount({ name: 'port-usage' });
 
   act(() => current().push({ name: 'kill-processes' }, restoreIndex(4)));
   act(() => current().reset());
-  expect(current().viewStack).toEqual([{ name: 'env-tools' }]);
+  expect(current().viewStack).toEqual([{ name: 'port-usage' }]);
   expect(current().restoredSelection).toEqual(restoreIndex(0));
 });
 
@@ -92,8 +92,11 @@ test('reset can replace the root view before pushing a new one', async () => {
   const current = await mount();
 
   act(() => {
-    current().reset({ name: 'github-menu' });
+    current().reset({ name: 'section-menu', section: 'github' });
     current().push({ name: 'github-my-prs' });
   });
-  expect(current().viewStack).toEqual([{ name: 'github-menu' }, { name: 'github-my-prs' }]);
+  expect(current().viewStack).toEqual([
+    { name: 'section-menu', section: 'github' },
+    { name: 'github-my-prs' },
+  ]);
 });

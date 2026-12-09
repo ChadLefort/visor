@@ -1,24 +1,35 @@
-import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
+import { afterEach, expect, it, vi } from 'bun:test';
 import { setImmediate } from 'node:timers';
 
-import { throttledReads } from './useThemeSync';
+import { testRender } from '@opentui/react/test-utils';
+import { act, createElement, useEffect, useState } from 'react';
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
+import type { AppearanceClient } from './appearance';
+import { useThemeSync } from './useThemeSync';
+
+const cleanups: (() => void)[] = [];
 
 afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) act(cleanup);
+
   vi.useRealTimers();
 });
 
-const reads = () => {
+const visor = () => {
   const finishers: (() => void)[] = [];
 
-  return {
+  const client: AppearanceClient = {
     read: () =>
-      new Promise<void>((resolve) => {
-        finishers.push(resolve);
+      new Promise((resolve) => {
+        finishers.push(() => resolve(undefined));
       }),
+    choose: async () => {
+      throw new Error('Nothing chooses a theme here.');
+    },
+  };
+
+  return {
+    client,
     count: () => finishers.length,
     finish: async () => {
       finishers.at(-1)?.();
@@ -29,39 +40,78 @@ const reads = () => {
   };
 };
 
-it('reads once more after focus that came while a read was still running', async () => {
-  const visor = reads();
-  const { request } = throttledReads(visor.read);
+// oxlint-disable-next-line visor/comments -- fake timers must be installed before the mount-time cooldown
+// The first read starts a cooldown as the hook mounts, so it mounts only once fake timers are in.
+const sync = async (client: AppearanceClient) => {
+  const gate: { open?: () => void } = {};
 
-  request();
-  request();
-  request();
-  expect(visor.count()).toBe(1);
+  const Sync = () => {
+    useThemeSync(client);
+
+    return null;
+  };
+
+  const Gate = () => {
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+      gate.open = () => setOpen(true);
+    }, []);
+
+    return open ? createElement(Sync) : null;
+  };
+
+  const { renderer } = await testRender(createElement(Gate), { width: 1, height: 1 });
+  let closed = false;
+
+  const close = () => {
+    if (closed) return;
+
+    closed = true;
+    renderer.destroy();
+  };
+
+  cleanups.push(close);
+  vi.useFakeTimers();
+  act(() => gate.open?.());
+
+  return {
+    focus: () => renderer.emit('focus'),
+    close: () => act(close),
+  };
+};
+
+it('reads once more after focus that came while a read was still running', async () => {
+  const theme = visor();
+  const { focus } = await sync(theme.client);
+
+  focus();
+  focus();
+  expect(theme.count()).toBe(1);
 
   vi.advanceTimersByTime(2500);
-  await visor.finish();
-  expect(visor.count()).toBe(2);
+  await theme.finish();
+  expect(theme.count()).toBe(2);
 });
 
-it('reads once the cooldown ends after focus that came during it', async () => {
-  const visor = reads();
-  const { request, stop } = throttledReads(visor.read);
+it('reads once the cooldown ends after focus that came during it, and not once closed', async () => {
+  const theme = visor();
+  const { focus, close } = await sync(theme.client);
 
-  request();
-  await visor.finish();
+  await theme.finish();
 
   vi.advanceTimersByTime(500);
-  request();
-  request();
-  expect(visor.count()).toBe(1);
+  focus();
+  focus();
+  expect(theme.count()).toBe(1);
 
   vi.advanceTimersByTime(1500);
-  expect(visor.count()).toBe(2);
+  expect(theme.count()).toBe(2);
 
-  await visor.finish();
+  await theme.finish();
   vi.advanceTimersByTime(500);
-  request();
-  stop();
+  focus();
+  close();
   vi.advanceTimersByTime(2000);
-  expect(visor.count()).toBe(2);
+  expect(theme.count()).toBe(2);
 });

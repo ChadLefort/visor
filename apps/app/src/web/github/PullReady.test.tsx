@@ -9,7 +9,7 @@ import { toastViews } from '@visor/ui/toasts/toast';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { PULL_READY_PATH, pullReadyClient, pullReadyRoutes } from './PullReady.fixture';
-import { pullHistoryOptions } from './queries';
+import { pullHistoryOptions, pullOptions } from './queries';
 
 const detail = (): GithubPullDetail => ({
   pull: {
@@ -271,7 +271,7 @@ it('quick changes go to GitHub in order and end where the last click left it', a
   expect(f.writes).toHaveLength(1);
 
   f.state.holdReads = true;
-  void f.queryClient.refetchQueries({ queryKey: ['github', 'pull', 'fixture/ready', 1] });
+  void f.queryClient.refetchQueries({ queryKey: pullOptions('fixture/ready', 1).queryKey });
   await f.answer();
   await f.answerRead();
   expect(f.status(OPEN)).not.toBeNull();

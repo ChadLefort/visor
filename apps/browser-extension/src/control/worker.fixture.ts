@@ -105,13 +105,3 @@ export const until = async (condition: () => boolean, timeout = 2000) => {
     await Bun.sleep(5);
   }
 };
-
-export const gate = () => {
-  let release = () => {};
-
-  const promise = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-
-  return { promise, release };
-};

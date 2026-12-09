@@ -6,6 +6,7 @@ import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-dura
 import { configure } from '@logtape/logtape';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { noDeviceScreens } from '~/server/devices/screens.fixture';
 import { loggingConfig } from '~/server/logging/logging';
 
 import { createDesktopBrowsers, desktopBrowserMarker } from './desktop';
@@ -132,6 +133,7 @@ const fakeCef = ({
       message: async (socket, raw) => {
         const message = JSON.parse(String(raw));
 
+        // oxlint-disable-next-line visor/test-sleeps -- the fake Chrome answers late over a real socket, as a busy one does
         if (delay) await Bun.sleep(delay);
 
         const page = pages.find((item) => item.id === socket.data.target);
@@ -176,6 +178,7 @@ const fakeCef = ({
           page.title = 'Fixture';
           page.faviconUrl = `http://127.0.0.1:${server.port}/icon.svg`;
 
+          // oxlint-disable-next-line visor/test-sleeps -- the fake Chrome commits a navigation late over a real socket
           if (commit) await Bun.sleep(commit);
 
           if (refuse) {
@@ -256,6 +259,7 @@ const desktopTools = (browsers: ReturnType<typeof createDesktopBrowsers>, owner:
       },
     }),
     [],
+    noDeviceScreens,
   );
 
 test('open finds the desktop pane by its marker and the other tools drive that page', async () => {

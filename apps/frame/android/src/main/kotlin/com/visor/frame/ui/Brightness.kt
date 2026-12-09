@@ -11,7 +11,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.visor.frame.logic.LightSteps
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 class StepTouch(private val view: View, private val ui: Ui, private val level: () -> Int, private val onMove: (Int) -> Unit, private val onRelease: () -> Unit) {
   var steps: List<Int> = LightSteps.DEFAULT
@@ -20,14 +19,14 @@ class StepTouch(private val view: View, private val ui: Ui, private val level: (
   private var dragging = false
 
   fun touch(event: MotionEvent, at: Float, length: Float): Boolean {
-    val raw = (at / length.coerceAtLeast(1f) * 100).roundToInt().coerceIn(0, 100)
+    val raw = LightSteps.level(at, length)
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
         view.parent?.requestDisallowInterceptTouchEvent(true)
         view.isPressed = true
         start = at
         dragging = false
-        set(LightSteps.hit(at, length, steps, ui.pxf(24f)) ?: raw)
+        set(LightSteps.tap(at, length, steps, ui.pxf(LightSteps.REACH)))
       }
       MotionEvent.ACTION_MOVE -> {
         if (!dragging && abs(at - start) > slop) dragging = true

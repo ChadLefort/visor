@@ -5,6 +5,7 @@ import { connect } from 'node:net';
 import { join } from 'node:path';
 
 import type { PermissionCheck } from '@visor/shared/setup';
+import { isPrivateIPv4 } from '@visor/shared/sites/sites';
 
 import { homeDirectory } from '~/server/runtime/home';
 import { readMacDefaultRoute } from '~/server/sharing/lan-address';
@@ -58,17 +59,13 @@ const hasAppManagement = (files: string[]) => {
   return answered;
 };
 
-const PRIVATE_ADDRESS = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/;
-
 const localGateway = async () => {
   const { gateway, interface: iface } = await readMacDefaultRoute().catch(
     (): MacDefaultRoute => ({}),
   );
 
   // A VPN's route isn't the local network, so it answers nothing about this permission.
-  return gateway && PRIVATE_ADDRESS.test(gateway) && iface && /^en\d/.test(iface)
-    ? gateway
-    : undefined;
+  return gateway && isPrivateIPv4(gateway) && iface && /^en\d/.test(iface) ? gateway : undefined;
 };
 
 const NOT_ALLOWED = new Set(['EHOSTUNREACH', 'EPERM', 'EACCES']);

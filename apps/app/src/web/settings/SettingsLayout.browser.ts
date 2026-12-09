@@ -1,14 +1,10 @@
 import type { Page } from '@playwright/test';
-import { expect, test, typeSequence } from '@visor/testing/browser/browser.fixture';
+import { expect, keepScreen, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod';
 
 import { crowdingFrameButtons, drawFrameButtons } from '~/desktop/frame-buttons.fixture';
 
-import {
-  expectSettingsDocumentStill,
-  openSettingsLayout,
-  settingsScreenshot,
-} from './settings-layout.fixture';
+import { expectSettingsDocumentStill, openSettingsLayout } from './settings-layout.fixture';
 
 // Stays in Chrome: these check layout, scrolling, sizes, reloads and Vim keys, which need a real page.
 
@@ -87,7 +83,7 @@ test('long Settings content scrolls without moving the Mac nav or document', asy
   expect(
     await page.locator('.settings-search').evaluate((search) => search.getBoundingClientRect().top),
   ).toBeGreaterThanOrEqual(48);
-  await settingsScreenshot(page, 'after-tools-scrolled-1920x1000');
+  await keepScreen(page, 'after-tools-scrolled-1920x1000');
 });
 
 const documentBackgrounds = (page: Page) =>
@@ -184,7 +180,7 @@ test('Settings heading buttons start below the Mac window buttons, expanded or c
   expect(railBack?.top).toBe(back?.top);
   expect(railToggle?.top).toBeGreaterThan((railBack?.top ?? 0) + (railBack?.height ?? 0));
   expect(railBack?.left).toBe(railToggle?.left);
-  await settingsScreenshot(page, 'after-desktop-rail');
+  await keepScreen(page, 'after-desktop-rail');
 
   await page.evaluate(() => document.documentElement.removeAttribute('data-desktop-frame'));
   expect((await headingBoxes(page))[0]?.top).toBeLessThan(48);
@@ -208,19 +204,17 @@ test("Settings' rail, expanded or collapsed, leaves the Mac window buttons clear
   page,
   openFixture,
 }) => {
-  const phase = process.env.SETTINGS_SCREENSHOT_PHASE ?? 'after';
-
   await openSettingsLayout(page, openFixture, 'editor', 1440, 960);
   await drawFrameButtons(page, 'heading');
   expect(await crowdingFrameButtons(page.locator('.settings-page'), 'heading')).toEqual([]);
-  await settingsScreenshot(page, `${phase}-expanded-dark`, CORNER);
+  await keepScreen(page, 'after-expanded-dark', { clip: CORNER });
 
   await sidebarToggle(page).click();
   await expect(page.locator(COLLAPSED)).toBeAttached();
   await animationsSettled(page);
-  await settingsScreenshot(page, `${phase}-collapsed-dark`, CORNER);
+  await keepScreen(page, 'after-collapsed-dark', { clip: CORNER });
   await showTheme(page, 'github-light');
-  await settingsScreenshot(page, `${phase}-collapsed-light`, CORNER);
+  await keepScreen(page, 'after-collapsed-light', { clip: CORNER });
   expect(await crowdingFrameButtons(page.locator('.settings-page'), 'heading')).toEqual([]);
 
   await page.evaluate(() => document.documentElement.removeAttribute('data-desktop-frame'));
@@ -524,5 +518,5 @@ test("the corner's tooltips open below the Mac window buttons", async ({ page, o
     expect(tooltip).toBeGreaterThanOrEqual(48);
   }
 
-  await settingsScreenshot(page, 'after-corner-tooltip');
+  await keepScreen(page, 'after-corner-tooltip');
 });

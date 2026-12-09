@@ -7,7 +7,7 @@ import { RequestError } from '@visor/shared/responses';
 import { TombstonesDoc } from '~/server/planning/tombstones';
 
 import { bumpRevision } from './documents';
-import type { StoredTodo } from './documents';
+import type { StoredTodo, TodoList } from './documents';
 
 // The repeat's date after the completed occurrence's, from that occurrence alone, so every linked
 // instance that completes it makes the same next one however late. One completed overdue brings
@@ -40,8 +40,6 @@ export const occurrenceId = (previous: string, dueAt: string) => {
 
   return `todo-${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 };
-
-type TodoList = { todos: Record<string, StoredTodo>; order: string[] };
 
 type CompletionDocs = { tx: Tx; root: ConversationId; doc: TodoList };
 

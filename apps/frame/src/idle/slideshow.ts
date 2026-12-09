@@ -1,14 +1,9 @@
-import { FRAME_PHOTO_FIT } from '@visor/shared/frame/frame';
+import { FRAME_PHOTO_FIT, FRAME_SLIDESHOW } from '@visor/shared/frame/frame';
 
 import { coverPosition, fitFor } from './photo-fit';
 import type { Focus, Size } from './photo-fit';
 import { createSequence } from './sequence';
 import type { PhotoOrder, Sequence } from './sequence';
-
-/** How long a crossfade takes; `idle.css` uses the same. */
-export const FADE_MS = 1200;
-
-const RETRY_MS = 10_000;
 
 type Classes = Pick<DOMTokenList, 'add' | 'remove' | 'contains'>;
 
@@ -215,7 +210,7 @@ const layerFades = (slides: readonly [Slide, Slide], clock: ReturnType<typeof ti
           if (old.classList.contains('is-front')) return;
 
           for (const photo of old.photos) clear(photo);
-        }, FADE_MS + 100),
+        }, FRAME_SLIDESHOW.fadeMs + 100),
       );
     },
   };
@@ -325,7 +320,7 @@ export const runSlideshow = (options: SlideshowOptions) => {
 
     if (!next) {
       track.skip(index);
-      schedule(Math.min(ms, RETRY_MS), true);
+      schedule(Math.min(ms, FRAME_SLIDESHOW.retryMs), true);
 
       return;
     }

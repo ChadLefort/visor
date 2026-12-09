@@ -11,7 +11,7 @@ import { Button } from 'react-aria-components';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { conversations } from '~/web/data/conversations';
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { DASHBOARD_KEY, JIRA_ASSIGNED_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';
 import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
 import { useStartJira } from '~/web/jira/useStartJira';
@@ -31,7 +31,7 @@ const useSidebarTickets = (dashboard: Dashboard, excluded: ReadonlySet<string>) 
   const autoRefresh = Boolean(dashboard.jira.panel);
 
   const assigned = useQuery({
-    queryKey: ['jira-assigned'],
+    queryKey: JIRA_ASSIGNED_KEY,
     queryFn: async ({ signal }) => {
       const list = await call(conversations.jira.assigned.$get(undefined, { init: { signal } }));
 

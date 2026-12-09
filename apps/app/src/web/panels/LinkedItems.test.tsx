@@ -6,6 +6,7 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
 
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -181,7 +182,7 @@ it('keeps quick links and unlinks in order, past a read that started before them
   expect(f.backend.held.map((entry) => entry.label)).toEqual(['link Login flow']);
 
   f.backend.state.holdReads = true;
-  void f.queryClient.refetchQueries({ queryKey: ['dashboard'] });
+  void f.queryClient.refetchQueries({ queryKey: DASHBOARD_KEY });
   await f.backend.answer('read');
   await waitFor(() => expect(f.queryClient.isFetching()).toBe(0));
   expect(f.listed()).toEqual(['Export button']);

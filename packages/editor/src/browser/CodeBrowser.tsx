@@ -2,6 +2,7 @@ import { FILE_TREE_TAG_NAME } from '@pierre/trees';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { cssVars } from '@visor/shared/appearance/css-vars';
+import { navigationWidthFor, treeWidthOf } from '@visor/shared/appearance/sidebar-widths';
 import type { CodeDirectory, CodeTree } from '@visor/shared/code/code';
 import { ApiError, errorText } from '@visor/ui/api';
 import { runCommand, useCommands } from '@visor/ui/commands/registry';
@@ -406,8 +407,8 @@ const useCodeFiles = ({ directory, directories, search, navigate }: CodeBrowserP
   const { symbolsOpen, symbolPanel } = useSymbolMapToggle(isMobile);
 
   const { navigationWidth, resizeNavigation } = useEditorLayout();
-  const treeWidth = navigationWidth - 60;
-  const setTreeWidth = (next: number) => resizeNavigation(next + 60, false);
+  const treeWidth = treeWidthOf(navigationWidth);
+  const setTreeWidth = (next: number) => resizeNavigation(navigationWidthFor(next), false);
   const { inApp, file: firstFile } = useOpenFile(directory, search.file, tree.data);
 
   const show = (next: { folder?: string; file?: string; line?: number }) => {

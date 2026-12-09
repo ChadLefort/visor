@@ -209,7 +209,7 @@ test('Space a e explains the name under the cursor, with its line', async ({ pag
   await expect.poll(() => asks.length).toBe(1);
 
   expect(asks[0]?.startsWith('Explain `first`.')).toBe(true);
-  expect(asks[0]).toContain('`src/app.ts:1`\n```ts\nconst first = 1;\n```');
+  expect(asks[0]).toContain('`src/app.ts:1`\n```typescript\nconst first = 1;\n```');
   expect(askedOf).toEqual(['DEMO-1']);
   await expect(chips(page)).toHaveCount(0);
 });

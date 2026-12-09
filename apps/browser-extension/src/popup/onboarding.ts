@@ -3,7 +3,7 @@ import { parseExtensionCode } from '@visor/shared/browser/browser-extension';
 import { useState } from 'react';
 
 import { logFailure } from '../log';
-import { permissionPattern } from '../origins';
+import { hasHostAccess, permissionPattern } from '../origins';
 import type { PairingDraft } from '../protocol';
 import { ACCESS_QUERY, DRAFT_QUERY, errorMessage, PAIRING_QUERY, request } from './state';
 
@@ -54,8 +54,7 @@ export const usePairingSteps = (value: string, status: DraftStatus) => {
   const access = useQuery({
     queryKey: accessKey,
     enabled: Boolean(origin),
-    queryFn: () =>
-      origin ? chrome.permissions.contains({ origins: [permissionPattern(origin)] }) : false,
+    queryFn: () => (origin ? hasHostAccess(chrome.permissions, origin) : false),
   });
 
   const pairing = useMutation({

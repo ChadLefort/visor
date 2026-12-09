@@ -58,7 +58,7 @@ class OriginLock(
   private val trusted: () -> Trusted = { NONE },
 ) : Interceptor {
   private val version = app?.version?.takeIf { APP.matches(it) }
-  private val code = app?.code?.takeIf { it in 1..2_100_000_000 }?.toString()
+  private val code = app?.code?.takeIf { it in 1..FrameWire.VERSION_CODE_MAX }?.toString()
   private val signer = app?.signer?.takeIf { SIGNER.matches(it) }
 
   override fun intercept(chain: Interceptor.Chain): Response {

@@ -1,3 +1,5 @@
+import { declaredPackageManager, LOCKFILES } from '@visor/shared/package-manager/package-manager';
+import type { PackageManager } from '@visor/shared/package-manager/package-manager';
 import { shellWord } from '@visor/shared/terminal/shell-quote';
 import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import escapeStringRegexp from 'escape-string-regexp';
@@ -33,16 +35,6 @@ const namePattern = (names: readonly TestName[]) => {
   return names.at(-1)?.group ? pattern : `${pattern}$`;
 };
 
-const LOCKFILES = {
-  'bun.lock': 'bun',
-  'bun.lockb': 'bun',
-  'pnpm-lock.yaml': 'pnpm',
-  'yarn.lock': 'yarn',
-  'package-lock.json': 'npm',
-} as const;
-
-export type PackageManager = (typeof LOCKFILES)[keyof typeof LOCKFILES];
-
 const RUN_BINARY: Record<PackageManager, string> = {
   bun: 'bunx',
   pnpm: 'pnpm exec',
@@ -61,11 +53,19 @@ export const directoriesUp = (path: string) => {
 const nearestDirectory = (files: ReadonlySet<string>, path: string, names: readonly string[]) =>
   directoriesUp(path).find((directory) => names.some((name) => files.has(directory + name)));
 
-export const packageManagerFor = (files: ReadonlySet<string>, path: string): PackageManager => {
-  const directory = nearestDirectory(files, path, Object.keys(LOCKFILES));
-  const entry = Object.entries(LOCKFILES).find(([name]) => files.has(`${directory ?? ''}${name}`));
+export const packageManagerFor = (
+  files: ReadonlySet<string>,
+  path: string,
+  manifest: PackageJson,
+): PackageManager => {
+  const declared = declaredPackageManager(manifest.packageManager);
 
-  return entry?.[1] ?? 'npm';
+  if (declared) return declared;
+
+  const lockfiles = LOCKFILES.map(({ file }) => file);
+  const directory = nearestDirectory(files, path, lockfiles) ?? '';
+
+  return LOCKFILES.find(({ file }) => files.has(directory + file))?.manager ?? 'npm';
 };
 
 export const inDirectory = (directory: string, command: string) =>
@@ -85,6 +85,7 @@ const PackageJsonSchema = z.catch(
     dependencies: ObjectOrEmptySchema,
     devDependencies: ObjectOrEmptySchema,
     scripts: ObjectOrEmptySchema,
+    packageManager: z.optional(z.unknown()),
   }),
   { dependencies: {}, devDependencies: {}, scripts: {} },
 );
@@ -137,7 +138,7 @@ const jsRunner = ({ files, folder: directory, manifest }: JsProject, manager: Pa
 };
 
 const jsCommand = (project: JsProject, names: readonly TestName[] | undefined) => {
-  const manager = packageManagerFor(project.files, project.path);
+  const manager = packageManagerFor(project.files, project.path, project.manifest);
   const runner = jsRunner(project, manager);
 
   if (!runner) return undefined;

@@ -17,6 +17,7 @@ import { json } from '~/lib/http/response.server';
 
 import type { TodoActions } from './actions';
 import {
+  OWNER_REQUIRED,
   parseTodo,
   parseTodoEdit,
   parseTodoMove,
@@ -28,7 +29,7 @@ import type { TodoStartActions } from './start';
 const notFound = () => json(404, { error: 'Todo endpoint not found.' });
 const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound);
 // Checked before the action, not after: a change that already happened isn't reported as refused.
-const signedIn = stillSignedIn('Sign in to manage todos.');
+const signedIn = stillSignedIn(OWNER_REQUIRED);
 const revision = parsedBody<TodoRevision>(parseTodoRevision);
 
 const createTodoStartRoutes = (app: TodoStartActions) =>

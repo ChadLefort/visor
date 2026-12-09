@@ -149,17 +149,12 @@ class ToggleTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
       topMargin = ui.px(8)
       rightMargin = ui.px(8)
     })
-    view.setOnClickListener { entity?.let(::toggle) }
+    view.setOnClickListener { entity?.let(actions::toggle) }
     more.setOnClickListener { entity?.let { onScreen(Screen(detail = Detail(DetailKind.LIGHT, it.id))) } }
     ui.bind(view) { entity?.let { bind(it, System.currentTimeMillis()) } }
   }
 
   fun compactHeight(): Int = face.paddingTop + face.paddingBottom + maxOf(ui.px(44), name.lineHeight() + state.lineHeight() + ui.px(12))
-
-  private fun toggle(entity: Entity) {
-    val on = Entities.isOn(actions.pending.state(entity.id, entity.state, System.currentTimeMillis()))
-    actions.home(HomeCall(entity.id, if (on) "turn_off" else "turn_on"), entity.name, if (on) "off" else "on", entity.state)
-  }
 
   override fun bind(entity: Entity, now: Long) {
     this.entity = entity
@@ -464,15 +459,10 @@ class LightSliderTile(ui: Ui, actions: Actions, private val steps: List<Int>, pr
     place(slider, stepButtons.view)
     box.isClickable = true
     label.isClickable = true
-    box.setOnClickListener { entity?.let(::toggle) }
+    box.setOnClickListener { entity?.let(actions::toggle) }
     val open = View.OnClickListener { entity?.let { onScreen(Screen(detail = Detail(DetailKind.LIGHT, it.id, steps))) } }
     label.setOnClickListener(open)
     more.setOnClickListener(open)
-  }
-
-  private fun toggle(entity: Entity) {
-    val on = Entities.isOn(actions.pending.state(entity.id, entity.state, System.currentTimeMillis()))
-    actions.home(HomeCall(entity.id, if (on) "turn_off" else "turn_on"), entity.name, if (on) "off" else "on", entity.state)
   }
 
   override fun bind(entity: Entity, now: Long) {
@@ -516,8 +506,8 @@ class SwitchTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
   init {
     place(controls)
     box.isClickable = true
-    box.setOnClickListener { entity?.let(::flip) }
-    toggle.setOnClickListener { entity?.let(::flip) }
+    box.setOnClickListener { entity?.let(actions::toggle) }
+    toggle.setOnClickListener { entity?.let(actions::toggle) }
     val open = View.OnClickListener {
       entity?.let {
         when {
@@ -528,11 +518,6 @@ class SwitchTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     }
     label.setOnClickListener(open)
     more.setOnClickListener(open)
-  }
-
-  private fun flip(entity: Entity) {
-    val on = Entities.isOn(actions.pending.state(entity.id, entity.state, System.currentTimeMillis()))
-    actions.home(HomeCall(entity.id, if (on) "turn_off" else "turn_on"), entity.name, if (on) "off" else "on", entity.state)
   }
 
   override fun bind(entity: Entity, now: Long) {

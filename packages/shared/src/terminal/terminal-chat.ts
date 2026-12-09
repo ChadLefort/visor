@@ -462,3 +462,19 @@ export const TerminalChatSessionIdSchema = z.string().check(
   z.regex(/^[a-zA-Z0-9._-]{1,128}$/),
   z.refine((id) => id !== '.' && id !== '..'),
 );
+
+export const TerminalChatStreamQuerySchema = z.object({
+  sessionId: z.optional(TerminalChatSessionIdSchema),
+  agentId: z.optional(TerminalChatSessionIdSchema),
+  limit: z._default(
+    z.pipe(
+      z.coerce.number().check(z.int(), z.minimum(TERMINAL_CHAT_LIMITS.min)),
+      z.transform((limit) =>
+        Math.min(Math.max(limit, TERMINAL_CHAT_LIMITS.streamMin), TERMINAL_CHAT_LIMITS.max),
+      ),
+    ),
+    TERMINAL_CHAT_LIMITS.default,
+  ),
+});
+
+export type TerminalChatStreamQuery = z.output<typeof TerminalChatStreamQuerySchema>;

@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { isTaskKey } from './tasks/local-tasks';
+import { WebUrlSchema } from './wire';
 
 export const MAX_LINKS = 20;
 
@@ -11,18 +12,9 @@ export const withChat = (keys: readonly string[] = [], key: string, set: boolean
 
 export const MAX_WEB_URL = 2048;
 
-export const WebUrlSchema = z.url({ protocol: /^https?$/ }).check(
-  z.maxLength(MAX_WEB_URL),
-  z.refine((value) => {
-    if (/[\s\p{Cc}]/u.test(value) || !URL.canParse(value)) return false;
+export const LinkUrlSchema = WebUrlSchema.check(z.maxLength(MAX_WEB_URL));
 
-    const url = new URL(value);
-
-    return !url.username && !url.password;
-  }),
-);
-
-export const WebUrlsSchema = z.array(WebUrlSchema).check(z.maxLength(MAX_LINKS), z.refine(unique));
+export const WebUrlsSchema = z.array(LinkUrlSchema).check(z.maxLength(MAX_LINKS), z.refine(unique));
 
 export const ConversationKeysSchema = z
   .array(z.string().check(z.maxLength(200), z.refine(isTaskKey)))

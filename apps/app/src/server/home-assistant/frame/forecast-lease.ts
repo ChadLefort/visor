@@ -1,6 +1,6 @@
 import type { FrameForecast } from '@visor/shared/frame/frame';
 
-const HOLD_MS = 5 * 60_000;
+export const HOLD_MS = 5 * 60_000;
 const WAIT_MS = 3000;
 
 type ForecastSource = {
@@ -12,14 +12,9 @@ type ForecastSource = {
 type ForecastLeaseOptions = {
   forecast: ForecastSource;
   configured: () => Promise<boolean>;
-  holdMs?: number;
 };
 
-export const createForecastLease = ({
-  forecast,
-  configured,
-  holdMs = HOLD_MS,
-}: ForecastLeaseOptions) => {
+export const createForecastLease = ({ forecast, configured }: ForecastLeaseOptions) => {
   let release: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let warming = Promise.resolve();
@@ -57,7 +52,7 @@ export const createForecastLease = ({
       if (!release) start();
 
       clearTimeout(timer);
-      timer = setTimeout(stop, holdMs);
+      timer = setTimeout(stop, HOLD_MS);
       await warming;
 
       return forecast.snapshot();

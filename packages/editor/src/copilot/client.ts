@@ -17,9 +17,8 @@ import {
 import type { CopilotSuggestion } from '@visor/shared/code/copilot';
 import { matchesAction } from '@visor/ui/keys/keymap';
 
-import { stillAt } from '../lsp/file-editor-lsp';
 import { lspLanguage } from '../lsp/language';
-import { placeOf } from '../lsp/position';
+import { placeOf, stillAt } from '../lsp/position';
 import { requestResult } from '../lsp/session-client';
 import { holdLspClient } from '../lsp/sessions';
 import { fileUri } from '../lsp/uri';

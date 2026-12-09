@@ -1,10 +1,12 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 import { MCP_TOKEN_PREFIX } from '@visor/shared/tools/agent-mcp';
 import type { CreatedMcpClient, McpClient } from '@visor/shared/tools/agent-mcp';
 import type { McpTier } from '@visor/shared/tools/tool-catalog';
+
+import { hashKey } from '~/server/auth/key-hash';
 
 import type { McpClientRow, McpClientRows } from './client-rows';
 
@@ -13,13 +15,6 @@ export type McpIdentity =
   | { kind: 'client'; client: McpClientRow; tier: McpTier };
 
 const mint = () => `${MCP_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;
-
-const hash = (token: string) => createHash('sha256').update(token).digest('hex');
-
-const BEARER = /^Bearer (\S+)$/;
-
-export const bearerToken = (request: Request) =>
-  BEARER.exec(request.headers.get('authorization') ?? '')?.[1];
 
 // A chat's own tool set is what holds its turn, so its token asks for nothing less.
 const CHAT_TIER: McpTier = 'automation';
@@ -42,7 +37,7 @@ const mcpClients = (rows: McpClientRows, now: () => number) => ({
     const row: McpClientRow = {
       id: randomUUID(),
       name,
-      tokenHash: hash(token),
+      tokenHash: hashKey(token),
       tier,
       conversationId: null,
       createdAt: new Date(now()),
@@ -82,12 +77,12 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
 
       const token = mint();
 
-      chats.set(hash(token), conversationId);
-      hashes.set(conversationId, hash(token));
+      chats.set(hashKey(token), conversationId);
+      hashes.set(conversationId, hashKey(token));
 
       return token;
     },
-    closeChat: (token: string) => forget(hash(token)),
+    closeChat: (token: string) => forget(hashKey(token)),
     closeChats: () => {
       chats.clear();
       hashes.clear();
@@ -95,7 +90,7 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
     identify: async (token: string | undefined): Promise<McpIdentity | undefined> => {
       if (!token?.startsWith(MCP_TOKEN_PREFIX)) return undefined;
 
-      const tokenHash = hash(token);
+      const tokenHash = hashKey(token);
       const conversationId = chats.get(tokenHash);
 
       if (conversationId !== undefined) return { kind: 'chat', conversationId, tier: CHAT_TIER };

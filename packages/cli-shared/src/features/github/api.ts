@@ -314,12 +314,13 @@ export const fetchRunJobs = (runId: number, repo: string): Promise<Result<Github
     ),
   );
 
-export const fetchJobLog = async (jobId: number, repo: string): Promise<Result<string>> => {
-  const result = await runGh(['run', 'view', '--repo', repo, '--job', String(jobId), '--log']);
+export const fetchJobLog = (jobId: number, repo: string) =>
+  runGh(['run', 'view', '--repo', repo, '--job', String(jobId), '--log']);
 
-  if (!result.ok) return result;
+const runGhAction = async (args: string[]): Promise<Result> => {
+  const result = await runGh(args);
 
-  return { ok: true, data: result.data };
+  return result.ok ? { ok: true, data: undefined } : result;
 };
 
 export const openPRDiff = async (prNumber: number, baseRefName: string): Promise<Result> => {
@@ -354,31 +355,8 @@ export const openPRDiff = async (prNumber: number, baseRefName: string): Promise
   return { ok: true, data: undefined };
 };
 
-export const openPRInBrowser = async (prNumber: number, repo: string): Promise<Result> => {
-  const result = await runCapture('gh', ['pr', 'view', String(prNumber), '--repo', repo, '--web']);
+export const openPRInBrowser = (prNumber: number, repo: string) =>
+  runGhAction(['pr', 'view', String(prNumber), '--repo', repo, '--web']);
 
-  if (result.exitCode !== 0) {
-    return { ok: false, error: 'Failed to open PR in browser' };
-  }
-
-  return { ok: true, data: undefined };
-};
-
-export const approvePR = async (prNumber: number, repo: string): Promise<Result> => {
-  const result = await runCapture('gh', [
-    'pr',
-    'review',
-    String(prNumber),
-    '--repo',
-    repo,
-    '--approve',
-  ]);
-
-  if (result.exitCode !== 0) {
-    const msg = result.stderr.trim() || result.stdout.trim() || 'Failed to approve PR';
-
-    return { ok: false, error: msg };
-  }
-
-  return { ok: true, data: undefined };
-};
+export const approvePR = (prNumber: number, repo: string) =>
+  runGhAction(['pr', 'review', String(prNumber), '--repo', repo, '--approve']);

@@ -80,7 +80,7 @@ final class MentionSearch {
 
     found += await instances(matches, app: app, client: client, ticket: ticket)
 
-    found += app.catalog.models.filter { matches($0.name) }.prefix(3).map {
+    found += app.catalog.models.filter { ModelSearch.mentions($0, query: query) }.prefix(3).map {
       Option(
         kind: .model, token: $0.reference, label: "@" + $0.shortName, detail: "Ask \($0.shortName) this once",
         mark: .provider($0.provider))

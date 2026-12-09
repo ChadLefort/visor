@@ -195,7 +195,7 @@ class EventsCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCa
     hideWhenEmpty(upcoming.isEmpty())
     if (!changed(upcoming.map { event -> listOf(event, starts(event, now), soon(event, now)) })) return
     body.removeAllViews()
-    showEmpty(if (upcoming.isEmpty() && !idle) ui.emptyState("calendarCheck", "Free for the rest of today", "Nothing else on your calendar.") else null)
+    showEmpty(if (upcoming.isEmpty() && !idle) ui.emptyState("calendarCheck", FrameCopy.FREE_TODAY, FrameCopy.NOTHING_ELSE_TODAY) else null)
     for (event in upcoming) body.addView(row(event, now))
   }
 
@@ -281,7 +281,7 @@ class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCar
     val inputs = list.map { todo -> listOf(todo, tickOf(todo), deps.formats.dueLine(todo.due, todo.overdue, now)) }
     if (!changed(inputs)) return
     body.removeAllViews()
-    showEmpty(if (list.isEmpty() && !idle) ui.emptyState("listChecks", "Nothing to do", "Ask Visor to add one when something comes up.") else null)
+    showEmpty(if (list.isEmpty() && !idle) ui.emptyState("listChecks", FrameCopy.NOTHING_TO_DO, FrameCopy.ASK_TO_ADD_TODO) else null)
     for (todo in list) body.addView(if (idle) dueRow(todo, now) else todoRow(todo, now))
   }
 

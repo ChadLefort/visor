@@ -240,7 +240,7 @@ it('a stage made read-only stops being somewhere others go back to', () => {
   expect(ids(returnChoices(stages, 5))).toEqual(['reproduce', 'validate']);
 });
 
-it('tags each stage with its rules, and the first that can change files with the worktree', () => {
+it('tags each stage with its rules, and each that may be first to change files with the worktree', () => {
   const tags = (stages: readonly StageDraft[], index: number) =>
     stageTags(stages, index).map((tag) => tag.label);
 
@@ -248,6 +248,7 @@ it('tags each stage with its rules, and the first that can change files with the
 
   expect(tags(stages, 0)).toEqual(['Read-only']);
   expect(tags(stages, 2)).toEqual(['Can skip', 'Worktree']);
+  expect(tags(stages, 3)).toEqual(['Worktree']);
   expect(tags(stages, 6)).toEqual(['Needs PR', 'Jira']);
 
   const approved = setStageRule(stages, 'publish', 'requiresApproval', true);

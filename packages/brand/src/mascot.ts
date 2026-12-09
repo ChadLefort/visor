@@ -16,20 +16,19 @@ export const MASCOT_VIEW_BOX = `0 0 ${MASCOT_SIZE} ${MASCOT_SIZE}`;
 export type MascotTone = keyof typeof MASCOT_STEEL | 'glow' | 'glowdim';
 
 // The accent halfway to black, rounded down as the browser's colour-mix rounds it.
-const halfToBlack = (hex: string) =>
-  `#${channels(hex)
-    .map((value) =>
-      Math.floor(value / 2)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`;
+const halfToBlack = (color: string) =>
+  color.startsWith('#')
+    ? `#${channels(color)
+        .map((value) =>
+          Math.floor(value / 2)
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('')}`
+    : `color-mix(in srgb, ${color} 50%, black)`;
 
-/**
- * A tone's colour with the eye in `glow`. Glowdim defaults to the glow halfway to black, as the
- * app's CSS mixes it, so the launch image's eye matches the loader's to the bit; the app passes its
- * own CSS for both.
- */
+// oxlint-disable-next-line visor/comments -- the frame's Chrome 106 has no color-mix
+// The frame names its own glowdim, since its browser can't mix one.
 export const toneColor = (tone: MascotTone, glow: string, glowdim?: string) => {
   if (tone === 'glow') {
     return glow;
@@ -90,20 +89,30 @@ export const mascotGrid = (pupilX = 0, pupilY = 0) => {
   return grid;
 };
 
+export const mascotBounds = () => {
+  const drawn = mascotGrid().flatMap((row, y) =>
+    row.flatMap((tone, x) => (tone ? [[x, y] as const] : [])),
+  );
+
+  const xs = drawn.map(([x]) => x);
+  const ys = drawn.map(([, y]) => y);
+
+  return {
+    left: Math.min(...xs),
+    top: Math.min(...ys),
+    right: Math.max(...xs) + 1,
+    bottom: Math.max(...ys) + 1,
+  };
+};
+
 /**
  * The middle of the sphere's own outline in grid pixels, `[x, y]`. The sphere sits a pixel above the
  * grid's middle, so icons centre this rather than the grid.
  */
 export const mascotCentre = () => {
-  const drawn = mascotGrid().flatMap((row, y) => row.flatMap((tone, x) => (tone ? [[x, y]] : [])));
+  const { left, top, right, bottom } = mascotBounds();
 
-  const middle = (axis: 0 | 1) => {
-    const values = drawn.map((point) => point[axis] ?? 0);
-
-    return (Math.min(...values) + Math.max(...values) + 1) / 2;
-  };
-
-  return [middle(0), middle(1)] as const;
+  return [(left + right) / 2, (top + bottom) / 2] as const;
 };
 
 export const MASCOT_TILE = { mark: 56, radius: 12 };

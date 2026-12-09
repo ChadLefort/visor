@@ -218,6 +218,7 @@
       }
     }
   },
+  "mcpToolName": "^mcp__([\\w-]{1,40}?)__(.+)$",
   "mascot": [
     {
       "tone": "g0",
@@ -5620,6 +5621,19 @@
     "model",
     "server"
   ],
+  "needTones": {
+    "upcoming": "info",
+    "due": "attention",
+    "model": "attention",
+    "server": "attention",
+    "ready-to-merge": "accent",
+    "merge-blocked": "danger",
+    "failing": "danger",
+    "qa-passed": "attention",
+    "feedback": "attention",
+    "ready-for-qa": "accent",
+    "review": "attention"
+  },
   "calendarIcons": [
     "calendar",
     "cake",
@@ -5651,13 +5665,6 @@
     "allow": "Allow",
     "decline": "Decline"
   },
-  "serverRanges": [
-    "1h",
-    "12h",
-    "24h",
-    "1w",
-    "30d"
-  ],
   "jiraKey": "^[A-Z][A-Z0-9]*-\\d+$",
   "pullRequestUrl": "^https:\\/\\/github\\.com\\/([\\w.-]+)\\/([\\w.-]+)\\/pull\\/(\\d+)$",
   "branchName": "^[A-Za-z0-9][\\w.-]{0,119}$",
@@ -5771,7 +5778,11 @@
     },
     "defaults": {
       "every": 30,
-      "quiet": 120
+      "quiet": 120,
+      "window": {
+        "start": "09:00",
+        "end": "17:00"
+      }
     }
   },
   "levels": {
@@ -5830,13 +5841,34 @@
   },
   "authEndpoints": {
     "authMethods": "/api/auth/methods",
+    "metadata": "/api/auth/metadata",
     "signIn": "/api/auth/sign-in",
+    "signOut": "/api/auth/sign-out",
+    "password": "/api/auth/password",
+    "passwordChange": "/api/auth/password/change",
+    "localTrustRevoke": "/api/auth/local-trust/revoke",
+    "twoFactorSetup": "/api/auth/two-factor/setup",
     "twoFactorVerifyTotp": "/api/auth/two-factor/verify-totp",
     "twoFactorVerifyBackup": "/api/auth/two-factor/verify-backup-code",
-    "oidcMobileStart": "/api/auth/oidc/mobile/start",
+    "twoFactorDisable": "/api/auth/two-factor/disable",
+    "twoFactorBackupCodes": "/api/auth/two-factor/backup-codes",
+    "passkey": "/api/auth/passkey",
+    "passkeyList": "/api/auth/passkey/list",
+    "passkeyRegisterOptions": "/api/auth/passkey/register/options",
+    "passkeyRegisterVerify": "/api/auth/passkey/register/verify",
+    "passkeyAuthenticateOptions": "/api/auth/passkey/authenticate/options",
+    "passkeyAuthenticateVerify": "/api/auth/passkey/authenticate/verify",
     "passkeyMobileStart": "/api/auth/passkey/mobile/start",
+    "passkeyMobileVerify": "/api/auth/passkey/mobile/verify",
+    "oidc": "/api/auth/oidc",
+    "oidcStart": "/api/auth/oidc/start",
+    "oidcLinkStart": "/api/auth/oidc/link/start",
+    "oidcUnlink": "/api/auth/oidc/unlink",
+    "oidcMobileStart": "/api/auth/oidc/mobile/start",
     "mobileRedeem": "/api/auth/mobile/redeem",
-    "signOut": "/api/auth/sign-out"
+    "profile": "/api/profile",
+    "profilePhoto": "/api/profile/photo",
+    "session": "/api/session"
   },
   "serverApiLevel": 3,
   "loopbackHosts": [
@@ -6440,68 +6472,81 @@
     "views": [
       {
         "id": "chat",
+        "note": "Conversations without a ticket",
         "locked": true,
         "phone": false
       },
       {
         "id": "projects",
+        "note": "Chats in a repository",
         "locked": false,
         "phone": false
       },
       {
         "id": "conversation",
+        "note": "Tickets and their runs",
         "locked": true,
         "phone": false
       },
       {
         "id": "todos",
+        "note": "Your list and its reminders",
         "locked": false,
         "phone": false
       },
       {
         "id": "calendar",
+        "note": "Events and their reminders",
         "locked": false,
         "phone": false
       },
       {
         "id": "code",
+        "note": "Files, Git and the editor",
         "locked": false,
         "phone": false
       },
       {
         "id": "terminal",
+        "note": "Shells and Rex",
         "locked": false,
         "phone": true
       },
       {
         "id": "sites",
+        "note": "Dev servers and web pages",
         "locked": false,
         "phone": true
       },
       {
         "id": "github",
+        "note": "Pull requests and checks",
         "locked": false,
         "needs": "gh",
         "phone": false
       },
       {
         "id": "jira",
+        "note": "The team board",
         "locked": false,
         "needs": "jira",
         "phone": false
       },
       {
         "id": "bot",
+        "note": "Heartbeat, memory and connectors",
         "locked": false,
         "phone": false
       },
       {
         "id": "servers",
+        "note": "Beszel's systems and their charts",
         "locked": false,
         "phone": false
       },
       {
         "id": "usage",
+        "note": "AI plan limits",
         "locked": false,
         "phone": false
       }
@@ -7189,6 +7234,10 @@
   },
   "pushEndpoints": {
     "settings": "/api/push",
+    "notices": "/api/push/notices",
+    "subscribe": "/api/push/subscribe",
+    "unsubscribe": "/api/push/unsubscribe",
+    "apnsEnabled": "/api/push/apns/enabled",
     "register": "/api/push/apns/register",
     "unregister": "/api/push/apns/unregister",
     "activity": "/api/push/apns/activity",
@@ -7197,6 +7246,7 @@
     "dismissed": "/api/push/dismissed",
     "presence": "/api/push/presence"
   },
+  "presenceEveryMs": 20000,
   "runs": {
     "labels": {
       "working": "Working",
@@ -7313,12 +7363,29 @@
       "stages": "none"
     }
   },
+  "serverRanges": [
+    "1h",
+    "12h",
+    "24h",
+    "1w",
+    "30d"
+  ],
   "serverStatuses": [
     "up",
     "down",
     "paused",
     "pending"
   ],
+  "beszel": {
+    "warnPercent": 80,
+    "fullPercent": 90,
+    "statusText": {
+      "up": "Up",
+      "down": "Down",
+      "paused": "Paused",
+      "pending": "Waiting for its agent"
+    }
+  },
   "workspaceRuntimes": [
     "host",
     "container"
@@ -7409,7 +7476,14 @@
       "reuseChat",
       "enabled",
       "revision"
-    ]
+    ],
+    "runLabels": {
+      "started": "Started",
+      "skipped": "Nothing to send",
+      "missed": "Missed",
+      "failed": "Failed"
+    },
+    "skippedWithReason": "Skipped"
   },
   "reminders": {
     "choices": [
@@ -7736,6 +7810,11 @@
       "MERGE": "Create a merge commit",
       "SQUASH": "Squash and merge",
       "REBASE": "Rebase and merge"
+    },
+    "reviewEvents": {
+      "COMMENT": "Comment",
+      "APPROVE": "Approve",
+      "REQUEST_CHANGES": "Request changes"
     },
     "filters": {
       "authored": [

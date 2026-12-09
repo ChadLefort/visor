@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 import { DEMO_IDLE, demoBanner } from '@visor/testing/demo/demo-output';
-import { forgetOwnerEnvironment, sealConnections } from '@visor/testing/isolation/isolation';
+import {
+  forgetOwnerEnvironment,
+  isolatedHome,
+  sealConnections,
+} from '@visor/testing/isolation/isolation';
 
 import { killWithGrace } from '~/lib/processes/process-termination.server';
 import { AWAY } from '~/server/push/desk';
@@ -89,12 +93,8 @@ try {
   Object.assign(process.env, Object.fromEntries(own), rex ? { REX_SERVER: rex } : {});
 
   Object.assign(process.env, {
-    HOME: home,
+    ...isolatedHome(home),
     PI_CODING_AGENT_DIR: join(home, '.pi/agent'),
-    XDG_CONFIG_HOME: join(home, '.config'),
-    GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: '/dev/null',
-    GIT_TERMINAL_PROMPT: '0',
     GIT_AUTHOR_NAME: 'Chell Johnson',
     GIT_AUTHOR_EMAIL: 'chell.johnson@aperture.example',
     GIT_COMMITTER_NAME: 'Chell Johnson',
@@ -339,7 +339,7 @@ try {
   const demoHome = createDemoHome(startedAt);
   const demoGoogle = createDemoGoogle(startedAt);
   const demoBeszel = createDemoBeszel();
-  const models = createDemoModels(createDemoResponder(scenarios));
+  const models = createDemoModels(createDemoResponder(scenarios, repository));
 
   const { app } = await runtime.getRuntime({
     profile,

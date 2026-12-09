@@ -21,10 +21,10 @@ import { contains } from '../profile/paths.node';
 import {
   hasSlashOnly,
   isSafeSkillFilePath,
-  parseSkillDescription,
   SKILL_MANIFEST_FILE,
   SKILL_MANIFEST_VERSION,
   SKILL_NAME_PATTERN,
+  skillFrontMatter,
   SkillManifestSchema,
   stripSlashOnly,
   withSlashOnly,
@@ -233,6 +233,28 @@ const readManifest = async (
       kind: 'invalid',
       error: error instanceof Error ? error.message : `Could not read ${SKILL_MANIFEST_FILE}.`,
     };
+  }
+};
+
+// oxlint-disable-next-line visor/comments -- pi parses skill front matter as YAML
+// Read as YAML, as pi reads it, so the description listed is the one agents see. Front matter pi
+// can't read either has none.
+export const parseSkillDescription = (markdown: string) => {
+  const fields = skillFrontMatter(markdown);
+
+  if (!fields) return '';
+
+  try {
+    const parsed: unknown = Bun.YAML.parse(fields);
+
+    const description =
+      typeof parsed === 'object' && parsed !== null && 'description' in parsed
+        ? parsed.description
+        : undefined;
+
+    return typeof description === 'string' ? description.trim() : '';
+  } catch {
+    return '';
   }
 };
 

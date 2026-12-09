@@ -81,10 +81,6 @@ Linking syncs your name and photo, password, keybindings, Vim mode, theme, Show 
 A linked instance acts as you. It can sign you in on any other instance in the group without your password, start and continue chats there, start runs, restart backends, send notifications to your devices and change the settings above, your password included. Link only Visors you run yourself, and treat one linked machine being compromised as all of them being compromised.
 :::
 
-:::note[Linked before this version?]
-Linked instances now sign every call to each other, and groups made by earlier versions can't be carried over. After updating, each instance leaves its group, tells you once, and shows a note in Settings, Instances. Update every machine, then link them again. Phones and Macs that trusted the old group's certificate may need to trust the new one.
-:::
-
 Linked instances trade settings only while they run the same version of linking. After an update that changes it, each instance reports which one needs updating until all of them run the new version.
 
 ### With a matching code

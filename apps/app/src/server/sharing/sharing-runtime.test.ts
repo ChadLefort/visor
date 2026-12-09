@@ -48,6 +48,9 @@ const fixture = (start?: typeof startLanSharing) => {
       if (!owner) throw new Error('not owner');
     },
     metadata: async () => ({ passwordConfigured }),
+    issue: async () => {
+      throw new Error('These shares bring their own certificate files.');
+    },
     start:
       start ??
       (async (input) => {

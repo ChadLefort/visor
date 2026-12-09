@@ -1,6 +1,7 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
 import { climateVariant, lightVariant } from '@visor/shared/frame/frame-cards';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { climateStatus } from '@visor/shared/frame/frame-entity-text';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { dimmable } from '@visor/shared/frame/frame-lights';
 
@@ -12,7 +13,7 @@ import { LightSliderCard } from '../cards/LightSliderCard';
 import { SensorCard } from '../cards/SensorCard';
 import { Icon } from '../ui/Icon';
 import { CardIcon } from '../ui/OwnerIcon';
-import { climateReading, climateStatus } from './climate';
+import { climateReading } from './climate';
 import { stateText, TOGGLES } from './entity';
 import { FanCard } from './FanCard';
 import { PlayPause } from './PlayPause';

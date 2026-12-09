@@ -154,6 +154,7 @@ const conversationStream = (schema: z.core.$ZodObject = z.looseObject({})) => {
     FakeSource.opened
       .at(-1)
       ?.dispatchEvent(new MessageEvent(name, { data: JSON.stringify(value) }));
+    // oxlint-disable-next-line visor/test-sleeps -- the stream stores a value once its own cancelQueries settles, and a resync stores nothing, so no event marks either
     await Bun.sleep(0);
   };
 

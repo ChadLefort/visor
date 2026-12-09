@@ -3,6 +3,8 @@ import { appendFile, mkdtemp, rename, rm, stat, symlink, writeFile } from 'node:
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
+import { eventually } from '@visor/testing/eventually.fixture';
+
 import { openCodeFile } from './code-access';
 import { readLargeCodeFile } from './files';
 import { largeFileBody, largeFileHeader } from './large-file';
@@ -128,6 +130,8 @@ it('cancelling a large response closes its pinned file', async () => {
 
   await reader.read();
   await reader.cancel();
-  await Bun.sleep(0);
-  await expect(handle.stat()).rejects.toThrow('closed');
+
+  const closed = () => handle.stat().then(() => undefined, String);
+
+  expect(await eventually(closed)).toContain('closed');
 });

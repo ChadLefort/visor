@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
 import type { FrameChat } from '@visor/shared/frame/frame';
 import {
@@ -17,12 +17,13 @@ import {
   PUSH_CLEARED_PATH,
   PUSH_DESK_PATH,
   PUSH_DESKTOP_PATH,
+  PUSH_RELAY_PATH,
 } from '@visor/shared/notifications/push';
 import type { PushDesk } from '@visor/shared/notifications/push';
 import { RequestError } from '@visor/shared/responses';
 
 import { createLocalFixture } from '~/server/auth/local.fixture';
-import { AWAY_RETRY_MS } from '~/server/cache/away';
+import { awayClock, downFirst, every, expectRecovery, flapping } from '~/server/cache/away.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import type { SecretRow } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';
@@ -33,8 +34,7 @@ import type { Field } from './config';
 import { readGroup, sealGroup } from './group-document';
 import type { LinkCaller } from './group-document';
 import { quietLinkParts, receivedCall, sealedGroup, signedPost } from './link-state.fixture';
-import { BRIEF_CALL_MS } from './peer-call';
-import { createLinkService } from './service';
+import { createLinkService, NOW_MS } from './service';
 import type { LinkService } from './service';
 import { newSigningKeys } from './signing';
 import type { SigningKeys } from './signing';
@@ -62,6 +62,7 @@ type Node = {
   shown?: unknown[];
   told?: boolean;
   cleared?: unknown[];
+  relayed?: unknown[];
   reads: number;
   restarts: number;
   received: { input: string; init?: RequestInit }[];
@@ -133,6 +134,11 @@ const fetchFrom = (nodes: Map<string, Node>) =>
       [PUSH_DESK_PATH]: () => node.desk ?? { active: false, visor: false },
       [PUSH_CLEARED_PATH]: () => {
         node.cleared = [...(node.cleared ?? []), body];
+
+        return { ok: true };
+      },
+      [PUSH_RELAY_PATH]: () => {
+        node.relayed = [...(node.relayed ?? []), body];
 
         return { ok: true };
       },
@@ -525,7 +531,7 @@ test('any instance can be made the leader, and a removed one stands alone again'
   await imac.service.setMaster({ url: macbookUrl });
   await macbook.tick();
   expect(tower.service.view()).toMatchObject({ master: macbookUrl });
-  expect(imac.service.forward()?.url).toBe(macbookUrl);
+  expect(imac.service.forward()).toBe(macbookUrl);
   expect(macbook.service.forward()).toBeUndefined();
 
   await expect(tower.service.remove({ url: macbookUrl })).rejects.toThrow('lead');
@@ -631,92 +637,39 @@ test("a peer's own Needs you rows come with what it has on now, and an older one
   ]);
 });
 
-const NOW_MS = 10_000;
-const STEP_MS = 250;
-
-const flush = async () => {
-  for (let tick = 0; tick < 200; tick += 1) await Promise.resolve();
-};
-
-type Poll = { at: number; summary?: string; waited: boolean };
-
 const drive = async (up: (at: number) => boolean, polls: number[]) => {
   const { tower, macbook, advance } = await linkedTrio();
-
-  vi.useFakeTimers();
-
-  const start = Date.now();
+  const clock = awayClock();
   const never = new Promise<void>(() => {});
-  const found: Poll[] = [];
-
-  const step = async (ms: number) => {
-    tower.hold = up(Date.now() - start) ? undefined : never;
-    vi.advanceTimersByTime(ms);
-    advance(ms);
-    await flush();
-  };
 
   tower.items = [active];
 
-  try {
-    for (const at of polls) {
-      while (Date.now() - start < at) await step(Math.min(STEP_MS, at - (Date.now() - start)));
+  const found = await clock.poll(
+    polls,
+    () => macbook.service.linkedNow(),
+    (ms) => {
+      advance(ms);
+      tower.hold = up(clock.elapsed()) ? undefined : never;
+    },
+  );
 
-      tower.hold = up(at) ? undefined : never;
-
-      let answer: Awaited<ReturnType<LinkService['linkedNow']>> | undefined;
-
-      void macbook.service.linkedNow().then((value) => {
-        answer = value;
-      });
-      await flush();
-
-      const asked = Date.now();
-
-      while (answer === undefined) await step(STEP_MS);
-
-      const entry = answer.find(({ instance }) => instance.url === towerUrl);
-
-      found.push({
-        at,
-        summary: entry?.items[0]?.summary,
-        waited: Date.now() - asked >= BRIEF_CALL_MS,
-      });
-    }
-  } finally {
-    vi.useRealTimers();
-  }
-
-  return found;
+  return found.map(({ at, answer, waited }) => ({
+    at,
+    summary: answer.find(({ instance }) => instance.url === towerUrl)?.items[0]?.summary,
+    waited,
+  }));
 };
 
-const every = (ms: number, until: number) =>
-  Array.from({ length: Math.floor(until / ms) + 1 }, (_, index) => index * ms);
-
-const settled = (up: (at: number) => boolean, at: number) => {
-  const lag = up(at) ? AWAY_RETRY_MS + BRIEF_CALL_MS : NOW_MS;
-
-  for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS) {
-    if (up(past) !== up(at)) return false;
-  }
-
-  return true;
-};
-
-const expectRecovery = (up: (at: number) => boolean, found: Poll[], downs: number) => {
-  for (const poll of found) {
-    if (settled(up, poll.at)) {
-      expect({ at: poll.at, back: poll.summary !== undefined }).toEqual({
-        at: poll.at,
-        back: up(poll.at),
-      });
-    }
-  }
-
-  expect(found.filter(({ waited }) => waited).length).toBeLessThanOrEqual(downs);
-};
-
-const downFirst = (at: number) => at >= 40_000;
+const expectBack = (
+  up: (at: number) => boolean,
+  found: Awaited<ReturnType<typeof drive>>,
+  downs: number,
+) =>
+  expectRecovery(
+    up,
+    found.map(({ summary, ...poll }) => ({ ...poll, online: summary !== undefined })),
+    { downs, freshMs: NOW_MS },
+  );
 
 test.each([
   ['every 15 seconds', every(15_000, 180_000)],
@@ -727,16 +680,15 @@ test.each([
   async (_name, polls) => {
     const found = await drive(downFirst, polls);
 
-    expectRecovery(downFirst, found, 1);
+    expectBack(downFirst, found, 1);
     expect(found.at(-1)?.summary).toBe('Running chat');
   },
 );
 
 test('a peer that comes and goes is shown as it is, and a poll never waits on it twice', async () => {
-  const flapping = (at: number) => (at >= 40_000 && at < 100_000) || at >= 170_000;
   const found = await drive(flapping, every(15_000, 360_000));
 
-  expectRecovery(flapping, found, 2);
+  expectBack(flapping, found, 2);
   expect(found.some(({ summary }) => summary === undefined)).toBe(true);
   expect(found.at(-1)?.summary).toBe('Running chat');
 });
@@ -805,6 +757,20 @@ test('a cleared notice goes to the leader, which tells every other instance but 
   expect(tower.cleared).toEqual([cleared]);
   expect(macbook.cleared).toBeUndefined();
   expect(imac.cleared).toEqual([cleared]);
+});
+
+test('a notice goes on to the leader alone, and one that cannot reach it is let go', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+  const notice = { title: 'Morning briefing', body: 'Replied', path: '/chat/c', tag: 'c' };
+
+  await macbook.service.forwardNotice(notice);
+  await tower.service.forwardNotice(notice);
+  tower.online = false;
+  await imac.service.forwardNotice(notice);
+
+  expect(tower.relayed).toEqual([notice]);
+  expect(macbook.relayed).toBeUndefined();
+  expect(imac.relayed).toBeUndefined();
 });
 
 test('a linked peer reads a chat as its frame would show it', async () => {

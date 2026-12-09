@@ -4,6 +4,8 @@ import { expect, it } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import { toastViews } from '@visor/ui/toasts/toast';
 
+import { SETTINGS_KEY } from '~/web/settings/data';
+
 import { renderSettings } from './settings-page.fixture';
 import { fakeSettings } from './settings-server.fixture';
 import { settingsDashboard } from './Settings.fixture';
@@ -146,7 +148,7 @@ const savedElsewhere = async (
   settings: Parameters<Awaited<ReturnType<typeof openWorkflow>>['settings']['saveElsewhere']>[0],
 ) => {
   page.settings.saveElsewhere(settings);
-  await page.queryClient.invalidateQueries({ queryKey: ['settings'] });
+  await page.queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
 };
 
 it('while a clash holds the draft back, switches show what is saved and a flip stays', async () => {

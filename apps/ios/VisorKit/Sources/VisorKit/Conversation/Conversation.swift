@@ -258,6 +258,12 @@ public struct AgentStatus: Decodable, Sendable, Hashable {
     /// Counted from the messages rather than reported by the provider.
     public let estimated: Bool?
     public let reason: String?
+
+    public var percent: Double? {
+      guard let tokens, let window, window > 0 else { return nil }
+
+      return max(0, min(100, tokens / window * 100))
+    }
   }
 
   public let model: ModelOption
@@ -265,12 +271,6 @@ public struct AgentStatus: Decodable, Sendable, Hashable {
   public let fast: Bool
   public let context: Context?
   public let providerUsage: ProviderUsage?
-
-  public var contextPercent: Double? {
-    guard let tokens = context?.tokens, let window = context?.window, window > 0 else { return nil }
-
-    return max(0, min(100, tokens / window * 100))
-  }
 }
 
 public struct ConversationTodo: Decodable, Sendable, Hashable, Identifiable {

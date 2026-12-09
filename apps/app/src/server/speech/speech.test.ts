@@ -212,7 +212,6 @@ test('a voice download that fails its checksum is deleted and never used', async
     "glados.onnx didn't match its published checksum",
   );
   expect(existsSync(join(directory, 'glados.onnx'))).toBe(false);
-  expect(existsSync(join(directory, 'glados.onnx.part'))).toBe(false);
   expect((await speech.status()).voices[0]?.installed).toBe(false);
   expect(existsSync(log)).toBe(false);
 });

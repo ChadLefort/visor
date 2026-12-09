@@ -1,7 +1,7 @@
 import type { Api, Message, Model } from '@earendil-works/pi-ai';
 import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import type { Models } from '@earendil-works/pi-ai/models';
-import { getCurrentSystemPrompt, getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
+import { getCurrentSystemMessage } from '@earendil-works/pi-ai/utils/transcript';
 import { calculateContextTokens, estimateTokens } from '@earendil-works/pi-coding-agent';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { ContextView, ConversationId, Tx } from '@earendil-works/pi-durable';
@@ -67,17 +67,11 @@ export const estimateActiveContext = (view: ContextView): number => {
     }
   }
 
-  const tools = getCurrentTools(view.messages);
-
-  const system = Math.ceil(
-    (getCurrentSystemPrompt(view.messages).length +
-      (tools.length ? JSON.stringify(tools).length : 0)) /
-      4,
-  );
+  const system = getCurrentSystemMessage(view.messages);
 
   return view.messages
     .filter((message) => message.role !== 'system')
-    .reduce((sum, message) => sum + estimateTokens(message), system);
+    .reduce((sum, message) => sum + estimateTokens(message), system ? estimateTokens(system) : 0);
 };
 
 export const readAgentStatus = async (

@@ -124,10 +124,19 @@ private func namesTheScheduleProblemAsTheWebDoes(_ test: ScheduleCase) throws {
   #expect(body["keepFinishedRuns"] == .bool(true))
 }
 
-@Test func namesRunsAsTheWebDoes() throws {
-  let run = try #require(try cron("").runs?.first)
+private struct RunCase: Decodable, Sendable {
+  let run: CronRun
+  let label: String
+  let failed: Bool
+}
 
-  #expect(run.label == "Skipped")
+@Test(arguments: try sharedFixture("packages/shared/src/crons/cron-runs.fixtures.json", as: [RunCase].self))
+private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
+  #expect(test.run.label == test.label)
+  #expect(test.run.failed == test.failed)
+}
+
+@Test func readsACronWithoutASchedule() throws {
   #expect(try cron("").schedule == nil)
 }
 

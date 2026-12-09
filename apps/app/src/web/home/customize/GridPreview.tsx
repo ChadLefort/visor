@@ -7,7 +7,7 @@ import type { ViewId } from '@visor/shared/navigation/views';
 import type { FC } from 'react';
 import { mergeProps, useFocusRing, usePress } from 'react-aria';
 
-import { HOME_GAP, HOME_ROW } from '~/web/home/home-card-size';
+import { HOME_GAP, HOME_ROW, HOME_WIDEST, homeCell } from '~/web/home/home-card-size';
 import { useHomeSources } from '~/web/home/home-sources';
 import type { HomeSources } from '~/web/home/home-sources';
 import { HomeCardView } from '~/web/home/HomeCardView';
@@ -18,14 +18,7 @@ import { HOME_CARD_DRAG, presetOf, settle } from './home-edit';
 import type { PlacedCard } from './home-edit';
 import { usePreviewClient } from './preview-data';
 
-// Home's grid at its widest, as the splash draws it: the preview lays it out the same and scales
-// the whole of it down to fit, so every card has the room it has on Home.
-const WIDTH = 1200;
-
-const PITCH = {
-  width: (WIDTH - (HOME_GRID.columns - 1) * HOME_GAP) / HOME_GRID.columns + HOME_GAP,
-  height: HOME_ROW + HOME_GAP,
-};
+const PITCH = homeCell(HOME_WIDEST);
 
 const SPARE_ROWS = 3;
 const MIN_ROWS = 12;
@@ -35,7 +28,7 @@ const useHomeGridEdit = (props: GridPreviewProps) =>
     columns: HOME_GRID.columns,
     // The grid is drawn scaled, so a cell is the grid's width on screen over Home's widest.
     measure: (grid) => {
-      const scale = grid.getBoundingClientRect().width / WIDTH || 1;
+      const scale = grid.getBoundingClientRect().width / HOME_WIDEST || 1;
 
       return { width: PITCH.width * scale, height: PITCH.height * scale };
     },
@@ -137,7 +130,7 @@ const Grid: FC<GridPreviewProps> = (props) => {
   const sources = useHomeSources(props.dashboard);
   const { grid, dragged, handlers, dropProps, isDropTarget } = useHomeGridEdit(props);
   const [{ width }, measure] = useElementSize();
-  const scale = Math.min(1, width / WIDTH || 1);
+  const scale = Math.min(1, width / HOME_WIDEST || 1);
   const shown = dragged ? settle(cards, dragged) : cards;
   const rows = Math.max(MIN_ROWS, ...shown.map((card) => card.y + card.h + SPARE_ROWS));
   const height = rows * PITCH.height - HOME_GAP;
@@ -154,7 +147,7 @@ const Grid: FC<GridPreviewProps> = (props) => {
         data-drop-target={isDropTarget || undefined}
         data-vim-list
         style={{
-          width: WIDTH,
+          width: HOME_WIDEST,
           gridTemplateRows: `repeat(${rows}, ${HOME_ROW}px)`,
           transform: `scale(${scale})`,
         }}

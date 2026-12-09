@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
@@ -36,8 +36,33 @@ const resolve = async (hostname: string) =>
     'two.example': ['2606:4700::1111', '93.184.216.35'],
   })[hostname] ?? ['93.184.216.34'];
 
-const webTools = (options: Parameters<typeof createWebTools>[0]) =>
-  createWebTools({ resolve, ...options });
+const KEYS = ['BRAVE_SEARCH_API_KEY', 'FIRECRAWL_API_KEY'];
+const ownerKeys = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
+const realFetch = globalThis.fetch;
+
+const setKeys = (keys: NodeJS.ProcessEnv) => {
+  for (const key of KEYS) {
+    if (keys[key] === undefined) delete process.env[key];
+    else process.env[key] = keys[key];
+  }
+};
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  setKeys(ownerKeys);
+});
+
+type Fakes = Parameters<typeof createWebTools>[0] & {
+  env: () => NodeJS.ProcessEnv;
+  fetch: typeof fetch;
+};
+
+const webTools = ({ env, fetch: fetcher, ...options }: Fakes) => {
+  setKeys(env());
+  globalThis.fetch = fetcher;
+
+  return createWebTools({ resolve, ...options });
+};
 
 const moved = (location: string) => new Response(null, { status: 302, headers: { location } });
 

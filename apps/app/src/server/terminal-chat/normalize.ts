@@ -370,7 +370,7 @@ export const parseQuestionInput = (
   return items.length > 0 ? { id: callId, submitMode, questions: items } : undefined;
 };
 
-export const clampMessageLimit = (limit: number | undefined): number => {
+const clampMessageLimit = (limit: number | undefined): number => {
   if (limit === undefined || !Number.isFinite(limit)) return TERMINAL_CHAT_LIMITS.default;
 
   return Math.min(Math.max(Math.trunc(limit), TERMINAL_CHAT_LIMITS.min), TERMINAL_CHAT_LIMITS.max);

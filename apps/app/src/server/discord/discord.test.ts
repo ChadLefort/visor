@@ -46,6 +46,7 @@ const fakeRecords = () => ({
   threads: [] as { channel: string; name: string; message?: string }[],
   replies: [] as { channel: string; message: string; text: string }[],
   reactions: [] as string[],
+  declined: [] as string[],
   voices: [] as { channel: string; seconds: number }[],
   settled: [] as (boolean | 'ignored')[],
   life: {
@@ -68,6 +69,7 @@ const fakeGateway = (
     connect(next);
     life.starts++;
     // Settings waits on the connect; one that yields first shows whether saves overlap.
+    // oxlint-disable-next-line visor/test-sleeps -- A turn of the event loop, not a wait for something.
     await Bun.sleep(0);
 
     return 'Visor#0001';
@@ -134,9 +136,14 @@ const fakeDiscord = () => {
       ...message,
     };
 
-    void handlers
-      .accepts(inbound.authorId)
-      .then((accepted) => (accepted ? handlers.message(inbound) : handlers.declined(inbound)));
+    void handlers.accepts(inbound.authorId).then((accepted) => {
+      if (accepted) {
+        handlers.message(inbound);
+      } else {
+        records.declined.push(inbound.id);
+        handlers.declined(inbound);
+      }
+    });
   };
 
   const press = (choice: Pick<DiscordChoice, 'channelId' | 'buttonId'> & { authorId?: string }) =>
@@ -363,7 +370,7 @@ describe('discord conversations', () => {
     discord.say({ channelId: 'dm-1', content: 'Owner here.' });
     discord.say({ channelId: 'general', content: 'Anyone?', mentioned: true });
     discord.say({ channelId: 'general', content: 'Me?', mentioned: true, authorId: '2002' });
-    await Bun.sleep(100);
+    await eventually(() => discord.declined.length === 3);
 
     expect(discord.sent).toEqual([]);
     expect(discord.replies).toEqual([]);

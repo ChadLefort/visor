@@ -18,8 +18,8 @@ import type { FC } from 'react';
 import { Button, Form } from 'react-aria-components';
 
 import { useUnavailable } from '~/web/runs/model/availability';
+import { useCatalogModel } from '~/web/runs/model/catalog-model';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
-import { useAvailableModelCatalog } from '~/web/runs/model/queries';
 import { settingsOptions } from '~/web/settings/data';
 import { showSetting, usePendingSettings, useSettingChanges } from '~/web/settings/setting-changes';
 import { useTextEditor } from '~/web/shared/useTextEditor';
@@ -89,30 +89,16 @@ const useCommitModel = () => {
   const settings = useQuery(settingsOptions);
   const pending = usePendingSettings();
   const changes = useSettingChanges();
-  const catalog = useAvailableModelCatalog();
-
   const raw = showSetting(settings.data?.settings.gitCommitModel, 'gitCommitModel', pending);
   const chosen = typeof raw === 'string' ? parseModelReferenceParts(raw) : undefined;
-  const models = catalog.data?.models ?? [];
-  const hidden = catalog.data?.hidden;
-
-  const registered = chosen
-    ? [...models, ...(hidden ?? [])].find(
-        (model) => model.provider === chosen.provider && model.id === chosen.modelId,
-      )
-    : undefined;
-
+  const { catalog, selected } = useCatalogModel(chosen);
   const { marks, unavailable } = useUnavailable(chosen, catalog.data?.runnable);
 
   return {
     chosen,
-    models,
-    hidden,
-    selected:
-      registered ??
-      (chosen
-        ? { provider: chosen.provider, id: chosen.modelId, name: chosen.modelId }
-        : undefined),
+    models: catalog.data?.models ?? [],
+    hidden: catalog.data?.hidden,
+    selected,
     preferences: catalog.data?.preferences,
     marks,
     unavailable,

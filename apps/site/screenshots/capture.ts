@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
 import { chromeExecutable } from '@visor/testing/browser/chrome';
-import { demoBannerPattern } from '@visor/testing/demo/demo-output';
+import { DEMO_NOW } from '@visor/testing/demo/demo-clock';
+import { DEMO_IDLE, demoBannerPattern } from '@visor/testing/demo/demo-output';
 import { chromium } from 'playwright';
 import type { Browser, Page } from 'playwright';
 import sharp from 'sharp';
@@ -12,7 +13,7 @@ import * as z from 'zod/mini';
 
 import { FRAME_SHOTS, FRAME_VIEW, startFrameShots } from './frame';
 import type { FrameShots } from './frame';
-import { DEMO_NOW, readLine, visible } from './shot';
+import { readLine, visible } from './shot';
 import type { Demo, Shot } from './shot';
 import { SITE_SHOTS } from './site';
 import { takeTerminal } from './terminal';
@@ -211,32 +212,16 @@ const SHOTS: Shot[] = [
   },
 ];
 
-const settle = async (origin: string) => {
-  let previous = '';
+const testChambers = async (origin: string) => {
+  const response = await fetch(`${origin}/api/dashboard`);
 
-  for (let attempt = 0; attempt < 90; attempt += 1) {
-    const response = await fetch(`${origin}/api/dashboard`);
-
-    if (!response.ok) {
-      throw new Error(`The demo's dashboard answered ${response.status}.`);
-    }
-
-    const dashboard = DashboardSchema.parse(await response.json());
-    const items = [...dashboard.tickets, ...(dashboard.chats ?? [])];
-
-    const state = JSON.stringify(
-      items.map(({ key, status, updatedAt }) => [key, status, updatedAt]),
-    );
-
-    if (state === previous && !items.some(({ status }) => status === 'running')) {
-      return dashboard.projects?.find(({ name }) => name === 'test-chambers')?.path ?? '';
-    }
-
-    previous = state;
-    await Bun.sleep(2000);
+  if (!response.ok) {
+    throw new Error(`The demo's dashboard answered ${response.status}.`);
   }
 
-  throw new Error('The demo was still running its tickets and chats.');
+  const { projects } = DashboardSchema.parse(await response.json());
+
+  return projects?.find(({ name }) => name === 'test-chambers')?.path ?? '';
 };
 
 const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> => {
@@ -267,9 +252,15 @@ const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> =>
   };
 
   try {
-    const origin = (await readLine(child.stdout, demoBannerPattern())).groups?.origin ?? '';
+    let banner: string | undefined;
 
-    return { origin, repository: kind === 'fresh' ? '' : await settle(origin), stop };
+    const origin = await readLine(child.stdout, (line) => {
+      banner ??= demoBannerPattern().exec(line)?.groups?.origin;
+
+      return line === DEMO_IDLE ? banner : undefined;
+    });
+
+    return { origin, repository: kind === 'fresh' ? '' : await testChambers(origin), stop };
   } catch (error) {
     await stop();
     throw error;

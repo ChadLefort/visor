@@ -8,7 +8,7 @@ import { held, parseSequence } from '@visor/shared/navigation/keybindings';
 import type { Chord } from '@visor/shared/navigation/keybindings';
 import { chordMatches, isMac, keysFor } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
-import type { VimModeName } from '@visor/ui/vim/VimMode';
+import type { VimModeName } from '@visor/ui/vim/vim-modes';
 
 import { lineAfterMove } from '../file-editor/folds';
 import { defineFlashKeys, flash } from './flash';

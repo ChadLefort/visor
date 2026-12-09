@@ -5,7 +5,10 @@ import { knownCommit } from '@visor/shared/build/build-version';
 import { BUNDLE_ID, DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { BACKEND_PORT } from '@visor/shared/network';
 import type { Platform } from '@visor/shared/profile/profile-files.node';
+import { parse } from 'plist';
+import * as z from 'zod/mini';
 
+import { SYSTEMD_SERVICE, systemdCheckout } from '../setup';
 import type { Stopped, VisorControl } from './files';
 
 export type Run = (
@@ -25,7 +28,6 @@ type Options = {
 };
 
 const APP = join(DEFAULT_APPLICATIONS, MAC_APP);
-const SERVICE = 'visor';
 
 const waitFor = async (
   done: () => Promise<boolean>,
@@ -59,14 +61,16 @@ const quitApp = async ({ run, tick, say, app = APP }: Options) => {
 };
 
 const stopService = async ({ run, say }: Options) => {
-  if (!(await succeeds(run, ['systemctl', '--user', 'is-active', '--quiet', SERVICE]))) {
+  if (!(await succeeds(run, ['systemctl', '--user', 'is-active', '--quiet', SYSTEMD_SERVICE]))) {
     return false;
   }
 
-  say(`== stopping the ${SERVICE} service (it finishes running work first)`);
+  say(`== stopping the ${SYSTEMD_SERVICE} service (it finishes running work first)`);
 
-  if (!(await succeeds(run, ['systemctl', '--user', 'stop', SERVICE]))) {
-    throw new Error(`systemctl --user stop ${SERVICE} failed. Stop it, then run this again.`);
+  if (!(await succeeds(run, ['systemctl', '--user', 'stop', SYSTEMD_SERVICE]))) {
+    throw new Error(
+      `systemctl --user stop ${SYSTEMD_SERVICE} failed. Stop it, then run this again.`,
+    );
   }
 
   return true;
@@ -87,29 +91,23 @@ const stopBackend = async ({ run, listening, tick, say, checkout }: Options) => 
   return true;
 };
 
-const plistValue = (plist: string, key: string) =>
-  new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(plist)?.[1];
+const BundleVersion = z.object({ CFBundleVersion: z.string() });
 
-const serviceDirectory = async (home: string) =>
-  /^WorkingDirectory=(.+)$/m
-    .exec(
-      await readFile(join(home, '.config/systemd/user', `${SERVICE}.service`), 'utf8').catch(
-        () => '',
-      ),
-    )?.[1]
-    ?.trim();
+const bundleVersion = async (app: string) => {
+  try {
+    return BundleVersion.parse(parse(await readFile(join(app, 'Contents/Info.plist'), 'utf8')))
+      .CFBundleVersion;
+  } catch {
+    return undefined;
+  }
+};
 
 const runningBuild = async ({ platform, home, run, app = APP }: Options) => {
   if (platform === 'darwin') {
-    return knownCommit(
-      plistValue(
-        await readFile(join(app, 'Contents/Info.plist'), 'utf8').catch(() => ''),
-        'CFBundleVersion',
-      ),
-    );
+    return knownCommit(await bundleVersion(app));
   }
 
-  const directory = await serviceDirectory(home);
+  const directory = await systemdCheckout(home);
 
   if (!directory) return undefined;
 
@@ -131,7 +129,7 @@ const startAgain = async ({ platform, run, say }: Options, { app, service, backe
     platform === 'darwin' && (app || backend)
       ? ['/usr/bin/open', '-b', BUNDLE_ID]
       : service
-        ? ['systemctl', '--user', 'start', SERVICE]
+        ? ['systemctl', '--user', 'start', SYSTEMD_SERVICE]
         : undefined;
 
   if (!command) {

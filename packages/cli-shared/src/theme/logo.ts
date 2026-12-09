@@ -1,5 +1,5 @@
-import { introFrame, MASCOT_REACH, SCAN, SCAN_MS, SPHERE } from '@visor/brand/intro';
-import { mascotGrid, mascotSample } from '@visor/brand/mascot';
+import { introFrame, MASCOT_REACH, SCAN, SCAN_MS } from '@visor/brand/intro';
+import { mascotBounds, mascotGrid, mascotSample } from '@visor/brand/mascot';
 import type { MascotTone } from '@visor/brand/mascot';
 import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { channels } from '@visor/shared/appearance/themes';
@@ -18,6 +18,14 @@ const accentPixel = (accent: string) => {
 };
 
 const LENS = channels(MASCOT_STEEL.void);
+
+const bounds = mascotBounds();
+
+const SPHERE = {
+  left: bounds.left,
+  top: bounds.top,
+  size: Math.max(bounds.right - bounds.left, bounds.bottom - bounds.top),
+};
 
 const glows = (grid: (MascotTone | undefined)[][], [left, top, right, bottom]: number[]) =>
   grid.slice(top, bottom).some((row) => row.slice(left, right).includes('glow'));

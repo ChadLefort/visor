@@ -55,13 +55,12 @@ public enum ToolCatalog {
   }
 
   public static func mcpParts(_ name: String) -> (server: String, tool: String)? {
-    guard name.hasPrefix("mcp__") else { return nil }
+    guard
+      let pattern = Contract.regex(file.mcpToolName), let match = name.wholeMatch(of: pattern),
+      let server = match.output[1].substring, let tool = match.output[2].substring
+    else { return nil }
 
-    let rest = name.dropFirst(5)
-
-    guard let split = rest.range(of: "__"), !rest[..<split.lowerBound].isEmpty else { return nil }
-
-    return (String(rest[..<split.lowerBound]), String(rest[split.upperBound...]))
+    return (String(server), String(tool))
   }
 
   public static func kind(_ name: String) -> String {

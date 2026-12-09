@@ -1,3 +1,4 @@
+import { MAX_REVIEW_TEXT } from '@visor/shared/code/comments';
 import { matchesAction } from '@visor/ui/keys/keymap';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
@@ -67,7 +68,7 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
           setText(next);
           onChange?.(next);
         }}
-        maxLength={4000}
+        maxLength={MAX_REVIEW_TEXT}
         placeholder="What should change here?"
         autoFocus
         // Among a file's lines the box lives inside CodeMirror, which owns that part of the page, so it

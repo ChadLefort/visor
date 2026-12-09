@@ -5,7 +5,8 @@ export const COMMIT_IN_TEXT = /(?<![\w-])(?=[a-f0-9]*[0-9])[a-f0-9]{7,40}(?![\w-
 
 export const commitCandidates = (text: string) => [...new Set(text.match(COMMIT_IN_TEXT) ?? [])];
 
-export const COMMIT_ID = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
+/** A git object id: SHA-1, or SHA-256 in a repository that uses it. */
+export const OBJECT_ID = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
 
 export const COMMIT_RESOLVE_PATH = '/api/git/resolve';
 

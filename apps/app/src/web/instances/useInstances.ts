@@ -24,6 +24,9 @@ import { rememberOfflineInstances } from './recovery';
 
 const api = hc<LinkApp>('/api');
 
+const LINKED_NOW_KEY = ['instances', 'now'] as const;
+const INSTANCE_STATUS_KEY = ['instances', 'status'] as const;
+
 // oxlint-disable-next-line visor/comments -- one server route serves two response shapes
 // One route answers for every instance, or for the one a url names, so each read checks its shape.
 const instanceStatus = async <T>(
@@ -34,7 +37,7 @@ const instanceStatus = async <T>(
 
 export const useLinkedNow = () =>
   useQuery({
-    queryKey: ['instances', 'now'],
+    queryKey: LINKED_NOW_KEY,
     queryFn: ({ signal }) => call(api.link.now.$get(undefined, { init: { signal } })),
     refetchInterval: 15_000,
     staleTime: 10_000,
@@ -61,7 +64,7 @@ const choice = (instance: Instance, here: string) => ({
 // The server checks the others, since this page may only reach its own.
 const useOnline = (enabled: boolean) =>
   useQuery({
-    queryKey: ['instances', 'status'],
+    queryKey: INSTANCE_STATUS_KEY,
     queryFn: ({ signal }) => instanceStatus(InstanceStatusSchema, {}, signal),
     enabled,
     refetchInterval: 30_000,
@@ -111,7 +114,7 @@ export const useInstanceAvailability = () => {
 
   const retry = useMutation({
     mutationFn: () => instanceStatus(InstanceStatusSchema, { refresh: 'true' }),
-    onSuccess: (status) => client.setQueryData(['instances', 'status'], status),
+    onSuccess: (status) => client.setQueryData(INSTANCE_STATUS_KEY, status),
   });
 
   const status = useOnline(listed.length > 1);

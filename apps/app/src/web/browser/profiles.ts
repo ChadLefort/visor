@@ -1,3 +1,4 @@
+import { fnv1a } from '@visor/shared/hashing/fnv1a';
 import { isGeneralChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
@@ -13,20 +14,12 @@ const GENERAL_PROFILE = 'persist:visor-_general';
 
 const PROJECT_PROFILE = 'persist:visor-_project-';
 
-// FNV-1a, twice over, as a profile name may only use a few characters and a path uses any.
-const fnv = (text: string, seed: number) => {
-  let hash = seed;
-
-  for (const character of text) {
-    hash ^= character.codePointAt(0) ?? 0;
-    hash = Math.imul(hash, 0x01_00_01_93) >>> 0;
-  }
-
-  return hash.toString(16).padStart(8, '0');
-};
+// oxlint-disable-next-line visor/comments -- profile names allow few characters
+// Hashed twice over, as a profile name may only use a few characters and a path uses any.
+const hex = (text: string, seed?: number) => fnv1a(text, seed).toString(16).padStart(8, '0');
 
 export const projectProfile = (path: string) =>
-  `${PROJECT_PROFILE}${fnv(path, 0x81_1c_9d_c5)}${fnv(path, 0x05_0c_5d_1f)}`;
+  `${PROJECT_PROFILE}${hex(path)}${hex(path, 0x05_0c_5d_1f)}`;
 
 export const browserProfile = (item: Ticket, projects: ReadonlySet<string>) => {
   if (isGeneralChat(item)) return GENERAL_PROFILE;

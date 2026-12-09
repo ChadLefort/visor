@@ -85,7 +85,6 @@ type ToolSetup = {
   run?: ToolRunner;
   bundled?: string;
   ownCli?: string;
-  executables?: Partial<Record<SetupTool, string>>;
   platform?: NodeJS.Platform;
 };
 
@@ -94,11 +93,10 @@ const firstLine = (output: string) => output.trim().split('\n')[0]?.slice(0, 120
 const carried = (manifest: AppManifest | undefined, tool: SetupTool) =>
   Boolean(TOOLS[tool].carried) && manifest !== undefined;
 
-const fromApp = (tool: SetupTool, setup: ToolSetup, executable?: string) =>
+const fromApp = (tool: SetupTool, setup: ToolSetup) =>
   Boolean(
     setup.bundled &&
     carried(setup.manifest, tool) &&
-    !executable &&
     !setup.ownCli &&
     existsSync(join(setup.bundled, tool)),
   );
@@ -106,10 +104,7 @@ const fromApp = (tool: SetupTool, setup: ToolSetup, executable?: string) =>
 const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
   const spec = TOOLS[tool];
   const run = setup.run ?? runTool;
-  // Tests inject stand-ins so setup never executes an installed CLI.
-  const executable = setup.executables?.[tool];
-
-  const command = executable ?? spec.command?.(setup) ?? tool;
+  const command = spec.command?.(setup) ?? tool;
 
   if (command instanceof Error) return { tool, installed: false, fix: command.message };
 
@@ -121,7 +116,7 @@ const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
     return { tool, installed: false, fix: linux || spec.install };
   }
 
-  const bundled = fromApp(tool, setup, executable) ? { bundled: true, linkable: true } : {};
+  const bundled = fromApp(tool, setup) ? { bundled: true, linkable: true } : {};
 
   if (!spec.signIn) {
     return { tool, installed: true, version: firstLine(version.output), ...bundled };

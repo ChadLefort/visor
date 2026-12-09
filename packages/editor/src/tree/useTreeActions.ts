@@ -20,7 +20,7 @@ import {
   trashCodeEntry,
   trashEmptyCodeEntry,
 } from '../queries';
-import { closeTab, directoryTabs, moveTabFiles } from '../tabs/code-tabs';
+import { closeTabs, moveTabFiles } from '../tabs/code-tabs';
 import { filesIn, movedPath } from './paths';
 
 const NOTICE_MS = 6000;
@@ -192,22 +192,7 @@ const trashEntry = async (
   const files = filesIn(paths, path);
   const { restore } = await send(directory, path);
 
-  const open = new Set(directoryTabs(directory).paths);
-
-  for (const gone of files) {
-    if (open.has(gone)) {
-      closeTab(directory, gone);
-    }
-
-    discardDraft(draftKey(directory, gone));
-  }
-
-  const file = showing();
-
-  // After all of them, so the next tab isn't one that's going too.
-  if (file && files.includes(file)) {
-    onClosed(directoryTabs(directory).active);
-  }
+  closeTabs(directory, files, showing(), onClosed);
 
   return restore ? { path, restore } : undefined;
 };

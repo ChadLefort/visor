@@ -112,7 +112,7 @@ it('owner PR history fetches only when chosen, combines, counts and clears state
   await states.close();
   expect(stateTrigger()).toEqual(['Pull request state: Ready, Merged, Closed', '3 selected']);
   expect(document.querySelector('.panel-muted')?.textContent).toBe(
-    'The 50 most recently updated merged and closed pull requests.',
+    'The 100 most recently updated merged and closed pull requests.',
   );
   expect(
     [...document.querySelectorAll('.page-tabs .subtle-count')].map((node) => node.textContent),

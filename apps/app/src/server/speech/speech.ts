@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import type { SpeechStatus, VoiceClip, VoiceId } from '@visor/shared/speech/speech';
 
 import { encode, toWav, wavShape } from './audio';
@@ -68,17 +69,12 @@ const fetchFile = async (download: typeof fetch, file: VoiceSource['model'], pat
   if (!response.ok) throw new Error(`Couldn't download ${name}.`);
 
   const bytes = new Uint8Array(await response.arrayBuffer());
-  const part = `${path}.${randomUUID()}.part`;
-
-  await Bun.write(part, bytes);
 
   if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) {
-    await rm(part, { force: true });
-
-    throw new Error(`${name} didn't match its published checksum, so Visor deleted it.`);
+    throw new Error(`${name} didn't match its published checksum, so Visor discarded it.`);
   }
 
-  await rename(part, path);
+  await writeFileAtomic(path, bytes);
 };
 
 const installVoice = async (download: typeof fetch, source: VoiceSource, model: string) => {

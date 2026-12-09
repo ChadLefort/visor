@@ -50,15 +50,43 @@ export const timeLabel = (range: string) => {
   return (at: number) => format.format(at);
 };
 
-export const statusText = (system: ServerSystem) => {
-  if (system.status === 'down') return 'Down';
+const formatCores = (cores: number) => `${cores} ${cores === 1 ? 'core' : 'cores'}`;
 
-  if (system.status === 'paused') return 'Paused';
+export const formatLoad = ([oneMinute]: readonly [number, number, number]) =>
+  `load ${oneMinute.toFixed(1)}`;
 
-  if (system.status === 'pending') return 'Waiting for its agent';
+export const cpuDetail = ({ cores, load }: Pick<ServerSystem, 'cores' | 'load'>) =>
+  [cores && formatCores(cores), load && formatLoad(load)].filter(Boolean).join(' · ');
 
-  return system.uptime === undefined ? 'Up' : formatUptime(system.uptime);
+export const swapMeter = ({ swap }: Pick<ServerSystem, 'swap'>) =>
+  swap && swap.total > 0
+    ? { percent: (swap.used / swap.total) * 100, detail: formatUsage(swap) }
+    : undefined;
+
+export const serverFacts = ({
+  os,
+  cores,
+  memory,
+  agent,
+}: Pick<ServerSystem, 'os' | 'cores' | 'memory' | 'agent'>) =>
+  [
+    os,
+    cores && formatCores(cores),
+    memory && formatBytes(memory.total),
+    agent && `Beszel agent ${agent}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+export const SERVER_STATUS_TEXT: Record<ServerSystem['status'], string> = {
+  up: 'Up',
+  down: 'Down',
+  paused: 'Paused',
+  pending: 'Waiting for its agent',
 };
+
+export const statusText = ({ status, uptime }: Pick<ServerSystem, 'status' | 'uptime'>) =>
+  status === 'up' && uptime !== undefined ? formatUptime(uptime) : SERVER_STATUS_TEXT[status];
 
 const MIB = 1024 ** 2;
 const GIB = 1024 ** 3;

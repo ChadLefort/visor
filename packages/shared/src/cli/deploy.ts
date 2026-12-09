@@ -1,6 +1,12 @@
 import * as z from 'zod/mini';
 
-export const DEPLOY_LIMITS = { groups: 10, apps: 20, envs: 10, tag: 255 } as const;
+export const DEPLOY_LIMITS = {
+  groups: 10,
+  apps: 20,
+  envs: 10,
+  tag: 255,
+  line: 256 * 1024,
+} as const;
 
 // Names as visor spells them; visor itself decides which apps, environments and tags exist.
 const NAME = /^[a-z][a-z0-9-]{0,40}$/;

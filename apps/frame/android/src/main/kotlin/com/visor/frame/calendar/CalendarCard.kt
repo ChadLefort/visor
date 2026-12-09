@@ -50,7 +50,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
   private val content = ui.row(12f, center = false)
   private val mainSlot = ui.layer()
 
-  private val monthView = CalendarMonthView(ui.context, ui) { day, already ->
+  private val monthView = CalendarMonthView(ui.context, ui, deps.formats) { day, already ->
     selectDay(day, already)
   }
   private val weekView = CalendarWeekView(
@@ -73,7 +73,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
     onOpenItem = ::openItem,
     onToggleTodo = ::toggleTodo,
   )
-  private val jumpModal = CalendarJumpModal(ui) { day ->
+  private val jumpModal = CalendarJumpModal(ui, deps.formats) { day ->
     selected = day
     render(System.currentTimeMillis(), allowFetch = true)
   }

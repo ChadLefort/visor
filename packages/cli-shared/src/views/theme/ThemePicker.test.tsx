@@ -53,29 +53,41 @@ const toHex = (color: RGBA) =>
     .join('')}`;
 
 const openPicker = async (appearance: AppearanceClient, shown = definition) => {
+  const asked: Promise<unknown>[] = [];
+
+  const ask = <T,>(answer: Promise<T>) => {
+    asked.push(answer);
+
+    return answer;
+  };
+
+  const tracked: AppearanceClient = {
+    read: () => ask(appearance.read()),
+    choose: (theme) => ask(appearance.choose(theme)),
+  };
+
   let setup!: Awaited<ReturnType<typeof testRender>>;
 
-  // The shell reads the owner's appearance as it mounts; the read lands inside this act.
   await act(async () => {
     setup = await testRender(
       <AppShell
         definition={shown}
         config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS }}
         managed={offline}
-        appearance={appearance}
+        appearance={tracked}
         initialView={{ name: shown === definition ? 'theme' : 'ai-usage' }}
         onExit={async () => {}}
       />,
       { width: 100, height: 30 },
     );
-    await Bun.sleep(0);
   });
 
   cleanups.push(() => setup.renderer.destroy());
 
-  // Visor's answers are mocks that settle at once, so one turn of the event loop lets them land.
   const frame = async () => {
-    await act(() => Bun.sleep(0));
+    await act(async () => {
+      await Promise.allSettled(asked.splice(0));
+    });
     await setup.renderOnce();
 
     return setup.captureCharFrame();

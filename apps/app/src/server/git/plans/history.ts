@@ -2,6 +2,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
+
 import { tag } from '../reflog';
 import { checkedOutElsewhere } from '../refs';
 import type { RefEntry } from '../refs';
@@ -455,7 +457,7 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
             env: {
               ...tagged.env,
               ...NO_EDITOR,
-              GIT_SEQUENCE_EDITOR: `cp '${todo.replaceAll("'", String.raw`'\''`)}'`,
+              GIT_SEQUENCE_EDITOR: `cp ${singleQuote(todo)}`,
             },
           },
         );

@@ -31,8 +31,8 @@ const resultOf = ({ providerId, account, state }: ProviderUsageSnapshot): Provid
           ...(model ? { model } : {}),
           ...(windowMinutes ? { windowMinutes } : {}),
           percentage,
-          resetAt: resetLabel,
-          ...(resetAt ? { resetTime: Date.parse(resetAt) } : {}),
+          resetLabel,
+          resetAt,
           ...(amount ? { amount } : {}),
         }),
       ),
@@ -61,12 +61,11 @@ const snapshotsOf = (stdout: string) => {
 
 export const readVisorUsage = async (
   toggles: AiUsageConfig,
-  read = readDurableCli,
 ): Promise<ProviderResult[] | undefined> => {
   let stdout: string;
 
   try {
-    stdout = await read(['usage']);
+    stdout = await readDurableCli(['usage']);
   } catch {
     // Visor isn't installed or running, or is older than this command.
     return undefined;

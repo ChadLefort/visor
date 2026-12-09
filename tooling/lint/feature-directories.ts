@@ -1,4 +1,4 @@
-import { git, ROOT } from '../repo';
+import { checkoutFiles, ROOT } from '../repo';
 
 const KIND_DIRECTORIES = new Set([
   'utils',
@@ -178,6 +178,7 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'release-secrets.test.ts',
     'release-secrets.ts',
     'release-workflow.test.ts',
+    'repo.test.ts',
     'repo.ts',
     'statement-spacing.test.ts',
     'statement-spacing.ts',
@@ -264,24 +265,6 @@ export const checkFeatureDirectories = (
   return violations;
 };
 
-const listZ = (cwd: string, args: string[]) => {
-  const output = git(cwd, ['ls-files', '-z', ...args]);
-
-  if (output === undefined) {
-    throw new Error(`git ls-files ${args.join(' ')} failed in ${cwd}`);
-  }
-
-  return output.split('\0').filter(Boolean);
-};
-
-export const treeFiles = (cwd: string) => {
-  const deleted = new Set(listZ(cwd, ['--deleted']));
-
-  return [...new Set(listZ(cwd, ['--cached', '--others', '--exclude-standard']))].filter(
-    (file) => !deleted.has(file),
-  );
-};
-
 const ADVICE: Record<DirectoryViolation['kind'], string[]> = {
   'root-file': [
     "Put each file in its feature's directory, or start one.",
@@ -319,7 +302,7 @@ export const formatDirectoryViolations = (violations: readonly DirectoryViolatio
     .join('\n');
 
 export const runFeatureDirectoryLint = (cwd: string = ROOT) => {
-  const violations = checkFeatureDirectories(treeFiles(cwd));
+  const violations = checkFeatureDirectories(checkoutFiles(cwd));
 
   if (violations.length === 0) {
     return 0;

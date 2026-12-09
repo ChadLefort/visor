@@ -23,6 +23,8 @@ const startServers = (found: Site[]): StartServer[] =>
       ...(localIcon ? { icon: localIcon } : {}),
     }));
 
+const PANE_HOST_KEY = ['desktop', 'pane-host'] as const;
+
 const askPaneHost = async () => (await desktopBridge()?.paneHost?.()) ?? null;
 
 export const useDesktopBrowser = () => {
@@ -30,7 +32,7 @@ export const useDesktopBrowser = () => {
 
   const paneHost =
     useQuery({
-      queryKey: ['desktop', 'pane-host'],
+      queryKey: PANE_HOST_KEY,
       queryFn: askPaneHost,
       enabled: elsewhere && desktopBridge()?.paneHost !== undefined,
       staleTime: Infinity,

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import type { Conversation, Tx } from '@earendil-works/pi-durable';
 import { cantCloneWords } from '@visor/shared/link/instance-refusal';
 import { RequestError } from '@visor/shared/responses';
 
@@ -17,7 +18,7 @@ import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
 import { moveLine } from './run-report';
 import type { MoveOutcome, RunLook } from './run-report';
 import { dropMove, findRun, sendToRun, stopHere, stopReplacement } from './runs';
-import { admitHere, modelOf, watchInput } from './split';
+import { admitHere, modelOf, orchestratorOf, watchInput } from './split';
 import type { RunWatchInput, SplitDependencies } from './split';
 
 export type MoveDependencies = SplitDependencies & {
@@ -28,16 +29,8 @@ export type MoveDependencies = SplitDependencies & {
 
 const refuse = (message: string) => new RequestError('invalid-request', message);
 
-const orchestrator = async (dependencies: MoveDependencies, key: string) => {
-  const conversation = await dependencies.engine().conversationFor(key);
-  const harness = dependencies.harness();
-  const item = (await harness.snapshot(ItemDoc, conversation.id, dependencies.context))?.item;
-  const split = await harness.snapshot(SplitDoc, conversation.id, dependencies.context);
-
-  if (!item) throw refuse('That conversation is gone.');
-
-  return { conversation, item, runs: split?.runs ?? [], used: split?.used ?? [] };
-};
+const storedRun = async (tx: Tx, conversation: Conversation, key: string) =>
+  (await tx.doc(SplitDoc, conversation.id)).runs.find((each) => each.key === key);
 
 const targetOf = (dependencies: MoveDependencies, instance: string) => {
   const self = dependencies.self();
@@ -114,8 +107,8 @@ export const moveRun = async (
   instance: string,
   note?: string,
 ) => {
-  const { conversation, item, runs, used } = await orchestrator(dependencies, key);
-  const run = findRun(runs, name);
+  const { conversation, item, split } = await orchestratorOf(dependencies, key);
+  const run = findRun(split?.runs ?? [], name);
 
   if (!run) throw refuse(`This conversation has no run called ${name}.`);
 
@@ -135,7 +128,7 @@ export const moveRun = async (
 
   if (!target.here) await checkTarget(dependencies, target.url, target.name, repository ?? '');
 
-  const [line = `${run.line}-moved`] = lineIds([`${run.line}-moved`], used);
+  const [line = `${run.line}-moved`] = lineIds([`${run.line}-moved`], split?.used ?? []);
   // Names the wrap-up message, so no other message can finish the move or hold it up.
   const token = randomUUID();
 
@@ -179,9 +172,7 @@ const BRIEF_LIMIT = 8000;
 const briefOf = (run: StoredRun, look: RunLook, branch: string | undefined, note?: string) => {
   const tail = [
     `### Where the last run of this part got to\n\n${look.answer ?? 'It said nothing about it.'}`,
-    branch
-      ? `Its work is on the branch \`${branch}\`. Carry on from there: call \`prepare_workspace\` with exactly that branch and build on it, rather than starting over.`
-      : 'It committed nothing, so start the part afresh.',
+    branch ? undefined : 'It committed nothing, so start the part afresh.',
     note,
   ]
     .filter(Boolean)
@@ -217,7 +208,7 @@ const keep = async (
   run: StoredRun,
   reason: string,
 ): Promise<MoveOutcome> => {
-  const { conversation } = await orchestrator(dependencies, key);
+  const { conversation } = await orchestratorOf(dependencies, key);
 
   await dropMove(dependencies, conversation, key, run.key, (stored) => {
     stored.note = reason;
@@ -278,7 +269,7 @@ const completeMove = async (
   run: StoredRun,
   next: StoredRun,
 ): Promise<MoveOutcome> => {
-  const { conversation } = await orchestrator(dependencies, key);
+  const { conversation } = await orchestratorOf(dependencies, key);
   let recorded = false;
 
   await conversation.commit(async (tx) => {
@@ -339,13 +330,11 @@ const noteMove = async (
   run: StoredRun,
   change: { branch?: string; next: StoredRun },
 ) => {
-  const { conversation } = await orchestrator(dependencies, key);
+  const { conversation } = await orchestratorOf(dependencies, key);
   let noted = false;
 
   await conversation.commit(async (tx) => {
-    const stored = (await tx.doc(SplitDoc, conversation.id)).runs.find(
-      (each) => each.key === run.key,
-    );
+    const stored = await storedRun(tx, conversation, run.key);
 
     if (!stored?.move || stored.move.done) return;
 
@@ -368,15 +357,13 @@ const waitForNext = async (
   next: StoredRun & { instance: NonNullable<StoredRun['instance']> },
   silent: boolean,
 ): Promise<MoveOutcome> => {
-  const { conversation } = await orchestrator(dependencies, key);
+  const { conversation } = await orchestratorOf(dependencies, key);
   const now = Date.now();
   const waiting = `Waiting for ${next.instance.name} to take it. Stop the run to call the move off.`;
   let state = 'gone' as 'waiting' | 'gone' | 'silent';
 
   await conversation.commit(async (tx) => {
-    const stored = (await tx.doc(SplitDoc, conversation.id)).runs.find(
-      (each) => each.key === run.key,
-    );
+    const stored = await storedRun(tx, conversation, run.key);
 
     if (!stored?.move || stored.move.done) return;
 
@@ -418,7 +405,7 @@ const startNext = async (
   run: StoredRun & { move: NonNullable<StoredRun['move']> },
   next: StoredRun,
 ): Promise<MoveOutcome> => {
-  const { conversation, item } = await orchestrator(dependencies, key);
+  const { conversation, item } = await orchestratorOf(dependencies, key);
   const { move } = run;
 
   if (!isRemote(next)) {
@@ -476,7 +463,7 @@ const moveOn = async (
 
   if (move.next) return startNext(dependencies, key, { ...run, move }, move.next);
 
-  const { item } = await orchestrator(dependencies, key);
+  const { item } = await orchestratorOf(dependencies, key);
 
   if (await dirty(dependencies, run, look)) {
     return keep(

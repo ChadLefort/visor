@@ -21,7 +21,7 @@ General chats have no repository. To work on code:
 
 1. Open **Projects** (⌘2), click **Add a project** and select a repository directory.
 2. Start a project chat and choose **In the directory** (edits your checkout) or **New worktree** (isolates changes).
-3. Ask for a change. Toggle diffs with ⌘G, the desktop terminal with ⌘T and the code editor from the rail.
+3. Ask for a change. Toggle the Git panel with ⌘G, the desktop terminal with ⌘T and the code editor from the rail.
 
 Type `@` to mention a file, model, subagent or linked instance, or `!` in an empty composer to run a shell command directly ([conversations](/docs/using/conversations/)).
 

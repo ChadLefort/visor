@@ -11,9 +11,8 @@ import { join, resolve } from 'node:path';
 
 import * as z from 'zod/mini';
 
-import { GITHUB } from '../apps/site/src/links';
 import { APP_NAME, BUNDLE_ID, MAC_APP } from '../packages/shared/src/build/desktop-runtime';
-import { SITE_ORIGIN } from '../packages/shared/src/site';
+import { GITHUB, SITE_ORIGIN } from '../packages/shared/src/site';
 import { ROOT } from './repo';
 
 const dmg = (version: string) => `${APP_NAME}-${version}.dmg`;

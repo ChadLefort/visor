@@ -4,13 +4,13 @@ import { resolve, sep } from 'node:path';
 import { assetResponse } from '~/lib/compression.server';
 import { securityHeaders } from '~/lib/http/response.server';
 
-const containedAsset = async (clientRoot: string, target: string) => {
-  if (!target.startsWith(`${clientRoot}${sep}`)) return undefined;
+export const containedFile = async (root: string, target: string) => {
+  if (!target.startsWith(`${resolve(root)}${sep}`)) return undefined;
 
   try {
-    const [root, real] = await Promise.all([realpath(clientRoot), realpath(target)]);
+    const [base, real] = await Promise.all([realpath(root), realpath(target)]);
 
-    return real.startsWith(`${root}${sep}`) ? real : undefined;
+    return real.startsWith(`${base}${sep}`) ? real : undefined;
   } catch {
     return undefined;
   }
@@ -31,7 +31,7 @@ export const clientAssetResponse = async (request: Request, clientRoot: string) 
     return new Response('Bad asset path.', { status: 400, headers: securityHeaders() });
   }
 
-  const target = await containedAsset(clientRoot, resolve(clientRoot, `.${decoded}`));
+  const target = await containedFile(clientRoot, resolve(clientRoot, `.${decoded}`));
 
   if (target) {
     const file = Bun.file(target);

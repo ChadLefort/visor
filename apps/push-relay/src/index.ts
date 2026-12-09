@@ -22,7 +22,6 @@ import {
   createChallenge,
   credentialFor,
   credentialIsValid,
-  fromBase64,
   mac,
   sha256,
   toBase64Url,
@@ -82,7 +81,7 @@ const encoder = new TextEncoder();
 const encodeJson = (value: unknown) => toBase64Url(encoder.encode(JSON.stringify(value)));
 
 const pemToDer = (pem: string) =>
-  fromBase64(
+  Uint8Array.fromBase64(
     pem
       .replaceAll(/-----BEGIN [^-]+-----/g, '')
       .replaceAll(/-----END [^-]+-----/g, '')
@@ -115,11 +114,8 @@ const relayConfig = (env: RelayEnv): RelayConfig | undefined => {
     : undefined;
 };
 
-const hex = (bytes: Uint8Array) =>
-  [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-
 const collapseHeader = async (secret: string, token: string, id: string) =>
-  hex(await mac(secret, encoder.encode(`collapse ${token} ${id}`)));
+  (await mac(secret, encoder.encode(`collapse ${token} ${id}`))).toHex();
 
 const ReasonSchema = z.object({ reason: z.string() });
 
@@ -269,8 +265,8 @@ const registerRoute =
     }
 
     const attested = await verifyAttestation({
-      attestation: fromBase64(attestation),
-      keyId: fromBase64(keyId),
+      attestation: Uint8Array.fromBase64(attestation),
+      keyId: Uint8Array.fromBase64(keyId),
       clientDataHash: await sha256(encoder.encode(`${challenge}${token}${environment}`)),
       appId: config.appId,
       root,

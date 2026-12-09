@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { skippedLine } from '@visor/shared/build/skipped';
+
 const ANDROID = join(import.meta.dir, '../android');
 
 // The JDK Gradle would run on: JAVA_HOME's, else the one on PATH. macOS has a `java` stub that
@@ -25,9 +27,7 @@ const sdkDir = () => {
 const missing = !hasJdk() ? 'JDK' : !existsSync(sdkDir() ?? '') ? 'Android SDK' : undefined;
 
 if (missing) {
-  // oxlint-disable-next-line visor/comments -- apps can't import tooling, so this repeats its SKIPPED
-  // `skipped:` is the marker the test lanes report as a lane that didn't run.
-  console.log(`Kotlin tests skipped: no ${missing} here.`);
+  console.log(skippedLine('Kotlin tests', `no ${missing} here.`));
   process.exit(0);
 }
 

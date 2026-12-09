@@ -19,7 +19,7 @@ const note = (name: string, value: number, unit: string) => {
 
 const instrument = (page: Page) =>
   page.addInitScript(() => {
-    const counts = { intervals: 0, frames: 0, timeouts: [] as { delay: number; ends: number }[] };
+    const counts = { intervals: 0, frames: 0, timeouts: [] as { delay: number }[] };
     const record = Object.assign(window, { __frame: { counts } });
     const realInterval = window.setInterval.bind(window);
     const realFrame = window.requestAnimationFrame.bind(window);
@@ -31,7 +31,7 @@ const instrument = (page: Page) =>
       return realInterval(...args);
     }) as typeof setInterval;
     record.setTimeout = ((handler: TimerHandler, delay?: number, ...rest: unknown[]) => {
-      counts.timeouts.push({ delay: delay ?? 0, ends: Date.now() + (delay ?? 0) });
+      counts.timeouts.push({ delay: delay ?? 0 });
 
       return realTimeout(handler, delay, ...rest);
     }) as typeof setTimeout;
@@ -43,11 +43,8 @@ const instrument = (page: Page) =>
   });
 
 type Recorded = {
-  counts: { intervals: number; frames: number; timeouts: { delay: number; ends: number }[] };
+  counts: { intervals: number; frames: number; timeouts: { delay: number }[] };
 };
-
-// The clock ticks 50 ms past each minute (time/clock.ts), however soon that is.
-const nextMinute = ({ ends }: { ends: number }) => Math.abs((ends % 60_000) - 50) <= 25;
 
 const recorded = (page: Page) =>
   page.evaluate(() => (window as unknown as { __frame: Recorded }).__frame);
@@ -62,8 +59,11 @@ test('runs nothing while idle but the photo timer and the clock', async ({
   frame,
   openFrame,
 }) => {
-  // An hour a photo, so no swap's fade lands in the window watched below.
+  // oxlint-disable-next-line visor/comments -- photo fades and clock ticks would skew the measurement
+  // An hour a photo, so no swap's fade lands in the window watched below, and the start of a
+  // minute, so no clock tick does either.
   frame.push('photos', fixturePhotos(3600));
+  await page.clock.install({ time: new Date('2026-11-11T12:00:01Z') });
   await instrument(page);
   await openFrame();
   await photoShown(page);
@@ -74,10 +74,10 @@ test('runs nothing while idle but the photo timer and the clock', async ({
 
   const before = (await recorded(page)).counts;
 
-  await page.waitForTimeout(3000);
+  await page.clock.runFor(3000);
 
   const after = (await recorded(page)).counts;
-  const timeouts = after.timeouts.slice(before.timeouts.length).filter((t) => !nextMinute(t));
+  const timeouts = after.timeouts.slice(before.timeouts.length);
 
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   expect(after.intervals).toBe(0);

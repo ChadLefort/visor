@@ -1,3 +1,4 @@
+import { FRAME_GATES } from '@visor/shared/frame/frame';
 import { useEffect, useState } from 'react';
 
 import { openCamera } from './connect';
@@ -14,8 +15,6 @@ type Held = {
   close: () => void;
   linger?: ReturnType<typeof setTimeout>;
 };
-
-const LINGER_MS = 10_000;
 
 export const createFeeds = (open = openCamera) => {
   const held = new Map<string, Held>();
@@ -56,7 +55,7 @@ export const createFeeds = (open = openCamera) => {
         own.linger = setTimeout(() => {
           held.delete(entity);
           own.close();
-        }, LINGER_MS);
+        }, FRAME_GATES.cameraLingerMs);
       };
     },
     retry: (entity: string) => {

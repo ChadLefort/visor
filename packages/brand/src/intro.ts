@@ -1,22 +1,6 @@
-import { mascotGrid } from './mascot';
-
 // The mascot's launch intro, which the installed app, the desktop window and the CLI all play: the
 // mark shows whole, its eye flickers on, then looks left and right once and comes back to centre.
 // The app's loader and the CLI's scan the same look around.
-
-const sphere = () => {
-  const drawn = mascotGrid().flatMap((row, y) =>
-    row.flatMap((tone, x) => (tone ? [[x, y] as const] : [])),
-  );
-
-  const xs = drawn.map(([x]) => x);
-  const ys = drawn.map(([, y]) => y);
-  const [left, top] = [Math.min(...xs), Math.min(...ys)];
-
-  return { left, top, size: Math.max(Math.max(...xs) - left, Math.max(...ys) - top) + 1 };
-};
-
-export const SPHERE = sphere();
 
 export const MASCOT_REACH = 3;
 

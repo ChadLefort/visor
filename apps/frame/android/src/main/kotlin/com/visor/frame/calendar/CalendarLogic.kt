@@ -1,9 +1,14 @@
 package com.visor.frame.calendar
 
+import com.visor.frame.data.Instants
 import com.visor.frame.generated.CalendarKind
 import com.visor.frame.generated.CalendarViewMode
 import com.visor.frame.logic.Formats
+import java.util.Calendar
+import java.util.Date
+import java.util.GregorianCalendar
 import java.util.Locale
+import java.util.TimeZone
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -18,26 +23,20 @@ data class DayKey(val year: Int, val month: Int, val day: Int) : Comparable<DayK
   override fun toString(): String =
     String.format(Locale.ROOT, "%04d-%02d-%02d", year, month, day)
 
-  fun epochDay(): Long {
-    val y = (if (month <= 2) year - 1 else year).toLong()
-    val era = floorDiv(y, 400L)
-    val yoe = y - era * 400L
-    val mp = (month + 9) % 12
-    val doy = (153L * mp + 2L) / 5L + day - 1L
-    val doe = yoe * 365L + yoe / 4L - yoe / 100L + doy
-    return era * 146097L + doe - 719468L
-  }
+  fun epochDay(): Long = Instants.days(year, month, day)
+
+  fun at(formats: Formats): Long = formats.dayAt(year, month, day)
 
   fun plusDays(delta: Int): DayKey = fromEpochDay(epochDay() + delta.toLong())
 
   fun plusMonths(delta: Int): DayKey {
     val total = year * 12 + (month - 1) + delta
-    val nextYear = floorDiv(total.toLong(), 12L).toInt()
-    val nextMonth = floorMod(total.toLong(), 12L).toInt() + 1
+    val nextYear = total.floorDiv(12)
+    val nextMonth = total.mod(12) + 1
     return DayKey(nextYear, nextMonth, day.coerceAtMost(daysInMonth(nextYear, nextMonth)))
   }
 
-  fun weekdayIndex(): Int = floorMod(epochDay() + 3L, 7L).toInt()
+  fun weekdayIndex(): Int = (epochDay() + 3L).mod(7L).toInt()
 
   fun startOfWeek(): DayKey = plusDays(-weekdayIndex())
 
@@ -48,14 +47,18 @@ data class DayKey(val year: Int, val month: Int, val day: Int) : Comparable<DayK
   companion object {
     private val PATTERN = Regex("""^(\d{4})-(\d{2})-(\d{2})$""")
 
-    fun isLeapYear(year: Int): Boolean =
-      (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+    // oxlint-disable-next-line visor/comments -- GregorianCalendar's default switch from the Julian calendar
+    // Proleptic like `Instants.days`, rather than Julian before 1582 as GregorianCalendar is by default.
+    private fun utc(ms: Long = 0L): Calendar =
+      GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.ROOT).apply {
+        gregorianChange = Date(Long.MIN_VALUE)
+        timeInMillis = ms
+      }
 
-    fun daysInMonth(year: Int, month: Int): Int = when (month) {
-      1, 3, 5, 7, 8, 10, 12 -> 31
-      4, 6, 9, 11 -> 30
-      2 -> if (isLeapYear(year)) 29 else 28
-      else -> 0
+    fun daysInMonth(year: Int, month: Int): Int = utc().run {
+      clear()
+      set(year, month - 1, 1)
+      getActualMaximum(Calendar.DAY_OF_MONTH)
     }
 
     fun parse(text: String?): DayKey? {
@@ -67,32 +70,14 @@ data class DayKey(val year: Int, val month: Int, val day: Int) : Comparable<DayK
       return DayKey(year, month, day)
     }
 
-    fun fromEpochDay(epochDay: Long): DayKey {
-      val z = epochDay + 719468L
-      val era = floorDiv(z, 146097L)
-      val doe = z - era * 146097L
-      val yoe = (doe - doe / 1460L + doe / 36524L - doe / 146096L) / 365L
-      val y = yoe + era * 400L
-      val doy = doe - (365L * yoe + yoe / 4L - yoe / 100L)
-      val mp = (5L * doy + 2L) / 153L
-      val d = doy - (153L * mp + 2L) / 5L + 1L
-      val m = mp + if (mp < 10L) 3L else -9L
-      val year = y + if (m <= 2L) 1L else 0L
-      return DayKey(year.toInt(), m.toInt(), d.toInt())
+    fun fromEpochDay(epochDay: Long): DayKey = utc(epochDay * Instants.DAY).run {
+      DayKey(get(Calendar.YEAR), get(Calendar.MONTH) + 1, get(Calendar.DAY_OF_MONTH))
     }
 
     fun of(ms: Long, formats: Formats): DayKey {
       val (y, m, d) = formats.ymd(ms)
       return DayKey(y, m, d)
     }
-
-    private fun floorDiv(a: Long, b: Long): Long {
-      var q = a / b
-      if ((a xor b) < 0L && q * b != a) q -= 1L
-      return q
-    }
-
-    private fun floorMod(a: Long, b: Long): Long = a - floorDiv(a, b) * b
   }
 }
 
@@ -187,22 +172,21 @@ data class CalendarFilter(
 }
 
 object CalendarLogic {
-  val WEEKDAYS_SHORT = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
-  private val WEEKDAYS_LONG = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-  private val MONTHS_LONG = listOf(
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  )
-
   fun step(date: DayKey, mode: CalendarViewMode, direction: Int): DayKey = when (mode) {
     CalendarViewMode.MONTH -> date.plusMonths(direction)
     CalendarViewMode.WEEK, CalendarViewMode.AGENDA -> date.plusDays(7 * direction)
   }
 
-  fun monthYearLabel(date: DayKey): String = "${MONTHS_LONG[date.month - 1]} ${date.year}"
+  fun monthYearLabel(date: DayKey, formats: Formats): String = formats.monthYear(date.at(formats))
 
-  fun longDayLabel(day: DayKey): String =
-    "${WEEKDAYS_LONG[day.weekdayIndex()]}, ${MONTHS_LONG[day.month - 1]} ${day.day}"
+  fun longDayLabel(day: DayKey, formats: Formats): String = formats.date(day.at(formats))
+
+  fun weekdayHead(day: DayKey, formats: Formats): String = formats.shortWeekday(day.at(formats)).uppercase()
+
+  fun weekdayHeads(formats: Formats): List<String> {
+    val monday = DayKey(2024, 1, 1).startOfWeek()
+    return List(7) { weekdayHead(monday.plusDays(it), formats) }
+  }
 
   fun itemTime(item: CalendarItem, formats: Formats): String {
     val start = item.start ?: return "All day"

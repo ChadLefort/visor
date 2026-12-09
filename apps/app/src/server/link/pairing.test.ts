@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 
 import { LINK_VERSION } from '@visor/shared/link/link';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { certificateFingerprint, createAuthority } from '~/server/sharing/authority';
 
@@ -113,11 +114,7 @@ const pair = () => {
   return { lab, studio, toStudio, toLab };
 };
 
-const settled = async (done: () => boolean) => {
-  for (let turn = 0; turn < 100 && !done(); turn += 1) await Bun.sleep(1);
-
-  expect(done()).toBe(true);
-};
+const settled = (done: () => boolean) => eventually(done, { interval: 1 });
 
 const shown = (pairing: ReturnType<typeof createPairing>, code: string | undefined) =>
   pairing.view().incoming.find((item) => item.code === code)?.id ?? '';
@@ -267,9 +264,13 @@ test("Lab Mac takes only Studio's own word that it was approved, asked pinned to
   const started = await lab.pairing.start(ROW);
   const id = started.outgoing?.id ?? '';
 
-  expect((await lab.pairing.receive({ step: 'answered', id }, 'mallory')).status).toBe(200);
+  const answered = async () =>
+    (await lab.pairing.receive({ step: 'answered', id }, 'mallory')).status;
+
+  expect(await answered()).toBe(200);
   await settled(() => toStudio.sent?.at(-1)?.step === 'check');
-  await Bun.sleep(5);
+  expect(await answered()).toBe(200);
+  await settled(() => toStudio.sent?.filter(({ step }) => step === 'check').length === 2);
   expect(lab.pairing.view().outgoing?.state).toBe('confirm');
   expect(studio.calls.joined).toHaveLength(0);
   expect(

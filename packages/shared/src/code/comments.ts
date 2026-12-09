@@ -17,6 +17,8 @@ export const CodeCommentSchema = z.object({
 
 export type CodeComment = z.infer<typeof CodeCommentSchema>;
 
+export const MAX_REVIEW_TEXT = 4000;
+
 export const commentLine = ({ first, whole }: { first: number; whole?: true | undefined }) =>
   whole ? 0 : first;
 

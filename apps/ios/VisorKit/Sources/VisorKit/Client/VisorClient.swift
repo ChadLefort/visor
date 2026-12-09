@@ -538,8 +538,8 @@ public enum CertificateFingerprint {
   public static func shown(_ certificate: Data) -> String { shown(SHA256.hash(data: certificate).hex) }
 }
 
-extension SHA256.Digest {
-  var hex: String { map { String(format: "%02x", $0) }.joined() }
+extension Sequence where Element == UInt8 {
+  public var hex: String { map { String(format: "%02x", $0) }.joined() }
 }
 
 extension VisorClient {
@@ -551,6 +551,10 @@ extension VisorClient {
   }
 
   public static func path(_ base: String, _ query: KeyValuePairs<String, String>) -> String {
+    path(base, Array(query))
+  }
+
+  public static func path(_ base: String, _ query: [(key: String, value: String)]) -> String {
     base + "?" + query.map { "\(escape($0.key))=\(escape($0.value))" }.joined(separator: "&")
   }
 }

@@ -173,17 +173,13 @@ export const removeInstalledSkills = (
 ): Promise<SkillChecks> =>
   mutateBundledSkills(directory, bundled, names, force, removeSkills, assertRemoveReport);
 
-export type CliSkillCapture = (
-  command: string[],
-) => Promise<{ ok: boolean; stdout: string; stderr: string }>;
-
 export type SkillManager = {
   check: (directory: string) => Promise<SkillChecks>;
   install: (directory: string, names: string[], force?: boolean) => Promise<SkillChecks>;
   remove: (directory: string, names: string[], force?: boolean) => Promise<SkillChecks>;
 };
 
-const defaultCapture: CliSkillCapture = (command) =>
+const run = (command: string[]) =>
   capture(command, {
     timeout: CLI_SKILL_TIMEOUT_MS,
     maxBuffer: CLI_SKILL_MAX_BUFFER,
@@ -191,13 +187,11 @@ const defaultCapture: CliSkillCapture = (command) =>
 
 export const createCliSkills = (
   cliCapabilities: CliCapabilitiesReader,
-  find: () => string = () => cliExecutable(),
-  run: CliSkillCapture = defaultCapture,
 ): SkillManager & { available: () => Promise<boolean> } => {
   const available = async () => offers(await cliCapabilities(), 'skills');
 
   const execStatus = async (directory: string) => {
-    const result = await run([find(), 'skill', 'status', '--dir', directory, '--json']);
+    const result = await run([cliExecutable(), 'skill', 'status', '--dir', directory, '--json']);
     const parsed = SkillStatusReportSchema.safeParse(parseJsonLine(result.stdout));
 
     if (!result.ok || !parsed.success) {
@@ -216,7 +210,7 @@ export const createCliSkills = (
     if (names.length === 0) return execStatus(directory);
 
     const args = [
-      find(),
+      cliExecutable(),
       'skill',
       verb,
       '--dir',

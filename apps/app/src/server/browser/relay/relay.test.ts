@@ -176,10 +176,7 @@ const openInstance = async (
       link: LINKS.row(self),
     }),
     jiraReader: async () => [],
-    desktopBrowsers: createDesktopBrowsers(
-      desktop(config.origin),
-      paneWaitMs ? { paneWaitMs } : {},
-    ),
+    desktopBrowsers: createDesktopBrowsers(desktop(config.origin), { paneWaitMs }),
   });
 
   cleanups.push(() => app.close());

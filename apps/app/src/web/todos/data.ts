@@ -1,20 +1,20 @@
-import { infiniteQueryOptions, useQueries, useQueryClient } from '@tanstack/react-query';
+import { infiniteQueryOptions, useQueries } from '@tanstack/react-query';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { recentTodo, TODO_LOOKUP_MAX } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoPage } from '@visor/shared/todos/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
-import { useEffect, useRef } from 'react';
 
 import type { TodosApp } from '~/server/todos/route';
+import { chunkIds } from '~/web/data/lookups';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';
 
 const todos = hc<TodosApp>('/api').todos;
 
 /** Every todo read beside the dashboard, its completed pages and look-ups, sits under this. */
-const TODOS_KEY = ['todos'] as const;
+export const TODOS_KEY = ['todos'] as const;
 
 const TODOS_DONE_KEY = ['todos', 'done'] as const;
 
@@ -38,12 +38,13 @@ export const useTodoLookup = (
   ids: readonly string[],
 ) => {
   const listed = new Set((carried ?? []).map((todo) => todo.id));
-  const missing = carried ? [...new Set(ids)].filter((id) => !listed.has(id)).sort() : [];
-  const chunks: string[][] = [];
 
-  for (let start = 0; start < missing.length; start += TODO_LOOKUP_MAX) {
-    chunks.push(missing.slice(start, start + TODO_LOOKUP_MAX));
-  }
+  const chunks = carried
+    ? chunkIds(
+        ids.filter((id) => !listed.has(id)),
+        TODO_LOOKUP_MAX,
+      )
+    : [];
 
   return useQueries({
     queries: chunks.map((chunk) => ({
@@ -62,18 +63,6 @@ export const useTodosWith = <T extends Pick<Todo, 'id'>>(
   carried: readonly T[] | undefined,
   ids: readonly string[],
 ) => [...(carried ?? []), ...useTodoLookup(carried, ids).items];
-
-export const useTodosRefresh = (doneTodos: number | undefined) => {
-  const client = useQueryClient();
-  const seen = useRef(doneTodos);
-
-  useEffect(() => {
-    if (doneTodos === undefined || seen.current === doneTodos) return;
-
-    seen.current = doneTodos;
-    void client.invalidateQueries({ queryKey: TODOS_KEY });
-  }, [client, doneTodos]);
-};
 
 export const cachedTodo = (client: QueryClient, dashboard: Dashboard | undefined, id: string) =>
   dashboard?.todos?.find((todo) => todo.id === id) ??

@@ -68,15 +68,21 @@ public struct TodoFilter: Sendable, Hashable {
     todo.project ?? todo.ticket.flatMap { jiraProjects[String($0.prefix { $0 != "-" })]?.first }
   }
 
+  // oxlint-disable-next-line visor/comments -- matches the web's ordering
+  /// Sorted by the name each shows, like the web's `projectOptions`.
   public static func projects(
-    _ todos: [OwnerTodo], jiraProjects: [String: [String]]
-  ) -> [(path: String, count: Int)] {
+    _ todos: [OwnerTodo], jiraProjects: [String: [String]], name: (String) -> String
+  ) -> [(path: String, name: String, count: Int)] {
     let counts = todos.reduce(into: [String: Int]()) { counts, todo in
       if let project = project(of: todo, jiraProjects: jiraProjects) { counts[project, default: 0] += 1 }
     }
 
-    return counts.map { (path: $0.key, count: $0.value) }.sorted {
-      (ProjectGroups.repositoryName($0.path), $0.path) < (ProjectGroups.repositoryName($1.path), $1.path)
+    return counts.map { (path: $0.key, name: name($0.key), count: $0.value) }.sorted {
+      switch $0.name.localizedCompare($1.name) {
+      case .orderedAscending: true
+      case .orderedDescending: false
+      case .orderedSame: $0.path < $1.path
+      }
     }
   }
 

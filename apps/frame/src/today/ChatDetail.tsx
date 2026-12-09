@@ -1,3 +1,4 @@
+import { FRAME_CHAT } from '@visor/shared/frame/frame';
 import type { FrameChat } from '@visor/shared/frame/frame';
 import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import { useEffect, useRef, useState } from 'react';
@@ -14,10 +15,6 @@ import { qrFor } from './qr';
 import type { QrCode } from './qr';
 import { Reply } from './Reply';
 import type { OpenLink, TappedLink } from './Reply';
-
-const POLL_MS = 5000;
-
-const LISTEN_MS = 60_000;
 
 type Loaded = { chat?: FrameChat; gone?: boolean; failed?: boolean };
 
@@ -53,7 +50,7 @@ const useChat = (key: string) => {
         });
     };
 
-    const timer = setInterval(load, POLL_MS);
+    const timer = setInterval(load, FRAME_CHAT.pollMs);
 
     load();
 
@@ -80,7 +77,7 @@ const useListen = (key: string) => {
   useEffect(() => {
     if (!listening) return undefined;
 
-    const timer = setTimeout(() => setListening(undefined), LISTEN_MS);
+    const timer = setTimeout(() => setListening(undefined), FRAME_CHAT.listenMs);
 
     return () => clearTimeout(timer);
   }, [listening]);

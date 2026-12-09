@@ -4,7 +4,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
 
 import { demoWrite, expect, readDashboard, test as demoTest } from '../demo.fixture';
-import { fontsLoaded } from './capture.fixture';
+import { fontsLoaded, THEMES } from './capture.fixture';
 
 /**
  * The demo's test, whose pages leave the demo as they found it. Opening a finished conversation
@@ -96,6 +96,9 @@ export const chatPath = async (request: APIRequestContext, summary: string) => {
   return `/chat/${chat.key}`;
 };
 
+// When a cron runs next is on the server's real clock.
+export const nextRun = (page: Page) => page.getByText(/^Next [A-Z][a-z]{2} \d/);
+
 export const LOGIN_CHAT =
   'People land back on /login after signing in. Can you fix it? It is TEST-428.';
 
@@ -108,8 +111,6 @@ export const openLinkPicker = async (page: Page) => {
   await page.getByRole('button', { name: LINK }).click();
   await expect(linkPicker(page).getByRole('group', { name: 'Pull requests' })).toBeVisible();
 };
-
-const THEMES = ['one-dark', 'github-light'] as const;
 
 const savedAppearance = async (request: APIRequestContext) => {
   const appearance = parseAppearance((await readDashboard(request)).appearance);

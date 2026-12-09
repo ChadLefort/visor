@@ -4,7 +4,7 @@ import { isRedirect } from '@tanstack/react-router';
 import { param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 
-import { rememberSearch, restoredSearch } from './remembered-search';
+import { rememberSearch } from './remembered-search';
 
 const caught = (run: () => void) => {
   try {
@@ -58,15 +58,17 @@ test('clearing filters on the page sticks, and arriving with filters keeps them'
 });
 
 test('a page with params keeps one choice for all of them under its pattern', () => {
-  const schema = searchSchema({ range: param(z.string()) });
+  const server = rememberSearch('/servers/$id', searchSchema({ range: param(z.string()) }));
 
-  expect(restoredSearch('/servers/$id', schema, { search: { range: '24h' }, cause: 'stay' })).toBe(
-    undefined,
-  );
-  expect(restoredSearch('/servers/$id', schema, { search: {}, cause: 'enter' })).toEqual({
-    range: '24h',
-  });
+  server({ search: { range: '24h' }, cause: 'stay' }, { id: 'tower' });
+
+  const back = caught(() => server({ search: {}, cause: 'enter' }, { id: 'cake' }));
+
+  expect(back).toMatchObject({ options: { to: '/servers/$id', params: { id: 'cake' } } });
   expect(
-    restoredSearch('/servers/$id', schema, { search: { range: '1w' }, cause: 'enter' }),
+    (back as { options: { search: (previous: object) => object } }).options.search({}),
+  ).toEqual({ range: '24h' });
+  expect(
+    caught(() => server({ search: { range: '1w' }, cause: 'enter' }, { id: 'cake' })),
   ).toBeUndefined();
 });

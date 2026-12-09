@@ -9,7 +9,6 @@ import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
 import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import {
   APNS_ALERT_LIFETIME_S,
-  PUSH_RELAY_PATH,
   PushClearedSchema,
   RelayedNoticeSchema,
   ShownNoticeSchema,
@@ -29,6 +28,7 @@ import type {
   PushNotice,
   PushPresence,
   PushSettingsView,
+  RelayedNotice,
   ShownNotice,
 } from '@visor/shared/notifications/push';
 import { parseRequest, RequestError } from '@visor/shared/responses';
@@ -36,9 +36,8 @@ import { isRexNoticePath } from '@visor/shared/rex/rex';
 import { maskSecrets } from '@visor/shared/secret-text';
 
 import type { SecretRow } from '~/server/database/secret-rows';
-import { PEER_CALL_MS } from '~/server/link/peer-call';
-import { certificateError } from '~/server/link/tls-errors';
 import { createRateLimit } from '~/server/runtime/rate-limit';
+import { createSerial } from '~/server/runtime/serialize';
 
 import { createActivitySync, linkedActivity } from './activities';
 import type { ActivitySend } from './activities';
@@ -74,13 +73,8 @@ type PushOptions = {
   externalCalendars: () => Promise<boolean>;
   instances: () => Promise<Instance[]>;
   link: {
-    forward: () =>
-      | {
-          url: string;
-          headers: (path: string, body: string) => Record<string, string>;
-          tls?: { ca: string[] };
-        }
-      | undefined;
+    forward: () => string | undefined;
+    forwardNotice: (notice: RelayedNotice) => Promise<void>;
     held: () => HeldReminders;
     now: () => Promise<LinkedNow>;
     desks: () => Promise<{ instance: string; active: boolean; visor: boolean }[]>;
@@ -110,7 +104,7 @@ type PushState = {
   listeners: Set<NoticeListener>;
   startError?: string;
   badge?: number;
-  quietTurn: Promise<void>;
+  quietTurn: ReturnType<typeof createSerial>;
 };
 
 export type NoticeListener = {
@@ -220,7 +214,7 @@ const listed = ({ devices, apnsDevices }: PushConfig): PushDeviceView[] => [
 ];
 
 const view = ({ config, options, relayUrl, startError }: PushState): PushSettingsView => {
-  const forward = options.link.forward()?.url;
+  const forward = options.link.forward();
 
   return {
     publicKey: config.vapid?.publicKey ?? '',
@@ -331,38 +325,8 @@ const askToRenew = async (state: PushState, now: number) => {
   );
 };
 
-const forward = async ({ options }: PushState, notice: PushNotice, told: boolean) => {
-  const target = options.link.forward();
-
-  if (!target) return;
-
-  const send = options.fetch ?? fetch;
-  const body = JSON.stringify({ ...notice, ...(told ? { told } : {}) });
-
-  const failed = await send(`${target.url}${PUSH_RELAY_PATH}`, {
-    ...(target.tls ? { tls: target.tls } : {}),
-    method: 'POST',
-    headers: { ...target.headers(PUSH_RELAY_PATH, body), 'Content-Type': 'application/json' },
-    body,
-    // Signed for the leader's address alone, so it goes only where it was meant to.
-    redirect: 'error',
-    signal: AbortSignal.timeout(PEER_CALL_MS),
-  })
-    .then(async (response) => {
-      await response.body?.cancel().catch(() => {
-        // The status says whether it arrived; its unused body may already be closed.
-      });
-
-      return response.ok ? undefined : `status ${response.status}`;
-    })
-    .catch((error: unknown) => certificateError(error) ?? 'no answer');
-
-  if (failed) {
-    logger.warning('A notification could not be forwarded to the leading instance: {reason}', {
-      reason: failed,
-    });
-  }
-};
+const forward = ({ options }: PushState, notice: PushNotice, told: boolean) =>
+  options.link.forwardNotice({ ...notice, ...(told ? { told } : {}) });
 
 // Every notice leaves Visor for a push service, the relay, Apple or another instance, so what
 // looks like a secret in its words is masked on the way out.
@@ -522,19 +486,11 @@ const quietPhones = async (
   await settlePhones(state, phones, results);
 };
 
-const inTurn = (state: PushState, work: () => Promise<void>) => {
-  const next = state.quietTurn.then(work);
-
-  state.quietTurn = next.catch(() => undefined);
-
-  return next;
-};
-
 const hasPhones = (state: PushState) =>
   Boolean(apnsRelayOf(state)) && state.config.apnsDevices.length > 0;
 
 const clearPhones = (state: PushState, ids: string[], except?: string) =>
-  inTurn(state, async () => {
+  state.quietTurn(async () => {
     if (!hasPhones(state)) return;
 
     const badge = await badgeNow(state);
@@ -559,7 +515,7 @@ const clearPhones = (state: PushState, ids: string[], except?: string) =>
 
 // iOS keeps the count the last push carried, so a change nothing else brings goes as a silent push.
 const syncBadge = (state: PushState) =>
-  inTurn(state, async () => {
+  state.quietTurn(async () => {
     if (!hasPhones(state)) return;
 
     const badge = await badgeNow(state);
@@ -1109,7 +1065,7 @@ const initialState = (options: PushOptions): PushState => {
       noticesCleared: [],
     },
     relayLimits: new Map(),
-    quietTurn: Promise.resolve(),
+    quietTurn: createSerial(),
     heard: new Map(),
     listeners: new Set(),
     polling: false,

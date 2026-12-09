@@ -2,10 +2,10 @@ import * as z from 'zod';
 
 import { hashKey } from '~/server/auth/key-hash';
 import type { SecretRow } from '~/server/database/secret-rows';
+import { createKeyedRateLimit } from '~/server/runtime/rate-limit';
 
 export const MAX_PAIRING_CODES = 4;
 
-const ATTEMPT_WINDOW = 60_000;
 const MAX_INVALID_ATTEMPTS = 30;
 
 export const PairingDigestSchema = z.string().regex(/^[a-f0-9]{64}$/);
@@ -30,6 +30,8 @@ export const spendCode = (codes: PairingCodes, secret: string, time: number) => 
   return liveCodes(codes, time).filter((entry) => entry.hash !== hash);
 };
 
+const REDEEM = 'redeem';
+
 export const createPairingAttempts = ({
   now,
   invalid,
@@ -39,20 +41,14 @@ export const createPairingAttempts = ({
   invalid: () => Error;
   limited: () => Error;
 }) => {
-  let windowStartedAt = now();
-  let refused = 0;
+  const refusals = createKeyedRateLimit({ limit: MAX_INVALID_ATTEMPTS, now });
 
   return {
-    check: (time: number) => {
-      if (time >= windowStartedAt + ATTEMPT_WINDOW) {
-        windowStartedAt = time;
-        refused = 0;
-      }
-
-      if (refused >= MAX_INVALID_ATTEMPTS) throw limited();
+    check: () => {
+      if (refusals.full(REDEEM)) throw limited();
     },
     refuse: (): never => {
-      refused++;
+      refusals.take(REDEEM);
       throw invalid();
     },
   };

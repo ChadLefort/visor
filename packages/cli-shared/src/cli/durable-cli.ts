@@ -7,17 +7,17 @@ import {
   bundleLayout,
   DEFAULT_APPLICATIONS,
   DESKTOP_RUNTIME,
+  LINUX_APP_DIRECTORY,
+  LINUX_PACKAGE,
   MAC_APP,
 } from '@visor/shared/build/desktop-runtime';
 import { execa } from 'execa';
 
-const LINUX_APP_DIRECTORY = '/opt/visor-desktop';
+const bundledBackend = async (applications: string | undefined) => {
+  const linux = process.platform === 'linux' && applications === undefined;
+  const layout = bundleLayout(linux ? 'linux-x64' : 'macos-arm64');
 
-const bundledBackend = async (applications: string | undefined, platform = process.platform) => {
-  const linuxDefault = platform === 'linux' && applications === undefined;
-  const layout = bundleLayout(linuxDefault ? 'linux-x64' : 'macos-arm64');
-
-  const app = linuxDefault
+  const app = linux
     ? LINUX_APP_DIRECTORY
     : join(applications ?? DEFAULT_APPLICATIONS, layout.bundle);
 
@@ -28,7 +28,11 @@ const bundledBackend = async (applications: string | undefined, platform = proce
     await access(executable, fsConstants.X_OK);
     await access(backend, fsConstants.R_OK);
   } catch {
-    return undefined;
+    return {
+      missing: linux
+        ? `Visor is unavailable. Install ${LINUX_PACKAGE} in ${LINUX_APP_DIRECTORY}, or run bun run profile from a checkout.`
+        : `Visor is unavailable. Install ${MAC_APP} in ${applications ?? DEFAULT_APPLICATIONS} (macOS) with its bundled backend CLI.`,
+    };
   }
 
   return { executable, args: ['--no-env-file', backend] };
@@ -62,14 +66,8 @@ const backendEnvironment = () => ({
 export const runDurableCli = async (args: string[], applications?: string) => {
   const bundled = await bundledBackend(applications);
 
-  if (!bundled) {
-    const linuxDefault = process.platform === 'linux' && applications === undefined;
-
-    process.stderr.write(
-      linuxDefault
-        ? `Visor is unavailable. Install visor-desktop in ${LINUX_APP_DIRECTORY}, or run bun run profile from a checkout.\n`
-        : `Visor is unavailable. Install ${MAC_APP} in ${applications ?? DEFAULT_APPLICATIONS} (macOS) with its bundled backend CLI.\n`,
-    );
+  if ('missing' in bundled) {
+    process.stderr.write(`${bundled.missing}\n`);
 
     return 1;
   }
@@ -105,7 +103,7 @@ const READ_TIMEOUT_MS = 10_000;
 export const readDurableCli = async (args: string[], applications?: string) => {
   const bundled = await bundledBackend(applications);
 
-  if (!bundled) throw new Error(`${MAC_APP} is not installed.`);
+  if ('missing' in bundled) throw new Error(bundled.missing);
 
   const { stdout } = await execa(bundled.executable, [...bundled.args, ...args], {
     ...backendEnvironment(),

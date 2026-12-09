@@ -5,6 +5,11 @@ import { pairFromLocation } from './pairing';
 const CODE = 'abcdefghijklmnop-0123';
 
 const realFetch = globalThis.fetch;
+
+const realPage = (['location', 'history'] as const).map(
+  (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+);
+
 const sent: unknown[] = [];
 
 const answer = (...responses: (Response | Error)[]) => {
@@ -33,27 +38,39 @@ afterEach(() => {
   globalThis.fetch = realFetch;
   sent.length = 0;
   mock.restore();
+
+  for (const [name, descriptor] of realPage) {
+    if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+    else Reflect.deleteProperty(globalThis, name);
+  }
 });
 
+// oxlint-disable-next-line visor/comments -- Bun's test runtime has no location or history
+// The frame's page, opened at the given address hash; Bun's test runtime has none of its own.
 const page = (hash: string) => {
   const replaced: string[] = [];
 
-  return {
-    location: { hash, pathname: '/frame/', search: '' },
-    history: {
+  Object.defineProperty(globalThis, 'location', {
+    value: { hash, pathname: '/frame/', search: '' },
+    configurable: true,
+  });
+  Object.defineProperty(globalThis, 'history', {
+    value: {
       replaceState: (_state: unknown, _title: string, url?: string | URL | null) =>
         replaced.push(String(url)),
     },
-    replaced,
-  };
+    configurable: true,
+  });
+
+  return replaced;
 };
 
 it('drops the code from the address before pairing, and pairs once', async () => {
-  const { location, history, replaced } = page(`#pair=${CODE}`);
+  const replaced = page(`#pair=${CODE}`);
 
   answer();
 
-  expect(await pairFromLocation({ location, history })).toBe('paired');
+  expect(await pairFromLocation()).toBe('paired');
   expect(replaced).toEqual(['/frame/']);
   expect(sent).toEqual([{ code: CODE }]);
 });
@@ -63,14 +80,18 @@ it('tries again while Visor is unreachable or restarting, and stops when it refu
 
   answer(new TypeError('offline'), Response.json({ error: 'Restarting' }, { status: 503 }));
 
-  expect(await pairFromLocation(page(`#pair=${CODE}`))).toBe('paired');
+  page(`#pair=${CODE}`);
+
+  expect(await pairFromLocation()).toBe('paired');
   expect(sent).toHaveLength(3);
   expect(waits).toHaveBeenCalledTimes(2);
 
   sent.length = 0;
   answer(Response.json({ error: 'Unknown code' }, { status: 400 }));
 
-  expect(await pairFromLocation(page(`#pair=${CODE}`))).toBe('failed');
+  page(`#pair=${CODE}`);
+
+  expect(await pairFromLocation()).toBe('failed');
   expect(sent).toHaveLength(1);
 });
 
@@ -79,14 +100,14 @@ it('does nothing without a code, and fails a malformed one without sending it', 
 
   answer();
 
-  expect(await pairFromLocation(none)).toBe('none');
-  expect(none.replaced).toEqual([]);
+  expect(await pairFromLocation()).toBe('none');
+  expect(none).toEqual([]);
 
   for (const hash of ['#pair=x', '#pair=short']) {
     const bad = page(hash);
 
-    expect(await pairFromLocation(bad)).toBe('failed');
-    expect(bad.replaced).toEqual(['/frame/']);
+    expect(await pairFromLocation()).toBe('failed');
+    expect(bad).toEqual(['/frame/']);
   }
 
   expect(sent).toEqual([]);

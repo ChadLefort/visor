@@ -65,7 +65,7 @@ class CalendarWeekView(
     cell.gravity = Gravity.CENTER_VERTICAL
     cell.pad(ui, 8f, 6f)
     cell.isClickable = true
-    cell.contentDescription = CalendarLogic.longDayLabel(day)
+    cell.contentDescription = CalendarLogic.longDayLabel(day, formats)
     val baseFill = if (isToday) t["accent-soft"] else 0
     val stroke = if (isSelected) t["accent-border"] else null
     val base = GradientDrawable().apply {
@@ -83,7 +83,7 @@ class CalendarWeekView(
     cell.setOnClickListener { onSelectDay(day, isSelected) }
 
     val weekday = ui.text(12f, "dim", 600).apply {
-      text = CalendarLogic.WEEKDAYS_SHORT[day.weekdayIndex()]
+      text = CalendarLogic.weekdayHead(day, formats)
       letterSpacing = 0.05f
     }
     val num = ui.text(14f, if (isToday) "on-accent" else "text", if (isToday) 600 else 500).apply {

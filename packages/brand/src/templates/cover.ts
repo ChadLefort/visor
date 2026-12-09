@@ -1,6 +1,7 @@
 import { MASCOT_VIEW_BOX } from '../mascot';
 import { mascotPaths } from '../svg';
 import { WORDMARK } from '../wordmark';
+import { cursorCss } from './page';
 
 const SWATCHES = ['accent', 'blue', 'purple', 'green', 'yellow', 'orange', 'red', 'muted'];
 
@@ -54,14 +55,7 @@ const STYLE = `    <style>
         font-weight: 200;
         color: var(--muted);
       }
-      .cursor {
-        display: inline-block;
-        width: 0.55em;
-        height: 0.95em;
-        margin-left: 0.08em;
-        vertical-align: -0.1em;
-        background: var(--accent);
-      }
+${cursorCss('var(--accent)').replaceAll(/^/gm, '      ')}
       .swatches {
         display: flex;
         gap: var(--space-4);
@@ -100,7 +94,7 @@ export const coverHtml = () => `<!-- @dsCard height=288 -->
 ${STYLE}  </head>
   <body>
     <div class="cover">
-      <svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" width="128" height="128" shape-rendering="crispEdges" aria-hidden="true">${mascotPaths('var(--accent)', 'color-mix(in srgb, var(--accent) 50%, black)')}</svg>
+      <svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" width="128" height="128" shape-rendering="crispEdges" aria-hidden="true">${mascotPaths('var(--accent)')}</svg>
       <div class="words">
         <h1 class="name">${WORDMARK.text}</h1>
         <p class="tag">design system<span class="cursor" aria-hidden="true"></span></p>

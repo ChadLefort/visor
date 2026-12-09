@@ -1,5 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import { isArchived } from '@visor/shared/chats/archive';
+import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkedNow } from '@visor/shared/link/link';
 import { statusLine } from '@visor/shared/needs-you/needs-you-words';
@@ -541,12 +542,7 @@ export const createActivitySync = () => {
   return {
     sync: async (input: SyncInput) => {
       const conversations = [
-        ...new Map(
-          [...input.dashboard.tickets, ...(input.dashboard.chats ?? [])].map((ticket) => [
-            ticket.key,
-            ticket,
-          ]),
-        ).values(),
+        ...new Map(conversationsOf(input.dashboard).map((ticket) => [ticket.key, ticket])).values(),
       ];
 
       const agents = input.agents ?? [];

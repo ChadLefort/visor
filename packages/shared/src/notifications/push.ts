@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { isAppPage } from '../navigation/app-page';
 import { objectKeys } from '../object-keys';
 import { RexPromptIdSchema } from '../rex/rex-prompt';
 import { SITE_ORIGIN } from '../site';
@@ -9,9 +10,13 @@ export const PUSH_RELAY_PATH = '/api/push/relay';
 export const PUSH_DESK_PATH = '/api/push/desk';
 
 // oxlint-disable-next-line visor/comments -- the iOS contract generator carries these to the phone
-/** The routes the iPhone app calls under `/api`, read through its generated contract. */
+/** The push routes under `/api`, which the iPhone app reads through its generated contract. */
 export const PUSH_ROUTES = {
   settings: '/push',
+  notices: '/push/notices',
+  subscribe: '/push/subscribe',
+  unsubscribe: '/push/unsubscribe',
+  apnsEnabled: '/push/apns/enabled',
   register: '/push/apns/register',
   unregister: '/push/apns/unregister',
   activity: '/push/apns/activity',
@@ -56,16 +61,22 @@ export const PUSH_ENVELOPE = {
  */
 export const PUSH_RUN_MAC = { info: 'visor-push-run-1', bytes: 16 } as const;
 
-export const relayCredentialIssuedAt = (credential: string) => {
-  const bytes = atob(credential.slice(0, 8).replaceAll('-', '+').replaceAll('_', '/'));
-
-  return [0, 1, 2, 3].reduce((seconds, index) => seconds * 256 + bytes.charCodeAt(index), 0);
-};
-
+// oxlint-disable-next-line visor/comments -- the wire layout the relay writes and servers read
+/**
+ * What the relay gives a phone for its device token: base64url of `bytes`, the time it was issued
+ * in seconds as a big-endian `stampBytes` and then an HMAC-SHA256 shortened to fill the rest.
+ */
 export const RELAY_CREDENTIAL = {
   lifetimeS: 30 * 24 * 60 * 60,
   renewAfterS: 7 * 24 * 60 * 60,
+  stampBytes: 4,
+  bytes: 32,
 } as const;
+
+export const relayCredentialIssuedAt = (credential: string) =>
+  Uint8Array.fromBase64(credential, { alphabet: 'base64url' })
+    .subarray(0, RELAY_CREDENTIAL.stampBytes)
+    .reduce((seconds, byte) => seconds * 256 + byte, 0);
 
 /** Set in an alert's userInfo only once the phone read it, so the app acts on nothing else. */
 export const APNS_VERIFIED_KEY = 'visor.verified';
@@ -125,11 +136,7 @@ export const ApnsCategorySchema = z.enum(objectKeys(APNS_CATEGORIES));
 export const PushNoticeSchema = z.strictObject({
   title: z.string().check(z.maxLength(200)),
   body: z.string().check(z.maxLength(500)),
-  path: z.string().check(
-    z.maxLength(500),
-    z.startsWith('/'),
-    z.refine((path) => !path.startsWith('//')),
-  ),
+  path: z.string().check(z.maxLength(500), z.refine(isAppPage)),
   tag: z.string().check(z.maxLength(200)),
   category: z.optional(ApnsCategorySchema),
   promptId: z.optional(RexPromptIdSchema),
@@ -137,7 +144,7 @@ export const PushNoticeSchema = z.strictObject({
 
 export type PushNotice = z.infer<typeof PushNoticeSchema>;
 
-export const PUSH_NOTICES_PATH = '/api/push/notices';
+export const PUSH_NOTICES_PATH = `/api${PUSH_ROUTES.notices}`;
 
 export const ShownNoticeSchema = z.extend(PushNoticeSchema, {
   instance: z.optional(
@@ -153,6 +160,8 @@ export type ShownNotice = z.infer<typeof ShownNoticeSchema>;
 export const RelayedNoticeSchema = z.extend(PushNoticeSchema, {
   told: z.optional(z.literal(true)),
 });
+
+export type RelayedNotice = z.infer<typeof RelayedNoticeSchema>;
 
 export const PushDesktopAnswerSchema = z.strictObject({ told: z.boolean() });
 
@@ -323,12 +332,9 @@ const LiveActivityApsSchema = z.discriminatedUnion('event', [
   }),
 ]);
 
-// oxlint-disable-next-line visor/comments
-/**
- * What the relay gave a phone for its device token: base64url of 32 bytes, the time it was issued
- * followed by a shortened HMAC-SHA256.
- */
-const RelayCredentialSchema = z.string().check(z.regex(/^[\w-]{43}$/));
+const RelayCredentialSchema = z
+  .string()
+  .check(z.regex(new RegExp(`^[\\w-]{${Math.ceil((RELAY_CREDENTIAL.bytes * 4) / 3)}}$`)));
 
 const relayed = {
   token: ApnsTokenSchema,

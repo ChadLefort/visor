@@ -92,8 +92,8 @@ test(':ask sends the question with its lines and what’s waiting, then clears t
   expect(asks[0]).toBe(
     [
       'why start here?',
-      '`src/app.ts:2`\n```ts\nconst second = 2;\n```',
-      '`src/app.ts:1`\n```ts\nconst first = 1;\n```',
+      '`src/app.ts:2`\n```typescript\nconst second = 2;\n```',
+      '`src/app.ts:1`\n```typescript\nconst first = 1;\n```',
     ].join('\n\n'),
   );
   await expect(status(page)).toContainText('Asked in Fix the thing');

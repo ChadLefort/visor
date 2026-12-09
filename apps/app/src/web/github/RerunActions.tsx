@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { splitRepository } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
@@ -7,7 +8,7 @@ import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { github, pullsOptions, repositoryParam, runOptions, runsOptions } from './queries';
+import { github, GITHUB_KEYS, pullsOptions, runOptions, runsOptions } from './queries';
 import '~/web/runs/assets/toolbar.css';
 
 type Rerun = 'job' | 'failed' | 'all';
@@ -41,14 +42,14 @@ const useRerun = (
 
         return call(
           github.jobs[':owner'][':name'][':id'].rerun.$post({
-            param: { ...repositoryParam(repository), id: String(job.id) },
+            param: { ...splitRepository(repository), id: String(job.id) },
           }),
         );
       }
 
       return call(
         github.runs[':owner'][':name'][':id'].rerun.$post({
-          param: { ...repositoryParam(repository), id: String(runId) },
+          param: { ...splitRepository(repository), id: String(runId) },
           json: { mode },
         }),
       );
@@ -59,8 +60,8 @@ const useRerun = (
       await Promise.all(
         [
           runOptions(repository, runId).queryKey,
-          ['github', 'log', repository],
-          ['github', 'pull', repository],
+          [...GITHUB_KEYS.log, repository],
+          [...GITHUB_KEYS.pull, repository],
           pullsOptions.queryKey,
           runsOptions.queryKey,
         ].map((queryKey) => client.invalidateQueries({ queryKey })),
@@ -74,9 +75,37 @@ type RerunMenuProps = Pick<RerunActionsProps, 'failed' | 'job'> & {
   onChoose: (mode: Rerun) => void;
 };
 
-const RerunMenu: FC<RerunMenuProps> = ({ disabled, failed, job, onChoose }) => (
+const RERUN_LABELS: Record<Rerun, string> = {
+  job: 'Re-run this job',
+  failed: 'Re-run failed jobs',
+  all: 'Re-run all jobs',
+};
+
+type RerunItemProps = Pick<RerunMenuProps, 'disabled' | 'onChoose'> & { mode: Rerun };
+
+const RerunItem: FC<RerunItemProps> = ({ mode, disabled, onChoose }) => (
+  <MenuItem
+    id={mode}
+    textValue={RERUN_LABELS[mode]}
+    isDisabled={disabled}
+    onAction={() => onChoose(mode)}
+  >
+    <RotateCcw size={16} aria-hidden="true" />
+    <Text slot="label">{RERUN_LABELS[mode]}</Text>
+  </MenuItem>
+);
+
+export const RerunItems: FC<RerunMenuProps> = ({ disabled, failed, job, onChoose }) => (
+  <>
+    {job && <RerunItem mode="job" disabled={disabled} onChoose={onChoose} />}
+    <RerunItem mode="failed" disabled={disabled || !failed} onChoose={onChoose} />
+    <RerunItem mode="all" disabled={disabled} onChoose={onChoose} />
+  </>
+);
+
+const RerunMenu: FC<RerunMenuProps> = (menu) => (
   <MenuTrigger>
-    <Button className="button button-quiet" isDisabled={disabled}>
+    <Button className="button button-quiet" isDisabled={menu.disabled}>
       <Play size={16} aria-hidden="true" />
       Re-run
       <ChevronDown size={14} aria-hidden="true" />
@@ -86,32 +115,11 @@ const RerunMenu: FC<RerunMenuProps> = ({ disabled, failed, job, onChoose }) => (
       className="run-actions-popover"
       placement="bottom end"
     >
-      <RerunOptions failed={failed} job={job} onChoose={onChoose} />
+      <Menu className="run-actions-menu" aria-label="Re-run workflow">
+        <RerunItems {...menu} />
+      </Menu>
     </ResponsivePopover>
   </MenuTrigger>
-);
-
-const RerunOptions: FC<Omit<RerunMenuProps, 'disabled'>> = ({ failed, job, onChoose }) => (
-  <Menu
-    className="run-actions-menu"
-    aria-label="Re-run workflow"
-    onAction={(key) => onChoose(key === 'job' ? 'job' : key === 'failed' ? 'failed' : 'all')}
-  >
-    <MenuItem id="failed" textValue="Re-run failed jobs" isDisabled={!failed}>
-      <RotateCcw size={16} aria-hidden="true" />
-      <Text slot="label">Re-run failed jobs</Text>
-    </MenuItem>
-    {job && (
-      <MenuItem id="job" textValue="Re-run this job">
-        <RotateCcw size={16} aria-hidden="true" />
-        <Text slot="label">Re-run this job</Text>
-      </MenuItem>
-    )}
-    <MenuItem id="all" textValue="Re-run all jobs">
-      <RotateCcw size={16} aria-hidden="true" />
-      <Text slot="label">Re-run all jobs</Text>
-    </MenuItem>
-  </Menu>
 );
 
 export const RerunActions: FC<RerunActionsProps> = ({

@@ -6,7 +6,7 @@ import type {
   SubagentFile,
   SubagentFiles,
 } from '@visor/shared/agents/subagent-files';
-import { expect, test } from '@visor/testing/browser/browser.fixture';
+import { expect, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
@@ -16,7 +16,6 @@ import {
   openHeldSection,
   openSettings,
   rememberCounts,
-  settingsScreenshot,
 } from './settings-layout.fixture';
 import { fakeSettings } from './settings-server.fixture';
 
@@ -430,7 +429,7 @@ for (const width of [1440, 390]) {
 
     await expect(page.locator('[aria-busy="true"] .markdown-editor')).toHaveCount(1);
     await expectSectionStill(page, release, ['.markdown-editor', '.instructions-actions']);
-    await settingsScreenshot(page, `instructions-${width}`);
+    await keepScreen(page, `instructions-${width}`);
   });
 }
 
@@ -555,7 +554,7 @@ test('the list reads apart: headings as labels, names at a row size, places one 
   await expect(row(page, 'Pi-Test-Writer')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.locator('a.instructions-row').last().scrollIntoViewIfNeeded();
-  await settingsScreenshot(page, 'instructions-list-sizes');
+  await keepScreen(page, 'instructions-list-sizes');
 
   const type = await typeOf(page, {
     heading: '.instructions-list h3',
@@ -582,7 +581,7 @@ test('the list reads apart: headings as labels, names at a row size, places one 
 
   await page.setViewportSize({ width: 2536, height: 1385 });
   await page.evaluate(() => document.fonts.ready);
-  await settingsScreenshot(page, 'instructions-list-wide');
+  await keepScreen(page, 'instructions-list-wide');
 });
 
 const fill = (page: Page) =>
@@ -644,7 +643,7 @@ for (const [width, height] of [
     await page.evaluate(() => document.fonts.ready);
     expect(await fill(page)).toMatchObject(FILLED);
 
-    if (width === 1214) await settingsScreenshot(page, 'instructions-fill');
+    if (width === 1214) await keepScreen(page, 'instructions-fill');
 
     await page.getByRole('tab', { name: 'Preview' }).click();
     await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');
@@ -686,7 +685,7 @@ for (const [width, height] of [
     expect(await fill(page)).toMatchObject(filled);
     await expect(page.getByRole('separator', { name: 'Resize editor' })).toBeHidden();
 
-    if (width === 1288) await settingsScreenshot(page, 'fill-instructions');
+    if (width === 1288) await keepScreen(page, 'fill-instructions');
 
     await page.getByRole('tab', { name: 'Preview' }).click();
     await expect(page.locator('.markdown-editor-preview')).toContainText('Rule 120.');

@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { githubLink } from '../ci/external-links';
 import type { ExternalLink } from '../ci/external-links';
+import { OBJECT_ID } from '../git/commit-ids';
 import { ticketKeys } from '../jira/jira-panel';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '../shown-text';
 import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema, parseOrThrow } from '../wire';
@@ -20,9 +21,6 @@ const pullParts = (match: RegExpExecArray | null) => {
 export const parsePullUrl = (url: string) => pullParts(PULL_REQUEST_URL.exec(url));
 
 export const parsePullPrefix = (url: string) => pullParts(PULL_REQUEST_PREFIX.exec(url));
-
-/** A git object id: SHA-1, or SHA-256 in a repository that uses it. */
-export const OBJECT_ID = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
 
 export const BRANCH_NAME = /^[A-Za-z0-9][\w.-]{0,119}$/;
 
@@ -88,6 +86,10 @@ export const GithubPullsQuerySchema = z.object({
 });
 
 export type GithubPullsQuery = z.infer<typeof GithubPullsQuerySchema>;
+
+export const AUTHORED_PULLS_LIMIT = 50;
+
+export const EVERY_PULL_LIMIT = 100;
 
 /** Where a pull request sits in a GitHub stack; position 1 is the closest to the base branch. */
 export const GithubStackPlaceSchema = z.object({
@@ -391,12 +393,19 @@ const writing = (limit: number, required: boolean) => {
 
 const optionalWriting = (limit: number) => z._default(writing(limit, false), '');
 
-export const GithubCommentInputSchema = z.object({ body: writing(65_000, true) });
+// oxlint-disable-next-line visor/comments -- GitHub API body size limit
+/** GitHub's cap on a comment, review or pull request description body. */
+export const MAX_GITHUB_BODY = 65_000;
+
+export const GithubCommentInputSchema = z.object({ body: writing(MAX_GITHUB_BODY, true) });
 
 export const GithubDescriptionInputSchema = z.object({
   body: z
     .string({ error: 'Write a description.' })
-    .check(z.maxLength(65_000, { error: 'Write at most 65000 characters.' }), z.trim()),
+    .check(
+      z.maxLength(MAX_GITHUB_BODY, { error: `Write at most ${MAX_GITHUB_BODY} characters.` }),
+      z.trim(),
+    ),
 });
 
 const noControl = (value: string) => !Array.from(value).some((char) => char.charCodeAt(0) < 32);
@@ -421,7 +430,7 @@ export const GithubThreadInputSchema = z.object({ thread: ThreadIdSchema });
 
 export const GithubThreadReplySchema = z.object({
   thread: ThreadIdSchema,
-  body: writing(65_000, true),
+  body: writing(MAX_GITHUB_BODY, true),
 });
 
 export type GithubThreadReply = z.infer<typeof GithubThreadReplySchema>;
@@ -493,6 +502,22 @@ export type GithubRerunInput = z.infer<typeof GithubRerunInputSchema>;
 
 export const GITHUB_REVIEW_EVENTS = ['COMMENT', 'APPROVE', 'REQUEST_CHANGES'] as const;
 
+export type GithubReviewEvent = (typeof GITHUB_REVIEW_EVENTS)[number];
+
+export const GITHUB_REVIEW_LABELS: Record<GithubReviewEvent, string> = {
+  COMMENT: 'Comment',
+  APPROVE: 'Approve',
+  REQUEST_CHANGES: 'Request changes',
+};
+
+// oxlint-disable-next-line visor/comments -- GitHub API review rules
+/** GitHub rejects an empty comment-only review, and asking for changes needs a reason. */
+export const reviewAccepts = (review: {
+  event: GithubReviewEvent;
+  body: string;
+  comments: number;
+}) => review.event === 'APPROVE' || review.comments > 0 || Boolean(review.body.trim());
+
 const lineNumber = z
   .int({ error: 'Review comments need line numbers.' })
   .check(z.gte(1, { error: 'Review comments need line numbers.' }));
@@ -504,7 +529,7 @@ const ReviewCommentSchema = z
       start: lineNumber,
       end: lineNumber,
       path: writing(1000, true),
-      body: writing(65_000, true),
+      body: writing(MAX_GITHUB_BODY, true),
     },
     { error: 'Pick a side of the diff.' },
   )
@@ -519,12 +544,11 @@ export const GithubReviewInputSchema = z
     comments: z
       .array(ReviewCommentSchema, { error: 'A review takes up to 100 inline comments.' })
       .check(z.maxLength(100, { error: 'A review takes up to 100 inline comments.' })),
-    body: optionalWriting(65_000),
+    body: optionalWriting(MAX_GITHUB_BODY),
   })
   .check(
-    // GitHub rejects an empty comment-only review, and asking for changes needs a reason.
     z.refine(
-      ({ event, body, comments }) => event === 'APPROVE' || Boolean(body) || comments.length > 0,
+      ({ event, body, comments }) => reviewAccepts({ event, body, comments: comments.length }),
       { error: 'Add a comment or an inline note to submit this review.' },
     ),
   );

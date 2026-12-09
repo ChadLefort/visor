@@ -525,11 +525,8 @@ test("a reply goes in at once while the worktree's services start again, and tel
 });
 
 test("a reply after the worktree's services failed to start tells the agent why", async () => {
-  const f = await fixture({
-    startServices: async () => {
-      throw new Error('Docker is not running.');
-    },
-  });
+  const failure = Promise.withResolvers<never>();
+  const f = await fixture({ startServices: () => failure.promise });
 
   const { key, requests } = await settledChat(
     f,
@@ -541,7 +538,8 @@ test("a reply after the worktree's services failed to start tells the agent why"
   );
 
   await f.engine.warmServices(key);
-  await Bun.sleep(0);
+  failure.reject(new Error('Docker is not running.'));
+  await failure.promise.catch(() => undefined);
   await f.engine.message(key, 'Carry on.', 'followUp', 'reply-1');
 
   const { model } = await lastExchange(f, key, requests);

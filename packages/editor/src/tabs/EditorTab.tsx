@@ -1,4 +1,5 @@
 import { IconButton } from '@visor/ui/controls/controls';
+import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { GitBranch, X } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC, MouseEvent } from 'react';
@@ -9,14 +10,12 @@ import { isViewTab } from './view-tabs';
 
 const TAB_TYPE = 'application/x-visor-code-tab';
 
-// Touch has long press for the menu, which a drag would get in the way of.
-const touchOnly = () => window.matchMedia('(pointer: coarse)').matches;
-
 const useTabDrag = (path: string, onDrop: (dragged: string) => void) => {
   const row = useRef<HTMLLIElement>(null);
 
   const { dragProps, isDragging } = useDrag({
-    isDisabled: touchOnly(),
+    // Touch has long press for the menu, which a drag would get in the way of.
+    isDisabled: coarsePointer(),
     getItems: () => [{ [TAB_TYPE]: path }],
   });
 

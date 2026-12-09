@@ -2,6 +2,7 @@ package com.visor.frame.logic
 
 import com.visor.frame.data.Phase
 import com.visor.frame.data.Voice
+import com.visor.frame.generated.FrameWire
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -79,9 +80,9 @@ class MotionTest {
     assertEquals(100, gate.phaseStart)
     gate.update(voice(Phase.SPEAKING, "c"), 3000)
     gate.update(voice(Phase.IDLE, "d"), 7000)
-    assertTrue(gate.shown(voice(Phase.IDLE, "d"), 7000 + VoiceGate.LINGER_MS - 1))
-    assertFalse(gate.shown(voice(Phase.IDLE, "d"), 7000 + VoiceGate.LINGER_MS))
-    assertEquals(7000 + VoiceGate.LINGER_MS, gate.lingersUntil(voice(Phase.IDLE, "d")))
+    assertTrue(gate.shown(voice(Phase.IDLE, "d"), 7000 + FrameWire.VOICE_LINGER_MS - 1))
+    assertFalse(gate.shown(voice(Phase.IDLE, "d"), 7000 + FrameWire.VOICE_LINGER_MS))
+    assertEquals(7000 + FrameWire.VOICE_LINGER_MS, gate.lingersUntil(voice(Phase.IDLE, "d")))
   }
 
   @Test

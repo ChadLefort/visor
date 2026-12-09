@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { ProviderIdSchema } from '../setup';
+import { ProviderIdSchema } from '../models/model-preferences';
 
 /**
  * What a release build of the app says about itself, in its `app.json`. A checkout has none. Its

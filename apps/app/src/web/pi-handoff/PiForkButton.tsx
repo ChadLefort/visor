@@ -24,8 +24,7 @@ import {
 } from 'react-aria-components';
 
 import { createPiFork, piForkDownloadPath, readPiForkCommand, readPiForkPreparation } from './api';
-import { canRefreshPiForkAttempt, nextFork, refreshPiForkAttempt } from './attempt';
-import type { PiForkAttempt } from './attempt';
+import { canRefreshPiForkAttempt, nextFork } from './attempt';
 import './assets/pi-handoff.css';
 
 type PiForkPanelProps = {
@@ -187,9 +186,11 @@ export const PiForkPanel: FC<PiForkPanelProps> = ({
   </div>
 );
 
+const piForkPreparationKey = (ticketKey: string) => ['pi-fork-preparation', ticketKey] as const;
+
 const usePiForkPreparation = (ticketKey: string, isOpen: boolean) =>
   useQuery({
-    queryKey: ['pi-fork-preparation', ticketKey],
+    queryKey: piForkPreparationKey(ticketKey),
     queryFn: () => readPiForkPreparation(ticketKey),
     enabled: isOpen,
     retry: false,
@@ -197,9 +198,12 @@ const usePiForkPreparation = (ticketKey: string, isOpen: boolean) =>
     refetchOnReconnect: false,
   });
 
+const piForkCommandKey = (ticketKey: string, exportId?: string) =>
+  ['pi-fork-command', ticketKey, exportId] as const;
+
 const usePiForkCommand = (ticketKey: string, isOpen: boolean, exported?: PiFork) =>
   useQuery({
-    queryKey: ['pi-fork-command', ticketKey, exported?.id],
+    queryKey: piForkCommandKey(ticketKey, exported?.id),
     queryFn: () => {
       if (!exported) throw new Error('Export the session first.');
 
@@ -211,23 +215,14 @@ const usePiForkCommand = (ticketKey: string, isOpen: boolean, exported?: PiFork)
     refetchOnReconnect: false,
   });
 
-const usePiForkRefresh = (
-  ticketKey: string,
-  attempt: PiForkAttempt,
-  onRefreshed: (requestId: string) => void,
-) => {
+const usePiForkRefresh = (ticketKey: string, onRefreshed: () => void) => {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: () =>
-      refreshPiForkAttempt(
-        attempt,
-        () => readPiForkPreparation(ticketKey),
-        () => crypto.randomUUID(),
-      ),
-    onSuccess: ({ preparation: next, request }) => {
-      client.setQueryData(['pi-fork-preparation', ticketKey], next);
-      onRefreshed(request.requestId);
+    mutationFn: () => readPiForkPreparation(ticketKey),
+    onSuccess: (next) => {
+      client.setQueryData(piForkPreparationKey(ticketKey), next);
+      onRefreshed();
     },
   });
 };
@@ -258,8 +253,8 @@ const usePiForkPanel = (ticketKey: string, isOpen: boolean): PiForkPanelProps =>
   const command = usePiForkCommand(ticketKey, isOpen, exported);
   const attempt = { request: fork.variables, result: fork.data };
 
-  const refresh = usePiForkRefresh(ticketKey, attempt, (next) => {
-    setRequestId(next);
+  const refresh = usePiForkRefresh(ticketKey, () => {
+    setRequestId(crypto.randomUUID());
     setCopyStatus('idle');
     fork.reset();
   });

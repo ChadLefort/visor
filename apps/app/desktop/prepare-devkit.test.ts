@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,6 +10,11 @@ it('checks prepared SDK types without invoking preparation and skips absent type
   try {
     await Bun.write(script, await Bun.file(join(import.meta.dir, 'prepare-devkit.ts')).text());
     await Bun.write(join(root, 'desktop/stage-cache.ts'), 'export const hutchHome = "unused";');
+    await mkdir(join(root, 'node_modules/@visor'), { recursive: true });
+    await symlink(
+      join(import.meta.dir, '../../../packages/shared'),
+      join(root, 'node_modules/@visor/shared'),
+    );
     await Bun.write(join(root, 'desktop/tsconfig.json'), JSON.stringify({ include: ['input.ts'] }));
     await Bun.write(join(root, 'desktop/input.ts'), 'const value: string = 1;');
 

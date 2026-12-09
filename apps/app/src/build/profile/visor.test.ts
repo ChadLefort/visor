@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { systemdUnit } from '../setup';
 import { temporaryDirectory } from './profile.fixture';
 import { visorControl } from './visor';
 import type { Run } from './visor';
@@ -88,7 +89,7 @@ test("on Linux the build is the commit of the service's checkout", async () => {
   await mkdir(join(home.path, '.config/systemd/user'), { recursive: true });
   await writeFile(
     join(home.path, '.config/systemd/user/visor.service'),
-    '[Service]\nWorkingDirectory=/srv/visor\n',
+    systemdUnit('/srv/visor', undefined, '/usr/bin/bun'),
   );
 
   const { ran, run } = fakeRun({}, 'abc123def\n');

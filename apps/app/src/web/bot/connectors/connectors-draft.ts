@@ -1,19 +1,14 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import type { BeszelSettingsView } from '@visor/shared/integrations/beszel';
-import type { DiscordSettingsView } from '@visor/shared/integrations/discord';
-import type { GoogleSettingsView } from '@visor/shared/integrations/google';
-import type {
-  HomeAssistantSettingsView,
-  VoicePeRing,
-} from '@visor/shared/integrations/home-assistant';
-import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
-import type { VaultSettingsView } from '@visor/shared/integrations/vault';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { VoicePeRing } from '@visor/shared/integrations/home-assistant';
 import type { AgentSettings } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { onDraftSubmit, submitDraft } from '@visor/ui/forms/form';
 import { useState } from 'react';
 
-import { useSaveConnector } from './connector-hooks';
+import { CONNECTOR_IDS, saveConnector } from './connector-hooks';
+import type { Connector, ConnectorUpdate, ConnectorViews } from './connector-hooks';
+import type { ConnectorForm } from './ConnectorSection';
 import type { HubDraft } from './HubConnector';
 
 /** Tokens are write-only: empty keeps the saved one, and `removeToken` drops it on save. */
@@ -45,47 +40,11 @@ export type GoogleDraft = { credentials: string; remove: boolean };
 type Draft = {
   beszel: HubDraft;
   discord: DiscordDraft;
-  home: HomeDraft;
-  vault: VaultDraft;
   google: GoogleDraft;
+  'home-assistant': HomeDraft;
   immich: HubDraft;
+  vault: VaultDraft;
 };
-
-type Saved = {
-  beszel: BeszelSettingsView;
-  discord: DiscordSettingsView;
-  home: HomeAssistantSettingsView;
-  vault: VaultSettingsView;
-  google: GoogleSettingsView;
-  immich: ImmichSettingsView;
-};
-
-const draftOf = ({ beszel, discord, home, vault, immich }: Saved): Draft => ({
-  beszel: { url: beszel.url ?? '', secret: '', remove: false },
-  discord: {
-    token: '',
-    channel: discord.homeChannel ?? '',
-    removeToken: false,
-  },
-  home: {
-    url: home.url ?? '',
-    token: '',
-    removeToken: false,
-    model: home.model ?? null,
-    fast: home.fast,
-    voicePe: home.voicePe,
-  },
-  vault: {
-    url: vault.url ?? '',
-    clientId: vault.clientId ?? '',
-    secret: '',
-    password: '',
-    collection: vault.collection ?? '',
-    remove: false,
-  },
-  google: { credentials: '', remove: false },
-  immich: { url: immich.url ?? '', secret: '', remove: false },
-});
 
 const token = ({ token: value, removeToken }: { token: string; removeToken: boolean }) => {
   if (removeToken) return { removeToken: true };
@@ -132,42 +91,85 @@ const hubUpdate = <Secret extends object>(
   return { url: draft.url.trim(), ...(secret ? secretOf(secret) : {}) };
 };
 
-type Key = keyof Draft;
+const hubDraft = ({ url }: { url?: string }): HubDraft => ({
+  url: url ?? '',
+  secret: '',
+  remove: false,
+});
 
-const KEYS: readonly Key[] = ['beszel', 'discord', 'google', 'home', 'immich', 'vault'];
+type Shape<K extends Connector> = {
+  draft: (view: ConnectorViews[K]) => Draft[K];
+  update: (draft: Draft[K]) => ConnectorUpdate<K>;
+};
 
-type Settle = <K extends Key>(key: K, part: Draft[K]) => void;
+const SHAPES: { [K in Connector]: Shape<K> } = {
+  beszel: { draft: hubDraft, update: (draft) => hubUpdate(draft, (token) => ({ token })) },
+  discord: {
+    draft: (view) => ({ token: '', channel: view.homeChannel ?? '', removeToken: false }),
+    update: discordUpdate,
+  },
+  google: { draft: () => ({ credentials: '', remove: false }), update: googleUpdate },
+  'home-assistant': {
+    draft: (view) => ({
+      url: view.url ?? '',
+      token: '',
+      removeToken: false,
+      model: view.model ?? null,
+      fast: view.fast,
+      voicePe: view.voicePe,
+    }),
+    update: homeUpdate,
+  },
+  immich: { draft: hubDraft, update: (draft) => hubUpdate(draft, (key) => ({ key })) },
+  vault: {
+    draft: (view) => ({
+      url: view.url ?? '',
+      clientId: view.clientId ?? '',
+      secret: '',
+      password: '',
+      collection: view.collection ?? '',
+      remove: false,
+    }),
+    update: vaultUpdate,
+  },
+};
+
+const partOf = <K extends Connector>(views: ConnectorViews, key: K) =>
+  SHAPES[key].draft(views[key]);
+
+const draftOf = (views: ConnectorViews) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.fromEntries can't return a mapped type, and partOf gives each key in CONNECTOR_IDS its own part.
+  Object.fromEntries(CONNECTOR_IDS.map((key) => [key, partOf(views, key)])) as Draft;
+
+type SaveRun = {
+  value: Draft;
+  changed: (key: Connector) => boolean;
+  settle: <K extends Connector>(key: K, part: Draft[K]) => void;
+};
 
 // Saves only the connectors that changed, one at a time. Each one settles as soon as it's saved,
 // so a later failure leaves the earlier ones matching what the server now holds.
-const useSaveChanges = (saved: Saved) => {
-  const beszel = useSaveConnector('beszel');
-  const discord = useSaveConnector('discord');
-  const home = useSaveConnector('home-assistant');
-  const vault = useSaveConnector('vault');
-  const google = useSaveConnector('google');
-  const immich = useSaveConnector('immich');
+const useSaveChanges = (saved: ConnectorViews) => {
+  const client = useQueryClient();
 
-  return async (value: Draft, changed: (key: Key) => boolean, settle: Settle) => {
-    const latest = { ...saved };
+  return useMutation({
+    mutationFn: async ({ value, changed, settle }: SaveRun) => {
+      const latest = { ...saved };
 
-    const step = async <K extends Key>(key: K, save: () => Promise<Saved[K]>) => {
-      if (!changed(key)) return;
+      const step = async <K extends Connector>(key: K) => {
+        if (!changed(key)) return;
 
-      latest[key] = await save();
-      settle(key, draftOf(latest)[key]);
-    };
+        latest[key] = await saveConnector(client, key, SHAPES[key].update(value[key]));
+        settle(key, partOf(latest, key));
+      };
 
-    await step('beszel', () => beszel.mutateAsync(hubUpdate(value.beszel, (token) => ({ token }))));
-    await step('discord', () => discord.mutateAsync(discordUpdate(value.discord)));
-    await step('google', () => google.mutateAsync(googleUpdate(value.google)));
-    await step('home', () => home.mutateAsync(homeUpdate(value.home)));
-    await step('immich', () => immich.mutateAsync(hubUpdate(value.immich, (key) => ({ key }))));
-    await step('vault', () => vault.mutateAsync(vaultUpdate(value.vault)));
-  };
+      // oxlint-disable-next-line react-doctor/async-await-in-loop -- One at a time, so a failure leaves the earlier saves settled.
+      for (const key of CONNECTOR_IDS) await step(key);
+    },
+  }).mutateAsync;
 };
 
-export const useConnectorsDraft = (current: Saved) => {
+export const useConnectorsDraft = (current: ConnectorViews) => {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string>();
   const saveChanges = useSaveChanges(current);
@@ -183,13 +185,13 @@ export const useConnectorsDraft = (current: Saved) => {
       setError(undefined);
 
       try {
-        await saveChanges(
+        await saveChanges({
           value,
-          (key) => formApi.getFieldMeta(key)?.isDefaultValue === false,
-          (key, part) => {
+          changed: (key) => formApi.getFieldMeta(key)?.isDefaultValue === false,
+          settle: (key, part) => {
             settled[key] = part;
           },
-        );
+        });
         setSaved(true);
       } catch (error) {
         setError(errorText(error));
@@ -197,13 +199,14 @@ export const useConnectorsDraft = (current: Saved) => {
 
       formApi.reset({ ...baseline, ...settled });
 
-      for (const key of KEYS) if (!settled[key]) formApi.setFieldValue(key, value[key]);
+      for (const key of CONNECTOR_IDS) if (!settled[key]) formApi.setFieldValue(key, value[key]);
     },
   });
 
-  const value = useSelector(form.store, (state) => state.values);
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
   const saving = useSelector(form.store, (state) => state.isSubmitting);
+  const value = useSelector(form.store, (state) => state.values);
+  const connectorForm: ConnectorForm = { onSubmit: onDraftSubmit(form), canSave: dirty && !saving };
 
   const edited = () => {
     setSaved(false);
@@ -211,40 +214,23 @@ export const useConnectorsDraft = (current: Saved) => {
   };
 
   return {
-    value,
     dirty,
     saving,
     saved,
     error,
-    changeBeszel: (patch: Partial<HubDraft>) => {
-      edited();
-      form.setFieldValue('beszel', (previous) => ({ ...previous, ...patch }));
-    },
-    changeDiscord: (patch: Partial<DiscordDraft>) => {
-      edited();
-      form.setFieldValue('discord', (previous) => ({ ...previous, ...patch }));
-    },
-    changeHome: (patch: Partial<HomeDraft>) => {
-      edited();
-      form.setFieldValue('home', (previous) => ({ ...previous, ...patch }));
-    },
-    changeGoogle: (patch: Partial<GoogleDraft>) => {
-      edited();
-      form.setFieldValue('google', (previous) => ({ ...previous, ...patch }));
-    },
-    changeImmich: (patch: Partial<HubDraft>) => {
-      edited();
-      form.setFieldValue('immich', (previous) => ({ ...previous, ...patch }));
-    },
-    changeVault: (patch: Partial<VaultDraft>) => {
-      edited();
-      form.setFieldValue('vault', (previous) => ({ ...previous, ...patch }));
-    },
+    part: <K extends Connector>(key: K) => ({
+      value: value[key],
+      onChange: (patch: Partial<Draft[K]>) => {
+        edited();
+        form.setFieldValue(key, (previous) => ({ ...previous, ...patch }));
+      },
+      disabled: saving,
+      form: connectorForm,
+    }),
     discard: () => {
       edited();
       form.reset();
     },
-    submit: onDraftSubmit(form),
     save: () => submitDraft(form),
   };
 };

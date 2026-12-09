@@ -7,6 +7,12 @@ export const SIDEBAR_LIMITS = {
   details: { min: 300, max: 640, default: 380 },
 };
 
+const NAVIGATION_RAIL_WIDTH = 60;
+
+export const treeWidthOf = (navigation: number) => navigation - NAVIGATION_RAIL_WIDTH;
+
+export const navigationWidthFor = (tree: number) => tree + NAVIGATION_RAIL_WIDTH;
+
 export const clampSidebarWidth = (side: SidebarSide, width: number, available = Infinity) => {
   const limits = SIDEBAR_LIMITS[side];
 

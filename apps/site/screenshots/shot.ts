@@ -5,9 +5,6 @@ import type { Page } from 'playwright';
 
 import type { FrameShots } from './frame';
 
-/** Must match DEMO_NOW in apps/app/src/demo/clock.ts. */
-export const DEMO_NOW = '2036-03-03T09:30:00Z';
-
 export type Demo = {
   origin: string;
   repository: string;
@@ -32,9 +29,12 @@ export type Shot = {
 };
 
 // oxlint-disable-next-line visor/comments -- a child blocks once its stdout pipe fills
-// Reads on after the line it finds, so the server never blocks on a full pipe.
-export const readLine = (stream: ReadableStream<Uint8Array>, pattern: RegExp) => {
-  const found = Promise.withResolvers<RegExpExecArray>();
+// Reads on after the line `find` answers, so the server never blocks on a full pipe.
+export const readLine = <T>(
+  stream: ReadableStream<Uint8Array>,
+  find: (line: string) => T | undefined,
+) => {
+  const found = Promise.withResolvers<T>();
   const seen: string[] = [];
   let matched = false;
 
@@ -44,9 +44,9 @@ export const readLine = (stream: ReadableStream<Uint8Array>, pattern: RegExp) =>
     for await (const line of lines) {
       if (matched) continue;
 
-      const match = pattern.exec(line);
+      const match = find(line);
 
-      if (match) {
+      if (match !== undefined) {
         matched = true;
         found.resolve(match);
       } else {

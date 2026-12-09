@@ -1,4 +1,5 @@
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
+import { cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { displayTime } from '@visor/ui/display-time';
@@ -16,13 +17,6 @@ import { DeleteCron } from './DeleteCron';
 import { useCronAction, useCronEnabled } from './hooks';
 import { nextLabel } from './next-run';
 
-const RUN_LABELS: Record<CronRun['status'], string> = {
-  started: 'Started',
-  skipped: 'Nothing to send',
-  missed: 'Missed',
-  failed: 'Failed',
-};
-
 type RunRowProps = { run: CronRun };
 
 const RunRow: FC<RunRowProps> = ({ run }) => {
@@ -31,10 +25,7 @@ const RunRow: FC<RunRowProps> = ({ run }) => {
 
   return (
     <li className="cron-run" data-status={run.status}>
-      <span className="cron-run-status">
-        {/* A skip with a reason, like paused automatic runs, isn't a script with nothing to say. */}
-        {run.status === 'skipped' && run.error ? 'Skipped' : RUN_LABELS[run.status]}
-      </span>
+      <span className="cron-run-status">{cronRunLabel(run)}</span>
       <time dateTime={run.at}>{displayTime(run.at)}</time>
       {run.manual && <span className="cron-run-manual">by you</span>}
       {run.error && <span className="cron-run-error">{run.error}</span>}

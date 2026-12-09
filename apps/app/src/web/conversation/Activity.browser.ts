@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser/browser.fixture';
+import { expect, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 
 // Animations, computed colors and reduced motion need a real browser; Activity.test.tsx covers the
 // states.
@@ -9,14 +9,6 @@ const selectScenario = (page: Page, scenario: string) =>
     .getByRole('navigation', { name: 'Activity scenarios' })
     .getByRole('button', { name: scenario, exact: true })
     .click();
-
-const capture = async (page: Page, name: string) => {
-  const directory = process.env.ACTIVITY_SCREENSHOT_DIR;
-
-  if (directory) {
-    await page.screenshot({ path: `${directory}/${name}.png` });
-  }
-};
 
 const checkTextOnlyMotion = async (page: Page) => {
   expect(
@@ -131,7 +123,7 @@ const checkReducedMotion = async (page: Page) => {
       );
     }),
   ).toBe(true);
-  await capture(page, 'activity-reduced-mobile');
+  await keepScreen(page, 'activity-reduced-mobile');
 };
 
 test('animates only live model status text and running conversation icons, with static reduced motion', async ({
@@ -142,9 +134,9 @@ test('animates only live model status text and running conversation icons, with 
   await expect(page.locator('.working-label')).toBeAttached();
   await checkTextOnlyMotion(page);
   await checkRunningIcons(page);
-  await capture(page, 'activity-thinking-desktop');
+  await keepScreen(page, 'activity-thinking-desktop');
   await selectScenario(page, 'completed');
   await expect(page.locator('.sidebar .spin')).toHaveCount(0);
-  await capture(page, 'activity-completed-desktop');
+  await keepScreen(page, 'activity-completed-desktop');
   await checkReducedMotion(page);
 });

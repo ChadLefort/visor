@@ -5,6 +5,9 @@ import {
   CalendarEventSchema,
   CalendarInstantSchema,
   CalendarTimeSchema,
+  MAX_EVENT_LOCATION,
+  MAX_EVENT_NOTES,
+  MAX_EVENT_TITLE,
   ReminderSchema,
 } from './calendar';
 
@@ -177,9 +180,9 @@ export type CalendarList = z.infer<typeof CalendarListSchema>;
 
 export const GoogleEventInputSchema = z.strictObject({
   calendar: z.string().check(z.minLength(1), z.maxLength(600)),
-  title: z.string().check(z.maxLength(300), z.trim(), z.minLength(1)),
-  body: z.string().check(z.maxLength(30_000)),
-  location: z.optional(z.string().check(z.maxLength(1000))),
+  title: z.string().check(z.maxLength(MAX_EVENT_TITLE), z.trim(), z.minLength(1)),
+  body: z.string().check(z.maxLength(MAX_EVENT_NOTES)),
+  location: z.optional(z.string().check(z.maxLength(MAX_EVENT_LOCATION))),
   time: CalendarTimeSchema,
   reminder: z.optional(ReminderSchema),
 });

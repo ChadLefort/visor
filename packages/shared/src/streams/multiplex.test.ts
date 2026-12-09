@@ -85,7 +85,6 @@ test('allows only known web event stream paths and rejects traversal or non-stre
     '/api/tickets/AP-123/events',
     '/api/terminals/home/events',
     '/api/terminals/code-0123456789abcdef/chat/events?limit=20',
-    '/api/frame/stream',
   ]) {
     expect(isMultiplexedStreamPath(allowed)).toBe(true);
   }
@@ -636,6 +635,7 @@ test('evicts a flooding channel under real TCP backpressure while a sibling stil
     while (!aborted.has('/api/terminals/home/events') && written < maxBytes) {
       written += payload.length;
       await Promise.race([floodWriter.write(payload).catch(() => {}), evicted.promise]);
+      // oxlint-disable-next-line visor/test-sleeps -- a turn of the event loop lets the socket flush so real TCP backpressure builds, which no event marks
       await Bun.sleep(1);
     }
 

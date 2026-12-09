@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { snippetLocation } from '@visor/editor/comments/review';
+import { commentChipLabel, snippetLocation } from '@visor/editor/comments/review';
 import { dismissSent, markSent } from '@visor/editor/comments/snippets';
 import type { AgentCard, NativeComments, SentCard } from '@visor/editor/host';
 import { commentEndLine, commentLine } from '@visor/shared/code/comments';
@@ -15,10 +15,6 @@ import { quoted, takesReply } from './comment-threads';
 import { PhoneInputs } from './phone-protocol';
 import type { PhoneMessage, PhoneThread } from './phone-protocol';
 
-const phoneLabel = (
-  comment: Pick<CodeComment, 'path' | 'line' | 'endLine' | 'text' | 'whole' | 'oldSide'>,
-) => (comment.oldSide ? `${snippetLocation(comment)} (old)` : snippetLocation(comment));
-
 export const phoneThreads = ({ sent, agent }: { sent: SentCard[]; agent: AgentCard[] }) => [
   ...sent.map(({ comment, thread }): PhoneThread => ({
     id: comment.id,
@@ -27,7 +23,7 @@ export const phoneThreads = ({ sent, agent }: { sent: SentCard[]; agent: AgentCa
     first: comment.line,
     last: commentEndLine(comment),
     whole: comment.whole,
-    label: phoneLabel(comment),
+    label: commentChipLabel(comment),
     text: comment.note ?? '',
     quote: comment.text,
     at: comment.sentAt,
@@ -98,7 +94,7 @@ export const diffComposing = (
     ...(comment.oldSide ? { oldSide: comment.oldSide } : {}),
     ...(comment.scope ? { scope: comment.scope } : {}),
   },
-  label: phoneLabel(comment),
+  label: commentChipLabel(comment),
   conversations: conversationsFor(client, directory, key),
 });
 

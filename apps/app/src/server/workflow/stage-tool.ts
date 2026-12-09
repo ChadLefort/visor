@@ -8,8 +8,8 @@ import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { STAGE_LIMIT } from '@visor/shared/workflow/workflow-config';
 
 import { withSplitNote } from '~/server/orchestration/stages';
+import { refuseExtraFields } from '~/server/tools/action-fields';
 
-import { refuseOtherActions } from './action-arguments';
 import { openTodosReminder } from './checklist';
 import { requireItem, WorkspaceDoc } from './documents';
 import type { Engine } from './engine';
@@ -39,6 +39,19 @@ type StageArgs = {
   nextBranch?: string;
 };
 
+const FIELDS: Record<StageArgs['action'], ReadonlySet<string>> = {
+  finish: new Set([
+    'stage',
+    'outcome',
+    'summary',
+    'blockers',
+    'skipStages',
+    'noChangeNeeded',
+    'split',
+  ]),
+  return: new Set(['stage', 'reason', 'nextBranch']),
+};
+
 type Moving = {
   args: StageArgs;
   api: ToolExecutionApi;
@@ -50,8 +63,6 @@ const busy = (working: string[], then: string) =>
   `${working.join(', ')} ${working.length === 1 ? 'is' : 'are'} still working in the background. ${then}`;
 
 const finish = ({ args, api, context, readWorkflows }: Moving) => {
-  refuseOtherActions(args, 'finish', ['reason', 'nextBranch']);
-
   const { outcome, summary } = args;
 
   if (!outcome || !summary) throw new Error('A finish needs `outcome` and `summary`.');
@@ -93,15 +104,6 @@ const finish = ({ args, api, context, readWorkflows }: Moving) => {
 };
 
 const goBack = ({ args, api, context, readWorkflows }: Moving) => {
-  refuseOtherActions(args, 'return', [
-    'outcome',
-    'summary',
-    'blockers',
-    'skipStages',
-    'noChangeNeeded',
-    'split',
-  ]);
-
   const { stage, reason, nextBranch } = args;
 
   if (!reason) throw new Error('A return needs `reason`.');
@@ -167,6 +169,7 @@ export const createStageTool = (readWorkflows: ReadWorkflows, engine: () => Engi
     replay: 'safe',
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'stage', context);
+      refuseExtraFields(args.action, args, FIELDS);
 
       const moving = { args, api, context, readWorkflows };
 

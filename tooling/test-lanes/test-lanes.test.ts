@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkoutFiles } from '../repo';
 import {
   affectedLanes,
   BUNFIG_IGNORED,
@@ -44,15 +45,9 @@ const runs = ({ args }: { args: string[] }, file: string) =>
       );
 
 it("runs every test file in exactly one lane, and leaves bun run check's own to it", async () => {
-  const listed = Bun.spawnSync(
-    ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '*.test.ts', '*.test.tsx'],
-    { cwd: root },
+  const files = checkoutFiles(root, ['*.test.ts', '*.test.tsx']).filter((file) =>
+    /^(apps|packages|tooling)\//.test(file),
   );
-
-  const files = listed.stdout
-    .toString()
-    .split('\n')
-    .filter((file) => /^(apps|packages|tooling)\//.test(file) && existsSync(join(root, file)));
 
   const lanes = testLanes(4, [], await componentTests(root));
 

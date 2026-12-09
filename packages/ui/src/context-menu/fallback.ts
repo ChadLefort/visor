@@ -1,6 +1,8 @@
+import { keyLabelOf } from '@visor/shared/navigation/keybindings';
 import { ClipboardPaste, Copy, ExternalLink, Link, Scissors, TextSelect } from 'lucide-react';
 
 import { copyText } from '../controls/useCopy';
+import { isMac } from '../keys/keymap';
 import type { ContextMenuItem } from './ContextMenu';
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
@@ -80,34 +82,63 @@ const contentEditable = (editor: HTMLElement): Editable => {
   };
 };
 
+const modShortcut = (key: string) => keyLabelOf(`Mod+${key}`, isMac());
+
+type ClipboardActions = {
+  selected: boolean;
+  copy: () => void;
+  cut?: (() => void) | undefined;
+  paste?: (() => void) | undefined;
+};
+
+export const clipboardItems = ({
+  selected,
+  copy: copySelected,
+  cut,
+  paste,
+}: ClipboardActions): ContextMenuItem[] =>
+  [
+    cut && {
+      id: 'cut',
+      label: 'Cut',
+      icon: Scissors,
+      shortcut: modShortcut('x'),
+      isDisabled: !selected,
+      onAction: cut,
+    },
+    {
+      id: 'copy',
+      label: 'Copy',
+      icon: Copy,
+      shortcut: modShortcut('c'),
+      isDisabled: !selected,
+      onAction: copySelected,
+    },
+    paste && {
+      id: 'paste',
+      label: 'Paste',
+      icon: ClipboardPaste,
+      shortcut: modShortcut('v'),
+      onAction: paste,
+    },
+  ].filter((item) => item !== undefined);
+
 // insertText and delete go through the editor, so React sees the change and undo still works.
 const editItems = ({ selected, readOnly, restore, selectAll }: Editable): ContextMenuItem[] => [
-  {
-    id: 'cut',
-    label: 'Cut',
-    icon: Scissors,
-    shortcut: '⌘X',
-    isDisabled: !selected || readOnly,
+  ...clipboardItems({
+    selected: Boolean(selected),
+    copy: () => copy(selected),
     // Like paste, wait until the menu has closed and released focus back to the field.
-    onAction: () => cutText(selected, restore),
-  },
+    cut: readOnly ? undefined : () => cutText(selected, restore),
+    paste: readOnly ? undefined : () => pasteText(restore),
+  }),
   {
-    id: 'copy',
-    label: 'Copy',
-    icon: Copy,
-    shortcut: '⌘C',
-    isDisabled: !selected,
-    onAction: () => copy(selected),
+    id: 'select-all',
+    label: 'Select all',
+    icon: TextSelect,
+    shortcut: modShortcut('a'),
+    onAction: selectAll,
   },
-  {
-    id: 'paste',
-    label: 'Paste',
-    icon: ClipboardPaste,
-    shortcut: '⌘V',
-    isDisabled: readOnly,
-    onAction: () => pasteText(restore),
-  },
-  { id: 'select-all', label: 'Select all', icon: TextSelect, shortcut: '⌘A', onAction: selectAll },
 ];
 
 const linkItems = (link: HTMLAnchorElement): ContextMenuItem[] => [
@@ -133,9 +164,7 @@ export const fallbackSections = (target: EventTarget | null): ContextMenuItem[][
   const selected = window.getSelection()?.toString().trim();
 
   if (selected) {
-    sections.push([
-      { id: 'copy', label: 'Copy', icon: Copy, shortcut: '⌘C', onAction: () => copy(selected) },
-    ]);
+    sections.push(clipboardItems({ selected: true, copy: () => copy(selected) }));
   }
 
   const link = target.closest('a[href]');

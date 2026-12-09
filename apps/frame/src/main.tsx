@@ -31,7 +31,7 @@ const applyLook = () =>
 const connect = async () => {
   if (location.hash.includes('pair=')) store.set('pairing', 'pending');
 
-  const pairing = await pairFromLocation({ location, history });
+  const pairing = await pairFromLocation();
 
   if (pairing === 'paired') markKiosk();
 

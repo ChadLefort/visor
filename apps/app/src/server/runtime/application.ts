@@ -947,6 +947,7 @@ const createInstancePush = (
     instances: async () => (await core.readSettings()).instances ?? [],
     link: {
       forward: link.forward,
+      forwardNotice: link.forwardNotice,
       held: link.heldReminders,
       now: link.linkedNow,
       desks: link.linkedDesks,

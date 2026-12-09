@@ -10,7 +10,7 @@ import { sandboxRules } from '~/server/sandbox/rules';
 import { ownPiDirectory } from '~/server/setup/pi-directory.fixture';
 
 import { readImageStream, requestImage } from './codex';
-import type { Send } from './tokens';
+import type { Send } from './codex';
 import { accountIdOf } from './tokens';
 import { createImageExtension } from './tool';
 
@@ -18,6 +18,10 @@ const piDirectory = ownPiDirectory();
 
 const IMAGE = Buffer.from('fake image bytes').toString('base64');
 const auth = { token: 'secret-token', accountId: 'account-1' };
+
+const signedToken = `a.${Buffer.from(
+  JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'account-2' } }),
+).toString('base64url')}.c`;
 
 const stream = (...events: object[]) =>
   new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''));
@@ -41,11 +45,21 @@ const request = (send: Send) =>
     send,
   });
 
+const signIn = (expires: number) =>
+  writeFile(
+    join(piDirectory, 'auth.json'),
+    JSON.stringify({
+      'codex-images': { type: 'oauth', access: signedToken, refresh: 'r', expires },
+    }),
+  );
+
 const directories: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
+    [...directories.splice(0), join(piDirectory, 'auth.json')].map((path) =>
+      rm(path, { recursive: true, force: true }),
+    ),
   );
 });
 
@@ -175,12 +189,18 @@ test('saves the original and hands the model the image and where it is', async (
   const directory = await mkdtemp(join(tmpdir(), 'pi-images-'));
 
   directories.push(directory);
+  await signIn(Date.now() + 3_600_000);
+
+  const sent: RequestInit[] = [];
 
   const extension = createImageExtension({
     directory,
     rules: [],
-    auth: () => Promise.resolve(auth),
-    send: () => Promise.resolve(stream(...finished())),
+    send: (_url, init) => {
+      sent.push(init);
+
+      return Promise.resolve(stream(...finished()));
+    },
   });
 
   const tool = extension.tools?.find((candidate) => candidate.name === 'generate_image');
@@ -193,6 +213,10 @@ test('saves the original and hands the model the image and where it is', async (
 
   const path = join(directory, 'c1', 'ig_1.png');
 
+  expect(sent[0]?.headers).toMatchObject({
+    Authorization: `Bearer ${signedToken}`,
+    'chatgpt-account-id': 'account-2',
+  });
   expect(await readFile(path, 'utf8')).toBe('fake image bytes');
   expect(result?.output).toEqual([
     { type: 'text', text: expect.stringContaining(`Saved the image to ${path}.`) },
@@ -208,13 +232,13 @@ test('a sandboxed chat can never send a hidden file as a reference, even through
   await mkdir(join(profile, 'chats'), { recursive: true });
   await writeFile(join(profile, 'state.sqlite'), 'secret database');
   await symlink(join(profile, 'state.sqlite'), join(home, 'innocent.png'));
+  await signIn(Date.now() + 3_600_000);
 
   const sent: RequestInit[] = [];
 
   const extension = createImageExtension({
     directory: join(home, 'images'),
     rules: sandboxRules({ profile, home, platform: process.platform, agentDir: home }),
-    auth: () => Promise.resolve(auth),
     send: (_url, init) => {
       sent.push(init);
 
@@ -246,7 +270,6 @@ test('points the model at the image tool only while it is enabled and a sign-in 
     const images = createImageExtension({
       directory: tmpdir(),
       rules: [],
-      auth: () => Promise.reject(new Error('Rendering the hint never reads the sign-in.')),
       send: () => Promise.reject(new Error('Rendering the hint never asks ChatGPT.')),
     });
 
@@ -260,10 +283,7 @@ test('points the model at the image tool only while it is enabled and a sign-in 
 
   expect(await render(true)).toBeUndefined();
 
-  await writeFile(
-    join(piDirectory, 'auth.json'),
-    JSON.stringify({ 'codex-images': { type: 'oauth', access: 'a', refresh: 'r', expires: 0 } }),
-  );
+  await signIn(0);
 
   expect(await render(true)).toContain('generate_image, loaded with tool_search');
   expect(await render(false)).toBeUndefined();

@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
+import { quotedMessage } from '@visor/shared/composer/quote';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import {
   isStartableJiraIssue,
   MAX_JIRA_TEXT,
   mentionMarkdown,
 } from '@visor/shared/jira/jira-panel';
-import type { JiraComment, JiraIssueDetail, JiraPerson } from '@visor/shared/jira/jira-panel';
+import type { JiraComment, JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
 import { CopyButton, RefreshButton } from '@visor/ui/controls/controls';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
@@ -27,7 +28,7 @@ import { WorkspaceRuntimeChoice } from '~/web/runs/WorkspaceRuntimeChoice';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
-import { AssigneePicker, StatusMenu } from './IssueControls';
+import { AssigneePicker, PersonLabel, StatusMenu } from './IssueControls';
 import { IssueDescription } from './IssueDescription';
 import { IssueSkeleton } from './IssueSkeleton';
 import { JiraStatus } from './JiraStatus';
@@ -81,27 +82,12 @@ const Fact: FC<{ label: string; children: React.ReactNode }> = ({ label, childre
   </div>
 );
 
-const Person: FC<{ person?: JiraPerson }> = ({ person }) =>
-  person ? (
-    <span className="aside-person">
-      <PersonAvatar person={person} />
-      {person.name}
-    </span>
-  ) : (
-    <span className="panel-muted">Unassigned</span>
-  );
-
 // Jira's API has no threads, so a reply quotes the comment and mentions its author.
-const replyDraft = (comment: JiraComment) => {
-  const quote = comment.body
-    .trim()
-    .split('\n')
-    .slice(0, 6)
-    .map((line) => `> ${line}`.trimEnd())
-    .join('\n');
-
-  return `${quote}\n\n${comment.author ? `${mentionMarkdown(comment.author)} ` : ''}`;
-};
+const replyDraft = (comment: JiraComment) =>
+  quotedMessage(
+    comment.body.trim().split('\n').slice(0, 6).join('\n'),
+    comment.author ? `${mentionMarkdown(comment.author)} ` : '',
+  );
 
 const CommentCard: FC<{ comment: JiraComment; onReply: () => void }> = ({ comment, onReply }) => (
   <article className="feed-card">
@@ -273,7 +259,7 @@ const IssueAside: FC<IssueProps> = ({ issue }) => (
           <AssigneePicker issue={issue} />
         </Fact>
         <Fact label="Reporter">
-          <Person person={issue.reporter} />
+          <PersonLabel person={issue.reporter} />
         </Fact>
         {issue.priority && <Fact label="Priority">{issue.priority}</Fact>}
         {issue.labels.length > 0 && (

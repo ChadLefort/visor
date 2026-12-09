@@ -6,7 +6,7 @@ import { BRAND_COLORS } from '../palette';
 import { mascotPaths } from '../svg';
 import { TAGLINE, WORDMARK } from '../wordmark';
 import { STAGE_CHECK_SVG, STAGE_SKIP_SVG } from './banner';
-import { FONT_FACE } from './fonts';
+import { canvasCss, cursorCss, DOT_GRID_CSS, pageHtml } from './page';
 
 /**
  * Apple App Store Connect Universal Creative Asset at 1x. Rendered at scale 2 for the 5244 by 2950
@@ -20,25 +20,8 @@ export const APP_STORE_HEADER = { width: 2622, height: 1475 };
  */
 export const APP_STORE_HEADER_SAFE = { left: 960.5, top: 330, width: 701, height: 481 };
 
-const GRID = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='11' y='11' width='2' height='2'/%3E%3C/svg%3E")`;
-
-const STYLE = `${FONT_FACE}
-html, body { margin: 0; }
-body {
-  position: relative;
-  width: ${APP_STORE_HEADER.width}px;
-  height: ${APP_STORE_HEADER.height}px;
-  overflow: hidden;
-  background: ${ONE_DARK.bg};
-  font-family: '${WORDMARK.font}';
-}
-body::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: ${ONE_DARK.borderSubtle};
-  mask: ${GRID} repeat;
-}
+const STYLE = `${canvasCss(APP_STORE_HEADER, ONE_DARK.bg)}
+${DOT_GRID_CSS}
 .safe {
   position: absolute;
   left: ${APP_STORE_HEADER_SAFE.left}px;
@@ -74,14 +57,7 @@ body::before {
   color: ${BRAND_COLORS.muted};
   white-space: nowrap;
 }
-.cursor {
-  display: inline-block;
-  width: 0.55em;
-  height: 0.95em;
-  margin-left: 0.08em;
-  vertical-align: -0.1em;
-  background: ${BRAND_COLORS.accent};
-}
+${cursorCss(BRAND_COLORS.accent)}
 .stages {
   display: flex;
   gap: 16px;
@@ -95,21 +71,13 @@ body::before {
   height: 34px;
 }`;
 
-export const appStoreHeaderHtml = () => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<style>
-${STYLE}
-</style>
-</head>
-<body>
-<div class="safe">
+export const appStoreHeaderHtml = () =>
+  pageHtml(
+    STYLE,
+    `<div class="safe">
 <svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" shape-rendering="crispEdges">${mascotPaths()}</svg>
 <h1 class="name">${WORDMARK.text}</h1>
 <p class="tag">${TAGLINE}<span class="cursor"></span></p>
 <ul class="stages">${DEFAULT_WORKFLOW.stages.map(({ skippable }) => `<li>${skippable ? STAGE_SKIP_SVG : STAGE_CHECK_SVG}</li>`).join('')}</ul>
-</div>
-</body>
-</html>
-`;
+</div>`,
+  );

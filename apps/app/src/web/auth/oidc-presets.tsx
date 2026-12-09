@@ -1,5 +1,6 @@
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { OidcPresetId, OidcPublicMethod } from '@visor/shared/auth/oidc';
+import { GithubIcon, GoogleIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -8,7 +9,7 @@ type OidcPresetIconProps = {
   size?: number;
 };
 
-const PRESET_MARKUP: Record<OidcPresetId, ReactNode> = {
+const PRESET_MARKUP: Record<Exclude<OidcPresetId, 'github' | 'google'>, ReactNode> = {
   authentik: (
     <path
       fillRule="evenodd"
@@ -49,34 +50,6 @@ const PRESET_MARKUP: Record<OidcPresetId, ReactNode> = {
       fill="currentColor"
     />
   ),
-  google: (
-    <>
-      <path
-        d="M20.4 12.2c0-.65-.06-1.28-.17-1.88H12v3.55h4.71a4.03 4.03 0 0 1-1.75 2.64v2.19h2.83c1.66-1.53 2.61-3.78 2.61-6.5Z"
-        fill="currentColor"
-      />
-      <path
-        d="M12 20.75c2.36 0 4.35-.78 5.8-2.12l-2.83-2.19c-.78.53-1.79.84-2.97.84-2.28 0-4.22-1.54-4.91-3.61H4.17v2.26A8.75 8.75 0 0 0 12 20.75Z"
-        fill="currentColor"
-      />
-      <path
-        d="M7.09 13.67a5.26 5.26 0 0 1 0-3.34V8.07H4.17a8.75 8.75 0 0 0 0 7.86l2.92-2.26Z"
-        fill="currentColor"
-      />
-      <path
-        d="M12 6.72c1.29 0 2.44.44 3.35 1.31l2.51-2.51A8.4 8.4 0 0 0 12 3.25a8.75 8.75 0 0 0-7.83 4.82l2.92 2.26c.69-2.07 2.63-3.61 4.91-3.61Z"
-        fill="currentColor"
-      />
-    </>
-  ),
-  github: (
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M12 2.75a9.25 9.25 0 0 0-2.92 18.03c.46.08.63-.2.63-.45v-1.6c-2.57.56-3.11-1.1-3.11-1.1-.42-1.06-1.02-1.35-1.02-1.35-.84-.57.06-.56.06-.56.92.07 1.41.95 1.41.95.82 1.41 2.16 1 2.69.77.08-.6.32-1 .58-1.23-2.05-.23-4.21-1.03-4.21-4.57 0-1.01.36-1.84.95-2.49-.1-.23-.41-1.18.09-2.45 0 0 .78-.25 2.55.95a8.9 8.9 0 0 1 4.64 0c1.77-1.2 2.55-.95 2.55-.95.5 1.27.19 2.22.09 2.45.59.65.95 1.48.95 2.49 0 3.55-2.16 4.34-4.22 4.56.33.29.63.86.63 1.73v2.56c0 .25.17.54.64.45A9.25 9.25 0 0 0 12 2.75Z"
-      fill="currentColor"
-    />
-  ),
   microsoft: (
     <>
       <rect x="3.5" y="3.5" width="7.75" height="7.75" fill="currentColor" />
@@ -95,11 +68,17 @@ const PRESET_MARKUP: Record<OidcPresetId, ReactNode> = {
   ),
 };
 
-export const OidcPresetIcon: FC<OidcPresetIconProps> = ({ preset, size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    {PRESET_MARKUP[preset]}
-  </svg>
-);
+export const OidcPresetIcon: FC<OidcPresetIconProps> = ({ preset, size = 18 }) => {
+  if (preset === 'github') return <GithubIcon size={size} />;
+
+  if (preset === 'google') return <GoogleIcon size={size} />;
+
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      {PRESET_MARKUP[preset]}
+    </svg>
+  );
+};
 
 type OidcButtonProps = {
   method: OidcPublicMethod;

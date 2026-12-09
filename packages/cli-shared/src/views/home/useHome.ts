@@ -3,13 +3,11 @@ import { useApp } from '@visor/cli-shared/app/context';
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { usePane } from '@visor/cli-shared/app/pane';
 import type { View } from '@visor/cli-shared/app/view';
-import {
-  getSelectMenuAction,
-  runSelectMenuAction,
-} from '@visor/cli-shared/components/select-menu-logic';
+import { runSelectMenuAction } from '@visor/cli-shared/components/select-menu-logic';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { useMenuNavigation } from '@visor/cli-shared/hooks/useMenuNavigation';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import { useListKeys } from '@visor/cli-shared/navigation/list-keys';
 import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 import { restoreIndex } from '@visor/cli-shared/navigation/navigation-restore';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
@@ -79,6 +77,8 @@ export const useHome = ({ onNavigate, onBack, initialRestore }: UseHomeOptions) 
     initialFocusIndex: initialRestore?.kind === 'index' ? initialRestore.index : 0,
   });
 
+  const readListKey = useListKeys();
+
   useViewKeyboard((event) => {
     if (event.eventType !== 'press') return;
 
@@ -90,14 +90,14 @@ export const useHome = ({ onNavigate, onBack, initialRestore }: UseHomeOptions) 
       return;
     }
 
-    runSelectMenuAction(getSelectMenuAction(event.name), {
-      key: event.name,
-      shift: event.shift,
+    runSelectMenuAction(readListKey(event), {
       focusIndex: navigation.focusIndex,
       total: items.length,
       itemValue: items[navigation.focusIndex]?.id,
       focusNext: navigation.focusNext,
       focusPrev: navigation.focusPrev,
+      focusFirst: navigation.focusFirst,
+      focusLast: navigation.focusLast,
       onSelect: (id) => {
         const index = items.findIndex((item) => item.id === id);
         const item = items[index];
@@ -107,7 +107,6 @@ export const useHome = ({ onNavigate, onBack, initialRestore }: UseHomeOptions) 
         if (view) onNavigate(view, restoreIndex(index));
       },
       onBack,
-      handleJumpInput: navigation.handleJumpInput,
     });
   });
 

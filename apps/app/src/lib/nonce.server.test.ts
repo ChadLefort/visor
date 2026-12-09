@@ -5,15 +5,19 @@ import { getNonce, withNonce } from './nonce.server';
 it('isolates CSP nonces across concurrent asynchronous renders', async () => {
   expect(getNonce()).toBeUndefined();
 
-  const results = await Promise.all(
-    ['first-request', 'second-request'].map((value) =>
-      withNonce(value, async () => {
-        await Bun.sleep(1);
+  const started = Promise.withResolvers<void>();
 
-        return getNonce();
-      }),
-    ),
+  const renders = ['first-request', 'second-request'].map((value) =>
+    withNonce(value, async () => {
+      await started.promise;
+
+      return getNonce();
+    }),
   );
+
+  started.resolve();
+
+  const results = await Promise.all(renders);
 
   expect(results).toEqual(['first-request', 'second-request']);
   expect(getNonce()).toBeUndefined();

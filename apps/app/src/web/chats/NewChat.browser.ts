@@ -1,19 +1,17 @@
-import { join } from 'node:path';
-
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
+import {
+  expect,
+  fakeBackend,
+  keepScreen,
+  sheetSettled,
+  test,
+} from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 
 // Stays in a browser: phone safe areas, sheets, touch, geometry, animations and typing in
 // CodeMirror.
-
-const screenshot = async (page: Page, name: string) => {
-  const directory = process.env.NEW_CHAT_SCREENSHOT_DIR;
-
-  if (directory) await page.screenshot({ path: join(directory, `${name}.png`) });
-};
 
 const FITTING = [
   'html',
@@ -147,7 +145,7 @@ const checkModelRecovery = async (page: Page) => {
     }
 
     await assertSheetCleanup(page);
-    await screenshot(page, `empty-chat-after-model-${dismissal}`);
+    await keepScreen(page, `empty-chat-after-model-${dismissal}`);
   }
 
   await openModel(page);
@@ -179,7 +177,7 @@ const checkNavigationRecovery = async (page: Page) => {
     }
 
     await assertSheetCleanup(page);
-    await screenshot(page, `empty-chat-after-tickets-${dismissal}`);
+    await keepScreen(page, `empty-chat-after-tickets-${dismissal}`);
   }
 };
 
@@ -438,12 +436,12 @@ test.describe('the Link row', () => {
     await fakeNewChatBackend(page);
     await navigate(page, openFixture, `?link=${PLAN}`, 1440, 900);
     await expectOnlyInLinkRow(page, 'Plan the release');
-    await screenshot(page, 'link-row-todo-1440');
+    await keepScreen(page, 'link-row-todo-1440');
     await linkTicket(page, 'PROJ-5340', false);
     await expect(linkChip(page, 'Plan the release')).toBeVisible();
     expect(await rowFits(page)).toBe(true);
     expect(await chipsFit(page)).not.toContain(false);
-    await screenshot(page, 'link-row-todo-and-ticket-1440');
+    await keepScreen(page, 'link-row-todo-and-ticket-1440');
   });
 
   test.describe('on a phone', () => {
@@ -461,14 +459,14 @@ test.describe('the Link row', () => {
       await linkChip(page, 'Plan the release').scrollIntoViewIfNeeded();
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
       await expectOnlyInLinkRow(page, 'Plan the release');
-      await screenshot(page, 'link-row-todo-390');
+      await keepScreen(page, 'link-row-todo-390');
 
       await linkTicket(page, 'PROJ-5340', true);
       await assertSheetCleanup(page);
       await linkChip(page, 'Plan the release').scrollIntoViewIfNeeded();
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
       expect(await chipsFit(page)).not.toContain(false);
-      await screenshot(page, 'link-row-todo-and-ticket-390');
+      await keepScreen(page, 'link-row-todo-and-ticket-390');
 
       await linkChip(page, 'Plan the release').tap();
       await linkChip(page, 'Jira ticket PROJ-5340').tap();
@@ -503,7 +501,7 @@ const checkKeyboardRecovery = async (page: Page, openFixture: OpenFixture) => {
         );
       }),
     ).toBe(true);
-    await screenshot(page, `empty-chat-keyboard${variant.replace('?', '-')}`);
+    await keepScreen(page, `empty-chat-keyboard${variant.replace('?', '-')}`);
     await resize(page, 844);
     await assertFits(page);
   }
@@ -531,7 +529,7 @@ test.describe('the real empty chat', () => {
       ] as const) {
         await navigate(page, openFixture, '', width, height);
         await assertFits(page);
-        await screenshot(page, `empty-chat-${width}x${height}`);
+        await keepScreen(page, `empty-chat-${width}x${height}`);
       }
     });
 
@@ -809,13 +807,13 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
     /PROJ-5334-settings-update.*ago.*PROJ-5334 · In Review/,
     /PROJ-5011-drizzle-seeds.*ago.*PROJ-5011 · In Progress/,
   ]);
-  await screenshot(page, 'links-where-menu-desktop');
+  await keepScreen(page, 'links-where-menu-desktop');
   await menu.getByRole('menuitemradio', { name: /PROJ-5334-settings-update/ }).click();
 
   await expect(whereChip(page, 'PROJ-5334-settings-update')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Jira ticket PROJ-5334, In Review' })).toBeVisible();
   await expect(page.locator('.new-chat-finding')).toHaveText('finding PR…');
-  await screenshot(page, 'links-finding-pr-desktop');
+  await keepScreen(page, 'links-finding-pr-desktop');
 
   answer();
   await expect(
@@ -823,7 +821,7 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
   ).toBeVisible();
   await expect(page.locator('.new-chat-finding')).toHaveCount(0);
   expect(await chipsFit(page)).not.toContain(false);
-  await screenshot(page, 'links-linked-desktop');
+  await keepScreen(page, 'links-linked-desktop');
 
   await sendDraft(page);
   expect(posted).toEqual([
@@ -871,7 +869,7 @@ test.describe('the directory on a phone', () => {
       expect(height).toBeGreaterThanOrEqual(48);
     }
 
-    await screenshot(page, 'links-where-sheet-phone');
+    await keepScreen(page, 'links-where-sheet-phone');
     await rows.filter({ hasText: 'PROJ-5334-settings-update' }).tap();
     await expect(page.locator('.new-chat-finding')).toBeVisible();
     await assertSheetCleanup(page);
@@ -881,7 +879,7 @@ test.describe('the directory on a phone', () => {
       page.getByRole('link', { name: /^Pull request example-project#1329/ }),
     ).toBeVisible();
     expect(await chipsFit(page)).toEqual([true, true]);
-    await screenshot(page, 'links-chips-phone');
+    await keepScreen(page, 'links-chips-phone');
     await openDirectory(page);
     await expect(page.getByRole('menuitem', { name: 'Directory' })).toContainText(
       'PROJ-5334-settings-update',
@@ -943,7 +941,7 @@ test.describe('choosing a directory outside projects', () => {
       await expect(page.getByRole('menuitem')).toHaveText(['~/homelab', '~/notes']);
       await page.keyboard.type('ho');
       await expect(page.getByRole('menuitem')).toHaveText(['~/homelab']);
-      await screenshot(page, `links-choose-folder-${width}`);
+      await keepScreen(page, `links-choose-folder-${width}`);
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
 

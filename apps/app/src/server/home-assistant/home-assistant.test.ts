@@ -18,7 +18,7 @@ import { speakable } from '~/server/speech/speakable';
 import { createVoiceKey, parseHomeAssistantUpdate } from './config';
 
 const HOME = { url: 'http://homeassistant.local:8123', token: 'h'.repeat(40) };
-const LAN = { url: 'https://visor.local:3141', fingerprint: 'AA:BB' };
+const LAN = { url: 'https://visor.local:3141', fingerprint: Array(32).fill('AB').join(':') };
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -200,6 +200,12 @@ const openHomeApp = async (secrets: Record<string, unknown> = { 'home-assistant'
   return { app, home, prompts, results };
 };
 
+const voice = async (
+  app: Awaited<ReturnType<typeof openHomeApp>>['app'],
+  authorization: string,
+  input: unknown,
+) => (await app.homeAssistant.voiceFor(authorization))?.(input);
+
 const keyOf = (setupCode: string) =>
   (JSON.parse(Buffer.from(setupCode, 'base64url').toString()) as { key: string }).key;
 
@@ -253,15 +259,15 @@ describe('home assistant connection', () => {
       ...LAN,
       key,
     });
-    expect(await app.homeAssistant.voice('Bearer vsv_wrong', { check: true })).toBeUndefined();
-    expect(await app.homeAssistant.voice(`Bearer ${key}`, { check: true })).toEqual({
+    expect(await voice(app, 'Bearer vsv_wrong', { check: true })).toBeUndefined();
+    expect(await voice(app, `Bearer ${key}`, { check: true })).toEqual({
       ready: true,
     });
     expect((await app.homeAssistant.settings()).voiceKeySet).toBe(true);
 
     await app.homeAssistant.removeVoiceKey();
 
-    expect(await app.homeAssistant.voice(`Bearer ${key}`, { check: true })).toBeUndefined();
+    expect(await voice(app, `Bearer ${key}`, { check: true })).toBeUndefined();
   });
 });
 
@@ -270,9 +276,7 @@ describe('home assistant chats', () => {
     const { app, home, prompts } = await openHomeApp();
     const key = keyOf((await app.homeAssistant.createVoiceSetup()).setupCode);
 
-    expect(
-      await app.homeAssistant.voice(`Bearer ${key}`, { text: 'Turn on the kitchen lights' }),
-    ).toEqual({
+    expect(await voice(app, `Bearer ${key}`, { text: 'Turn on the kitchen lights' })).toEqual({
       speech: 'Done. The kitchen lights are on.',
       listen: false,
     });
@@ -284,15 +288,13 @@ describe('home assistant chats', () => {
     });
     expect(prompts[0]).toContain('replies may be read aloud');
 
-    expect(await app.homeAssistant.voice(`Bearer ${key}`, { text: 'How warm is it?' })).toEqual({
+    expect(await voice(app, `Bearer ${key}`, { text: 'How warm is it?' })).toEqual({
       speech: 'It is 68 degrees inside. See the dashboard.',
       listen: false,
     });
 
     // A reply that's a question keeps the mic open for the answer, without the wake word.
-    expect(
-      await app.homeAssistant.voice(`Bearer ${key}`, { text: 'How tall is the imparting?' }),
-    ).toEqual({
+    expect(await voice(app, `Bearer ${key}`, { text: 'How tall is the imparting?' })).toEqual({
       speech: 'What do you mean by “the imparting”?',
       listen: true,
     });
@@ -327,14 +329,14 @@ describe('home assistant chats', () => {
     const { app } = await openHomeApp();
     const key = keyOf((await app.homeAssistant.createVoiceSetup()).setupCode);
 
-    await app.homeAssistant.voice(`Bearer ${key}`, { text: 'How warm is it?', spoken: true });
+    await voice(app, `Bearer ${key}`, { text: 'How warm is it?', spoken: true });
 
     const chats = (await app.dashboard()).chats ?? [];
 
     expect(chats).toHaveLength(1);
     expect(await app.homeAssistant.spokenChats()).toEqual(new Set(chats.map(({ key }) => key)));
 
-    await app.homeAssistant.voice(`Bearer ${key}`, { text: 'How warm is it?' });
+    await voice(app, `Bearer ${key}`, { text: 'How warm is it?' });
 
     expect(await app.homeAssistant.spokenChats()).toEqual(new Set());
   });
@@ -344,8 +346,8 @@ describe('home assistant chats', () => {
     const key = keyOf((await app.homeAssistant.createVoiceSetup()).setupCode);
 
     await Promise.all([
-      app.homeAssistant.voice(`Bearer ${key}`, { text: 'How warm is it?' }),
-      app.homeAssistant.voice(`Bearer ${key}`, { text: 'Is it raining?' }),
+      voice(app, `Bearer ${key}`, { text: 'How warm is it?' }),
+      voice(app, `Bearer ${key}`, { text: 'Is it raining?' }),
     ]);
 
     expect((await app.dashboard()).chats).toHaveLength(1);
@@ -428,7 +430,7 @@ describe('home assistant models', () => {
 
     expect((await app.homeAssistant.save({ url: HOME.url, model: chosen })).model).toEqual(chosen);
 
-    await app.homeAssistant.voice(`Bearer ${key}`, { text: 'How warm is it?' });
+    await voice(app, `Bearer ${key}`, { text: 'How warm is it?' });
 
     const [chat] = (await app.dashboard()).chats ?? [];
 

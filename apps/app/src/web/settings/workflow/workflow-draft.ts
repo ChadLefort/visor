@@ -6,12 +6,14 @@ import {
   effectiveStages,
   fallbackStageName,
   namedWorkflows,
+  reachable,
   SHIPPED_WORKFLOWS,
   STAGE_ID_LIMIT,
   stageLanes,
   WORKFLOW_NAME_LIMIT,
   WorkflowConfigSchema,
   WorkflowsSchema,
+  worktreeStages,
 } from '@visor/shared/workflow/workflow-config';
 import type {
   NamedWorkflow,
@@ -397,10 +399,6 @@ export const duplicateStage = (stages: readonly StageDraft[], id: string) => {
   return { stages: stages.toSpliced(at + 1, 0, copy), id: copy.id };
 };
 
-// Somewhere a stage can go back to: one that changes files, or the one that starts runs, which
-// sends a part back to its run.
-const reachable = (stage: StageDraft) => !stage.readOnly || stage.kind === 'runs';
-
 const keepReturns = (stages: readonly StageDraft[]) =>
   stages.map((stage, index) => {
     const earlier = stages.slice(0, index).filter(reachable);
@@ -592,15 +590,14 @@ const RULE_TAGS = [
 ] as const;
 
 export const makesWorktree = (stages: readonly StageDraft[], index: number) => {
-  const stage = stages[index];
   const lanes = stageLanes(stages);
   const ways: StageLane[] = lanes[index] ? [lanes[index]] : ['here', 'split'];
+  const workflow = { stages: stagesValue(stages) };
+  const stage = workflow.stages[index];
 
-  return ways.some(
-    (way) =>
-      stages.find((each, at) => (lanes[at] ?? way) === way && each.enabled && !each.readOnly) ===
-      stage,
-  );
+  if (!stage) return false;
+
+  return ways.some((way) => worktreeStages(workflow, way).includes(stage));
 };
 
 export const stageTags = (stages: readonly StageDraft[], index: number): StageTag[] => {

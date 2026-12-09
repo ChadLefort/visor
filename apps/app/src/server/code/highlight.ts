@@ -1,5 +1,5 @@
 import { highlightLanguage } from '@visor/editor/code-view/highlight-language';
-import { createStreamTokenizer } from '@visor/editor/code-view/highlights';
+import { createStreamTokenizer, tokenPacker } from '@visor/editor/code-view/highlights';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeFile } from '@visor/shared/code/code';
 import { CodeHighlightInputSchema, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
@@ -85,50 +85,21 @@ const tokenize = async ({
     theme,
   });
 
-  const colors: string[] = [foreground];
-  const index = new Map<string, number>([[foreground.toLowerCase(), 0]]);
-  const lines: HighlightRuns['lines'] = [];
-
-  const colorOf = (color = foreground) => {
-    const key = color.toLowerCase();
-    const found = index.get(key);
-
-    if (found !== undefined) {
-      return found;
-    }
-
-    index.set(key, colors.length);
-    colors.push(color);
-
-    return colors.length - 1;
-  };
-
-  const pushLines = (
-    tokenLines: readonly (readonly { content: string; color?: string; fontStyle?: number }[])[],
-  ) => {
-    for (const line of tokenLines) {
-      lines.push(
-        line.map(({ content, color, fontStyle }): [number, number] | [number, number, number] =>
-          fontStyle && Number(fontStyle) > 0
-            ? [content.length, colorOf(color), fontStyle]
-            : [content.length, colorOf(color)],
-        ),
-      );
-    }
-  };
+  const { colors, packTokenLines } = tokenPacker(foreground);
+  const packed: HighlightRuns['lines'][] = [];
 
   try {
     for (const slice of slices(text)) {
-      pushLines(tokenizer.pushCode(slice));
+      packed.push(packTokenLines(tokenizer.pushCode(slice)));
       await Bun.sleep(0);
     }
 
-    pushLines(tokenizer.end());
+    packed.push(packTokenLines(tokenizer.end()));
   } finally {
     tokenizer.dispose();
   }
 
-  return { background, colors, lines };
+  return { background, colors, lines: packed.flat() };
 };
 
 export const highlightCode = async (target: Target): Promise<CodeHighlight> => {

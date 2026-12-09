@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { defaultSettings } from '~/server/settings/settings';
 
+import { capabilitiesOptions } from '../data';
 import { settingsFixture } from '../fixtures.test-utils';
 import { renderSettings } from '../settings-page.fixture';
 import { fakeSettings } from '../settings-server.fixture';
@@ -20,7 +21,7 @@ const render = () => (['tools', 'skills', 'mcp'] as const).map(renderPart).join(
 const renderPart = (tab: ToolTab) => {
   const client = new QueryClient();
 
-  client.setQueryData(['capabilities'], capabilitiesFixture);
+  client.setQueryData(capabilitiesOptions.queryKey, capabilitiesFixture);
 
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>

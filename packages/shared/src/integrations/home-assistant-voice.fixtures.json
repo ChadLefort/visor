@@ -1,5 +1,44 @@
 {
   "voicePath": "/api/home-assistant/voice",
   "keyPrefix": "vsv_",
-  "replyWithinSeconds": 50
+  "replyWithinSeconds": 50,
+  "fingerprintPattern": "^([0-9A-F]{2}:){31}[0-9A-F]{2}$",
+  "setupCodes": [
+    {
+      "name": "a code Visor makes",
+      "code": {
+        "url": "https://visor.local:3141",
+        "key": "vsv_abc",
+        "fingerprint": "AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB"
+      },
+      "valid": true
+    },
+    {
+      "name": "a plain HTTP address",
+      "code": {
+        "url": "http://visor.local:3141",
+        "key": "vsv_abc",
+        "fingerprint": "AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB"
+      },
+      "valid": false
+    },
+    {
+      "name": "a key from before the prefix changed",
+      "code": {
+        "url": "https://visor.local:3141",
+        "key": "pdv_abc",
+        "fingerprint": "AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB"
+      },
+      "valid": false
+    },
+    {
+      "name": "a short fingerprint",
+      "code": {
+        "url": "https://visor.local:3141",
+        "key": "vsv_abc",
+        "fingerprint": "AA:BB"
+      },
+      "valid": false
+    }
+  ]
 }

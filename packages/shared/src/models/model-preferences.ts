@@ -57,7 +57,11 @@ export const identifier = (max: number) =>
 export const isIdentifier = (value: unknown, max: number): value is string =>
   z.safeParse(identifier(max), value).success;
 
-const ProviderIdSchema = identifier(100).check(z.refine((value) => !value.includes('/')));
+// oxlint-disable-next-line visor/comments -- model reference format provider/model
+/** A model reference is `provider/model`, so a provider id never holds a slash. */
+export const ProviderIdSchema = identifier(MAX_PROVIDER_LENGTH).check(
+  z.refine((value) => !value.includes('/')),
+);
 
 const ModelIdsSchema = z.array(identifier(200)).check(
   z.maxLength(4096),

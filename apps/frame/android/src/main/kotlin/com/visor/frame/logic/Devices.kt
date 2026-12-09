@@ -1,6 +1,7 @@
 package com.visor.frame.logic
 
 import com.visor.frame.data.Entity
+import com.visor.frame.generated.FrameCardRules
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -38,11 +39,7 @@ object Devices {
 
   fun coverWords(entity: Entity) = if (entity.deviceClass != null) "Open" to "Close" else "Up" to "Down"
 
-  val POSITION_STEPS = listOf(0, 25, 50, 75, 100)
-
-  val TILTS = listOf(0 to "Closed", 50 to "Half", 100 to "Open")
-
-  fun tiltAt(tilt: Double) = TILTS.minBy { abs(it.first - tilt) }.first
+  fun tiltAt(tilt: Double) = FrameCardRules.COVER_TILTS.minBy { abs(it.first - tilt) }.first
 
   fun positionText(position: Int) = when {
     position <= 0 -> "Closed"

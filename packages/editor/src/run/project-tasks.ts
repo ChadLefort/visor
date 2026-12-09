@@ -5,7 +5,6 @@ import {
   readPackageJson,
   shellQuote,
 } from './test-commands';
-import type { PackageManager } from './test-commands';
 
 const MAKEFILES = ['Makefile', 'makefile', 'GNUmakefile'];
 const JUSTFILES = ['justfile', 'Justfile', '.justfile'];
@@ -24,11 +23,6 @@ const makeTargets = (text: string) => matching(text, MAKE_TARGET);
 
 const justRecipes = (text: string) => matching(text, JUST_RECIPE);
 
-const packageScripts = (text: string) =>
-  Object.entries(readPackageJson(text).scripts).flatMap(([name, script]) =>
-    typeof script === 'string' ? [name] : [],
-  );
-
 const FILE_COMMANDS: { names: readonly string[]; commands: (text: string) => string[] }[] = [
   {
     names: MAKEFILES,
@@ -40,8 +34,14 @@ const FILE_COMMANDS: { names: readonly string[]; commands: (text: string) => str
   },
 ];
 
-const scriptCommands = (text: string, manager: PackageManager) =>
-  packageScripts(text).map((script) => `${manager} run ${shellQuote(script)}`);
+const scriptCommands = (files: ReadonlySet<string>, path: string, text: string) => {
+  const manifest = readPackageJson(text);
+  const manager = packageManagerFor(files, path, manifest);
+
+  return Object.entries(manifest.scripts).flatMap(([name, script]) =>
+    typeof script === 'string' ? [`${manager} run ${shellQuote(name)}`] : [],
+  );
+};
 
 export const taskCommands = (files: ReadonlySet<string>, path: string, text: string) => {
   const name = path.split('/').at(-1) ?? path;
@@ -49,7 +49,7 @@ export const taskCommands = (files: ReadonlySet<string>, path: string, text: str
 
   const commands =
     name === 'package.json'
-      ? scriptCommands(text, packageManagerFor(files, path))
+      ? scriptCommands(files, path, text)
       : (FILE_COMMANDS.find(({ names }) => names.includes(name))?.commands(text) ?? []);
 
   return commands.map((command) => inDirectory(directory, command));

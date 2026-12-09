@@ -44,7 +44,7 @@ export const IconPicker: FC<IconPickerProps> = ({ value, onChange, hint, autoFoc
       allowsEmptyCollection
     >
       <Label className="se-label">Icon</Label>
-      <Group className="combo-group">
+      <Group className="field-box field-ring combo-group">
         <span className="se-icon-now" aria-hidden="true">
           {value ? <FrameIcon name={value} size={16} /> : <CircleDashed size={16} />}
         </span>

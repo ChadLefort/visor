@@ -45,7 +45,7 @@ ignorePatterns = [
 ]
 
 [lint]
-plugins = ["oxlint-plugin-react-doctor"]
+plugins = ["oxlint-plugin-react-doctor", "./tooling/lint/visor-plugin.ts"]
 # Other agents' checkouts of this repository, as for tests and fmt.
 ignorePatterns = [".claude/**"]
 
@@ -264,6 +264,47 @@ ignorePatterns = [".claude/**"]
 "react/config" = "error"
 "react/gating" = "error"
 
+# A client reaches the Visor API through the route's typed Hono client, hc<App>('/api'), or a path
+# builder in @visor/shared, so each path has one owner. Each list restates the base one, since an
+# override's list replaces it, and the test override below replaces both for tests and fixtures,
+# which stand in for the server.
+[[lint.overrides]]
+files = [
+  "apps/app/src/web/**",
+  "apps/app/src/routes/**",
+  "apps/browser-extension/src/**",
+  "apps/frame/src/**",
+  "packages/editor/src/**",
+  "packages/ui/src/**",
+]
+
+[lint.overrides.rules]
+"no-restricted-syntax" = [
+  "error",
+  { selector = "Literal[value=/^\\/api\\/./]", message = "Call the route through its typed Hono client, hc<App>('/api'), or a path builder in @visor/shared, instead of writing the /api/ path by hand." },
+  { selector = "TemplateLiteral[quasis.0.value.raw=/^\\/api\\//]", message = "Call the route through its typed Hono client, hc<App>('/api'), or a path builder in @visor/shared, instead of writing the /api/ path by hand." },
+  { selector = "TSTypePredicate TSTypeReference[typeName.name='Record']", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
+  { selector = "TSTypePredicate > TSTypeAnnotation > TSObjectKeyword", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
+]
+
+# A field's length limit is the server's, so it comes from the constant its schema checks. It comes
+# after the API path override, whose list it repeats.
+[[lint.overrides]]
+files = ["apps/app/src/web/**", "apps/frame/src/**", "packages/ui/src/**"]
+
+[lint.overrides.rules]
+"no-restricted-syntax" = [
+  "error",
+  { selector = "Literal[value=/^\\/api\\/./]", message = "Call the route through its typed Hono client, hc<App>('/api'), or a path builder in @visor/shared, instead of writing the /api/ path by hand." },
+  { selector = "TemplateLiteral[quasis.0.value.raw=/^\\/api\\//]", message = "Call the route through its typed Hono client, hc<App>('/api'), or a path builder in @visor/shared, instead of writing the /api/ path by hand." },
+  { selector = "JSXAttribute[name.name=/^(max|min)Length$/i] > Literal", message = "Length limit written as a bare number. Use the named constant from @visor/shared that the server's schema checks." },
+  { selector = "JSXAttribute[name.name=/^(max|min)Length$/i] > JSXExpressionContainer > Literal", message = "Length limit written as a bare number. Use the named constant from @visor/shared that the server's schema checks." },
+  { selector = "JSXAttribute[name.name=/^(max|min)Length$/i] > JSXExpressionContainer > BinaryExpression[left.type='Literal'][right.type='Literal']", message = "Length limit written as a bare number. Use the named constant from @visor/shared that the server's schema checks." },
+  { selector = "Property[key.name=/^(max|min)Length$/i] > Literal.value", message = "Length limit written as a bare number. Use the named constant from @visor/shared that the server's schema checks." },
+  { selector = "TSTypePredicate TSTypeReference[typeName.name='Record']", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
+  { selector = "TSTypePredicate > TSTypeAnnotation > TSObjectKeyword", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
+]
+
 # Test suites are one long describe, so size doesn't apply to them.
 [[lint.overrides]]
 files = [
@@ -324,6 +365,13 @@ files = [
   { selector = "TSTypePredicate > TSTypeAnnotation > TSObjectKeyword", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
 ]
 
+# A test waits on what it needs, not a fixed time, which flakes on a slow machine and idles on a fast one.
+[[lint.overrides]]
+files = ["**/*.test.{ts,tsx}", "**/*.browser.ts"]
+
+[lint.overrides.rules]
+"visor/test-sleeps" = "error"
+
 # Functions that were already over 80 lines when the limit arrived, capped so they can't keep growing.
 [[lint.overrides]]
 files = [
@@ -366,6 +414,21 @@ files = [
 
 [lint.overrides.rules]
 "react-doctor/only-export-components" = "off"
+
+# A feature imports its query keys from the module that owns them, so a query and the
+# invalidations that refresh it can't drift apart.
+[[lint.overrides]]
+files = ["apps/app/src/web/**", "packages/ui/**"]
+
+[lint.overrides.rules]
+"visor/no-inline-query-keys" = "error"
+
+# The modules that only own query keys, where each is written out once.
+[[lint.overrides]]
+files = ["apps/app/src/web/data/query-keys.ts", "apps/app/src/web/settings/instances/link-keys.ts"]
+
+[lint.overrides.rules]
+"visor/no-inline-query-keys" = "off"
 
 # Servers, build scripts and CLIs do things in order on purpose, and nothing there waits on a render.
 [[lint.overrides]]

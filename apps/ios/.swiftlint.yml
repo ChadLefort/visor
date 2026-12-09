@@ -56,3 +56,10 @@ custom_rules:
     regex: 'swiftlint:disable(?!:(next|this|previous)( [a-z_]+)+ - \S[^\n]{9,})'
     match_kinds: comment
     message: Disable one line with swiftlint:disable:next or :this, then the rules, a dash and why.
+  api_path:
+    name: API path
+    regex: '"/api/'
+    match_kinds: string
+    # VisorKit's VisorClient owns the paths, and tests check the ones it sends.
+    excluded: '/apps/ios/(VisorKit|VisorTests|VisorUITests|VisorSnapshotTests)/'
+    message: Add a VisorClient method for the route in VisorKit and call it, instead of writing the /api/ path by hand.

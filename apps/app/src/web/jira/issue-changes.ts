@@ -1,16 +1,34 @@
+import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { JiraPersonSchema, JiraStatusCategorySchema } from '@visor/shared/jira/jira-panel';
-import type { JiraIssue, JiraIssueDetail, JiraPerson } from '@visor/shared/jira/jira-panel';
+import type {
+  JiraIssue,
+  JiraIssueDetail,
+  JiraPerson,
+  JiraTransition,
+} from '@visor/shared/jira/jira-panel';
+import { call } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
 import { NEEDS_KEY } from '~/web/data/query-keys';
-import { confirmInto, usePendingChanges } from '~/web/shared/useOptimisticChanges';
+import {
+  confirmInto,
+  useOptimisticChanges,
+  usePendingChanges,
+} from '~/web/shared/useOptimisticChanges';
 
-import { BOARD_ISSUES_KEY, issueOptions } from './queries';
+import {
+  BOARD_ISSUES_KEY,
+  ISSUE_KEY,
+  issueOptions,
+  issues,
+  SEARCH_KEY,
+  transitionsOptions,
+} from './queries';
 
-export const StatusChangeSchema = z.object({
+const StatusChangeSchema = z.object({
   key: z.string(),
-  id: z.string(),
+  id: z.optional(z.string()),
   from: z.string(),
   status: z.string(),
   statusCategory: z.optional(JiraStatusCategorySchema),
@@ -28,8 +46,6 @@ export type AssigneeChange = z.infer<typeof AssigneeChangeSchema>;
 
 const STATUS_CHANGES = ['jira', 'status'];
 const ASSIGNEE_CHANGES = ['jira', 'assignee'];
-
-export const statusChanges = (key: string) => [...STATUS_CHANGES, key];
 
 export const assigneeChanges = (key: string) => [...ASSIGNEE_CHANGES, key];
 
@@ -80,7 +96,7 @@ export const confirmIssueChange = async <Change extends { key: string }>(
       apply(issue, change),
     ),
     confirmInto<JiraIssue[]>(client, BOARD_ISSUES_KEY, each),
-    confirmInto<JiraIssue[]>(client, ['jira', 'search'], each),
+    confirmInto<JiraIssue[]>(client, SEARCH_KEY, each),
   ]);
 };
 
@@ -90,6 +106,55 @@ export const rereadIssue = (client: QueryClient, key: string) =>
     client.invalidateQueries({ queryKey: issueOptions(key).queryKey }),
     client.invalidateQueries({ queryKey: NEEDS_KEY }),
   ]);
+
+export const statusChange = (
+  issue: Pick<JiraIssue, 'key' | 'status'>,
+  status: string,
+  transition?: Pick<JiraTransition, 'id' | 'statusCategory'>,
+): StatusChange => ({
+  key: issue.key,
+  from: issue.status,
+  status,
+  ...(transition ? { id: transition.id } : {}),
+  ...(transition?.statusCategory ? { statusCategory: transition.statusCategory } : {}),
+});
+
+// oxlint-disable-next-line visor/comments -- Jira lists transitions from the current status
+/**
+ * Moves issues between statuses, from the board or an issue's page alike. Jira lists the moves from
+ * where an issue is, so a move queued behind another finds its transition from where that one led.
+ */
+export const useStatusMoves = () => {
+  const client = useQueryClient();
+
+  return useOptimisticChanges({
+    mutationKey: STATUS_CHANGES,
+    schema: StatusChangeSchema,
+    send: async ({ key, id, from, status }: StatusChange) => {
+      const now = client.getQueryData(issueOptions(key).queryKey)?.status ?? from;
+
+      const transition =
+        id && now === from
+          ? id
+          : (await client.query(transitionsOptions(key, now))).find(
+              (item) => item.status === status,
+            )?.id;
+
+      if (!transition) throw new Error(`Jira has no move from ${now} to ${status}.`);
+
+      return call(issues[':key'].transitions.$post({ param: { key }, json: { id: transition } }));
+    },
+    confirm: (queries, change) => confirmIssueChange(queries, change, applyStatus),
+    failed: ({ key, status }) => `move ${key} to ${status}`,
+    retry: true,
+    refresh: (queries) =>
+      Promise.all(
+        [BOARD_ISSUES_KEY, ISSUE_KEY, NEEDS_KEY].map((queryKey) =>
+          queries.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+};
 
 export const usePendingIssueChanges = () => {
   const statuses = usePendingChanges(STATUS_CHANGES, StatusChangeSchema);

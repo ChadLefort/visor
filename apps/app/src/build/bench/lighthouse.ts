@@ -4,11 +4,12 @@ import { join } from 'node:path';
 
 import { objectKeys } from '@visor/shared/object-keys';
 import { chromeExecutable } from '@visor/testing/browser/chrome';
+import { DEMO_NOW } from '@visor/testing/demo/demo-clock';
 import type { Config } from 'lighthouse';
 import { chromium } from 'playwright';
 import * as z from 'zod/mini';
 
-import { DEMO_NOW, moveClock } from '~/demo/clock';
+import { moveClock } from '~/demo/clock';
 
 import { measured, median } from './metrics';
 import type { Metric } from './metrics';

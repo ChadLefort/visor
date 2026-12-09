@@ -90,7 +90,7 @@ const createRedemption = ({
   return async (code: string, extensionOrigin: string) => {
     const time = Date.now();
 
-    attempts.check(time);
+    attempts.check();
 
     if (!z.safeParse(ExtensionClientOriginSchema, extensionOrigin).success) return invalidCode();
 

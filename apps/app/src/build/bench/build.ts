@@ -47,6 +47,7 @@ const ManifestSchema = z.record(
   z.string(),
   z.object({
     file: z.string(),
+    src: z.optional(z.string()),
     name: z.optional(z.string()),
     isEntry: z.optional(z.boolean()),
     imports: z.optional(z.array(z.string())),
@@ -75,18 +76,40 @@ type Manifest = z.infer<typeof ManifestSchema>;
 
 type Sizes = Map<string, number>;
 
-const closure = (manifest: Manifest, keys: string[]) => {
+type ChunkNode = { src?: string | null; isEntry?: boolean; imports?: string[] };
+
+const isRoute = (src: string | null | undefined, routes: string[]) => {
+  const path = src?.split('?')[0];
+
+  return routes.some(
+    (file) => path === `src/routes/${file}` || path?.endsWith(`/src/routes/${file}`),
+  );
+};
+
+// oxlint-disable-next-line visor/comments -- Vite manifest and plugin bundle name sources differently
+/**
+ * The chunks a page with these route files loads first: the entries and route chunks with
+ * everything they import statically. Vite's manifest names sources from the app's root, while the
+ * bundle the build hands its plugins names them by absolute path.
+ */
+export const firstLoadChunks = <T extends ChunkNode>(
+  graph: Record<string, T>,
+  routes: string[],
+) => {
   const seen = new Set<string>();
-  const pending = [...keys];
+
+  const pending = Object.keys(graph).filter(
+    (key) => graph[key].isEntry || isRoute(graph[key].src, routes),
+  );
 
   for (let key = pending.pop(); key !== undefined; key = pending.pop()) {
     if (seen.has(key)) continue;
 
     seen.add(key);
-    pending.push(...(manifest[key]?.imports ?? []));
+    pending.push(...(graph[key].imports ?? []).filter((file) => Object.hasOwn(graph, file)));
   }
 
-  return seen;
+  return [...seen].map((key) => graph[key]);
 };
 
 const totalOf = (files: Iterable<string>, sizes: Sizes, extension: string) =>
@@ -94,27 +117,17 @@ const totalOf = (files: Iterable<string>, sizes: Sizes, extension: string) =>
     .filter((file) => file.endsWith(extension))
     .reduce((sum, file) => sum + (sizes.get(file) ?? 0), 0);
 
-export const pageBytes = (manifest: Manifest, sizes: Sizes) => {
-  const entries = Object.keys(manifest).filter((key) => manifest[key].isEntry);
-
-  return Object.entries(PAGES).flatMap(([page, { routes }]) => {
-    const keys = Object.keys(manifest).filter((key) =>
-      routes.some((file) => key === `src/routes/${file}` || key.startsWith(`src/routes/${file}?`)),
+export const pageBytes = (manifest: Manifest, sizes: Sizes) =>
+  Object.entries(PAGES).flatMap(([page, { routes }]) => {
+    const files = new Set(
+      firstLoadChunks(manifest, routes).flatMap(({ file, css }) => [file, ...(css ?? [])]),
     );
 
-    const files = [...closure(manifest, [...entries, ...keys])].flatMap((key) => [
-      manifest[key].file,
-      ...(manifest[key].css ?? []),
-    ]);
-
-    const unique = new Set(files);
-
     return [
-      measured('bundle', `bundle: ${page} js`, totalOf(unique, sizes, '.js')),
-      measured('bundle', `bundle: ${page} css`, totalOf(unique, sizes, '.css')),
+      measured('bundle', `bundle: ${page} js`, totalOf(files, sizes, '.js')),
+      measured('bundle', `bundle: ${page} css`, totalOf(files, sizes, '.css')),
     ];
   });
-};
 
 // Chunks by name rather than hashed file, so a rebuild keeps their rows. Rolldown names several
 // shared chunks `dist`, which are numbered from the largest.

@@ -89,9 +89,11 @@ export const useEditProject = () => {
   };
 };
 
+const projectChatCountKey = (path: string) => ['projects', 'chats', path] as const;
+
 export const useProjectChatCount = (path: string) =>
   useQuery({
-    queryKey: ['projects', 'chats', path],
+    queryKey: projectChatCountKey(path),
     queryFn: ({ signal }) =>
       call(conversations.projects.chats.$get({ query: { path } }, { init: { signal } })),
     // oxlint-disable-next-line visor/comments -- gcTime 0 forces a fresh server count each open

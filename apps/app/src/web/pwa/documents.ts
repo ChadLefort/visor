@@ -8,6 +8,7 @@ import {
   WORKER_MESSAGE,
 } from '@visor/shared/navigation/web-shell';
 import { NOTICE_PATH } from '@visor/shared/notifications/notices';
+import { PUSH_ROUTES } from '@visor/shared/notifications/push';
 
 import { offlineCsp, offlineHtml } from './offline-page';
 import { themeColorMeta } from './theme-color';
@@ -51,7 +52,7 @@ self.addEventListener('push', (event) => {
 const dismissed = (event) => {
   const tag = text(event.notification.tag);
   if (!tag) return;
-  event.waitUntil(fetch('/api/push/dismissed', {
+  event.waitUntil(fetch(${JSON.stringify(`/api${PUSH_ROUTES.dismissed}`)}, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids: [tag] })

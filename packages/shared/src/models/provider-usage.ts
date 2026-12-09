@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { GITHUB_LOGIN } from '../github/github';
 import { isDateString } from '../wire';
+import { ProviderIdSchema } from './model-preferences';
 import { limitResetText } from './usage-labels';
 
 /**
@@ -371,7 +372,7 @@ const ProviderUsageStateSchema = z.object({
     ]),
   ),
   cliPath: z.optional(z.string().check(z.maxLength(4096))),
-  providerId: z.nullable(z.string().check(z.regex(/^[a-zA-Z0-9_-]{1,100}$/))),
+  providerId: z.nullable(ProviderIdSchema),
   family: z.nullable(z.enum(PROVIDER_USAGE_FAMILIES)),
   label: z.literal('Provider account limits'),
   account: z.nullable(ProviderUsageAccountSchema),

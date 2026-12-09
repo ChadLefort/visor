@@ -1,4 +1,6 @@
-import { readDashboard, visit } from '../demo.fixture';
+import { persistedSeed } from '@visor/ui/state/persisted.fixture';
+
+import { visit } from '../demo.fixture';
 import { OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
 import {
   capture,
@@ -9,6 +11,7 @@ import {
   homeSettled,
   linkPicker,
   LOGIN_CHAT,
+  nextRun,
   openLinkPicker,
   test,
 } from './screen.fixture';
@@ -52,13 +55,10 @@ test.describe('on a phone', () => {
   });
 
   test('a chat', async ({ page }) => {
-    const chat = (await readDashboard(page.request)).chats?.find(
-      ({ summary }) => summary === 'Draft release notes from this week’s merged work.',
+    await visit(
+      page,
+      await chatPath(page.request, 'Draft release notes from this week’s merged work.'),
     );
-
-    if (!chat) throw new Error('The demo has no release notes chat.');
-
-    await visit(page, `/chat/${chat.key}`);
 
     await expect(
       page.getByRole('region', { name: 'Conversation messages' }).getByText('Saved carts'),
@@ -109,11 +109,9 @@ test.describe('on a phone', () => {
     test(`the Calendar's ${view}`, async ({ page }) => {
       // The demo's hourly cron runs at the minute the demo started, so its runs stay off the
       // calendar, as the filter on this device would leave them.
-      await page.addInitScript(() =>
-        localStorage.setItem(
-          'visor:calendar:filter',
-          JSON.stringify({ state: { kinds: ['run'], calendars: [], crons: [] }, version: 1 }),
-        ),
+      await page.addInitScript(
+        (value) => localStorage.setItem('visor:calendar:filter', value),
+        persistedSeed({ kinds: ['run'], calendars: [], crons: [] }),
       );
       await visit(page, `/calendar?view=${view}`);
 
@@ -127,14 +125,14 @@ test.describe('on a phone', () => {
     await visit(page, '/todos');
 
     await expect(page.getByRole('grid', { name: 'Today' }).getByRole('row').first()).toBeVisible();
-    await capture(page, 'phone-todos.png', [page.getByText(/^Next [A-Z][a-z]{2} \d/)]);
+    await capture(page, 'phone-todos.png', [nextRun(page)]);
   });
 
   test('the Crons', async ({ page }) => {
     await visit(page, '/bot');
 
     await expect(page.getByRole('heading', { name: 'Morning briefing' })).toBeVisible();
-    await capture(page, 'phone-crons.png', [page.getByText(/^Next [A-Z][a-z]{2} \d/)]);
+    await capture(page, 'phone-crons.png', [nextRun(page)]);
   });
 
   test('the cron editor', async ({ page }) => {

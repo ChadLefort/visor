@@ -2,11 +2,14 @@ package com.visor.frame
 
 import android.os.Handler
 import android.os.Looper
+import com.visor.frame.data.Entity
 import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Key
 import com.visor.frame.data.PendingConfirm
 import com.visor.frame.data.Store
 import com.visor.frame.generated.FrameCopy
+import com.visor.frame.generated.FrameWire
+import com.visor.frame.logic.Entities
 import com.visor.frame.logic.Pending
 import com.visor.frame.net.CallResult
 import com.visor.frame.net.VisorApi
@@ -145,9 +148,14 @@ class Actions(
     }
   }
 
+  fun toggle(entity: Entity) {
+    val on = Entities.isOn(pending.state(entity.id, entity.state, now()))
+    home(HomeCall(entity.id, if (on) "turn_off" else "turn_on"), entity.name, if (on) "off" else "on", entity.state)
+  }
+
   private fun settle(id: String, mark: Long) {
     pending.settle(id, mark, now())
-    main.postDelayed({ onPending() }, Pending.SETTLE_MS + 50)
+    main.postDelayed({ onPending() }, FrameWire.HOME_SETTLE_MS + 50)
   }
 
   fun confirm(accept: Boolean) {

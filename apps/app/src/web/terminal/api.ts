@@ -6,19 +6,25 @@ import { hc } from 'hono/client';
 
 import type { TerminalsApp } from '~/server/terminals/route';
 
+const API = '/api';
+const TERMINAL_COMPOSER_KEY = ['terminal-composer'] as const;
+const terminal = hc<TerminalsApp>(API).terminals[':id'];
+
+const terminalParam = (id: string) => ({ id: encodeURIComponent(id) });
+
 export const shellRoutes = (id: string) => {
-  const param = { id: encodeURIComponent(id) };
-  const routes = hc<TerminalsApp>('/api').terminals[':id'];
+  const param = terminalParam(id);
 
   return {
-    open: (size: { cols: number; rows: number }) => routes.open.$post({ param, json: size }),
-    input: (data: string) => routes.input.$post({ param, json: { data } }),
+    events: `${API}${terminal.events.$path({ param })}`,
+    open: (size: { cols: number; rows: number }) => terminal.open.$post({ param, json: size }),
+    input: (data: string) => terminal.input.$post({ param, json: { data } }),
     keys: (steps: TerminalChatKeyStep[], message?: TerminalChatSent) =>
-      routes.keys.$post({ param, json: { steps, message } }),
-    resize: (size: { cols: number; rows: number }) => routes.resize.$post({ param, json: size }),
-    close: () => routes.close.$post({ param }),
-    composer: () => routes.composer.$get({ param }),
-    sendNow: () => routes.chat['send-now'].$post({ param }),
+      terminal.keys.$post({ param, json: { steps, message } }),
+    resize: (size: { cols: number; rows: number }) => terminal.resize.$post({ param, json: size }),
+    close: () => terminal.close.$post({ param }),
+    composer: () => terminal.composer.$get({ param }),
+    sendNow: () => terminal.chat['send-now'].$post({ param }),
   };
 };
 
@@ -26,7 +32,7 @@ export type ShellRoutes = ReturnType<typeof shellRoutes>;
 
 export const terminalComposerOptions = (id: string) =>
   queryOptions({
-    queryKey: ['terminal-composer', id],
+    queryKey: [...TERMINAL_COMPOSER_KEY, id],
     queryFn: () => call(shellRoutes(id).composer()),
     staleTime: 30_000,
   });
@@ -35,20 +41,15 @@ export type ActiveTerminalChatHarness = Exclude<TerminalChatStatus, { harness: n
 
 export type TerminalChatStreamOptions = { sessionId?: string; agentId?: string; limit?: number };
 
-export const terminalChatEventsUrl = (id: string, options?: TerminalChatStreamOptions) => {
-  const params = new URLSearchParams();
-
-  if (options?.sessionId) params.set('sessionId', options.sessionId);
-
-  if (options?.agentId) params.set('agentId', options.agentId);
-
-  if (options?.limit !== undefined) params.set('limit', String(options.limit));
-
-  const query = params.toString();
-  const base = `/api/terminals/${encodeURIComponent(id)}/chat/events`;
-
-  return query ? `${base}?${query}` : base;
-};
+export const terminalChatEventsUrl = (id: string, options?: TerminalChatStreamOptions) =>
+  `${API}${terminal.chat.events.$path({
+    param: terminalParam(id),
+    query: {
+      sessionId: options?.sessionId || undefined,
+      agentId: options?.agentId || undefined,
+      limit: options?.limit?.toString(),
+    },
+  })}`;
 
 export const sendTerminalKeySteps = async (
   id: string,

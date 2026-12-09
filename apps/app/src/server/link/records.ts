@@ -7,9 +7,10 @@ import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { STAMP_SKEW_MS } from './config';
+import { nextStamp, STAMP_SKEW_MS } from './config';
 import type { LinkConfig } from './config';
 import { canonical } from './group-document';
+import { NEWER_PEER } from './peer-call';
 import { RECORD_KINDS } from './record-store';
 import type { RecordKind, RecordStore, SyncRecord } from './record-store';
 import { call, save } from './trade';
@@ -153,39 +154,46 @@ const syncedKinds = (state: LinkState, config: LinkConfig) => {
   });
 };
 
-export const RecordSchema = z.object({
+const RecordSchema = z.object({
   id: z.string().max(100),
   at: z.number().int().min(-MAX_AT).max(MAX_AT),
   value: z.unknown().optional(),
   deleted: z.literal(true).optional(),
 });
 
-export const ManifestSchema = z.record(z.string().max(100), z.string().max(100));
+const ManifestSchema = z.record(z.string().max(100), z.string().max(100));
 
 const IdsSchema = z.array(z.string().max(100)).max(RECORD_BATCH);
 
+const BatchSchema = z.array(RecordSchema).max(RECORD_BATCH);
+
 // `refused` is what the sender refused before, by the version it refused.
+export const RecordTradeSchema = z.object({
+  offer: ManifestSchema.optional(),
+  refused: ManifestSchema.optional(),
+  give: BatchSchema.optional(),
+});
+
+export type RecordTrade = z.infer<typeof RecordTradeSchema>;
+
+// `refused` is what the receiver refused of what it was given.
+export const RecordAnswerSchema = z.object({
+  records: BatchSchema,
+  want: IdsSchema,
+  refused: IdsSchema.optional(),
+});
+
 const RecordsRequestSchema = z.object({
   version: z.number(),
   offer: z.partialRecord(z.enum(RECORD_KINDS), ManifestSchema).optional(),
   refused: z.partialRecord(z.enum(RECORD_KINDS), ManifestSchema).optional(),
-  give: z.partialRecord(z.enum(RECORD_KINDS), z.array(RecordSchema).max(RECORD_BATCH)).optional(),
+  give: z.partialRecord(z.enum(RECORD_KINDS), BatchSchema).optional(),
 });
 
-// `refused` is what the receiver refused of what it was given.
 const RecordsReplySchema = z.object({
   version: z.number(),
-  kinds: z.partialRecord(
-    z.enum(RECORD_KINDS),
-    z.object({
-      records: z.array(RecordSchema).max(RECORD_BATCH),
-      want: IdsSchema,
-      refused: IdsSchema.optional(),
-    }),
-  ),
+  kinds: z.partialRecord(z.enum(RECORD_KINDS), RecordAnswerSchema),
 });
-
-const NEWER = 'A linked instance is newer. Update this one.';
 
 type Kept = { state: LinkState; current: LinkConfig; refused: Refused };
 
@@ -212,7 +220,7 @@ const receiveRecords = async (state: LinkState, refused: Refused, input: unknown
     throw new RequestError('invalid-request', 'Send synced records this can read.');
   }
 
-  if (request.data.version > LINK_VERSION) throw new RequestError('unavailable', NEWER);
+  if (request.data.version > LINK_VERSION) throw new RequestError('unavailable', NEWER_PEER);
 
   const kinds: RecordsReply['kinds'] = {};
 
@@ -257,7 +265,7 @@ const ask = async (state: LinkState, leader: string, body: object) => {
   }
 
   if (reply.data.version > LINK_VERSION) {
-    logger.warning(NEWER);
+    logger.warning(NEWER_PEER);
 
     return undefined;
   }
@@ -358,9 +366,10 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
 
       if (choice.calendar !== undefined) value.calendar = choice.calendar;
 
-      const at = Math.max(state.now(), (current.shared.sync?.at ?? 0) + 1);
-
-      current.shared = { ...current.shared, sync: { value, at } };
+      current.shared = {
+        ...current.shared,
+        sync: { value, at: nextStamp(state.now(), current.shared.sync?.at) },
+      };
       await save(state);
     });
 

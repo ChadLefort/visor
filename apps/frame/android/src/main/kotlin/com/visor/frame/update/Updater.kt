@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.visor.frame.MainActivity
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.net.VisorApi
 import com.visor.frame.net.VisorError
 import java.io.File
@@ -43,12 +44,12 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
     directory.deleteRecursively()
     directory.mkdirs()
     val apk = File(directory, "frame.apk")
-    report(update, "downloading")
+    report(update, FrameWire.UPDATE_STATE_DOWNLOADING)
     try {
       api.updateApk().use { body -> saveDownload(body.byteStream(), update, apk) { stopped } }
       val reason = refusal(update, Installer.archive(context, apk), Installer.running(context))
       if (reason != null) throw DownloadRefused(reason)
-      report(update, "downloaded")
+      report(update, FrameWire.UPDATE_STATE_DOWNLOADED)
       install(update, apk)
     } catch (e: VisorError) {
       fail(update, if (e.status == null) "Visor didn't answer" else "Visor refused the download (${e.status})")
@@ -66,11 +67,11 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
       InstallPath.BLOCKED -> {
         apk.delete()
         main.post { finish(UpdateStep.Blocked(update.versionName)) }
-        report(update, "blocked", "Unknown sources is off on the frame")
+        report(update, FrameWire.UPDATE_STATE_BLOCKED, "Unknown sources is off on the frame")
       }
       InstallPath.SILENT -> {
         main.post { step(UpdateStep.Installing(update.versionName)) }
-        report(update, "installing")
+        report(update, FrameWire.UPDATE_STATE_INSTALLING)
         Installer.install(context, apk)
       }
       // The install screen shows once the session asks for it; then the card says to tap.
@@ -81,7 +82,7 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
   fun waiting() {
     val update = push ?: return
     main.post { step(UpdateStep.Waiting(update.versionName)) }
-    if (!stopped) io.execute { report(update, "waiting") }
+    if (!stopped) io.execute { report(update, FrameWire.UPDATE_STATE_WAITING) }
   }
 
   /** Brings the frame back to the front because Android's install dialog may leave the launcher behind it. */
@@ -100,7 +101,7 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
   private fun fail(update: UpdatePush, reason: String) {
     Log.w(MainActivity.TAG, "Update to ${update.versionName} failed: $reason")
     main.post { finish(UpdateStep.Failed(update.versionName, reason)) }
-    report(update, "failed", reason)
+    report(update, FrameWire.UPDATE_STATE_FAILED, reason)
   }
 
   private fun report(update: UpdatePush, state: String, reason: String? = null) {

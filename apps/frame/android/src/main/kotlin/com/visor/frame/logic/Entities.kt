@@ -49,17 +49,15 @@ object Entities {
 
   private fun channel(value: Double) = value.roundToInt().coerceIn(0, 255)
 
-  private fun capital(text: String) = text.replaceFirstChar { it.uppercaseChar() }.replace('_', ' ')
-
   fun stateText(entity: Entity, state: String = entity.state): String {
     if (state == "unavailable" || state == "unknown") return "Unavailable"
     return when (entity.kind) {
       EntityKind.LIGHT -> if (!isOn(state)) "Off" else entity.brightness?.let { "On, ${it.roundToInt()}%" } ?: "On"
       EntityKind.SWITCH -> if (isOn(state)) "On" else "Off"
       EntityKind.FAN -> Devices.fanStatus(entity, isOn(state))
-      EntityKind.LOCK, EntityKind.COVER -> capital(state)
+      EntityKind.LOCK, EntityKind.COVER -> humanize(state)
       EntityKind.BINARY_SENSOR -> if (isOn(state)) "Open" else "Closed"
-      EntityKind.MEDIA -> listOfNotNull(capital(state), entity.mediaTitle).joinToString(", ")
+      EntityKind.MEDIA -> listOfNotNull(humanize(state), entity.mediaTitle).joinToString(", ")
       EntityKind.CLIMATE -> climateText(entity)
       EntityKind.VACUUM -> Vacuums.status(entity, state)
       EntityKind.PERSON -> when (state) {
@@ -67,7 +65,7 @@ object Entities {
         "not_home" -> "Away"
         else -> state
       }
-      else -> entity.unit?.let { "$state $it" } ?: capital(state)
+      else -> entity.unit?.takeIf { it.isNotEmpty() }?.let { unit -> SensorText.number(state)?.let { SensorText.value(it, unit) } ?: "$state $unit" } ?: humanize(state)
     }
   }
 

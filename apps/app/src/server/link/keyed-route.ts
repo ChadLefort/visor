@@ -23,7 +23,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 
 import { readBody } from '~/lib/http/response.server';
-import { linked, UNKNOWN_INSTANCE } from '~/server/link/middleware';
+import { linked, signedJson, UNKNOWN_INSTANCE } from '~/server/link/middleware';
 import type { LinkedEnv } from '~/server/link/middleware';
 import { PAIRING_BODY_BYTES } from '~/server/link/pairing';
 import { RECORDS_BODY_BYTES } from '~/server/link/records';
@@ -55,52 +55,52 @@ export const createLinkedServerRoutes = (
 
       return c.json(body, status);
     })
-    .post(LINK_CERTIFICATE_PATH, linked(app.link, 8192), async (c) =>
-      c.json(await app.sharing.signForMember(c.var.caller.url, await readBody(c.req.raw, 8192))),
+    .post(LINK_CERTIFICATE_PATH, signedJson(app.link, 8192), async (c) =>
+      c.json(await app.sharing.signForMember(c.var.caller.url, c.req.valid('json'))),
     )
-    .post(LINK_SYNC_PATH, linked(app.link, LINK_BODY_BYTES), async (c) =>
-      known(c, await app.link.receive(c.var.caller, await readBody(c.req.raw, LINK_BODY_BYTES))),
+    .post(LINK_SYNC_PATH, signedJson(app.link, LINK_BODY_BYTES), async (c) =>
+      known(c, await app.link.receive(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_MEMBERSHIP_PATH, linked(app.link), async (c) =>
-      known(c, await app.link.change(c.var.caller, await readBody(c.req.raw))),
+    .post(LINK_MEMBERSHIP_PATH, signedJson(app.link), async (c) =>
+      known(c, await app.link.change(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_RECORDS_PATH, linked(app.link, RECORDS_BODY_BYTES), async (c) =>
-      known(c, await app.link.records(await readBody(c.req.raw, RECORDS_BODY_BYTES))),
+    .post(LINK_RECORDS_PATH, signedJson(app.link, RECORDS_BODY_BYTES), async (c) =>
+      known(c, await app.link.records(c.req.valid('json'))),
     )
     .post(LINK_NOW_PATH, linked(app.link), async (c) => c.json(await app.link.nowFor()))
-    .post(LINK_BACKEND_PATH, linked(app.link), async (c) =>
-      c.json(await app.link.backendFor(await readBody(c.req.raw))),
+    .post(LINK_BACKEND_PATH, signedJson(app.link), async (c) =>
+      c.json(await app.link.backendFor(c.req.valid('json'))),
     )
     .post(LINK_CLAIM_PATH, linked(app.link), (c) => known(c, app.link.claim()))
-    .post(LINK_CHAT_PATH, linked(app.link), async (c) =>
-      c.json(await app.linkedChats.chatFor(c.var.caller, await readBody(c.req.raw))),
+    .post(LINK_CHAT_PATH, signedJson(app.link), async (c) =>
+      c.json(await app.linkedChats.chatFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_CHATS_PATH, linked(app.link), async (c) =>
-      c.json(await app.linkedChats.chatsFor(c.var.caller, await readBody(c.req.raw))),
+    .post(LINK_CHATS_PATH, signedJson(app.link), async (c) =>
+      c.json(await app.linkedChats.chatsFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_FRAME_CHAT_PATH, linked(app.link), async (c) => {
-      const answer = await app.link.frameChatFor(await readBody(c.req.raw));
+    .post(LINK_FRAME_CHAT_PATH, signedJson(app.link), async (c) => {
+      const answer = await app.link.frameChatFor(c.req.valid('json'));
 
       return answer.chat ? c.json(answer.chat) : c.json({ error: 'That chat isn’t shown.' }, 404);
     })
-    .post(LINK_REPORT_PATH, linked(app.link), async (c) =>
-      c.json(await app.linkedChats.reportFor(c.var.caller, await readBody(c.req.raw))),
+    .post(LINK_REPORT_PATH, signedJson(app.link), async (c) =>
+      c.json(await app.linkedChats.reportFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_RUN_PATH, linked(app.link), async (c) =>
-      c.json(await app.peerRuns.runFor(c.var.caller, await readBody(c.req.raw))),
+    .post(LINK_RUN_PATH, signedJson(app.link), async (c) =>
+      c.json(await app.peerRuns.runFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_RUN_BUNDLE_PATH, linked(app.link), async (c) =>
-      app.peerRuns.bundleFor(c.var.caller, await readBody(c.req.raw)),
+    .post(LINK_RUN_BUNDLE_PATH, signedJson(app.link), async (c) =>
+      app.peerRuns.bundleFor(c.var.caller, c.req.valid('json')),
     )
-    .post(LINK_RUN_EXEC_PATH, linked(app.link), async (c) =>
-      c.json(await app.peerRuns.execFor(c.var.caller, await readBody(c.req.raw))),
+    .post(LINK_RUN_EXEC_PATH, signedJson(app.link), async (c) =>
+      c.json(await app.peerRuns.execFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_REPOSITORY_PATH, linked(app.link), async (c) =>
-      c.json(await app.peerRuns.repositoryFor(await readBody(c.req.raw))),
+    .post(LINK_REPOSITORY_PATH, signedJson(app.link), async (c) =>
+      c.json(await app.peerRuns.repositoryFor(c.req.valid('json'))),
     )
-    .post(LINK_TODO_PATH, linked(app.link), async (c) =>
-      c.json(await app.todos.fromPeer(c.var.caller, await readBody(c.req.raw))),
+    .post(LINK_TODO_PATH, signedJson(app.link), async (c) =>
+      c.json(await app.todos.fromPeer(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_DISMISSALS_PATH, linked(app.link, RECORDS_BODY_BYTES), async (c) =>
-      c.json(await app.notices.dismissals.receive(await readBody(c.req.raw, RECORDS_BODY_BYTES))),
+    .post(LINK_DISMISSALS_PATH, signedJson(app.link, RECORDS_BODY_BYTES), async (c) =>
+      c.json(await app.notices.dismissals.receive(c.req.valid('json'))),
     );

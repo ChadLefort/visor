@@ -8,7 +8,7 @@ import {
 import { screenshotFixture } from '../capture/crop.fixture';
 import { createWorker } from '../worker';
 import { nextTurn } from './broker.fixture';
-import { advance, controlFixture, gate, until } from './worker.fixture';
+import { advance, controlFixture, until } from './worker.fixture';
 
 const fixtures: ReturnType<typeof controlFixture>[] = [];
 
@@ -92,11 +92,11 @@ test.each(['off', 'disconnect', 'forget', 'permission', 'reconnect'] as const)(
   '%s during grant registration invalidates immediately and rejects a late success',
   async (action) => {
     const f = await fixture();
-    const entered = gate();
-    const pending = gate();
+    const entered = Promise.withResolvers<void>();
+    const pending = Promise.withResolvers<void>();
 
     f.control.beforeGrant = async () => {
-      entered.release();
+      entered.resolve();
       await pending.promise;
     };
 
@@ -115,7 +115,7 @@ test.each(['off', 'disconnect', 'forget', 'permission', 'reconnect'] as const)(
       await until(() => f.local['visor-backend-pairing'] === undefined);
     }
 
-    pending.release();
+    pending.resolve();
     expect((await enabling).ok).toBe(false);
     expect(await f.status()).toMatchObject({ state: { control: off } });
     expect(f.injections).toHaveLength(0);
@@ -143,11 +143,11 @@ test.each(['off', 'disconnect', 'forget', 'permission', 'reconnect'] as const)(
 
 test('off wins while enable is still reading the connection', async () => {
   const f = await fixture();
-  const entered = gate();
-  const pending = gate();
+  const entered = Promise.withResolvers<void>();
+  const pending = Promise.withResolvers<void>();
 
   f.state.onTab = async () => {
-    entered.release();
+    entered.resolve();
     await pending.promise;
   };
 
@@ -156,7 +156,7 @@ test('off wins while enable is still reading the connection', async () => {
   await entered.promise;
   f.state.onTab = async () => {};
   await f.request(false);
-  pending.release();
+  pending.resolve();
   expect((await enabling).ok).toBe(false);
   expect(await f.status()).toMatchObject({ state: { control: off } });
   expect(f.fetches.some(({ url }) => url.pathname.endsWith('/control-grant'))).toBe(false);
@@ -184,13 +184,13 @@ test('failed grant registration leaves control off', async () => {
 
 test('cross-origin pending and observed ABA navigation revoke control synchronously', async () => {
   const f = await fixture();
-  const pending = gate();
+  const pending = Promise.withResolvers<void>();
 
   f.control.beforePoll = () => pending.promise;
   await f.request(true);
   f.updated.emit(1, { url: 'https://other.test/' });
   f.updated.emit(1, { url: 'https://source.test/page' });
-  pending.release();
+  pending.resolve();
   expect(await f.status()).toMatchObject({ state: { control: off } });
 });
 
@@ -269,12 +269,12 @@ test('a closed or different conversation rejects queued commands before injectio
 
 test('off during screenshot preparation prevents captureVisibleTab', async () => {
   const f = await fixture();
-  const stopped = gate();
+  const stopped = Promise.withResolvers<void>();
 
   await f.queue({ type: 'screenshot' });
   f.state.onSnapshot = async () => {
     await f.request(false);
-    stopped.release();
+    stopped.resolve();
   };
   await f.request(true);
   await stopped.promise;
@@ -331,13 +331,13 @@ const renewals = (f: ReturnType<typeof controlFixture>) =>
 
 const stalled = async () => {
   const f = await fixture();
-  const injected = gate();
-  const stall = gate();
+  const injected = Promise.withResolvers<void>();
+  const stall = Promise.withResolvers<void>();
 
   vi.useFakeTimers();
   await f.queue({ type: 'snapshot' });
   f.control.beforeScript = async () => {
-    injected.release();
+    injected.resolve();
     await stall.promise;
   };
   await f.request(true);
@@ -365,7 +365,7 @@ test('a stalled command keeps control, and a command queued meanwhile still runs
   expect(renewals(f)).toBe(4);
   expect(await f.status()).toMatchObject({ state: { control: { enabled: true } } });
   f.control.beforeScript = async () => {};
-  stall.release();
+  stall.resolve();
   await f.arrived('control-result');
   await advance(CONTROL_POLL_MS);
   await f.arrived('control-result', 2);
@@ -381,13 +381,13 @@ test('a stalled command keeps control, and a command queued meanwhile still runs
 
 test('one renewal runs at a time, and renewals stop with control', async () => {
   const { f, stall } = await stalled();
-  const renewing = gate();
-  const held = gate();
+  const renewing = Promise.withResolvers<void>();
+  const held = Promise.withResolvers<void>();
 
   f.control.beforePoll = async (renew) => {
     if (!renew) return;
 
-    renewing.release();
+    renewing.resolve();
     await held.promise;
   };
   await advance(CONTROL_POLL_MS);
@@ -397,7 +397,7 @@ test('one renewal runs at a time, and renewals stop with control', async () => {
   const released = Date.now();
 
   f.control.beforePoll = async () => {};
-  held.release();
+  held.resolve();
   await f.arrived('control-poll', 2);
   await advance(CONTROL_POLL_MS);
   await f.arrived('control-poll', 3);
@@ -408,7 +408,7 @@ test('one renewal runs at a time, and renewals stop with control', async () => {
 
   await f.request(false);
   await advance(4 * CONTROL_POLL_MS);
-  stall.release();
+  stall.resolve();
   // A renewal still running for the old grant would reach the broker before the new grant's poll.
   await f.request(true);
   await advance(0);

@@ -62,34 +62,42 @@ export const suggestionsOptions = (board?: number | null) =>
     staleTime: 60_000,
   });
 
+export const SEARCH_KEY = ['jira', 'search'] as const;
+
 export const searchOptions = (query: string) =>
   queryOptions({
-    queryKey: ['jira', 'search', query],
+    queryKey: [...SEARCH_KEY, query],
     queryFn: ({ signal }) =>
       call(issues.search.$get({ query: { q: query } }, { init: { signal } })),
     enabled: Boolean(query),
     staleTime: 60_000,
   });
 
+export const ISSUE_KEY = ['jira', 'issue'] as const;
+
 export const issueOptions = (key: string) =>
   queryOptions({
-    queryKey: ['jira', 'issue', key],
+    queryKey: [...ISSUE_KEY, key],
     queryFn: ({ signal }) => call(issues[':key'].$get({ param: { key } }, { init: { signal } })),
     staleTime: 60_000,
     refetchInterval: 120_000,
   });
 
+const TRANSITIONS_KEY = ['jira', 'transitions'] as const;
+
 export const transitionsOptions = (key: string, status: string) =>
   queryOptions({
-    queryKey: ['jira', 'transitions', key, status],
+    queryKey: [...TRANSITIONS_KEY, key, status],
     queryFn: ({ signal }) =>
       call(issues[':key'].transitions.$get({ param: { key } }, { init: { signal } })),
     staleTime: 60_000,
   });
 
+const ASSIGNABLE_KEY = ['jira', 'users'] as const;
+
 export const assignableOptions = (key: string, query: string) =>
   queryOptions({
-    queryKey: ['jira', 'users', key, query],
+    queryKey: [...ASSIGNABLE_KEY, key, query],
     queryFn: ({ signal }) => readAssignable(key, query, signal),
     staleTime: 60_000,
   });

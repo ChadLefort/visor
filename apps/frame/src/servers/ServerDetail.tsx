@@ -2,11 +2,13 @@ import { formatBytes } from '@visor/shared/bytes';
 import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import type { FrameServer } from '@visor/shared/frame/frame-servers';
 import {
+  cpuDetail,
   formatPercent,
   formatRate,
   formatUsage,
   niceBytes,
   statusText,
+  swapMeter,
 } from '@visor/shared/integrations/beszel-format';
 
 import { DetailHeader } from '../home/DetailHeader';
@@ -110,41 +112,30 @@ const Chart = ({
   );
 };
 
-const Now = ({ system }: { system: FrameServer }) => (
-  <section className="card sv-now" aria-label="Now">
-    <h2 className="card-title">Now</h2>
-    <span className="sv-meters">
-      <Meter
-        label="CPU"
-        percent={system.cpu}
-        detail={[
-          system.cores && `${system.cores} cores`,
-          system.load && `load ${system.load[0].toFixed(1)}`,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      />
-      <Meter
-        label="Memory"
-        percent={system.memoryPercent}
-        detail={system.memory && formatUsage(system.memory)}
-      />
-      <Meter
-        label="Disk"
-        percent={system.diskPercent}
-        detail={system.disk && formatUsage(system.disk)}
-      />
-      {system.swap && system.swap.total > 0 && (
+const Now = ({ system }: { system: FrameServer }) => {
+  const swap = swapMeter(system);
+
+  return (
+    <section className="card sv-now" aria-label="Now">
+      <h2 className="card-title">Now</h2>
+      <span className="sv-meters">
+        <Meter label="CPU" percent={system.cpu} detail={cpuDetail(system)} />
         <Meter
-          label="Swap"
-          percent={(system.swap.used / system.swap.total) * 100}
-          detail={formatUsage(system.swap)}
+          label="Memory"
+          percent={system.memoryPercent}
+          detail={system.memory && formatUsage(system.memory)}
         />
-      )}
-    </span>
-    <span className="sv-foot">{serverFoot(system)}</span>
-  </section>
-);
+        <Meter
+          label="Disk"
+          percent={system.diskPercent}
+          detail={system.disk && formatUsage(system.disk)}
+        />
+        {swap && <Meter label="Swap" {...swap} />}
+      </span>
+      <span className="sv-foot">{serverFoot(system)}</span>
+    </section>
+  );
+};
 
 const Charts = ({ system }: { system: FrameServer }) => {
   const { history } = system;

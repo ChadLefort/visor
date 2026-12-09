@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, rename } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame/frame';
 import * as z from 'zod';
 
@@ -316,11 +316,9 @@ const createFaceStore = (directory: string) => {
     if (held !== entries) return;
 
     const kept = [...held].sort(([, a], [, b]) => b.at - a.at).slice(0, KEPT);
-    const partial = `${path}.${randomUUID()}.part`;
 
     await mkdir(directory, { recursive: true });
-    await Bun.write(partial, JSON.stringify({ v: 1, faces: Object.fromEntries(kept) }));
-    await rename(partial, path);
+    await writeFileAtomic(path, JSON.stringify({ v: 1, faces: Object.fromEntries(kept) }));
   };
 
   return {

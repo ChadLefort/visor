@@ -103,14 +103,6 @@ export const showMore = async (page: Page) => {
   await expect(more).toHaveText('Show fewer');
 };
 
-export const capture = async (page: Page, name: string) => {
-  const directory = process.env.SIDEBAR_SCREENSHOT_DIR;
-
-  if (directory) {
-    await page.screenshot({ path: `${directory}/${name}.png`, animations: 'disabled' });
-  }
-};
-
 export const attentionGeometry = (page: Page) =>
   page.evaluate(() => {
     const root = document.querySelector('.side-sheet-overlay') ?? document;

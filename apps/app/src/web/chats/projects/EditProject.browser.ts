@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { EditProjectSchema } from '@visor/shared/projects/projects';
 import type { EditProjectDto } from '@visor/shared/projects/projects';
-import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import { expect, fakeBackend, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
@@ -46,15 +46,6 @@ const open = async (page: Page, openFixture: (entry: URL) => Promise<void>, path
   await openFixture(new URL('./EditProject.fixture.tsx', import.meta.url));
 
   return server.state;
-};
-
-const captureEditor = async (page: Page, name: string) => {
-  const directory = process.env.PROJECT_EDITOR_SCREENSHOTS;
-
-  if (!directory) return;
-
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.screenshot({ path: `${directory}/${name}.png`, fullPage: true });
 };
 
 const button = (page: Page, text: string) => page.getByRole('button', { name: text, exact: true });
@@ -158,7 +149,7 @@ test('fits narrow screens with a secondary expandable path and reachable form ac
   await enterName(page, 'Customer website');
   await choice(page, 'blue').click();
   await choice(page, 'globe').click();
-  await captureEditor(page, 'edit-project-desktop');
+  await keepScreen(page, 'edit-project-desktop', { fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('details')).not.toHaveAttribute('open');
   expect(
@@ -190,7 +181,7 @@ test('fits narrow screens with a secondary expandable path and reachable form ac
       return bounds.left >= 16 && bounds.right <= innerWidth - 16;
     }),
   ).toBe(true);
-  await captureEditor(page, 'edit-project-mobile');
+  await keepScreen(page, 'edit-project-mobile', { fullPage: true });
   await page.locator('summary').focus();
   await page.keyboard.press(' ');
   await expect(page.locator('details')).toHaveAttribute('open');

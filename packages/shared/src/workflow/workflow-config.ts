@@ -96,9 +96,11 @@ export const WorkflowStageSchema = z.strictObject({
 
 export type WorkflowStage = z.infer<typeof WorkflowStageSchema>;
 
+// oxlint-disable-next-line visor/comments -- outside request and config.json size limits
 /**
  * The most a workflow takes, as JSON. Settings save in one request of at most 64 KiB and live in
- * a 128 KiB file with every other setting, so a workflow keeps well under both.
+ * config.json, which is read up to 256 KiB with every other portable setting, so a workflow keeps
+ * well under both.
  */
 export const WORKFLOW_SIZE_LIMIT = 24 * 1024;
 
@@ -615,7 +617,10 @@ export const stageLanes = (
   });
 };
 
-export const enabledStages = (workflow: WorkflowConfig, lane: StageLane = 'here') => {
+export const enabledStages = (
+  workflow: Pick<WorkflowConfig, 'stages'>,
+  lane: StageLane = 'here',
+) => {
   const lanes = stageLanes(workflow.stages);
 
   return workflow.stages.filter((stage, index) => stage.enabled && (lanes[index] ?? lane) === lane);
@@ -645,7 +650,10 @@ export const stageOutline = (
   return from === -1 ? [current, ...ids] : ids.slice(from);
 };
 
-export const worktreeStages = (workflow: WorkflowConfig, lane: StageLane = 'here') => {
+export const worktreeStages = (
+  workflow: Pick<WorkflowConfig, 'stages'>,
+  lane: StageLane = 'here',
+) => {
   const writable = enabledStages(workflow, lane).filter((stage) => !stage.readOnly);
   const end = writable.findIndex((stage) => !stage.skippable);
 

@@ -2,8 +2,8 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import type { ExternalLink } from '@visor/shared/ci/external-links';
 import { githubLink, isGithubRepository } from '@visor/shared/ci/external-links';
+import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 import {
-  OBJECT_ID,
   parsePullChecks,
   parseWorkflowRuns,
   WORKFLOW_RUN_FIELDS,
@@ -13,7 +13,8 @@ import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shar
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { readTaskCheckout, runBounded } from '~/server/github/commands';
+import { remoteIdentity } from '~/server/git/repository-identity';
+import { ghJson, readTaskCheckout } from '~/server/github/commands';
 import type { Checkout, CommandRunner } from '~/server/github/commands';
 
 export type PrBinding = {
@@ -100,42 +101,17 @@ type RemoteObservation = Omit<PrObservation, 'checkout'>;
 const assertOrigin = async (checkout: Checkout, repo: string) => {
   const origin = await checkout.git(['remote', 'get-url', 'origin']);
 
-  const match = origin.match(
-    /^(?:https:\/\/github\.com\/|git@github\.com:)([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?$/,
-  );
-
-  if (!match || match[1].toLowerCase() !== repo.toLowerCase()) {
+  if (remoteIdentity(origin) !== `github.com/${repo}`.toLowerCase()) {
     throw new Error('The approved repository does not match this checkout origin.');
   }
 };
 
-const GH_OUTPUT_LIMIT = 256 * 1024;
-
-const createGh =
+export const createGh =
   (env: ExecutionEnv, repo: string, cwd: string, context: Context, run: CommandRunner): GhReader =>
-  async (args, accepted = [0]) => {
-    const result = await runBounded(env, ['gh', ...args, '--repo', `github.com/${repo}`], {
-      cwd,
-      context,
-      run,
-      timeout: 30,
-      limit: GH_OUTPUT_LIMIT,
-    });
+  (args, accepted) =>
+    ghJson(env, repo, args, { cwd, context, run, ...(accepted ? { accepted } : {}) });
 
-    if (result.exitCode === null || !accepted.includes(result.exitCode) || result.truncated) {
-      throw new Error(
-        'GitHub observation unavailable, incomplete, or unauthorized. No repair was attempted.',
-      );
-    }
-
-    try {
-      return JSON.parse(result.stdout) as unknown;
-    } catch {
-      throw new Error('GitHub returned invalid metadata.');
-    }
-  };
-
-const viewPr = async (gh: GhReader, repo: string, selector: string) => {
+export const viewPr = async (gh: GhReader, repo: string, selector: string) => {
   const raw = parseOrThrow(
     JsonObjectSchema,
     await gh(['pr', 'view', selector, '--json', PR_FIELDS]),

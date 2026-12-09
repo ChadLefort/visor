@@ -1,4 +1,4 @@
-import { COMMIT_ID } from '@visor/shared/git/commit-ids';
+import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 
 import type { GitSide } from './git-api';
 
@@ -26,7 +26,7 @@ export const parseGitView = (path: string): GitView | undefined => {
 
   if (kind === 'graph') return { kind: 'graph' };
 
-  if (kind === 'commit' && COMMIT_ID.test(tail)) return { kind: 'commit', id: tail };
+  if (kind === 'commit' && OBJECT_ID.test(tail)) return { kind: 'commit', id: tail };
 
   if ((kind === 'staged' || kind === 'unstaged') && tail) {
     return { kind: 'change', side: kind, path: tail };

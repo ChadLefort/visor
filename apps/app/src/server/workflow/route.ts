@@ -1,5 +1,6 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { PermissionAnswerSchema } from '@visor/shared/agents/agent-turn';
+import { ARTIFACT_ID } from '@visor/shared/chats/artifacts';
 import {
   AgentMessageSchema,
   ApproveInputSchema,
@@ -55,9 +56,7 @@ const AGENT = `${TICKET}/agents/:id` as const;
 const AGENT_IMAGE = `${AGENT}/images/:entryId/:index` as const;
 const IMAGE = `${TICKET}/images/:entryId/:index` as const;
 
-const artifact = paramOf(
-  z.object({ key: z.string(), name: z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/) }),
-);
+const artifact = paramOf(z.object({ key: z.string(), name: z.string().regex(ARTIFACT_ID) }));
 
 const agent = paramOf(z.object({ key: z.string(), id: z.string().regex(/^\d{1,20}$/) }));
 

@@ -1,6 +1,6 @@
 import { expect, it, spyOn } from 'bun:test';
 
-import { DEMO_NOW } from '~/demo/clock';
+import { DEMO_NOW } from '@visor/testing/demo/demo-clock';
 
 import { startDemo } from './demo';
 

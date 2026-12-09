@@ -33,6 +33,7 @@ import {
   shownPoint,
   swipeDevice,
 } from './device-tools';
+import type { DeviceScope } from './device-tools';
 import {
   browserEndpoint,
   capture,
@@ -56,7 +57,7 @@ import {
   webUrl,
   withPage,
 } from './page';
-import type { BrowserConfig, PageMemory, Scope, ScopeState } from './page';
+import type { BrowserConfig, PageMemory, Scope } from './page';
 import type { PaneRelay } from './relay/client';
 import { relayedList, relayedScreenshot, relayedText, told } from './relay/tools';
 import { credentialKey, fillCredential, vaultTool } from './vault-tools';
@@ -149,14 +150,17 @@ const pageNode = (node: string | undefined) => {
   return node;
 };
 
-const listScreens = async (scope: Scope, relay: PaneRelay | undefined, signal?: AbortSignal) => {
+const listScreens = async (
+  scope: DeviceScope,
+  relay: PaneRelay | undefined,
+  signal?: AbortSignal,
+) => {
   if (relay) return relayedList(scope, relay, signal);
 
   const { config, privateValues } = scope;
   const devices = await listedDevices(scope);
 
-  // Without a browser there are still devices to show; with neither, the tools are off.
-  const listed = config.chromeEndpoint || !scope.devices ? await pages(config, signal) : [];
+  const listed = config.chromeEndpoint ? await pages(config, signal) : [];
 
   return output(privateValues, [
     ...listed.map((page) => ({
@@ -204,7 +208,7 @@ const pageScreenshot = async ({ config }: Scope, screen: string, signal?: AbortS
 };
 
 const screenshotScreen = async (
-  scope: Scope,
+  scope: DeviceScope,
   relay: PaneRelay | undefined,
   screen: string,
   path: string | undefined,
@@ -281,7 +285,7 @@ const navigateScreen = async (
 };
 
 const clickScreen = async (
-  scope: Scope,
+  scope: DeviceScope,
   relay: PaneRelay | undefined,
   screen: string,
   { node, x, y }: Pick<Args, 'node' | 'x' | 'y'>,
@@ -304,7 +308,7 @@ const clickScreen = async (
 };
 
 const typeScreen = async (
-  scope: Scope,
+  scope: DeviceScope,
   relay: PaneRelay | undefined,
   screen: string,
   { node, text }: { node?: string; text: string },
@@ -329,7 +333,7 @@ const typeScreen = async (
 };
 
 const runAction = (
-  scope: Scope,
+  scope: DeviceScope,
   relay: PaneRelay | undefined,
   args: Args,
   api: ToolExecutionApi,
@@ -378,7 +382,7 @@ const runAction = (
   }
 };
 
-const screenTool = (scope: Scope, relay?: PaneRelay) =>
+const screenTool = (scope: DeviceScope, relay?: PaneRelay) =>
   defineTool({
     ...toolRegistration('screen'),
     description: DESCRIPTION,
@@ -393,10 +397,10 @@ const screenTool = (scope: Scope, relay?: PaneRelay) =>
 
 const createScopedBrowserTools = (
   settings: BrowserConfig,
-  state: ScopeState,
+  state: Omit<DeviceScope, 'config'>,
   relay?: PaneRelay,
 ): ToolRegistration[] => {
-  const scope: Scope = { ...state, config: settings };
+  const scope: DeviceScope = { ...state, config: settings };
 
   return [screenTool(scope, relay), vaultTool(scope, relay)];
 };
@@ -412,7 +416,7 @@ export type BrowserScopeResolver = (
 export const createBrowserTools = (
   resolveScope: BrowserScopeResolver,
   rules: readonly SandboxRule[],
-  devices?: () => DeviceScreens,
+  devices: () => DeviceScreens,
 ): ToolRegistration[] => {
   const privateValues = new Set<string>();
   // One counter for every scope, so a number from one never names an element in another.

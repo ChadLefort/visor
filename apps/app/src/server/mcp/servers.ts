@@ -14,6 +14,7 @@ import type { Schema } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
 import { isLoopbackHost } from '@visor/shared/network';
 import type { McpServerInfo } from '@visor/shared/tools/capabilities';
+import { MCP_SERVER_NAME } from '@visor/shared/tools/tool-catalog';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as z from 'zod';
 
@@ -109,7 +110,7 @@ const serverOf = (
 ): McpServerConfig[] => {
   const parsedEntry = McpEntrySchema.safeParse(value);
 
-  if (!parsedEntry.success || !/^[\w-]{1,40}$/.test(name)) return [];
+  if (!parsedEntry.success || !MCP_SERVER_NAME.test(name)) return [];
 
   const entry = parsedEntry.data;
 

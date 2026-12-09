@@ -2,13 +2,11 @@ import { providerColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { AiUsage } from '@visor/cli-shared/views/ai-usage/AiUsage';
 import { DevContainers } from '@visor/cli-shared/views/dev-containers/DevContainers';
-import { EnvTools } from '@visor/cli-shared/views/env-tools/EnvTools';
 import { FreshStart } from '@visor/cli-shared/views/env-tools/FreshStart';
 import { KillProcesses } from '@visor/cli-shared/views/env-tools/KillProcesses';
 import { PortUsage } from '@visor/cli-shared/views/env-tools/PortUsage';
 import { GithubActions } from '@visor/cli-shared/views/github/GithubActions';
 import { GithubLogViewer } from '@visor/cli-shared/views/github/GithubLogViewer';
-import { GithubMenu } from '@visor/cli-shared/views/github/GithubMenu';
 import { GithubMyPRs } from '@visor/cli-shared/views/github/GithubMyPRs';
 import { GithubPRComments } from '@visor/cli-shared/views/github/GithubPRComments';
 import { GithubPRDetail } from '@visor/cli-shared/views/github/GithubPRDetail';
@@ -36,15 +34,6 @@ export const sharedViews: ViewTable = {
     ),
     leader: { keys: ['h'], label: 'Home', icon: icons.back, iconColor: 'primary' },
   },
-  'github-menu': {
-    render: (_view, context) => (
-      <GithubMenu
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
-    ),
-  },
   'github-my-prs': {
     render: (_view, context) => (
       <GithubMyPRs
@@ -54,6 +43,7 @@ export const sharedViews: ViewTable = {
       />
     ),
     section: 'github',
+    entry: { label: 'My PRs', ...github },
     leader: { keys: ['gp'], label: 'My PRs', ...github },
   },
   'github-review-requests': {
@@ -65,6 +55,7 @@ export const sharedViews: ViewTable = {
       />
     ),
     section: 'github',
+    entry: { label: 'Review Requests', icon: icons.profile, iconColor: 'primary' },
     leader: { keys: ['gr'], label: 'Reviews', ...github },
   },
   'github-pr-detail': {
@@ -93,6 +84,7 @@ export const sharedViews: ViewTable = {
       />
     ),
     section: 'github',
+    entry: { label: 'Actions', icon: icons.bolt, iconColor: 'warn' },
     leader: { keys: ['ga'], label: 'Actions', ...github },
   },
   'github-run-jobs': {
@@ -141,15 +133,6 @@ export const sharedViews: ViewTable = {
   'ai-usage': {
     render: (_view, context) => <AiUsage onBack={context.back} />,
     leader: { keys: ['a'], label: 'AI Usage', icon: icons.chart, iconColor: providerColors.openai },
-  },
-  'env-tools': {
-    render: (_view, context) => (
-      <EnvTools
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
-    ),
   },
   'package-upgrade': {
     render: (_view, context) => <PackageUpgrade onBack={context.back} />,

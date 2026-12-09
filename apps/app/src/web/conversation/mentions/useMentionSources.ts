@@ -40,9 +40,12 @@ const councilChoices = (councils: readonly CouncilDefinition[]): CouncilChoice[]
     ...(problem ? { problem } : {}),
   }));
 
+export const remoteChatsKey = (key: string | undefined, handOffs: number) =>
+  ['remote-chats', key, handOffs] as const;
+
 const remoteChatsOptions = (key: string | undefined, handOffs: number, enabled: boolean) =>
   queryOptions({
-    queryKey: ['remote-chats', key, handOffs],
+    queryKey: remoteChatsKey(key, handOffs),
     queryFn: ({ signal }) =>
       call(conversationRoutes['remote-chats'].$get(keyed(key ?? ''), { init: { signal } })),
     enabled: enabled && Boolean(key),

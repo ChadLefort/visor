@@ -52,9 +52,10 @@ public struct ToolPresentation: Sendable, Hashable {
     self.path = path
 
     self.rawOutput = rawOutput
-    note = failed ? Self.short(Self.readable(rawOutput).split(separator: "\n").first.map(String.init) ?? "Failed") : ""
+    note = failed ? Self.short(Self.failureLine(Self.readable(rawOutput))) : ""
 
     var lines: [DiffLine] = []
+    var changes: [(before: String, after: String)] = []
 
     if info?.role == "edit" {
       let edits = fields["edits"]?.array ?? [JSONValue.object(fields)]
@@ -65,6 +66,7 @@ public struct ToolPresentation: Sendable, Hashable {
 
         guard let before, let after else { continue }
 
+        changes.append((before: before, after: after))
         lines += before.split(separator: "\n", omittingEmptySubsequences: false).map {
           .init(kind: .removed, text: String($0))
         }
@@ -75,8 +77,43 @@ public struct ToolPresentation: Sendable, Hashable {
     }
 
     diff = lines
-    added = lines.filter { $0.kind == .added }.count
-    removed = lines.filter { $0.kind == .removed }.count
+    let stats = failed ? (added: 0, removed: 0) : Self.editStats(changes)
+
+    added = stats.added
+    removed = stats.removed
+  }
+
+  // oxlint-disable-next-line visor/comments -- kept in step with the TypeScript port by shared fixtures
+  /// Ported from `packages/shared/src/tools/tool-summary.ts`; `tool-summary.fixtures.json` holds both to the same
+  /// cases.
+  static func failureLine(_ text: String) -> String {
+    let lines = String(text.suffix(2000)).components(separatedBy: "\n").map {
+      $0.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    let trailer = /command exited with code \d+|\[.*\]/.ignoresCase()
+
+    return lines.last { !$0.isEmpty && $0.wholeMatch(of: trailer) == nil } ?? "Failed"
+  }
+
+  static func editStats(_ changes: [(before: String, after: String)]) -> (added: Int, removed: Int) {
+    changes.reduce(into: (added: 0, removed: 0)) { total, change in
+      let removed = change.before.components(separatedBy: "\n")
+      let added = change.after.components(separatedBy: "\n")
+      var start = 0
+      var end = 0
+
+      while start < removed.count, start < added.count, removed[start] == added[start] { start += 1 }
+
+      while end < removed.count - start, end < added.count - start,
+        removed[removed.count - 1 - end] == added[added.count - 1 - end]
+      {
+        end += 1
+      }
+
+      total.added += added.count - start - end
+      total.removed += removed.count - start - end
+    }
   }
 
   public static func readable(_ text: String) -> String {

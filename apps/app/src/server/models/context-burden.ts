@@ -3,8 +3,7 @@ import { getCurrentSystemMessage } from '@earendil-works/pi-ai/utils/transcript'
 import type { ContextView } from '@earendil-works/pi-durable';
 import type { BurdenItem, BurdenPart, ContextBurden } from '@visor/shared/chats/context-burden';
 
-// The same estimate as the status line's, so the parts add up to the figure it shows.
-const tokens = (characters: number) => Math.ceil(characters / 4);
+import { tokensFor } from './tokens';
 
 const textOf = (content: Message['content']) =>
   typeof content === 'string'
@@ -43,11 +42,11 @@ const instructions = (view: ContextView) => {
   if (!system) return part('Instructions', []);
 
   const sections = Object.entries(system.sections ?? {}).flatMap(([name, text]) =>
-    text ? [{ label: sectionLabel(name), tokens: tokens(text.length) }] : [],
+    text ? [{ label: sectionLabel(name), tokens: tokensFor(text.length) }] : [],
   );
 
   return part('Instructions', [
-    { label: 'Base prompt', tokens: tokens(textOf(system.content).length) },
+    { label: 'Base prompt', tokens: tokensFor(textOf(system.content).length) },
     ...sections,
   ]);
 };
@@ -57,7 +56,7 @@ const tools = (view: ContextView) =>
     'Tools',
     (getCurrentSystemMessage(view.messages)?.toolsAdded ?? []).map((tool: Tool) => ({
       label: tool.name,
-      tokens: tokens(JSON.stringify(tool).length),
+      tokens: tokensFor(JSON.stringify(tool).length),
     })),
   );
 
@@ -101,11 +100,11 @@ const conversation = (view: ContextView) => {
   });
 
   return part('Conversation', [
-    { label: 'Your messages', tokens: tokens(totals.said) },
-    { label: 'Replies', tokens: tokens(totals.replies) },
-    { label: 'Thinking', tokens: tokens(totals.thinking) },
-    { label: 'Tool calls', tokens: tokens(totals.calls) },
-    { label: 'Tool results', tokens: tokens(totals.results) },
+    { label: 'Your messages', tokens: tokensFor(totals.said) },
+    { label: 'Replies', tokens: tokensFor(totals.replies) },
+    { label: 'Thinking', tokens: tokensFor(totals.thinking) },
+    { label: 'Tool calls', tokens: tokensFor(totals.calls) },
+    { label: 'Tool results', tokens: tokensFor(totals.results) },
   ]);
 };
 

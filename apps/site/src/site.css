@@ -178,7 +178,7 @@ a.button-quiet:hover {
   gap: var(--space-2);
   margin-right: auto;
   font: 200 var(--text-lg) var(--mono);
-  letter-spacing: 0.14em;
+  letter-spacing: var(--wordmark-tracking);
   color: var(--text);
 }
 
@@ -208,8 +208,8 @@ a.button-quiet:hover {
 .wordmark {
   margin: var(--space-8) 0 0;
   font: 100 clamp(4rem, 12vw, 8rem) / 1 var(--mono);
-  letter-spacing: 0.14em;
-  text-indent: 0.14em;
+  letter-spacing: var(--wordmark-tracking);
+  text-indent: var(--wordmark-tracking);
 }
 
 .hero-tagline {

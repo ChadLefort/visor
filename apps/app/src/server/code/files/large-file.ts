@@ -1,11 +1,11 @@
 import { readSync } from 'node:fs';
 import type { Stats } from 'node:fs';
 
+import { CODE_TOO_BIG_TO_SAVE, MAX_CODE_FILE_SIZE } from '@visor/shared/code/code';
 import type { CodeFile } from '@visor/shared/code/code';
 
 import type { Handle } from '~/server/files/access';
 
-import { MAX_FILE_SIZE } from './revision';
 import {
   BINARY_FILE,
   BINARY_SNIFF_BYTES,
@@ -20,8 +20,6 @@ import type { FileEncoding } from './text-encoding';
 const MAX_VIEW_BYTES = 50 * 1024 * 1024;
 
 const OVER_LIMIT = 'This file is over 50 MB, so it is not shown.';
-
-export const TOO_BIG_TO_SAVE = `Visor can only save files up to ${MAX_FILE_SIZE}.`;
 
 const stampOf = ({ size, mtimeMs }: Stats) => `${size}-${mtimeMs}`;
 
@@ -96,7 +94,7 @@ export const largeFileHeader = async (handle: Handle, path: string) => {
   return {
     path,
     size,
-    unavailable: `This file is over ${MAX_FILE_SIZE}, so only the Code view shows it.`,
+    unavailable: `This file is over ${MAX_CODE_FILE_SIZE}, so only the Code view shows it.`,
     largeStamp: stampOf(info),
   };
 };
@@ -165,7 +163,7 @@ export const largeFileBody = async (
     size,
     revision: stampOf(info),
     large: true,
-    refused: name ? NOT_UTF8 : TOO_BIG_TO_SAVE,
+    refused: name ? NOT_UTF8 : CODE_TOO_BIG_TO_SAVE,
     ...(name ? { encoding: name } : {}),
   });
 };

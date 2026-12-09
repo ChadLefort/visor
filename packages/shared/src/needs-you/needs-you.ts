@@ -29,6 +29,22 @@ const STATES = [
 
 export type NeedsYouState = (typeof STATES)[number];
 
+export type NeedsYouTone = 'attention' | 'accent' | 'danger' | 'info';
+
+export const NEEDS_YOU_TONES: Record<NeedsYouState, NeedsYouTone> = {
+  upcoming: 'info',
+  due: 'attention',
+  model: 'attention',
+  server: 'attention',
+  'ready-to-merge': 'accent',
+  'merge-blocked': 'danger',
+  failing: 'danger',
+  'qa-passed': 'attention',
+  feedback: 'attention',
+  'ready-for-qa': 'accent',
+  review: 'attention',
+};
+
 const NeedsYouTargetSchema = z.union([
   z.object({ kind: z.literal('jira'), key: z.string() }),
   z.object({ kind: z.literal('pull'), repository: z.string(), number: z.number() }),

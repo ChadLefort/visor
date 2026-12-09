@@ -10,4 +10,5 @@ it('opens a project’s chat under Projects, any other chat under Chat and a tic
   expect(itemPage({ key: 'PROJ-1', kind: 'coding', repository: '/work/homelab' })).toBe(
     '/development/PROJ-1',
   );
+  expect(itemPage({ key: 'PROJ-1' })).toBe('/development/PROJ-1');
 });

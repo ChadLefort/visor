@@ -13,7 +13,6 @@ import {
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser/browser-extension-control';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { LinkView } from '@visor/shared/link/link';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -52,6 +51,14 @@ const fixture = () => {
     statusReads: 0,
   };
 
+  const peersOf = (origin: string) =>
+    state.linked
+      ? [
+          { url: LOCAL, name: 'Local' },
+          { url: REMOTE, name: 'Remote' },
+        ].filter((member) => member.url !== origin)
+      : [];
+
   const make = (origin: string) =>
     createBrowserExtension({
       origin,
@@ -69,19 +76,8 @@ const fixture = () => {
         return state.status;
       },
       link: {
-        view: (): LinkView =>
-          state.linked
-            ? {
-                linked: true,
-                self: origin,
-                master: LOCAL,
-                members: [
-                  { url: LOCAL, name: 'Local' },
-                  { url: REMOTE, name: 'Remote' },
-                ],
-                sync: { todos: false, calendar: false },
-              }
-            : { linked: false },
+        peers: () => peersOf(origin),
+        peer: (url) => peersOf(origin).find((member) => member.url === url),
         current: ({ url }) => state.linked && [LOCAL, REMOTE].includes(url) && url !== origin,
         extensionRequest: async (url, path, body, signal) => {
           calls.push({ url, path, body });

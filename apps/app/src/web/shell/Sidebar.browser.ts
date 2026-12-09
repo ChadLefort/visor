@@ -1,8 +1,9 @@
 // In a real browser: compact rows show a ticket's whole key, however long its project key is, and
 // the rail's Todos count sits in its button's corner, on a desktop and in a phone's sheet.
 import type { Page } from '@playwright/test';
+import { keepScreen } from '@visor/testing/browser/browser.fixture';
 
-import { capture, expect, openNavigation, sidebarRoot, test } from './sidebar-routes-page.fixture';
+import { expect, openNavigation, sidebarRoot, test } from './sidebar-routes-page.fixture';
 
 const SIDEBAR = new URL('./Sidebar.fixture.tsx', import.meta.url);
 
@@ -85,7 +86,7 @@ for (const width of [1280, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await capture(page, `todos-rail-count-${width}`);
+    await keepScreen(page, `todos-rail-count-${width}`);
   });
 }
 

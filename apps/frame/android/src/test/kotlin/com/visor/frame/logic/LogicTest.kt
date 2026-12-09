@@ -150,14 +150,18 @@ class LogicTest {
     assertEquals("Rain likely from 4 PM", WeatherText.rainHint(hours, now, formats))
     assertEquals("Rain likely now", WeatherText.rainHint(hours.map { it.copy(precipitation = 80.0) }, now, formats))
     assertNull(WeatherText.rainHint(hours.map { it.copy(precipitation = 40.0) }, now, formats))
+    val later = (0 until 30).map { ForecastHour(now + it * Instants.HOUR, 48.0, "cloudy", if (it == 25) 90.0 else 0.0) }
+    assertNull(WeatherText.rainHint(later, now, formats))
     assertEquals(12, WeatherText.nextHours(com.visor.frame.data.Forecast(null, hours + hours.map { it.copy(at = it.at + 12 * Instants.HOUR) }, emptyList(), null, null), now).size)
   }
 
   @Test
   fun spansTheWeeksRange() {
     val days = listOf(ForecastDay("2026-11-12", 54.0, 39.0, "partlycloudy", 60.0), ForecastDay("2026-11-13", 61.0, 44.0, "sunny", 0.0), ForecastDay("2026-11-14", 47.0, null, "sunny", 0.0))
-    val range = WeatherText.weekRange(days) ?: error("no range")
+    val range = WeatherText.weekRange(days, null) ?: error("no range")
     assertEquals(39.0 to 61.0, range)
+    assertEquals(36.0 to 61.0, WeatherText.weekRange(days, 36.0))
+    assertEquals(39.0 to 64.0, WeatherText.weekRange(days, 64.0))
     assertEquals(0f, WeatherText.share(39.0, range))
     assertEquals(1f, WeatherText.share(61.0, range))
     assertEquals(0.5f, WeatherText.share(50.0, range))
@@ -175,7 +179,7 @@ class LogicTest {
     assertEquals("Locked", Entities.stateText(entity(EntityKind.LOCK, "locked")))
     assertEquals("Open", Entities.stateText(entity(EntityKind.BINARY_SENSOR, "on")))
     assertEquals("Playing, Morning", Entities.stateText(entity(EntityKind.MEDIA, "playing") { copy(mediaTitle = "Morning") }))
-    assertEquals("21.5 °C", Entities.stateText(entity(EntityKind.SENSOR, "21.5") { copy(unit = "°C") }))
+    assertEquals("21.5°", Entities.stateText(entity(EntityKind.SENSOR, "21.456") { copy(unit = "°C") }))
     val heat = entity(EntityKind.CLIMATE, "heat") { copy(current = 68.0, target = 70.0, hvacAction = "heating") }
     assertEquals("Heating to 70°, 68° now", Entities.climateText(heat))
     assertEquals("Idle, heat at 70°, 68° now", Entities.climateText(heat.copy(hvacAction = "idle")))

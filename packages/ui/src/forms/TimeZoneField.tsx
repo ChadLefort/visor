@@ -42,7 +42,7 @@ export const TimeZoneField: FC<TimeZoneFieldProps> = ({ value, onChange, isDisab
       menuTrigger="focus"
     >
       <Label>Time zone</Label>
-      <Group className="combo-group">
+      <Group className="field-box field-ring combo-group">
         <Input noPasswordManager />
         <Button className="icon-button" aria-label="Show time zones">
           <ChevronDown size={16} />

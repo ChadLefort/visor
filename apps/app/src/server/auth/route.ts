@@ -22,9 +22,9 @@ import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json, readBody } from '~/lib/http/response.server';
 import { handleLinkedSignIn } from '~/server/auth/profiles/linked-sign-in-route';
 import type { ProfileAuthentication } from '~/server/auth/service';
+import type { RateLimit } from '~/server/runtime/rate-limit';
 
 import { createAttempts, passwordAttempt, tooManyAttempts } from './attempts';
-import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import { createOidcCrossSiteRoutes, createOidcRoutes } from './oidc-route';
 import { createPasskeyRoutes, phonePasskeyOrigin } from './passkey-route';
@@ -154,7 +154,7 @@ type AuthRouteOptions = {
   publicOrigins: PublicOrigins;
 };
 
-type AuthRouteContext = AuthRouteOptions & { attempts: Attempts };
+type AuthRouteContext = AuthRouteOptions & { attempts: RateLimit };
 
 const resolveTrustedOrigins = async (authOrigin: string, publicOrigins: PublicOrigins) => [
   ...new Set([...(await publicOrigins()), authOrigin]),
@@ -236,18 +236,20 @@ const createProfileRoutes = (auth: ProfileAuthentication) => {
   const profileGate = signedInOwner(auth, 'Sign in to manage your profile.');
 
   return new Hono<PublicEnv>()
-    .all('/api/profile', profileGate)
-    .all('/api/profile/photo', profileGate)
-    .post('/api/profile', jsonBody(RenameOwnerSchema, { message: 'Provide a name.' }), async (c) =>
-      json(200, { owner: await auth.rename(c.req.valid('json').name) }),
+    .all(AUTH_ENDPOINTS.profile, profileGate)
+    .all(AUTH_ENDPOINTS.profilePhoto, profileGate)
+    .post(
+      AUTH_ENDPOINTS.profile,
+      jsonBody(RenameOwnerSchema, { message: 'Provide a name.' }),
+      async (c) => json(200, { owner: await auth.rename(c.req.valid('json').name) }),
     )
-    .get('/api/profile/photo', () => readPhoto(auth))
+    .get(AUTH_ENDPOINTS.profilePhoto, () => readPhoto(auth))
     .put(
-      '/api/profile/photo',
+      AUTH_ENDPOINTS.profilePhoto,
       jsonBody(PhotoInputSchema, { message: PHOTO_ERROR, limit: 1_400_000 }),
       (c) => savePhoto(c.req.valid('json'), auth),
     )
-    .delete('/api/profile/photo', async (c) => {
+    .delete(AUTH_ENDPOINTS.profilePhoto, async (c) => {
       await auth.photo.remove();
 
       return c.json({ ok: true });
@@ -293,15 +295,15 @@ const createAuthApp = (context: AuthRouteContext) => {
   return new Hono<PublicEnv>()
     .onError(failure)
     .get(AUTH_ENDPOINTS.authMethods, (c) => readAuthMethods(context, c.req.raw))
-    .get('/api/auth/metadata', (c) => readAuthMetadata(context, c.req.raw))
+    .get(AUTH_ENDPOINTS.metadata, (c) => readAuthMetadata(context, c.req.raw))
     .post(
-      '/api/auth/password',
+      AUTH_ENDPOINTS.password,
       ownerGate,
       jsonBody(SetPasswordSchema, { message: `Use a password of ${PASSWORD_LENGTH}.` }),
       (c) => setPassword(c.req.raw, c.req.valid('json'), auth),
     )
     .post(
-      '/api/auth/password/change',
+      AUTH_ENDPOINTS.passwordChange,
       ownerGate,
       jsonBody(ChangePasswordSchema, {
         message: `Provide your current password and a new password of ${PASSWORD_LENGTH}.`,
@@ -309,13 +311,13 @@ const createAuthApp = (context: AuthRouteContext) => {
       (c) => handleChangePassword(c.req.raw, c.req.valid('json'), context, c.env.address),
     )
     .post(
-      '/api/auth/local-trust/revoke',
+      AUTH_ENDPOINTS.localTrustRevoke,
       ownerGate,
       jsonBody(NoInputSchema, { message: 'Local trust revocation takes no input.' }),
       (c) => handleRevokeLocalTrust(c.req.raw, context),
     )
     .route('/', createProfileRoutes(auth))
-    .get('/api/session', async (c) => {
+    .get(AUTH_ENDPOINTS.session, async (c) => {
       const session = await auth.session(c.req.raw.headers, c.req.raw.signal);
 
       return c.json({
@@ -328,7 +330,7 @@ const createAuthApp = (context: AuthRouteContext) => {
     })
     .post(AUTH_ENDPOINTS.signIn, (c) => signIn(context, c.req.raw, c.env.address))
     .post(
-      '/api/auth/sign-out',
+      AUTH_ENDPOINTS.signOut,
       jsonBody(NoInputSchema, { message: 'Sign out takes no input.' }),
       (c) => signOut(context, c.req.raw),
     )

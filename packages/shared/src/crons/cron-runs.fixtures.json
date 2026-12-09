@@ -1,0 +1,44 @@
+[
+  {
+    "run": {
+      "at": "2026-11-01T13:00:00Z",
+      "status": "started"
+    },
+    "label": "Started",
+    "failed": false
+  },
+  {
+    "run": {
+      "at": "2026-11-01T13:00:00Z",
+      "status": "skipped"
+    },
+    "label": "Nothing to send",
+    "failed": false
+  },
+  {
+    "run": {
+      "at": "2026-11-01T13:00:00Z",
+      "status": "skipped",
+      "error": "Automatic runs are paused."
+    },
+    "label": "Skipped",
+    "failed": true
+  },
+  {
+    "run": {
+      "at": "2026-11-01T13:00:00Z",
+      "status": "missed"
+    },
+    "label": "Missed",
+    "failed": true
+  },
+  {
+    "run": {
+      "at": "2026-11-01T13:00:00Z",
+      "status": "failed",
+      "error": "Exited with 1"
+    },
+    "label": "Failed",
+    "failed": true
+  }
+]

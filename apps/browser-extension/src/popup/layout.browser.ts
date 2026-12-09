@@ -1,37 +1,23 @@
-import { mkdir } from 'node:fs/promises';
-import { isAbsolute, join } from 'node:path';
-
 import type { Page } from '@playwright/test';
+import { keepScreen } from '@visor/testing/browser/browser.fixture';
 
 import { CROWDED_TITLES, expect, POPUP_VIEW, test } from './page.fixture';
 
 test.use(POPUP_VIEW);
 
-const screenshot = async (page: Page, name: string) => {
-  const directory = process.env.POPUP_SCREENSHOTS;
-
-  if (!directory) return;
-
-  if (!isAbsolute(directory)) throw new Error('POPUP_SCREENSHOTS must be an absolute path.');
-
-  await page.evaluate('document.fonts.ready.then(() => true)');
-  await page.evaluate(
-    'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))',
-  );
-
-  const height = await page.evaluate(() =>
-    Math.min(document.body.getBoundingClientRect().height, innerHeight),
-  );
-
-  if (height <= 0) throw new Error('Popup has no visible height.');
-
-  await mkdir(directory, { recursive: true });
-  await page.screenshot({
-    path: join(directory, `${name}.png`),
-    clip: { x: 0, y: 0, width: 400, height },
+// oxlint-disable-next-line visor/comments -- Chrome caps a popup's height
+// Cut to the popup's own height, as Chrome shows it.
+const screenshot = (page: Page, name: string) =>
+  keepScreen(page, name, {
     scale: 'css',
+    prepare: async () => {
+      const height = await page.evaluate(() =>
+        Math.min(document.body.getBoundingClientRect().height, innerHeight),
+      );
+
+      return { clip: { x: 0, y: 0, width: 400, height } };
+    },
   });
-};
 
 const visibleEndpoint = (endpoint: 'first' | 'last') => `(() => {
   const list = document.querySelector('.conversation-list');

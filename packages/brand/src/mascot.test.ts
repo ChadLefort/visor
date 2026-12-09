@@ -46,4 +46,7 @@ it('moves the pupil a whole pixel at a time under a glint that stays put', () =>
 it('mixes glowdim halfway from the accent to black, as the app does in CSS', () => {
   expect(toneColor('glow', '#4ec9b0')).toBe('#4ec9b0');
   expect(toneColor('glowdim', '#4ec9b0')).toBe('#276458');
+  expect(toneColor('glowdim', 'var(--accent)')).toBe(
+    'color-mix(in srgb, var(--accent) 50%, black)',
+  );
 });

@@ -9,8 +9,8 @@ import { keyLabel, matchesAction, useKeybindings } from '@visor/ui/keys/keymap';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
+import type { VimModeName } from '@visor/ui/vim/vim-modes';
 import { VimMode } from '@visor/ui/vim/VimMode';
-import type { VimModeName } from '@visor/ui/vim/VimMode';
 import { ImagePlus } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type {

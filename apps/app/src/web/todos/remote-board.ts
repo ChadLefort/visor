@@ -1,26 +1,19 @@
 import type { Todo } from '@visor/shared/todos/todo-list';
-import { useState } from 'react';
+import { todoWorkOn } from '@visor/shared/todos/todo-start';
 
 import { switchInstance } from '~/web/instances/useInstances';
-import { useSettings } from '~/web/settings/useSettings';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
+
+import { useInstanceName } from './start-hooks';
 
 export const useRemoteBoard = (todo: Todo) => {
-  const settings = useSettings();
-  const [unanswered, setUnanswered] = useState(false);
-  const url = todo.workflow ? todo.workflowOn : undefined;
+  const url = todoWorkOn(todo);
+  const name = useInstanceName(url);
+  const { open, unanswered } = useOpenOnInstance();
 
-  if (!url) return undefined;
+  if (!url || !name) return undefined;
 
-  const name =
-    settings.data?.settings.instances?.find((instance) => instance.url === url)?.name ??
-    new URL(url).host;
-
-  const open = async () => {
-    setUnanswered(false);
-    setUnanswered(!(await switchInstance(url, '/todos', name).catch(() => false)));
-  };
-
-  return { name, open, unanswered };
+  return { name, unanswered, open: () => open(name, () => switchInstance(url, '/todos', name)) };
 };
 
 export type RemoteBoard = NonNullable<ReturnType<typeof useRemoteBoard>>;

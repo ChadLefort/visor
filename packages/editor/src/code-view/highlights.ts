@@ -6,6 +6,7 @@ import {
 } from '@pierre/highlights';
 import type { Lang, Theme, ThemedToken } from '@pierre/highlights';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
+import type { CodeRun } from '@visor/shared/code/highlight';
 
 const MAX_TOKENIZE_LINE_LENGTH = 2000;
 
@@ -148,6 +149,40 @@ export const highlightHtml = async (code: string, options: HighlightOptions) => 
     .join('\n');
 
   return `<pre class="highlights"${rootStyle ? ` style="${rootStyle}"` : ''}><code>${lines}</code></pre>`;
+};
+
+type TokenRun = Pick<ThemedToken, 'content' | 'color' | 'fontStyle'>;
+
+// oxlint-disable-next-line visor/comments -- sliced packing needs color indexes shared across calls
+// One color table across every call, so lines packed a slice at a time share their indexes.
+export const tokenPacker = (foreground: string) => {
+  const colors = [foreground];
+  const index = new Map([[foreground.toLowerCase(), 0]]);
+
+  const colorOf = (color?: string) => {
+    if (!color) return 0;
+
+    const key = color.toLowerCase();
+    const found = index.get(key);
+
+    if (found !== undefined) return found;
+
+    index.set(key, colors.length);
+    colors.push(color);
+
+    return colors.length - 1;
+  };
+
+  const packTokenLines = (tokenLines: readonly (readonly TokenRun[])[]) =>
+    tokenLines.map((line) =>
+      line.map(({ content, color, fontStyle }): CodeRun =>
+        fontStyle && fontStyle > 0
+          ? [content.length, colorOf(color), fontStyle]
+          : [content.length, colorOf(color)],
+      ),
+    );
+
+  return { colors, packTokenLines };
 };
 
 export const createLiveTokenizer = async (

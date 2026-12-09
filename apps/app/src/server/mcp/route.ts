@@ -4,10 +4,10 @@ import { Hono } from 'hono';
 
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
+import { bearerKey } from '~/server/auth/key-hash';
 import { requestPolicy } from '~/server/auth/request-policy';
 
 import type { AgentMcp } from './agent-mcp';
-import { bearerToken } from './tokens';
 import type { McpTokens } from './tokens';
 
 type Access = {
@@ -79,7 +79,7 @@ export const createMcpRoute = (mcp: AgentMcp, { origin, tokens, finish }: Access
       return json(405, { error: 'Send MCP requests as POST.' }, { Allow: 'POST' });
     }
 
-    const identity = await tokens.identify(bearerToken(raw));
+    const identity = await tokens.identify(bearerKey(raw.headers.get('authorization')));
 
     if (!identity) {
       return json(

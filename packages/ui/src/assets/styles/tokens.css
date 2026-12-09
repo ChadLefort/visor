@@ -55,6 +55,9 @@
   /* One ring everywhere, drawn inside its element so it never covers a neighbor. */
   --focus-ring: 2px solid var(--info);
   --focus-ring-offset: -2px;
+
+  --disabled-opacity: 0.5;
+
   /* Inside another instance's app, which hands its own insets in, since a frame's are always zero. */
   --safe-top: var(--frame-safe-top, env(safe-area-inset-top));
   --safe-right: var(--frame-safe-right, env(safe-area-inset-right));

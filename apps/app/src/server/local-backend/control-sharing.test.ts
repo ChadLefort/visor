@@ -24,6 +24,9 @@ const sharingFixture = async () => {
       if (!state.owned) throw new Error('not owner');
     },
     metadata: async () => ({ passwordConfigured: state.passwordConfigured }),
+    issue: async () => {
+      throw new Error('These shares bring their own certificate files.');
+    },
     start: async (input) => {
       expect(input.passwordConfigured).toBe(true);
       expect(input.root).toBe(root);

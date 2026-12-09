@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { PortSchema } from '../network';
+import { WebUrlSchema } from '../wire';
 
 export const ServiceIdSchema = z.string().check(z.maxLength(128), z.regex(/^[a-z0-9][a-z0-9_-]*$/));
 
@@ -42,7 +43,7 @@ export type ManagedEndpoint = z.infer<typeof ManagedEndpointSchema>;
 export const ManagedPhoneSchema = z.object({
   service: ServiceIdSchema,
   port: PortSchema,
-  urls: z.array(z.url({ protocol: /^https?$/ })),
+  urls: z.array(WebUrlSchema),
 });
 
 export type ManagedPhone = z.infer<typeof ManagedPhoneSchema>;

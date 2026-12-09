@@ -6,7 +6,7 @@ import { Debouncer } from '@tanstack/pacer/debouncer';
 
 import { readCodeHead } from '../queries';
 import { findChanges, markLine } from './changes';
-import type { GitChange } from './changes';
+import type { FoundChange, GitChange } from './changes';
 import { splitLines } from './lines';
 import { gitPopup } from './popup';
 
@@ -52,14 +52,14 @@ const marksFor = (doc: Text, changes: readonly GitChange[]) => {
 type Compared = {
   head?: readonly string[];
   doc?: Text;
-  changes: readonly GitChange[];
+  changes: readonly FoundChange[];
   marks: RangeSet<GutterMarker>;
 };
 
 const NOTHING: Compared = { changes: [], marks: RangeSet.of<GutterMarker>([]) };
 
 const changesBetween = (head: readonly string[] | undefined, doc: Text) =>
-  head && doc.lines <= MAX_COMPARED_LINES ? findChanges(head, doc.toString().split('\n')) : [];
+  head && doc.lines <= MAX_COMPARED_LINES ? findChanges(head, doc.toJSON()) : [];
 
 const compare = (head: readonly string[] | undefined, doc: Text): Compared => {
   const changes = changesBetween(head, doc);

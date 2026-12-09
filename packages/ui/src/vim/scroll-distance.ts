@@ -1,15 +1,12 @@
-export const scrollDistance = (
-  action:
-    | 'scroll-half-down'
-    | 'scroll-half-up'
-    | 'scroll-page-down'
-    | 'scroll-page-up'
-    | 'scroll-line-down'
-    | 'scroll-line-up'
-    | 'top'
-    | 'bottom',
-  height: number,
-) => {
+export type ScrollStep =
+  | 'scroll-half-down'
+  | 'scroll-half-up'
+  | 'scroll-page-down'
+  | 'scroll-page-up'
+  | 'scroll-line-down'
+  | 'scroll-line-up';
+
+export const scrollDistance = (action: ScrollStep, height: number) => {
   switch (action) {
     case 'scroll-half-down':
       return height / 2;
@@ -23,9 +20,5 @@ export const scrollDistance = (
       return 48;
     case 'scroll-line-up':
       return -48;
-    case 'top':
-      return Number.NEGATIVE_INFINITY;
-    case 'bottom':
-      return Number.POSITIVE_INFINITY;
   }
 };

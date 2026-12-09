@@ -1,6 +1,9 @@
 import { realpathSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
+import { expandHome } from '~/server/files/paths';
+import { homeDirectory } from '~/server/runtime/home';
+
 import { has, optionValue, optionValues, plainWords } from './command-options';
 import { GIT_SUBCOMMANDS, gitCommand } from './git-command';
 import {
@@ -16,7 +19,6 @@ import {
   SHELLS,
   toolName,
 } from './shell-execution';
-import { expandHome } from './workspace-paths';
 
 // What jira-cli's issues, epics and sprints read, under each name it takes for the verb.
 export const JIRA_READS: Record<string, readonly string[]> = {
@@ -91,7 +93,7 @@ const realFile = (path: string) => {
 
 const commandFile = (name: string) =>
   name.includes('/')
-    ? realFile(expandHome(name))
+    ? realFile(expandHome(name, homeDirectory()))
     : (Bun.which(name, { PATH: process.env.PATH ?? '' }) ?? undefined);
 
 // The visor the owner names with VISOR_CLI_PATH, which agents are handed, can have a file name of
@@ -222,7 +224,7 @@ const movedTo = (dir: string | undefined, name: string, args: string[]) => {
     return undefined;
   }
 
-  return dir === undefined ? undefined : resolve(dir, expandHome(target ?? '~'));
+  return dir === undefined ? undefined : resolve(dir, expandHome(target ?? '~', homeDirectory()));
 };
 
 // A wrapper's option that runs the command in another directory: env's `-C` and sudo's `-D`.
@@ -244,7 +246,7 @@ export const scriptPushes = (script: string, cwd: string) => {
         dir:
           dir === undefined || movesDirectory(words.slice(0, commandStart(words)))
             ? undefined
-            : resolve(dir, ...git.dirs.map(expandHome)),
+            : resolve(dir, ...git.dirs.map((path) => expandHome(path, homeDirectory()))),
         checkedOut: pushesCheckedOut(git.args),
         targets: pushWords(git.args).map(pushTarget),
       });

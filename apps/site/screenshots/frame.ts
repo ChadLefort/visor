@@ -13,6 +13,7 @@ import {
   FrameSettingsViewSchema,
 } from '@visor/shared/frame/frame';
 import { FrameVacuumMapSchema } from '@visor/shared/frame/frame-vacuum';
+import { FRAME_OWNER_COOKIE, frameShotsPattern } from '@visor/testing/frame/frame-shots';
 import type { Page, Route } from 'playwright';
 import * as z from 'zod/mini';
 
@@ -72,7 +73,7 @@ export const startFrameShots = async (now: string): Promise<FrameShots> => {
   };
 
   try {
-    const [, url = ''] = await readLine(child.stdout, /Frame shots: (\S+)/);
+    const url = await readLine(child.stdout, (line) => frameShotsPattern.exec(line)?.groups?.url);
     const data = FrameShotDataSchema.parse(await Bun.file(file).json());
 
     return { origin: new URL(url).origin, url, data, stop };
@@ -232,7 +233,7 @@ const answerSettings = async (page: Page, { origin, data }: FrameShots) => {
   );
   await page.route(`**${FRAME_API_PATH}/photos/**`, async (route) => {
     const photo = await fetch(`${origin}${new URL(route.request().url()).pathname}`, {
-      headers: { cookie: 'visor_owner=fixture-owner' },
+      headers: { cookie: `${FRAME_OWNER_COOKIE.name}=${FRAME_OWNER_COOKIE.value}` },
     });
 
     if (!photo.ok) {

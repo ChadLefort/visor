@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { Cron } from '@visor/shared/crons/crons';
 import { withCompletionView } from '@visor/shared/home/completion-views';
+import { settingsDashboardParts } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -290,8 +291,7 @@ const readDashboard = async (
     ...(await modelAvailability(core, { crons, settings })),
     ...(core.beszel.alerts().length ? { servers: core.beszel.alerts() } : {}),
     upcoming,
-    sidebar: { order: settings.sidebarOrder, off: settings.sidebarOff },
-    home: { cards: settings.homeCards },
+    ...settingsDashboardParts(settings),
     reminderNotices: {
       events: settings.eventNotifications !== false,
       todos: settings.todoNotifications !== false,

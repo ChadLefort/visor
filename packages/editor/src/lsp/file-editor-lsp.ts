@@ -1,10 +1,9 @@
 import { forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
 import type { Diagnostic } from '@codemirror/lint';
 import { LSPPlugin } from '@codemirror/lsp-client';
-import { StateEffect, StateField } from '@codemirror/state';
-import type { Text } from '@codemirror/state';
-import { EditorView, hoverTooltip, showTooltip, ViewPlugin } from '@codemirror/view';
-import type { Tooltip, ViewUpdate } from '@codemirror/view';
+import type { StateEffect } from '@codemirror/state';
+import { EditorView, hoverTooltip, ViewPlugin } from '@codemirror/view';
+import type { ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
 import type { PlaceRow } from '../file-editor/file-opener';
@@ -18,10 +17,12 @@ import { lspHighlights } from './highlights';
 import { lspInlayHints } from './inlay-hints';
 import { NO_SERVER } from './language';
 import { lspLint } from './lint';
+import { stillAt } from './position';
 import { renameBox } from './rename-box';
 import type { SessionClient } from './session-client';
 import { requestResult } from './session-client';
 import { askSignature, closeSignature, lspSignature } from './signature';
+import { closeOnMove, tooltipSlot } from './tooltip-slot';
 
 const PULL_DELAY_MS = 300;
 
@@ -117,24 +118,13 @@ const mouseHover = hoverTooltip(async (view, pos) => {
   };
 });
 
-const setKeyHover = StateEffect.define<Tooltip | null>();
-
-const keyHover = StateField.define<Tooltip | null>({
-  create: () => null,
-  update: (hover, transaction) => {
-    const set = transaction.effects.find((effect) => effect.is(setKeyHover));
-
-    if (set?.is(setKeyHover)) return set.value;
-
-    return transaction.docChanged || transaction.selection ? null : hover;
-  },
-  provide: (field) => showTooltip.from(field),
-});
+const keyHover = tooltipSlot(closeOnMove);
 
 const clearTips = (view: EditorView) => {
-  if (view.state.field(keyHover, false)) view.dispatch({ effects: setKeyHover.of(null) });
+  keyHover.close(view);
+  closeSignature(view);
 
-  return closeSignature(view);
+  return false;
 };
 
 export const lspExtension = (
@@ -146,7 +136,7 @@ export const lspExtension = (
   client.plugin(uri, language),
   ViewPlugin.define((view) => new PullDiagnostics(view, client)),
   file && client.provider === 'typescript' ? lspLint(file.folder, file.path) : [],
-  keyHover,
+  keyHover.field,
   mouseHover,
   lspCompletion,
   lspSignature,
@@ -174,9 +164,6 @@ export const tellServerSaved = (view: EditorView) => {
   plugin.client.notification('textDocument/didSave', { textDocument: { uri: plugin.uri } });
 };
 
-export const stillAt = (view: EditorView, doc: Text, pos: number) =>
-  view.dom.isConnected && view.state.doc === doc && view.state.selection.main.head === pos;
-
 export const showHover = async (view: EditorView) => {
   const plugin = LSPPlugin.get(view);
 
@@ -198,7 +185,7 @@ export const showHover = async (view: EditorView) => {
   const dom = renderDocs(view, plugin.docToHTML(hover.contents, 'markdown'));
 
   if (stillAt(view, doc, pos)) {
-    view.dispatch({ effects: setKeyHover.of({ pos, create: () => ({ dom }) }) });
+    view.dispatch({ effects: keyHover.set.of({ pos, create: () => ({ dom }) }) });
   }
 
   return undefined;
@@ -390,7 +377,7 @@ export const jumpToError = (view: EditorView, direction: 'next' | 'previous') =>
     selection: { anchor: error.from },
     effects: [
       EditorView.scrollIntoView(error.from, { y: 'nearest' }),
-      setKeyHover.of({
+      keyHover.set.of({
         pos: error.from,
         create: () => {
           const dom = docsBox();

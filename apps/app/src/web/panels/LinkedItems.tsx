@@ -1,7 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- The link resolver sits beside the panel. */
-import { chatTickets } from '@visor/shared/chats/chats';
 import { repositoryCheckouts } from '@visor/shared/github/github';
-import { conversationsOf, ticketPulls } from '@visor/shared/home/dashboard';
+import { conversationsOf, linksOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Project, Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
@@ -30,22 +29,13 @@ export type LinkTarget =
   | { kind: 'ticket'; key: string; summary: string }
   | { kind: 'pull'; url: string; repository: string };
 
-// A Jira run is its ticket; anything else points at the issue or pull request through a link. A
-// finished stacked part is the conversation's history, so it's there but can't be unlinked.
-const linkedThrough = (item: Ticket, target: LinkTarget) => {
-  if (target.kind === 'pull') {
-    if (item.results.some((result) => result.part?.pullRequest?.url === target.url)) return 'part';
-
-    return ticketPulls(item).some((pull) => pull.url === target.url) ? 'link' : undefined;
-  }
-
-  if (item.source === 'jira' && item.key === target.key) return 'source';
-
-  return chatTickets(item).some(({ key }) => key === target.key) ? 'link' : undefined;
-};
+const linkTo = (item: Ticket, target: LinkTarget) =>
+  target.kind === 'pull'
+    ? linksOf(item).pulls.find(({ id }) => id === target.url)
+    : linksOf(item).tickets.find(({ id }) => id === target.key);
 
 const linkedItems = (dashboard: Dashboard | undefined, target: LinkTarget) =>
-  conversationsOf(dashboard).filter((item) => linkedThrough(item, target));
+  conversationsOf(dashboard).filter((item) => linkTo(item, target));
 
 export const useLinkedConversations = (dashboard: Dashboard | undefined, target?: LinkTarget) => {
   const open = target ? linkedItems(dashboard, target) : [];
@@ -56,15 +46,6 @@ export const useLinkedConversations = (dashboard: Dashboard | undefined, target?
 
   return [...open, ...(archived ?? [])];
 };
-
-export const linkedTicketKeys = (dashboard: Dashboard) => [
-  ...new Set(
-    conversationsOf(dashboard).flatMap((item) => [
-      ...(item.source === 'jira' ? [item.key] : []),
-      ...chatTickets(item).map(({ key }) => key),
-    ]),
-  ),
-];
 
 const KIND_LABELS: Record<Ticket['kind'], string> = {
   chat: 'Chat',
@@ -103,7 +84,7 @@ const LinkedList: FC<LinkedListProps> = ({ items, target, onSelect, onRemove }) 
           <span className="panel-linked-summary">{item.summary}</span>
           <span className="badge">{KIND_LABELS[item.kind]}</span>
         </Button>
-        {linkedThrough(item, target) === 'link' && (
+        {linkTo(item, target)?.fixed === false && (
           <IconButton label={`Remove link to ${item.summary}`} onPress={() => onRemove(item)}>
             <X size={15} aria-hidden="true" />
           </IconButton>
@@ -246,7 +227,7 @@ export const LinkedItems: FC<{ target: LinkTarget }> = ({ target }) => {
           linked={{ chat: linked.map((item) => item.key) }}
           locked={{
             chat: linked
-              .filter((item) => linkedThrough(item, target) !== 'link')
+              .filter((item) => linkTo(item, target)?.fixed !== false)
               .map((item) => item.key),
           }}
           onLink={(choice) => {

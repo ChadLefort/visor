@@ -1,0 +1,39 @@
+{
+  "reviews": [
+    {
+      "name": "an approval needs no words",
+      "event": "APPROVE",
+      "body": " ",
+      "comments": 0,
+      "accepts": true
+    },
+    {
+      "name": "a comment needs a body or a file comment",
+      "event": "COMMENT",
+      "body": " \n",
+      "comments": 0,
+      "accepts": false
+    },
+    {
+      "name": "file comments are enough for a comment",
+      "event": "COMMENT",
+      "body": "",
+      "comments": 2,
+      "accepts": true
+    },
+    {
+      "name": "asking for changes needs a reason",
+      "event": "REQUEST_CHANGES",
+      "body": "",
+      "comments": 0,
+      "accepts": false
+    },
+    {
+      "name": "a reason is enough to ask for changes",
+      "event": "REQUEST_CHANGES",
+      "body": "Needs a test",
+      "comments": 0,
+      "accepts": true
+    }
+  ]
+}

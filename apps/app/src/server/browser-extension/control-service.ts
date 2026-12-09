@@ -16,7 +16,7 @@ import { createExtensionControl } from './control';
 
 type Options = {
   origin: string;
-  link: Pick<LinkService, 'view' | 'current' | 'extensionRequest'>;
+  link: Pick<LinkService, 'peers' | 'peer' | 'current' | 'extensionRequest'>;
   known: (origin: string, key: string, authorized: () => Promise<boolean>) => Promise<boolean>;
 };
 
@@ -36,13 +36,7 @@ export const createExtensionControlService = (options: Options) => {
     },
   });
 
-  const member = (url: string) => {
-    const group = link.view();
-
-    return (
-      group.linked && group.members.some((entry) => entry.url === url && entry.url !== group.self)
-    );
-  };
+  const member = (url: string) => link.peer(url) !== undefined;
 
   const destination = (url: string) => url === origin || member(url);
 
@@ -58,11 +52,9 @@ export const createExtensionControlService = (options: Options) => {
 
   const candidates = async (key: string, signal?: AbortSignal) => {
     const local = await broker.list(origin, key);
-    const group = link.view();
-    const peers = group.linked ? group.members.filter((entry) => entry.url !== group.self) : [];
 
     const remote = await Promise.all(
-      peers.map(async ({ url }) => {
+      link.peers().map(async ({ url }) => {
         try {
           return { url, ...(await remoteList(url, key, signal)) };
         } catch (error) {

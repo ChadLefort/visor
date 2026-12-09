@@ -12,11 +12,11 @@ import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import type { SandboxRule } from '~/server/sandbox/rules';
 import { conversationEnvironment } from '~/server/sandbox/tools';
 
-import type { ImageAuth } from './auth';
+import { readImageAuth } from './auth';
 import { hasImageLogin } from './availability';
 import { requestImage } from './codex';
+import type { Send } from './codex';
 import { chatSizedImage } from './screenshot';
-import type { Send } from './tokens';
 
 const FORMATS = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' } as const;
 
@@ -28,7 +28,6 @@ const FILE_EXTENSIONS: Record<Format, string> = { png: 'png', jpeg: 'jpg', webp:
 export type ImageDependencies = {
   directory: string;
   rules: readonly SandboxRule[];
-  auth: () => Promise<ImageAuth>;
   send: Send;
 };
 
@@ -95,7 +94,7 @@ const savedImageText = (path: string, revisedPrompt: string | undefined, shown: 
     .filter(Boolean)
     .join(' ');
 
-const generateImageTool = ({ directory: imagesDirectory, rules, auth, send }: ImageDependencies) =>
+const generateImageTool = ({ directory: imagesDirectory, rules, send }: ImageDependencies) =>
   defineTool({
     ...toolRegistration('generate_image'),
     // Only on the model's own turn, so a script can't spend the owner's quota in a loop.
@@ -115,7 +114,7 @@ const generateImageTool = ({ directory: imagesDirectory, rules, auth, send }: Im
         format,
         conversationId,
         inputs,
-        auth: await auth(),
+        auth: await readImageAuth(),
         signal: context.abortSignal,
         send,
       });

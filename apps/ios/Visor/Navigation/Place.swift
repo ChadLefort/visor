@@ -99,10 +99,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
 
   var caption: String? {
     switch self {
-    case .terminal: "Shells and Rex"
-    case .sites: "Dev servers and any address"
-    case .github: "Pull requests and checks"
-    case .jira: "The team board"
+    case .terminal, .sites, .github, .jira: view.flatMap(Rail.note)
     default: nil
     }
   }

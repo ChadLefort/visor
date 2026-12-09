@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
 
 import { entriesOf } from '@visor/shared/agents/memory';
-import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/types';
 
 import { archiveWhenFinished } from '~/server/archive/archive';
 import type { AutomaticRunGate } from '~/server/automation/gate';
-import { worktreeDirectoryOf } from '~/server/chats/projects';
+import { projectCheckoutsOf } from '~/server/chats/projects';
 import { idleChatWait } from '~/server/chats/read-turn';
 import type { ChatTurnReader } from '~/server/chats/read-turn';
 import { MemoryDoc, memoryOn, verdictOf } from '~/server/memory/documents';
@@ -77,16 +76,8 @@ export const createMemoryReview = (
   { late, files, projects, agent }: ReviewDependencies,
   readTurn: ChatTurnReader,
   gate: AutomaticRunGate,
-) => {
-  const checkouts = async (project: string) => [
-    ...new Set([
-      project,
-      defaultWorktreeDirectory(project),
-      await worktreeDirectoryOf(late.harness(), late.root(), late.context, project),
-    ]),
-  ];
-
-  return createMemoryReviewTask({
+) =>
+  createMemoryReviewTask({
     memories: () => reviewMemories({ late, files, projects }),
     startChat: async (chat, memory, prompt, settings, owner) => {
       const chosen = await agent(
@@ -106,7 +97,9 @@ export const createMemoryReview = (
           workspaceMode: 'folder',
           origin: 'memory',
           sandboxed: true,
-          readOnly: memory.project ? await checkouts(memory.project) : [],
+          readOnly: memory.project
+            ? await projectCheckoutsOf(late.harness(), late.root(), late.context, memory.project)
+            : [],
           agent: chosen.agent,
         },
         owner,
@@ -118,4 +111,3 @@ export const createMemoryReview = (
     waitForIdle: idleChatWait(late),
     gate,
   });
-};

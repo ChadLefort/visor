@@ -272,12 +272,6 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
     Dictionary((artifacts ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
   }
 
-  public var contextPercent: Double? {
-    guard let tokens = context?.tokens, let window = context?.window, window > 0 else { return nil }
-
-    return max(0, min(100, tokens / window * 100))
-  }
-
   public var providerMarkId: String {
     if let provider = providerUsage?.providerId, !provider.isEmpty { return provider }
 
@@ -384,15 +378,16 @@ extension RexConnection {
     session: String, block: String, sessionId: String? = nil, agentId: String? = nil, limit: Int? = nil
   ) -> String {
     let base = "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/chat/events"
-    var query: [String] = []
+    let optional: [(key: String, value: String?)] = [
+      ("sessionId", sessionId), ("agentId", agentId), ("limit", limit.map { String($0) }),
+    ]
+    let query = optional.compactMap { pair -> (key: String, value: String)? in
+      guard let value = pair.value, !value.isEmpty else { return nil }
 
-    if let sessionId, !sessionId.isEmpty { query.append("sessionId=\(VisorClient.escape(sessionId))") }
+      return (pair.key, value)
+    }
 
-    if let agentId, !agentId.isEmpty { query.append("agentId=\(VisorClient.escape(agentId))") }
-
-    if let limit { query.append("limit=\(limit)") }
-
-    return query.isEmpty ? base : "\(base)?\(query.joined(separator: "&"))"
+    return query.isEmpty ? base : VisorClient.path(base, query)
   }
 
   public static func chatStream(

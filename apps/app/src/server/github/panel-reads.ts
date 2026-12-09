@@ -1,5 +1,6 @@
 import { logSections } from '@visor/shared/ci/log';
 import {
+  AUTHORED_PULLS_LIMIT,
   GITHUB_REVIEW_STATES,
   githubJob,
   githubRun,
@@ -119,7 +120,7 @@ export const readAuthored = async (command: GhCommand, state: GithubPullsQuery['
     command,
     AuthoredSchema,
     `query {
-        viewer { login pullRequests(states: ${state.toUpperCase()}, first: 50, orderBy: { field: UPDATED_AT, direction: DESC }) {
+        viewer { login pullRequests(states: ${state.toUpperCase()}, first: ${AUTHORED_PULLS_LIMIT}, orderBy: { field: UPDATED_AT, direction: DESC }) {
           nodes { ${PULL_FIELDS} repository { isArchived } }
         } }
       }`,

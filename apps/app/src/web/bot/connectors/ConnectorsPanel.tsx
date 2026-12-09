@@ -1,10 +1,4 @@
-import type { BeszelSettingsView } from '@visor/shared/integrations/beszel';
-import type { DiscordSettingsView } from '@visor/shared/integrations/discord';
-import type { GoogleSettingsView } from '@visor/shared/integrations/google';
-import type { HomeAssistantSettingsView } from '@visor/shared/integrations/home-assistant';
 import type { HomepageSettingsView } from '@visor/shared/integrations/homepage';
-import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
-import type { VaultSettingsView } from '@visor/shared/integrations/vault';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
@@ -29,7 +23,8 @@ import {
 } from '~/web/shared/remembered-heights';
 
 import { BeszelConnector } from './BeszelConnector';
-import { useConnector } from './connector-hooks';
+import { useConnectors } from './connector-hooks';
+import type { ConnectorViews } from './connector-hooks';
 import { useConnectorsDraft } from './connectors-draft';
 import { DiscordConnector } from './DiscordConnector';
 import { GoogleConnector } from './GoogleConnector';
@@ -68,74 +63,21 @@ const ConnectorsSaveBar: FC<ConnectorsSaveBarProps> = ({ draft }) => (
   </div>
 );
 
-type ConnectorsFormProps = {
-  beszel: BeszelSettingsView;
-  discord: DiscordSettingsView;
-  home: HomeAssistantSettingsView;
-  vault: VaultSettingsView;
-  google: GoogleSettingsView;
-  homepage: HomepageSettingsView;
-  immich: ImmichSettingsView;
-};
+type ConnectorsFormProps = { saved: ConnectorViews; homepage: HomepageSettingsView };
 
-const ConnectorsForm: FC<ConnectorsFormProps> = ({
-  beszel,
-  discord,
-  home,
-  vault,
-  google,
-  homepage,
-  immich,
-}) => {
-  const draft = useConnectorsDraft({ beszel, discord, home, vault, google, immich });
+const ConnectorsForm: FC<ConnectorsFormProps> = ({ saved, homepage }) => {
+  const draft = useConnectorsDraft(saved);
   const showBar = draft.dirty || draft.saving || draft.saved || Boolean(draft.error);
-  const form = { onSubmit: draft.submit, canSave: draft.dirty && !draft.saving };
 
   return (
     <div className="connectors">
-      <BeszelConnector
-        saved={beszel}
-        value={draft.value.beszel}
-        onChange={draft.changeBeszel}
-        disabled={draft.saving}
-        form={form}
-      />
-      <DiscordConnector
-        saved={discord}
-        value={draft.value.discord}
-        onChange={draft.changeDiscord}
-        disabled={draft.saving}
-        form={form}
-      />
-      <GoogleConnector
-        saved={google}
-        value={draft.value.google}
-        onChange={draft.changeGoogle}
-        disabled={draft.saving}
-        form={form}
-      />
-      <HomeAssistantConnector
-        saved={home}
-        value={draft.value.home}
-        onChange={draft.changeHome}
-        disabled={draft.saving}
-        form={form}
-      />
+      <BeszelConnector saved={saved.beszel} {...draft.part('beszel')} />
+      <DiscordConnector saved={saved.discord} {...draft.part('discord')} />
+      <GoogleConnector saved={saved.google} {...draft.part('google')} />
+      <HomeAssistantConnector saved={saved['home-assistant']} {...draft.part('home-assistant')} />
       <HomepageConnector saved={homepage} />
-      <ImmichConnector
-        saved={immich}
-        value={draft.value.immich}
-        onChange={draft.changeImmich}
-        disabled={draft.saving}
-        form={form}
-      />
-      <VaultConnector
-        saved={vault}
-        value={draft.value.vault}
-        onChange={draft.changeVault}
-        disabled={draft.saving}
-        form={form}
-      />
+      <ImmichConnector saved={saved.immich} {...draft.part('immich')} />
+      <VaultConnector saved={saved.vault} {...draft.part('vault')} />
       {showBar && <ConnectorsSaveBar draft={draft} />}
     </div>
   );
@@ -323,45 +265,15 @@ const ConnectorsSkeleton: FC = () => {
   );
 };
 
-type Views = { [K in keyof ConnectorsFormProps]: ConnectorsFormProps[K] | undefined };
-
-const allLoaded = ({
-  beszel,
-  discord,
-  home,
-  vault,
-  google,
-  homepage,
-  immich,
-}: Views): ConnectorsFormProps | undefined =>
-  beszel && discord && home && vault && google && homepage && immich
-    ? { beszel, discord, home, vault, google, homepage, immich }
-    : undefined;
-
 export const ConnectorsPanel: FC = () => {
-  const queries = {
-    beszel: useConnector('beszel'),
-    discord: useConnector('discord'),
-    home: useConnector('home-assistant'),
-    vault: useConnector('vault'),
-    google: useConnector('google'),
-    homepage: useHomepage(),
-    immich: useConnector('immich'),
-  };
+  const connectors = useConnectors();
+  const homepage = useHomepage();
+  const error = connectors.error ?? homepage.error;
 
-  const error = Object.values(queries).find((query) => query.error)?.error;
+  const form = connectors.views && homepage.data && (
+    <ConnectorsForm saved={connectors.views} homepage={homepage.data} />
+  );
 
-  const views = allLoaded({
-    beszel: queries.beszel.data,
-    discord: queries.discord.data,
-    home: queries.home.data,
-    vault: queries.vault.data,
-    google: queries.google.data,
-    homepage: queries.homepage.data,
-    immich: queries.immich.data,
-  });
-
-  const form = views && <ConnectorsForm {...views} />;
   const [panel, setPanel] = useState<HTMLElement | null>(null);
 
   useRememberHeights('bot:connectors', form ? panel : null, { items: '.connectors > .connector' });

@@ -1,10 +1,11 @@
 ---
+import { GITHUB } from '@visor/shared/site';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { InstanceGlyph } from '@visor/ui/marks/instance-icons';
 import { Download } from 'lucide-react';
 
 import type { Downloads } from '../download/release';
-import { FROM_CHECKOUT, GITHUB, INSTALL_STEPS } from '../links';
+import { FROM_CHECKOUT, INSTALL_STEPS } from '../links';
 
 const { downloads } = Astro.props as { downloads: Downloads };
 

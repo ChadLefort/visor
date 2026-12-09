@@ -1,7 +1,7 @@
+import { CODE_TOO_BIG_TO_SAVE, MAX_CODE_FILE_BYTES } from '@visor/shared/code/code';
+
 import { createCodeFile, saveCodeFile } from '../queries';
 import { editorSettings } from '../settings/store';
-
-const MAX_SAVE_BYTES = 2 * 1024 * 1024;
 
 export const writeTarget = (argString = '') => {
   const [, bang = '', path = ''] = /^\s*(!?)\s*(.*?)\s*$/.exec(argString) ?? [];
@@ -13,8 +13,10 @@ export const writeTarget = (argString = '') => {
 type NewFile = { folder: string; path: string; text: string };
 
 export const writeNewFile = async ({ folder: directory, path, text }: NewFile) => {
-  if (new TextEncoder().encode(text).byteLength > MAX_SAVE_BYTES) {
-    throw new Error('Visor can only save files up to 2 MB.');
+  // oxlint-disable-next-line visor/comments -- the server refuses oversized saves after the file exists
+  // Checked before the file is made, so a save the server would refuse leaves no empty file behind.
+  if (new TextEncoder().encode(text).byteLength > MAX_CODE_FILE_BYTES) {
+    throw new Error(CODE_TOO_BIG_TO_SAVE);
   }
 
   const made = await createCodeFile(directory, path.replace(/^\.\//, ''));

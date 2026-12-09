@@ -35,6 +35,18 @@ export const REMINDER_LABELS: Record<Reminder, string> = {
   '1d': '1 day before',
 };
 
+export const SHORT_REMINDER_LABELS: Record<Reminder, string> = {
+  none: 'Off',
+  start: 'Start',
+  '5m': '5m',
+  '10m': '10m',
+  '15m': '15m',
+  '30m': '30m',
+  '1h': '1h',
+  '2h': '2h',
+  '1d': '1d',
+};
+
 export const ReminderSchema = z.enum(REMINDERS);
 
 export const CALENDAR_EVENT_ID =
@@ -79,10 +91,14 @@ export const CalendarLinksSchema = z.strictObject({
   urls: z.optional(WebUrlsSchema),
 });
 
+export const MAX_EVENT_TITLE = 300;
+export const MAX_EVENT_NOTES = 30_000;
+export const MAX_EVENT_LOCATION = 1000;
+
 const EVENT_FIELDS = {
-  title: z.string().check(z.maxLength(300), z.trim(), z.minLength(1)),
-  body: z.string().check(z.maxLength(30_000)),
-  location: z.optional(z.string().check(z.maxLength(1000))),
+  title: z.string().check(z.maxLength(MAX_EVENT_TITLE), z.trim(), z.minLength(1)),
+  body: z.string().check(z.maxLength(MAX_EVENT_NOTES)),
+  location: z.optional(z.string().check(z.maxLength(MAX_EVENT_LOCATION))),
   time: CalendarTimeSchema,
   links: z.optional(CalendarLinksSchema),
   /** Unset takes the owner's default, or the morning of for an all-day event. */

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'bun:test';
 
+import { FRAME_GATES } from '@visor/shared/frame/frame';
+
 import type { CameraView } from './connect';
 import { createFeeds } from './feed';
 import type { CameraFeed } from './feed';
@@ -21,7 +23,7 @@ const fakeOpen = () => {
   return { open, opened };
 };
 
-const LINGER_MS = 10_000;
+const LINGER_MS = FRAME_GATES.cameraLingerMs;
 
 afterEach(() => {
   vi.useRealTimers();

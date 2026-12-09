@@ -18,9 +18,9 @@ import {
 
 import { unavailableModel, useModelMarks } from '~/web/runs/model/availability';
 import type { Unavailable } from '~/web/runs/model/availability';
+import { useCatalogModel } from '~/web/runs/model/catalog-model';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
 import { ModelUnavailable } from '~/web/runs/model/ModelUnavailable';
-import { useAvailableModelCatalog } from '~/web/runs/model/queries';
 
 import './assets/voice-model.css';
 
@@ -96,7 +96,7 @@ type ModelPurpose = {
 
 type VoiceModelPickerProps = ModelPurpose & {
   value: AgentSettings | null;
-  registered?: ModelOption;
+  selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
   models: ModelOption[];
   hidden?: ModelOption[];
   preferences?: ModelPickerPreferences;
@@ -108,7 +108,7 @@ type VoiceModelPickerProps = ModelPurpose & {
 
 const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
   value,
-  registered,
+  selected,
   models,
   hidden,
   preferences,
@@ -128,10 +128,7 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
       purpose={purpose}
       models={models}
       hidden={hidden}
-      selected={
-        registered ??
-        (value ? { provider: value.provider, id: value.modelId, name: value.modelId } : undefined)
-      }
+      selected={selected}
       placeholder={placeholder}
       preferences={preferences}
       unavailable={unavailable}
@@ -147,9 +144,9 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
       }
       onClear={() => onChange(null)}
     />
-    {value && unavailable ? (
+    {value && selected && unavailable ? (
       <ModelUnavailable
-        model={{ ...value, name: registered?.name ?? value.modelId }}
+        model={{ ...value, name: selected.name }}
         unavailable={unavailable}
         meanwhile="Until then, it runs on your default model."
       />
@@ -175,29 +172,18 @@ export const VoiceModel: FC<VoiceModelProps> = ({
   disabled,
   ...purpose
 }) => {
-  const catalog = useAvailableModelCatalog();
+  const { catalog, registered, selected } = useCatalogModel(value ?? undefined);
   const marks = useModelMarks();
-  const models = catalog.data?.models ?? [];
   const unavailable = unavailableModel(value ?? undefined, marks, catalog.data?.runnable);
-
-  const hidden = catalog.data?.hidden;
-
-  // The chosen model can be one the pickers leave out; it's still the one in use.
-  const registered = value
-    ? [...models, ...(hidden ?? [])].find(
-        (model) => model.provider === value.provider && model.id === value.modelId,
-      )
-    : undefined;
-
   const levels = registered?.thinkingLevels ?? [];
 
   return (
     <div className="voice-model">
       <VoiceModelPicker
         value={value}
-        registered={registered}
-        models={models}
-        hidden={hidden}
+        selected={selected}
+        models={catalog.data?.models ?? []}
+        hidden={catalog.data?.hidden}
         preferences={catalog.data?.preferences}
         unavailable={unavailable}
         marks={marks}

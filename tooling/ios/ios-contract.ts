@@ -67,6 +67,7 @@ import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
 import {
   CRON_DISCORD_TARGETS,
   CRON_DRAFT_DEFAULTS,
+  CRON_RUN_LABELS,
   CRON_SCHEDULE_PROBLEMS,
   CronEditSchema,
   MAX_CRON_TIMES,
@@ -76,6 +77,7 @@ import {
   MAX_SCRIPT_TIMEOUT_MINUTES,
   MIN_INTERVAL_MINUTES,
   SCRIPT_TIMEOUT_MINUTES,
+  SKIPPED_WITH_REASON,
 } from '@visor/shared/crons/crons';
 import {
   HEARTBEAT_DEFAULTS,
@@ -109,6 +111,7 @@ import {
 } from '@visor/shared/git/git';
 import {
   BRANCH_NAME,
+  GITHUB_REVIEW_LABELS,
   GithubMergeResultSchema,
   GithubMergeStatusSchema,
   GithubPullSchema,
@@ -142,7 +145,12 @@ import {
 import { LOCAL_IMAGE_PATH, MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
-import { ServerStatusSchema } from '@visor/shared/integrations/beszel-system';
+import { SERVER_STATUS_TEXT } from '@visor/shared/integrations/beszel-format';
+import {
+  DISK_FULL_PERCENT,
+  DISK_WARN_PERCENT,
+  ServerStatusSchema,
+} from '@visor/shared/integrations/beszel-system';
 import { MIN_HOME_ASSISTANT_TOKEN, WEATHER_WORDS } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
@@ -152,7 +160,7 @@ import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import { DEFAULT_RAIL, DIVIDER, PLACES } from '@visor/shared/navigation/views';
-import { NEED_MARKS } from '@visor/shared/needs-you/needs-you';
+import { NEED_MARKS, NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import {
   NEED_ACTIONS,
   NEED_ROW_KINDS,
@@ -172,6 +180,7 @@ import {
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
+  PRESENCE_EVERY_MS,
   PUSH_ENVELOPE,
   PUSH_ROUTES,
   PUSH_RUN_MAC,
@@ -226,7 +235,7 @@ import {
 import { TerminalChatInterruptSchema } from '@visor/shared/terminal/terminal-harness';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
-import { TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
+import { MCP_TOOL_NAME, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import {
   MessageSchema,
@@ -409,6 +418,8 @@ const crons = () => ({
   problems: CRON_SCHEDULE_PROBLEMS,
   discordTargets: CRON_DISCORD_TARGETS,
   editFields: Object.keys(CronEditSchema.shape),
+  runLabels: CRON_RUN_LABELS,
+  skippedWithReason: SKIPPED_WITH_REASON,
 });
 
 const homeContract = () => ({
@@ -440,7 +451,23 @@ const planningContract = () => ({
 });
 
 const railPlaces = () =>
-  PLACES.map(({ id, locked = false, needs, phone = false }) => ({ id, locked, needs, phone }));
+  PLACES.map(({ id, note, locked = false, needs, phone = false }) => ({
+    id,
+    note,
+    locked,
+    needs,
+    phone,
+  }));
+
+const serversContract = () => ({
+  serverRanges: SERVER_RANGES,
+  serverStatuses: ServerStatusSchema.options,
+  beszel: {
+    warnPercent: DISK_WARN_PERCENT,
+    fullPercent: DISK_FULL_PERCENT,
+    statusText: SERVER_STATUS_TEXT,
+  },
+});
 
 const heartbeat = () => ({
   every: HEARTBEAT_EVERY,
@@ -590,6 +617,7 @@ const linkPatterns = () => ({
 
 const GITHUB = {
   mergeMethods: GITHUB_MERGE_METHOD_LABELS,
+  reviewEvents: GITHUB_REVIEW_LABELS,
   filters: PULL_FILTERS,
 };
 
@@ -641,6 +669,7 @@ export const iosContract = () =>
   `${JSON.stringify(
     {
       tools: tools(),
+      mcpToolName: pattern(MCP_TOOL_NAME),
       mascot: mascot(),
       providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
       media: MEDIA_EXTENSIONS,
@@ -648,10 +677,10 @@ export const iosContract = () =>
       terminal: terminalContract(),
       needKinds: NEED_ROW_KINDS,
       needMarks: NEED_MARKS,
+      needTones: NEEDS_YOU_TONES,
       calendarIcons: CALENDAR_ICONS,
       needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
       permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
-      serverRanges: SERVER_RANGES,
       ...linkPatterns(),
       jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
       limits: limits(),
@@ -695,8 +724,9 @@ export const iosContract = () =>
       stageColors: STAGE_COLORS,
       git: git(),
       pushEndpoints: pushEndpoints(),
+      presenceEveryMs: PRESENCE_EVERY_MS,
       ...chatsContract(),
-      serverStatuses: ServerStatusSchema.options,
+      ...serversContract(),
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
       shippedWorkflows: shippedWorkflows(),

@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { HomeCard } from '@visor/shared/home/home-cards';
-import { useSyncExternalStore } from 'react';
+import { useMediaQuery } from '@visor/ui/responsive/media-query';
 import type { FC } from 'react';
 import * as z from 'zod/mini';
 
@@ -24,21 +24,6 @@ import { cardName, useHomeEdits } from './use-home-edits';
  * phone never loads the grid's code, and from the width alone, not the kind of device.
  */
 const PHONE_WIDTH = '(max-width: 719px)';
-
-const subscribeWidth = (listener: () => void) => {
-  const query = window.matchMedia(PHONE_WIDTH);
-
-  query.addEventListener('change', listener);
-
-  return () => query.removeEventListener('change', listener);
-};
-
-const usePhoneWidth = () =>
-  useSyncExternalStore(
-    subscribeWidth,
-    () => window.matchMedia(PHONE_WIDTH).matches,
-    () => false,
-  );
 
 const usePicked = () => {
   // Loose, since the Settings fixture mounts the page at the same path outside the app's routes.
@@ -96,7 +81,7 @@ export type Editor = ReturnType<typeof useEditor>;
 
 export const HomeEditor: FC = () => {
   const editor = useEditor();
-  const phone = usePhoneWidth();
+  const phone = useMediaQuery(PHONE_WIDTH);
 
   return (
     <div className="se-page hb-page">

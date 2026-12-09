@@ -14,8 +14,7 @@ export const getVisibleUsageLimits = (result: ProviderResult, showMore: boolean)
 export const hasHiddenUsageLimits = (results: ProviderResult[]): boolean =>
   results.some((result) => result.limits.some((limit) => isCodexModelLimit(result, limit)));
 
-export const resetLabel = (limit: UsageLimit, now = new Date()) =>
-  limitResetText({ kind: limit.kind, resetLabel: limit.resetAt }, now) ?? '';
+export const resetLabel = (limit: UsageLimit, now = new Date()) => limitResetText(limit, now) ?? '';
 
 type UsageNote = {
   stale: boolean;

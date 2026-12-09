@@ -422,9 +422,12 @@ test('usage is automatic for supported task providers, stays separate from quota
 
   expect(queries).toBe(1);
   complete(observedAccount());
-  await Bun.sleep(0);
 
-  const snapshot = await enabled.conversations.snapshot('PROJ-1');
+  const snapshot = await eventually(async () => {
+    const current = await enabled.conversations.snapshot('PROJ-1');
+
+    return current.agent.providerUsage?.state === 'loading' ? undefined : current;
+  });
 
   expect(snapshot.agent.providerUsage).toMatchObject({
     state: 'ready',
@@ -436,7 +439,7 @@ test('usage is automatic for supported task providers, stays separate from quota
   expect(queries).toBe(1);
   now = 300_000;
   await enabled.conversations.snapshot('PROJ-1');
-  await Bun.sleep(0);
+  await eventually(() => queries > 1);
   expect(queries).toBe(2);
   complete(observedAccount());
 });

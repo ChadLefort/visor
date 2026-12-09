@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
+import { BoundedBodyError } from '@visor/shared/bounded-body';
 import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
 import type { PiUsageFamily } from '@visor/shared/models/provider-usage';
 
 import type { UsageHost } from './pi-usage/host';
-import { fakeUsageHost } from './pi-usage/host.fixture';
+import { mockUsageHost } from './pi-usage/host.fixture';
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -31,7 +32,7 @@ const auth = {
 
 let answers: Partial<UsageHost> = {};
 
-const host = () => fakeUsageHost(answers)();
+await mockUsageHost(() => answers);
 
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => auth);
 await mock.module('@visor/cli-shared/process/shell', () => auth);
@@ -47,7 +48,7 @@ const { Readable } = await import('node:stream');
 const { createBoundedUsageFetch, queryUsageJson } =
   await import('@visor/cli-shared/features/ai-usage/json');
 
-const { readUsageRequest } = await import('@visor/cli-shared/features/ai-usage/json-cli');
+const { readUsageRequest } = await import('@visor/cli-shared/features/ai-usage/json-request');
 
 const credentials = { accessToken: 'secret-access', refreshToken: 'secret-refresh', expiresAt: 1 };
 
@@ -100,7 +101,7 @@ describe('read-only usage JSON', () => {
                 : Response.json({ five_hour: { utilization: 42 } }),
             );
 
-      const result = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
+      const result = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
 
       expect(JSON.stringify(result)).not.toMatch(
         /secret-access|secret-refresh|private|example.com/,
@@ -126,7 +127,7 @@ describe('read-only usage JSON', () => {
     answers.anthropicToken = async () => 'sign-in-required';
 
     const fetch = mock();
-    const result = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
+    const result = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
 
     if (!result.ok) throw new Error('Expected result');
 
@@ -153,6 +154,7 @@ describe('read-only usage JSON', () => {
                 label: 'Key limit',
                 kind: 'credits',
                 percentage: 60,
+                resetLabel: null,
                 resetAt: null,
                 amount: { used: 6, remaining: 4, limit: 10, unit: 'usd' },
               },
@@ -160,15 +162,14 @@ describe('read-only usage JSON', () => {
                 label: '5-hour limit',
                 kind: 'window',
                 percentage: 25,
-                resetAt: '01-02 3:00 PM',
-                resetTime: 1_900_000_000_000,
+                resetLabel: '01-02 3:00 PM',
+                resetAt: new Date(1_900_000_000_000).toISOString(),
               },
             ],
             readings: [{ label: 'Usage this month', value: 6, unit: 'usd' }],
           };
 
     const result = await queryUsageJson(request('openrouter'), {
-      host,
       signal: signal(),
       fetch: mock(),
     });
@@ -207,7 +208,7 @@ describe('read-only usage JSON', () => {
   });
 
   it('reports no account for a provider pi-usage has nothing for, and a sign-in to renew', async () => {
-    const none = await queryUsageJson(request('fireworks'), { host, signal: signal() });
+    const none = await queryUsageJson(request('fireworks'), { signal: signal() });
 
     if (!none.ok) throw new Error('Expected result');
 
@@ -223,7 +224,7 @@ describe('read-only usage JSON', () => {
       signInRequired: true,
     });
 
-    const expired = await queryUsageJson(request('openai-codex'), { host, signal: signal() });
+    const expired = await queryUsageJson(request('openai-codex'), { signal: signal() });
 
     if (!expired.ok) throw new Error('Expected result');
 
@@ -240,11 +241,13 @@ describe('read-only usage JSON', () => {
       family: 'openai-codex',
       name: 'Codex',
       status: 'success',
-      limits: [{ label: 'Weekly limit', kind: 'window', percentage: 10, resetAt: null }],
+      limits: [
+        { label: 'Weekly limit', kind: 'window', percentage: 10, resetLabel: null, resetAt: null },
+      ],
       banked: { count: 2, expiresLabel: null },
     });
 
-    const result = await queryUsageJson(request('openai-codex'), { host, signal: signal() });
+    const result = await queryUsageJson(request('openai-codex'), { signal: signal() });
 
     if (!result.ok) throw new Error('Expected result');
 
@@ -267,7 +270,7 @@ describe('read-only usage JSON', () => {
       }),
     );
 
-    const result = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
+    const result = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
 
     if (!result.ok) throw new Error('Expected result');
 
@@ -291,7 +294,7 @@ describe('read-only usage JSON', () => {
         : new Response(null, { status: 503, statusText: 'Unavailable' }),
     );
 
-    const failed = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
+    const failed = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
 
     if (!failed.ok) throw new Error('Expected result');
 
@@ -305,7 +308,6 @@ describe('read-only usage JSON', () => {
     answers.anthropicToken = async () => 'unreachable';
 
     const unreachable = await queryUsageJson(request('anthropic'), {
-      host,
       signal: signal(),
       fetch,
     });
@@ -327,10 +329,9 @@ describe('read-only usage JSON', () => {
 
     const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
-    const anthropic = await queryUsageJson(request('anthropic'), { host, signal: signal(), fetch });
+    const anthropic = await queryUsageJson(request('anthropic'), { signal: signal(), fetch });
 
     const claudeCode = await queryUsageJson(request('claude-code'), {
-      host,
       signal: signal(),
       fetch,
     });
@@ -366,7 +367,7 @@ describe('read-only usage JSON', () => {
       }),
     );
 
-    const result = await queryUsageJson(request('claude-code'), { host, signal: signal(), fetch });
+    const result = await queryUsageJson(request('claude-code'), { signal: signal(), fetch });
 
     if (!result.ok) throw new Error('Expected result');
 
@@ -393,7 +394,6 @@ describe('read-only usage JSON', () => {
       const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
       const result = await queryUsageJson(request('claude-code'), {
-        host,
         signal: signal(),
         fetch,
       });
@@ -418,7 +418,6 @@ describe('read-only usage JSON', () => {
     const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
     const anthropic = await queryUsageJson(request('anthropic'), {
-      host,
       signal: signal(),
       fetch,
       toggles,
@@ -429,7 +428,6 @@ describe('read-only usage JSON', () => {
     expect(anthropic.account?.credentialSource).toBe('pi-oauth');
 
     const claudeCode = await queryUsageJson(request('claude-code'), {
-      host,
       signal: signal(),
       fetch,
       toggles,
@@ -443,7 +441,6 @@ describe('read-only usage JSON', () => {
     });
 
     const switchedOn = await queryUsageJson(request('claude-code'), {
-      host,
       signal: signal(),
       fetch,
       toggles: { anthropic: false, 'claude-code': true },
@@ -458,7 +455,6 @@ describe('read-only usage JSON', () => {
     answers.anthropicToken = async () => ({ token: 'secret-access' });
 
     const anthropic = await queryUsageJson(request('anthropic'), {
-      host,
       signal: signal(),
       fetch: mock().mockResolvedValue(
         Response.json({ extra_usage: { is_enabled: true, utilization: 12 } }),
@@ -513,9 +509,11 @@ describe('bounded machine protocol', () => {
   it('bounds response bytes, disables redirects and cancels body reads', async () => {
     const fetch = mock().mockResolvedValue(new Response('x'.repeat(1_048_577)));
 
-    await expect(
-      createBoundedUsageFetch(signal(), fetch)('https://fixture.invalid'),
-    ).rejects.toThrow('Response limit');
+    globalThis.fetch = Object.assign(fetch, { preconnect: originalFetch.preconnect });
+
+    await expect(createBoundedUsageFetch(signal())('https://fixture.invalid')).rejects.toThrow(
+      BoundedBodyError,
+    );
     expect(fetch.mock.calls[0]?.[1]).toMatchObject({
       redirect: 'error',
       signal: expect.any(AbortSignal),
@@ -530,10 +528,11 @@ describe('bounded machine protocol', () => {
       },
     });
 
-    const pending = createBoundedUsageFetch(
-      controller.signal,
-      mock().mockResolvedValue(new Response(stream)),
-    )('https://fixture.invalid');
+    globalThis.fetch = Object.assign(mock().mockResolvedValue(new Response(stream)), {
+      preconnect: originalFetch.preconnect,
+    });
+
+    const pending = createBoundedUsageFetch(controller.signal)('https://fixture.invalid');
 
     await Promise.resolve();
     controller.abort();

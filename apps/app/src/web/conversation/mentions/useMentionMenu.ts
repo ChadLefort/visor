@@ -6,11 +6,11 @@ import type { FileMention } from '@visor/shared/code/file-mentions';
 import { findMentions } from '@visor/shared/composer/mentions';
 import type { Mention, MentionSources } from '@visor/shared/composer/mentions';
 import { MENTION_SEARCH_WAIT } from '@visor/shared/search';
-import { matchesAction } from '@visor/ui/keys/keymap';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 
 import type { ComposerField } from '../composer/ComposerEditor';
+import { useMenuKeys } from '../useMenuKeys';
 import { agentBefore, mentionOptions, rankFiles } from './mention-options';
 import type { MentionOption } from './mention-options';
 import { bareMention, mentionQuery, replaceMentionQuery } from './mention-query';
@@ -88,42 +88,6 @@ const useMentionCaret = (content: string, field: RefObject<ComposerField | null>
   return (next: { content: string; cursor: number }) => {
     pending.current = next;
   };
-};
-
-const useMentionNavigation = (
-  open: boolean,
-  count: number,
-  choose: (index: number) => void,
-  dismiss: () => void,
-) => {
-  const [highlighted, setHighlighted] = useState(0);
-  const activeIndex = Math.min(highlighted, count - 1);
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!open || event.isComposing) return false;
-
-    const bare = !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
-    const next = (bare && event.key === 'ArrowDown') || matchesAction(event, 'picker.next');
-    const previous = (bare && event.key === 'ArrowUp') || matchesAction(event, 'picker.previous');
-
-    if (next || previous) {
-      setHighlighted((index) => {
-        if (!count) return 0;
-
-        return (Math.min(index, count - 1) + (next ? 1 : -1) + count) % count;
-      });
-    } else if ((bare && event.key === 'Escape') || matchesAction(event, 'picker.close')) {
-      dismiss();
-    } else if (bare && (event.key === 'Enter' || event.key === 'Tab')) {
-      if (activeIndex >= 0) choose(activeIndex);
-    } else return false;
-
-    event.preventDefault();
-
-    return true;
-  };
-
-  return { activeIndex, onKeyDown, setHighlighted };
 };
 
 const useMentionTrigger = (content: string, typing: boolean) => {
@@ -305,7 +269,7 @@ export const useMentionMenu = (options: MentionMenuOptions) => {
 
   const own = escapeModelIndex(items, content, trigger.mention, listed.modelsFor);
   const escape = () => (own >= 0 ? choose(own) : dismiss());
-  const navigation = useMentionNavigation(open, items.length, choose, escape);
+  const navigation = useMenuKeys({ open, count: items.length, choose, dismiss: escape });
 
   const onSelectionChange = (start: number, end: number) => {
     trigger.setSelection({ start, end });

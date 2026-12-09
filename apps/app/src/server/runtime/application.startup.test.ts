@@ -228,7 +228,7 @@ test('application readiness waits for linked instances before starting dependent
 
   try {
     await entered.promise;
-    // Nothing shows the open waiting except time passing, so it gets a moment to go wrong.
+    // oxlint-disable-next-line visor/test-sleeps -- Nothing shows the open waiting except time passing, so it gets a moment to go wrong.
     await Bun.sleep(20);
     expect(opened).toBe(false);
     expect(pushStarted).toBe(false);

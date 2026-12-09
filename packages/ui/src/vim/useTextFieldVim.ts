@@ -5,8 +5,7 @@ import { hasShortcut } from '../commands/registry';
 import { createKeyReader } from '../keys/keymap';
 import { MODAL, VIM_ATTRIBUTE, VIM_SELECTOR } from './dom';
 import { useVimPreference } from './preference';
-import { isPaneLanding } from './regions';
-import { promptKeyName, usePromptInput, writeValue } from './usePromptInput';
+import { isPromptKey, promptKeyName, usePromptInput, writeValue } from './usePromptInput';
 
 // Where Esc already means something a field keeps: closing a dialog or popover or a combo box's
 // list, or a view that owns all its keys, like the code browser.
@@ -14,10 +13,6 @@ const KEEPS_ESCAPE = `${MODAL}, [data-trigger], ${VIM_SELECTOR.scope}, [role="co
 
 // The kinds of input that keep a text selection, which draws the cursor in normal mode.
 const TEXT_TYPES = new Set(['text', 'search', 'url', 'tel', 'password']);
-
-// WebKit sends the keydown that ends a composition after compositionend, so only its keyCode
-// marks it as the input method's, as Esc cancelling a Japanese or Chinese composition.
-const IME_KEY_CODE = 229;
 
 const takesVim = (input: HTMLInputElement) =>
   TEXT_TYPES.has(input.type) && !input.closest(KEEPS_ESCAPE);
@@ -53,30 +48,6 @@ const tryLeaveInsert = (
   return true;
 };
 
-const focusPrompt = (input: HTMLInputElement, currentMode: string) => {
-  const { value, selectionStart } = input;
-
-  if (isPaneLanding(input)) {
-    return {
-      text: value,
-      cursor: Math.max(0, (selectionStart ?? value.length) - 1),
-      mode: 'normal' as const,
-      pending: '',
-    };
-  }
-
-  if (currentMode !== 'insert') {
-    return {
-      text: value,
-      cursor: selectionStart ?? value.length,
-      mode: 'insert' as const,
-      pending: '',
-    };
-  }
-
-  return undefined;
-};
-
 // Capture runs before a search field's own Esc, which would clear it.
 const handleFieldKeyDown = (
   event: KeyboardEvent<HTMLInputElement>,
@@ -84,23 +55,14 @@ const handleFieldKeyDown = (
   readLeave: LeaveReader,
   edit: PromptEdit,
 ) => {
+  if (!isPromptKey(event)) return;
+
   const input = event.currentTarget;
-  const { nativeEvent } = event;
-
-  if (
-    !nativeEvent.isTrusted ||
-    nativeEvent.isComposing ||
-    // oxlint-disable-next-line typescript/no-deprecated -- Safari sends an IME's keydown with keyCode 229 and isComposing still false
-    nativeEvent.keyCode === IME_KEY_CODE
-  ) {
-    return;
-  }
-
   const key = promptKeyName(event);
 
   // An app shortcut on a Ctrl chord, like Ctrl+` for the terminal, runs rather than being nothing
   // in normal mode.
-  if (!key || (key.startsWith('<C-') && hasShortcut(nativeEvent))) return readLeave.reset();
+  if (!key || (key.startsWith('<C-') && hasShortcut(event.nativeEvent))) return readLeave.reset();
 
   if (mode === 'insert' && tryLeaveInsert(input, event, readLeave, edit)) return;
 
@@ -121,7 +83,7 @@ const handleFieldKeyDown = (
 export const useTextFieldVim = (enabled = true) => {
   const vim = useVimPreference() && enabled;
   const [active, setActive] = useState(false);
-  const { mode, pending, prompt, show, edit, paste, cut } = usePromptInput('field');
+  const { mode, pending, prompt, show, land, edit, paste, cut } = usePromptInput('field');
   const [readLeave] = useState(() => createKeyReader(['insert.leave'] as const));
   const on = vim && active;
 
@@ -136,9 +98,16 @@ export const useTextFieldVim = (enabled = true) => {
     setActive(takes);
     readLeave.reset();
 
-    const next = takes ? focusPrompt(input, prompt.current.mode) : undefined;
+    if (!takes || land(input) || prompt.current.mode === 'insert') return;
 
-    if (next) show(input, next);
+    const { value, selectionStart } = input;
+
+    show(input, {
+      text: value,
+      cursor: selectionStart ?? value.length,
+      mode: 'insert',
+      pending: '',
+    });
   };
 
   return {

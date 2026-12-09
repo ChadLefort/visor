@@ -1,10 +1,10 @@
-import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { observeEach, sizeOf } from '~/web/shared/element-size';
+import { recentShapes } from '~/web/shared/remembered-heights';
 
 const AsideSectionSchema = z.object({
   title: z.string(),
@@ -14,45 +14,21 @@ const AsideSectionSchema = z.object({
 export type AsideSection = z.infer<typeof AsideSectionSchema>;
 
 const PullShapeSchema = z.object({
-  pull: z.string(),
+  key: z.string(),
   meta: z.optional(z.number()),
   sections: z.optional(z.array(AsideSectionSchema)),
   feed: z.optional(z.array(z.number())),
 });
 
-export type RememberedPull = Omit<z.infer<typeof PullShapeSchema>, 'pull'>;
+export type RememberedPull = Omit<z.infer<typeof PullShapeSchema>, 'key'>;
 
-type PullShape = z.infer<typeof PullShapeSchema>;
-
-const PullShapesSchema = z.object({ pulls: z.array(PullShapeSchema) });
-
-type PullShapes = z.infer<typeof PullShapesSchema>;
-
-const MOST_PULLS = 24;
-
-const pullShapes = persistedStore<PullShapes>({
-  key: 'visor:github:pull-shapes',
-  defaults: { pulls: [] },
-  schema: PullShapesSchema,
-});
-
-const remember = (shape: PullShape) => {
-  const { pulls } = pullShapes.getState();
-  const earlier = pulls.find(({ pull }) => pull === shape.pull);
-  const next = { ...earlier, ...shape };
-
-  if (pulls[0]?.pull === shape.pull && JSON.stringify(next) === JSON.stringify(earlier)) return;
-
-  pullShapes.setState({
-    pulls: [next, ...pulls.filter(({ pull }) => pull !== shape.pull)].slice(0, MOST_PULLS),
-  });
-};
+const pullShapes = recentShapes('visor:github:pull-shapes', PullShapeSchema);
 
 export const pullKey = (owner: string, repo: string, number: string) =>
   `${owner}/${repo}#${number}`;
 
 export const useRememberedPull = (pull: string): RememberedPull | undefined =>
-  useStore(pullShapes, ({ pulls }) => pulls.find((item) => item.pull === pull) ?? pulls[0]);
+  useStore(pullShapes.store, ({ shapes }) => shapes.find((item) => item.key === pull) ?? shapes[0]);
 
 const heightOf = (element: Element) => sizeOf(element);
 
@@ -83,12 +59,12 @@ export const useRememberPull = (
       // Hidden behind another tab, it keeps the shape it last showed.
       if (!height) return;
 
-      remember(
+      pullShapes.remember(
         part === 'meta'
-          ? { pull, meta: height }
+          ? { key: pull, meta: height }
           : part === 'feed'
-            ? { pull, feed: feedOf(shown) }
-            : { pull, sections: asideOf(shown) },
+            ? { key: pull, feed: feedOf(shown) }
+            : { key: pull, sections: asideOf(shown) },
       );
     };
 

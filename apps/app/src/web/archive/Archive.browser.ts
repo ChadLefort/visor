@@ -1,10 +1,6 @@
-import {
-  capture,
-  expect,
-  openNavigation,
-  sidebarRoot,
-  test,
-} from '~/web/shell/sidebar-routes-page.fixture';
+import { keepScreen } from '@visor/testing/browser/browser.fixture';
+
+import { expect, openNavigation, sidebarRoot, test } from '~/web/shell/sidebar-routes-page.fixture';
 
 // Row heights need layout at desktop and phone widths; the rest is in Archive.test.tsx.
 for (const width of [1100, 390]) {
@@ -19,7 +15,7 @@ for (const width of [1100, 390]) {
 
     await root.locator('.ticket-heading-toggle', { hasText: 'Archived' }).click();
     await expect(root.locator('[aria-label="Unarchive Archived run"]')).toBeVisible();
-    await capture(page, `archived-rows-${width}`);
+    await keepScreen(page, `archived-rows-${width}`);
 
     const heights = Object.fromEntries(
       await root
@@ -62,7 +58,7 @@ test('shows 50 archived rows on a phone that fit its width and scroll to Show mo
 
   await more.scrollIntoViewIfNeeded();
   await expect(more).toBeInViewport();
-  await capture(page, 'archived-many-390');
+  await keepScreen(page, 'archived-many-390');
   await more.click();
   await expect(list.getByRole('row')).toHaveCount(100);
   await expect(list.getByRole('row').last()).toContainText('Archived chat 100');

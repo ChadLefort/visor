@@ -1,9 +1,9 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
-import type { FrameMediaQueue } from '@visor/shared/frame/frame-devices';
 import { useEffect, useState } from 'react';
 
 import { fetchMediaQueue, mediaArtUrl } from '../data/details-api';
 import { useFrame } from '../data/store';
+import { useRead } from '../data/useRead';
 import { Icon } from '../ui/Icon';
 import { DetailHeader } from './DetailHeader';
 import { canDo, groupCall, mediaLine, mediaPosition, nextRepeat, playOn, trackTime } from './media';
@@ -294,21 +294,12 @@ const PlayOn = ({ entity, send }: { entity: FrameEntity; send: Send }) => {
 };
 
 const UpNext = ({ entity }: { entity: FrameEntity }) => {
-  const [queue, setQueue] = useState<{ track: string; queue: FrameMediaQueue }>();
-  const track = `${entity.id}\n${entity.mediaTitle ?? ''}`;
+  const { data } = useRead({
+    key: `${entity.id}\n${entity.mediaTitle ?? ''}`,
+    load: (signal) => fetchMediaQueue(entity.id, signal),
+  });
 
-  useEffect(() => {
-    const abort = new AbortController();
-
-    fetchMediaQueue(entity.id, abort.signal).then(
-      (next) => setQueue({ track, queue: next }),
-      () => undefined,
-    );
-
-    return () => abort.abort();
-  }, [entity.id, track]);
-
-  const items = queue?.track === track ? queue.queue.items : [];
+  const items = data?.items ?? [];
 
   if (!items.length) return null;
 

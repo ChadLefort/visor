@@ -13,7 +13,7 @@ import {
   REJECT_ALL_REVIEW,
   REJECT_REVIEW,
 } from '../tab-commands';
-import { acceptAll, acceptChange, rejectAll, rejectChange } from './actions';
+import { acceptAll, acceptChange, rejectable, rejectAll, rejectChange } from './actions';
 import { regionChange, reviewOf } from './field';
 
 const shownChanges = ({ state }: NonNullable<FileSession['view']>) =>
@@ -59,18 +59,26 @@ const LABELS = {
   },
 };
 
-const rejecting = (session: FileSession, label: typeof LABELS.review): Command[] => [
-  {
-    id: REJECT_REVIEW,
-    leader: 'leader.reject-review' as const,
-    label: label.reject,
-    icon: X,
-    run: onCursor(session, rejectChange),
-  },
+const rejecting = (
+  session: FileSession,
+  label: typeof LABELS.review,
+  gone: boolean | undefined,
+): Command[] => [
+  ...(gone
+    ? []
+    : [
+        {
+          id: REJECT_REVIEW,
+          leader: 'leader.reject-review' as const,
+          label: label.reject,
+          icon: X,
+          run: onCursor(session, rejectChange),
+        },
+      ]),
   {
     id: REJECT_ALL_REVIEW,
     leader: 'leader.reject-all-review' as const,
-    label: label.rejectAll,
+    label: gone ? 'Restore the deleted file' : label.rejectAll,
     icon: Undo2,
     run: () => rejectAll(session),
   },
@@ -111,6 +119,6 @@ export const reviewCommands = (
       icon: CheckCheck,
       run: () => acceptAll(session),
     },
-    ...(session.readOnly || gone ? [] : rejecting(session, label)),
+    ...(rejectable(session) ? rejecting(session, label, gone) : []),
   ];
 };

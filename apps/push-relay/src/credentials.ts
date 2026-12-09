@@ -5,22 +5,10 @@ const CHALLENGE_LIFETIME_S = 5 * 60;
 
 const encoder = new TextEncoder();
 
-export const toBase64Url = (bytes: Uint8Array) => {
-  let binary = '';
+export const toBase64Url = (bytes: Uint8Array) =>
+  bytes.toBase64({ alphabet: 'base64url', omitPadding: true });
 
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-
-  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-};
-
-export const fromBase64 = (text: string): Uint8Array<ArrayBuffer> => {
-  const binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'));
-  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
-
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-
-  return bytes;
-};
+const fromBase64Url = (text: string) => Uint8Array.fromBase64(text, { alphabet: 'base64url' });
 
 const joined = (...parts: Uint8Array[]) => {
   const bytes = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
@@ -65,7 +53,7 @@ export const createChallenge = async (secret: string, now: number) => {
 };
 
 export const challengeIsFresh = async (secret: string, challenge: string, now: number) => {
-  const bytes = fromBase64(challenge);
+  const bytes = fromBase64Url(challenge);
 
   if (bytes.length !== 40) return false;
 
@@ -78,11 +66,6 @@ export const challengeIsFresh = async (secret: string, challenge: string, now: n
     sameBytes(await challengeMac(secret, stamp, bytes.subarray(8, 24)), bytes.subarray(24))
   );
 };
-
-const STAMP_BYTES = 4;
-// oxlint-disable-next-line visor/comments
-// Servers take a credential only as 32 bytes (`RelayCredentialSchema`), so the stamp shortens the MAC.
-const CREDENTIAL_BYTES = 32;
 
 const credentialText = (token: string, environment: ApnsEnvironment) =>
   encoder.encode(`credential${token}${environment}`);
@@ -100,7 +83,7 @@ const stampedMac = async (
       stamp,
       credentialText(token, environment),
     )
-  ).subarray(0, CREDENTIAL_BYTES - STAMP_BYTES);
+  ).subarray(0, RELAY_CREDENTIAL.bytes - RELAY_CREDENTIAL.stampBytes);
 
 export const credentialFor = async (
   secret: string,
@@ -108,7 +91,7 @@ export const credentialFor = async (
   environment: ApnsEnvironment,
   now: number,
 ) => {
-  const stamp = new Uint8Array(STAMP_BYTES);
+  const stamp = new Uint8Array(RELAY_CREDENTIAL.stampBytes);
 
   new DataView(stamp.buffer).setUint32(0, Math.floor(now / 1000));
 
@@ -122,16 +105,19 @@ export const credentialIsValid = async (
   environment: ApnsEnvironment,
   now: number,
 ) => {
-  const bytes = fromBase64(credential);
+  const bytes = fromBase64Url(credential);
 
-  if (bytes.length !== CREDENTIAL_BYTES) return false;
+  if (bytes.length !== RELAY_CREDENTIAL.bytes) return false;
 
-  const stamp = bytes.subarray(0, STAMP_BYTES);
+  const stamp = bytes.subarray(0, RELAY_CREDENTIAL.stampBytes);
   const age = Math.floor(now / 1000) - relayCredentialIssuedAt(credential);
 
   return (
     age >= 0 &&
     age <= RELAY_CREDENTIAL.lifetimeS &&
-    sameBytes(await stampedMac(secret, stamp, token, environment), bytes.subarray(STAMP_BYTES))
+    sameBytes(
+      await stampedMac(secret, stamp, token, environment),
+      bytes.subarray(RELAY_CREDENTIAL.stampBytes),
+    )
   );
 };

@@ -10,7 +10,7 @@ import { privateFilePath, privateStat } from '~/server/files/private-files';
 import { parseSettings } from '~/server/settings/settings';
 
 import type { LocalIdentity } from '../local-device';
-import { readOsIdentityProvider } from '../os-identity';
+import { lazyOsIdentity } from '../os-identity';
 import { localUsername } from '../policy';
 import { prepareLocalProfile } from './prepared-profile';
 
@@ -66,14 +66,12 @@ export const prepareSharedProfile = async (
   );
 
   const database = await privateFilePath(join(root, PROFILE_DATABASE), uid);
-  let identity: ReturnType<typeof readOsIdentityProvider> | undefined;
 
   return prepareLocalProfile({
     database,
     device: {
       credential: deviceCredentialPath(credentials, database),
-      identity:
-        platform.identity ?? (async () => (await (identity ??= readOsIdentityProvider()))()),
+      identity: platform.identity ?? lazyOsIdentity(),
     },
     freshOwner: (platform.owner ?? osOwner)(),
     initialSettings: parseSettings({ port: input.port, setupComplete: false }),

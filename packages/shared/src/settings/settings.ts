@@ -11,7 +11,12 @@ import {
   InstanceSchema,
   MAX_INSTANCES,
 } from '../link/instances';
-import { identifier, ModelReferenceSchema } from '../models/model-preferences';
+import {
+  identifier,
+  MAX_MODEL_ID_LENGTH,
+  ModelReferenceSchema,
+  ProviderIdSchema,
+} from '../models/model-preferences';
 import { RailEntrySchema, ViewIdSchema, VIEWS } from '../navigation/views';
 import { BACKEND_PORT, isLoopbackHost, PortSchema, SettingsPortRangeSchema } from '../network';
 import { ownKey, pluck } from '../object-keys';
@@ -57,6 +62,12 @@ const SETUP_FILES = [
 ] as const;
 
 export const MAX_SETTING_TEXT = 4096;
+
+export const JIRA_INTERVAL_MS = { min: 15_000, max: 86_400_000 } as const;
+
+export const CHAT_RETENTION_DAYS = { min: 0, max: 3650 } as const;
+
+export const MAX_AUTOMATIC_SPEND_CAP = 10_000;
 
 export const MAX_HOST = 253;
 
@@ -153,8 +164,8 @@ export const SETTINGS = {
   /** Lets a linked instance's chat, open in this computer's desktop window, use its browser pane. */
   linkedBrowserPane: { schema: z.optional(z.boolean()), restart: 'live' },
   agentsRoot: { schema: SettingPathSchema, restart: 'live' },
-  provider: { schema: z.optional(identifier(100)), restart: 'live' },
-  model: { schema: z.optional(identifier(200)), restart: 'live' },
+  provider: { schema: z.optional(ProviderIdSchema), restart: 'live' },
+  model: { schema: z.optional(identifier(MAX_MODEL_ID_LENGTH)), restart: 'live' },
   thinkingLevel: { schema: z.optional(ThinkingLevelSchema), restart: 'live' },
   fastMode: { schema: z.optional(z.boolean()), restart: 'live' },
   /** How long a conversation's prompt stays cached between turns; unset keeps it an hour. */
@@ -165,7 +176,11 @@ export const SETTINGS = {
   /** Set while the owner reruns setup from Settings, which keeps their choice about model work. */
   setupRerun: { schema: z.optional(z.boolean()), restart: 'live' },
   jiraEnabled: { schema: z.boolean(), default: false, restart: 'required' },
-  jiraIntervalMs: { schema: integer(15_000, 86_400_000), default: 60_000, restart: 'required' },
+  jiraIntervalMs: {
+    schema: integer(JIRA_INTERVAL_MS.min, JIRA_INTERVAL_MS.max),
+    default: 60_000,
+    restart: 'required',
+  },
   jiraBoard: { schema: JiraBoardSchema, default: DEFAULT_JIRA_BOARD, restart: 'live' },
   /** Other boards opened on a device, with their mappings; their projects link tickets too. */
   jiraBoards: {
@@ -173,15 +188,25 @@ export const SETTINGS = {
     restart: 'live',
   },
   /** Days a chat without a project, like a cron run or a Discord DM, stays after its last message; 0 keeps them. */
-  botChatRetentionDays: { schema: integer(0, 3650), default: 2, restart: 'live' },
+  botChatRetentionDays: {
+    schema: integer(CHAT_RETENTION_DAYS.min, CHAT_RETENTION_DAYS.max),
+    default: 2,
+    restart: 'live',
+  },
   /** Days a project chat stays after its last message; 0 keeps them. */
-  projectChatRetentionDays: { schema: integer(0, 3650), default: 30, restart: 'live' },
+  projectChatRetentionDays: {
+    schema: integer(CHAT_RETENTION_DAYS.min, CHAT_RETENTION_DAYS.max),
+    default: 30,
+    restart: 'live',
+  },
   /** Scheduled cron runs and heartbeat checks skip while set; Run now and Check now still run. */
   automaticRunsPaused: { schema: z.optional(z.boolean()), restart: 'live' },
   /** US dollars that a day's cron and heartbeat chats may spend before scheduled runs skip. */
   automaticSpendCap: {
     schema: z.optional(
-      z.number('Use an amount in dollars.').check(z.gt(0, 'Use more than $0.'), z.lte(10_000)),
+      z
+        .number('Use an amount in dollars.')
+        .check(z.gt(0, 'Use more than $0.'), z.lte(MAX_AUTOMATIC_SPEND_CAP)),
     ),
     restart: 'live',
   },

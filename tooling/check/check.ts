@@ -1,5 +1,7 @@
+import { isSkippedLine } from '@visor/shared/build/skipped';
+
 import { ROOT } from '../repo';
-import { HEALTH_SCORE, readable, SKIPPED } from './check-output';
+import { HEALTH_SCORE, readable } from './check-output';
 
 /**
  * The stages of `bun run check`, in order, each a package script a person can run on its own. CI's
@@ -21,7 +23,7 @@ type Stage = (typeof STAGES)[number];
 
 export type Result = { stage: Stage; passed: boolean; output: string; seconds: number };
 
-const NOTE = new RegExp(`${SKIPPED}|^${HEALTH_SCORE}`);
+const isNote = (line: string) => isSkippedLine(line) || line.startsWith(HEALTH_SCORE);
 
 const WIDTH = Math.max(...STAGES.map(({ name }) => name.length));
 
@@ -34,7 +36,7 @@ export const report = (result: Result, colour: boolean) => {
   const [green, red, dim] = colour ? [style(32), style(31), style(2)] : [plain, plain, plain];
   const mark = result.passed ? green('✓') : red('✗');
   const lines = result.output.split('\n');
-  const notes = result.passed ? lines.filter((line) => NOTE.test(line)) : [];
+  const notes = result.passed ? lines.filter(isNote) : [];
 
   const headline = [
     `${mark} ${result.stage.name.padEnd(WIDTH)}`,

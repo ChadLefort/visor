@@ -5,7 +5,6 @@
 export interface ViewParams {
   'main-menu': object;
   'section-menu': { section: string };
-  'env-tools': object;
   'kill-processes': object;
   'port-usage': object;
   'worktree-create': { autoStartProfile?: string };
@@ -15,7 +14,6 @@ export interface ViewParams {
   'ai-usage': object;
   'package-upgrade': object;
   theme: object;
-  'github-menu': object;
   'github-my-prs': object;
   'github-review-requests': object;
   'github-pr-detail': { repo: string; prNumber: number };

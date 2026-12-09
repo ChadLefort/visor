@@ -13,6 +13,11 @@ export const useSpeechReady = () => useDashboardPart((dashboard) => dashboard.sp
 
 const SPEECH_KEY = ['speech'] as const;
 
+const voiceClipKey = (id: string) => ['voice-clip', id] as const;
+
+const spokenKey = (speaker: VoiceId | undefined, text: string) =>
+  ['spoken', speaker, text] as const;
+
 export const useSpeech = () =>
   useQuery({
     queryKey: SPEECH_KEY,
@@ -41,7 +46,7 @@ export const useSaveVoice = () => {
 
 export const useVoiceClip = (id: string) =>
   useQuery({
-    queryKey: ['voice-clip', id],
+    queryKey: voiceClipKey(id),
     queryFn: ({ signal }) =>
       call(speech.clips[':id'].$get({ param: { id } }, { init: { signal } })),
     staleTime: Infinity,
@@ -56,7 +61,7 @@ export const useSpokenClip = (text: string, voice?: VoiceId) => {
   const speaker = voice ?? chosen;
 
   return useQuery({
-    queryKey: ['spoken', speaker, text],
+    queryKey: spokenKey(speaker, text),
     queryFn: () => call(speech.speak.$post({ json: { text, voice: speaker } })),
     staleTime: Infinity,
     retry: false,

@@ -19,6 +19,7 @@ import com.visor.frame.data.Phase
 import com.visor.frame.data.Section
 import com.visor.frame.data.Sections
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.IdleAfter
@@ -97,7 +98,7 @@ class NativeFrame(
   private var fill = false
   private var blur = 0
   private var active: ActiveScreen? = null
-  private val voice = VoiceScreen(ui, { gate.close(store.voice); renderVoice() }, ::reducedMotion) { store.layout.panel }
+  private val voice = VoiceScreen(ui, { gate.close(store.voice); renderVoice() }, { !Fades.on(activity) }) { store.layout.panel }
   private val message = MessageView(ui) { reload() }
   private val rings = RingGate()
   private val ringScreen = RingScreen(ui) {
@@ -261,7 +262,7 @@ class NativeFrame(
   }
 
   private fun subscribe() {
-    store.subscribe(Key.TODAY) { renderToday() }
+    store.subscribe(Key.TODAY) { renderClocks(System.currentTimeMillis()) }
     store.subscribe(Key.HOME) {
       // Until Visor sends a layout, Home's cards are the pinned entities, so they follow the section.
       if (!store.layout.sent) active?.relayout(System.currentTimeMillis())
@@ -678,16 +679,6 @@ class NativeFrame(
     screen.renderConfirm(true)
   }
 
-  private fun renderToday() {
-    val now = System.currentTimeMillis()
-    if (showingActive) {
-      active?.renderHeader(now)
-      active?.current()?.render(now)
-    } else {
-      idle.render(now)
-    }
-  }
-
   private fun renderCards() {
     if (!showingActive) return
     active?.current()?.render(System.currentTimeMillis())
@@ -719,26 +710,12 @@ class NativeFrame(
   private fun renderConnection() {
     val connection = store.connection
     when {
-      origin == null || pin == null -> message.show(
-        "Pair this frame with Visor",
-        "In Visor, open Settings, Frame and make a setup code. Then run the command it shows from a computer connected to this frame:",
-        MessageView.pairCommand(activity.packageName),
-      )
-      store.pairing == Pairing.FAILED -> message.show(
-        "Pair this frame from Visor, Settings, Frame",
-        "This setup code didn't work. Make a new one in Visor, Settings, Frame, and set up the frame with it.",
-        MessageView.pairCommand(activity.packageName),
-      )
-      connection is Connection.CertificateChanged -> message.show(
-        "Visor's certificate changed",
-        "This frame doesn't trust the certificate Visor presented. Pair it again from Visor, Settings, Frame, or try again if Visor's certificate is back.",
-        FrameSetup.pageUrl(origin),
-        canRetry = true,
-      )
-      connection is Connection.Unpaired && store.pairing != Pairing.PENDING -> message.show(
-        "Pair this frame from Visor, Settings, Frame",
+      origin == null || pin == null -> message.pair(MessageView.PAIR_TITLE, MessageView.PAIR_STEPS)
+      store.pairing == Pairing.FAILED -> message.pair(FrameCopy.PAIR_FROM_SETTINGS, FrameCopy.SETUP_CODE_FAILED)
+      connection is Connection.CertificateChanged -> message.certificateChanged(FrameSetup.pageUrl(origin))
+      connection is Connection.Unpaired && store.pairing != Pairing.PENDING -> message.pair(
+        FrameCopy.PAIR_FROM_SETTINGS,
         "Visor doesn't know this frame anymore. Make a setup code in Visor, Settings, Frame, and run the command it shows:",
-        MessageView.pairCommand(activity.packageName),
       )
       else -> message.hide()
     }
@@ -786,9 +763,6 @@ class NativeFrame(
     if (started && !showingActive && !idle.dark) slideshow.start()
     applyBacklight()
   }
-
-  private fun reducedMotion() =
-    Settings.Global.getFloat(activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
   companion object {
     private const val MINUTE = 60_000L

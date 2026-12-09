@@ -159,7 +159,7 @@ class PhotosView(context: Context) : FrameLayout(context) {
     incoming.alpha = 0f
     incoming.visibility = VISIBLE
     fade = incoming
-    incoming.animate().alpha(1f).setDuration(FADE_MS).setInterpolator(AccelerateDecelerateInterpolator()).withLayer()
+    incoming.animate().alpha(1f).setDuration(FrameWire.SLIDE_FADE_MS).setInterpolator(AccelerateDecelerateInterpolator()).withLayer()
       .withEndAction {
         if (fade !== incoming) return@withEndAction
         fade = null
@@ -235,8 +235,6 @@ class PhotosView(context: Context) : FrameLayout(context) {
   }
 
   companion object {
-    const val FADE_MS = 1200L
-
     fun bounds(bytes: ByteArray): Pair<Int, Int>? {
       val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
       BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
@@ -517,7 +515,7 @@ class Slideshow(
       return
     }
     if (shown == 0) {
-      later(minOf(ms, RETRY_MS))
+      later(minOf(ms, FrameWire.SLIDE_RETRY_MS))
       settled()
       return
     }
@@ -532,7 +530,6 @@ class Slideshow(
 
   companion object {
     private const val SHORTEST_MS = FrameWire.PHOTO_MIN_SECONDS * 1000L
-    private const val RETRY_MS = 10_000L
     private const val HISTORY = 50
   }
 }

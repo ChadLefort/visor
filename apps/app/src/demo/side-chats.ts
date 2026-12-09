@@ -1,5 +1,7 @@
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 
+import { DEMO_REPO } from './github';
+
 type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
 
 type SideChat = {
@@ -9,8 +11,8 @@ type SideChat = {
   followUp?: string;
 };
 
-const PULL = 'https://github.com/aperture/test-chambers/pull/124';
-const FILES = '/github/aperture/test-chambers/pull/124?tab=files&file=';
+const PULL = `https://github.com/${DEMO_REPO}/pull/124`;
+const FILES = `/github/${DEMO_REPO}/pull/124?tab=files&file=`;
 
 const take = (letter: string, title: string, note: string, body: string, pick = false) => `
 <section class="take${pick ? ' pick' : ''}"><header><b>${letter}</b><h2>${title}</h2>${pick ? '<em>Visor’s pick</em>' : ''}</header><p>${note}</p><div class="phone">${body}</div></section>`;

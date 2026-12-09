@@ -7,7 +7,7 @@ import type * as z from 'zod/mini';
 import type { ViewedMarks } from '~/web/diff/DiffBrowser';
 import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
-import { github, pullParam } from './queries';
+import { github, GITHUB_KEYS, pullParam } from './queries';
 
 type PullRef = { repository: string; number: number };
 
@@ -17,7 +17,7 @@ const viewed = github.pulls[':owner'][':name'][':number'].viewed;
 
 const pullViewedOptions = ({ repository, number }: PullRef) =>
   queryOptions({
-    queryKey: ['github', 'pull-viewed', repository, number],
+    queryKey: [...GITHUB_KEYS.pullViewed, repository, number],
     queryFn: ({ signal }) =>
       call(viewed.$get({ param: pullParam(repository, number) }, { init: { signal } })),
     staleTime: 30_000,

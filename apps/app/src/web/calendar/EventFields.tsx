@@ -1,6 +1,11 @@
 import { getLocalTimeZone } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
 import { useNavigate } from '@tanstack/react-router';
+import {
+  MAX_EVENT_LOCATION,
+  MAX_EVENT_NOTES,
+  MAX_EVENT_TITLE,
+} from '@visor/shared/calendar/calendar';
 import { MAX_LINKS } from '@visor/shared/links';
 import { linkableTodos, linkedTodo } from '@visor/shared/todos/todo-list';
 import type { Ticket } from '@visor/shared/types';
@@ -39,6 +44,7 @@ export const EventTitle: FC<EventDraftProps & { isNew: boolean }> = ({
         value={field.state.value}
         onChange={field.handleChange}
         placeholder="What's happening?"
+        maxLength={MAX_EVENT_TITLE}
         isDisabled={pending}
         isNew={isNew}
       >
@@ -78,7 +84,7 @@ const LocationChip: FC<EventDraftProps> = ({ draft: { form, pending } }) => (
           aria-label="Location"
           value={field.state.value}
           onChange={field.handleChange}
-          maxLength={1000}
+          maxLength={MAX_EVENT_LOCATION}
         >
           <Input placeholder="A room, an address or a link" />
         </TextField>
@@ -161,7 +167,7 @@ export const EventNotes: FC<EventDraftProps> = ({ draft: { form, pending } }) =>
       <ItemNotes
         value={field.state.value}
         onChange={field.handleChange}
-        maxLength={30_000}
+        maxLength={MAX_EVENT_NOTES}
         isDisabled={pending}
       />
     )}

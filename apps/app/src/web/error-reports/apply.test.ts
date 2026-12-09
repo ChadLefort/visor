@@ -54,6 +54,7 @@ const client = new QueryClient();
 const failQuery = (error: Error) =>
   client
     .query({
+      // oxlint-disable-next-line visor/no-inline-query-keys -- a throwaway query that fails on purpose, nothing else reads it
       queryKey: ['failing', error.message],
       queryFn: () => Promise.reject(error),
       retry: false,

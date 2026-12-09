@@ -29,7 +29,7 @@ Groups are `micro,endpoints,frame,bundle,visor,backend,server,loads,shift,stream
 
 - `micro` runs first while the machine is quiet. `endpoints` hits the API handler directly on a fixture backend ([`endpoint-backend.ts`](../../apps/app/src/build/bench/endpoint-backend.ts)). `frame` runs `bun run --cwd apps/frame bench` with 6x CPU throttling to match the board.
 - `backend` runs the daemon from source, not the app bundle, taking the fastest of 7 starts to avoid cold-file noise. The demo serves the production build via `production-preload.ts` with `--no-jira` to keep intake polls out of idle traffic.
-- The demo and opened pages share a clock starting at [`clock.ts`](../../apps/app/src/demo/clock.ts) (`--clock`), keeping due items, calendar, and Needs you timestamps deterministic.
+- The demo and opened pages share a clock starting at [`demo-clock.ts`](../../packages/testing/src/demo/demo-clock.ts) (`--clock`), keeping due items, calendar, and Needs you timestamps deterministic.
 - `shift`, `stream`, and `idle` wait for demo quiescence and fail after 180 s. Other timeouts are 90 s for stream quiet, 60 s for page load, and 30 s for DOM settling.
 - Stream event counts and short-reply patches aren't tracked because the 150 ms stream tick shifts them 10 to 20%.
 - V8 JIT code adds a few MB to the heap, so compare heap growth against the baseline rather than zero.

@@ -1,24 +1,14 @@
 import type {
+  ProviderUsageAccount,
   ProviderUsageBanked,
   ProviderUsageErrorReason,
   ProviderUsageFamily,
-  ProviderUsageLimitAmount,
-  ProviderUsageLimitKind,
   ProviderUsageReading,
 } from '@visor/shared/models/provider-usage';
 
 export type ProviderFamily = Exclude<ProviderUsageFamily, 'claude-code'>;
 
-export type UsageLimit = {
-  label: string;
-  kind: ProviderUsageLimitKind;
-  model?: string;
-  windowMinutes?: number;
-  percentage: number | null;
-  resetAt: string | null;
-  resetTime?: number;
-  amount?: ProviderUsageLimitAmount;
-};
+export type UsageLimit = Omit<ProviderUsageAccount['limits'][number], 'percentageMeaning'>;
 
 export type ProviderResult = {
   id: string;

@@ -39,19 +39,6 @@ export const coverHasView = (entity: FrameEntity) =>
 export const coverWords = (entity: FrameEntity) =>
   entity.deviceClass ? { up: 'Open', down: 'Close' } : { up: 'Up', down: 'Down' };
 
-export const POSITION_STEPS = [0, 25, 50, 75, 100] as const;
-
-export const TILTS = [
-  { position: 0, label: 'Closed' },
-  { position: 50, label: 'Half' },
-  { position: 100, label: 'Open' },
-] as const;
-
-export const tiltAt = (tilt: number) =>
-  TILTS.reduce((best, each) =>
-    Math.abs(each.position - tilt) < Math.abs(best.position - tilt) ? each : best,
-  ).position;
-
 export const positionText = (position: number) =>
   position <= 0 ? 'Closed' : position >= 100 ? 'Open' : `${Math.round(position)}% open`;
 

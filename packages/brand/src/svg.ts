@@ -15,10 +15,8 @@ import { LAUNCH_BACKGROUND } from './palette';
 const paint = (color: string) =>
   color.startsWith('#') ? `fill="${color}"` : `style="fill:${color}"`;
 
-export const mascotPaths = (glow: string = ONE_DARK.accent, glowdim?: string) =>
-  MASCOT_LAYERS.map(
-    ({ tone, d }) => `<path ${paint(toneColor(tone, glow, glowdim))} d="${d}"/>`,
-  ).join('');
+export const mascotPaths = (glow: string = ONE_DARK.accent) =>
+  MASCOT_LAYERS.map(({ tone, d }) => `<path ${paint(toneColor(tone, glow))} d="${d}"/>`).join('');
 
 export const mascotSvg = () =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${MASCOT_VIEW_BOX}" shape-rendering="crispEdges">${mascotPaths()}</svg>\n`;

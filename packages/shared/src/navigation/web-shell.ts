@@ -6,9 +6,12 @@ export const ITEM_PATHS = {
 
 export type ItemView = keyof typeof ITEM_PATHS;
 
-export const itemPage = (item: { key: string; kind: string; repository?: string }) =>
-  ITEM_PATHS[item.kind !== 'chat' ? 'conversation' : item.repository ? 'projects' : 'chat'].replace(
-    '$key',
+export const conversationPage = (view: ItemView, key: string) =>
+  ITEM_PATHS[view].replace('$key', encodeURIComponent(key));
+
+export const itemPage = (item: { key: string; kind?: string; repository?: string }) =>
+  conversationPage(
+    item.kind !== 'chat' ? 'conversation' : item.repository ? 'projects' : 'chat',
     item.key,
   );
 

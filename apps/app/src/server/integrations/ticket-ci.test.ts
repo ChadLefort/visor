@@ -210,10 +210,10 @@ test('another linked pull request’s checks read its head from GitHub, and one 
     'pr',
     'view',
     '3',
+    '--json',
+    'number,url,headRefOid,headRefName,baseRefName,baseRefOid,state,isCrossRepository',
     '--repo',
     'github.com/example/functions',
-    '--json',
-    'headRefOid,headRefName',
   ]);
 
   const stranger = await firstCommand(item, 'https://github.com/example/other/pull/9');

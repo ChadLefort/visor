@@ -11,7 +11,7 @@ import type { ProviderUsageErrorReason } from '@visor/shared/models/provider-usa
 import { readOwnedJson } from '@visor/shared/profile/owned-json.node';
 import { z } from 'zod';
 
-import { formatResetDate } from '../formatting';
+import { resetOf } from '../formatting';
 import type { UsageFetch, UsageRequestOptions } from '../request';
 import { createProviderErrorResult, piUsageProvider } from '../results';
 import type { ProviderResult } from '../types';
@@ -63,7 +63,7 @@ const readGhToken = async (signal: AbortSignal) => {
   throw new Error('The GitHub CLI could not be run.');
 };
 
-type CopilotOrganizationOptions = Pick<UsageRequestOptions, 'fetch' | 'githubToken'> & {
+type CopilotOrganizationOptions = Pick<UsageRequestOptions, 'fetch'> & {
   signal: AbortSignal;
 };
 
@@ -120,8 +120,7 @@ const copilotOrganizationResult = (
         label: 'Included credits',
         kind: 'credits',
         percentage: limit ? usageShare((used / limit) * 100) : null,
-        resetAt: formatResetDate(reset),
-        resetTime: reset,
+        ...resetOf(reset),
         amount: { used: Math.round(used), ...(limit ? { limit } : {}), unit: 'count' },
       },
     ],
@@ -151,9 +150,9 @@ const readSeats = async (response: Response) => {
 
 export const readCopilotOrganizationUsage = async (
   organization: string,
-  { signal, fetch: fetcher = fetch, githubToken = readGhToken }: CopilotOrganizationOptions,
+  { signal, fetch: fetcher = fetch }: CopilotOrganizationOptions,
 ): Promise<ProviderResult> => {
-  const login = await githubToken(signal).catch((error: unknown) => {
+  const login = await readGhToken(signal).catch((error: unknown) => {
     signal.throwIfAborted();
 
     return error instanceof Error ? error : new Error('The GitHub CLI could not be run.');

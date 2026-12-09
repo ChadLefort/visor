@@ -6,7 +6,6 @@ import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 
 import { BRIEF_CALL_MS, knock, unreachableReason } from '../link/peer-call';
-import type { PeerFetch } from '../link/peer-call';
 import { capture } from '../processes/capture';
 import { macGateway } from '../sharing/lan-address';
 import { daemonLaunch, restartLoginAgent, startedByLoginAgent } from './login-agent';
@@ -24,17 +23,6 @@ const REFUSALS = 2;
 
 // The boot whose refusal last restarted the backend, so it restarts once a boot and never loops.
 const MARKER = 'local-network-restart';
-
-type LocalNetworkOptions = {
-  root: string;
-  gateway?: () => Promise<string | undefined>;
-  fetcher?: PeerFetch;
-  boot?: () => Promise<string>;
-  restart?: () => Promise<void>;
-  now?: () => number;
-  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
-  signal?: AbortSignal;
-};
 
 // oxlint-disable-next-line visor/comments -- an aborted delay rejects
 // A stopped watch ends at the loop's own check, not with an error.
@@ -56,17 +44,17 @@ const bootTime = async () => {
   return seconds;
 };
 
-const askRouter = async (fetcher: PeerFetch, router: string) => {
+const askRouter = async (router: string) => {
   try {
-    return `HTTP ${(await knock(fetcher, `http://${router}`, BRIEF_CALL_MS)).status}`;
+    return `HTTP ${(await knock(fetch, `http://${router}`, BRIEF_CALL_MS)).status}`;
   } catch (error) {
     return unreachableReason(error);
   }
 };
 
-const restartOnce = async (options: LocalNetworkOptions, router: string) => {
-  const marker = join(options.root, MARKER);
-  const boot = await (options.boot ?? bootTime)();
+const restartOnce = async (root: string, router: string) => {
+  const marker = join(root, MARKER);
+  const boot = await bootTime();
 
   const restarted = await Bun.file(marker)
     .text()
@@ -89,31 +77,27 @@ const restartOnce = async (options: LocalNetworkOptions, router: string) => {
     'macOS refuses Visor the local network since it started at login (the router at {router} is unreachable), so launchd starts it again.',
     { router },
   );
-  await (options.restart ?? restartLoginAgent)();
+  await restartLoginAgent();
 };
 
-export const watchLocalNetwork = async (options: LocalNetworkOptions) => {
-  const gateway = options.gateway ?? macGateway;
-  const fetcher = options.fetcher ?? fetch;
-  const now = options.now ?? Date.now;
-  const sleep = options.sleep ?? pause;
-  const until = now() + WATCH_MS;
+const watchLocalNetwork = async (root: string, signal?: AbortSignal) => {
+  const until = Date.now() + WATCH_MS;
   let refusals = 0;
 
-  while (!options.signal?.aborted && now() < until) {
-    await sleep(CHECK_MS, options.signal);
+  while (!signal?.aborted && Date.now() < until) {
+    await pause(CHECK_MS, signal);
 
-    if (options.signal?.aborted) return;
+    if (signal?.aborted) return;
 
-    const router = await gateway();
+    const router = await macGateway();
 
-    if (options.signal?.aborted) return;
+    if (signal?.aborted) return;
 
     if (!router) continue;
 
-    const answer = await askRouter(fetcher, router);
+    const answer = await askRouter(router);
 
-    if (options.signal?.aborted) return;
+    if (signal?.aborted) return;
 
     if (!REFUSED.has(answer)) {
       logger.info('The router at {router} gave {answer} after login.', { router, answer });
@@ -123,7 +107,7 @@ export const watchLocalNetwork = async (options: LocalNetworkOptions) => {
 
     refusals += 1;
 
-    if (refusals === REFUSALS) return restartOnce(options, router);
+    if (refusals === REFUSALS) return restartOnce(root, router);
   }
 };
 
@@ -137,5 +121,5 @@ export const watchLocalNetworkAfterLogin = async (signal?: AbortSignal) => {
 
   if (process.platform !== 'darwin' || !launch || !startedByLoginAgent()) return;
 
-  await watchLocalNetwork({ root: launch.root, signal });
+  await watchLocalNetwork(launch.root, signal);
 };

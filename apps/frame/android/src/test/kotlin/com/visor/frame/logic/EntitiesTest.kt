@@ -39,17 +39,6 @@ class EntitiesTest {
   }
 
   @Test
-  fun humanizesHomeAssistantsNames() {
-    assertEquals("Heat and cool", Entities.humanize("heat_cool"))
-    assertEquals("Fan only", Entities.humanize("fan_only"))
-    assertEquals("No hold", Entities.humanize("NoHold"))
-    assertEquals("Permanent hold", Entities.humanize("PermanentHold"))
-    assertEquals("Hold until", Entities.humanize("HoldUntil"))
-    assertEquals("Diffuse", Entities.humanize("diffuse"))
-    assertEquals("Off", Entities.humanize("off"))
-  }
-
-  @Test
   fun picksCoverIconsByDeviceClass() {
     fun cover(deviceClass: String?) = Entity("cover.x", EntityKind.COVER, "X", null, "closed", false, deviceClass = deviceClass)
     assertEquals("garage", Entities.coverIcon(cover("garage")))

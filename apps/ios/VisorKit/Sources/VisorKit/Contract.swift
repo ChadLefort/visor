@@ -3,6 +3,7 @@ import Synchronization
 
 struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
+  let mcpToolName: String
   let mascot: [MascotLayer]
   let themes: [VisorTheme]
   let providerMarks: [ProviderMarkRule]
@@ -11,6 +12,7 @@ struct Contract: Decodable, Sendable {
   let terminal: TerminalContract
   let needKinds: [String]
   let needMarks: [String]
+  let needTones: [String: String]
   let calendarIcons: [String]
   let needActions: NeedActions
   let permission: PermissionWords
@@ -62,6 +64,7 @@ struct Contract: Decodable, Sendable {
   let stageColors: [String: String]
   let runs: RunWords
   let serverStatuses: [String]
+  let beszel: ServerText.Rules
   let workspaceRuntimes: [String]
   let ticketKinds: [String: TicketKindRules]
   let chatFilters: [ChatFilter]
@@ -103,6 +106,7 @@ struct Contract: Decodable, Sendable {
   let errorReportFacts: ErrorReportFacts
   let git: GitContract
   let pushEndpoints: PushEndpoints
+  let presenceEveryMs: Int
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.

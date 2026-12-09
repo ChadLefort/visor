@@ -1,30 +1,32 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
-import { DeployEventSchema } from '@visor/shared/cli/deploy';
+import { DEPLOY_LIMITS, DeployEventSchema } from '@visor/shared/cli/deploy';
 import type { DeployEvent, DeploySelection } from '@visor/shared/cli/deploy';
 import { ErrorSchema } from '@visor/shared/responses';
+import { readLines } from '@visor/shared/streams/lines';
 import { ApiError, call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
 import type { DeployApp } from '~/server/deploy/route';
+import { DEPLOY_OPTIONS_KEY, DEPLOY_RUNS_KEY, deployPlanKey } from '~/web/data/query-keys';
 
 const api = hc<DeployApp>('/api');
 
 // visor reads the newest tags from GitHub, which change a few times a day.
 export const deployOptions = queryOptions({
-  queryKey: ['deploy', 'options'],
+  queryKey: DEPLOY_OPTIONS_KEY,
   queryFn: ({ signal }) => call(api.deploy.options.$get(undefined, { init: { signal } })),
   staleTime: 5 * 60_000,
 });
 
 export const deployRunsOptions = queryOptions({
-  queryKey: ['deploy', 'runs'],
+  queryKey: DEPLOY_RUNS_KEY,
   queryFn: ({ signal }) => call(api.deploy.runs.$get(undefined, { init: { signal } })),
   refetchInterval: 30_000,
 });
 
 export const deployPlanOptions = (selection: DeploySelection, complete: boolean) =>
   queryOptions({
-    queryKey: ['deploy', 'plan', selection],
+    queryKey: deployPlanKey(selection),
     queryFn: () => call(api.deploy.plan.$post({ json: selection })),
     enabled: complete,
     placeholderData: keepPreviousData,
@@ -32,20 +34,11 @@ export const deployPlanOptions = (selection: DeploySelection, complete: boolean)
     retry: false,
   });
 
-/**
- * Starts the deploy and hands over each workflow as visor starts it, then the summary. It answers a
- * line of JSON at a time, so it's read here rather than through the client.
- */
 export const dispatchDeploy = async (
   selection: DeploySelection,
   onEvent: (event: DeployEvent) => void,
 ) => {
-  const response = await fetch('/api/deploy/dispatch', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(selection),
-  });
+  const response = await api.deploy.dispatch.$post({ json: selection });
 
   if (!response.ok || !response.body) {
     const failure = ErrorSchema.safeParse(await response.json().catch(() => null));
@@ -56,27 +49,9 @@ export const dispatchDeploy = async (
     );
   }
 
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffered = '';
-
-  const deliver = (line: string) => {
-    const event = DeployEventSchema.safeParse(line.trim() ? JSON.parse(line) : undefined);
+  await readLines(response.body, DEPLOY_LIMITS.line, (line) => {
+    const event = DeployEventSchema.safeParse(JSON.parse(line));
 
     if (event.success) onEvent(event.data);
-  };
-
-  try {
-    for (let read = await reader.read(); !read.done; read = await reader.read()) {
-      buffered += read.value;
-
-      const lines = buffered.split('\n');
-
-      buffered = lines.pop() ?? '';
-      lines.forEach(deliver);
-    }
-
-    deliver(buffered);
-  } finally {
-    void reader.cancel().catch(() => {});
-  }
+  });
 };

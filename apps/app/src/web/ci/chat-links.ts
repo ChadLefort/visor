@@ -1,4 +1,4 @@
-import { relinkedTickets } from '@visor/shared/chats/chats';
+import { relinkedTickets, ticketLink } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { parsePullUrl } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
@@ -26,13 +26,8 @@ export type ChatLinkChange = z.infer<typeof ChatLinkChangeSchema>;
 
 type TicketChange = Extract<ChatLinkChange, { kind: 'ticket' }>;
 
-const ticketBody = ({ key, summary, set }: TicketChange) => {
-  if (!set) return { unlinkTicket: key };
-
-  const short = summary?.slice(0, 300);
-
-  return { linkedTickets: [{ key, ...(short ? { summary: short } : {}) }] };
-};
+const ticketBody = ({ key, summary, set }: TicketChange) =>
+  set ? { linkedTickets: [ticketLink(key, summary)] } : { unlinkTicket: key };
 
 export const chatLinkBody = (change: ChatLinkChange) => {
   if (change.kind === 'ticket') return ticketBody(change);

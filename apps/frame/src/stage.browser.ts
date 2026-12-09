@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
+import { FRAME_OWNER_COOKIE } from '@visor/testing/frame/frame-shots';
 
 import { expect, FRAME_SCREEN, photoShown, test } from './testing/frame.fixture';
-import { OWNER_COOKIE } from './testing/server.fixture';
 
 test.use(FRAME_SCREEN);
 
 const signIn = (page: Page, origin: string) =>
-  page.context().addCookies([{ ...OWNER_COOKIE, url: origin }]);
+  page.context().addCookies([{ ...FRAME_OWNER_COOKIE, url: origin }]);
 
 test('shows the frame to a signed-in owner, with no pairing', async ({ page, frame }) => {
   await signIn(page, frame.origin);

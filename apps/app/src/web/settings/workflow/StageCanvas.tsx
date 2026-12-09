@@ -1,4 +1,5 @@
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { COARSE_POINTER, useMediaQuery } from '@visor/ui/responsive/media-query';
 import { ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import type {
   AriaLabelConfig,
@@ -9,7 +10,7 @@ import type {
   ReactFlowProps,
   XYPosition,
 } from '@xyflow/react';
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { FC, KeyboardEvent } from 'react';
 
 import {
@@ -76,23 +77,6 @@ const VIEWPORT = {
 const TOUCH = { panOnDrag: false, nodesDraggable: false } satisfies Partial<
   ReactFlowProps<CanvasNode, CanvasEdge>
 >;
-
-const COARSE_POINTER = '(pointer: coarse)';
-
-const subscribeCoarse = (listener: () => void) => {
-  const query = window.matchMedia(COARSE_POINTER);
-
-  query.addEventListener('change', listener);
-
-  return () => query.removeEventListener('change', listener);
-};
-
-const useCoarsePointer = () =>
-  useSyncExternalStore(
-    subscribeCoarse,
-    () => window.matchMedia(COARSE_POINTER).matches,
-    () => false,
-  );
 
 type PipelineProps = {
   stages: readonly StageDraft[];
@@ -276,7 +260,7 @@ const CanvasSection: FC<SectionProps> = ({ width, error, ...props }) => {
   const [fitRequest, setFitRequest] = useState(0);
   const hintId = useId();
   const places = stagePlaces(stages, width);
-  const coarse = useCoarsePointer();
+  const coarse = useMediaQuery(COARSE_POINTER);
 
   return (
     <section

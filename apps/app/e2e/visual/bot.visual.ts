@@ -1,13 +1,8 @@
-import type { Page } from '@playwright/test';
-
 import { visit } from '../demo.fixture';
 import { OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
-import { capture, captureDialog, expect, test } from './screen.fixture';
+import { capture, captureDialog, expect, nextRun, test } from './screen.fixture';
 
 test.skip(!VISUAL, OUTSIDE_CONTAINER);
-
-// When a cron runs next is on the server's real clock.
-const nextRun = (page: Page) => page.getByText(/^Next [A-Z][a-z]{2} \d/);
 
 test('the Crons', async ({ page }) => {
   await visit(page, '/bot');

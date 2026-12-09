@@ -391,7 +391,7 @@ class DailyCard(private val deps: CardDeps) : CardView {
     shown = key
     days.removeAllViews()
     if (list == null || names == null) return
-    val range = WeatherText.weekRange(list) ?: return
+    val range = WeatherText.weekRange(list, current) ?: return
     val nameWidth = names.maxOf { measure.widthOf(it) }.toInt() + 1
     val degrees = list.flatMap { listOfNotNull(it.low, it.high) }.maxOfOrNull { measure.widthOf(Formats.degrees(it)) }?.toInt()?.plus(1) ?: 0
     list.forEachIndexed { index, day ->

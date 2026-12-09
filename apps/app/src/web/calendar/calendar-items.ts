@@ -84,43 +84,32 @@ const eventItems = (
   days: CalendarDate[],
   zone: string,
   lookOf: ReturnType<typeof lookFinder>,
-): CalendarItem[] => [
-  ...events.flatMap((event) =>
-    eventDays(event.time, days, zone).map((day): CalendarItem => ({
+): CalendarItem[] => {
+  const onDays = (event: CalendarEvent | HomeCalendarEvent | GoogleCalendarEvent) =>
+    eventDays(event.time, days, zone).map((day) => ({
       id: `${event.id}:${day.toString()}`,
-      kind: 'event',
       title: event.title,
       day: day.toString(),
       at: event.time.kind === 'timed' ? event.time.start : undefined,
-      event,
       reminder: shownReminder(event.time, event.reminder, reminder),
-    })),
-  ),
-  ...home.flatMap((event) =>
-    eventDays(event.time, days, zone).map((day): CalendarItem => ({
-      id: `${event.id}:${day.toString()}`,
-      kind: 'home',
-      title: event.title,
-      day: day.toString(),
-      at: event.time.kind === 'timed' ? event.time.start : undefined,
-      event,
-      reminder: shownReminder(event.time, event.reminder, reminder),
-      look: lookOf('home-assistant', event.calendar),
-    })),
-  ),
-  ...google.flatMap((event) =>
-    eventDays(event.time, days, zone).map((day): CalendarItem => ({
-      id: `${event.id}:${day.toString()}`,
-      kind: 'google',
-      title: event.title,
-      day: day.toString(),
-      at: event.time.kind === 'timed' ? event.time.start : undefined,
-      event,
-      reminder: shownReminder(event.time, event.reminder, reminder),
-      look: lookOf('google', event.calendar),
-    })),
-  ),
-];
+    }));
+
+  return [
+    ...events.flatMap((event) =>
+      onDays(event).map((item): CalendarItem => ({ ...item, kind: 'event', event })),
+    ),
+    ...home.flatMap((event) => {
+      const look = lookOf('home-assistant', event.calendar);
+
+      return onDays(event).map((item): CalendarItem => ({ ...item, kind: 'home', event, look }));
+    }),
+    ...google.flatMap((event) => {
+      const look = lookOf('google', event.calendar);
+
+      return onDays(event).map((item): CalendarItem => ({ ...item, kind: 'google', event, look }));
+    }),
+  ];
+};
 
 export type EventItem = Extract<CalendarItem, { kind: 'event' | 'home' | 'google' }>;
 

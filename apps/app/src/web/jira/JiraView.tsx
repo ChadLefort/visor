@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { linkedTicketKeys } from '@visor/shared/home/dashboard';
 import { assigneeId, boardHolds, boardPeople, boardTypes } from '@visor/shared/jira/board-filter';
 import { boardBacklog } from '@visor/shared/jira/jira-boards';
 import {
@@ -11,14 +12,12 @@ import {
 } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard as BoardConfig, JiraIssue } from '@visor/shared/jira/jira-panel';
 import { reachableStatuses } from '@visor/shared/jira/jira-reachable';
-import { call } from '@visor/ui/api';
-import { IconButton } from '@visor/ui/controls/controls';
+import { RefreshButton } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { listOf, listValue } from '@visor/ui/search-params';
-import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Link2, RefreshCw } from 'lucide-react';
+import { Link2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { ToggleButton, Toolbar } from 'react-aria-components';
@@ -27,7 +26,6 @@ import { flushSync } from 'react-dom';
 import { BoardColumn, BoardColumns } from '~/web/board/BoardColumn';
 import { useCardHeights } from '~/web/board/card-heights';
 import { useDashboardPart } from '~/web/data/dashboard';
-import { linkedTicketKeys } from '~/web/panels/LinkedItems';
 import { PageTabs } from '~/web/panels/PageTabs';
 import { FilterChips, FilterSelect } from '~/web/shared/filters/FilterChips';
 import { ClearFilters } from '~/web/shared/filters/FilterMenu';
@@ -48,7 +46,7 @@ import {
 } from './board-shape';
 import type { BoardShape } from './board-shape';
 import { BoardPicker } from './BoardPicker';
-import { rereadIssue, usePendingIssueChanges } from './issue-changes';
+import { statusChange, usePendingIssueChanges, useStatusMoves } from './issue-changes';
 import {
   BacklogCountBone,
   BoardFilterBones,
@@ -59,7 +57,7 @@ import { JiraStack } from './JiraStack';
 import type { JiraBoardColumn } from './JiraStack';
 import { JiraStatus, JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
-import { issues, searchOptions, transitionsOptions } from './queries';
+import { searchOptions, transitionsOptions } from './queries';
 import type { JiraSearch } from './search';
 import { useBoardIssuesOptions, useBoardSubtasksOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';
@@ -101,42 +99,6 @@ const useBacklog = (board: BoardConfig, issues: JiraIssue[]) => {
 };
 
 type Backlog = NonNullable<ReturnType<typeof useBacklog>>;
-
-const useMoveIssue = () => {
-  const client = useQueryClient();
-  const options = useBoardIssuesOptions();
-
-  return useMutation({
-    mutationFn: async ({ issue, status }: { issue: JiraIssue; status: string }) => {
-      const transitions = await client.query(transitionsOptions(issue.key, issue.status));
-      const transition = transitions.find((item) => item.status === status);
-
-      if (!transition) throw new Error(`Jira has no move from ${issue.status} to ${status}.`);
-
-      return call(
-        issues[':key'].transitions.$post({
-          param: { key: issue.key },
-          json: { id: transition.id },
-        }),
-      );
-    },
-    onMutate: ({ issue, status }) => {
-      // The board's sub-tasks sit under its key, so a sub-task's card moves too.
-      client.setQueriesData<JiraIssue[]>({ queryKey: options.queryKey }, (issues) =>
-        issues?.map(({ statusId, ...item }) =>
-          item.key === issue.key
-            ? { ...item, status }
-            : { ...item, ...(statusId ? { statusId } : {}) },
-        ),
-      );
-    },
-    onError: (error, { issue, status }) =>
-      toast.error(`Couldn't move ${issue.key} to ${status}`, { error }),
-    onSettled: (_result, _error, { issue }) => {
-      void rereadIssue(client, issue.key);
-    },
-  });
-};
 
 const IssueRow: FC<{ issue: JiraIssue; linked: boolean }> = ({ issue, linked }) => (
   <li>
@@ -186,7 +148,7 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
   const board = useQuery({ ...useBoardIssuesOptions(), enabled: tab !== 'search' });
   const subtasks = useQuery({ ...useBoardSubtasksOptions(), enabled: tab !== 'search' });
   const lanes = useJiraBoard();
-  const move = useMoveIssue();
+  const move = useStatusMoves();
   const pending = usePendingIssueChanges();
   const issues = pending(board.data ?? []);
   const all = [...issues, ...subtaskCards(lanes, issues, pending(subtasks.data ?? []))];
@@ -439,9 +401,7 @@ const JiraHeader: FC<JiraHeaderProps> = ({
             onChange={onFilter}
           />
         )}
-        <IconButton label="Refresh" isDisabled={fetching} onPress={() => onRefresh()}>
-          <RefreshCw size={17} className={fetching ? 'spin' : undefined} />
-        </IconButton>
+        <RefreshButton label="Refresh" fetching={fetching} onRefresh={onRefresh} />
       </div>
     </header>
   );
@@ -579,7 +539,7 @@ type JiraBoardProps = {
   shown: JiraIssue[];
   hidden?: string;
   linked: (issue: JiraIssue) => boolean;
-  move: ReturnType<typeof useMoveIssue>;
+  move: ReturnType<typeof useStatusMoves>;
 };
 
 const useDragged = (issues: JiraIssue[]) => {
@@ -604,6 +564,7 @@ const useDragged = (issues: JiraIssue[]) => {
 };
 
 const JiraBoard: FC<JiraBoardProps> = ({ issues, shown, hidden, linked, move }) => {
+  const client = useQueryClient();
   const board = useJiraBoard();
   const dragged = useDragged(issues);
 
@@ -636,13 +597,25 @@ const JiraBoard: FC<JiraBoardProps> = ({ issues, shown, hidden, linked, move }) 
               column={column}
               issues={held}
               linked={linked}
-              pending={move.isPending}
+              pending={move.pending.length > 0}
               zones={dragged.zonesOf(column)}
               onDrag={dragged.onDrag}
               onMove={(key, status) => {
                 const issue = issues.find((item) => item.key === key);
 
-                if (issue && issue.status !== status) move.mutate({ issue, status });
+                if (!issue || issue.status === status) return;
+
+                const transitions = client.getQueryData(
+                  transitionsOptions(key, issue.status).queryKey,
+                );
+
+                move.push(
+                  statusChange(
+                    issue,
+                    status,
+                    transitions?.find((item) => item.status === status),
+                  ),
+                );
               }}
             />
           </BoardColumn>

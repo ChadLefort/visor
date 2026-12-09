@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { linkedPullUrls, ticketPulls } from './dashboard';
+import type { Ticket } from '../types';
+import { linkedPullUrls, linkedTicketKeys, linksOf, ticketPulls } from './dashboard';
 import type { Dashboard } from './dashboard';
 
 const pull = (number: number) => ({
@@ -27,4 +28,35 @@ it('links the pull requests a ticket or chat points at, and the ones its stacked
     pull(2).url,
     pull(3).url,
   ]);
+});
+
+it('links a Jira run to its own ticket and any conversation to the tickets it points at', () => {
+  const dashboard = {
+    tickets: [{ source: 'jira', key: 'TEST-1', results: [], linkedTicket: { key: 'TEST-2' } }],
+    chats: [{ source: 'local', key: 'chat-1', results: [], linkedTickets: [{ key: 'TEST-2' }] }],
+  } as unknown as Dashboard;
+
+  expect(linkedTicketKeys(dashboard).toSorted()).toEqual(['TEST-1', 'TEST-2']);
+});
+
+it("keeps a Jira run's own ticket and its finished parts' pull requests from being unlinked", () => {
+  const run = {
+    source: 'jira',
+    key: 'TEST-1',
+    results: [{ part: { pullRequest: pull(1) } }],
+    linkedTickets: [{ key: 'TEST-2' }],
+    pullRequests: [pull(1), pull(2)],
+  } as unknown as Ticket;
+
+  expect(linksOf(run)).toEqual({
+    tickets: [
+      { id: 'TEST-1', fixed: true },
+      { id: 'TEST-2', fixed: false },
+    ],
+    pulls: [
+      { id: pull(1).url, fixed: true },
+      { id: pull(1).url, fixed: false },
+      { id: pull(2).url, fixed: false },
+    ],
+  });
 });

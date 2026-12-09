@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
-import { runCapture, runForeground, runShell } from '@visor/cli-shared/process/shell';
+import { runCapture, runForeground } from '@visor/cli-shared/process/shell';
 
 it('a foreground command that ends on Ctrl-C counts as a clean exit, and other codes pass through', async () => {
   expect(await runForeground('sh', ['-c', 'exit 130'])).toBe(0);
@@ -22,7 +22,6 @@ it('captures output and the exit code in the directory and environment it is giv
         env: { FOO: 'bar' },
       }),
     ).toEqual({ exitCode: 3, stdout: await realpath(directory), stderr: 'bar' });
-    expect(await runShell('echo ok && exit 4')).toEqual({ exitCode: 4, stdout: 'ok', stderr: '' });
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

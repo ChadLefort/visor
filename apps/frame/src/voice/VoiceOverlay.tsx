@@ -1,3 +1,4 @@
+import { FRAME_REVEAL_WORDS } from '@visor/shared/frame/frame';
 import type { FrameVoice } from '@visor/shared/frame/frame';
 import { FRAME_VOICE_LABELS } from '@visor/shared/frame/frame-copy';
 import type { CSSProperties } from 'react';
@@ -14,13 +15,10 @@ const BARS = Array.from({ length: 15 }, (_, index) => ({
   animationDelay: `${(-((index * 53) % 11) * 0.06).toFixed(2)}s`,
 }));
 
-// Past this many words a reply shows whole, rather than starting dozens of animations at once.
-const REVEAL_WORDS = 40;
-
 const Reply = ({ text }: { text: string }) => {
   const words = text.split(/\s+/).filter(Boolean);
 
-  if (words.length > REVEAL_WORDS) return <p className="voice-said">{text}</p>;
+  if (words.length > FRAME_REVEAL_WORDS) return <p className="voice-said">{text}</p>;
 
   return (
     <p className="voice-said" aria-label={text}>

@@ -2,6 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import { isArchived } from '@visor/shared/chats/archive';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { fallbackNotice } from '@visor/shared/models/model-availability';
+import { conversationPage } from '@visor/shared/navigation/web-shell';
 import {
   calendarInput,
   calendarNeedPath,
@@ -21,7 +22,7 @@ import { machineTimeZone } from '~/server/time/local-day';
 
 const logger = getLogger(['visor', 'push', 'notices']);
 
-export const chatNoticePath = (key: string) => `/chat/${encodeURIComponent(key)}`;
+export const chatNoticePath = (key: string) => conversationPage('chat', key);
 
 const chatNotice = (chat: Ticket): PushNotice => ({
   title: clip(chat.summary, 120),

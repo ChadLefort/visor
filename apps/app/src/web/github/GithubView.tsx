@@ -1,16 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { uniquePulls } from '@visor/shared/github/github';
+import { AUTHORED_PULLS_LIMIT, EVERY_PULL_LIMIT, uniquePulls } from '@visor/shared/github/github';
 import type { GithubPull, GithubPulls, GithubRun } from '@visor/shared/github/github';
 import { GITHUB_LIST_FILTERS, narrowList } from '@visor/shared/github/pull-lists';
-import { IconButton } from '@visor/ui/controls/controls';
+import { RefreshButton } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { Bone, TextBone } from '@visor/ui/feedback/Skeleton';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { BookMarked, Link2, RefreshCw } from 'lucide-react';
+import { BookMarked, Link2 } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC, ReactNode } from 'react';
 
@@ -36,6 +36,7 @@ import type { EntryShape, FilterSlot, ListShape, RowShape } from './list-shapes'
 import { FilterBone, ListSkeleton } from './ListSkeleton';
 import { LabelPill, PullStateIcon, ReviewBadge, StackPlace } from './parts';
 import { everyPullOptions, pullHistoryOptions, pullsOptions, runsOptions } from './queries';
+import { pullRoute, runRoute } from './route-params';
 import { StackGroup } from './StackGroup';
 import { stackEntries } from './stacks';
 import { COUNTED_TABS, GITHUB_TABS } from './tabs';
@@ -80,48 +81,44 @@ const RepositoryGroup: FC<{ repository: string; count: number; children: ReactNo
   </section>
 );
 
-const PullRowLink: FC<{ pull: GithubPull }> = ({ pull }) => {
-  const [owner = '', repo = ''] = pull.repository.split('/');
-
-  return (
-    <Link
-      className="page-row"
-      {...{ [VIM.item]: true }}
-      to="/github/$owner/$repo/pull/$number"
-      params={{ owner, repo, number: String(pull.number) }}
-      search={leaveList}
-    >
-      <PullStateIcon pull={pull} />
-      <span className="page-row-main">
-        <span className="page-row-title">{pull.title}</span>
-        <span className="page-row-meta">
-          <span>#{pull.number}</span>
-          <span>{pull.author}</span>
-          <span className="mono">{pull.branch}</span>
-          {pull.stack && <StackPlace stack={pull.stack} />}
-          <span>updated {relativeTime(pull.updatedAt)}</span>
+const PullRowLink: FC<{ pull: GithubPull }> = ({ pull }) => (
+  <Link
+    className="page-row"
+    {...{ [VIM.item]: true }}
+    to="/github/$owner/$repo/pull/$number"
+    params={pullRoute(pull.repository, pull.number)}
+    search={leaveList}
+  >
+    <PullStateIcon pull={pull} />
+    <span className="page-row-main">
+      <span className="page-row-title">{pull.title}</span>
+      <span className="page-row-meta">
+        <span>#{pull.number}</span>
+        <span>{pull.author}</span>
+        <span className="mono">{pull.branch}</span>
+        {pull.stack && <StackPlace stack={pull.stack} />}
+        <span>updated {relativeTime(pull.updatedAt)}</span>
+      </span>
+      {pull.labels.length > 0 && (
+        <span className="label-list">
+          {pull.labels.map((label) => (
+            <LabelPill key={label.name} label={label} />
+          ))}
         </span>
-        {pull.labels.length > 0 && (
-          <span className="label-list">
-            {pull.labels.map((label) => (
-              <LabelPill key={label.name} label={label} />
-            ))}
-          </span>
-        )}
-      </span>
-      <span className="page-row-side">
-        {pull.linked && (
-          <span className="page-row-linked" title="Linked to a chat">
-            <Link2 size={15} aria-label="Linked to a chat" />
-          </span>
-        )}
-        {pull.mergeable === 'conflicting' && <span className="badge badge-danger">Conflicts</span>}
-        <ReviewBadge review={pull.review} />
-        <CiStatusIcon state={pull.checks} />
-      </span>
-    </Link>
-  );
-};
+      )}
+    </span>
+    <span className="page-row-side">
+      {pull.linked && (
+        <span className="page-row-linked" title="Linked to a chat">
+          <Link2 size={15} aria-label="Linked to a chat" />
+        </span>
+      )}
+      {pull.mergeable === 'conflicting' && <span className="badge badge-danger">Conflicts</span>}
+      <ReviewBadge review={pull.review} />
+      <CiStatusIcon state={pull.checks} />
+    </span>
+  </Link>
+);
 
 const PullRow: FC<{ pull: GithubPull }> = ({ pull }) => (
   <li>
@@ -129,32 +126,28 @@ const PullRow: FC<{ pull: GithubPull }> = ({ pull }) => (
   </li>
 );
 
-const RunRow: FC<{ run: GithubRun }> = ({ run }) => {
-  const [owner = '', repo = ''] = run.repository.split('/');
-
-  return (
-    <li>
-      <Link
-        className="page-row"
-        {...{ [VIM.item]: true }}
-        to="/github/$owner/$repo/actions/runs/$id"
-        params={{ owner, repo, id: String(run.id) }}
-        search={leaveList}
-      >
-        <CiStatusIcon state={run.state} size={18} />
-        <span className="page-row-main">
-          <span className="page-row-title">{run.title || run.workflow}</span>
-          <span className="page-row-meta">
-            <span>{run.workflow}</span>
-            <span className="mono">{run.branch}</span>
-            <span>{run.event.replaceAll('_', ' ')}</span>
-            <span>{relativeTime(run.createdAt)}</span>
-          </span>
+const RunRow: FC<{ run: GithubRun }> = ({ run }) => (
+  <li>
+    <Link
+      className="page-row"
+      {...{ [VIM.item]: true }}
+      to="/github/$owner/$repo/actions/runs/$id"
+      params={runRoute(run.repository, run.id)}
+      search={leaveList}
+    >
+      <CiStatusIcon state={run.state} size={18} />
+      <span className="page-row-main">
+        <span className="page-row-title">{run.title || run.workflow}</span>
+        <span className="page-row-meta">
+          <span>{run.workflow}</span>
+          <span className="mono">{run.branch}</span>
+          <span>{run.event.replaceAll('_', ' ')}</span>
+          <span>{relativeTime(run.createdAt)}</span>
         </span>
-      </Link>
-    </li>
-  );
-};
+      </span>
+    </Link>
+  </li>
+);
 
 const TAB_LABELS: Record<GithubTab, string> = {
   mine: 'Your PRs',
@@ -205,9 +198,7 @@ const GithubHeader: FC<GithubHeaderProps> = ({
           onChange={onFilter}
           placeholder={tab === 'actions' ? 'Filter runs' : 'Filter pull requests'}
         />
-        <IconButton label="Refresh" isDisabled={fetching} onPress={() => onRefresh()}>
-          <RefreshCw size={17} className={fetching ? 'spin' : undefined} />
-        </IconButton>
+        <RefreshButton label="Refresh" fetching={fetching} onRefresh={onRefresh} />
       </div>
     )}
   </header>
@@ -653,7 +644,8 @@ const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, shape, deploy
       {/* Known from the address, so it holds its line while the lists load. */}
       {history.length > 0 && !query.error && (
         <p className="panel-muted">
-          The 50 most recently updated {history.join(' and ')} pull requests.
+          The {tab === 'all' ? EVERY_PULL_LIMIT : AUTHORED_PULLS_LIMIT} most recently updated{' '}
+          {history.join(' and ')} pull requests.
         </p>
       )}
       {query.isPending && shape && (

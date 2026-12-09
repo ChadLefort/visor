@@ -1,4 +1,6 @@
+import { FRAME_ALARM_CODE_MAX } from '@visor/shared/frame/frame';
 import type { FrameEntity } from '@visor/shared/frame/frame';
+import { humanize } from '@visor/shared/frame/frame-entity-text';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -8,7 +10,6 @@ import { useMinute } from '../time/clock';
 import { Fact, ModalCard } from '../today/ItemModal';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
-import { humanize } from './climate';
 import {
   codeFor,
   coverIcon,
@@ -171,8 +172,6 @@ const SceneSheet = ({ entity, place, onClose }: SheetProps) => {
 
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
-const CODE_MAX = 12;
-
 const KEYS = { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' };
 
 const Keypad = ({ code, onCode }: { code: string; onCode: (code: string) => void }) => (
@@ -184,7 +183,7 @@ const Keypad = ({ code, onCode }: { code: string; onCode: (code: string) => void
           key={digit}
           type="button"
           className="button"
-          disabled={code.length >= CODE_MAX}
+          disabled={code.length >= FRAME_ALARM_CODE_MAX}
           onClick={() => onCode(code + digit)}
         >
           {digit}
@@ -196,7 +195,7 @@ const Keypad = ({ code, onCode }: { code: string; onCode: (code: string) => void
       <button
         type="button"
         className="button"
-        disabled={code.length >= CODE_MAX}
+        disabled={code.length >= FRAME_ALARM_CODE_MAX}
         onClick={() => onCode(`${code}0`)}
       >
         0

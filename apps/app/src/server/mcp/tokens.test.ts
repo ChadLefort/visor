@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import type { ConversationId } from '@earendil-works/pi-durable';
 
 import { createMemoryMcpClientRows } from './client-rows';
-import { bearerToken, createMcpTokens } from './tokens';
+import { createMcpTokens } from './tokens';
 
 const chat = (id: number) => id as ConversationId;
 
@@ -81,13 +81,4 @@ it("writes a client's last use once a minute, not with every call", async () => 
   await tokens.identify(token);
 
   expect(await lastUsed()).toBe(1_061_000);
-});
-
-it('reads a token only from a Bearer header', () => {
-  const request = (authorization?: string) =>
-    new Request('http://127.0.0.1/api/mcp', { headers: authorization ? { authorization } : {} });
-
-  expect(bearerToken(request('Bearer vmcp_abc'))).toBe('vmcp_abc');
-  expect(bearerToken(request('Basic vmcp_abc'))).toBeUndefined();
-  expect(bearerToken(request())).toBeUndefined();
 });

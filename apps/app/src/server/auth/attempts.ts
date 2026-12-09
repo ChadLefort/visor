@@ -1,30 +1,7 @@
 import { json } from '~/lib/http/response.server';
+import { createKeyedRateLimit } from '~/server/runtime/rate-limit';
 
-export const createAttempts = () => {
-  const attempts = new Map<string, { count: number; until: number }>();
-
-  return {
-    take: (key: string) => {
-      const now = Date.now();
-
-      for (const [id, attempt] of attempts) if (attempt.until <= now) attempts.delete(id);
-
-      const attempt = attempts.get(key);
-
-      if ((attempt && attempt.count >= 10) || (!attempt && attempts.size >= 10_000)) return false;
-
-      attempts.set(key, { count: (attempt?.count ?? 0) + 1, until: now + 60_000 });
-
-      return true;
-    },
-    forget: (key: string) => {
-      attempts.delete(key);
-    },
-    clear: () => attempts.clear(),
-  };
-};
-
-export type Attempts = ReturnType<typeof createAttempts>;
+export const createAttempts = () => createKeyedRateLimit({ limit: 10 });
 
 export const tooManyAttempts = () =>
   json(429, { error: 'Too many attempts. Try again in a minute.' });

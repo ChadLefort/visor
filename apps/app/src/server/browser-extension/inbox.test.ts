@@ -226,9 +226,11 @@ test('disconnect and reconnect with the same receiver ID cannot revive a pending
   const input = capture();
   let resume: (() => void) | undefined;
   let delayed = false;
+  const checking = Promise.withResolvers<void>();
 
   const authorized = async () => {
     if (delayed) {
+      checking.resolve();
       await new Promise<void>((resolve) => {
         resume = resolve;
       });
@@ -246,7 +248,7 @@ test('disconnect and reconnect with the same receiver ID cannot revive a pending
 
   const poll = inbox.poll('session', target.id);
 
-  await Bun.sleep(1);
+  await checking.promise;
   inbox.unregister('session', target.id);
   inbox.register('session', target, allowed);
   resume?.();

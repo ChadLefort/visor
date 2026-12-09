@@ -1,6 +1,5 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
-import type { Instance } from '@visor/shared/link/instances';
 import type { LinkView } from '@visor/shared/link/link';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { TodoInputSchema } from '@visor/shared/todos/todo-list';
@@ -25,7 +24,6 @@ export type TodosSeed = {
   olderDone?: Todo[];
   moreFails?: () => boolean;
   dashboard?: Partial<Dashboard>;
-  instances?: Instance[];
   unanswered?: boolean;
   /** The dashboard's read answers only once this settles, to see the page while it loads. */
   held?: Promise<void>;
@@ -55,16 +53,7 @@ const elsewhere = (work: TodoWork) => 'on' in work && Boolean(work.on);
 const read = async (
   path: string,
   current: () => Dashboard,
-  {
-    instances = [],
-    unanswered,
-    held,
-    settings,
-    settingsHeld,
-    planningHeld,
-    link,
-    repository = [],
-  }: TodosSeed,
+  { unanswered, held, settings, settingsHeld, planningHeld, link, repository = [] }: TodosSeed,
 ) => {
   if (path.startsWith('/api/planning/')) {
     await planningHeld?.();
@@ -83,7 +72,7 @@ const read = async (
 
     return Response.json({
       ...settingsFixture,
-      settings: { ...settingsFixture.settings, instances, ...settings },
+      settings: { ...settingsFixture.settings, ...settings },
     });
   }
 

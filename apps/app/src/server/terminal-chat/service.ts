@@ -10,7 +10,6 @@ import {
   chatHarnessForProgram,
   chatHarnessInfo,
   TERMINAL_CHAT_LIMITS,
-  TerminalChatSessionIdSchema,
 } from '@visor/shared/terminal/terminal-chat';
 import type {
   TerminalChatAgent,
@@ -47,7 +46,6 @@ import { createSessionMatcher } from './match';
 import type { OpenFilesReader, ScreenTextReader } from './match';
 import { createTerminalModelCatalog } from './models';
 import type { TerminalModelCatalog, TerminalModelCatalogOptions } from './models';
-import { clampMessageLimit } from './normalize';
 import { readPromptId } from './prompt';
 import { createQueuedPrompts } from './queued';
 import type { QueuedPrompts } from './queued';
@@ -90,52 +88,6 @@ export type FollowPaneTarget = {
   sessionId?: string;
   agentId?: string;
   limit?: number;
-};
-
-export type TerminalChatStreamQuery = {
-  sessionId?: string;
-  agentId?: string;
-  limit: number;
-};
-
-const queryId = (params: URLSearchParams, name: string) => {
-  const raw = params.get(name);
-
-  if (raw === null || raw === '') return undefined;
-
-  return TerminalChatSessionIdSchema.safeParse(raw).data ?? null;
-};
-
-export const parseChatStreamQuery = (
-  url: string,
-): { ok: true; query: TerminalChatStreamQuery } | { ok: false; error: string } => {
-  const params = new URL(url).searchParams;
-  const sessionId = queryId(params, 'sessionId');
-  const agentId = queryId(params, 'agentId');
-  const rawLimit = params.get('limit');
-
-  if (sessionId === null) return { ok: false, error: 'Invalid terminal chat session id.' };
-
-  if (agentId === null) return { ok: false, error: 'Invalid terminal chat agent id.' };
-
-  if (rawLimit === null || rawLimit === '') {
-    return { ok: true, query: { sessionId, agentId, limit: TERMINAL_CHAT_LIMITS.default } };
-  }
-
-  const numeric = Number(rawLimit);
-
-  if (!Number.isInteger(numeric) || numeric < TERMINAL_CHAT_LIMITS.min) {
-    return { ok: false, error: 'Invalid terminal chat message limit.' };
-  }
-
-  return {
-    ok: true,
-    query: {
-      sessionId,
-      agentId,
-      limit: Math.min(Math.max(numeric, TERMINAL_CHAT_LIMITS.streamMin), TERMINAL_CHAT_LIMITS.max),
-    },
-  };
 };
 
 const toSessionList = (candidates: readonly TranscriptCandidate[]): TerminalChatSession[] =>
@@ -762,7 +714,7 @@ const createScreenReader = (context: FollowerContext, onChange: () => void) => {
 
 const startPaneFollower = (context: FollowerContext) => {
   const { target, matcher, debounceMs, pollMs, onSnapshot } = context;
-  const limit = clampMessageLimit(target.limit);
+  const limit = target.limit ?? TERMINAL_CHAT_LIMITS.default;
   const serial = createSerial();
   const tail: TailState = { offset: 0, raw: '' };
   const emitter = createEmitter(context.harness, onSnapshot);

@@ -14,7 +14,9 @@ test("Copilot's usage pools come from no gh", async () => {
   const refused = refuseSpawns();
 
   const demo = await openDemoApi(() => ({
-    modelOptions: createDemoModels(createDemoResponder(demoScenarios('http://127.0.0.1:9'))),
+    modelOptions: createDemoModels(
+      createDemoResponder(demoScenarios('http://127.0.0.1:9'), 'test-chambers'),
+    ),
   }));
 
   cleanups.push(refused.restore, demo.close);

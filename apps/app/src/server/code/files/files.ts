@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { CODE_TOO_BIG_TO_SAVE, MAX_CODE_FILE_BYTES } from '@visor/shared/code/code';
 import type { CodeFile, CodeFileSaveRequest } from '@visor/shared/code/code';
 import { codeImageType } from '@visor/shared/images/local-images';
 import { RequestError } from '@visor/shared/responses';
@@ -8,8 +9,8 @@ import type { Handle } from '~/server/files/access';
 
 import { formatCodeText } from '../lint-and-format/format';
 import { codeEntry, openCodeFile } from './code-access';
-import { largeFileBody, largeFileHeader, TOO_BIG_TO_SAVE } from './large-file';
-import { MAX_FILE_BYTES, oneAtATime, revisionOf } from './revision';
+import { largeFileBody, largeFileHeader } from './large-file';
+import { oneAtATime, revisionOf } from './revision';
 import {
   BINARY_FILE,
   BINARY_SNIFF_BYTES,
@@ -27,11 +28,11 @@ export const readCodeFile = async (directory: string, path: string): Promise<Cod
 
   const { size } = await handle.stat();
 
-  if (size > MAX_FILE_BYTES) {
+  if (size > MAX_CODE_FILE_BYTES) {
     return await largeFileHeader(handle, path);
   }
 
-  const bytes = await handle.bytes(MAX_FILE_BYTES);
+  const bytes = await handle.bytes(MAX_CODE_FILE_BYTES);
   const decoded = decodeFileText(bytes);
 
   if (!decoded) return { path, size, unavailable: BINARY_FILE };
@@ -84,9 +85,9 @@ const checkSave = async (file: Handle, save: CodeFileSave) => {
 
   const info = await read.stat();
 
-  if (info.size > MAX_FILE_BYTES) throw invalid(TOO_BIG_TO_SAVE);
+  if (info.size > MAX_CODE_FILE_BYTES) throw invalid(CODE_TOO_BIG_TO_SAVE);
 
-  const current = await read.bytes(MAX_FILE_BYTES);
+  const current = await read.bytes(MAX_CODE_FILE_BYTES);
 
   if (current.subarray(0, BINARY_SNIFF_BYTES).includes(0) || strictUtf8(current) === undefined) {
     throw invalid(NOT_UTF8);
@@ -115,7 +116,7 @@ export const writeCodeFile = async (root: string, save: CodeFileSave, format = f
       const hasBom = current[0] === 0xef && current[1] === 0xbb && current[2] === 0xbf;
       const bytes = hasBom ? Buffer.concat([current.subarray(0, 3), encoded]) : encoded;
 
-      if (bytes.byteLength > MAX_FILE_BYTES) throw invalid(TOO_BIG_TO_SAVE);
+      if (bytes.byteLength > MAX_CODE_FILE_BYTES) throw invalid(CODE_TOO_BIG_TO_SAVE);
 
       {
         using file = directory.open(temporary, 'wx', info.mode);

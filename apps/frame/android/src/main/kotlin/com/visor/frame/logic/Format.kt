@@ -30,6 +30,7 @@ class Formats(
   private var weekday = format("")
   private var shortWeekday = format("")
   private var monthDay = format("")
+  private var monthYear = format("")
   private var calendar = Calendar.getInstance(zone, locale)
 
   init {
@@ -44,6 +45,7 @@ class Formats(
     weekday = format("EEEE")
     shortWeekday = format("EEE")
     monthDay = format("MMM d")
+    monthYear = format("LLLL yyyy")
     calendar = Calendar.getInstance(zone, locale)
   }
 
@@ -77,6 +79,8 @@ class Formats(
   fun shortWeekday(ms: Long): String = shortWeekday.format(Date(ms))
 
   fun monthDay(ms: Long): String = monthDay.format(Date(ms))
+
+  fun monthYear(ms: Long): String = monthYear.format(Date(ms))
 
   fun dayStart(ms: Long): Long = calendarAt(ms).run {
     set(Calendar.HOUR_OF_DAY, 0)
@@ -113,14 +117,16 @@ class Formats(
     String.format(Locale.ROOT, "%04d-%02d-%02d", get(Calendar.YEAR), get(Calendar.MONTH) + 1, get(Calendar.DAY_OF_MONTH))
   }
 
+  fun dayAt(year: Int, month: Int, day: Int): Long = Calendar.getInstance(zone, locale).run {
+    clear()
+    set(year, month - 1, day)
+    timeInMillis
+  }
+
   fun fromKey(key: String): Long? {
     val parts = key.split('-').mapNotNull { it.toIntOrNull() }
     if (parts.size != 3) return null
-    return Calendar.getInstance(zone, locale).run {
-      clear()
-      set(parts[0], parts[1] - 1, parts[2])
-      timeInMillis
-    }
+    return dayAt(parts[0], parts[1], parts[2])
   }
 
   fun due(due: String?, overdue: Boolean, now: Long): String? {

@@ -8,8 +8,10 @@ import type { McpClientsApp } from '~/server/mcp/clients-route';
 
 const mcpClientsApi = hc<McpClientsApp>('/api');
 
+const MCP_CLIENTS_KEY = ['mcp-clients'] as const;
+
 export const mcpClientsQuery = queryOptions({
-  queryKey: ['mcp-clients'],
+  queryKey: MCP_CLIENTS_KEY,
   queryFn: async ({ signal }) =>
     (await call(mcpClientsApi['mcp-clients'].$get(undefined, { init: { signal } }))).clients,
 });

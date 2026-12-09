@@ -21,7 +21,7 @@ export type StoredTodo = Todo & { owner: OwnerPrincipal };
 
 type OwnStarts = Pick<Todo, 'started' | 'asked'>;
 
-type TodoList = {
+export type TodoList = {
   todos: Record<string, StoredTodo>;
   order: string[];
   gone?: Record<string, OwnStarts>;
@@ -113,6 +113,14 @@ export const todoLinks = (todos: StoredTodos) => {
       : (open.get(named ? todoSeries(named) : id) ?? named);
   };
 };
+
+export const OWNER_REQUIRED = 'Sign in to manage todos.';
+
+export const stampOf = ({ now }: { now?: () => number }) =>
+  new Date(now?.() ?? Date.now()).toISOString();
+
+export const ownedBy = (doc: TodoList | undefined, owner: OwnerPrincipal | undefined) =>
+  Object.values(doc?.todos ?? {}).filter((todo) => !owner || todo.owner.id === owner.id);
 
 // Parsing makes nested values independent of a transaction's document proxies.
 export const publicTodo = ({ owner: _owner, ...todo }: StoredTodo): Todo => TodoSchema.parse(todo);

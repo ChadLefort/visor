@@ -21,6 +21,8 @@ import {
 
 import { isPinned } from '~/web/pins/hooks';
 
+import { taskForRemoval } from './row-removal';
+
 export type Picked = { ticket: Ticket; pinned: boolean; task?: LocalTask };
 
 export const pickedItems = (
@@ -38,12 +40,13 @@ export const pickedItems = (
     if (!ticket) return [];
 
     // As from a ticket's own menu, a local task goes with its task, not only its run.
-    const task =
-      !isChat(ticket) && ticket.source === 'local'
-        ? dashboard?.localTasks?.find((candidate) => candidate.id === key)
-        : undefined;
-
-    return [{ ticket, pinned: isPinned(dashboard, { kind: 'item', key }), task }];
+    return [
+      {
+        ticket,
+        pinned: isPinned(dashboard, { kind: 'item', key }),
+        task: taskForRemoval(ticket, dashboard?.localTasks),
+      },
+    ];
   });
 };
 

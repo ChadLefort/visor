@@ -21,6 +21,8 @@
     "apps/frame/build/fonts.ts",
     // Run by path from apps/home-assistant/package.json.
     "apps/home-assistant/tooling/copy.ts",
+    // Bun's lint loads it as a plugin, by path from bunfig.toml.
+    "tooling/lint/visor-plugin.ts",
     // The Android build runs it by path to generate the mascot and the default theme.
     "apps/frame/android/tools/generate.ts",
     // The bench preloads its production stand-in for Vite into the demo and imports every bench.
@@ -28,6 +30,10 @@
     "apps/app/src/build/bench/production-vite.ts",
     // The bench runs its endpoint backend in a Bun process of its own, by path.
     "apps/app/src/build/bench/endpoint-backend.ts",
+    // The desktop app and `visor backend` start the daemon by path, and setup runs the local owner
+    // script by path.
+    "apps/app/src/server/local-backend/daemon.ts",
+    "apps/app/src/server/auth/profiles/local-owner.ts",
     "**/*.bench.ts",
     // The visual suite's webServer runs it, and its screenshots load the stylesheet by path.
     "apps/app/e2e/visual/storybook-server.ts",
@@ -114,7 +120,6 @@
     { "file": "packages/cli-shared/src/components/Header.tsx", "exports": ["Header"] },
     { "file": "packages/cli-shared/src/components/KeyHint.tsx", "exports": ["KeyHint"] },
     { "file": "packages/cli-shared/src/components/PaneLoader.tsx", "exports": ["PaneLoader"] },
-    { "file": "packages/cli-shared/src/components/RoutedMenu.tsx", "exports": ["RoutedMenu"] },
     { "file": "packages/cli-shared/src/components/SectionRule.tsx", "exports": ["SectionRule"] },
     {
       "file": "packages/cli-shared/src/components/SelectMenu.tsx",
@@ -303,6 +308,19 @@
     { "file": "apps/app/e2e/visual/screen.fixture.ts", "exports": ["test", "expect"] },
   ],
   "minimumVersion": "3.46.0",
+  // Only tooling/health/dead-code.ts runs production mode, to find exports only tests use. Production
+  // mode already leaves out tests, fixtures, stories and benches; these are the rest of the tests and
+  // what only they load.
+  "production": {
+    "ignore": [
+      "**/*.browser.ts",
+      "apps/app/e2e/**",
+      "apps/frame/browser-setup.ts",
+      "apps/site/src/browser-setup.ts",
+      "packages/testing/**",
+      "tooling/test-lanes/playwright-shared.ts",
+    ],
+  },
   // apps/app/src/build and apps/frame/build are hand-written tooling, not output, so lift them out of
   // the default **/build/** ignore.
   // apps/app/perf/ holds the bench's build output and results.

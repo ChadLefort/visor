@@ -134,9 +134,14 @@ private struct RepeatCases: Decodable {
   #expect(
     !filter.keeps(general, work: [:], jiraProjects: jira) && !filter.keeps(unmapped, work: [:], jiraProjects: jira))
   #expect(!filter.keeps(ticketed, work: [:], jiraProjects: [:]))
-  #expect(
-    TodoFilter.projects([general, ticketed, unmapped, project], jiraProjects: jira).map(\.path) == ["/repos/visor"])
-  #expect(TodoFilter.projects([general, ticketed, unmapped, project], jiraProjects: jira).map(\.count) == [2])
+  let projects = TodoFilter.projects(
+    [general, ticketed, unmapped, project], jiraProjects: jira, name: ProjectGroups.repositoryName)
+  #expect(projects.map(\.path) == ["/repos/visor"])
+  #expect(projects.map(\.count) == [2])
+
+  let alpha = try todo(#","project":"/repos/alpha""#, id: "t6")
+  let named = TodoFilter.projects([project, alpha], jiraProjects: [:]) { $0 == "/repos/alpha" ? "Zeta" : "Visor" }
+  #expect(named.map(\.name) == ["Visor", "Zeta"])
 
   filter = TodoFilter()
   filter.state = .inProgress

@@ -2,14 +2,15 @@ import type { DiffLineAnnotation, FileDiffMetadata, SelectedLineRange } from '@p
 import { CodeView, useWorkerPool } from '@pierre/diffs/react';
 import type { CodeViewDiffItem, CodeViewHandle, CodeViewReactOptions } from '@pierre/diffs/react';
 import { DiffWorkerPool } from '@visor/editor/code-view/DiffWorkerPool';
-import { hashText } from '@visor/editor/code-view/hash-text';
 import { markCodePreview, METRICS } from '@visor/editor/code-view/pierre';
 import { TreeResize } from '@visor/editor/code-view/TreeResize';
 import { commentLocation } from '@visor/editor/comments/review';
 import { OpenInEditor } from '@visor/editor/open-in/OpenInEditor';
 import { cssVars } from '@visor/shared/appearance/css-vars';
+import { navigationWidthFor, treeWidthOf } from '@visor/shared/appearance/sidebar-widths';
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
+import { fnv1a } from '@visor/shared/hashing/fnv1a';
 import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
 import { SegmentToggle } from '@visor/ui/controls/controls';
@@ -298,8 +299,8 @@ const useDiffTree = () => {
   const grid = useRef<HTMLDivElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
-  const width = useSidebarWidth('navigation') - 60;
-  const setWidth = (next: number) => setSidebarWidth('navigation', next + 60, false);
+  const width = treeWidthOf(useSidebarWidth('navigation'));
+  const setWidth = (next: number) => setSidebarWidth('navigation', navigationWidthFor(next), false);
 
   return {
     grid,
@@ -670,7 +671,7 @@ const diffItems = (
       fileDiff: file,
       collapsed,
       annotations: lines.split(',').filter(Boolean).map(annotation),
-      version: hashText([fileFingerprint(file), collapsed, lines].join('|')),
+      version: fnv1a([fileFingerprint(file), collapsed, lines].join('|')),
     };
   });
 

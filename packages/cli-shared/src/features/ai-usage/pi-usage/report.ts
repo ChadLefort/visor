@@ -11,7 +11,7 @@ import type {
 } from '@visor/shared/models/provider-usage';
 import { z } from 'zod';
 
-import { formatResetDate, usageWindowLabel } from '../formatting';
+import { resetOf, usageWindowLabel } from '../formatting';
 import { createNotConfiguredResult, createProviderErrorResult, piUsageProvider } from '../results';
 import type { ProviderResult, UsageLimit } from '../types';
 
@@ -95,8 +95,7 @@ const toLimit = (bucket: Bucket, mainGroup: string | undefined): UsageLimit => {
     ...(model ? { kind: 'model', model } : { kind: unit === 'percent' ? 'window' : 'credits' }),
     ...(bucket.windowMinutes ? { windowMinutes: bucket.windowMinutes } : {}),
     percentage: percentage(bucket),
-    resetAt: resetsAt === undefined ? null : formatResetDate(resetsAt),
-    ...(resetsAt === undefined ? {} : { resetTime: resetsAt }),
+    ...resetOf(resetsAt),
     ...(unit === 'percent' ? {} : { amount: { used, remaining, limit, unit } }),
   };
 };

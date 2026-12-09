@@ -2,11 +2,15 @@ import { expect, test } from 'bun:test';
 
 import { FRAME_LIGHT_STEPS } from './frame';
 import {
+  activeStep,
   bulbColor,
   dimmable,
+  dragLevel,
   FRAME_LIGHT_CASES,
+  FRAME_LIGHT_STEP_CASES,
   lightSteps,
   shade,
+  tapLevel,
   whitesFor,
 } from './frame-lights';
 
@@ -36,4 +40,26 @@ test("offers the whites inside a light's range", () => {
 test("steps a light by the card's own steps, else the default", () => {
   expect(lightSteps({ steps: [5, 20, 40, 60, 90] })).toEqual([5, 20, 40, 60, 90]);
   expect(lightSteps({})).toBe(FRAME_LIGHT_STEPS);
+});
+
+test('lands a tap on a step near its mark, else the level under the finger', () => {
+  for (const { at, length, steps = FRAME_LIGHT_STEPS, shows } of FRAME_LIGHT_STEP_CASES.tap) {
+    expect({ at, length, level: tapLevel(at, length, steps) }).toEqual({
+      at,
+      length,
+      level: shows,
+    });
+  }
+});
+
+test('snaps a drag to the nearest step within reach, and nowhere else', () => {
+  for (const { level, steps = FRAME_LIGHT_STEPS, shows } of FRAME_LIGHT_STEP_CASES.drag) {
+    expect({ level, snapped: dragLevel(level, steps) }).toEqual({ level, snapped: shows });
+  }
+});
+
+test('names the step the light is at', () => {
+  for (const { level, shows } of FRAME_LIGHT_STEP_CASES.lit) {
+    expect({ level, step: activeStep(level, FRAME_LIGHT_STEPS) }).toEqual({ level, step: shows });
+  }
 });

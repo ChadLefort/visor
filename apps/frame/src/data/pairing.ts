@@ -10,11 +10,6 @@ const pairCodeFrom = (hash: string) => {
   return result.success ? result.data : undefined;
 };
 
-type Pairing = {
-  location: Pick<Location, 'hash' | 'pathname' | 'search'>;
-  history: Pick<History, 'replaceState'>;
-};
-
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
@@ -26,10 +21,7 @@ const sleep = (ms: number) =>
  * that never reached Visor, or reached it mid-restart, tries again; one Visor refused doesn't.
  * Answers `none` without a code.
  */
-export const pairFromLocation = async ({
-  location,
-  history,
-}: Pairing): Promise<'none' | 'paired' | 'failed'> => {
+export const pairFromLocation = async (): Promise<'none' | 'paired' | 'failed'> => {
   const code = pairCodeFrom(location.hash);
 
   if (location.hash.includes('pair=')) {

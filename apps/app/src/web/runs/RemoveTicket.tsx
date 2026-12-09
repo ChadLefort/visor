@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import type { FC } from 'react';
 
-import type { RemoveTicketProps } from './RemoveDialog';
+import type { RemoveTicketProps } from './RemoveConfirm';
 
 // Every row and toolbar has a Remove, so its dialog loads the first time one opens.
 const RemoveDialog = lazy(() =>

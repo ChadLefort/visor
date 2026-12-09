@@ -34,7 +34,7 @@ Visor is dark first. The default theme, **One Dark**, comes from the owner's One
 - **Magenta is shell mode.** The composer's shell mode rings in `purple`, so a command never looks like a message. `purple` also tints the owner's avatar and marks merged pull requests.
 - **Stages** use the `stage-*` aliases (pull requests keep GitHub's colors: draft gray, review yellow, changes red, approved green, merged purple) and always carry the stage name. **Git** decorations use `git-added`, `git-modified` and `git-deleted`.
 - **Tints, not rails.** Show a kind or a state with a soft tint (`accent-soft`, `warning-soft`, `danger-soft`, `info-soft`), an icon, a dot or text.
-- **Code** sits on `panel`. Highlighting starts from VS Code Dark Plus in One Dark (each theme picks its Shiki theme); diffs use the Neovim diff colors. `string` colors strings and inline code.
+- **Code** sits on `panel`. Highlighting starts from VS Code Dark Plus in One Dark (each theme picks its syntax theme); diffs use the Neovim diff colors. `string` colors strings and inline code.
 - Feature CSS uses tokens or a `color-mix` of tokens, never hardcoded colors. Content with its own colors, such as an image, keeps them.
 
 ### Type
@@ -67,7 +67,7 @@ Visor is dark first. The default theme, **One Dark**, comes from the owner's One
 
 ### States and motion
 
-- Hover fills `surface-hover`; pressed fills `surface-active`; selected is `accent` text, `accent-soft` or `panel-light` with an `accent-border`, never a filled accent row in a menu. Disabled is 50% opacity.
+- Hover fills `surface-hover`; pressed fills `surface-active`; selected is `accent` text, `accent-soft` or `panel-light` with an `accent-border`, never a filled accent row in a menu. Disabled is `disabled-opacity`, 50%, applied once: what sits inside a disabled box does not dim again.
 - Motion is quick and settled: 120ms for control state changes, 180ms and 260ms for larger moves, 220ms for panels and sections that open, close or resize in place, easing out; a touch of overshoot only for things that drop into place, like the palette. Respect `prefers-reduced-motion`.
 
 ### Layout

@@ -171,7 +171,7 @@ test('a glance shows what Home Assistant last said and never waits long on it', 
   expect(asked).toEqual(['events', 'events']);
 
   answer.resolve([event('Retro')]);
-  await Bun.sleep(0);
+  await sources.readAll(range);
   expect(await titles()).toEqual(['Retro']);
   expect(asked).toHaveLength(2);
 });

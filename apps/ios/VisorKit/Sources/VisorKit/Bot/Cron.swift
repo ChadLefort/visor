@@ -43,16 +43,14 @@ public struct CronRun: Decodable, Sendable, Hashable {
   public let error: String?
   public let manual: Bool?
 
-  public var failed: Bool { status == "failed" || status == "missed" }
+  private var skippedWithReason: Bool { status == "skipped" && error?.isEmpty == false }
+
+  public var failed: Bool { status == "failed" || status == "missed" || skippedWithReason }
 
   public var label: String {
-    switch status {
-    case "started": "Started"
-    case "skipped": error == nil ? "Nothing to send" : "Skipped"
-    case "missed": "Missed"
-    case "failed": "Failed"
-    default: status.capitalized
-    }
+    let crons = Contract.shared.crons
+
+    return skippedWithReason ? crons.skippedWithReason : crons.runLabels[status] ?? status.capitalized
   }
 }
 

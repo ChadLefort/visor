@@ -220,12 +220,9 @@ public struct LinkOffer: Sendable {
     }
   }
 
-  public var prompt: String { kinds.count > 2 ? "Search" : "Search \(Self.listed(kinds.map(\.many), last: "and"))" }
-
-  static func listed(_ words: [String], last: String) -> String {
-    guard let final = words.last, words.count > 1 else { return words.first ?? "" }
-
-    return "\(words.dropLast().joined(separator: ", ")) \(last) \(final)"
+  public var prompt: String {
+    kinds.count > 2
+      ? "Search" : "Search \(kinds.map(\.many).formatted(.list(type: .and).locale(Locale(identifier: "en_US"))))"
   }
 }
 

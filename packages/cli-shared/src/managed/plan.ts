@@ -1,31 +1,21 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
+import { declaredPackageManager, LOCKFILES } from '@visor/shared/package-manager/package-manager';
+import type { PackageManager } from '@visor/shared/package-manager/package-manager';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { readPackageJson } from './package-json';
 import { ManagedError } from './provider';
 import type { ManagedProvider } from './provider';
 
-type PackageManager = 'bun' | 'npm' | 'pnpm' | 'yarn';
-
-const LOCKFILES: Array<{ file: string; manager: PackageManager }> = [
-  { file: 'bun.lock', manager: 'bun' },
-  { file: 'bun.lockb', manager: 'bun' },
-  { file: 'pnpm-lock.yaml', manager: 'pnpm' },
-  { file: 'yarn.lock', manager: 'yarn' },
-  { file: 'package-lock.json', manager: 'npm' },
-];
-
 const getDeclaredPackageManager = (
   cwd: string,
 ): { manager: PackageManager; declaration: string } | null => {
   const declaration = readPackageJson(cwd)?.packageManager;
-  const name = typeof declaration === 'string' ? declaration.split('@')[0] : '';
+  const manager = declaredPackageManager(declaration);
 
-  return name === 'bun' || name === 'npm' || name === 'pnpm' || name === 'yarn'
-    ? { manager: name, declaration: String(declaration) }
-    : null;
+  return manager && declaration ? { manager, declaration } : null;
 };
 
 const packageSelection = (cwd: string): { manager: PackageManager; declaration?: string } => {

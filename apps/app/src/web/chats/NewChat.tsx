@@ -5,6 +5,7 @@ import { withFiles } from '@visor/shared/composer/uploads';
 import type { UploadedFile } from '@visor/shared/composer/uploads';
 import { greeting } from '@visor/shared/home/greeting';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
+import { skillCommand } from '@visor/shared/skills/skill-block';
 import type { AgentSettings, Project } from '@visor/shared/types';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { useEffect, useRef, useState } from 'react';
@@ -127,7 +128,7 @@ const useNewChatCommands = ({ project, agent, setAgent, setMode, run }: CommandO
       },
       thinkingShown,
       ...(toggleVim ? { toggleVim } : {}),
-      runSkill: (name, request) => run(`/skill:${name}${request ? ` ${request}` : ''}`),
+      runSkill: (name, request) => run(skillCommand(name, request)),
       ...(project ? { setMode } : {}),
     },
     skills,

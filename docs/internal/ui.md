@@ -44,7 +44,7 @@ Call `toast` from [`toast.ts`](../../packages/ui/src/toasts/toast.ts). The app r
 
 ## Keyboard navigation
 
-Editable shortcuts live in [the shared keymap](../../packages/shared/src/navigation/keybindings.ts). Match keys via `keys/keymap.ts`, never `event.key`.
+Editable shortcuts live in [the shared keymap](../../packages/shared/src/navigation/keybindings.ts). Match them with `matchesAction` from `keys/keymap.ts`, never by reading `event.key`. A key a widget owns and nobody can rebind, like an arrow, Enter, Tab or Esc in a listbox, reads `event.key`; a modified key (Alt+Up to move a row, say) is a shortcut and belongs in the keymap.
 
 ### How Vim finds panes
 

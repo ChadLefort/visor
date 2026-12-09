@@ -29,6 +29,7 @@ test('dd in normal mode clears the search, so every item shows again', async () 
   const press = async (...keys: string[]) => {
     for (const key of keys) act(() => setup.mockInput.pressKey(key));
 
+    // oxlint-disable-next-line visor/test-sleeps -- a turn of the event loop for OpenTUI's input to reach React, which reports nothing when it has
     await act(() => Bun.sleep(0));
     await setup.renderOnce();
 

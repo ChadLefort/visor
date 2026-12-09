@@ -1,14 +1,14 @@
 import type { CliColors } from '@visor/cli-shared/theme/colors';
-import { usageResetLabel } from '@visor/shared/models/provider-usage';
+import { nearUsageLimit, USAGE_LEVELS, usageResetLabel } from '@visor/shared/models/provider-usage';
 
 export const getUsageColor = (hex: CliColors, pct: number | null): string => {
   if (pct === null) return hex.muted;
 
-  if (pct < 50) return hex.success;
+  if (nearUsageLimit(pct)) return hex.error;
 
-  if (pct < 80) return hex.warn;
+  if (pct > USAGE_LEVELS.warn) return hex.warn;
 
-  return hex.error;
+  return hex.success;
 };
 
 export const usageWindowLabel = (minutes: number) => {
@@ -26,10 +26,10 @@ export const usageWindowLabel = (minutes: number) => {
   return `${Math.round(minutes / 1440)}-day limit`;
 };
 
-export const formatResetDate = (raw: string | number | null): string | null => {
-  if (raw === null) return null;
+export const resetOf = (raw: string | number | null | undefined) => {
+  const date = raw === null || raw === undefined ? undefined : new Date(raw);
 
-  const date = new Date(raw);
-
-  return Number.isNaN(date.getTime()) ? null : usageResetLabel(date);
+  return date && !Number.isNaN(date.getTime())
+    ? { resetLabel: usageResetLabel(date), resetAt: date.toISOString() }
+    : { resetLabel: null, resetAt: null };
 };

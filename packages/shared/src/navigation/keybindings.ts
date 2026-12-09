@@ -654,6 +654,16 @@ const KEY_ACTIONS = {
   'scroll.previous-item': { group: 'scrolling', label: 'Previous message or file', keys: ['{'] },
   'scroll.next-section': { group: 'scrolling', label: 'Next turn', keys: ['] ]'] },
   'scroll.previous-section': { group: 'scrolling', label: 'Previous turn', keys: ['[ ['] },
+  'list.move-up': {
+    group: 'app',
+    label: 'Move the focused project or row up',
+    keys: ['Alt+ArrowUp'],
+  },
+  'list.move-down': {
+    group: 'app',
+    label: 'Move the focused project or row down',
+    keys: ['Alt+ArrowDown'],
+  },
   'picker.next': { group: 'pickers', label: 'Next result', keys: ['Ctrl+n', 'Ctrl+j'] },
   'picker.previous': { group: 'pickers', label: 'Previous result', keys: ['Ctrl+p', 'Ctrl+k'] },
   'picker.close': { group: 'pickers', label: 'Close', keys: ['Ctrl+c'] },

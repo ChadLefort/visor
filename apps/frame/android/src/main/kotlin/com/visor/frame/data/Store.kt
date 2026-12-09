@@ -102,6 +102,10 @@ class Store {
 
   fun showNotice(text: String, now: Long) = set(Key.NOTICE, Notice(text, now))
 
+  fun entity(id: String?) = home?.entities?.firstOrNull { it.id == id }
+
+  fun areaName(entity: Entity?) = home?.areas?.firstOrNull { it.id == entity?.area }?.name
+
   companion object {
     fun keyOf(section: Section) = when (section) {
       Section.TODAY -> Key.TODAY

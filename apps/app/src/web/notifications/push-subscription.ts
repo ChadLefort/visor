@@ -1,4 +1,4 @@
-import { PushSettingsViewSchema } from '@visor/shared/notifications/push';
+import { PUSH_ROUTES, PushSettingsViewSchema } from '@visor/shared/notifications/push';
 import { call, post } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -56,7 +56,7 @@ export const subscribePush = async () => {
   });
 
   // The browser types its subscription looser than the server checks it, so it goes as it is.
-  return post('/api/push/subscribe', PushSettingsViewSchema, {
+  return post(`/api${PUSH_ROUTES.subscribe}`, PushSettingsViewSchema, {
     subscription: subscription.toJSON(),
     origin: location.origin,
   });

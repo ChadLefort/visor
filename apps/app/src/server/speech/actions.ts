@@ -9,7 +9,11 @@ import { speakable } from './speakable';
 import type { Speech } from './speech';
 
 /** About four minutes of compressed speech, which is plenty for a message. */
-const MAX_RECORDING_BYTES = 8 * 1024 * 1024;
+export const MAX_RECORDING_BYTES = 8 * 1024 * 1024;
+
+export const RECORDING_TOO_LARGE = `Send a recording up to ${MAX_RECORDING_BYTES / 1024 / 1024} MB.`;
+
+export const NOTHING_TO_SPEAK = 'Send some text to read aloud.';
 
 /** Listening in the app reads more than a voice note would. */
 const LISTEN_LIMIT = 4000;
@@ -36,7 +40,7 @@ export const createSpeechActions = (speech: Speech) => ({
     const audio = Buffer.from(data, 'base64');
 
     if (!audio.length || audio.length > MAX_RECORDING_BYTES) {
-      throw new RequestError('invalid-request', 'Send a recording up to 8 MB.');
+      throw new RequestError('invalid-request', RECORDING_TOO_LARGE);
     }
 
     return speech.hear(audio).catch((error: unknown) => unavailable(error));
@@ -44,7 +48,7 @@ export const createSpeechActions = (speech: Speech) => ({
   speak: async ({ text, voice }: { text: string; voice?: VoiceId }) => {
     const spoken = speakable(text, LISTEN_LIMIT);
 
-    if (!spoken) throw new RequestError('invalid-request', 'Send some text to read aloud.');
+    if (!spoken) throw new RequestError('invalid-request', NOTHING_TO_SPEAK);
 
     return speech.speakClip(spoken, voice).catch((error: unknown) => unavailable(error));
   },

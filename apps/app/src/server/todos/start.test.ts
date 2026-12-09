@@ -746,11 +746,13 @@ it("a todo in main's stored shape reads, edits, answers its progress and starts"
 it('a ticket start under way answers as going before its run lands', async () => {
   const assigned = [{ key: 'PROJ-7', summary: 'Fix the login', description: 'From Jira.' }];
   const { promise: read, resolve: answer } = Promise.withResolvers<void>();
+  const { promise: reading, resolve: readStarted } = Promise.withResolvers<void>();
   let reads = 0;
 
   const started = await fixture({
     jira: async () => {
       reads++;
+      readStarted();
       await read;
 
       return assigned;
@@ -760,7 +762,7 @@ it('a ticket start under way answers as going before its run lands', async () =>
   const todo = await started.create({ ...draft, ticket: 'PROJ-7' });
   const first = press(started, todo);
 
-  while (!reads) await Bun.sleep(5);
+  await reading;
 
   expect(
     await (await started.request(`/api/todos/${todo.id}/progress`, started.cookie)).json(),

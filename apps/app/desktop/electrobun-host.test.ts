@@ -314,6 +314,7 @@ test('a view that tries a check address reaches the backend with the partition i
   for (const handler of createdHandlers) handler({ ...later, on: listen(later.handlers) });
 
   emit(later.handlers, 'will-navigate', { data: { detail: checkDetail('d'.repeat(32)) } });
+  // oxlint-disable-next-line visor/test-sleeps -- proves a closed window reports nothing, and no event marks an absence
   await Bun.sleep(0);
   expect(seen).toHaveLength(2);
 });

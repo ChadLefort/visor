@@ -4,9 +4,9 @@ import { DetailHeader } from '../home/DetailHeader';
 import { useMinute } from '../time/clock';
 import { conditionLabel, degrees, weatherSummary } from '../today/weather';
 import { Icon } from '../ui/Icon';
-import { dayText, hourText, nextHours, nowFoot, readings, weekBars, wet } from './forecast';
+import { nextHours, nowFoot, readings } from './forecast';
+import { DayRows, HourGrid, SunLines } from './ForecastRows';
 import { Condition, NoWeather } from './NowPanel';
-import { sunLines } from './sun';
 import { useForecast } from './useForecast';
 
 import './weather.css';
@@ -61,81 +61,26 @@ const Readings = ({ now }: { now: Now | undefined }) => {
 
 const Hours = ({ forecast, minute }: { forecast: FrameForecast; minute: number }) => {
   const hours = nextHours(forecast.hourly, minute, 12);
-  const sun = sunLines(forecast);
 
   return (
     <section className="weather-card wd-hours" aria-labelledby="wd-hourly">
       <h2 id="wd-hourly" className="wd-title">
         Next {hours.length || 12} hours
       </h2>
-      {hours.length ? (
-        <div className="wd-hour-grid">
-          {hours.map((hour, index) => (
-            <div key={hour.at} className="wd-hour">
-              <span className={index === 0 ? 'wd-hour-time strong' : 'wd-hour-time'}>
-                {index === 0 ? 'Now' : hourText(new Date(hour.at))}
-              </span>
-              <Condition condition={hour.condition} size={28} />
-              <span className="wd-hour-temperature">{degrees(hour.temperature)}</span>
-              <span className={wet(hour.precipitation) ? 'wd-chance is-rain' : 'wd-chance'}>
-                {hour.precipitation === undefined ? '' : `${Math.round(hour.precipitation)}%`}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="weather-quiet">No hourly forecast from Home Assistant.</p>
-      )}
-      {sun.length > 0 && (
-        <div className="wd-sun">
-          {sun.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </div>
-      )}
+      <HourGrid hours={hours} icon={28} chances />
+      <SunLines forecast={forecast} />
     </section>
   );
 };
 
-const Days = ({ forecast, minute }: { forecast: FrameForecast; minute: number }) => {
-  const now = new Date(minute);
-  const { rows } = weekBars(forecast.daily, undefined);
-
-  return (
-    <section className="weather-card wd-days" aria-labelledby="wd-daily">
-      <h2 id="wd-daily" className="wd-title">
-        Next {forecast.daily.length || 7} days
-      </h2>
-      {forecast.daily.length ? (
-        forecast.daily.map((day, index) => {
-          const bar = rows[index];
-
-          return (
-            <div key={day.date} className="wd-day">
-              <span className="wd-day-name">{dayText(day, now)}</span>
-              <Condition condition={day.condition} size={26} />
-              <span className={wet(day.precipitation) ? 'wd-chance is-rain' : 'wd-chance'}>
-                {day.precipitation === undefined ? '' : `${Math.round(day.precipitation)}%`}
-              </span>
-              <span className="wd-low">{day.low === undefined ? '' : degrees(day.low)}</span>
-              <span className="wd-track">
-                {bar && (
-                  <span
-                    className="wd-fill"
-                    style={{ left: `${bar.left}%`, width: `${bar.width}%` }}
-                  />
-                )}
-              </span>
-              <span className="wd-high">{degrees(day.high)}</span>
-            </div>
-          );
-        })
-      ) : (
-        <p className="weather-quiet">No daily forecast from Home Assistant.</p>
-      )}
-    </section>
-  );
-};
+const Days = ({ forecast, minute }: { forecast: FrameForecast; minute: number }) => (
+  <section className="weather-card wd-days" aria-labelledby="wd-daily">
+    <h2 id="wd-daily" className="wd-title">
+      Next {forecast.daily.length || 7} days
+    </h2>
+    <DayRows forecast={forecast} minute={minute} icon={26} dot={false} />
+  </section>
+);
 
 export const WeatherDetail = ({ back, onBack }: { back: string; onBack: () => void }) => {
   const forecast = useForecast();

@@ -24,27 +24,20 @@ import { changeCompletion } from './completion';
 import {
   bumpRevision,
   keepStarts,
+  ownedBy,
+  OWNER_REQUIRED,
   parseTodo,
   publicTodo,
   requireTodo,
+  stampOf,
   TodoListDoc,
 } from './documents';
-import type { StoredTodo } from './documents';
+import type { StoredTodo, TodoList } from './documents';
 
 type TodoActionOptions = FeatureContext & {
   owner?: OwnerPrincipal;
   now?: () => number;
 };
-
-const OWNER_REQUIRED = 'Sign in to manage todos.';
-
-const timestamp = (options: TodoActionOptions) =>
-  new Date(options.now?.() ?? Date.now()).toISOString();
-
-type TodoList = { todos: Record<string, StoredTodo>; order: string[] };
-
-const ownedBy = (doc: TodoList | undefined, owner: OwnerPrincipal | undefined) =>
-  Object.values(doc?.todos ?? {}).filter((todo) => !owner || todo.owner.id === owner.id);
 
 export const orderedTodos = (
   doc: TodoList | undefined,
@@ -138,7 +131,7 @@ const createTodo = async (
 
   return options.root().commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, options.root().id);
-    const now = timestamp(options);
+    const now = stampOf(options);
 
     const todo = {
       ...parsed,
@@ -215,7 +208,7 @@ const editTodo = (
       updatedAt: todo.updatedAt,
     };
 
-    bumpRevision(edited, timestamp(options));
+    bumpRevision(edited, stampOf(options));
     doc.todos[id] = edited;
 
     return publicTodo(edited);
@@ -252,7 +245,7 @@ const deleteTodo = (
     await keepStarts(tx, options.root().id, doc, todo);
     delete doc.todos[id];
     doc.order = doc.order.filter((item) => item !== id);
-    await bury(tx, options.root().id, 'todos', id, changedAt(timestamp(options), todo.updatedAt));
+    await bury(tx, options.root().id, 'todos', id, changedAt(stampOf(options), todo.updatedAt));
 
     return { deleted: true };
   });

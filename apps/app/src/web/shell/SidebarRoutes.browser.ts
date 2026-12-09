@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
+import { keepScreen } from '@visor/testing/browser/browser.fixture';
 
 import {
   attention,
   attentionGeometry,
-  capture,
   expandedAttention,
   expect,
   navigate,
@@ -166,7 +166,7 @@ for (const [width, theme] of [
       ),
     ).toBe(true);
     await sidebarRoot(page).locator('.priority-more').scrollIntoViewIfNeeded();
-    await capture(page, `needs-you-${width}-${theme}`);
+    await keepScreen(page, `needs-you-${width}-${theme}`);
   });
 }
 
@@ -219,7 +219,7 @@ test.describe('on a phone', () => {
       await archived.click();
       await expect(archived).toHaveAttribute('aria-expanded', 'true');
 
-      await capture(page, `crowded-${width}`);
+      await keepScreen(page, `crowded-${width}`);
 
       const measured = await crowdedLayout(page);
 

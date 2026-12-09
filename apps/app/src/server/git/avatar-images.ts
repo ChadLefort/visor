@@ -1,5 +1,7 @@
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 
 import { fetchImage } from '~/server/images/remote-image';
 import type { RemoteImage } from '~/server/images/remote-image';
@@ -30,11 +32,9 @@ const cachedImage = async (directory: string, key: string) => {
 const saveImage = async (directory: string, key: string, { bytes, type }: RemoteImage) => {
   const extension = EXTENSIONS[type];
   const path = join(directory, `${key}.${extension}`);
-  const partial = `${path}.${crypto.randomUUID()}.part`;
 
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  await Bun.write(partial, bytes);
-  await rename(partial, path);
+  await writeFileAtomic(path, new Uint8Array(bytes));
 
   // Remove old extensions so a content-type change doesn't serve a stale file first.
   await Promise.all(

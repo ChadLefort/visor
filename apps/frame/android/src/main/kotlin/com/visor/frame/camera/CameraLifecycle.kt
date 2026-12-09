@@ -1,5 +1,6 @@
 package com.visor.frame.camera
 
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.net.Scheduler
 
 data class Placement<T>(val slot: T?, val entity: String)
@@ -8,7 +9,7 @@ class CameraLifecycle<T : Any>(
   private val scheduler: Scheduler,
   private val place: (Placement<T>?) -> Unit,
   private val destroy: () -> Unit,
-  private val lingerMs: Long = LINGER_MS,
+  private val lingerMs: Long = FrameWire.CAMERA_LINGER_MS,
 ) {
   private val cards = LinkedHashMap<T, String>()
   private var ring: String? = null
@@ -57,9 +58,5 @@ class CameraLifecycle<T : Any>(
       scheduler.cancel(end)
       scheduler.postDelayed(end, lingerMs)
     }
-  }
-
-  companion object {
-    const val LINGER_MS = 10_000L
   }
 }

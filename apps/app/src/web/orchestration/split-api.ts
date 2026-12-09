@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { CombineRuns, Split, SplitLine } from '@visor/shared/workflow/orchestration';
-import { ApiError, call } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { snapshotKey } from '~/web/data/query-keys';
+import { isStale, showInSnapshot } from '~/web/data/snapshots';
 
 import { REPOSITORY_INSTANCES_KEY } from './instances';
 
@@ -13,11 +13,7 @@ import { REPOSITORY_INSTANCES_KEY } from './instances';
 const useShowSplit = (key: string) => {
   const client = useQueryClient();
 
-  return ({ split }: { split?: Split }) =>
-    client.setQueryData<ConversationSnapshot>(
-      snapshotKey(key),
-      (snapshot) => snapshot && { ...snapshot, split },
-    );
+  return ({ split }: { split?: Split }) => showInSnapshot(client, key, { split });
 };
 
 export const useSaveSplit = (key: string) =>
@@ -27,8 +23,6 @@ export const useSaveSplit = (key: string) =>
       call(conversation.split.$post({ ...keyed(key), json: { lines } })),
     onSuccess: useShowSplit(key),
   });
-
-const isStale = (error: unknown) => error instanceof ApiError && error.code === 'stale';
 
 /**
  * Starts the lines the owner sees, each a conversation of its own. When the agent proposed again

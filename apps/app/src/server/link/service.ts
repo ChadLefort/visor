@@ -34,10 +34,11 @@ import {
   PUSH_CLEARED_PATH,
   PUSH_DESK_PATH,
   PUSH_DESKTOP_PATH,
+  PUSH_RELAY_PATH,
   PushDeskSchema,
   PushDesktopAnswerSchema,
 } from '@visor/shared/notifications/push';
-import type { PushCleared, ShownNotice } from '@visor/shared/notifications/push';
+import type { PushCleared, RelayedNotice, ShownNotice } from '@visor/shared/notifications/push';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -80,7 +81,7 @@ import type { Group, LinkCaller, Member } from './group-document';
 import { paneRequest } from './pane';
 import { BRIEF_CALL_MS } from './peer-call';
 import { createRecordSync, linkSync, RECORDS_BODY_BYTES } from './records';
-import { createNonces, newSigningKeys, signedHeaders } from './signing';
+import { createNonces, newSigningKeys } from './signing';
 import {
   adopt,
   call,
@@ -513,7 +514,7 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
   return { url: `${target.url}${linkedSignInPage(value.data.claim, page)}`, from: self };
 };
 
-const NOW_MS = 10_000;
+export const NOW_MS = 10_000;
 const RECORD_ROUND_MS = 30_000;
 
 type Instance = LinkedNeedsNow[number]['instance'];
@@ -538,10 +539,10 @@ const askNow = async (state: LinkState, instance: Instance) => {
     : { instance, items: [], error: `${instance.name} sent an answer this instance can't read.` };
 };
 
+const peersOf = ({ config }: LinkState) => (config ? others(config.group, config.self) : []);
+
 const otherInstance = (state: LinkState, url: string) =>
-  state.config
-    ? others(state.config.group, state.config.self).find((item) => item.url === url)
-    : undefined;
+  peersOf(state).find((item) => item.url === url);
 
 const position = (state: LinkState, url: string) =>
   (state.config?.group.members.findIndex((member) => member.url === url) ?? -1) + 1;
@@ -712,6 +713,18 @@ const clearElsewhere = async (state: LinkState, cleared: PushCleared, except?: s
   );
 };
 
+const forwardNotice = async (state: LinkState, notice: RelayedNotice) => {
+  const current = state.config;
+
+  if (!current || leads(current)) return;
+
+  await call(state, current.group.master, PUSH_RELAY_PATH, notice).catch((error: unknown) => {
+    logger.warning('A notification could not be forwarded to the leading instance: {error}', {
+      error,
+    });
+  });
+};
+
 const peerCalls = (state: LinkState) => ({
   ask: (url: string, path: PeerChatPath, body: unknown) =>
     call(state, member(state, url).url, path, body),
@@ -753,18 +766,7 @@ const peerIdentity = (state: LinkState) => ({
   forward: () => {
     const { config } = state;
 
-    return config && !leads(config)
-      ? {
-          url: config.group.master,
-          headers: (path: string, body: string) =>
-            signedHeaders(
-              config,
-              { method: 'POST', origin: config.group.master, path, body },
-              state.now(),
-            ),
-          ...pinnedTls(state, config.group.master),
-        }
-      : undefined;
+    return config && !leads(config) ? config.group.master : undefined;
   },
   peerTls: (url: string) => pinnedTls(state, url),
   groupAuthority: () => (state.config ? groupAuthority(state.config.group) : undefined),
@@ -776,15 +778,12 @@ const peerIdentity = (state: LinkState) => ({
   },
   current: (caller: Pick<LinkCaller, 'url' | 'key'>) => stillMember(state, caller),
   memberHost: (url: string) => state.config?.group.members.find((item) => item.url === url)?.host,
+  peers: () => peersOf(state),
+  peer: (url: string) => otherInstance(state, url),
   other: (name: string) => {
-    const { config } = state;
     const handle = instanceHandle(name.replace(/^@/, ''));
 
-    return config
-      ? others(config.group, config.self).find(
-          (item) => item.url === name || instanceHandle(item.name) === handle,
-        )
-      : undefined;
+    return peersOf(state).find((item) => item.url === name || instanceHandle(item.name) === handle);
   },
 });
 
@@ -848,6 +847,7 @@ export const createLinkService = (options: LinkOptions) => {
     tellDesktops: (notice: ShownNotice, except?: string) => tellDesktops(state, notice, except),
     clearElsewhere: (cleared: PushCleared, except?: string) =>
       clearElsewhere(state, cleared, except),
+    forwardNotice: (notice: RelayedNotice) => forwardNotice(state, notice),
     self: () => state.config?.self,
     ...peerIdentity(state),
     ...peerCalls(state),

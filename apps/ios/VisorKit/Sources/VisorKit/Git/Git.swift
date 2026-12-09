@@ -433,8 +433,7 @@ extension VisorClient {
     body: (some Encodable)? = String?.none
   ) async throws -> T {
     let route = Contract.shared.git.routes[keyPath: route]
-    let pairs = [target.query] + query.map { (key: $0.0, value: $0.1) }
-    let path = route.path + "?" + pairs.map { "\(Self.escape($0.key))=\(Self.escape($0.value))" }.joined(separator: "&")
+    let path = Self.path(route.path, [target.query] + query.map { (key: $0.0, value: $0.1) })
     let (data, _) = try await data(
       for: request(path, method: route.method, body: try body.map { try Self.encoder.encode($0) }))
 

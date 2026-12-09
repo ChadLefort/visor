@@ -8,6 +8,7 @@ import * as z from 'zod/mini';
 
 import { capture } from '~/server/processes/capture';
 import { homeDirectory } from '~/server/runtime/home';
+import { createSerial } from '~/server/runtime/serialize';
 import { searchPath, which } from '~/server/setup/search-path';
 
 import { vaultReady } from './config';
@@ -138,7 +139,8 @@ const message = (stderr: string) =>
 export const createVault = ({ config, folder: directory, binary }: VaultOptions): Vault => {
   let session: string | undefined;
   let syncedAt = 0;
-  let queue: Promise<unknown> = Promise.resolve();
+  // One call at a time: the CLI keeps its state in one data folder.
+  const serial = createSerial();
 
   const executable = () => {
     const found = binary ?? which('bw');
@@ -172,17 +174,6 @@ export const createVault = ({ config, folder: directory, binary }: VaultOptions)
     if (code !== 0) throw new Error(message(stderr));
 
     return stdout;
-  };
-
-  // One call at a time: the CLI keeps its state in one data folder.
-  const serial = <T>(work: () => Promise<T>) => {
-    const next = queue.then(work, work);
-
-    queue = next.catch(
-      () => /* The caller receives the failure; later vault operations must still run. */ undefined,
-    );
-
-    return next;
   };
 
   const unlock = async () => {

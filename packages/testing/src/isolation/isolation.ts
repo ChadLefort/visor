@@ -748,11 +748,12 @@ const KEPT = new Set([
   'BUN_RUNTIME_TRANSPILER_CACHE_PATH',
   'TODO_START_SEEDS',
   'VISOR_E2E_VISUAL',
+  'KEEP_SCREENS',
   'FRAME_SHEETS',
   'EXTENSION_FIXTURE_EVIDENCE',
 ]);
 
-const KEPT_PATTERN = /^LC_[A-Z]+$|^[A-Z_]+_SCREENSHOT(?:S|_DIR|_PHASE|_STAGE)$/;
+const LOCALE = /^LC_[A-Z]+$/;
 
 // oxlint-disable-next-line visor/comments
 // PATH entries under the owner's home hold his real tools (Rex, visor, Node), and Bun's directory his
@@ -777,11 +778,22 @@ const ownerFreePath = (path: string) => {
 
 export const forgetOwnerEnvironment = (env: Env = process.env) => {
   for (const name of Object.keys(env)) {
-    if (name !== 'PATH' && !KEPT.has(name) && !KEPT_PATTERN.test(name)) delete env[name];
+    if (name !== 'PATH' && !KEPT.has(name) && !LOCALE.test(name)) delete env[name];
   }
 
   env.PATH = ownerFreePath(env.PATH ?? '');
 };
+
+export const isolatedHome = (home: string) => ({
+  HOME: home,
+  USERPROFILE: home,
+  XDG_CONFIG_HOME: join(home, '.config'),
+  XDG_DATA_HOME: join(home, '.local/share'),
+  XDG_CACHE_HOME: join(home, '.cache'),
+  GIT_CONFIG_NOSYSTEM: '1',
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_TERMINAL_PROMPT: '0',
+});
 
 export const testEnvironment = (home: string, refusing: string) => ({
   // In place of an earlier file's stand-ins, which went with its home.
@@ -794,14 +806,7 @@ export const testEnvironment = (home: string, refusing: string) => ({
         .join(delimiter),
     ),
   ].join(delimiter),
-  HOME: home,
-  USERPROFILE: home,
-  XDG_CONFIG_HOME: join(home, '.config'),
-  XDG_DATA_HOME: join(home, '.local/share'),
-  XDG_CACHE_HOME: join(home, '.cache'),
-  GIT_CONFIG_NOSYSTEM: '1',
-  GIT_CONFIG_GLOBAL: '/dev/null',
-  GIT_TERMINAL_PROMPT: '0',
+  ...isolatedHome(home),
 });
 
 /**

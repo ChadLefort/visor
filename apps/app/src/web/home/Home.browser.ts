@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { HomeCard } from '@visor/shared/home/home-cards';
 import { homeCardPresets } from '@visor/shared/home/home-grid';
 import type { HomeCardPreset } from '@visor/shared/home/home-grid';
-import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import { expect, fakeBackend, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 
 import { todo } from '~/web/todos/todo.fixture';
 
@@ -38,12 +38,6 @@ const open = async (
   await expect(page.locator('[aria-busy]')).toHaveCount(0);
 
   return backend;
-};
-
-const screenshot = async (page: Page, name: string) => {
-  const directory = process.env.HOME_SCREENSHOT_DIR;
-
-  if (directory) await page.screenshot({ path: `${directory}/${name}.png` });
 };
 
 test('dismisses a Needs you row from the keyboard, and focus goes on to the row that takes its place', async ({
@@ -218,7 +212,7 @@ test('stacks the cards on a phone', async ({ page, openFixture }) => {
       );
     }),
   ).toBe(true);
-  await screenshot(page, 'home-phone');
+  await keepScreen(page, 'home-phone');
 });
 
 const layout = (page: Page) =>
@@ -331,7 +325,7 @@ for (const width of [1440, 390]) {
 
     try {
       await settle(page);
-      await screenshot(page, `home-loading-${name}`);
+      await keepScreen(page, `home-loading-${name}`);
 
       const loading = await boxes(page);
 
@@ -339,7 +333,7 @@ for (const width of [1440, 390]) {
       release();
       await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
       await settle(page);
-      await screenshot(page, `home-loaded-${name}`);
+      await keepScreen(page, `home-loaded-${name}`);
       expectNoShift(loading, await boxes(page));
     } finally {
       release();
@@ -532,7 +526,7 @@ for (const width of [1280, 390]) {
       });
 
       await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
-      await screenshot(page, `cards-loading-${name}`);
+      await keepScreen(page, `cards-loading-${name}`);
 
       for (const text of EMPTY) await expect(page.getByText(text)).toHaveCount(0);
 
@@ -544,7 +538,7 @@ for (const width of [1280, 390]) {
       await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0);
       await expect(needsYou).toHaveAttribute('aria-busy', 'true');
       await expect(today).toHaveAttribute('aria-busy', 'true');
-      await screenshot(page, `cards-waiting-${name}`);
+      await keepScreen(page, `cards-waiting-${name}`);
 
       for (const text of EMPTY.slice(0, 2)) await expect(page.getByText(text)).toHaveCount(0);
 
@@ -666,7 +660,7 @@ test('with Vim on, the cards are panes that Ctrl+H and Ctrl+L cross and j and k 
 for (const width of [390, 1280]) {
   test(`empty cards say so, centred in the card, at ${width}px`, async ({ page, openFixture }) => {
     await open(page, openFixture, { quiet: true, width });
-    await screenshot(page, `all-clear-${width}`);
+    await keepScreen(page, `all-clear-${width}`);
 
     for (const [card, title] of [
       ['Needs you', 'All clear'],

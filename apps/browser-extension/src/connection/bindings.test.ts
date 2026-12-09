@@ -17,30 +17,22 @@ test('disconnect wins over a pending session write and cannot restore that bindi
   expect((await worker.handle(connect(), f.popup)).ok).toBe(true);
 
   const set = f.api.storage.session.set.bind(f.api.storage.session);
-  let release = () => {};
-  let reached = () => {};
-
-  const paused = new Promise<void>((resolve) => {
-    reached = resolve;
-  });
-
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const paused = Promise.withResolvers<void>();
+  const pending = Promise.withResolvers<void>();
 
   f.api.storage.session.set = async (values: Record<string, unknown>) => {
-    reached();
-    await pending;
+    paused.resolve();
+    await pending.promise;
     await set(values);
   };
 
   const picking = worker.handle({ action: 'pick', tabId: 1 }, f.popup);
 
-  await paused;
+  await paused.promise;
 
   const disconnecting = worker.handle({ action: 'disconnect', tabId: 1 }, f.popup);
 
-  release();
+  pending.resolve();
   expect((await picking).ok).toBe(false);
   expect((await disconnecting).ok).toBe(true);
   expect(f.stored).toEqual({});
@@ -56,31 +48,23 @@ test('disconnect wins over a pending session write and cannot restore that bindi
 test('a re-pair during conversation discovery prevents the old connect from binding', async () => {
   const f = chromeFixture();
   const worker = createWorker(f.api, f.fetcher);
-  let release = () => {};
-  let reached = () => {};
-
-  const paused = new Promise<void>((resolve) => {
-    reached = resolve;
-  });
-
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const paused = Promise.withResolvers<void>();
+  const pending = Promise.withResolvers<void>();
 
   f.state.onFetch = async (url) => {
     if (!url.pathname.endsWith('/conversations')) return undefined;
 
-    reached();
-    await pending;
+    paused.resolve();
+    await pending.promise;
 
     return undefined;
   };
 
   const connecting = worker.handle(connect(), f.popup);
 
-  await paused;
+  await paused.promise;
   expect((await worker.handle({ action: 'pair', code: f.code }, f.popup)).ok).toBe(true);
-  release();
+  pending.resolve();
   expect((await connecting).ok).toBe(false);
   expect(f.stored).toEqual({});
   expect(await worker.handle({ action: 'status', tabId: 1 }, f.popup)).toMatchObject({

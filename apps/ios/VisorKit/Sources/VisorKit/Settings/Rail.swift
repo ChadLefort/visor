@@ -3,6 +3,7 @@
 public enum Rail {
   struct View: Decodable, Sendable {
     let id: String
+    let note: String
     let locked: Bool
     let needs: String?
   }
@@ -12,6 +13,10 @@ public enum Rail {
   static var views: [String] { Contract.shared.rail.views.map(\.id) }
 
   static var defaultOrder: [String] { Contract.shared.rail.defaultOrder }
+
+  public static func note(_ view: String) -> String? {
+    Contract.shared.rail.views.first { $0.id == view }?.note
+  }
 
   public static func shown(_ view: String, off: [String], gh: Bool, jira: Bool) -> Bool {
     guard let entry = Contract.shared.rail.views.first(where: { $0.id == view }) else { return false }

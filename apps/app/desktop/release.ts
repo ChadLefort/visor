@@ -2,6 +2,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
+import { DMG_WINDOW } from '@visor/brand/templates/dmg-background';
 import {
   APP_NAME,
   bundleLayout,
@@ -122,6 +123,8 @@ const packageMac = async (app: string, contents: string) => {
     `app=${app}`,
     '-D',
     `background=${await dmgBackground(contents)}`,
+    '-D',
+    `window=${JSON.stringify(DMG_WINDOW)}`,
     release.title,
     dmg,
   ]);

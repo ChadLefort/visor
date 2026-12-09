@@ -13,11 +13,20 @@ import {
 } from '@visor/shared/browser/browser-extension-client';
 import { ExtensionControlLookupSchema } from '@visor/shared/browser/browser-extension-control';
 import { Hono } from 'hono';
+import type { Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod/mini';
 
-import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
+import {
+  inFlightLimit,
+  jsonBody,
+  noQuery,
+  paramOf,
+  signedInAfter,
+  stillSignedIn,
+} from '~/lib/http/middleware.server';
 import type { ApiEnv, PublicEnv } from '~/lib/http/middleware.server';
+import { createKeyedRateLimit } from '~/server/runtime/rate-limit';
 
 import { deliveryFailure } from './delivery-error';
 import type { BrowserExtensionService } from './service';
@@ -33,63 +42,48 @@ export const operationBody = <S extends z.core.$ZodType<object>>(operation: {
   limit: number;
 }) => jsonBody(operation.request, { limit: operation.limit });
 
+const limited = (c: Context<ClientEnv>) =>
+  c.json(
+    { error: 'Too many extension requests. Try again shortly.' },
+    EXTENSION_CLIENT_STATUS.busy,
+  );
+
+const budget = (concurrent: number, perMinute: number) => ({
+  gate: inFlightLimit(concurrent, limited),
+  requests: createKeyedRateLimit({ limit: perMinute }),
+});
+
 export const createExtensionClientRoutes = (service: BrowserExtensionService) => {
-  let inFlight = 0;
-  let windowAt = Date.now();
-  const publicRequests = { inFlight: 0, attempts: 0, concurrent: 8, perMinute: 120 };
-  // A paired extension's captures have room of their own, so requests from anyone who can reach the
-  // address can't use it up.
-  const captureRequests = { inFlight: 0, attempts: 0, concurrent: 8, perMinute: 120 };
-  const controlRequests = { inFlight: 0, attempts: 0, concurrent: 24, perMinute: 900 };
+  const budgets = {
+    public: budget(8, 120),
+    // oxlint-disable-next-line visor/comments -- own budget keeps unauthenticated callers from exhausting captures
+    // A paired extension's captures have room of their own, so requests from anyone who can reach
+    // the address can't use it up.
+    capture: budget(8, 120),
+    control: budget(24, 900),
+  };
 
   const admitted = defineMiddleware<ClientEnv>(async (c, next) => {
-    const limited = () =>
-      c.json(
-        { error: 'Too many extension requests. Try again shortly.' },
-        EXTENSION_CLIENT_STATUS.busy,
-      );
+    const bearer = c.req.header('authorization')?.match(/^Bearer (.*)$/s)?.[1];
+    // Only a well-formed token is looked up; anything else is a request without one.
+    const token = bearer && EXTENSION_SECRET.test(bearer) ? bearer : undefined;
 
-    if (inFlight >= 32) return limited();
+    const id = token
+      ? await service.pairings.authorize(token, c.req.header('origin') ?? '')
+      : undefined;
 
-    inFlight++;
+    const capture = c.req.path.endsWith(EXTENSION_CLIENT_OPERATIONS.captures.path);
+    const kind = id ? (capture ? 'capture' : 'control') : 'public';
+    const { gate, requests } = budgets[kind];
 
-    try {
-      const bearer = c.req.header('authorization')?.match(/^Bearer (.*)$/s)?.[1];
-      // Only a well-formed token is looked up; anything else is a request without one.
-      const token = bearer && EXTENSION_SECRET.test(bearer) ? bearer : undefined;
+    if (requests.full(kind)) return limited(c);
 
-      const id = token
-        ? await service.pairings.authorize(token, c.req.header('origin') ?? '')
-        : undefined;
+    if (id) c.set('pairingId', id);
 
-      const capture = c.req.path.endsWith(EXTENSION_CLIENT_OPERATIONS.captures.path);
-      const paired = capture ? captureRequests : controlRequests;
-      const budget = id ? paired : publicRequests;
-
-      if (Date.now() - windowAt >= 60_000) {
-        windowAt = Date.now();
-        publicRequests.attempts = 0;
-        captureRequests.attempts = 0;
-        controlRequests.attempts = 0;
-      }
-
-      if (budget.inFlight >= budget.concurrent || budget.attempts >= budget.perMinute) {
-        return limited();
-      }
-
-      budget.attempts++;
-      budget.inFlight++;
-
-      if (id) c.set('pairingId', id);
-
-      try {
-        await next();
-      } finally {
-        budget.inFlight--;
-      }
-    } finally {
-      inFlight--;
-    }
+    return gate(c, async () => {
+      requests.take(kind);
+      await next();
+    });
   });
 
   const capability = defineMiddleware<ClientEnv>(async (c, next) => {
@@ -152,7 +146,7 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
 
       return c.body(null, 204);
     })
-    .use('*', admitted)
+    .use('*', inFlightLimit(32, limited), admitted)
     .post(
       EXTENSION_CLIENT_OPERATIONS['redeem'].suffix,
       operationBody(EXTENSION_CLIENT_OPERATIONS.redeem),
@@ -257,24 +251,13 @@ export const createExtensionOwnerRoutes = (service: BrowserExtensionService) =>
   new Hono<ApiEnv>()
     .basePath('/browser-extension')
     .use('*', noQuery('This operation takes no URL parameters.'))
-    .get('/pairings', async (c) => {
-      const result = await service.pairings.list();
-
-      if (!(await c.var.authorized())) return c.json({ error: signedOut }, 401);
-
-      return c.json(result);
-    })
+    .get('/pairings', signedInAfter(signedOut), async (c) => c.json(await service.pairings.list()))
     .post(
       '/pairings',
       jsonBody(ExtensionPairingCreateSchema, { limit: 256 }),
       stillSignedIn(signedOut),
-      async (c) => {
-        const result = await service.pairings.create();
-
-        if (!(await c.var.authorized())) return c.json({ error: signedOut }, 401);
-
-        return c.json(result);
-      },
+      signedInAfter(signedOut),
+      async (c) => c.json(await service.pairings.create()),
     )
     .delete(
       '/pairings/:id',
@@ -286,15 +269,18 @@ export const createExtensionOwnerRoutes = (service: BrowserExtensionService) =>
         return c.json({ revoked: true as const });
       },
     )
-    .get('/tabs/:key', paramOf(ExtensionControlLookupSchema), async (c) => {
-      const { grants } = await service.control.list(c.req.valid('param').key, c.req.raw.signal);
+    .get(
+      '/tabs/:key',
+      paramOf(ExtensionControlLookupSchema),
+      signedInAfter(signedOut),
+      async (c) => {
+        const { grants } = await service.control.list(c.req.valid('param').key, c.req.raw.signal);
 
-      if (!(await c.var.authorized())) return c.json({ error: signedOut }, 401);
-
-      return c.json({
-        tabs: grants.map(({ page }) => ({ sourceOrigin: page?.sourceOrigin ?? null })),
-      });
-    })
+        return c.json({
+          tabs: grants.map(({ page }) => ({ sourceOrigin: page?.sourceOrigin ?? null })),
+        });
+      },
+    )
     .post(
       '/receiver/register',
       jsonBody(ExtensionReceiverSchema, { limit: 1024 }),
@@ -311,16 +297,9 @@ export const createExtensionOwnerRoutes = (service: BrowserExtensionService) =>
       '/receiver/poll',
       jsonBody(ExtensionReceiverPollSchema, { limit: 256 }),
       stillSignedIn(signedOut),
-      async (c) => {
-        const result = await service.inbox.poll(
-          c.var.session.sessionId,
-          c.req.valid('json').receiverId,
-        );
-
-        if (!(await c.var.authorized())) return c.json({ error: signedOut }, 401);
-
-        return c.json(result);
-      },
+      signedInAfter(signedOut),
+      async (c) =>
+        c.json(await service.inbox.poll(c.var.session.sessionId, c.req.valid('json').receiverId)),
     )
     .post(
       '/receiver/ack',

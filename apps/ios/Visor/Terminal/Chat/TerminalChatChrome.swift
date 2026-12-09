@@ -32,9 +32,9 @@ struct TerminalChatStatusChips: View {
         Button {
           sheet = .context
         } label: {
-          RingChip(percent: snapshot.contextPercent, color: RingChip.context(snapshot.contextPercent))
+          RingChip(percent: snapshot.context?.percent, color: RingChip.context(snapshot.context?.percent))
         }
-        .accessibilityLabel(snapshot.contextPercent.map { "Context \(Int($0))% used" } ?? "Context unknown")
+        .accessibilityLabel(snapshot.context?.percent.map { "Context \(Int($0))% used" } ?? "Context unknown")
       }
 
       if let usage = snapshot.providerUsage, usage.available {
@@ -78,7 +78,12 @@ struct TerminalChatStatusChips: View {
           selectedSessionId: selectedSessionId,
           onSelectSession: onSelectSession,
           onOpenResumePicker: onOpenResumePicker)
-      case .context: TerminalContextSheet(snapshot: snapshot, onCompact: onCompact)
+      case .context:
+        ContextUsageSheet(
+          context: snapshot.context,
+          compactFooter: "Sends \(TerminalChatSnapshot.compactCommand) to the running terminal session.",
+          onCompact: onCompact
+        ) { EmptyView() }
       case .usage: UsageSheet(usage: snapshot.providerUsage)
       }
     }
@@ -297,69 +302,6 @@ private struct TerminalModelPickerSheet: View {
     guard !choice.label.isEmpty, choice.label != choice.id else { return nil }
 
     return choice.id
-  }
-}
-
-private struct TerminalContextSheet: View {
-  @Environment(\.dismiss) private var dismiss
-  let snapshot: TerminalChatSnapshot
-  let onCompact: (String) -> Void
-  @State private var focus = ""
-
-  var body: some View {
-    NavigationStack {
-      List {
-        Section {
-          VStack(alignment: .leading, spacing: 8) {
-            HStack {
-              Label("Used", systemImage: "gauge.with.dots.needle.50percent").foregroundStyle(Palette.muted)
-              Spacer()
-              Text(used).font(.mono(14, weight: .medium)).foregroundStyle(RingChip.context(snapshot.contextPercent))
-            }
-
-            if let percent = snapshot.contextPercent {
-              ProgressView(value: percent, total: 100).tint(RingChip.context(percent))
-            }
-          }
-
-          LabeledContent(snapshot.context?.estimated == true ? "Tokens, estimated" : "Tokens") {
-            Text(snapshot.context?.tokens.map { Int($0).formatted() } ?? "Unavailable").font(.mono(14))
-          }
-          LabeledContent("Window size") {
-            Text(snapshot.context?.window.map { "\(Int($0).formatted()) tokens" } ?? "Unavailable").font(.mono(14))
-          }
-        } footer: {
-          if let reason = snapshot.context?.reason { Text(reason) }
-        }
-        .listRowBackground(Palette.panel)
-
-        Section {
-          TextField("What to keep in mind (optional)", text: $focus, axis: .vertical)
-          Button("Compact now") {
-            onCompact(focus)
-            dismiss()
-          }
-          .fontWeight(.semibold)
-        } footer: {
-          Text("Sends \(TerminalChatSnapshot.compactCommand) to the running terminal session.")
-        }
-        .listRowBackground(Palette.panel)
-      }
-      .scrollContentBackground(.hidden)
-      .navigationTitle("Context")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
-    }
-    .presentationDetents([.medium, .large])
-  }
-
-  private var used: String {
-    guard let tokens = snapshot.context?.tokens, let window = snapshot.context?.window,
-      let percent = snapshot.contextPercent
-    else { return "Unknown" }
-
-    return
-      "\(UsageLabels.tokens(tokens)) of \(UsageLabels.tokens(window)) · \(Int(percent.rounded()))%"
   }
 }
 

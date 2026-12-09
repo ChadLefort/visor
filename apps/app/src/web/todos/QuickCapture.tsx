@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { TodoInputSchema } from '@visor/shared/todos/todo-list';
+import { MAX_TODO_TITLE, TodoInputSchema } from '@visor/shared/todos/todo-list';
 import { IconButton, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
@@ -30,7 +30,7 @@ const useQuickCapture = (ticketIn: TicketIn) => {
     ...draftForm({ title: '' }, (draft) =>
       TodoInputSchema.safeParse({ ...draft, notes: '' }).success
         ? undefined
-        : 'Give the todo a title of up to 300 characters.',
+        : `Give the todo a title of up to ${MAX_TODO_TITLE} characters.`,
     ),
     onSubmit: async ({ value }) => {
       await actions.mutateAsync(
@@ -100,7 +100,7 @@ export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKE
               onChange={field.handleChange}
               isRequired
               isReadOnly={pending}
-              maxLength={300}
+              maxLength={MAX_TODO_TITLE}
             >
               <Input ref={input} vim={vim} placeholder="What needs doing?" />
               <VimMode mode={vim.mode} />

@@ -1,8 +1,8 @@
 import type { FrameSensorHistory } from '@visor/shared/frame/frame-devices';
-import { useEffect, useState } from 'react';
 
 import { fetchSensorRange } from '../data/details-api';
 import { useFrame } from '../data/store';
+import { useRead } from '../data/useRead';
 import type { SensorRange } from './sensor';
 
 export type RangeRead =
@@ -16,31 +16,19 @@ export type RangeRead =
  */
 export const useSensorRange = (id: string, range: SensorRange) => {
   const day = useFrame('history')?.[id];
-  const [read, setRead] = useState<{ key: string; read: RangeRead }>();
-  const [attempt, setAttempt] = useState(0);
-  const key = `${id}\n${range}\n${attempt}`;
 
-  useEffect(() => {
-    if (range === '24h') return;
+  const { status, data, retry } = useRead(
+    range === '24h'
+      ? undefined
+      : { key: `${id}\n${range}`, load: (signal) => fetchSensorRange(id, range, signal) },
+  );
 
-    const abort = new AbortController();
-
-    fetchSensorRange(id, range, abort.signal).then(
-      (series) => setRead({ key, read: { status: 'ready', series } }),
-      () => {
-        if (!abort.signal.aborted) setRead({ key, read: { status: 'failed' } });
-      },
-    );
-
-    return () => abort.abort();
-  }, [id, range, key]);
-
-  const shown: RangeRead =
+  const read: RangeRead =
     range === '24h'
       ? { status: 'ready', series: day }
-      : read?.key === key
-        ? read.read
-        : { status: 'loading' };
+      : status === 'ready'
+        ? { status, series: data }
+        : { status };
 
-  return { read: shown, retry: () => setAttempt((count) => count + 1) };
+  return { read, retry };
 };

@@ -229,12 +229,7 @@ private struct TerminalContent: View {
     .task(id: workspace?.current?.pane.paneKey) {
       guard let onScreen, let key = workspace?.current?.pane.paneKey else { return }
 
-      var every: Duration = .seconds(20)
-
-      while !Task.isCancelled {
-        every = await app.presence.report(onScreen, as: key, on: host.client) ?? every
-        try? await Task.sleep(for: every)
-      }
+      await app.presence.follow { (screen: onScreen, key: key, client: host.client) }
     }
     .onDisappear {
       chat.stop()

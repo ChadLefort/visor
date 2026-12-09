@@ -3,6 +3,8 @@ import { BookOpen, Code2, FolderGit2, Globe, Terminal } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 
+import { conversations } from '~/web/data/conversations';
+
 import { projectStyle } from './project-style';
 import '../assets/project.css';
 
@@ -17,7 +19,7 @@ const AutoProjectIcon: FC<AutoProjectIconProps> = ({ path, version, size }) => {
 
   return (
     <img
-      src={`/api/projects/icon?${new URLSearchParams({ project: path, v: version })}`}
+      src={`/api${conversations.projects.icon.$path({ query: { project: path, v: version } })}`}
       width={size}
       height={size}
       alt=""

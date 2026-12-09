@@ -16,7 +16,7 @@ Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings
 | ⌘D  | Toggle run details                                                 |
 | ⌘F  | Focus conversation, or the page filter on GitHub, Jira, and Crons  |
 | ⌘B  | Toggle the desktop browser                                         |
-| ⌘G  | Toggle diff                                                        |
+| ⌘G  | Toggle the Git panel                                               |
 | ⌘T  | Toggle terminal in the desktop app, or Ctrl+` in browsers          |
 
 ### Vim navigation
@@ -32,7 +32,7 @@ With Vim mode on, Space is the leader outside text boxes and in normal mode in t
 | Space `w` `n`, `s` or `t`                    | Go to the rail, sidebar, or top bar                                            |
 | Space `w` `l`, `a`, `c`, `i` or `d` on a run | Go to the run header, conversation toolbar, conversation, composer, or details |
 | Space `t`                                    | Toggle terminal                                                                |
-| Space `g g` on a run                         | Toggle Git/Diff                                                                |
+| Space `g g` on a run                         | Toggle Git                                                                     |
 | Space `d`, `b`, `z` on a run                 | Details, browser, focus                                                        |
 | Space `a` on a run                           | Archive or unarchive it                                                        |
 | Space `f`                                    | Filter a list                                                                  |

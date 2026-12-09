@@ -18,7 +18,9 @@ const disk = (files: Record<string, string>, dirty: string[] = []) => {
 
       if (text === undefined) throw new Error('No such file');
 
-      if (path.endsWith('.bin')) return { path, size: 1, unavailable: 'binary' };
+      if (path.endsWith('.bin')) {
+        return { path, size: 1, unavailable: 'This looks like a binary file.' };
+      }
 
       return { path, size: text.length, text, revision: `r${revisions.get(path)}` };
     },
@@ -178,8 +180,8 @@ test('binary files, long lines, gone files and refused saves are each named', as
 
   expect(outcomeText('Replaced', outcome)).toBe(
     'Replaced 1 in 1 file. Skipped long.ts, which has a line too long to replace here. ' +
-      'Skipped a.bin, which is binary or over 2 MB. ' +
-      'Couldn’t change gone.ts: No such file Couldn’t change read-only.ts: This file is read-only.',
+      'Couldn’t change a.bin: This looks like a binary file. Couldn’t change gone.ts: No such file ' +
+      'Couldn’t change read-only.ts: This file is read-only.',
   );
   expect(files['a.bin']).toBe('foo\n');
 });

@@ -12,6 +12,8 @@ export type GitChange = {
   old: readonly string[];
 };
 
+export type FoundChange = GitChange & { at: number };
+
 // The diff works on text, so each line becomes one character, the same for the same line. A line
 // only one side has can never stay, so each side's own lines share one character, which leaves the
 // rest for lines both have. Past that many, a line just never matches.
@@ -74,7 +76,7 @@ const sharedEnd = (a: readonly string[], b: readonly string[], start: number) =>
   return end;
 };
 
-export const findChanges = (head: readonly string[], now: readonly string[]): GitChange[] => {
+export const findChanges = (head: readonly string[], now: readonly string[]): FoundChange[] => {
   const start = sharedStart(head, now);
   const end = sharedEnd(head, now, start);
   const before = head.slice(start, head.length - end);
@@ -89,6 +91,7 @@ export const findChanges = (head: readonly string[], now: readonly string[]): Gi
               kind: changeKind(toA - fromA, toB - fromB),
               first: start + fromB + 1,
               last: start + toB,
+              at: start + fromA,
               old: before.slice(fromA, toA),
             },
           ]
@@ -115,18 +118,12 @@ export const changeFrom = (
     ? (changes.find((change) => markLine(change) > line) ?? changes[0])
     : (changes.findLast((change) => markLine(change) < line) ?? changes.at(-1));
 
-export const headLineOf = (changes: readonly GitChange[], line: number) => {
-  let shift = 0;
+export const headLineOf = (changes: readonly FoundChange[], line: number) => {
+  const above = changes.findLast(({ first }) => first <= line);
 
-  for (const { first, last, old } of changes) {
-    if (first > line) break;
+  if (!above) return line;
 
-    if (line <= last) return undefined;
-
-    shift += old.length - (last - first + 1);
-  }
-
-  return line + shift;
+  return line <= above.last ? undefined : line - above.last + above.at + above.old.length;
 };
 
 export const revertChange = (doc: Text, { first, last, old }: GitChange): ChangeSpec => {

@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { getCM, Vim } from '@replit/codemirror-vim';
 import type { CodeMirror } from '@replit/codemirror-vim';
 import { runCommand } from '@visor/ui/commands/registry';
-import type { VimModeName } from '@visor/ui/vim/VimMode';
+import type { VimModeName } from '@visor/ui/vim/vim-modes';
 
 import { selectedLines } from '../comments/comments';
 import type { EditorNavigation } from '../file-editor/file-opener';

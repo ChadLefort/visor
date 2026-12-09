@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import { pullTicket } from '@visor/shared/github/github';
+import { quotedMessage } from '@visor/shared/composer/quote';
+import { MAX_GITHUB_BODY, pullTicket } from '@visor/shared/github/github';
 import type {
   GithubCheck,
   GithubComment,
@@ -68,7 +69,7 @@ import { PullSkeleton } from './PullSkeleton';
 import { PullStack } from './PullStack';
 import { PullTicket } from './PullTicket';
 import { github, pullDiffOptions, pullOptions, pullParam } from './queries';
-import { quoteMarkdown, selectedIn } from './quote';
+import { selectedIn } from './quote';
 import { ReviewDialog } from './ReviewDialog';
 import { Reviewers } from './Reviewers';
 import { usePullStatus } from './usePullStatus';
@@ -151,7 +152,7 @@ const CommentCard: FC<CommentCardProps> = ({ comment, onQuote, pull }) => {
             onPressStart={() => {
               selected.current = selectedIn(card.current);
             }}
-            onPress={() => onQuote(quoteMarkdown(selected.current ?? comment.body))}
+            onPress={() => onQuote(quotedMessage(selected.current ?? comment.body, ''))}
           >
             <Reply size={16} />
           </IconButton>
@@ -728,7 +729,7 @@ const ConversationFeed: FC<PullSectionProps & Pick<ThreadCardProps, 'onResolve'>
             )
           }
           queryKey={pullOptions(route.repository, route.pullNumber).queryKey}
-          maxLength={65_000}
+          maxLength={MAX_GITHUB_BODY}
           placeholder="Comment on this pull request, and type @ to mention someone"
           mentions={mentionsOf(route.repository, route.pullNumber, participants(data))}
         />

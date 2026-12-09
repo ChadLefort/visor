@@ -1,4 +1,4 @@
-import { splitRepository, uniquePulls } from '@visor/shared/github/github';
+import { EVERY_PULL_LIMIT, splitRepository, uniquePulls } from '@visor/shared/github/github';
 import type {
   GithubLabelChange,
   GithubMergeInput,
@@ -67,8 +67,6 @@ const STATE_SEARCH: Record<GithubPullsQuery['state'], string> = {
   closed: 'is:closed is:unmerged',
   merged: 'is:merged',
 };
-
-const EVERY_PULL_LIMIT = 100;
 
 const IMAGE_SOURCES_MS = 60_000;
 

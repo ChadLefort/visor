@@ -307,6 +307,7 @@ test('closing while dev servers start waits for them, then stops them', async ()
 
   const closing = workspaces.close();
 
+  // oxlint-disable-next-line visor/test-sleeps -- Nothing shows close waiting except time passing, so it gets a moment to go wrong.
   await Bun.sleep(10);
   expect(calls).toEqual([]);
 

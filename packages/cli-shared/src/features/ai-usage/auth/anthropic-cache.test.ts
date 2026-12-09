@@ -13,6 +13,10 @@ await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
   readClaudeCodeFileToken: mock(() => null),
 }));
 
+const { mockUsageHost } = await import('@visor/cli-shared/features/ai-usage/pi-usage/host.fixture');
+
+await mockUsageHost(() => ({ anthropicToken: piAnthropic }));
+
 const { mkdtempSync, rmSync } = await import('node:fs');
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
@@ -28,10 +32,6 @@ const { fetchConfiguredAnthropicUsage, fetchConfiguredClaudeCodeUsage } =
 
 const { fetchAnthropicUsage } =
   await import('@visor/cli-shared/features/ai-usage/providers/anthropic');
-
-const { fakeUsageHost } = await import('@visor/cli-shared/features/ai-usage/pi-usage/host.fixture');
-
-const pi = { host: fakeUsageHost({ anthropicToken: piAnthropic }) };
 
 const usage = (utilization: number) => ({
   ok: true,
@@ -50,7 +50,15 @@ const cachedSuccess = {
   family: 'anthropic' as const,
   name: 'Anthropic',
   status: 'success' as const,
-  limits: [{ label: '5-hour limit', kind: 'window' as const, percentage: 12, resetAt: null }],
+  limits: [
+    {
+      label: '5-hour limit',
+      kind: 'window' as const,
+      percentage: 12,
+      resetLabel: null,
+      resetAt: null,
+    },
+  ],
 };
 
 describe('anthropic usage caching', () => {
@@ -142,7 +150,7 @@ describe('anthropic usage caching', () => {
   it("keeps Pi's login and Claude Code's apart, reading Claude Code's file before the Keychain", async () => {
     mockFetch.mockResolvedValue(usage(12));
 
-    expect(await fetchConfiguredAnthropicUsage(pi)).toMatchObject({
+    expect(await fetchConfiguredAnthropicUsage()).toMatchObject({
       id: 'anthropic',
       status: 'not-configured',
     });
@@ -171,7 +179,7 @@ describe('anthropic usage caching', () => {
     piAnthropic.mockResolvedValue({ token: 'refreshed-token' });
     mockFetch.mockResolvedValue(usage(12));
 
-    const result = await fetchConfiguredAnthropicUsage(pi);
+    const result = await fetchConfiguredAnthropicUsage();
 
     expect(result).toMatchObject({ id: 'anthropic', status: 'success' });
     expect(mockFetch).toHaveBeenCalledWith(
@@ -185,7 +193,7 @@ describe('anthropic usage caching', () => {
   it("asks for a new sign-in when Pi can't refresh its Anthropic one", async () => {
     piAnthropic.mockResolvedValue('sign-in-required');
 
-    const result = await fetchConfiguredAnthropicUsage(pi);
+    const result = await fetchConfiguredAnthropicUsage();
 
     expect(result).toMatchObject({ status: 'error', signInRequired: true, limits: [] });
     expect(mockFetch).not.toHaveBeenCalled();

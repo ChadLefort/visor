@@ -164,7 +164,7 @@ class WeatherDetail(private val ui: Ui, private val store: Store, private val fo
 
   private fun renderDays(list: List<ForecastDay>, now: Long) {
     days.removeAllViews()
-    val week = WeatherText.weekRange(list) ?: return
+    val week = WeatherText.weekRange(list, null) ?: return
     val today = formats.dateKey(now)
     for (day in list) {
       val row = ui.row(16f)

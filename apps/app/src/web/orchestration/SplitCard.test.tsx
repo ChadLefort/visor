@@ -14,6 +14,7 @@ import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
+import { REPOSITORY_INSTANCES_KEY } from './instances';
 import { answeredBy, linkedView } from './instances-data.fixture';
 import { SplitCard } from './SplitCard';
 
@@ -318,7 +319,7 @@ it('holds Start while Tower has no checkout and no clone directory, and frees it
 
   // The card asks again on its own; here the test asks for it.
   instances.state.answer = { online: true, repository: 'has', canClone: false };
-  await act(() => queryClient.invalidateQueries({ queryKey: ['link', 'repository'] }));
+  await act(() => queryClient.invalidateQueries({ queryKey: REPOSITORY_INSTANCES_KEY }));
 
   await waitFor(() => expect(start().hasAttribute('disabled')).toBe(false));
   expect(screen.queryByText(refusal, { exact: false })).toBeNull();

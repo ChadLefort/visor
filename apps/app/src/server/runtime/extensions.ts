@@ -49,7 +49,6 @@ import { createGoogleExtension } from '~/server/google/tools';
 import type { HeartbeatTask } from '~/server/heartbeat/task';
 import type { HomeAssistantClient } from '~/server/home-assistant/client';
 import { createHomeAssistantExtension } from '~/server/home-assistant/tools';
-import { readImageAuth } from '~/server/images/auth';
 import { generatedImagesDirectory } from '~/server/images/directory';
 import { imageLabelsExtension } from '~/server/images/labels';
 import { createImageExtension } from '~/server/images/tool';
@@ -225,7 +224,6 @@ const createServiceExtensions = (dependencies: ExtensionDependencies): Extension
   createImageExtension({
     directory: generatedImagesDirectory(dependencies.config),
     rules: dependencies.rules,
-    auth: readImageAuth,
     send: fetch,
   }),
   createClaudeArtifactExtension({

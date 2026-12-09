@@ -108,6 +108,7 @@ type Listener = { stop: (force: boolean) => void | Promise<unknown> };
 type SharingDependencies = {
   listen?: (options: ListenerOptions) => Listener;
   spawn?: (command: string[]) => Publisher;
+  stopStale?: () => void;
   fetch?: (request: Request, options: { redirect: 'manual' }) => Promise<Response>;
   interfaces?: typeof networkInterfaces;
   platform?: string;
@@ -448,7 +449,7 @@ const spawnPublisher = (
 ) => {
   const { command, stopStale } = bonjourPublisher(hostname, port, input.address);
 
-  if (!deps.spawn) stopStale();
+  (deps.stopStale ?? stopStale)();
 
   return (
     deps.spawn ??

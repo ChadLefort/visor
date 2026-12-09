@@ -95,9 +95,7 @@ export const linkedItems = (
   self?: Self,
   activities: Activities = new Map(),
 ): LinkedItems => {
-  const listed = [...dashboard.tickets, ...(dashboard.chats ?? [])].filter(
-    (item) => !item.archivedAt,
-  );
+  const listed = conversationsOf(dashboard).filter((item) => !item.archivedAt);
 
   return {
     items: listed.filter(onNow).map((item) => linkedItem(dashboard, item, self, activities)),

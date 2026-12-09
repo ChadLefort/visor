@@ -7,13 +7,19 @@ import { jsonBody, paramOf, parsedBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { audioFile } from '~/lib/http/response.server';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import {
+  MAX_RECORDING_BYTES,
+  NOTHING_TO_SPEAK,
+  RECORDING_TOO_LARGE,
+} from '~/server/speech/actions';
 import type { createSpeechActions } from '~/server/speech/actions';
 import { parseListen, saveListen } from '~/server/speech/listen';
 
 import { parseVoiceChoice, saveVoice } from './chosen-voice';
 
-/** A recording sent as base64 for Whisper: up to 8 MB of audio. */
-const RECORDING_BODY_BYTES = 12 * 1024 * 1024;
+// oxlint-disable-next-line visor/comments -- base64 size overhead
+/** Base64 grows a recording by a third, and the rest is room for the JSON around it. */
+const RECORDING_BODY_BYTES = MAX_RECORDING_BYTES * 1.5;
 
 const clip = paramOf(z.object({ id: z.string().regex(UPLOAD_ID) }));
 
@@ -33,15 +39,13 @@ export const createSpeechRoutes = (
     .post(
       '/transcribe',
       jsonBody(RecordingSchema, {
-        message: 'Send a recording up to 8 MB.',
+        message: RECORDING_TOO_LARGE,
         limit: RECORDING_BODY_BYTES,
       }),
       async (c) => c.json(await app.transcribe(c.req.valid('json'))),
     )
-    .post(
-      '/speak',
-      jsonBody(SpokenSchema, { message: 'Send some text to read aloud.' }),
-      async (c) => c.json(await app.speak(c.req.valid('json'))),
+    .post('/speak', jsonBody(SpokenSchema, { message: NOTHING_TO_SPEAK }), async (c) =>
+      c.json(await app.speak(c.req.valid('json'))),
     )
     .get('/clips/:id', clip, async (c) => c.json(await app.clip(c.req.valid('param').id)))
     .get('/clips/:id/audio', clip, async (c) => {

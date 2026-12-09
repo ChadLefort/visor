@@ -13,7 +13,7 @@ import { createPromiseCache } from '~/server/cache/promises';
 import type { SyncRecord } from '~/server/link/record-store';
 
 import { LinkedTodoReplySchema, LinkedTodoRequestSchema, LOOK_MAX } from './linked-todos';
-import type { LinkedTodoProgress, LinkedTodoReply, LinkedTodoRequest } from './linked-todos';
+import type { LinkedTodoReply, LinkedTodoRequest } from './linked-todos';
 
 const logger = getLogger(['visor', 'todos', 'peers']);
 
@@ -66,7 +66,7 @@ const LOOK_MS = { progress: 1500, press: 3000 };
 const QUIET_MS = 30_000;
 
 /** One instance's answer to a look; `old` when it turned the look away, too old to know it. */
-type Looked = { url: string; progress?: Record<string, LinkedTodoProgress>; old?: true };
+type Looked = { url: string; progress?: Record<string, TodoWork>; old?: true };
 
 type LookHow = { ms: number; alone?: boolean; quiet?: boolean; to?: readonly string[] };
 
@@ -92,7 +92,7 @@ const lookOn = async (peers: TodoPeers, url: string, ids: readonly string[], how
 
   try {
     const parts = await Promise.all(chunks(ids).map(ask));
-    const progress: Record<string, LinkedTodoProgress> = {};
+    const progress: Record<string, TodoWork> = {};
 
     for (const part of parts) Object.assign(progress, part);
 
@@ -113,7 +113,7 @@ const lookOn = async (peers: TodoPeers, url: string, ids: readonly string[], how
 const silenceStops = (todo: Pick<Todo, 'asked'>, url: string, members: readonly string[]) =>
   members.includes(url) && Boolean(todo.asked?.includes(url));
 
-type Answer = { url: string; there: LinkedTodoProgress };
+type Answer = { url: string; there: TodoWork };
 
 const firstIn = (
   answers: readonly Answer[],
@@ -185,7 +185,7 @@ const lookAround = async (
 
 type Seen = {
   forwards: TodoForwards;
-  answers: LRUCache<string, { state: LinkedTodoProgress['state']; asked: number }>;
+  answers: LRUCache<string, { state: TodoWork['state']; asked: number }>;
 };
 
 // The instances a todo's note names that last said, since any press sent there settled, that
@@ -401,7 +401,7 @@ export const startThere = async (
 type PeerDependencies = {
   hasOwner: boolean;
   read: (id: string) => Promise<Todo | undefined>;
-  progress: (ids: string[], onward: boolean) => Promise<Record<string, LinkedTodoProgress>>;
+  progress: (ids: string[], onward: boolean) => Promise<Record<string, TodoWork>>;
   name: (url: string) => string;
   projectFor: (repository: string) => Promise<string | undefined>;
   startHere: (todo: Todo, attempt: string) => Promise<{ key: string }>;

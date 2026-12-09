@@ -1,5 +1,7 @@
 import { join, resolve } from 'node:path';
 
+import { skippedLine } from '@visor/shared/build/skipped';
+
 import { hutchHome } from './stage-cache';
 
 const project = resolve(import.meta.dir, '..');
@@ -10,7 +12,7 @@ if (
   checkPrepared &&
   !(await Bun.file(join(project, '.hutch/devkit/api/sdks/main/index.ts')).exists())
 ) {
-  console.log('desktop:typecheck skipped: Electrobun SDK types are not prepared.');
+  console.log(skippedLine('desktop:typecheck', 'Electrobun SDK types are not prepared.'));
 } else {
   const child = Bun.spawn(
     checkPrepared

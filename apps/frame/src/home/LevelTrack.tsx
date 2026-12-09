@@ -1,7 +1,6 @@
-import { shade } from '@visor/shared/frame/frame-lights';
+import { dragLevel, shade, tapLevel, trackLevel } from '@visor/shared/frame/frame-lights';
 import type { PointerEvent } from 'react';
 
-import { dragLevel, tapLevel } from './brightness';
 import { StepMarks } from './LevelSteps';
 
 type Axis = 'x' | 'y';
@@ -42,7 +41,7 @@ export const LevelTrack = ({
 
       const { at, length } = along(event, axis);
 
-      onMove(dragLevel(tapLevel(at, length, []), steps));
+      onMove(dragLevel(trackLevel(at, length), steps));
     }}
     onPointerUp={onRelease}
     onPointerCancel={onRelease}

@@ -31,7 +31,8 @@ const limit = (label: string, percentage: number, kind: UsageLimit['kind'] = 'wi
   label,
   kind,
   percentage,
-  resetAt: '11-07 3:00 PM',
+  resetLabel: '11-07 3:00 PM',
+  resetAt: null,
 });
 
 const usage: ProviderResult[] = [

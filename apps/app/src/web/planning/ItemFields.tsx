@@ -8,6 +8,7 @@ type ItemTitleProps = {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  maxLength: number;
   isDisabled?: boolean;
   isNew?: boolean;
   children?: ReactNode;
@@ -18,6 +19,7 @@ export const ItemTitle: FC<ItemTitleProps> = ({
   value,
   onChange,
   placeholder,
+  maxLength,
   isDisabled,
   isNew,
   children,
@@ -31,7 +33,7 @@ export const ItemTitle: FC<ItemTitleProps> = ({
       onChange={(next) => onChange(next.replaceAll(/\r?\n/g, ' '))}
       isDisabled={isDisabled}
       isRequired
-      maxLength={300}
+      maxLength={maxLength}
       autoFocus={isNew}
     >
       {/* As many lines as the title takes, never cut off; it's still one line of text, so Enter

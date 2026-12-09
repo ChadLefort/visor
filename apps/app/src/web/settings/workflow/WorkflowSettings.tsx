@@ -1,4 +1,9 @@
 import { boardStatuses, orList } from '@visor/shared/jira/jira-panel';
+import {
+  CHAT_RETENTION_DAYS,
+  JIRA_INTERVAL_MS,
+  MAX_AUTOMATIC_SPEND_CAP,
+} from '@visor/shared/settings/settings';
 import { Segment } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
@@ -95,8 +100,8 @@ export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disa
           onChange={(seconds) => onChange({ jiraIntervalMs: Math.round(seconds * 1000) })}
           isRequired
           isDisabled={disabled}
-          minValue={15}
-          maxValue={86_400}
+          minValue={JIRA_INTERVAL_MS.min / 1000}
+          maxValue={JIRA_INTERVAL_MS.max / 1000}
           step={1}
           formatOptions={{ useGrouping: false }}
         />
@@ -147,7 +152,7 @@ const SpendCapField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) =>
     onChange={(cap) => onChange({ automaticSpendCap: Number.isNaN(cap) ? undefined : cap })}
     isDisabled={disabled}
     minValue={0.01}
-    maxValue={10_000}
+    maxValue={MAX_AUTOMATIC_SPEND_CAP}
     step={0.01}
     formatOptions={{ style: 'currency', currency: 'USD' }}
   />
@@ -172,8 +177,8 @@ const RetentionField: FC<RetentionFieldProps> = ({ name, label, description, ...
     }}
     isRequired
     isDisabled={group.disabled}
-    minValue={0}
-    maxValue={3650}
+    minValue={CHAT_RETENTION_DAYS.min}
+    maxValue={CHAT_RETENTION_DAYS.max}
     step={1}
     formatOptions={{ useGrouping: false }}
     steppers

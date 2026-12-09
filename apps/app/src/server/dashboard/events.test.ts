@@ -10,6 +10,7 @@ import { INSTANCES_EVENT } from '@visor/shared/link/instances';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/streams/transport';
 import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createBrowserActions } from '~/server/browser/actions';
@@ -45,8 +46,7 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
   const usage = createProviderUsage({ now: () => now, ttlMs, transport });
   const selection = { provider: 'openai' };
 
-  usage.readSnapshot(selection);
-  await Bun.sleep(0);
+  await eventually(() => usage.readSnapshot(selection).state !== 'loading');
   vi.useFakeTimers();
   setSystemTime(new Date(now));
 

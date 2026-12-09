@@ -19,13 +19,7 @@ import {
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC } from 'react';
 
-import {
-  discardDraft,
-  draftKey,
-  isDraftDirty,
-  isDraftReviewing,
-  useDirtyDrafts,
-} from '../file-editor/drafts';
+import { draftKey, isDraftDirty, isDraftReviewing, useDirtyDrafts } from '../file-editor/drafts';
 import { useEditorHost } from '../host';
 import type { NativeTabs } from '../host';
 import { codeFileOptions, codeKeys, codeTabsTreeOptions, codeTreeOptions } from '../queries';
@@ -43,7 +37,7 @@ import {
   PREVIOUS_TAB,
 } from '../tab-commands';
 import {
-  closeTab,
+  closeTabs,
   directoryTabs,
   missingTabs,
   moveTab,
@@ -119,13 +113,7 @@ const useRemovedFiles = ({ directory, file, onClosed }: EditorTabsProps) => {
   const data = useTabsTree(directory);
 
   const close = useEffectEvent((gone: string[]) => {
-    for (const path of gone) {
-      closeTab(directory, path);
-      discardDraft(draftKey(directory, path));
-    }
-
-    if (file && gone.includes(file)) onClosed(directoryTabs(directory).active);
-
+    closeTabs(directory, gone, file, onClosed);
     void client.invalidateQueries({ queryKey: tree, exact: true });
   });
 
@@ -320,29 +308,19 @@ const DiscardChanges: FC<DiscardProps> = ({ path, onCancel, onDiscard }) => (
   </ConfirmDialog>
 );
 
-const forgetTab = (directory: string, path: string) => {
-  noteClosedTab(directory, path);
-
-  const next = closeTab(directory, path);
-
-  discardDraft(draftKey(directory, path));
-
-  return next;
-};
-
 const useTabClosing = ({ directory, file, onClosed }: EditorTabsProps) => {
   const dirty = useDirtyDrafts();
   // The tabs with unsaved changes still to ask about, the first one showing.
   const [asking, setAsking] = useState<string[]>([]);
   const isSaved = (path: string) => !isDraftDirty(draftKey(directory, path));
 
-  const closeSaved = (several: string[]) => {
-    const closing = several.filter(isSaved);
+  const forget = (closing: string[]) => {
+    for (const path of closing) noteClosedTab(directory, path);
 
-    for (const path of closing) forgetTab(directory, path);
-
-    if (file && closing.includes(file)) onClosed(directoryTabs(directory).active);
+    closeTabs(directory, closing, file, onClosed);
   };
+
+  const closeSaved = (several: string[]) => forget(several.filter(isSaved));
 
   const closeAll = () => {
     const { paths } = directoryTabs(directory);
@@ -351,11 +329,7 @@ const useTabClosing = ({ directory, file, onClosed }: EditorTabsProps) => {
     setAsking(paths.filter((path) => !isSaved(path)));
   };
 
-  const closeNow = (path: string) => {
-    const next = forgetTab(directory, path);
-
-    if (path === file) onClosed(next);
-  };
+  const closeNow = (path: string) => forget([path]);
 
   const close = (path: string) => (isSaved(path) ? closeNow(path) : setAsking([path]));
 

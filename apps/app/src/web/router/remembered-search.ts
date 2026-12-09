@@ -29,7 +29,7 @@ type Entered = { search: Record<string, unknown>; cause: 'enter' | 'stay' | 'pre
  * The filters to bring back when a page is entered with none of its own, else undefined once it
  * remembers what it has now. `key` names what's remembered, like `/servers/$id` for every server.
  */
-export const restoredSearch = (
+const restoredSearch = (
   key: string,
   schema: ReturnType<typeof searchSchema>,
   { search, cause }: Entered,
@@ -54,17 +54,18 @@ export const restoredSearch = (
   return undefined;
 };
 
-/**
- * A list page's `beforeLoad`: coming back from elsewhere with none of its filters set brings the
- * last ones back, as opening an issue and returning would expect. Changes made on the page, like
- * clearing a filter, stay, since only entering restores.
- */
 export const rememberSearch =
-  (to: View['path'], schema: ReturnType<typeof searchSchema>) => (entered: Entered) => {
+  (to: View['path'] | '/servers/$id', schema: ReturnType<typeof searchSchema>) =>
+  (entered: Entered, params?: Record<string, string>) => {
     const saved = restoredSearch(to, schema, entered);
 
     if (saved) {
-      throw redirect({ to, search: (previous) => ({ ...previous, ...saved }), replace: true });
+      throw redirect({
+        to,
+        params,
+        search: (previous) => ({ ...previous, ...saved }),
+        replace: true,
+      });
     }
   };
 

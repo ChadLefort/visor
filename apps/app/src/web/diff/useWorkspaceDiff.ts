@@ -6,9 +6,11 @@ import { conversation, keyed } from '~/web/data/conversations';
 
 import { parsePatch } from './parse-patch';
 
+export const workspaceDiffKey = (ticketKey: string) => ['diff', ticketKey] as const;
+
 export const useWorkspaceDiff = (ticketKey: string, scope: DiffScope) =>
   useQuery({
-    queryKey: ['diff', ticketKey, scope],
+    queryKey: [...workspaceDiffKey(ticketKey), scope],
     queryFn: async ({ signal }) => {
       const snapshot = await call(
         conversation.diff.$get({ ...keyed(ticketKey), query: { scope } }, { init: { signal } }),

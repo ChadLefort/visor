@@ -62,24 +62,29 @@ const logger = getLogger(['visor', 'orchestration']);
 
 const stale = (message: string) => new RequestError('stale', message);
 
-const orchestratorOf = async (dependencies: SplitDependencies, key: string) => {
-  const conversation = await dependencies.engine().conversationFor(key);
+export const readOrchestrator = async (
+  { harness, context }: Pick<FeatureContext, 'harness' | 'context'>,
+  conversation: Conversation,
+) => {
+  const [stored, split] = await Promise.all([
+    harness().snapshot(ItemDoc, conversation.id, context),
+    harness().snapshot(SplitDoc, conversation.id, context),
+  ]);
 
-  const item = (
-    await dependencies.harness().snapshot(ItemDoc, conversation.id, dependencies.context)
-  )?.item;
+  return { item: stored?.item, split };
+};
+
+export const orchestratorOf = async (dependencies: SplitDependencies, key: string) => {
+  const conversation = await dependencies.engine().conversationFor(key);
+  const { item, split } = await readOrchestrator(dependencies, conversation);
 
   if (!item) throw new RequestError('not-found', 'Ticket not found.');
 
-  return { conversation, item };
+  return { conversation, item, split };
 };
 
 export const readSplit = async (dependencies: SplitDependencies, key: string) => {
-  const { conversation } = await orchestratorOf(dependencies, key);
-
-  const split = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
+  const { split } = await orchestratorOf(dependencies, key);
 
   return split
     ? publicSplit(split, chatRunWorkflows(await dependencies.readSettings()))
@@ -105,11 +110,7 @@ const checkSplitLines = async (
   );
 
 export const editSplit = async (dependencies: SplitDependencies, key: string, input: EditSplit) => {
-  const { conversation, item } = await orchestratorOf(dependencies, key);
-
-  const stored = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
+  const { conversation, item, split: stored } = await orchestratorOf(dependencies, key);
 
   await checkSplitLines(dependencies, item, input.lines, stored?.used ?? []);
 
@@ -250,14 +251,9 @@ const changed = () =>
 // and starts nothing new; one past the stages that start runs is refused.
 const recordRuns = async (
   dependencies: SplitDependencies,
-  conversation: Conversation,
-  item: StoredItem,
+  { conversation, item, split: stored }: Awaited<ReturnType<typeof orchestratorOf>>,
   sent?: readonly SplitLine[],
 ) => {
-  const stored = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
-
   const proposal = stored?.proposal;
 
   if (!proposal) return;
@@ -325,12 +321,8 @@ export const checkStops = async (
  * `startRecorded` to start. A line already recorded is left be.
  */
 export const recordLine = async (dependencies: SplitDependencies, key: string, line: SplitLine) => {
-  const { conversation, item } = await orchestratorOf(dependencies, key);
+  const { conversation, item, split: stored } = await orchestratorOf(dependencies, key);
   const settings = await dependencies.readSettings();
-
-  const stored = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
 
   const run = await plannedRun(
     dependencies,
@@ -639,12 +631,7 @@ const startedInput = async (
  * is told to the agent, and that message goes in once for the batch.
  */
 export const startRecorded = async (dependencies: SplitDependencies, key: string) => {
-  const { conversation, item } = await orchestratorOf(dependencies, key);
-
-  const split = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
-
+  const { conversation, item, split } = await orchestratorOf(dependencies, key);
   const batch = (split?.runs ?? []).filter((run) => !run.started && run.state !== 'failed');
 
   if (!batch.length) return readSplit(dependencies, key);
@@ -680,9 +667,7 @@ export const startSplit = async (
   key: string,
   lines?: readonly SplitLine[],
 ) => {
-  const { conversation, item } = await orchestratorOf(dependencies, key);
-
-  await recordRuns(dependencies, conversation, item, lines);
+  await recordRuns(dependencies, await orchestratorOf(dependencies, key), lines);
 
   return startRecorded(dependencies, key);
 };

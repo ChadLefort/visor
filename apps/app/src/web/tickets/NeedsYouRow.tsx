@@ -1,6 +1,6 @@
 import { useLocation } from '@tanstack/react-router';
 import type { LinkMember } from '@visor/shared/link/link';
-import { needPage } from '@visor/shared/needs-you/needs-you';
+import { needPage, NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import type { NeedDismissalMode } from '@visor/shared/needs-you/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
@@ -73,7 +73,7 @@ export const NeedsYouRow: FC<NeedsYouRowProps> = ({ item, onNavigate, onDismiss 
         currentRow(current)(node);
       }}
       className={`ticket-item needs-you-item ${current ? 'selected' : ''}`}
-      data-state={item.state}
+      data-tone={NEEDS_YOU_TONES[item.state]}
       data-trailing={instance ? true : undefined}
       isDisabled={opening}
       {...{ [VIM.item]: true }}

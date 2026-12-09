@@ -14,6 +14,8 @@ const BOARDS_KEY = ['jira', 'boards'] as const;
 
 export const BOARD_CHANGE_KEY = ['jira', 'boards', 'change'] as const;
 
+const CONNECTION_KEY = ['jira', 'connection'] as const;
+
 const boardListOptions = queryOptions({
   queryKey: BOARDS_KEY,
   queryFn: ({ signal }) => call(boards.$get(undefined, { init: { signal } })),
@@ -29,7 +31,7 @@ export const boardSearchOptions = (query: string) =>
   });
 
 const connectionOptions = queryOptions({
-  queryKey: ['jira', 'connection'],
+  queryKey: CONNECTION_KEY,
   queryFn: ({ signal }) => call(connection.$get(undefined, { init: { signal } })),
   staleTime: 60_000,
 });

@@ -158,6 +158,47 @@ const reminderFields = (
 
 type Resolver = ReturnType<typeof colorResolver>;
 
+type EventSource = Pick<
+  FrameCalendarItem,
+  'kind' | 'color' | 'icon' | 'calendarKey' | 'calendar'
+> & {
+  prefix: string;
+  notes: ReturnType<typeof notesText>;
+};
+
+const eventItems = (
+  event: CalendarEvent | HomeCalendarEvent | GoogleCalendarEvent,
+  source: EventSource,
+  days: readonly CalendarDate[],
+  zone: string,
+  fallback: Reminder,
+): FrameCalendarItem[] =>
+  eventDays(event.time, days, zone).map((day): FrameCalendarItem => {
+    const key = day.toString();
+    const { time } = event;
+
+    return {
+      id: clip(`${source.prefix}:${event.id}:${key}`, ID_MAX),
+      kind: source.kind,
+      title: clip(event.title, TITLE),
+      day: key,
+      ...(time.kind === 'timed'
+        ? {
+            start: time.start,
+            end: time.end,
+            ...(instantDay(time.start, zone) < key ? { continues: true } : {}),
+          }
+        : { allDay: true }),
+      color: source.color,
+      ...(source.icon ? { icon: source.icon } : {}),
+      calendarKey: source.calendarKey,
+      calendar: source.calendar,
+      ...(event.location?.trim() ? { location: clip(event.location.trim(), TITLE) } : {}),
+      ...source.notes,
+      ...reminderFields(event.time, event.reminder, fallback),
+    };
+  });
+
 const visorEventItems = (
   events: readonly CalendarEvent[],
   days: readonly CalendarDate[],
@@ -166,30 +207,20 @@ const visorEventItems = (
   color: string,
 ): FrameCalendarItem[] =>
   events.flatMap((event) =>
-    eventDays(event.time, days, zone).map((day): FrameCalendarItem => {
-      const key = day.toString();
-      const { time } = event;
-
-      return {
-        id: clip(`pi:${event.id}:${key}`, ID_MAX),
+    eventItems(
+      event,
+      {
+        prefix: 'pi',
         kind: 'event',
-        title: clip(event.title, TITLE),
-        day: key,
-        ...(time.kind === 'timed'
-          ? {
-              start: time.start,
-              end: time.end,
-              ...(instantDay(time.start, zone) < key ? { continues: true } : {}),
-            }
-          : { allDay: true }),
         color,
         calendarKey: 'pi',
         calendar: 'Visor calendar',
-        ...(event.location?.trim() ? { location: clip(event.location.trim(), TITLE) } : {}),
-        ...notesText(event.body, 'text'),
-        ...reminderFields(event.time, event.reminder, fallback),
-      };
-    }),
+        notes: notesText(event.body, 'text'),
+      },
+      days,
+      zone,
+      fallback,
+    ),
   );
 
 const externalEventItems = (
@@ -200,40 +231,27 @@ const externalEventItems = (
   fallback: Reminder,
   byKey: ReadonlyMap<string, FrameCalendarSourceInfo>,
   markOf: Resolver['markOf'],
-): FrameCalendarItem[] => {
-  const kind = source === 'google' ? 'google' : 'home';
-
-  return events.flatMap((event) => {
+): FrameCalendarItem[] =>
+  events.flatMap((event) => {
     const key = calendarKey(source, event.calendar.id);
     const info = byKey.get(key) ?? markOf({ key, name: event.calendar.name });
 
-    return eventDays(event.time, days, zone).map((day): FrameCalendarItem => {
-      const dayKey = day.toString();
-      const { time } = event;
-
-      return {
-        id: clip(`${source}:${event.id}:${dayKey}`, ID_MAX),
-        kind,
-        title: clip(event.title, TITLE),
-        day: dayKey,
-        ...(time.kind === 'timed'
-          ? {
-              start: time.start,
-              end: time.end,
-              ...(instantDay(time.start, zone) < dayKey ? { continues: true } : {}),
-            }
-          : { allDay: true }),
+    return eventItems(
+      event,
+      {
+        prefix: source,
+        kind: source === 'google' ? 'google' : 'home',
         color: info.color,
         icon: info.icon,
         calendarKey: clip(key, ID_MAX),
         calendar: clip(event.calendar.name, TITLE),
-        ...(event.location?.trim() ? { location: clip(event.location.trim(), TITLE) } : {}),
-        ...notesText(event.description, descriptionFormat(source)),
-        ...reminderFields(event.time, event.reminder, fallback),
-      };
-    });
+        notes: notesText(event.description, descriptionFormat(source)),
+      },
+      days,
+      zone,
+      fallback,
+    );
   });
-};
 
 type PlannedContext = {
   dashboard: Dashboard;

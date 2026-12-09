@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { CalendarDateSchema, REMINDER_LABELS } from '../calendar/calendar';
+import { CalendarDateSchema, REMINDER_LABELS, SHORT_REMINDER_LABELS } from '../calendar/calendar';
 import type { Reminder } from '../calendar/calendar';
 import { CALENDAR_ICONS, CALENDAR_SOURCES } from '../calendar/calendar-sources';
 import type { CalendarColor } from '../calendar/calendar-sources';
@@ -32,18 +32,6 @@ export const FRAME_CALENDAR_VIEWS = [
   { id: 'week', label: 'Week' },
   { id: 'agenda', label: 'Agenda' },
 ] as const satisfies readonly { id: CalendarView; label: string }[];
-
-export const SHORT_REMINDER_LABELS: Record<Reminder, string> = {
-  none: 'Off',
-  start: 'Start',
-  '5m': '5m',
-  '10m': '10m',
-  '15m': '15m',
-  '30m': '30m',
-  '1h': '1h',
-  '2h': '2h',
-  '1d': '1d',
-};
 
 export const frameReminderText = (reminder: Reminder) => ({
   reminder: SHORT_REMINDER_LABELS[reminder],

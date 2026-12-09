@@ -7,12 +7,12 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { RequestError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import { moveToTrash } from '~/server/trash/trash';
 import { workCheckout } from '~/server/workspaces/diff';
 
 import type { GitAvatars } from './avatars';
 import type { CommitMessageComplete } from './commit-message';
 import type { GitDependencies } from './service';
-import { moveToTrash } from './trash';
 
 type GitSources = {
   code: { allowed: (directory: string) => Promise<boolean> };

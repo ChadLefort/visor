@@ -102,4 +102,6 @@ export const webUrl = (value: string) => {
 
 export const isWebOrigin = (value: string) => webUrl(value)?.origin === value;
 
-export const WebUrlSchema = z.string().check(z.refine((value) => webUrl(value) !== undefined));
+export const WebUrlSchema = z
+  .string()
+  .check(z.refine((value) => !/[\s\p{Cc}]/u.test(value) && webUrl(value) !== undefined));

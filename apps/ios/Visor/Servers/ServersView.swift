@@ -78,13 +78,8 @@ struct ServerDetailView: View {
         Section {
           HStack(spacing: 8) {
             Circle().fill(ServerState.color(detail.system.status)).frame(width: 8, height: 8)
-            Text(detail.system.status.rawValue.capitalized).foregroundStyle(ServerState.color(detail.system.status))
-            Spacer()
-
-            if let uptime = detail.system.uptime {
-              Text("Up \(Duration.seconds(uptime).formatted(.units(allowed: [.days, .hours], width: .narrow)))")
-                .foregroundStyle(Palette.muted)
-            }
+            Text(ServerText.status(detail.system.status, uptime: detail.system.uptime))
+              .foregroundStyle(ServerState.color(detail.system.status))
           }
           .font(.subheadline)
         }

@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { sValidator } from '@hono/standard-validator';
 import { getLogger } from '@logtape/logtape';
 import { RequestError } from '@visor/shared/responses';
-import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
+import type { Context, Env, ErrorHandler, MiddlewareHandler } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { routePath } from 'hono/route';
 import type * as z from 'zod';
@@ -125,14 +125,44 @@ export const anyBody = defineMiddleware(async (c, next) => {
   await next();
 });
 
+// A lookup that fails, as when the request goes away, isn't a session either.
+const signedIn = (c: Context<ApiEnv>) => c.var.authorized().catch(() => false);
+
 /** Checks the session again after slow work like reading the body, so a sign-out meanwhile wins. */
 export const stillSignedIn = (message: string) =>
   defineMiddleware<ApiEnv>(async (c, next) => {
-    // A lookup that fails, as when the request goes away, isn't a session either.
-    if (!(await c.var.authorized().catch(() => false))) return json(401, { error: message });
+    if (!(await signedIn(c))) return json(401, { error: message });
 
     await next();
   });
+
+export const signedInAfter = (message: string) =>
+  defineMiddleware<ApiEnv>(async (c, next) => {
+    await next();
+
+    if (await signedIn(c)) return;
+
+    // oxlint-disable-next-line visor/comments -- Hono keeps prior response headers unless c.res is cleared
+    // Cleared first, or Hono carries the route's headers over to the refusal.
+    c.res = undefined;
+    c.res = json(401, { error: message });
+  });
+
+export const inFlightLimit = <E extends Env>(max: number, busy: (c: Context<E>) => Response) => {
+  let inFlight = 0;
+
+  return defineMiddleware<E>(async (c, next) => {
+    if (inFlight >= max) return busy(c);
+
+    inFlight++;
+
+    try {
+      await next();
+    } finally {
+      inFlight--;
+    }
+  });
+};
 
 export const paramOf = <S extends z.core.$ZodType>(
   schema: S,

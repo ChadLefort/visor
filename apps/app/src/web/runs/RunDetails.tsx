@@ -113,7 +113,7 @@ const SetupNotices = ({ dashboard }: { dashboard?: Dashboard }) => {
       <p>
         <TriangleAlert size={15} aria-hidden="true" />
         The browser isn&apos;t configured. Open the desktop app, or set a Chrome debugging address
-        in Settings under Advanced.
+        in Settings, Browser.
       </p>
     </section>
   );

@@ -1,6 +1,8 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { frameShotsBanner } from '@visor/testing/frame/frame-shots';
+
 import { FIXTURE_CODE, startFrameServer } from './src/testing/server.fixture';
 import {
   SHOT_ALBUMS,
@@ -49,7 +51,7 @@ await Bun.write(
   }),
 );
 
-console.log(`Frame shots: ${server.url}#pair=${FIXTURE_CODE}`);
+console.log(frameShotsBanner(`${server.url}#pair=${FIXTURE_CODE}`));
 
 const stop = () => {
   void server.stop();

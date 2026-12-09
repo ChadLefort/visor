@@ -18,7 +18,12 @@ import * as z from 'zod/mini';
 
 import type { ModelsApp } from '~/server/models/route';
 import { conversation, keyed } from '~/web/data/conversations';
-import { modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
+import {
+  MODEL_CATALOGS_KEY,
+  modelCatalogKey,
+  SESSION_KEY,
+  snapshotKey,
+} from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
@@ -119,9 +124,12 @@ export const availableModelCatalogOptions = queryOptions({
 
 export const useAvailableModelCatalog = () => useQuery(availableModelCatalogOptions);
 
+const chatAgentKey = (provider?: string, model?: string) =>
+  ['chat-agent', provider, model] as const;
+
 export const chatAgentOptions = (provider?: string, model?: string) =>
   queryOptions({
-    queryKey: ['chat-agent', provider, model],
+    queryKey: chatAgentKey(provider, model),
     queryFn: ({ signal }) =>
       call(models['chat-agent'].$get({ query: { provider, model } }, { init: { signal } })),
   });
@@ -156,7 +164,7 @@ const writeFavorites = async (client: QueryClient, favorites: readonly string[])
 
   const lists = client
     .getQueryCache()
-    .findAll({ queryKey: ['models'] })
+    .findAll({ queryKey: MODEL_CATALOGS_KEY })
     .flatMap(({ queryKey, state }) => {
       const catalog = ModelCatalogSchema.safeParse(state.data);
 

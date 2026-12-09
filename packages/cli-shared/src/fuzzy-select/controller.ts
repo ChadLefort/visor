@@ -4,7 +4,7 @@ import { useScrollNavigation } from '@visor/cli-shared/hooks/useScrollNavigation
 import { clampFocusIndex } from '@visor/cli-shared/navigation/menu-navigation';
 import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 import { resolveRestoreIndex } from '@visor/cli-shared/navigation/navigation-restore';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { createFuzzySelectActions } from './actions';
 import { useFuzzySelectKeyboard } from './keyboard';
@@ -29,9 +29,6 @@ export const useFuzzySelectController = ({
   const [requestedFocusIndex, setFocusIndex] = useState(() =>
     resolveRestoreIndex(items, initialRestore),
   );
-
-  const lastKeyRef = useRef('');
-  const lastGPressRef = useRef(0);
 
   useInputLock(mode === 'search');
 
@@ -58,8 +55,6 @@ export const useFuzzySelectController = ({
     selectCurrent,
     backOrClear,
     clearQuery,
-    lastKeyRef,
-    lastGPressRef,
   });
 
   return {

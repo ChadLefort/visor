@@ -8,6 +8,7 @@ import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 
 import { useDashboard } from '~/web/data/dashboard';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CronCard } from './CronCard';
@@ -178,7 +179,7 @@ it('quick flips end on the last one, past a read that started before them', asyn
   expect(f.backend.held.map((entry) => entry.label)).toEqual(['off Morning notes']);
 
   f.backend.state.holdReads = true;
-  void f.queryClient.refetchQueries({ queryKey: ['dashboard'] });
+  void f.queryClient.refetchQueries({ queryKey: DASHBOARD_KEY });
   await f.backend.answer('read');
   await waitFor(() => expect(f.queryClient.isFetching()).toBe(0));
   expect(f.on('Morning notes')).toBe(false);

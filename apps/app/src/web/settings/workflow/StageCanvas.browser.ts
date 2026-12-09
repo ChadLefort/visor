@@ -4,11 +4,11 @@ import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
-import { expect, test } from '@visor/testing/browser/browser.fixture';
+import { expect, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '../fixtures.test-utils';
-import { openSettings, settingsScreenshot } from '../settings-layout.fixture';
+import { openSettings } from '../settings-layout.fixture';
 import { LANE_GUTTER, LANE_GUTTER_MIN } from './stage-places';
 
 // The canvas needs a real page: layout, pointer drags, focus and wheel scrolling.
@@ -305,7 +305,7 @@ for (const [width, height] of [
     await openStages(page, openFixture, { width, height });
     await expect(node(page, 'babysit')).toBeVisible();
     expect(await fittedZoom(page)).toBe(1);
-    await settingsScreenshot(page, `canvas-${width}`);
+    await keepScreen(page, `canvas-${width}`);
     await clean(page);
 
     expect(await order(page)).toEqual(DEFAULT_WORKFLOW.stages.map((stage) => stage.id));
@@ -338,7 +338,7 @@ test('at 820px beside the Settings sidebar the stages are the rail, with the for
 }) => {
   await openStages(page, openFixture, { width: 820, height: 1180 });
   await expect(page.locator('.stage-list-item')).toHaveCount(8);
-  await settingsScreenshot(page, 'canvas-820');
+  await keepScreen(page, 'canvas-820');
   expect(await frameWidth(page)).toBeLessThan(672);
   await expect(page.locator('.react-flow')).toHaveCount(0);
   await expect(page.getByText(/Drag from a stage/)).toHaveCount(0);
@@ -391,7 +391,7 @@ test('picking a stage shows its form and its arcs back', async ({ page, openFixt
   await expect(
     canvas(page).getByRole('group', { name: 'Review can go back to Validate' }),
   ).toBeVisible();
-  await settingsScreenshot(page, 'canvas-picked');
+  await keepScreen(page, 'canvas-picked');
   await clean(page);
   await canvas(page).getByRole('button', { name: 'Fit to view' }).click();
   await clean(page);
@@ -540,7 +540,7 @@ test('a moved stage keeps its place once saved, and Tidy up puts it back', async
   await page.mouse.down();
   await page.mouse.move(start.x + 40, start.y + 60, { steps: 4 });
   await page.mouse.move(start.x + 80, start.y + 120, { steps: 4 });
-  await settingsScreenshot(page, 'canvas-dragging');
+  await keepScreen(page, 'canvas-dragging');
   await page.mouse.up();
 
   await expect(formHeading(page)).toHaveText('Validate');
@@ -724,7 +724,7 @@ test('the canvas follows a light theme', async ({ page, openFixture }) => {
     'stroke',
     await token(page, '--accent'),
   );
-  await settingsScreenshot(page, 'canvas-light');
+  await keepScreen(page, 'canvas-light');
 });
 
 for (const [width, height, name] of [
@@ -742,7 +742,7 @@ for (const [width, height, name] of [
       'border-top-color',
       await token(page, '--accent'),
     );
-    await settingsScreenshot(page, name);
+    await keepScreen(page, name);
   });
 }
 
@@ -752,7 +752,7 @@ test('eleven stages wrap onto a second row and stay in view', async ({ page, ope
   await openStages(page, openFixture, { workflow });
   await expect(node(page, 'stage-extra2')).toBeVisible();
   await node(page, 'babysit').click();
-  await settingsScreenshot(page, 'canvas-eleven');
+  await keepScreen(page, 'canvas-eleven');
   await clean(page);
 
   const [first, last] = await Promise.all([
@@ -783,7 +783,7 @@ test.describe('on a phone', () => {
         .filter({ has: page.getByText('Review', { exact: true }) })
         .locator('.stage-list-back'),
     ).toHaveText('Can go back to Implement, Validate');
-    await settingsScreenshot(page, 'rail-phone');
+    await keepScreen(page, 'rail-phone');
 
     await page
       .locator('.stage-list-item')
@@ -863,7 +863,7 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   await expect(
     canvas(page).getByRole('group', { name: 'Validate can go back to Run' }),
   ).toBeVisible();
-  await settingsScreenshot(page, 'canvas-fork');
+  await keepScreen(page, 'canvas-fork');
 
   const start = await center(circle(page, 'run'));
 

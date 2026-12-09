@@ -9,8 +9,8 @@ import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { startChatFor } from '~/server/chats/start-chat-tool';
 import type { ChatArgs, StartChat, StartChatOn } from '~/server/chats/start-chat-tool';
 import { isCouncilMember } from '~/server/council/access';
+import { refuseExtraFields } from '~/server/tools/action-fields';
 
-import { refuseOtherActions } from './action-arguments';
 import { delegateTo, ROLES } from './subagents/delegation';
 import type { AgentSources, DelegateArgs } from './subagents/delegation';
 import type { ReadWorkflows } from './transitions';
@@ -61,6 +61,12 @@ const LINKED_PARAMETERS = {
   ),
 };
 
+const FIELDS = {
+  chat: new Set(['prompt', 'workspace', 'model', 'instance', 'chat']),
+  subagent: new Set(['prompt', 'role', 'agent', 'resume', 'background', 'todo', 'model']),
+  'resumed subagent': new Set(['prompt', 'resume', 'background', 'model']),
+};
+
 type HandOffArgs = Omit<DelegateArgs, 'role' | 'assignment'> &
   ChatArgs & { action: 'subagent' | 'chat'; role?: DelegateArgs['role'] };
 
@@ -74,7 +80,7 @@ const handOff =
   (subagent: ReturnType<typeof delegateTo>, chat: ReturnType<typeof startChatFor>): Run =>
   async (args, api, context) => {
     if (args.action === 'chat') {
-      refuseOtherActions(args, 'chat', ['role', 'agent', 'resume', 'background', 'todo']);
+      refuseExtraFields('chat', args, FIELDS);
 
       return chat(args, api, context);
     }
@@ -85,12 +91,11 @@ const handOff =
       );
     }
 
-    refuseOtherActions(args, 'subagent', ['workspace', 'instance', 'chat']);
+    refuseExtraFields(args.resume ? 'resumed subagent' : 'subagent', args, FIELDS);
 
     const { action: _action, prompt, ...rest } = args;
 
-    if (rest.resume) refuseOtherActions(rest, 'resumed subagent', ['role', 'agent', 'todo']);
-    else if (!rest.role) throw new Error('A subagent needs `role`.');
+    if (!rest.resume && !rest.role) throw new Error('A subagent needs `role`.');
 
     return subagent({ ...rest, assignment: prompt }, api, context);
   };

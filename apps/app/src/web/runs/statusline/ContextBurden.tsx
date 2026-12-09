@@ -18,6 +18,8 @@ const tone = (label: string) => {
 
 const SHOWN = 8;
 
+const contextBurdenKey = (ticketKey: string) => ['context-burden', ticketKey] as const;
+
 const share = (tokens: number, total: number) => `${Math.round((tokens / total) * 100)}%`;
 
 const Part: FC<{ part: BurdenPart; total: number }> = ({ part, total }) => {
@@ -59,7 +61,7 @@ const Part: FC<{ part: BurdenPart; total: number }> = ({ part, total }) => {
 
 export const ContextBurdenList: FC<{ ticketKey: string }> = ({ ticketKey }) => {
   const burden = useQuery({
-    queryKey: ['context-burden', ticketKey],
+    queryKey: contextBurdenKey(ticketKey),
     queryFn: ({ signal }) =>
       call(conversation['context-burden'].$get(keyed(ticketKey), { init: { signal } })),
     staleTime: 10_000,

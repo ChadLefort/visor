@@ -3,14 +3,13 @@ import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 
 import { captureGit } from '~/server/processes/git';
-import { ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
-import { SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import { fetchLanded } from './run-bundle';
 import type { FetchBundle } from './run-bundle';
 import type { RunLook } from './run-report';
+import { readOrchestrator } from './split';
 import type { RunWatchInput } from './split';
 
 export type LandingDependencies = {
@@ -42,15 +41,6 @@ const freeName = async (repository: string, base: string) => {
   }
 
   return `${base}-${Date.now()}`;
-};
-
-const stored = async (dependencies: LandingDependencies, input: RunWatchInput) => {
-  const conversation = await dependencies.conversationFor(input.orchestrator);
-  const harness = dependencies.harness();
-  const item = (await harness.snapshot(ItemDoc, conversation.id, dependencies.context))?.item;
-  const split = await harness.snapshot(SplitDoc, conversation.id, dependencies.context);
-
-  return { item, run: split?.runs.find((each) => each.key === input.run) };
 };
 
 export const fetchAndLand = async (
@@ -107,7 +97,12 @@ export const landRemote = async (
 ): Promise<RunLook> => {
   if (look.state !== 'handed-back' || !look.branch || !look.head) return look;
 
-  const { item, run } = await stored(dependencies, input);
+  const { item, split } = await readOrchestrator(
+    dependencies,
+    await dependencies.conversationFor(input.orchestrator),
+  );
+
+  const run = split?.runs.find((each) => each.key === input.run);
   const repository = run?.project ?? item?.sourceRepo;
 
   if (!item || !run || !repository) return look;

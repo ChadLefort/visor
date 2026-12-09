@@ -4,7 +4,6 @@ import {
   copyFile,
   mkdir,
   readFile,
-  rename,
   rmdir,
   stat,
   writeFile,
@@ -12,6 +11,7 @@ import {
 import { delimiter, isAbsolute, join, normalize } from 'node:path';
 
 import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { contains } from '@visor/shared/profile/paths.node';
 import {
   currentStash,
@@ -228,10 +228,7 @@ const carrySignIns = async (profile: Profile, yours: string, trial: string) => {
 
   for (const name of renewed) mine[name] = theirs[name];
 
-  const temporary = `${yours}.fresh-user`;
-
-  await writeFile(temporary, JSON.stringify(mine, null, 2), { mode: 0o600 });
-  await rename(temporary, yours);
+  await writeFileAtomic(yours, JSON.stringify(mine, null, 2));
   profile.say(`   carried renewed sign-ins back for: ${renewed.sort().join(', ')}`);
 };
 

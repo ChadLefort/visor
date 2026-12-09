@@ -76,7 +76,7 @@ test('the message names the lines and fences the code', () => {
   add('const a = 1;\nconst b = 2;', 4);
 
   expect(snippetMessage(pendingSnippets(DIRECTORY)[0])).toBe(
-    '`src/app.ts:4-5`\n```ts\nconst a = 1;\nconst b = 2;\n```',
+    '`src/app.ts:4-5`\n```typescript\nconst a = 1;\nconst b = 2;\n```',
   );
 });
 
@@ -92,7 +92,7 @@ test('code holding a fence can’t close the message’s own', () => {
 
   const message = snippetMessage(pendingSnippets(DIRECTORY)[0]);
 
-  expect(message.split('\n')[1]).toBe('`````');
+  expect(message.split('\n')[1]).toBe('`````text');
   expect(message.endsWith('\n`````')).toBe(true);
 });
 

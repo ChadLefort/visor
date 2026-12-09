@@ -4,7 +4,12 @@ import { join } from 'node:path';
 
 import type { Page } from '@playwright/test';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
-import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
+import {
+  expect,
+  fakeBackend,
+  keepScreen,
+  test as base,
+} from '@visor/testing/browser/browser.fixture';
 import { themeCss } from '@visor/ui/themes/css';
 import { z } from 'zod';
 
@@ -817,19 +822,14 @@ const checkMenuStyles = async (page: Page) => {
   ).toBe(true);
 };
 
-const capture = async (page: Page, name: string) => {
-  const directory = process.env.MENTION_SCREENSHOTS;
-
-  if (!directory) return;
-
-  await menu(page)
-    .locator('[data-mention="agent"]')
-    .first()
-    .evaluate((agent) => agent.closest('[role=group]')?.scrollIntoView({ block: 'start' }));
-  await page.screenshot({
-    path: join(directory, `${process.env.MENTION_SCREENSHOT_STAGE}-${name}.png`),
+const capture = (page: Page, name: string) =>
+  keepScreen(page, name, {
+    prepare: () =>
+      menu(page)
+        .locator('[data-mention="agent"]')
+        .first()
+        .evaluate((agent) => agent.closest('[role=group]')?.scrollIntoView({ block: 'start' })),
   });
-};
 
 for (const width of [1280, 390]) {
   for (const themeId of ['one-dark', 'github-light']) {

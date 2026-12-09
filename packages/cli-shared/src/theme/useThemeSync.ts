@@ -8,7 +8,7 @@ import { useHex } from './colors';
 // However often the terminal regains focus, Visor is asked at most this often.
 const REFRESH_MS = 2000;
 
-export const throttledReads = (read: () => Promise<void>) => {
+const throttledReads = (read: () => Promise<void>) => {
   let reading = false;
   let cooldown: ReturnType<typeof setTimeout> | undefined;
   let wanted = false;

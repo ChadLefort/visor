@@ -1,9 +1,11 @@
 import { getLogger } from '@logtape/logtape';
+import { BESZEL_ID } from '@visor/shared/integrations/beszel';
 import { RequestError } from '@visor/shared/responses';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod';
 
 import { requestExternal, unexpectedAnswer } from '~/server/connectors/external-request';
+import { jwtClaims } from '~/server/connectors/jwt-claims';
 
 import type { BeszelConfig } from './config';
 
@@ -18,9 +20,6 @@ const PAGE_BYTES = 8 * 1024 * 1024;
 const PER_PAGE = 500;
 const MAX_PAGES = 4;
 
-/** PocketBase's record ids; anything else never reaches a filter. */
-const BESZEL_ID = /^[a-z0-9]{1,32}$/;
-
 const number = z.number().catch(0);
 const optionalNumber = z.number().optional().catch(undefined);
 const pair = z.tuple([z.number(), z.number()]).optional().catch(undefined);
@@ -28,16 +27,7 @@ const pair = z.tuple([z.number(), z.number()]).optional().catch(undefined);
 // A PocketBase token's claims: the user it acts as and, in seconds, when it stops working.
 const ClaimsSchema = z.object({ id: z.string().regex(BESZEL_ID), exp: z.number().optional() });
 
-const tokenClaims = (token: string) => {
-  try {
-    const payload = token.split('.')[1] ?? '';
-    const parsed = ClaimsSchema.safeParse(JSON.parse(Buffer.from(payload, 'base64url').toString()));
-
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
-};
+const tokenClaims = (token: string) => jwtClaims(token, ClaimsSchema);
 
 export const tokenExpiry = (token: string) => {
   const exp = tokenClaims(token)?.exp;

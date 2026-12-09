@@ -1,7 +1,7 @@
+import { MAX_CODE_FILE_BYTES, MAX_CODE_FILE_SIZE } from '@visor/shared/code/code';
 import type { CodeBlame, CodeHead } from '@visor/shared/code/code';
 import { RequestError } from '@visor/shared/responses';
 
-import { MAX_FILE_BYTES, MAX_FILE_SIZE } from '~/server/code/files/revision';
 import { captureBytes } from '~/server/processes/capture';
 import { gitCommand, gitEnvironment } from '~/server/processes/git';
 
@@ -23,7 +23,7 @@ const runGit = async (
     cwd: directory,
     env: { ...gitEnvironment(), GIT_NO_LAZY_FETCH: '1' },
     timeout: GIT_TIMEOUT_MS,
-    maxBuffer: MAX_FILE_BYTES,
+    maxBuffer: MAX_CODE_FILE_BYTES,
   }).catch(() => undefined);
 
   if (result?.ok) return { stdout: result.stdout };
@@ -35,7 +35,7 @@ const runGit = async (
 
 const gitBusy = () => new RequestError('unavailable', 'Git could not answer in time.');
 
-const OVER_LIMIT = `This file was over ${MAX_FILE_SIZE} in HEAD, so it is not compared.`;
+const OVER_LIMIT = `This file was over ${MAX_CODE_FILE_SIZE} in HEAD, so it is not compared.`;
 
 // oxlint-disable-next-line visor/comments
 // `HEAD:./path` resolves from the current directory rather than the repository root.
@@ -109,7 +109,7 @@ export const blameHeadLine = async (
 
   if ('failed' in size) throw blameFailure(size.failed, line);
 
-  if (Number(decode(size.stdout)) > MAX_FILE_BYTES) {
+  if (Number(decode(size.stdout)) > MAX_CODE_FILE_BYTES) {
     throw new RequestError('invalid-request', OVER_LIMIT);
   }
 

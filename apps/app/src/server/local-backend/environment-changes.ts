@@ -1,3 +1,4 @@
+import { LISTED_VARIABLE_NAME, LISTED_VARIABLES } from '@visor/shared/background';
 import type { EnvironmentChanges } from '@visor/shared/background';
 
 type Environment = NodeJS.ProcessEnv;
@@ -49,10 +50,6 @@ const sameValue = (before: string, after: string, moving: readonly number[] | un
   );
 };
 
-// A few names each, of a length a report carries; a longer name isn't listed.
-const LISTED = 24;
-const LISTABLE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
-
 export const environmentChanges = (
   before: Environment,
   after: Environment,
@@ -60,7 +57,7 @@ export const environmentChanges = (
 ): EnvironmentChanges => {
   const changes: EnvironmentChanges = { added: [], removed: [], changed: [] };
 
-  for (const name of names(before, after).filter((name) => LISTABLE.test(name))) {
+  for (const name of names(before, after).filter((name) => LISTED_VARIABLE_NAME.test(name))) {
     const [old, current, parts] = [before[name], after[name], moving.get(name)];
 
     if (parts === null || old === current) continue;
@@ -71,9 +68,9 @@ export const environmentChanges = (
   }
 
   return {
-    added: changes.added.slice(0, LISTED),
-    removed: changes.removed.slice(0, LISTED),
-    changed: changes.changed.slice(0, LISTED),
+    added: changes.added.slice(0, LISTED_VARIABLES),
+    removed: changes.removed.slice(0, LISTED_VARIABLES),
+    changed: changes.changed.slice(0, LISTED_VARIABLES),
   };
 };
 

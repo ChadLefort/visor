@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { statusStage } from '@visor/shared/jira/jira-boards';
 import type { JiraIssueDetail, JiraPerson } from '@visor/shared/jira/jira-panel';
 import { call, errorText } from '@visor/ui/api';
@@ -29,48 +29,25 @@ import {
   AssigneeChangeSchema,
   confirmIssueChange,
   rereadIssue,
-  statusChanges,
-  StatusChangeSchema,
+  statusChange,
+  useStatusMoves,
 } from './issue-changes';
-import type { AssigneeChange, StatusChange } from './issue-changes';
+import type { AssigneeChange } from './issue-changes';
 import { JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
-import { assignableOptions, issueOptions, issues, transitionsOptions } from './queries';
+import { assignableOptions, issues, transitionsOptions } from './queries';
 import { useJiraBoard } from './useJiraBoard';
 import '~/web/runs/assets/toolbar.css';
 import '~/web/shared/assets/stage.css';
 import './assets/status.css';
 
 const useStatusChanges = (reported: JiraIssueDetail) => {
-  const client = useQueryClient();
-  const { key } = reported;
-
-  const { pending, push } = useOptimisticChanges({
-    mutationKey: statusChanges(key),
-    schema: StatusChangeSchema,
-    send: async ({ id, from, status }: StatusChange) => {
-      const now = client.getQueryData(issueOptions(key).queryKey)?.status ?? from;
-
-      const transition =
-        now === from
-          ? id
-          : (await client.query(transitionsOptions(key, now))).find(
-              (item) => item.status === status,
-            )?.id;
-
-      if (!transition) throw new Error(`Jira has no move from ${now} to ${status}.`);
-
-      return call(issues[':key'].transitions.$post({ param: { key }, json: { id: transition } }));
-    },
-    confirm: (queries, change) => confirmIssueChange(queries, change, applyStatus),
-    failed: ({ status }) => `move ${key} to ${status}`,
-    retry: true,
-    refresh: (queries) => rereadIssue(queries, key),
-  });
+  const { pending, push } = useStatusMoves();
+  const moves = pending.filter((change) => change.key === reported.key);
 
   return {
-    issue: pending.reduce(applyStatus, reported),
-    moving: pending.length > 0,
+    issue: moves.reduce(applyStatus, reported),
+    moving: moves.length > 0,
     push,
   };
 };
@@ -119,15 +96,7 @@ export const StatusMenu: FC<{ issue: JiraIssueDetail }> = ({ issue: reported }) 
             onAction={(id) => {
               const item = choices.find((choice) => choice.id === id);
 
-              if (item) {
-                push({
-                  key: issue.key,
-                  id: item.id,
-                  from: issue.status,
-                  status: item.status,
-                  ...(item.statusCategory ? { statusCategory: item.statusCategory } : {}),
-                });
-              }
+              if (item) push(statusChange(issue, item.status, item));
             }}
             renderEmptyState={() => <p className="picker-note">{note}</p>}
           >
@@ -146,7 +115,7 @@ export const StatusMenu: FC<{ issue: JiraIssueDetail }> = ({ issue: reported }) 
   );
 };
 
-const PersonLabel: FC<{ person?: JiraPerson }> = ({ person }) =>
+export const PersonLabel: FC<{ person?: JiraPerson }> = ({ person }) =>
   person ? (
     <span className="aside-person">
       <PersonAvatar person={person} />

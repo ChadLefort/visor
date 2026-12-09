@@ -92,7 +92,7 @@ const FieldBone: FC<{ label: number; button?: boolean; children?: ReactNode }> =
     <span className="field-label">
       <Bone width={label} />
     </span>
-    <span className="combo-group bone-field">
+    <span className="field-box combo-group bone-field">
       <Bone width={0} height="calc(var(--control-height) - 2px)" />
       {button && <span className="icon-button" />}
     </span>

@@ -164,7 +164,7 @@ extension Needs {
     let count = Spoken.count(rows.count, "thing")
     let verb = rows.count == 1 ? "needs" : "need"
     let short = "\(count) \(verb) you."
-    let named = Spoken.list(rows.prefix(3).map(\.spoken))
+    let named = rows.prefix(3).map(\.spoken).formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
 
     if rows.count <= 3 { return ("\(count) \(verb) you: \(named).", short) }
 
@@ -228,15 +228,6 @@ enum Spoken {
     let plural = number == 1 ? noun : noun + "s"
 
     return "\(number < words.count ? words[number] : String(number)) \(plural)"
-  }
-
-  static func list(_ items: [String]) -> String {
-    switch items.count {
-    case 0: ""
-    case 1: items[0]
-    case 2: "\(items[0]) and \(items[1])"
-    default: items.dropLast().joined(separator: ", ") + ", and " + (items.last ?? "")
-    }
   }
 
   static func clip(_ title: String, words limit: Int = 7) -> String {

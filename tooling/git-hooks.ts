@@ -1,9 +1,10 @@
 import { chmod, mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
+import { SKIPPED } from '@visor/shared/build/skipped';
 import { objectKeys } from '@visor/shared/object-keys';
 
-import { NEAR_FLOOR, SKIPPED } from './check/check-output';
+import { NEAR_FLOOR } from './check/check-output';
 import { git } from './repo';
 
 const MARKER = 'Installed by tooling/git-hooks.ts';

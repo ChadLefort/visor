@@ -4,6 +4,7 @@ import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 import * as z from 'zod/mini';
 
 import { clearPersistedStores, latest, persistedStore, subscribeTo } from './persisted';
+import { persistedSeed } from './persisted.fixture';
 
 const saved = memoryStorage();
 
@@ -29,8 +30,6 @@ const settings = () =>
     schema: z.partial(SettingsSchema),
   });
 
-const stored = (state: object) => JSON.stringify({ state, version: 1 });
-
 it('starts from its defaults, keeps each change, and reads it back next time', () => {
   const first = tabs();
 
@@ -44,7 +43,7 @@ it('starts from its defaults, keeps each change, and reads it back next time', (
 });
 
 it('takes the defaults over anything stored that it can’t use', () => {
-  saved.set('visor:test:tabs', stored({ open: [3] }));
+  saved.set('visor:test:tabs', persistedSeed({ open: [3] }));
   expect(tabs().getState()).toEqual({ open: [] });
 
   saved.set('visor:test:tabs', 'not json');
@@ -52,10 +51,10 @@ it('takes the defaults over anything stored that it can’t use', () => {
 });
 
 it('fills a field it didn’t have from the defaults, and refuses one that’s wrong', () => {
-  saved.set('visor:test:settings', stored({ wrap: true }));
+  saved.set('visor:test:settings', persistedSeed({ wrap: true }));
   expect(settings().getState()).toEqual({ wrap: true, width: 80, folders: {} });
 
-  saved.set('visor:test:settings', stored({ wrap: true, width: 'wide' }));
+  saved.set('visor:test:settings', persistedSeed({ wrap: true, width: 'wide' }));
   expect(settings().getState()).toEqual({ wrap: false, width: 80, folders: {} });
 });
 
@@ -64,7 +63,7 @@ it('picks up what another window wrote', async () => {
   const heard: boolean[] = [];
 
   store.subscribe((state) => heard.push(state.wrap));
-  saved.set('visor:test:settings', stored({ wrap: true, width: 80, folders: {} }));
+  saved.set('visor:test:settings', persistedSeed({ wrap: true, width: 80, folders: {} }));
   await store.rehydrate();
 
   expect(store.getState().wrap).toBe(true);
@@ -80,7 +79,7 @@ it('keeps what didn’t change the same when it reads another window’s write',
 
   saved.set(
     'visor:test:settings',
-    stored({ wrap: true, width: 80, folders: { '/repo': ['a.ts'] } }),
+    persistedSeed({ wrap: true, width: 80, folders: { '/repo': ['a.ts'] } }),
   );
   await store.rehydrate();
 
@@ -137,8 +136,8 @@ it('clears a named store this page never loaded, straight from where it is kept'
   const loaded = tabs();
 
   loaded.setState({ open: ['a.ts'] });
-  saved.set('visor:test:never-loaded', stored({ visited: ['https://bank.test/'] }));
-  saved.set('visor:test:not-named', stored({ kept: true }));
+  saved.set('visor:test:never-loaded', persistedSeed({ visited: ['https://bank.test/'] }));
+  saved.set('visor:test:not-named', persistedSeed({ kept: true }));
 
   clearPersistedStores(['visor:test:tabs', 'visor:test:never-loaded']);
 
@@ -156,7 +155,7 @@ it('drops a field another window dropped', async () => {
   });
 
   resume.setState({ page: '/chat', instance: 'https://mac.example' });
-  saved.set('visor:test:resume', stored({ page: '/jira' }));
+  saved.set('visor:test:resume', persistedSeed({ page: '/jira' }));
   await resume.rehydrate();
 
   expect(resume.getState()).toEqual({ page: '/jira' });
@@ -200,6 +199,6 @@ it('keeps a change for the page when storage is full, through the changes after 
 it('reads another window’s write before a change builds on it', () => {
   const store = tabs();
 
-  saved.set('visor:test:tabs', stored({ open: ['b.ts'] }));
+  saved.set('visor:test:tabs', persistedSeed({ open: ['b.ts'] }));
   expect(latest(store)).toEqual({ open: ['b.ts'] });
 });

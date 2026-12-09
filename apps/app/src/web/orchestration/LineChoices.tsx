@@ -1,5 +1,4 @@
 import { settingsForModel } from '@visor/shared/models/model-settings';
-import { modelReference } from '@visor/shared/types';
 import type { ModelChoice, ThinkingLevel, Ticket } from '@visor/shared/types';
 import { SPLIT_THINKING_LEVEL } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
@@ -10,8 +9,8 @@ import type { FC, ReactNode } from 'react';
 import { Button, ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
+import { useCatalogModel } from '~/web/runs/model/catalog-model';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
-import { useAvailableModelCatalog } from '~/web/runs/model/queries';
 import { useSettings } from '~/web/settings/useSettings';
 
 import './assets/line-choices.css';
@@ -141,13 +140,9 @@ export const ModelChoiceChips: FC<ModelChoiceProps> = ({
   onChange,
   placeholder = "This conversation's model",
 }) => {
-  const catalog = useAvailableModelCatalog().data;
-  const models = catalog?.models ?? [];
   const chosen = line.model;
-
-  const model = [...models, ...(catalog?.hidden ?? [])].find(
-    (option) => option.provider === chosen?.provider && option.id === chosen.modelId,
-  );
+  const { catalog: query, registered: model, selected } = useCatalogModel(chosen);
+  const catalog = query.data;
 
   return (
     <span className="model-choice-chip">
@@ -155,13 +150,10 @@ export const ModelChoiceChips: FC<ModelChoiceProps> = ({
         label={`Model for ${line.title}`}
         context="defaults"
         purpose="For this run"
-        models={models}
+        models={catalog?.models ?? []}
         hidden={catalog?.hidden}
-        selected={model}
-        // A model this instance can't use still shows by name, beside the problem that says so.
-        placeholder={
-          chosen && !model ? modelReference(chosen.provider, chosen.modelId) : placeholder
-        }
+        selected={selected}
+        placeholder={placeholder}
         preferences={catalog?.preferences}
         isDisabled={!catalog}
         onClear={() => onChange({ model: undefined })}

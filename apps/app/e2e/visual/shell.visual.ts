@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 
+import type { DesktopBrowserBridge } from '~/desktop/interactions';
+
 import { visit } from '../demo.fixture';
 import { OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
 import {
@@ -111,7 +113,7 @@ test.describe('in the Mac app', () => {
           requestWindowLook: () => {},
           onWindowLook: none,
           clearBrowser: () => {},
-        },
+        } satisfies DesktopBrowserBridge,
       });
     }, WHEATLEY),
   );

@@ -3,6 +3,7 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 
 import { PaneMissing } from '~/server/browser/desktop';
 import { listedDevices } from '~/server/browser/device-tools';
+import type { DeviceScope } from '~/server/browser/device-tools';
 import { output, safeUrl, saveScreenshot } from '~/server/browser/page';
 import type { Scope } from '~/server/browser/page';
 import { pageScreen } from '~/server/devices/screens';
@@ -33,7 +34,7 @@ export const credentialsRefused = (relay: PaneRelay) =>
     `This chat's browser is the pane on ${relay.host.name}, and Visor never fills credentials on another computer. Close that pane, or ask the owner to sign in there.`,
   );
 
-export const relayedList = async (scope: Scope, relay: PaneRelay, signal?: AbortSignal) => {
+export const relayedList = async (scope: DeviceScope, relay: PaneRelay, signal?: AbortSignal) => {
   const { pages } = await relay.run('list', {}, signal).catch((error: unknown) => {
     if (error instanceof PaneMissing) return { pages: [] };
 

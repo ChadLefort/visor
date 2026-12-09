@@ -323,9 +323,7 @@ it('closes the least recently used index past its limit', async () => {
 
   for (const other of others) await finders.finder(other);
 
-  await Bun.sleep(0);
-
-  expect(opened.isDestroyed).toBe(true);
+  await eventually(() => opened.isDestroyed);
   expect((await finders.finder(first)).isDestroyed).toBe(false);
 });
 

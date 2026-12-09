@@ -6,7 +6,7 @@ import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';
 
 import { createDemoResponder } from './script';
 
-const respond = createDemoResponder([]);
+const respond = createDemoResponder([], 'test-chambers');
 
 const transcript = (content: string) =>
   ({ messages: [{ role: 'user', content, timestamp: 0 }] }) as unknown as TranscriptContext;

@@ -1,9 +1,8 @@
-import { join } from 'node:path';
-
 import type { Page } from '@playwright/test';
 import {
   expect,
   fakeBackend,
+  keepScreen,
   openAsKeyboardCloses,
   sheetAtRest,
   test,
@@ -55,15 +54,6 @@ const closedWith = async (page: Page, key: string) => {
   await expect(grid(page)).toHaveCount(0);
 };
 
-const screenshot = async (page: Page, name: string) => {
-  const directory = process.env.MODEL_PICKER_SCREENSHOT_DIR;
-
-  if (!directory) return;
-
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.screenshot({ path: join(directory, `${name}.png`) });
-};
-
 const checkPresentation = async (page: Page, width: number) => {
   await expect(page.locator('.bottom-sheet')).toHaveCount(width <= 760 ? 1 : 0);
   await expect(page.locator('.model-picker-popover')).toHaveCount(width > 760 ? 1 : 0);
@@ -102,7 +92,7 @@ const checkProviderChips = async (page: Page, width: number) => {
       `document.querySelector('.model-provider-chips').getBoundingClientRect().right <= innerWidth`,
     ),
   ).toBe(true);
-  await screenshot(page, `model-${width}-provider`);
+  await keepScreen(page, `model-${width}-provider`);
   await chooseProvider(page, 'All');
   await status(page, '180 of 180');
 };
@@ -326,7 +316,7 @@ for (const width of [390, 320, 1440]) {
       page,
       `[...document.querySelectorAll('.model-row-name')].some(name => name.scrollWidth > name.clientWidth)`,
     );
-    await screenshot(page, `model-${width}`);
+    await keepScreen(page, `model-${width}`);
     await checkVirtualScroll(page);
 
     if (width <= 760) {
@@ -358,7 +348,7 @@ test('the default model picks and resets in a phone sheet', async ({ page }) => 
   await defaultTrigger.focus();
   await page.keyboard.press('Enter');
   await sheetOpen(page);
-  await screenshot(page, 'model-320-default');
+  await keepScreen(page, 'model-320-default');
   await page.locator('.model-picker-reset').click();
   await expect(grid(page)).toHaveCount(0);
   await expect(selected(page)).toHaveText('none');
@@ -424,12 +414,12 @@ test('the model sheet opens all the way up as the keyboard goes, the first time 
           requestAnimationFrame(() => requestAnimationFrame(resolve));
         }),
     );
-    await screenshot(page, `model-390-${opening}-open`);
+    await keepScreen(page, `model-390-${opening}-open`);
     await sheetAtRest(page);
 
     if (opening === 'first') {
       await checkTitlesClearScrollBar(page);
-      await screenshot(page, 'model-390-pinned-title');
+      await keepScreen(page, 'model-390-pinned-title');
     }
 
     await page.getByRole('button', { name: 'Close model' }).click();
@@ -440,7 +430,7 @@ test('the model sheet opens all the way up as the keyboard goes, the first time 
 for (const width of [320, 1440]) {
   test(`the small catalog lays out at ${width}px`, async ({ page }) => {
     await checkCatalog(page, width, 'Switch catalog', '5');
-    await screenshot(page, `model-${width}-small-catalog`);
+    await keepScreen(page, `model-${width}-small-catalog`);
     await closedWith(page, 'Escape');
   });
 }
@@ -457,7 +447,7 @@ for (const width of [320, 390, 1440]) {
       };
     })()`),
     ).toEqual({ oneLine: true, compact: true });
-    await screenshot(page, `model-${width}-realistic-10`);
+    await keepScreen(page, `model-${width}-realistic-10`);
     await closedWith(page, 'Escape');
   });
 }
@@ -489,7 +479,7 @@ test.describe('with Vim on', () => {
     await expect(prompt).toHaveAttribute('data-vim-mode', 'normal');
     await expect(prompt.locator('.vim-mode')).toHaveText('NORMAL');
     await expect(search).toHaveValue('gpt');
-    await screenshot(page, 'model-vim-normal');
+    await keepScreen(page, 'model-vim-normal');
     await expect(grid(page)).toBeAttached();
 
     await page.keyboard.press('d');

@@ -1,4 +1,5 @@
 import { modelMatches } from '@visor/shared/models/model-search';
+import { formatTokens } from '@visor/shared/models/usage-labels';
 import { modelReference } from '@visor/shared/types';
 import type { ModelOption } from '@visor/shared/types';
 
@@ -53,13 +54,8 @@ export const modelSections = (models: ModelOption[], favorites: string[]): Model
   return sections;
 };
 
-export const contextWindowLabel = (tokens: number | null) => {
-  if (!tokens) return undefined;
-
-  if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(1))}M`;
-
-  return `${Math.round(tokens / 1000)}K`;
-};
+export const contextWindowLabel = (tokens: number | null) =>
+  tokens ? formatTokens(tokens) : undefined;
 
 export const supportsReasoning = (model: ModelOption) =>
   model.thinkingLevels.some((level) => level !== 'off');

@@ -100,13 +100,17 @@ test('a check address is read from its path alone, in a detail of bounded size',
 test('a failed report leaves the nonce burned', async () => {
   const reports: PaneSeen[] = [];
 
-  const { panes } = fixture(async (seen) => {
+  let failed = Promise.resolve();
+
+  const { panes } = fixture((seen) => {
     reports.push(seen);
-    throw new Error('The backend is restarting.');
+    failed = Promise.reject(new Error('The backend is restarting.'));
+
+    return failed;
   });
 
   panes.navigating(7, check(nonce(1)));
-  await Bun.sleep(0);
+  await failed.catch(() => {});
   panes.navigating(8, check(nonce(1)));
   panes.navigating(8, check(nonce(2)));
 
@@ -122,6 +126,7 @@ const floodUntilDropped = async (
 ) => {
   for (let n = 1; n <= 10_000; n += 1) {
     panes.navigating(3, check(nonce(n)));
+    // oxlint-disable-next-line visor/test-sleeps -- A finished report frees its slot a few promise turns later, and nothing reports when it has.
     await Bun.sleep(0);
 
     if (reports.length < n) return n;
@@ -172,6 +177,7 @@ test('too many reports in flight drop the sighting and quiet the host', async ()
   expect(kept).toBeLessThan(sent);
 
   waiting.resolve();
+  // oxlint-disable-next-line visor/test-sleeps -- The held reports free their slots a few promise turns after they settle, and nothing reports when they have.
   await Bun.sleep(0);
   panes.navigating(4, check(nonce(sent + 1)));
   expect(reports).toHaveLength(kept);

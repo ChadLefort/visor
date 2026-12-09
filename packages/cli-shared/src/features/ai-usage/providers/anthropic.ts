@@ -15,7 +15,7 @@ import {
 } from '../auth/anthropic-cache';
 import type { AnthropicUsageSlot } from '../auth/anthropic-cache';
 import { claudeCodeLoginExpiresSoon, refreshClaudeCodeLogin } from '../auth/claude-code-refresh';
-import { formatResetDate } from '../formatting';
+import { resetOf } from '../formatting';
 import { usageHost } from '../pi-usage/host';
 import type { UsageRequestOptions } from '../request';
 import {
@@ -265,7 +265,7 @@ export const fetchAnthropicUsage = async (
       ...(bucket.model ? { model: bucket.model } : {}),
       ...(bucket.windowMinutes ? { windowMinutes: bucket.windowMinutes } : {}),
       percentage: bucket.pct === null ? null : usageShare(bucket.pct),
-      resetAt: formatResetDate(bucket.resetsAt),
+      ...resetOf(bucket.resetsAt),
       ...(bucket.amount ? { amount: bucket.amount } : {}),
     }));
 
@@ -302,8 +302,7 @@ const piSignInRequired = (): ProviderResult => ({
 
 // Pi's Anthropic sign-in, which Pi refreshes and saves itself when it's about to expire.
 const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<ProviderResult | null> => {
-  const host = await (options.host ?? usageHost)();
-  const pi = await host.anthropicToken();
+  const pi = await (await usageHost()).anthropicToken();
 
   if (pi === 'sign-in-required') return piSignInRequired();
 
@@ -424,8 +423,8 @@ const fetchClaudeCodeUsage = async (): Promise<ProviderResult> => {
     : createNotConfiguredResult(claudeCode);
 };
 
-const fetchPiOnlyUsage = async (options: UsageRequestOptions): Promise<ProviderResult> =>
-  (await fetchPiUsage(options)) ?? createNotConfiguredResult(STATIC_USAGE_PROVIDERS.anthropic);
+const fetchPiOnlyUsage = async (): Promise<ProviderResult> =>
+  (await fetchPiUsage()) ?? createNotConfiguredResult(STATIC_USAGE_PROVIDERS.anthropic);
 
 const formatTime = (timestamp: number) =>
   new Date(timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -489,10 +488,8 @@ const cachedUsage = async (
   return result;
 };
 
-export const fetchConfiguredAnthropicUsage = (
-  options: UsageRequestOptions = {},
-): Promise<ProviderResult> =>
-  cachedUsage('anthropic-usage', STATIC_USAGE_PROVIDERS.anthropic, () => fetchPiOnlyUsage(options));
+export const fetchConfiguredAnthropicUsage = (): Promise<ProviderResult> =>
+  cachedUsage('anthropic-usage', STATIC_USAGE_PROVIDERS.anthropic, fetchPiOnlyUsage);
 
 export const fetchConfiguredClaudeCodeUsage = (): Promise<ProviderResult> =>
   cachedUsage('claude-code-usage', STATIC_USAGE_PROVIDERS['claude-code'], fetchClaudeCodeUsage);

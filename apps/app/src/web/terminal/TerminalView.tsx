@@ -112,10 +112,10 @@ const wireInput = (
 
 const streamOutput = (
   terminal: Terminal,
-  path: string,
+  events: string,
   { ended, lost }: Pick<TerminalEvents, 'ended' | 'lost'>,
 ) => {
-  const source = openEventSource(`${path}/events`);
+  const source = openEventSource(events);
   const started = performance.now();
 
   source.addEventListener('open', () => terminal.write(TERMINAL_RESET));
@@ -146,7 +146,6 @@ const startTerminal = (
   id: string,
   { ended, lost, failed, opened, takeFocus }: TerminalEvents,
 ) => {
-  const path = `/api/terminals/${encodeURIComponent(id)}`;
   const shell = shellRoutes(id);
   let disposed = false;
   let cleanup = () => {};
@@ -184,7 +183,7 @@ const startTerminal = (
 
     opened(directory);
 
-    const source = streamOutput(terminal, path, { ended, lost });
+    const source = streamOutput(terminal, shell.events, { ended, lost });
 
     cleanup = () => {
       source.close();

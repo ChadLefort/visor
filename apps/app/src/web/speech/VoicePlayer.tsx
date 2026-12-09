@@ -1,12 +1,18 @@
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { VoiceClip } from '@visor/shared/speech/speech';
+import { hc } from 'hono/client';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';
 import { Button, Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 import { createStore } from 'zustand';
 
+import type { SpeechApp } from '~/server/speech/route';
+
 import './assets/voice.css';
+
+const API = '/api';
+const clips = hc<SpeechApp>(API).speech.clips[':id'];
 
 const BARS = 48;
 
@@ -170,7 +176,7 @@ export const VoicePlayer: FC<VoicePlayerProps> = ({ clip, label, autoPlay }) => 
       <audio
         ref={audio}
         aria-label={label}
-        src={`/api/speech/clips/${clip.id}/audio`}
+        src={`${API}${clips.audio.$path({ param: { id: clip.id } })}`}
         preload={autoPlay ? 'auto' : 'none'}
         onCanPlay={autoPlay ? playback.start : undefined}
         onEnded={playback.ended}

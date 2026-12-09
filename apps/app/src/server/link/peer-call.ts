@@ -9,6 +9,8 @@ export const PEER_CALL_MS = 10_000;
 
 export const BRIEF_CALL_MS = 2500;
 
+export const NEWER_PEER = 'A linked instance is newer. Update this one.';
+
 export type PeerFetch = (url: string, init: BunFetchRequestInit) => Promise<Response>;
 
 export const unreachable = (url: string, error: unknown) => {

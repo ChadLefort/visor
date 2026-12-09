@@ -12,7 +12,7 @@ import {
 } from '@visor/shared/github/github';
 import type { ActionJob } from '@visor/shared/github/github';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
-import { JsonObjectSchema, keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
+import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { abortable } from '~/server/cache/promises';
@@ -31,6 +31,7 @@ import {
   captureRemotePullRequest,
   PullRequestBranchError,
   validatePrRequest,
+  viewPr,
 } from './pull-request';
 import type { PrBinding, PrSnapshot } from './pull-request';
 
@@ -324,31 +325,23 @@ const json = async (
 const repoArgs = (scope: CiScope) => ['--repo', `github.com/${scope.binding.repo}`];
 
 const verifyPr = async (service: CiService, scope: CiScope, context: Context) => {
-  const pr = parseOrThrow(
-    JsonObjectSchema,
-    await json(
-      service,
-      scope,
-      [
-        'pr',
-        'view',
-        String(scope.binding.pr),
-        '--json',
-        'number,url,headRefOid,headRefName,isCrossRepository,state',
-        ...repoArgs(scope),
-      ],
-      context,
-    ),
-    wrongShape,
-  );
+  const { repo, pr, expectedHead, expectedBranch } = scope.binding;
+
+  const view = await viewPr(
+    (args) => json(service, scope, [...args, ...repoArgs(scope)], context),
+    repo,
+    String(pr),
+  ).catch((error: unknown) => {
+    throw error instanceof CiViewError ? error : invalid(error);
+  });
 
   if (
-    pr.number !== scope.binding.pr ||
-    pr.headRefOid !== scope.binding.expectedHead ||
-    pr.headRefName !== scope.binding.expectedBranch ||
-    pr.isCrossRepository !== false ||
-    pr.state !== 'OPEN' ||
-    githubLink(pr.url, scope.binding.repo, { pr: scope.binding.pr }).state !== 'available'
+    view.pr !== pr ||
+    view.head !== expectedHead ||
+    view.branch !== expectedBranch ||
+    view.crossRepository ||
+    view.state !== 'OPEN' ||
+    view.link.state !== 'available'
   ) {
     throw stale();
   }

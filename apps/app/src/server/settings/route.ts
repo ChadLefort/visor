@@ -27,3 +27,5 @@ export const createSettingsRoutes = ({ actions, auth }: SettingsOptions) =>
 
       return c.json(await actions.update(update));
     });
+
+export type SettingsApp = ReturnType<typeof createSettingsRoutes>;

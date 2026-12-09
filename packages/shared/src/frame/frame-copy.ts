@@ -3,6 +3,11 @@
 export const FRAME_COPY = {
   allClear: 'All clear',
   nothingNeedsYou: 'Nothing needs you right now.',
+  freeToday: 'Free for the rest of today',
+  nothingElseToday: 'Nothing else on your calendar.',
+  nothingToDo: 'Nothing to do',
+  askToAddTodo: 'Ask Visor to add one when something comes up.',
+  noContainers: 'No containers running.',
   unlockAsksFirst: 'Unlocking asks first.',
   locksRightAway: 'Locks right away.',
   connectBeszel: 'Connect Beszel in Visor, Bot, Connectors.',
@@ -15,6 +20,12 @@ export const FRAME_COPY = {
   changeFailed: (name: string) => `Couldn't change ${name}. It stays as it was.`,
   saveFailed: (name: string) => `Couldn't save ${name}. It's as it was.`,
   sendFailed: (name: string) => `Couldn't send that for ${name}. It's still waiting on you.`,
+  pairFromSettings: 'Pair this frame from Visor, Settings, Frame',
+  setupCodeFailed:
+    "This setup code didn't work. Make a new one in Visor, Settings, Frame, and set up the frame with it.",
+  certificateChanged: "Visor's certificate changed",
+  certificateUntrusted:
+    "This frame doesn't trust the certificate Visor presented. Pair it again from Visor, Settings, Frame, or try again if Visor's certificate is back.",
 } as const;
 
 export const FRAME_VOICE_LABELS = {

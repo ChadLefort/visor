@@ -6,11 +6,11 @@ import type { GithubCheckState } from '@visor/shared/github/github';
 import type { ticketPulls } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { IconButton, Modal } from '@visor/ui/controls/controls';
+import { IconButton, Modal, RefreshButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
-import { ExternalLink as ExternalLinkIcon, RefreshCw, X } from 'lucide-react';
+import { ExternalLink as ExternalLinkIcon, X } from 'lucide-react';
 import type * as React from 'react';
 import { useRef, useState } from 'react';
 import {
@@ -167,9 +167,11 @@ export const ChecksModal: React.FC<ChecksModalProps> = ({
           </div>
           <div className="checks-heading-actions">
             {view.data && <OpenLink link={view.data.pullRequestLink} label="Pull request" />}
-            <IconButton label="Refresh checks" isDisabled={view.isFetching} onPress={onRefresh}>
-              <RefreshCw size={18} className={view.isFetching ? 'spin' : undefined} />
-            </IconButton>
+            <RefreshButton
+              label="Refresh checks"
+              fetching={view.isFetching}
+              onRefresh={onRefresh}
+            />
             <IconButton label="Close checks" slot="close">
               <X size={18} />
             </IconButton>

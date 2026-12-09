@@ -1,17 +1,4 @@
-import { useSyncExternalStore } from 'react';
-
 import { PHONE_QUERY } from './breakpoints';
+import { useMediaQuery } from './media-query';
 
-const subscribe = (listener: () => void) => {
-  const query = window.matchMedia(PHONE_QUERY);
-
-  query.addEventListener('change', listener);
-
-  return () => query.removeEventListener('change', listener);
-};
-
-const getMobileSnapshot = () => window.matchMedia(PHONE_QUERY).matches;
-const getServerSnapshot = () => false;
-
-export const useIsMobile = () =>
-  useSyncExternalStore(subscribe, getMobileSnapshot, getServerSnapshot);
+export const useIsMobile = () => useMediaQuery(PHONE_QUERY);

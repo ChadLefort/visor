@@ -1,0 +1,12 @@
+[
+  {
+    "name": "a link to fetch the CA from the Visor's own host",
+    "link": {
+      "origin": "https://visor-mac.local:3141",
+      "ca": "abababababababababababababababababababababababababababababababab",
+      "code": "one-time",
+      "caUrl": "http://visor-mac.local:3140/phone/ca.der?code=one-time"
+    },
+    "url": "visor://pair?origin=https%3A%2F%2Fvisor-mac.local%3A3141&ca=abababababababababababababababababababababababababababababababab&code=one-time&caUrl=http%3A%2F%2Fvisor-mac.local%3A3140%2Fphone%2Fca.der%3Fcode%3Done-time"
+  }
+]

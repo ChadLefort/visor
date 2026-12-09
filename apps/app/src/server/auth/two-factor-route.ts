@@ -11,9 +11,9 @@ import * as z from 'zod/mini';
 import { jsonBody } from '~/lib/http/middleware.server';
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
+import type { RateLimit } from '~/server/runtime/rate-limit';
 
 import { passwordAttempt, tooManyAttempts } from './attempts';
-import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import type { ProfileAuthentication } from './service';
 import { signedInOwner, signedInSession } from './signed-in-session';
@@ -82,11 +82,11 @@ const twoFactorErrorResponse = async (response: Response) => {
 
 type TwoFactorRoute = {
   auth: ProfileAuthentication;
-  attempts: Attempts;
+  attempts: RateLimit;
   closeStreams: () => void;
 };
 
-const attempt = async (attempts: Attempts, key: string, check: () => Promise<Response>) => {
+const attempt = async (attempts: RateLimit, key: string, check: () => Promise<Response>) => {
   if (!attempts.take(key)) return { refused: tooManyAttempts() };
 
   const response = await check();
@@ -190,13 +190,13 @@ const passwordBody = jsonBody(TwoFactorPasswordSchema, {
 export const createTwoFactorRoutes = (
   auth: ProfileAuthentication,
   closeStreams: () => void,
-  attempts: Attempts,
+  attempts: RateLimit,
 ) => {
   const route = { auth, attempts, closeStreams };
 
   return new Hono<PublicEnv>()
     .post(
-      '/api/auth/two-factor/setup',
+      AUTH_ENDPOINTS.twoFactorSetup,
       signedInOwner(auth, 'Sign in to enable two-factor authentication.'),
       passwordBody,
       (c) => handleSetup(c.req.raw, route, c.env.address, c.req.valid('json').password),
@@ -218,13 +218,13 @@ export const createTwoFactorRoutes = (
         ),
     )
     .post(
-      '/api/auth/two-factor/disable',
+      AUTH_ENDPOINTS.twoFactorDisable,
       signedInOwner(auth, 'Sign in to disable two-factor authentication.'),
       passwordBody,
       (c) => handleDisable(c.req.raw, route, c.env.address, c.req.valid('json').password),
     )
     .post(
-      '/api/auth/two-factor/backup-codes',
+      AUTH_ENDPOINTS.twoFactorBackupCodes,
       signedInOwner(auth, 'Sign in to regenerate backup codes.'),
       passwordBody,
       (c) =>

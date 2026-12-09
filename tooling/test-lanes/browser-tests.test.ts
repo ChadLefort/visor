@@ -1,20 +1,10 @@
 import { expect, it } from 'bun:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
+import { checkoutFiles } from '../repo';
+
 const root = resolve(import.meta.dir, '../..');
-
-const tracked = (...patterns: string[]) => {
-  const listed = Bun.spawnSync(
-    ['git', 'ls-files', '--cached', '--others', '--exclude-standard', ...patterns],
-    { cwd: root },
-  );
-
-  return listed.stdout
-    .toString()
-    .split('\n')
-    .filter((file) => Boolean(file) && existsSync(resolve(root, file)));
-};
 
 const PLAYWRIGHT = Bun.resolveSync('@playwright/test', root);
 
@@ -77,7 +67,7 @@ const reachingPlaywright = (starts: readonly string[]) => {
 };
 
 it('keeps Playwright out of bun’s tests, however many imports away', () => {
-  const tests = tracked('*.test.ts', '*.test.tsx').map((file) => resolve(root, file));
+  const tests = checkoutFiles(root, ['*.test.ts', '*.test.tsx']).map((file) => resolve(root, file));
   const harness = resolve(root, 'packages/testing/src/browser/browser.browser.ts');
 
   expect(tests.length).toBeGreaterThan(0);
@@ -89,11 +79,11 @@ it('keeps Playwright out of bun’s tests, however many imports away', () => {
 });
 
 it('names browser tests one way, so none goes unrun and bun’s runner never picks one up', () => {
-  const browserTests = tracked('*.browser.ts');
+  const browserTests = checkoutFiles(root, ['*.browser.ts']);
 
   expect(browserTests.length).toBeGreaterThan(0);
   // The browser config runs `*.browser.ts` only, so a `.tsx` one would never run.
-  expect(tracked('*.browser.tsx', '*.browser.js', '*.browser.jsx')).toEqual([]);
+  expect(checkoutFiles(root, ['*.browser.tsx', '*.browser.js', '*.browser.jsx'])).toEqual([]);
   // Bun runs `.test.`, `_test`, `.spec.` and `_spec` files.
   expect(browserTests.filter((file) => /(?:[._]test|[._]spec)\./.test(file))).toEqual([]);
 });

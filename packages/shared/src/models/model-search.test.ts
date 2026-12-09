@@ -17,6 +17,12 @@ test('matching preserves literal commands, picker terms and punctuation-free men
   expect(modelMatches(model, ' ', 'words')).toBe(true);
 });
 
+test.each(fixtures.mentions)('@$query mentions $found', ({ query, found }) => {
+  expect(
+    fixtures.models.filter((model) => modelMatches(model, query, 'handle')).map(({ id }) => id),
+  ).toEqual(found);
+});
+
 test.each(fixtures.cases)('/model finds $found for "$typed"', ({ typed, found }) => {
   expect(findModel(fixtures.models, typed)?.id ?? null).toBe(found);
 });

@@ -100,7 +100,7 @@ export const UnitNumberField: FC<UnitNumberFieldProps> = ({
         <>
           <Label className={labelHidden ? 'sr-only' : undefined}>{label}</Label>
           <Group
-            className="unit-number-group"
+            className="field-box field-ring unit-number-group"
             onPointerDown={(event) => focusValue(event, input.current)}
           >
             {steppers && (

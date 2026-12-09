@@ -11,7 +11,7 @@ struct NeedIcon: View {
     kind = row.need
     mark = row.needMark
     calendar = row.calendar
-    role = row.needMark == nil ? row.need.role : NeedIcon.role(state: row.needState)
+    role = row.needMark == nil ? row.need.role : NeedIcon.role(tone: row.needTone)
   }
 
   init(dismissal: NeedDismissal) {
@@ -32,11 +32,11 @@ struct NeedIcon: View {
     .frame(width: 20, height: 20)
   }
 
-  private static func role(state: String?) -> ColorRole {
-    switch state {
-    case "ready-to-merge", "ready-for-qa": .accent
-    case "merge-blocked", "failing": .danger
-    case "upcoming": .info
+  private static func role(tone: String?) -> ColorRole {
+    switch tone {
+    case "accent": .accent
+    case "danger": .danger
+    case "info": .info
     default: .attention
     }
   }

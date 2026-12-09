@@ -1,10 +1,11 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
+import { climateStatus } from '@visor/shared/frame/frame-entity-text';
 
 import { useFrame } from '../data/store';
 import { degrees } from '../today/weather';
 import { Icon } from '../ui/Icon';
 import { Choices } from './Choices';
-import { climateReading, climateStatus } from './climate';
+import { climateReading } from './climate';
 import { DetailHeader } from './DetailHeader';
 import { useAreaName } from './useAreaName';
 import { useClimateTarget } from './useClimateTarget';

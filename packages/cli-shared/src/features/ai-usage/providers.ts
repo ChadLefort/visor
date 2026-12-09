@@ -26,7 +26,7 @@ export type AiUsageProviderDefinition = {
 };
 
 type UsageReader = {
-  load: (options: UsageRequestOptions) => Promise<ProviderResult>;
+  load: () => Promise<ProviderResult>;
   /**
    * How JSON mode reads it. Pi refreshes and saves its own sign-ins, and Claude Code's file login
    * is refreshed and written back the way Claude Code would, as the usage protocol describes; the
@@ -50,17 +50,14 @@ const OWN_READERS: Record<OwnFamily, OwnReader> = {
   },
 };
 
-const readPiUsage = async (
-  family: PiUsageFamily,
-  options: UsageRequestOptions,
-  signal: AbortSignal,
-) => (await (options.host ?? usageHost)()).query(family, signal);
+const readPiUsage = async (family: PiUsageFamily, signal: AbortSignal) =>
+  (await usageHost()).query(family, signal);
 
 const piUsageReader = (family: PiUsageFamily): UsageReader => ({
-  load: async (options) =>
-    (await readPiUsage(family, options, AbortSignal.timeout(20_000))) ??
+  load: async () =>
+    (await readPiUsage(family, AbortSignal.timeout(20_000))) ??
     createNotConfiguredResult(piUsageProvider(family)),
-  read: (options) => readPiUsage(family, options, options.signal),
+  read: ({ signal }) => readPiUsage(family, signal),
 });
 
 // Copilot's own seat through pi-usage, or the organization pool the owner chose in Visor, which
@@ -69,15 +66,12 @@ const copilotReader = (): UsageReader => {
   const own = piUsageReader('github-copilot');
 
   return {
-    load: (options) => {
+    load: () => {
       const organization = copilotOrganization();
 
       return organization
-        ? readCopilotOrganizationUsage(organization, {
-            ...options,
-            signal: AbortSignal.timeout(20_000),
-          })
-        : own.load(options);
+        ? readCopilotOrganizationUsage(organization, { signal: AbortSignal.timeout(20_000) })
+        : own.load();
     },
     read: (options) => {
       const organization = copilotOrganization();
@@ -111,17 +105,16 @@ export const signedInPiUsageFamilies = async () => (await usageHost()).signedIn(
 export const getAiUsageProviders = (
   toggles: AiUsageConfig,
   piFamilies: readonly PiUsageFamily[],
-  options: UsageRequestOptions = {},
 ): AiUsageProviderDefinition[] => [
   ...OWN_USAGE_FAMILIES.flatMap((family) => {
     const { load, available } = OWN_READERS[family];
 
     if (!toggles[family] || (available && !available())) return [];
 
-    return [{ ...STATIC_USAGE_PROVIDERS[family], fetch: () => load(options) }];
+    return [{ ...STATIC_USAGE_PROVIDERS[family], fetch: load }];
   }),
   ...piFamilies.map((family) => ({
     ...piUsageProvider(family),
-    fetch: () => USAGE_READERS[family].load(options),
+    fetch: USAGE_READERS[family].load,
   })),
 ];

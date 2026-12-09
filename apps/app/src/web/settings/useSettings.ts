@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { Session } from '@visor/shared/auth/auth';
+import { settingsDashboardParts } from '@visor/shared/home/dashboard';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 
 import { SESSION_KEY } from '~/web/data/query-keys';
@@ -24,8 +25,7 @@ export const settingsSaved = (client: QueryClient, saved: SettingsSnapshot) => {
   client.setQueryData(SETTINGS_KEY, saved);
   updateDashboard(client, (dashboard) => ({
     ...dashboard,
-    sidebar: { order: saved.settings.sidebarOrder, off: saved.settings.sidebarOff },
-    home: { cards: saved.settings.homeCards },
+    ...settingsDashboardParts(saved.settings),
   }));
 
   void client.invalidateQueries({

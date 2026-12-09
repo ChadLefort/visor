@@ -17,10 +17,10 @@ import { call } from '@visor/ui/api';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { hc } from 'hono/client';
 import { Archive, ArchiveRestore } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 
 import type { ArchiveApp } from '~/server/archive/route';
-import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
+import { chunkIds } from '~/web/data/lookups';
+import { CONVERSATIONS_EXIST_KEY, DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
 import { snapshotOptions } from '~/web/data/snapshots';
 import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
 
@@ -68,12 +68,13 @@ export const useArchivedMatches = (filter: { q?: string; linked?: string; limit?
 
 const lookupQueries = (dashboard: Dashboard | undefined, keys: readonly string[]) => {
   const open = new Set(conversationsOf(dashboard).map((item) => item.key));
-  const missing = dashboard ? [...new Set(keys)].filter((key) => !open.has(key)).sort() : [];
-  const chunks: string[][] = [];
 
-  for (let start = 0; start < missing.length; start += ARCHIVED_KEYS_MAX) {
-    chunks.push(missing.slice(start, start + ARCHIVED_KEYS_MAX));
-  }
+  const chunks = dashboard
+    ? chunkIds(
+        keys.filter((key) => !open.has(key)),
+        ARCHIVED_KEYS_MAX,
+      )
+    : [];
 
   return chunks.map((chunk) => ({
     queryKey: [...ARCHIVED_KEY, 'keys', ...chunk],
@@ -86,8 +87,6 @@ export const useArchivedLookup = (dashboard: Dashboard | undefined, keys: readon
     queries: lookupQueries(dashboard, keys),
     combine: (results) => results.flatMap((result) => result.data?.items ?? []),
   });
-
-const EXIST_KEY = ['conversations', 'exist'] as const;
 
 const askExist = async (keys: string[], signal: AbortSignal) => {
   const asked = Date.now();
@@ -102,17 +101,10 @@ const askExist = async (keys: string[], signal: AbortSignal) => {
  * oldest answer was asked; undefined until every part has answered. Only this says a conversation
  * is gone: one the dashboard doesn't list may be archived, or brought back on another device.
  */
-export const useGoneConversations = (keys: readonly string[]) => {
-  const asked = [...new Set(keys)].sort();
-  const chunks: string[][] = [];
-
-  for (let start = 0; start < asked.length; start += ARCHIVED_KEYS_MAX) {
-    chunks.push(asked.slice(start, start + ARCHIVED_KEYS_MAX));
-  }
-
-  return useQueries({
-    queries: chunks.map((chunk) => ({
-      queryKey: [...EXIST_KEY, ...chunk],
+export const useGoneConversations = (keys: readonly string[]) =>
+  useQueries({
+    queries: chunkIds(keys, ARCHIVED_KEYS_MAX).map((chunk) => ({
+      queryKey: [...CONVERSATIONS_EXIST_KEY, ...chunk],
       queryFn: ({ signal }: { signal: AbortSignal }) => askExist(chunk, signal),
       staleTime: 0,
     })),
@@ -128,24 +120,11 @@ export const useGoneConversations = (keys: readonly string[]) => {
       };
     },
   });
-};
 
 export const useConversationsWith = (dashboard: Dashboard | undefined, keys: readonly string[]) => [
   ...conversationsOf(dashboard),
   ...useArchivedLookup(dashboard, keys),
 ];
-
-export const useArchivedRefresh = (count: number | undefined) => {
-  const client = useQueryClient();
-  const seen = useRef(count);
-
-  useEffect(() => {
-    if (count === undefined || seen.current === count) return;
-
-    seen.current = count;
-    void client.invalidateQueries({ queryKey: ARCHIVED_KEY });
-  }, [client, count]);
-};
 
 const archivedRowsOf = (client: QueryClient) =>
   client

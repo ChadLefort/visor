@@ -1,18 +1,16 @@
-/* A Needs you mark's tone, in the sidebar and on Home, from its row's `data-state`: a handoff warns,
-   one ready to merge or test is accent, a blocked or failing one is danger, a coming event is blue. */
 .needs-you-mark {
   color: var(--warning);
 }
 
-:is([data-state='ready-to-merge'], [data-state='ready-for-qa']) .needs-you-mark {
+[data-tone='accent'] .needs-you-mark {
   color: var(--accent);
 }
 
-:is([data-state='merge-blocked'], [data-state='failing']) .needs-you-mark {
+[data-tone='danger'] .needs-you-mark {
   color: var(--danger);
 }
 
-[data-state='upcoming'] .needs-you-mark {
+[data-tone='info'] .needs-you-mark {
   color: var(--blue);
 }
 

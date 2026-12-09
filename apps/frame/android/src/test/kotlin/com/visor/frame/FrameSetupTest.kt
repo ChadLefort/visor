@@ -86,6 +86,7 @@ class FrameSetupTest {
     rejects("", "empty")
     rejects("not base64!", "isn't base64url")
     rejects("abcde", "isn't base64url")
+    rejects("e31", "isn't base64url")
     rejects(code("[1,2]"), "isn't Visor's setup JSON")
     rejects(code("{\"v\":2"), "isn't Visor's setup JSON")
     rejects(code(json("https://192.0.2.2", pin, pairing) + "x"), "isn't Visor's setup JSON")

@@ -16,8 +16,11 @@ await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
   claudeCodeLoginAvailable: () => claudeCodeLogin,
 }));
 
+const { mockUsageHost } = await import('@visor/cli-shared/features/ai-usage/pi-usage/host.fixture');
+
+await mockUsageHost();
+
 const { getAiUsageProviders } = await import('@visor/cli-shared/features/ai-usage/providers');
-const { fakeUsageHost } = await import('@visor/cli-shared/features/ai-usage/pi-usage/host.fixture');
 
 describe('getAiUsageProviders', () => {
   let mockFetch: ReturnType<typeof mock>;
@@ -75,9 +78,7 @@ describe('getAiUsageProviders', () => {
   });
 
   it('returns not-configured when no auth found', async () => {
-    const providers = getAiUsageProviders({ anthropic: true, 'claude-code': true }, ['xai'], {
-      host: fakeUsageHost(),
-    });
+    const providers = getAiUsageProviders({ anthropic: true, 'claude-code': true }, ['xai']);
 
     const results = await Promise.all(providers.map((provider) => provider.fetch()));
 

@@ -6,7 +6,7 @@ import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
 import { textOutput } from '~/server/tools/text-output';
 
-import { speakable } from './speakable';
+import { speakable, SPOKEN_LIMIT } from './speakable';
 import type { Speech } from './speech';
 
 const voiceNoteTool = (speech: Speech) =>
@@ -15,7 +15,7 @@ const voiceNoteTool = (speech: Speech) =>
     description:
       "Say something out loud in Visor's voice. The clip plays in the chat, and on Discord it follows your reply as a voice message. Use it when the owner or a cron's prompt asks for audio, like a spoken joke; your written reply stays as it is.",
     parameters: obj({
-      text: str({ minLength: 1, maxLength: 600, description: 'Exactly what to say.' }),
+      text: str({ minLength: 1, maxLength: SPOKEN_LIMIT, description: 'Exactly what to say.' }),
     }),
     execute: async (args, api, context) => {
       await requirePersonal(api, api.conversationId, 'Voice notes', context);

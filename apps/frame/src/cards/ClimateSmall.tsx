@@ -1,8 +1,8 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
+import { climateStatus } from '@visor/shared/frame/frame-entity-text';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 import type { View } from '../active/view';
-import { climateStatus } from '../home/climate';
 import { CardIcon } from '../ui/OwnerIcon';
 
 export const ClimateSmall = ({

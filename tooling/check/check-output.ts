@@ -1,6 +1,5 @@
 import { ROOT } from '../repo';
 
-export const SKIPPED = 'skipped:';
 export const HEALTH_SCORE = 'Health score ';
 export const NEAR_FLOOR = 'above the floor';
 

@@ -1,4 +1,4 @@
-import { FRAME_PANEL } from '@visor/shared/frame/frame';
+import { FRAME_PANEL, FRAME_TITLE_MAX } from '@visor/shared/frame/frame';
 import type {
   FrameCard,
   FrameCardKind,
@@ -160,7 +160,7 @@ const TitleField: FC<TitleProps> = ({ card, named, entity, onChange }) => {
       <NameField
         label="Title"
         value={shown}
-        maxLength={40}
+        maxLength={FRAME_TITLE_MAX}
         onCommit={(next) =>
           onChange(
             next === named ? untitled : { ...card, title: next },
@@ -431,7 +431,7 @@ const TabPanel: FC<PanelProps> = ({ layout, screen, page, onPage, catalog, onLay
       <NameField
         label="Name"
         value={tab.title}
-        maxLength={40}
+        maxLength={FRAME_TITLE_MAX}
         onCommit={(next) =>
           onLayout(changeTab(layout, tab.id, { title: next }), `Renamed the tab ${next}.`)
         }

@@ -101,26 +101,44 @@ const absolutePath = (path: string, home: string) =>
     .filter((entry) => isAbsolute(entry))
     .join(':');
 
-const parseOwnerEnvironment = (bytes: Buffer, home: string) => {
-  const env: NodeJS.ProcessEnv = {};
+export const ENVIRONMENT_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-  for (const entry of bytes.toString('utf8').slice(0, -1).split('\0')) {
-    const index = entry.indexOf('=');
-    const key = entry.slice(0, index);
+// oxlint-disable-next-line visor/comments -- object literal assignment of __proto__ sets the prototype
+/**
+ * The pairs as an environment, or undefined when a name is unusable or repeats. Each is defined
+ * rather than assigned, so a name like __proto__ stays a name.
+ */
+export const environmentFrom = (pairs: [string, string][]) => {
+  const environment: NodeJS.ProcessEnv = {};
 
-    if (index < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || Object.hasOwn(env, key)) {
-      return undefined;
-    }
+  for (const [name, value] of pairs) {
+    if (!ENVIRONMENT_NAME.test(name) || Object.hasOwn(environment, name)) return undefined;
 
-    Object.defineProperty(env, key, {
-      value: entry.slice(index + 1),
+    Object.defineProperty(environment, name, {
+      value,
       enumerable: true,
       writable: true,
       configurable: true,
     });
   }
 
-  if (env.HOME !== home || !env.PATH) return undefined;
+  return environment;
+};
+
+const parseOwnerEnvironment = (bytes: Buffer, home: string) => {
+  const env = environmentFrom(
+    bytes
+      .toString('utf8')
+      .slice(0, -1)
+      .split('\0')
+      .map((entry): [string, string] => {
+        const index = entry.indexOf('=');
+
+        return [index < 0 ? '' : entry.slice(0, index), entry.slice(index + 1)];
+      }),
+  );
+
+  if (!env || env.HOME !== home || !env.PATH) return undefined;
 
   const path = absolutePath(env.PATH, home);
 

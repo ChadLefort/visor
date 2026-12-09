@@ -11,7 +11,7 @@ An icon-only button whose label is both its accessible name and its tooltip.
 - `copy-button` is the 28px variant for copy actions; `CopyButton` swaps its icon to a check and its label to "Copied".
 - `RefreshButton` disables itself and spins its `refresh-cw` icon while data loads.
 
-**Shape.** 36 by 36px minimum, `space-2` padding, `radius-sm`, no border. Disabled is 45% opacity.
+**Shape.** 36 by 36px minimum, `space-2` padding, `radius-sm`, no border. Disabled is `disabled-opacity` (50%).
 
 **The consumer provides** `label` (required, plain words like "Refresh tickets"), one 15 to 16px Lucide icon as children, `onPress`, and optionally `placement` for the tooltip.
 

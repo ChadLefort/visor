@@ -3,7 +3,15 @@ import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { requireTestHome } from '@visor/testing/isolation/isolation';
+
 import { connectHarness } from './connect';
+
+// oxlint-disable-next-line visor/comments -- the test preload sets HOME for Codex and Pi
+// The test preload's home, where Codex's config and Pi's agent directory are found as in production.
+const home = requireTestHome();
+const codexHome = join(home, '.codex');
+const piDirectory = join(home, '.pi', 'agent');
 
 let directory = '';
 
@@ -12,7 +20,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await rm(directory, { recursive: true, force: true });
+  await Promise.all(
+    [directory, codexHome, piDirectory].map((path) => rm(path, { recursive: true, force: true })),
+  );
 });
 
 const ENDPOINT = 'http://127.0.0.1:4310/api/mcp';
@@ -105,15 +115,14 @@ model = "gpt-5-mini"
 `;
 
 it("writes Codex's entry beside the rest of its config, replacing the one it wrote before", async () => {
-  const codexHome = join(directory, 'codex');
   const file = join(codexHome, 'config.toml');
 
-  await mkdir(codexHome);
+  await mkdir(codexHome, { recursive: true });
   await writeFile(file, CODEX, { mode: 0o640 });
 
   const { run, clients } = backend();
 
-  await connectHarness('codex', undefined, { backend: run, codexHome });
+  await connectHarness('codex', undefined, { backend: run });
 
   const config = Bun.TOML.parse(await readFile(file, 'utf8')) as {
     model: string;
@@ -133,7 +142,7 @@ it("writes Codex's entry beside the rest of its config, replacing the one it wro
   expect(await readFile(file, 'utf8')).toContain('# my servers');
   expect((await stat(file)).mode & 0o777).toBe(0o640);
 
-  await connectHarness('codex', undefined, { backend: run, codexHome });
+  await connectHarness('codex', undefined, { backend: run });
 
   const again = Bun.TOML.parse(await readFile(file, 'utf8')) as typeof config;
 
@@ -145,10 +154,9 @@ it("writes Codex's entry beside the rest of its config, replacing the one it wro
 });
 
 it('makes a private config for a Codex that had none, and leaves an inline entry to the owner', async () => {
-  const codexHome = join(directory, 'new-codex');
   const { run, clients } = backend();
 
-  await connectHarness('codex', undefined, { backend: run, codexHome });
+  await connectHarness('codex', undefined, { backend: run });
 
   expect((await stat(join(codexHome, 'config.toml'))).mode & 0o777).toBe(0o600);
 
@@ -156,18 +164,15 @@ it('makes a private config for a Codex that had none, and leaves an inline entry
 
   await writeFile(join(codexHome, 'config.toml'), inline);
 
-  await expect(connectHarness('codex', undefined, { backend: run, codexHome })).rejects.toThrow(
-    'inline',
-  );
+  await expect(connectHarness('codex', undefined, { backend: run })).rejects.toThrow('inline');
   expect(await readFile(join(codexHome, 'config.toml'), 'utf8')).toBe(inline);
   expect(clients.size).toBe(0);
 });
 
 it("adds Visor to Pi's servers, keeps the others, and writes through a link to the real file", async () => {
-  const piDirectory = join(directory, 'pi');
   const real = join(directory, 'dotfiles', 'mcp.json');
 
-  await mkdir(piDirectory);
+  await mkdir(piDirectory, { recursive: true });
   await mkdir(join(directory, 'dotfiles'));
   await writeFile(
     real,
@@ -177,7 +182,7 @@ it("adds Visor to Pi's servers, keeps the others, and writes through a link to t
 
   const { run, clients } = backend();
 
-  await connectHarness('pi', 'automation', { backend: run, piDirectory });
+  await connectHarness('pi', 'automation', { backend: run });
 
   expect(JSON.parse(await readFile(real, 'utf8'))).toEqual({
     mcpServers: {
@@ -189,7 +194,7 @@ it("adds Visor to Pi's servers, keeps the others, and writes through a link to t
 
   await writeFile(real, '{ not json');
 
-  await expect(connectHarness('pi', undefined, { backend: run, piDirectory })).rejects.toThrow(
+  await expect(connectHarness('pi', undefined, { backend: run })).rejects.toThrow(
     "isn't valid JSON",
   );
   expect(await readFile(real, 'utf8')).toBe('{ not json');

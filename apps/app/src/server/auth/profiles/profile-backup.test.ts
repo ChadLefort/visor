@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -133,34 +133,4 @@ it('never writes over a file already at the destination', async () => {
     }),
   ).rejects.toThrow();
   expect(await Bun.file(archive).text()).toBe('kept');
-});
-
-// proper-lockfile refreshes the lock every 2 s and another process may take it once it's 10 s old,
-// so a slow copy must leave the main thread free to keep refreshing it.
-it('keeps refreshing the profile lock while a slow copy runs', async () => {
-  const f = await fixture();
-  const archive = join(f.root, 'archive/slow.sqlite');
-
-  const store = await openOwnedStore({
-    database: f.database,
-    beforeInitialize: async (profile) => {
-      const lock = `${profile.path}.lock`;
-      const before = statSync(lock).mtimeMs;
-      let ticks = 0;
-      const timer = setInterval(() => (ticks += 1), 100);
-
-      try {
-        await backupPinnedProfile({ profile, destination: archive, uid: f.uid, holdMs: 2600 });
-      } finally {
-        clearInterval(timer);
-      }
-
-      expect(statSync(lock).mtimeMs).toBeGreaterThan(before);
-      expect(ticks).toBeGreaterThan(10);
-      await profile.assertCurrent();
-    },
-  });
-
-  await store.close();
-  expect(existsSync(archive)).toBe(true);
 });

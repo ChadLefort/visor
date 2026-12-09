@@ -21,6 +21,7 @@ import com.visor.frame.data.Phase
 import com.visor.frame.data.Store
 import com.visor.frame.data.Todo
 import com.visor.frame.generated.CalendarKind
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.Markdown
 import com.visor.frame.logic.Qr
@@ -374,7 +375,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
       val current = key ?: return
       if (!view.isShown || gone) return
       read(current)
-      main.postDelayed(this, POLL_MS)
+      main.postDelayed(this, FrameWire.CHAT_POLL_MS)
     }
   }
 
@@ -437,7 +438,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     this.key = key
     main.removeCallbacks(poll)
     read(key)
-    main.postDelayed(poll, POLL_MS)
+    main.postDelayed(poll, FrameWire.CHAT_POLL_MS)
   }
 
   fun backTo(tab: String) {
@@ -487,7 +488,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     val current = chat
     val voice = store.voice
     listening?.let { (_, at) ->
-      if ((voice != null && voice.phase == Phase.IDLE && voice.at != at) || now - listeningSince > LISTEN_MS) listening = null
+      if ((voice != null && voice.phase == Phase.IDLE && voice.at != at) || now - listeningSince > FrameWire.CHAT_LISTEN_MS) listening = null
     }
     header.title.say(current?.title ?: "Chat")
     val state = when {
@@ -637,8 +638,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   }
 
   private companion object {
-    const val POLL_MS = 5000L
-    const val LISTEN_MS = 60_000L
     const val BREATH_MS = 1300L
     const val OWNER_WIDTH = 720 - 2 * 18
   }
@@ -671,7 +670,7 @@ class LinkCard(private val ui: Ui) {
   fun show(href: String, words: String) {
     this.href = href
     val title = if (words.isNotBlank() && words != href) words else "Link"
-    modal.title.say(if (title.length > TITLE_MAX) title.take(TITLE_MAX - 1) + "…" else title)
+    modal.title.say(if (title.length > FrameWire.LINK_TITLE_MAX) title.take(FrameWire.LINK_TITLE_MAX - 1) + "…" else title)
     address.say(href)
     val known = kept?.takeIf { it.first == href }
     image.code = known?.second
@@ -697,10 +696,6 @@ class LinkCard(private val ui: Ui) {
   fun close() {
     href = null
     view.shown(false)
-  }
-
-  private companion object {
-    const val TITLE_MAX = 90
   }
 }
 

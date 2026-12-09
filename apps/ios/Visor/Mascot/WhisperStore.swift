@@ -264,7 +264,7 @@ private final class ModelDownload: NSObject, URLSessionDownloadDelegate, @unchec
       hasher.update(data: chunk)
     }
 
-    return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    return hasher.finalize().hex
   }
 
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {

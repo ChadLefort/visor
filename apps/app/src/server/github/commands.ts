@@ -3,7 +3,8 @@ import { isAbsolute } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/env';
-import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github/github';
+import { OBJECT_ID } from '@visor/shared/git/commit-ids';
+import { branchBelongsTo } from '@visor/shared/github/github';
 import { CHAT_ID, isTaskKey } from '@visor/shared/tasks/local-tasks';
 
 import { capture } from '~/server/processes/capture';
@@ -131,6 +132,39 @@ export const runBounded = async (
   context.abortSignal?.throwIfAborted();
 
   return { stdout, truncated, exitCode: result.ok ? result.value.exitCode : null };
+};
+
+const GH_JSON_LIMIT = 256 * 1024;
+
+// oxlint-disable-next-line visor/comments -- gh prints JSON on some nonzero exits and echoes request details
+/**
+ * What gh prints for one GitHub repository, parsed as JSON. Exit codes in `accepted` besides 0
+ * still print it, like `gh pr checks` with failing checks. The errors stay fixed, since gh's own
+ * text can echo request details.
+ */
+export const ghJson = async (
+  env: ExecutionEnv,
+  repo: string,
+  args: readonly string[],
+  { accepted = [0], ...options }: BoundedRun & { accepted?: readonly number[] },
+): Promise<unknown> => {
+  const result = await runBounded(env, ['gh', ...args, '--repo', `github.com/${repo}`], {
+    timeout: 30,
+    limit: GH_JSON_LIMIT,
+    ...options,
+  });
+
+  if (result.exitCode === null || !accepted.includes(result.exitCode) || result.truncated) {
+    throw new CommandError(
+      'GitHub observation unavailable, incomplete, or unauthorized. No repair was attempted.',
+    );
+  }
+
+  try {
+    return JSON.parse(result.stdout) as unknown;
+  } catch {
+    throw new CommandError('GitHub returned invalid metadata.');
+  }
 };
 
 const checkoutGit =

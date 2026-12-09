@@ -13,6 +13,7 @@ import { PRODUCTION_DEFINE, REACT_DEVELOPMENT } from '@visor/shared/build/produc
 import { isMissing } from '@visor/shared/fs-errors';
 import * as z from 'zod/mini';
 
+import { sentryRelease } from '~/server/error-reports/status';
 import { FRAME_APP } from '~/server/frame/page-root';
 
 import { externalizeServerPackages } from '../src/build/server-externals';
@@ -179,7 +180,7 @@ const builder = await createBuilder({
           .filter((item) => item.type === 'chunk')
           .flatMap((chunk) => Object.keys(chunk.modules))
           .filter((id) =>
-            /\/src\/server\/|\/src\/lib\/(?:(?:runtime|processes)\/)?[^/]+\.server\.|\/@earendil-works\/pi-coding-agent\//.test(
+            /\/src\/server\/|\/src\/lib\/.*\.server\.|\/@earendil-works\/pi-coding-agent\//.test(
               id,
             ),
           );
@@ -233,7 +234,7 @@ if (/^[0-9a-f]{7,40}$/.test(commit)) {
 
   await uploadSourceMaps(
     clientOutput,
-    `visor@${describeBuild({ version: pkg.data.version, commit })}`,
+    sentryRelease(describeBuild({ version: pkg.data.version, commit })),
     {
       env: callerEnv,
     },

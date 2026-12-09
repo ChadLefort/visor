@@ -15,6 +15,8 @@ import type {
 import { ApiError, request } from '@visor/ui/api';
 import type * as z from 'zod/mini';
 
+import { workspaceDiffKey } from '~/web/diff/useWorkspaceDiff';
+
 type Query = Record<string, string | number | boolean | readonly string[] | undefined>;
 
 type Route<T> = { path: string; answer: z.core.$ZodType<T> };
@@ -133,5 +135,7 @@ export const gitCalls = (target: GitTarget) => ({
 export const refreshGit = (client: QueryClient, target: GitTarget) =>
   Promise.all([
     client.invalidateQueries({ queryKey: gitKey(target) }),
-    ...('key' in target ? [client.invalidateQueries({ queryKey: ['diff', target.key] })] : []),
+    ...('key' in target
+      ? [client.invalidateQueries({ queryKey: workspaceDiffKey(target.key) })]
+      : []),
   ]);

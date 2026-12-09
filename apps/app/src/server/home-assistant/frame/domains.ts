@@ -24,7 +24,6 @@ type Domain = {
   kind: FrameEntityOption['kind'];
   calls: Partial<Record<Service, Call>>;
   sensitive?: (attributes: Record<string, unknown>) => boolean;
-  unconfirmed?: readonly Service[];
   timed?: boolean;
 };
 
@@ -74,7 +73,6 @@ const DOMAINS: Partial<Record<string, Domain>> = {
     kind: 'lock',
     calls: { lock: {}, unlock: {} },
     sensitive: () => true,
-    unconfirmed: ['lock'],
   },
   cover: {
     kind: 'cover',
@@ -86,7 +84,6 @@ const DOMAINS: Partial<Record<string, Domain>> = {
       set_cover_tilt_position: { takes: ['position'], feature: 128 },
     },
     sensitive: (attributes) => SENSITIVE_COVERS.has(String(attributes.device_class)),
-    unconfirmed: ['stop_cover'],
     timed: true,
   },
   media_player: {
@@ -136,7 +133,6 @@ const DOMAINS: Partial<Record<string, Domain>> = {
       alarm_disarm: { takes: ['code'] },
     },
     sensitive: () => true,
-    unconfirmed: ARM_MODES.map(([, service]) => service),
     timed: true,
   },
   person: { kind: 'person', calls: {}, timed: true },
@@ -165,13 +161,5 @@ export const allows = (entityId: string, service: Service, attributes: Record<st
 
 export const isSensitive = (entityId: string, attributes: Record<string, unknown>) =>
   DOMAINS[domainOf(entityId)]?.sensitive?.(attributes) ?? false;
-
-/** Whether this call waits for the owner to agree first. Locking, arming and stopping never do. */
-export const needsConfirm = (
-  entityId: string,
-  service: Service,
-  attributes: Record<string, unknown>,
-) =>
-  isSensitive(entityId, attributes) && !DOMAINS[domainOf(entityId)]?.unconfirmed?.includes(service);
 
 export const isTimed = (entityId: string) => DOMAINS[domainOf(entityId)]?.timed === true;

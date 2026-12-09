@@ -3,8 +3,9 @@ import type { EditorView } from '@codemirror/view';
 import * as z from 'zod/mini';
 
 import type { PlaceRow } from '../file-editor/file-opener';
-import { relativePath, stillAt } from './file-editor-lsp';
+import { relativePath } from './file-editor-lsp';
 import { NO_SERVER } from './language';
+import { stillAt } from './position';
 import { requestResult } from './session-client';
 import { placeRow } from './symbols';
 

@@ -30,9 +30,9 @@ From Validate onward, the agent may jump back to an allowed earlier stage (as fa
 ## Manual and Auto
 
 - **Manual** pauses after each stage for owner approval.
-- **Auto** advances automatically.
+- **Auto** advances automatically, pausing only before a stage set to wait for approval in Auto.
 
-Both modes stop on blockers. PR creation needs no extra gate, because approving Publish in Manual authorizes publishing and Auto publishes without pausing.
+Both modes stop on blockers. PR creation needs no extra gate, because approving Publish in Manual authorizes publishing and Auto publishes without pausing unless Publish waits for approval.
 
 ## Blocked means "talk to me"
 
@@ -88,7 +88,7 @@ Free-form conversations share the composer, checklist, subagents, and images wit
 
 Todos hold a title, notes, due date, repeat rule, and completion flag. Agent work starts only when the owner clicks Start (launching a linked ticket, project task, or local chat) or via an enabled schedule.
 
-Calendar displays local events, due todos, snoozed conversations at wake time, enabled agent schedules, and read-only Home Assistant calendars without needing an external calendar connector. Upcoming events and due todos lead Needs you and notify once.
+Calendar displays local events, due todos, snoozed conversations at wake time, enabled agent schedules, read-only Home Assistant calendars, and Google calendars when Google is connected, where new events can go to a writable one. Upcoming events and due todos lead Needs you and notify once.
 
 Todos and events link to conversations and each other. Agents read linked notes as untrusted context (never copying images or full transcripts). Owners can schedule one-off or recurring agent chats via the durable cron scheduler; schedules created from a todo or event prefill context and start disabled. Missing sources or completed todos skip future runs with a logged reason ([Todos and calendar](https://visor.chadlefort.com/docs/using/planning/)).
 

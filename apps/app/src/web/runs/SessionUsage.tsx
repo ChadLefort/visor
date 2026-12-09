@@ -28,12 +28,14 @@ import { usageColor } from './statusline/color';
 
 const MINUTE = 60_000;
 
+const cacheMissesKey = (key: string, running: boolean) => ['cache-misses', key, running] as const;
+
 // Reading them scans the transcript, so a running session asks once a minute, not every response.
 const useCacheMisses = ({ key, status }: ConversationSnapshot['ticket']) => {
   const running = status === 'running';
 
   return useQuery({
-    queryKey: ['cache-misses', key, running],
+    queryKey: cacheMissesKey(key, running),
     queryFn: ({ signal }) =>
       call(conversation['cache-misses'].$get(keyed(key), { init: { signal } })),
     refetchInterval: running ? MINUTE : false,

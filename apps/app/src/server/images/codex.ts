@@ -2,7 +2,6 @@ import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import { createParser } from 'eventsource-parser';
 
 import type { ImageAuth } from './auth';
-import type { Send } from './tokens';
 import { SIGN_IN } from './tokens';
 
 // ChatGPT's image route is private and its calls use up the owner's image quota, so a failure says
@@ -14,6 +13,8 @@ const ROUTING_MODEL = 'gpt-6-astra';
 const REQUEST_TIMEOUT_MS = 5 * 60_000;
 const MAX_RESPONSE_BYTES = 100 * 1024 * 1024;
 const MAX_NOTE_LENGTH = 300;
+
+export type Send = (url: string, init: RequestInit) => Promise<Response>;
 
 type InputImage = { mimeType: string; data: string };
 

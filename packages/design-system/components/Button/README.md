@@ -11,7 +11,7 @@ One shared button with four looks: primary (teal) for the next action, secondary
 - `button button-quiet` (ghost): transparent with `muted` text; hover fills `surface-hover` and turns the text `text`. Cancel in dialogs.
 - `button button-danger`: `danger` text on `danger-soft` with `danger-border`. Remove, Stop, Delete.
 
-**Shape.** `control-height` (40px) tall, `space-4` side padding, `space-2` icon gap, `radius-sm`, `text-sm` at 500. Disabled is 50% opacity with a not-allowed cursor.
+**Shape.** `control-height` (40px) tall, `space-4` side padding, `space-2` icon gap, `radius-sm`, `text-sm` at 500. Disabled is `disabled-opacity` (50%) with a not-allowed cursor.
 
 **The consumer provides** a short verb label in sentence case ("Approve", "Open pull request"), an optional 16px Lucide icon before it, and `onPress`. Render React Aria's `Button` from `react-aria-components`, which sets `data-hovered`, `data-pressed`, `data-focus-visible` and `data-disabled` for these styles.
 

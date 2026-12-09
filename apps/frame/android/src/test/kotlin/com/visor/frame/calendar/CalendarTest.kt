@@ -85,9 +85,10 @@ class CalendarTest {
 
   @Test
   fun labelsDaysAndItemTimes() {
-    assertEquals("Friday, December 4", CalendarLogic.longDayLabel(DayKey(2026, 12, 4)))
-
     val formats = Formats(Locale.US, TimeZone.getTimeZone("UTC"), is24 = false)
+    assertEquals("Friday, December 4", CalendarLogic.longDayLabel(DayKey(2026, 12, 4), formats))
+    assertEquals("December 2026", CalendarLogic.monthYearLabel(DayKey(2026, 12, 4), formats))
+    assertEquals(listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"), CalendarLogic.weekdayHeads(formats))
     val timed = CalendarItem("1", CalendarKind.EVENT, "Meet", "2026-12-04", start = 0L, color = 0)
 
     assertEquals("All day", CalendarLogic.itemTime(timed.copy(allDay = true), formats))

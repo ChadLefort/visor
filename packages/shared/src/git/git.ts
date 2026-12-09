@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 import type { PaletteKey } from '../appearance/themes';
 import { identifier, MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '../models/model-preferences';
-import { COMMIT_ID, COMMIT_RESOLVE_PATH, GitResolvedSchema, GitResolveSchema } from './commit-ids';
+import { COMMIT_RESOLVE_PATH, GitResolvedSchema, GitResolveSchema, OBJECT_ID } from './commit-ids';
 
 export const GIT_API_ROOT = '/api/git';
 export const GIT_AVATAR_PATH = `${GIT_API_ROOT}/avatar`;
@@ -16,7 +16,7 @@ export type GitTarget = z.infer<typeof GitTargetSchema>;
 
 const path = z.string().check(z.minLength(1), z.maxLength(4096));
 const ref = z.string().check(z.minLength(1), z.maxLength(255));
-const commitId = z.string().check(z.regex(COMMIT_ID));
+const commitId = z.string().check(z.regex(OBJECT_ID));
 const email = z.string().check(z.minLength(1), z.maxLength(320));
 
 export const GIT_CHANGES = [

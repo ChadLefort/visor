@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 
-import { docsUrl, SITE_ORIGIN } from '@visor/shared/site';
+import { docsUrl, GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 import type { APIRoute } from 'astro';
 
-import { FROM_CHECKOUT, GITHUB, INSTALL_STEPS } from '../links';
+import { FROM_CHECKOUT, INSTALL_STEPS } from '../links';
 
 const SECTIONS = ['Install', 'Run from a checkout', 'How it works', 'Docs'];
 

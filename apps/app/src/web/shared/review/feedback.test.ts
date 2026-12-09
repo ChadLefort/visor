@@ -30,7 +30,7 @@ test('plain text stays as it is', () => {
 
 test('plain yanks follow the text', () => {
   expect(feedbackMessage({ typed: 'look', snippets: [snippet({})] })).toBe(
-    'look\n\n`src/b.ts:2`\n```ts\nconst b = 2;\n```',
+    'look\n\n`src/b.ts:2`\n```typescript\nconst b = 2;\n```',
   );
 });
 

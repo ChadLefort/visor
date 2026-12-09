@@ -1,3 +1,4 @@
+import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { modelReference } from '@visor/shared/types';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
@@ -22,15 +23,19 @@ import {
 } from 'react-aria-components';
 
 import { unavailableModel, useModelMarks } from '~/web/runs/model/availability';
+import { useCatalogModel } from '~/web/runs/model/catalog-model';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
 import { ModelUnavailable } from '~/web/runs/model/ModelUnavailable';
-import { useAvailableModelCatalog } from '~/web/runs/model/queries';
+import type { useAvailableModelCatalog } from '~/web/runs/model/queries';
 
 import { CacheSettings } from './CacheSettings';
 import { optionalText } from './draft';
 import type { SettingsGroupProps } from './draft';
 import { PickerModels } from './PickerModels';
 import { turnFailure, useSettingChanges } from './setting-changes';
+
+const chosenModel = ({ provider, model }: SettingsGroupProps['value']) =>
+  provider && model ? { provider, modelId: model } : undefined;
 
 type DefaultModelProps = SettingsGroupProps & {
   catalog: ReturnType<typeof useAvailableModelCatalog>;
@@ -54,9 +59,7 @@ const CatalogRetry: FC<Pick<DefaultModelProps, 'catalog'>> = ({ catalog }) => (
 const DefaultModel: FC<DefaultModelProps> = ({ value, onChange, disabled, catalog, selected }) => {
   const marks = useModelMarks();
 
-  const chosen =
-    value.provider && value.model ? { provider: value.provider, modelId: value.model } : undefined;
-
+  const chosen = chosenModel(value);
   const unavailable = unavailableModel(chosen, marks, catalog.data?.runnable);
 
   return (
@@ -174,7 +177,7 @@ const CustomModelIds: FC<SettingsGroupProps> = ({ value, onChange, disabled }) =
         value={value.provider ?? ''}
         onChange={(provider) => onChange({ provider: optionalText(provider) })}
         isDisabled={disabled}
-        maxLength={100}
+        maxLength={MAX_PROVIDER_LENGTH}
       >
         <Label>Provider ID</Label>
         <Input />
@@ -187,7 +190,7 @@ const CustomModelIds: FC<SettingsGroupProps> = ({ value, onChange, disabled }) =
         value={value.model ?? ''}
         onChange={(model) => onChange({ model: optionalText(model) })}
         isDisabled={disabled}
-        maxLength={200}
+        maxLength={MAX_MODEL_ID_LENGTH}
       >
         <Label>Model ID</Label>
         <Input />
@@ -219,21 +222,7 @@ const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, d
 };
 
 export const ModelSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => {
-  const catalog = useAvailableModelCatalog();
-
-  const registered = [...(catalog.data?.models ?? []), ...(catalog.data?.hidden ?? [])].find(
-    (model) => model.provider === value.provider && model.id === value.model,
-  );
-
-  const selected =
-    registered ??
-    (value.provider || value.model
-      ? {
-          provider: value.provider ?? '',
-          id: value.model ?? '',
-          name: `${value.provider ?? 'Unspecified provider'}/${value.model ?? 'Unspecified model'}`,
-        }
-      : undefined);
+  const { catalog, registered, selected } = useCatalogModel(chosenModel(value));
 
   const group = { value, onChange, disabled };
 

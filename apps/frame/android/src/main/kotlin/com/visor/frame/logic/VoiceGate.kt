@@ -2,8 +2,9 @@ package com.visor.frame.logic
 
 import com.visor.frame.data.Phase
 import com.visor.frame.data.Voice
+import com.visor.frame.generated.FrameWire
 
-class VoiceGate(private val lingerMs: Long = LINGER_MS) {
+class VoiceGate(private val lingerMs: Long = FrameWire.VOICE_LINGER_MS) {
   private var seen: Phase? = null
   private var started = false
   private var closedAt: String? = null
@@ -40,9 +41,5 @@ class VoiceGate(private val lingerMs: Long = LINGER_MS) {
 
   fun close(voice: Voice?) {
     closedAt = voice?.at
-  }
-
-  companion object {
-    const val LINGER_MS = 8000L
   }
 }

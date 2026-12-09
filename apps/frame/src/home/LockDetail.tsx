@@ -1,8 +1,8 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
 import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
+import { humanize } from '@visor/shared/frame/frame-entity-text';
 
 import { Icon } from '../ui/Icon';
-import { humanize } from './climate';
 import { DetailHeader } from './DetailHeader';
 import { lockCall, unavailable } from './entity';
 import { useAreaName } from './useAreaName';

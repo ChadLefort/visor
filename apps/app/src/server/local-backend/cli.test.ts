@@ -1,15 +1,27 @@
-import { expect, mock, test } from 'bun:test';
-import { chmod, mkdir, mkdtemp, realpath, rename, rm } from 'node:fs/promises';
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
+import { chmod, mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 
+import * as lanAddress from '~/server/sharing/lan-address';
+import { sharingTlsFiles } from '~/server/sharing/rules';
 import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
 
 import { parseBackendArguments } from './arguments';
 import { runBackendCli } from './cli';
+import * as control from './control';
 import type { BackendClient } from './control';
+import * as launch from './launch';
+
+const roots: string[] = [];
+
+afterEach(async () => {
+  mock.restore();
+
+  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
+});
 
 test('CLI documents and validates its complete argument contract', () => {
   expect(parseBackendArguments(['--help'])).toEqual({ help: true });
@@ -112,7 +124,7 @@ test('bundled CLI status works from installed paths with spaces without starting
   }
 });
 
-const cliFixture = (status: SharingStatus = { state: 'off' }) => {
+const cliFixture = async (status: SharingStatus = { state: 'off' }) => {
   const client: BackendClient = {
     origin: 'http://127.0.0.1:3141',
     instanceId: 'fixture',
@@ -161,36 +173,57 @@ const cliFixture = (status: SharingStatus = { state: 'off' }) => {
     revokeMcpClient: async () => false,
   };
 
-  const dependencies = {
-    ensure: mock(async () => client),
-    connect: mock(async (): Promise<BackendClient | undefined> => client),
-    discoverAddress: mock(async () => '10.0.1.20'),
-    checkFile: mock(async (_path: string) => {}),
-    log: mock((_message: string) => {}),
-  };
+  const root = await mkdtemp(join(tmpdir(), 'visor-cli-profile-'));
 
-  return { client, dependencies };
+  roots.push(root);
+
+  const log = mock((_message: string) => {});
+
+  return {
+    client,
+    root,
+    ensure: spyOn(launch, 'ensureBackend').mockImplementation(async () => client),
+    connect: spyOn(control, 'connectBackend').mockImplementation(
+      async (): Promise<BackendClient | undefined> => client,
+    ),
+    discover: spyOn(lanAddress, 'discoverLanAddress').mockImplementation(async () => '10.0.1.20'),
+    log,
+    dependencies: { log },
+  };
+};
+
+const ownTlsFiles = async (root: string) => {
+  const tls = sharingTlsFiles(root);
+
+  await mkdir(tls.folder, { recursive: true });
+  await writeFile(tls.certificate, 'certificate');
+  await writeFile(tls.privateKey, 'key');
+
+  return tls;
 };
 
 test('instances prints the check of each linked instance from the running backend', async () => {
-  const { dependencies } = cliFixture();
+  const { root, connect, log, dependencies } = await cliFixture();
 
-  await runBackendCli(['instances', '--root', '/private/profile'], dependencies);
+  await runBackendCli(['instances', '--root', root], dependencies);
 
-  const printed = String(dependencies.log.mock.calls[0]?.[0]);
+  const printed = String(log.mock.calls[0]?.[0]);
 
   expect(printed).toContain('This instance: Studio  https://studio.home.example');
   expect(printed).toContain("TLS verified by:  the group's certificate authority");
   expect(printed).toContain('signed call:      accepted');
   expect(printed).toContain('Mac Mini  https://visor-mini.local:3141  (linked)');
 
-  await expect(
-    runBackendCli(['instances'], { ...dependencies, connect: mock(async () => undefined) }),
-  ).rejects.toThrow('not running');
+  connect.mockResolvedValue(undefined);
+
+  await expect(runBackendCli(['instances', '--root', root], dependencies)).rejects.toThrow(
+    'not running',
+  );
 });
 
 test('plain start stays local-only and start --share uses profile defaults after starting', async () => {
-  const { client, dependencies } = cliFixture();
+  const { client, root, ensure, connect, discover, log, dependencies } = await cliFixture();
+  const tls = await ownTlsFiles(root);
 
   expect(parseBackendArguments(['start', '--share', '--root', '/private/profile'])).toEqual({
     help: false,
@@ -200,115 +233,106 @@ test('plain start stays local-only and start --share uses profile defaults after
   });
   expect(parseBackendArguments(['share'])).toEqual({ help: false, command: 'share', sharing: {} });
 
-  await runBackendCli(['start', '--root', '/private/profile'], dependencies);
+  await runBackendCli(['start', '--root', root], dependencies);
 
-  expect(dependencies.ensure).toHaveBeenCalledTimes(1);
+  expect(ensure).toHaveBeenCalledTimes(1);
   expect(client.sharingStatus).not.toHaveBeenCalled();
   expect(client.share).not.toHaveBeenCalled();
-  expect(dependencies.discoverAddress).not.toHaveBeenCalled();
+  expect(discover).not.toHaveBeenCalled();
 
-  await runBackendCli(['start', '--root', '/private/profile', '--share'], dependencies);
+  await runBackendCli(['start', '--root', root, '--share'], dependencies);
 
-  expect(dependencies.ensure).toHaveBeenCalledTimes(2);
-  expect(dependencies.connect).not.toHaveBeenCalled();
-  expect(dependencies.checkFile.mock.calls).toEqual([
-    ['/private/profile/credentials/tls/visor.pem'],
-    ['/private/profile/credentials/tls/visor-key.pem'],
-  ]);
+  expect(ensure).toHaveBeenCalledTimes(2);
+  expect(connect).not.toHaveBeenCalled();
   expect(client.share).toHaveBeenCalledWith(
-    {
-      address: '10.0.1.20',
-      certificateFile: '/private/profile/credentials/tls/visor.pem',
-      privateKeyFile: '/private/profile/credentials/tls/visor-key.pem',
-    },
+    { address: '10.0.1.20', certificateFile: tls.certificate, privateKeyFile: tls.privateKey },
     true,
   );
-  expect(dependencies.log).toHaveBeenLastCalledWith(
+  expect(log).toHaveBeenLastCalledWith(
     'Visor LAN sharing: advertising at https://visor.local:3141.',
   );
 });
 
-test('start --share keeps existing advertising without checking files or rediscovering the LAN', async () => {
-  const { client, dependencies } = cliFixture({
+test('start --share keeps existing advertising without rediscovering the LAN', async () => {
+  const { client, root, discover, log, dependencies } = await cliFixture({
     state: 'advertising',
     url: 'https://existing.local:3141',
   });
 
-  await runBackendCli(['start', '--share', '--root', '/private/profile'], dependencies);
+  await runBackendCli(['start', '--share', '--root', root], dependencies);
 
   expect(client.share).not.toHaveBeenCalled();
   expect(client.unshare).not.toHaveBeenCalled();
-  expect(dependencies.discoverAddress).not.toHaveBeenCalled();
-  expect(dependencies.checkFile).not.toHaveBeenCalled();
-  expect(dependencies.log).toHaveBeenCalledWith(
+  expect(discover).not.toHaveBeenCalled();
+  expect(log).toHaveBeenCalledWith(
     'Visor LAN sharing: advertising at https://existing.local:3141.',
   );
 });
 
 test('share requires a running backend and accepts overrides without discovery', async () => {
-  const { client, dependencies } = cliFixture();
+  const { client, root, ensure, connect, discover, dependencies } = await cliFixture();
+  const certificate = join(root, 'cert.pem');
+  const key = join(root, 'key.pem');
+
+  await writeFile(certificate, 'certificate');
+  await writeFile(key, 'key');
 
   await runBackendCli(
     [
       'share',
       '--root',
-      '/private/profile',
+      root,
       '--address',
       '10.0.2.2',
       '--certificate',
-      '/private/cert.pem',
+      certificate,
       '--key',
-      '/private/key.pem',
+      key,
       '--hostname',
       'custom.local',
     ],
     dependencies,
   );
 
-  expect(dependencies.ensure).not.toHaveBeenCalled();
-  expect(dependencies.discoverAddress).not.toHaveBeenCalled();
+  expect(ensure).not.toHaveBeenCalled();
+  expect(discover).not.toHaveBeenCalled();
   expect(client.share).toHaveBeenCalledWith(
     {
       address: '10.0.2.2',
       hostname: 'custom.local',
-      certificateFile: '/private/cert.pem',
-      privateKeyFile: '/private/key.pem',
+      certificateFile: certificate,
+      privateKeyFile: key,
     },
     false,
   );
 
-  dependencies.connect.mockResolvedValue(undefined);
+  connect.mockResolvedValue(undefined);
 
-  await expect(
-    runBackendCli(['share', '--root', '/private/profile'], dependencies),
-  ).rejects.toThrow('Start the private backend');
+  await expect(runBackendCli(['share', '--root', root], dependencies)).rejects.toThrow(
+    'Start the private backend',
+  );
   expect(client.share).toHaveBeenCalledTimes(1);
 });
 
 test('share uses defaults when no overrides are supplied', async () => {
-  const { client, dependencies } = cliFixture();
+  const { client, root, discover, dependencies } = await cliFixture();
+  const tls = await ownTlsFiles(root);
 
-  await runBackendCli(['share', '--root', '/private/other-profile'], dependencies);
+  await runBackendCli(['share', '--root', root], dependencies);
 
-  expect(dependencies.discoverAddress).toHaveBeenCalledTimes(1);
+  expect(discover).toHaveBeenCalledTimes(1);
   expect(client.share).toHaveBeenCalledWith(
-    {
-      address: '10.0.1.20',
-      certificateFile: '/private/other-profile/credentials/tls/visor.pem',
-      privateKeyFile: '/private/other-profile/credentials/tls/visor-key.pem',
-    },
+    { address: '10.0.1.20', certificateFile: tls.certificate, privateKeyFile: tls.privateKey },
     false,
   );
 });
 
 test('certificate files named on the command line have to be there', async () => {
-  const { client, dependencies } = cliFixture();
-
-  dependencies.checkFile.mockRejectedValue(new Error('ENOENT'));
+  const { client, root, dependencies } = await cliFixture();
 
   await expect(
     runBackendCli(
-      ['share', '--certificate', '/private/c.pem', '--key', '/private/k.pem'],
+      ['share', '--root', root, '--certificate', join(root, 'c.pem'), '--key', join(root, 'k.pem')],
       dependencies,
     ),
   ).rejects.toThrow(/LAN sharing failed.*Supply readable TLS/);
@@ -316,11 +340,9 @@ test('certificate files named on the command line have to be there', async () =>
 });
 
 test("without the owner's own files, share asks the backend to use the certificate Visor makes", async () => {
-  const { client, dependencies } = cliFixture();
+  const { client, root, dependencies } = await cliFixture();
 
-  dependencies.checkFile.mockRejectedValue(new Error('ENOENT'));
-
-  await runBackendCli(['share', '--hostname', 'visor-studio.local'], dependencies);
+  await runBackendCli(['share', '--root', root, '--hostname', 'visor-studio.local'], dependencies);
 
   expect(client.share).toHaveBeenCalledWith(
     { address: '10.0.1.20', hostname: 'visor-studio.local' },
@@ -330,11 +352,9 @@ test("without the owner's own files, share asks the backend to use the certifica
 
 test('sharing failures leave the backend running and report actionable recovery', async () => {
   for (const failure of ['discovery', 'control']) {
-    const { client, dependencies } = cliFixture();
+    const { client, root, ensure, discover, log, dependencies } = await cliFixture();
 
-    if (failure === 'discovery') {
-      dependencies.discoverAddress.mockRejectedValue(new Error('offline'));
-    }
+    if (failure === 'discovery') discover.mockRejectedValue(new Error('offline'));
 
     if (failure === 'control') {
       client.share = mock(async () => {
@@ -342,22 +362,22 @@ test('sharing failures leave the backend running and report actionable recovery'
       });
     }
 
-    await expect(
-      runBackendCli(['start', '--share', '--root', '/private/profile'], dependencies),
-    ).rejects.toThrow(
+    await expect(runBackendCli(['start', '--share', '--root', root], dependencies)).rejects.toThrow(
       failure === 'discovery'
         ? /backend is running, but LAN sharing failed.*offline.*share --address/
         : /LAN sharing failed\. Disable the current LAN sharing resource.*owner password/,
     );
-    expect(dependencies.ensure).toHaveBeenCalledTimes(1);
+    expect(ensure).toHaveBeenCalledTimes(1);
     expect(client.shutdown).not.toHaveBeenCalled();
     expect(client.unshare).not.toHaveBeenCalled();
-    expect(dependencies.log).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+
+    mock.restore();
   }
 });
 
 test("appearance prints the owner's appearance as JSON, or chooses a theme first, from a running backend", async () => {
-  const { client, dependencies } = cliFixture();
+  const { client, root, ensure, connect, log, dependencies } = await cliFixture();
 
   expect(parseBackendArguments(['appearance', '--theme', 'nord'])).toEqual({
     help: false,
@@ -365,22 +385,22 @@ test("appearance prints the owner's appearance as JSON, or chooses a theme first
     theme: 'nord',
   });
 
-  await runBackendCli(['appearance', '--root', '/private/profile'], dependencies);
+  await runBackendCli(['appearance', '--root', root], dependencies);
 
-  expect(dependencies.ensure).not.toHaveBeenCalled();
-  expect(JSON.parse(dependencies.log.mock.lastCall?.[0] ?? '')).toEqual(DEFAULT_APPEARANCE);
+  expect(ensure).not.toHaveBeenCalled();
+  expect(JSON.parse(log.mock.lastCall?.[0] ?? '')).toEqual(DEFAULT_APPEARANCE);
 
-  await runBackendCli(['appearance', '--theme', 'nord'], dependencies);
+  await runBackendCli(['appearance', '--theme', 'nord', '--root', root], dependencies);
 
   expect(client.chooseTheme).toHaveBeenCalledWith('nord');
-  expect(JSON.parse(dependencies.log.mock.lastCall?.[0] ?? '')).toEqual({
+  expect(JSON.parse(log.mock.lastCall?.[0] ?? '')).toEqual({
     ...DEFAULT_APPEARANCE,
     theme: 'nord',
   });
 
-  dependencies.connect.mockResolvedValue(undefined);
+  connect.mockResolvedValue(undefined);
 
-  await expect(runBackendCli(['appearance'], dependencies)).rejects.toThrow(
+  await expect(runBackendCli(['appearance', '--root', root], dependencies)).rejects.toThrow(
     'Visor backend is not running.',
   );
 });

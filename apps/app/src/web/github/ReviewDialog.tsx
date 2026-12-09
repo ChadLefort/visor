@@ -1,6 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { commentEndLine } from '@visor/shared/code/comments';
+import { GITHUB_REVIEW_LABELS, MAX_GITHUB_BODY, reviewAccepts } from '@visor/shared/github/github';
 import type { GithubReviewInput } from '@visor/shared/github/github';
 import { call, errorText } from '@visor/ui/api';
 import { Modal } from '@visor/ui/controls/controls';
@@ -38,9 +39,9 @@ type ReviewDialogProps = {
 };
 
 const VERDICTS = [
-  { id: 'COMMENT', label: 'Comment', detail: 'Feedback without approving.' },
-  { id: 'APPROVE', label: 'Approve', detail: 'These changes can merge.' },
-  { id: 'REQUEST_CHANGES', label: 'Request changes', detail: 'Feedback that must be addressed.' },
+  { id: 'COMMENT', detail: 'Feedback without approving.' },
+  { id: 'APPROVE', detail: 'These changes can merge.' },
+  { id: 'REQUEST_CHANGES', detail: 'Feedback that must be addressed.' },
 ] as const;
 
 type SubmitReviewOptions = Pick<
@@ -100,7 +101,7 @@ const useSubmitReview = ({
   const { body, event } = useSelector(form.store, (state) => state.values);
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   // The comments live outside the form, so this is worked out as it renders.
-  const empty = event !== 'APPROVE' && !body.trim() && !comments.length;
+  const empty = !reviewAccepts({ event, body, comments: comments.length });
 
   return { form, comments, error: submit.error, pending, empty };
 };
@@ -140,7 +141,7 @@ export const ReviewDialog: FC<ReviewDialogProps> = ({
                 value={field.state.value}
                 onChange={field.handleChange}
                 isDisabled={pending}
-                maxLength={65_000}
+                maxLength={MAX_GITHUB_BODY}
                 placeholder="Leave a comment"
                 autoFocus
               />
@@ -205,7 +206,7 @@ const VerdictChoice: FC<VerdictChoiceProps> = ({ event, onEvent, ownPull, disabl
           <RadioButton className="review-verdict">
             <span className="review-verdict-dot" aria-hidden="true" />
             <span>
-              <strong>{verdict.label}</strong>
+              <strong>{GITHUB_REVIEW_LABELS[verdict.id]}</strong>
               <Text slot="description">{verdict.detail}</Text>
             </span>
           </RadioButton>

@@ -1,4 +1,4 @@
-import { DeployJsonEventSchema } from '@visor/shared/cli/deploy';
+import { DEPLOY_LIMITS, DeployJsonEventSchema } from '@visor/shared/cli/deploy';
 import type {
   DeployEvent,
   DeployJsonEvent,
@@ -8,6 +8,7 @@ import type {
   DeployRun,
   DeploySelection,
 } from '@visor/shared/cli/deploy';
+import { LineLimitError, readLines } from '@visor/shared/streams/lines';
 
 import { killWithGrace } from '~/lib/processes/process-termination.server';
 import { cliExecutable } from '~/server/cli/executable';
@@ -19,8 +20,6 @@ export type DeployJson = (
   onLine: (line: unknown) => void,
   signal?: AbortSignal,
 ) => Promise<void>;
-
-const LINE_LIMIT = 256 * 1024;
 
 const parseLine = (line: string, command: string) => {
   try {
@@ -34,30 +33,6 @@ const parseLine = (line: string, command: string) => {
 };
 
 const KILL_GRACE = 5000;
-
-const readLines = async (
-  reader: ReadableStreamDefaultReader<string>,
-  command: string,
-  onLine: (line: unknown) => void,
-) => {
-  let buffered = '';
-
-  for (let read = await reader.read(); !read.done; read = await reader.read()) {
-    buffered += read.value;
-
-    if (buffered.length > LINE_LIMIT) {
-      throw new DeployError('visor answered with more than a deploy needs.');
-    }
-
-    const lines = buffered.split('\n');
-
-    buffered = lines.pop() ?? '';
-
-    for (const line of lines) if (line.trim()) onLine(parseLine(line, command));
-  }
-
-  if (buffered.trim()) onLine(parseLine(buffered, command));
-};
 
 export const deployJson =
   (find: () => string | null = () => cliExecutable()): DeployJson =>
@@ -78,23 +53,19 @@ export const deployJson =
     void child.stdin.write(JSON.stringify(request));
     void child.stdin.end();
 
-    const reader = child.stdout.pipeThrough(new TextDecoderStream()).getReader();
-
     try {
-      await readLines(reader, command, onLine);
+      await readLines(child.stdout, DEPLOY_LIMITS.line, (line) => onLine(parseLine(line, command)));
     } catch (error) {
       // visor is stopped before anyone hears of the failure, so a deploy it was still sending
       // can't overlap the next one.
-      await reader
-        .cancel()
-        .catch(
-          () =>
-            /* The reader may already be closed; the child still needs to be stopped. */ undefined,
-        );
-
       const killed = killWithGrace((signal) => child.kill(signal), KILL_GRACE);
 
       await child.exited.finally(() => clearTimeout(killed));
+
+      if (error instanceof LineLimitError) {
+        throw new DeployError('visor answered with more than a deploy needs.', { cause: error });
+      }
+
       throw error;
     }
 

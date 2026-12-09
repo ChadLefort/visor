@@ -41,7 +41,6 @@ struct ProjectIcon: View {
       return
     }
 
-    favicon = await ServerImages.load(
-      VisorClient.path("/api/projects/icon", ["project": project.path, "v": version]), from: client)
+    favicon = await ServerImages.load(VisorClient.projectIconPath(project, version: version), from: client)
   }
 }

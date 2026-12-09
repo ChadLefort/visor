@@ -1,13 +1,23 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import * as timers from 'node:timers/promises';
 
-import { watchLocalNetwork } from './local-network';
+import * as processes from '../processes/capture';
+import * as lanAddress from '../sharing/lan-address';
+import { watchLocalNetworkAfterLogin } from './local-network';
+import * as loginAgent from './login-agent';
 
 const roots: string[] = [];
+const realFetch = globalThis.fetch;
+const platform = Object.getOwnPropertyDescriptor(process, 'platform');
 
 afterEach(async () => {
+  mock.restore();
+
+  if (platform) Object.defineProperty(process, 'platform', platform);
+
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
@@ -26,39 +36,77 @@ const ERROR_CODES: Record<Exclude<Answer, 'answers'>, string> = {
   'refused-port': 'ECONNREFUSED',
 };
 
+const tempRoot = async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-local-network-'));
+
+  roots.push(root);
+
+  return root;
+};
+
+const startedAtLogin = (root: string, answer: () => Promise<Response>) => {
+  Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' });
+  spyOn(loginAgent, 'daemonLaunch').mockReturnValue({
+    executable: process.execPath,
+    script: join(root, 'daemon.js'),
+    root,
+    resources: root,
+  });
+  spyOn(loginAgent, 'startedByLoginAgent').mockReturnValue(true);
+
+  const asked: string[] = [];
+
+  spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(
+      (input: string | URL | Request) => {
+        asked.push(input instanceof Request ? input.url : input.toString());
+
+        return answer();
+      },
+      { preconnect: realFetch.preconnect },
+    ),
+  );
+
+  return {
+    asked,
+    gateway: spyOn(lanAddress, 'macGateway').mockResolvedValue(ROUTER),
+    restart: spyOn(loginAgent, 'restartLoginAgent').mockResolvedValue(undefined),
+  };
+};
+
 const watch = async (
   answers: Answer[],
-  options: { root?: string; online?: () => boolean; boot?: string; signal?: AbortSignal } = {},
+  options: { root?: string; online?: () => boolean; boot?: string } = {},
 ) => {
-  const root = options.root ?? (await mkdtemp(join(tmpdir(), 'visor-local-network-')));
-  const asked: string[] = [];
-  let restarts = 0;
-  let clock = 0;
+  const root = options.root ?? (await tempRoot());
+  let asks = 0;
 
-  if (!options.root) roots.push(root);
+  const { asked, gateway, restart } = startedAtLogin(root, async () => {
+    asks += 1;
 
-  await watchLocalNetwork({
-    root,
-    gateway: async () => (options.online?.() === false ? undefined : ROUTER),
-    fetcher: async (url) => {
-      asked.push(url);
+    const answer = answers[Math.min(asks, answers.length) - 1] ?? 'answers';
 
-      const answer = answers[Math.min(asked.length, answers.length) - 1] ?? 'answers';
+    if (answer === 'answers') return new Response(null, { status: 200 });
 
-      if (answer === 'answers') return new Response(null, { status: 200 });
-
-      throw failing(ERROR_CODES[answer]);
-    },
-    boot: async () => options.boot ?? '1795748334',
-    restart: async () => {
-      restarts += 1;
-    },
-    now: () => clock,
-    sleep: async (ms) => {
-      clock += ms;
-    },
-    signal: options.signal,
+    throw failing(ERROR_CODES[answer]);
   });
+
+  gateway.mockImplementation(async () => (options.online?.() === false ? undefined : ROUTER));
+  spyOn(processes, 'capture').mockResolvedValue({
+    code: 0,
+    signal: null,
+    overLimit: false,
+    ok: true,
+    stdout: `{ sec = ${options.boot ?? '1795748334'}, usec = 0 } Sun Nov 29 09:12:14 2026\n`,
+    stderr: '',
+  });
+  spyOn(timers, 'setTimeout').mockResolvedValue(undefined);
+
+  await watchLocalNetworkAfterLogin();
+
+  const restarts = restart.mock.calls.length;
+
+  mock.restore();
 
   return { root, asked, restarts };
 };
@@ -101,27 +149,15 @@ test('it waits for a network before asking the router', async () => {
 });
 
 test('stopping the watch cancels the wait cleanly without restarting', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-local-network-'));
-
-  roots.push(root);
+  const { restart } = startedAtLogin(await tempRoot(), async () => {
+    throw failing('EHOSTUNREACH');
+  });
 
   const controller = new AbortController();
-  let restarts = 0;
-
-  const running = watchLocalNetwork({
-    root,
-    gateway: async () => ROUTER,
-    fetcher: async () => {
-      throw failing('EHOSTUNREACH');
-    },
-    restart: async () => {
-      restarts += 1;
-    },
-    signal: controller.signal,
-  });
+  const running = watchLocalNetworkAfterLogin(controller.signal);
 
   controller.abort();
   await running;
 
-  expect(restarts).toBe(0);
+  expect(restart).not.toHaveBeenCalled();
 });

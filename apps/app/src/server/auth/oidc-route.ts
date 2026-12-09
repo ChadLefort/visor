@@ -17,9 +17,9 @@ import * as z from 'zod/mini';
 import { jsonBody } from '~/lib/http/middleware.server';
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json, readBody } from '~/lib/http/response.server';
+import type { RateLimit } from '~/server/runtime/rate-limit';
 
 import { tooManyAttempts } from './attempts';
-import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import { mobileCallback, pkceChallenge, redirectResponse } from './mobile-sign-in';
 import { confirmPassword } from './password-confirmation';
@@ -76,7 +76,7 @@ type ResolveOidcOrigin = () => Promise<string>;
 
 type OidcRoute = {
   auth: ProfileAuthentication;
-  attempts: Attempts;
+  attempts: RateLimit;
   origin: ResolveOidcOrigin;
 };
 
@@ -191,11 +191,11 @@ export const createOidcRoutes = (route: OidcRoute, closeStreams: () => void) => 
   const { auth } = route;
 
   return new Hono<PublicEnv>()
-    .put('/api/auth/oidc', signedInOwner(auth, 'Sign in to configure single sign-on.'), (c) =>
+    .put(AUTH_ENDPOINTS.oidc, signedInOwner(auth, 'Sign in to configure single sign-on.'), (c) =>
       handleSaveConfig(c.req.raw, route, closeStreams, c.env.address),
     )
     .delete(
-      '/api/auth/oidc',
+      AUTH_ENDPOINTS.oidc,
       signedInOwner(auth, 'Sign in to remove single sign-on.'),
       async (c) => {
         const status = await auth.oidc.remove(c.req.raw.signal);
@@ -206,13 +206,13 @@ export const createOidcRoutes = (route: OidcRoute, closeStreams: () => void) => 
       },
     )
     .post(
-      '/api/auth/oidc/link/start',
+      AUTH_ENDPOINTS.oidcLinkStart,
       signedInOwner(auth, 'Sign in to link single sign-on.'),
       jsonBody(OidcLinkStartSchema, { message: 'Provide your current password.' }),
       (c) => handleStartLink(c.req.raw, route, c.env.address, c.req.valid('json').password),
     )
     .post(
-      '/api/auth/oidc/unlink',
+      AUTH_ENDPOINTS.oidcUnlink,
       signedInOwner(auth, 'Sign in to unlink single sign-on.'),
       jsonBody(NoInputSchema, { message: 'Unlinking takes no input.' }),
       async (c) => {
@@ -224,7 +224,7 @@ export const createOidcRoutes = (route: OidcRoute, closeStreams: () => void) => 
       },
     )
     .post(
-      '/api/auth/oidc/start',
+      AUTH_ENDPOINTS.oidcStart,
       jsonBody(OidcStartSchema, { message: 'Invalid single sign-on request.' }),
       (c) => handleStartSignIn(c.req.raw, route, c.env.address, c.req.valid('json')),
     )

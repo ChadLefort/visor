@@ -1,10 +1,8 @@
 import {
   FRAME_API_PATH,
-  FrameForecastSchema,
-  FrameHistorySchema,
-  FrameHomeSchema,
-  FramePhotosSchema,
-  FrameTodaySchema,
+  FRAME_SERVERS_EVENT,
+  FRAME_STREAM,
+  FrameStreamSchemas,
 } from '@visor/shared/frame/frame';
 import type {
   FrameForecast,
@@ -29,21 +27,11 @@ export type FrameLive = {
   servers?: FrameServers;
 };
 
-const SECTIONS = {
-  today: FrameTodaySchema,
-  home: FrameHomeSchema,
-  weather: FrameForecastSchema,
-  history: FrameHistorySchema,
-  photos: FramePhotosSchema,
-  servers: FrameServersSchema,
-} as const;
+const SECTIONS = { ...FrameStreamSchemas, [FRAME_SERVERS_EVENT]: FrameServersSchema } as const;
 
-type Section = keyof typeof SECTIONS;
+type Section = keyof FrameLive;
 
 const NAMES: Section[] = ['today', 'home', 'weather', 'history', 'photos', 'servers'];
-
-// The frame's stream names a ping about every 30 seconds, so quiet for longer than that is dead.
-const STALE_MS = 45_000;
 
 const read = (section: Section, data: string) => {
   try {
@@ -72,7 +60,7 @@ export const useFrameStream = () => {
           },
         ]),
         // Each connection sends every section again, so there's nothing to catch up on.
-        { onOpen: () => undefined, staleMs: STALE_MS },
+        { onOpen: () => undefined, staleMs: FRAME_STREAM.silenceMs },
       ),
     [],
   );

@@ -1,6 +1,5 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
-
-import { humanize } from './climate';
+import { humanize } from '@visor/shared/frame/frame-entity-text';
 
 export type VacuumPhase = 'cleaning' | 'home' | 'docked' | 'paused' | 'idle' | 'needs';
 

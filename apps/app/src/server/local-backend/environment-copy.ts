@@ -5,9 +5,11 @@ import { getLogger } from '@logtape/logtape';
 import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod';
 
+import { within } from '~/server/cache/promises';
 import { runningBundle } from '~/server/runtime/app-bundle';
 
 import type { VolatileParts } from './environment-changes';
+import { ENVIRONMENT_NAME, environmentFrom } from './owner-environment';
 
 const logger = getLogger(['visor', 'backend', 'environment']);
 
@@ -73,8 +75,7 @@ export const keychain = (platform = process.platform): SecretStore | undefined =
 
 export type SavedEnvironment = { environment: NodeJS.ProcessEnv; moving: VolatileParts };
 
-const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const Name = z.string().regex(NAME);
+const Name = z.string().regex(ENVIRONMENT_NAME);
 // The shell parser splits on NUL, so a value with one never came from it.
 const Value = z.string().refine((value) => !value.includes('\0'));
 
@@ -87,23 +88,6 @@ const SavedSchema = z.strictObject({
     .array(z.tuple([Name, z.array(z.int().min(0).max(4096)).max(4096).nullable()]))
     .max(4096),
 });
-
-const toEnvironment = (pairs: [string, string][]) => {
-  const environment: NodeJS.ProcessEnv = {};
-
-  for (const [name, value] of pairs) {
-    if (Object.hasOwn(environment, name)) return undefined;
-
-    Object.defineProperty(environment, name, {
-      value,
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
-  }
-
-  return environment;
-};
 
 export type CopyProblem = {
   problem: 'unreadable' | 'invalid' | 'not saved' | 'too large';
@@ -132,24 +116,16 @@ const parseSaved = (text: string) => {
 export const FORGOTTEN = '{"version":1,"forgotten":true}';
 
 const ANSWER_MS = 2000;
+const LATE = Symbol('late');
 
 // A Keychain call that hasn't answered by then counts as one that refused, so a stalled securityd
 // can hold up neither a launch nor a stop.
 const inTime = async <T>(call: Promise<T>, timeoutMs = ANSWER_MS) => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const answer = await within<T | typeof LATE>(call, timeoutMs, LATE);
 
-  const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(Object.assign(new Error('No answer'), { code: 'TIMED_OUT' })),
-      timeoutMs,
-    );
-  });
+  if (answer === LATE) throw Object.assign(new Error('No answer'), { code: 'TIMED_OUT' });
 
-  try {
-    return await Promise.race([call, late]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return answer;
 };
 
 export type CopyRead = { text: string | null | undefined; result?: SavedEnvironment | CopyProblem };
@@ -175,7 +151,7 @@ export const readEnvironmentCopy = async (
     return { text, result: { problem: 'invalid' } };
   }
 
-  const environment = toEnvironment(parsed.data.environment);
+  const environment = environmentFrom(parsed.data.environment);
 
   const current =
     environment?.HOME === expected.home &&

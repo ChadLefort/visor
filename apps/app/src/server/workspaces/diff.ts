@@ -2,9 +2,10 @@ import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
+import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 import { scopeCommit } from '@visor/shared/git/diff-scopes';
 import { parseWorktreeList } from '@visor/shared/git/worktree-list';
-import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github/github';
+import { branchBelongsTo } from '@visor/shared/github/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { isChat } from '@visor/shared/types';
 import type { DiffScope, TicketState, WorkspaceDiff } from '@visor/shared/types';

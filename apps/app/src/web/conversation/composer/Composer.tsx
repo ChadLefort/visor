@@ -6,6 +6,7 @@ import type { FileMention } from '@visor/shared/code/file-mentions';
 import { agentToken, messageIntent } from '@visor/shared/composer/mentions';
 import type { MessageIntent } from '@visor/shared/composer/mentions';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
+import { skillCommand } from '@visor/shared/skills/skill-block';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { isChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
@@ -136,7 +137,7 @@ const useComposerCommands = ({
       runSkill: (name, request) => {
         if (authenticated && !send.isPending) {
           send.mutate({
-            content: `/skill:${name}${request ? ` ${request}` : ''}`,
+            content: skillCommand(name, request),
             requestId: crypto.randomUUID(),
             images,
             fileMentions,

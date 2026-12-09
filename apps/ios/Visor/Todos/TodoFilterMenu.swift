@@ -16,12 +16,12 @@ struct TodoFilterMenu: View {
         }
       }
 
-      let projects = TodoFilter.projects(open, jiraProjects: jiraProjects)
+      let projects = TodoFilter.projects(open, jiraProjects: jiraProjects, name: name)
 
       if !projects.isEmpty {
         Section("Projects") {
           ForEach(projects, id: \.path) { project in
-            Toggle(labeled(name(project.path), project.count), isOn: picked(project.path))
+            Toggle(labeled(project.name, project.count), isOn: picked(project.path))
               .menuActionDismissBehavior(.disabled)
           }
         }

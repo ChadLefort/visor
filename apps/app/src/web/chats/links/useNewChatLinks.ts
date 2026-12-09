@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { parseChatLink } from '@visor/shared/chats/chats';
+import { parseChatLink, ticketLink } from '@visor/shared/chats/chats';
 import type { ChatLink } from '@visor/shared/chats/chats';
 import { parsePullUrl } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';
@@ -102,11 +102,9 @@ const useLinkDetails = (tickets: DraftTicket[], urls: string[]) => {
 };
 
 const requestLinks = (tickets: ReturnType<typeof useLinkDetails>['tickets'], pulls: string[]) => {
-  const [primary, ...others] = tickets.map(({ key, summary, issue }) => {
-    const short = (summary ?? issue?.summary)?.slice(0, 300);
-
-    return { key, ...(short ? { summary: short } : {}) };
-  });
+  const [primary, ...others] = tickets.map(({ key, summary, issue }) =>
+    ticketLink(key, summary ?? issue?.summary),
+  );
 
   const [pull, ...morePulls] = pulls;
 

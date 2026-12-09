@@ -1,4 +1,5 @@
 import type { Dashboard } from '../home/dashboard';
+import { conversationPage } from '../navigation/web-shell';
 import { isRexNoticePath } from '../rex/rex';
 import { isTicketKey } from '../tasks/local-tasks';
 import { needsOwnerDecision, stageNameOf } from '../types';
@@ -114,7 +115,7 @@ export const NOTICE_PATH = /^\/(?![/\\])[^\s\\]*$/;
 export const isNoticePath = (path: string) => NOTICE_PATH.test(path) && !isRexNoticePath(path);
 
 export const notificationUrl = (target: NotificationTarget) =>
-  `/development/${encodeURIComponent(target.ticket)}`;
+  conversationPage('conversation', target.ticket);
 
 export const newNotices = (seen: Set<string>, notices: TaskNotice[]) => {
   const fresh = notices.filter((item) => !seen.has(item.id));

@@ -1,11 +1,12 @@
 import * as z from 'zod/mini';
 
 import { LOOPBACK_HOSTS } from '../network';
+import { WebUrlSchema } from '../wire';
 
 export const SiteSchema = z.object({
   id: z.string(),
   title: z.string(),
-  address: z.optional(z.url({ protocol: /^https?$/ })),
+  address: z.optional(WebUrlSchema),
   localUrl: z.string(),
   running: z.boolean(),
   icon: z.optional(z.string()),
@@ -25,7 +26,7 @@ export type Site = z.infer<typeof SiteSchema>;
 export const SitesSchema = z.object({
   sites: z.array(SiteSchema),
   apis: z.array(z.string()),
-  origins: z.record(z.string(), z.url({ protocol: /^https?$/ })),
+  origins: z.record(z.string(), WebUrlSchema),
 });
 
 export const siteId = (address: string) => {
@@ -41,7 +42,7 @@ export const siteId = (address: string) => {
 export const VISOR_TITLE = 'Visor';
 export const SITE_TICKET_PARAM = 'visor-site-ticket';
 
-const isPrivateIPv4 = (host: string) => {
+export const isPrivateIPv4 = (host: string) => {
   const parts = host.split('.');
 
   if (parts.length !== 4 || !parts.every((part) => /^\d+$/.test(part))) return false;

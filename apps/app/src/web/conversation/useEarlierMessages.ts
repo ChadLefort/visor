@@ -8,6 +8,9 @@ import { useState } from 'react';
 
 import { conversation, keyed } from '~/web/data/conversations';
 
+const earlierKey = (key: string, anchor: string | undefined, pages: number) =>
+  ['earlier', key, anchor, pages] as const;
+
 type Kept = { latest: Message[]; slid: Message[] };
 
 export const keepSlid = (kept: Kept, latest: Message[]): Kept => {
@@ -43,7 +46,7 @@ export const useEarlierMessages = (snapshot: ConversationSnapshot) => {
   }
 
   const earlier = useQuery({
-    queryKey: ['earlier', key, anchor, pages],
+    queryKey: earlierKey(key, anchor, pages),
     queryFn: ({ signal }) =>
       call(
         conversation.earlier.$get(

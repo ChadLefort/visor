@@ -15,6 +15,8 @@ export type TerminalSize = z.infer<typeof TerminalSizeSchema>;
 
 export const TerminalInputSchema = z.object({ data: z.string() });
 
+export const terminalInputPath = (id: string) => `/api/terminals/${encodeURIComponent(id)}/input`;
+
 export const AGENT_CLIS = [
   { id: 'pi', name: 'Pi', command: 'pi', mark: 'pi' },
   { id: 'claude', name: 'Claude Code', command: 'claude', mark: 'claude-code' },

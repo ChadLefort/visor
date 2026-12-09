@@ -1,6 +1,6 @@
 import { today } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
-import { REMINDER_LABELS } from '@visor/shared/calendar/calendar';
+import { REMINDER_LABELS, SHORT_REMINDER_LABELS } from '@visor/shared/calendar/calendar';
 import type { Reminder } from '@visor/shared/calendar/calendar';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
 import { calendarRange, chipTime, daysInRange } from '@visor/shared/calendar/calendar-view';
@@ -36,30 +36,14 @@ import { CalendarItemIcon } from './CalendarItemIcon';
 import { CalendarRunTimes } from './CalendarRunTimes';
 import './assets/calendar.css';
 
-const SHORT_REMINDERS: Record<Reminder, string> = {
-  none: 'Off',
-  start: 'Start',
-  '5m': '5m',
-  '10m': '10m',
-  '15m': '15m',
-  '30m': '30m',
-  '1h': '1h',
-  '2h': '2h',
-  '1d': '1d',
-};
-
-type ReminderMarkProps = { reminder: Reminder; short?: boolean };
-
-const ReminderMark: FC<ReminderMarkProps> = ({ reminder, short }) => {
+const ReminderMark: FC<{ reminder: Reminder }> = ({ reminder }) => {
   const Icon = reminder === 'none' ? BellOff : Bell;
   const label = reminder === 'none' ? 'No reminder' : `Reminder ${REMINDER_LABELS[reminder]}`;
 
   return (
     <span className="calendar-reminder" aria-label={label} role="img">
       <Icon size={12} aria-hidden="true" />
-      <span aria-hidden="true">
-        {short ? SHORT_REMINDERS[reminder] : REMINDER_LABELS[reminder].replace(' before', '')}
-      </span>
+      <span aria-hidden="true">{SHORT_REMINDER_LABELS[reminder]}</span>
     </span>
   );
 };
@@ -254,7 +238,7 @@ const CalendarDayChip: FC<CalendarDayChipProps> = ({ item, timeZone, overflow })
       {look && <CalendarItemIcon kind={item.kind} icon={look.icon} size={12} />}
       {time && <span className="calendar-day-time">{time}</span>}
       <span className="calendar-day-title">{item.title}</span>
-      {isEventItem(item) && item.reminder && <ReminderMark reminder={item.reminder} short />}
+      {isEventItem(item) && item.reminder && <ReminderMark reminder={item.reminder} />}
     </span>
   );
 };

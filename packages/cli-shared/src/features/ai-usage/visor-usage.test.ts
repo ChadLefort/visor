@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type {
@@ -6,7 +6,12 @@ import type {
   ProviderUsageFamily,
 } from '@visor/shared/models/provider-usage';
 
-import { readVisorUsage } from './visor-usage';
+const readDurableCli = mock(async (_args: string[]) => '');
+const durableCli = await import('@visor/cli-shared/cli/durable-cli');
+
+await mock.module('@visor/cli-shared/cli/durable-cli', () => ({ ...durableCli, readDurableCli }));
+
+const { readVisorUsage } = await import('./visor-usage');
 
 const ON = { anthropic: true, 'claude-code': true };
 
@@ -44,8 +49,14 @@ const snapshot = (family: ProviderUsageFamily, label: ProviderUsageAccount['labe
 
 const answering = (snapshots: unknown) => async () => JSON.stringify(snapshots);
 
+const readAnswering = (toggles: typeof ON, answer: () => Promise<string>) => {
+  readDurableCli.mockImplementation(answer);
+
+  return readVisorUsage(toggles);
+};
+
 test("the running Visor's accounts are the TUI's, Claude Code's under Anthropic", async () => {
-  const results = await readVisorUsage(
+  const results = await readAnswering(
     ON,
     answering([snapshot('claude-code', 'Claude Code'), snapshot('antigravity', 'Antigravity')]),
   );
@@ -60,14 +71,14 @@ test("the running Visor's accounts are the TUI's, Claude Code's under Anthropic"
       kind: 'window',
       windowMinutes: 10_080,
       percentage: 40,
-      resetAt: '11-30 9:00 AM',
-      resetTime: Date.parse('2026-11-30T15:00:00.000Z'),
+      resetLabel: '11-30 9:00 AM',
+      resetAt: '2026-11-30T15:00:00.000Z',
     },
   ]);
 });
 
 test('an account switched off in config.json stays off', async () => {
-  const results = await readVisorUsage(
+  const results = await readAnswering(
     { ...ON, 'claude-code': false },
     answering([snapshot('claude-code', 'Claude Code'), snapshot('openai-codex', 'Codex')]),
   );
@@ -77,12 +88,12 @@ test('an account switched off in config.json stays off', async () => {
 
 test('without a running Visor, or with an answer that is not its usage, the TUI reads its own', async () => {
   expect(
-    await readVisorUsage(ON, async () => {
+    await readAnswering(ON, async () => {
       throw new Error('Visor backend is not running.');
     }),
   ).toBeUndefined();
-  expect(await readVisorUsage(ON, async () => 'Visor backend is not running.')).toBeUndefined();
-  expect(await readVisorUsage(ON, answering([{ providerId: 'openai-codex' }]))).toBeUndefined();
+  expect(await readAnswering(ON, async () => 'Visor backend is not running.')).toBeUndefined();
+  expect(await readAnswering(ON, answering([{ providerId: 'openai-codex' }]))).toBeUndefined();
 });
 
 test('a stale account keeps when its limits were read, and a fresh one carries no time', async () => {
@@ -93,7 +104,7 @@ test('a stale account keeps when its limits were read, and a fresh one carries n
   });
 
   const [kept, fresh] =
-    (await readVisorUsage(ON, answering([stale, snapshot('antigravity', 'Antigravity')]))) ?? [];
+    (await readAnswering(ON, answering([stale, snapshot('antigravity', 'Antigravity')]))) ?? [];
 
   expect(kept?.staleObservedAt).toBe('2026-11-24T12:00:00.000Z');
   expect(fresh).not.toHaveProperty('staleObservedAt');
@@ -107,7 +118,7 @@ test('an account re-checking right now is not called stale', async () => {
     account: { ...account('Codex'), stale: true },
   });
 
-  const [result] = (await readVisorUsage(ON, answering([checking]))) ?? [];
+  const [result] = (await readAnswering(ON, answering([checking]))) ?? [];
 
   expect(result?.limits).toHaveLength(1);
   expect(result).not.toHaveProperty('staleObservedAt');

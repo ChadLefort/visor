@@ -69,18 +69,3 @@ export const runCapture = async (
     return { exitCode: 1, stdout: '', stderr: errorMessage(error) };
   }
 };
-
-export const runShell = async (command: string, options?: ExecOptions): Promise<ExecResult> => {
-  try {
-    return toExecResult(
-      await execa(command, {
-        ...buildExecOptions(options),
-        shell: true,
-        cancelSignal: options?.signal,
-        forceKillAfterDelay: 1000,
-      }),
-    );
-  } catch (error) {
-    return { exitCode: 1, stdout: '', stderr: errorMessage(error) };
-  }
-};

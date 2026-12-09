@@ -8,11 +8,14 @@ import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { connectBackend } from '~/server/local-backend/control';
 import { capture } from '~/server/processes/capture';
 
+const fixtureIdentity = async () => ({
+  uid: process.getuid?.() ?? 0,
+  device: hashKey('fixture runtime shared owner'),
+});
+
 await mock.module('../../server/auth/os-identity', () => ({
-  readOsIdentityProvider: async () => async () => ({
-    uid: process.getuid?.() ?? 0,
-    device: hashKey('fixture runtime shared owner'),
-  }),
+  readOsIdentityProvider: async () => fixtureIdentity,
+  lazyOsIdentity: () => fixtureIdentity,
 }));
 
 const entry = await import('./runtime.server');

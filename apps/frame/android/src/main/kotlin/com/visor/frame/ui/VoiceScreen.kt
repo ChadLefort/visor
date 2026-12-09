@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import com.visor.frame.data.Phase
 import com.visor.frame.data.Voice
 import com.visor.frame.generated.FrameCopy
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.Motion
 import com.visor.frame.logic.Panel
 import com.visor.frame.theme.Tokens
@@ -270,7 +271,7 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
 
     private fun speak(text: String) {
       val ranges = Regex("\\S+").findAll(text).map { it.range }.toList()
-      reply = if (ranges.size > REVEAL_WORDS) emptyList() else ranges
+      reply = if (ranges.size > FrameWire.REVEAL_WORDS) emptyList() else ranges
       shownWords = FloatArray(reply.size) { -1f }
       said.text = text
     }
@@ -306,8 +307,6 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
   }
 
   companion object {
-    private const val REVEAL_WORDS = 40
-
     private val LABELS = mapOf(
       Phase.IDLE to FrameCopy.VOICE_IDLE,
       Phase.LISTENING to FrameCopy.VOICE_LISTENING,

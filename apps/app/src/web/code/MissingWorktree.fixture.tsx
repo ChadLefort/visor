@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { rememberCodeView } from '@visor/editor/browser/memory';
 import { EditorHostContext } from '@visor/editor/host';
+import { codeKeys } from '@visor/editor/queries';
 import { editorSettings } from '@visor/editor/settings/store';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { NavigationSheet } from '@visor/ui/responsive/navigation-sheet';
@@ -94,7 +95,7 @@ Object.assign(window, {
   }),
   goBack: () => history.back(),
   openDevelopment: () => router.navigate({ to: '/development' }),
-  refetchTrees: () => client.refetchQueries({ queryKey: ['code', 'tree'] }),
+  refetchTrees: () => client.refetchQueries({ queryKey: codeKeys.tree(WORKTREE) }),
 });
 
 client.setQueryData(DASHBOARD_KEY, {

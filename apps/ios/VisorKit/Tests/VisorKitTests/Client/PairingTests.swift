@@ -4,17 +4,33 @@ import Testing
 
 @testable import VisorKit
 
-@Test func readsAnAddAPhoneLink() throws {
-  let hash = String(repeating: "ab", count: 32)
-  let url = try #require(
-    URL(
-      string:
-        "visor://pair?origin=https://visor-mac.local&ca=\(hash)&code=one-time&caUrl=http%3A%2F%2Fvisor-mac.local%3A3140%2Fphone%2Fca.der%3Fcode%3Done-time"
-    ))
-  let link = try #require(PairingLink(url))
+private struct PairLinkCase: Decodable {
+  struct Link: Decodable {
+    let origin: String
+    let ca: String
+    let code: String
+    let caUrl: String
+  }
 
-  #expect(link.origin.absoluteString == "https://visor-mac.local")
-  #expect(link.caURL?.absoluteString == "http://visor-mac.local:3140/phone/ca.der?code=one-time")
+  let name: String
+  let link: Link
+  let url: String
+}
+
+@Test func readsTheLinksTheSetupPageWrites() throws {
+  let cases = try sharedFixture("packages/shared/src/sharing/pair-links.fixtures.json", as: [PairLinkCase].self)
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    let url = try #require(URL(string: item.url), "\(item.name)")
+    let link = try #require(PairingLink(url), "\(item.name)")
+
+    #expect(link.origin.absoluteString == item.link.origin, "\(item.name)")
+    #expect(link.caHash == item.link.ca, "\(item.name)")
+    #expect(link.code == item.link.code, "\(item.name)")
+    #expect(link.caURL?.absoluteString == item.link.caUrl, "\(item.name)")
+  }
 }
 
 @Test func fetchesTheCAOnlyFromTheVisorsOwnHost() throws {
@@ -29,7 +45,7 @@ import Testing
 
 @Test func saysWhenALinkWouldSwapTheCertificateForThisPhonesVisor() throws {
   let certificate = Data("fixture certificate".utf8)
-  let hash = SHA256.hash(data: certificate).map { String(format: "%02x", $0) }.joined()
+  let hash = SHA256.hash(data: certificate).hex
   let url = try #require(URL(string: "visor://pair?origin=https://visor-mac.local&ca=\(hash)&code=c"))
   let link = try #require(PairingLink(url))
   let origin = try #require(URL(string: "https://visor-mac.local"))

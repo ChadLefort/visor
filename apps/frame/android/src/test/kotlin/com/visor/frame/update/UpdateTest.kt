@@ -1,6 +1,5 @@
 package com.visor.frame.update
 
-import com.visor.frame.Pin
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -24,7 +23,7 @@ class UpdateTest {
   }
 
   private val apk = "an APK's bytes, as many as Visor said".toByteArray()
-  private val sha = Pin.hex(MessageDigest.getInstance("SHA-256").digest(apk))
+  private val sha = MessageDigest.getInstance("SHA-256").digest(apk).toHexString()
   private val push = UpdatePush(7, "0.0.7", apk.size.toLong(), sha, reinstall = false)
   private val signer = "a".repeat(64)
   private val running = AppFacts(FRAME_PACKAGE, 5, setOf(signer))

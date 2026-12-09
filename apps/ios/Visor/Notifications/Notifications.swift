@@ -129,7 +129,7 @@ enum Notifications {
   private static var watching = false
 
   static func register(_ token: Data, on client: VisorClient?) {
-    let hex = hex(token)
+    let hex = token.hex
 
     device = hex
     UserDefaults.standard.set(hex, forKey: deviceKey)
@@ -145,7 +145,7 @@ enum Notifications {
       // Signing out made the server forget this phone's push-to-start token, and iOS only hands it
       // over again when it changes.
       if let start = Activity<VisorActivityAttributes>.pushToStartToken {
-        try? await client.registerActivityStart(Self.hex(start), device: hex, environment: environment)
+        try? await client.registerActivityStart(start.hex, device: hex, environment: environment)
       }
     }
   }
@@ -355,11 +355,13 @@ enum Notifications {
   }
 
   private static func act(_ what: String, _ app: AppModel, _ action: (VisorClient) async throws -> Void) async {
-    do {
-      try await action(app.ownClient())
-    } catch {
-      app.failure = "\(what): \(error.localizedDescription)"
+    guard let client = app.homeClient else {
+      app.failure = "\(what): \(NotSignedIn().localizedDescription)"
+
+      return
     }
+
+    await app.attempt(what, on: client, action)
   }
 
   private static func deviceToken() async -> String {
@@ -368,12 +370,10 @@ enum Notifications {
     return await withCheckedContinuation { waitingForDevice.append($0) }
   }
 
-  private static func hex(_ token: Data) -> String { token.map { String(format: "%02x", $0) }.joined() }
-
   static func tellActivity(_ token: Data, on client: VisorClient?) async {
     let device = await deviceToken()
 
-    tell(client) { try await $0.registerActivity(hex(token), device: device, environment: environment) }
+    tell(client) { try await $0.registerActivity(token.hex, device: device, environment: environment) }
   }
 
   static func watchActivityTokens(_ app: AppModel) {
@@ -383,7 +383,7 @@ enum Notifications {
 
     Task {
       for await token in Activity<VisorActivityAttributes>.pushToStartTokenUpdates {
-        let hex = hex(token)
+        let hex = token.hex
         let device = await deviceToken()
 
         tell(app.homeClient) { try await $0.registerActivityStart(hex, device: device, environment: environment) }

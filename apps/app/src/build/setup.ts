@@ -1,4 +1,4 @@
-import { access, chmod, mkdir, realpath } from 'node:fs/promises';
+import { access, chmod, mkdir, readFile, realpath } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -15,6 +15,10 @@ const APP = join(REPO, 'apps/app');
 const CLI = 'src/server/local-backend/cli.ts';
 const PROFILE = sharedProfilePaths();
 const LAUNCH_AGENT = 'dev.visor.backend';
+export const SYSTEMD_SERVICE = 'visor';
+
+const systemdUnitPath = (home: string) =>
+  join(home, '.config/systemd/user', `${SYSTEMD_SERVICE}.service`);
 
 export const setupHelp = `Sets up Visor on this Mac or Linux machine. Safe to run again.
 
@@ -89,6 +93,11 @@ TimeoutStopSec=120
 [Install]
 WantedBy=default.target
 `;
+
+export const systemdCheckout = async (home: string) =>
+  /^WorkingDirectory=(.+)$/m
+    .exec(await readFile(systemdUnitPath(home), 'utf8').catch(() => ''))?.[1]
+    ?.trim();
 
 // launchd keeps a job's processes only while it runs, so the detached backend needs AbandonProcessGroup.
 export const launchAgent = (repo: string, hostname: string | undefined, log: string, bun: string) =>
@@ -229,22 +238,22 @@ const createProfile = async () => {
 };
 
 const installSystemdService = async ({ hostname, start }: SetupOptions) => {
-  const unit = join(homedir(), '.config/systemd/user/visor.service');
+  const unit = systemdUnitPath(homedir());
   const user = userInfo().username;
 
   await mkdir(dirname(unit), { recursive: true });
   await Bun.write(unit, systemdUnit(APP, hostname, process.execPath));
   await $`systemctl --user daemon-reload`;
-  await $`systemctl --user enable visor.service`.quiet();
+  await $`systemctl --user enable ${SYSTEMD_SERVICE}`.quiet();
 
   // Without lingering, user services stop at logout and don't start at boot.
   if ((await $`loginctl show-user ${user} -p Linger --value`.text()).trim() !== 'yes') {
     await $`sudo loginctl enable-linger ${user}`;
   }
 
-  if (start) await $`systemctl --user restart visor.service`;
+  if (start) await $`systemctl --user restart ${SYSTEMD_SERVICE}`;
 
-  console.log(`  Installed ${unit}. Logs: journalctl --user -u visor`);
+  console.log(`  Installed ${unit}. Logs: journalctl --user -u ${SYSTEMD_SERVICE}`);
 };
 
 const installLaunchAgent = async ({ hostname, start }: SetupOptions) => {

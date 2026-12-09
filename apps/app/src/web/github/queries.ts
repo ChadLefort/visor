@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import { splitRepository } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -8,21 +9,31 @@ import { NEEDS_KEY } from '~/web/data/query-keys';
 
 export const github = hc<GithubApp>('/api').github;
 
-export const repositoryParam = (repository: string) => {
-  const [owner = '', name = ''] = repository.split('/');
-
-  return { owner, name };
+export const GITHUB_KEYS = {
+  pulls: ['github', 'pulls'],
+  pullHistory: ['github', 'pull-history'],
+  everyPull: ['github', 'every-pull'],
+  search: ['github', 'search'],
+  reviewerCandidates: ['github', 'reviewer-candidates'],
+  pull: ['github', 'pull'],
+  pullViewed: ['github', 'pull-viewed'],
+  ticket: ['github', 'ticket'],
+  labels: ['github', 'labels'],
+  runs: ['github', 'runs'],
+  run: ['github', 'run'],
+  log: ['github', 'log'],
+  diff: ['github', 'diff'],
 };
 
 export const pullParam = (repository: string, number: number) => ({
-  ...repositoryParam(repository),
+  ...splitRepository(repository),
   number: String(number),
 });
 
 const pull = github.pulls[':owner'][':name'][':number'];
 
 export const pullsOptions = queryOptions({
-  queryKey: ['github', 'pulls'],
+  queryKey: GITHUB_KEYS.pulls,
   queryFn: ({ signal }) => call(github.pulls.$get({ query: {} }, { init: { signal } })),
   staleTime: 30_000,
   refetchInterval: 60_000,
@@ -32,7 +43,7 @@ export const pullsOptions = queryOptions({
 // Read only when chosen and never polled, under a key the open list's invalidations miss.
 export const pullHistoryOptions = (state: 'merged' | 'closed') =>
   queryOptions({
-    queryKey: ['github', 'pull-history', state],
+    queryKey: [...GITHUB_KEYS.pullHistory, state],
     queryFn: ({ signal }) => call(github.pulls.$get({ query: { state } }, { init: { signal } })),
     staleTime: 10 * 60_000,
     refetchInterval: false,
@@ -41,7 +52,7 @@ export const pullHistoryOptions = (state: 'merged' | 'closed') =>
 
 export const everyPullOptions = (state: 'open' | 'merged' | 'closed') =>
   queryOptions({
-    queryKey: ['github', 'every-pull', state],
+    queryKey: [...GITHUB_KEYS.everyPull, state],
     queryFn: ({ signal }) =>
       call(github.pulls.all.$get({ query: { state } }, { init: { signal } })),
     staleTime: state === 'open' ? 30_000 : 10 * 60_000,
@@ -52,7 +63,7 @@ export const everyPullOptions = (state: 'open' | 'merged' | 'closed') =>
 // The command palette's search, which keeps the last answer on screen while the next one runs.
 export const searchPullsOptions = (query: string) =>
   queryOptions({
-    queryKey: ['github', 'search', query],
+    queryKey: [...GITHUB_KEYS.search, query],
     queryFn: ({ signal }) =>
       call(github.pulls.search.$get({ query: { q: query } }, { init: { signal } })),
     enabled: Boolean(query),
@@ -62,7 +73,7 @@ export const searchPullsOptions = (query: string) =>
 
 export const reviewerCandidatesOptions = (repository: string, number: number, query: string) =>
   queryOptions({
-    queryKey: ['github', 'reviewer-candidates', repository, number, query],
+    queryKey: [...GITHUB_KEYS.reviewerCandidates, repository, number, query],
     queryFn: ({ signal }) =>
       call(
         pull['reviewer-candidates'].$get(
@@ -84,7 +95,7 @@ export const readPullChat = (repository: string, number: number, guided: boolean
 
 export const pullOptions = (repository: string, number: number) =>
   queryOptions({
-    queryKey: ['github', 'pull', repository, number],
+    queryKey: [...GITHUB_KEYS.pull, repository, number],
     queryFn: ({ signal }) =>
       call(pull.$get({ param: pullParam(repository, number) }, { init: { signal } })),
     staleTime: 30_000,
@@ -93,7 +104,7 @@ export const pullOptions = (repository: string, number: number) =>
 
 export const ticketPullsOptions = (ticket: string) =>
   queryOptions({
-    queryKey: ['github', 'ticket', ticket],
+    queryKey: [...GITHUB_KEYS.ticket, ticket],
     queryFn: ({ signal }) =>
       call(github.tickets[':key'].pulls.$get({ param: { key: ticket } }, { init: { signal } })),
     staleTime: 60_000,
@@ -104,19 +115,19 @@ export const invalidatePull = (client: QueryClient, repository: string, number: 
   Promise.all([
     client.invalidateQueries({ queryKey: pullOptions(repository, number).queryKey }),
     client.invalidateQueries({ queryKey: pullsOptions.queryKey }),
-    client.invalidateQueries({ queryKey: ['github', 'every-pull'] }),
-    client.invalidateQueries({ queryKey: ['github', 'search'] }),
-    client.invalidateQueries({ queryKey: ['github', 'ticket'] }),
+    client.invalidateQueries({ queryKey: GITHUB_KEYS.everyPull }),
+    client.invalidateQueries({ queryKey: GITHUB_KEYS.search }),
+    client.invalidateQueries({ queryKey: GITHUB_KEYS.ticket }),
     client.invalidateQueries({ queryKey: NEEDS_KEY }),
   ]);
 
 export const labelsOptions = (repository: string) =>
   queryOptions({
-    queryKey: ['github', 'labels', repository],
+    queryKey: [...GITHUB_KEYS.labels, repository],
     queryFn: ({ signal }) =>
       call(
         github.repos[':owner'][':name'].labels.$get(
-          { param: repositoryParam(repository) },
+          { param: splitRepository(repository) },
           { init: { signal } },
         ),
       ),
@@ -124,7 +135,7 @@ export const labelsOptions = (repository: string) =>
   });
 
 export const runsOptions = queryOptions({
-  queryKey: ['github', 'runs'],
+  queryKey: GITHUB_KEYS.runs,
   queryFn: ({ signal }) => call(github.runs.$get(undefined, { init: { signal } })),
   staleTime: 30_000,
   refetchInterval: 60_000,
@@ -132,11 +143,11 @@ export const runsOptions = queryOptions({
 
 export const runOptions = (repository: string, id: number) =>
   queryOptions({
-    queryKey: ['github', 'run', repository, id],
+    queryKey: [...GITHUB_KEYS.run, repository, id],
     queryFn: ({ signal }) =>
       call(
         github.runs[':owner'][':name'][':id'].$get(
-          { param: { ...repositoryParam(repository), id: String(id) } },
+          { param: { ...splitRepository(repository), id: String(id) } },
           { init: { signal } },
         ),
       ),
@@ -145,11 +156,11 @@ export const runOptions = (repository: string, id: number) =>
 
 export const logOptions = (repository: string, job: number) =>
   queryOptions({
-    queryKey: ['github', 'log', repository, job],
+    queryKey: [...GITHUB_KEYS.log, repository, job],
     queryFn: ({ signal }) =>
       call(
         github.jobs[':owner'][':name'][':id'].log.$get(
-          { param: { ...repositoryParam(repository), id: String(job) } },
+          { param: { ...splitRepository(repository), id: String(job) } },
           { init: { signal } },
         ),
       ),
@@ -159,7 +170,7 @@ export const logOptions = (repository: string, job: number) =>
 // The parser loads with the diff, so pages that only list pull requests skip the diff renderer.
 export const pullDiffOptions = (repository: string, number: number, version?: string) =>
   queryOptions({
-    queryKey: ['github', 'diff', repository, number, version],
+    queryKey: [...GITHUB_KEYS.diff, repository, number, version],
     queryFn: async ({ signal }) => {
       const [{ patch }, { parsePatch }] = await Promise.all([
         call(pull.diff.$get({ param: pullParam(repository, number) }, { init: { signal } })),

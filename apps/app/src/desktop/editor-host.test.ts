@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 
 import type { EditorBridge, EditorPreferences } from '@visor/shared/code/editor';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createEditorHost } from './editor-host';
 import { desktopEditorPreload } from './editor-preload';
@@ -11,7 +12,6 @@ const home = 'http://127.0.0.1:3141';
 const away = 'https://remote.example';
 const tokens = { home: 'home-private-token', switching: 'switch-private-token' };
 const client = randomUUID();
-const tick = () => Bun.sleep(0);
 
 test('editor bridge rejects forged tokens, unlisted origins and home/remote token confusion', async () => {
   const opened: unknown[] = [];
@@ -48,16 +48,16 @@ test('editor bridge rejects forged tokens, unlisted origins and home/remote toke
     receive({ token, kind: 'editor-open', payload: { ...payload, origin } });
   }
 
-  await tick();
   expect(opened).toEqual([]);
   receive({ token: tokens.switching, kind: 'editor-open', payload });
-  await tick();
+  await eventually(() => scripts.length);
   expect(opened).toEqual([{ origin: away, target: payload.value }]);
   expect(scripts[0]).toContain(`self.origin === "${away}"`);
   expect(scripts[0]).toContain(client);
   owned = false;
   receive({ token: tokens.switching, kind: 'editor-open', payload });
-  await tick();
+  // oxlint-disable-next-line visor/test-sleeps -- Nothing shows an unowned view's request being dropped except time passing, so it gets a moment to go wrong.
+  await Bun.sleep(0);
   expect(opened).toHaveLength(1);
 });
 
@@ -99,7 +99,7 @@ test('both trusted instance pages read one native preference store, only the hom
     kind: 'editor-get',
     payload: { origin: away, client, id: 2 },
   });
-  await tick();
+  await eventually(() => delivered.length === 1);
   expect(delivered).toContainEqual({ id: 2, client, value: { editor: 'zed', hosts: [] } });
   receive({
     token: tokens.switching,
@@ -111,7 +111,7 @@ test('both trusted instance pages read one native preference store, only the hom
       value: { editor: 'neovim', hosts: [{ origin: away, ssh: 'elsewhere' }] },
     },
   });
-  await tick();
+  await eventually(() => delivered.length === 2);
   expect(delivered).toContainEqual({
     id: 5,
     client,
@@ -123,14 +123,14 @@ test('both trusted instance pages read one native preference store, only the hom
     kind: 'editor-list',
     payload: { origin: away, client, id: 4 },
   });
-  await tick();
+  await eventually(() => delivered.length === 3);
   expect(delivered).toContainEqual({ id: 4, client, value: ['system', 'zed'] });
   receive({
     token: tokens.switching,
     kind: 'editor-open',
     payload: { origin: away, client, id: 3, value: { project: '/project' } },
   });
-  await tick();
+  await eventually(() => delivered.length === 4);
   expect(delivered).toContainEqual({ id: 3, client, error: 'Editor unavailable' });
 });
 
@@ -209,7 +209,7 @@ test('preload resolves only through the owning backend before sending a native r
 
   const opening = window.visorEditor?.open({ folder: '/project', path: 'src/a.ts', line: 12 });
 
-  await tick();
+  await eventually(() => messages.length);
   expect(requests[0]?.url).toBe(
     `${away}/api/code/editor-target?folder=%2Fproject&path=src%2Fa.ts&line=12`,
   );

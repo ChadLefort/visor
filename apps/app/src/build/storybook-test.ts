@@ -1,35 +1,15 @@
-import { resolve, sep } from 'node:path';
-
 import { chromeExecutable } from '@visor/testing/browser/chrome';
 import { chromium } from 'playwright';
-import * as z from 'zod/mini';
 
 import { THEME_CONTRAST } from './contrast';
+import { serveStorybook, storyIds } from './storybook-static';
 
 const started = performance.now();
-const root = resolve('storybook-static');
-
-const index = z
-  .object({ entries: z.record(z.string(), z.object({ id: z.string(), type: z.string() })) })
-  .parse(await Bun.file(resolve(root, 'index.json')).json());
-
-const stories = Object.values(index.entries).filter(({ type }) => type === 'story');
+const stories = storyIds();
 
 if (!stories.length) throw new Error('Storybook has no stories.');
 
-const server = Bun.serve({
-  hostname: '127.0.0.1',
-  port: 0,
-  async fetch(request) {
-    const path = resolve(root, `.${new URL(request.url).pathname}`);
-
-    if (!path.startsWith(`${root}${sep}`)) return new Response(null, { status: 404 });
-
-    const file = Bun.file(path);
-
-    return (await file.exists()) ? new Response(file) : new Response(null, { status: 404 });
-  },
-});
+const server = serveStorybook();
 
 const browser = await chromium
   .launch({ executablePath: chromeExecutable() })
@@ -59,7 +39,7 @@ type StoryResult = {
 
 try {
   for (const theme of ['one-dark', 'github-light']) {
-    for (const { id } of stories) {
+    for (const id of stories) {
       const query = new URLSearchParams({ id, viewMode: 'story', globals: `theme:${theme}` });
 
       await page.goto(`${server.url}iframe.html?${query}`);

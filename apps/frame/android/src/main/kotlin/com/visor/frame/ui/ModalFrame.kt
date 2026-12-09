@@ -40,17 +40,27 @@ class ModalFrame(private val ui: Ui, centered: Boolean, subtitleLines: Int = 1, 
   }
 
   fun icon(name: String, tint: Int? = null) {
+    if (tint != null) return paint(name, tint, com.visor.frame.theme.Tokens.withAlpha(tint, 0.14))
     val key = name to tint
     if (icon.tag == key) return
     icon.removeAllViews()
     icon.tag = key
-    if (tint != null) {
-      icon.background = ui.shape(com.visor.frame.theme.Tokens.withAlpha(tint, 0.14), 14f)
-      icon.addView(IconView(ui.context, name, ui.pxf(26f)).apply { color = tint }, ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
-    } else {
-      icon.background = ui.shape(ui.tokens["panel-light"], 14f)
-      icon.addView(ui.icon(name, 26f, "text"), ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
-    }
+    icon.background = ui.shape(ui.tokens["panel-light"], 14f)
+    icon.addView(ui.icon(name, 26f, "text"), ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
+  }
+
+  fun toned(name: String, tone: String?) {
+    val t = ui.tokens
+    paint(name, t[tone ?: "text"], t[tone?.let { "$it-soft" } ?: "panel-light"])
+  }
+
+  private fun paint(name: String, color: Int, back: Int) {
+    val key = Triple(name, color, back)
+    if (icon.tag == key) return
+    icon.removeAllViews()
+    icon.tag = key
+    icon.background = ui.shape(back, 14f)
+    icon.addView(IconView(ui.context, name, ui.pxf(26f)).apply { this.color = color }, ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
   }
 
   fun rise() {

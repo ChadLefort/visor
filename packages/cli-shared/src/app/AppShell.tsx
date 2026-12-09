@@ -48,8 +48,12 @@ const UnknownView = () => {
 
 const renderView = (views: ViewTable, view: View, context: AppViewContext) => {
   if (view.name === 'section-menu') {
+    // oxlint-disable-next-line visor/comments -- React reuses a same-type component's state without a key
+    // Every section renders this same component, so without a key React would carry one
+    // section's focused entry into the next.
     return (
       <SectionEntries
+        key={view.section}
         entries={sectionEntries(views, view.section)}
         onNavigate={context.push}
         onBack={context.back}

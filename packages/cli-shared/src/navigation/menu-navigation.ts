@@ -23,17 +23,3 @@ export const getMenuWindow = (focusIndex: number, total: number, visibleCount: n
     showScrollDown: scrollStart + visible < total,
   };
 };
-
-export const getJumpNavigationAction = (
-  input: string,
-  shift: boolean | undefined,
-  lastGPress: number,
-) => {
-  if (input === 'g' && shift) return 'end';
-
-  if (input !== 'g') return 'reset';
-
-  if (lastGPress > 0) return 'start';
-
-  return 'record';
-};

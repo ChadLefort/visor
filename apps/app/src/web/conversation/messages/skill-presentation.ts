@@ -50,7 +50,14 @@ export const useSkillYaml = (needed: boolean) => {
   return needed ? (yaml ?? loaded) : undefined;
 };
 
-export const skillDocument = (text: string, { isMap, isScalar, parseDocument }: Yaml) => {
+// oxlint-disable-next-line visor/comments -- mirrors pi's skill loader rules
+// Accepted the way pi's skill loader accepts one: a description is required, and a missing name is
+// the folder's.
+export const skillDocument = (
+  text: string,
+  path: string,
+  { isMap, isScalar, parseDocument }: Yaml,
+) => {
   if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) {
     return undefined;
   }
@@ -78,52 +85,22 @@ export const skillDocument = (text: string, { isMap, isScalar, parseDocument }: 
     const name = document.get('name', true);
     const description = document.get('description', true);
 
-    if (
-      !isScalar(name) ||
-      typeof name.value !== 'string' ||
-      !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(name.value)
-    ) {
-      return undefined;
-    }
+    if (!isScalar(description) || typeof description.value !== 'string') return undefined;
 
-    if (
-      description !== undefined &&
-      (!isScalar(description) ||
-        typeof description.value !== 'string' ||
-        description.value.length > 4096)
-    ) {
-      return undefined;
-    }
+    const summary = description.value.replaceAll(/\s+/g, ' ').trim();
+
+    if (!summary) return undefined;
 
     const end = opening + closing.index + closing[0].length;
 
     return {
-      name: name.value,
-      description:
-        isScalar(description) && typeof description.value === 'string'
-          ? description.value.replaceAll(/\s+/g, ' ').trim()
-          : '',
+      name:
+        (isScalar(name) && typeof name.value === 'string' && name.value) ||
+        (path.split('/').at(-2) ?? ''),
+      description: summary,
       body: text.slice(end).replace(/^\r?\n/, ''),
     };
   } catch {
     return undefined;
   }
-};
-
-export const skillInvocation = (text: string) => {
-  const match =
-    /^<skill name="([^"]+)" location="([^"]+)">\n([\s\S]*?)\n<\/skill>(?:\n\n([\s\S]*))?$/.exec(
-      text,
-    );
-
-  if (!match?.[1] || !match[2]) {
-    return undefined;
-  }
-
-  return {
-    name: match[1],
-    location: match[2],
-    body: match[3] ?? '',
-    request: match[4]?.trim() ?? '',
-  };
 };

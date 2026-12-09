@@ -10,7 +10,6 @@ import type { TicketExternalLinks } from '@visor/shared/ci/view';
 import { parsePullUrl } from '@visor/shared/github/github';
 import { RequestError } from '@visor/shared/responses';
 import { isChat } from '@visor/shared/types';
-import * as z from 'zod/mini';
 
 import { runBounded, runInEnvironment } from '~/server/github/commands';
 import { JiraSourceLinkDoc } from '~/server/jira/source-links';
@@ -22,6 +21,7 @@ import { chatCheckout } from '~/server/workspaces/diff';
 import { createCiViewService } from './ci-view';
 import type { CiScope, CiViewDependencies } from './ci-view';
 import { jiraBrowseLink } from './external-links';
+import { createGh, viewPr } from './pull-request';
 
 export type TicketCiDependencies = {
   harness: Pick<Harness, 'snapshot'>;
@@ -44,38 +44,6 @@ const itemFor = async (dependencies: TicketCiContext, key: string, context: Cont
   if (!item || item.key !== key) throw new RequestError('not-found', 'Ticket not found.');
 
   return { owner, item };
-};
-
-const PullHeadSchema = z.object({ headRefOid: z.string(), headRefName: z.string() });
-
-const githubHead = async (
-  dependencies: TicketCiContext,
-  env: ReturnType<TicketCiContext['createEnv']>,
-  cwd: string,
-  repo: string,
-  number: string,
-  context: Context,
-) => {
-  const { stdout } = await runBounded(
-    env,
-    [
-      'gh',
-      'pr',
-      'view',
-      number,
-      '--repo',
-      `github.com/${repo}`,
-      '--json',
-      'headRefOid,headRefName',
-    ],
-    { cwd, context, run: dependencies.run, timeout: 30 },
-  );
-
-  const read = PullHeadSchema.safeParse(JSON.parse(stdout));
-
-  if (!read.success) return undefined;
-
-  return { head: read.data.headRefOid, branch: read.data.headRefName };
 };
 
 // What the worktree says its pull request's head is: the last pushed commit of its branch, so a
@@ -139,9 +107,7 @@ const resolveScope = async (
 
   const target = current
     ? await localHead(dependencies, env, cwd, item.branch, context)
-    : await githubHead(dependencies, env, cwd, repo, pr.number, context);
-
-  if (!target) return undefined;
+    : await viewPr(createGh(env, repo, cwd, context, dependencies.run), repo, pr.number);
 
   return {
     scopeId: createHash('sha256')

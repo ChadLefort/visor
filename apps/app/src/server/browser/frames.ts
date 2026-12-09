@@ -1,8 +1,7 @@
-import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { connect, parseReply } from './cdp';
-import type { Cdp } from './cdp';
+import { connect, evaluate, FrameSchema, frameTree, isolatedWorld } from './cdp';
+import type { Cdp, Frame } from './cdp';
 
 /** How long a frame has to answer, inside the 2 s a DevTools command gets. */
 const REPLY_MS = 1500;
@@ -23,33 +22,16 @@ export type FrameSend = (
   params?: Record<string, unknown>,
 ) => Promise<unknown>;
 
-const FrameSchema = z.catch(z.optional(z.object({ id: z.string(), url: z.string() })), undefined);
-
-type Frame = NonNullable<z.output<typeof FrameSchema>>;
-
-const FrameTreeSchema = z.object({
-  frameTree: z.object({
-    frame: JsonObjectSchema,
-    childFrames: z.catch(
-      z.array(z.catch(z.object({ frame: FrameSchema }), { frame: undefined })),
-      [],
-    ),
-  }),
-});
-
-const WorldSchema = z.object({ executionContextId: z.number() });
-
-const EvaluatedSchema = z.object({
-  result: z.optional(z.object({ value: z.catch(z.optional(z.string()), undefined) })),
-});
-
 const AttachedSchema = z.object({
   sessionId: z.string(),
   targetInfo: z.object({ type: z.literal('iframe'), url: z.string() }),
 });
 
-const evaluatedText = async (send: FrameSend, params: Record<string, unknown>) =>
-  parseReply(EvaluatedSchema, await send('Runtime.evaluate', params)).result?.value;
+const evaluatedText = async (send: FrameSend, params: Record<string, unknown>) => {
+  const value = await evaluate(send, params);
+
+  return typeof value === 'string' ? value : undefined;
+};
 
 // The frame posts to itself from a world its page can't reach, so the page's listener gets a real
 // message from its own origin, with a port only this script holds. An acknowledgement is skipped:
@@ -76,27 +58,20 @@ export const postInFrame = async (
 ) => {
   if (URL.parse(frame.url)?.origin !== origin) return undefined;
 
-  const world = parseReply(
-    WorldSchema,
-    await send('Page.createIsolatedWorld', { frameId: frame.id, worldName: 'visor-frame-message' }),
-  );
-
+  const contextId = await isolatedWorld(send, frame.id, 'visor-frame-message');
   const wait = Math.min(REPLY_MS, until - Date.now() - RETURN_MS);
 
   if (wait < MIN_REPLY_MS) throw new TooLate();
 
   const value = await evaluatedText(send, {
     expression: selfPost(origin, data, Math.round(wait)),
-    contextId: world.executionContextId,
+    contextId,
     awaitPromise: true,
     returnByValue: true,
   });
 
   return value === undefined ? undefined : (JSON.parse(value) as unknown);
 };
-
-const frameTree = async (send: FrameSend) =>
-  parseReply(FrameTreeSchema, await send('Page.getFrameTree')).frameTree;
 
 export const topFrame = async (send: FrameSend) => FrameSchema.parse((await frameTree(send)).frame);
 
@@ -109,14 +84,9 @@ export const pageOrigin = async (send: FrameSend) => {
 
   if (!frame) return undefined;
 
-  const world = parseReply(
-    WorldSchema,
-    await send('Page.createIsolatedWorld', { frameId: frame.id, worldName: 'visor-page-origin' }),
-  );
-
   return evaluatedText(send, {
     expression: 'self.origin',
-    contextId: world.executionContextId,
+    contextId: await isolatedWorld(send, frame.id, 'visor-page-origin'),
     returnByValue: true,
   });
 };

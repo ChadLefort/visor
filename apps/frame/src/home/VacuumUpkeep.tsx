@@ -1,9 +1,9 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
 import { momentText } from '@visor/shared/frame/frame-format';
 import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
-import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { useRead } from '../data/useRead';
 import { useMinute } from '../time/clock';
 import { Glyph } from '../ui/Glyph';
 import { Icon } from '../ui/Icon';
@@ -38,28 +38,6 @@ const PART_ICONS: Record<FrameVacuumPart['kind'], ReactNode> = {
   sensor: <Icon name="locate" size={20} />,
   mop: <Icon name="droplet" size={20} />,
   other: <Icon name="gauge" size={20} />,
-};
-
-type Upkeep = { data?: FrameVacuumUpkeep; failed: boolean };
-
-const useUpkeep = (entity: FrameEntity) => {
-  const [upkeep, setUpkeep] = useState<Upkeep>({ failed: false });
-  const [asked, setAsked] = useState(0);
-
-  useEffect(() => {
-    const abort = new AbortController();
-
-    void fetchVacuumUpkeep(entity.id, abort.signal).then(
-      (data) => setUpkeep({ data, failed: false }),
-      () => {
-        if (!abort.signal.aborted) setUpkeep((now) => ({ ...now, failed: true }));
-      },
-    );
-
-    return () => abort.abort();
-  }, [entity.id, entity.state, asked]);
-
-  return { ...upkeep, again: () => setAsked((count) => count + 1) };
 };
 
 const Parts = ({ parts }: { parts: FrameVacuumPart[] }) => (
@@ -235,7 +213,11 @@ const History = ({ upkeep, now }: { upkeep: FrameVacuumUpkeep; now: number }) =>
 };
 
 export const VacuumUpkeep = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
-  const { data, failed, again } = useUpkeep(entity);
+  const { status, data, retry } = useRead(
+    { key: entity.id, load: (signal) => fetchVacuumUpkeep(entity.id, signal) },
+    entity.state,
+  );
+
   const now = useMinute();
   const empty = data !== undefined && !Object.keys(data).length;
 
@@ -248,10 +230,10 @@ export const VacuumUpkeep = ({ entity, onBack }: { entity: FrameEntity; onBack: 
         onBack={onBack}
       />
       <div className="detail-body upkeep">
-        {!data && failed ? (
+        {!data && status === 'failed' ? (
           <div className="upkeep-missing" role="status">
             <p>Couldn't read its upkeep.</p>
-            <button type="button" className="card-action" onClick={again}>
+            <button type="button" className="card-action" onClick={retry}>
               Try again
             </button>
           </div>
@@ -269,7 +251,7 @@ export const VacuumUpkeep = ({ entity, onBack }: { entity: FrameEntity; onBack: 
               {data.errors ? <Errors errors={data.errors} /> : null}
             </div>
             <div className="upkeep-column">
-              <Settings entity={entity} upkeep={data} onChanged={again} />
+              <Settings entity={entity} upkeep={data} onChanged={retry} />
               <History upkeep={data} now={now} />
             </div>
           </>

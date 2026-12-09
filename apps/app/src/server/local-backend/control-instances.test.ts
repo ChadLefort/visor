@@ -21,9 +21,12 @@ const REPORT: InstancesReport = {
   nearby: [],
 };
 
-type Answers = Pick<Parameters<typeof startBackendControl>[0], 'instances' | 'instanceList'>;
+type Answers = Pick<
+  Parameters<typeof startBackendControl>[0],
+  'instances' | 'instanceList' | 'listHoldMs' | 'usage'
+>;
 
-const fixture = async (answers: Answers = {}) => {
+const fixture = async (answers: Answers = {}, callMs?: number) => {
   const root = await realpath(await mkdtemp('/tmp/pbi-'));
   const database = join(root, 'state.sqlite');
 
@@ -42,25 +45,37 @@ const fixture = async (answers: Answers = {}) => {
     await rm(root, { recursive: true, force: true });
   });
 
-  const client = await connectBackend({ root });
+  const client = await connectBackend({ root, callMs });
 
   if (!client) throw new Error('The fixture backend is not answering.');
 
   return Object.assign(client, { close: control.close });
 };
 
-// Longer than the three seconds other control calls get, as a check waiting on an instance that's
-// away takes.
-it('waits for a slow instances check and reads its report', async () => {
-  const client = await fixture({
-    instances: async () => {
-      await Bun.sleep(3500);
+it('waits for an instances check that outlasts the other calls and reads its report', async () => {
+  const outlasted = Promise.withResolvers<void>();
 
-      return REPORT;
+  const client = await fixture(
+    {
+      instances: async () => {
+        await outlasted.promise;
+
+        return REPORT;
+      },
+      usage: async () => {
+        await outlasted.promise;
+
+        return [];
+      },
     },
-  });
+    200,
+  );
 
-  expect(await client.instances()).toEqual(REPORT);
+  const report = client.instances();
+
+  await expect(client.usage()).rejects.toThrow('Local backend control could not be verified.');
+  outlasted.resolve();
+  expect(await report).toEqual(REPORT);
 });
 
 it('says so when this backend has no instances check', async () => {
@@ -72,9 +87,27 @@ it('says so when this backend has no instances check', async () => {
 const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
 const joined = { name: 'Mac M1', url: 'https://visor-m1.local:3141' };
 
+const heldList = (settings: ReturnType<typeof createMemorySettings>) => {
+  const list = createInstanceList(settings);
+  const held = Promise.withResolvers<void>();
+
+  return {
+    held: held.promise,
+    instanceList: {
+      next: (tag: string | undefined, signal: AbortSignal) => {
+        const next = list.next(tag, signal);
+
+        if (tag) held.resolve();
+
+        return next;
+      },
+    },
+  };
+};
+
 it('answers an old instance list at once and holds a current one until it changes', async () => {
   const settings = createMemorySettings({ ...defaultSettings(), instances: [tower] });
-  const instanceList = createInstanceList(settings);
+  const { held, instanceList } = heldList(settings);
   const client = await fixture({ instanceList });
   const first = await client.instanceList();
 
@@ -82,7 +115,7 @@ it('answers an old instance list at once and holds a current one until it change
 
   const waiting = client.instanceList(first.tag);
 
-  await Bun.sleep(50);
+  await held;
 
   const saved = await settings.read();
 
@@ -100,27 +133,27 @@ it('answers a current instance list unchanged once nothing changed for a while',
     instanceList: createInstanceList(
       createMemorySettings({ ...defaultSettings(), instances: [tower] }),
     ),
+    listHoldMs: 50,
   });
 
   const first = await client.instanceList();
 
   expect(await client.instanceList(first.tag)).toEqual(first);
-}, 15_000);
+});
 
 it('lets a call waiting for the instance list go as the backend closes', async () => {
-  const client = await fixture({
-    instanceList: createInstanceList(
-      createMemorySettings({ ...defaultSettings(), instances: [tower] }),
-    ),
-  });
+  const { held, instanceList } = heldList(
+    createMemorySettings({ ...defaultSettings(), instances: [tower] }),
+  );
 
-  const held = client.instanceList((await client.instanceList()).tag).catch(() => undefined);
+  const client = await fixture({ instanceList });
+  const waiting = client.instanceList((await client.instanceList()).tag).catch(() => undefined);
 
-  await Bun.sleep(50);
+  await held;
 
   const closing = Date.now();
 
   await client.close();
-  await held;
+  await waiting;
   expect(Date.now() - closing).toBeLessThan(2000);
 });

@@ -168,7 +168,7 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
     ],
   ])
 
-  #expect(chat.contextPercent == 25)
+  #expect(chat.context?.percent == 25)
   #expect(chat.shortModelName == "Sonnet 4.6")
   #expect(chat.withModel("claude-opus-4-6").shortModelName == "Opus 4.6")
   #expect(chat.withModel("Opus 4.6").shortModelName == "Opus 4.6")

@@ -145,21 +145,21 @@ test.each([
   [{ action: 'subagent', prompt: BRIEF }, 'A subagent needs `role`.'],
   [
     { action: 'subagent', resume: '42', role: 'reviewer', prompt: BRIEF },
-    'Leave out `role` for a resumed subagent.',
+    "resumed subagent doesn't take `role`.",
   ],
   [
     { action: 'subagent', resume: '42', agent: 'Reviewer', prompt: BRIEF },
-    'Leave out `agent` for a resumed subagent.',
+    "resumed subagent doesn't take `agent`.",
   ],
   [
     { action: 'subagent', role: 'investigator', prompt: BRIEF, workspace: 'worktree' },
-    'Leave out `workspace` for a subagent.',
+    "subagent doesn't take `workspace`.",
   ],
   [
     { action: 'chat', prompt: BRIEF, role: 'reviewer', background: true },
-    'Leave out `role`, `background` for a chat.',
+    "chat doesn't take `role`, `background`.",
   ],
-  [{ action: 'chat', prompt: BRIEF, resume: '42' }, 'Leave out `resume` for a chat.'],
+  [{ action: 'chat', prompt: BRIEF, resume: '42' }, "chat doesn't take `resume`."],
 ])('a hand-off with arguments its action lacks hears which: %o', async (input, refusal) => {
   const { app, results } = await openApp({ 'Hand it off.': input });
 

@@ -107,6 +107,7 @@ type OwnerInput = {
   instanceList?: {
     next: (tag: string | undefined, signal: AbortSignal) => Promise<TaggedInstanceList>;
   };
+  listHoldMs?: number;
   usage?: () => Promise<ProviderUsageSnapshot[]>;
   paneHost?: () => Promise<string | undefined>;
   paneSeen?: (seen: PaneSeen) => void;
@@ -231,13 +232,16 @@ const replyLimit = (action: ControlAction) => {
 
 // Bun ends a connection that has sent nothing for ten seconds, so a wait for the list answers first.
 const LIST_HOLD_MS = 8000;
+const CALL_MS = 3000;
 
-const controlSignal = (action: ControlAction) => {
+const controlSignal = (action: ControlAction, callMs: number) => {
   if (action === 'instances') return AbortSignal.timeout(60_000);
 
-  if (action === 'instance-list') return AbortSignal.timeout(LIST_HOLD_MS + 3000);
+  if (action === 'instance-list') return AbortSignal.timeout(LIST_HOLD_MS + callMs);
 
-  return ['shutdown', 'share', 'unshare'].includes(action) ? undefined : AbortSignal.timeout(3000);
+  return ['shutdown', 'share', 'unshare'].includes(action)
+    ? undefined
+    : AbortSignal.timeout(callMs);
 };
 
 const themeId = (value: unknown) => {
@@ -280,7 +284,8 @@ const postControl = async (
   descriptor: Descriptor,
   action: ControlAction,
   challenge: string,
-  extra: ControlExtra = {},
+  extra: ControlExtra,
+  callMs: number,
 ) => {
   try {
     return await fetch(`http://localhost/${action}`, {
@@ -288,7 +293,7 @@ const postControl = async (
       method: 'POST',
       headers: { authorization: `Bearer ${descriptor.token}`, 'content-type': 'application/json' },
       body: JSON.stringify({ ...identity(descriptor), root: paths.root, challenge, ...extra }),
-      signal: controlSignal(action),
+      signal: controlSignal(action, callMs),
       redirect: 'error',
     });
   } catch (error) {
@@ -308,7 +313,8 @@ const requestControl = async (
   paths: ControlPaths,
   descriptor: Descriptor,
   action: ControlAction,
-  extra?: ControlExtra,
+  extra: ControlExtra = {},
+  callMs = CALL_MS,
 ) => {
   paths.assertCurrent();
 
@@ -322,7 +328,7 @@ const requestControl = async (
   safeStat(socket, paths.uid, 'socket');
 
   const challenge = random();
-  const response = await postControl(path, paths, descriptor, action, challenge, extra);
+  const response = await postControl(path, paths, descriptor, action, challenge, extra, callMs);
 
   if (!response) {
     return undefined;
@@ -377,12 +383,13 @@ const callControl = async (
   paths: ControlPaths,
   descriptor: Descriptor,
   saved: SavedRecord,
+  callMs: number,
   action: Exclude<ControlAction, 'verify'>,
   extra?: ControlExtra,
 ) => {
   await assertSameRecord(paths, saved);
 
-  const value = await requestControl(paths, descriptor, action, extra);
+  const value = await requestControl(paths, descriptor, action, extra, callMs);
 
   if (!value) {
     throw new Error('Local backend is no longer available.');
@@ -443,8 +450,10 @@ const backendClient = (
   paths: ControlPaths,
   descriptor: Descriptor,
   saved: SavedRecord,
+  callMs: number,
 ): BackendClient => {
-  const call: ControlCall = (action, extra) => callControl(paths, descriptor, saved, action, extra);
+  const call: ControlCall = (action, extra) =>
+    callControl(paths, descriptor, saved, callMs, action, extra);
 
   return {
     origin: descriptor.origin,
@@ -495,10 +504,14 @@ const backendClient = (
   };
 };
 
-export const connectBackend = async (input: {
+export const connectBackend = async ({
+  root,
+  callMs = CALL_MS,
+}: {
   root: string;
+  callMs?: number;
 }): Promise<BackendClient | undefined> => {
-  const paths = await controlPaths(input.root, join(input.root, PROFILE_DATABASE), false);
+  const paths = await controlPaths(root, join(root, PROFILE_DATABASE), false);
 
   if (!paths) {
     return undefined;
@@ -512,13 +525,13 @@ export const connectBackend = async (input: {
 
   const descriptor = parseDescriptor(saved.text, paths.database);
 
-  if (!(await requestControl(paths, descriptor, 'verify'))) {
+  if (!(await requestControl(paths, descriptor, 'verify', {}, callMs))) {
     return undefined;
   }
 
   await assertSameRecord(paths, saved);
 
-  return backendClient(paths, descriptor, saved);
+  return backendClient(paths, descriptor, saved, callMs);
 };
 
 type ControlState = {
@@ -672,7 +685,11 @@ const instanceListControl = async (
   if (!input.instanceList) throw new Error('The instance list is unavailable.');
 
   const tag = TagSchema.parse(value.tag);
-  const signal = AbortSignal.any([AbortSignal.timeout(LIST_HOLD_MS), held.signal]);
+
+  const signal = AbortSignal.any([
+    AbortSignal.timeout(input.listHoldMs ?? LIST_HOLD_MS),
+    held.signal,
+  ]);
 
   return Response.json({ ...response, ...(await input.instanceList.next(tag, signal)) });
 };

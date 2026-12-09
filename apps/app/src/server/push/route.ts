@@ -18,10 +18,10 @@ import type { Context } from 'hono';
 
 import { jsonBody, parsedBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { ownedEventStream, readBody } from '~/lib/http/response.server';
+import { ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import { cameOverNetwork } from '~/server/auth/request-policy';
-import { linked, UNKNOWN_INSTANCE } from '~/server/link/middleware';
+import { linked, signedJson, UNKNOWN_INSTANCE } from '~/server/link/middleware';
 import type { LinkedEnv } from '~/server/link/middleware';
 import { parseSubscription, UnsubscribeSchema } from '~/server/push/config';
 
@@ -35,7 +35,7 @@ export const createPushRoutes = (
 ) =>
   new Hono<ApiEnv>()
     .get(PUSH_ROUTES.settings, (c) => c.json(push.settings()))
-    .get('/push/notices', (c) =>
+    .get(PUSH_ROUTES.notices, (c) =>
       ownedEventStream(c.req.raw, hooks(c), { backlog: NOTICE_BACKLOG }, (events) =>
         push.listen({
           desktop: c.req.query('desktop') === '1' && !cameOverNetwork(c.req.raw.headers),
@@ -48,16 +48,16 @@ export const createPushRoutes = (
         }),
       ),
     )
-    .post('/push/subscribe', parsedBody(parseSubscription), async (c) =>
+    .post(PUSH_ROUTES.subscribe, parsedBody(parseSubscription), async (c) =>
       c.json(await push.subscribe(c.req.valid('json'))),
     )
-    .post('/push/unsubscribe', jsonBody(UnsubscribeSchema), async (c) =>
+    .post(PUSH_ROUTES.unsubscribe, jsonBody(UnsubscribeSchema), async (c) =>
       c.json(await push.unsubscribe(c.req.valid('json'))),
     )
     .post(PUSH_ROUTES.removeDevice, jsonBody(PushDeviceRemoveSchema), async (c) =>
       c.json(await push.removeDevice(c.req.valid('json').id)),
     )
-    .post('/push/apns/enabled', jsonBody(ApnsToggleSchema), async (c) =>
+    .post(PUSH_ROUTES.apnsEnabled, jsonBody(ApnsToggleSchema), async (c) =>
       c.json(await push.setApnsEnabled(c.req.valid('json').enabled)),
     )
     .post(PUSH_ROUTES.register, jsonBody(ApnsRegisterSchema), async (c) =>
@@ -98,17 +98,17 @@ export const createPushRelayRoutes = (
   link: Parameters<typeof linked>[0],
 ) =>
   new Hono<LinkedEnv>()
-    .post(PUSH_RELAY_PATH, linked(link), async (c) =>
-      (await app.relay(c.var.caller.url, await readBody(c.req.raw)))
+    .post(PUSH_RELAY_PATH, signedJson(link), async (c) =>
+      (await app.relay(c.var.caller.url, c.req.valid('json')))
         ? c.json({ sent: true })
         : c.json(UNKNOWN_INSTANCE, 401),
     )
     .post(PUSH_DESK_PATH, linked(link), async (c) => c.json(await app.desk()))
-    .post(PUSH_CLEARED_PATH, linked(link), async (c) => {
-      await app.clearedLinked(c.var.caller.url, await readBody(c.req.raw));
+    .post(PUSH_CLEARED_PATH, signedJson(link), async (c) => {
+      await app.clearedLinked(c.var.caller.url, c.req.valid('json'));
 
       return c.json({ ok: true } as const);
     })
-    .post(PUSH_DESKTOP_PATH, linked(link), async (c) =>
-      c.json(await app.showLinked(await readBody(c.req.raw))),
+    .post(PUSH_DESKTOP_PATH, signedJson(link), async (c) =>
+      c.json(await app.showLinked(c.req.valid('json'))),
     );

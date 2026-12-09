@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { chmod, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { PI_AGENT } from '@visor/shared/profile/profile-layout';
+import { requireTestHome } from '@visor/testing/isolation/isolation';
 import lockfile from 'proper-lockfile';
 
 import { readStartupError, writeStartupError } from '~/server/local-backend/startup-error';
@@ -12,17 +14,35 @@ import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
 import { OfflineBackupCliError, runOfflineBackupCli } from './offline-cli';
 import { readState, writeState } from './state';
 
-afterEach(() => setSystemTime());
+const testHome = requireTestHome();
+const testAgent = process.env.PI_CODING_AGENT_DIR;
+
+const homeAt = async () => {
+  const home = await temporaryHome();
+
+  process.env.HOME = home.path;
+  process.env.PI_CODING_AGENT_DIR = join(home.path, PI_AGENT);
+
+  return home;
+};
+
+afterEach(() => {
+  setSystemTime();
+  process.env.HOME = testHome;
+
+  if (testAgent === undefined) delete process.env.PI_CODING_AGENT_DIR;
+  else process.env.PI_CODING_AGENT_DIR = testAgent;
+});
 
 test('lists backups offline including pre-upgrade labels', async () => {
-  await using home = await temporaryHome();
+  await using home = await homeAt();
 
   await put(join(home.path, '.config/visor/config.json'), '{}');
 
   const upgrade = await createBackup(pretendPlace(home.path), 'upgrade', '0.1.0 (aaaaaaa)');
   const lines: string[] = [];
 
-  await runOfflineBackupCli(['backups'], { home: home.path, log: (line) => lines.push(line) });
+  await runOfflineBackupCli(['backups'], (line) => lines.push(line));
 
   const output = lines.join('\n');
 
@@ -31,7 +51,7 @@ test('lists backups offline including pre-upgrade labels', async () => {
 });
 
 test('restores a backup offline while the backend is stopped and clears stale warnings and refusals', async () => {
-  await using home = await temporaryHome();
+  await using home = await homeAt();
 
   const root = join(home.path, '.config/visor');
   const config = join(root, 'config.json');
@@ -62,11 +82,7 @@ test('restores a backup offline while the backend is stopped and clears stale wa
   const lines: string[] = [];
 
   setSystemTime(new Date(2026, 10, 20, 9, 0, 5));
-  await runOfflineBackupCli(['restore', backup.name], {
-    home: home.path,
-    agent: async () => place.agent,
-    log: (line) => lines.push(line),
-  });
+  await runOfflineBackupCli(['restore', backup.name], (line) => lines.push(line));
 
   expect(await read(config)).toBe('before');
   expect(readState(home.path).missedUpgradeBackup).toBeUndefined();
@@ -77,16 +93,12 @@ test('restores a backup offline while the backend is stopped and clears stale wa
 
   await rm(config);
   setSystemTime(new Date(2026, 10, 20, 9, 0, 10));
-  await runOfflineBackupCli(['restore', backup.name], {
-    home: home.path,
-    agent: async () => place.agent,
-    log: () => {},
-  });
+  await runOfflineBackupCli(['restore', backup.name], () => {});
   expect(await read(config)).toBe('before');
 });
 
 test('refuses offline restore while the backend holds the profile lock or arguments are invalid', async () => {
-  await using home = await temporaryHome();
+  await using home = await homeAt();
 
   const root = join(home.path, '.config/visor');
   const database = join(root, 'state.sqlite');
@@ -102,29 +114,23 @@ test('refuses offline restore while the backend holds the profile lock or argume
   const release = await lockfile.lock(database, { realpath: false });
 
   try {
-    await expect(
-      runOfflineBackupCli(['restore', backup.name], {
-        home: home.path,
-        agent: async () => place.agent,
-      }),
-    ).rejects.toThrow('Stop the Visor backend before restoring a backup.');
+    await expect(runOfflineBackupCli(['restore', backup.name], () => {})).rejects.toThrow(
+      'Stop the Visor backend before restoring a backup.',
+    );
   } finally {
     await release();
   }
 
   expect(await read(database)).toBe('after');
   await mkdir(join(home.path, '.visor-fresh-user/stash-20261120-080000'), { recursive: true });
-  await expect(
-    runOfflineBackupCli(['restore', backup.name], {
-      home: home.path,
-      agent: async () => place.agent,
-    }),
-  ).rejects.toBeInstanceOf(OfflineBackupCliError);
-
-  await expect(runOfflineBackupCli(['restore'], { home: home.path })).rejects.toBeInstanceOf(
+  await expect(runOfflineBackupCli(['restore', backup.name], () => {})).rejects.toBeInstanceOf(
     OfflineBackupCliError,
   );
-  await expect(
-    runOfflineBackupCli(['backups', 'extra'], { home: home.path }),
-  ).rejects.toBeInstanceOf(OfflineBackupCliError);
+
+  await expect(runOfflineBackupCli(['restore'], () => {})).rejects.toBeInstanceOf(
+    OfflineBackupCliError,
+  );
+  await expect(runOfflineBackupCli(['backups', 'extra'], () => {})).rejects.toBeInstanceOf(
+    OfflineBackupCliError,
+  );
 });

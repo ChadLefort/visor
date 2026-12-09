@@ -11,3 +11,5 @@ export const createBrowserRoutes = (
   new Hono<ApiEnv>().get('/browser/favicon', async (c) =>
     remoteImageResponse(await app.favicon(c.req.query('url') ?? '', c.req.raw.signal)),
   );
+
+export type BrowserApp = ReturnType<typeof createBrowserRoutes>;

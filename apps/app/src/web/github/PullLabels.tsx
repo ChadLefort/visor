@@ -1,15 +1,12 @@
-import { noop, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { GithubLabelSchema } from '@visor/shared/github/github';
 import type { GithubLabel, GithubPullDetail } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
-import { IconButton, Input } from '@visor/ui/controls/controls';
-import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { Input } from '@visor/ui/controls/controls';
 import { Check, Settings } from 'lucide-react';
-import { useState } from 'react';
 import type { FC } from 'react';
 import {
   Autocomplete,
-  DialogTrigger,
   ListBox,
   ListBoxItem,
   SearchField,
@@ -19,9 +16,11 @@ import {
 import * as z from 'zod/mini';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { toggledKey } from '~/web/shared/toggled-key';
 import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { LabelPill } from './parts';
+import { PickerPopover } from './PickerPopover';
 import { github, invalidatePull, labelsOptions, pullOptions, pullParam } from './queries';
 
 type PullLabelsProps = {
@@ -114,13 +113,13 @@ const LabelSearch: FC<LabelSearchProps> = ({ repository, labels, onPick }) => {
         selectedKeys={chosen}
         items={(all.data ?? []).map((label) => ({ ...label, id: label.name }))}
         onSelectionChange={(keys) => {
-          if (keys === 'all') return;
+          const toggled = toggledKey(keys, chosen);
 
-          const added = all.data?.find(({ name }) => keys.has(name) && !chosen.has(name));
-          const removed = labels.find(({ name }) => !keys.has(name));
+          const label = (toggled?.on ? all.data : labels)?.find(
+            ({ name }) => name === toggled?.key,
+          );
 
-          if (added) onPick({ action: 'add', label: added });
-          else if (removed) onPick({ action: 'remove', label: removed });
+          if (toggled && label) onPick({ action: toggled.on ? 'add' : 'remove', label });
         }}
         renderEmptyState={() => (
           <p className="picker-note">{all.isPending ? 'Reading labels…' : 'No label matches.'}</p>
@@ -132,48 +131,12 @@ const LabelSearch: FC<LabelSearchProps> = ({ repository, labels, onPick }) => {
   );
 };
 
-type LabelPickerProps = LabelSearchProps & {
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-};
-
-const LabelPicker: FC<LabelPickerProps> = ({ isOpen, onOpenChange, ...search }) => {
-  const client = useQueryClient();
-
-  // The repository's labels take a gh call, so they start reading as the pointer or focus arrives.
-  const prefetch = () => {
-    void client.query(labelsOptions(search.repository)).catch(noop);
-  };
-
-  return (
-    <DialogTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
-      <IconButton
-        label="Edit labels"
-        className="aside-heading-action"
-        onHoverStart={prefetch}
-        onFocus={prefetch}
-      >
-        <Settings size={15} />
-      </IconButton>
-      <ResponsivePopover
-        title="Edit labels"
-        className="run-actions-popover"
-        placement="bottom end"
-        dialogClassName="picker-dialog"
-      >
-        <LabelSearch {...search} />
-      </ResponsivePopover>
-    </DialogTrigger>
-  );
-};
-
 export const PullLabels: FC<PullLabelsProps> = ({
   repository,
   number,
   labels: reported,
   editable,
 }) => {
-  const [picking, setPicking] = useState(false);
   const { labels, push } = useLabelChanges({ repository, number }, reported);
 
   return (
@@ -181,13 +144,13 @@ export const PullLabels: FC<PullLabelsProps> = ({
       <div className="aside-heading">
         <h2>Labels</h2>
         {editable && (
-          <LabelPicker
-            repository={repository}
-            labels={labels}
-            isOpen={picking}
-            onOpenChange={setPicking}
-            onPick={push}
-          />
+          <PickerPopover
+            label="Edit labels"
+            icon={<Settings size={15} />}
+            prefetch={(client) => client.query(labelsOptions(repository))}
+          >
+            <LabelSearch repository={repository} labels={labels} onPick={push} />
+          </PickerPopover>
         )}
       </div>
       {labels.length ? (

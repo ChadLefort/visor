@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.SoundEffectConstants
 import android.view.View
 import android.view.ViewConfiguration
+import com.visor.frame.logic.Formats
 import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.Ui
@@ -20,6 +21,7 @@ import kotlin.math.floor
 class CalendarMonthView(
   context: Context,
   private val ui: Ui,
+  private val formats: Formats,
   private val onSelect: (day: DayKey, alreadySelected: Boolean) -> Unit,
 ) : View(context) {
   private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -43,6 +45,7 @@ class CalendarMonthView(
   private var selected: DayKey? = null
   private var today: DayKey? = null
   private var byDay: Map<String, List<CalendarItem>> = emptyMap()
+  private var heads = CalendarLogic.weekdayHeads(formats)
   private var pressedIndex: Int = -1
   private var downX = 0f
   private var downY = 0f
@@ -68,6 +71,7 @@ class CalendarMonthView(
     this.selected = selected
     this.today = today
     this.byDay = byDay
+    heads = CalendarLogic.weekdayHeads(formats)
     pressedIndex = -1
     invalidate()
   }
@@ -211,7 +215,7 @@ class CalendarMonthView(
     val padX = ui.pxf(10f)
     val baseY = head / 2f - (headerPaint.ascent() + headerPaint.descent()) / 2f
     for (col in 0 until 7) {
-      canvas.drawText(CalendarLogic.WEEKDAYS_SHORT[col], col * colW + padX, baseY, headerPaint)
+      canvas.drawText(heads[col], col * colW + padX, baseY, headerPaint)
     }
   }
 

@@ -10,10 +10,12 @@ export const HOME_ASSISTANT_VOICE_KEY_PREFIX = 'vsv';
 
 export const HOME_ASSISTANT_VOICE_REPLY_MS = 50_000;
 
+export const HOME_ASSISTANT_FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+
 export const HomeAssistantSetupCodeSchema = z.object({
-  url: z.string(),
+  url: z.string().check(z.startsWith('https://')),
   key: z.string().check(z.startsWith(`${HOME_ASSISTANT_VOICE_KEY_PREFIX}_`)),
-  fingerprint: z.string(),
+  fingerprint: z.string().check(z.regex(HOME_ASSISTANT_FINGERPRINT)),
 });
 
 export const HomeAssistantStatusSchema = z.object({
@@ -53,7 +55,7 @@ export const WEATHER_WORDS = {
 
 export type WeatherCondition = keyof typeof WEATHER_WORDS;
 
-export const isWeatherCondition = (condition: string): condition is WeatherCondition =>
+const isWeatherCondition = (condition: string): condition is WeatherCondition =>
   Object.hasOwn(WEATHER_WORDS, condition);
 
 export const weatherWords = (condition: string) =>

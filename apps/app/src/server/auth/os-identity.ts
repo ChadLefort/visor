@@ -57,3 +57,9 @@ export const readOsIdentityProvider = async (): Promise<() => Promise<LocalIdent
     return { uid, device };
   };
 };
+
+export const lazyOsIdentity = () => {
+  let provider: ReturnType<typeof readOsIdentityProvider> | undefined;
+
+  return async () => (await (provider ??= readOsIdentityProvider()))();
+};

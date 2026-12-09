@@ -2,7 +2,7 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { chromium, expect, test as base } from '@playwright/test';
-import type { BrowserContext, Locator, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page, PageScreenshotOptions } from '@playwright/test';
 import { MULTIPLEX_STREAM_PATH } from '@visor/shared/streams/multiplex';
 
 import { failIfTouched } from '../isolation/isolation';
@@ -127,6 +127,35 @@ const STREAM = 'text/event-stream';
 
 const isMultiplexPath = (pathname: string) =>
   pathname === MULTIPLEX_STREAM_PATH || pathname.startsWith(`${MULTIPLEX_STREAM_PATH}/`);
+
+export const keepScreen = async (
+  page: Page,
+  name: string,
+  {
+    prepare,
+    ...options
+  }: PageScreenshotOptions & { prepare?: () => Promise<PageScreenshotOptions | void> } = {},
+) => {
+  if (!process.env.KEEP_SCREENS) return;
+
+  // oxlint-disable-next-line visor/comments -- web fonts shift layout, settled after two frames
+  // The fonts, then two frames for the layout they change.
+  await page.evaluate(() =>
+    document.fonts.ready.then(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    ),
+  );
+
+  const prepared = await prepare?.();
+
+  await test.info().attach(name, {
+    body: await page.screenshot({ animations: 'disabled', ...options, ...prepared }),
+    contentType: 'image/png',
+  });
+};
 
 export const fakeBackend = async (page: Page, handleRequest: HandleRequest, url = '**/api/**') => {
   const server = servers.get(page.context());

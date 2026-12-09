@@ -104,7 +104,7 @@ class CalendarAgendaView(
       box.addView(ui.text(14f, "teal", 500).apply { text = "Today" })
     }
     box.addView(ui.text(if (empty && multiDay) 16f else 18f, if (empty && multiDay) "muted" else "text", 600, lines = 2).apply {
-      text = CalendarLogic.longDayLabel(day)
+      text = CalendarLogic.longDayLabel(day, formats)
       setLineSpacing(0f, 1.15f)
     })
     return box

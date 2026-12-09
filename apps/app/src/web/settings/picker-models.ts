@@ -9,6 +9,7 @@ import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
 import type { ModelsApp } from '~/server/models/route';
+import { MODEL_CATALOGS_KEY } from '~/web/data/query-keys';
 import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 const models = hc<ModelsApp>('/api');
@@ -65,7 +66,8 @@ export const toggled = (group: ProviderGroup, id: string, on: boolean) =>
     .map((model) => model.id)
     .filter((each) => (each === id ? on : (group.chosen ?? []).includes(each)));
 
-const refreshPickers = (client: QueryClient) => client.invalidateQueries({ queryKey: ['models'] });
+const refreshPickers = (client: QueryClient) =>
+  client.invalidateQueries({ queryKey: MODEL_CATALOGS_KEY });
 
 export const usePickerModels = () => {
   const visibility = useQuery(modelVisibilityOptions);

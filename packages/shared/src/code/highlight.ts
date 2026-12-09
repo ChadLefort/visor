@@ -26,6 +26,8 @@ export const CodeRunSchema = z.union([
   z.tuple([z.number(), z.number(), z.number()]),
 ]);
 
+export type CodeRun = z.infer<typeof CodeRunSchema>;
+
 /**
  * The text's lines, split at each line break, as runs that cover each line. `colors[0]` is the
  * theme's foreground. Its ETag names the text, language and theme, so a repeat is answered 304.

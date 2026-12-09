@@ -5,6 +5,7 @@ import type { FC } from 'react';
 
 import { PullStateIcon, PullStatus } from './parts';
 import { ticketPullsOptions } from './queries';
+import { pullRoute } from './route-params';
 import './assets/github.css';
 
 // The pull requests named after a Jira ticket, opened in the app.
@@ -19,29 +20,25 @@ export const TicketPulls: FC<{ ticket: string }> = ({ ticket }) => {
       {pulls.data?.length === 0 && <p className="panel-muted">No pull request names {ticket}.</p>}
       {pulls.data && pulls.data.length > 0 && (
         <ul className="pull-stack-list">
-          {pulls.data.map((pull) => {
-            const [owner = '', repo = ''] = pull.repository.split('/');
-
-            return (
-              <li key={pull.url}>
-                <Link
-                  className="pull-stack-item"
-                  to="/github/$owner/$repo/pull/$number"
-                  params={{ owner, repo, number: String(pull.number) }}
-                >
-                  <PullStateIcon pull={pull} size={16} />
-                  <span className="pull-stack-text">
-                    <span className="pull-stack-title">{pull.title}</span>
-                    <span className="pull-stack-meta">
-                      {pull.repository}#{pull.number}
-                      {' · '}
-                      <PullStatus pull={pull} />
-                    </span>
+          {pulls.data.map((pull) => (
+            <li key={pull.url}>
+              <Link
+                className="pull-stack-item"
+                to="/github/$owner/$repo/pull/$number"
+                params={pullRoute(pull.repository, pull.number)}
+              >
+                <PullStateIcon pull={pull} size={16} />
+                <span className="pull-stack-text">
+                  <span className="pull-stack-title">{pull.title}</span>
+                  <span className="pull-stack-meta">
+                    {pull.repository}#{pull.number}
+                    {' · '}
+                    <PullStatus pull={pull} />
                   </span>
-                </Link>
-              </li>
-            );
-          })}
+                </span>
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
     </section>

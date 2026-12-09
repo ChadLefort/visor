@@ -1,18 +1,13 @@
 import { InstanceSchema, MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/link/instances';
 import type { Instance } from '@visor/shared/link/instances';
 import { isSafeNext, LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
+import { isAppPage } from '@visor/shared/navigation/app-page';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
-const isPage = (value: string) =>
-  value.length < 4096 &&
-  value.startsWith('/') &&
-  !value.startsWith('//') &&
-  !/[\\\p{Cc}]/u.test(value);
-
 /** A retry must not replay an expired, one-time sign-in claim. */
 export const resumePage = (page: string): string => {
-  if (!isPage(page)) return '/';
+  if (!isAppPage(page)) return '/';
 
   const url = new URL(page, 'https://pi.invalid');
 
@@ -27,7 +22,7 @@ export const resumePage = (page: string): string => {
   return page;
 };
 
-const PageSchema = z.string().check(z.refine(isPage));
+const PageSchema = z.string().check(z.refine(isAppPage));
 
 const ResumeSchema = z.object({
   page: z.optional(PageSchema),
@@ -60,12 +55,12 @@ const changeResume = (change: (resume: Resume) => Resume) =>
   recovery.setState({ resume: change(latest(recovery).resume) });
 
 export const rememberPage = (page: string) => {
-  if (isPage(page)) changeResume((resume) => ({ ...resume, page: resumePage(page) }));
+  if (isAppPage(page)) changeResume((resume) => ({ ...resume, page: resumePage(page) }));
 };
 
 export const rememberInstance = (url: string | null, page = '/') =>
   changeResume(({ instance: _, ...rest }) =>
-    url && isPage(page) ? { ...rest, instance: { url, page: resumePage(page) } } : rest,
+    url && isAppPage(page) ? { ...rest, instance: { url, page: resumePage(page) } } : rest,
   );
 
 /** Recovery needs addresses, not credentials, settings or conversation contents. */

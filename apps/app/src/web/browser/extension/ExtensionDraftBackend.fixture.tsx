@@ -43,7 +43,8 @@ const createBackend = (origin: string) =>
     }),
     instanceStatus: async () => ({}),
     link: {
-      view: () => ({ linked: false }),
+      peers: () => [],
+      peer: () => undefined,
       current: () => false,
       extensionRequest: async () => {
         throw new Error('This fixture has no linked backend.');

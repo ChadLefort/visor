@@ -70,6 +70,7 @@ test('a calendar mutation waits for active planning data to refresh', async () =
 
   try {
     await entered.promise;
+    // oxlint-disable-next-line visor/test-sleeps -- gives the mutation a turn to settle early, which no event can show it did not
     await Bun.sleep(0);
     expect(settled).toBe(false);
     release.resolve();

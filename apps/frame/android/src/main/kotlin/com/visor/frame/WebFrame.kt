@@ -193,22 +193,13 @@ class WebFrame(
     failed = true
     autoRetry = false
     handler.removeCallbacks(retry)
-    message.show(
-      "Visor's certificate changed",
-      "This frame doesn't trust the certificate Visor presented. Pair it again from Visor, Settings, Frame, or try again if Visor's certificate is back.",
-      currentPage(),
-      canRetry = true,
-    )
+    message.certificateChanged(currentPage())
   }
 
   private fun currentPage() = origin()?.let(FrameSetup::pageUrl)
 
-  private fun showPairing(problem: String?) = message.show(
-    "Pair this frame with Visor",
-    (problem?.let { "$it\n\n" } ?: "") +
-      "In Visor, open Settings, Frame and make a setup code. Then run the command it shows from a computer connected to this frame:",
-    MessageView.pairCommand(activity.packageName),
-  )
+  private fun showPairing(problem: String?) =
+    message.pair(MessageView.PAIR_TITLE, (problem?.let { "$it\n\n" } ?: "") + MessageView.PAIR_STEPS)
 
   private inner class Client : WebViewClient() {
     @Deprecated("API 24's request overload calls this one by default, so it covers every version.")

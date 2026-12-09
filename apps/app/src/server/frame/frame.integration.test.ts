@@ -51,14 +51,10 @@ afterEach(async () => {
 
 const LAN = { url: 'https://192.0.2.7:3141', fingerprint: 'AB:CD'.padEnd(95, ':EF') };
 
-// Longer than any test runs, so only a revoke can end a stream early.
-const NEVER = 2 ** 31 - 1;
-
 const start = async ({
   lan = true,
-  heartbeat,
   immichFetch,
-}: { lan?: boolean; heartbeat?: number; immichFetch?: typeof fetch } = {}) => {
+}: { lan?: boolean; immichFetch?: typeof fetch } = {}) => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-frame-api-'));
 
   const config = {
@@ -79,7 +75,7 @@ const start = async ({
     ...(immichFetch ? { immichFetch } : {}),
   });
 
-  const api = createApiHandler(app, config, auth.auth, heartbeat ? { heartbeat } : {});
+  const api = createApiHandler(app, config, auth.auth);
 
   cleanups.push(async () => {
     await api.close();
@@ -608,7 +604,7 @@ describe('the frame API', () => {
   });
 
   test('revoking a frame ends its open stream at once, not at the next session check', async () => {
-    const f = await start({ heartbeat: NEVER });
+    const f = await start();
     const owner = await f.signIn();
     const { cookie, device } = await pair(f, owner);
     const stream = await f.request('/api/frame/stream', { headers: { cookie } });
@@ -627,7 +623,8 @@ describe('the frame API', () => {
 
     let done = false;
 
-    // The heartbeat never checks, so only the revoke can end the stream.
+    // oxlint-disable-next-line visor/comments -- session recheck interval is seconds, so only revoke ends it fast
+    // The stream's session check is seconds away, so only the revoke can end it this soon.
     while (!done) done = (await reader.read()).done;
   });
 

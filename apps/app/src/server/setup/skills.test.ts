@@ -141,76 +141,81 @@ test('installing creates the skills directory when the owner has none yet', asyn
   });
 });
 
-test('delegates to visor skill when the CLI advertises skills, including external CLI skills', async () => {
-  const calls: string[][] = [];
-  const owner = '/tmp/skills';
+const standInCli = async (owner: string) => {
+  const folder = await mkdtemp(join(tmpdir(), 'visor-setup-cli-'));
+  const cli = { id: 'dessa', name: 'DESSA' };
 
-  const cli = createCliSkills(
-    async () => ({
-      status: 'ready',
-      cli: { id: 'dessa', version: '0.1.0', name: 'DESSA' },
-      capabilities: ['workspaces', 'environment-check', 'skills'],
-      others: [],
+  const skill = {
+    name: 'visor-private-cli',
+    description: 'DESSA commands.',
+    origin: 'cli',
+    files: ['SKILL.md'],
+    path: `${owner}/visor-private-cli`,
+  };
+
+  const previous = process.env.VISOR_CLI_PATH;
+
+  roots.push(folder);
+  cleanups.push(() => {
+    if (previous === undefined) delete process.env.VISOR_CLI_PATH;
+    else process.env.VISOR_CLI_PATH = previous;
+  });
+
+  await writeFile(
+    join(folder, 'status.json'),
+    JSON.stringify({
+      directory: owner,
+      folder: owner,
+      cli,
+      skills: [{ ...skill, status: 'missing', installed: false }],
     }),
-    () => '/opt/dessa/visor',
-    async (command) => {
-      calls.push(command);
-
-      if (command[2] === 'status') {
-        return {
-          ok: true,
-          stderr: '',
-          stdout: JSON.stringify({
-            directory: owner,
-            folder: owner,
-            cli: { id: 'dessa', name: 'DESSA' },
-            skills: [
-              {
-                name: 'visor-private-cli',
-                description: 'DESSA commands.',
-                origin: 'cli',
-                status: 'missing',
-                installed: false,
-                files: ['SKILL.md'],
-                path: `${owner}/visor-private-cli`,
-              },
-            ],
-          }),
-        };
-      }
-
-      return {
-        ok: true,
-        stderr: '',
-        stdout: JSON.stringify({
-          directory: owner,
-          folder: owner,
-          cli: { id: 'dessa', name: 'DESSA' },
-          dryRun: false,
-          results: [
-            {
-              name: 'visor-private-cli',
-              origin: 'cli',
-              before: 'missing',
-              action: 'installed',
-              path: `${owner}/visor-private-cli`,
-            },
-          ],
-          skills: [
-            {
-              name: 'visor-private-cli',
-              description: 'DESSA commands.',
-              origin: 'cli',
-              status: 'current',
-              installed: true,
-              files: ['SKILL.md'],
-              path: `${owner}/visor-private-cli`,
-            },
-          ],
-        }),
-      };
-    },
   );
+  await writeFile(
+    join(folder, 'action.json'),
+    JSON.stringify({
+      directory: owner,
+      folder: owner,
+      cli,
+      dryRun: false,
+      results: [
+        {
+          name: skill.name,
+          origin: 'cli',
+          before: 'missing',
+          action: 'installed',
+          path: skill.path,
+        },
+      ],
+      skills: [{ ...skill, status: 'current', installed: true }],
+    }),
+  );
+  await writeFile(
+    join(folder, 'visor'),
+    [
+      '#!/bin/sh',
+      'here=$(dirname "$0")',
+      String.raw`printf '%s\n' "$*" >> "$here/calls"`,
+      'if [ "$2" = status ]; then cat "$here/status.json"; else cat "$here/action.json"; fi',
+      '',
+    ].join('\n'),
+    { mode: 0o755 },
+  );
+
+  process.env.VISOR_CLI_PATH = join(folder, 'visor');
+
+  return { calls: async () => (await readFile(join(folder, 'calls'), 'utf8')).trim().split('\n') };
+};
+
+test('delegates to visor skill when the CLI advertises skills, including external CLI skills', async () => {
+  const owner = '/tmp/skills';
+  const { calls } = await standInCli(owner);
+
+  const cli = createCliSkills(async () => ({
+    status: 'ready',
+    cli: { id: 'dessa', version: '0.1.0', name: 'DESSA' },
+    capabilities: ['workspaces', 'environment-check', 'skills'],
+    others: [],
+  }));
 
   const manager = createSkillManager(undefined, cli);
 
@@ -229,20 +234,10 @@ test('delegates to visor skill when the CLI advertises skills, including externa
   await manager.install(owner, ['visor-private-cli'], true);
   await manager.remove(owner, ['--force']);
 
-  expect(calls).toEqual([
-    ['/opt/dessa/visor', 'skill', 'status', '--dir', owner, '--json'],
-    ['/opt/dessa/visor', 'skill', 'status', '--dir', owner, '--json'],
-    [
-      '/opt/dessa/visor',
-      'skill',
-      'setup',
-      '--dir',
-      owner,
-      '--force',
-      '--json',
-      '--',
-      'visor-private-cli',
-    ],
-    ['/opt/dessa/visor', 'skill', 'remove', '--dir', owner, '--json', '--', '--force'],
+  expect(await calls()).toEqual([
+    `skill status --dir ${owner} --json`,
+    `skill status --dir ${owner} --json`,
+    `skill setup --dir ${owner} --force --json -- visor-private-cli`,
+    `skill remove --dir ${owner} --json -- --force`,
   ]);
 });

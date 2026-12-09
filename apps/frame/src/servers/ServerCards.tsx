@@ -138,7 +138,7 @@ export const BusyContainers = ({ size, ...label }: CardLabel & { size: CardSize 
         </div>
       ) : (
         <p className="row-ref">
-          {servers?.connected ? 'No containers running.' : FRAME_COPY.connectBeszel}
+          {servers?.connected ? FRAME_COPY.noContainers : FRAME_COPY.connectBeszel}
         </p>
       )}
     </section>

@@ -1,30 +1,12 @@
-import { readFileSync } from 'node:fs';
-
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import * as z from 'zod';
+import { storyIds } from '@visor/app/src/build/storybook-static';
 
-import { fontsLoaded, freezeClock, OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
+import { fontsLoaded, freezeClock, OUTSIDE_CONTAINER, THEMES, VISUAL } from './capture.fixture';
 
 const STORYBOOK = process.env.VISOR_E2E_STORYBOOK;
 
-const THEMES = ['one-dark', 'github-light'];
-
-const IndexSchema = z.object({
-  entries: z.record(z.string(), z.object({ id: z.string(), type: z.string() })),
-});
-
-const stories = VISUAL
-  ? Object.values(
-      IndexSchema.parse(
-        JSON.parse(
-          readFileSync(new URL('../../storybook-static/index.json', import.meta.url), 'utf8'),
-        ),
-      ).entries,
-    )
-      .filter(({ type }) => type === 'story')
-      .map(({ id }) => id)
-  : [];
+const stories = VISUAL ? storyIds() : [];
 
 /**
  * Toasts close on a countdown of real time, which the frozen clock doesn't stop, so a capture could

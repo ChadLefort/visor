@@ -91,6 +91,7 @@ describe('the grid editor', () => {
     expect(cardVariant(card({ kind: 'camera', entity: 'camera.door', w: 6, h: 4 }))).toBe(
       'Live video',
     );
+    expect(cardVariant(card({ kind: 'containers', w: 4, h: 5 }))).toBe('About 5 rows');
   });
 
   test('replaces one screen’s cards, including the idle photos’', () => {

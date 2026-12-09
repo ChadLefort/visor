@@ -1,9 +1,9 @@
 import type { CommandRunner } from '~/server/github/commands';
 
+import { DEMO_REPO } from './github';
 import type { DemoJob } from './github';
 
-const REPO = 'aperture/test-chambers';
-const SITE = `https://github.com/${REPO}`;
+const SITE = `https://github.com/${DEMO_REPO}`;
 
 const step = (number: number, name: string, conclusion = 'success') => ({
   number,

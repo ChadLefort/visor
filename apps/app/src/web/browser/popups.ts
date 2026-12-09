@@ -1,4 +1,5 @@
 import { BROWSER_FRAME_BODY_BYTES } from '@visor/shared/chats/conversation';
+import { WebUrlSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 /**
@@ -253,7 +254,7 @@ const PageMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal(OPEN),
     id: Id,
-    url: z.url({ protocol: /^https?$/ }),
+    url: WebUrlSchema,
     frames: z.optional(
       z
         .array(z.nullable(z.string().check(z.maxLength(MAX_FRAME_URL))))

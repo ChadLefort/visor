@@ -1,4 +1,4 @@
-import { noop, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type {
   GithubPull,
   GithubPullDetail,
@@ -8,23 +8,17 @@ import type {
 import { reviewerSelection } from '@visor/shared/github/reviewers';
 import { call } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls/controls';
-import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Check, FileDiff, MessageSquare, RotateCw, UserPlus, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import {
-  Autocomplete,
-  DialogTrigger,
-  ListBox,
-  ListBoxItem,
-  SearchField,
-  Text,
-} from 'react-aria-components';
+import { Autocomplete, ListBox, ListBoxItem, SearchField, Text } from 'react-aria-components';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { toggledKey } from '~/web/shared/toggled-key';
 import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { Avatar, ReviewBadge } from './parts';
+import { PickerPopover } from './PickerPopover';
 import { github, pullOptions, pullParam, reviewerCandidatesOptions } from './queries';
 import { applyReviewerPicks, ReviewerPickSchema } from './reviewer-selection';
 import type { ReviewerPick } from './reviewer-selection';
@@ -128,13 +122,13 @@ const ReviewerSearch: FC<ReviewerSearchProps> = ({ repository, number, taken, ch
         selectedKeys={chosen}
         items={found.map((person) => ({ ...person, id: person.login }))}
         onSelectionChange={(keys) => {
-          if (keys === 'all') return;
+          const toggled = toggledKey(keys, chosen);
 
-          const added = found.find(({ login }) => keys.has(login) && !chosen.has(login));
-          const removed = [...chosen].find((login) => !keys.has(login));
+          const person = toggled?.on
+            ? found.find(({ login }) => login === toggled.key)
+            : toggled && { login: toggled.key };
 
-          if (added) onPick(added, 'request');
-          else if (removed !== undefined) onPick({ login: removed }, 'remove');
+          if (toggled && person) onPick(person, toggled.on ? 'request' : 'remove');
         }}
         renderEmptyState={() => !people.error && <p className="picker-note">{note}</p>}
       >
@@ -178,41 +172,6 @@ const ReviewerRow: FC<{
   );
 };
 
-type ReviewerPickerProps = ReviewerSearchProps & {
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-};
-
-const ReviewerPicker: FC<ReviewerPickerProps> = ({ isOpen, onOpenChange, ...search }) => {
-  const client = useQueryClient();
-
-  // GitHub's suggestions take a gh call, so they start reading as the pointer or focus arrives.
-  const prefetch = () => {
-    void client.query(reviewerCandidatesOptions(search.repository, search.number, '')).catch(noop);
-  };
-
-  return (
-    <DialogTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
-      <IconButton
-        label="Request a reviewer"
-        className="aside-heading-action"
-        onHoverStart={prefetch}
-        onFocus={prefetch}
-      >
-        <UserPlus size={15} />
-      </IconButton>
-      <ResponsivePopover
-        title="Request a reviewer"
-        className="run-actions-popover"
-        placement="bottom end"
-        dialogClassName="picker-dialog"
-      >
-        <ReviewerSearch {...search} />
-      </ResponsivePopover>
-    </DialogTrigger>
-  );
-};
-
 export const Reviewers: FC<ReviewersProps> = ({
   reviewers: reported,
   review,
@@ -220,7 +179,6 @@ export const Reviewers: FC<ReviewersProps> = ({
   open,
   ...pull
 }) => {
-  const [picking, setPicking] = useState(false);
   const { reviewers, ask } = useReviewerChanges(pull, reported);
   const { chosen, taken } = reviewerSelection(reviewers, author);
 
@@ -230,14 +188,15 @@ export const Reviewers: FC<ReviewersProps> = ({
         <h2>Reviewers</h2>
         <ReviewBadge review={review} />
         {open && (
-          <ReviewerPicker
-            {...pull}
-            isOpen={picking}
-            onOpenChange={setPicking}
-            taken={taken}
-            chosen={chosen}
-            onPick={ask}
-          />
+          <PickerPopover
+            label="Request a reviewer"
+            icon={<UserPlus size={15} />}
+            prefetch={(client) =>
+              client.query(reviewerCandidatesOptions(pull.repository, pull.number, ''))
+            }
+          >
+            <ReviewerSearch {...pull} taken={taken} chosen={chosen} onPick={ask} />
+          </PickerPopover>
         )}
       </div>
       {reviewers.length ? (

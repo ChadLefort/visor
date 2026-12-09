@@ -43,6 +43,17 @@ test('chosen days skip the rest, and no hours or no days means it never checks',
   expect(nextBeat(chicago('09:00'), { ...hours, days: [] })).toBeUndefined();
 });
 
+test('a window start skipped by the clocks springing forward still opens in order', () => {
+  const windows = [
+    { start: '02:30', end: '02:45' },
+    { start: '03:15', end: '05:00' },
+  ];
+
+  expect(
+    nextWindowStart(new Date('2027-03-14T01:00:00-06:00').getTime(), { ...hours, windows }),
+  ).toBe(new Date('2027-03-14T03:15:00-05:00').getTime());
+});
+
 test('the next check is a beat later, or when the next window opens', () => {
   expect(nextBeat(chicago('09:00'), hours)).toBe(chicago('09:30'));
   expect(nextBeat(chicago('10:40'), hours)).toBe(chicago('13:00'));

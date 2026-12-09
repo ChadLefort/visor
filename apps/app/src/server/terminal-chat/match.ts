@@ -7,6 +7,7 @@ import { runBoundedCommand } from '~/server/terminals/run-bounded';
 
 import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './adapters/types';
 import { readBoundedTail } from './safe-fs';
+import { screenText } from './screen-text';
 
 // Allow brief clock/startup skew between a CLI spawning and creating its first transcript file.
 const PROCESS_START_GRACE_MS = 5000;
@@ -18,13 +19,6 @@ const MAX_SNIPPET_LENGTH = 48;
 
 const RESUME_FLAG_PATTERN =
   /(?:^|\s)(?:-r|--resume|-c|--continue|--session|--session-id|--fork)(?:\s|=|$)/;
-
-const ESC = String.fromCharCode(0x1b);
-const BEL = String.fromCharCode(0x07);
-const SGR_ESCAPE = new RegExp(`${ESC}\\[[0-9;]*m`, 'g');
-const OSC_ESCAPE = new RegExp(`${ESC}\\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\\\)`, 'g');
-const CSI_ESCAPE = new RegExp(`${ESC}\\[[0-9;?]*[ -/]*[@-~]`, 'g');
-const OTHER_ESCAPE = new RegExp(`${ESC}[@-Z\\\\-_]`, 'g');
 
 export type OpenFilesReader = (pid: number, rootDir: string) => Promise<string[]>;
 
@@ -174,13 +168,7 @@ const createdAfterLaunch = (candidate: TranscriptCandidate, startedAtMs: number)
 export const stripAnsiForMatch = (raw: string): string => {
   const tail = raw.length > SCREEN_TAIL_BYTES ? raw.slice(-SCREEN_TAIL_BYTES) : raw;
 
-  return tail
-    .replace(SGR_ESCAPE, '')
-    .replace(OSC_ESCAPE, ' ')
-    .replace(CSI_ESCAPE, ' ')
-    .replace(OTHER_ESCAPE, ' ')
-    .replaceAll(/\s+/g, ' ')
-    .trim();
+  return screenText(tail).replaceAll(/\s+/g, ' ').trim();
 };
 
 export const extractScreenSnippets = (text: string): string[] => {

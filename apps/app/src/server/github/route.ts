@@ -96,6 +96,8 @@ export const createGithubImageRoutes = (panels: Panels) =>
     )
     .get('/github/avatar', (c) => githubAvatar(c.req.raw, c.req.query('u') ?? ''));
 
+export type GithubImagesApp = ReturnType<typeof createGithubImageRoutes>;
+
 type LinkedPulls = () => Promise<ReadonlySet<string>>;
 
 const listedPulls = async (

@@ -8,7 +8,9 @@ import type { SyntaxLine } from './file-syntax';
 const ranges = (doc: Text, lines: SyntaxLine[], foreground = '#D4D4D4', startLine = 0) => {
   const found: [string, string | undefined][] = [];
 
-  syntaxDecorations(doc, lines, foreground, startLine).between(0, doc.length, (from, to, value) => {
+  const numbered = lines.map((runs, offset): [number, SyntaxLine] => [startLine + offset, runs]);
+
+  syntaxDecorations(doc, numbered, foreground).between(0, doc.length, (from, to, value) => {
     found.push([doc.sliceString(from, to), value.spec.attributes?.style]);
   });
 

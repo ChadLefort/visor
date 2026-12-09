@@ -475,12 +475,8 @@ struct ServerCard: View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 8) {
         Circle().fill(ServerState.color(shown.status)).frame(width: 8, height: 8)
-        Text(shown.status.rawValue.capitalized).font(.footnote.weight(.medium)).foregroundStyle(
-          ServerState.color(shown.status))
-        if let uptime = shown.uptime {
-          Text("Up \(Duration.seconds(uptime).formatted(.units(allowed: [.days, .hours], width: .narrow)))")
-            .font(.footnote).foregroundStyle(Palette.dim)
-        }
+        Text(ServerText.status(shown.status, uptime: shown.uptime)).font(.footnote.weight(.medium))
+          .foregroundStyle(ServerState.color(shown.status))
       }
 
       Spark(points: shown.spark ?? []).frame(height: 48)
@@ -509,7 +505,15 @@ private struct Meter: View {
       }
 
       ProgressView(value: min(max(percent, 0), 100), total: 100)
-        .tint(percent > 90 ? Palette.red : percent > 75 ? Palette.yellow : Palette.cyan)
+        .tint(tint)
+    }
+  }
+
+  private var tint: Color {
+    switch ServerText.tone(percent) {
+    case .normal: Palette.cyan
+    case .warning: Palette.yellow
+    case .danger: Palette.red
     }
   }
 }

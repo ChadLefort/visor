@@ -194,6 +194,12 @@ export const CodeCopySchema = z.object({ path: z.string() });
 
 export const CodePathSchema = z.object({ folder: z.string(), path: z.string() });
 
+export const MAX_CODE_FILE_BYTES = 2 * 1024 * 1024;
+
+export const MAX_CODE_FILE_SIZE = `${MAX_CODE_FILE_BYTES / 1024 / 1024} MB`;
+
+export const CODE_TOO_BIG_TO_SAVE = `Visor can only save files up to ${MAX_CODE_FILE_SIZE}.`;
+
 export const CodeSaveSchema = z.object({
   folder: z.string(),
   path: z.string(),

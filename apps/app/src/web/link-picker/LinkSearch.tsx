@@ -22,6 +22,7 @@ import type { Selection } from 'react-aria-components';
 import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
 import { PullStatus } from '~/web/github/parts';
 import { JiraStatus } from '~/web/jira/JiraStatus';
+import { toggledKey } from '~/web/shared/toggled-key';
 
 import type { LinkChoice, LinkKind, PullResult, TicketResult } from './link-choice';
 import { itemChoice, linkGroups } from './link-groups';
@@ -194,14 +195,10 @@ const toggle = (
   keys: Selection,
   { linked, onLink, onUnlink }: LinkSearchProps,
 ) => {
-  if (keys === 'all') return;
+  const toggled = toggledKey(keys, ids(kind, linked));
+  const row = rows.find(({ id }) => id === toggled?.key);
 
-  const chosen = ids(kind, linked);
-  const added = rows.find(({ id }) => keys.has(id) && !chosen.includes(id));
-  const removed = rows.find(({ id }) => chosen.includes(id) && !keys.has(id));
-
-  if (added) onLink(added.choice);
-  else if (removed) onUnlink(removed.choice);
+  if (toggled && row) (toggled.on ? onLink : onUnlink)(row.choice);
 };
 
 export const LinkSearch: FC<LinkSearchProps> = (props) => {

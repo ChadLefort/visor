@@ -1,6 +1,7 @@
 import type { ChangeSpec, Text } from '@codemirror/state';
+import { applyCodeEdits } from '@visor/shared/code/code';
 
-import { findChanges } from '../git/changes';
+import { findChanges, revertChange } from '../git/changes';
 
 type Place = { line: number; character: number };
 
@@ -8,64 +9,37 @@ export type TextEdit = { range: { start: Place; end: Place }; newText: string };
 
 export type FileEdits = { path: string; edits: TextEdit[] };
 
-export const applyTextEdits = (text: string, edits: readonly TextEdit[]) => {
+export const lineStarts = (text: string) => {
   const starts = [0];
 
   for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) starts.push(at + 1);
+
+  return starts;
+};
+
+export const applyTextEdits = (text: string, edits: readonly TextEdit[]) => {
+  const starts = lineStarts(text);
 
   const offset = ({ line, character }: Place) =>
     line >= starts.length ? text.length : (starts[line] ?? 0) + character;
 
   const ending = text.includes('\r\n') ? '\r\n' : '\n';
 
-  return (
+  // oxlint-disable-next-line visor/comments -- relies on Array.prototype.sort being stable
+  // The sort is stable, so edits at one place land in the order they came.
+  return applyCodeEdits(
+    text,
     edits
       .map(({ range, newText }) => ({
         from: offset(range.start),
         to: offset(range.end),
-        insert: newText.replaceAll(/\r?\n/g, ending),
+        text: newText.replaceAll(/\r?\n/g, ending),
       }))
-      // From the end, so each one's offsets still hold. The sort is stable, so edits at one place
-      // would land reversed, and are put back in order first.
-      .toReversed()
-      .sort((a, b) => b.from - a.from)
-      .reduce(
-        (result, { from, to, insert }) => result.slice(0, from) + insert + result.slice(to),
-        text,
-      )
+      .toSorted((a, b) => a.from - b.from),
   );
 };
 
-const lines = (doc: Text) =>
-  Array.from({ length: doc.lines }, (_, index) => doc.line(index + 1).text);
-
-const replaced = (before: Text, first: number, stop: number, added: readonly string[]) => {
-  if (stop < before.lines) {
-    return {
-      from: before.line(first + 1).from,
-      to: before.line(stop + 1).from,
-      insert: added.map((line) => `${line}\n`).join(''),
-    };
-  }
-
-  if (first === before.lines) return { from: before.length, insert: `\n${added.join('\n')}` };
-
-  if (added.length) {
-    return { from: before.line(first + 1).from, to: before.length, insert: added.join('\n') };
-  }
-
-  return { from: first ? before.line(first).to : 0, to: before.length };
-};
-
-export const lineChanges = (before: Text, after: Text): ChangeSpec[] => {
-  const next = lines(after);
-  let shift = 0;
-
-  return findChanges(lines(before), next).map(({ first, last, old }) => {
-    const start = first - 1 + shift;
-
-    shift += old.length - (last - first + 1);
-
-    return replaced(before, start, start + old.length, next.slice(first - 1, last));
-  });
-};
+// oxlint-disable-next-line visor/comments -- findChanges diffs after against before, so changes are reverted
+// Each change reverts the way back from `after`, so it reads against `before`.
+export const lineChanges = (before: Text, after: Text): ChangeSpec[] =>
+  findChanges(after.toJSON(), before.toJSON()).map((change) => revertChange(before, change));

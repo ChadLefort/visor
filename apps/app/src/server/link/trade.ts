@@ -17,7 +17,7 @@ import type { BackendRestart } from '~/server/local-backend/restart';
 import type { SharedNeeds } from '~/server/needs/linked-needs';
 import type { createSerial } from '~/server/runtime/serialize';
 
-import { FIELDS, mergeShared, parseShared, savedConfig } from './config';
+import { FIELDS, mergeShared, nextStamp, parseShared, savedConfig } from './config';
 import type { Field, LinkConfig, Shared } from './config';
 import {
   DescriptorSchema,
@@ -28,7 +28,7 @@ import {
   succeeds,
 } from './group-document';
 import type { Descriptor, Group, Member } from './group-document';
-import { PEER_CALL_MS, PeerErrorSchema, peerRefusal, unreachable } from './peer-call';
+import { NEWER_PEER, PEER_CALL_MS, PeerErrorSchema, peerRefusal, unreachable } from './peer-call';
 import type { RecordKind, RecordStore } from './record-store';
 import { callClaim, callSigned, signedHeaders } from './signing';
 import type { createNonces } from './signing';
@@ -125,7 +125,7 @@ export const parseExchange = (value: unknown) => {
   }
 
   if (parsed.data.version !== undefined && parsed.data.version > LINK_VERSION) {
-    throw new RequestError('unavailable', 'A linked instance is newer. Update this one.');
+    throw new RequestError('unavailable', NEWER_PEER);
   }
 
   // An older one reads the shared settings another way, the password among them, so nothing is
@@ -299,7 +299,7 @@ const noticeFields = async (state: LinkState, current: LinkConfig) => {
     const entry = current.shared[field];
 
     if ((entry || value !== null) && !Bun.deepEquals(value, entry?.value)) {
-      current.shared[field] = { value, at: Math.max(state.now(), (entry?.at ?? 0) + 1) };
+      current.shared[field] = { value, at: nextStamp(state.now(), entry?.at) };
     }
   }
 };

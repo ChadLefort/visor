@@ -6,6 +6,7 @@ import { runCommand } from '@visor/ui/commands/registry';
 
 import { readDraft } from '../file-editor/drafts';
 import {
+  CHANGED_ENDINGS,
   documentOf,
   fileRemoved,
   followDisk,
@@ -26,7 +27,6 @@ import type { ReviewChange } from './changes';
 import {
   baselineOf,
   dropRegions,
-  linesOf,
   regionChange,
   revertedChanges,
   reviewOf,
@@ -39,8 +39,8 @@ const remember = (session: FileSession, view: EditorView) =>
   void writeBaseline(session.key, baselineOf(view.state, session.saved).toString());
 
 const diskChanges = (session: FileSession, view: EditorView) => {
-  const saved = linesOf(session.saved);
-  const looked = linesOf(baselineOf(view.state, session.saved));
+  const saved = session.saved.toJSON();
+  const looked = baselineOf(view.state, session.saved).toJSON();
 
   return { saved, looked, changes: reviewChanges(looked, saved) };
 };
@@ -64,7 +64,7 @@ const finishCompare = (session: FileSession, view: EditorView, disk: TextFile) =
 
 const showCompare = (session: FileSession, view: EditorView, disk: TextFile) => {
   const { doc } = view.state;
-  const changes = reviewChanges(linesOf(documentOf(disk.text)), linesOf(doc));
+  const changes = reviewChanges(documentOf(disk.text).toJSON(), doc.toJSON());
 
   session.comparing = disk;
 
@@ -252,11 +252,15 @@ const rejectFailed = async (session: FileSession, failure: unknown) => {
   } else session.publish({ saving: false, error: errorText(failure) });
 };
 
-const whyNotRejected = ({ readOnly, mixedEndings }: FileSession) => {
+// oxlint-disable-next-line visor/comments -- comparing never writes, so mixed endings are safe
+// Taking the disk's side while comparing only changes what's shown, unlike rejecting, which writes.
+const whyNotRejected = ({ readOnly, mixedEndings, comparing }: FileSession) => {
   if (readOnly) return 'Turn on Edit files in Visor to reject changes';
 
-  return mixedEndings ? 'Saving here would change this file’s line endings.' : undefined;
+  return mixedEndings && !comparing ? CHANGED_ENDINGS : undefined;
 };
+
+export const rejectable = (session: FileSession) => !whyNotRejected(session);
 
 const writeRejected = async (
   session: FileSession,
@@ -377,7 +381,7 @@ const lookBack = async (session: FileSession, view: EditorView) => {
   view.dispatch({
     effects: setReview.of({
       baseline,
-      changes: reviewChanges(linesOf(baseline), linesOf(session.saved)),
+      changes: reviewChanges(baseline.toJSON(), session.saved.toJSON()),
     }),
   });
 };

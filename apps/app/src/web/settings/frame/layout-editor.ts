@@ -7,6 +7,7 @@ import type {
   FrameScreen,
 } from '@visor/shared/frame/frame';
 import {
+  busyRows,
   cameraVariant,
   climateVariant,
   lightVariant,
@@ -196,7 +197,9 @@ export const listRows = (h: number) => Math.max(1, Math.floor((h * 80 - 48) / 56
 export const cardVariant = (card: FrameCard) => {
   const look = cardLook(card);
 
-  return look === 'list' ? `About ${listRows(card.h)} rows` : LOOK_TEXT[look];
+  if (look !== 'list') return LOOK_TEXT[look];
+
+  return `About ${card.kind === 'containers' ? busyRows(card) : listRows(card.h)} rows`;
 };
 
 export const screenCards = (layout: FrameLayout, screen: string, page = 0) =>

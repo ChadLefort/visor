@@ -1,6 +1,6 @@
 import { captureGit } from '~/server/processes/git';
 
-const remoteIdentity = (url: string) => {
+export const remoteIdentity = (url: string) => {
   const match = /^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?([^/:]+)(?::\d+)?[:/](.+?)(?:\.git)?\/?$/i.exec(
     url.trim(),
   );

@@ -214,4 +214,6 @@ struct CronLimits: Decodable, Sendable {
   let problems: [String: String]
   let discordTargets: [String: [String: Bool]]
   let editFields: [String]
+  let runLabels: [String: String]
+  let skippedWithReason: String
 }

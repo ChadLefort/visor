@@ -1,5 +1,3 @@
-import { mkdir } from 'node:fs/promises';
-
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
@@ -110,27 +108,6 @@ export const openSettingsLayout = async (
     true,
   );
   await expect(page.locator('.settings-section-page')).toBeAttached();
-};
-
-export const settingsScreenshot = async (
-  page: Page,
-  name: string,
-  clip?: { x: number; y: number; width: number; height: number },
-) => {
-  const directory = process.env.SETTINGS_SCREENSHOTS;
-
-  if (!directory) return;
-
-  await mkdir(directory, { recursive: true });
-  await page.evaluate(() =>
-    document.fonts.ready.then(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        }),
-    ),
-  );
-  await page.screenshot({ path: `${directory}/${name}.png`, clip });
 };
 
 export const expectSettingsDocumentStill = async (page: Page) => {

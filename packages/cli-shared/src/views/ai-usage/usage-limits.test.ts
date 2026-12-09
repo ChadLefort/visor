@@ -20,9 +20,9 @@ const createResult = (family: ProviderResult['family']): ProviderResult => ({
   name: family,
   status: 'success',
   limits: [
-    { label: '5-hour limit', kind: 'window', percentage: 20, resetAt: null },
-    { label: 'Weekly limit', kind: 'window', percentage: 30, resetAt: null },
-    { label: 'Monthly limit', kind: 'window', percentage: 40, resetAt: null },
+    { label: '5-hour limit', kind: 'window', percentage: 20, resetLabel: null, resetAt: null },
+    { label: 'Weekly limit', kind: 'window', percentage: 30, resetLabel: null, resetAt: null },
+    { label: 'Monthly limit', kind: 'window', percentage: 40, resetLabel: null, resetAt: null },
   ],
 });
 
@@ -31,6 +31,7 @@ const spark = (label: string) => ({
   kind: 'model' as const,
   model: 'GPT-5.3-Codex-Spark',
   percentage: 0,
+  resetLabel: null,
   resetAt: null,
 });
 
@@ -39,7 +40,7 @@ describe('AI usage limit visibility', () => {
     const result = createResult('openai-codex');
 
     result.limits = [
-      { label: '5-hour limit', kind: 'window', percentage: 20, resetAt: null },
+      { label: '5-hour limit', kind: 'window', percentage: 20, resetLabel: null, resetAt: null },
       spark('5-hour limit'),
       spark('Weekly limit'),
     ];
@@ -63,7 +64,14 @@ describe('AI usage limit visibility', () => {
 
     result.limits = [
       ...result.limits,
-      { label: 'Fable Weekly limit', kind: 'model', model: 'Fable', percentage: 63, resetAt: null },
+      {
+        label: 'Fable Weekly limit',
+        kind: 'model',
+        model: 'Fable',
+        percentage: 63,
+        resetLabel: null,
+        resetAt: null,
+      },
     ];
 
     expect(getVisibleUsageLimits(result, false)).toEqual(result.limits);
@@ -75,9 +83,9 @@ describe('AI usage limit visibility', () => {
 const limit = (
   label: string,
   percentage: number | null,
-  resetAt: string | null = null,
+  resetLabel: string | null = null,
   kind: UsageLimit['kind'] = 'window',
-) => ({ label, kind, percentage, resetAt });
+) => ({ label, kind, percentage, resetLabel, resetAt: null });
 
 describe('AI usage labels', () => {
   it("names windows as the app's Usage page does", () => {
@@ -139,7 +147,7 @@ describe('usageColumns', () => {
 
     return {
       ...result,
-      limits: result.limits.map((item) => ({ ...item, resetAt: '11-13 12:00 PM' })),
+      limits: result.limits.map((item) => ({ ...item, resetLabel: '11-13 12:00 PM' })),
     };
   };
 

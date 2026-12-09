@@ -1,14 +1,6 @@
 import { expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, unlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
 
-import { git } from '../repo';
-import {
-  checkFeatureDirectories,
-  formatDirectoryViolations,
-  treeFiles,
-} from './feature-directories';
+import { checkFeatureDirectories, formatDirectoryViolations } from './feature-directories';
 
 const ROOTS = { 'packages/shared/src': ['wire.ts'] };
 
@@ -87,29 +79,4 @@ test('tells the author where a loose file goes and when the list applies', () =>
   expect(message).toContain('tooling/loose.ts');
   expect(message).toContain("Put each file in its feature's directory, or start one.");
   expect(message).toContain('Only a genuinely cross-feature or entry file belongs on ROOT_FILES');
-});
-
-test('lists tracked and untracked files on disk, leaving out ignored and deleted ones', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'feature-directories-'));
-
-  try {
-    const put = async (file: string) => {
-      await mkdir(dirname(join(dir, file)), { recursive: true });
-      await writeFile(join(dir, file), '');
-    };
-
-    git(dir, ['init', '-q']);
-    await Promise.all(
-      ['.gitignore', 'tracked.ts', 'gone/utils/old.ts', 'new/utils/fresh.ts', 'out/built.ts'].map(
-        put,
-      ),
-    );
-    await writeFile(join(dir, '.gitignore'), 'out/\n');
-    git(dir, ['add', '.gitignore', 'tracked.ts', 'gone/utils/old.ts']);
-    await unlink(join(dir, 'gone/utils/old.ts'));
-
-    expect(treeFiles(dir).toSorted()).toEqual(['.gitignore', 'new/utils/fresh.ts', 'tracked.ts']);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
 });

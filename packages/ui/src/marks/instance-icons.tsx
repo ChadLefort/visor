@@ -27,7 +27,7 @@ export const INSTANCE_ICON_LABELS: Record<InstanceIcon, string> = {
   arch: 'Arch Linux',
   nixos: 'NixOS',
   linux: 'Linux',
-  'raspberry-pi': 'Raspberry Visor',
+  'raspberry-pi': 'Raspberry Pi',
 };
 
 export const InstanceGlyph: FC<{ icon: InstanceIcon }> = ({ icon }) => {

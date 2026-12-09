@@ -38,7 +38,7 @@ export const openDemoApp = async (sealed = false) => {
     config: { ...loadConfig({}), jiraProjects: { TEST: [repository] }, database },
     ...(sealed ? { chatShell, confineTo } : {}),
     storage: new MemoryStorage(),
-    modelOptions: createDemoModels(createDemoResponder([]), Infinity),
+    modelOptions: createDemoModels(createDemoResponder([], repository), Infinity),
   });
 
   cleanup.push(() => app.close());

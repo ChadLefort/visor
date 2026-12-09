@@ -1,7 +1,9 @@
 import { run } from '../repo';
+import { runAndroidApiPathLint } from './android-api-paths';
 import { runCommentLint } from './comment-lint';
 import { cliDoctorRules, doctorRules } from './doctor-rules';
 import { runFeatureDirectoryLint } from './feature-directories';
+import { runRequestLimitLint } from './request-limits';
 
 if (process.argv.length > 2) {
   console.error('Usage: bun run lint');
@@ -51,3 +53,7 @@ for (const args of [
 if (!process.exitCode) process.exitCode = await runCommentLint();
 
 if (!process.exitCode) process.exitCode = runFeatureDirectoryLint();
+
+if (!process.exitCode) process.exitCode = runAndroidApiPathLint();
+
+if (!process.exitCode) process.exitCode = runRequestLimitLint();

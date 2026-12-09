@@ -1,5 +1,6 @@
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { APP_ICON } from '@visor/shared/navigation/web-shell';
+import { pairLink } from '@visor/shared/sharing/sharing';
 import { themeCss } from '@visor/ui/themes/css';
 
 const html = (text: string) =>
@@ -73,7 +74,12 @@ const timer=setInterval(check,3000);check();`;
 export const phonePage = (page: PhonePage) => {
   const ios = page.platform === 'ios';
 
-  const app = `visor://pair?origin=${encodeURIComponent(page.url)}&ca=${page.fingerprint}&code=${encodeURIComponent(page.code)}&caUrl=${encodeURIComponent(page.authorityUrl)}`;
+  const app = pairLink({
+    origin: page.url,
+    ca: page.fingerprint,
+    code: page.code,
+    caUrl: page.authorityUrl,
+  });
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

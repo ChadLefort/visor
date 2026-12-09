@@ -162,7 +162,9 @@ const startPlain = async (
     {
       content: request.brief,
       asides: [
-        `This chat is one part of "${request.summary}" on ${caller.name}, which split its work into parts that run at the same time. Your answers go back there as reports.`,
+        request.carry
+          ? `This chat carries on one part of "${request.summary}" on ${caller.name}, from the branch \`${request.carry.branch}\`, where an earlier run of it left its work. Call \`prepare_workspace\` with exactly that branch and build on it. Your answers go back there as reports.`
+          : `This chat is one part of "${request.summary}" on ${caller.name}, which split its work into parts that run at the same time. Your answers go back there as reports.`,
       ],
       mode: project ? 'worktree' : 'folder',
       ...(project ? { folder: project } : {}),

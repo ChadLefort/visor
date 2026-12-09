@@ -169,7 +169,7 @@ const redeemCode = async (
   { name, device: model }: PairAs,
   time: number,
 ) => {
-  attempts.check(time);
+  attempts.check();
 
   const state = await read();
   const codes = spendCode(state.codes, code, time);

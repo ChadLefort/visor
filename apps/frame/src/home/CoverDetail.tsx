@@ -1,11 +1,16 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
+import {
+  coverTiltAt,
+  FRAME_COVER_POSITIONS,
+  FRAME_COVER_TILTS,
+} from '@visor/shared/frame/frame-covers';
 import { useState } from 'react';
 
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
 import { Choices } from './Choices';
 import { DetailHeader } from './DetailHeader';
-import { coverWords, POSITION_STEPS, positionText, tiltAt, TILTS } from './devices';
+import { coverWords, positionText } from './devices';
 import { stateText } from './entity';
 import { useAreaName } from './useAreaName';
 import { useHeld } from './useHeld';
@@ -145,9 +150,11 @@ const CoverTilt = ({ tilt, onTilt }: { tilt: number; onTilt: (position: number) 
     id="cover-tilt"
     title="Tilt"
     width={SIDE_WIDTH}
-    options={TILTS.map(({ position: at }) => String(at))}
-    current={String(tiltAt(tilt))}
-    labelOf={(option) => TILTS.find(({ position: at }) => String(at) === option)?.label ?? option}
+    options={FRAME_COVER_TILTS.map(({ position: at }) => String(at))}
+    current={String(coverTiltAt(tilt))}
+    labelOf={(option) =>
+      FRAME_COVER_TILTS.find(({ position: at }) => String(at) === option)?.label ?? option
+    }
     onPick={(option) => onTilt(Number(option))}
   />
 );
@@ -184,7 +191,7 @@ export const CoverDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: (
               id="cover-position"
               title="Position"
               width={SIDE_WIDTH}
-              options={POSITION_STEPS.map(String)}
+              options={FRAME_COVER_POSITIONS.map(String)}
               current={String(Math.round(position.value))}
               labelOf={(option) => `${option}%`}
               onPick={(option) => move(Number(option))}

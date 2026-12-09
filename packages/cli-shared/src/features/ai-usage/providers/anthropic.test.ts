@@ -18,10 +18,11 @@ const fs = await import('node:fs');
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 
-const { fetchReadOnlyAnthropicUsage, fetchReadOnlyClaudeCodeUsage } = await import('./anthropic');
-const { fakeUsageHost } = await import('../pi-usage/host.fixture');
+const { mockUsageHost } = await import('../pi-usage/host.fixture');
 
-const host = fakeUsageHost({ anthropicToken: async () => piToken });
+await mockUsageHost(() => ({ anthropicToken: async () => piToken }));
+
+const { fetchReadOnlyAnthropicUsage, fetchReadOnlyClaudeCodeUsage } = await import('./anthropic');
 
 let home: string;
 
@@ -57,7 +58,7 @@ const fetch = mock(async (_url: string | URL | Request, init?: RequestInit) => {
   );
 }) as unknown as typeof globalThis.fetch;
 
-const options = () => ({ fetch, host, signal: AbortSignal.timeout(5000) });
+const options = () => ({ fetch, signal: AbortSignal.timeout(5000) });
 
 it("reads Claude Code's credentials file as its own login, apart from Pi's", async () => {
   piToken = { token: 'pi-token' };
@@ -100,7 +101,6 @@ const signIn = () =>
 
 const answering = (body: unknown) => ({
   fetch: mock(async () => Response.json(body)) as unknown as typeof globalThis.fetch,
-  host,
   signal: AbortSignal.timeout(5000),
 });
 
@@ -137,7 +137,8 @@ it("shows a model's own weekly window, such as Fable's, right after the weekly o
     ['Fable Weekly limit', 63.3],
     ['Extra usage', 5],
   ]);
-  expect(result?.limits[2]?.resetAt).toMatch(/^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/);
+  expect(result?.limits[2]?.resetLabel).toMatch(/^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/);
+  expect(result?.limits[2]?.resetAt).toBe(new Date(scoped('Fable', 0).resets_at).toISOString());
 });
 
 it('adds no model window when the account has none, or only ones it cannot name', async () => {

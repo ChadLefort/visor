@@ -2,12 +2,13 @@ import { TextAttributes } from '@opentui/core';
 import { selectionColor, usePaneFocused } from '@visor/cli-shared/app/focus';
 import { useMenuNavigation } from '@visor/cli-shared/hooks/useMenuNavigation';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import { useListKeys } from '@visor/cli-shared/navigation/list-keys';
 import { resolveRestoreIndex } from '@visor/cli-shared/navigation/navigation-restore';
 import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-import { getSelectMenuAction, runSelectMenuAction } from './select-menu-logic';
+import { runSelectMenuAction } from './select-menu-logic';
 
 export type SelectMenuItem = {
   label: string;
@@ -90,25 +91,27 @@ export const SelectMenu = ({
     showScrollDown,
     focusNext,
     focusPrev,
-    handleJumpInput,
+    focusFirst,
+    focusLast,
   } = useMenuNavigation({ total, visibleCount, initialFocusIndex });
+
+  const readListKey = useListKeys();
 
   const visibleItems = items.slice(scrollStart, scrollStart + visible);
 
   useViewKeyboard((event) => {
     if (event.eventType !== 'press') return;
 
-    runSelectMenuAction(getSelectMenuAction(event.name), {
-      key: event.name,
-      shift: event.shift,
+    runSelectMenuAction(readListKey(event), {
       focusIndex,
       total,
       itemValue: items[focusIndex]?.value,
       focusNext,
       focusPrev,
+      focusFirst,
+      focusLast,
       onSelect,
       onBack,
-      handleJumpInput,
     });
   });
 

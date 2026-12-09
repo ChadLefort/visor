@@ -11,3 +11,6 @@ export const permissionPattern = (value: string) => {
   // Chrome grants hosts, not ports; every probe still checks the exact origin.
   return `${url.protocol}//${url.hostname}/*`;
 };
+
+export const hasHostAccess = (permissions: typeof chrome.permissions, origin: string) =>
+  permissions.contains({ origins: [permissionPattern(origin)] });

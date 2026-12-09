@@ -56,7 +56,7 @@ object WeatherText {
   const val LIKELY = 50.0
 
   fun rainHint(hours: List<ForecastHour>, now: Long, formats: Formats): String? {
-    val hour = hours.firstOrNull { it.at + 3_600_000 > now && (it.precipitation ?: 0.0) >= LIKELY } ?: return null
+    val hour = nextHours(hours, now, 24).firstOrNull { (it.precipitation ?: 0.0) >= LIKELY } ?: return null
     return if (hour.at <= now) "Rain likely now" else "Rain likely from ${formats.hour(hour.at)}"
   }
 
@@ -99,13 +99,15 @@ object WeatherText {
     now?.cloudCoverage?.let { Triple("cloud", "Cloud cover", percent(it)) },
   )
 
-  fun nextHours(forecast: Forecast, now: Long) = forecast.hourly.filter { it.at + 3_600_000 > now }.take(12)
+  fun nextHours(forecast: Forecast, now: Long) = nextHours(forecast.hourly, now, 12)
 
-  fun weekRange(days: List<ForecastDay>): Pair<Double, Double>? {
+  private fun nextHours(hours: List<ForecastHour>, now: Long, count: Int) = hours.filter { it.at + 3_600_000 > now }.take(count)
+
+  fun weekRange(days: List<ForecastDay>, current: Double?): Pair<Double, Double>? {
     if (days.isEmpty()) return null
     val low = days.minOf { it.low ?: it.high }
     val high = days.maxOf { it.high }
-    return low to high
+    return if (current == null) low to high else minOf(low, current) to maxOf(high, current)
   }
 
   fun share(value: Double, range: Pair<Double, Double>): Float {

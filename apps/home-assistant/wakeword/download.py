@@ -9,9 +9,11 @@ hash of their name (upstream splits its noise sets 90/10 the same way), Piper vo
 never trained on make the held-out positives, and LibriSpeech's dev and test sets are raw speech for
 false accepts per hour.
 
-`fetch` downloads one file at a time with curl, capped at RATE (default 8M per second), resuming
-after an interruption; it only needs Python and curl, so it can run on another machine and the
-data directory be copied over. `prepare` decodes, resamples and splits what was fetched.
+`fetch` downloads with curl, each file capped at RATE (default 8M per second), resuming after an
+interruption. CONCURRENCY files download at once (default 1, or 8 in Colab), and STAGING_DIR holds
+the partial files instead of the data directory (in Colab, <root>/tmp-downloads by default). It only
+needs Python and curl, so it can run on another machine and the data directory be copied over.
+`prepare` decodes, resamples and splits what was fetched, with numpy, pyarrow, soundfile and scipy.
 
 `list` prints each source as a URL and its path under <root>, for fetching on another machine.
 
@@ -32,12 +34,6 @@ import time
 import urllib.request
 import zipfile
 from pathlib import Path
-
-import numpy as np
-import pyarrow.parquet as pq
-import soundfile
-from scipy.io import wavfile
-from scipy.signal import resample_poly
 
 RATE = 16000
 AUDIOSET_PARTS = [f"{part:02d}" for part in range(4)]
@@ -214,7 +210,11 @@ def split_of(name: str) -> str:
     return "test" if hashlib.sha256(name.encode()).digest()[0] < 26 else "train"
 
 
-def write_16k(path: Path, audio: np.ndarray, rate: int) -> None:
+def write_16k(path: Path, audio: "np.ndarray", rate: int) -> None:
+    import numpy as np
+    from scipy.io import wavfile
+    from scipy.signal import resample_poly
+
     if audio.ndim > 1:
         audio = audio.mean(axis=1)
     if rate != RATE:
@@ -247,6 +247,9 @@ def rirs(data: Path) -> None:
 
 
 def audioset(data: Path) -> None:
+    import pyarrow.parquet as pq
+    import soundfile
+
     out = data / "audioset_16k"
     if done(out):
         return
@@ -266,6 +269,8 @@ def audioset(data: Path) -> None:
 
 
 def fma(data: Path) -> None:
+    import soundfile
+
     out = data / "fma_16k"
     if done(out):
         return

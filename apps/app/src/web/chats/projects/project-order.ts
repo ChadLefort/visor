@@ -10,6 +10,8 @@ import {
 import type { ProjectMove } from '@visor/shared/projects/project-order';
 import type { Project } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
+import { matchesAction } from '@visor/ui/keys/keymap';
+import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { isTextDropItem, useDrag, useDrop } from 'react-aria-components';
@@ -81,13 +83,11 @@ export const useProjectOrder = (projects: Project[], pins: readonly Pin[]) => {
 
 export type ProjectOrder = ReturnType<typeof useProjectOrder>;
 
-const touchOnly = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-
 export const useProjectDrag = (path: string, order: ProjectOrder | undefined) => {
   const ref = useRef<HTMLElement>(null);
 
   const { dragProps, isDragging } = useDrag({
-    isDisabled: !order || touchOnly(),
+    isDisabled: !order || coarsePointer(),
     hasDragButton: true,
     getItems: () => [{ [PROJECT_TYPE]: path }],
     onDragStart: () => order?.setDragging(path),
@@ -130,13 +130,15 @@ export const useMoveKeys = (order: ProjectOrder) => {
   }, [shown]);
 
   return (event: KeyboardEvent<HTMLElement>) => {
-    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    const up = matchesAction(event, 'list.move-up');
+
+    if (!up && !matchesAction(event, 'list.move-down')) return;
 
     const header =
       event.target instanceof HTMLElement ? event.target.closest('.project-row') : null;
 
     const path = header?.closest('[data-project]')?.getAttribute('data-project');
-    const move = path ? order.step(path, event.key === 'ArrowUp' ? -1 : 1) : undefined;
+    const move = path ? order.step(path, up ? -1 : 1) : undefined;
 
     if (!move || !(event.target instanceof HTMLElement)) return;
 

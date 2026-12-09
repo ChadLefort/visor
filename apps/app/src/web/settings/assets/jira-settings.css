@@ -122,14 +122,6 @@
 
 .jira-key-workflow .select-trigger {
   min-width: 160px;
-  min-height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--text);
-  font-size: var(--text-md);
-  outline: none;
 }
 
 .jira-key-workflow .select-trigger[data-focus-visible] {

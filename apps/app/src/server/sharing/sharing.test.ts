@@ -136,6 +136,7 @@ const publisher = (output = true) => {
 type Recorded = {
   listener?: Listener;
   stops: number;
+  staleStops: number;
   spawns: number;
   command: string[];
   requests: Request[];
@@ -181,6 +182,9 @@ const fixtureDependencies = (
       },
     };
   },
+  stopStale: () => {
+    recorded.staleStops += 1;
+  },
   spawn: (args) => {
     recorded.spawns += 1;
     recorded.command = args;
@@ -214,7 +218,7 @@ const listenerRequest =
 const fixture = async () => {
   const { root, certificateFile, privateKeyFile } = await fixtureRoot();
   const p = publisher();
-  const recorded: Recorded = { stops: 0, spawns: 0, command: [], requests: [] };
+  const recorded: Recorded = { stops: 0, staleStops: 0, spawns: 0, command: [], requests: [] };
 
   const input = {
     root,
@@ -247,6 +251,7 @@ const fixture = async () => {
     state: () => ({
       listener: recorded.listener,
       stops: recorded.stops,
+      staleStops: recorded.staleStops,
       spawns: recorded.spawns,
       command: recorded.command,
     }),
@@ -334,6 +339,7 @@ it('binds only the selected interface on the private port, publishes fixed proxy
     'visor.local',
     '10.0.1.7',
   ]);
+  expect(f.state().staleStops).toBe(1);
   await sharing.close();
   await sharing.close();
   expect(f.state().stops).toBe(1);
@@ -1452,9 +1458,7 @@ it('fails closed if the owned publisher dies after readiness', async () => {
   const sharing = await f.start();
 
   f.p.finish(1);
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  await f.p.child.exited;
   expect(sharing.status()).toBe('failed');
   expect(f.state().stops).toBe(1);
   expect((await f.request()).status).toBe(503);

@@ -4,9 +4,9 @@ import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 
 import { BACKEND_PORT, DEMO_PORT } from '@visor/shared/network';
+import { DEMO_NOW } from '@visor/testing/demo/demo-clock';
 import { demoBanner } from '@visor/testing/demo/demo-output';
 
-import { DEMO_NOW } from '~/demo/clock';
 import { freePort } from '~/lib/ports.server';
 import { backendEnvironment } from '~/server/local-backend/launch';
 

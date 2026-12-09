@@ -1,4 +1,5 @@
 import { OkSchema } from '@visor/shared/responses';
+import { terminalInputPath } from '@visor/shared/terminal/terminals';
 import { errorText, post } from '@visor/ui/api';
 
 type CodeTerminal = {
@@ -17,9 +18,9 @@ let waiting: Waiting[] = [];
 const send = ({ command, say }: Waiting) => {
   if (!terminal) return;
 
-  post(`/api/terminals/${encodeURIComponent(terminal.id)}/input`, OkSchema, {
-    data: `\u0015${command}\r`,
-  }).catch((error: unknown) => say(errorText(error)));
+  post(terminalInputPath(terminal.id), OkSchema, { data: `\u0015${command}\r` }).catch(
+    (error: unknown) => say(errorText(error)),
+  );
 };
 
 export const connectCodeTerminal = (next: CodeTerminal) => {

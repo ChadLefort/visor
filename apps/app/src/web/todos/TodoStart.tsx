@@ -9,8 +9,9 @@ import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 
-import { useOpenThere } from './open-there';
+import { openThere } from './open-there';
 import { useHeldByOther } from './start-hold';
 import { useInstanceNames, useStartPlan, useStartPress } from './start-hooks';
 import type { TodoState } from './todo-state';
@@ -74,7 +75,7 @@ type ProgressChipProps = {
 const ProgressChip: FC<ProgressChipProps> = ({ progress, conversations, onSelect }) => {
   const { on } = progress;
   const name = useInstanceNames();
-  const there = useOpenThere();
+  const there = useOpenOnInstance();
   const conversation = conversations.find((item) => item.key === progress.key);
   const words = progressWords(progress, on ? undefined : conversation);
   const label = on ? `${words} on ${name(on)}` : words;
@@ -85,7 +86,11 @@ const ProgressChip: FC<ProgressChipProps> = ({ progress, conversations, onSelect
         className="todo-chip"
         data-tone={progress.state === 'needs-you' ? 'warning' : 'accent'}
         aria-label={`${label}: open ${conversation?.summary ?? 'its conversation'}`}
-        onPress={() => (on ? void there.open(on, progress.key, name(on)) : onSelect(progress.key))}
+        onPress={() =>
+          on
+            ? void there.open(name(on), () => openThere(on, progress.key, name(on)))
+            : onSelect(progress.key)
+        }
       >
         <StatusIcon
           status={conversation?.status ?? (progress.state === 'needs-you' ? 'waiting' : 'running')}

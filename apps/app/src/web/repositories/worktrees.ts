@@ -6,9 +6,11 @@ import type { RepositoriesApp } from '~/server/repositories/route';
 
 const repositories = hc<RepositoriesApp>('/api').repositories;
 
+const worktreesKey = (path: string) => ['repositories', 'worktrees', path] as const;
+
 export const worktreesOptions = (path: string) =>
   queryOptions({
-    queryKey: ['repositories', 'worktrees', path],
+    queryKey: worktreesKey(path),
     queryFn: ({ signal }) =>
       call(repositories.worktrees.$get({ query: { path } }, { init: { signal } })),
     staleTime: 30_000,

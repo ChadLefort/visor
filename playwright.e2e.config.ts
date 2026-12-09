@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 import { VISUAL } from './apps/app/e2e/visual/capture.fixture';
-import { DEMO_NOW } from './apps/app/src/demo/clock';
+import { DEMO_NOW } from './packages/testing/src/demo/demo-clock';
 import { DEMO_IDLE, demoBannerPattern } from './packages/testing/src/demo/demo-output';
 import { sharedConfig } from './tooling/test-lanes/playwright-shared';
 

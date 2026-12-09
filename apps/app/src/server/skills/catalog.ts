@@ -11,8 +11,11 @@ import { defineExtension, section } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { withSlashOnly } from '@visor/shared/skills/managed-skills';
+import { skillBlock } from '@visor/shared/skills/skill-block';
 import type { SkillInfo } from '@visor/shared/tools/capabilities';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+
+import { tokensFor } from '~/server/models/tokens';
 
 export const readSkills = (root: string): Skill[] => {
   const skills = new Map<string, Skill>();
@@ -30,20 +33,19 @@ export const expandSkillCommand = (text: string, root: string) => {
 
   if (!skill) return text;
 
-  const body = stripFrontmatter(readFileSync(skill.filePath, 'utf8')).trim();
-  const block = `<skill name="${skill.name}" location="${skill.filePath}">\nReferences are relative to ${skill.baseDir}.\n\n${body}\n</skill>`;
-  const request = match[2]?.trim();
-
-  return request ? `${block}\n\n${request}` : block;
+  return skillBlock(
+    skill,
+    stripFrontmatter(readFileSync(skill.filePath, 'utf8')).trim(),
+    match[2]?.trim(),
+  );
 };
 
 const listedTokens = (skill: Skill) =>
   skill.disableModelInvocation
     ? 0
-    : Math.ceil(
-        (formatSkillsForPrompt([skill, skill], TOOL_NAMES.read).length -
-          formatSkillsForPrompt([skill], TOOL_NAMES.read).length) /
-          4,
+    : tokensFor(
+        formatSkillsForPrompt([skill, skill], TOOL_NAMES.read).length -
+          formatSkillsForPrompt([skill], TOOL_NAMES.read).length,
       );
 
 export const skillInfo = (skill: Skill, bundled = false): SkillInfo => ({

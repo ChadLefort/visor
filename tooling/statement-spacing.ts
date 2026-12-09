@@ -5,7 +5,7 @@ import * as ts from 'typescript/ast';
 import { API } from 'typescript/async';
 
 import { addRuleSpacing } from './css-spacing';
-import { git, ROOT, stagedFiles } from './repo';
+import { checkoutFiles, git, ROOT, stagedFiles } from './repo';
 
 const parse = async (api: API, text: string, fileName: string) => {
   await using retained = await api.createSourceFile(fileName, text);
@@ -162,19 +162,13 @@ const gitOutput = (root: string, args: string[]) => {
 };
 
 export const collectSpacingFiles = async (root: string) => {
-  const files = gitOutput(root, ['ls-files', '--cached', '--others', '--exclude-standard', '-z'])
-    .split('\0')
+  const files = checkoutFiles(root)
     .filter(isSource)
     .map((file) => join(root, file));
 
-  const regular = await Promise.all(
-    files.map((file) =>
-      lstat(file).then(
-        (stats) => stats.isFile(),
-        () => false,
-      ),
-    ),
-  );
+  // oxlint-disable-next-line visor/comments -- git ls-files lists symlinks too
+  // Leaves out symlinks, which the checkout's list names too.
+  const regular = await Promise.all(files.map(async (file) => (await lstat(file)).isFile()));
 
   return files.filter((_, index) => regular[index]).sort();
 };

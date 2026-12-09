@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { Mock } from 'bun:test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,13 +12,12 @@ await mock.module('@visor/cli-shared/managed/plan', () => ({
 }));
 await mock.module('@visor/cli-shared/process/shell', () => ({
   runCapture: mock(),
-  runShell: mock(),
 }));
 
 const { getPackageBinaryCommand, getInstallCommand, getRebuildCommand } =
   await import('@visor/cli-shared/managed/plan');
 
-const { runCapture, runShell } = await import('@visor/cli-shared/process/shell');
+const { runCapture } = await import('@visor/cli-shared/process/shell');
 
 const { freshWorkspace, rebuildAfterInstall } =
   await import('@visor/cli-shared/features/env-tools/fresh');
@@ -43,7 +43,6 @@ afterEach(async () => {
 
 beforeEach(() => {
   mock.clearAllMocks();
-  (runShell as Mock<typeof runShell>).mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' });
   (getInstallCommand as Mock<typeof getInstallCommand>).mockReturnValue({
     command: 'pnpm',
     args: ['install'],
@@ -110,6 +109,9 @@ describe('new worktree post-install', () => {
 describe('fresh workspace operation', () => {
   it('does not run maintenance while a managed profile owns the workspace', async () => {
     const cwd = await workspace();
+
+    await mkdir(join(cwd, 'node_modules'));
+
     const profile = await acquireWorkspaceProfile(cwd);
 
     expect(profile.ok).toBe(true);
@@ -120,7 +122,7 @@ describe('fresh workspace operation', () => {
         error: expect.stringContaining('dev profiles are running'),
       });
       expect(runCapture).not.toHaveBeenCalled();
-      expect(runShell).not.toHaveBeenCalled();
+      expect(existsSync(join(cwd, 'node_modules'))).toBe(true);
     } finally {
       if (profile.ok) await profile.data();
     }
@@ -130,6 +132,10 @@ describe('fresh workspace operation', () => {
     const cwd = await workspace();
 
     await writeFile(join(cwd, 'nx.json'), '{}');
+    await mkdir(join(cwd, 'node_modules/left-pad'), { recursive: true });
+    await mkdir(join(cwd, 'apps/web/node_modules/react/node_modules'), { recursive: true });
+    await mkdir(join(cwd, 'apps/web/src'), { recursive: true });
+    await mkdir(join(cwd, 'packages/ui/out-tsc'), { recursive: true });
     (runCapture as Mock<typeof runCapture>).mockImplementation(async (_command, args) => ({
       exitCode: args.includes('reset') ? 1 : 0,
       stdout: '',
@@ -147,7 +153,17 @@ describe('fresh workspace operation', () => {
     expect(result.ok && result.data).toContain(
       'pnpm exec nx reset failed: locked (continuing anyway)',
     );
-    expect(runShell).toHaveBeenCalledWith('rm -rf node_modules', expect.objectContaining({ cwd }));
+    expect(result.ok && result.data).toEqual(
+      expect.arrayContaining([
+        'Removed ./node_modules',
+        'Removed ./apps/web/node_modules',
+        'Removed ./packages/ui/out-tsc',
+      ]),
+    );
+    expect(existsSync(join(cwd, 'node_modules'))).toBe(false);
+    expect(existsSync(join(cwd, 'apps/web/node_modules'))).toBe(false);
+    expect(existsSync(join(cwd, 'packages/ui/out-tsc'))).toBe(false);
+    expect(existsSync(join(cwd, 'apps/web/src'))).toBe(true);
     expect(runCapture).toHaveBeenLastCalledWith(
       'pnpm',
       ['install'],
@@ -183,17 +199,17 @@ describe('fresh workspace operation', () => {
     const cwd = await workspace();
     const controller = new AbortController();
     const pending = Promise.withResolvers<{ exitCode: number; stdout: string; stderr: string }>();
-    const cleaning = Promise.withResolvers<void>();
+    const installing = Promise.withResolvers<void>();
 
-    (runShell as Mock<typeof runShell>).mockImplementation(() => {
-      cleaning.resolve();
+    (runCapture as Mock<typeof runCapture>).mockImplementation(() => {
+      installing.resolve();
 
       return pending.promise;
     });
 
     const operation = freshWorkspace(cwd, { signal: controller.signal });
 
-    await cleaning.promise;
+    await installing.promise;
     controller.abort();
 
     expect(await acquireWorkspaceProfile(cwd)).toEqual({
@@ -202,7 +218,6 @@ describe('fresh workspace operation', () => {
     });
     pending.resolve({ exitCode: 1, stdout: '', stderr: 'cancelled' });
     expect(await operation).toEqual({ ok: false, error: 'Fresh install cancelled.' });
-    expect(runCapture).not.toHaveBeenCalled();
 
     const profile = await acquireWorkspaceProfile(cwd);
 

@@ -1,14 +1,10 @@
-import {
-  CalendarDateTime,
-  fromDate,
-  getDayOfWeek,
-  toCalendarDate,
-  toZoned,
-} from '@internationalized/date';
+import { fromDate, getDayOfWeek, toCalendarDate } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
+import { nextRun, wallClock } from '@visor/shared/crons/cron-schedule';
 import type { HeartbeatSettings, HeartbeatWindow } from '@visor/shared/crons/heartbeat';
 
 const MINUTE = 60_000;
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
 type Hours = Pick<HeartbeatSettings, 'windows' | 'days' | 'timeZone'>;
 
@@ -33,38 +29,15 @@ export const currentWindow = (now: number, { windows, days, timeZone }: Hours) =
   );
 };
 
-const at = (date: CalendarDate, time: string, timeZone: string) => {
-  const minutes = minutesOf(time);
-
-  return toZoned(
-    new CalendarDateTime(date.year, date.month, date.day, Math.floor(minutes / 60), minutes % 60),
+export const nextWindowStart = (now: number, { windows, days = EVERY_DAY, timeZone }: Hours) =>
+  nextRun(
+    { kind: 'weekly', days, times: windows.map(({ start }) => start) },
     timeZone,
-  )
-    .toDate()
-    .getTime();
-};
-
-export const nextWindowStart = (now: number, { windows, days, timeZone }: Hours) => {
-  const today = toCalendarDate(fromDate(new Date(now), timeZone));
-  const sorted = windows.toSorted((a, b) => a.start.localeCompare(b.start));
-
-  for (let offset = 0; offset <= 7; offset++) {
-    const date = today.add({ days: offset });
-
-    if (!onDay(date, days)) continue;
-
-    for (const window of sorted) {
-      const start = at(date, window.start, timeZone);
-
-      if (start > now) return start;
-    }
-  }
-
-  return undefined;
-};
+    new Date(now),
+  )?.getTime();
 
 const windowEnd = (now: number, window: HeartbeatWindow, timeZone: string) =>
-  at(toCalendarDate(fromDate(new Date(now), timeZone)), window.end, timeZone);
+  wallClock(toCalendarDate(fromDate(new Date(now), timeZone)), window.end, timeZone).getTime();
 
 /**
  * When to check next: a beat later while that's still inside the window, otherwise when the next

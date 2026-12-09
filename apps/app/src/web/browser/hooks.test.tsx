@@ -9,7 +9,7 @@ import { restoreAfterTest, testQueryClient } from '@visor/testing/render.fixture
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { useDashboard } from '~/web/data/dashboard';
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { CONVERSATIONS_EXIST_KEY, DASHBOARD_KEY } from '~/web/data/query-keys';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { useDesktopBrowser, useDesktopBrowserSync } from './hooks';
@@ -77,7 +77,7 @@ const renderSync = async (answer: Answer) => {
 const settled = async (queryClient: ReturnType<typeof testQueryClient>) => {
   await waitFor(() =>
     expect(
-      queryClient.getQueriesData({ queryKey: ['conversations', 'exist'] }).some(([, data]) => data),
+      queryClient.getQueriesData({ queryKey: CONVERSATIONS_EXIST_KEY }).some(([, data]) => data),
     ).toBe(true),
   );
   await act(async () => {});
@@ -89,7 +89,7 @@ it("keeps the sign-ins of a chat a stale dashboard doesn't list, while the board
   act(() => {
     queryClient.setQueryData<Dashboard>(DASHBOARD_KEY, (stale) => stale && { ...stale, chats: [] });
   });
-  await act(() => queryClient.refetchQueries({ queryKey: ['conversations', 'exist'] }));
+  await act(() => queryClient.refetchQueries({ queryKey: CONVERSATIONS_EXIST_KEY }));
   await settled(queryClient);
   expect(new Set(asked.flat())).toEqual(new Set([KEY]));
   expect(cleared).not.toContain(PROFILE);
@@ -112,7 +112,7 @@ it('clears nothing while the board has not answered, or when asking fails', asyn
         expect(
           queryClient
             .getQueryCache()
-            .findAll({ queryKey: ['conversations', 'exist'] })
+            .findAll({ queryKey: CONVERSATIONS_EXIST_KEY })
             .some((query) => query.state.status === 'error'),
         ).toBe(true),
       );

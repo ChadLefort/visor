@@ -9,9 +9,8 @@ The iPhone app opens your computer's dev servers and regular web pages inside Vi
 
 Open **Browser** from the slide-out or command palette, or pin it to the tab bar. The list shows:
 
-- **Running dev servers**, labeled with the chat whose worktree started them. Worktree APIs are hidden, though APIs discovered outside worktrees still appear. A running server Visor can't offer to the phone shows dimmed with **Can't open on iPhone**.
-- **Stopped servers**, dimmed until restarted.
-- **Recent pages** remembered on this phone.
+- **Running now** holds running dev servers, labeled with the chat whose worktree started them. Worktree APIs are hidden, though APIs discovered outside worktrees still appear. A running server Visor can't offer to the phone shows dimmed with **Can't open on iPhone**.
+- **Recently open** holds stopped servers, dimmed with **Stopped** until restarted, and pages remembered on this phone. **Clear** forgets the remembered pages, or swipe one to remove it.
 
 Type or paste any URL to open an unlisted page. Worktree dev servers also show as chips under replies and in ticket details; tapping a chip or any localhost or network server link in chat opens Browser.
 

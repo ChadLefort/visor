@@ -6,6 +6,7 @@ import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
 import type { IconComponent } from '@visor/ui/marks/BrandIcons';
 
 import { searchPullsOptions } from '~/web/github/queries';
+import { pullRoute } from '~/web/github/route-params';
 import { searchOptions as jiraSearchOptions } from '~/web/jira/queries';
 
 export type PaletteCategory =
@@ -88,18 +89,18 @@ export const useSearchSections = (
       title: 'GitHub',
       category: 'github',
       entries: (searched && services.github ? pulls : []).map((pull) => {
-        const [owner = '', repo = ''] = pull.repository.split('/');
+        const params = pullRoute(pull.repository, pull.number);
 
         return {
           id: `github:${pull.repository}#${pull.number}`,
           label: pull.title,
-          detail: `${repo}#${pull.number}`,
+          detail: `${params.repo}#${pull.number}`,
           icon: GithubIcon,
           found: true,
           run: () =>
             void navigate({
               to: '/github/$owner/$repo/pull/$number',
-              params: { owner, repo, number: String(pull.number) },
+              params,
             }),
         };
       }),

@@ -14,6 +14,7 @@ struct GithubContract: Decodable, Sendable {
   }
 
   let mergeMethods: [String: String]
+  let reviewEvents: [String: String]
   let filters: Filters
 }
 

@@ -59,8 +59,10 @@ const fixture = ({
   groupAuthority = undefined as GroupAuthority | undefined,
   control = fakeControl(),
   rows = createMemorySecretRows(),
-  ask = undefined as ((holder: string, body: unknown) => Promise<unknown>) | undefined,
-  tellGroup = undefined as (() => Promise<unknown>) | undefined,
+  ask = async (_holder: string, _body: unknown): Promise<unknown> => {
+    throw new Error('Nothing here asks the group.');
+  },
+  tellGroup = async (): Promise<unknown> => undefined,
 } = {}) => {
   const asked: string[][] = [];
   const spawned: string[][] = [];
@@ -415,6 +417,8 @@ test('without a backend, sharing is unavailable', async () => {
     linkedAddress: () => undefined,
     groupAuthority: () => undefined,
     memberHost: () => undefined,
+    ask: async () => undefined,
+    tellGroup: async () => undefined,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => false,
   });
@@ -477,6 +481,8 @@ test('a new LAN address shares again there', async () => {
     linkedAddress: () => undefined,
     groupAuthority: () => undefined,
     memberHost: () => undefined,
+    ask: async () => undefined,
+    tellGroup: async () => undefined,
     tools: {
       platform: 'linux',
       which: () => undefined,

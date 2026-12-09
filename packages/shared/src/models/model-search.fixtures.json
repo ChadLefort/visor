@@ -56,5 +56,35 @@
       "typed": "",
       "found": null
     }
+  ],
+  "mentions": [
+    {
+      "query": "opus-5.5",
+      "found": ["claude-opus-5-5"]
+    },
+    {
+      "query": "anthropic/claude-opus",
+      "found": ["claude-opus-5-5"]
+    },
+    {
+      "query": "Opus",
+      "found": ["claude-opus-5-5", "opus"]
+    },
+    {
+      "query": "gpt6",
+      "found": ["gpt-6-astra"]
+    },
+    {
+      "query": "openai",
+      "found": ["gpt-6-astra"]
+    },
+    {
+      "query": "gemini",
+      "found": []
+    },
+    {
+      "query": "",
+      "found": ["claude-opus-5-5", "gpt-6-astra", "opus"]
+    }
   ]
 }

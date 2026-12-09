@@ -33,32 +33,12 @@ struct NewTerminalMenu: View {
         }
       }
 
-      ForEach(agents.installed(at: host.client.server.origin)) { agent in
-        Menu {
-          AgentPlaces(projects: host.agentProjects(app)) { place in pick(AgentStart(agent: agent, place: place)) }
-        } label: {
-          Label {
-            Text("New \(agent.name)")
-          } icon: {
-            AgentMark.image(agent)
-          }
-        }
-      }
+      AgentMenus(agents: agents.installed(at: host.client.server.origin), projects: host.agentProjects(app), pick: pick)
 
       Button("New Visor shell", systemImage: "apple.terminal") { app.path.append(.terminal("home", on: host.member)) }
     }
     .task { await agents.load(host.client) }
-    .confirmationDialog(
-      starting.map { "Where should \($0.agent.name) run?" } ?? "",
-      isPresented: Binding(get: { starting != nil }, set: { if !$0 { starting = nil } }),
-      titleVisibility: .visible,
-      presenting: starting
-    ) { start in
-      AgentDestinations(
-        machines: destinations,
-        shell: { shell(start) },
-        rex: { machine, session in run(start, on: machine, in: session) })
-    }
+    .agentDestinations($starting, machines: destinations, member: host.member, rex: run)
   }
 
   private var destinations: [RexMachine] {
@@ -72,15 +52,11 @@ struct NewTerminalMenu: View {
       if host.member == nil { await machines.load(app) }
 
       if destinations.isEmpty {
-        shell(start)
+        start.shell(on: host.member, app)
       } else {
         starting = start
       }
     }
-  }
-
-  private func shell(_ start: AgentStart) {
-    agents.start(start.agent, in: start.place, from: nil, on: host.member, app)
   }
 
   private func run(_ start: AgentStart, on machine: RexMachine, in session: String?) {

@@ -203,16 +203,16 @@ export const getPackageMetadata = async (name: string): Promise<PackageMetadata>
   }
 };
 
+// oxlint-disable-next-line visor/comments -- untrusted registry data reaches gh api with the user's token
+// The registry's repository field is the package author's to write, and `gh api` sends the user's
+// GitHub token, so only a plain owner/repo goes into its path.
+const GITHUB_REPO = /^[\w-]+\/(?!\.\.?$)[\w.-]+$/;
+
 const parseGitHubRepo = (url: string): string | undefined => {
   const match = url.match(/github\.com[/:]([^/]+)\/([^/.#]+)/);
+  const repo = match ? `${match[1]}/${match[2]}` : url.match(/^github:([^#]+)/)?.[1];
 
-  if (match) return `${match[1]}/${match[2]}`;
-
-  const shortMatch = url.match(/^github:([^#]+)/);
-
-  if (shortMatch) return shortMatch[1];
-
-  return undefined;
+  return repo && GITHUB_REPO.test(repo) ? repo : undefined;
 };
 
 export const getGitHubReleases = async (
@@ -220,16 +220,11 @@ export const getGitHubReleases = async (
   count = 10,
 ): Promise<GitHubRelease[]> => {
   try {
-    const response = await fetch(
-      `https://api.github.com/repos/${ownerRepo}/releases?per_page=${count}`,
-      {
-        headers: { Accept: 'application/vnd.github.v3+json', 'User-Agent': 'visor-cli' },
-      },
-    );
+    const result = await runCapture('gh', ['api', `repos/${ownerRepo}/releases?per_page=${count}`]);
 
-    if (!response.ok) return [];
+    if (result.exitCode !== 0) return [];
 
-    const parsed = z.safeParse(GitHubReleasesSchema, await response.json());
+    const parsed = z.safeParse(GitHubReleasesSchema, JSON.parse(result.stdout));
 
     if (!parsed.success) return [];
 

@@ -1,4 +1,5 @@
 import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import { useEffect, useState } from 'react';
 
 import { tabView } from './active/view';
@@ -22,11 +23,9 @@ const SIGN_IN = `/?return=${encodeURIComponent(FRAME_PAGE_PATH)}`;
 const PairScreen = ({ failed }: { failed: boolean }) => (
   <main className="pair">
     <Mascot size={128} />
-    <h1>Pair this frame from Visor, Settings, Frame</h1>
+    <h1>{FRAME_COPY.pairFromSettings}</h1>
     <p>
-      {failed
-        ? "This setup code didn't work. Make a new one in Visor, Settings, Frame, and set up the frame with it."
-        : 'Visor gives you a setup code there for this frame.'}
+      {failed ? FRAME_COPY.setupCodeFailed : 'Visor gives you a setup code there for this frame.'}
     </p>
   </main>
 );

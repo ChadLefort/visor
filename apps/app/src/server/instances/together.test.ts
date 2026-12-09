@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { LINK_CHAT_PATH, LINK_REPORT_PATH } from '@visor/shared/link/link';
 import type { NeedDismissalInput } from '@visor/shared/needs-you/needs-you-dismissals';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
+import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 
 import { failure } from '~/lib/http/middleware.server';
@@ -373,13 +374,7 @@ const linkFromNearby = async (from: Node, other: Node) => {
   await other.pairing.approve(id);
   await from.pairing.match(id);
 
-  for (
-    let turn = 0;
-    turn < 200 && other.pairing.view().incoming[0]?.state === 'waiting';
-    turn += 1
-  ) {
-    await Bun.sleep(5);
-  }
+  await eventually(() => other.pairing.view().incoming[0]?.state !== 'waiting', { interval: 5 });
 
   expect(other.pairing.view().incoming[0]).toMatchObject({ state: 'linked' });
 };

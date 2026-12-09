@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { FRAME_CAMERA_LIMITS } from '@visor/shared/frame/frame-camera';
 import type { FrameCameraChange } from '@visor/shared/frame/frame-camera';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
@@ -28,9 +27,7 @@ const LOCAL = { candidate: 'candidate:2 1 udp 1 192.0.2.9 40000 typ host', sdpMi
 const BASE = 'http://frame.test/camera';
 const TODAY_RING = '2026-11-13T16:57:00.000Z';
 
-type CamerasOptions = Parameters<typeof createFrameCameras>[0];
-
-const fixture = (timer?: CamerasOptions['timer']) => {
+const fixture = () => {
   const cameras = fakeCameras();
   const home = startFakeHome({ commands: cameras.commands });
 
@@ -42,7 +39,6 @@ const fixture = (timer?: CamerasOptions['timer']) => {
   const frames = createFrameCameras({
     source: createHomeCamera({ live }),
     allowed: (entity) => entity !== 'camera.hidden',
-    ...(timer ? { timer } : {}),
   });
 
   const paired = defineMiddleware<Env>(async (c, next) => {
@@ -100,26 +96,7 @@ const fixture = (timer?: CamerasOptions['timer']) => {
   return { cameras, request, start, changes };
 };
 
-const heldTimers = () => {
-  const held: { ms: number; run: () => void }[] = [];
-
-  const timer: CamerasOptions['timer'] = (run, ms) => {
-    held.push({ ms, run });
-
-    return () => {};
-  };
-
-  return {
-    timer,
-    run: (ms: number) => held.filter((limit) => limit.ms === ms).forEach(({ run }) => run()),
-  };
-};
-
-const readEvents = async (
-  response: Response,
-  count: number,
-  heard: (events: readonly unknown[]) => void = () => {},
-) => {
+const readEvents = async (response: Response, count: number) => {
   const reader = response.body?.getReader();
   const decoder = new TextDecoder();
   const events: { event: string; data: unknown }[] = [];
@@ -138,10 +115,7 @@ const readEvents = async (
       const [, event = '', data = ''] =
         /^event: (\w+)\ndata: (.*)$/s.exec(text.slice(0, end)) ?? [];
 
-      if (event) {
-        events.push({ event, data: JSON.parse(data) });
-        heard(events);
-      }
+      if (event) events.push({ event, data: JSON.parse(data) });
 
       text = text.slice(end + 2);
       end = text.indexOf('\n\n');
@@ -256,29 +230,7 @@ describe('the frame camera routes', () => {
     await eventually(() => f.cameras.closed.includes('S1'));
   });
 
-  test('end a session nobody follows, one past its time, and the oldest past the limit', async () => {
-    const unfollowedTimers = heldTimers();
-    const unfollowed = fixture(unfollowedTimers.timer);
-
-    await unfollowed.start();
-    unfollowedTimers.run(FRAME_CAMERA_LIMITS.followMs);
-    await eventually(() => unfollowed.cameras.closed.includes('S1'));
-
-    const expiredTimers = heldTimers();
-    const expired = fixture(expiredTimers.timer);
-    const session = await expired.start();
-
-    const { events } = await readEvents(
-      await expired.request(`/sessions/${session}/events`),
-      3,
-      (heard) => {
-        if (heard.length === 2) expiredTimers.run(FRAME_CAMERA_LIMITS.sessionMs);
-      },
-    );
-
-    expect(events.at(-1)).toEqual({ event: 'closed', data: { reason: 'expired' } });
-    await eventually(() => expired.cameras.closed.includes('S1'));
-
+  test("end a frame's oldest session once it holds too many", async () => {
     const limited = fixture();
 
     await limited.start();

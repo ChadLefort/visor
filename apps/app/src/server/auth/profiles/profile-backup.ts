@@ -35,7 +35,7 @@ const syncFile = async (path: string) => {
 // SQLite's VACUUM INTO, from a read-only connection in a worker. A large profile takes a while to
 // copy, and on the main thread that would hold up the lock's refresh until another Visor took the
 // profile as abandoned.
-const vacuumInWorker = (source: string, destination: string, signal: AbortSignal, holdMs: number) =>
+const vacuumInWorker = (source: string, destination: string, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const worker = new Worker(new URL('./profile-backup.worker.ts', import.meta.url).href);
 
@@ -57,12 +57,12 @@ const vacuumInWorker = (source: string, destination: string, signal: AbortSignal
       finish(new Error('The profile copy failed.', { cause: event.message }));
 
     if (signal.aborted) abort();
-    else worker.postMessage({ source, destination, holdMs } satisfies BackupRequest);
+    else worker.postMessage({ source, destination } satisfies BackupRequest);
   });
 
-const snapshot = async (profile: PinnedProfile, path: string, holdMs: number) => {
+const snapshot = async (profile: PinnedProfile, path: string) => {
   await profile.assertCurrent();
-  await vacuumInWorker(profile.path, path, profile.signal, holdMs);
+  await vacuumInWorker(profile.path, path, profile.signal);
   await chmod(path, 0o600);
   await profile.assertCurrent();
   verifyBackup(path);
@@ -73,7 +73,6 @@ export const backupPinnedProfile = async (input: {
   profile: PinnedProfile;
   destination: string;
   uid: number;
-  holdMs?: number;
 }): Promise<ProfileBackup> => {
   await input.profile.assertCurrent();
 
@@ -83,7 +82,7 @@ export const backupPinnedProfile = async (input: {
   let linked = false;
 
   try {
-    await snapshot(input.profile, copy, input.holdMs ?? 0);
+    await snapshot(input.profile, copy);
     await link(copy, destination);
     linked = true;
     await unlink(copy);

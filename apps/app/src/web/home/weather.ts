@@ -1,10 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  HOME_WEATHER_TTL_MS,
-  isWeatherCondition,
-  weatherWords,
-} from '@visor/shared/integrations/home-assistant';
-import type { WeatherCondition } from '@visor/shared/integrations/home-assistant';
+import { frameCondition } from '@visor/shared/frame/frame-conditions';
+import type { FrameWeatherGlyphName } from '@visor/shared/frame/frame-weather-glyphs';
+import { HOME_WEATHER_TTL_MS, weatherWords } from '@visor/shared/integrations/home-assistant';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import {
@@ -27,28 +24,25 @@ import type { HomeAssistantApp } from '~/server/home-assistant/route';
 
 const api = hc<HomeAssistantApp>('/api');
 
-const ICONS: Record<WeatherCondition, LucideIcon> = {
-  sunny: Sun,
-  'clear-night': Moon,
-  partlycloudy: CloudSun,
-  cloudy: Cloud,
-  fog: CloudFog,
-  hail: CloudHail,
-  lightning: CloudLightning,
-  'lightning-rainy': CloudLightning,
-  pouring: CloudRainWind,
-  rainy: CloudRain,
-  snowy: CloudSnow,
-  'snowy-rainy': CloudSnow,
-  windy: Wind,
-  'windy-variant': Wind,
-  exceptional: TriangleAlert,
+const ICONS: Record<FrameWeatherGlyphName, LucideIcon> = {
+  sun: Sun,
+  moon: Moon,
+  cloud: Cloud,
+  'cloud-sun': CloudSun,
+  'cloud-rain': CloudRain,
+  'cloud-rain-wind': CloudRainWind,
+  'cloud-lightning': CloudLightning,
+  'cloud-snow': CloudSnow,
+  'cloud-hail': CloudHail,
+  'cloud-fog': CloudFog,
+  wind: Wind,
+  'triangle-alert': TriangleAlert,
 };
 
 export const degrees = (value: number) => `${Math.round(value)}°`;
 
 export const weatherCondition = (condition: string) => ({
-  icon: isWeatherCondition(condition) ? ICONS[condition] : Cloud,
+  icon: ICONS[frameCondition(condition).icon],
   words: weatherWords(condition),
 });
 

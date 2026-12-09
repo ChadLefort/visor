@@ -1,4 +1,4 @@
-import { cp, lstat, mkdir, mkdtemp, readdir, rename, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, rename, rm } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
 import {
@@ -7,25 +7,13 @@ import {
   desktopPlatform,
   MAC_APP,
 } from '@visor/shared/build/desktop-runtime';
-import { isMissing } from '@visor/shared/fs-errors';
 import lockfile from 'proper-lockfile';
 
+import { optionalStat } from '../src/server/local-backend/control-files';
 import { capture } from '../src/server/processes/capture';
 import { smokeTestBackend } from './backend-smoke';
 import { applicationsDirectory, defaultDesktopApp, SYSTEM_PATH } from './identity';
 import { stagedBundle, verifyDesktopBundle } from './staged-bundle';
-
-const statIfPresent = async (path: string) => {
-  try {
-    return await lstat(path);
-  } catch (error) {
-    if (isMissing(error)) {
-      return undefined;
-    }
-
-    throw error;
-  }
-};
 
 const LOCK_REFRESH_MS = 2000;
 
@@ -66,7 +54,7 @@ const acquireLock = async (lock: string, refreshMs: number) => {
 };
 
 const appIsRunning = async (app: string) => {
-  if (!(await statIfPresent(app))) {
+  if (!(await optionalStat(app))) {
     return false;
   }
 
@@ -121,7 +109,7 @@ type InstallOptions = {
 
 type StagedBundle = Awaited<ReturnType<typeof stagedBundle>>;
 
-type BundleStat = Awaited<ReturnType<typeof statIfPresent>>;
+type BundleStat = Awaited<ReturnType<typeof optionalStat>>;
 
 type InstallState = {
   temporary: string | undefined;
@@ -164,7 +152,7 @@ const copyCandidate = async (staged: StagedBundle, candidate: string) => {
 };
 
 const assertDestinationUnchanged = async (app: string, previous: BundleStat) => {
-  const current = await statIfPresent(app);
+  const current = await optionalStat(app);
 
   if (current?.ino !== previous?.ino || current?.dev !== previous?.dev) {
     throw new Error('Application destination changed during installation.');
@@ -214,7 +202,7 @@ const recoverInterruptedInstall = async (applications: string, app: string) => {
     const directory = join(applications, name);
     const previous = join(directory, 'previous.app');
 
-    if (!(await statIfPresent(app)) && (await statIfPresent(previous))) {
+    if (!(await optionalStat(app)) && (await optionalStat(previous))) {
       await verifyDesktopBundle(previous);
       await rename(previous, app);
     }
@@ -255,7 +243,7 @@ export const installDesktop = async ({
   try {
     await recoverInterruptedInstall(applications, app);
 
-    const previous = await statIfPresent(app);
+    const previous = await optionalStat(app);
 
     if (previous) {
       await verifyDesktopBundle(app);

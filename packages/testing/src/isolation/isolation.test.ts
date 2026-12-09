@@ -315,14 +315,14 @@ describe("the owner's environment", () => {
       TZ: 'UTC',
       LC_ALL: 'C',
       CI: '1',
-      SETTINGS_SCREENSHOT_DIR: '/screens',
+      KEEP_SCREENS: '1',
     };
 
     forgetOwnerEnvironment(env);
 
     const { PATH, ...rest } = env;
 
-    expect(rest).toEqual({ TZ: 'UTC', LC_ALL: 'C', CI: '1', SETTINGS_SCREENSHOT_DIR: '/screens' });
+    expect(rest).toEqual({ TZ: 'UTC', LC_ALL: 'C', CI: '1', KEEP_SCREENS: '1' });
     expect(PATH?.split(delimiter)).toEqual(expect.arrayContaining(['/usr/bin', '/bin']));
     expect(PATH?.split(delimiter)).not.toContain(ownerBin());
     expect(Bun.which('bun', { PATH })).toBe(process.execPath);

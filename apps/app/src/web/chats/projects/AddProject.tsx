@@ -152,11 +152,13 @@ const FoundList: FC<FoundListProps> = ({ close, directory, found }) => {
   );
 };
 
+const repositoriesKey = (directory: string) => ['projects', 'repositories', directory] as const;
+
 type PickStepProps = { projects: Project[]; close: () => void; directory: string };
 
 const PickStep: FC<PickStepProps> = ({ projects, close, directory }) => {
   const found = useQuery({
-    queryKey: ['projects', 'repositories', directory],
+    queryKey: repositoriesKey(directory),
     queryFn: ({ signal }) =>
       call(
         conversations.projects.repositories.$get(

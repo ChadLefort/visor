@@ -6,7 +6,7 @@ import { ServiceIdSchema } from './cli/managed-services';
 import { MessageImagesSchema } from './images/attachments';
 import { ProjectColorSchema, ProjectIconSchema } from './projects/projects';
 import { ShellCommandSchema } from './terminal/shell-command';
-import { isDateString } from './wire';
+import { isDateString, WebUrlSchema } from './wire';
 import { fallbackStageName, StageIdSchema } from './workflow/workflow-config';
 import { WorkflowModeSchema } from './workflow/workflow-policy';
 
@@ -67,7 +67,7 @@ export const PhoneInputSchema = z.strictObject({ service: ServiceIdSchema });
 
 const TicketPhoneSchema = z.object({
   service: ServiceIdSchema,
-  urls: z.array(z.url({ protocol: /^https?$/ })).check(z.minLength(1)),
+  urls: z.array(WebUrlSchema).check(z.minLength(1)),
 });
 
 export const CHAT_ORIGINS = ['cron', 'discord', 'voice', 'heartbeat', 'agent', 'memory'] as const;
@@ -319,15 +319,14 @@ export type TicketState = Omit<Ticket, 'stages'>;
 
 /** `all` runs the workflow's stages; `first` only the stage work starts in; `none` has no stages. */
 export const TICKET_KINDS = {
-  coding: { stages: 'all', repository: 'required', route: '/development/$key', label: 'Coding' },
-  general: { stages: 'first', repository: 'none', route: '/development/$key', label: 'General' },
-  chat: { stages: 'none', repository: 'optional', route: '/chat/$key', label: 'Chat' },
+  coding: { stages: 'all', repository: 'required', label: 'Coding' },
+  general: { stages: 'first', repository: 'none', label: 'General' },
+  chat: { stages: 'none', repository: 'optional', label: 'Chat' },
 } as const satisfies Record<
   Ticket['kind'],
   {
     stages: 'all' | 'first' | 'none';
     repository: 'required' | 'optional' | 'none';
-    route: string;
     label: string;
   }
 >;
@@ -640,11 +639,13 @@ export const RefusedProjectSchema = z.object({
 
 export type RefusedProject = z.infer<typeof RefusedProjectSchema>;
 
-export type NamedDiffScope = 'working' | 'branch' | 'base';
+export const DIFF_SCOPES = ['working', 'branch', 'base'] as const;
+
+export type NamedDiffScope = (typeof DIFF_SCOPES)[number];
 
 export type DiffScope = NamedDiffScope | `commit:${string}`;
 
-export const DIFF_SCOPE = /^(working|branch|base|commit:[0-9a-f]{7,40})$/;
+export const DIFF_SCOPE = new RegExp(`^(${DIFF_SCOPES.join('|')}|commit:[0-9a-f]{7,40})$`);
 
 // One pattern rather than a union of the names and a commit's, since the app's first load carries it.
 export const DiffScopeSchema = z.string().check(z.regex(DIFF_SCOPE));

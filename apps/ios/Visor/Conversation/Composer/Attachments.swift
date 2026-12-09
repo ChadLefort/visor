@@ -69,7 +69,7 @@ struct AttachmentSheet: View {
 
 struct CameraPicker: UIViewControllerRepresentable {
   enum Shot {
-    case photo(UIImage)
+    case photo(ImageAttachment)
     case video(URL)
   }
 
@@ -111,7 +111,11 @@ struct CameraPicker: UIViewControllerRepresentable {
           parent.app.failure = "Couldn't keep the video. \(error.localizedDescription)"
         }
       } else if let image = info[.originalImage] as? UIImage {
-        parent.taken(.photo(image))
+        if let attachment = ImageAttachments.attachment(image) {
+          parent.taken(.photo(attachment))
+        } else {
+          parent.app.failure = "Couldn't attach the photo."
+        }
       }
 
       parent.dismiss()
@@ -320,7 +324,7 @@ enum VideoPreview {
 }
 
 enum ImageAttachments {
-  static func load(_ items: [PhotosPickerItem], onFailure: ((String) -> Void)? = nil) async -> [ImageAttachment] {
+  static func load(_ items: [PhotosPickerItem], onFailure: (String) -> Void) async -> [ImageAttachment] {
     var images: [ImageAttachment] = []
     var failed = 0
 
@@ -340,7 +344,7 @@ enum ImageAttachments {
     }
 
     if failed > 0 {
-      onFailure?(failed == 1 ? "Couldn't load the photo." : "Couldn't load \(failed) photos.")
+      onFailure(failed == 1 ? "Couldn't load the photo." : "Couldn't load \(failed) photos.")
     }
 
     return images
@@ -382,22 +386,45 @@ extension View {
   ) -> some View {
     modifier(
       AttachmentPickers(
-        attaching: attaching, images: images, files: files, client: client, link: link, directory: directory,
-        added: added))
+        attaching: attaching, videos: false,
+        took: { shot in
+          if case .photo(let image) = shot {
+            images.wrappedValue.append(image)
+            added()
+          }
+        },
+        picked: { items, app in
+          let loaded = await ImageAttachments.load(items) { app.failure = $0 }
+
+          if !loaded.isEmpty {
+            images.wrappedValue += loaded
+            added()
+          }
+        },
+        files: { urls, app in
+          let sent = await Uploads.send(urls, client: client, app: app)
+
+          if !sent.isEmpty {
+            files.wrappedValue += sent
+            added()
+          }
+        },
+        link: link, directory: directory))
   }
 }
 
-private struct AttachmentPickers: ViewModifier {
+struct AttachmentPickers: ViewModifier {
   @Environment(AppModel.self) private var app
   @Binding var attaching: Bool
-  @Binding var images: [ImageAttachment]
-  @Binding var files: [UploadedFile]
-  let client: VisorClient?
-  let link: () -> Void
-  let directory: (name: String?, pick: () -> Void)?
-  let added: () -> Void
+  let videos: Bool
+  let took: (CameraPicker.Shot) -> Void
+  let picked: ([PhotosPickerItem], AppModel) async -> Void
+  var files: (([URL], AppModel) async -> Void)?
+  var link: (() -> Void)?
+  var directory: (name: String?, pick: () -> Void)?
+  var dismissed: () -> Void = {}
   @State private var chosen: AttachmentSheet.Choice?
-  @State private var picked: [PhotosPickerItem] = []
+  @State private var picking: [PhotosPickerItem] = []
   @State private var choosingPhotos = false
   @State private var choosingFiles = false
   @State private var takingPhoto = false
@@ -406,61 +433,48 @@ private struct AttachmentPickers: ViewModifier {
     content
       // The picker opens once this sheet has gone, since one sheet can't open over another.
       .sheet(isPresented: $attaching, onDismiss: openChosen) {
-        AttachmentSheet(
-          choices: directory == nil ? [.camera, .photos, .file, .link] : [.camera, .photos, .file, .link, .directory],
-          directory: directory?.name
-        ) { choice in
+        AttachmentSheet(choices: choices, videos: videos, directory: directory?.name) { choice in
           chosen = choice
           attaching = false
         }
       }
-      .fullScreenCover(isPresented: $takingPhoto) {
-        CameraPicker { shot in
-          if case .photo(let image) = shot {
-            if let attachment = ImageAttachments.attachment(image) {
-              images.append(attachment)
-              added()
-            } else {
-              app.failure = "Couldn't attach the photo."
-            }
-          }
-        }
-        .ignoresSafeArea()
+      .fullScreenCover(isPresented: $takingPhoto, onDismiss: dismissed) {
+        CameraPicker(videos: videos, taken: took).ignoresSafeArea()
       }
       .photosPicker(
-        isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: AttachmentLimits.server.images,
-        matching: .images
+        isPresented: $choosingPhotos, selection: $picking, maxSelectionCount: AttachmentLimits.server.images,
+        matching: videos ? .any(of: [.images, .videos]) : .images
       )
-      .onChange(of: picked) { _, items in
+      .onChange(of: choosingPhotos) { _, open in
+        if !open { dismissed() }
+      }
+      .onChange(of: picking) { _, items in
         guard !items.isEmpty else { return }
 
-        picked = []
+        // Emptied so the picker opens with nothing chosen, and a second pick doesn't bring the first back.
+        picking = []
 
-        Task {
-          let loaded = await ImageAttachments.load(items) { app.failure = $0 }
-
-          if !loaded.isEmpty {
-            images += loaded
-            added()
-          }
-        }
+        Task { await picked(items, app) }
       }
       .fileImporter(isPresented: $choosingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) {
         result in
         switch result {
-        case .success(let urls):
-          Task {
-            let sent = await Uploads.send(urls, client: client, app: app)
-
-            if !sent.isEmpty {
-              files += sent
-              added()
-            }
-          }
-        case .failure(let error):
-          app.failure = "Couldn't open the file. \(error.localizedDescription)"
+        case .success(let urls): Task { await files?(urls, app) }
+        case .failure(let error): app.failure = "Couldn't open the file. \(error.localizedDescription)"
         }
       }
+  }
+
+  private var choices: Set<AttachmentSheet.Choice> {
+    var choices: Set<AttachmentSheet.Choice> = [.camera, .photos]
+
+    if files != nil { choices.insert(.file) }
+
+    if link != nil { choices.insert(.link) }
+
+    if directory != nil { choices.insert(.directory) }
+
+    return choices
   }
 
   private func openChosen() {
@@ -468,9 +482,9 @@ private struct AttachmentPickers: ViewModifier {
     case .camera: takingPhoto = true
     case .photos: choosingPhotos = true
     case .file: choosingFiles = true
-    case .link: link()
+    case .link: link?()
     case .directory: directory?.pick()
-    case nil: break
+    case nil: dismissed()
     }
 
     chosen = nil

@@ -3,6 +3,7 @@ import { RequestError } from '@visor/shared/responses';
 import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { createPromiseCache } from '~/server/cache/promises';
 import { requestExternal, unexpectedAnswer } from '~/server/connectors/external-request';
 
 import type { HomeAssistantConfig } from './config';
@@ -106,39 +107,18 @@ const cachedHomeInfo = (
   config: () => Promise<HomeAssistantConfig>,
   read: () => Promise<HomeInfo>,
 ) => {
-  let cachedInfo:
-    { url: string; token: string; expiresAt: number; promise: Promise<HomeInfo> } | undefined;
+  const cache = createPromiseCache<string, HomeInfo>({ ttlMs: INFO_TTL_MS });
 
   return async ({ fresh = false } = {}): Promise<HomeInfo> => {
     const { url, token } = await config();
 
     if (!url || !token) {
-      cachedInfo = undefined;
+      cache.clear();
 
       return read();
     }
 
-    const now = Date.now();
-
-    if (
-      !fresh &&
-      cachedInfo &&
-      cachedInfo.url === url &&
-      cachedInfo.token === token &&
-      cachedInfo.expiresAt > now
-    ) {
-      return cachedInfo.promise;
-    }
-
-    const promise = read().catch((error: unknown) => {
-      if (cachedInfo?.promise === promise) cachedInfo = undefined;
-
-      throw error;
-    });
-
-    cachedInfo = { url, token, expiresAt: now + INFO_TTL_MS, promise };
-
-    return promise;
+    return cache.read(JSON.stringify([url, token]), read, fresh);
   };
 };
 

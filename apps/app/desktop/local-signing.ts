@@ -6,12 +6,13 @@
 // password that unlocks it. An install over SSH, where the login keychain is locked and no dialog
 // can be answered, unlocks it and hands it to codesign by path. The key is imported for codesign
 // alone, which is what lets codesign use it without asking.
-import { lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
 
+import { optionalStat } from '../src/server/local-backend/control-files';
 import { capture } from '../src/server/processes/capture';
 import type { SigningIdentity } from './codesign';
 import { SYSTEM_PATH } from './identity';
@@ -45,17 +46,7 @@ export const localSigningPaths = (home: string) => {
   };
 };
 
-const exists = async (path: string) => {
-  try {
-    await lstat(path);
-
-    return true;
-  } catch (error) {
-    if (isMissing(error)) return false;
-
-    throw error;
-  }
-};
+const exists = async (path: string) => Boolean(await optionalStat(path));
 
 // Errors name the command and what it printed, never its arguments, which can hold the password.
 const check = async (run: CommandRun, command: string[], what: string, input?: string) => {

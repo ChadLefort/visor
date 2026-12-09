@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { isSkippedLine } from '@visor/shared/build/skipped';
 import * as z from 'zod';
 
-import { SKIPPED } from '../check/check-output';
 import { IOS } from '../ios/xcode';
 import { BASE, changedFiles, ROOT } from '../repo';
 import { changeReach, namedBeside, UNIMPORTED } from './import-graph';
@@ -371,7 +371,7 @@ const runScript = async (script: string) => {
     output += decoder.decode(chunk, { stream: true });
   }
 
-  const skipped = output.split('\n').filter((line) => line.includes(SKIPPED));
+  const skipped = output.split('\n').filter(isSkippedLine);
 
   return { code: await child.exited, skipped };
 };

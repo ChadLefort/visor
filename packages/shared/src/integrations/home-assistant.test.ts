@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import {
+  HOME_ASSISTANT_FINGERPRINT,
   HOME_ASSISTANT_VOICE_PATH,
   HOME_ASSISTANT_VOICE_REPLY_MS,
   HomeAssistantSetupCodeSchema,
@@ -8,12 +9,11 @@ import {
 import contract from './home-assistant-voice.fixtures.json';
 
 test('Visor serves the voice contract the Home Assistant integration expects', () => {
-  const code = { url: 'https://visor.local:3141', fingerprint: 'AA:BB' };
-
   expect(HOME_ASSISTANT_VOICE_PATH).toBe(contract.voicePath);
   expect(HOME_ASSISTANT_VOICE_REPLY_MS).toBe(contract.replyWithinSeconds * 1000);
-  expect(
-    HomeAssistantSetupCodeSchema.safeParse({ ...code, key: `${contract.keyPrefix}abc` }).success,
-  ).toBe(true);
-  expect(HomeAssistantSetupCodeSchema.safeParse({ ...code, key: 'pdv_abc' }).success).toBe(false);
+  expect(HOME_ASSISTANT_FINGERPRINT.source).toBe(contract.fingerprintPattern);
+});
+
+test.each(contract.setupCodes)('setup code: $name', ({ code, valid }) => {
+  expect(HomeAssistantSetupCodeSchema.safeParse(code).success).toBe(valid);
 });

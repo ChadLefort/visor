@@ -1,5 +1,11 @@
 import type { FrameCard, FrameEntity, FrameEntityOption } from '@visor/shared/frame/frame';
-import { cardBox, hoursShown, nowLook, stepButtons } from '@visor/shared/frame/frame-cards';
+import {
+  busyRows,
+  cardBox,
+  hoursShown,
+  nowLook,
+  stepButtons,
+} from '@visor/shared/frame/frame-cards';
 import { frameCondition, sunDown } from '@visor/shared/frame/frame-conditions';
 import { dueLabel } from '@visor/shared/frame/frame-format';
 import { entityDomain } from '@visor/shared/frame/frame-layout';
@@ -574,7 +580,7 @@ const ServerMeters: FC<FaceProps> = (props) => {
 
 const Busiest: FC<FaceProps> = ({ card, live }) => (
   <span className="fc-rows">
-    {(live.servers?.containers ?? []).slice(0, listRows(card.h)).map((container) => (
+    {(live.servers?.containers ?? []).slice(0, busyRows(card)).map((container) => (
       <span key={`${container.system}\n${container.name}`} className="fc-row">
         <span className="fc-row-text">{container.name}</span>
         <span className="fc-row-meta">{formatPercent(container.cpu)}</span>

@@ -7,8 +7,14 @@ public struct HeartbeatLimits: Decodable, Sendable {
   }
 
   public struct Defaults: Decodable, Sendable {
+    public struct Window: Decodable, Sendable {
+      public let start: String
+      public let end: String
+    }
+
     public let every: Int
     public let quiet: Int
+    public let window: Window
   }
 
   public let every: [Int]

@@ -1,5 +1,9 @@
 import * as z from 'zod/mini';
 
+import { editorApiPath } from '../code/paths';
+import { PUSH_ROUTES } from '../notifications/push';
+import { dashboardEventsPath } from './transport';
+
 export const MULTIPLEX_STREAM_PATH = '/api/streams';
 export const MAX_MULTIPLEX_CHANNELS = 32;
 export const MAX_MULTIPLEX_SESSIONS = 64;
@@ -46,12 +50,11 @@ export const StreamOpenResponseSchema = z.object({
 });
 
 const EXACT_STREAM_PATHS = new Set([
-  '/api/events',
-  '/api/push/notices',
+  dashboardEventsPath(),
+  `/api${PUSH_ROUTES.notices}`,
   '/api/needs/events',
-  '/api/code/changes',
-  '/api/code/lsp/events',
-  '/api/frame/stream',
+  editorApiPath('changes'),
+  editorApiPath('lspEvents'),
 ]);
 
 const PATTERN_STREAM_PATHS = [

@@ -33,4 +33,15 @@ if constants["VOICE_KEY_PREFIX"] != contract["keyPrefix"]:
 if constants["TIMEOUT_SECONDS"] <= contract["replyWithinSeconds"]:
     sys.exit(f"TIMEOUT_SECONDS must outlast Visor's {contract['replyWithinSeconds']} second reply.")
 
+fingerprint = next(
+    node.value.args[0].value
+    for node in trees[directory / "api.py"].body
+    if isinstance(node, ast.Assign)
+    and isinstance(node.targets[0], ast.Name)
+    and node.targets[0].id == "FINGERPRINT"
+)
+
+if fingerprint != contract["fingerprintPattern"]:
+    sys.exit(f"FINGERPRINT in api.py differs from {contract_path}.")
+
 print(f"{directory} parses.")

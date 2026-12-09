@@ -12,6 +12,7 @@
     "./mascot": "./src/mascot.ts",
     "./mascot-mark": "./src/mascot-mark.ts",
     "./svg": "./src/svg.ts",
+    "./templates/dmg-background": "./src/templates/dmg-background.ts",
     "./wordmark": "./src/wordmark.ts"
   },
   "dependencies": {

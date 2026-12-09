@@ -1,6 +1,7 @@
 import { latest } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
+import { discardDraft, draftKey } from '../file-editor/drafts';
 import { nameOf } from '../tree/paths';
 import { workspace } from '../workspace/store';
 import type { DirectoryTabs } from '../workspace/store';
@@ -96,12 +97,25 @@ export const moveTab = (directory: string, path: string, by: number) =>
 export const moveTabFiles = (directory: string, moved: (path: string) => string) =>
   change(directory, withTabsMoved(currentTabs(directory), moved));
 
-export const closeTab = (directory: string, path: string) => {
-  const next = withoutTab(currentTabs(directory), path);
+const closeTab = (directory: string, path: string) =>
+  change(directory, withoutTab(currentTabs(directory), path));
 
-  change(directory, next);
+export const closeTabs = (
+  directory: string,
+  paths: readonly string[],
+  showing: string | undefined,
+  onClosed: (next: string | undefined) => void,
+) => {
+  const open = new Set(directoryTabs(directory).paths);
 
-  return next.active;
+  for (const path of paths) {
+    if (open.has(path)) closeTab(directory, path);
+
+    discardDraft(draftKey(directory, path));
+  }
+
+  // After all of them, so the next tab isn't one that's going too.
+  if (showing && paths.includes(showing)) onClosed(directoryTabs(directory).active);
 };
 
 export const missingTabs = (

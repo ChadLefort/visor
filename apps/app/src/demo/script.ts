@@ -3,12 +3,14 @@ import { join } from 'node:path';
 import type { TextContent, ToolCall, TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { getCurrentSystemPrompt } from '@earendil-works/pi-ai/utils/transcript';
+import { parseSkillBlock, skillCommand } from '@visor/shared/skills/skill-block';
 import type { Stage } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';
 
 import { demoCommentReply } from './comments';
+import { DEMO_REPO } from './github';
 import { livePassReply } from './heavy-chat/live-pass';
 import { sideChatReply } from './side-chats';
 
@@ -47,9 +49,9 @@ const textOf = (message: Message) =>
 
 const quote = (message: Message) => {
   const text = textOf(message);
-  const skill = /^<skill name="([^"]+)"[\s\S]*?<\/skill>(?:\n\n([\s\S]*))?$/.exec(text);
+  const skill = parseSkillBlock(text);
 
-  return (skill ? `/skill:${skill[1]} ${skill[2] ?? ''}` : text)
+  return (skill ? skillCommand(skill.name, skill.request) : text)
     .replaceAll(/\s+/g, ' ')
     .trim()
     .slice(0, 160);
@@ -99,7 +101,7 @@ const research = (summary: string, extra: Partial<Report> = {}): Report => ({
   ...extra,
 });
 
-const WEB = 'https://github.com/aperture/test-chambers';
+const WEB = `https://github.com/${DEMO_REPO}`;
 
 // Linked like a real Publish does, which won't finish without its pull request.
 const publishSteps = (pull: number) => [
@@ -548,7 +550,7 @@ const LONGER_REPLY = /explain every chamber/i;
 
 const BRIEFING = /morning briefing/i;
 
-const briefing = () =>
+const briefing = (repository: string) =>
   [
     '## ☕ Home',
     '',
@@ -560,7 +562,7 @@ const briefing = () =>
     '- Sunny and 60°F, with 91% humidity and a light 7 mph wind.',
     '- Radar shows no rain in the last 12 hours and none expected in the next 6, so the test track stays dry.',
     '',
-    `![Chamber board on a phone](${join(process.env.HOME ?? '', 'development/test-chambers/designs/chambers-mobile.png')})`,
+    `![Chamber board on a phone](${join(repository, 'designs/chambers-mobile.png')})`,
     '',
     '## 📅 Today',
     '',
@@ -605,7 +607,7 @@ const changelogDraft = (grouping: string) =>
     'Want it shorter?',
   ].join('\n');
 
-const chatReply = (scenarios: Scenario[], messages: Message[]) => {
+const chatReply = (scenarios: Scenario[], repository: string, messages: Message[]) => {
   const owners = messages.filter((message) => message.role === 'user').map(textOf);
   const key = owners.map((text) => /\bTEST-\d+\b/.exec(text)?.[0]).find(Boolean);
   const scenario = scenarios.find((item) => item.key === key);
@@ -621,7 +623,7 @@ const chatReply = (scenarios: Scenario[], messages: Message[]) => {
 
   if (last?.role === 'user' && LONGER_REPLY.test(textOf(last))) return reply(chamberSteps(68));
 
-  if (last?.role === 'user' && BRIEFING.test(textOf(last))) return reply(briefing());
+  if (last?.role === 'user' && BRIEFING.test(textOf(last))) return reply(briefing(repository));
 
   const slow = owners.some((text) => SLOW_CHAT.test(text));
   const changelog = owners.some((text) => CHANGELOG.test(text));
@@ -790,53 +792,54 @@ const demoCommitMessage = (prompt: string) => {
   return file ? `Update ${file}` : 'Update staged changes';
 };
 
-export const createDemoResponder = (scenarios: Scenario[]) => (transcript: TranscriptContext) => {
-  // What was said, without the prompt and tool updates the runtime puts between messages. One can
-  // follow the owner's message, like the section a todo linked to the conversation adds.
-  const messages = transcript.messages.filter((message) => message.role !== 'system');
-  const last = messages.at(-1);
+export const createDemoResponder =
+  (scenarios: Scenario[], repository: string) => (transcript: TranscriptContext) => {
+    // What was said, without the prompt and tool updates the runtime puts between messages. One can
+    // follow the owner's message, like the section a todo linked to the conversation adds.
+    const messages = transcript.messages.filter((message) => message.role !== 'system');
+    const last = messages.at(-1);
 
-  if (getCurrentSystemPrompt(transcript.messages) === COMMIT_MESSAGE_SYSTEM_PROMPT) {
-    return reply(demoCommitMessage(last ? textOf(last) : ''));
-  }
+    if (getCurrentSystemPrompt(transcript.messages) === COMMIT_MESSAGE_SYSTEM_PROMPT) {
+      return reply(demoCommitMessage(last ? textOf(last) : ''));
+    }
 
-  const assigned = messages.filter((message) => message.role === 'user').map(textOf);
-  const asked = messages.findLastIndex((message) => message.role === 'user');
+    const assigned = messages.filter((message) => message.role === 'user').map(textOf);
+    const asked = messages.findLastIndex((message) => message.role === 'user');
 
-  const pass = livePassReply(
-    assigned,
-    messages.slice(asked + 1).filter((message) => message.role === 'assistant').length,
-  );
-
-  if (pass) return pass;
-
-  const commented = demoCommentReply(last, last ? textOf(last) : '');
-
-  if (commented) return commented;
-
-  const subagent = scenarios
-    .flatMap((item) => Object.entries(item.subagents ?? {}))
-    .find(([assignment]) => assigned.some((text) => text.includes(assignment)));
-
-  if (subagent) return subagentReply(subagent[1], subagent[0], messages);
-
-  if (last?.role === 'toolResult' && last.toolName === 'stage' && !stageIn(last)) {
-    return reply(
-      last.isError ? `I could not report the stage: ${textOf(last)}` : 'Waiting for you.',
+    const pass = livePassReply(
+      assigned,
+      messages.slice(asked + 1).filter((message) => message.role === 'assistant').length,
     );
-  }
 
-  const start = messages.findLastIndex((message) => stageIn(message));
+    if (pass) return pass;
 
-  if (start === -1) {
-    return (
-      sideChatReply(
-        assigned[0] ?? '',
-        messages.filter((message) => message.role === 'toolResult').length,
-        assigned.length,
-      ) ?? chatReply(scenarios, messages)
-    );
-  }
+    const commented = demoCommentReply(last, last ? textOf(last) : '');
 
-  return stageReply(scenarios, messages, start);
-};
+    if (commented) return commented;
+
+    const subagent = scenarios
+      .flatMap((item) => Object.entries(item.subagents ?? {}))
+      .find(([assignment]) => assigned.some((text) => text.includes(assignment)));
+
+    if (subagent) return subagentReply(subagent[1], subagent[0], messages);
+
+    if (last?.role === 'toolResult' && last.toolName === 'stage' && !stageIn(last)) {
+      return reply(
+        last.isError ? `I could not report the stage: ${textOf(last)}` : 'Waiting for you.',
+      );
+    }
+
+    const start = messages.findLastIndex((message) => stageIn(message));
+
+    if (start === -1) {
+      return (
+        sideChatReply(
+          assigned[0] ?? '',
+          messages.filter((message) => message.role === 'toolResult').length,
+          assigned.length,
+        ) ?? chatReply(scenarios, repository, messages)
+      );
+    }
+
+    return stageReply(scenarios, messages, start);
+  };

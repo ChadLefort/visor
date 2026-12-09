@@ -15,7 +15,7 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
 import { passwordPrompt } from '../apps/app/src/server/auth/passwords/password-prompt';
-import { GITHUB } from '../apps/site/src/links';
+import { GITHUB } from '../packages/shared/src/site';
 
 export const REQUIRED_SECRETS = [
   'MACOS_CERTIFICATE',

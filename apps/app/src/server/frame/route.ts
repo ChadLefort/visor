@@ -37,7 +37,14 @@ import { generateCookie, getCookie } from 'hono/cookie';
 import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod/mini';
 
-import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
+import {
+  inFlightLimit,
+  jsonBody,
+  noQuery,
+  paramOf,
+  signedInAfter,
+  stillSignedIn,
+} from '~/lib/http/middleware.server';
 import type { ApiEnv, PublicEnv } from '~/lib/http/middleware.server';
 import { HEARTBEAT_MS, json, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
@@ -182,22 +189,6 @@ const frameStream =
     return response;
   };
 
-const admission = () => {
-  let inFlight = 0;
-
-  return defineMiddleware<FrameEnv>(async (c, next) => {
-    if (inFlight >= MAX_IN_FLIGHT) return json(429, { error: 'Visor is busy. Try again shortly.' });
-
-    inFlight++;
-
-    try {
-      await next();
-    } finally {
-      inFlight--;
-    }
-  });
-};
-
 type Active = (request: Request, device: string) => Promise<boolean>;
 
 const pairedOnly = (frame: Frame, ownerSession: FrameOwnerSession) =>
@@ -246,7 +237,10 @@ export const createFrameClientRoutes = (
     for (const close of streams.get(device) ?? []) close();
   });
 
-  const admitted = admission();
+  const admitted = inFlightLimit<FrameEnv>(MAX_IN_FLIGHT, () =>
+    json(429, { error: 'Visor is busy. Try again shortly.' }),
+  );
+
   const paired = pairedOnly(frame, ownerSession);
   const stream = frameStream(frame, hooks, streams, active);
 
@@ -437,13 +431,9 @@ export const createFrameOwnerRoutes = (frame: Frame) =>
       stillSignedIn(signedOut),
       async (c) => c.json(await frame.owner.save(c.req.valid('json'))),
     )
-    .post('/setup', stillSignedIn(signedOut), async (c) => {
-      const created = await frame.owner.setup();
-
-      if (!(await c.var.authorized())) return c.json({ error: signedOut }, 401);
-
-      return c.json(created);
-    })
+    .post('/setup', stillSignedIn(signedOut), signedInAfter(signedOut), async (c) =>
+      c.json(await frame.owner.setup()),
+    )
     .post(
       '/devices/:id',
       paramOf(z.object({ id: z.uuid() })),

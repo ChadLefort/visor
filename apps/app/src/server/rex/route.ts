@@ -19,20 +19,24 @@ import type {
 import {
   TERMINAL_CHAT_EVENTS,
   TerminalChatKeyStepsSchema,
+  TerminalChatStreamQuerySchema,
 } from '@visor/shared/terminal/terminal-chat';
-import type { TerminalChatKeyStep, TerminalChatSent } from '@visor/shared/terminal/terminal-chat';
+import type {
+  TerminalChatKeyStep,
+  TerminalChatSent,
+  TerminalChatStreamQuery,
+} from '@visor/shared/terminal/terminal-chat';
 import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminal/terminals';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
-import { jsonBody } from '~/lib/http/middleware.server';
+import { jsonBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownDirectory } from '~/server/code/directories';
 import { paneComposer } from '~/server/terminal-chat/agent-skills';
-import { parseChatStreamQuery } from '~/server/terminal-chat/service';
-import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
+import type { TerminalChatService } from '~/server/terminal-chat/service';
 import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
@@ -197,16 +201,13 @@ const handleRexChatEvents = async (
   rex: RexBridge,
   terminalChat: TerminalChatService,
   target: { session: string; block: string },
+  query: TerminalChatStreamQuery,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
 ) => {
-  const parsed = parseChatStreamQuery(c.req.url);
-
-  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-
   try {
     const info = await rex.paneInfo(target.session, target.block);
 
-    return rexChatEvents(rex, terminalChat, c.req.raw, target, info, parsed.query, hooks(c));
+    return rexChatEvents(rex, terminalChat, c.req.raw, target, info, query, hooks(c));
   } catch (error) {
     return rexFailed(c, error);
   }
@@ -321,12 +322,13 @@ const createBlockRoutes = (
         hooks(c),
       ),
     )
-    .get('/:session/:block/chat/events', (c) =>
+    .get('/:session/:block/chat/events', queryOf(TerminalChatStreamQuerySchema), (c) =>
       handleRexChatEvents(
         c,
         rex,
         terminalChat,
         { session: c.req.param('session'), block: c.req.param('block') },
+        c.req.valid('query'),
         hooks,
       ),
     )

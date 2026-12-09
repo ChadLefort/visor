@@ -8,7 +8,6 @@ import android.graphics.RectF
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.SystemClock
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -41,7 +40,7 @@ class RobotView(context: Context, private val ui: Ui, private val mini: Boolean 
   private val wedge = Path()
   private val arc = RectF()
   private val lidar = RectF(-34f, -34f, 34f, 34f)
-  private val motion = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+  private val motion = Fades.on(context)
 
   init {
     ui.bind(this) { invalidate() }

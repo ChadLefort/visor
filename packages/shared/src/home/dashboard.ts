@@ -1,12 +1,14 @@
 import * as z from 'zod/mini';
 
 import { CalendarSourcesSchema } from '../calendar/calendar-sources';
+import { chatTickets } from '../chats/chats';
 import { CronSchema } from '../crons/crons';
 import { ServerAlertSchema } from '../integrations/beszel';
 import { DiscordStatusSchema } from '../integrations/discord';
 import { HomeAssistantStatusSchema } from '../integrations/home-assistant';
 import { ModelAvailabilitySchema } from '../models/model-availability';
 import { NeedDismissalSchema } from '../needs-you/needs-you-dismissals';
+import type { SettingsValues } from '../settings/settings';
 import { VoiceIdSchema } from '../speech/speech';
 import { LocalTaskSchema } from '../tasks/local-tasks';
 import { TodoSchema } from '../todos/todo-list';
@@ -91,6 +93,13 @@ export const DashboardSchema = z.object({
 
 export type Dashboard = z.infer<typeof DashboardSchema>;
 
+export const settingsDashboardParts = (
+  settings: Pick<SettingsValues, 'sidebarOrder' | 'sidebarOff' | 'homeCards'>,
+): Required<Pick<Dashboard, 'sidebar' | 'home'>> => ({
+  sidebar: { order: settings.sidebarOrder, off: settings.sidebarOff },
+  home: { cards: settings.homeCards },
+});
+
 export const conversationsOf = <T>(
   dashboard: { tickets: readonly T[]; chats?: readonly T[] } | undefined,
 ): T[] => [...(dashboard?.tickets ?? []), ...(dashboard?.chats ?? [])];
@@ -98,10 +107,27 @@ export const conversationsOf = <T>(
 export const ticketPulls = (ticket: Pick<Ticket, 'pullRequest' | 'pullRequests'>): PullRequest[] =>
   ticket.pullRequests ?? (ticket.pullRequest ? [ticket.pullRequest] : []);
 
-export const linkedPullUrls = (dashboard: Dashboard) =>
-  new Set(
-    conversationsOf(dashboard).flatMap((item) => [
-      ...item.results.flatMap((result) => result.part?.pullRequest?.url ?? []),
-      ...ticketPulls(item).map((pull) => pull.url),
-    ]),
-  );
+// oxlint-disable-next-line visor/comments -- a run's history can't be unlinked
+/**
+ * What a conversation is linked to. A Jira run's own ticket and the pull requests its finished
+ * stacked parts opened are `fixed`: they're its history, so they can't be unlinked.
+ */
+export const linksOf = (item: Ticket) => ({
+  tickets: [
+    ...(item.source === 'jira' ? [{ id: item.key, fixed: true }] : []),
+    ...chatTickets(item).map(({ key }) => ({ id: key, fixed: false })),
+  ],
+  pulls: [
+    ...item.results.flatMap(({ part }) =>
+      part?.pullRequest ? [{ id: part.pullRequest.url, fixed: true }] : [],
+    ),
+    ...ticketPulls(item).map(({ url }) => ({ id: url, fixed: false })),
+  ],
+});
+
+const linkedIds = (dashboard: Dashboard, kind: keyof ReturnType<typeof linksOf>) =>
+  new Set(conversationsOf(dashboard).flatMap((item) => linksOf(item)[kind].map(({ id }) => id)));
+
+export const linkedPullUrls = (dashboard: Dashboard) => linkedIds(dashboard, 'pulls');
+
+export const linkedTicketKeys = (dashboard: Dashboard) => [...linkedIds(dashboard, 'tickets')];

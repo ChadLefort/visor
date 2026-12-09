@@ -3,7 +3,7 @@ import type { ChangeSet, Extension, Text } from '@codemirror/state';
 import { Decoration, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet, EditorView, ViewUpdate } from '@codemirror/view';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
-import type { CodeHighlight } from '@visor/shared/code/highlight';
+import type { CodeHighlight, CodeRun } from '@visor/shared/code/highlight';
 
 export type SyntaxEdit = {
   range: {
@@ -12,8 +12,6 @@ export type SyntaxEdit = {
   };
   newText: string;
 };
-
-export type CompactRun = [length: number, colorIndex: number];
 
 export type SyntaxRequest =
   | {
@@ -54,7 +52,7 @@ export type SyntaxLinesResult = {
   foreground: string;
   colors: string[];
   startLine: number;
-  lines: CompactRun[][];
+  lines: CodeRun[][];
 };
 
 export type SyntaxHtmlResult = {
@@ -125,23 +123,18 @@ const addLineRuns = (
   }
 };
 
+// oxlint-disable-next-line visor/comments -- callers must pass lines in document order
+/** Colors each line's runs, given in document order as zero-based line numbers. */
 export const syntaxDecorations = (
   doc: Text,
-  lines: SyntaxLine[],
+  lines: Iterable<[line: number, runs: SyntaxLine]>,
   foreground: string,
-  startLine = 0,
 ) => {
   const builder = new RangeSetBuilder<Decoration>();
   const foregroundLower = foreground.toLowerCase();
 
-  for (const [offset, line] of lines.entries()) {
-    const lineIndex = startLine + offset;
-
-    if (lineIndex >= doc.lines) {
-      break;
-    }
-
-    addLineRuns(builder, doc, lineIndex, line, foregroundLower);
+  for (const [line, runs] of lines) {
+    addLineRuns(builder, doc, line, runs, foregroundLower);
   }
 
   return builder.finish();
@@ -375,14 +368,9 @@ const hasVisibleLines = (view: EditorView, cache: SyntaxCache) => {
   return true;
 };
 
-const buildVisibleDecorations = (view: EditorView, cache: SyntaxCache): DecorationSet => {
-  if (!cache.lines.size) {
-    return Decoration.none;
-  }
-
-  const builder = new RangeSetBuilder<Decoration>();
+const visibleRuns = (view: EditorView, cache: SyntaxCache) => {
   const { doc } = view.state;
-  const foregroundLower = cache.foreground.toLowerCase();
+  const found: [line: number, runs: SyntaxLine][] = [];
   let lastLine = -1;
 
   for (const { from, to } of view.visibleRanges) {
@@ -393,15 +381,20 @@ const buildVisibleDecorations = (view: EditorView, cache: SyntaxCache): Decorati
       const runs = cache.lines.get(line);
 
       if (runs) {
-        addLineRuns(builder, doc, line, runs, foregroundLower);
+        found.push([line, runs]);
       }
     }
 
     lastLine = Math.max(lastLine, endLine - 1);
   }
 
-  return builder.finish();
+  return found;
 };
+
+const buildVisibleDecorations = (view: EditorView, cache: SyntaxCache): DecorationSet =>
+  cache.lines.size
+    ? syntaxDecorations(view.state.doc, visibleRuns(view, cache), cache.foreground)
+    : Decoration.none;
 
 const syntaxPainter = ViewPlugin.fromClass(
   class {

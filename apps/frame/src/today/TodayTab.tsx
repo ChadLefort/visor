@@ -426,8 +426,8 @@ export const NextUp = ({
       ) : (
         <TodayEmpty
           icon="calendarCheck"
-          title="Free for the rest of today"
-          detail="Nothing else on your calendar."
+          title={FRAME_COPY.freeToday}
+          detail={FRAME_COPY.nothingElseToday}
         />
       )}
       <DayLineBar
@@ -508,8 +508,8 @@ const EventList = ({ opens, label }: { opens: CardOpens; label: CardLabel }) => 
       ) : (
         <TodayEmpty
           icon="calendarCheck"
-          title="Free for the rest of today"
-          detail="Nothing else on your calendar."
+          title={FRAME_COPY.freeToday}
+          detail={FRAME_COPY.nothingElseToday}
         />
       )}
     </section>
@@ -683,8 +683,8 @@ export const TodosSection = ({ opens, ...label }: CardLabel & { opens: CardOpens
       ) : (
         <TodayEmpty
           icon="listChecks"
-          title="Nothing to do"
-          detail="Ask Visor to add one when something comes up."
+          title={FRAME_COPY.nothingToDo}
+          detail={FRAME_COPY.askToAddTodo}
         />
       )}
     </section>

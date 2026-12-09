@@ -1,14 +1,13 @@
 import type { EditorView } from '@codemirror/view';
 import type { Command } from '@visor/ui/commands/registry';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
+import { clipboardItems } from '@visor/ui/context-menu/fallback';
 import { copyText } from '@visor/ui/controls/useCopy';
-import { isMac, keyLabel } from '@visor/ui/keys/keymap';
+import { keyLabel } from '@visor/ui/keys/keymap';
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ClipboardPaste,
-  Copy,
   Info,
   Lightbulb,
   Link,
@@ -18,7 +17,6 @@ import {
   Network,
   PencilLine,
   RefreshCw,
-  Scissors,
   Send,
   Shapes,
   SquareArrowOutUpRight,
@@ -34,6 +32,7 @@ import {
   commentOnFile,
   commentOnSelection,
 } from '../comments/file-comments';
+import { pathAndLines } from '../comments/review';
 import { gitMenuCommands } from '../git/commands';
 import {
   codeActionsHere,
@@ -327,8 +326,6 @@ const agentItems = (session: FileSession, view: EditorView, vim: boolean): Conte
   ];
 };
 
-const shortcut = (letter: string) => (isMac() ? `⌘${letter}` : `Ctrl+${letter}`);
-
 const writeClipboard = async (session: FileSession, text: string) => {
   if (await copyText(text)) return true;
 
@@ -367,43 +364,17 @@ const paste = async (session: FileSession, view: EditorView) => {
   }
 };
 
-const clipboardItems = (session: FileSession, view: EditorView): ContextMenuItem[] => {
-  const { empty } = view.state.selection.main;
-
-  const copyItem: ContextMenuItem = {
-    id: 'copy',
-    label: 'Copy',
-    icon: Copy,
-    shortcut: shortcut('C'),
-    isDisabled: empty,
-    onAction: () => {
+const clipboardSection = (session: FileSession, view: EditorView) =>
+  clipboardItems({
+    selected: !view.state.selection.main.empty,
+    copy: () => {
       const { from, to } = selectedRange(view);
 
       void writeClipboard(session, view.state.sliceDoc(from, to));
     },
-  };
-
-  if (session.readOnly) return [copyItem];
-
-  return [
-    {
-      id: 'cut',
-      label: 'Cut',
-      icon: Scissors,
-      shortcut: shortcut('X'),
-      isDisabled: empty,
-      onAction: () => void cut(session, view),
-    },
-    copyItem,
-    {
-      id: 'paste',
-      label: 'Paste',
-      icon: ClipboardPaste,
-      shortcut: shortcut('V'),
-      onAction: () => void paste(session, view),
-    },
-  ];
-};
+    cut: session.readOnly ? undefined : () => void cut(session, view),
+    paste: session.readOnly ? undefined : () => void paste(session, view),
+  });
 
 const copyPathItem = (session: FileSession, view: EditorView): ContextMenuItem => {
   const { first, last } = selectedLines(view);
@@ -412,11 +383,7 @@ const copyPathItem = (session: FileSession, view: EditorView): ContextMenuItem =
     id: 'copy-path',
     label: 'Copy path and line',
     icon: Link,
-    onAction: () =>
-      void writeClipboard(
-        session,
-        `${session.path}:${first === last ? first : `${first}-${last}`}`,
-      ),
+    onAction: () => void writeClipboard(session, pathAndLines(session.path, first, last)),
   };
 };
 
@@ -451,7 +418,7 @@ export const fileEditorMenu = (
     agentItems(session, view, vim),
     (language ? onOffer(session, symbolCommands(session)) : []).map(menuItem(vim)),
     gitMenuCommands(session, view).map(menuItem(vim)),
-    onLineNumber ? [] : clipboardItems(session, view),
+    onLineNumber ? [] : clipboardSection(session, view),
     [copyPathItem(session, view)],
   ].map((section) => focusingFirst(view, section));
 };

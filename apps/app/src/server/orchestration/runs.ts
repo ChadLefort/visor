@@ -14,7 +14,7 @@ import { moveItemToStage, stageInstructions } from '~/server/workflow/transition
 import { noteRuns, runCopy, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import { askRemote, isRemote } from './remote-runs';
-import { watchInput } from './split';
+import { orchestratorOf, watchInput } from './split';
 import type { SplitDependencies } from './split';
 
 const notARun = (name: string, runs: readonly StoredRun[]) =>
@@ -34,18 +34,9 @@ export const findRun = (runs: readonly StoredRun[], name: string) => {
   );
 };
 
-const orchestrator = async (dependencies: SplitDependencies, key: string) => {
-  const conversation = await dependencies.engine().conversationFor(key);
-
-  const split = await dependencies
-    .harness()
-    .snapshot(SplitDoc, conversation.id, dependencies.context);
-
-  return { conversation, runs: split?.runs ?? [] };
-};
-
 export const requireRun = async (dependencies: SplitDependencies, key: string, name: string) => {
-  const { conversation, runs } = await orchestrator(dependencies, key);
+  const { conversation, split } = await orchestratorOf(dependencies, key);
+  const runs = split?.runs ?? [];
   const run = findRun(runs, name);
 
   if (!run) throw notARun(name, runs);

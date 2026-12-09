@@ -1,6 +1,7 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
-import { TICKET_KINDS } from '@visor/shared/types';
+import { conversationPage } from '@visor/shared/navigation/web-shell';
+import { isChat } from '@visor/shared/types';
 import type { Message } from '@visor/shared/types';
 
 const RECENT = 12;
@@ -39,7 +40,7 @@ export const sideChatContext = ({
 }: Pick<ConversationSnapshot, 'ticket' | 'messages'>) => {
   const directory = conversationDirectory(ticket);
   const recent = recentLines(messages);
-  const path = TICKET_KINDS[ticket.kind].route.replace('$key', ticket.key);
+  const path = conversationPage(isChat(ticket) ? 'chat' : 'conversation', ticket.key);
 
   return [
     `The owner asked this in passing from the conversation "${ticket.summary}" (${ticket.key}, ${path}). That conversation keeps going on its own and doesn't see this chat, so answer here.`,

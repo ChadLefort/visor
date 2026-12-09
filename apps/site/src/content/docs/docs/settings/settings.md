@@ -7,16 +7,16 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 Settings uses one page per section at `/settings/<section>`, grouped in the sidebar:
 
-| Group       | Sections                                                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
-| General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                  |
-| AI          | Providers, Models, Instructions and subagents, Memory, Image generation, Tools, skills and MCP                            |
-| Work        | Workflow, Workflow stages, Projects, GitHub, Jira                                                                         |
-| Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                     |
-| This Mac    | Mac app window, Background, macOS permissions, Simulators                                                                 |
-| Advanced    | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator and error reports) |
+| Group         | Sections                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| General       | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                  |
+| AI            | Providers, Models, Instructions and subagents, Memory, Image generation, Tools, skills and MCP                            |
+| Work          | Workflow, Workflow stages, Projects, GitHub, Jira                                                                         |
+| Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                     |
+| This computer | Mac app window, Background, macOS permissions, Simulators                                                                 |
+| Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator and error reports) |
 
-`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Window, Background, macOS permissions and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear only in the Mac app on its own backend, while **Simulators** under **This Mac** also appears outside the Mac app.
+`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Mac app window, macOS permissions and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear only in the Mac app on its own backend. Background appears in the Mac and Linux desktop apps on their own backend, and **Simulators** under **This computer** appears everywhere.
 
 Bot connectors live on the Bot's Connectors page, including [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), Vaultwarden, Homepage, [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
 
@@ -37,7 +37,7 @@ Settings, Appearance holds the theme, sidebar size, working pets and message sid
 
 Settings, Sidebar lets you reorder the rail and toggle features without restarting.
 
-- **Toggles and order.** Feature switches apply immediately. Drag rows (or press Alt+Up / Alt+Down) to reorder, and add or remove dividers to group them. Order and dividers wait for **Save changes**. **Reset to default** restores the original groups as a draft and re-enables every feature immediately.
+- **Toggles and order.** Feature switches apply immediately. Drag rows (or press Alt+Up / Alt+Down, which Settings, Keyboard can change) to reorder, and add or remove dividers to group them. Order and dividers wait for **Save changes**. **Reset to default** restores the original groups as a draft and re-enables every feature immediately.
 - **Hidden features.** Development and Chats stay on. Turning off another feature removes it from the rail, command palette, Mac Go menu, Needs you and Settings, Keyboard. Direct links to disabled pages explain that the feature is off.
 - **Background behavior.** Turning Calendar or Todos off stops their reminders and Needs you rows across devices. Turning Bot off hides its pages and cron list, while its crons, heartbeat and connectors keep running.
 
@@ -140,7 +140,7 @@ Jira tickets follow their project key's workflow in [Settings, Jira](/docs/conne
 
 ### Stages
 
-The canvas renders stages in order with tags for their rules (**Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council**, check count and **Worktree** on the first writable stage). Narrow windows switch to a vertical list (and phones open stages in a sheet).
+The canvas renders stages in order with tags for their rules (**Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council**, check count and **Worktree** on the first writable stage, and on the next ones while those before can be skipped). Narrow windows switch to a vertical list (and phones open stages in a sheet).
 
 On the canvas, drag a stage's right handle onto another stage to change order, drag its top handle onto an earlier writable stage to allow returning there (press Delete on a return arc to remove it), drag stages to reposition them, and use **Tidy up** or **Fit to view** to reset the layout. All changes are also available in the stage form.
 

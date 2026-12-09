@@ -18,7 +18,11 @@ export const PasswordInput: FC<PasswordInputProps> = ({ ref, isDisabled, isInval
   const [visible, setVisible] = useState(false);
 
   return (
-    <Group className="password-input" isDisabled={isDisabled} isInvalid={isInvalid}>
+    <Group
+      className="field-box field-ring password-input"
+      isDisabled={isDisabled}
+      isInvalid={isInvalid}
+    >
       <Input ref={ref} {...props} type={visible ? 'text' : 'password'} />
       <ToggleIconButton
         className="password-toggle"

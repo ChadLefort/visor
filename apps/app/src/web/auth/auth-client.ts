@@ -63,18 +63,18 @@ export const signIn = (username: string, password: string, rememberMe?: boolean)
 export const signOut = () => post(AUTH_ENDPOINTS.signOut, OkSchema);
 
 export const getAuthenticationMetadata = () =>
-  request('/api/auth/metadata', AuthenticationMetadataSchema);
+  request(AUTH_ENDPOINTS.metadata, AuthenticationMetadataSchema);
 
 export const setOwnerPassword = (password: string) =>
-  post('/api/auth/password', OkSchema, { password });
+  post(AUTH_ENDPOINTS.password, OkSchema, { password });
 
 export const requestPasswordChange = (currentPassword: string, newPassword: string) =>
-  post('/api/auth/password/change', OkSchema, { currentPassword, newPassword });
+  post(AUTH_ENDPOINTS.passwordChange, OkSchema, { currentPassword, newPassword });
 
-export const revokeLocalTrust = () => post('/api/auth/local-trust/revoke', OkSchema);
+export const revokeLocalTrust = () => post(AUTH_ENDPOINTS.localTrustRevoke, OkSchema);
 
 export const startTwoFactorSetup = (password: string) =>
-  post('/api/auth/two-factor/setup', TwoFactorSetupResponseSchema, { password });
+  post(AUTH_ENDPOINTS.twoFactorSetup, TwoFactorSetupResponseSchema, { password });
 
 export const verifyTwoFactorTotp = (code: string, trustDevice?: boolean) =>
   post(AUTH_ENDPOINTS.twoFactorVerifyTotp, SessionSchema, {
@@ -89,12 +89,12 @@ export const verifyTwoFactorBackupCode = (code: string, trustDevice?: boolean) =
   });
 
 export const disableTwoFactor = (password: string) =>
-  post('/api/auth/two-factor/disable', TwoFactorDisabledSchema, { password });
+  post(AUTH_ENDPOINTS.twoFactorDisable, TwoFactorDisabledSchema, { password });
 
 export const regenerateBackupCodes = (password: string) =>
-  post('/api/auth/two-factor/backup-codes', TwoFactorBackupCodesResponseSchema, { password });
+  post(AUTH_ENDPOINTS.twoFactorBackupCodes, TwoFactorBackupCodesResponseSchema, { password });
 
-export const listPasskeys = () => request('/api/auth/passkey/list', PasskeyListResponseSchema);
+export const listPasskeys = () => request(AUTH_ENDPOINTS.passkeyList, PasskeyListResponseSchema);
 
 export const startPasskeyRegistration = async (
   password: string,
@@ -102,7 +102,7 @@ export const startPasskeyRegistration = async (
 ): Promise<PublicKeyCredentialCreationOptionsJSON> => {
   const origin = browserOrigin();
 
-  return await post('/api/auth/passkey/register/options', WebAuthnRegistrationOptionsSchema, {
+  return await post(AUTH_ENDPOINTS.passkeyRegisterOptions, WebAuthnRegistrationOptionsSchema, {
     password,
     ...(name ? { name } : {}),
     ...(origin ? { origin } : {}),
@@ -112,7 +112,7 @@ export const startPasskeyRegistration = async (
 export const verifyPasskeyRegistration = (response: unknown, name?: string) => {
   const origin = browserOrigin();
 
-  return post('/api/auth/passkey/register/verify', PasskeyResultSchema, {
+  return post(AUTH_ENDPOINTS.passkeyRegisterVerify, PasskeyResultSchema, {
     ...(name ? { name } : {}),
     ...(origin ? { origin } : {}),
     response,
@@ -120,13 +120,13 @@ export const verifyPasskeyRegistration = (response: unknown, name?: string) => {
 };
 
 export const renamePasskey = (id: string, name: string) =>
-  request(`/api/auth/passkey/${encodeURIComponent(id)}`, PasskeyResultSchema, {
+  request(`${AUTH_ENDPOINTS.passkey}/${encodeURIComponent(id)}`, PasskeyResultSchema, {
     method: 'PATCH',
     body: JSON.stringify({ name }),
   });
 
 export const deletePasskey = (id: string) =>
-  request(`/api/auth/passkey/${encodeURIComponent(id)}`, PasskeyDeletedSchema, {
+  request(`${AUTH_ENDPOINTS.passkey}/${encodeURIComponent(id)}`, PasskeyDeletedSchema, {
     method: 'DELETE',
   });
 
@@ -135,7 +135,7 @@ export const startPasskeyAuthentication =
     const origin = browserOrigin();
 
     return await post(
-      '/api/auth/passkey/authenticate/options',
+      AUTH_ENDPOINTS.passkeyAuthenticateOptions,
       WebAuthnAuthenticationOptionsSchema,
       origin ? { origin } : {},
     );
@@ -144,7 +144,7 @@ export const startPasskeyAuthentication =
 export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: boolean) => {
   const origin = browserOrigin();
 
-  return post('/api/auth/passkey/authenticate/verify', SessionSchema, {
+  return post(AUTH_ENDPOINTS.passkeyAuthenticateVerify, SessionSchema, {
     response,
     ...(origin ? { origin } : {}),
     ...(rememberMe === undefined ? {} : { rememberMe }),
@@ -154,7 +154,7 @@ export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: bool
 export const verifyPhonePasskey = (response: unknown, codeChallenge: string) => {
   const origin = browserOrigin();
 
-  return post('/api/auth/passkey/mobile/verify', RedirectResponseSchema, {
+  return post(AUTH_ENDPOINTS.passkeyMobileVerify, RedirectResponseSchema, {
     response,
     codeChallenge,
     ...(origin ? { origin } : {}),
@@ -162,18 +162,18 @@ export const verifyPhonePasskey = (response: unknown, codeChallenge: string) => 
 };
 
 export const saveOidcConfig = (config: OidcConfigInput, password: string) =>
-  request('/api/auth/oidc', OidcStatusSchema, {
+  request(AUTH_ENDPOINTS.oidc, OidcStatusSchema, {
     method: 'PUT',
     body: JSON.stringify({ ...config, password }),
   });
 
 export const deleteOidcConfig = () =>
-  request('/api/auth/oidc', OidcStatusSchema, { method: 'DELETE' });
+  request(AUTH_ENDPOINTS.oidc, OidcStatusSchema, { method: 'DELETE' });
 
 export const startOidcLink = (password: string) =>
-  post('/api/auth/oidc/link/start', RedirectResponseSchema, { password });
+  post(AUTH_ENDPOINTS.oidcLinkStart, RedirectResponseSchema, { password });
 
-export const unlinkOidc = () => post('/api/auth/oidc/unlink', OidcStatusSchema, {});
+export const unlinkOidc = () => post(AUTH_ENDPOINTS.oidcUnlink, OidcStatusSchema, {});
 
 export const startOidcSignIn = (options?: { rememberMe?: boolean; returnPath?: string }) =>
-  post('/api/auth/oidc/start', RedirectResponseSchema, options ?? {});
+  post(AUTH_ENDPOINTS.oidcStart, RedirectResponseSchema, options ?? {});

@@ -1,68 +1,62 @@
-import { expect, it } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import type { FrameEntity } from '@visor/shared/frame/frame';
 
-import { fixtureHome } from '../testing/sections.fixture';
+import {
+  COVER_WORDS_CASES,
+  DEVICE_VIEW_CASES,
+  FAN_STATUS_CASES,
+  POSITION_TEXT_CASES,
+  SPEEDS_FIT_CASES,
+} from './device-cases';
+import type { DeviceCase } from './device-cases';
 import {
   coverHasView,
   coverWords,
   fanHasView,
-  fanSpeedAt,
   fanStatus,
   positionText,
   speedsFit,
-  tiltAt,
 } from './devices';
 import { stateText } from './entity';
 
-const byId = (id: string) => {
-  const found = fixtureHome().entities.find((entity) => entity.id === id);
-
-  if (!found) throw new Error(`No fixture entity ${id}`);
-
-  return found;
-};
-
-const plainFan: FrameEntity = {
-  id: 'fan.plain',
-  kind: 'fan',
-  name: 'Plain',
+const entity = ({ kind, ...fields }: DeviceCase): FrameEntity => ({
+  id: `${kind}.case`,
+  kind,
+  name: 'Case',
   state: 'on',
   sensitive: false,
-};
-
-it('says the speed a fan runs at, nearest the speed it reports', () => {
-  const fan = byId('fan.bedroom');
-
-  expect(fanSpeedAt(fan, 50)).toBe(1);
-  expect(fanSpeedAt(fan, 70)).toBe(2);
-  expect(fanSpeedAt(fan, 0)).toBeUndefined();
-  expect(fanStatus(fan, true)).toBe('Speed 2 of 4');
-  expect(fanStatus({ ...fan, speeds: 100, percentage: 40 }, true)).toBe('On, 40%');
-  expect(fanStatus(fan, false)).toBe('Off');
-  expect(fanStatus(plainFan, true)).toBe('On');
-  expect(stateText(fan)).toBe('Speed 2 of 4');
+  ...fields,
 });
 
-it('opens a screen only for a fan or a cover that does more than its card', () => {
-  expect(fanHasView(byId('fan.bedroom'))).toBe(true);
-  expect(fanHasView(plainFan)).toBe(false);
-  expect(fanHasView({ ...plainFan, oscillating: false })).toBe(true);
-  expect(coverHasView(byId('cover.living_blinds'))).toBe(true);
-  expect(coverHasView(byId('cover.study_desk'))).toBe(false);
+test.each(FAN_STATUS_CASES.map((each) => [each.name, each] as const))(
+  'says how %s runs',
+  (_, { device, on, shows }) => {
+    expect(fanStatus(entity(device), on)).toBe(shows);
+  },
+);
+
+test('says how a fan runs as its state', () => {
+  expect(stateText(entity({ kind: 'fan', speeds: 4, percentage: 50 }))).toBe('Speed 2 of 4');
 });
 
-it('fits the speeds on a fan card only with 48 px for each beside the switch', () => {
-  const fan = byId('fan.bedroom');
+test.each(DEVICE_VIEW_CASES.map((each) => [each.name, each] as const))(
+  'whether %s opens a screen of its own',
+  (_, { device, opens }) => {
+    expect((device.kind === 'fan' ? fanHasView : coverHasView)(entity(device))).toBe(opens);
+  },
+);
 
-  expect(speedsFit(fan, 188)).toBe(false);
-  expect(speedsFit(fan, 348)).toBe(true);
-  expect(speedsFit(plainFan, 1000)).toBe(false);
+test('fits the speeds on a fan card only with 48 px for each beside the switch', () => {
+  for (const { device, width, fits } of SPEEDS_FIT_CASES) {
+    expect(speedsFit(entity(device), width)).toBe(fits);
+  }
 });
 
-it("words a cover's directions, position and tilt", () => {
-  expect(coverWords(byId('cover.study_desk'))).toEqual({ up: 'Up', down: 'Down' });
-  expect(coverWords(byId('cover.living_blinds'))).toEqual({ up: 'Open', down: 'Close' });
-  expect([0, 40, 100].map(positionText)).toEqual(['Closed', '40% open', 'Open']);
-  expect([10, 40, 80].map(tiltAt)).toEqual([0, 50, 100]);
+test("words a cover's directions and position", () => {
+  for (const { device, shows } of COVER_WORDS_CASES) {
+    expect(coverWords(entity(device))).toEqual(shows);
+  }
+
+  for (const { position, shows } of POSITION_TEXT_CASES) expect(positionText(position)).toBe(shows);
 });

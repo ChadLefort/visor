@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { parseSkillBlock as piSkillBlock } from '@earendil-works/pi-coding-agent';
 import type { PromptInput } from '@earendil-works/pi-durable';
+import { parseSkillBlock } from '@visor/shared/skills/skill-block';
 
 import { defaultSettings } from '~/server/settings/settings';
 
@@ -95,6 +97,23 @@ it("expands /skill:name into the skill's text and the request, as Visor does", a
   expect(expandSkillCommand('/skill:docs-cli', root)).toEndWith('# docs-cli\n</skill>');
   expect(expandSkillCommand('/skill:missing help', root)).toBe('/skill:missing help');
   expect(expandSkillCommand('use /skill:docs-cli', root)).toBe('use /skill:docs-cli');
+});
+
+it('reads an expanded command back the way pi does', async () => {
+  const root = await skillsDirectory();
+
+  for (const command of ['/skill:bug-hunter find the 500s', '/skill:docs-cli']) {
+    const text = expandSkillCommand(command, root);
+    const pi = piSkillBlock(text);
+
+    expect(pi).not.toBeNull();
+    expect(parseSkillBlock(text)).toEqual({
+      name: pi?.name ?? '',
+      location: pi?.location ?? '',
+      body: pi?.content ?? '',
+      request: pi?.userMessage ?? '',
+    });
+  }
 });
 
 it("sets and clears a skill's slash-only field in its own file, and leaves the rest as written", async () => {

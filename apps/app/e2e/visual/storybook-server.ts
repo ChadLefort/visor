@@ -1,26 +1,6 @@
-import { resolve, sep } from 'node:path';
+import { serveStorybook } from '@visor/app/src/build/storybook-static';
 
-const root = resolve('storybook-static');
-
-if (!(await Bun.file(resolve(root, 'index.json')).exists())) {
-  console.error('storybook-static/index.json is missing; run `bun run storybook:build` first.');
-  process.exit(1);
-}
-
-const server = Bun.serve({
-  hostname: '127.0.0.1',
-  port: 0,
-  async fetch(request) {
-    const path = resolve(root, `.${decodeURIComponent(new URL(request.url).pathname)}`);
-    const file = Bun.file(path.endsWith(sep) ? `${path}index.html` : path);
-
-    if (!path.startsWith(`${root}${sep}`) || !(await file.exists())) {
-      return new Response(null, { status: 404 });
-    }
-
-    return new Response(file);
-  },
-});
+const server = serveStorybook();
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => void server.stop(true).finally(() => process.exit(0)));

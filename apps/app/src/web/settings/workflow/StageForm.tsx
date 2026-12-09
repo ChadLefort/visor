@@ -155,8 +155,8 @@ const StageNotes: FC<{ stages: readonly StageDraft[]; index: number }> = ({ stag
       )}
       {stage && makesWorktree(stages, index) && (
         <p className="stage-form-note">
-          The worktree is created when this stage begins, because it is the first one that can
-          change files.
+          The worktree is created when this stage begins, unless an earlier stage that can change
+          files ran first and made it.
         </p>
       )}
     </>

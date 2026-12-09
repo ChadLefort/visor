@@ -5,6 +5,7 @@ import { act, waitFor } from '@testing-library/react';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { clearPicks, pendingPicks } from '~/web/browser/picks';
+import { EXTENSION_RECEIVER_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -92,11 +93,11 @@ const open = async ({ desktop = true, signedOut = false } = {}) => {
         });
 
         while (!settled) {
-          // A turn of the event loop, so the capture is pending before the poll looks for it.
+          // oxlint-disable-next-line visor/test-sleeps -- one turn of the event loop, so the capture is pending before the poll looks for it
           await new Promise((resolve) => {
             setTimeout(resolve, 0);
           });
-          await queryClient.refetchQueries({ queryKey: ['browser-extension', 'receiver'] });
+          await queryClient.refetchQueries({ queryKey: EXTENSION_RECEIVER_KEY });
         }
 
         return reply;

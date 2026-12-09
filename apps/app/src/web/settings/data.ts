@@ -10,12 +10,18 @@ import { ApiError, call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
+import type { SettingsApp } from '~/server/settings/route';
 import type { CapabilitiesApp } from '~/server/setup/route';
 
 export const SETTINGS_KEY = ['settings'] as const;
 export const SETTINGS_SAVE_KEY = ['settings', 'save'] as const;
+const CAPABILITIES_KEY = ['capabilities'] as const;
 
-const capabilities = hc<CapabilitiesApp>('/api').capabilities;
+const API = '/api';
+const capabilities = hc<CapabilitiesApp>(API).capabilities;
+const settings = hc<SettingsApp>(API).settings;
+export const settingsPath = `${API}${settings.$path()}`;
+const settingsFilePath = `${API}${settings.file.$path()}`;
 
 export const settingsProblem = (value: SettingsValues) => {
   if (!z.validate(SettingsValuesSchema, value)) {
@@ -29,7 +35,7 @@ export const settingsConflict = (error: unknown) =>
   error instanceof ApiError && (error.status === 409 || error.code === 'settings-conflict');
 
 export const getSettings = (signal?: AbortSignal) =>
-  request('/api/settings', SettingsSnapshotSchema, { signal });
+  request(settingsPath, SettingsSnapshotSchema, { signal });
 
 export const settingsOptions = queryOptions({
   queryKey: SETTINGS_KEY,
@@ -38,7 +44,7 @@ export const settingsOptions = queryOptions({
 
 export const settingsFileOptions = queryOptions({
   queryKey: [...SETTINGS_KEY, 'file'],
-  queryFn: ({ signal }) => request('/api/settings/file', SettingsFileSchema, { signal }),
+  queryFn: ({ signal }) => request(settingsFilePath, SettingsFileSchema, { signal }),
 });
 
 export const putSettings = (update: SettingsUpdate) => {
@@ -48,7 +54,7 @@ export const putSettings = (update: SettingsUpdate) => {
     return Promise.reject(new Error(problem ?? 'Provide settings and their saved revision.'));
   }
 
-  return request('/api/settings', SettingsSnapshotSchema, {
+  return request(settingsPath, SettingsSnapshotSchema, {
     method: 'PUT',
     body: JSON.stringify(update),
   });
@@ -58,7 +64,7 @@ export const setSkillSlashOnly = (name: string, slashOnly: boolean) =>
   call(capabilities['skill-slash-only'].$post({ json: { name, slashOnly } }));
 
 export const capabilitiesOptions = queryOptions({
-  queryKey: ['capabilities'],
+  queryKey: CAPABILITIES_KEY,
   meta: { settings: ['skillsRoot', 'disabledSkills', 'disabledTools', 'disabledMcpServers'] },
   queryFn: ({ signal }) => call(capabilities.$get(undefined, { init: { signal } })),
   staleTime: 60_000,

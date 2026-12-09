@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { SessionSchema } from '@visor/shared/auth/auth';
+import { AUTH_ENDPOINTS, SessionSchema } from '@visor/shared/auth/auth';
 import { request } from '@visor/ui/api';
 
 import { waitForLocalLaunch } from '~/web/auth/local-launch';
@@ -11,7 +11,7 @@ export const useSession = () =>
     queryFn: async ({ signal }) => {
       await waitForLocalLaunch();
 
-      return request('/api/session', SessionSchema, { signal });
+      return request(AUTH_ENDPOINTS.session, SessionSchema, { signal });
     },
     retry: 1,
   });

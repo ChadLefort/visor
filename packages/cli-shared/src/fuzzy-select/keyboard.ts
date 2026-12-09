@@ -1,24 +1,20 @@
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import { searchListAction, useListKeys } from '@visor/cli-shared/navigation/list-keys';
+import type { ListAction } from '@visor/cli-shared/navigation/list-keys';
+import { useRef } from 'react';
 
-import { handleNormalModeKey, handleSearchModeKey } from './logic';
-
-type NavigationActions = {
+type UseFuzzySelectKeyboardOptions = {
+  mode: 'normal' | 'search';
+  setMode: (mode: 'normal' | 'search') => void;
   focusNext: () => void;
   focusPrev: () => void;
   pageDown: () => void;
   pageUp: () => void;
   jumpToStart: () => void;
   jumpToEnd: () => void;
-};
-
-type UseFuzzySelectKeyboardOptions = NavigationActions & {
-  mode: 'normal' | 'search';
-  setMode: (mode: 'normal' | 'search') => void;
   selectCurrent: () => void;
   backOrClear: () => void;
   clearQuery: () => void;
-  lastKeyRef: { current: string };
-  lastGPressRef: { current: number };
 };
 
 export const useFuzzySelectKeyboard = ({
@@ -33,45 +29,42 @@ export const useFuzzySelectKeyboard = ({
   selectCurrent,
   backOrClear,
   clearQuery,
-  lastKeyRef,
-  lastGPressRef,
 }: UseFuzzySelectKeyboardOptions) => {
+  const readListKey = useListKeys();
+  const pendingD = useRef(false);
+
+  const run: Record<ListAction, () => void> = {
+    next: focusNext,
+    prev: focusPrev,
+    'page-down': pageDown,
+    'page-up': pageUp,
+    select: selectCurrent,
+    back: backOrClear,
+    first: jumpToStart,
+    last: jumpToEnd,
+  };
+
   useViewKeyboard((event) => {
     if (event.eventType !== 'press') return;
 
     if (mode === 'search') {
-      handleSearchModeKey(event.name, event.ctrl, {
-        setNormalMode: () => setMode('normal'),
-        focusNext,
-        focusPrev,
-        pageDown,
-        pageUp,
-        selectCurrent,
-      });
+      const action = searchListAction(event);
+
+      if (event.name === 'escape') setMode('normal');
+
+      if (action) run[action]();
 
       return;
     }
 
-    const nextState = handleNormalModeKey(
-      event.name,
-      event.ctrl,
-      event.shift,
-      {
-        setSearchMode: () => setMode('search'),
-        focusNext,
-        focusPrev,
-        pageDown,
-        pageUp,
-        selectCurrent,
-        backOrClear,
-        clearQuery,
-        jumpToStart,
-        jumpToEnd,
-      },
-      { lastKey: lastKeyRef.current, lastGPress: lastGPressRef.current },
-    );
+    const action = readListKey(event);
+    const d = event.name === 'd' && !event.ctrl;
+    const clears = d && pendingD.current;
 
-    lastKeyRef.current = nextState.lastKey;
-    lastGPressRef.current = nextState.lastGPress;
+    pendingD.current = d && !clears;
+
+    if (event.name === '/') setMode('search');
+    else if (clears) clearQuery();
+    else if (action) run[action]();
   });
 };

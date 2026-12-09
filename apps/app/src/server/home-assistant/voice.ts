@@ -12,6 +12,7 @@ import type { ChatTurn } from '~/server/chats/turn';
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { createSerial } from '~/server/runtime/serialize';
 import { localDay, machineTimeZone } from '~/server/time/local-day';
 
 import { spokenQuestion, spokenReply } from './speech';
@@ -267,7 +268,7 @@ export const createVoice = (options: VoiceOptions) => {
   const now = options.now ?? Date.now;
   const followLease = createFollowLease(now);
   // Requests take turns reaching the day's chat, so two at once don't start two chats.
-  let sending: Promise<unknown> = Promise.resolve();
+  const serial = createSerial();
 
   const send = async (heard: string, asked: string) => {
     const request = withAskedTime(heard, now(), options.timeZone ?? machineTimeZone());
@@ -286,12 +287,7 @@ export const createVoice = (options: VoiceOptions) => {
     options.onExchange?.({ heard: text });
 
     const asked = `${VOICE_ASK}${randomUUID()}`;
-    const sent = sending.then(() => send(text, asked));
-
-    sending = sent.catch(() => {
-      // The caller receives the failure; later voice requests must still run.
-    });
-
+    const sent = serial(() => send(text, asked));
     const started = now();
 
     const dispatched = await sent.catch((error: unknown) => {

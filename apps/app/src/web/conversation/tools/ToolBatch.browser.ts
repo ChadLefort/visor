@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@visor/testing/browser/browser.fixture';
+import { expect, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 
 // Visibility by CSS, overflow, scroll position, computed colors and sizes need a browser;
 // ToolBatch.test.tsx covers when the batch opens and folds, and the full screen view.
@@ -26,16 +26,10 @@ const select = async (page: Page, scenario: string) => {
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 };
 
-const capture = async (page: Page, name: string) => {
-  const directory = process.env.BATCH_SCREENSHOT_DIR;
-
-  if (!directory) {
-    return;
-  }
-
-  await batch(page).evaluate((element) => element.scrollIntoView({ block: 'center' }));
-  await page.screenshot({ path: `${directory}/${name}.png` });
-};
+const capture = (page: Page, name: string) =>
+  keepScreen(page, name, {
+    prepare: () => batch(page).evaluate((element) => element.scrollIntoView({ block: 'center' })),
+  });
 
 const open = async (page: Page, openFixture: (entry: URL) => Promise<void>) => {
   await openFixture(new URL('./ToolBatch.fixture.tsx', import.meta.url));

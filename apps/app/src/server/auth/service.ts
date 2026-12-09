@@ -167,15 +167,13 @@ const readOwnerSession = async (
 };
 
 const callerProvenance = (session: LoadedOwnerSession | null): Authentication => {
-  if (session?.authSource === 'trusted-local' && session.deviceId) {
-    return { kind: 'trusted-device', deviceId: session.deviceId };
-  }
+  if (!session) return { kind: 'password' };
 
-  if (session?.authSource === 'passkey') return { kind: 'passkey' };
+  if (session.authSource !== 'trusted-local') return { kind: session.authSource };
 
-  if (session?.authSource === 'oidc') return { kind: 'oidc' };
-
-  return { kind: 'password' };
+  return session.deviceId
+    ? { kind: 'trusted-device', deviceId: session.deviceId }
+    : { kind: 'password' };
 };
 
 class ResponseRollbackError extends Error {

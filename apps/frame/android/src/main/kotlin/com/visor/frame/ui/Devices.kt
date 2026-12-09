@@ -14,6 +14,7 @@ import com.visor.frame.Actions
 import com.visor.frame.data.Entity
 import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameCardRules
 import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Devices
 import com.visor.frame.logic.Entities
@@ -119,15 +120,6 @@ private fun Ui.bigButton(icon: String, onPress: () -> Unit): Pair<LinearLayout, 
   return button to label
 }
 
-private fun DetailHeader.say(entity: Entity?, fallback: String, subtitle: String?) {
-  title.say(entity?.name ?: fallback)
-  this.subtitle.say(if (entity == null) "No longer pinned" else subtitle)
-}
-
-private fun Store.entity(id: String?) = home?.entities?.firstOrNull { it.id == id }
-
-private fun Store.areaName(entity: Entity?) = home?.areas?.firstOrNull { it.id == entity?.area }?.name
-
 class CoverDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack)
@@ -138,7 +130,7 @@ class CoverDetail(private val ui: Ui, private val store: Store, private val acti
   private val stop = ui.bigButton("stop") { call("stop_cover") }
   private val down = ui.bigButton("arrowDown") { call("close_cover") }
   private val position = ChoiceSection(ui, "Position", 804f, { "$it%" }) { move(it.toInt()) }
-  private val tilt = ChoiceSection(ui, "Tilt", 804f, { id -> Devices.TILTS.firstOrNull { "${it.first}" == id }?.second ?: id }) {
+  private val tilt = ChoiceSection(ui, "Tilt", 804f, { id -> FrameCardRules.COVER_TILTS.firstOrNull { "${it.first}" == id }?.second ?: id }) {
     val entity = entity() ?: return@ChoiceSection
     actions.home(HomeCall(entity.id, "set_cover_tilt_position", position = it.toInt().toDouble()), entity.name)
   }
@@ -201,8 +193,8 @@ class CoverDetail(private val ui: Ui, private val store: Store, private val acti
     }
     val at = actions.pending.number(key(entity), entity.position, now)?.roundToInt()
     at?.let { window.set(it) }
-    position.render(at?.let { Devices.POSITION_STEPS.map(Int::toString) }, at?.toString())
-    tilt.render(entity.tilt?.let { Devices.TILTS.map { "${it.first}" } }, entity.tilt?.let { "${Devices.tiltAt(it)}" })
+    position.render(at?.let { FrameCardRules.COVER_POSITIONS.map(Int::toString) }, at?.toString())
+    tilt.render(entity.tilt?.let { FrameCardRules.COVER_TILTS.map { "${it.first}" } }, entity.tilt?.let { "${Devices.tiltAt(it)}" })
   }
 }
 
@@ -324,7 +316,7 @@ class FanDetail(private val ui: Ui, private val store: Store, private val action
   init {
     header.end.addView(powerLabel)
     header.end.addView(power)
-    power.setOnClickListener { entity()?.let { toggle(it) } }
+    power.setOnClickListener { entity()?.let(actions::toggle) }
     view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.row(48f, center = false)
     body.pad(ui, 32f, 0f, 32f, 32f)
@@ -360,11 +352,6 @@ class FanDetail(private val ui: Ui, private val store: Store, private val action
   private fun send(call: HomeCall, optimistic: String? = null, answered: (Boolean) -> Unit = {}) {
     val entity = entity() ?: return
     actions.home(call, entity.name, optimistic, entity.state, answered)
-  }
-
-  private fun toggle(entity: Entity) {
-    val on = Entities.isOn(actions.pending.state(entity.id, entity.state, System.currentTimeMillis()))
-    send(HomeCall(entity.id, if (on) "turn_off" else "turn_on"), if (on) "off" else "on")
   }
 
   private fun setSpeed(percent: Int) {
@@ -446,14 +433,9 @@ class FanTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) 
     controls.addView(toggle)
     place(controls)
     box.isClickable = true
-    box.setOnClickListener { entity?.let(::flip) }
-    toggle.setOnClickListener { entity?.let(::flip) }
+    box.setOnClickListener { entity?.let(actions::toggle) }
+    toggle.setOnClickListener { entity?.let(actions::toggle) }
     more.setOnClickListener { entity?.takeIf(Devices::fanHasView)?.let { onScreen(Screen(detail = Detail(DetailKind.FAN, it.id))) } }
-  }
-
-  private fun flip(entity: Entity) {
-    val on = Entities.isOn(actions.pending.state(entity.id, entity.state, System.currentTimeMillis()))
-    actions.home(HomeCall(entity.id, if (on) "turn_off" else "turn_on"), entity.name, if (on) "off" else "on", entity.state)
   }
 
   private fun setSpeed(entity: Entity, percent: Int) {

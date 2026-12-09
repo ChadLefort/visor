@@ -139,6 +139,24 @@ test('a config or a dependency picks the runner, through the lockfile’s manage
   ).toBe('bunx jest --runTestsByPath a.test.ts');
 });
 
+test('a package.json that names its manager wins over the lockfile', async () => {
+  const manifest = '{"packageManager":"pnpm@9.1.0","devDependencies":{"vitest":"3"}}';
+
+  expect(
+    await command(
+      { 'package-lock.json': '', 'package.json': manifest, 'a.test.ts': '' },
+      'a.test.ts',
+    ),
+  ).toBe('pnpm exec vitest run a.test.ts');
+  expect(
+    taskCommands(
+      new Set(['package-lock.json']),
+      'package.json',
+      '{"packageManager":"pnpm@9.1.0","scripts":{"build":"x"}}',
+    ),
+  ).toEqual(['pnpm run build']);
+});
+
 test('a package further in runs from its own directory, in a subshell so it runs again', async () => {
   expect(
     await command(

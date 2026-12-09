@@ -17,6 +17,6 @@ export const RemoteBoardChip: FC<{ board: RemoteBoard }> = ({ board }) => (
       {/* The name comes last, so a long one, like a host, is what's cut short. */}
       <span>Task on {board.name}</span>
     </Button>
-    <InstanceUnanswered name={board.unanswered ? board.name : undefined} />
+    <InstanceUnanswered name={board.unanswered} />
   </>
 );

@@ -6,9 +6,11 @@ import type { InstalledToolsApp } from '~/server/integrations/installed-tools-ro
 
 const api = hc<InstalledToolsApp>('/api');
 
+const INSTALLED_TOOLS_KEY = ['tools'] as const;
+
 // Installing a CLI is rare, so it's read again only every few minutes or on a reload.
 export const installedToolsOptions = queryOptions({
-  queryKey: ['tools'],
+  queryKey: INSTALLED_TOOLS_KEY,
   queryFn: ({ signal }) => call(api.tools.$get(undefined, { init: { signal } })),
   staleTime: 5 * 60_000,
 });

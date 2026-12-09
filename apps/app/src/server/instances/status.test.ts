@@ -1,12 +1,8 @@
-import { afterEach, expect, test, vi } from 'bun:test';
+import { expect, test } from 'bun:test';
 
-import { AWAY_RETRY_MS } from '~/server/cache/away';
+import { awayClock, downFirst, every, expectRecovery, flapping } from '~/server/cache/away.fixture';
 
-import { createInstanceStatus } from './status';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+import { createInstanceStatus, FRESH_MS } from './status';
 
 test('an instance counts only when it answers, not when its proxy says it is down', async () => {
   const replies: Record<string, number | 'offline'> = {
@@ -74,38 +70,12 @@ test('failed status reads stay cached until explicitly refreshed', async () => {
   expect(reads).toBe(2);
 });
 
-const TIMEOUT_MS = 2500;
-const FRESH_MS = 15_000;
-const STEP_MS = 250;
-const LAN_MS = 100;
-
-const flush = async () => {
-  for (let tick = 0; tick < 100; tick += 1) await Promise.resolve();
-};
-
-const advance = async (ms: number) => {
-  for (let passed = 0; passed < ms; passed += STEP_MS) {
-    vi.advanceTimersByTime(Math.min(STEP_MS, ms - passed));
-    await flush();
-  }
-};
-
-type Poll = { at: number; online: boolean; waited: boolean };
-
 const drive = async (up: (at: number) => boolean, polls: number[]) => {
-  vi.useFakeTimers();
-
-  const start = Date.now();
+  const clock = awayClock();
   const url = 'https://flaky.example';
 
   const fetcher = (async (_input: string | URL | Request, init?: RequestInit) => {
-    if (up(Date.now() - start)) {
-      await new Promise((resolve) => {
-        setTimeout(resolve, LAN_MS);
-      });
-
-      return new Response(null);
-    }
+    if (up(clock.elapsed())) return new Response(null);
 
     return new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => reject(new TypeError('fetch failed')), {
@@ -115,57 +85,12 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
   }) as typeof fetch;
 
   const status = createInstanceStatus(async () => [{ name: 'Flaky', url }], fetcher);
-  const found: Poll[] = [];
-
-  for (const at of polls) {
-    await advance(at - (Date.now() - start));
-
-    let answer: Record<string, boolean> | undefined;
-
-    const asked = Date.now();
-
-    void status.all().then((value) => {
-      answer = value;
-    });
-    await flush();
-
-    while (answer === undefined) await advance(LAN_MS);
-
-    found.push({ at, online: answer[url] ?? false, waited: Date.now() - asked >= TIMEOUT_MS });
-  }
+  const found = await clock.poll(polls, () => status.all());
 
   status.close();
 
-  return found;
+  return found.map(({ at, answer, waited }) => ({ at, online: answer[url] ?? false, waited }));
 };
-
-const every = (ms: number, until: number) =>
-  Array.from({ length: Math.floor(until / ms) + 1 }, (_, index) => index * ms);
-
-const settled = (up: (at: number) => boolean, at: number) => {
-  const lag = up(at) ? AWAY_RETRY_MS + TIMEOUT_MS : FRESH_MS;
-
-  for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS) {
-    if (up(past) !== up(at)) return false;
-  }
-
-  return true;
-};
-
-const expectRecovery = (up: (at: number) => boolean, found: Poll[], downs: number) => {
-  for (const poll of found) {
-    if (settled(up, poll.at)) {
-      expect({ at: poll.at, online: poll.online }).toEqual({
-        at: poll.at,
-        online: up(poll.at),
-      });
-    }
-  }
-
-  expect(found.filter(({ waited }) => waited).length).toBeLessThanOrEqual(downs);
-};
-
-const downFirst = (at: number) => at >= 40_000;
 
 test.each([
   ['every 15 seconds', every(15_000, 180_000)],
@@ -176,16 +101,15 @@ test.each([
   async (_name, polls) => {
     const found = await drive(downFirst, polls);
 
-    expectRecovery(downFirst, found, 1);
+    expectRecovery(downFirst, found, { downs: 1, freshMs: FRESH_MS });
     expect(found.at(-1)?.online).toBe(true);
   },
 );
 
 test('an instance that comes and goes is shown as it is, and a poll never waits on it twice', async () => {
-  const flapping = (at: number) => (at >= 40_000 && at < 100_000) || at >= 170_000;
   const found = await drive(flapping, every(15_000, 360_000));
 
-  expectRecovery(flapping, found, 2);
+  expectRecovery(flapping, found, { downs: 2, freshMs: FRESH_MS });
   expect(found.map(({ online }) => online)).toContain(false);
   expect(found.at(-1)?.online).toBe(true);
 });

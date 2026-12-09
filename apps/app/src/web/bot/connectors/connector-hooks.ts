@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { QueryClient } from '@tanstack/react-query';
+import { queryOptions, useQueries } from '@tanstack/react-query';
+import type { QueryClient, UseQueryResult } from '@tanstack/react-query';
 import type { BeszelSettingsView, BeszelUpdate } from '@visor/shared/integrations/beszel';
 import type { DiscordSettingsView, DiscordUpdate } from '@visor/shared/integrations/discord';
 import type { GoogleSettingsView, GoogleUpdate } from '@visor/shared/integrations/google';
@@ -9,6 +9,7 @@ import type {
 } from '@visor/shared/integrations/home-assistant';
 import type { ImmichSettingsView, ImmichUpdate } from '@visor/shared/integrations/immich';
 import type { VaultSettingsView, VaultUpdate } from '@visor/shared/integrations/vault';
+import { objectKeys } from '@visor/shared/object-keys';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -30,13 +31,17 @@ type Connectors = {
   vault: { view: VaultSettingsView; update: VaultUpdate };
 };
 
-type Connector = keyof Connectors;
+export type Connector = keyof Connectors;
+
+export type ConnectorUpdate<K extends Connector> = Connectors[K]['update'];
+
+export type ConnectorViews = { [K in Connector]: Connectors[K]['view'] };
 
 export const connectorKey = (connector: Connector) => [connector] as const;
 
 type ConnectorApi<K extends Connector> = {
-  read: (signal: AbortSignal) => Promise<Connectors[K]['view']>;
-  save: (update: Connectors[K]['update']) => Promise<Connectors[K]['view']>;
+  read: (signal: AbortSignal) => Promise<ConnectorViews[K]>;
+  save: (update: ConnectorUpdate<K>) => Promise<ConnectorViews[K]>;
   refresh?: (client: QueryClient) => void;
 };
 
@@ -79,20 +84,36 @@ const CONNECTORS: { [K in Connector]: ConnectorApi<K> } = {
   },
 };
 
-export const useConnector = <K extends Connector>(connector: K) =>
-  useQuery({
+export const CONNECTOR_IDS = objectKeys(CONNECTORS);
+
+const connectorOptions = (connector: Connector) =>
+  queryOptions({
     queryKey: connectorKey(connector),
-    queryFn: ({ signal }) => CONNECTORS[connector].read(signal),
+    queryFn: ({ signal }): Promise<ConnectorViews[Connector]> => CONNECTORS[connector].read(signal),
   });
 
-export const useSaveConnector = <K extends Connector>(connector: K) => {
-  const client = useQueryClient();
+const allConnectors = (results: UseQueryResult<ConnectorViews[Connector]>[]) => ({
+  error: results.find((result) => result.error)?.error,
+  views: results.every((result) => result.data)
+    ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.fromEntries can't return a mapped type, and useQueries hands back each connector's result in CONNECTOR_IDS order.
+      (Object.fromEntries(
+        CONNECTOR_IDS.map((connector, at) => [connector, results[at]?.data]),
+      ) as ConnectorViews)
+    : undefined,
+});
 
-  return useMutation({
-    mutationFn: (update: Connectors[K]['update']) => CONNECTORS[connector].save(update),
-    onSuccess: (saved: Connectors[K]['view']) => {
-      client.setQueryData(connectorKey(connector), saved);
-      CONNECTORS[connector].refresh?.(client);
-    },
-  });
+export const useConnectors = () =>
+  useQueries({ queries: CONNECTOR_IDS.map(connectorOptions), combine: allConnectors });
+
+export const saveConnector = async <K extends Connector>(
+  client: QueryClient,
+  connector: K,
+  update: ConnectorUpdate<K>,
+) => {
+  const saved = await CONNECTORS[connector].save(update);
+
+  client.setQueryData(connectorKey(connector), saved);
+  CONNECTORS[connector].refresh?.(client);
+
+  return saved;
 };

@@ -155,8 +155,10 @@ public struct StartedChat: Decodable, Sendable {
 }
 
 extension VisorClient {
+  public static let sessionPath = "/api/session"
+
   public func session() async throws -> SessionState {
-    let state: SessionState = try await get("/api/session")
+    let state: SessionState = try await get(Self.sessionPath)
 
     guard (state.api ?? 0) >= Contract.shared.serverApiLevel else { throw VisorError.serverOutdated }
 
@@ -168,6 +170,8 @@ extension VisorClient {
   public func needs() async throws -> Needs {
     try await get(Self.path("/api/needs", ["timeZone": TimeZone.current.identifier]))
   }
+
+  public func dashboardStream() -> LiveStream { LiveStream(client: self, path: "/api/events") }
 
   public func needsStream() -> LiveStream {
     LiveStream(client: self, path: Self.path("/api/needs/events", ["timeZone": TimeZone.current.identifier]))

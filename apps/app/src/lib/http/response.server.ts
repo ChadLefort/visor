@@ -90,7 +90,7 @@ export const audioFile = (path: string) =>
 
 const BodySchema = z.record(z.string(), z.unknown());
 
-const parseBody = (data: Uint8Array): Record<string, unknown> => {
+export const parseBody = (data: Uint8Array): Record<string, unknown> => {
   let value: unknown;
 
   try {

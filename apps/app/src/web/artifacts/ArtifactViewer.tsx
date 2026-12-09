@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FILE_TREE_COMMAND_ID } from '@visor/editor/browser/file-tree';
 import { cssVars } from '@visor/shared/appearance/css-vars';
+import { treeWidthOf } from '@visor/shared/appearance/sidebar-widths';
 import { ARTIFACT_KIND_LABELS, artifactPath } from '@visor/shared/chats/artifacts';
 import type { ArtifactKind, ArtifactSummary } from '@visor/shared/chats/artifacts';
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
@@ -123,11 +124,13 @@ const focusDocumentIfUnfocused = (element: HTMLElement | null) => {
   }
 };
 
+const artifactKey = (src: string) => ['artifact', src] as const;
+
 const MarkdownArtifact: React.FC<{ src: string }> = ({ src }) => {
   const viewport = useRef<HTMLDivElement>(null);
 
   const text = useQuery({
-    queryKey: ['artifact', src],
+    queryKey: artifactKey(src),
     queryFn: async ({ signal }) => (await fetchArtifact(src, signal)).text(),
     staleTime: Infinity,
   });
@@ -303,7 +306,7 @@ const FramedArtifact: React.FC<ArtifactContentProps> = ({ artifact, src }) => {
   // The sandboxed frame can't tell the app whether its page loaded, so the app asks alongside it,
   // once each time the artifact opens. The API answers no HEAD, so the check drops the body.
   const check = useQuery({
-    queryKey: ['artifact', src, 'check'],
+    queryKey: [...artifactKey(src), 'check'],
     queryFn: async ({ signal }) => {
       const response = await fetchArtifact(src, signal);
 
@@ -455,7 +458,7 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
         <Dialog
           className={listed ? 'artifact-dialog' : 'artifact-dialog artifact-dialog-full'}
           aria-label={artifact?.title ?? 'Artifact'}
-          style={cssVars({ '--artifact-navigation-width': `${navigationWidth - 60}px` })}
+          style={cssVars({ '--artifact-navigation-width': `${treeWidthOf(navigationWidth)}px` })}
           {...{ [VIM.window]: true }}
         >
           <ExpandedRail onNavigate={onClose} sidebarId={hasList ? listId : undefined} />

@@ -61,7 +61,7 @@ const routes = [
     getParentRoute: () => workspace,
     path: '/servers/$id',
     validateSearch: ServersSearchSchema,
-    beforeLoad: ({ search, cause, params }) => rememberServerRange({ search, cause, params }),
+    beforeLoad: ({ search, cause, params }) => rememberServerRange({ search, cause }, params),
     component: ServerPage,
   }),
   createRoute({

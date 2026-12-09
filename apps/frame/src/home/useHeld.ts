@@ -1,7 +1,5 @@
+import { FRAME_HOME_SETTLE_MS } from '@visor/shared/frame/frame';
 import { useEffect, useRef, useState } from 'react';
-
-// After Home Assistant took a change, what the owner set waits this long for it to report back.
-const SETTLE_MS = 10_000;
 
 type Held<T> = { value: T; from: unknown };
 
@@ -38,7 +36,7 @@ export const useHeld = <T>(
     return (ok: boolean) => {
       if (latest.current !== mark) return ok;
 
-      if (ok) settle.current = setTimeout(() => release(mark), SETTLE_MS);
+      if (ok) settle.current = setTimeout(() => release(mark), FRAME_HOME_SETTLE_MS);
       else release(mark);
 
       return ok;

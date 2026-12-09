@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
-import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import {
+  backendCaughtUp,
+  expect,
+  fakeBackend,
+  keepScreen,
+  test,
+} from '@visor/testing/browser/browser.fixture';
 
 const MORE = '[aria-label="More conversation actions"]';
 
@@ -72,12 +78,6 @@ const openMenu = async (page: Page) => {
     page,
     `!document.querySelector('.bottom-sheet-overlay') || (!!document.querySelector('.bottom-sheet-overlay:not([data-entering])') && document.querySelector('.bottom-sheet').getBoundingClientRect().bottom <= innerHeight + 1)`,
   );
-};
-
-const captureToolbar = async (page: Page, name: string) => {
-  const directory = process.env.TOOLBAR_SCREENSHOT_DIR;
-
-  if (directory) await page.screenshot({ path: `${directory}/${name}.png` });
 };
 
 const menuItems = (page: Page, selector = '[role="menuitem"]') =>
@@ -405,10 +405,10 @@ test('moves only hidden actions into More across viewport and conversation width
     await atWidth(page, width);
     await openMenu(page);
     await checkResponsiveActions(page, width);
-    await captureToolbar(page, `toolbar-${width}-more`);
+    await keepScreen(page, `toolbar-${width}-more`);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
-    await captureToolbar(page, `toolbar-${width}`);
+    await keepScreen(page, `toolbar-${width}`);
   }
 });
 
@@ -425,7 +425,7 @@ test('keeps hidden actions reachable and keyboard focus stable during conversati
   await expect(item(page, 'git')).toBeAttached();
   await expect(item(page, 'focus')).toHaveCount(0);
   await expect(item(page, 'manual')).toHaveCount(1);
-  await captureToolbar(page, 'toolbar-desktop-collapsed-more');
+  await keepScreen(page, 'toolbar-desktop-collapsed-more');
   await page.keyboard.press('Escape');
   await clickText(page, 'Expand conversation');
   await openMenu(page);

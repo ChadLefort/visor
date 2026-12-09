@@ -2,6 +2,8 @@ import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { LINUX_APP_DIRECTORY, LINUX_PACKAGE } from '@visor/shared/build/desktop-runtime';
+
 const PACKAGERS = ['deb', 'rpm', 'archlinux'] as const;
 
 type Packager = (typeof PACKAGERS)[number];
@@ -45,14 +47,12 @@ const DEPENDS: Record<Packager, string[]> = {
   ],
 };
 
-const LINUX_PACKAGE = 'visor-desktop';
-
-const desktopEntry = (title: string, name: string) => `[Desktop Entry]
+const desktopEntry = (title: string) => `[Desktop Entry]
 Type=Application
 Name=${title}
 Comment=Local development dashboard
-Exec=/opt/${name}/bin/launcher
-Icon=${name}
+Exec=${LINUX_APP_DIRECTORY}/bin/launcher
+Icon=${LINUX_PACKAGE}
 Categories=Development;
 Terminal=false
 `;
@@ -76,7 +76,7 @@ const packageConfig = ({ app, icon, entry, version }: PackageFiles) => {
     deb: { compression: 'zstd' },
     rpm: { compression: 'zstd' },
     contents: [
-      { src: app, dst: `/opt/${name}`, type: 'tree' },
+      { src: app, dst: LINUX_APP_DIRECTORY, type: 'tree' },
       { src: entry, dst: `/usr/share/applications/${name}.desktop` },
       { src: icon, dst: `/usr/share/icons/hicolor/512x512/apps/${name}.png` },
     ],
@@ -108,7 +108,7 @@ export const buildLinuxPackages = async ({ title, destination, run, ...files }: 
     const entry = join(work, 'entry.desktop');
     const config = join(work, 'nfpm.yaml');
 
-    await Bun.write(entry, desktopEntry(title, LINUX_PACKAGE));
+    await Bun.write(entry, desktopEntry(title));
     // oxlint-disable-next-line visor/comments
     // The packages keep each file's mode, and the build's directories are private to whoever built
     // them, so everything is opened up to every user before it goes in. Only root writes /opt.

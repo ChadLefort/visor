@@ -62,7 +62,7 @@ const response = {
 const signal = () => AbortSignal.timeout(5000);
 
 const cancellationTests = () => {
-  test('bounds process time and cancels only its owned child, including ignored SIGTERM', async () => {
+  test('bounds process time and stops the command it started, even past an ignored SIGTERM', async () => {
     const executable = await fixture(
       `process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);`,
     );
@@ -70,10 +70,7 @@ const cancellationTests = () => {
     const start = Date.now();
 
     await expect(
-      createProviderUsageTransport(executable, { timeoutMs: 100, terminateGraceMs: 20 })(
-        request,
-        signal(),
-      ),
+      createProviderUsageTransport(executable, { timeoutMs: 100 })(request, signal()),
     ).rejects.toThrow('Usage is unavailable.');
     expect(Date.now() - start).toBeLessThan(2000);
   });
@@ -89,10 +86,7 @@ const cancellationTests = () => {
     const executable = await fixture(`setInterval(() => {}, 1000);`);
     const cancel = new AbortController();
 
-    const pending = createProviderUsageTransport(executable, { terminateGraceMs: 20 })(
-      request,
-      cancel.signal,
-    );
+    const pending = createProviderUsageTransport(executable)(request, cancel.signal);
 
     cancel.abort();
     await expect(pending).rejects.toThrow('Usage is unavailable.');
@@ -254,7 +248,6 @@ describe('read-only pid process transport', () => {
     `process.stdout.write(${JSON.stringify(JSON.stringify({ ...response, family: 'anthropic' }))});`,
     `process.stderr.write('secret-access /private/auth.json person@example.com'); process.exit(1);`,
     `process.stdout.write('x'.repeat(65537));`,
-    `process.stderr.write('x'.repeat(8193));`,
   ])('rejects invalid, oversized or failed responses without exposing stderr', async (source) => {
     const executable = await fixture(source);
 

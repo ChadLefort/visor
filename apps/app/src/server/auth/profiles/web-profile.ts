@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { readOsIdentityProvider } from '../os-identity';
+import { lazyOsIdentity } from '../os-identity';
 import { prepareLocalProfile } from './prepared-profile';
 import { prepareSharedProfile, sharedDeviceCredential } from './shared-profile';
 
@@ -29,11 +29,10 @@ export const prepareWebLocalProfile = async (input: {
   }
 
   const canonicalDatabase = exists ? await realpath(database) : database;
-  let identity: ReturnType<typeof readOsIdentityProvider> | undefined;
 
   const device = {
     credential: sharedDeviceCredential(canonicalDatabase),
-    identity: async () => (await (identity ??= readOsIdentityProvider()))(),
+    identity: lazyOsIdentity(),
   };
 
   return prepareLocalProfile({

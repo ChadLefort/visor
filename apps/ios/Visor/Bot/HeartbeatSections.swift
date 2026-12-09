@@ -75,7 +75,9 @@ struct HeartbeatWhenSection: View {
 
       if store.windows.count < HeartbeatLimits.server.windows {
         Button("Add hours", systemImage: "plus") {
-          store.setWindows(store.windows + [HeartbeatWindow(start: "09:00", end: "17:00")])
+          let window = HeartbeatLimits.server.defaults.window
+
+          store.setWindows(store.windows + [HeartbeatWindow(start: window.start, end: window.end)])
         }
       }
 
@@ -99,6 +101,8 @@ struct HeartbeatWhenSection: View {
 
   private var footer: String? {
     if store.windows.isEmpty { return "With no hours, it never checks." }
+
+    if store.value(.days)?.array?.isEmpty == true { return "With no days, it never checks." }
 
     return store.windows.allSatisfy(\.ordered) ? nil : "Each stretch has to end after it starts."
   }

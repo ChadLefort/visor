@@ -43,7 +43,7 @@ test('too many differences read as one change, not a stall', () => {
   const started = performance.now();
 
   expect(findChanges(['same', ...head, 'end'], ['same', ...now, 'end'])).toEqual([
-    { kind: 'changed', first: 2, last: 5001, old: head },
+    { kind: 'changed', first: 2, last: 5001, at: 1, old: head },
   ]);
   expect(performance.now() - started).toBeLessThan(2000);
 });

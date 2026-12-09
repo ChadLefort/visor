@@ -79,7 +79,7 @@ Closing the native window leaves the backend running. Options select paths only.
 
 class BackendCliError extends Error {}
 
-type ShareOptions = Pick<CliDependencies, 'discoverAddress' | 'checkFile'> & {
+type ShareOptions = {
   root: string;
   overrides?: Partial<SharingOptions>;
   keepAdvertised?: boolean;
@@ -87,7 +87,7 @@ type ShareOptions = Pick<CliDependencies, 'discoverAddress' | 'checkFile'> & {
 
 export const shareBackend = async (
   client: BackendClient,
-  { root, overrides = {}, keepAdvertised = false, discoverAddress, checkFile }: ShareOptions,
+  { root, overrides = {}, keepAdvertised = false }: ShareOptions,
 ): Promise<SharingStatus> => {
   if (keepAdvertised) {
     const current = await client.sharingStatus();
@@ -102,7 +102,7 @@ export const shareBackend = async (
 
   // Without the owner's own files, the backend shares with the certificate Visor issues itself.
   const files = await Promise.all(
-    [certificateFile, privateKeyFile].map((path) => (checkFile ?? access)(path)),
+    [certificateFile, privateKeyFile].map((path) => access(path)),
   ).then(
     () => true,
     () => false,
@@ -118,7 +118,7 @@ export const shareBackend = async (
 
   if (!address) {
     try {
-      address = await (discoverAddress ?? discoverLanAddress)();
+      address = await discoverLanAddress();
     } catch (error) {
       const reason = error instanceof Error ? error.message.trim() : '';
 
@@ -143,10 +143,6 @@ export const shareBackend = async (
 };
 
 type CliDependencies = {
-  ensure?: typeof ensureBackend;
-  connect?: typeof connectBackend;
-  discoverAddress?: typeof discoverLanAddress;
-  checkFile?: (path: string) => Promise<void>;
   log?: (message: string) => void;
 };
 
@@ -155,14 +151,9 @@ type ParsedBackendCommand = Exclude<ReturnType<typeof parseBackendArguments>, { 
 const sharingLine = (sharing: SharingStatus) =>
   `Visor LAN sharing: ${sharing.state}${sharing.url ? ` at ${sharing.url}` : ''}.`;
 
-const openBackendClient = (
-  parsed: ParsedBackendCommand,
-  root: string,
-  resourcesPath: string,
-  dependencies: CliDependencies,
-) =>
+const openBackendClient = (parsed: ParsedBackendCommand, root: string, resourcesPath: string) =>
   parsed.command === 'start'
-    ? (dependencies.ensure ?? ensureBackend)(
+    ? ensureBackend(
         {
           root,
           resourcesPath,
@@ -172,13 +163,12 @@ const openBackendClient = (
         },
         { spawn: spawnDaemon() },
       )
-    : (dependencies.connect ?? connectBackend)({ root });
+    : connectBackend({ root });
 
 const shareFromCli = async (
   client: BackendClient,
   parsed: ParsedBackendCommand,
   root: string,
-  dependencies: CliDependencies,
   log: (message: string) => void,
 ) => {
   try {
@@ -186,7 +176,6 @@ const shareFromCli = async (
       root,
       overrides: parsed.command === 'share' ? parsed.sharing : {},
       keepAdvertised: parsed.command === 'start',
-      ...dependencies,
     });
 
     log(sharingLine(sharing));
@@ -226,7 +215,6 @@ const executeBackendCommand = async (
   client: BackendClient,
   parsed: ParsedBackendCommand,
   root: string,
-  dependencies: CliDependencies,
   log: (message: string) => void,
 ) => {
   if (parsed.command === 'appearance') {
@@ -269,7 +257,7 @@ const executeBackendCommand = async (
   }
 
   if (parsed.command === 'share' || (parsed.command === 'start' && parsed.share)) {
-    await shareFromCli(client, parsed, root, dependencies, log);
+    await shareFromCli(client, parsed, root, log);
 
     return;
   }
@@ -310,7 +298,7 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
       await import('~/server/backups/offline-cli');
 
     try {
-      await runOfflineBackupCli(args, { log });
+      await runOfflineBackupCli(args, log);
     } catch (error) {
       if (error instanceof OfflineBackupCliError) throw new BackendCliError(error.message);
 
@@ -330,7 +318,7 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
 
   const root = parsed.root ?? sharedProfilePaths().root;
   const resourcesPath = parsed.resourcesPath ?? defaultBackendResources();
-  const client = await openBackendClient(parsed, root, resourcesPath, dependencies);
+  const client = await openBackendClient(parsed, root, resourcesPath);
 
   if (!client) {
     handleMissingBackend(parsed.command, log);
@@ -338,7 +326,7 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
     return;
   }
 
-  await executeBackendCommand(client, parsed, root, dependencies, log);
+  await executeBackendCommand(client, parsed, root, log);
 };
 
 const backendCliMain = async (args: string[]) => {

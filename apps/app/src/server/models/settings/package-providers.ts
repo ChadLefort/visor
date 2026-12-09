@@ -16,6 +16,8 @@ import { antigravityProvider } from '@visor/antigravity/provider';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { within } from '~/server/cache/promises';
+
 import { readSettingsJson } from './global-settings-file';
 
 const logger = getLogger(['visor', 'models', 'package-providers']);
@@ -134,32 +136,30 @@ export const piPackages = (agentDir = getAgentDir()) => {
 // packages change. A load that failed or ran out of time isn't kept, so the next ask tries again.
 const loaded = new Map<string, { packages?: string; providers: Promise<Provider[]> }>();
 
+const LATE = Symbol('late');
+
 const loadInTime = async (agentDir: string) => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const providers = await within<Provider[] | undefined | typeof LATE>(
+    load(agentDir).catch((error: unknown) => {
+      logger.warn("Pi package providers couldn't load: {error}", { error });
 
-  const timeout = new Promise<undefined>((done) => {
-    timer = setTimeout(() => {
-      logger.warn('Pi package providers are still loading, so none are offered yet.');
-      done(undefined);
-    }, LOAD_TIMEOUT_MS);
-  });
+      return undefined;
+    }),
+    LOAD_TIMEOUT_MS,
+    LATE,
+  );
 
-  try {
-    const providers = await Promise.race([
-      load(agentDir).catch((error: unknown) => {
-        logger.warn("Pi package providers couldn't load: {error}", { error });
-
-        return undefined;
-      }),
-      timeout,
-    ]);
-
-    if (!providers) loaded.delete(agentDir);
-
-    return providers ?? [];
-  } finally {
-    clearTimeout(timer);
+  if (providers === LATE) {
+    logger.warn('Pi package providers are still loading, so none are offered yet.');
   }
+
+  if (!Array.isArray(providers)) {
+    loaded.delete(agentDir);
+
+    return [];
+  }
+
+  return providers;
 };
 
 export const loadPackageProviders = (agentDir = getAgentDir()) => {

@@ -45,7 +45,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 [`isolation.ts`](../../packages/testing/src/isolation/isolation.ts) enforces this in Bun tests, Playwright, and the demo.
 
-- **Environment by allowlist.** `forgetOwnerEnvironment` keeps only `KEPT` (locale, `TZ`, `TMPDIR`, the account, runner and terminal variables, and test switches like `*_SCREENSHOT_DIR`) and drops the owner's own directories from `PATH`. Everything else (`REX_*`, `SSH_AUTH_SOCK`, tokens, API keys, `VISOR_*`, ...) is gone before any test runs. A test that needs a variable sets it; a new runner switch goes in `KEPT`.
+- **Environment by allowlist.** `forgetOwnerEnvironment` keeps only `KEPT` (locale, `TZ`, `TMPDIR`, the account, runner and terminal variables, and test switches like `KEEP_SCREENS`) and drops the owner's own directories from `PATH`. Everything else (`REX_*`, `SSH_AUTH_SOCK`, tokens, API keys, `VISOR_*`, ...) is gone before any test runs. A test that needs a variable sets it; a new runner switch goes in `KEPT`.
 - **Home and config.** Temp `HOME`/XDG dirs, `homedir()` and `userInfo().homedir` answer the test home, Git config is cleared, and refusing stubs come first on `PATH`.
 - **Refused, failing the test even when caught:** real CLI spawns (including `rex`, `dns-sd`/`avahi-*`, `osascript`, `open`, `launchctl`, `defaults`), `dscacheutil`/`getent`, daemon launches missing `--owner-environment-ready`, real/missing `HOME`, non-loopback network calls, loopback ports 3141/3142, Unix sockets the test didn't make (one whose directory predates the test process), `Bun.secrets`, and files in the real home outside the checkout through `node:fs`, `Bun.file` or `Bun.write` (lookups of files that aren't there pass).
 - **Not covered:** `node:fs` in Playwright and the demo (only Bun's preload can mock it), `bun:sqlite`, `Bun.Glob` and FFI. Product code avoids `Bun.$` because it bypasses this guard; unwrapped child entries need an explicit `env`, and account-lookup code (like `spawnDaemon`) takes an injected `account`.
@@ -58,8 +58,8 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 - `bun run check` ([`tooling/check/check.ts`](../../tooling/check/check.ts), ~20 s) validates types, formatting, generated files, lint, Fallow, React Compiler, size budgets, and the `bun run` commands, links and repo paths docs name, against the working tree. Its generated-file, budget and docs stages run test files of their own.
 - After an agent CLI updates, run `bun run agent-commands`: it compares the terminal agents' `/` menus in [`terminal-agent-commands.ts`](../../packages/shared/src/terminal/terminal-agent-commands.ts) with the agents installed on this Mac (Codex's from its published source for that version), fails on a listed command the agent dropped, and lists the ones it added.
 - Run `bun run frame:test:kotlin`, E2E/visual tests, `bun run storybook:test`, `bun run build`, bench, and `bun run health:coverage` manually (`health:coverage` writes `coverage/`, reused until deleted).
-- Fallow fails on `fallow:affected` branch issues, `health` complexity or score <92, and `dead-code` unused code or >55% entry points. Handle false positives with narrow `.fallowrc.jsonc` rules or reasoned `fallow-ignore-next-line`.
-- `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint) and on files outside feature directories ([`tooling/lint/feature-directories.ts`](../../tooling/lint/feature-directories.ts)). Disable rules per directory in `bunfig.toml` with a reason, not inline. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
+- Fallow fails on `fallow:affected` branch issues, `health` complexity or score <92, and `dead-code` unused code, exports only tests, fixtures, stories or benches use, or >55% entry points. Handle false positives with narrow `.fallowrc.jsonc` rules or reasoned `fallow-ignore-next-line`.
+- `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint), on files outside feature directories ([`tooling/lint/feature-directories.ts`](../../tooling/lint/feature-directories.ts)), and on hand-written `/api/` paths and bare request limits in the Android frame's Kotlin ([`android-api-paths.ts`](../../tooling/lint/android-api-paths.ts), [`request-limits.ts`](../../tooling/lint/request-limits.ts)). [`visor-plugin.ts`](../../tooling/lint/visor-plugin.ts) adds `visor/no-inline-query-keys` and `visor/test-sleeps`, which flags fixed waits in tests. Disable rules per directory in `bunfig.toml` with a reason, not inline, except a one-off exception to a `visor/` rule, such as a real wait in a test, which takes `// oxlint-disable-next-line <rule> -- <why>`. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
 - `app:compiler` and `cli:compiler` fail on any React Compiler diagnostic, including skipped components.
 - Storybook's axe audit allows only [`contrast.ts`](../../apps/app/src/build/contrast.ts) exceptions and doesn't replace manual keyboard/screen-reader checks.
 
@@ -107,6 +107,7 @@ Run in-process on happy-dom (see [`FilterMenu.test.tsx`](../../apps/app/src/web/
 - Prove negatives after positives using `backendCaughtUp(page)` and `page.clock`.
 - Load unpacked extensions via `test.use({ extension: directory })` in Playwright Chromium (`bunx playwright install chromium`). Non-test tools resolve Chrome via `chromeExecutable()` ([`chrome.ts`](../../packages/testing/src/browser/chrome.ts)).
 - Verify new browser tests with `--repeat-each=3`.
+- For pictures to look a layout over by eye, call `keepScreen(page, name)`; with `KEEP_SCREENS=1` it attaches them to the HTML report in `playwright-report/browser`.
 
 ## Database migrations
 
@@ -122,7 +123,7 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 
 ## End-to-end and visual tests
 
-[`playwright.e2e.config.ts`](../../playwright.e2e.config.ts) builds this checkout and runs the demo frozen at [`clock.ts`](../../apps/app/src/demo/clock.ts):
+[`playwright.e2e.config.ts`](../../playwright.e2e.config.ts) builds this checkout and runs the demo frozen at [`demo-clock.ts`](../../packages/testing/src/demo/demo-clock.ts):
 
 - Reserve E2E for full-stack flows. All tests share one demo, so restore mutations and keep ticket-advancing tests exclusive per ticket; open pages via `visit` ([`demo.fixture.ts`](../../apps/app/e2e/demo.fixture.ts)).
 - Record visual baselines only inside the pinned `linux/arm64` container ([`container.ts`](../../apps/app/e2e/container.ts)). The image follows the root `package.json`'s Playwright, so upgrading Playwright means regenerating all baselines.

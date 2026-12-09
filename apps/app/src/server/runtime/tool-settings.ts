@@ -2,6 +2,8 @@ import type { Extension, Registry } from '@earendil-works/pi-durable';
 import type { ToolInfo } from '@visor/shared/tools/capabilities';
 import { byToolOrder, offeredByVisor, toolInfo } from '@visor/shared/tools/tool-catalog';
 
+import { tokensFor } from '~/server/models/tokens';
+
 const turnedOff = (disabled: readonly string[]) =>
   new Set(disabled.filter((name) => !toolInfo(name)?.required));
 
@@ -49,11 +51,11 @@ export const toolCatalog = (extensions: readonly Extension[]): ToolInfo[] =>
       description: tool.description,
       required: toolInfo(tool.name)?.required ?? false,
       deferred: tool.deferred ?? false,
-      tokens: Math.ceil(
+      tokens: tokensFor(
         JSON.stringify({
           name: tool.name,
           description: tool.description,
           parameters: tool.parameters,
-        }).length / 4,
+        }).length,
       ),
     }));

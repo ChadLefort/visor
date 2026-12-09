@@ -37,6 +37,14 @@ final class TerminalDraftState {
     attachments = TerminalAttachmentStore.shared.attachments(for: key)
   }
 
+  func append(_ loaded: [TerminalAttachment], for key: String) {
+    guard !loaded.isEmpty else { return }
+
+    TerminalAttachmentStore.shared.append(loaded, for: key)
+
+    if loadedKey == key { attachments = TerminalAttachmentStore.shared.attachments(for: key) }
+  }
+
   func tray(onDismiss: (() -> Void)? = nil) -> AttachmentTray? {
     guard !attachments.isEmpty else { return nil }
 
@@ -246,97 +254,26 @@ enum TerminalPromptSender {
   }
 }
 
-private struct TerminalAttachmentPickers: ViewModifier {
-  @Environment(AppModel.self) private var app
-  @Bindable var draft: TerminalDraftState
-  let draftKey: String
-  let onDismiss: () -> Void
-  @State private var chosen: AttachmentSheet.Choice?
-  @State private var picked: [PhotosPickerItem] = []
-  @State private var choosingPhotos = false
-  @State private var takingPhoto = false
-
-  func body(content: Content) -> some View {
-    content
-      // The picker opens once this sheet has gone, since one sheet can't open over another.
-      .sheet(isPresented: $draft.attaching, onDismiss: openChosen) {
-        // The agent in a terminal reads photos and videos from their paths, and nothing else.
-        AttachmentSheet(choices: [.camera, .photos], videos: true) { choice in
-          chosen = choice
-          draft.attaching = false
-        }
-      }
-      .fullScreenCover(isPresented: $takingPhoto, onDismiss: onDismiss) {
-        CameraPicker(videos: true) { shot in
-          let targetKey = draftKey
-
-          switch shot {
-          case .photo(let image):
-            if let attachment = ImageAttachments.attachment(image) {
-              append([TerminalAttachment(image: attachment)], for: targetKey)
-            }
-          case .video(let url):
-            Task {
-              let attachment = await TerminalAttachment.video(url)
-
-              append([attachment], for: targetKey)
-            }
-          }
-        }
-        .ignoresSafeArea()
-      }
-      .photosPicker(
-        isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: AttachmentLimits.server.images,
-        matching: .any(of: [.images, .videos])
-      )
-      .onChange(of: choosingPhotos) { _, open in
-        if !open { onDismiss() }
-      }
-      .onChange(of: picked) { _, items in
-        guard !items.isEmpty else { return }
-
-        // Emptied so the picker opens with nothing chosen, and a second pick doesn't bring the first back.
-        picked = []
-        let targetKey = draftKey
-
-        Task {
-          let loaded = await TerminalAttachment.load(items, app: app)
-
-          append(loaded, for: targetKey)
-        }
-      }
-  }
-
-  private func append(_ loaded: [TerminalAttachment], for targetKey: String) {
-    guard !loaded.isEmpty else { return }
-
-    TerminalAttachmentStore.shared.append(loaded, for: targetKey)
-
-    if draft.loadedKey == targetKey {
-      draft.attachments = TerminalAttachmentStore.shared.attachments(for: targetKey)
-    }
-  }
-
-  private func openChosen() {
-    switch chosen {
-    case .camera: takingPhoto = true
-    case .photos: choosingPhotos = true
-    case .file, .link, .directory, nil: onDismiss()
-    }
-
-    chosen = nil
-  }
-}
-
 extension View {
   func terminalDrafts(key: String, draft: TerminalDraftState) -> some View {
     modifier(TerminalDraftSync(key: key, draft: draft))
   }
 
+  /// The agent in a terminal reads photos and videos from their paths, and nothing else.
   func terminalAttachmentPickers(
     draft: TerminalDraftState, draftKey: String, onDismiss: @escaping () -> Void = {}
   ) -> some View {
-    modifier(TerminalAttachmentPickers(draft: draft, draftKey: draftKey, onDismiss: onDismiss))
+    modifier(
+      AttachmentPickers(
+        attaching: Bindable(draft).attaching, videos: true,
+        took: { shot in
+          switch shot {
+          case .photo(let image): draft.append([TerminalAttachment(image: image)], for: draftKey)
+          case .video(let url): Task { draft.append([await TerminalAttachment.video(url)], for: draftKey) }
+          }
+        },
+        picked: { items, app in draft.append(await TerminalAttachment.load(items, app: app), for: draftKey) },
+        dismissed: onDismiss))
   }
 }
 
@@ -378,7 +315,7 @@ struct TerminalAttachment: Identifiable {
 
     for item in items.prefix(AttachmentLimits.server.images) {
       guard item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) else {
-        loaded += await ImageAttachments.load([item]).map(TerminalAttachment.init(image:))
+        loaded += await ImageAttachments.load([item]) { app.failure = $0 }.map(TerminalAttachment.init(image:))
 
         continue
       }

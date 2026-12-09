@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { BUILD_COMMIT, RELEASE_VERSION } from '@visor/shared/build/build-version';
 import { APP_NAME } from '@visor/shared/build/desktop-runtime';
-import { isMissing } from '@visor/shared/fs-errors';
 
+import { optionalStat } from '../src/server/local-backend/control-files';
 import { assertBundleDirectory, inspectBundleFiles } from './bundle-files';
 import { adHocSign, verifySignature } from './codesign';
 import { readInfoPlist, writeInfoPlist } from './info-plist';
@@ -21,15 +21,7 @@ const MAC_HELPERS = [
 export const MAC_HELPER_BUNDLES = MAC_HELPERS.map(([variant]) => `bun Helper${variant}.app`);
 
 const optionalPlist = async (path: string) => {
-  try {
-    await lstat(path);
-  } catch (error) {
-    if (isMissing(error)) {
-      return {};
-    }
-
-    throw error;
-  }
+  if (!(await optionalStat(path))) return {};
 
   const info = await readInfoPlist(path);
 

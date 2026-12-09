@@ -9,14 +9,19 @@ import {
   pullStatusLabel,
 } from '@visor/shared/github/github-stage';
 import type { PullLike } from '@visor/shared/github/github-stage';
+import { hc } from 'hono/client';
 import { Layers } from 'lucide-react';
 import type { FC } from 'react';
 
+import type { GithubImagesApp } from '~/server/github/route';
 import '~/web/shared/assets/stage.css';
 import { PhotoAvatar } from '~/web/shared/PhotoAvatar';
 import { StatusMark } from '~/web/shared/StatusMark';
 
 import { PULL_STATES } from './stage';
+
+const API = '/api';
+const avatars = hc<GithubImagesApp>(API).github.avatar;
 
 export const PullStateIcon: FC<{ pull: PullLike; size?: number }> = ({ pull, size = 18 }) => {
   const state = pullState(pull);
@@ -121,5 +126,5 @@ export const DiffStat: FC<{ additions: number; deletions: number }> = ({
 };
 
 export const Avatar: FC<{ login: string; avatar?: string }> = ({ login, avatar }) => (
-  <PhotoAvatar name={login} src={avatar && `/api/github/avatar?u=${encodeURIComponent(avatar)}`} />
+  <PhotoAvatar name={login} src={avatar && `${API}${avatars.$path({ query: { u: avatar } })}`} />
 );

@@ -1,11 +1,11 @@
 import { CodeView } from '@pierre/diffs/react';
 import type { CodeViewFileItem, CodeViewHandle, CodeViewReactOptions } from '@pierre/diffs/react';
+import { fnv1a } from '@visor/shared/hashing/fnv1a';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';
 
 import { DiffWorkerPool } from '../code-view/DiffWorkerPool';
-import { hashText } from '../code-view/hash-text';
 import { highlightLanguage } from '../code-view/highlight-language';
 import { markCodePreview, METRICS } from '../code-view/pierre';
 
@@ -46,7 +46,7 @@ const CodeSurface: FC<CodeSurfaceProps> = ({
   selection,
   onSelect,
 }) => {
-  const version = hashText(text);
+  const version = fnv1a(text);
   const syntax = useSyntaxTheme();
   const themed = useMemo(() => ({ ...surfaceOptions, ...syntax }), [surfaceOptions, syntax]);
 

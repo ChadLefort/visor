@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { PhotoSavedSchema, RenamedOwnerSchema } from '@visor/shared/auth/auth';
+import { AUTH_ENDPOINTS, PhotoSavedSchema, RenamedOwnerSchema } from '@visor/shared/auth/auth';
 import type { Session } from '@visor/shared/auth/auth';
 import { OkSchema } from '@visor/shared/responses';
 import { post, request } from '@visor/ui/api';
@@ -8,7 +8,6 @@ import { post, request } from '@visor/ui/api';
 import { useSession } from '~/web/auth/queries';
 import { SESSION_KEY } from '~/web/data/query-keys';
 
-const PHOTO_PATH = '/api/profile/photo';
 const PHOTO_KEY = ['owner-photo'] as const;
 const PHOTO_SIZE = 256;
 const PROFILE_SAVE_KEY = ['profile-save'] as const;
@@ -32,7 +31,10 @@ export const useOwnerPhoto = () => {
   const photo = useQuery({
     queryKey: photoKey(version),
     queryFn: async ({ signal }) => {
-      const response = await fetch(PHOTO_PATH, { credentials: 'same-origin', signal });
+      const response = await fetch(AUTH_ENDPOINTS.profilePhoto, {
+        credentials: 'same-origin',
+        signal,
+      });
 
       if (!response.ok) {
         void response.body?.cancel().catch(() => {});
@@ -95,7 +97,7 @@ export const useSavePhoto = () => {
     mutationFn: async (file: Blob) => {
       const photo = await squarePhoto(file);
 
-      const { photoVersion } = await request(PHOTO_PATH, PhotoSavedSchema, {
+      const { photoVersion } = await request(AUTH_ENDPOINTS.profilePhoto, PhotoSavedSchema, {
         method: 'PUT',
         body: JSON.stringify({ photo }),
       });
@@ -114,7 +116,7 @@ export const useRemovePhoto = () => {
 
   return useMutation({
     mutationKey: PROFILE_SAVE_KEY,
-    mutationFn: () => request(PHOTO_PATH, OkSchema, { method: 'DELETE' }),
+    mutationFn: () => request(AUTH_ENDPOINTS.profilePhoto, OkSchema, { method: 'DELETE' }),
     onSuccess: () => setPhotoVersion(client, undefined),
   });
 };
@@ -124,7 +126,7 @@ export const useRenameOwner = () => {
 
   return useMutation({
     mutationKey: PROFILE_SAVE_KEY,
-    mutationFn: (name: string) => post('/api/profile', RenamedOwnerSchema, { name }),
+    mutationFn: (name: string) => post(AUTH_ENDPOINTS.profile, RenamedOwnerSchema, { name }),
     onSuccess: () => client.invalidateQueries({ queryKey: SESSION_KEY }),
   });
 };

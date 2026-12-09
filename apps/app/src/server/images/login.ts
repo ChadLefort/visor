@@ -5,7 +5,6 @@ import type { Server } from 'node:http';
 import type { ProviderAuthInteraction } from '@earendil-works/pi-ai';
 
 import { CLIENT_ID, requestTokens } from './tokens';
-import type { Send } from './tokens';
 
 // Not pi-ai's openai-codex OAuth, though it's the same client: its errors can quote the token
 // response, it takes a pasted code with no state to check, and it asks for a login method first.
@@ -98,7 +97,7 @@ const stopping = (signal: AbortSignal) =>
     });
   });
 
-type LoginOptions = { send?: Send; port?: number };
+type LoginOptions = { port?: number };
 
 /**
  * ChatGPT's sign-in for images. The page sends the browser back to this machine, so on a machine
@@ -106,7 +105,7 @@ type LoginOptions = { send?: Send; port?: number };
  */
 export const imageLogin = async (
   interaction: ProviderAuthInteraction,
-  { send, port = CALLBACK_PORT }: LoginOptions = {},
+  { port = CALLBACK_PORT }: LoginOptions = {},
 ) => {
   const signal = AbortSignal.any([interaction.signal, AbortSignal.timeout(LOGIN_TIMEOUT_MS)]);
   const state = randomBytes(32).toString('base64url');
@@ -146,7 +145,6 @@ export const imageLogin = async (
         code_verifier: verifier,
       }),
       signal,
-      send,
     );
   } finally {
     callback?.server.close();

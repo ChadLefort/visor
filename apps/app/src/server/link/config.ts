@@ -48,6 +48,9 @@ export const newToken = () => `pil_${randomBytes(32).toString('base64url')}`;
 
 export const STAMP_SKEW_MS = 5 * 60_000;
 
+export const nextStamp = (now: number, replaced: number | undefined) =>
+  replaced === undefined ? now : Math.max(now, replaced + 1);
+
 const SharedEntrySchema = z.object({ value: z.unknown(), at: z.number() });
 
 export const parseShared = (value: unknown): Shared => {

@@ -10,11 +10,8 @@ import type { HomeBox } from '@visor/shared/home/home-grid';
 import { useState } from 'react';
 import type { ComponentProps, FC, ReactNode } from 'react';
 
-import { HOME_GAP, HOME_ROW, HOME_WIDE } from './home-card-size';
+import { HOME_WIDE, HOME_WIDEST, homeCell } from './home-card-size';
 import type { HomeCardSize } from './home-card-size';
-
-// Before the grid is measured, as in a test without layout: Home's widest.
-const UNMEASURED = 1200;
 
 const closeUp = (shown: readonly HomeBox[], hidden: readonly HomeCard[]) => {
   const empty = new Set(
@@ -35,10 +32,11 @@ const closeUp = (shown: readonly HomeBox[], hidden: readonly HomeCard[]) => {
 };
 
 const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], measured: number) => {
-  const width = measured || UNMEASURED;
+  // oxlint-disable-next-line visor/comments -- tests without layout measure zero
+  // Before the grid is measured, as in a test without layout, it lays out at Home's widest.
+  const width = measured || HOME_WIDEST;
   const wide = width >= HOME_WIDE;
-  const column = wide ? (width - 11 * HOME_GAP) / 12 : (width + HOME_GAP) / 12 - HOME_GAP;
-  const cell = { width: column + HOME_GAP, height: HOME_ROW + HOME_GAP };
+  const cell = homeCell(width);
 
   const placed = placeHomeCards(cards);
   const lift = closeUp(placed, hidden);

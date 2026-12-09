@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.visor.frame.generated.FrameCopy
 
 class MessageView(ui: Ui, onRetry: () -> Unit) {
   val view: FrameLayout = ui.layer()
@@ -12,6 +13,7 @@ class MessageView(ui: Ui, onRetry: () -> Unit) {
   private val body: TextView = ui.text(20f, "muted", lines = 0)
   private val detail: TextView = ui.text(18f, "accent", mono = true, lines = 0)
   private val retry: TextView = ui.button("Try again", height = 56f, size = 18f)
+  private val command = "adb shell am start -n ${ui.context.packageName}/.Setup --es setup <code>"
 
   init {
     ui.bind(view) { view.setBackgroundColor(it["bg"]) }
@@ -42,9 +44,14 @@ class MessageView(ui: Ui, onRetry: () -> Unit) {
     view.shown(true)
   }
 
+  fun pair(title: String, body: String) = show(title, body, command)
+
+  fun certificateChanged(page: String?) = show(FrameCopy.CERTIFICATE_CHANGED, FrameCopy.CERTIFICATE_UNTRUSTED, page, canRetry = true)
+
   fun hide() = view.shown(false)
 
   companion object {
-    fun pairCommand(packageName: String) = "adb shell am start -n $packageName/.Setup --es setup <code>"
+    const val PAIR_TITLE = "Pair this frame with Visor"
+    const val PAIR_STEPS = "In Visor, open Settings, Frame and make a setup code. Then run the command it shows from a computer connected to this frame:"
   }
 }

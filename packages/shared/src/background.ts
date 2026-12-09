@@ -3,9 +3,12 @@ import * as z from 'zod/mini';
 import { formatBytes } from './bytes';
 
 // Names only, never values, and a bounded few of them, so a launch's report fits a control message.
+export const LISTED_VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+export const LISTED_VARIABLES = 24;
+
 const VariableNames = z
-  .array(z.string().check(z.regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/)))
-  .check(z.maxLength(24));
+  .array(z.string().check(z.regex(LISTED_VARIABLE_NAME)))
+  .check(z.maxLength(LISTED_VARIABLES));
 
 export const EnvironmentChangesSchema = z.object({
   added: VariableNames,

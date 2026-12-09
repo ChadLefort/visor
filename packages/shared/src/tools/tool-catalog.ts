@@ -366,8 +366,14 @@ export const toolRegistration = <Name extends ToolName>(name: Name) => ({
 export const toolKind = (name: string): ToolKind =>
   toolInfo(name)?.kind ?? (name.startsWith('mcp__') ? 'mcp' : 'other');
 
+const MCP_SERVER = String.raw`[\w-]{1,40}`;
+
+export const MCP_SERVER_NAME = new RegExp(`^${MCP_SERVER}$`);
+
+export const MCP_TOOL_NAME = new RegExp(`^mcp__(${MCP_SERVER}?)__(.+)$`);
+
 export const mcpToolParts = (name: string) => {
-  const match = /^mcp__([\w-]{1,40}?)__(.+)$/.exec(name);
+  const match = MCP_TOOL_NAME.exec(name);
 
   return match ? { server: match[1], tool: match[2] } : undefined;
 };

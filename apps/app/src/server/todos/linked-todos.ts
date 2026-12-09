@@ -1,5 +1,5 @@
 import { KeySchema } from '@visor/shared/link/link';
-import { AttemptSchema, TODO_ID } from '@visor/shared/todos/todo-list';
+import { AttemptSchema, TODO_ID, TodoWorkSchema } from '@visor/shared/todos/todo-list';
 import * as z from 'zod/mini';
 
 const TodoIdSchema = z.string().check(z.regex(TODO_ID));
@@ -32,27 +32,13 @@ export const LinkedTodoRequestSchema = z.discriminatedUnion('action', [
 
 export type LinkedTodoRequest = z.infer<typeof LinkedTodoRequestSchema>;
 
-const InstanceSchema = z.url({ protocol: /^https$/ });
-
-const TodoProgressSchema = z.union([
-  z.object({ state: z.literal('not-started') }),
-  z.object({
-    state: z.enum(['in-progress', 'needs-you', 'finished']),
-    key: KeySchema,
-    on: z.optional(InstanceSchema),
-  }),
-  z.object({ state: z.literal('unknown'), on: InstanceSchema }),
-]);
-
 export const LinkedTodoReplySchema = z.union([
   z.object({ refused: z.string().check(z.maxLength(2000)) }),
   z.object({
     key: KeySchema,
     state: z.optional(z.enum(['in-progress', 'needs-you', 'finished'])),
   }),
-  z.object({ progress: z.record(TodoIdSchema, TodoProgressSchema) }),
+  z.object({ progress: z.record(TodoIdSchema, TodoWorkSchema) }),
 ]);
 
 export type LinkedTodoReply = z.infer<typeof LinkedTodoReplySchema>;
-
-export type LinkedTodoProgress = z.infer<typeof TodoProgressSchema>;

@@ -63,7 +63,7 @@
 }
 
 .button[data-disabled] {
-  opacity: 0.5;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -102,7 +102,7 @@
 }
 
 .icon-button[data-disabled] {
-  opacity: 0.45;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -156,47 +156,61 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.password-input {
-  position: relative;
+.field-box,
+.date-input {
   display: flex;
   align-items: center;
-  flex: 1;
-  min-width: 0;
-  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-md);
   transition:
     border-color 120ms,
     box-shadow 120ms;
 }
 
-.password-input[data-focus-within] {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+.field .field-box input {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
-.password-input[data-invalid] {
+.field-box[data-invalid],
+.date-input[data-invalid] {
   border-color: var(--danger);
 }
 
-.password-input[data-disabled] {
-  opacity: 0.6;
+.field-box[data-disabled] {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}
+
+/* oxlint-disable-next-line visor/comments -- nested opacity compounds in CSS */
+/* The box dims once; its input and buttons don't dim again inside it. */
+.field-box[data-disabled] [data-disabled] {
+  opacity: 1;
+}
+
+.password-input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
 }
 
 .field .password-input input {
   flex: 1;
-  min-width: 0;
-  /* The group draws the 1px border, so the input is two pixels shorter to match a plain field. */
+  /* oxlint-disable-next-line visor/comments -- border-box sizing of the wrapper border */
+  /* The box draws the 1px border, so the input is two pixels shorter to match a plain field. */
   min-height: calc(var(--control-height) - 2px);
-  border: 0;
+  padding: 0 44px 0 var(--space-3);
   border-radius: var(--radius-sm);
-  background: transparent;
-  padding-right: 44px;
-}
-
-.field .password-input input[data-focus-visible] {
-  outline: none;
 }
 
 .password-input .password-toggle {
@@ -624,7 +638,7 @@ details[open] > .disclosure-summary::before {
 }
 
 .switch[data-disabled] {
-  opacity: 0.5;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -712,7 +726,7 @@ details[open] > .disclosure-summary::before {
 }
 
 .radio-row[data-disabled] {
-  opacity: 0.5;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -851,21 +865,8 @@ details[open] > .disclosure-summary::before {
 /* Date and time fields (React Aria DateInput segments), alone or in a date picker's group, and a
    combo box's input with its button. */
 .date-input,
-.date-group,
-.combo-group {
-  display: flex;
-  align-items: center;
-  min-height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--text);
-  font-size: var(--text-md);
+.date-group {
   font-variant-numeric: tabular-nums;
-  transition:
-    border-color 120ms,
-    box-shadow 120ms;
 }
 
 .date-group,
@@ -876,11 +877,6 @@ details[open] > .disclosure-summary::before {
 
 .field .combo-group input {
   flex: 1;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 
 .date-group .date-input {
@@ -892,14 +888,12 @@ details[open] > .disclosure-summary::before {
 }
 
 .date-input[data-focus-visible],
-.date-group[data-focus-visible],
-:root[data-tab-focus] .combo-group:has(input:focus) {
+.date-group[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 
-.date-group .date-input[data-focus-visible],
-.field .combo-group input[data-focus-visible] {
+.date-group .date-input[data-focus-visible] {
   outline: none;
 }
 
@@ -947,23 +941,11 @@ input[data-vim='normal'] {
 /* A number with its unit (UnitNumberField): one box as tall as a field, only as wide as its
    values, with the unit dim inside it and optional steppers at its ends. */
 .unit-number-group {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
   justify-self: start;
   max-width: 100%;
-  min-height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--text);
-  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
   cursor: text;
-  transition:
-    border-color 120ms,
-    box-shadow 120ms;
 }
 
 .unit-number-group:has(.unit-number-step) {
@@ -974,11 +956,6 @@ input[data-vim='normal'] {
 .field .unit-number-group input {
   flex: none;
   align-self: stretch;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1013,35 +990,6 @@ input[data-vim='normal'] {
     align-self: stretch;
     min-width: var(--touch-target);
   }
-}
-
-.unit-number-group[data-focus-visible],
-:root[data-tab-focus] .unit-number-group:has(input:focus) {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.field .unit-number-group input[data-focus-visible] {
-  outline: none;
-}
-
-.unit-number-group[data-invalid] {
-  border-color: var(--danger);
-}
-
-.field .unit-number-group[data-disabled] {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* The box dims once; its input and steppers don't dim again inside it. */
-.field .unit-number-group[data-disabled] [data-disabled] {
-  opacity: 1;
-}
-
-.date-input[data-invalid],
-.date-group[data-invalid] {
-  border-color: var(--danger);
 }
 
 .date-segment {
@@ -1130,7 +1078,7 @@ input[data-vim='normal'] {
 .calendar-cell[data-disabled],
 .calendar-cell[data-unavailable] {
   color: var(--dim);
-  opacity: 0.45;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 

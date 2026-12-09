@@ -30,9 +30,9 @@ data class UpdatePush(
       val size = j.number("size")
       val sha256 = j.string("sha256")
       val name = j.string("versionName")
-      if (code < 1 || code > 2_100_000_000 || code % 1.0 != 0.0) null
+      if (code < 1 || code > FrameWire.VERSION_CODE_MAX || code % 1.0 != 0.0) null
       else if (size < 1 || size > APK_MAX_BYTES || size % 1.0 != 0.0) null
-      else if (!SHA256.matches(sha256) || name.isEmpty() || name.length > 40) null
+      else if (!SHA256.matches(sha256) || name.isEmpty() || name.length > FrameWire.VERSION_NAME_MAX) null
       else UpdatePush(code.toInt(), name, size.toLong(), sha256, j.booleanOrNull("reinstall") ?: false)
     } catch (e: BadSection) {
       null
@@ -86,7 +86,7 @@ fun saveDownload(source: InputStream, push: UpdatePush, target: File, cancelled:
       out.fd.sync()
     }
     if (size != push.size) throw DownloadRefused("The download was cut short")
-    if (Pin.hex(digest.digest()) != push.sha256) throw DownloadRefused("The file isn't the one Visor announced")
+    if (digest.digest().toHexString() != push.sha256) throw DownloadRefused("The file isn't the one Visor announced")
     if (!part.renameTo(target)) throw IOException("Couldn't keep the downloaded file")
   } catch (e: IOException) {
     part.delete()
@@ -117,13 +117,12 @@ sealed class UpdateStep(val versionName: String) {
       is Failed -> "$reason. The frame keeps the version it has. Visor's Settings, Frame says so too."
     }
 
-  /** Matches `FrameUpdateReportSchema`'s state. */
   val state: String
     get() = when (this) {
-      is Downloading -> "downloading"
-      is Waiting -> "waiting"
-      is Installing -> "installing"
-      is Blocked -> "blocked"
-      is Failed -> "failed"
+      is Downloading -> FrameWire.UPDATE_STATE_DOWNLOADING
+      is Waiting -> FrameWire.UPDATE_STATE_WAITING
+      is Installing -> FrameWire.UPDATE_STATE_INSTALLING
+      is Blocked -> FrameWire.UPDATE_STATE_BLOCKED
+      is Failed -> FrameWire.UPDATE_STATE_FAILED
     }
 }

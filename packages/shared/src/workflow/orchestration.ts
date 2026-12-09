@@ -158,36 +158,25 @@ export const runsWaitingReason = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) 
   return rest.length ? `${reason} and ${rest.length} more` : reason;
 };
 
-export const InstanceAnswerSchema = z.object({
-  url: z.string(),
-  name: z.string(),
-  online: z.boolean(),
-  repository: z.enum(['has', 'missing', 'unknown']),
-  canClone: z.boolean(),
-});
+export type InstanceAnswer = {
+  url: string;
+  name: string;
+  online: boolean;
+  repository: 'has' | 'missing' | 'unknown';
+  canClone: boolean;
+};
 
-export type InstanceAnswer = z.infer<typeof InstanceAnswerSchema>;
-
-const InstanceVerdictSchema = z.object({ status: z.string(), pickable: z.boolean() });
-
-export type InstanceVerdict = z.infer<typeof InstanceVerdictSchema>;
+export type InstanceVerdict = { status: string; pickable: boolean };
 
 export const ADD_RUN = 'Add a run: ';
 
 export const UNASKED_INSTANCE: InstanceVerdict = { status: "Can't tell", pickable: true };
 
-export const RunInstancesSchema = z.object({
+export type RunInstances = {
   /** The repository by its origin remote, like github.com/acme/site; none for a project without one. */
-  repository: z.optional(z.string()),
-  instances: z.array(
-    z.extend(InstanceAnswerSchema, {
-      run: InstanceVerdictSchema,
-      todo: InstanceVerdictSchema,
-    }),
-  ),
-});
-
-export type RunInstances = z.infer<typeof RunInstancesSchema>;
+  repository?: string;
+  instances: (InstanceAnswer & { run: InstanceVerdict; todo: InstanceVerdict })[];
+};
 
 export const MoveRunSchema = z.strictObject({ instance: z.string().check(z.minLength(1)) });
 

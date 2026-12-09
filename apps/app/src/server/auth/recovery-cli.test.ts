@@ -1,4 +1,4 @@
-import { afterEach, expect, it, mock } from 'bun:test';
+import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -18,6 +18,7 @@ import {
   verification,
 } from '~/server/database/schema';
 import { runBackendCli } from '~/server/local-backend/cli';
+import * as control from '~/server/local-backend/control';
 
 import { hashKey } from './key-hash';
 import { fromThisMachine } from './local.fixture';
@@ -29,6 +30,8 @@ import { openProfileAuthentication } from './service';
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
+  mock.restore();
+
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
@@ -201,10 +204,9 @@ it('prints read-only status without secrets and routes through backend CLI witho
   await f.closeBackend();
 
   const lines: string[] = [];
-  const connect = mock(async () => undefined);
+  const connect = spyOn(control, 'connectBackend').mockResolvedValue(undefined);
 
   await runBackendCli(['auth', 'status', '--root', f.root], {
-    connect,
     log: (message) => lines.push(message),
   });
 

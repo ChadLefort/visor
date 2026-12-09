@@ -1,5 +1,7 @@
 import type { Plugin } from 'vite';
 
+import { replaceOnce } from './replace-once';
+
 const HIGHLIGHTER_CHOICE =
   /\/node_modules\/@pierre\/diffs\/dist\/(?:highlighter\/shared_highlighter|worker\/workerHandlers-[\w-]+)\.js$/;
 
@@ -16,13 +18,7 @@ const LANGUAGE_RESOLVER =
 
 const NO_SHIKI = 'Promise.reject(new Error("Visor builds only the highlights highlighter."))';
 
-const replaceOnce = (source: string, from: string | RegExp, to: string) => {
-  if (source.split(from).length !== 2) {
-    throw new Error('The Pierre highlighter changed; review the Highlights-only integration.');
-  }
-
-  return source.replace(from, to);
-};
+const CHANGED = 'The Pierre highlighter changed; review the Highlights-only integration.';
 
 export const diffHighlightsHighlighter = (): Plugin => ({
   name: 'visor-diff-highlights-highlighter',
@@ -31,20 +27,20 @@ export const diffHighlightsHighlighter = (): Plugin => ({
     filter: { id: [HIGHLIGHTER_CHOICE, THEME_RESOLVER, LANGUAGE_RESOLVER] },
     handler(source, id) {
       if (HIGHLIGHTER_CHOICE.test(id)) {
-        return { code: replaceOnce(source, SHIKI_IMPORT, `await ${NO_SHIKI}`), map: null };
+        return { code: replaceOnce(source, SHIKI_IMPORT, `await ${NO_SHIKI}`, CHANGED), map: null };
       }
 
       if (THEME_RESOLVER.test(id)) {
-        let code = replaceOnce(source, 'import("@pierre/theming/themes")', NO_SHIKI);
+        let code = replaceOnce(source, 'import("@pierre/theming/themes")', NO_SHIKI, CHANGED);
 
-        code = replaceOnce(code, 'import("shiki/core")', NO_SHIKI);
+        code = replaceOnce(code, 'import("shiki/core")', NO_SHIKI, CHANGED);
 
         return { code, map: null };
       }
 
       if (id.endsWith(LANGUAGE_RESOLVER_PATH)) {
         return {
-          code: replaceOnce(source, 'await import("shiki/langs")', `await ${NO_SHIKI}`),
+          code: replaceOnce(source, 'await import("shiki/langs")', `await ${NO_SHIKI}`, CHANGED),
           map: null,
         };
       }

@@ -6,8 +6,6 @@ import { PiForkRejectionSchema, PiForkSchema } from '@visor/shared/chats/pi-hand
 import type { PiForkInput } from '@visor/shared/chats/pi-handoff';
 import * as z from 'zod';
 
-import { canRefreshPiForkAttempt, refreshPiForkAttempt } from '~/web/pi-handoff/attempt';
-
 import { createPiForkActions } from './actions';
 import { openPiForkArtifacts } from './artifacts';
 import type { PiForkSource } from './context';
@@ -48,40 +46,27 @@ const advancedSource = (current: PiForkSource): PiForkSource => ({
   ],
 });
 
-const expectExplicitRefresh = async (
+const expectNewRequest = async (
   fixture: ForkFixture,
   actions: ReturnType<typeof createPiForkActions>,
-  attempt: Parameters<typeof refreshPiForkAttempt>[0],
 ) => {
-  expect(canRefreshPiForkAttempt(attempt)).toBe(true);
-  let allocatedIds = 0;
+  const { checkpointId } = await actions.prepare('PROJ-42');
 
-  const refreshed = await refreshPiForkAttempt(
-    attempt,
-    () => actions.prepare('PROJ-42'),
-    () => {
-      allocatedIds++;
+  expect(checkpointId).toBe('advanced-checkpoint');
 
-      return 'explicit-new-request';
-    },
-  );
-
-  expect(allocatedIds).toBe(1);
-  expect(refreshed.request).toEqual({
+  const created = await actions.create('owner', 'PROJ-42', {
     requestId: 'explicit-new-request',
-    checkpointId: 'advanced-checkpoint',
+    checkpointId,
   });
 
-  const created = await actions.create('owner', 'PROJ-42', refreshed.request);
-
-  if (!z.validate(PiForkSchema, created)) throw new Error('Expected the refreshed fork.');
+  if (!z.validate(PiForkSchema, created)) throw new Error('Expected the new fork.');
 
   expect((await fixture.artifacts.read('owner', 'PROJ-42', created.id)).jsonl).toContain(
     'New checkpoint message',
   );
 };
 
-it('retains known stale rejection and permits only explicit reprepare with a new request', async () => {
+it('retains a known stale rejection and takes a new request after a fresh prepare', async () => {
   const fixture = await forkFixture();
   let current = fixture.source;
   let captures = 0;
@@ -120,54 +105,14 @@ it('retains known stale rejection and permits only explicit reprepare with a new
     await expect(
       actions.create('owner', 'PROJ-42', { ...request, checkpointId: current.checkpointId }),
     ).rejects.toThrow('different payload');
-    await expectExplicitRefresh(fixture, actions, { request, result });
+    await expectNewRequest(fixture, actions);
     expect(await readdir(rejectedDirectory)).toEqual(['rejection.json']);
   } finally {
     await rm(fixture.root, { recursive: true, force: true });
   }
 });
 
-const unrefreshableAttempts = (request: PiForkInput) => [
-  { request },
-  {
-    request,
-    result: {
-      kind: 'rejected' as const,
-      code: 'STALE_CHECKPOINT' as const,
-      requestId: 'different-request',
-      checkpointId: request.checkpointId,
-    },
-  },
-  {
-    request,
-    result: {
-      kind: 'rejected' as const,
-      code: 'STALE_CHECKPOINT' as const,
-      requestId: request.requestId,
-      checkpointId: 'different-checkpoint',
-    },
-  },
-];
-
-const refreshSpies = () => {
-  const calls = { preparations: 0, identities: 0 };
-
-  return {
-    calls,
-    reprepare: async () => {
-      calls.preparations++;
-
-      return { checkpointId: 'new-checkpoint' };
-    },
-    allocate: () => {
-      calls.identities++;
-
-      return 'must-not-allocate';
-    },
-  };
-};
-
-it('keeps request identity and partial files after timeout or failed refresh', async () => {
+it('keeps request identity and partial files after a timeout', async () => {
   const fixture = await forkFixture();
 
   const request: PiForkInput = {
@@ -182,8 +127,6 @@ it('keeps request identity and partial files after timeout or failed refresh', a
     },
   });
 
-  const { calls, reprepare, allocate } = refreshSpies();
-
   try {
     await expect(actions.create('owner', 'PROJ-42', request)).rejects.toThrow('timeout');
 
@@ -197,25 +140,6 @@ it('keeps request identity and partial files after timeout or failed refresh', a
       'incomplete or uncertain',
     );
 
-    for (const attempt of unrefreshableAttempts(request)) {
-      expect(canRefreshPiForkAttempt(attempt)).toBe(false);
-      await expect(refreshPiForkAttempt(attempt, reprepare, allocate)).rejects.toThrow(
-        'pre-effect rejection',
-      );
-    }
-
-    expect(calls.preparations).toBe(0);
-    expect(calls.identities).toBe(0);
-    await expect(
-      refreshPiForkAttempt(
-        { request, result: { kind: 'rejected', code: 'STALE_CHECKPOINT', ...request } },
-        async () => {
-          throw new Error('Fixture preparation timeout');
-        },
-        allocate,
-      ),
-    ).rejects.toThrow('preparation timeout');
-    expect(calls.identities).toBe(0);
     expect(await readFile(join(directory, 'session.jsonl'), 'utf8')).toBe('partial-fixture');
   } finally {
     await rm(fixture.root, { recursive: true, force: true });

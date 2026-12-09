@@ -1,7 +1,8 @@
+import { GITHUB } from '@visor/shared/site';
 import { keepValid } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { GITHUB, LATEST_RELEASE } from '../links';
+import { LATEST_RELEASE } from '../links';
 
 export type Downloads = {
   mac: string;

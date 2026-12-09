@@ -66,8 +66,11 @@ export type ServerRange = z.infer<typeof ServerRangeSchema>;
 
 export const ServersQuerySchema = z.strictObject({ range: z.optional(ServerRangeSchema) });
 
-/** A system's id in Beszel, which PocketBase makes of lowercase letters and digits. */
-export const ServerParamSchema = z.object({ id: z.string().check(z.regex(/^[a-z0-9]{1,32}$/)) });
+// oxlint-disable-next-line visor/comments -- PocketBase record id format
+/** PocketBase's record ids, like a system's in Beszel: lowercase letters and digits. */
+export const BESZEL_ID = /^[a-z0-9]{1,32}$/;
+
+export const ServerParamSchema = z.object({ id: z.string().check(z.regex(BESZEL_ID)) });
 
 export const OVERVIEW_RANGES = ['1h', '24h', '1w'] as const satisfies readonly ServerRange[];
 

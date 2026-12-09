@@ -508,25 +508,20 @@ final class AppModel {
   func openRelayed(_ link: URL) async -> Bool {
     guard let instance = await relayedMember(for: link) else { return false }
 
-    let parts = link.pathComponents.filter { $0 != "/" }
-
-    if parts.count == 2, parts[0] == "chat" {
+    switch DeepLink.fromPath(link.path(percentEncoded: true)) {
+    case .chat(let key):
       if let there = paneVisor(instance) {
-        path.append(.linked(parts[1], there))
+        path.append(.linked(key, there))
       } else {
-        path.append(.conversation(parts[1]))
+        path.append(.conversation(key))
       }
-
-      return true
+    case .rex(let session, let block):
+      path.append(.rexTerminal(session: session, block: block, on: paneVisor(instance)))
+    default:
+      return false
     }
 
-    if parts.count == 3, parts[0] == "rex" {
-      path.append(.rexTerminal(session: parts[1], block: parts[2], on: paneVisor(instance)))
-
-      return true
-    }
-
-    return false
+    return true
   }
 }
 

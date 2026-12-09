@@ -154,6 +154,7 @@ test('colors a large file in slices, so other work goes on meanwhile', async () 
     highlightTarget({ text: `${SOURCE}\n`.repeat(2500), path: 'big.ts', theme: 'dark-plus' }),
   ).then(() => (colored = true));
 
+  // oxlint-disable-next-line visor/test-sleeps -- the test is that a timer gets a turn between slices
   await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });

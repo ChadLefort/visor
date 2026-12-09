@@ -3,19 +3,11 @@ import { objectKeys } from '@visor/shared/object-keys';
 import { createKeyReader } from '@visor/ui/keys/keymap';
 import { vimKeyOwner } from '@visor/ui/vim/dom';
 import { isEditable } from '@visor/ui/vim/keys';
+import type { ScrollStep } from '@visor/ui/vim/scroll-distance';
 
 export type JumpAction = 'next-item' | 'previous-item' | 'next-section' | 'previous-section';
 
-export type ScrollAction =
-  | 'scroll-half-down'
-  | 'scroll-half-up'
-  | 'scroll-page-down'
-  | 'scroll-page-up'
-  | 'scroll-line-down'
-  | 'scroll-line-up'
-  | 'top'
-  | 'bottom'
-  | JumpAction;
+export type ScrollAction = ScrollStep | 'top' | 'bottom' | JumpAction;
 
 const SCROLL_KEYS = {
   'scroll.half-down': 'scroll-half-down',

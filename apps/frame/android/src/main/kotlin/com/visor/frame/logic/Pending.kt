@@ -1,6 +1,8 @@
 package com.visor.frame.logic
 
-class Pending(private val settleMs: Long = SETTLE_MS) {
+import com.visor.frame.generated.FrameWire
+
+class Pending(private val settleMs: Long = FrameWire.HOME_SETTLE_MS) {
   private class Held<T>(val value: T, val from: T?, val mark: Long, var until: Long)
 
   private val states = HashMap<String, Held<String>>()
@@ -39,9 +41,5 @@ class Pending(private val settleMs: Long = SETTLE_MS) {
   fun drop(key: String, mark: Long) {
     if (states[key]?.mark == mark) states.remove(key)
     if (numbers[key]?.mark == mark) numbers.remove(key)
-  }
-
-  companion object {
-    const val SETTLE_MS = 10_000L
   }
 }

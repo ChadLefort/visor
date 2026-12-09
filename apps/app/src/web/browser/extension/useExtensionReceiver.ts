@@ -12,7 +12,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { ExtensionOwnerApp } from '~/server/browser-extension/route';
 import { useAuthenticated, useSession } from '~/web/auth/queries';
-import { SESSION_KEY } from '~/web/data/query-keys';
+import { EXTENSION_RECEIVER_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { inDesktopApp } from '~/web/shared/desktop-bridge';
 
@@ -92,7 +92,7 @@ export const useExtensionReceiver = () => {
   }, [enabled, id, owner]);
 
   useQuery({
-    queryKey: ['browser-extension', 'receiver', id, owner, key],
+    queryKey: [...EXTENSION_RECEIVER_KEY, id, owner, key],
     enabled,
     retry: false,
     refetchInterval: EXTENSION_RECEIVER_POLICY.pollMs,

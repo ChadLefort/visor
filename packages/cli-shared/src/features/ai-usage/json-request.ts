@@ -1,5 +1,10 @@
 import type { Readable } from 'node:stream';
 
+import {
+  PROVIDER_USAGE_REQUEST_MAX_BYTES,
+  ProviderUsageRequestSchema,
+} from '@visor/shared/models/provider-usage';
+
 export const readJsonRequest = async (
   input: Readable,
   signal: AbortSignal,
@@ -35,3 +40,8 @@ export const readJsonRequest = async (
     signal.removeEventListener('abort', abort);
   }
 };
+
+export const readUsageRequest = async (input: Readable, signal: AbortSignal) =>
+  ProviderUsageRequestSchema.parse(
+    await readJsonRequest(input, signal, PROVIDER_USAGE_REQUEST_MAX_BYTES),
+  );

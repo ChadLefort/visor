@@ -60,6 +60,8 @@ export const createJiraImageRoutes = ({ jira }: Panels) =>
       image(() => jira().attachment(c.req.valid('param').id, c.req.raw.signal)),
     );
 
+export type JiraImagesApp = ReturnType<typeof createJiraImageRoutes>;
+
 type JiraRouteOptions = {
   assignmentChanged?: () => void;
   started?: (key: string) => Promise<boolean>;

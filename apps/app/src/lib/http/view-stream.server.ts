@@ -27,7 +27,6 @@ type StreamSource = {
   stable?: Stable;
   notices?: (notify: (event: string, data: unknown) => void) => () => void;
   onClose?: () => void;
-  heartbeat?: number;
 };
 
 type StreamPump = {
@@ -80,10 +79,8 @@ const enqueue = (pump: StreamPump, data: string) => {
   pump.wroteAt = Date.now();
 };
 
-const heartbeatOf = ({ source }: StreamPump) => source.heartbeat ?? HEARTBEAT_MS;
-
 const sessionValid = async (pump: StreamPump, sending: boolean) => {
-  if (!sending && Date.now() - pump.checkedAt < heartbeatOf(pump)) return true;
+  if (!sending && Date.now() - pump.checkedAt < HEARTBEAT_MS) return true;
 
   if (!(await pump.source.authorized())) return false;
 
@@ -158,7 +155,7 @@ const behind = (pump: StreamPump) => {
 };
 
 const heartbeat = (pump: StreamPump) => {
-  if (!behind(pump) && Date.now() - pump.wroteAt >= heartbeatOf(pump)) {
+  if (!behind(pump) && Date.now() - pump.wroteAt >= HEARTBEAT_MS) {
     enqueue(pump, `event: ${SSE_EVENTS.ping}\ndata:\n\n`);
   }
 };
@@ -264,19 +261,19 @@ const createPump = (
   return pump;
 };
 
-export type ViewStreams = Pick<StreamSource, 'streams' | 'reads' | 'heartbeat'>;
+export type ViewStreams = Pick<StreamSource, 'streams' | 'reads'>;
 
 export const viewStream = (
-  { streams, reads, heartbeat }: ViewStreams,
+  { streams, reads }: ViewStreams,
   request: Request,
-  view: Omit<StreamSource, 'request' | 'streams' | 'reads' | 'heartbeat'>,
+  view: Omit<StreamSource, 'request' | 'streams' | 'reads'>,
 ) => {
   const source: StreamSource = {
     ...view,
+    authorized: () => view.authorized().catch(() => false),
     request,
     streams,
     reads,
-    ...(heartbeat ? { heartbeat } : {}),
   };
 
   let pump: StreamPump | undefined;

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'bun:test';
 
 import { CONTROL_POLL_MS } from '@visor/shared/browser/browser-extension-control';
 
-import { advance, controlFixture, gate, until } from '../control/worker.fixture';
+import { advance, controlFixture, until } from '../control/worker.fixture';
 
 type Fixture = ReturnType<typeof controlFixture>;
 
@@ -201,12 +201,12 @@ describe('stale tab', () => {
 
   test('any tab update while a grant registers rejects and revokes the late grant', async () => {
     const f = fixture();
-    const entered = gate();
-    const pending = gate();
+    const entered = Promise.withResolvers<void>();
+    const pending = Promise.withResolvers<void>();
 
     expect((await connect(f, 1)).ok).toBe(true);
     f.control.beforeGrant = async () => {
-      entered.release();
+      entered.resolve();
       await pending.promise;
     };
 
@@ -214,7 +214,7 @@ describe('stale tab', () => {
 
     await entered.promise;
     f.updated.emit(1, { title: 'Renamed' }, f.tabs.get(1));
-    pending.release();
+    pending.resolve();
     expect((await enabling).ok).toBe(false);
     expect(await status(f, 1)).toMatchObject({ state: { binding: { tabId: 1 }, control: off } });
     await f.arrived('control-revoke');
@@ -228,10 +228,10 @@ describe('stale tab', () => {
 
   test('a tab update as a poll starts keeps control and polls again', async () => {
     const f = fixture();
-    const polled = gate();
-    const first = gate();
-    const entered = gate();
-    const pending = gate();
+    const polled = Promise.withResolvers<void>();
+    const first = Promise.withResolvers<void>();
+    const entered = Promise.withResolvers<void>();
+    const pending = Promise.withResolvers<void>();
     let polls = 0;
     let reads = 0;
 
@@ -239,7 +239,7 @@ describe('stale tab', () => {
     f.control.beforePoll = async () => {
       if (polls++) return;
 
-      polled.release();
+      polled.resolve();
       await first.promise;
     };
     await controlled(f, 1);
@@ -250,16 +250,16 @@ describe('stale tab', () => {
       f.state.onTab = async () => {
         if (reads++) return;
 
-        entered.release();
+        entered.resolve();
         await pending.promise;
       };
-      first.release();
+      first.resolve();
       await f.arrived('control-poll');
       await advance(CONTROL_POLL_MS);
       await entered.promise;
       await f.queue({ type: 'snapshot' });
       f.updated.emit(1, { title: 'Renamed' }, f.tabs.get(1));
-      pending.release();
+      pending.resolve();
       await advance(CONTROL_POLL_MS);
       await f.arrived('control-result');
     } finally {
@@ -274,18 +274,18 @@ describe('stale tab', () => {
 
   test('any tab update while a poll is in flight fails only its command', async () => {
     const f = fixture();
-    const entered = gate();
-    const pending = gate();
+    const entered = Promise.withResolvers<void>();
+    const pending = Promise.withResolvers<void>();
 
     f.control.beforePoll = async () => {
-      entered.release();
+      entered.resolve();
       await pending.promise;
     };
     await f.queue({ type: 'snapshot' });
     await controlled(f, 1);
     await entered.promise;
     f.updated.emit(1, { title: 'Renamed' }, f.tabs.get(1));
-    pending.release();
+    pending.resolve();
     await f.arrived('control-result');
     expect(f.results[0]?.output).toEqual({ type: 'error', code: 'refused' });
     expect(f.injections).toHaveLength(0);
@@ -376,7 +376,7 @@ describe('second tab', () => {
 
 test('host permission teardown leaves slow server revocations alive', async () => {
   const f = fixture();
-  const pending = gate();
+  const pending = Promise.withResolvers<void>();
 
   await controlled(f, 1);
 
@@ -396,6 +396,6 @@ test('host permission teardown leaves slow server revocations alive', async () =
     expect(calls(f, '/control-revoke')[0]?.init?.signal?.aborted).toBe(false);
     expect(f.injections).toHaveLength(0);
   } finally {
-    pending.release();
+    pending.resolve();
   }
 });

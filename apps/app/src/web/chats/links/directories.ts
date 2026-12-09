@@ -10,9 +10,11 @@ import { RECENT_FOLDERS_KEY } from './recent-folders-key';
 
 const directories = hc<DirectoriesApp>('/api').folders;
 
+const suggestionsKey = (query: string) => ['folders', 'suggestions', query] as const;
+
 export const directorySuggestionsOptions = (query: string) =>
   queryOptions({
-    queryKey: ['folders', 'suggestions', query],
+    queryKey: suggestionsKey(query),
     queryFn: ({ signal }) => call(directories.$get({ query: { q: query } }, { init: { signal } })),
     staleTime: 10_000,
   });

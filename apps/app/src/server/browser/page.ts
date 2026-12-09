@@ -3,7 +3,7 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
-import { PositiveIdSchema, shownText } from '@visor/shared/shown-text';
+import { shownText } from '@visor/shared/shown-text';
 import { parseOrThrow } from '@visor/shared/wire';
 import escapeStringRegexp from 'escape-string-regexp';
 import { LRUCache } from 'lru-cache';
@@ -12,7 +12,6 @@ import * as z from 'zod/mini';
 import { PanePageRefusalSchema } from '~/server/browser/relay/pane-refusal';
 import type { PanePageRefusal } from '~/server/browser/relay/pane-refusal';
 import { parseScreen } from '~/server/devices/screens';
-import type { DeviceScreens } from '~/server/devices/screens';
 import type { ShownSize } from '~/server/images/screenshot';
 import type { Config } from '~/server/runtime/config';
 import type { SandboxRule } from '~/server/sandbox/rules';
@@ -20,16 +19,21 @@ import { conversationEnvironment } from '~/server/sandbox/tools';
 import type { Vault } from '~/server/vault/bitwarden';
 
 import {
+  captureScreenshot,
   CommandFailed,
   CommandTimedOut,
   connect,
   debuggerUrl,
   endpointUrl,
-  metadata,
+  evaluate,
+  frameTree,
+  isolatedWorld,
   navigateTo,
   NavigationFailed,
   parseReply,
+  resolveNode,
   ResponseTooLarge,
+  targetList,
 } from './cdp';
 import type { Cdp } from './cdp';
 import { isThisComputer, reachedHosts } from './local-address';
@@ -72,7 +76,6 @@ export const newPageMemory = (): PageMemory => ({
 });
 
 export type ScopeState = PageMemory & {
-  devices?: () => DeviceScreens;
   /** The size each device's last screenshot was shown at, which its clicks and swipes point into. */
   shown: Map<string, ShownSize>;
   privateValues: Set<string>;
@@ -174,18 +177,8 @@ const address = (value: unknown) => {
   return text(value, AddressSchema);
 };
 
-const FrameTreeSchema = z.object({
-  frameTree: z.object({
-    frame: z.object({
-      id: z.optional(z.unknown()),
-      loaderId: z.optional(z.unknown()),
-      url: z.optional(z.unknown()),
-    }),
-  }),
-});
-
 const frame = async (cdp: Cdp): Promise<Frame> => {
-  const current = parseReply(FrameTreeSchema, await cdp.send('Page.getFrameTree')).frameTree.frame;
+  const current = (await frameTree(cdp.send)).frame;
 
   return { id: text(current.id), loaderId: text(current.loaderId), url: address(current.url) };
 };
@@ -332,8 +325,6 @@ export const browserEndpoint = (config: BrowserConfig) => {
   return endpointUrl(config.chromeEndpoint);
 };
 
-const ListSchema = z.array(z.unknown());
-
 const PageEntrySchema = z.object({
   type: z.optional(z.unknown()),
   id: z.optional(z.unknown()),
@@ -347,13 +338,12 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
 
   if (owned?.size === 0) return [];
 
-  const data = await metadata(
+  const list = await targetList(
     endpoint,
     signal ?? AbortSignal.timeout(10_000),
-    config.cdpTimeoutMs ? { timeoutMs: config.cdpTimeoutMs } : {},
+    config.cdpTimeoutMs,
   );
 
-  const list = parseOrThrow(ListSchema, data, () => new Error('Invalid Chrome page list.'));
   const result: Page[] = [];
 
   // Other conversations' pages and parked views don't count toward the limit, only this one's.
@@ -405,8 +395,8 @@ export const withPage = async <T>(
   }
 
   const cdp = await connect(page.debuggerUrl, signal ?? AbortSignal.timeout(10_000), {
-    ...(maxBytes ? { maxBytes } : {}),
-    ...(config.cdpTimeoutMs ? { timeoutMs: config.cdpTimeoutMs } : {}),
+    maxBytes,
+    timeoutMs: config.cdpTimeoutMs,
   });
 
   try {
@@ -492,41 +482,18 @@ export const navigatePage = async (
   });
 };
 
-const WorldSchema = z.object({ executionContextId: z.optional(z.unknown()) });
+const browserWorld = (cdp: Cdp, frameId: string) =>
+  isolatedWorld(cdp.send, frameId, 'visor-browser');
 
-const isolatedWorld = async (cdp: Cdp, frameId: string) => {
-  const world = parseReply(
-    WorldSchema,
-    await cdp.send('Page.createIsolatedWorld', {
-      frameId,
-      worldName: 'visor-browser',
-    }),
-  );
-
-  return parseOrThrow(
-    PositiveIdSchema,
-    world.executionContextId,
-    () => new Error('Invalid Chrome context.'),
-  );
-};
-
-const ResolvedSchema = z.object({ object: z.object({ objectId: z.optional(z.unknown()) }) });
-
-const isolatedObject = async (cdp: Cdp, frameId: string, backendNodeId: number) => {
-  const resolved = parseReply(
-    ResolvedSchema,
-    await cdp.send('DOM.resolveNode', {
+const isolatedObject = async (cdp: Cdp, frameId: string, backendNodeId: number) =>
+  text(
+    await resolveNode(cdp.send, {
       backendNodeId,
-      executionContextId: await isolatedWorld(cdp, frameId),
+      executionContextId: await browserWorld(cdp, frameId),
     }),
   );
-
-  return text(resolved.object.objectId);
-};
 
 const RemoteValueSchema = z.object({ value: z.optional(z.unknown()) });
-
-const EvaluatedSchema = z.object({ result: RemoteValueSchema });
 
 const CalledSchema = z.object({
   exceptionDetails: z.optional(z.unknown()),
@@ -742,17 +709,14 @@ const painted = async (cdp: Cdp, frameId: string) => {
 
   while (Date.now() < deadline) {
     try {
-      const result = parseReply(
-        EvaluatedSchema,
-        await cdp.send('Runtime.evaluate', {
-          expression: PAINTED,
-          contextId: await isolatedWorld(cdp, frameId),
-          awaitPromise: true,
-          returnByValue: true,
-        }),
-      );
+      const value = await evaluate(cdp.send, {
+        expression: PAINTED,
+        contextId: await browserWorld(cdp, frameId),
+        awaitPromise: true,
+        returnByValue: true,
+      });
 
-      if (result.result.value === true) return;
+      if (value === true) return;
     } catch (error) {
       // A navigation takes the document away mid-question; the next one asks its replacement.
       if (!(error instanceof CommandFailed)) throw error;
@@ -762,19 +726,10 @@ const painted = async (cdp: Cdp, frameId: string) => {
   }
 };
 
-const ScreenshotSchema = z.object({ data: z.catch(z.optional(z.string()), undefined) });
-
 export const capture = async (cdp: Cdp, current: Frame) => {
   await painted(cdp, current.id);
 
-  const shot = parseReply(
-    ScreenshotSchema,
-    await cdp.send('Page.captureScreenshot', { format: 'png' }),
-  );
-
-  if (shot.data === undefined) throw new Error('Chrome gave no screenshot.');
-
-  return shot.data;
+  return captureScreenshot(cdp.send, {});
 };
 
 export const saveScreenshot = async (

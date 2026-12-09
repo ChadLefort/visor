@@ -35,18 +35,21 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
   /** The stream never times out on a quiet read; [FrameStream] watches for silence itself. */
   private val streamClient by lazy { client.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).build() }
 
-  private fun post(path: String, body: JSONObject): String {
-    val request = Request.Builder().url(origin + path).post(body.toString().toRequestBody(json)).build()
+  private fun send(request: Request): okhttp3.ResponseBody {
     val response = try {
       client.newCall(request).execute()
     } catch (e: IOException) {
       throw VisorError(null)
     }
-    response.use {
-      if (!it.isSuccessful) throw VisorError(it.code)
-      return it.body?.string() ?: ""
+    if (!response.isSuccessful) {
+      response.close()
+      throw VisorError(response.code)
     }
+    return response.body ?: throw VisorError(response.code)
   }
+
+  private fun post(path: String, body: JSONObject): String =
+    send(Request.Builder().url(origin + path).post(body.toString().toRequestBody(json)).build()).use { it.string() }
 
   fun pair(code: String, device: String? = null) {
     val body = JSONObject().put("code", code)
@@ -112,18 +115,7 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     post(FramePaths.chatStop(key), JSONObject())
   }
 
-  private fun get(path: String): String {
-    val request = Request.Builder().url(origin + path).build()
-    val response = try {
-      client.newCall(request).execute()
-    } catch (e: IOException) {
-      throw VisorError(null)
-    }
-    response.use {
-      if (!it.isSuccessful) throw VisorError(it.code)
-      return it.body?.string() ?: throw VisorError(it.code)
-    }
-  }
+  private fun get(path: String): String = send(Request.Builder().url(origin + path).build()).use { it.string() }
 
   fun vacuumUpkeep(id: String): String = get(FramePaths.vacuumUpkeep(id))
 
@@ -144,18 +136,7 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
 
   fun mediaArt(id: String, version: String): ByteArray = bytes(origin + FramePaths.mediaArt(id, version))
 
-  private fun bytes(url: String): ByteArray {
-    val request = Request.Builder().url(url).build()
-    val response = try {
-      client.newCall(request).execute()
-    } catch (e: IOException) {
-      throw VisorError(null)
-    }
-    response.use {
-      if (!it.isSuccessful) throw VisorError(it.code)
-      return it.body?.bytes() ?: throw VisorError(it.code)
-    }
-  }
+  private fun bytes(url: String): ByteArray = send(Request.Builder().url(url).build()).use { it.bytes() }
 
   fun photo(id: String): ByteArray = bytes(origin + FramePaths.photo(id))
 
@@ -163,23 +144,11 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
    * The APK Visor holds, for this frame's pairing only. The caller reads the body as a stream and
    * closes it; nothing caches it on the way (Visor answers `no-store`).
    */
-  fun updateApk(): okhttp3.ResponseBody {
-    val request = Request.Builder().url(origin + FramePaths.updateApk()).build()
-    val response = try {
-      client.newCall(request).execute()
-    } catch (e: IOException) {
-      throw VisorError(null)
-    }
-    if (!response.isSuccessful) {
-      response.close()
-      throw VisorError(response.code)
-    }
-    return response.body ?: throw VisorError(response.code)
-  }
+  fun updateApk(): okhttp3.ResponseBody = send(Request.Builder().url(origin + FramePaths.updateApk()).build())
 
   fun reportUpdate(versionCode: Int, state: String, reason: String? = null) {
     val body = JSONObject().put("versionCode", versionCode).put("state", state)
-    reason?.let { body.put("reason", it.take(200)) }
+    reason?.let { body.put("reason", it.take(FrameWire.UPDATE_REASON_MAX)) }
     post(FramePaths.update(), body)
   }
 

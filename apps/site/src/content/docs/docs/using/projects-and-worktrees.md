@@ -27,7 +27,7 @@ Each batch adds up to 200 projects; repeat for more. Visor does not watch that d
 
 ## Project order
 
-Drag a project's name in the sidebar onto another project to put it in that project's place, or focus the name and press Alt+Up or Alt+Down. The project's menu has **Move up** and **Move down** too. Visor keeps the order, so the sidebar and the iPhone's Chats tab show the same one.
+Drag a project's name in the sidebar onto another project to put it in that project's place, or focus the name and press Alt+Up or Alt+Down (Settings, Keyboard can change them). The project's menu has **Move up** and **Move down** too. Visor keeps the order, so the sidebar and the iPhone's Chats tab show the same one.
 
 Pinned projects always come first, so you move a pinned project among the pinned ones and the rest among the rest. A project you add later goes after the ones you moved. Each linked Visor keeps its own projects' order, and directories that aren't projects follow your projects.
 

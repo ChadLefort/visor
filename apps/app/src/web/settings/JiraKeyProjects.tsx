@@ -64,7 +64,7 @@ const KeyWorkflow: FC<KeyWorkflowProps> = ({ projectKey, choices, picked, disabl
     <span className="jira-key-workflow-label" aria-hidden="true">
       Workflow
     </span>
-    <Button className="select-trigger">
+    <Button className="select-trigger field-box">
       <SelectValue />
       <ChevronDown size={16} aria-hidden="true" />
     </Button>

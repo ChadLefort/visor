@@ -6,8 +6,8 @@ import { keepDeleteKeys } from '../controls/autocomplete-keys';
 import { matchesAction } from '../keys/keymap';
 import { deepActiveElement, pressMotion } from './keys';
 import { useVimPreference } from './preference';
-import { focusPane, isPaneLanding } from './regions';
-import { promptKeyName, usePromptInput } from './usePromptInput';
+import { focusPane } from './regions';
+import { isPromptKey, promptKeyName, usePromptInput } from './usePromptInput';
 import type { PromptOutcome } from './usePromptInput';
 
 const PICKER_KEYS = [
@@ -120,7 +120,7 @@ const pickerKey = (
 
 export const usePickerKeys = (options: PickerKeysOptions) => {
   const vim = useVimPreference();
-  const { mode, prompt, show, edit } = usePromptInput('picker');
+  const { mode, prompt, land, edit } = usePromptInput('picker');
 
   const onOutcome = (outcome: PromptOutcome, input: HTMLInputElement) => {
     if (outcome.kind === 'close') {
@@ -137,13 +137,7 @@ export const usePickerKeys = (options: PickerKeysOptions) => {
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
     const input = event.target;
 
-    if (
-      !(input instanceof HTMLInputElement) ||
-      !event.nativeEvent.isTrusted ||
-      event.nativeEvent.isComposing
-    ) {
-      return;
-    }
+    if (!(input instanceof HTMLInputElement) || !isPromptKey(event)) return;
 
     const claim = () => {
       event.preventDefault();
@@ -174,11 +168,7 @@ export const usePickerKeys = (options: PickerKeysOptions) => {
   const onFocusCapture = (event: FocusEvent<HTMLElement>) => {
     const input = event.target;
 
-    if (!vim || !(input instanceof HTMLInputElement) || !isPaneLanding(input)) return;
-
-    const cursor = Math.max(0, (input.selectionStart ?? input.value.length) - 1);
-
-    show(input, { text: input.value, cursor, mode: 'normal', pending: '' });
+    if (vim && input instanceof HTMLInputElement) land(input);
   };
 
   return { mode: vim ? mode : undefined, onKeyDownCapture, onFocusCapture };

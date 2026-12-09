@@ -2,10 +2,7 @@
 // A browser test opens fixture pages by URL rather than importing them, so Playwright's own
 // `--only-changed` never sees a changed component. This follows both: what the test imports, the
 // pages it or its helpers name, and what those pages import.
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-
-import { BASE, changedFiles, git, ROOT } from '../repo';
+import { BASE, changedFiles, checkoutFiles, ROOT } from '../repo';
 import { changeReach, UNIMPORTED } from './import-graph';
 
 const BUILT_APPS = [/^apps\/site\//, /^apps\/frame\//];
@@ -38,14 +35,6 @@ export const affectedBrowserTests = (
   });
 };
 
-const browserTests = () =>
-  (
-    git(ROOT, ['ls-files', '--cached', '--others', '--exclude-standard', '--', '*.browser.ts']) ??
-    ''
-  )
-    .split('\n')
-    .filter((file) => file && existsSync(join(ROOT, file)));
-
 export const affectedOptions = (argv: readonly string[]) =>
   argv[0] && !argv[0].startsWith('-')
     ? { base: argv[0], flags: argv.slice(1) }
@@ -73,7 +62,7 @@ if (import.meta.main) {
     process.exit(await playwright(flags));
   }
 
-  const tests = browserTests();
+  const tests = checkoutFiles(ROOT, ['*.browser.ts']);
   const affected = affectedBrowserTests(ROOT, tests, changed);
 
   console.log(

@@ -4,6 +4,7 @@ export const keptQuote = (text: string) => text.trim().slice(0, MAX_QUOTE_LENGTH
 
 export const quotedMessage = (quote: string, content: string) =>
   `${quote
+    .trim()
     .split('\n')
-    .map((line) => `> ${line}`)
+    .map((line) => (line.trim() ? `> ${line}` : '>'))
     .join('\n')}\n\n${content}`;

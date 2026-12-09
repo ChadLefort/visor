@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { APP_URL_SCHEME } from '../auth/auth';
 import type { InstanceColor, InstanceIcon } from '../link/instances';
 import { isWebOrigin } from '../wire';
 import { SHORT_NAME } from './network-names';
@@ -36,6 +37,16 @@ export type SharingView = {
 };
 
 export type AuthorityChange = { holder: string; fingerprint: string; previous: string };
+
+export type PairLink = { origin: string; ca: string; code: string; caUrl: string };
+
+// oxlint-disable-next-line visor/comments -- wire contract with the iPhone app PairingLink
+/**
+ * The link a phone's setup page offers the iPhone app, which VisorKit's `PairingLink` reads: the
+ * HTTPS origin, the CA's SHA-256 as lowercase hex, the one-time code, and where the CA downloads
+ * from over plain HTTP. Both sides test against `pair-links.fixtures.json`.
+ */
+export const pairLink = (link: PairLink) => `${APP_URL_SCHEME}://pair?${new URLSearchParams(link)}`;
 
 export const AuthorityConfirmSchema = z.strictObject({
   fingerprint: z.string().check(z.regex(/^[0-9a-f]{64}$/)),

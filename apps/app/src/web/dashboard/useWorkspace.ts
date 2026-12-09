@@ -9,13 +9,14 @@ import { useCommands } from '@visor/ui/commands/registry';
 import { RotateCcw, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 
-import { useArchivedLookup, useArchivedRefresh } from '~/web/archive/archive';
+import { ARCHIVED_KEY, useArchivedLookup } from '~/web/archive/archive';
 import { useSignOut } from '~/web/auth/useSignOut';
 import { useDesktopBrowser, useDesktopBrowserSync } from '~/web/browser/hooks';
 import type { DesktopBrowser } from '~/web/browser/hooks';
 import { useCodeEverywhere, useCodeTerminal } from '~/web/code/hooks';
 import { useDashboard } from '~/web/data/dashboard';
 import { useEventStream } from '~/web/data/event-stream';
+import { useInvalidateOnChange } from '~/web/data/lookups';
 import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY } from '~/web/data/query-keys';
 import { useHostPaused } from '~/web/instances/useHostPaused';
 import {
@@ -36,7 +37,7 @@ import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
 import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
 import { TERMINAL_HARNESSES } from '~/web/terminal/harnesses';
 import { useThemeSync } from '~/web/themes/apply';
-import { useTodosRefresh } from '~/web/todos/data';
+import { TODOS_KEY } from '~/web/todos/data';
 
 import { terminalToggle } from './layout-toggles';
 
@@ -129,8 +130,8 @@ export const useWorkspace = () => {
   const [view, setView] = useDashboardView();
   const [focus, setZen] = useZenMode();
 
-  useArchivedRefresh(dashboard.data?.archivedCount);
-  useTodosRefresh(dashboard.data?.doneTodos);
+  useInvalidateOnChange(dashboard.data?.archivedCount, ARCHIVED_KEY);
+  useInvalidateOnChange(dashboard.data?.doneTodos, TODOS_KEY);
 
   const [archived] = useArchivedLookup(
     dashboard.data,

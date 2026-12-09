@@ -60,9 +60,12 @@ const resolveLater = (conversation: string, hash: string) =>
     waiting.set(hash, [...(waiting.get(hash) ?? []), { resolve, reject }]);
   });
 
+const commitRefKey = (conversation: string, hash: string) =>
+  ['git-commit-refs', conversation, hash] as const;
+
 export const commitRefQuery = (conversation: string, hash: string) =>
   queryOptions({
-    queryKey: ['git-commit-refs', conversation, hash],
+    queryKey: commitRefKey(conversation, hash),
     queryFn: () => resolveLater(conversation, hash),
     staleTime: Infinity,
     retry: false,

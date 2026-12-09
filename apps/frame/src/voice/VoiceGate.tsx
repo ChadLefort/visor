@@ -1,10 +1,9 @@
+import { FRAME_GATES } from '@visor/shared/frame/frame';
 import { useEffect, useState } from 'react';
 
 import { useFrame } from '../data/store';
 import { loadActive } from '../lazy';
 import { useModule } from '../useModule';
-
-const LINGER_MS = 8000;
 
 export const VoiceGate = ({ full }: { full: boolean }) => {
   const voice = useFrame('voice');
@@ -23,7 +22,7 @@ export const VoiceGate = ({ full }: { full: boolean }) => {
   useEffect(() => {
     if (lingering === undefined) return undefined;
 
-    const timer = setTimeout(() => setLingering(undefined), LINGER_MS);
+    const timer = setTimeout(() => setLingering(undefined), FRAME_GATES.voiceLingerMs);
 
     return () => clearTimeout(timer);
   }, [lingering]);

@@ -6,7 +6,7 @@ import { StageAgentProgressSchema } from '../agents/stage-agents';
 import { FileMentionsSchema } from '../code/file-mentions';
 import { MessageMentionsSchema } from '../composer/mentions';
 import { ImageAttachmentSchema, ImageAttachmentsSchema } from '../images/attachments';
-import { WebUrlSchema } from '../links';
+import { LinkUrlSchema } from '../links';
 import { ChosenModelsSchema, ModelPickerPreferencesSchema } from '../models/model-preferences';
 import { ProviderUsageSnapshotSchema } from '../models/provider-usage';
 import { ShellCommandSchema } from '../terminal/shell-command';
@@ -24,6 +24,7 @@ import {
   TicketSchema,
 } from '../types';
 import type { Ticket } from '../types';
+import { WebUrlSchema } from '../wire';
 import { SplitSchema } from '../workflow/orchestration';
 import { WorkflowModeSchema } from '../workflow/workflow-policy';
 import { ArtifactSummarySchema, ClaudeArtifactSchema } from './artifacts';
@@ -192,7 +193,7 @@ export const RestoredMessageSchema = z.object({
 export type RestoredMessage = z.infer<typeof RestoredMessageSchema>;
 
 export const OpenBrowserInputSchema = z.object({
-  url: z.optional(WebUrlSchema),
+  url: z.optional(LinkUrlSchema),
 });
 
 export const BrowserTabInputSchema = z.object({
@@ -212,7 +213,7 @@ export const BROWSER_FRAME_BODY_BYTES = 65_536;
 export const BrowserFrameInputSchema = z.object({
   popup: z.string(),
   opener: z.string(),
-  frame: z.url({ protocol: /^https?$/ }),
+  frame: WebUrlSchema,
   origin: z.string(),
   data: z.unknown(),
 });

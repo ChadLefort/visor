@@ -1,10 +1,10 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ApplyCouncil, Council, EditCouncil } from '@visor/shared/agents/council';
-import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { ApiError, call } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 
 import { conversation, conversations, keyed } from '~/web/data/conversations';
 import { snapshotKey } from '~/web/data/query-keys';
+import { isStale, showInSnapshot } from '~/web/data/snapshots';
 
 export const COUNCILS_KEY = ['councils'] as const;
 
@@ -36,11 +36,7 @@ export const allCouncilsOptions = () =>
 const useShowCouncil = (key: string) => {
   const client = useQueryClient();
 
-  return (council: Council) =>
-    client.setQueryData<ConversationSnapshot>(
-      snapshotKey(key),
-      (snapshot) => snapshot && { ...snapshot, council },
-    );
+  return (council: Council) => showInSnapshot(client, key, { council });
 };
 
 export const useSaveCouncil = (key: string) =>
@@ -49,8 +45,6 @@ export const useSaveCouncil = (key: string) =>
       call(conversation.council.$post({ ...keyed(key), json: edit })),
     onSuccess: useShowCouncil(key),
   });
-
-export const isStale = (error: unknown) => error instanceof ApiError && error.code === 'stale';
 
 export const useStartCouncil = (key: string) => {
   const client = useQueryClient();

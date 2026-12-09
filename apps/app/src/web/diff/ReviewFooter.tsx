@@ -1,4 +1,5 @@
 import { commentLocation } from '@visor/editor/comments/review';
+import { MAX_REVIEW_TEXT } from '@visor/shared/code/comments';
 import { Send, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
@@ -60,7 +61,7 @@ export const ReviewFooter: FC<ReviewFooterProps> = ({ ticketKey, review, directo
         value={note}
         onChange={review.setNote}
         isDisabled={send.isPending}
-        maxLength={4000}
+        maxLength={MAX_REVIEW_TEXT}
       />
       <div className="diff-review-footer-actions">
         <PendingComments review={review} isDisabled={send.isPending} />

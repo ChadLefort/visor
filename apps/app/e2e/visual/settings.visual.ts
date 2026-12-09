@@ -1,41 +1,25 @@
+import { visibleSections } from '@visor/app/src/web/settings/sections';
+
 import { visit } from '../demo.fixture';
 import { OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
 import { capturePart, expect, test } from './screen.fixture';
 
 test.skip(!VISUAL, OUTSIDE_CONTAINER);
 
-// Every section the demo offers in a browser, by its address and its heading. The Mac app's own
-// (its window, Background and macOS permissions) need the app itself. Frame is left out: it follows
-// Home Assistant over a live socket, which the demo has no stand-in for, so the run's isolation
-// guard stops the demo when it reaches for its made-up host.
-const SECTIONS = [
-  ['account', 'Account'],
-  ['appearance', 'Appearance'],
-  ['keyboard', 'Keyboard'],
-  ['editor', 'Editor'],
-  ['notifications', 'Notifications'],
-  ['calendars', 'Calendars'],
-  ['sidebar', 'Sidebar'],
-  ['models', 'Models'],
-  ['instructions', 'Instructions and subagents'],
-  ['memory', 'Memory'],
-  ['image-generation', 'Image generation'],
-  ['tools', 'Tools, skills and MCP'],
-  ['workflow', 'Workflow'],
-  ['stages', 'Workflow stages'],
-  ['projects', 'Projects'],
-  ['github', 'GitHub'],
-  ['jira', 'Jira'],
-  ['instances', 'Instances'],
-  ['browser', 'Browser'],
-  ['browser-extension', 'Browser extension'],
-  ['devices', 'Simulators'],
-  ['advanced', 'Advanced'],
-] as const;
+// oxlint-disable-next-line visor/comments -- the demo has no Home Assistant for Frame to reach
+// The Mac app's own sections need the app itself. Frame follows Home Assistant over a live socket,
+// which the demo has no stand-in for, so the run's isolation guard stops the demo when it reaches
+// for its made-up host.
+const CAPTURED = visibleSections({
+  windowLook: false,
+  background: false,
+  permissions: false,
+  imageGeneration: true,
+}).filter(({ id }) => id !== 'frame');
 
 test.use({ viewport: { width: 1280, height: 1100 } });
 
-for (const [section, title] of SECTIONS) {
+for (const { id: section, title } of CAPTURED) {
   test(`Settings, ${title}`, async ({ page }) => {
     await visit(page, `/settings/${section}`);
 

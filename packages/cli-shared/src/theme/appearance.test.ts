@@ -32,7 +32,7 @@ it("reads the owner's appearance from the backend CLI's one line of JSON", async
 it('falls back, reading nothing, when Visor is missing, stopped or answers nonsense', async () => {
   for (const read of [
     async () => {
-      throw new Error('Visor.app is not installed.');
+      throw new Error('Visor is unavailable.');
     },
     async () => 'Visor backend is not running.',
     async () => JSON.stringify({ theme: 'custom-gone', custom: [] }),

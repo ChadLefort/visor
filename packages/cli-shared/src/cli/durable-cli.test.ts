@@ -118,5 +118,7 @@ it('reads what the backend CLI prints, and throws when it fails or is missing', 
   await expect(readDurableCli(['fail'], applications)).rejects.toThrow();
 
   await rm(backend);
-  await expect(readDurableCli(['appearance'], applications)).rejects.toThrow('not installed');
+  await expect(readDurableCli(['appearance'], applications)).rejects.toThrow(
+    `Install Visor.app in ${applications}`,
+  );
 });

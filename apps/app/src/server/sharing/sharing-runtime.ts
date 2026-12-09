@@ -97,7 +97,7 @@ type RuntimeInput = {
   privateOrigin: string;
   assertOwner: () => Promise<void>;
   metadata: () => Promise<{ passwordConfigured: boolean }>;
-  issue?: (hostname: string) => Promise<{ cert: string; key: string }>;
+  issue: (hostname: string) => Promise<{ cert: string; key: string }>;
   start?: SharingFactory;
 };
 
@@ -136,9 +136,7 @@ const startSharing = async (
 
   const files = validated.certificateFile !== undefined;
 
-  if (!files && !input.issue) throw new Error('Supply TLS certificate and key files.');
-
-  const tls = files ? undefined : await input.issue?.(validated.hostname);
+  const tls = files ? undefined : await input.issue(validated.hostname);
 
   try {
     state.resource = await (input.start ?? startLanSharing)({

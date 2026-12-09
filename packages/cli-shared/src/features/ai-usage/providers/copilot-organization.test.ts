@@ -1,13 +1,41 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { ExecResult } from '@visor/cli-shared/process/shell';
 import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
 
-import { queryUsageJson } from '../json';
 import type { UsageFetch } from '../request';
-import { copilotOrganization, readCopilotOrganizationUsage } from './copilot-organization';
+
+const signedIn = (token: string | null): ExecResult =>
+  token
+    ? { exitCode: 0, stdout: `${token}\n`, stderr: '' }
+    : {
+        exitCode: 1,
+        stdout: '',
+        stderr: 'You are not logged into any GitHub hosts. To log in, run: gh auth login',
+      };
+
+// oxlint-disable-next-line visor/comments -- the real gh reads the owner's login
+// What `gh auth token` answers. The real gh would read the owner's login.
+let gh = async () => signedIn('fake-gh-token');
+
+const shell = await import('@visor/cli-shared/process/shell');
+
+await mock.module('@visor/cli-shared/process/shell', () => ({
+  ...shell,
+  runCapture: async (command: string) => {
+    if (command !== 'gh') throw new Error(`Unexpected ${command}`);
+
+    return gh();
+  },
+}));
+
+const { queryUsageJson } = await import('../json');
+
+const { copilotOrganization, readCopilotOrganizationUsage } =
+  await import('./copilot-organization');
 
 const SUMMARY =
   'https://api.github.com/organizations/acme/settings/billing/usage/summary?product=Copilot';
@@ -54,12 +82,13 @@ const github = (answers: Answers) => {
 const read = (answers: Answers, token: string | null = 'fake-gh-token') => {
   const { fetcher, requests } = github(answers);
 
+  gh = async () => signedIn(token);
+
   return {
     requests,
     result: readCopilotOrganizationUsage('acme', {
       signal: AbortSignal.timeout(5000),
       fetch: fetcher,
-      githubToken: async () => token,
     }),
   };
 };
@@ -82,8 +111,8 @@ describe('readCopilotOrganizationUsage', () => {
           label: 'Included credits',
           kind: 'credits',
           percentage: 86,
-          resetAt: expect.stringMatching(/^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/),
-          resetTime: Date.UTC(2026, 11, 1),
+          resetLabel: expect.stringMatching(/^\d{2}-\d{2} \d{1,2}:\d{2} [AP]M$/),
+          resetAt: new Date(Date.UTC(2026, 11, 1)).toISOString(),
           amount: { used: 6533, limit: 7600, unit: 'count' },
         },
       ],
@@ -104,7 +133,7 @@ describe('readCopilotOrganizationUsage', () => {
     const [limit] = (await result).limits;
 
     expect(limit?.amount).toEqual({ used: 6533, limit: 7800, unit: 'count' });
-    expect(limit?.resetTime).toBe(Date.UTC(2027, 0, 1));
+    expect(limit?.resetAt).toBe(new Date(Date.UTC(2027, 0, 1)).toISOString());
   });
 
   it.each([
@@ -141,12 +170,11 @@ describe('readCopilotOrganizationUsage', () => {
   });
 
   it('keeps a GitHub CLI that couldn’t run apart from a missing login, so the last reading stays', async () => {
+    gh = async () => ({ exitCode: 1, stdout: '', stderr: 'spawn gh ENOENT' });
+
     const result = await readCopilotOrganizationUsage('acme', {
       signal: AbortSignal.timeout(5000),
       fetch: github({}).fetcher,
-      githubToken: async () => {
-        throw new Error('spawn gh ENOENT');
-      },
     });
 
     expect(result).toMatchObject({ status: 'error', errorReason: 'provider-error' });
@@ -249,6 +277,7 @@ describe('the chosen Copilot pool', () => {
 
   it('answers JSON mode from the organization’s pool, with its name and no credential named', async () => {
     writeFileSync(file, JSON.stringify({ 'github-copilot': { organization: 'acme' } }));
+    gh = async () => signedIn('fake-gh-token');
 
     const { fetcher } = github({
       [SUMMARY]: () => Response.json(summary),
@@ -260,7 +289,6 @@ describe('the chosen Copilot pool', () => {
       {
         signal: AbortSignal.timeout(5000),
         fetch: fetcher,
-        githubToken: async () => 'fake-gh-token',
       },
     );
 

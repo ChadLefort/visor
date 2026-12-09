@@ -1,8 +1,6 @@
-import { join } from 'node:path';
-
 import type { Locator, Page } from '@playwright/test';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
-import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import { expect, fakeBackend, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
@@ -13,14 +11,6 @@ import { FOCUS_COMPOSER } from '~/web/vim/command-ids';
 // Stays in a browser: it checks what covers a field at a phone's size. Chromium has no iOS
 // keyboard, so the keyboard is a shorter window, as the installed app sees it.
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-const screenshot = async (page: Page, name: string) => {
-  const directory = process.env.PHONE_COMPOSER_SCREENSHOT_DIR;
-
-  if (directory) {
-    await page.screenshot({ path: join(directory, `${name}.png`), animations: 'disabled' });
-  }
-};
 
 const keyboard = async (page: Page, up: boolean) => {
   await page.setViewportSize({ width: 390, height: up ? 420 : 844 });
@@ -79,7 +69,7 @@ test("the new chat's composer steps aside for the Todos field while the keyboard
   await keyboard(page, true);
   await expect(composer).toBeHidden();
   expect(await uncovered(field, '.topbar')).toBe(true);
-  await screenshot(page, 'todo-focused-bar-aside');
+  await keepScreen(page, 'todo-focused-bar-aside');
 
   await page.keyboard.type('Water the plants');
   await page.keyboard.press('Enter');

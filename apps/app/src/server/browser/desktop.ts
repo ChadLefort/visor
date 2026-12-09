@@ -1,18 +1,18 @@
 import { getLogger } from '@logtape/logtape';
+import { DESKTOP_DEBUG_PORT } from '@visor/shared/build/desktop-runtime';
 import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
-import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
 import { fetchPageIcon } from '~/server/images/remote-image';
 
-import { connect, debuggerUrl, endpointUrl, metadata, navigateTo, parseReply } from './cdp';
+import { connect, debuggerUrl, endpointUrl, navigateTo, targetList } from './cdp';
 import { deliverInFrame, pageOrigin, TooLate } from './frames';
 import { BrowserRefusal } from './refusal';
 
 const logger = getLogger(['visor', 'browser', 'desktop']);
 
-export const DESKTOP_ENDPOINT = 'http://127.0.0.1:9433';
+export const DESKTOP_ENDPOINT = `http://127.0.0.1:${DESKTOP_DEBUG_PORT}`;
 
 type Tab = { id: string; url: string; title: string; favicon?: string };
 
@@ -42,8 +42,6 @@ const MAX_FAVICONS = 500;
 
 const isPage = (url: string) => /^https?:/.test(url);
 
-const ListSchema = z.array(z.unknown());
-
 const TargetSchema = z.object({
   type: z.literal('page'),
   id: z.string(),
@@ -54,16 +52,10 @@ const TargetSchema = z.object({
 });
 
 const listTargets = async (origin: URL, signal: AbortSignal): Promise<Target[]> => {
-  const data = await metadata(origin, signal);
-
-  const list = parseOrThrow(
-    ListSchema,
-    data,
-    () => new Error('Invalid desktop browser page list.'),
-  );
+  const list = await targetList(origin, signal);
 
   return list.flatMap((value) => {
-    const parsed = TargetSchema.safeParse(parseReply(JsonObjectSchema, value));
+    const parsed = TargetSchema.safeParse(value);
 
     if (!parsed.success) return [];
 

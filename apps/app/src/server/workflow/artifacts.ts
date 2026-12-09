@@ -176,19 +176,16 @@ const artifactHeaders = (
   'Referrer-Policy': 'no-referrer',
 });
 
-const escapeHtml = (text: string) =>
-  text.replaceAll(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
-
 const mermaidPage = (title: string, source: string) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)}</title>
+<title>${Bun.escapeHTML(title)}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b1f24}.mermaid{padding:24px}</style>
 </head>
 <body>
-<pre class="mermaid">${escapeHtml(source)}</pre>
+<pre class="mermaid">${Bun.escapeHTML(source)}</pre>
 <script src="${MERMAID_SCRIPT_PATH}"></script>
 <script>mermaid.initialize({ startOnLoad: true, theme: 'dark' });</script>
 </body>

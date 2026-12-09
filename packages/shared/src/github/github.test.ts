@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test';
 
+import * as z from 'zod/mini';
+
 import {
   checkState,
+  GITHUB_REVIEW_EVENTS,
   githubJob,
   githubRun,
   parseActionJob,
@@ -9,8 +12,10 @@ import {
   parseGithubCheck,
   parseWorkflowRuns,
   pullTicket,
+  reviewAccepts,
 } from './github';
 import type { GithubCheck } from './github';
+import fixtures from './github.fixtures.json';
 
 test("a pull request's ticket comes from its branch, then its title", () => {
   const ticket = (branch: string, title: string) => pullTicket({ branch, title }, ['PROJ']);
@@ -121,4 +126,10 @@ test('a workflow run for another head says so before its other fields are checke
   expect(() =>
     parseWorkflowRuns([{ ...run, headSha: head, databaseId: 'x' }], 'o/r', head),
   ).toThrow('GitHub returned metadata of the wrong shape.');
+});
+
+test.each(fixtures.reviews)('$name', ({ event, body, comments, accepts }) => {
+  const review = { event: z.parse(z.enum(GITHUB_REVIEW_EVENTS), event), body, comments };
+
+  expect(reviewAccepts(review)).toBe(accepts);
 });

@@ -17,12 +17,17 @@
     {
       "quote": "First line\n\nSecond line",
       "content": "Why?",
-      "message": "> First line\n> \n> Second line\n\nWhy?"
+      "message": "> First line\n>\n> Second line\n\nWhy?"
     },
     {
       "quote": "Done.",
       "content": "Thanks",
       "message": "> Done.\n\nThanks"
+    },
+    {
+      "quote": "  Looks good.\n\nOne nit:\n- rename it  ",
+      "content": "",
+      "message": "> Looks good.\n>\n> One nit:\n> - rename it\n\n"
     }
   ]
 }

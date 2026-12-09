@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 export const ROOT = resolve(import.meta.dir, '..');
 
@@ -42,6 +43,22 @@ export const changedFiles = (cwd: string, base: string) => {
   const added = lines(git(cwd, ['ls-files', '--others', '--exclude-standard']));
 
   return tracked && added ? [...tracked, ...added] : undefined;
+};
+
+export const checkoutFiles = (cwd: string, patterns: readonly string[] = []) => {
+  const output = git(cwd, [
+    'ls-files',
+    '-z',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '--',
+    ...patterns,
+  ]);
+
+  if (output === undefined) throw new Error(`Git could not list the files in ${cwd}.`);
+
+  return [...new Set(output.split('\0'))].filter((file) => file && existsSync(join(cwd, file)));
 };
 
 export const run = async (

@@ -143,11 +143,18 @@ export type TodoProgress =
  * Where a todo's agent work stands on any linked instance: here, or `on` the one it's going on or
  * finished on. An instance that doesn't answer leaves it unknown there rather than not started.
  */
-export type TodoWork =
-  | { state: 'not-started' }
-  | { state: 'in-progress' | 'needs-you'; key: string; on?: string }
-  | { state: 'finished'; key: string; on?: string }
-  | { state: 'unknown'; on: string };
+export const TodoWorkSchema = z.union([
+  z.object({ state: z.literal('not-started') }),
+  z.object({
+    state: z.enum(['in-progress', 'needs-you']),
+    key: KeySchema,
+    on: z.optional(InstanceUrlSchema),
+  }),
+  z.object({ state: z.literal('finished'), key: KeySchema, on: z.optional(InstanceUrlSchema) }),
+  z.object({ state: z.literal('unknown'), on: InstanceUrlSchema }),
+]);
+
+export type TodoWork = z.infer<typeof TodoWorkSchema>;
 
 export const isGoing = (
   work: TodoWork | undefined,

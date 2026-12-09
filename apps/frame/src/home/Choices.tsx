@@ -1,4 +1,6 @@
-import { choiceLayout, humanize } from './climate';
+import { humanize } from '@visor/shared/frame/frame-entity-text';
+
+import { choiceLayout } from './climate';
 
 export const Choices = ({
   id,

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
 
+import { FRAME_SLIDESHOW } from '@visor/shared/frame/frame';
+
 import { settle } from '../testing/settle.fixture';
 import type { Focus } from './photo-fit';
-import { FADE_MS, runSlideshow } from './slideshow';
+import { runSlideshow } from './slideshow';
 import type { Slide, Slideshow } from './slideshow';
 
 class FakeClasses {
@@ -111,14 +113,14 @@ it('crossfades from photo to photo and keeps one loaded once each fade ends', as
   await settle();
   expect(shown()).toEqual(['/a']);
   expect(front()?.photos[0].classList.contains('is-cover')).toBe(true);
-  vi.advanceTimersByTime(FADE_MS + 100);
+  vi.advanceTimersByTime(FRAME_SLIDESHOW.fadeMs + 100);
   expect(loaded()).toBe(1);
 
   for (const next of ['/b', '/c', '/a']) {
-    await pass(8000 - FADE_MS - 100);
+    await pass(8000 - FRAME_SLIDESHOW.fadeMs - 100);
     expect(shown()).toEqual([next]);
     expect(loaded()).toBeLessThanOrEqual(2);
-    vi.advanceTimersByTime(FADE_MS + 100);
+    vi.advanceTimersByTime(FRAME_SLIDESHOW.fadeMs + 100);
     expect(loaded()).toBe(1);
   }
 });

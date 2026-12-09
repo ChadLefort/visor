@@ -114,7 +114,7 @@ export const resolveBrowserScope = (
     if (chrome) return chrome;
 
     throw new Error(
-      'No browser is available. Open the Visor desktop app, or set a Chrome endpoint in Settings under Advanced.',
+      'No browser is available. Open the Visor desktop app, or set a Chrome debugging address in Settings, Browser.',
     );
   };
 };

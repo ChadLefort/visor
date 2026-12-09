@@ -1,7 +1,5 @@
-import { DIFF_SCOPE } from '../types';
+import { DIFF_SCOPE, DIFF_SCOPES } from '../types';
 import type { DiffScope, NamedDiffScope } from '../types';
-
-export const DIFF_SCOPES: readonly NamedDiffScope[] = ['working', 'branch', 'base'];
 
 export const commitScope = (id: string): DiffScope => `commit:${id}`;
 

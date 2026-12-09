@@ -2,13 +2,8 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { startedChatText } from '@visor/shared/chats/chats';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link/link';
-import {
-  hasStages,
-  isChat,
-  parseModelReference,
-  supportsRepository,
-  TICKET_KINDS,
-} from '@visor/shared/types';
+import { conversationPage } from '@visor/shared/navigation/web-shell';
+import { hasStages, isChat, parseModelReference, supportsRepository } from '@visor/shared/types';
 import type { ModelChoice, Ticket } from '@visor/shared/types';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow/workflow-policy';
@@ -101,7 +96,7 @@ export const repositoryOf = async (directory?: string) => {
 export const originOf = (item: StoredItem) => ({
   key: item.key,
   summary: item.summary.slice(0, 300),
-  path: TICKET_KINDS[item.kind].route.replace('$key', item.key),
+  path: conversationPage(isChat(item) ? 'chat' : 'conversation', item.key),
 });
 
 const unknownChat = (chats: readonly { name: string; key: string; summary: string }[]) =>

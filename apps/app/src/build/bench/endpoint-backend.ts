@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
+import { timingsLine } from '@visor/shared/build/bench-timings';
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import { guardIsolation } from '@visor/testing/isolation/isolation';
 import * as z from 'zod/mini';
@@ -14,7 +15,6 @@ import { defaultSettings } from '~/server/settings/settings';
 import { openCountedApplication, seedChats, seedTurns } from '~/server/work-count.fixture';
 import type { CountedApplication } from '~/server/work-count.fixture';
 
-import { ENDPOINT_TIMINGS_LINE } from './endpoints';
 import { percentile } from './metrics';
 
 if (!realpathSync(process.env.HOME ?? '/').startsWith(realpathSync(tmpdir()))) {
@@ -244,7 +244,7 @@ try {
   const seeded = await seed(counted);
   const timings = await time(endpoints(counted, seeded, agingClock()));
 
-  console.log(`${ENDPOINT_TIMINGS_LINE}${JSON.stringify(timings)}`);
+  console.log(timingsLine('endpoint', timings));
 } finally {
   await counted.close();
   away.stop(true);

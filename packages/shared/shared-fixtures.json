@@ -26,9 +26,11 @@
   "packages/shared/src/composer/quote.fixtures.json",
   "packages/shared/src/composer/slash-commands.fixtures.json",
   "packages/shared/src/composer/uploads.fixtures.json",
+  "packages/shared/src/crons/cron-runs.fixtures.json",
   "packages/shared/src/crons/crons.fixtures.json",
   "packages/shared/src/error-reports/error-report-scrub.fixtures.json",
   "packages/shared/src/git/git.fixtures.json",
+  "packages/shared/src/github/github.fixtures.json",
   "packages/shared/src/github/pull-lists.fixtures.json",
   "packages/shared/src/github/pull-merge.fixtures.json",
   "packages/shared/src/github/reviewers.fixtures.json",
@@ -52,6 +54,7 @@
   "packages/shared/src/projects/project-groups.fixtures.json",
   "packages/shared/src/projects/project-order.fixtures.json",
   "packages/shared/src/rex/rex-actions.fixtures.json",
+  "packages/shared/src/sharing/pair-links.fixtures.json",
   "packages/shared/src/sharing/sharing-adverts.fixtures.json",
   "packages/shared/src/sites/site-rules.fixtures.json",
   "packages/shared/src/sites/sites.fixtures.json",
@@ -63,5 +66,6 @@
   "packages/shared/src/todos/todo-groups.fixtures.json",
   "packages/shared/src/todos/todo-project.fixtures.json",
   "packages/shared/src/todos/todo-repeat.fixtures.json",
+  "packages/shared/src/tools/tool-summary.fixtures.json",
   "packages/shared/src/workflow/split-line-ids.fixtures.json"
 ]

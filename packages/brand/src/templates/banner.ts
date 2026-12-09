@@ -5,7 +5,7 @@ import { MASCOT_VIEW_BOX } from '../mascot';
 import { BRAND_COLORS } from '../palette';
 import { mascotPaths } from '../svg';
 import { TAGLINE, WORDMARK } from '../wordmark';
-import { FONT_FACE } from './fonts';
+import { canvasCss, cursorCss, pageHtml } from './page';
 
 export const BANNER = { width: 1600, height: 480 };
 
@@ -37,21 +37,9 @@ export const STAGE_SKIP_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circ
 const stage = ({ name, skippable }: WorkflowStage) =>
   `<li${skippable ? ' class="skipped"' : ''}>${skippable ? STAGE_SKIP_SVG : STAGE_CHECK_SVG}${name}</li>`;
 
-const picture = ({ width, height, mascot, words }: Layout) => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<style>
-${FONT_FACE}
-html, body { margin: 0; }
-body {
-  position: relative;
-  width: ${width}px;
-  height: ${height}px;
-  overflow: hidden;
-  background: ${BRAND_COLORS.ink};
-  font-family: '${WORDMARK.font}';
-}
+const picture = ({ mascot, words, ...size }: Layout) =>
+  pageHtml(
+    `${canvasCss(size, BRAND_COLORS.ink)}
 .mascot {
   position: absolute;
   top: ${mascot.top}px;
@@ -77,14 +65,7 @@ body {
   font-weight: ${WORDMARK.weight};
   color: ${BRAND_COLORS.muted};
 }
-.cursor {
-  display: inline-block;
-  width: 0.55em;
-  height: 0.95em;
-  margin-left: 0.08em;
-  vertical-align: -0.1em;
-  background: ${BRAND_COLORS.accent};
-}
+${cursorCss(BRAND_COLORS.accent)}
 .stages {
   display: flex;
   gap: 18px;
@@ -103,19 +84,14 @@ body {
   color: ${BRAND_COLORS.muted};
 }
 .stages svg { width: 48px; height: 48px; }
-.stages .skipped { color: ${BRAND_COLORS.skipped}; }
-</style>
-</head>
-<body>
-<svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" shape-rendering="crispEdges">${mascotPaths()}</svg>
+.stages .skipped { color: ${BRAND_COLORS.skipped}; }`,
+    `<svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" shape-rendering="crispEdges">${mascotPaths()}</svg>
 <div class="words">
 <h1 class="name">${WORDMARK.text}</h1>
 <p class="tag">${TAGLINE}<span class="cursor"></span></p>
 <ul class="stages">${DEFAULT_WORKFLOW.stages.map(stage).join('')}</ul>
-</div>
-</body>
-</html>
-`;
+</div>`,
+  );
 
 export const bannerHtml = () => picture(BANNER_LAYOUT);
 

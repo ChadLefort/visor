@@ -19,13 +19,15 @@ import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { logFailure } from '../log';
-import { permissionPattern } from '../origins';
+import { hasHostAccess } from '../origins';
 import { PairingSchema } from '../protocol';
 import type { Binding } from '../protocol';
 import type { Authority } from './authority';
 import { createStorageWriter } from './storage';
 
 const STORAGE_KEY = 'visor-backend-pairing';
+
+export const UNREVOKED = `Disconnected here, but Visor couldn’t revoke access. Revoke it in ${EXTENSION_SETTINGS}.`;
 
 const StoredPairingSchema = z.strictObject({
   ...PairingSchema.shape,
@@ -75,17 +77,17 @@ const readErrorMessage = async (
   return parsed.success ? EXTENSION_DELIVERY_ERRORS[parsed.data.code] : fallback;
 };
 
-const toRequestError = (error: unknown, timedOut: boolean, aborted: boolean) => {
+const toRequestError = (error: unknown, signal: AbortSignal) => {
   if (error instanceof BackendError) return error;
 
-  if (timedOut) {
+  if (signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError') {
     return new Error(
       `Visor did not respond within ${EXTENSION_REQUEST_MS / 1000} seconds. Check the desktop draft before trying again.`,
       { cause: error },
     );
   }
 
-  if (aborted) {
+  if (signal.aborted) {
     return new Error('The connection changed. Check the desktop draft before trying again.', {
       cause: error,
     });
@@ -148,8 +150,7 @@ export const createBackend = (
     await reset;
   };
 
-  const allowed = (origin: string) =>
-    api.permissions.contains({ origins: [permissionPattern(origin)] });
+  const allowed = (origin: string) => hasHostAccess(api.permissions, origin);
 
   const assertPairing = async (id: string) => {
     await ready;
@@ -189,12 +190,7 @@ export const createBackend = (
   ): Promise<ExtensionClientResponse<O>> => {
     const contract = EXTENSION_CLIENT_OPERATIONS[operation];
     const input = contract.request.parse(body);
-    let timedOut = false;
-
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, EXTENSION_REQUEST_MS);
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(EXTENSION_REQUEST_MS)]);
 
     try {
       const response = await fetcher(new URL(contract.path, origin), {
@@ -207,7 +203,7 @@ export const createBackend = (
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(input),
-        signal: controller.signal,
+        signal,
       });
 
       if (!response.ok) {
@@ -232,9 +228,7 @@ export const createBackend = (
 
       return parsed.data;
     } catch (error) {
-      throw toRequestError(error, timedOut, controller.signal.aborted);
-    } finally {
-      clearTimeout(timer);
+      throw toRequestError(error, signal);
     }
   };
 
@@ -254,9 +248,7 @@ export const createBackend = (
 
       await request(active.origin, 'disconnect', {}, active.token);
     } catch {
-      throw new Error(
-        `Disconnected here, but Visor couldn’t revoke access. Revoke it in ${EXTENSION_SETTINGS}.`,
-      );
+      throw new Error(UNREVOKED);
     }
   };
 

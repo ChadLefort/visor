@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness, TaskId } from '@earendil-works/pi-durable';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMcpGate } from './gate';
 import type { RunningTurn } from './gate';
@@ -62,18 +63,13 @@ const open = (timeoutMs?: number) => {
   return { calls, stopped, run, end: () => (running = undefined) };
 };
 
-const settled = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-
 it("runs a chat's sequential tools one at a time, and its others at once", async () => {
   const { calls, run } = open();
   const first = run('screen', true);
   const second = run('connected_tab', true);
   const search = run('web_search', false);
 
-  await settled();
+  await eventually(() => calls.length >= 2);
 
   const started = () => calls.map(({ name }) => name).toSorted();
 
@@ -86,7 +82,7 @@ it("runs a chat's sequential tools one at a time, and its others at once", async
 
   expect(await first).toEqual({ content: [{ type: 'text', text: 'clicked' }], isError: false });
 
-  await settled();
+  await eventually(() => calls.length === 3);
 
   expect(started()).toEqual(['connected_tab', 'screen', 'web_search']);
 
@@ -110,7 +106,7 @@ it('stops a call that hangs, and one whose client went away, and says so', async
   const waiting = open();
   const call = waiting.run('web_fetch', false, gone.signal);
 
-  await settled();
+  await eventually(() => waiting.calls.length === 1);
   gone.abort();
 
   expect(await call).toMatchObject({ isError: true });

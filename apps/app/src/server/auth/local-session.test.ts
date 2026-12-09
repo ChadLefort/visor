@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { eq } from 'drizzle-orm';
 
+import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createApiHandler } from '~/server/api/api';
 import { openOwnedStore } from '~/server/database/owned-store';
 import { session } from '~/server/database/schema';
@@ -18,8 +19,6 @@ import { createLocalFixture } from './local.fixture';
 import { openProfileAuthentication } from './service';
 
 const cleanups: (() => Promise<void>)[] = [];
-
-const HEARTBEAT_MS = 20;
 
 afterEach(async () => {
   setSystemTime();
@@ -42,7 +41,7 @@ for (const reason of ['expiry', 'revocation'] as const) {
       storage: new MemoryStorage(),
     });
 
-    const api = createApiHandler(app, config, f.auth, { heartbeat: HEARTBEAT_MS });
+    const api = createApiHandler(app, config, f.auth);
 
     cleanups.push(async () => {
       await api.close();

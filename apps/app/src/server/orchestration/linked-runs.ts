@@ -1,3 +1,4 @@
+import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 import { isSafeNext, KeySchema } from '@visor/shared/link/link';
 import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES } from '@visor/shared/types';
 import { SPLIT_BRIEF_LIMIT } from '@visor/shared/workflow/orchestration';
@@ -66,7 +67,7 @@ const LinkedRunLookSchema = z.object({
   /** The provider of the model it runs on; older instances leave it out. */
   provider: z.optional(z.string().check(z.maxLength(100))),
   branch: z.optional(z.string().check(z.maxLength(250))),
-  head: z.optional(z.string().check(z.regex(/^[0-9a-f]{40,64}$/))),
+  head: z.optional(z.string().check(z.regex(OBJECT_ID))),
   heard: z.optional(z.array(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))).check(z.maxLength(5))),
   /** Its worktree has changes not committed, which a move would leave behind. */
   dirty: z.optional(z.literal(true)),

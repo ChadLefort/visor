@@ -4,7 +4,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
-import { SKIPPED } from './check/check-output';
+import { skippedLine } from '@visor/shared/build/skipped';
+
 import { linkGhostty } from './ios/ios-ghostty';
 import { analyzeSwift, fetchSwiftLint, lintSwift } from './ios/swiftlint';
 import type { AnalyzedModule } from './ios/swiftlint';
@@ -331,7 +332,7 @@ const [command, mode] = process.argv.slice(2);
 
 if (!available()) {
   console.log(
-    `swift ${command} ${SKIPPED} swift-format needs Xcode, which this machine doesn't have.`,
+    skippedLine(`swift ${command}`, "swift-format needs Xcode, which this machine doesn't have."),
   );
   process.exit(0);
 }

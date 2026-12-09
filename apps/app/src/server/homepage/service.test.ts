@@ -17,12 +17,13 @@ const items = [
   { kind: 'chat', status: 'running', createdAt: today },
   { kind: 'chat', status: 'waiting', createdAt: today },
   { kind: 'chat', status: 'waiting', createdAt: yesterday },
+  { kind: 'chat', status: 'waiting', question: 'Force push now?', createdAt: yesterday },
 ] as const;
 
 it("counts what's working, what needs the owner, open tickets and today's chats", () => {
   expect(homepageStatus({ items: [...items], started: [...items] }, now)).toEqual({
     working: 2,
-    needsYou: 2,
+    needsYou: 3,
     tickets: 3,
     chatsToday: 2,
   });
@@ -78,11 +79,12 @@ it('makes vsh_ keys and still answers a key saved before the prefix changed', as
   expect(await homepage.status('Bearer pdh_saved-widget-key')).toMatchObject({ working: 2 });
 });
 
-it('counts decisions separately from quiet stages and unread answers', () => {
+it('counts what Needs you counts: decisions, waiting stages and unread answers, not a chat that answered', () => {
   const quiet = [
     { kind: 'coding', status: 'waiting', createdAt: today },
     { kind: 'general', status: 'waiting', createdAt: today },
     { kind: 'chat', status: 'waiting', createdAt: today },
+    { kind: 'chat', status: 'waiting', unseenCompletion: true, createdAt: today },
     { kind: 'chat', status: 'approval', createdAt: today },
     { kind: 'coding', status: 'blocked', createdAt: today },
     { kind: 'coding', status: 'stopped', createdAt: today },
@@ -90,9 +92,9 @@ it('counts decisions separately from quiet stages and unread answers', () => {
 
   expect(homepageStatus({ items: [...quiet], started: [...quiet] }, now)).toEqual({
     working: 0,
-    needsYou: 2,
+    needsYou: 5,
     tickets: 3,
-    chatsToday: 2,
+    chatsToday: 3,
   });
 });
 

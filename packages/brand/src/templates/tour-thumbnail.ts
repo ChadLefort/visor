@@ -1,6 +1,6 @@
 import { BRAND_COLORS } from '../palette';
 import { WORDMARK } from '../wordmark';
-import { FONT_FACE } from './fonts';
+import { cursorCss, pageHtml } from './page';
 
 export const THUMBNAIL = { width: 1280, height: 720 };
 
@@ -10,14 +10,9 @@ export const THUMBNAIL = { width: 1280, height: 720 };
  */
 export const THUMBNAIL_FILES = { 'tour-frame.jpg': 'packages/brand/src/templates/tour-frame.jpg' };
 
-export const tourThumbnailHtml = () => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<style>
-${FONT_FACE}
-html, body { margin: 0; }
-body {
+export const tourThumbnailHtml = () =>
+  pageHtml(
+    `body {
   display: grid;
   place-items: center;
   width: ${THUMBNAIL.width}px;
@@ -35,18 +30,6 @@ h1 {
   text-align: center;
   color: ${BRAND_COLORS.text};
 }
-.cursor {
-  display: inline-block;
-  width: 0.55em;
-  height: 0.95em;
-  margin-left: 0.08em;
-  vertical-align: -0.1em;
-  background: ${BRAND_COLORS.accent};
-}
-</style>
-</head>
-<body>
-<h1>One conversation<br>per item<span class="cursor"></span></h1>
-</body>
-</html>
-`;
+${cursorCss(BRAND_COLORS.accent)}`,
+    `<h1>One conversation<br>per item<span class="cursor"></span></h1>`,
+  );

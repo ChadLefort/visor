@@ -1,5 +1,7 @@
 import type { Plugin } from 'vite';
 
+import { replaceOnce } from './replace-once';
+
 const GHOSTTY = /\/node_modules\/ghostty-web\/dist\/ghostty-web\.js(?:\?.*)?$/;
 const INLINE_WASM = /data:application\/wasm;base64,[A-Za-z0-9+/=]+/g;
 
@@ -9,16 +11,7 @@ const INK_METRICS =
 const LINE_METRICS =
   'C = g.fontBoundingBoxAscent || this.fontSize * 0.8, I = g.fontBoundingBoxDescent || this.fontSize * 0.2, D = Math.ceil(C + I), i = Math.ceil(C);';
 
-const replaceOnce = (source: string, find: string | RegExp, replacement: string) => {
-  const count =
-    typeof find === 'string' ? source.split(find).length - 1 : (source.match(find)?.length ?? 0);
-
-  if (count !== 1) {
-    throw new Error('ghostty-web changed; review the build patches in ghostty-web.ts.');
-  }
-
-  return source.replace(find, replacement);
-};
+const CHANGED = 'ghostty-web changed; review the build patches in ghostty-web.ts.';
 
 // Two fixes to ghostty-web's bundle:
 // - It inlines its WebAssembly as a data: URL the CSP refuses; the terminal loads the packaged
@@ -33,9 +26,9 @@ export const ghosttyWebFixes = (): Plugin => ({
     handler(source, id) {
       if (!GHOSTTY.test(id)) return;
 
-      const external = replaceOnce(source, INLINE_WASM, 'data:application/wasm;base64,');
+      const external = replaceOnce(source, INLINE_WASM, 'data:application/wasm;base64,', CHANGED);
 
-      return { code: replaceOnce(external, INK_METRICS, LINE_METRICS), map: null };
+      return { code: replaceOnce(external, INK_METRICS, LINE_METRICS, CHANGED), map: null };
     },
   },
 });

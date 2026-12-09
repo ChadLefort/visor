@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ScrollView
 import com.visor.frame.generated.CalendarKind
+import com.visor.frame.logic.Formats
 import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.ModalFrame
@@ -25,12 +26,13 @@ import com.visor.frame.ui.shown
 
 class CalendarJumpModal(
   private val ui: Ui,
+  private val formats: Formats,
   private val onPick: (DayKey) -> Unit,
 ) {
   private val modal = ModalFrame(ui, centered = true) { close() }
   val view: FrameLayout get() = modal.view
   private val monthTitle = ui.text(20f, "text", 600)
-  private val picker = MiniMonthView(ui.context, ui) { day ->
+  private val picker = MiniMonthView(ui.context, ui, formats) { day ->
     close()
     onPick(day)
   }
@@ -94,7 +96,7 @@ class CalendarJumpModal(
   }
 
   private fun render() {
-    monthTitle.say(CalendarLogic.monthYearLabel(showing))
+    monthTitle.say(CalendarLogic.monthYearLabel(showing, formats))
     picker.set(showing, selected, today)
   }
 }
@@ -102,6 +104,7 @@ class CalendarJumpModal(
 private class MiniMonthView(
   context: Context,
   private val ui: Ui,
+  private val formats: Formats,
   private val onPick: (DayKey) -> Unit,
 ) : View(context) {
   private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -111,6 +114,7 @@ private class MiniMonthView(
   private var anchor: DayKey? = null
   private var selected: DayKey? = null
   private var today: DayKey? = null
+  private var heads = CalendarLogic.weekdayHeads(formats)
   private var pressed = -1
 
   init {
@@ -125,6 +129,7 @@ private class MiniMonthView(
     this.today = today
     val first = anchor.startOfMonth().startOfWeek()
     this.days = List(42) { first.plusDays(it) }
+    heads = CalendarLogic.weekdayHeads(formats)
     pressed = -1
     invalidate()
   }
@@ -182,7 +187,7 @@ private class MiniMonthView(
     textPaint.typeface = ui.font(600)
     textPaint.color = t["dim"]
     val headY = head / 2f - (textPaint.ascent() + textPaint.descent()) / 2f
-    for (col in 0 until 7) canvas.drawText(CalendarLogic.WEEKDAYS_SHORT[col], (col + 0.5f) * colW, headY, textPaint)
+    for (col in 0 until 7) canvas.drawText(heads[col], (col + 0.5f) * colW, headY, textPaint)
 
     val radius = (minOf(colW, rowH) * 0.42f).coerceAtLeast(ui.pxf(18f))
     for (i in 0 until 42) {

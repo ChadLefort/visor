@@ -32,6 +32,7 @@ import { useComposerDraft } from '../composer/useComposerDraft';
 import { MessageItem } from '../messages/MessageItem';
 import { agentDefinitionsOptions } from './agent-definitions';
 import { ConversationMentions } from './conversation-mentions';
+import { remoteChatsKey } from './useMentionSources';
 
 const MAC = 'https://pi-mac.example.test';
 const TOWER = 'https://visor-tower.example.test';
@@ -188,7 +189,7 @@ const remoteChats: RemoteChat[] = [
   },
 ];
 
-client.setQueryData(['remote-chats', ticket.key, handOffs.length], remoteChats);
+client.setQueryData(remoteChatsKey(ticket.key, handOffs.length), remoteChats);
 
 const agents: StageAgentProgress[] = [
   {

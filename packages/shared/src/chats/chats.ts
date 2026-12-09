@@ -22,6 +22,12 @@ const TicketLinkSchema = z.object({
   summary: z.optional(z.string().check(z.maxLength(MAX_TICKET_SUMMARY))),
 });
 
+export const ticketLink = (key: string, summary?: string) => {
+  const short = summary?.slice(0, MAX_TICKET_SUMMARY);
+
+  return { key, ...(short ? { summary: short } : {}) };
+};
+
 const PullLinkSchema = z.pipe(
   z.string().check(z.regex(PULL_REQUEST_URL)),
   z.transform((url) => ({ number: Number(parsePullUrl(url)?.number), url })),

@@ -29,7 +29,8 @@ import type { AttentionItem } from '~/web/tickets/attention';
 import { useLinkedItems } from './linked-items';
 import { useDismissNeed } from './need-dismissals';
 
-const api = hc<NeedsApp>('/api');
+const API = '/api';
+const api = hc<NeedsApp>(API);
 
 export type Need =
   | { kind: 'need'; id: string; need: NeedsYouItem }
@@ -58,7 +59,7 @@ type Followed = { count: number; close: () => void };
 const following = new WeakMap<QueryClient, Map<string, Followed>>();
 
 const follow = (client: QueryClient, timeZone: string) => {
-  const path = `/api/needs/events?${new URLSearchParams({ timeZone })}`;
+  const path = `${API}${api.needs.events.$path({ query: { timeZone } })}`;
   const streams = following.get(client) ?? new Map<string, Followed>();
 
   const stream = streams.get(path) ?? {

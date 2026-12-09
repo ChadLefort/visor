@@ -35,12 +35,12 @@ export type GroupAuthority = { holder: string; certificate: string };
 type GroupOptions = {
   certificates: Certificates;
   listener: ReturnType<typeof createListener>;
-  ask?: (holder: string, body: unknown) => Promise<unknown>;
+  ask: (holder: string, body: unknown) => Promise<unknown>;
   authority: () => GroupAuthority | undefined;
   self: () => string | undefined;
   memberHost: (url: string) => string | undefined;
   confirmed: () => Promise<string | undefined>;
-  announce?: (hostname: string) => Promise<void>;
+  announce: (hostname: string) => Promise<void>;
   now: () => number;
 };
 
@@ -106,8 +106,6 @@ const signedBy = async (
   holder: string,
   hostname: string,
 ) => {
-  if (!ask) throw new RequestError('unavailable', "This instance can't reach the holder.");
-
   const privateKey = await certificates.serverKey();
   const expected = authority()?.certificate;
 
@@ -136,10 +134,10 @@ const signedBy = async (
 };
 
 const adoptFrom = async (options: GroupOptions, holder: string) => {
-  const { certificates, listener, ask } = options;
+  const { certificates, listener } = options;
   const hostname = hostnameOf(listener);
 
-  if (!hostname || !ask || (await listener.ownFiles()) || (await awaitingOwner(options))) return;
+  if (!hostname || (await listener.ownFiles()) || (await awaitingOwner(options))) return;
 
   await certificates.adopt(await signedBy(options, holder, hostname));
   logger.info("This instance now shares with the group's certificate.");
@@ -156,10 +154,10 @@ const renameIn = async (options: GroupOptions, hostname: string) => {
 
   const group = await takenFrom(options);
 
-  if (!group || !options.ask) return;
+  if (!group) return;
 
   try {
-    await options.announce?.(hostname);
+    await options.announce(hostname);
     await options.certificates.take(await signedBy(options, group.holder, hostname));
   } catch (error) {
     logger.warning('The group did not sign {hostname}: {error}', { hostname, error });

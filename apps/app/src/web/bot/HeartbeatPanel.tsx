@@ -3,11 +3,13 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
 import { EVERY_DAY } from '@visor/shared/crons/crons';
 import {
+  HEARTBEAT_DEFAULTS,
   HEARTBEAT_EVERY,
   HEARTBEAT_OUTCOME_LABELS,
   HEARTBEAT_QUIET,
   HEARTBEAT_SOURCE_LABELS,
   HEARTBEAT_SOURCES,
+  heartbeatNever,
   MAX_HEARTBEAT_INSTRUCTIONS,
   MAX_HEARTBEAT_WINDOWS,
 } from '@visor/shared/crons/heartbeat';
@@ -203,7 +205,7 @@ const Hours: FC<FieldsProps> = ({ draft, form, disabled }) => {
         <Button
           className="button button-quiet heartbeat-add"
           onPress={() =>
-            form.setFieldValue('windows', [...windows, { start: '09:00', end: '17:00' }])
+            form.setFieldValue('windows', [...windows, { ...HEARTBEAT_DEFAULTS.window }])
           }
           isDisabled={disabled}
         >
@@ -223,7 +225,7 @@ const When: FC<FieldsProps> = (fields) => (
       isDisabled={fields.disabled}
     />
     <Hours {...fields} />
-    {(!fields.draft.windows.length || fields.draft.days?.length === 0) && (
+    {heartbeatNever(fields.draft) && (
       <p className="heartbeat-never">
         With no {fields.draft.windows.length ? 'days' : 'hours'}, it never checks.
       </p>
@@ -298,9 +300,7 @@ const status = ({ settings, nextAt, beats }: HeartbeatView) => {
 
   if (!settings.enabled) return lastCheck ?? 'Off';
 
-  if (!settings.windows.length || settings.days?.length === 0) {
-    return 'On, but it never checks without hours or days';
-  }
+  if (heartbeatNever(settings)) return 'On, but it never checks without hours or days';
 
   return (
     [nextAt && `Next check ${displayTime(nextAt)}`, lastCheck].filter(Boolean).join(' · ') || 'On'

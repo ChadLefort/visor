@@ -103,12 +103,12 @@ const checkGitStatus = async (run: Run, cwd: string): Promise<DiagnosticCheck> =
   };
 };
 
-const checkDatabase = async (run: Run, host: string): Promise<DiagnosticCheck> => {
-  const result = await run('pg_isready', ['-h', host]);
-
-  if (result.exitCode === 127 || result.stderr.includes('not found')) {
+const checkDatabase = async (run: Run, host: string, path: string): Promise<DiagnosticCheck> => {
+  if (!Bun.which('pg_isready', { PATH: path })) {
     return { label: 'PostgreSQL', status: 'warn', detail: 'pg_isready not installed' };
   }
+
+  const result = await run('pg_isready', ['-h', host]);
 
   if (result.exitCode !== 0) {
     return { label: 'PostgreSQL', status: 'error', detail: 'not reachable' };
@@ -181,7 +181,7 @@ export const runAllDiagnostics = async (
     checkNodeVersion(run, cwd),
     checkGitStatus(run, cwd),
     checkDependencyFreshness(cwd),
-    requirements?.databaseHost ? checkDatabase(run, requirements.databaseHost) : undefined,
+    requirements?.databaseHost ? checkDatabase(run, requirements.databaseHost, path) : undefined,
   ]);
 
   return [node, ...tools, git, ...(database ? [database] : []), deps];

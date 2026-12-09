@@ -40,6 +40,11 @@ class DetailHeader(ui: Ui, onBack: () -> Unit, backLabel: String = "Back to Home
     view.addView(titles, ui.linear(0, ui.wrap(), 1f))
     view.addView(end)
   }
+
+  fun say(entity: Entity?, fallback: String, subtitle: String?) {
+    title.say(entity?.name ?: fallback)
+    this.subtitle.say(if (entity == null) "No longer pinned" else subtitle)
+  }
 }
 
 class Throttle<T>(private val ms: Long = 250, private val send: (T) -> Unit) {
@@ -207,7 +212,7 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
   init {
     header.end.addView(powerLabel)
     header.end.addView(power)
-    power.setOnClickListener { entity()?.let { toggle(it) } }
+    power.setOnClickListener { entity()?.let(actions::toggle) }
     view.addView(header.view, ui.linear(ui.match(), ui.px(104)))
     val body = ui.row(48f, center = false)
     body.pad(ui, 32f, 0f, 32f, 32f)
@@ -236,12 +241,7 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
     neighboursShown = null
   }
 
-  private fun entity(): Entity? = store.home?.entities?.firstOrNull { it.id == id }
-
-  private fun toggle(entity: Entity) {
-    val on = Entities.isOn(actions.pending.state(entity.id, entity.state, System.currentTimeMillis()))
-    actions.home(HomeCall(entity.id, if (on) "turn_off" else "turn_on"), entity.name, if (on) "off" else "on", entity.state)
-  }
+  private fun entity() = store.entity(id)
 
   private val levels = LightLevel(actions)
 
@@ -251,9 +251,8 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
 
   override fun render(now: Long) {
     val entity = entity()
-    val area = store.home?.areas?.firstOrNull { it.id == entity?.area }
-    header.title.say(entity?.name ?: "Light")
-    header.subtitle.say(if (entity == null) "No longer pinned" else area?.name)
+    val room = store.areaName(entity)
+    header.say(entity, "Light", room)
     header.end.shown(entity != null)
     for (part in listOf(bar, whites, presets, neighbours)) part.shown(entity != null)
     if (entity == null) return
@@ -268,10 +267,10 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
       renderWhites(entity, color)
     }
     val others = neighboursOf(entity)
-    val neighboursKey = listOf(area?.name, others, others.map { actions.pending.state(it.id, it.state, now) }, ui.tokens)
+    val neighboursKey = listOf(room, others, others.map { actions.pending.state(it.id, it.state, now) }, ui.tokens)
     if (neighboursKey != neighboursShown) {
       neighboursShown = neighboursKey
-      renderNeighbours(others, area?.name, now)
+      renderNeighbours(others, room, now)
     }
   }
 
@@ -345,9 +344,7 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
     val switch = SwitchView(ui.context, ui)
     switch.set(on, animate = false)
     switch.contentDescription = entity.name
-    switch.setOnClickListener {
-      actions.home(HomeCall(entity.id, if (on) "turn_off" else "turn_on"), entity.name, if (on) "off" else "on", entity.state)
-    }
+    switch.setOnClickListener { actions.toggle(entity) }
     row.addView(switch)
     return row
   }
@@ -405,7 +402,7 @@ class ClimateDetail(private val ui: Ui, private val store: Store, private val ac
     this.id = id
   }
 
-  private fun entity(): Entity? = store.home?.entities?.firstOrNull { it.id == id }
+  private fun entity() = store.entity(id)
 
   private fun call(service: String, mode: String) {
     val entity = entity() ?: return
@@ -414,9 +411,7 @@ class ClimateDetail(private val ui: Ui, private val store: Store, private val ac
 
   override fun render(now: Long) {
     val entity = entity()
-    val area = store.home?.areas?.firstOrNull { it.id == entity?.area }
-    header.title.say(entity?.name ?: "Thermostat")
-    header.subtitle.say(if (entity == null) "No longer pinned" else area?.name)
+    header.say(entity, "Thermostat", store.areaName(entity))
     main.shown(entity != null)
     side.shown(entity != null)
     if (entity == null) return

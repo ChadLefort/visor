@@ -1,5 +1,5 @@
 import type { HomepageStatus } from '@visor/shared/integrations/homepage';
-import { hasStages, isActiveTicket, isChat, needsOwnerDecision } from '@visor/shared/types';
+import { hasStages, isActiveTicket, isChat, needsOwner } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
@@ -8,7 +8,7 @@ import { connected, NOT_SET_UP } from '~/server/connectors/connection';
 import type { SecretRow } from '~/server/database/secret-rows';
 import { localDay } from '~/server/time/local-day';
 
-type StateItem = Pick<Ticket, 'kind' | 'status' | 'archivedAt'>;
+type StateItem = Parameters<typeof needsOwner>[0] & Pick<Ticket, 'kind' | 'status' | 'archivedAt'>;
 
 type StartedItem = Pick<Ticket, 'kind' | 'createdAt'>;
 
@@ -39,7 +39,7 @@ export const homepageStatus = (
 
   return {
     working: open.filter((item) => item.status === 'running').length,
-    needsYou: open.filter(needsOwnerDecision).length,
+    needsYou: open.filter(needsOwner).length,
     tickets: open.filter((item) => hasStages(item) && isActiveTicket(item)).length,
     chatsToday: chats.filter((chat) => localDay(Date.parse(chat.createdAt)) === today).length,
   };

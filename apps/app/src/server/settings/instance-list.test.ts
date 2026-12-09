@@ -15,27 +15,31 @@ const saving =
     const saved = await settings.read();
 
     await settings.update({ revision: saved.revision, settings: { ...saved.settings, ...change } });
-    await Bun.sleep(0);
   };
 
-test('only a save that changes the instance list is heard: a join, a leave, a rename', async () => {
+test('only a save that changes the instance list is heard: a join, a rename, a leave', async () => {
   const settings = createMemorySettings({ ...defaultSettings(), instances: [tower] });
   const save = saving(settings);
   const list = createInstanceList(settings);
   const heard: unknown[] = [];
+  const { promise: allHeard, resolve } = Promise.withResolvers<void>();
 
-  list.watch(({ list: changed }) => heard.push(changed));
-  await Bun.sleep(0);
+  list.watch(({ list: changed }) => {
+    heard.push(changed);
+
+    if (heard.length === 3) resolve();
+  });
 
   await save({ instances: [tower, joined] });
   await save({ eventReminder: '30m' });
+  await save({ instanceName: 'Studio' });
+  await save({ instanceName: 'Studio' });
   await save({ instances: [joined] });
-  await save({ instanceName: 'Studio' });
-  await save({ instanceName: 'Studio' });
+  await allHeard;
 
   expect(heard).toEqual([
     { instances: [tower, joined] },
-    { instances: [joined] },
+    { name: 'Studio', instances: [tower, joined] },
     { name: 'Studio', instances: [joined] },
   ]);
 });

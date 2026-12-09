@@ -15,7 +15,7 @@ import { agentToneStyle } from '~/web/runs/agents/agent-identity';
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
-import { EDITOR_PLACE } from './data';
+import { definitionCheckKey, EDITOR_PLACE } from './data';
 import { DeleteDefinition, RenameDefinition } from './DefinitionDialogs';
 import { Location } from './FileEditor';
 import type { DefinitionFile, DefinitionKind } from './kinds';
@@ -32,7 +32,7 @@ const useCheck = <F extends Looked<L>, L>(
   const [settled] = useDebouncedValue(draft, { wait: CHECK_WAIT });
 
   const checked = useQuery({
-    queryKey: ['instructions', 'check', kind.noun, file.name, settled],
+    queryKey: definitionCheckKey(kind.noun, file.name, settled),
     queryFn: ({ signal }) => kind.check(file.name, settled ?? '', signal),
     enabled: settled !== undefined,
     staleTime: Infinity,

@@ -1,6 +1,8 @@
 import type { OAuthCredential } from '@earendil-works/pi-ai';
 import * as z from 'zod/mini';
 
+import { jwtClaims } from '~/server/connectors/jwt-claims';
+
 // A public client identifier, not a secret.
 export const CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann';
 export const SIGN_IN = 'Sign in again under Settings, Image generation.';
@@ -20,29 +22,20 @@ const TokenResponseSchema = z.object({
 });
 
 export const accountIdOf = (token: string) => {
-  try {
-    const claims = ClaimsSchema.safeParse(
-      JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')),
-    );
+  const claims = jwtClaims(token, ClaimsSchema);
 
-    if (claims.success) return claims.data[AUTH_CLAIM].chatgpt_account_id;
-  } catch {
-    // Reported below, without anything from the token.
-  }
+  if (!claims) throw new Error(`The image sign-in has no ChatGPT account. ${SIGN_IN}`);
 
-  throw new Error(`The image sign-in has no ChatGPT account. ${SIGN_IN}`);
+  return claims[AUTH_CLAIM].chatgpt_account_id;
 };
-
-export type Send = (url: string, init: RequestInit) => Promise<Response>;
 
 export const requestTokens = async (
   body: URLSearchParams,
   signal: AbortSignal | undefined,
-  send: Send = fetch,
 ): Promise<OAuthCredential> => {
   const failed = new Error(`The image sign-in didn't go through. ${SIGN_IN}`);
 
-  const response = await send(TOKEN_URL, {
+  const response = await fetch(TOKEN_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body,

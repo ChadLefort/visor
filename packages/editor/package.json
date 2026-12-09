@@ -16,7 +16,6 @@
     "./code-view/assets/diff.css": "./src/code-view/assets/diff.css",
     "./code-view/assets/review-selection.css": "./src/code-view/assets/review-selection.css",
     "./code-view/edit-diff": "./src/code-view/edit-diff.ts",
-    "./code-view/hash-text": "./src/code-view/hash-text.ts",
     "./code-view/highlight-language": "./src/code-view/highlight-language.ts",
     "./code-view/highlights": "./src/code-view/highlights.ts",
     "./code-view/pierre": "./src/code-view/pierre.ts",

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import {
-  closeTab,
+  closeTabs,
   directoryTabs,
   missingTabs,
   moveTab,
@@ -15,6 +15,12 @@ const opened = (directory: string, ...paths: string[]) => {
   for (const path of paths) openTab(directory, path);
 
   return directory;
+};
+
+const closeTab = (directory: string, path: string) => {
+  closeTabs(directory, [path], undefined, () => {});
+
+  return directoryTabs(directory).active;
 };
 
 test('opening adds a tab once and shows it', () => {

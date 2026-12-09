@@ -4,16 +4,12 @@ import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  mergeSkillBundles,
-  parseSkillDescription,
-  SKILL_MANIFEST_FILE,
-  withSlashOnly,
-} from './managed-skills';
+import { mergeSkillBundles, SKILL_MANIFEST_FILE, withSlashOnly } from './managed-skills';
 import type { SkillBundle } from './managed-skills';
 import {
   inspectSkill,
   inspectSkills,
+  parseSkillDescription,
   readSkillDirectory,
   removeSkills,
   setupSkills,

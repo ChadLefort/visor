@@ -7,7 +7,6 @@ import type { InstanceAnswer } from '@visor/shared/workflow/orchestration';
 
 import { createTargets } from './linked-targets';
 
-const SELF = 'https://visor-mini.example.test';
 const TOWER = { url: 'https://visor-tower.example.test', name: 'Tower' };
 const STUDIO = { url: 'https://visor-studio.example.test', name: 'Studio' };
 const ATTIC = { url: 'https://visor-attic.example.test', name: 'Attic' };
@@ -55,13 +54,7 @@ const targets = (asked: string[]) => {
 
   return createTargets({
     link: () => ({
-      view: () => ({
-        linked: true,
-        self: SELF,
-        master: SELF,
-        members: [{ url: SELF, name: 'Mini' }, TOWER, STUDIO, ATTIC],
-        sync: { todos: false, calendar: false },
-      }),
+      peers: () => [TOWER, STUDIO, ATTIC],
       linkedNow: async () => [
         { instance: TOWER, items: [], commands: 1 },
         { instance: STUDIO, items: [] },

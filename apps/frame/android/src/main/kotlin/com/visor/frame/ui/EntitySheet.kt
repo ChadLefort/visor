@@ -1,6 +1,5 @@
 package com.visor.frame.ui
 
-import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -9,6 +8,7 @@ import com.visor.frame.data.Entity
 import com.visor.frame.data.EntityKind
 import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.Entities
 import com.visor.frame.logic.Formats
 import kotlin.math.roundToInt
@@ -20,49 +20,22 @@ class EntitySheet(
   private val actions: Actions,
   private val onClose: () -> Unit,
 ) : TabView {
-  override val view: FrameLayout = ui.layer()
-  private val card = ui.column(20f)
-  private val iconBox = ui.layer()
-  private val icon = IconView(ui.context, "power", ui.pxf(26f))
-  private val title = ui.text(26f, "text", 600, lines = 3)
-  private val whenText = ui.text(18f, "muted")
+  private val modal = ModalFrame(ui, centered = false) { onClose() }
+  override val view: FrameLayout get() = modal.view
   private val body = ui.column(20f)
   private var id: String? = null
   private var code = ""
   private var shown: Any? = null
 
   init {
-    ui.bind(view) { view.setBackgroundColor(it["scrim"]) }
-    view.isClickable = true
-    view.contentDescription = "Close, outside the card"
-    view.setOnClickListener { onClose() }
-    card.isClickable = true
-    ui.surface(card, "panel", 20f, "border")
-    card.pad(ui, 32f, 28f, 32f, 32f)
-    val head = ui.row(16f, center = false)
-    iconBox.addView(icon, ui.frame(ui.px(26), ui.px(26), Gravity.CENTER))
-    head.addView(iconBox, ui.linear(ui.px(56), ui.px(56)))
-    val titles = ui.column(4f)
-    titles.pad(ui, 0f, 2f, 0f, 0f)
-    titles.addView(title)
-    titles.addView(whenText)
-    head.addView(titles, ui.linear(0, ui.wrap(), 1f))
-    val close = ui.iconButton("close", "Close")
-    close.setOnClickListener { onClose() }
-    head.addView(close)
-    card.addView(head)
-    card.addView(body, ui.linear(ui.match(), ui.wrap()))
-    view.addView(card, ui.frame(ui.px(640), ui.wrap(), Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = ui.px(120) })
-    view.shown(false)
+    modal.card.addView(body, ui.linear(ui.match(), ui.wrap()))
   }
 
   fun open(id: String) {
     if (this.id != id) {
       code = ""
       shown = null
-      card.alpha = 0f
-      card.translationY = ui.pxf(Fades.RISE)
-      card.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).onLayer(card).start()
+      modal.rise()
     }
     this.id = id
   }
@@ -76,7 +49,7 @@ class EntitySheet(
     val key = listOf(entity, state, lasted, code, ui.tokens)
     if (key == shown) return
     shown = key
-    title.say(entity.name)
+    modal.title.say(entity.name)
     body.removeAllViews()
     when (entity.kind) {
       EntityKind.SWITCH -> switch(entity, state)
@@ -94,14 +67,7 @@ class EntitySheet(
     // The state's word in lower case after the room ("Kitchen, on for 12 m"); a person's place is
     // a name, so it keeps its case.
     val after = if (place != null && entity.kind != EntityKind.PERSON) line?.replaceFirstChar { it.lowercaseChar() } else line
-    whenText.say(listOfNotNull(place, after).joinToString(", "))
-  }
-
-  private fun head(glyph: String, tone: String?) {
-    val t = ui.tokens
-    icon.name = glyph
-    icon.color = t[tone ?: "text"]
-    iconBox.background = ui.shape(t[tone?.let { "$it-soft" } ?: "panel-light"], 14f)
+    modal.subtitle.say(listOfNotNull(place, after).joinToString(", "))
   }
 
   private fun big(text: String, warning: Boolean = false, beside: View? = null) {
@@ -149,7 +115,7 @@ class EntitySheet(
 
   private fun switch(entity: Entity, state: String) {
     val on = Entities.isOn(state)
-    head("power", if (on) "accent" else null)
+    modal.toned("power", if (on) "accent" else null)
     val toggle = SwitchView(ui.context, ui).apply {
       set(on, animate = false)
       contentDescription = "${entity.name} power"
@@ -164,12 +130,12 @@ class EntitySheet(
 
   private fun door(entity: Entity) {
     val open = Entities.isOn(entity.state)
-    head("door", if (open) "warning" else null)
+    modal.toned("door", if (open) "warning" else null)
     big(Entities.stateText(entity), warning = open)
   }
 
   private fun scene(entity: Entity) {
-    head("scene", "accent")
+    modal.toned("scene", "accent")
     actions(listOf(action("Run", "play", primary = true) { actions.home(HomeCall(entity.id, "turn_on"), entity.name) }))
     for (member in entity.members) {
       val row = ui.row(16f)
@@ -186,7 +152,7 @@ class EntitySheet(
 
   private fun alarm(entity: Entity) {
     val armed = Entities.isArmed(entity)
-    head(if (armed) "shieldCheck" else "shield", if (entity.state == "triggered") "warning" else if (armed) "accent" else null)
+    modal.toned(if (armed) "shieldCheck" else "shield", if (entity.state == "triggered") "warning" else if (armed) "accent" else null)
     val wanted = Entities.codeFor(entity, !armed)
     val keypad = wanted == "number"
     val ready = wanted == null || (keypad && code.isNotEmpty())
@@ -212,7 +178,7 @@ class EntitySheet(
     for (row in keys.chunked(3)) {
       val line = ui.row(8f)
       for (key in row) {
-        val full = code.length >= CODE_MAX
+        val full = code.length >= FrameWire.ALARM_CODE_MAX
         val button = ui.button(if (key == "erase") "" else key, size = 18f).apply {
           when (key) {
             "Clear" -> setOnClickListener { typed("") }
@@ -243,7 +209,7 @@ class EntitySheet(
 
   private fun garage(entity: Entity) {
     val open = Entities.isOpen(entity)
-    head(Entities.coverIcon(entity), if (open) "warning" else null)
+    modal.toned(Entities.coverIcon(entity), if (open) "warning" else null)
     val moving = entity.state == "opening" || entity.state == "closing"
     val both = !moving && entity.state != "open" && entity.state != "closed"
     val cover = { service: String -> actions.home(HomeCall(entity.id, service), entity.name) }
@@ -256,12 +222,8 @@ class EntitySheet(
 
   private fun person(entity: Entity) {
     val home = entity.state == "home"
-    head("user", if (home) "accent" else null)
+    modal.toned("user", if (home) "accent" else null)
     big(Entities.stateText(entity), beside = ui.icon(if (home) "house" else "mapPin", 40f, "muted"))
     entity.battery?.let { fact("Phone", "${it.roundToInt()}% battery") }
-  }
-
-  private companion object {
-    const val CODE_MAX = 12
   }
 }

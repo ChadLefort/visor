@@ -49,7 +49,7 @@ Packages export TypeScript source directly with no build step.
 - Validate HTTP, linked-instance, and URL data with `zod/mini` schemas in `packages/shared`, deriving types via `z.infer`.
 - Use [shared middleware](../../apps/app/src/lib/http/middleware.server.ts) (`jsonBody`, `parsedBody` with byte limits, `queryOf`, `paramOf`, `c.req.valid`, and `requestContext(c)` for aborts).
 - Read external bodies with [`readBounded` or `readBoundedJson`](../../packages/shared/src/bounded-body.ts), never `response.json()`, `.text()` or `.arrayBuffer()`. Responses from in-process handlers like better-auth's, and from the device hub Visor starts on loopback, are exempt.
-- Wrap long-lived streams in [`ownStream` or `ownedEventStream`](../../apps/app/src/lib/http/response.server.ts) so they close on session end, abort, or sign-out. Call `stillSignedIn` after slow operations.
+- Wrap long-lived streams in [`ownStream` or `ownedEventStream`](../../apps/app/src/lib/http/response.server.ts) so they close on session end, abort, or sign-out. Call `stillSignedIn` after slow reads like the body, and add `signedInAfter` to a route whose own work is slow, so a sign-out meanwhile hides its answer.
 - Use literal paths and plain `:params` (regex params break typed `hc` and Hono routing), and return `c.json` for typed clients. Schema-check linked-instance responses via `request` or `post`.
 
 ### Data and runtime

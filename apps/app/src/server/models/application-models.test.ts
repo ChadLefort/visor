@@ -73,6 +73,7 @@ it('still offers the other models when the default model is missing', async () =
 it("loads Pi's models behind ready, and readers wait for them", async () => {
   const fixture = createFixtureModels();
   const config = loadConfig();
+  const events: string[] = [];
   let release = () => {};
 
   const gate = new Promise<void>((resolve) => {
@@ -85,6 +86,7 @@ it("loads Pi's models behind ready, and readers wait for them", async () => {
       ...fixture.options,
       createRuntime: async (options) => {
         await gate;
+        events.push('loaded');
 
         if (!fixture.options.createRuntime) throw new Error('Missing fixture runtime');
 
@@ -94,21 +96,17 @@ it("loads Pi's models behind ready, and readers wait for them", async () => {
     async () => config,
   );
 
-  let answered = false;
-
   const available = state.availableModels('fixture').then((models) => {
-    answered = true;
+    events.push('answered');
 
     return models;
   });
 
-  await Bun.sleep(10);
   expect(state.initialized).toBe(false);
-  expect(answered).toBe(false);
-
   release();
 
   expect((await available).map((model) => model.id)).toContain('fixture');
+  expect(events).toEqual(['loaded', 'answered']);
   expect(state.initialized).toBe(true);
 });
 

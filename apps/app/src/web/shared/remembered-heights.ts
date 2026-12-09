@@ -5,6 +5,30 @@ import { useStore } from 'zustand';
 
 import { observeEach, sizeOf } from './element-size';
 
+const MOST_SHAPES = 24;
+
+export const recentShapes = <T extends { key: string }>(key: string, shape: z.ZodMiniType<T>) => {
+  const store = persistedStore<{ shapes: T[] }>({
+    key,
+    defaults: { shapes: [] },
+    schema: z.object({ shapes: z.array(shape) }),
+  });
+
+  const remember = (next: T) => {
+    const { shapes } = store.getState();
+    const earlier = shapes.find((item) => item.key === next.key);
+    const merged = { ...earlier, ...next };
+
+    if (shapes[0]?.key === next.key && JSON.stringify(merged) === JSON.stringify(earlier)) return;
+
+    store.setState({
+      shapes: [merged, ...shapes.filter((item) => item.key !== next.key)].slice(0, MOST_SHAPES),
+    });
+  };
+
+  return { store, remember };
+};
+
 const HeightsSchema = z.object({
   lists: z.record(z.string(), z.array(z.number().check(z.nonnegative()))),
 });

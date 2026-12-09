@@ -1,3 +1,4 @@
+import { conversationPage } from '@visor/shared/navigation/web-shell';
 import type { Ticket } from '@visor/shared/types';
 import { CornerUpLeft, GitFork } from 'lucide-react';
 import type { FC } from 'react';
@@ -34,7 +35,7 @@ export const RunOfLink: FC<{ runOf: NonNullable<Ticket['runOf']> }> = ({ runOf }
     }
 
     // One started before instances named their page falls back to the staged route.
-    const path = instance.path ?? `/development/${encodeURIComponent(runOf.key)}`;
+    const path = instance.path ?? conversationPage('conversation', runOf.key);
 
     void elsewhere.open(instance.name, () => switchInstance(instance.url, path, instance.name));
   };

@@ -13,18 +13,20 @@ import type {
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
+import { nextStamp } from '~/server/link/config';
 import type { SyncRecord } from '~/server/link/record-store';
 import {
   answerOffer,
   clampStamps,
   isNewerRecord,
   manifest,
-  ManifestSchema,
   RECORD_BATCH,
-  RecordSchema,
+  RecordAnswerSchema,
   recordStamp,
+  RecordTradeSchema,
   rememberRefused,
 } from '~/server/link/records';
+import type { RecordTrade } from '~/server/link/records';
 
 const logger = getLogger(['visor', 'notices', 'dismissals']);
 
@@ -40,7 +42,7 @@ export type DismissalStore = {
 export type DismissalPeers = {
   self: () => string | undefined;
   members: () => string[];
-  send: (url: string, trade: DismissalTrade) => Promise<unknown>;
+  send: (url: string, trade: RecordTrade) => Promise<unknown>;
 };
 
 const MAX_DISMISSALS = 500;
@@ -135,9 +137,8 @@ const mergeDismissals = (state: DismissalState, records: SyncRecord[], now: numb
   return refused;
 };
 
-// Advance past the replaced version even when a peer's clock ran ahead so local edits win.
 const changedAt = (state: DismissalState, id: string, now: number) =>
-  Math.max(now, (current(state, id)?.at ?? -Infinity) + 1);
+  nextStamp(now, current(state, id)?.at);
 
 const takeBack = (state: DismissalState, key: string, now: number): SyncRecord[] => {
   const live = state.needs?.find((dismissal) => dismissal.key === key);
@@ -190,19 +191,6 @@ const changeRecords = (
   ...remove.flatMap((key) => takeBack(state, key, now)),
 ];
 
-const DismissalTradeSchema = z.object({
-  offer: ManifestSchema.optional(),
-  refused: ManifestSchema.optional(),
-  give: z.array(RecordSchema).max(RECORD_BATCH).optional(),
-});
-
-export type DismissalTrade = z.infer<typeof DismissalTradeSchema>;
-
-const DismissalAnswerSchema = z.object({
-  records: z.array(RecordSchema).max(RECORD_BATCH),
-  want: z.array(z.string().max(100)).max(RECORD_BATCH),
-});
-
 const NowFieldsSchema = z.object({ dismissals: z.string().max(64) });
 
 type Local = {
@@ -232,7 +220,7 @@ const createTrading = (peers: DismissalPeers, local: Local) => {
   const trade = async (url: string) => {
     const mine = await local.records();
 
-    const answer = DismissalAnswerSchema.parse(
+    const answer = RecordAnswerSchema.parse(
       await peers.send(url, { offer: manifest(mine), refused: Object.fromEntries(local.refused) }),
     );
 
@@ -323,7 +311,7 @@ export const createDismissalSync = (
     nowFields: async () => ({ dismissals: dismissalDigest(await records()) }),
     heard,
     receive: async (input: unknown) => {
-      const request = DismissalTradeSchema.safeParse(input);
+      const request = RecordTradeSchema.safeParse(input);
 
       if (!request.success) {
         throw new RequestError('invalid-request', 'Send Needs you dismissals this can read.');

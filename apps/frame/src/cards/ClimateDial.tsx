@@ -2,11 +2,11 @@ import { FRAME_SCALES } from '@visor/shared/frame/frame';
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
 import { dialRange } from '@visor/shared/frame/frame-cards';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { climateStatus, humanize } from '@visor/shared/frame/frame-entity-text';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 import type { View } from '../active/view';
 import { useLayout } from '../data/layout';
-import { climateStatus, humanize } from '../home/climate';
 import { CardHead } from '../home/SmallCards';
 import { useClimateTarget } from '../home/useClimateTarget';
 import { useHomeCall } from '../home/useHomeCall';

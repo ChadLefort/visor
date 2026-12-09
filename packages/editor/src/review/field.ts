@@ -150,14 +150,12 @@ export const ownSaveEffect = (state: EditorState) => {
   if (!regions.length || mode === 'compare') return setReview.of({ changes: [] });
 
   const baseline = state.changes(revertedChanges(state.doc, regions)).apply(state.doc);
-  const changes = reviewChanges(linesOf(baseline), linesOf(state.doc));
+  const changes = reviewChanges(baseline.toJSON(), state.doc.toJSON());
 
   return setReview.of({ baseline: changes.length ? baseline : undefined, by, changes });
 };
 
 export const baselineOf = (state: EditorState, saved: Text) => reviewOf(state).baseline ?? saved;
-
-export const linesOf = (doc: Text) => doc.toString().split('\n');
 
 export type ReviewStatus = {
   mode: ReviewMode;

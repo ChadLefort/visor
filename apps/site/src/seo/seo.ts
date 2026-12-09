@@ -1,6 +1,6 @@
-import { docsUrl, SITE_ORIGIN } from '@visor/shared/site';
+import { docsUrl, GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 
-import { GITHUB, LATEST_RELEASE, TOUR } from '../links';
+import { LATEST_RELEASE, TOUR } from '../links';
 
 export const TITLE = 'Visor: your local development agent';
 

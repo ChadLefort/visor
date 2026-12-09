@@ -1,12 +1,12 @@
 import { json } from '~/lib/http/response.server';
+import type { RateLimit } from '~/server/runtime/rate-limit';
 
 import { passwordAttempt, tooManyAttempts } from './attempts';
-import type { Attempts } from './attempts';
 import type { ProfileAuthentication } from './service';
 
 export const confirmPassword = async (
   auth: Pick<ProfileAuthentication, 'checkPassword'>,
-  attempts: Attempts,
+  attempts: RateLimit,
   address: string,
   password: string,
   signal?: AbortSignal,

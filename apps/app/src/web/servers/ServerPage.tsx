@@ -4,11 +4,14 @@ import { formatBytes } from '@visor/shared/bytes';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import type { ServerDetail, ServerRange } from '@visor/shared/integrations/beszel';
 import {
+  cpuDetail,
   formatPercent,
   formatRate,
   formatUsage,
   niceBytes,
+  serverFacts,
   statusText,
+  swapMeter,
   timeLabel,
 } from '@visor/shared/integrations/beszel-format';
 import type { ServerContainer } from '@visor/shared/integrations/beszel-system';
@@ -31,53 +34,32 @@ import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 const CONTAINERS_SHOWN = 8;
 
-const facts = ({ system }: ServerDetail) =>
-  [
-    system.os,
-    system.cores && `${system.cores} ${system.cores === 1 ? 'core' : 'cores'}`,
-    system.memory && formatBytes(system.memory.total),
-    system.agent && `Beszel agent ${system.agent}`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+const NowMeters: FC<{ detail: ServerDetail }> = ({ detail: { system } }) => {
+  const swap = swapMeter(system);
 
-const NowMeters: FC<{ detail: ServerDetail }> = ({ detail: { system } }) => (
-  <section className="server-panel" aria-labelledby="server-now">
-    <h2 id="server-now">Now</h2>
-    <div className="server-now">
-      <ServerMeter
-        label="CPU"
-        percent={system.cpu}
-        detail={[
-          system.cores && `${system.cores} cores`,
-          system.load && `load ${system.load[0].toFixed(1)}`,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      />
-      <ServerMeter
-        label="Memory"
-        percent={system.memoryPercent}
-        detail={system.memory && formatUsage(system.memory)}
-      />
-      <ServerMeter
-        label="Disk"
-        percent={system.diskPercent}
-        detail={system.disk && formatUsage(system.disk)}
-      />
-      {system.swap && system.swap.total > 0 && (
+  return (
+    <section className="server-panel" aria-labelledby="server-now">
+      <h2 id="server-now">Now</h2>
+      <div className="server-now">
+        <ServerMeter label="CPU" percent={system.cpu} detail={cpuDetail(system)} />
         <ServerMeter
-          label="Swap"
-          percent={(system.swap.used / system.swap.total) * 100}
-          detail={formatUsage(system.swap)}
+          label="Memory"
+          percent={system.memoryPercent}
+          detail={system.memory && formatUsage(system.memory)}
         />
-      )}
-      {system.disks?.map((disk) => (
-        <ServerMeter key={disk.name} label={disk.name} percent={disk.percent} />
-      ))}
-    </div>
-  </section>
-);
+        <ServerMeter
+          label="Disk"
+          percent={system.diskPercent}
+          detail={system.disk && formatUsage(system.disk)}
+        />
+        {swap && <ServerMeter label="Swap" {...swap} />}
+        {system.disks?.map((disk) => (
+          <ServerMeter key={disk.name} label={disk.name} percent={disk.percent} />
+        ))}
+      </div>
+    </section>
+  );
+};
 
 const span = (values: readonly number[]) =>
   values.length
@@ -297,7 +279,7 @@ export const ServerPage: FC = () => {
               <span className="server-dot" aria-hidden="true" />
               {statusText(detail.system)}
             </span>
-            {facts(detail)}
+            {serverFacts(detail.system)}
           </p>
           <NowMeters detail={detail} />
           <Charts detail={detail} />

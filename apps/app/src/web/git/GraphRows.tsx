@@ -89,6 +89,9 @@ const useGraphPages = (
   };
 };
 
+const shortOf = (rows: readonly GitGraphRow[], id: string) =>
+  rows.find((row) => row.id === id)?.short ?? id;
+
 const rowElement = (container: HTMLElement | null, key: unknown) =>
   container?.querySelector(`.git-graph-row[data-key="${CSS.escape(String(key))}"]`) ?? null;
 
@@ -121,7 +124,7 @@ const commitDropOffer = (
   return {
     title: branches.options.length
       ? branches.title
-      : `Join ${moving.slice(0, 7)} into ${into.slice(0, 7)}`,
+      : `Join ${shortOf(rows, moving)} into ${shortOf(rows, into)}`,
     options,
   };
 };
@@ -145,7 +148,7 @@ const useCommitDrags = (
     getItems: (keys) =>
       [...keys].map((key) => ({
         [COMMIT_TYPE]: String(key),
-        'text/plain': String(key).slice(0, 7),
+        'text/plain': shortOf(rows, String(key)),
       })),
     renderDragPreview: (items) => (
       <CommitDragPreview row={rows.find((each) => each.id === items[0]?.[COMMIT_TYPE])} />
@@ -153,7 +156,7 @@ const useCommitDrags = (
     onDragStart: ({ keys }) => {
       const id = String([...keys][0]);
 
-      graph?.setDragging({ type: 'commit', id, short: id.slice(0, 7) });
+      graph?.setDragging({ type: 'commit', id, short: shortOf(rows, id) });
     },
     onDragEnd: () => graph?.setDragging(undefined),
     acceptedDragTypes: [COMMIT_TYPE],
@@ -176,7 +179,7 @@ const useCommitDrags = (
       if (action) {
         graph?.offer({
           at: pointOf(rowElement(list.current, target.key)),
-          title: `Move ${moved.slice(0, 7)}`,
+          title: `Move ${shortOf(rows, moved)}`,
           action,
         });
       }

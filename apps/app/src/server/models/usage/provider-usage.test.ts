@@ -43,6 +43,7 @@ const account = (): ProviderUsageAccount => ({
   ],
 });
 
+// oxlint-disable-next-line visor/test-sleeps -- one turn lets a transport read settle, and many checks assert no further read started
 const tick = () => Bun.sleep(0);
 const selection = { provider: 'openai-codex' };
 
@@ -881,7 +882,7 @@ test('a refresh asks the provider again, but not for every press', async () => {
 
   const read = async () => {
     usage.readSnapshot({ provider: 'anthropic' });
-    await Bun.sleep(0);
+    await tick();
   };
 
   await read();

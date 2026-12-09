@@ -73,4 +73,8 @@ extension VisorClient {
   public func edit(_ project: ProjectEdit) async throws {
     try await send("/api/projects/edit", project)
   }
+
+  public static func projectIconPath(_ project: Project, version: String) -> String {
+    path("/api/projects/icon", ["project": project.path, "v": version])
+  }
 }

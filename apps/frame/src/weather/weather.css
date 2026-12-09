@@ -446,48 +446,15 @@
   padding: 22px 24px;
 }
 
-.wd-hour-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  margin-top: 26px;
+.wd-hours .weather-hour-grid {
+  margin: 26px 0 0;
 }
 
-.wd-hour {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.wd-hour-time {
-  color: var(--muted);
-  font-size: 15px;
-  white-space: nowrap;
-}
-
-.wd-hour-temperature {
-  font-size: 20px;
-  font-weight: 500;
-}
-
-.wd-chance {
-  color: var(--dim);
-  font-size: 14px;
-}
-
-.wd-chance.is-rain {
-  color: var(--cyan);
-}
-
-.wd-sun {
+.wd-hours .weather-sun {
   position: absolute;
   right: 24px;
   bottom: 22px;
   left: 24px;
-  display: flex;
-  gap: 24px;
-  color: var(--muted);
-  font-size: 15px;
 }
 
 .wd-days {
@@ -499,53 +466,12 @@
   margin-bottom: var(--space-2);
 }
 
-.wd-day {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  height: 40px;
-  font-size: 18px;
+.wd-days .weather-day {
+  grid-template-columns: 64px 26px 44px 40px minmax(0, 1fr) 40px;
+  column-gap: var(--space-4);
+  min-height: 40px;
 }
 
-.wd-day-name {
-  flex: none;
-  width: 64px;
-}
-
-.wd-day .wd-chance {
-  flex: none;
-  width: 44px;
-  font-size: 15px;
-  text-align: right;
-}
-
-.wd-low,
-.wd-high {
-  flex: none;
-  width: 40px;
-}
-
-.wd-low {
-  color: var(--muted);
-  text-align: right;
-}
-
-.wd-high {
-  font-weight: 500;
-}
-
-.wd-track {
-  position: relative;
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--border-subtle);
-}
-
-.wd-fill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 4px;
-  background: var(--muted);
+.wd-days .weather-day + .weather-day {
+  border-top: 0;
 }

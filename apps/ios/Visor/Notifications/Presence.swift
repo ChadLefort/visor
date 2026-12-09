@@ -30,6 +30,18 @@ final class Presence {
     return every
   }
 
+  // oxlint-disable-next-line visor/comments -- the server drops presence that stops reporting
+  /// The server forgets a page that stops saying what it shows, so this reports what `showing` gives
+  /// until cancelled, as often as the server asks. A nil skips that report.
+  func follow(_ showing: () -> (screen: OnScreen, key: String, client: VisorClient?)?) async {
+    var every = VisorClient.presenceEvery
+
+    while !Task.isCancelled {
+      if let now = showing() { every = await report(now.screen, as: now.key, on: now.client) ?? every }
+      try? await Task.sleep(for: every)
+    }
+  }
+
   func leave(_ screen: OnScreen, on client: VisorClient?) {
     if shown == screen {
       shown = nil

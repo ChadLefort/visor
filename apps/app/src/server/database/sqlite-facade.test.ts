@@ -126,6 +126,7 @@ it('cancels queued admission but never releases ownership of a running cancelled
     read = true;
   });
 
+  // oxlint-disable-next-line visor/test-sleeps -- gives the queued read a turn to run early, which no event can show it did not
   await Bun.sleep(0);
   expect(read).toBe(false);
   release.resolve();
@@ -177,6 +178,7 @@ it('serializes auth and settings/favorite writes behind a held SDK transaction w
 
   // Each is waiting its turn behind the held transaction.
   await eventually(() => admissions.mock.calls.length >= 3);
+  // oxlint-disable-next-line visor/test-sleeps -- gives the queued writes a turn to finish early, which no event can show they did not
   await Bun.sleep(0);
   expect(completed).toBe(0);
   admissions.mockRestore();

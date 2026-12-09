@@ -82,10 +82,9 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
 extension VisorClient {
   /// A terminal's upload belongs to no conversation, so Visor keeps it apart for Settings to clear.
   public func upload(_ file: URL, name: String, terminal: Bool = false) async throws -> UploadedFile {
-    let plain = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-    let encoded = name.addingPercentEncoding(withAllowedCharacters: plain) ?? "file"
-
-    return try await post("/api/uploads?name=\(encoded)\(terminal ? "&terminal=1" : "")", bodyFile: file)
+    try await post(
+      Self.path("/api/uploads", [(key: "name", value: name)] + (terminal ? [(key: "terminal", value: "1")] : [])),
+      bodyFile: file)
   }
 
   public func terminalUploads() async throws -> TerminalUploads { try await get("/api/uploads/terminal") }

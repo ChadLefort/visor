@@ -118,6 +118,7 @@ export class Handle {
     }
   };
 
+  // fallow-ignore-next-line unused-class-member -- See the class.
   isDirectory = (name: string) => {
     try {
       this.child(name).close();
@@ -130,8 +131,10 @@ export class Handle {
     }
   };
 
+  // fallow-ignore-next-line unused-class-member -- See the class.
   entries = () => nativeEntries(this.fd);
 
+  // fallow-ignore-next-line unused-class-member -- See the class.
   mkdir = (name: string, mode = 0o777) => nativeMkdir(this.fd, name, mode);
 
   remove = (name: string, directory = false) => nativeRemove(this.fd, name, directory);

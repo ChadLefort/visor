@@ -1,5 +1,5 @@
 import type { FrameEntityOption } from '@visor/shared/frame/frame';
-import { readingText } from '@visor/shared/frame/frame-format';
+import { stateWords } from '@visor/shared/frame/frame-entity-text';
 import {
   ArrowUpDown,
   Bot,
@@ -37,11 +37,9 @@ export const KINDS: Record<Kind, { label: string; icon: LucideIcon }> = {
   person: { label: 'Person', icon: User },
 };
 
-export const stateText = ({ state, unit }: Pick<FrameEntityOption, 'state' | 'unit'>) => {
-  if (!state) return undefined;
-
-  const words = state.replaceAll('_', ' ');
-  const text = words.charAt(0).toUpperCase() + words.slice(1);
-
-  return unit ? readingText(state, unit) : text;
-};
+export const stateText = ({
+  kind,
+  state,
+  unit,
+}: Partial<Pick<FrameEntityOption, 'kind' | 'state' | 'unit'>>) =>
+  kind && state ? stateWords({ kind, state, unit }) : undefined;

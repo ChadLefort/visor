@@ -1,10 +1,13 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
+import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import type { Context, Model, Models } from '@earendil-works/pi-ai';
 
 import {
-  createClaudeArtifactLogin,
   gateClaudeArtifactTool,
+  hasClaudeArtifactLogin,
   isClaudeArtifactProvider,
 } from './availability';
 
@@ -23,41 +26,70 @@ test('allows claude_artifact only on claude-code and anthropic providers', () =>
   expect(isClaudeArtifactProvider(undefined)).toBe(false);
 });
 
+const cleanup: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  setSystemTime();
+
+  for (const close of cleanup.splice(0)) await close();
+});
+
+const fakeClaude = async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'visor-claude-status-'));
+  const command = join(directory, 'claude');
+  const answer = join(directory, 'answer');
+  const runs = join(directory, 'runs');
+  const previous = process.env.PI_CLAUDE_CODE_COMMAND;
+
+  await writeFile(runs, '');
+  await writeFile(command, `#!/bin/sh\necho run >> '${runs}'\ncat '${answer}'\n`);
+  await chmod(command, 0o755);
+  process.env.PI_CLAUDE_CODE_COMMAND = command;
+  cleanup.push(async () => {
+    if (previous === undefined) delete process.env.PI_CLAUDE_CODE_COMMAND;
+    else process.env.PI_CLAUDE_CODE_COMMAND = previous;
+
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  return {
+    answer: (status: string) => writeFile(answer, status),
+    runs: async () => (await readFile(runs, 'utf8')).split('\n').filter(Boolean).length,
+  };
+};
+
 test('caches Claude Code login state, deduplicates concurrent checks, and treats failures as signed out', async () => {
-  let clock = 1000;
-  let calls = 0;
-  let next: () => Promise<{ available: boolean; loggedIn: boolean }> = () =>
-    Promise.resolve({ available: true, loggedIn: true });
+  const claude = await fakeClaude();
+  // oxlint-disable-next-line visor/comments -- bun runs every test file in one process, sharing this module
+  // Past anything another test file left cached.
+  const start = Date.now() + 86_400_000;
+  const at = (offset: number) => setSystemTime(new Date(start + offset));
 
-  const check = createClaudeArtifactLogin(
-    () => {
-      calls += 1;
+  at(0);
+  await claude.answer('{"loggedIn":true}');
+  expect(await Promise.all([hasClaudeArtifactLogin(), hasClaudeArtifactLogin()])).toEqual([
+    true,
+    true,
+  ]);
+  expect(await claude.runs()).toBe(1);
 
-      return next();
-    },
-    () => clock,
-  );
+  at(59_000);
+  expect(await hasClaudeArtifactLogin()).toBe(true);
+  expect(await claude.runs()).toBe(1);
 
-  expect(await Promise.all([check(), check()])).toEqual([true, true]);
-  expect(calls).toBe(1);
+  at(61_000);
+  await claude.answer('');
+  expect(await hasClaudeArtifactLogin()).toBe(false);
+  expect(await claude.runs()).toBe(2);
 
-  clock += 59_999;
-  expect(await check()).toBe(true);
-  expect(calls).toBe(1);
+  at(70_000);
+  expect(await hasClaudeArtifactLogin()).toBe(false);
+  expect(await claude.runs()).toBe(2);
 
-  clock += 1;
-  next = () => Promise.reject(new Error('spawn failed'));
-  expect(await check()).toBe(false);
-  expect(calls).toBe(2);
-
-  clock += 9999;
-  expect(await check()).toBe(false);
-  expect(calls).toBe(2);
-
-  clock += 1;
-  next = () => Promise.resolve({ available: true, loggedIn: false });
-  expect(await check()).toBe(false);
-  expect(calls).toBe(3);
+  at(72_000);
+  await claude.answer('{"loggedIn":false}');
+  expect(await hasClaudeArtifactLogin()).toBe(false);
+  expect(await claude.runs()).toBe(3);
 });
 
 const offered = async (provider: string, signedIn: () => Promise<boolean>, names: string[]) => {

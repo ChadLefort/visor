@@ -26,7 +26,11 @@ export const HEARTBEAT_EVERY = [15, 30, 60] as const;
 
 export const HEARTBEAT_QUIET = [60, 120, 180, 240] as const;
 
-export const HEARTBEAT_DEFAULTS = { every: 30, quiet: 120 } as const;
+export const HEARTBEAT_DEFAULTS = {
+  every: 30,
+  quiet: 120,
+  window: { start: '09:00', end: '17:00' },
+} as const;
 
 export const MAX_HEARTBEAT_WINDOWS = 6;
 
@@ -69,6 +73,9 @@ export const HeartbeatSettingsSchema = z.object({
 });
 
 export type HeartbeatSettings = z.infer<typeof HeartbeatSettingsSchema>;
+
+export const heartbeatNever = ({ windows, days }: Pick<HeartbeatSettings, 'windows' | 'days'>) =>
+  !windows.length || days?.length === 0;
 
 export const HeartbeatInputSchema = z.object({
   model: z.optional(

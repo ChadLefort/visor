@@ -38,7 +38,7 @@ const openDemo = async (): Promise<{ app: Application; repository: string }> => 
       database: join(root, 'state.sqlite'),
     },
     storage: new MemoryStorage(),
-    modelOptions: createDemoModels(createDemoResponder(scenarios), Infinity),
+    modelOptions: createDemoModels(createDemoResponder(scenarios, repository), Infinity),
   });
 
   cleanup.push(async () => {

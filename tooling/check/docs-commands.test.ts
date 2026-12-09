@@ -4,7 +4,7 @@ import { dirname, join, relative } from 'node:path';
 
 import * as z from 'zod/mini';
 
-import { git } from '../repo';
+import { checkoutFiles, git } from '../repo';
 
 const root = join(import.meta.dir, '../..');
 
@@ -33,13 +33,11 @@ const NOTICES_AND_VENDORED_SKILLS = [
 
 // oxlint-disable-next-line visor/comments -- Bun.Glob doesn't read .gitignore
 // Git's list rather than a scan, so ignored files and node_modules stay out.
-const pages = (git(root, ['ls-files', '--cached', '--others', '--exclude-standard']) ?? '')
-  .split('\n')
+const pages = checkoutFiles(root)
   .filter(
     (page) =>
       PAGES.some((glob) => glob.match(page)) &&
-      !NOTICES_AND_VENDORED_SKILLS.some((pattern) => pattern.test(page)) &&
-      existsSync(join(root, page)),
+      !NOTICES_AND_VENDORED_SKILLS.some((pattern) => pattern.test(page)),
   )
   .sort();
 

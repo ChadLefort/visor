@@ -1,8 +1,9 @@
 import type { AuthEvent, AuthInteraction, AuthPrompt } from '@earendil-works/pi-ai';
 import { getAgentDir, ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
+import { ProviderIdSchema } from '@visor/shared/models/model-preferences';
 import { PROVIDER_USAGE_FAMILIES, usageAccountLabel } from '@visor/shared/models/provider-usage';
-import { IMAGE_LOGIN, ProviderIdSchema } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup';
 import type {
   LoginMethod,
   ModelLogin,
@@ -204,11 +205,10 @@ const start = async (
   models: LoginRuntime,
   provider: ModelLoginProvider,
   method: LoginMethod,
-  deviceId: () => Promise<string>,
   controller: AbortController,
   signedIn: (provider: ModelLoginProvider) => void,
 ) => {
-  const device = await deviceId();
+  const device = await readDeviceId();
   const { signal } = controller;
 
   if (signal.aborted) throw new Error('Sign-in cancelled.');
@@ -298,7 +298,6 @@ type ModelLoginOptions = {
   runtime?: () => Promise<LoginRuntime>;
   allowed?: readonly ModelLoginProvider[];
   defaults?: () => PiDefaults;
-  deviceId?: () => Promise<string>;
   signedIn?: (provider: ModelLoginProvider) => void;
   signOuts?: Readonly<Record<string, () => Promise<void>>>;
 };
@@ -319,7 +318,6 @@ export const createModelLogin = ({
   runtime = freshRuntime,
   allowed,
   defaults = readPiDefaults,
-  deviceId = readDeviceId,
   signedIn = () => undefined,
   signOuts = PROVIDER_SIGN_OUTS,
 }: ModelLoginOptions = {}): ModelLogin => {
@@ -353,7 +351,7 @@ export const createModelLogin = ({
         throw new Error(`${found.name} doesn't sign in that way.`);
       }
 
-      return start(session, models, provider, method, deviceId, controller, signedIn);
+      return start(session, models, provider, method, controller, signedIn);
     },
     answer: (value) => {
       if (!session.answer) throw new Error('Nothing is waiting for an answer.');

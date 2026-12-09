@@ -81,9 +81,9 @@ struct StatusChips: View {
       Button {
         sheet = .context
       } label: {
-        RingChip(percent: agent.contextPercent, color: RingChip.context(agent.contextPercent))
+        RingChip(percent: agent.context?.percent, color: RingChip.context(agent.context?.percent))
       }
-      .accessibilityLabel(agent.contextPercent.map { "Context \(Int($0))% used" } ?? "Context unknown")
+      .accessibilityLabel(agent.context?.percent.map { "Context \(Int($0))% used" } ?? "Context unknown")
 
       if let usage = agent.providerUsage, usage.available {
         let percent = usage.primary?.percentage
@@ -148,15 +148,48 @@ struct ModelChipLabel: View {
 
 struct ContextSheet: View {
   @Environment(ConversationModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
   let agent: AgentStatus
-  @State private var focus = ""
   @State private var burden: Resource<ContextBurden>
 
   init(agent: AgentStatus, burden: Resource<ContextBurden> = Resource()) {
     self.agent = agent
     _burden = State(initialValue: burden)
   }
+
+  var body: some View {
+    ContextUsageSheet(
+      context: agent.context, compactFooter: "Summarizes the conversation so far, so it has room to keep going.",
+      onCompact: { model.compact($0) }
+    ) {
+      if let burden = burden.value, burden.tokens > 0 {
+        Section("What's using it") {
+          BurdenBar(burden: burden).listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+
+          ForEach(burden.parts) { part in BurdenPart(part: part, total: burden.tokens) }
+        }
+        .listRowBackground(Palette.panel)
+      } else if let problem = burden.problem {
+        Section { Text("Couldn't measure what's in it: \(problem)").foregroundStyle(Palette.dim) }
+          .listRowBackground(Palette.panel)
+      } else if burden.loading {
+        Section { Text("Measuring what's in it…").foregroundStyle(Palette.dim) }.listRowBackground(Palette.panel)
+      }
+    }
+    .task {
+      await burden.load(model.client) { [key = model.key] in try await $0.contextBurden(key) }
+    }
+  }
+
+  static func tone(_ label: String) -> Color { PaletteKeys.burden(label).map(Palette.named) ?? Palette.muted }
+}
+
+struct ContextUsageSheet<Burden: View>: View {
+  @Environment(\.dismiss) private var dismiss
+  let context: AgentStatus.Context?
+  let compactFooter: String
+  let onCompact: (String) -> Void
+  @ViewBuilder let burden: Burden
+  @State private var focus = ""
 
   var body: some View {
     NavigationStack {
@@ -166,48 +199,36 @@ struct ContextSheet: View {
             HStack {
               Label("Used", systemImage: "gauge.with.dots.needle.50percent").foregroundStyle(Palette.muted)
               Spacer()
-              Text(used).font(.mono(14, weight: .medium)).foregroundStyle(RingChip.context(agent.contextPercent))
+              Text(used).font(.mono(14, weight: .medium)).foregroundStyle(RingChip.context(context?.percent))
             }
 
-            if let percent = agent.contextPercent {
+            if let percent = context?.percent {
               ProgressView(value: percent, total: 100).tint(RingChip.context(percent))
             }
           }
 
-          LabeledContent(agent.context?.estimated == true ? "Tokens, estimated" : "Tokens") {
-            Text(agent.context?.tokens.map { Int($0).formatted() } ?? "Unavailable").font(.mono(14))
+          LabeledContent(context?.estimated == true ? "Tokens, estimated" : "Tokens") {
+            Text(context?.tokens.map { Int($0).formatted() } ?? "Unavailable").font(.mono(14))
           }
           LabeledContent("Window size") {
-            Text(agent.context?.window.map { "\(Int($0).formatted()) tokens" } ?? "Unavailable").font(.mono(14))
+            Text(context?.window.map { "\(Int($0).formatted()) tokens" } ?? "Unavailable").font(.mono(14))
           }
         } footer: {
-          if let reason = agent.context?.reason { Text(reason) }
+          if let reason = context?.reason { Text(reason) }
         }
         .listRowBackground(Palette.panel)
 
-        if let burden = burden.value, burden.tokens > 0 {
-          Section("What's using it") {
-            BurdenBar(burden: burden).listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-
-            ForEach(burden.parts) { part in BurdenPart(part: part, total: burden.tokens) }
-          }
-          .listRowBackground(Palette.panel)
-        } else if let problem = burden.problem {
-          Section { Text("Couldn't measure what's in it: \(problem)").foregroundStyle(Palette.dim) }
-            .listRowBackground(Palette.panel)
-        } else if burden.loading {
-          Section { Text("Measuring what's in it…").foregroundStyle(Palette.dim) }.listRowBackground(Palette.panel)
-        }
+        burden
 
         Section {
           TextField("What to keep in mind (optional)", text: $focus, axis: .vertical)
           Button("Compact now") {
-            model.compact(focus)
+            onCompact(focus)
             dismiss()
           }
           .fontWeight(.semibold)
         } footer: {
-          Text("Summarizes the conversation so far, so it has room to keep going.")
+          Text(compactFooter)
         }
         .listRowBackground(Palette.panel)
       }
@@ -215,22 +236,17 @@ struct ContextSheet: View {
       .navigationTitle("Context")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
-      .task {
-        await burden.load(model.client) { [key = model.key] in try await $0.contextBurden(key) }
-      }
     }
     .presentationDetents([.medium, .large])
   }
 
   private var used: String {
-    guard let tokens = agent.context?.tokens, let window = agent.context?.window, let percent = agent.contextPercent
+    guard let tokens = context?.tokens, let window = context?.window, let percent = context?.percent
     else { return "Unknown" }
 
     return
       "\(UsageLabels.tokens(tokens)) of \(UsageLabels.tokens(window)) · \(Int(percent.rounded()))%"
   }
-
-  static func tone(_ label: String) -> Color { PaletteKeys.burden(label).map(Palette.named) ?? Palette.muted }
 }
 
 private struct BurdenBar: View {

@@ -36,6 +36,7 @@ const captureAdded = (popup: Page) =>
 // Chrome allows an extension two captureVisibleTab calls a second, and nothing on a page says when
 // that second is up, so a capture right after another waits it out.
 const captureQuota = () =>
+  // oxlint-disable-next-line visor/test-sleeps -- No event marks the end of Chrome's capture quota second.
   new Promise((resolve) => {
     setTimeout(resolve, 550);
   });
@@ -381,11 +382,7 @@ test.describe('with loopback granted', () => {
           });
           await clickButton(keyboardPopup, 'Disconnect');
           await expect(keyboardPopup.locator('input[name="code"]')).toBeAttached();
-          expect(
-            await keyboardPopup.evaluate(async () =>
-              Object.keys(await chrome.storage.local.get(null)),
-            ),
-          ).not.toContain('visor-backend-pairing');
+          expect(await keyboardPopup.evaluate(() => chrome.storage.local.get(null))).toEqual({});
           expect(await desktop.evaluate('window.extensionDraft.sends.length')).toBe(0);
         },
       );
@@ -552,9 +549,7 @@ test.describe('with loopback granted', () => {
       await clickButton(loaded.popup, 'Capture page');
       await expect(loaded.popup.getByRole('alert').first()).toBeAttached();
       expect(await chips(desktop)).toEqual(['Page · existing.example']);
-      expect(
-        await loaded.popup.evaluate(async () => Object.keys(await chrome.storage.local.get(null))),
-      ).not.toContain('visor-backend-pairing');
+      expect(await loaded.popup.evaluate(() => chrome.storage.local.get(null))).toEqual({});
     },
   );
 });

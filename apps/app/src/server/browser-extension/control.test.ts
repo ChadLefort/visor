@@ -42,6 +42,9 @@ const fixture = async () => {
   };
 };
 
+// oxlint-disable-next-line visor/test-sleeps -- execute queues its command behind an async grant check, and nothing shows a queued command without dispatching it.
+const queued = () => Bun.sleep(1);
+
 const dispatch = (f: Awaited<ReturnType<typeof fixture>>) =>
   eventually(async () => (await f.broker.poll(pairingId, f.grant.grantId)).command, {
     message: 'No command dispatched',
@@ -73,7 +76,7 @@ test('a renewal extends the lease and never hands out a queued command', async (
   try {
     const result = f.broker.execute(origin, key, f.grant.grantId, click);
 
-    await Bun.sleep(1);
+    await queued();
     advance(50);
 
     const renewed = await f.broker.poll(pairingId, f.grant.grantId, { renew: true });
@@ -93,7 +96,7 @@ test('queued command expiry is enforced even before its timer callback runs', as
   try {
     const result = f.broker.execute(origin, key, f.grant.grantId, click);
 
-    await Bun.sleep(1);
+    await queued();
     advance(CONTROL_COMMAND_MS);
     expect((await f.broker.poll(pairingId, f.grant.grantId)).command).toBeNull();
     expect(await result).toEqual({ type: 'error', code: 'refused' });
@@ -197,7 +200,7 @@ test.each([false, true])(
       const result = f.broker.execute(origin, key, f.grant.grantId, click, abort.signal);
 
       if (dispatched) await dispatch(f);
-      else await Bun.sleep(1);
+      else await queued();
 
       abort.abort();
       expect(await result).toEqual({ type: 'error', code: dispatched ? 'uncertain' : 'refused' });

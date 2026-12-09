@@ -3,6 +3,7 @@ import type { ClipboardEvent, KeyboardEvent } from 'react';
 
 import { promptKey, promptSelection } from './prompt-keys';
 import type { PromptAction, PromptKind, PromptMode, PromptState } from './prompt-keys';
+import { isPaneLanding } from './regions';
 
 type Snapshot = { text: string; cursor: number };
 
@@ -24,6 +25,16 @@ const NAMED_KEYS = new Set([
   'ArrowLeft',
   'ArrowRight',
 ]);
+
+// WebKit sends the keydown that ends a composition after compositionend, so only its keyCode
+// marks it as the input method's, as Esc cancelling a Japanese or Chinese composition.
+const IME_KEY_CODE = 229;
+
+export const isPromptKey = ({ nativeEvent }: KeyboardEvent<HTMLElement>) =>
+  nativeEvent.isTrusted &&
+  !nativeEvent.isComposing &&
+  // oxlint-disable-next-line typescript/no-deprecated -- Safari sends an IME's keydown with keyCode 229 and isComposing still false
+  nativeEvent.keyCode !== IME_KEY_CODE;
 
 export const promptKeyName = (event: KeyboardEvent<HTMLElement>) => {
   if (event.metaKey || event.altKey) return undefined;
@@ -62,6 +73,16 @@ export const usePromptInput = (kind: PromptKind) => {
     setMode(state.mode);
     setPending(Boolean(state.pending));
     input.setSelectionRange(...promptSelection(state));
+  };
+
+  const land = (input: HTMLInputElement) => {
+    if (!isPaneLanding(input)) return false;
+
+    const cursor = Math.max(0, (input.selectionStart ?? input.value.length) - 1);
+
+    show(input, { text: input.value, cursor, mode: 'normal', pending: '' });
+
+    return true;
   };
 
   const travelTo = (action: 'undo' | 'redo', input: HTMLInputElement, before: Snapshot) => {
@@ -135,5 +156,5 @@ export const usePromptInput = (kind: PromptKind) => {
     if (prompt.current.mode !== 'insert') event.preventDefault();
   };
 
-  return { mode, pending, prompt, show, edit, paste, cut };
+  return { mode, pending, prompt, show, land, edit, paste, cut };
 };

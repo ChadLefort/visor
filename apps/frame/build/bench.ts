@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { chromium } from '@playwright/test';
 import type { CDPSession, Page } from '@playwright/test';
+import { timingsLine } from '@visor/shared/build/bench-timings';
 import {
   DEFAULT_FRAME_LAYOUT,
   FramePhotosSchema,
@@ -25,8 +26,6 @@ import { buildFrame } from './bundle';
  * `--chrome` (Playwright's own without it), and prints one line, `frame timings: ` and a JSON list
  * of names and milliseconds. The bench owns the kinds and budgets.
  */
-
-const TIMINGS_LINE = 'frame timings: ';
 
 const THROTTLE = 6;
 
@@ -280,7 +279,7 @@ try {
     { name: 'largest QR code', ms: largestQr() },
   ];
 
-  console.log(`${TIMINGS_LINE}${JSON.stringify(timings)}`);
+  console.log(timingsLine('frame', timings));
 } finally {
   await browser.close();
   await rm(dist, { recursive: true, force: true });

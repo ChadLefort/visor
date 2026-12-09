@@ -104,6 +104,7 @@ test("the window waits for the backend's spawn, not for the backend to answer", 
 
   f.dependencies.startApplication = async (_setup, launching) => {
     f.calls.push('start');
+    // oxlint-disable-next-line visor/test-sleeps -- gives a window that ignores the spawn its turn to open first, which no event marks
     await Bun.sleep(0);
     f.calls.push('spawned');
     launching();

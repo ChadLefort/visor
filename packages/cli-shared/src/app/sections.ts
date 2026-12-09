@@ -22,7 +22,6 @@ export const sharedSections = {
     iconColor: 'secondary',
     key: 'g',
     hint: 'PRs, reviews, Actions',
-    view: { name: 'github-menu' },
   },
   worktrees: {
     id: 'worktrees',
@@ -48,7 +47,6 @@ export const sharedSections = {
     iconColor: 'info',
     key: 't',
     hint: 'Ports, upgrades, fresh installs, theme',
-    view: { name: 'env-tools' },
   },
 } satisfies Record<string, Section>;
 

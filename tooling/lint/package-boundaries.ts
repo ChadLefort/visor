@@ -248,6 +248,7 @@ const TEST_TOOLING = [
   /^apps\/app\/src\/build\//,
   /^apps\/app\/src\/dev-demo\.ts$/,
   /^apps\/app\/src\/test-setup\.ts$/,
+  /^apps\/frame\/shots\.ts$/,
   /^apps\/site\/screenshots\//,
   /^packages\/testing\//,
 ];

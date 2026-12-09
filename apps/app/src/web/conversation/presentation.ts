@@ -1,6 +1,7 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { callLabel, mcpToolParts, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
+import { editStats, failureLine } from '@visor/shared/tools/tool-summary';
 import { stageNameOf } from '@visor/shared/types';
 import type { Message, TicketStage } from '@visor/shared/types';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
@@ -15,8 +16,6 @@ import { standsAlone } from './tools/tool-batches';
 import {
   callArguments,
   commandParts,
-  editStats,
-  failureLine,
   finishedAttachment,
   inputFields,
   pathParts,
@@ -196,7 +195,7 @@ export const toolPresentation = (
   const fields = z.parse(FieldsSchema, input);
   const skillYaml = readsSkill(name, fields.path) ? yaml : undefined;
   const readable = expanded || error || skillYaml ? readableOutput(output, name) : '';
-  const skill = skillYaml && skillDocument(readable, skillYaml);
+  const skill = skillYaml && skillDocument(readable, String(fields.path), skillYaml);
 
   const { text, notices } = splitDiagnostics(skill?.body ?? readable);
   const roles = toolRoles(name, Boolean(skill));

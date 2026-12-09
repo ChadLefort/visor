@@ -300,7 +300,9 @@ test('A file too big to edit is named rather than touched', async (page) => {
   });
   await pressReplace();
   await confirm();
-  await resultIs('Replaced 7 in 4 files. Skipped big.txt, which is binary or over 2 MB.');
+  await resultIs(
+    'Replaced 7 in 4 files. Couldn’t change big.txt: This file is over 2 MB, so only the Code view shows it.',
+  );
   expect(await onDisk('big.txt')).toBe(big);
 });
 

@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, rename, rm, stat, utimes } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { RequestError } from '@visor/shared/responses';
 
 import { requireImmichId } from './client';
@@ -79,12 +79,7 @@ export const createPhotoCache = ({ folder: directory, preview }: PhotoCacheOptio
     });
 
     await mkdir(directory, { recursive: true });
-
-    // Written whole, then moved into place, so a reader never sees half a photo.
-    const partial = `${path}.${randomUUID()}.part`;
-
-    await Bun.write(partial, bytes);
-    await rename(partial, path);
+    await writeFileAtomic(path, bytes);
     await prune(directory, basename(path));
 
     return bytes;

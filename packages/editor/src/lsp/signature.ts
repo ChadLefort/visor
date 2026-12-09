@@ -1,10 +1,10 @@
 import { LSPPlugin } from '@codemirror/lsp-client';
-import { StateEffect, StateField } from '@codemirror/state';
-import { EditorView, showTooltip, ViewPlugin } from '@codemirror/view';
-import type { Tooltip } from '@codemirror/view';
+import { EditorView, ViewPlugin } from '@codemirror/view';
 
 import { docsBox } from './docs-box';
+import { stillAt } from './position';
 import { requestResult } from './session-client';
+import { tooltipSlot } from './tooltip-slot';
 
 type Parameter = { label: string | [number, number] };
 
@@ -71,31 +71,11 @@ const signatureDom = (plugin: LSPPlugin, help: NonNullable<SignatureHelp>) => {
   return dom;
 };
 
-const setSignature = StateEffect.define<Tooltip | null>();
+const signatureTip = tooltipSlot((tip, transaction) =>
+  transaction.docChanged ? { ...tip, pos: transaction.changes.mapPos(tip.pos) } : tip,
+);
 
-const signatureTip = StateField.define<Tooltip | null>({
-  create: () => null,
-  update: (tip, transaction) => {
-    const set = transaction.effects.find((effect) => effect.is(setSignature));
-
-    if (set?.is(setSignature)) {
-      return set.value;
-    }
-
-    return tip && transaction.docChanged
-      ? { ...tip, pos: transaction.changes.mapPos(tip.pos) }
-      : tip;
-  },
-  provide: (field) => showTooltip.from(field),
-});
-
-export const closeSignature = (view: EditorView) => {
-  if (view.state.field(signatureTip, false)) {
-    view.dispatch({ effects: setSignature.of(null) });
-  }
-
-  return false;
-};
+export const closeSignature = signatureTip.close;
 
 export const askSignature = async (view: EditorView) => {
   const plugin = LSPPlugin.get(view);
@@ -125,14 +105,14 @@ export const askSignature = async (view: EditorView) => {
 
   const help = result.value;
 
-  if (!view.dom.isConnected || view.state.doc !== doc || view.state.selection.main.head !== pos) {
+  if (!stillAt(view, doc, pos)) {
     return true;
   }
 
   const dom = help && signatureDom(plugin, help);
 
   view.dispatch({
-    effects: setSignature.of(
+    effects: signatureTip.set.of(
       dom ? { pos, above: true, create: () => ({ dom, offset: { x: 0, y: 4 } }) } : null,
     ),
   });
@@ -144,7 +124,7 @@ const OPENS = /[(,<]$/;
 
 const watchTyping = ViewPlugin.define((view) => ({
   update: (update) => {
-    const open = update.state.field(signatureTip, false);
+    const open = update.state.field(signatureTip.field, false);
 
     const typed =
       update.docChanged &&
@@ -172,4 +152,4 @@ const signatureTheme = EditorView.theme({
   '.cm-tooltip .cm-lsp-active-parameter': { color: 'var(--accent)', fontWeight: '600' },
 });
 
-export const lspSignature = [signatureTip, watchTyping, signatureTheme];
+export const lspSignature = [signatureTip.field, watchTyping, signatureTheme];

@@ -99,6 +99,10 @@ extension VisorClient {
     return try await get(Contract.shared.pushEndpoints.dismissed, as: Answer.self).ids
   }
 
+  // oxlint-disable-next-line visor/comments -- the server overrides this default
+  /// How often a page says what it shows until the server answers how often it wants to hear.
+  public static var presenceEvery: Duration { .milliseconds(Contract.shared.presenceEveryMs) }
+
   @discardableResult
   public func present(_ key: String?, page: String) async throws -> Duration {
     nonisolated struct Answer: Decodable { let everyMs: Int }

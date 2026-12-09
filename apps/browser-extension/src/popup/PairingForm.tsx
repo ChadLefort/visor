@@ -1,4 +1,5 @@
 import { useForm } from '@tanstack/react-form';
+import { EXTENSION_SETTINGS } from '@visor/shared/browser/browser-extension';
 import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useState } from 'react';
@@ -107,8 +108,7 @@ export const PairingForm: FC = () => {
       <div className="section-intro">
         <h2>Connect your desktop app</h2>
         <p className="secondary">
-          In Visor, open <strong>Settings › Browser extension</strong> and generate a connection
-          code.
+          Open <strong>{EXTENSION_SETTINGS}</strong> and generate a connection code.
         </p>
       </div>
       {draft.data && <PairingSteps status={draft.data} />}

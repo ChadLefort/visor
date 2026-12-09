@@ -7,7 +7,7 @@ description: Open files in the Code view, work with tabs and split panes, manage
 
 ## Open a file
 
-Code uses CodeMirror with Shiki syntax colors tokenized in a worker. Enable **Edit files in Visor** in Settings, Editor to edit files; it is off by default and saved per device.
+Code uses CodeMirror with syntax colors from `@pierre/highlights`, tokenized in a worker. Enable **Edit files in Visor** in Settings, Editor to edit files; it is off by default and saved per device.
 
 Read-only mode keeps comments, chips, `:ask`, tabs, Vim motions, yanks, the context menu, and disk updates. Typing, saving, tree edits, rename, code actions, and the touch keyboard stay off.
 

@@ -14,6 +14,7 @@ import { applyPatch } from '@visor/shared/streams/snapshot-patch';
 import type { CreateTicket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { session } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -69,12 +70,10 @@ const start = async ({
   env = {},
   jiraReader,
   integrationCommands,
-  heartbeat,
 }: {
   env?: NodeJS.ProcessEnv;
   jiraReader?: (signal: AbortSignal) => Promise<CreateTicket[]>;
   integrationCommands?: Parameters<typeof openApplication>[0]['integrationCommands'];
-  heartbeat?: number;
 } = {}) => {
   const repository = await mkdtemp(join(tmpdir(), 'visor-jira-repo-'));
   const config = loadConfig({ JIRA_WORKSPACE: repository, ...env });
@@ -99,7 +98,7 @@ const start = async ({
 
   await seedProjects(app, [repository]);
 
-  const api = createApiHandler(app, config, fixture.auth, heartbeat ? { heartbeat } : {});
+  const api = createApiHandler(app, config, fixture.auth);
 
   cleanups.push(async () => {
     await api.close();
@@ -1412,8 +1411,6 @@ const lateJoinStream = async () => {
   expect((await reader.read()).done).toBe(true);
 };
 
-const HEARTBEAT_MS = 20;
-
 const streamAuthorizationTests = () => {
   it('closes active streams immediately on logout', async () => {
     const { request, login } = await start();
@@ -1427,7 +1424,7 @@ const streamAuthorizationTests = () => {
   });
 
   it('closes a stream at its next check once its session expires', async () => {
-    const { request, login, expire } = await start({ heartbeat: HEARTBEAT_MS });
+    const { request, login, expire } = await start();
     const { cookie } = await login();
     const reader = streamReader(await request('/api/events', { headers: { Cookie: cookie } }));
 
@@ -1529,6 +1526,7 @@ const sharedDashboardTests = () => {
     const second = streamReader(await request('/api/events', { headers }));
 
     await Promise.all(checks);
+    // oxlint-disable-next-line visor/test-sleeps -- The second stream joins the shared read a few promise turns after its session check, and nothing reports when it has.
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
     });

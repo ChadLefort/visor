@@ -1,45 +1,20 @@
-import { StateEffect, StateField } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
-import { EditorView, showTooltip } from '@codemirror/view';
-import type { Tooltip } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import type { CodeBlame } from '@visor/shared/code/code';
 import { displayTime } from '@visor/ui/display-time';
 
 import { colorCode } from '../file-editor/file-syntax';
 import { docsBox, docsTheme } from '../lsp/docs-box';
+import { closeOnMove, tooltipSlot } from '../lsp/tooltip-slot';
 
-const setPopup = StateEffect.define<Tooltip | null>();
-
-const popup = StateField.define<Tooltip | null>({
-  create: () => null,
-  update: (open, transaction) => {
-    const set = transaction.effects.find((effect) => effect.is(setPopup));
-
-    if (set?.is(setPopup)) {
-      return set.value;
-    }
-
-    return transaction.docChanged || transaction.selection ? null : open;
-  },
-  provide: (field) => showTooltip.from(field),
-});
-
-const closePopup = (view: EditorView) => {
-  if (!view.state.field(popup)) {
-    return false;
-  }
-
-  view.dispatch({ effects: setPopup.of(null) });
-
-  return true;
-};
+const popup = tooltipSlot(closeOnMove);
 
 export const gitPopup: Extension = [
-  popup,
+  popup.field,
   // Tooltips float above everything, so one left behind would sit on top of a dialog.
   EditorView.domEventHandlers({
-    blur: (_event, view) => closePopup(view),
-    keydown: (event, view) => event.key === 'Escape' && closePopup(view),
+    blur: (_event, view) => popup.close(view),
+    keydown: (event, view) => event.key === 'Escape' && popup.close(view),
   }),
   docsTheme,
 ];
@@ -58,7 +33,7 @@ const openAtCursor = (view: EditorView, box: HTMLElement) => {
 
   dom.append(box);
   view.dispatch({
-    effects: setPopup.of({
+    effects: popup.set.of({
       pos: view.state.selection.main.head,
       above: true,
       create: () => ({ dom }),

@@ -1,12 +1,14 @@
 import { expect, test } from 'bun:test';
+import { tmpdir } from 'node:os';
 
 import type { AuthInteraction } from '@earendil-works/pi-ai';
+import { SettingsManager } from '@earendil-works/pi-coding-agent';
 
 import { createModelLogin } from './model-login';
 import type { LoginRuntime } from './model-login';
 import { ownPiDirectory } from './pi-directory.fixture';
 
-ownPiDirectory();
+const piDirectory = ownPiDirectory();
 
 type FakeProvider = ReturnType<LoginRuntime['getProviders']>[number];
 
@@ -99,10 +101,8 @@ const fakeRuntime = () => {
   return { runtime, keys, devices };
 };
 
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+// oxlint-disable-next-line visor/test-sleeps -- A sign-in runs on in the background after start or answer returns, and reports nothing when it moves on.
+const settle = () => Bun.sleep(0);
 
 test('providers come from Pi with their own names and sign-ins', async () => {
   const { runtime } = fakeRuntime();
@@ -322,18 +322,17 @@ test("Pi's own default model is offered only while its provider is signed in and
 
 test('a sign-in carries the installation’s device id, which Sign in with ChatGPT needs', async () => {
   const { runtime, devices } = fakeRuntime();
-  const device = '2f1c5e0a-7b3d-4c8e-9a6f-1d2e3f4a5b6c';
 
-  const login = createModelLogin({
-    runtime: async () => runtime,
-    defaults: () => ({}),
-    deviceId: async () => device,
-  });
+  const login = createModelLogin({ runtime: async () => runtime, defaults: () => ({}) });
 
   await login.start('openai', 'api_key');
   await settle();
 
-  expect(devices).toEqual([device]);
+  // oxlint-disable-next-line visor/comments -- Pi persists the device id in its directory
+  // The id Pi saved in its own directory, so every later sign-in sends the same one.
+  const saved = SettingsManager.create(tmpdir(), piDirectory).getOrCreateDeviceId();
+
+  expect(devices).toEqual([saved]);
 });
 
 test("a provider Visor can't read usage for shows only while signed in, so it can be signed out", async () => {

@@ -45,7 +45,7 @@ export const DatePickerField = <T extends DateValue>({
     isInvalid={Boolean(error)}
   >
     <Label>{label}</Label>
-    <Group className="date-group">
+    <Group className="field-box date-group">
       <DateInput className="date-input">
         {(segment) => <DateSegment className="date-segment" segment={segment} />}
       </DateInput>

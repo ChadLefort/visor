@@ -5,7 +5,7 @@ import { lstat, mkdir, open, realpath } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import { SqliteStorage } from '@earendil-works/pi-durable/storage/sqlite';
-import { isMissing } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import lockfile from 'proper-lockfile';
 
@@ -82,8 +82,7 @@ export const PROFILE_LOCK_STALE_MS = PROFILE_LOCK.stale;
 
 export const profileHeld = (database: string) => lockfile.check(database, PROFILE_LOCK);
 
-export const isProfileLocked = (error: unknown) =>
-  error instanceof Error && 'code' in error && error.code === 'ELOCKED';
+export const isProfileLocked = (error: unknown) => errorCode(error) === 'ELOCKED';
 
 const lockProfile = (
   path: string,
@@ -115,7 +114,7 @@ const createProfileFile = async (path: string) => {
 
     await created.close();
   } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
+    if (errorCode(error) !== 'EEXIST') throw error;
   }
 };
 

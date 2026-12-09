@@ -1,5 +1,6 @@
 import { DIVIDER, railOrder, viewById } from '@visor/shared/navigation/views';
 import type { RailEntry, ViewId } from '@visor/shared/navigation/views';
+import { matchesAction, useKeyLabel } from '@visor/ui/keys/keymap';
 import { GripVertical, Plus, X } from 'lucide-react';
 import type { FC, KeyboardEvent } from 'react';
 import {
@@ -94,18 +95,21 @@ const useRailOrder = ({ value, onChange, disabled }: SettingsGroupProps) => {
     renderDropIndicator: (target) => <DropIndicator className="rail-drop" target={target} />,
   });
 
-  // Alt+Up and Alt+Down move the focused row, before the list takes the arrow to move focus.
+  // oxlint-disable-next-line visor/comments -- React Aria lists consume arrow keys to move focus
+  // Capture, so the move keys reach the row before the list takes an arrow to move focus.
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     const row = event.target instanceof Element ? event.target.closest('[data-row]') : null;
     const key = row?.getAttribute('data-row');
 
-    if (!event.altKey || !key || disabled) return;
+    if (!key || disabled) return;
 
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    const up = matchesAction(event, 'list.move-up');
+
+    if (!up && !matchesAction(event, 'list.move-down')) return;
 
     event.preventDefault();
     event.stopPropagation();
-    setOrder(shiftRow(rows, key, event.key === 'ArrowUp' ? -1 : 1));
+    setOrder(shiftRow(rows, key, up ? -1 : 1));
   };
 
   return {
@@ -163,28 +167,37 @@ const RailRowItem: FC<RailRowItemProps> = ({ row, off, disabled, onRemove, onTog
 
 type RailActionsProps = { disabled: boolean; onAdd: () => void; onReset: () => void };
 
-const RailActions: FC<RailActionsProps> = ({ disabled, onAdd, onReset }) => (
-  <div className="rail-actions">
-    <span className="rail-keys">Keyboard: focus a row, then Alt+Up or Alt+Down to move it.</span>
-    <Button
-      className="button button-quiet"
-      isDisabled={disabled}
-      onPress={onAdd}
-      data-setting-id="sidebar.addDivider"
-    >
-      <Plus size={16} aria-hidden="true" />
-      Add divider
-    </Button>
-    <Button
-      className="button button-quiet"
-      isDisabled={disabled}
-      onPress={onReset}
-      data-setting-id="sidebar.reset"
-    >
-      Reset to default
-    </Button>
-  </div>
-);
+const RailActions: FC<RailActionsProps> = ({ disabled, onAdd, onReset }) => {
+  const up = useKeyLabel('list.move-up');
+  const down = useKeyLabel('list.move-down');
+
+  return (
+    <div className="rail-actions">
+      {up && down && (
+        <span className="rail-keys">
+          Keyboard: focus a row, then {up} or {down} to move it.
+        </span>
+      )}
+      <Button
+        className="button button-quiet"
+        isDisabled={disabled}
+        onPress={onAdd}
+        data-setting-id="sidebar.addDivider"
+      >
+        <Plus size={16} aria-hidden="true" />
+        Add divider
+      </Button>
+      <Button
+        className="button button-quiet"
+        isDisabled={disabled}
+        onPress={onReset}
+        data-setting-id="sidebar.reset"
+      >
+        Reset to default
+      </Button>
+    </div>
+  );
+};
 
 export const SidebarSettings: FC<SettingsGroupProps> = (group) => {
   const { disabled } = group;
@@ -198,7 +211,7 @@ export const SidebarSettings: FC<SettingsGroupProps> = (group) => {
         Drag to reorder the rail and add dividers to group it. Turning a feature off hides it
         everywhere and stops its reminders.
       </p>
-      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- It only hears Alt+arrows on its rows, which keep their own roles. */}
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- It only hears the move keys on its rows, which keep their own roles. */}
       <div onKeyDownCapture={onKeyDownCapture}>
         <GridList
           aria-label="Rail order"

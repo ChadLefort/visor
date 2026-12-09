@@ -62,7 +62,7 @@ final class LiveDashboard {
   }
 
   private func followDashboard(_ client: VisorClient, signedOut: @escaping @Sendable () async -> Void) -> LiveStream {
-    let stream = LiveStream(client: client, path: "/api/events")
+    let stream = client.dashboardStream()
 
     stream.start(
       status: { [weak self] status in await MainActor.run { self?.status = status } },

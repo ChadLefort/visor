@@ -8,6 +8,7 @@ import { obj } from '@earendil-works/pi-schema';
 import { createConnectedTabExtension } from '~/server/browser-extension/tools';
 import { createBrowserTools } from '~/server/browser/tools';
 import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
+import { noDeviceScreens } from '~/server/devices/screens.fixture';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import { toolSearchExtension, toolSearchTool } from './tool-search';
@@ -23,7 +24,10 @@ const tool = (name: string, description: string, deferred = true) =>
   });
 
 const extensions = [
-  defineExtension({ name: 'browser', tools: createBrowserTools(async () => ({}), []) }),
+  defineExtension({
+    name: 'browser',
+    tools: createBrowserTools(async () => ({}), [], noDeviceScreens),
+  }),
   createConnectedTabExtension(() => {
     throw new Error('No tab is connected in this test.');
   }),

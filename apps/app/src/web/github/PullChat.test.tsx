@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
+import { ARCHIVED_KEY } from '~/web/archive/archive';
 import { closeSideChat } from '~/web/side-chats/side-chat';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -104,7 +105,7 @@ it('Guided review opens an archived guided review again rather than starting ano
   await waitFor(() =>
     expect(
       queryClient
-        .getQueriesData<{ items: unknown[] }>({ queryKey: ['archived'] })
+        .getQueriesData<{ items: unknown[] }>({ queryKey: ARCHIVED_KEY })
         .some(([, page]) => page?.items.length),
     ).toBe(true),
   );

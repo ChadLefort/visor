@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 import type { FrameCallResult, FrameHomeCall } from '@visor/shared/frame/frame';
+import { confirmPrompt } from '@visor/shared/frame/frame-confirm';
 import { RequestError } from '@visor/shared/responses';
 
 import type { HomeServiceCall } from '../client';
@@ -168,42 +169,6 @@ export const homeServiceCall = (
   data: serviceData(call, call.data ?? {}, attributes),
 });
 
-type Prompt = { title: string; body: string; label: string };
-
-const prompt = (service: Service, name: string, deviceClass: unknown): Prompt => {
-  switch (service) {
-    case 'unlock':
-      return {
-        title: `Unlock ${name}?`,
-        body: 'Anyone can open it until it locks again.',
-        label: 'Unlock',
-      };
-    case 'open_cover':
-      return {
-        title: `Open ${name}?`,
-        body:
-          deviceClass === 'garage'
-            ? 'The garage stays open until someone closes it.'
-            : 'It stays open until someone closes it.',
-        label: 'Open',
-      };
-    case 'alarm_disarm':
-      return {
-        title: `Disarm ${name}?`,
-        body: 'Its sensors stop watching until someone arms it again.',
-        label: 'Disarm',
-      };
-    case 'close_cover':
-      return { title: `Close ${name}?`, body: 'Check that nothing is in the way.', label: 'Close' };
-    default:
-      return {
-        title: `Change ${name}?`,
-        body: 'This controls who can get into the home.',
-        label: 'Continue',
-      };
-  }
-};
-
 type Pending = { binding: string; expires: number };
 
 const KEPT = 32;
@@ -236,7 +201,7 @@ export const createConfirmations = (now: () => number = Date.now) => {
       return {
         status: 'confirm',
         confirm,
-        ...prompt(call.service, name, entity.attributes.device_class),
+        ...confirmPrompt(call.service, name, entity.attributes.device_class),
       };
     },
     spend: (call: FrameHomeCall) => {

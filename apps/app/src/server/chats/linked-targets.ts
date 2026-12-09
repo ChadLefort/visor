@@ -14,7 +14,7 @@ export type InstancesFor = (
 ) => Promise<InstanceAnswer[]>;
 
 type TargetsDependencies = {
-  link: () => Pick<LinkService, 'view' | 'linkedNow' | 'peerTls'>;
+  link: () => Pick<LinkService, 'peers' | 'linkedNow' | 'peerTls'>;
   modelState: Pick<ApplicationModelState, 'initialize' | 'availableModels'>;
   instancesFor: InstancesFor;
 };
@@ -49,11 +49,7 @@ const repositoryAnswers = async (
 };
 
 export const createTargets = ({ link, modelState, instancesFor }: TargetsDependencies): Targets => {
-  const others = async () => {
-    const view = link().view();
-
-    return view.linked ? view.members.filter((member) => member.url !== view.self) : [];
-  };
+  const others = async () => link().peers();
 
   const status = createInstanceStatus(others, (url, init) =>
     fetch(url, { ...init, ...link().peerTls(url) }),

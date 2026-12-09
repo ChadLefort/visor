@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 import { createContext, runInContext, runInNewContext } from 'node:vm';
 
+import { eventually } from '@visor/testing/eventually.fixture';
+
 import { createDesktopInteractions } from './interaction-host';
 import { desktopInteractionPreload } from './interaction-preload';
 import type { DesktopBrowserBridge } from './interactions';
@@ -94,7 +96,7 @@ test('macOS permission actions and status checks stay on the trusted local page'
     payload: { id: 2, action: 'open', permission: 'full-disk' },
   });
   host.receive({ token, kind: 'permission-status' });
-  await Bun.sleep(0);
+  await eventually(() => scripts.length === 2);
   expect(calls).toEqual([{ id: 2, action: 'open', permission: 'full-disk' }]);
   expect(scripts.some((script) => script.includes('"kind":"mac-permission","id":2'))).toBe(true);
   expect(
@@ -202,8 +204,10 @@ test('notification clicks open their page once, and the window clears the ones s
   f.host.clear();
   expect(f.dismissed).toEqual([notification.id, notification.id]);
 
+  const sent = f.scripts.length;
+
   f.send('permission');
-  await Bun.sleep(0);
+  await eventually(() => f.scripts.length > sent);
   expect(f.scripts.at(-1)).toContain('"permission":"denied"');
 });
 
@@ -889,7 +893,7 @@ test("the system's directory dialog answers only this Mac's page, each request w
 
   host.receive({ token, kind: 'choose-folder', payload: { id: 1 } });
   host.receive({ token, kind: 'choose-folder', payload: { id: 2 } });
-  await Bun.sleep(0);
+  await eventually(() => scripts.length === 2);
   expect(opened).toBe(2);
   expect(scripts.find((script) => script.includes('"id":1'))).toContain(
     '"path":"/Users/owner/homelab"',
@@ -904,6 +908,7 @@ test("this Mac's place in the link reaches only the instance page that asked for
   const window: Record<string, unknown> & { visorDesktop?: DesktopBrowserBridge } = {};
   const location = { origin: tower };
   const fallbacks: (() => void)[] = [];
+  const scripts: string[] = [];
 
   const page = createContext({
     window,
@@ -914,7 +919,10 @@ test("this Mac's place in the link reaches only the instance page that asked for
   });
 
   const host = interactions({
-    execute: (script) => runInContext(script, page),
+    execute: (script) => {
+      scripts.push(script);
+      runInContext(script, page);
+    },
     instances: () => [{ name: 'Tower', url: tower }],
     adapter: {
       paneHost: async () => {
@@ -949,15 +957,15 @@ test("this Mac's place in the link reaches only the instance page that asked for
     payload: { id: 9, origin: 'https://evil.invalid' },
   });
   host.receive({ token: 'forged', kind: 'pane-host', payload: { id: 9, origin: tower } });
-  await Bun.sleep(0);
   expect(asked).toHaveLength(2);
 
   answers.push('https://mac.example.com:3443');
 
+  const sent = scripts.length;
   const pending = bridge?.paneHost?.();
 
   location.origin = 'https://evil.invalid';
-  await Bun.sleep(0);
+  await eventually(() => scripts.length > sent);
   location.origin = tower;
   fallbacks.at(-1)?.();
   expect(asked).toHaveLength(3);
@@ -995,17 +1003,21 @@ test("this Mac's answers reach only a page still at this Mac's origin", async ()
     heard.push({ origin: location.origin, message });
 
   const page = createContext({ window, location, self: location });
+  const scripts: string[] = [];
 
   const host = interactions({
-    execute: (script) => runInContext(script, page),
+    execute: (script) => {
+      scripts.push(script);
+      runInContext(script, page);
+    },
     adapter: { requestPermission: async () => 'granted' },
   });
 
   host.receive({ token, kind: 'permission' });
-  await Bun.sleep(0);
+  await eventually(() => scripts.length === 1);
   location.origin = 'https://visor-tower.example.com';
   host.receive({ token, kind: 'permission' });
-  await Bun.sleep(0);
+  await eventually(() => scripts.length === 2);
 
   expect(heard).toEqual([{ origin, message: { kind: 'permission', permission: 'granted' } }]);
 });

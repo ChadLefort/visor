@@ -377,9 +377,9 @@ test('a weather card opens the full weather: now, its readings, 12 hours and the
 
   await expect(details.locator('.wd-tile')).toHaveCount(6);
 
-  await expect(page.locator('.wd-hour')).toHaveCount(12);
+  await expect(page.locator('.wd-hours .weather-hour')).toHaveCount(12);
   await expect(page.getByText(/^Sunrise /)).toBeVisible();
-  await expect(page.locator('.wd-day')).toHaveCount(7);
+  await expect(page.locator('.wd-days .weather-day')).toHaveCount(7);
   expect(
     await page.evaluate(() =>
       [...document.querySelectorAll('.wd-body .weather-card, .wd-tiles')]

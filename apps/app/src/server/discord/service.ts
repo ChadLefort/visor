@@ -5,6 +5,7 @@ import type {
 } from '@visor/shared/integrations/discord';
 
 import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
+import { createSerial } from '~/server/runtime/serialize';
 
 import { applyDiscordUpdate } from './config';
 import type { DiscordConfig, DiscordConfigStore } from './config';
@@ -49,14 +50,8 @@ export const createDiscordService = (options: ServiceOptions) => {
   let config: DiscordConfig = {};
   let connector: DiscordConnector | undefined;
 
-  let connecting = Promise.resolve();
-
   // Saves and the boot connect take turns, so two quick saves can't leave two bots logged in.
-  const connect = () => {
-    connecting = connecting.then(reconnect, reconnect);
-
-    return connecting;
-  };
+  const serial = createSerial();
 
   const reconnect = async () => {
     const previous = connector;
@@ -76,14 +71,14 @@ export const createDiscordService = (options: ServiceOptions) => {
   const settings = () => settingsView(config, connector);
 
   return {
-    start: connect,
+    start: () => serial(reconnect),
     // Only a connected bot can post; a reply waits while it reconnects.
     gateway: () => (connector?.status().connected ? connector.gateway : undefined),
     status: () => connector?.status(),
     settings,
     save: async (input: DiscordUpdate) => {
       await options.config.write(applyDiscordUpdate(await options.config.read(), input));
-      await connect();
+      await serial(reconnect);
 
       return settings();
     },
@@ -98,10 +93,10 @@ export const createDiscordService = (options: ServiceOptions) => {
       await connector.notify(chat, text);
     },
     chats: async (): Promise<ReadonlySet<string>> => (await connector?.chats()) ?? new Set(),
-    close: async () => {
-      await connecting;
-      await connector?.close();
-    },
+    close: () =>
+      serial(async () => {
+        await connector?.close();
+      }),
   };
 };
 

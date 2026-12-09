@@ -6,19 +6,20 @@ import { hc } from 'hono/client';
 
 import type { ModelsApp } from '~/server/models/route';
 import type { SetupApp } from '~/server/setup/route';
+import { MODEL_CATALOGS_KEY } from '~/web/data/query-keys';
 import { USAGE_KEY } from '~/web/usage/usage-query';
 
-const MODELS_KEY = ['setup', 'models'] as const;
+const MODEL_LOGINS_KEY = ['setup', 'models'] as const;
 const setup = hc<SetupApp>('/api').setup;
 
 export const modelLoginsOptions = queryOptions({
-  queryKey: MODELS_KEY,
+  queryKey: MODEL_LOGINS_KEY,
   queryFn: async ({ client, signal }) => {
-    const before = client.getQueryData<ModelLoginStatus>(MODELS_KEY)?.login;
+    const before = client.getQueryData<ModelLoginStatus>(MODEL_LOGINS_KEY)?.login;
     const status = await call(setup.models.$get(undefined, { init: { signal } }));
 
     if (before?.status === 'waiting' && status.login?.status === 'done') {
-      void client.invalidateQueries({ queryKey: ['models'] });
+      void client.invalidateQueries({ queryKey: MODEL_CATALOGS_KEY });
     }
 
     return status;
@@ -33,7 +34,7 @@ const useModelAction = <Input>(send: (input: Input) => Promise<unknown>) => {
 
   return useMutation({
     mutationFn: send,
-    onSettled: () => client.invalidateQueries({ queryKey: MODELS_KEY }),
+    onSettled: () => client.invalidateQueries({ queryKey: MODEL_LOGINS_KEY }),
   });
 };
 

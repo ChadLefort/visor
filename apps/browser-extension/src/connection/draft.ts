@@ -1,7 +1,7 @@
 import { parseExtensionCode } from '@visor/shared/browser/browser-extension';
 
 import { logFailure } from '../log';
-import { permissionPattern } from '../origins';
+import { hasHostAccess } from '../origins';
 import { failureMessage, PairingDraftSchema } from '../protocol';
 import type { PairingDraft } from '../protocol';
 import type { Backend } from './backend';
@@ -96,9 +96,7 @@ export const createPairingDraft = (
 
     const origin = parseExtensionCode(draft.code)?.origin;
 
-    if (!origin || !(await api.permissions.contains({ origins: [permissionPattern(origin)] }))) {
-      return;
-    }
+    if (!origin || !(await hasHostAccess(api.permissions, origin))) return;
 
     await pair(draft.code);
   };

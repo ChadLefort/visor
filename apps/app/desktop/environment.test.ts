@@ -9,10 +9,20 @@ const home = '/Users/owner';
 const values = { VISOR_BUNDLED_TOOLS: '/Applications/Visor.app/bin' };
 const base = { HOME: home, PATH: '/usr/bin', ...values };
 
+type ShellRead = { resolve: () => void; reject: (error: Error) => void };
+
 const loginShell = (environment: () => NodeJS.ProcessEnv) => {
   let runs = 0;
 
-  const pending: { resolve: () => void; reject: (error: Error) => void }[] = [];
+  const reads: ShellRead[] = [];
+  const answers: ((read: ShellRead) => void)[] = [];
+
+  const reply = (answer: (read: ShellRead) => void) => {
+    const read = reads.shift();
+
+    if (read) answer(read);
+    else answers.push(answer);
+  };
 
   return {
     read: () =>
@@ -21,35 +31,44 @@ const loginShell = (environment: () => NodeJS.ProcessEnv) => {
 
         const run = runs;
 
-        pending.push({
+        const read = {
           resolve: () => resolve({ ...environment(), STARSHIP_SESSION_KEY: `run-${run}` }),
           reject,
-        });
+        };
+
+        const answer = answers.shift();
+
+        if (answer) answer(read);
+        else reads.push(read);
       }),
-    answer: () => pending.shift()?.resolve(),
+    answer: () => reply((read) => read.resolve()),
     fail: (problem: string) =>
-      pending.shift()?.reject(Object.assign(new Error('Owner shell failed'), { problem })),
+      reply((read) => read.reject(Object.assign(new Error('Owner shell failed'), { problem }))),
     runs: () => runs,
   };
 };
 
 const launch = (store: SecretStore | undefined, shell: ReturnType<typeof loginShell>) => {
   const events: string[] = [];
+  const copyRead = Promise.withResolvers<void>();
+
+  const decided = (event: string) => () => {
+    events.push(event);
+    copyRead.resolve();
+  };
 
   const launched = launchEnvironment({
     store,
     home,
     values,
     readShell: shell.read,
-    onCopy: () => events.push('copy'),
-    onNoCopy: () => events.push('no copy'),
+    onCopy: decided('copy'),
+    onNoCopy: decided('no copy'),
     onShell: () => events.push('shell'),
   });
 
-  return { ...launched, events };
+  return { ...launched, events, copyRead: copyRead.promise };
 };
-
-const settle = () => Bun.sleep(0);
 
 test('a first launch waits for the login shell, then keeps a copy for the next', async () => {
   const { store, writes } = memoryStore();
@@ -58,7 +77,8 @@ test('a first launch waits for the login shell, then keeps a copy for the next',
   let started = false;
 
   void first.environment.then(() => (started = true));
-  await settle();
+  // oxlint-disable-next-line visor/test-sleeps -- proves the launch keeps waiting for the shell, and no event marks an absence
+  await Bun.sleep(0);
   expect(started).toBe(false);
   expect(first.events).toEqual(['no copy']);
 
@@ -83,7 +103,6 @@ test('the next launch starts from the copy at once and reads the shell behind it
   expect((await second.environment).TOKEN).toBe('one');
   expect(second.events).toEqual(['copy']);
   shell.answer();
-  await settle();
   shell.answer();
   expect(await second.settled).toEqual({ from: 'last launch' });
   expect(shell.runs()).toBe(3);
@@ -100,7 +119,6 @@ test('the next launch starts from the copy at once and reads the shell behind it
 
   expect((await fourth.environment).TOKEN).toBe('one');
   shell.answer();
-  await settle();
   shell.answer();
 
   const report = await fourth.settled;
@@ -176,7 +194,6 @@ test("a login shell that can't be read leaves the copy in use and says so each l
   const recovered = launch(store, shell);
 
   shell.answer();
-  await settle();
   shell.answer();
   expect(await recovered.settled).toEqual({ from: 'last launch' });
 });
@@ -206,10 +223,9 @@ test('a copy forgotten while the launch reads the shell stays forgotten', async 
 
     const reading = launch(store, shell);
 
-    await settle();
+    await reading.copyRead;
     await forgetEnvironmentCopy(store);
     shell.answer();
-    await settle();
     shell.answer();
     await reading.settled;
     expect(raw()).toBe(FORGOTTEN);

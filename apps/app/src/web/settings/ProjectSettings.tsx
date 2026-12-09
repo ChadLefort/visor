@@ -15,6 +15,7 @@ import { useEditProject } from '~/web/chats/hooks';
 import { AddProject } from '~/web/chats/projects/AddProject';
 import { RemoveProject } from '~/web/chats/projects/RemoveProject';
 import { useDashboardPart } from '~/web/data/dashboard';
+import { repositoryProvidersKey } from '~/web/data/query-keys';
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { optionalText } from './draft';
@@ -101,7 +102,7 @@ const ProviderBadge: FC<{ provider?: { id: string }; pending: boolean }> = ({
 
 const useProjectProviders = (projects: readonly Project[]) => {
   const providers = useQuery({
-    queryKey: ['repositories', 'providers', projects.map(({ path }) => path)],
+    queryKey: repositoryProvidersKey(projects.map(({ path }) => path)),
     queryFn: ({ signal }) =>
       call(repositories.repositories.providers.$get(undefined, { init: { signal } })),
     enabled: projects.length > 0,

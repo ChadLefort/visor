@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { startedChat } from '@visor/shared/chats/chats';
+import { conversationPage, ITEM_PATHS } from '@visor/shared/navigation/web-shell';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ArrowRight, MessagesSquare } from 'lucide-react';
 import type { FC } from 'react';
@@ -27,9 +28,9 @@ export const StartedChatCard: FC<StartedChatCardProps> = ({ chat }) => {
   const open = () => {
     if (instance) {
       void elsewhere.open(instance.name, () =>
-        switchInstance(instance.url, `/chat/${chat.key}`, instance.name),
+        switchInstance(instance.url, conversationPage('chat', chat.key), instance.name),
       );
-    } else void navigate({ to: '/chat/$key', params: { key: chat.key } });
+    } else void navigate({ to: ITEM_PATHS.chat, params: { key: chat.key } });
   };
 
   return (

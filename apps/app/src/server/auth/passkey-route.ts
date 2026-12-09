@@ -17,9 +17,9 @@ import type * as z from 'zod';
 import { jsonBody } from '~/lib/http/middleware.server';
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
+import type { RateLimit } from '~/server/runtime/rate-limit';
 
 import { tooManyAttempts } from './attempts';
-import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import {
   mobileCallback,
@@ -83,7 +83,7 @@ const passkeyErrorResponse = (response: Response, fallback: string) => {
 
 type PasskeyRoute = {
   auth: ProfileAuthentication;
-  attempts: Attempts;
+  attempts: RateLimit;
   origins: ResolvePasskeyOrigins;
 };
 
@@ -240,11 +240,11 @@ export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => voi
   const registerGate = signedInOwner(auth, 'Sign in to register a passkey.');
 
   return new Hono<PublicEnv>()
-    .get('/api/auth/passkey/list', signedInOwner(auth, 'Sign in to view passkeys.'), async (c) =>
+    .get(AUTH_ENDPOINTS.passkeyList, signedInOwner(auth, 'Sign in to view passkeys.'), async (c) =>
       c.json({ passkeys: await auth.passkey.list(c.req.raw.signal) }),
     )
     .post(
-      '/api/auth/passkey/register/options',
+      AUTH_ENDPOINTS.passkeyRegisterOptions,
       registerGate,
       jsonBody(PasskeyStartRegisterSchema, {
         message: 'Provide your current password and a valid passkey name.',
@@ -252,7 +252,7 @@ export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => voi
       (c) => handleRegisterOptions(c.req.raw, route, c.env.address, c.req.valid('json')),
     )
     .post(
-      '/api/auth/passkey/register/verify',
+      AUTH_ENDPOINTS.passkeyRegisterVerify,
       registerGate,
       jsonBody(PasskeyVerifyRegisterSchema, {
         message: 'Provide a valid passkey registration response.',
@@ -260,7 +260,7 @@ export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => voi
       (c) => handleRegisterVerify(c.req.raw, route, c.req.valid('json')),
     )
     .patch(
-      '/api/auth/passkey/:id',
+      `${AUTH_ENDPOINTS.passkey}/:id`,
       signedInOwner(auth, 'Sign in to rename a passkey.'),
       jsonBody(PasskeyRenameSchema, { message: 'Provide a valid passkey name.' }),
       async (c) => {
@@ -276,7 +276,7 @@ export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => voi
       },
     )
     .delete(
-      '/api/auth/passkey/:id',
+      `${AUTH_ENDPOINTS.passkey}/:id`,
       signedInOwner(auth, 'Sign in to delete a passkey.'),
       async (c) => {
         const deleted = await auth.passkey.remove(
@@ -293,12 +293,12 @@ export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => voi
       },
     )
     .post(
-      '/api/auth/passkey/authenticate/options',
+      AUTH_ENDPOINTS.passkeyAuthenticateOptions,
       jsonBody(PasskeyStartAuthenticateSchema, { message: 'Passkey challenge takes no input.' }),
       (c) => handleAuthenticateOptions(c.req.raw, route, c.env.address, c.req.valid('json').origin),
     )
     .post(
-      '/api/auth/passkey/authenticate/verify',
+      AUTH_ENDPOINTS.passkeyAuthenticateVerify,
       jsonBody(PasskeyVerifyAuthenticateSchema, { message: ASSERTION_ERROR }),
       (c) => handleAuthenticateVerify(c.req.raw, route, c.req.valid('json')),
     )
@@ -306,7 +306,7 @@ export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => voi
       handleMobileStart(c.req.raw, route, c.env.address),
     )
     .post(
-      '/api/auth/passkey/mobile/verify',
+      AUTH_ENDPOINTS.passkeyMobileVerify,
       jsonBody(PasskeyVerifyMobileSchema, { message: ASSERTION_ERROR }),
       (c) => handleMobileVerify(c.req.raw, route, c.req.valid('json')),
     );

@@ -22,7 +22,14 @@ export type SectionPlace = {
   imageGeneration: boolean;
 };
 
-export const GROUPS = ['General', 'AI', 'Work', 'Connections', 'This Mac', 'Advanced'] as const;
+export const GROUPS = [
+  'General',
+  'AI',
+  'Work',
+  'Connections',
+  'This computer',
+  'Advanced',
+] as const;
 
 type SettingControl = { id: SettingId | `${string}.${string}`; label: string };
 
@@ -407,7 +414,7 @@ const SECTION_LIST = [
   },
   {
     id: 'window',
-    group: 'This Mac',
+    group: 'This computer',
     title: 'Mac app window',
     settings: [
       { id: 'window.opacity', label: 'Opacity' },
@@ -418,7 +425,7 @@ const SECTION_LIST = [
   },
   {
     id: 'background',
-    group: 'This Mac',
+    group: 'This computer',
     title: 'Background',
     settings: [
       { id: 'background.login', label: 'Start Visor when you log in' },
@@ -429,7 +436,7 @@ const SECTION_LIST = [
   },
   {
     id: 'mac-permissions',
-    group: 'This Mac',
+    group: 'This computer',
     title: 'macOS permissions',
     settings: [{ id: 'permissions.mac', label: 'macOS permissions' }],
     terms: ['accessibility', 'screen recording', 'microphone'],
@@ -437,7 +444,7 @@ const SECTION_LIST = [
   },
   {
     id: 'devices',
-    group: 'This Mac',
+    group: 'This computer',
     title: 'Simulators',
     settings: [{ id: 'devices.tools', label: 'Simulators and emulators' }],
     terms: ['ios', 'android', 'xcode', 'emulator', 'device'],

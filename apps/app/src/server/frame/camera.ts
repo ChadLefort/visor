@@ -57,18 +57,9 @@ export const cameraCards = (layout: FrameLayout): CameraCard[] => {
 
 type FrameCameraSink = { send: (event: FrameCameraEvent) => void; end: () => void };
 
-type Timer = (run: () => void, ms: number) => () => void;
-
-const after: Timer = (run, ms) => {
-  const timeout = setTimeout(run, ms);
-
-  return () => clearTimeout(timeout);
-};
-
 export type FrameCamerasOptions = {
   source?: FrameCameraSource;
   allowed: (entity: string) => boolean | Promise<boolean>;
-  timer?: Timer;
 };
 
 type Reason = FrameCameraClosed['reason'];
@@ -78,26 +69,22 @@ const BACKLOG = 64;
 
 const unknownSession = () => new RequestError('not-found', 'That camera session has ended.');
 
-const startSessionTimers = (
-  timer: Timer,
-  isFollowed: () => boolean,
-  onExpire: (reason: Reason) => void,
-) => {
-  const cancelExpiry = timer(() => onExpire('expired'), FRAME_CAMERA_LIMITS.sessionMs);
+const startSessionTimers = (isFollowed: () => boolean, onExpire: (reason: Reason) => void) => {
+  const expiry = setTimeout(() => onExpire('expired'), FRAME_CAMERA_LIMITS.sessionMs);
 
-  const cancelUnfollowed = timer(() => {
+  const unfollowed = setTimeout(() => {
     if (!isFollowed()) {
       onExpire('unfollowed');
     }
   }, FRAME_CAMERA_LIMITS.followMs);
 
   return () => {
-    cancelExpiry();
-    cancelUnfollowed();
+    clearTimeout(expiry);
+    clearTimeout(unfollowed);
   };
 };
 
-const openSession = (device: string, timer: Timer, onEnd: (id: string) => void) => {
+const openSession = (device: string, onEnd: (id: string) => void) => {
   const id = crypto.randomUUID();
   const backlog: FrameCameraEvent[] = [];
   let sink: FrameCameraSink | undefined;
@@ -118,7 +105,7 @@ const openSession = (device: string, timer: Timer, onEnd: (id: string) => void) 
     logger.debug('A frame camera session ended: {reason}.', { reason });
   };
 
-  const cancelTimers = startSessionTimers(timer, () => Boolean(sink), end);
+  const cancelTimers = startSessionTimers(() => Boolean(sink), end);
 
   return {
     id,
@@ -186,7 +173,7 @@ const openSession = (device: string, timer: Timer, onEnd: (id: string) => void) 
 
 type Session = ReturnType<typeof openSession>;
 
-export const createFrameCameras = ({ source, allowed, timer = after }: FrameCamerasOptions) => {
+export const createFrameCameras = ({ source, allowed }: FrameCamerasOptions) => {
   const sessions = new Map<string, Session>();
 
   // The frame's own session, or not found: a frame never reaches another's.
@@ -240,7 +227,7 @@ export const createFrameCameras = ({ source, allowed, timer = after }: FrameCame
 
       makeRoom(device);
 
-      const session = openSession(device, timer, (id) => sessions.delete(id));
+      const session = openSession(device, (id) => sessions.delete(id));
 
       sessions.set(session.id, session);
 

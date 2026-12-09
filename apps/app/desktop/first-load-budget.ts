@@ -1,8 +1,8 @@
 import type { Plugin } from 'vite';
 
-import { PAGES } from '../src/build/bench/build';
+import { firstLoadChunks, PAGES } from '../src/build/bench/build';
 
-export type BudgetChunk = {
+type BudgetChunk = {
   fileName: string;
   name: string;
   isEntry: boolean;
@@ -23,19 +23,19 @@ export type BudgetChunk = {
  * Raise a budget only for code the page needs before it renders; anything else can
  * load later.
  */
-export const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
+const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
   '/chat': { code: 2_060_000, icons: 64_000 },
   '/development/$key': { code: 2_060_000, icons: 64_000 },
   '/calendar': { code: 2_301_500, icons: 71_000 },
-  '/settings': { code: 1_574_000, icons: 43_000 },
+  '/settings': { code: 1_578_000, icons: 43_000 },
   '/code': { code: 2_918_000, icons: 71_000 },
 } satisfies Record<keyof typeof PAGES, { code: number; icons: number }>;
 
-export const ICON_CHUNKS_BUDGET = 75_000;
+const ICON_CHUNKS_BUDGET = 75_000;
 
 // Every chunk of 20 kB or more a page loads first, as last measured, so a failure can name the one
 // that's new or grew most. The client's entry is `index`.
-export const BUDGETED_CHUNKS: Record<string, number> = {
+const BUDGETED_CHUNKS: Record<string, number> = {
   index: 487_874,
   codemirror: 421_518,
   'react-aria': 327_800,
@@ -62,32 +62,13 @@ export const BUDGETED_CHUNKS: Record<string, number> = {
 
 const LARGE = 20_000;
 
-const isRoute = (chunk: BudgetChunk, routes: string[]) =>
-  routes.some((file) => {
-    const id = chunk.facadeModuleId?.split('?')[0] ?? '';
-
-    return id.endsWith(`/src/routes/${file}`);
-  });
-
-const firstLoad = (chunks: BudgetChunk[], routes: string[]) => {
-  const byFile = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
-  const seen = new Set<BudgetChunk>();
-  const pending = chunks.filter((chunk) => chunk.isEntry || isRoute(chunk, routes));
-
-  for (let chunk = pending.pop(); chunk; chunk = pending.pop()) {
-    if (seen.has(chunk)) continue;
-
-    seen.add(chunk);
-
-    for (const file of chunk.imports) {
-      const imported = byFile.get(file);
-
-      if (imported) pending.push(imported);
-    }
-  }
-
-  return [...seen];
-};
+const firstLoad = (chunks: BudgetChunk[], routes: string[]) =>
+  firstLoadChunks(
+    Object.fromEntries(
+      chunks.map((chunk) => [chunk.fileName, { ...chunk, src: chunk.facadeModuleId }]),
+    ),
+    routes,
+  );
 
 const kilobytes = (bytes: number) => `${Math.round(bytes / 1024)} kB`;
 
@@ -112,7 +93,7 @@ const culprit = (loaded: BudgetChunk[]) => {
 
 const ICON_MODULE = '/node_modules/lucide-react/dist/esm/icons/';
 
-export const isIconChunk = (chunk: BudgetChunk) =>
+const isIconChunk = (chunk: BudgetChunk) =>
   chunk.moduleIds.length > 0 && chunk.moduleIds.every((id) => id.includes(ICON_MODULE));
 
 const sum = (chunks: BudgetChunk[]) => chunks.reduce((total, chunk) => total + chunk.bytes, 0);

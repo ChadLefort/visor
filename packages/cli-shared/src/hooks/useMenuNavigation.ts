@@ -1,8 +1,4 @@
-import {
-  clampFocusIndex,
-  getJumpNavigationAction,
-  getMenuWindow,
-} from '@visor/cli-shared/navigation/menu-navigation';
+import { clampFocusIndex, getMenuWindow } from '@visor/cli-shared/navigation/menu-navigation';
 import type { Dispatch, SetStateAction } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -24,7 +20,6 @@ type UseMenuNavigationResult = {
   focusPrev: () => void;
   focusFirst: () => void;
   focusLast: () => void;
-  handleJumpInput: (input: string, shift?: boolean) => boolean;
 };
 
 const createFocusSetter =
@@ -39,55 +34,12 @@ const createFocusSetter =
     setFocusIndex((index) => updater(clampFocusIndex(index, total)));
   };
 
-const useJumpInputHandler = ({
-  lastGPress,
-  setLastGPress,
-  focusFirst,
-  focusLast,
-}: {
-  lastGPress: number;
-  setLastGPress: Dispatch<SetStateAction<number>>;
-  focusFirst: () => void;
-  focusLast: () => void;
-}) =>
-  useCallback(
-    (input: string, shift?: boolean) => {
-      const action = getJumpNavigationAction(input, shift, lastGPress);
-
-      if (action === 'end') {
-        setLastGPress(0);
-        focusLast();
-
-        return true;
-      }
-
-      if (action === 'start') {
-        focusFirst();
-        setLastGPress(0);
-
-        return true;
-      }
-
-      if (action === 'record') {
-        setLastGPress(Date.now());
-
-        return true;
-      }
-
-      setLastGPress(0);
-
-      return false;
-    },
-    [focusFirst, focusLast, lastGPress, setLastGPress],
-  );
-
 export const useMenuNavigation = ({
   total,
   visibleCount,
   initialFocusIndex = 0,
 }: UseMenuNavigationOptions): UseMenuNavigationResult => {
   const [requestedFocusIndex, setFocusIndex] = useState(initialFocusIndex);
-  const [lastGPress, setLastGPress] = useState(0);
 
   const focusIndex = clampFocusIndex(requestedFocusIndex, total);
 
@@ -112,8 +64,6 @@ export const useMenuNavigation = ({
     setFocusIndex(0);
   }, []);
 
-  const handleJumpInput = useJumpInputHandler({ lastGPress, setLastGPress, focusFirst, focusLast });
-
   return {
     focusIndex,
     setFocusIndex,
@@ -126,6 +76,5 @@ export const useMenuNavigation = ({
     focusPrev,
     focusFirst,
     focusLast,
-    handleJumpInput,
   };
 };

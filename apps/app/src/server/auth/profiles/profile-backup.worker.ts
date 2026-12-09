@@ -3,15 +3,12 @@ import { Database } from 'bun:sqlite';
 
 declare const self: Worker;
 
-export type BackupRequest = { source: string; destination: string; holdMs: number };
+export type BackupRequest = { source: string; destination: string };
 
 export type BackupAnswer = { ok: true } | { ok: false; error: string };
 
 self.onmessage = ({ data }: MessageEvent<BackupRequest>) => {
   try {
-    // A test stands in for a large profile by holding this thread, as a long copy would.
-    if (data.holdMs > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, data.holdMs);
-
     const source = new Database(data.source, { readonly: true, strict: true });
 
     try {

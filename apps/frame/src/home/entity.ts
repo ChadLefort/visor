@@ -1,8 +1,8 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import { lastedText, readingText, sinceText } from '@visor/shared/frame/frame-format';
+import { climateStatus, stateWords } from '@visor/shared/frame/frame-entity-text';
+import { lastedText, sinceText } from '@visor/shared/frame/frame-format';
 
 import type { IconName } from '../ui/Icon';
-import { climateStatus, humanize } from './climate';
 import { fanStatus } from './devices';
 import { vacuumStatus } from './vacuum';
 
@@ -24,37 +24,16 @@ export const stateText = (entity: FrameEntity) => {
   if (unavailable(entity)) return 'Unavailable';
 
   switch (entity.kind) {
-    case 'light':
-      return isOn(entity)
-        ? entity.brightness === undefined
-          ? 'On'
-          : `On, ${Math.round(entity.brightness)}%`
-        : 'Off';
-    case 'switch':
-      return isOn(entity) ? 'On' : 'Off';
     case 'fan':
       return fanStatus(entity, isOn(entity));
-    case 'lock':
-      return humanize(entity.state);
-    case 'cover':
-      return humanize(entity.state);
-    case 'binary_sensor':
-      return isOn(entity) ? 'Open' : 'Closed';
-    case 'media':
-      return [humanize(entity.state), entity.mediaTitle].filter(Boolean).join(', ');
     case 'climate':
       return climateStatus(entity).text;
     case 'vacuum':
       return vacuumStatus(entity);
-    case 'person':
-      return personText(entity.state);
     default:
-      return entity.unit ? readingText(entity.state, entity.unit) : humanize(entity.state);
+      return stateWords(entity);
   }
 };
-
-const personText = (state: string) =>
-  state === 'home' ? 'Home' : state === 'not_home' ? 'Away' : state;
 
 const HOUR_MS = 3_600_000;
 

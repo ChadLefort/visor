@@ -141,7 +141,7 @@ test("a diagram loads Visor's own copy of Mermaid, never a CDN's", async () => {
 
   expect(html).toContain(`<script src="${MERMAID_SCRIPT_PATH}"></script>`);
   expect(html).not.toContain('jsdelivr');
-  expect(html).toContain('<pre class="mermaid">graph TD; A--&#62;B</pre>');
+  expect(html).toContain('<pre class="mermaid">graph TD; A--&gt;B</pre>');
   expect(page.headers.get('content-security-policy')).toContain("script-src 'self' ");
   expect(page.headers.get('content-security-policy')).toContain('sandbox allow-scripts');
 });

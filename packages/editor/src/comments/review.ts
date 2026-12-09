@@ -13,17 +13,13 @@ export const commentLocation = (comment: CodeComment) => {
   return start === end ? `${side} line ${start}` : `${side} lines ${start}–${end}`;
 };
 
-export const snippetLocation = (
-  comment: Pick<CodeComment, 'path' | 'line' | 'endLine' | 'text' | 'whole'>,
-) => {
-  const { path, line, whole } = comment;
+export const pathAndLines = (path: string, first: number, last: number) =>
+  first === last ? `${path}:${first}` : `${path}:${first}-${last}`;
 
-  if (whole) return path;
+type Located = Pick<CodeComment, 'path' | 'line' | 'endLine' | 'text' | 'whole'>;
 
-  const last = commentEndLine(comment);
-
-  return last === line ? `${path}:${line}` : `${path}:${line}-${last}`;
-};
+export const snippetLocation = (comment: Located) =>
+  comment.whole ? comment.path : pathAndLines(comment.path, comment.line, commentEndLine(comment));
 
 const fenceFor = (text: string) => {
   const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(([run]) => run.length));
@@ -31,20 +27,16 @@ const fenceFor = (text: string) => {
   return '`'.repeat(Math.max(3, longest + 1));
 };
 
-export const snippetMessage = (snippet: CodeComment) => {
-  if (snippet.whole) return `\`${snippet.path}\``;
-
-  const fence = fenceFor(snippet.text);
-  const language = /\.(\w+)$/.exec(snippet.path)?.[1] ?? '';
-
-  return `\`${snippetLocation(snippet)}\`\n${fence}${language}\n${snippet.text}\n${fence}`;
-};
-
 const fenced = (code: string, file: string) => {
   const fence = fenceFor(code);
 
   return `${fence}${getFiletypeFromFileName(file)}\n${code.trimEnd()}\n${fence}`;
 };
+
+export const snippetMessage = (snippet: CodeComment) =>
+  snippet.whole
+    ? `\`${snippet.path}\``
+    : `\`${snippetLocation(snippet)}\`\n${fenced(snippet.text, snippet.path)}`;
 
 export type ReviewItem = {
   label: string;
@@ -84,10 +76,7 @@ export const formatReviewItems = (note: string, items: ReviewItem[]) =>
 export const formatReview = (note: string, comments: CodeComment[]) =>
   formatReviewItems(note, comments.map(commentItem));
 
-export const commentChipLabel = (comment: CodeComment) => {
-  const end = commentEndLine(comment);
-
-  return `${comment.path}:${comment.line === end ? comment.line : `${comment.line}-${end}`}${comment.oldSide ? ' (old)' : ''}`;
-};
+export const commentChipLabel = (comment: Located & Pick<CodeComment, 'oldSide'>) =>
+  comment.oldSide ? `${snippetLocation(comment)} (old)` : snippetLocation(comment);
 
 export const isReviewMessage = (text: string) => text.startsWith(`${REVIEW_HEADING}\n`);

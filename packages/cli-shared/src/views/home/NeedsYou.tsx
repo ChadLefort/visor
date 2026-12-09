@@ -3,20 +3,14 @@ import { selectionColor, usePaneFocused } from '@visor/cli-shared/app/focus';
 import { paint, providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor, Paint } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { NeedsYouItem, NeedsYouState } from '@visor/shared/needs-you/needs-you';
+import { NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
+import type { NeedsYouItem, NeedsYouTone } from '@visor/shared/needs-you/needs-you';
 
-const STATE_COLORS: Record<NeedsYouState, CliColor> = {
-  upcoming: 'blue',
-  due: 'warn',
-  model: 'warn',
-  server: 'error',
-  'ready-to-merge': 'primary',
-  'merge-blocked': 'warn',
-  failing: 'error',
-  'qa-passed': 'primary',
-  feedback: 'warn',
-  'ready-for-qa': 'primary',
-  review: 'blue',
+const TONE_COLORS: Record<NeedsYouTone, CliColor> = {
+  attention: 'warn',
+  accent: 'primary',
+  danger: 'error',
+  info: 'blue',
 };
 
 const KIND_ICONS: Record<NeedsYouItem['kind'], { icon: string; color: Paint }> = {
@@ -64,7 +58,13 @@ export const NeedsYouRow = ({ item, focused, reasonWidth }: NeedsYouRowProps) =>
       >
         {item.label}
       </text>
-      <text flexShrink={0} width={24} wrapMode="none" truncate fg={hex[STATE_COLORS[item.state]]}>
+      <text
+        flexShrink={0}
+        width={24}
+        wrapMode="none"
+        truncate
+        fg={hex[TONE_COLORS[NEEDS_YOU_TONES[item.state]]]}
+      >
         {item.action}
       </text>
       <text flexGrow={1} wrapMode="none" fg={hex.muted}>

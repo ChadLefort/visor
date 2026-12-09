@@ -1,21 +1,12 @@
 import type { FC } from 'react';
 
+import { vimModeLabel } from './vim-modes';
+import type { VimModeName } from './vim-modes';
 import './assets/vim.css';
-
-const LABELS = {
-  normal: 'NORMAL',
-  insert: 'INSERT',
-  visual: 'VISUAL',
-  'visual-line': 'V-LINE',
-  search: 'SEARCH',
-  command: 'COMMAND',
-} as const;
-
-export type VimModeName = keyof typeof LABELS;
 
 export const VimMode: FC<{ mode?: VimModeName }> = ({ mode }) =>
   mode && (
     <span className="vim-mode" data-mode={mode}>
-      {LABELS[mode]}
+      {vimModeLabel(mode)}
     </span>
   );

@@ -7,6 +7,7 @@ import { hc } from 'hono/client';
 
 import type { ModelsApp } from '~/server/models/route';
 import { useDashboardPart } from '~/web/data/dashboard';
+import { MODEL_CATALOGS_KEY } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const api = hc<ModelsApp>('/api');
@@ -50,7 +51,7 @@ export const useRetryModel = () => {
     mutationFn: (model: ChosenModel) => call(api.models.retry.$post({ json: model })),
     onSuccess: async () => {
       await refreshDashboard(client);
-      void client.invalidateQueries({ queryKey: ['models'] });
+      void client.invalidateQueries({ queryKey: MODEL_CATALOGS_KEY });
     },
   });
 };

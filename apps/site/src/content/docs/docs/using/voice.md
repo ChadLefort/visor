@@ -9,7 +9,7 @@ Voice runs locally via ffmpeg, Whisper for transcription, and Piper for speech, 
 
 Use the composer mic in any chat, ticket, or subagent. The desktop app requests macOS microphone access on first use, and Visor sends the message once Whisper transcribes it. Discord voice messages use the same transcription and receive voice replies.
 
-Recordings save in `voice/clips` with a waveform and transcript; Visor reads the transcript.
+Recordings save in `voice/clips` with their length and waveform; Visor reads the transcript Whisper made when you sent it.
 
 ### Enable spoken replies in the app
 
@@ -47,4 +47,4 @@ Voice's **Model** setting picks model and thinking level, moving today's chat on
 
 ### Timeouts
 
-Requests running past 50 seconds speak "still on it" while finishing in chat. Connections time out at 2 minutes to allow long Whisper transcriptions.
+Home Assistant transcribes speech itself and sends Visor only text, giving up on a request after 60 seconds. Requests running past 50 seconds speak "still on it" while finishing in chat.
