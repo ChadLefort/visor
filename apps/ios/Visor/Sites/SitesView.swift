@@ -147,7 +147,7 @@ struct SiteRow: View {
 
       if site.address == nil {
         Spacer()
-        Text("Stopped").font(.caption).foregroundStyle(Palette.dim)
+        Text(running ? "Can't open on iPhone" : "Stopped").font(.caption).foregroundStyle(Palette.dim)
       }
     }
   }

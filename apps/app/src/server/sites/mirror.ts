@@ -244,7 +244,9 @@ const listen = (host: SiteHost, port: number, fetch: Handler) => {
       websocket,
     });
 
-  if (isThisComputer(host.address)) return serve(0);
+  // oxlint-disable-next-line visor/comments -- macOS refuses a port under 1024 on one address without root
+  // The managed proxy's port 80, which every proxied site shares, can't be taken on the network address.
+  if (isThisComputer(host.address) || port < 1024) return serve(0);
 
   try {
     return serve(port);

@@ -13,13 +13,13 @@ final class SitesStore {
 
   var listed: [Site] { read.value?.sites ?? [] }
 
-  var running: [Site] { listed.filter { $0.running && $0.address != nil } }
+  var running: [Site] { listed.filter(\.running) }
 
   var stopped: [Site] { read.value?.stopped(recents: recents.apps) ?? recents.apps }
 
   var removable: Set<String> { Set(recents.map(\.id)).subtracting(listed.map(\.id)) }
 
-  func running(for key: String) -> [Site] { running.filter { $0.owner?.key == key } }
+  func running(for key: String) -> [Site] { running.filter { $0.owner?.key == key && $0.address != nil } }
 
   func load(_ client: VisorClient?) async {
     await read.load(client) { try await $0.siteList() }

@@ -9,7 +9,7 @@ The iPhone app opens your computer's dev servers and regular web pages inside Vi
 
 Open **Browser** from the slide-out or command palette, or pin it to the tab bar. The list shows:
 
-- **Running dev servers**, labeled with the chat whose worktree started them. Worktree APIs are hidden, though APIs discovered outside worktrees still appear.
+- **Running dev servers**, labeled with the chat whose worktree started them. Worktree APIs are hidden, though APIs discovered outside worktrees still appear. A running server Visor can't offer to the phone shows dimmed with **Can't open on iPhone**.
 - **Stopped servers**, dimmed until restarted.
 - **Recent pages** remembered on this phone.
 
@@ -28,7 +28,7 @@ Load failures show an error message, and HTTP error responses appear in a top ba
 
 ## Sites on your network
 
-Visor detects web servers listening on your computer, including worktree servers and managed proxy hosts, and proxies each on your computer's network hostname at its own port when free, like `https://visor-mac.local:5173`. Each site keeps its own origin so sign-in, cookies, redirects, and live reload work normally.
+Visor detects web servers listening on your computer, including worktree servers and managed proxy hosts, and proxies each on your computer's network hostname at its own port when free, like `https://visor-mac.local:5173`. A server on a port below 1024, like a managed proxy host on port 80, gets a free port of its own instead. Each site keeps its own origin so sign-in, cookies, redirects, and live reload work normally.
 
 - Turn on [Share on this network](/docs/install/signing-in/#reach-visor-from-your-phone) so the phone can reach your computer.
 - Only the Visor app can open these addresses. Opening a site uses a 1-minute one-time ticket that signs the app in to every site on that instance or linked instance for 12 hours, or until you sign out of Visor. Copied URLs and Safari are rejected, Visor never forwards its own sign-in to the site, and only the sites' own pages can open live connections to them.

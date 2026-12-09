@@ -1,9 +1,11 @@
 import { afterAll, expect, test } from 'bun:test';
+import { networkInterfaces } from 'node:os';
 
 import type { Ticket, TicketService } from '@visor/shared/types';
 
 import type { DevServer } from '~/server/browser/dev-servers';
 
+import type { SiteHost } from './mirror';
 import { createSites } from './sites';
 
 const site = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('board') });
@@ -145,6 +147,66 @@ test('the phone opens sites where it reaches Visor, its LAN name when sharing is
   } = await sites.list(AbortSignal.timeout(5000));
 
   expect(new URL(listed?.address ?? '').hostname).toBe('localhost');
+  sites.close();
+});
+
+const proxy = Bun.serve({
+  hostname: '127.0.0.1',
+  port: 0,
+  fetch: (request) => new Response(request.headers.get('host')),
+});
+
+afterAll(() => proxy.stop(true));
+
+const proxied = (name: string): DevServer => ({
+  port: 80,
+  url: `http://${name}.localhost:${proxy.port}/`,
+  title: name,
+  command: 'traefik',
+});
+
+const proxiedSites = (lan?: SiteHost) =>
+  createSites({
+    devServers: async () => [proxied('ap-1.student'), proxied('ap-2.student')],
+    dashboard: async () => ({ tickets: [] }),
+    origin: 'http://127.0.0.1:3141',
+    ...(lan ? { lan: () => lan } : {}),
+    serviceKinds: async () => new Map(),
+  });
+
+// oxlint-disable-next-line visor/comments -- the test preload refuses any fetch beyond loopback
+// Loopback mirrors never take a dev server's port, so this listens on the network address but never calls it.
+test('proxied sites sharing port 80 each get a mirror at the network address, on a port of its own', async () => {
+  const address = Object.values(networkInterfaces())
+    .flat()
+    .find((entry) => entry && !entry.internal && entry.family === 'IPv4')?.address;
+
+  if (!address) throw new Error('This test needs a network address on this computer.');
+
+  const sites = proxiedSites({ address, hostname: address });
+
+  const portsListed = async () =>
+    (await sites.list(AbortSignal.timeout(5000))).sites.map((site) =>
+      Number(URL.parse(site.address ?? '')?.port),
+    );
+
+  const ports = await portsListed();
+
+  expect(new Set(ports).size).toBe(2);
+  expect(ports.every((port) => port >= 1024)).toBe(true);
+  expect(await portsListed()).toEqual(ports);
+  sites.close();
+});
+
+test("a proxied site's mirror asks the proxy for it by its own name", async () => {
+  const sites = proxiedSites();
+  const { sites: listed } = await sites.list(AbortSignal.timeout(5000));
+  const pages = await Promise.all(listed.map(({ address }) => openListed(address ?? '')));
+
+  expect(await Promise.all(pages.map(({ page }) => page.text()))).toEqual([
+    `ap-1.student.localhost:${proxy.port}`,
+    `ap-2.student.localhost:${proxy.port}`,
+  ]);
   sites.close();
 });
 
