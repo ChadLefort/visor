@@ -35,7 +35,13 @@ seedHome(queryClient);
 const offline = managedClient({
   select: async () => ({ name: 'fixture', services: [], launches: () => [] }),
   run: async () => ({ ok: false, error: 'This fixture runs no managed commands.' }),
-  docker: { ready: async () => false, workspaces: async () => [] },
+  docker: {
+    ready: async () => false,
+    workspaces: async () => [],
+    run: async () => {
+      throw new Error('This fixture runs no Docker.');
+    },
+  },
 });
 
 const setup = await testRender(

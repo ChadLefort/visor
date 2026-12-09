@@ -11,6 +11,7 @@ import {
   proxyRouteName,
 } from '@visor/shared/cli/managed-services';
 import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-services';
+import { writeFileAtomicSync } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 import { JsonObjectSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
 import { execa } from 'execa';
@@ -26,7 +27,7 @@ import { workspaceFiles } from '../workspace-files';
 import { traefikRawData } from './traefik-raw-data';
 import type { RawData } from './traefik-raw-data';
 
-export type Routing = { host: string; repo: string; key: string };
+export type Routing = { host: string; repo: string; key: string; workspace: string };
 
 export const validateHost = (host: unknown) => {
   if (
@@ -59,7 +60,9 @@ export const readRouting = async (workspace: string): Promise<Routing | undefine
     if (!isMissing(error)) throw error;
   });
 
-  return contents ? z.safeParse(RoutingSchema, JSON.parse(contents)).data : undefined;
+  const routing = contents ? z.safeParse(RoutingSchema, JSON.parse(contents)).data : undefined;
+
+  return routing && { ...routing, workspace };
 };
 
 export const hasRouting = async (workspace: string) => {
@@ -117,7 +120,7 @@ export const saveRouting = async (workspace: string, host?: string, sourceRepo?:
 
     writeJsonFile(path, routing);
 
-    return host ? { ...routing, host } : undefined;
+    return host ? { ...routing, host, workspace } : undefined;
   } finally {
     await release();
   }
@@ -266,7 +269,11 @@ const RouteFileSchema = z.object({
   http: z.object({ routers: z.record(z.string(), z.object({ rule: z.string() })) }),
 });
 
-const routedHosts = async () => {
+const WORKTREE_COMMENT = '# worktree ';
+
+export const routeFile = (key: string) => join(proxyDirectory(), `${key}.yaml`);
+
+export const readRouteFiles = async () => {
   const directory = proxyDirectory();
 
   const names = await readdir(directory).catch((error: unknown) => {
@@ -275,24 +282,33 @@ const routedHosts = async () => {
     throw error;
   });
 
-  const hosts = await Promise.all(
+  const files = await Promise.all(
     names
       .filter((name) => name.endsWith('.yaml'))
       .map(async (name) => {
+        const lines = (await readFile(join(directory, name), 'utf8')).split('\n');
+        const comment = lines.find((line) => line.startsWith(WORKTREE_COMMENT));
+
         const parsed = z.safeParse(
           RouteFileSchema,
-          JSON.parse(await readFile(join(directory, name), 'utf8')),
+          JSON.parse(lines.filter((line) => !line.startsWith('#')).join('\n')),
         );
 
-        return parsed.success
+        const hosts = parsed.success
           ? Object.values(parsed.data.http.routers).flatMap(
               ({ rule }) => /^Host\(`([^`]+)`\)$/.exec(rule)?.[1] ?? [],
             )
           : [];
+
+        return {
+          key: name.slice(0, -'.yaml'.length),
+          hosts: hosts.sort(),
+          workspace: comment?.slice(WORKTREE_COMMENT.length),
+        };
       }),
   );
 
-  return hosts.flat().sort();
+  return files.sort((left, right) => left.key.localeCompare(right.key));
 };
 
 export const PROXY_DASHBOARD = `http://${PROXY_DASHBOARD_HOST}/dashboard/`;
@@ -300,13 +316,15 @@ export const PROXY_DASHBOARD = `http://${PROXY_DASHBOARD_HOST}/dashboard/`;
 export const proxyStatus = async (run: ContainerRun = runContainer) => ({
   state: (await proxyState(run)) || 'missing',
   dashboard: PROXY_DASHBOARD,
-  hosts: await routedHosts(),
+  hosts: (await readRouteFiles()).flatMap(({ hosts }) => hosts).sort(),
 });
+
+export const removeRouteFile = (key: string) => rm(routeFile(key), { force: true });
 
 export const removeRoutes = async (workspace: string) => {
   const routing = await readRouting(workspace);
 
-  if (routing) await rm(join(proxyDirectory(), `${routing.key}.yaml`), { force: true });
+  if (routing) await removeRouteFile(routing.key);
 };
 
 export const writeRoutes = async (
@@ -336,8 +354,13 @@ export const writeRoutes = async (
 
   await mkdir(proxyDirectory(), { recursive: true });
 
-  // JSON is valid YAML.
-  writeJsonFile(join(proxyDirectory(), `${routing.key}.yaml`), { http: { routers, services } });
+  // oxlint-disable-next-line visor/comments -- Traefik's file provider parses YAML, which allows comments
+  // JSON is valid YAML, and the comment names the worktree, since the file name is only a hash of its path.
+  writeFileAtomicSync(
+    routeFile(routing.key),
+    `${WORKTREE_COMMENT}${routing.workspace}\n${JSON.stringify({ http: { routers, services } }, null, 2)}\n`,
+    0o600,
+  );
 
   return { routers, services, hostnames };
 };

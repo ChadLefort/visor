@@ -9,6 +9,8 @@ import type * as z from 'zod/mini';
 
 import type { ProviderSelect } from './cli';
 import { contextEnv } from './containers/context';
+import { runContainer } from './containers/run';
+import type { ContainerRun } from './containers/run';
 import { ManagedError, WORKSPACE_LABEL } from './provider';
 import type { ManagedProvider } from './provider';
 
@@ -17,6 +19,7 @@ export type ManagedRunner = (command: ManagedCommand, input: object) => Promise<
 export type ManagedDocker = {
   ready: () => Promise<boolean>;
   workspaces: () => Promise<string[]>;
+  run: ContainerRun;
 };
 
 class ManagedFailure extends Error {
@@ -83,6 +86,7 @@ const localDocker: ManagedDocker = {
       ? [...new Set(stdout.split('\n').map((line) => line.trim()))].filter(Boolean)
       : [];
   },
+  run: runContainer,
 };
 
 const call = async <C extends ManagedCommand, S extends z.ZodMiniType>(

@@ -69,3 +69,6 @@ export const runCapture = async (
     return { exitCode: 1, stdout: '', stderr: errorMessage(error) };
   }
 };
+
+export const openInBrowser = async (url: string) =>
+  (await runCapture(process.platform === 'darwin' ? 'open' : 'xdg-open', [url])).exitCode === 0;

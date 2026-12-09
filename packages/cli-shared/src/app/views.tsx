@@ -13,6 +13,7 @@ import { GithubPRDetail } from '@visor/cli-shared/views/github/GithubPRDetail';
 import { GithubReviewRequests } from '@visor/cli-shared/views/github/GithubReviewRequests';
 import { GithubRunJobs } from '@visor/cli-shared/views/github/GithubRunJobs';
 import { PackageUpgrade } from '@visor/cli-shared/views/packages/upgrade/PackageUpgrade';
+import { Proxy } from '@visor/cli-shared/views/proxy/Proxy';
 import { ThemePicker } from '@visor/cli-shared/views/theme/ThemePicker';
 import { WorktreeCreate } from '@visor/cli-shared/views/worktrees/create/WorktreeCreate';
 import { WorktreeRemove } from '@visor/cli-shared/views/worktrees/remove/WorktreeRemove';
@@ -129,6 +130,12 @@ export const sharedViews: ViewTable = {
     section: 'worktrees',
     entry: { label: 'Dev containers', icon: icons.docker, iconColor: 'info' },
     leader: { keys: ['wd'], label: 'Dev containers', icon: icons.docker, iconColor: 'info' },
+  },
+  proxy: {
+    render: (_view, context) => <Proxy onBack={context.back} />,
+    section: 'worktrees',
+    entry: { label: '.localhost proxy', icon: icons.globe, iconColor: 'blue' },
+    leader: { keys: ['wp'], label: 'Proxy', icon: icons.globe, iconColor: 'blue' },
   },
   'ai-usage': {
     render: (_view, context) => <AiUsage onBack={context.back} />,

@@ -50,7 +50,7 @@ bun run cli:install
 
 ## Worktrees and dev containers
 
-See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `visor wt` and the TUI. **Worktrees > Dev containers** launches a worktree in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/) via `visor managed`, skipping `wt create`'s host install and checkout hooks. Repos without `.devcontainer/devcontainer.json` or `.devcontainer.json` prompt to use a generic Node 24 container; host-run worktrees can't convert to containers.
+See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `visor wt` and the TUI. **Worktrees > Dev containers** launches a worktree in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/) via `visor managed`, skipping `wt create`'s host install and checkout hooks. Repos without `.devcontainer/devcontainer.json` or `.devcontainer.json` prompt to use a generic Node 24 container; host-run worktrees can't convert to containers. **Worktrees > .localhost proxy** (bare `visor proxy`) shows the shared proxy and each routed worktree's hosts. It maps route files to worktrees by `readRouting(worktree).key`, offers to remove files no worktree claims, and starts or stops stacks through the same managed commands as Dev containers.
 
 ## Machine interfaces
 

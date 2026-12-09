@@ -10,6 +10,7 @@ export interface ViewParams {
   'worktree-create': { autoStartProfile?: string };
   'worktree-remove': object;
   'dev-container': object;
+  proxy: object;
   'fresh-start': object;
   'ai-usage': object;
   'package-upgrade': object;

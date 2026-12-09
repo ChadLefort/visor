@@ -24,7 +24,7 @@ import {
   validateHost,
   writeRoutes,
 } from './proxy';
-import { fakeTraefik, routeDirectory } from './traefik.fixture';
+import { fakeTraefik, routeDirectory, withoutComments } from './traefik.fixture';
 
 const originalEnv = { ...process.env };
 
@@ -35,7 +35,10 @@ const awaitRoutes = async (
   run: ContainerRun,
 ) =>
   waitForDesiredRoutes(
-    await writeRoutes({ key: 'fixture', host: 'fixture', repo: 'fixture' }, endpoints),
+    await writeRoutes(
+      { key: 'fixture', host: 'fixture', repo: 'fixture', workspace: root },
+      endpoints,
+    ),
     run,
     traefik.probe,
   );
@@ -230,7 +233,10 @@ it('writes complete per-worktree routes atomically and only removes its own file
   await writeRoutes(other, endpoints, 'owned-container', 8080);
 
   const path = join(routeDirectory(), `${routing.key}.yaml`);
-  const route = JSON.parse(await readFile(path, 'utf8'));
+  const text = await readFile(path, 'utf8');
+  const route = JSON.parse(withoutComments(text));
+
+  expect(text.split('\n')[0]).toBe(`# worktree ${root}`);
 
   expect(Object.values(route.http.routers)).toEqual([
     {
@@ -252,7 +258,7 @@ it('writes complete per-worktree routes atomically and only removes its own file
 });
 
 it('labels each generated service with its internal port and gives container callers proxy DNS', async () => {
-  const routing = { host: 'proj-5011', repo: 'ignored', key: 'one' };
+  const routing = { host: 'proj-5011', repo: 'ignored', key: 'one', workspace: root };
   const compose = { services: { workspace: {} } };
 
   const ports = {

@@ -292,7 +292,7 @@ const sharedCommands = <Config extends CliConfig>(
   }),
   status: statusCommand(options, context),
   skill: async () => (await import('../features/skills/cli')).skillCommand(options),
-  proxy: async () => (await import('../managed/proxy/proxy-cli')).proxyCommand,
+  proxy: async () => (await import('../managed/proxy/proxy-cli')).proxyCommand(context),
   usage: view(context, 'Show AI provider usage', { name: 'ai-usage' }),
   upgrade: view(context, 'Upgrade a package', { name: 'package-upgrade' }),
   gh: defineCommand({

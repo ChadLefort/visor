@@ -55,6 +55,7 @@ Run `visor --help` or `visor <command> --help` for full options.
 | `status`                                                     | Show dev servers, setup files, env files and tool checks      |
 | `ports [range]`, `kill [port\|all]`                          | List dev servers and their ports, or stop them                |
 | `fresh`                                                      | Remove `node_modules` and build output, then reinstall        |
+| `proxy [status\|start\|stop]`                                | Open the `.localhost` proxy view, or check, start or stop it  |
 | `timeline`, `config`, `completions`                          | Command history, edit the config file, shell completions      |
 | `licenses`                                                   | Print the licenses of the third-party code visor carries      |
 | `mcp connect`, `mcp token`, `mcp status`                     | Let other agent harnesses use Visor's tools over MCP          |

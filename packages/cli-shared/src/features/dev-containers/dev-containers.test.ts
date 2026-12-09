@@ -16,7 +16,13 @@ import {
 } from './dev-containers';
 import type { DevWorktree } from './dev-containers';
 
-const docker = { ready: async () => true, workspaces: async () => [] };
+const docker = {
+  ready: async () => true,
+  workspaces: async () => [],
+  run: async () => {
+    throw new Error('These tests run no Docker.');
+  },
+};
 
 const RUNNING = {
   running: true,

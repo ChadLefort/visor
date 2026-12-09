@@ -148,7 +148,13 @@ const setup = await testRender(
     managed={managedClient({
       select: async () => genericProvider,
       run,
-      docker: { ready: async () => script.docker, workspaces: async () => [...running.keys()] },
+      docker: {
+        ready: async () => script.docker,
+        workspaces: async () => [...running.keys()],
+        run: async () => {
+          throw new Error('This fixture runs no Docker.');
+        },
+      },
     })}
   />,
   { width: script.width, height: script.height },

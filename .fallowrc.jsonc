@@ -192,6 +192,7 @@
       "file": "packages/cli-shared/src/managed/provider.ts",
       "exports": ["ContainerPlan", "Launch", "ManagedError", "ManagedProvider", "PROXY_HOST"],
     },
+    { "file": "packages/cli-shared/src/managed/proxy/with-routes.ts", "exports": ["withRoutes"] },
     {
       "file": "packages/cli-shared/src/managed/workspaces/maintenance.ts",
       "exports": [

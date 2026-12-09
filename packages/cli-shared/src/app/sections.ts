@@ -29,7 +29,7 @@ export const sharedSections = {
     icon: icons.worktree,
     iconColor: 'purple',
     key: 'w',
-    hint: 'Create, remove, dev containers',
+    hint: 'Create, remove, dev containers, proxy',
   },
   usage: {
     id: 'usage',

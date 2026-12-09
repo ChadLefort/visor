@@ -4,7 +4,7 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import type { GitHubRelease, PackageMetadata } from '@visor/cli-shared/features/packages/api';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { useVimScroll } from '@visor/cli-shared/hooks/useVimScroll';
-import { runCapture } from '@visor/cli-shared/process/shell';
+import { openInBrowser } from '@visor/cli-shared/process/shell';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { useMarkdownSyntaxStyle } from '@visor/cli-shared/theme/markdown';
@@ -35,10 +35,7 @@ const openPackageInBrowser = async (
   npmUrl: string,
   toast: ReturnType<typeof useToast>['toast'],
 ) => {
-  const opener = process.platform === 'darwin' ? 'open' : 'xdg-open';
-  const { exitCode } = await runCapture(opener, [npmUrl]);
-
-  if (exitCode === 0) toast('Opened in browser', 'info');
+  if (await openInBrowser(npmUrl)) toast('Opened in browser', 'info');
   else toast(`Could not open ${npmUrl}`, 'error');
 };
 

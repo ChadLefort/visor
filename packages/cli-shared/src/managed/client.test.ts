@@ -3,7 +3,13 @@ import { describe, expect, it, mock } from 'bun:test';
 import { managedClient, selectProvider } from './client';
 import type { ManagedRunner } from './client';
 
-const docker = { ready: async () => true, workspaces: async () => [] };
+const docker = {
+  ready: async () => true,
+  workspaces: async () => [],
+  run: async () => {
+    throw new Error('These tests run no Docker.');
+  },
+};
 
 const fixture = (reply: unknown) => {
   const calls: [string, object][] = [];

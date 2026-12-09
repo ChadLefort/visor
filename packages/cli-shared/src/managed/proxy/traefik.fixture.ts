@@ -11,6 +11,12 @@ type RouteFile = { http: { routers: object; services: Record<string, object> } }
 // Written out here, not imported, so a test fails if the route files move.
 export const routeDirectory = () => sharedStatePath('managed-proxy');
 
+export const withoutComments = (text: string) =>
+  text
+    .split('\n')
+    .filter((line) => !line.startsWith('#'))
+    .join('\n');
+
 const routeFiles = async () => {
   const directory = routeDirectory();
   const names = await readdir(directory).catch(() => []);
@@ -18,7 +24,10 @@ const routeFiles = async () => {
   return Promise.all(
     names
       .filter((name) => name.endsWith('.yaml'))
-      .map(async (name) => JSON.parse(await readFile(join(directory, name), 'utf8')) as RouteFile),
+      .map(
+        async (name) =>
+          JSON.parse(withoutComments(await readFile(join(directory, name), 'utf8'))) as RouteFile,
+      ),
   );
 };
 
