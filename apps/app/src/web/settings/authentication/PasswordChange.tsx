@@ -14,7 +14,7 @@ import { Button, Form } from 'react-aria-components';
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { HelpTip } from '~/web/settings/HelpTip';
 
-import { isNewOwnerPassword } from './authentication';
+import { newPasswordProblem } from './authentication';
 
 type PasswordChangeProps = {
   disallow?: readonly string[];
@@ -65,7 +65,9 @@ type PasswordDraft = { current: string; password: string; confirmation: string }
 const passwordProblem = ({ current, password, confirmation }: PasswordDraft) => {
   if (!CurrentPasswordSchema.safeParse(current).success) return 'Enter your current password.';
 
-  if (!isNewOwnerPassword(password)) return `Enter ${PASSWORD_LENGTH}.`;
+  const problem = newPasswordProblem(password);
+
+  if (problem) return problem;
 
   return password === confirmation ? undefined : 'Passwords do not match.';
 };

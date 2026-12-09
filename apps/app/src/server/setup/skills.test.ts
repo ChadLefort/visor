@@ -13,8 +13,11 @@ import {
 } from './skills';
 
 const roots: string[] = [];
+const cleanups: (() => void)[] = [];
 
 afterEach(async () => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
@@ -115,9 +118,16 @@ test('a leftover directory that is not a skill is named instead of silently skip
 
 test('a checkout carries no skills, so there is nothing to install', async () => {
   const owner = await directory([]);
+  // oxlint-disable-next-line no-restricted-syntax -- Kept only to put HOME back after the test points it at its own directory.
+  const previous = process.env.HOME;
 
-  expect(await checkSkills(owner, undefined, '/nowhere')).toEqual({ folder: owner, skills: [] });
-  expect((await checkSkills(join(owner, 'skills'), undefined, owner)).folder).toBe('~/skills');
+  cleanups.push(() => {
+    process.env.HOME = previous;
+  });
+  process.env.HOME = '/nowhere';
+  expect(await checkSkills(owner, undefined)).toEqual({ folder: owner, skills: [] });
+  process.env.HOME = owner;
+  expect((await checkSkills(join(owner, 'skills'), undefined)).folder).toBe('~/skills');
   await expect(installSkills(owner, undefined, ['gh-stack'])).rejects.toThrow("doesn't carry");
 });
 

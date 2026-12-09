@@ -3,6 +3,13 @@ import { expect, test } from 'bun:test';
 import type { FrameEntity } from '@visor/shared/frame/frame';
 
 import { groupCall, mediaLine, mediaPosition, nextRepeat, playOn, trackTime } from './media';
+import {
+  GROUP_CALL_CASES,
+  MEDIA_LINE_CASES,
+  MEDIA_POSITION_CASES,
+  PLAY_ON_CASES,
+  TRACK_TIME_CASES,
+} from './media-cases';
 
 const speaker = (fields: Partial<FrameEntity> = {}): FrameEntity => ({
   id: 'media_player.living',
@@ -10,29 +17,28 @@ const speaker = (fields: Partial<FrameEntity> = {}): FrameEntity => ({
   name: 'Living Room',
   state: 'playing',
   sensitive: false,
-  mediaControls: ['seek', 'volume', 'group'],
   ...fields,
 });
 
-const AT = Date.parse('2026-11-12T19:40:00Z');
+const REPORTED = Date.parse('2026-11-12T19:40:00Z');
 
 test('the track moves on from where Home Assistant said while it plays, never past its end', () => {
-  const entity = speaker({
-    mediaPosition: 134,
-    mediaPositionAt: '2026-11-12T19:40:00.000Z',
-    mediaDuration: 336,
-  });
+  for (const { name, state, position, duration, sinceMs, shows } of MEDIA_POSITION_CASES) {
+    const entity = speaker({
+      mediaPosition: position,
+      mediaPositionAt: new Date(REPORTED).toISOString(),
+      mediaDuration: duration,
+    });
 
-  expect(mediaPosition(entity, 'playing', AT + 10_000)).toBe(144);
-  expect(mediaPosition(entity, 'paused', AT + 10_000)).toBe(134);
-  expect(mediaPosition(entity, 'playing', AT + 3_600_000)).toBe(336);
-  expect(mediaPosition(speaker(), 'playing', AT)).toBeUndefined();
+    expect({ name, shows: mediaPosition(entity, state, REPORTED + sinceMs) }).toEqual({
+      name,
+      shows,
+    });
+  }
 });
 
 test('times read as minutes and seconds, with hours past an hour', () => {
-  expect(trackTime(134.6)).toBe('2:14');
-  expect(trackTime(5)).toBe('0:05');
-  expect(trackTime(3729)).toBe('1:02:09');
+  for (const { seconds, shows } of TRACK_TIME_CASES) expect(trackTime(seconds)).toBe(shows);
 });
 
 test('repeat goes off, all, one and round again', () => {
@@ -42,36 +48,26 @@ test('repeat goes off, all, one and round again', () => {
 });
 
 test("the header says the room and what it's playing from", () => {
-  expect(mediaLine('Living room', speaker({ mediaSource: 'Spotify' }), 'playing')).toBe(
-    'Living room, playing from Spotify',
-  );
-  expect(mediaLine(undefined, speaker({ mediaSource: 'Spotify' }), 'paused')).toBe(
-    'Paused from Spotify',
-  );
-  expect(mediaLine('Kitchen', speaker(), 'idle')).toBe('Kitchen');
+  for (const { room, source, state, shows } of MEDIA_LINE_CASES) {
+    expect(mediaLine(room, speaker({ mediaSource: source }), state)).toBe(shows);
+  }
 });
 
 test('play on lists itself, then pinned speakers that group, and a tap joins or leaves', () => {
-  const kitchen = speaker({ id: 'media_player.kitchen', name: 'Kitchen' });
-  const office = speaker({ id: 'media_player.office', name: 'Office' });
-  const plain = speaker({ id: 'media_player.tv', mediaControls: [] });
-  const living = speaker({ groupMembers: ['media_player.living', 'media_player.kitchen'] });
+  for (const { name, speaker: id, speakers, shows } of PLAY_ON_CASES) {
+    const pinned = speakers.map(({ id: other, groups, members }) =>
+      speaker({ id: other, groupMembers: [...members], mediaControls: groups ? ['group'] : [] }),
+    );
 
-  expect(
-    playOn(living, [living, kitchen, office, plain]).map(({ entity, on }) => [entity.id, on]),
-  ).toEqual([
-    ['media_player.living', true],
-    ['media_player.kitchen', true],
-    ['media_player.office', false],
-  ]);
-  expect(playOn(plain, [living])).toEqual([]);
-  expect(groupCall(living, kitchen, true)).toEqual({
-    entity: 'media_player.kitchen',
-    service: 'unjoin',
-  });
-  expect(groupCall(living, office, false)).toEqual({
-    entity: 'media_player.living',
-    service: 'join',
-    data: { members: ['media_player.office'] },
-  });
+    const playing = pinned.find((entity) => entity.id === id) ?? speaker();
+
+    expect({
+      name,
+      shows: playOn(playing, pinned).map(({ entity, on }): [string, boolean] => [entity.id, on]),
+    }).toEqual({ name, shows: [...shows] });
+  }
+
+  for (const { speaker: id, other, on, shows } of GROUP_CALL_CASES) {
+    expect(groupCall(speaker({ id }), speaker({ id: other }), on)).toEqual(shows);
+  }
 });

@@ -11,10 +11,13 @@ public struct CronDraft: Sendable, Hashable {
 
   public static var minuteRange: ClosedRange<Int> { Contract.shared.crons.minutes.range }
   public static var hourRange: ClosedRange<Int> { Contract.shared.crons.hours.range }
+  public static var monthDayRange: ClosedRange<Int> { Contract.shared.crons.monthDays.range }
   public static var maxTimes: Int { Contract.shared.crons.maxTimes }
   public static var scriptMinutesRange: ClosedRange<Int> { Contract.shared.crons.scriptMinutes.range }
   public static var defaultScriptMinutes: Int { Contract.shared.crons.scriptMinutes.default }
   static var defaults: CronLimits.Draft { Contract.shared.crons.draft }
+  static var discordTargets: [String: [String: Bool]] { Contract.shared.crons.discordTargets }
+  static var discordFlags: Set<String> { Set(discordTargets.values.flatMap(\.keys)) }
 
   public var thinking: ThinkingLevel { model?.thinking ?? Contract.shared.cronThinkingLevel }
 
@@ -68,7 +71,7 @@ public struct CronDraft: Sendable, Hashable {
     fast = cron.stored["fast"]?.bool == true
     sandboxed = cron.stored["sandboxed"]?.bool == true
 
-    if cron.stored["discord"]?.bool == true { discord = cron.stored["discordDm"]?.bool == true ? .dm : .channel }
+    discord = Discord.allCases.first { Self.stores(cron.stored, target: $0) } ?? .off
 
     switch cron.schedule {
     case .once(let at):
@@ -108,37 +111,28 @@ public struct CronDraft: Sendable, Hashable {
 
     guard editsSchedule else { return nil }
 
-    switch kind {
-    case .once:
-      let calendar = Self.calendar(timeZone) ?? Calendar.current
+    if let problem = schedule.problem { return Contract.shared.crons.problems[problem] ?? problem }
 
-      guard let date = Self.date(wallClock: at, calendar: calendar) else { return "Pick a date and time." }
+    guard kind == .once, enabled,
+      let date = Self.date(wallClock: at, calendar: Self.calendar(timeZone) ?? Calendar.current), date <= now
+    else { return nil }
 
-      return enabled && date <= now ? "Pick a time in the future." : nil
-    case .weekly where days.isEmpty: return "Pick at least one day."
-    case .weekly, .monthly: return times.isEmpty ? "Add a time." : nil
-    case .interval:
-      let range = unit == .minutes ? Self.minuteRange : Self.hourRange
-
-      guard !range.contains(every) else { return nil }
-
-      return unit == .minutes
-        ? "Run it every \(range.lowerBound) minutes to \(range.upperBound / 60) hours."
-        : "Run it every \(range.lowerBound) to \(range.upperBound) hours."
-    }
+    return "Pick a time in the future."
   }
 
   public func body(for cron: Cron?) -> [String: JSONValue] {
-    var body = cron?.stored ?? ["timeZone": .string(timeZone)]
-
-    for key in ["id", "createdAt", "updatedAt", "nextRunAt", "summary", "runs"] { body[key] = nil }
+    let editFields = Set(Contract.shared.crons.editFields)
+    var body = (cron?.stored ?? ["timeZone": .string(timeZone)]).filter { editFields.contains($0.key) }
 
     body["name"] = .string(name.trimmingCharacters(in: .whitespacesAndNewlines))
     body["prompt"] = .string(prompt)
     body["enabled"] = .bool(enabled)
     body["project"] = project.map(JSONValue.string)
-    body["discord"] = discord == .off ? nil : .bool(true)
-    body["discordDm"] = discord == .dm ? .bool(true) : nil
+
+    for flag in Self.discordFlags { body[flag] = nil }
+
+    for (flag, on) in Self.discordTargets[discord.rawValue] ?? [:] { body[flag] = .bool(on) }
+
     body["keepFinishedRuns"] = keepFinishedRuns ? .bool(true) : nil
     body["script"] = script.map(JSONValue.string)
     body["scriptTimeoutMinutes"] = script == nil ? nil : .number(Double(scriptMinutes))
@@ -149,6 +143,12 @@ public struct CronDraft: Sendable, Hashable {
     if editsSchedule { body["schedule"] = schedule.json }
 
     return body
+  }
+
+  private static func stores(_ stored: [String: JSONValue], target: Discord) -> Bool {
+    let flags = discordTargets[target.rawValue] ?? [:]
+
+    return discordFlags.allSatisfy { (stored[$0]?.bool == true) == (flags[$0] == true) }
   }
 
   public static func calendar(_ identifier: String) -> Calendar? {
@@ -208,6 +208,10 @@ struct CronLimits: Decodable, Sendable {
   let maxTimes: Int
   let minutes: Bounds
   let hours: Bounds
+  let monthDays: Bounds
   let scriptMinutes: ScriptMinutes
   let draft: Draft
+  let problems: [String: String]
+  let discordTargets: [String: [String: Bool]]
+  let editFields: [String]
 }

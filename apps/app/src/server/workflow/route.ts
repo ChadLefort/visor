@@ -5,6 +5,7 @@ import {
   ApproveInputSchema,
   CompactInputSchema,
   ConversationMessageSchema,
+  MAX_EARLIER_PAGES,
   ModeInputSchema,
   PendingMessageInputSchema,
   SendAllMessagesInputSchema,
@@ -79,10 +80,14 @@ const agentImageParam = paramOf(
 
 const ok = { ok: true } as const;
 
-const earlierError = { error: 'Ask for 1 to 50 pages of earlier messages.' };
+const earlierError = { error: `Ask for 1 to ${MAX_EARLIER_PAGES} pages of earlier messages.` };
 
 const EarlierQuerySchema = z.object({
-  pages: z.coerce.number(earlierError).int(earlierError).min(1, earlierError).max(50, earlierError),
+  pages: z.coerce
+    .number(earlierError)
+    .int(earlierError)
+    .min(1, earlierError)
+    .max(MAX_EARLIER_PAGES, earlierError),
 });
 
 const DiffQuerySchema = z.object({

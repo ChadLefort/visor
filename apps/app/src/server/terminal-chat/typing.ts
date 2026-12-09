@@ -8,7 +8,7 @@ type Draft = () => Promise<string | undefined>;
 export type Typist = {
   write: (data: string) => unknown;
   draft?: Draft;
-  pause?: Pause;
+  pause: Pause;
 };
 
 const POLL_MS = 50;
@@ -62,7 +62,7 @@ const changed = async (draft: Draft, from: string, ms: number, pause: Pause) => 
 // box can be read, each paste waits to show there, and Return counts once the box stops showing the
 // message. Claude Code can put a hint such as "Press up to edit queued messages" in the emptied box.
 export const typeSteps = async (
-  { write, draft, pause = (ms) => Bun.sleep(ms) }: Typist,
+  { write, draft, pause }: Typist,
   steps: readonly TerminalChatKeyStep[],
 ) => {
   const last = steps.at(-1);

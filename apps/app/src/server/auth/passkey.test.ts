@@ -28,19 +28,20 @@ const expectShortSessionLifetime = (row: { createdAt: Date; expiresAt: Date } | 
 
 const setupPasskeyFixture = async (
   origin = 'http://localhost:4310',
-  publicOrigins?: () => Promise<string[]>,
+  publicOrigins = async (): Promise<string[]> => [],
 ) => {
   const f = await createLocalFixture({ origin });
 
   cleanups.push(f.close);
 
-  const routes = createAuthRoutes(
-    f.auth,
-    async (request) => Boolean(await f.auth.session(request.headers, request.signal)),
-    () => {},
-    undefined,
+  const routes = createAuthRoutes({
+    auth: f.auth,
+    authenticated: async (request) =>
+      Boolean(await f.auth.session(request.headers, request.signal)),
+    closeStreams: () => {},
+    signedOut: () => {},
     publicOrigins,
-  );
+  });
 
   const send = (path: string, options: { method?: string; body?: object; cookie?: string } = {}) =>
     routes.app.fetch(

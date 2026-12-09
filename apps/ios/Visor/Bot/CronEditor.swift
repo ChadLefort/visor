@@ -119,7 +119,7 @@ private struct CronScheduleSection: View {
         WeekdayPicker(days: $draft.days)
         CronTimes(times: $draft.times)
       case .monthly:
-        Stepper("Day \(draft.day) of the month", value: $draft.day, in: 1...31)
+        Stepper("Day \(draft.day) of the month", value: $draft.day, in: CronDraft.monthDayRange)
         CronTimes(times: $draft.times)
       case .interval:
         Stepper("Every \(draft.every) \(draft.unit.rawValue)", value: $draft.every, in: range)
@@ -161,8 +161,11 @@ private struct CronScheduleSection: View {
     return switch draft.kind {
     case .interval: ""
     case .monthly:
-      ["Day 31 runs on the last day of shorter months.", zone.map { "Times are in \($0)." }]
-        .compactMap { $0 }.joined(separator: " ")
+      [
+        "Day \(CronDraft.monthDayRange.upperBound) runs on the last day of shorter months.",
+        zone.map { "Times are in \($0)." },
+      ]
+      .compactMap { $0 }.joined(separator: " ")
     case .once, .weekly: zone.map { "Times are in \($0)." } ?? ""
     }
   }

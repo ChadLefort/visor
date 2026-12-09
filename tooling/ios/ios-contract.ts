@@ -12,7 +12,10 @@ import {
 import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
 import { AGENT_TONE_FALLBACK, AGENT_TONES } from '@visor/shared/agents/agent-tones';
+import { COUNCIL_PHASES } from '@visor/shared/agents/council';
 import { CHOICE_LABELS, ROLE_HEADINGS, STATE_WORDS } from '@visor/shared/agents/council-progress';
+import { MEMORY_VERDICTS, MEMORY_WORDS, MemorySummarySchema } from '@visor/shared/agents/memory';
+import { STAGE_AGENT_ROLES } from '@visor/shared/agents/stage-agents';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import {
   BADGE_INK,
@@ -62,10 +65,14 @@ import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
 import {
+  CRON_DISCORD_TARGETS,
   CRON_DRAFT_DEFAULTS,
+  CRON_SCHEDULE_PROBLEMS,
+  CronEditSchema,
   MAX_CRON_TIMES,
   MAX_INTERVAL_HOURS,
   MAX_INTERVAL_MINUTES,
+  MAX_MONTH_DAY,
   MAX_SCRIPT_TIMEOUT_MINUTES,
   MIN_INTERVAL_MINUTES,
   SCRIPT_TIMEOUT_MINUTES,
@@ -87,6 +94,7 @@ import {
 } from '@visor/shared/error-reports/error-report-scrub';
 import {
   ERROR_REPORT_FACTS,
+  ErrorReportsStatusSchema,
   REPORTING_OFF_VARIABLES,
 } from '@visor/shared/error-reports/error-reports';
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
@@ -95,9 +103,18 @@ import {
   GIT_PILLS,
   GIT_REFUSALS,
   GIT_ROUTES,
+  GitActionSchema,
+  GitSegmentSchema,
   MAX_COMMIT_MESSAGE_LENGTH,
 } from '@visor/shared/git/git';
-import { BRANCH_NAME, GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github/github';
+import {
+  BRANCH_NAME,
+  GithubMergeResultSchema,
+  GithubMergeStatusSchema,
+  GithubPullSchema,
+  GithubReviewerSchema,
+  PULL_REQUEST_URL,
+} from '@visor/shared/github/github';
 import { PULL_REVIEWS } from '@visor/shared/github/github-stage';
 import { PULL_FILTERS } from '@visor/shared/github/pull-lists';
 import { GITHUB_MERGE_METHOD_LABELS } from '@visor/shared/github/pull-merge';
@@ -117,8 +134,12 @@ import {
   MAX_IMAGE_LENGTH,
   MAX_IMAGES,
 } from '@visor/shared/images/attachments';
-import { GITHUB_IMAGE_PATHS, MAX_GITHUB_IMAGE_URL } from '@visor/shared/images/github-images';
-import { MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
+import {
+  GITHUB_IMAGE_PATH,
+  GITHUB_IMAGE_PATHS,
+  MAX_GITHUB_IMAGE_URL,
+} from '@visor/shared/images/github-images';
+import { LOCAL_IMAGE_PATH, MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import { ServerStatusSchema } from '@visor/shared/integrations/beszel-system';
@@ -178,6 +199,7 @@ import {
   PROMPT_CACHES,
   SETTINGS,
 } from '@visor/shared/settings/settings';
+import type { SettingId } from '@visor/shared/settings/settings';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
@@ -206,7 +228,13 @@ import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/ter
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
-import { TICKET_KINDS, WorkspaceRuntimeSchema } from '@visor/shared/types';
+import {
+  MessageSchema,
+  THINKING_LEVELS,
+  TICKET_KINDS,
+  TicketStatusSchema,
+  WorkspaceRuntimeSchema,
+} from '@visor/shared/types';
 import {
   ADD_RUN,
   CRON_THINKING_LEVEL,
@@ -251,10 +279,31 @@ const terminalFromPalette = () =>
       .parse(Object.fromEntries(PALETTE_KEYS.map((key) => [key, key]))),
   );
 
+type TagDef =
+  | { type: 'enum'; entries: Readonly<Record<string, string | number>> }
+  | { type: 'literal'; values: readonly unknown[] };
+
+const tagValues = ({ def }: { def: TagDef }) =>
+  def.type === 'enum' ? Object.values(def.entries) : def.values;
+
 const rexActions = () =>
-  RexActionSchema.def.options.flatMap(({ shape: { action } }) =>
-    action.def.type === 'enum' ? Object.values(action.def.entries) : action.def.values,
-  );
+  RexActionSchema.def.options.flatMap(({ shape: { action } }) => tagValues(action));
+
+const wireValues = () => ({
+  messageRoles: MessageSchema.shape.role.options,
+  ticketStatuses: TicketStatusSchema.options,
+  councilPhases: COUNCIL_PHASES,
+  pullStates: GithubPullSchema.shape.state.options,
+  mergeStatuses: GithubMergeStatusSchema.options,
+  mergeOutcomes: GithubMergeResultSchema.shape.status.options,
+  memoryKinds: MemorySummarySchema.shape.kind.options,
+  memoryVerdicts: MEMORY_VERDICTS,
+  gitSegmentHalves: GitSegmentSchema.shape.half.options,
+  gitActions: GitActionSchema.def.options.flatMap(({ shape: { kind } }) => tagValues(kind)),
+  errorReportStates: ErrorReportsStatusSchema.def.options.flatMap(({ shape: { state } }) =>
+    tagValues(state),
+  ),
+});
 
 // A pattern as Swift's Regex reads it, its case-insensitive flag written inline.
 const pattern = (regex: RegExp) => `${regex.flags.includes('i') ? '(?i)' : ''}${regex.source}`;
@@ -274,11 +323,28 @@ const SHOWN = new Set([
   'attachmentActions',
 ]);
 
-const jiraInterval = () => {
-  const { minimum, maximum } = z.toJSONSchema(SETTINGS.jiraIntervalMs.schema);
+const range = (schema: z.ZodMiniType) => {
+  const { minimum, exclusiveMinimum, maximum } = z.toJSONSchema(schema);
 
-  return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
+  return { min: minimum, above: exclusiveMinimum, max: maximum };
 };
+
+const jiraInterval = () => {
+  const { min, max } = range(SETTINGS.jiraIntervalMs.schema);
+
+  return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: min, maxMs: max };
+};
+
+const RANGED_SETTINGS = [
+  'botChatRetentionDays',
+  'projectChatRetentionDays',
+  'automaticSpendCap',
+] as const satisfies readonly SettingId[];
+
+const settingsContract = () => ({
+  keys: Object.keys(SETTINGS),
+  ranges: Object.fromEntries(RANGED_SETTINGS.map((id) => [id, range(SETTINGS[id].schema)])),
+});
 
 const introSteps = () =>
   Array.from({ length: INTRO_MS + 1 }, (_, ms) => ({ ms, ...introFrame(ms) })).filter(
@@ -337,8 +403,12 @@ const crons = () => ({
   maxTimes: MAX_CRON_TIMES,
   minutes: { min: MIN_INTERVAL_MINUTES, max: MAX_INTERVAL_MINUTES },
   hours: { min: 1, max: MAX_INTERVAL_HOURS },
+  monthDays: { min: 1, max: MAX_MONTH_DAY },
   scriptMinutes: { min: 1, max: MAX_SCRIPT_TIMEOUT_MINUTES, default: SCRIPT_TIMEOUT_MINUTES },
   draft: CRON_DRAFT_DEFAULTS,
+  problems: CRON_SCHEDULE_PROBLEMS,
+  discordTargets: CRON_DISCORD_TARGETS,
+  editFields: Object.keys(CronEditSchema.shape),
 });
 
 const homeContract = () => ({
@@ -364,6 +434,7 @@ const planningContract = () => ({
     default: { id: DEFAULT_PROMPT_CACHE, label: PROMPT_CACHE_LABELS[DEFAULT_PROMPT_CACHE] },
   },
   defaultWorkflow: { id: DEFAULT_WORKFLOW_ID, name: DEFAULT_WORKFLOW_NAME },
+  thinkingLevels: THINKING_LEVELS,
   splitThinkingLevel: SPLIT_THINKING_LEVEL,
   cronThinkingLevel: CRON_THINKING_LEVEL,
 });
@@ -480,6 +551,7 @@ const notificationsContract = () => ({
 const looksContract = () => ({
   readable: { surfaces: READABLE_SURFACES, contrast: READABLE_CONTRAST },
   agentTones: { colors: AGENT_TONES, fallback: AGENT_TONE_FALLBACK },
+  stageAgentRoles: STAGE_AGENT_ROLES,
   pickedCalendarColors: PICKED_CALENDAR_COLORS,
   roseRedShare: ROSE_RED_SHARE,
   plannedKinds: Object.entries(PLANNED_KINDS).map(([kind, look]) => ({ kind, ...look })),
@@ -510,6 +582,7 @@ const linkPatterns = () => ({
   pullRequestUrl: PULL_REQUEST_URL.source,
   branchName: pattern(BRANCH_NAME),
   jiraAttachment: pattern(JIRA_ATTACHMENT_PATH),
+  imagePaths: { local: LOCAL_IMAGE_PATH, github: GITHUB_IMAGE_PATH },
   githubImages: Object.fromEntries(
     [...GITHUB_IMAGE_PATHS].map(([host, path]) => [host, pattern(path)]),
   ),
@@ -554,6 +627,15 @@ const githubContract = () => ({
 
 const pushEndpoints = () =>
   Object.fromEntries(Object.entries(PUSH_ROUTES).map(([name, path]) => [name, `/api${path}`]));
+
+const ownContract = () => ({
+  instanceIcons: INSTANCE_ICONS,
+  notifications: notificationsContract(),
+  savedImage: pattern(SAVED_IMAGE),
+  imageRefs: { header: IMAGE_REFS_HEADER, value: IMAGE_REFS_VALUE },
+  artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
+  ...errorReportsContract(),
+});
 
 export const iosContract = () =>
   `${JSON.stringify(
@@ -620,19 +702,15 @@ export const iosContract = () =>
       shippedWorkflows: shippedWorkflows(),
       ...planningContract(),
       jiraInterval: jiraInterval(),
+      settings: settingsContract(),
+      wireValues: wireValues(),
       slashCommands: SLASH_COMMANDS,
       ...githubContract(),
       shimmer: WORKING_SHIMMER,
       thinkingFold: THINKING_FOLD,
+      memory: MEMORY_WORDS,
       ...looksContract(),
-      // What the app reads for itself before any Visor answers: nearby badges, notifications, and
-      // where generate_image says it saved a picture.
-      instanceIcons: INSTANCE_ICONS,
-      notifications: notificationsContract(),
-      savedImage: pattern(SAVED_IMAGE),
-      imageRefs: { header: IMAGE_REFS_HEADER, value: IMAGE_REFS_VALUE },
-      artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
-      ...errorReportsContract(),
+      ...ownContract(),
     },
     null,
     2,

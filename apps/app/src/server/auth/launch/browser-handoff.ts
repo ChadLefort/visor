@@ -35,13 +35,7 @@ if (http.isNil() || https.isNil() || !http.isEqual(https)) throw new Error('No c
 ObjC.unwrap(https.path);`;
 
 export const createMacBrowserOpener =
-  (
-    options: {
-      platform?: string;
-      resolveBrowserApplication?: () => Promise<string>;
-      execute?: typeof execute;
-    } = {},
-  ) =>
+  (options: { platform?: string; execute?: typeof execute } = {}) =>
   async (path: string) => {
     if ((options.platform ?? process.platform) !== 'darwin') {
       throw new Error('Trusted browser launch requires macOS.');
@@ -50,9 +44,9 @@ export const createMacBrowserOpener =
     try {
       const run = options.execute ?? execute;
 
-      const application = options.resolveBrowserApplication
-        ? await options.resolveBrowserApplication()
-        : (await run('/usr/bin/osascript', ['-l', 'JavaScript', '-e', browserLookup])).trim();
+      const application = (
+        await run('/usr/bin/osascript', ['-l', 'JavaScript', '-e', browserLookup])
+      ).trim();
 
       if (
         !isAbsolute(application) ||

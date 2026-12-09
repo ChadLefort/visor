@@ -6,6 +6,7 @@ import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Key
 import com.visor.frame.data.PendingConfirm
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Pending
 import com.visor.frame.net.CallResult
 import com.visor.frame.net.VisorApi
@@ -64,7 +65,7 @@ class Actions(
     run({ api.changeCamera(entity, ring, quiet) }) {
       if (it.isFailure) {
         failed()
-        store.showNotice("Couldn't change $name. It stays as it was.", now())
+        store.showNotice(FrameCopy.changeFailed(name), now())
       }
     }
 
@@ -79,7 +80,7 @@ class Actions(
     }
 
   fun listen(key: String, done: (String?) -> Unit) = run({ api.listen(key) }) {
-    if (it.isFailure) store.showNotice("Couldn't start a voice satellite. Try again in a moment.", now())
+    if (it.isFailure) store.showNotice(FrameCopy.VOICE_FAILED, now())
     done(it.getOrNull())
   }
 
@@ -90,7 +91,7 @@ class Actions(
     run({ api.brightness(next) }) {
       if (it.isSuccess) return@run
       store.set(Key.BRIGHTNESS, store.streamedBrightness)
-      store.showNotice("Couldn't change the brightness. It stays as it was.", now())
+      store.showNotice(FrameCopy.BRIGHTNESS_FAILED, now())
     }
   }
 
@@ -99,7 +100,7 @@ class Actions(
 
   fun choosePhotos(source: com.visor.frame.data.PhotoSource?, order: String?, done: (Boolean) -> Unit) =
     run({ api.choosePhotos(source, order) }) {
-      if (it.isFailure) store.showNotice("Couldn't change the photos. They stay as they were.", now())
+      if (it.isFailure) store.showNotice(FrameCopy.PHOTOS_FAILED, now())
       done(it.isSuccess)
     }
 
@@ -111,13 +112,13 @@ class Actions(
   fun setTodo(id: String, title: String, done: Boolean, failed: () -> Unit) = run({ api.setTodoDone(id, done) }) {
     if (it.isFailure) {
       failed()
-      store.showNotice("Couldn't save $title. It's as it was.", now())
+      store.showNotice(FrameCopy.saveFailed(title), now())
     }
   }
 
   fun doNeed(id: String, title: String, action: String, done: () -> Unit) = run({ api.doNeed(id, action) }) {
     done()
-    if (it.isFailure) store.showNotice("Couldn't send that for $title. It's still waiting on you.", now())
+    if (it.isFailure) store.showNotice(FrameCopy.sendFailed(title), now())
   }
 
   fun home(call: HomeCall, name: String, optimistic: String? = null, from: String? = null, answered: (Boolean) -> Unit = {}) {
@@ -139,7 +140,7 @@ class Actions(
       if (answer is CallResult.Confirm && visit == visits) {
         store.set(Key.CONFIRM, PendingConfirm(answer.token, answer.title, answer.body, answer.label, call, name))
       }
-      if (answer == null && visit == visits) store.showNotice("Couldn't change $name. It stays as it was.", now())
+      if (answer == null && visit == visits) store.showNotice(FrameCopy.changeFailed(name), now())
       answered(answer != null)
     }
   }

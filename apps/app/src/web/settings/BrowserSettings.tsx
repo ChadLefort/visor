@@ -1,3 +1,4 @@
+import { MAX_SETTING_TEXT } from '@visor/shared/settings/settings';
 import { Input } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { FieldError, Label, SwitchButton, SwitchField, TextField } from 'react-aria-components';
@@ -63,7 +64,7 @@ export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
       value={value.chromeEndpoint ?? ''}
       onChange={(chromeEndpoint) => onChange({ chromeEndpoint: optionalText(chromeEndpoint) })}
       isDisabled={disabled}
-      maxLength={4096}
+      maxLength={MAX_SETTING_TEXT}
     >
       <ChromeLabel />
       <Input />

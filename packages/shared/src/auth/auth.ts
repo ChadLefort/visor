@@ -97,6 +97,20 @@ export const MOBILE_SIGN_IN_ERROR_CODES = {
 
 export const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
 
+export const OIDC_RETURN_PARAM = 'oidc';
+
+export const OIDC_RETURN = ['linked', 'error'] as const;
+
+type OidcReturn = (typeof OIDC_RETURN)[number];
+
+const OIDC_RETURN_PATHS = { link: '/settings/account', signIn: '/' } as const;
+
+export const oidcReturnUrl = (
+  origin: string,
+  flow: keyof typeof OIDC_RETURN_PATHS,
+  state: OidcReturn,
+) => `${origin}${OIDC_RETURN_PATHS[flow]}?${OIDC_RETURN_PARAM}=${state}`;
+
 export const AUTH_ENDPOINTS = {
   authMethods: '/api/auth/methods',
   signIn: '/api/auth/sign-in',
@@ -140,9 +154,11 @@ export const UsernameSchema = z
   .string()
   .check(z.regex(new RegExp(`^[a-zA-Z0-9_.]{${USERNAME_MIN_LENGTH},${USERNAME_MAX_LENGTH}}$`)));
 
+export const OWNER_NAME_MAX = 100;
+
 export const OwnerNameSchema = z.string().check(
   z.minLength(1),
-  z.maxLength(100),
+  z.maxLength(OWNER_NAME_MAX),
   z.refine((name) => name.trim() === name && !/\p{Cc}/u.test(name)),
 );
 

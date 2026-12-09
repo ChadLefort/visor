@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import com.visor.frame.Prefs
-import com.visor.frame.generated.FrameWire
+import com.visor.frame.generated.CalendarViewMode
 import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.CardDeps
 import com.visor.frame.ui.CardView
@@ -40,7 +40,7 @@ class CalendarCard(private val deps: CardDeps) : CardView {
   private val filterButton = ui.row(8f)
   private val filterIcon = ui.icon("slidersHorizontal", 18f, "muted")
   private val filterLabel = ui.text(16f, "text", 500)
-  private val viewSwitch = Segments(ui, FrameWire.CALENDAR_VIEWS, false) { id ->
+  private val viewSwitch = Segments(ui, CalendarViewMode.entries.map { it.wire to it.label }, false) { id ->
     setMode(CalendarViewMode.of(id))
   }
   private val panelToggle = ui.iconButton("panelRightClose", "Hide day panel", 48f)

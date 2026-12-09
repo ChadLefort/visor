@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { MAX_SETTING_TEXT, SettingPathSchema } from '@visor/shared/settings/settings';
 import type { Project, RefusedProject } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
@@ -7,6 +8,7 @@ import { FolderGit2, FolderX, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Button, FieldError, Label, Text, TextField } from 'react-aria-components';
+import * as z from 'zod/mini';
 
 import type { RepositoriesApp } from '~/server/repositories/route';
 import { useEditProject } from '~/web/chats/hooks';
@@ -36,11 +38,11 @@ const CloneDirectory: FC<SettingsGroupProps> = ({ value, onChange, disabled }) =
     value={value.cloneFolder ?? ''}
     onChange={(cloneDirectory) => onChange({ cloneFolder: optionalText(cloneDirectory) })}
     isDisabled={disabled}
-    maxLength={4096}
+    maxLength={MAX_SETTING_TEXT}
     validate={(directory) =>
-      !directory.trim() || directory.trim().startsWith('/')
-        ? null
-        : 'Give the directory as a full path.'
+      directory.trim()
+        ? (z.safeParse(SettingPathSchema, directory).error?.issues[0]?.message ?? null)
+        : null
     }
   >
     <Label>Clone directory</Label>
@@ -214,7 +216,6 @@ const RefusedRow: FC<{ project: RefusedProject; onRemove: () => void }> = ({
 
 const RefusedProjects: FC = () => {
   const refused = useDashboardPart((dashboard) => dashboard.refusedProjects ?? []).data ?? [];
-  const chats = useDashboardPart((dashboard) => dashboard.chats ?? []).data ?? [];
   const [removing, setRemoving] = useState<RefusedProject>();
 
   if (!refused.length) return null;
@@ -233,7 +234,7 @@ const RefusedProjects: FC = () => {
           <RefusedRow key={project.path} project={project} onRemove={() => setRemoving(project)} />
         ))}
       </ul>
-      <RemoveProject project={removing} chats={chats} onClose={() => setRemoving(undefined)} />
+      <RemoveProject project={removing} onClose={() => setRemoving(undefined)} />
     </SettingsPanel>
   );
 };

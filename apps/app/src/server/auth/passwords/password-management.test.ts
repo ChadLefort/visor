@@ -52,13 +52,15 @@ it('checks the current password and signs out other password sessions while pres
   const other = f.cookieHeaders(await passwordLogin(f, oldPassword));
   let closed = 0;
 
-  const routes = createAuthRoutes(
-    f.auth,
-    async (request) => Boolean(await f.auth.session(request.headers)),
-    () => {
+  const routes = createAuthRoutes({
+    auth: f.auth,
+    authenticated: async (request) => Boolean(await f.auth.session(request.headers)),
+    closeStreams: () => {
       closed++;
     },
-  );
+    signedOut: () => {},
+    publicOrigins: async () => [],
+  });
 
   const send = (headers: Headers, input: unknown) =>
     routes.app.fetch(changeRequest(f, headers, input), { address: 'fixture-address' });
@@ -109,11 +111,13 @@ it('limits current-password guesses for an authenticated session', async () => {
 
   await f.auth.setPassword(local.headers, oldPassword);
 
-  const routes = createAuthRoutes(
-    f.auth,
-    async (request) => Boolean(await f.auth.session(request.headers)),
-    () => {},
-  );
+  const routes = createAuthRoutes({
+    auth: f.auth,
+    authenticated: async (request) => Boolean(await f.auth.session(request.headers)),
+    closeStreams: () => {},
+    signedOut: () => {},
+    publicOrigins: async () => [],
+  });
 
   const send = () =>
     routes.app.fetch(

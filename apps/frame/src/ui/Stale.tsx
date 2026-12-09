@@ -1,6 +1,7 @@
+import { agoText } from '@visor/shared/frame/frame-format';
+
 import { useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
-import { agoText } from '../time/format';
 
 export const Stale = () => {
   const connection = useFrame('connection');

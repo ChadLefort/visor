@@ -19,6 +19,7 @@ struct Contract: Decodable, Sendable {
   let pullRequestUrl: String
   let branchName: String
   let jiraAttachment: String
+  let imagePaths: ImagePaths
   let githubImages: [String: String]
   let jiraStages: JiraStages
   let limits: ServerLimits
@@ -65,15 +66,19 @@ struct Contract: Decodable, Sendable {
   let ticketKinds: [String: TicketKindRules]
   let chatFilters: [ChatFilter]
   let council: CouncilWords
+  let memory: MemoryWords.Words
   let workflowModes: [String]
   let shippedWorkflows: [JSONValue]
   let crons: CronLimits
   let reminders: ContractChoices
   let promptCaches: ContractChoices
   let defaultWorkflow: WorkflowName
+  let thinkingLevels: [String]
   let splitThinkingLevel: ThinkingLevel
   let cronThinkingLevel: ThinkingLevel
   let jiraInterval: JiraInterval
+  let settings: SettingRules
+  let wireValues: [String: [String]]
   let slashCommands: [String: SlashCommandWords]
   let reviewerStates: [String]
   let pullReviews: [String: PullReview.Badge]
@@ -83,6 +88,7 @@ struct Contract: Decodable, Sendable {
   let thinkingFold: ThinkingFold.Rules
   let projects: ProjectRules
   let agentTones: AgentTones
+  let stageAgentRoles: [String]
   let readable: ReadableRule
   let pickedCalendarColors: [String]
   let roseRedShare: Double

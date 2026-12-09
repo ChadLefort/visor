@@ -3,7 +3,7 @@ import { FramePairSchema } from '@visor/shared/frame/frame';
 import { FrameRequestError, pairFrame } from './api';
 import { retryDelay } from './stream';
 
-export const pairCodeFrom = (hash: string) => {
+const pairCodeFrom = (hash: string) => {
   const code = new URLSearchParams(hash.replace(/^#/, '')).get('pair');
   const result = FramePairSchema.shape.code.safeParse(code);
 
@@ -13,8 +13,6 @@ export const pairCodeFrom = (hash: string) => {
 type Pairing = {
   location: Pick<Location, 'hash' | 'pathname' | 'search'>;
   history: Pick<History, 'replaceState'>;
-  pair?: (code: string) => Promise<unknown>;
-  wait?: (ms: number) => Promise<void>;
 };
 
 const sleep = (ms: number) =>
@@ -31,8 +29,6 @@ const sleep = (ms: number) =>
 export const pairFromLocation = async ({
   location,
   history,
-  pair = pairFrame,
-  wait = sleep,
 }: Pairing): Promise<'none' | 'paired' | 'failed'> => {
   const code = pairCodeFrom(location.hash);
 
@@ -44,7 +40,7 @@ export const pairFromLocation = async ({
 
   for (let attempt = 0; ; attempt++) {
     try {
-      await pair(code);
+      await pairFrame(code);
 
       return 'paired';
     } catch (error) {
@@ -52,7 +48,7 @@ export const pairFromLocation = async ({
         return 'failed';
       }
 
-      await wait(retryDelay(attempt));
+      await sleep(retryDelay(attempt));
     }
   }
 };

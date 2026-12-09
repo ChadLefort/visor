@@ -60,7 +60,7 @@ export type PeerRunDependencies = {
   noteRunState: (key: string, state: RunState) => Promise<void>;
   fetchBundle: FetchBundle;
   temp: string;
-  removeConversation?: (key: string) => Promise<unknown>;
+  removeConversation: (key: string) => Promise<unknown>;
   owner?: OwnerPrincipal;
 };
 
@@ -334,7 +334,7 @@ const release = async (
     delete (await requireItem(tx, conversation.id)).runOf;
   }, dependencies.context);
 
-  if (!remove || !dependencies.removeConversation) return { key };
+  if (!remove) return { key };
 
   await dependencies.removeConversation(key);
 

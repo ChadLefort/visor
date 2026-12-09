@@ -20,7 +20,8 @@ object Schedule {
     return if (start < end) minuteOfDay in start until end else minuteOfDay >= start || minuteOfDay < end
   }
 
-  /** Daily pixel-shift offset to prevent burn-in, matching the web frame. */
+  // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
+  /** `frameNightOffset` in `@visor/shared/frame/frame`, tested against its `NIGHT_OFFSET_CASES`. */
   fun nightOffset(year: Int, month: Int, day: Int): Pair<Int, Int> {
     val days = (Instants.days(year, month, day) - Instants.days(2020, 1, 1)).toInt()
     return Pair(Math.floorMod(days * 37, 49) - 24, Math.floorMod(days * 53, 25) - 12)

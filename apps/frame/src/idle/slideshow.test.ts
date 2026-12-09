@@ -1,7 +1,9 @@
-import { expect, it } from 'bun:test';
+import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
 
-import { coverPosition, FADE_MS, fitFor, runSlideshow } from './slideshow';
-import type { Focus, Slide } from './slideshow';
+import { settle } from '../testing/settle.fixture';
+import type { Focus } from './photo-fit';
+import { FADE_MS, runSlideshow } from './slideshow';
+import type { Slide, Slideshow } from './slideshow';
 
 class FakeClasses {
   readonly names = new Set<string>();
@@ -38,49 +40,29 @@ const slide = () => {
   return { classList: new FakeClasses(), photos } satisfies Slide;
 };
 
-const timers = () => {
-  const queue: { run: () => void; ms: number; handle: ReturnType<typeof setTimeout> }[] = [];
+const running: Slideshow[] = [];
 
-  return {
-    queue,
-    timers: {
-      setTimer: (run: () => void, ms: number) => {
-        const handle = setTimeout(() => undefined, 0);
+beforeEach(() => vi.useFakeTimers());
 
-        queue.push({ run, ms, handle });
+afterEach(() => {
+  for (const show of running.splice(0)) show.stop();
 
-        return handle;
-      },
-      clearTimer: (handle: ReturnType<typeof setTimeout>) => {
-        const index = queue.findIndex((timer) => timer.handle === handle);
+  vi.useRealTimers();
+});
 
-        if (index >= 0) queue.splice(index, 1);
-      },
-    },
-    run: (ms: number) => {
-      const index = queue.findIndex((timer) => timer.ms === ms);
-      const [timer] = queue.splice(index, 1);
-
-      timer?.run();
-    },
-  };
+const pass = async (ms: number) => {
+  vi.advanceTimersByTime(ms);
+  await settle();
 };
-
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
 
 const start = (
   urls: string[],
   fit: 'fit' | 'fill' = 'fit',
   order: 'album' | 'shuffle' = 'album',
-  random: () => number = Math.random,
   focus: (Focus | undefined)[] = [],
   paused = false,
 ) => {
   const slides = [slide(), slide()] as const;
-  const clock = timers();
 
   const show = runSlideshow({
     slides,
@@ -90,52 +72,23 @@ const start = (
     fit,
     order,
     paused,
-    random,
     box: () => ({ width: 1280, height: 800 }),
-    timers: clock.timers,
     preload: (url) => Promise.resolve(!url.includes('broken')),
   });
+
+  running.push(show);
 
   const front = () => slides.find((one) => one.classList.contains('is-front'));
   const shown = () => (front()?.photos ?? []).map((photo) => photo.src).filter(Boolean);
   const loaded = () => slides.flatMap((one) => one.photos).filter((photo) => photo.src).length;
 
-  return { slides, clock, show, front, shown, loaded };
+  return { slides, show, front, shown, loaded };
 };
-
-it('covers the screen only when that crops little, and always for fill', () => {
-  const screen = { width: 1280, height: 800 };
-
-  expect(fitFor({ width: 1280, height: 800 }, screen, 'fit')).toBe('cover');
-  expect(fitFor({ width: 1440, height: 960 }, screen, 'fit')).toBe('cover');
-  expect(fitFor({ width: 1600, height: 1200 }, screen, 'fit')).toBe('contain');
-  expect(fitFor({ width: 800, height: 1200 }, screen, 'fit')).toBe('contain');
-  expect(fitFor({ width: 800, height: 1200 }, screen, 'fill')).toBe('cover');
-  expect(fitFor({ width: 600, height: 800 }, { width: 632, height: 800 }, 'fit')).toBe('cover');
-});
-
-it('crops a covering photo to put its focus in the middle, as far as the photo reaches', () => {
-  const screen = { width: 1280, height: 800 };
-  const tall = { width: 1600, height: 1200 };
-
-  expect(coverPosition(tall, screen)).toEqual({ x: 50, y: 0 });
-  expect(coverPosition({ width: 800, height: 1200 }, screen)).toEqual({ x: 50, y: 32.9 });
-  expect(coverPosition(tall, screen, [0.5, 0.5])).toEqual({ x: 50, y: 50 });
-  expect(coverPosition(tall, screen, [0.5, 0.55])).toEqual({ x: 50, y: 80 });
-  expect(coverPosition(tall, screen, [0.5, 0.3])).toEqual({ x: 50, y: 0 });
-  expect(coverPosition(tall, screen, [0.5, 0.9])).toEqual({ x: 50, y: 100 });
-
-  const wide = { width: 2000, height: 800 };
-
-  expect(coverPosition(wide, screen)).toEqual({ x: 50, y: 50 });
-  expect(coverPosition(wide, screen, [0.6, 0.2])).toEqual({ x: 77.8, y: 50 });
-  expect(coverPosition(wide, screen, [0.1, 0.2])).toEqual({ x: 0, y: 50 });
-});
 
 it('crops each photo of a portrait pair by its own focus, and the rest by the default', async () => {
   const urls = ['/a1w600h900', '/a2w600h900', '/a3w600h900', '/w1600h1200'];
 
-  const { clock, front } = start(urls, 'fill', 'album', Math.random, [
+  const { front } = start(urls, 'fill', 'album', [
     [0.5, 0.5],
     [0.5, 0.45],
   ]);
@@ -146,136 +99,117 @@ it('crops each photo of a portrait pair by its own focus, and the rest by the de
     '50% 18%',
   ]);
 
-  clock.run(8000);
-  await settle();
-  clock.run(8000);
-  await settle();
+  await pass(8000);
+  await pass(8000);
   expect(front()?.photos[0].src).toBe('/w1600h1200');
   expect(front()?.photos[0].style.objectPosition).toBe('50% 0%');
 });
 
 it('crossfades from photo to photo and keeps one loaded once each fade ends', async () => {
-  const { clock, shown, loaded, front } = start(['/a', '/b', '/c']);
+  const { shown, loaded, front } = start(['/a', '/b', '/c']);
 
   await settle();
   expect(shown()).toEqual(['/a']);
   expect(front()?.photos[0].classList.contains('is-cover')).toBe(true);
-  clock.run(FADE_MS + 100);
+  vi.advanceTimersByTime(FADE_MS + 100);
   expect(loaded()).toBe(1);
 
   for (const next of ['/b', '/c', '/a']) {
-    clock.run(8000);
-    await settle();
+    await pass(8000 - FADE_MS - 100);
     expect(shown()).toEqual([next]);
     expect(loaded()).toBeLessThanOrEqual(2);
-    clock.run(FADE_MS + 100);
+    vi.advanceTimersByTime(FADE_MS + 100);
     expect(loaded()).toBe(1);
   }
 });
 
 it('shows two portrait photos in a row side by side, as one slide', async () => {
   const urls = ['/p1w600h800', '/p2w600h900', '/landscape', '/p3w600h800', '/w1600h1200'];
-  const { clock, shown, front } = start(urls);
+  const { shown, front } = start(urls);
 
   await settle();
   expect(shown()).toEqual(['/p1w600h800', '/p2w600h900']);
   expect(front()?.classList.contains('is-pair')).toBe(true);
 
-  clock.run(8000);
-  await settle();
+  await pass(8000);
   expect(shown()).toEqual(['/landscape']);
   expect(front()?.classList.contains('is-pair')).toBe(false);
 
-  clock.run(8000);
-  await settle();
+  await pass(8000);
   expect(shown()).toEqual(['/p3w600h800']);
   expect(front()?.photos[0].classList.contains('is-contain')).toBe(true);
 });
 
 it('changes slide on a swipe, back and forth, and restarts the timer', async () => {
   // A list of its own: a slideshow on the same list goes on from where the last one was.
-  const { clock, show, shown } = start(['/s1', '/s2', '/s3']);
+  const { show, shown } = start(['/s1', '/s2', '/s3']);
 
   await settle();
+  await pass(5000);
   show.next();
   await settle();
   expect(shown()).toEqual(['/s2']);
-  expect(clock.queue.filter(({ ms }) => ms === 8000)).toHaveLength(1);
+
+  await pass(7999);
+  expect(shown()).toEqual(['/s2']);
 
   show.previous();
   await settle();
   expect(shown()).toEqual(['/s1']);
 
+  await pass(7999);
+  expect(shown()).toEqual(['/s1']);
+
   show.previous();
   await settle();
   expect(shown()).toEqual(['/s3']);
-  expect(clock.queue.filter(({ ms }) => ms === 8000)).toHaveLength(1);
 });
 
 it('stays on its photo while paused, a swipe still changing it', async () => {
-  const { clock, show, shown } = start(
-    ['/q1', '/q2', '/q3'],
-    'fit',
-    'album',
-    Math.random,
-    [],
-    true,
-  );
+  const { show, shown } = start(['/q1', '/q2', '/q3'], 'fit', 'album', [], true);
 
   await settle();
+  await pass(8000);
   expect(shown()).toEqual(['/q1']);
-  expect(clock.queue.filter(({ ms }) => ms === 8000)).toHaveLength(0);
 
   show.next();
-  await settle();
+  await pass(8000);
   expect(shown()).toEqual(['/q2']);
-  expect(clock.queue.filter(({ ms }) => ms === 8000)).toHaveLength(0);
 });
 
 it('moves on past a photo that fails while paused, then holds the one it shows', async () => {
-  const { clock, shown } = start(
-    ['/broken', '/fine', '/after'],
-    'fit',
-    'album',
-    Math.random,
-    [],
-    true,
-  );
+  const { shown } = start(['/broken', '/fine', '/after'], 'fit', 'album', [], true);
 
   await settle();
   expect(shown()).toEqual([]);
 
-  clock.run(8000);
-  await settle();
+  await pass(8000);
   expect(shown()).toEqual(['/fine']);
-  expect(clock.queue.filter(({ ms }) => ms === 8000)).toHaveLength(0);
+
+  await pass(8000);
+  expect(shown()).toEqual(['/fine']);
 });
 
 it('skips a photo that fails to load and clears everything on stop', async () => {
-  const { clock, show, shown, loaded } = start(['/broken', '/fine']);
+  const { show, shown, loaded } = start(['/broken', '/fine']);
 
   await settle();
   expect(shown()).toEqual([]);
   expect(loaded()).toBe(0);
 
-  clock.run(8000);
-  await settle();
+  await pass(8000);
   expect(shown()).toEqual(['/fine']);
 
   show.stop();
   expect(loaded()).toBe(0);
-  expect(clock.queue).toEqual([]);
+
+  await pass(8000);
+  expect(loaded()).toBe(0);
 });
-
-const numbers = (...values: number[]) => {
-  let index = 0;
-
-  return () => values[index++ % values.length] ?? 0;
-};
 
 it('goes back to the photo actually shown before, in a shuffle', async () => {
   const urls = ['/r1', '/r2', '/r3', '/r4', '/r5'];
-  const { show, shown } = start(urls, 'fit', 'shuffle', numbers(0.9, 0.1, 0.5, 0.3));
+  const { show, shown } = start(urls, 'fit', 'shuffle');
   const seen: string[] = [];
 
   await settle();
@@ -298,7 +232,7 @@ it('goes back to the photo actually shown before, in a shuffle', async () => {
 
 it('pairs two portraits in a row in any order', async () => {
   const urls = ['/q1w600h800', '/q2w600h800', '/q3w600h800', '/q4w600h800'];
-  const { shown, front } = start(urls, 'fit', 'shuffle', numbers(0.2, 0.7, 0.4));
+  const { shown, front } = start(urls, 'fit', 'shuffle');
 
   await settle();
   expect(shown()).toHaveLength(2);
@@ -307,7 +241,7 @@ it('pairs two portraits in a row in any order', async () => {
 });
 
 it('shows only a decoded photo, keeping the current one up past one that fails', async () => {
-  const { clock, slides, front, shown } = start(['/a', '/broken', '/c']);
+  const { slides, front, shown } = start(['/a', '/broken', '/c']);
 
   await settle();
   expect(shown()).toEqual(['/a']);
@@ -319,16 +253,14 @@ it('shows only a decoded photo, keeping the current one up past one that fails',
 
   expect(visible().every((photo) => photo.classList.contains('is-ready'))).toBe(true);
 
-  clock.run(8000);
-  await settle();
+  await pass(8000);
   expect(shown()).toEqual(['/a']);
   expect(slides.find((slide) => slide !== front())?.classList.contains('is-gone')).toBe(true);
   expect(
     slides.flatMap((slide) => slide.photos).some((photo) => photo.src.includes('broken')),
   ).toBe(false);
 
-  clock.run(8000);
-  await settle();
+  await pass(8000);
   expect(shown()).toEqual(['/c']);
   expect(front()?.classList.contains('is-gone')).toBe(false);
   expect(visible().every((photo) => photo.classList.contains('is-ready'))).toBe(true);

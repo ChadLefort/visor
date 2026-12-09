@@ -2,6 +2,7 @@ package com.visor.frame.logic
 
 import com.visor.frame.data.Brightness
 import com.visor.frame.generated.FrameLayoutContract
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,9 +47,17 @@ class QuickTest {
   }
 
   @Test
-  fun countsAnAlbumsPhotos() {
-    assertEquals("1 photo", Quick.photoCount(1))
-    assertEquals("96 photos", Quick.photoCount(96))
-    assertEquals("1,208 photos", Quick.photoCount(1208))
+  fun countsAnAlbumsPhotosInTheDevicesLocale() {
+    val before = Locale.getDefault()
+    try {
+      Locale.setDefault(Locale.US)
+      assertEquals("1 photo", Quick.photoCount(1))
+      assertEquals("96 photos", Quick.photoCount(96))
+      assertEquals("1,208 photos", Quick.photoCount(1208))
+      Locale.setDefault(Locale.GERMANY)
+      assertEquals("1.208 photos", Quick.photoCount(1208))
+    } finally {
+      Locale.setDefault(before)
+    }
   }
 }

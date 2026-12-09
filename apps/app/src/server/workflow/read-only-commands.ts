@@ -976,6 +976,4 @@ export const readOnlyRefusal = (script: string) => {
   return undefined;
 };
 
-export const readOnlyCommand = (script: string) => readOnlyRefusal(script) === undefined;
-
 export const readsOnly = (command: ShellCommand) => commandRefusal(command) === undefined;

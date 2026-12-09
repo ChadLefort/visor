@@ -21,7 +21,7 @@ const fakeOpen = () => {
   return { open, opened };
 };
 
-const LINGER_MS = 40;
+const LINGER_MS = 10_000;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -30,7 +30,7 @@ afterEach(() => {
 describe('camera feeds', () => {
   test('share one connection between the views of a camera', () => {
     const fake = fakeOpen();
-    const feeds = createFeeds(fake.open, LINGER_MS);
+    const feeds = createFeeds(fake.open);
     const card: CameraFeed[] = [];
     const takeover: CameraFeed[] = [];
 
@@ -47,7 +47,7 @@ describe('camera feeds', () => {
     vi.useFakeTimers();
 
     const fake = fakeOpen();
-    const feeds = createFeeds(fake.open, LINGER_MS);
+    const feeds = createFeeds(fake.open);
 
     feeds.watch('camera.door', () => {})();
     vi.advanceTimersByTime(LINGER_MS - 1);
@@ -63,12 +63,14 @@ describe('camera feeds', () => {
     expect(fake.opened[0]?.closed).toBe(false);
     vi.advanceTimersByTime(1);
     expect(fake.opened[0]?.closed).toBe(true);
-    expect(feeds.open()).toBe(0);
+
+    feeds.watch('camera.door', () => {});
+    expect(fake.opened).toHaveLength(2);
   });
 
   test('start over on retry, telling every view', () => {
     const fake = fakeOpen();
-    const feeds = createFeeds(fake.open, LINGER_MS);
+    const feeds = createFeeds(fake.open);
     const seen: CameraFeed[] = [];
 
     feeds.watch('camera.door', (feed) => seen.push(feed));

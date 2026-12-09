@@ -299,8 +299,7 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
 
       return false;
     },
-    debounceMs: 15,
-    reconnectMs: 1000,
+    agents: createAgentPanes(),
   });
 
   const flushThroughMascot = async () => {
@@ -381,7 +380,8 @@ test('waits for Rex to open its socket instead of retrying on a timer', async ()
     },
     terminalChat: { peekPane: async () => undefined },
     announce: async () => {},
-    reconnectMs: 0,
+    isViewing: () => false,
+    agents: createAgentPanes(),
   });
 
   notifier.start();
@@ -437,7 +437,7 @@ test('announces a finished turn once, unless the pane is open or it never worked
       announced.push(notice);
     },
     isViewing: (target) => viewing && target === rexPaneKey(SESSION, BLOCK),
-    debounceMs: 5,
+    agents: createAgentPanes(),
   });
 
   const move = (block: string, status: RexStatus) => {
@@ -555,9 +555,8 @@ test('keeps an agent working or waiting in a pane on the Live Activity, leaving 
     },
     terminalChat: { peekPane: async () => undefined },
     announce: async () => {},
+    isViewing: () => false,
     agents,
-    debounceMs: 15,
-    reconnectMs: 1000,
   });
 
   expect(agents.list()).toBeUndefined();

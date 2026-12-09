@@ -37,16 +37,15 @@ type Inbox = {
   pending: Map<string, Pending>;
   receipts: Map<string, Receipt>;
   closed: boolean;
-  now: () => number;
 };
 
 const sweep = (state: Inbox) => {
   for (const [id, receiver] of state.receivers) {
-    if (receiver.expiresAt <= state.now()) state.receivers.delete(id);
+    if (receiver.expiresAt <= Date.now()) state.receivers.delete(id);
   }
 
   for (const [id, receipt] of state.receipts) {
-    if (receipt.expiresAt <= state.now()) state.receipts.delete(id);
+    if (receipt.expiresAt <= Date.now()) state.receipts.delete(id);
   }
 };
 
@@ -106,17 +105,17 @@ const register = (
   }
 
   if (previous) {
-    if (previous.key !== input.key) previous.shownAt = state.now();
+    if (previous.key !== input.key) previous.shownAt = Date.now();
 
-    previous.expiresAt = state.now() + EXTENSION_RECEIVER_POLICY.leaseMs;
+    previous.expiresAt = Date.now() + EXTENSION_RECEIVER_POLICY.leaseMs;
     previous.key = input.key;
     previous.authorized = authorized;
   } else {
     state.receivers.set(input.id, {
       ...input,
       sessionId,
-      expiresAt: state.now() + EXTENSION_RECEIVER_POLICY.leaseMs,
-      shownAt: state.now(),
+      expiresAt: Date.now() + EXTENSION_RECEIVER_POLICY.leaseMs,
+      shownAt: Date.now(),
       authorized,
     });
   }
@@ -125,7 +124,7 @@ const register = (
 const poll = async (state: Inbox, sessionId: string, receiverId: string) => {
   const receiver = receiverFor(state, sessionId, receiverId);
 
-  receiver.expiresAt = state.now() + EXTENSION_RECEIVER_POLICY.leaseMs;
+  receiver.expiresAt = Date.now() + EXTENSION_RECEIVER_POLICY.leaseMs;
 
   const captures = await Promise.all(
     [...state.pending.values()]
@@ -211,7 +210,7 @@ const enqueue = (
           hash,
           receiverId: receiver.id,
           sessionId: receiver.sessionId,
-          expiresAt: state.now() + EXTENSION_RECEIVER_POLICY.receiptMs,
+          expiresAt: Date.now() + EXTENSION_RECEIVER_POLICY.receiptMs,
         });
         succeed({ id: capture.id, delivered: true });
       }
@@ -278,13 +277,12 @@ const deliver = async (
   return enqueue(state, capture, hash, receiver, authorized, signal);
 };
 
-export const createExtensionInbox = (now = Date.now) => {
+export const createExtensionInbox = () => {
   const state: Inbox = {
     receivers: new Map(),
     pending: new Map(),
     receipts: new Map(),
     closed: false,
-    now,
   };
 
   return {

@@ -50,3 +50,46 @@ public enum CronSchedule: Sendable, Hashable {
     }
   }
 }
+
+extension CronSchedule {
+  public var problem: String? {
+    switch self {
+    case .once(let at):
+      guard let utc = CronDraft.calendar("UTC"), let date = CronDraft.date(wallClock: at, calendar: utc),
+        CronDraft.wallClock(date, calendar: utc) == at
+      else { return "at" }
+
+      return nil
+    case .weekly(let days, let times):
+      guard !days.isEmpty, Set(days).count == days.count, days.allSatisfy({ (0...6).contains($0) }) else {
+        return "days"
+      }
+
+      return Self.timesProblem(times)
+    case .monthly(let day, let times):
+      guard CronDraft.monthDayRange.contains(day) else { return "day" }
+
+      return Self.timesProblem(times)
+    case .interval(let every, let unit):
+      return (unit == .minutes ? CronDraft.minuteRange : CronDraft.hourRange).contains(every) ? nil : unit.rawValue
+    }
+  }
+
+  private static func timesProblem(_ times: [String]) -> String? {
+    let valid =
+      !times.isEmpty && times.count <= CronDraft.maxTimes && Set(times).count == times.count
+      && times.allSatisfy(isClock)
+
+    return valid ? nil : "times"
+  }
+
+  private static func isClock(_ text: String) -> Bool {
+    let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+
+    guard parts.count == 2, parts.allSatisfy({ $0.count == 2 && $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+      let hour = Int(parts[0]), let minute = Int(parts[1])
+    else { return false }
+
+    return hour < 24 && minute < 60
+  }
+}

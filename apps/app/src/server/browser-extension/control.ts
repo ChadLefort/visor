@@ -41,17 +41,9 @@ const failure = (pending?: Pick<Pending, 'dispatched'>): ExtensionControlOutput 
   code: pending?.dispatched ? 'uncertain' : 'refused',
 });
 
-type ControlOptions = {
-  now?: () => number;
-  commandMs?: number;
-  onChange?: (origin: string, key: string) => void;
-};
-
 export const createExtensionControl = ({
-  now = Date.now,
-  commandMs = CONTROL_COMMAND_MS,
   onChange,
-}: ControlOptions = {}) => {
+}: { onChange?: (origin: string, key: string) => void } = {}) => {
   const grants = new Map<string, Grant>();
   let closed = false;
 
@@ -62,7 +54,7 @@ export const createExtensionControl = ({
   };
 
   const live = (grant: Grant) =>
-    !closed && grants.get(grant.id) === grant && grant.expiresAt > now();
+    !closed && grants.get(grant.id) === grant && grant.expiresAt > Date.now();
 
   const valid = async (grant: Grant) => {
     let allowed: boolean;
@@ -123,7 +115,7 @@ export const createExtensionControl = ({
       const grant: Grant = {
         ...input,
         id: crypto.randomUUID(),
-        expiresAt: now() + CONTROL_LEASE_MS,
+        expiresAt: Date.now() + CONTROL_LEASE_MS,
       };
 
       grants.set(grant.id, grant);
@@ -156,7 +148,7 @@ export const createExtensionControl = ({
 
       if (!(await valid(grant))) throw unavailable();
 
-      grant.expiresAt = now() + CONTROL_LEASE_MS;
+      grant.expiresAt = Date.now() + CONTROL_LEASE_MS;
 
       const pending = grant.pending;
 
@@ -165,7 +157,7 @@ export const createExtensionControl = ({
         return { expiresAt: grant.expiresAt, command: null };
       }
 
-      if (pending.expiresAt <= now()) {
+      if (pending.expiresAt <= Date.now()) {
         pending.finish(failure(pending));
 
         return { expiresAt: grant.expiresAt, command: null };
@@ -194,7 +186,7 @@ export const createExtensionControl = ({
         pending.id !== result.id ||
         !(await valid(grant)) ||
         grant.pending !== pending ||
-        pending.expiresAt <= now()
+        pending.expiresAt <= Date.now()
       ) {
         throw unavailable();
       }
@@ -251,7 +243,7 @@ export const createExtensionControl = ({
           id: crypto.randomUUID(),
           action,
           dispatched: false,
-          expiresAt: now() + commandMs,
+          expiresAt: Date.now() + CONTROL_COMMAND_MS,
           finish: (result) => {
             if (grant.pending !== pending) return;
 
@@ -263,7 +255,7 @@ export const createExtensionControl = ({
         };
 
         const aborted = () => pending.finish(failure(pending));
-        const timeout = setTimeout(aborted, commandMs);
+        const timeout = setTimeout(aborted, CONTROL_COMMAND_MS);
 
         grant.pending = pending;
         signal?.addEventListener('abort', aborted, { once: true });

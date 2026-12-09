@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
-import { MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/link/instances';
+import { MAX_INSTANCE_NAME, MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/link/instances';
 import { APP_ICON } from '@visor/shared/navigation/web-shell';
 import { storedStateScript } from '@visor/ui/state/persisted';
 
@@ -27,7 +27,7 @@ const script = String.raw`(() => {
   const origins = new Set();
   for (const item of Array.isArray(saved) ? saved.slice(0, ${MAX_INSTANCES + 1}) : []) {
     try {
-      if (!item || typeof item.name !== 'string' || !item.name || item.name.length > 80) continue;
+      if (!item || typeof item.name !== 'string' || !item.name || [...item.name].length > ${MAX_INSTANCE_NAME}) continue;
       const url = new URL(item.url);
       if (url.origin !== item.url || url.username || url.password || origins.has(url.origin)) continue;
       if (url.protocol !== 'https:' && !(url.protocol === 'http:' && location.protocol === 'http:')) continue;

@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router';
+import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { MemorySummary } from '@visor/shared/agents/memory';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';
 
-import { groupedMemories, MEMORY_GROUPS } from './memory-parts';
+import { groupedMemories } from './memory-parts';
 import { entryCount, flaggedCount } from './memory-words';
 
 const ALL_PROJECTS_ABOUT = 'What holds in every repository';
@@ -69,7 +70,7 @@ export const MemoryList: FC<MemoryListProps> = ({ memories, off, onTurn }) => (
     data-off={off || undefined}
     aria-label="Memories"
   >
-    {MEMORY_GROUPS.map((group) => {
+    {MEMORY_WORDS.groups.map((group) => {
       const listed = groupedMemories(memories, group.kinds);
 
       return (

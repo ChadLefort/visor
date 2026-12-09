@@ -5,7 +5,6 @@ import { EditorState } from '@codemirror/state';
 import {
   discardDraft,
   draftKey,
-  hasDrafts,
   isDraftDirty,
   keepDraft,
   readDraft,
@@ -29,15 +28,14 @@ test('keeps each file’s state per directory and file, edited or not', () => {
   discardDraft(key);
 });
 
-test('only unsaved edits count for leaving the page', () => {
+test('a file is dirty only while it has unsaved edits', () => {
   const key = draftKey('/repo', 'dirty.ts');
 
-  expect(hasDrafts()).toBe(false);
+  expect(isDraftDirty(key)).toBe(false);
   setDraftDirty(key, true);
-  expect(hasDrafts()).toBe(true);
   expect(isDraftDirty(key)).toBe(true);
   setDraftDirty(key, false);
-  expect(hasDrafts()).toBe(false);
+  expect(isDraftDirty(key)).toBe(false);
 });
 
 test('closing a file that’s showing stops it keeping its state as it leaves', () => {

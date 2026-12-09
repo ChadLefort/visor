@@ -12,14 +12,18 @@ const write = (...args: unknown[]) => lines.push(args.map(String).join(' '));
 const output = { debug: write, info: write, warn: write, error: write } as unknown as Console;
 const token = 'a1b2c3d4'.repeat(8);
 
-afterAll(() => configure({ ...loggingConfig(), reset: true }));
+const testLevel = process.env.VISOR_LOG_LEVEL;
+
+afterAll(() => {
+  process.env.VISOR_LOG_LEVEL = testLevel;
+
+  return configure({ ...loggingConfig(), reset: true });
+});
 
 beforeEach(async () => {
   lines.length = 0;
-  await configure({
-    ...loggingConfig({ env: { VISOR_LOG_LEVEL: 'debug' }, terminal: false, output }),
-    reset: true,
-  });
+  process.env.VISOR_LOG_LEVEL = 'debug';
+  await configure({ ...loggingConfig(output), reset: true });
 });
 
 const api = new Hono()
@@ -74,7 +78,8 @@ it('logs a fixed label for a path no route answers', async () => {
 });
 
 it('stays quiet at the default level', async () => {
-  await configure({ ...loggingConfig({ env: {}, terminal: false, output }), reset: true });
+  delete process.env.VISOR_LOG_LEVEL;
+  await configure({ ...loggingConfig(output), reset: true });
   await send('/api/auth/local-launch/x');
 
   expect(lines).toEqual([]);

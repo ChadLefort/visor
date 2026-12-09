@@ -6,7 +6,6 @@ import type { DesktopApplication } from '../src/desktop/host';
 import { shareBackend } from '../src/server/local-backend/cli';
 import { connectBackend } from '../src/server/local-backend/control';
 import type { BackendClient } from '../src/server/local-backend/control';
-import { ensureBackend } from '../src/server/local-backend/launch';
 import type { BackendLaunchOptions } from '../src/server/local-backend/launch';
 
 const claimBackend = (backend: BackendClient, current: () => Promise<BackendClient | undefined>) =>
@@ -47,7 +46,7 @@ const followInstanceList = async (
 
 export const startDesktopClient = async (
   options: BackendLaunchOptions,
-  connect: (options: BackendLaunchOptions) => Promise<BackendClient> = ensureBackend,
+  connect: (options: BackendLaunchOptions) => Promise<BackendClient>,
   share: (backend: BackendClient) => Promise<unknown> = (backend) =>
     shareBackend(backend, { root: options.root, keepAdvertised: true }),
   current: () => Promise<BackendClient | undefined> = async () => {

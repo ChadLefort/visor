@@ -70,6 +70,9 @@ export const FRAME_COOKIE = 'visor_frame';
 export const FRAME_LIMITS = {
   devices: 8,
   deviceName: 60,
+  // oxlint-disable-next-line visor/comments -- the values the frame reports
+  /** What the frame says it shows: `idle`, `night`, `voice` or a tab's id. */
+  showing: 40,
   pinned: 64,
   photos: 500,
   events: 12,
@@ -601,6 +604,75 @@ export const FRAME_PHOTO_ORDERS = [
  */
 export const FRAME_PHOTO_FOCUS = [0.5, 0.4] as const satisfies readonly [number, number];
 
+// oxlint-disable-next-line visor/comments -- must match the web frame's idle.css
+/**
+ * How the slideshow fits a photo: it covers the screen when that crops at most `cropLimit` of it,
+ * and two portraits side by side keep `pairGap` px between them, as the web frame's `idle.css` draws.
+ */
+export const FRAME_PHOTO_FIT = { cropLimit: 0.1, pairGap: 16 } as const;
+
+type FrameSize = { width: number; height: number };
+
+export const framePhotoCovers = (photo: FrameSize, box: FrameSize) => {
+  if (!photo.width || !photo.height || !box.width || !box.height) return true;
+
+  const photoRatio = photo.width / photo.height;
+  const boxRatio = box.width / box.height;
+  const crop = photoRatio > boxRatio ? 1 - boxRatio / photoRatio : 1 - photoRatio / boxRatio;
+
+  return crop <= FRAME_PHOTO_FIT.cropLimit;
+};
+
+export const FRAME_FIT_CASES: readonly {
+  name: string;
+  photo: FrameSize;
+  box: FrameSize;
+  covers: boolean;
+}[] = [
+  {
+    name: "the screen's own shape",
+    photo: { width: 1280, height: 800 },
+    box: { width: 1280, height: 800 },
+    covers: true,
+  },
+  {
+    name: 'a crop of exactly a tenth',
+    photo: { width: 1280, height: 720 },
+    box: { width: 1280, height: 800 },
+    covers: true,
+  },
+  {
+    name: 'a little taller than the screen',
+    photo: { width: 1440, height: 960 },
+    box: { width: 1280, height: 800 },
+    covers: true,
+  },
+  {
+    name: 'four by three',
+    photo: { width: 1600, height: 1200 },
+    box: { width: 1280, height: 800 },
+    covers: false,
+  },
+  {
+    name: 'a third wider than tall',
+    photo: { width: 1067, height: 800 },
+    box: { width: 1280, height: 800 },
+    covers: false,
+  },
+  {
+    name: 'a portrait on the whole screen',
+    photo: { width: 800, height: 1200 },
+    box: { width: 1280, height: 800 },
+    covers: false,
+  },
+  {
+    name: 'a portrait in half the screen',
+    photo: { width: 600, height: 800 },
+    box: { width: 632, height: 800 },
+    covers: true,
+  },
+];
+
 export const FramePhotosSchema = z.object({
   album: z.optional(text),
   seconds: z.number(),
@@ -633,6 +705,35 @@ export const isFrameNight = (minute: number, night: FrameNight) => {
 
   return start < end ? minute >= start && minute < end : minute >= start || minute < end;
 };
+
+const DAY_MS = 86_400_000;
+
+const wrap = (value: number, size: number) => ((value % size) + size) % size;
+
+// oxlint-disable-next-line visor/comments -- avoids screen burn-in
+/**
+ * How far the night clock moves from the middle on a local date (`month` from 1), in px, so a still
+ * clock doesn't burn into the screen: a new place each day, within 24 across and 12 down.
+ */
+export const frameNightOffset = (year: number, month: number, day: number) => {
+  const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(2020, 0, 1)) / DAY_MS);
+
+  return { x: wrap(days * 37, 49) - 24, y: wrap(days * 53, 25) - 12 };
+};
+
+export const FRAME_NIGHT_OFFSET_CASES: readonly {
+  year: number;
+  month: number;
+  day: number;
+  x: number;
+  y: number;
+}[] = [
+  { year: 2020, month: 1, day: 1, x: -24, y: -12 },
+  { year: 2026, month: 3, day: 8, x: -23, y: 12 },
+  { year: 2026, month: 11, day: 12, x: -22, y: 9 },
+  { year: 2027, month: 1, day: 1, x: 15, y: 9 },
+  { year: 2019, month: 12, day: 31, x: -12, y: 10 },
+];
 
 export const FRAME_NIGHT_CASES: readonly {
   name: string;
@@ -835,6 +936,7 @@ export const FRAME_IDLE_KINDS = ['clock', 'weather-now', 'events', 'todos', 'nee
 export const FRAME_PANEL = {
   opacity: { min: 0, max: 100, default: 74 },
   blur: { min: 0, max: 24, default: 0 },
+  strongLift: 16,
 } as const;
 
 export const FrameLayoutSchema = z.object({
@@ -1070,8 +1172,7 @@ export const FRAME_APP_HEADER = 'x-visor-frame-app';
 export const FRAME_CA_HEADER = 'x-visor-frame-ca';
 
 export const FrameShowingSchema = z.strictObject({
-  /** `idle`, `night` or a tab's id. */
-  screen: z.string().check(z.minLength(1), z.maxLength(40)),
+  screen: z.string().check(z.minLength(1), z.maxLength(FRAME_LIMITS.showing)),
 });
 
 export const FrameRenameSchema = z.strictObject({

@@ -40,6 +40,7 @@ const openProjects = async (names: readonly string[]) => {
     at,
     order: async () =>
       (await app.dashboard()).projects?.map(({ path }) => path.slice(directory.length + 1)),
+    chats: (query: string) => routes.request(`/api/projects/chats${query}`),
     move: (body: object) =>
       routes.request('/api/projects/move', {
         method: 'POST',
@@ -94,4 +95,13 @@ it('refuses a move across pins, onto a project that is gone, or that says no pla
   }
 
   expect(await order()).toEqual(['beta', 'alpha']);
+});
+
+it('counts the chats removing a project deletes, and refuses a count that names no project', async () => {
+  const { at, chats } = await openProjects(['alpha']);
+  const counted = await chats(`?path=${encodeURIComponent(at('alpha'))}`);
+
+  expect(counted.status).toBe(200);
+  expect(await counted.json()).toEqual({ chats: 0 });
+  expect((await chats('')).status).toBe(400);
 });

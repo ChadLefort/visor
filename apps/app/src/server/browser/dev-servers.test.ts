@@ -1,14 +1,6 @@
-import { expect, mock, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
-import {
-  iconAddress,
-  listeningPorts,
-  pageTitle,
-  probePort,
-  probeRoute,
-  proxyDashboard,
-  proxyRoutes,
-} from './dev-servers';
+import { iconAddress, listeningPorts, pageTitle, probePort, proxyRoutes } from './dev-servers';
 
 test('reads local listening ports from lsof, skipping Visor’s own and other addresses', () => {
   const output = [
@@ -82,31 +74,6 @@ test('finds a page’s icon, falling back to the one browsers assume', () => {
   ).toBe('http://localhost:3000/logo.svg');
 });
 
-test('lists the proxy dashboard while the managed proxy answers on port 80', async () => {
-  const request = mock(
-    async (_url: string, _init: RequestInit) => new Response('<title>Traefik</title>'),
-  );
-
-  const signal = new AbortController().signal;
-
-  expect(await proxyDashboard(signal, request)).toEqual({
-    port: 80,
-    url: 'http://proxy.visor.localhost/dashboard/',
-    title: 'Proxy dashboard',
-    command: 'traefik',
-  });
-
-  const [url, init] = request.mock.calls[0] ?? [];
-
-  expect(url).toBe('http://127.0.0.1/dashboard/');
-  expect(new Headers(init?.headers).get('host')).toBe('proxy.visor.localhost');
-
-  request.mockResolvedValueOnce(new Response('404 page not found', { status: 404 }));
-  expect(await proxyDashboard(signal, request)).toBeUndefined();
-  request.mockRejectedValueOnce(new TypeError('Unable to connect'));
-  expect(await proxyDashboard(signal, request)).toBeUndefined();
-});
-
 test('reads the names the proxy routes to workspaces, with the local port behind each', () => {
   const router = (rule: string, service: string, status = 'enabled') => ({
     entryPoints: ['web'],
@@ -150,47 +117,36 @@ test('reads the names the proxy routes to workspaces, with the local port behind
   expect(proxyRoutes('404 page not found')).toEqual([]);
 });
 
-test('leaves out a proxied name whose server is stopped', async () => {
-  const request = mock(
-    async (_url: string, _init: RequestInit) => new Response('Bad Gateway', { status: 502 }),
-  );
-
-  const signal = new AbortController().signal;
-  const route = { host: 'proj-2.app.shop.localhost', port: 3001 };
-
-  expect(await probeRoute(route, signal, request)).toBeUndefined();
-
-  const [url, init] = request.mock.calls[0] ?? [];
-
-  expect(url).toBe('http://127.0.0.1/');
-  expect(new Headers(init?.headers).get('host')).toBe('proj-2.app.shop.localhost');
-
-  request.mockRejectedValueOnce(new TypeError('Unable to connect'));
-  expect(await probeRoute(route, signal, request)).toBeUndefined();
-});
-
 // Another Visor, like an agent's demo, answers its page titled Visor and Visor's own app manifest.
-const visorAnswers = (manifest: Response) =>
-  mock(async (url: string, _init: RequestInit) =>
-    url.endsWith('/manifest.webmanifest')
-      ? manifest
-      : new Response('<title>Visor</title>', { headers: { 'content-type': 'text/html' } }),
-  );
+const probeVisorLike = async (manifest: () => Response) => {
+  const server = Bun.serve({
+    port: 0,
+    fetch: (request) =>
+      new URL(request.url).pathname === '/manifest.webmanifest'
+        ? manifest()
+        : new Response('<title>Visor</title>', { headers: { 'content-type': 'text/html' } }),
+  });
 
-test('leaves out another Visor on a port or behind the proxy, by its manifest, not its title alone', async () => {
-  const signal = new AbortController().signal;
-  const port = { port: 45_999, command: 'bun', host: '127.0.0.1' };
-  const manifest = () => Response.json({ name: 'Visor', short_name: 'Visor', start_url: '/' });
+  try {
+    return await probePort(
+      { port: Number(server.url.port), command: 'bun', host: '127.0.0.1' },
+      new AbortController().signal,
+    );
+  } finally {
+    await server.stop(true);
+  }
+};
 
-  expect(await probePort(port, signal, visorAnswers(manifest()))).toBeUndefined();
+test('leaves out another Visor on a port by its manifest, not its title alone', async () => {
   expect(
-    await probeRoute({ host: 'visor.aperture.localhost' }, signal, visorAnswers(manifest())),
+    await probeVisorLike(() =>
+      Response.json({ name: 'Visor', short_name: 'Visor', start_url: '/' }),
+    ),
   ).toBeUndefined();
-
-  const namesake = visorAnswers(new Response('Not found', { status: 404 }));
-
-  expect(await probePort(port, signal, namesake)).toMatchObject({ port: 45_999, title: 'Visor' });
-  expect(
-    await probePort(port, signal, visorAnswers(Response.json({ name: 'Aperture Science' }))),
-  ).toMatchObject({ title: 'Visor' });
+  expect(await probeVisorLike(() => new Response('Not found', { status: 404 }))).toMatchObject({
+    title: 'Visor',
+  });
+  expect(await probeVisorLike(() => Response.json({ name: 'Aperture Science' }))).toMatchObject({
+    title: 'Visor',
+  });
 });

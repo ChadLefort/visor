@@ -1,5 +1,4 @@
 import { hostPlatform } from '@visor/shared/profile/profile-files.node';
-import type { Platform } from '@visor/shared/profile/profile-files.node';
 import { BACKUPS_DIRECTORY, REPLACED } from '@visor/shared/profile/profile-layout';
 
 import { homeDirectory } from '~/server/runtime/home';
@@ -21,11 +20,9 @@ Usage: visor durable backups
 
 export class OfflineBackupCliError extends Error {}
 
-export type OfflineBackupCliDependencies = {
+type OfflineBackupCliDependencies = {
   home?: string;
-  platform?: Platform;
   agent?: () => Promise<string>;
-  now?: () => Date;
   log?: (message: string) => void;
 };
 
@@ -59,8 +56,8 @@ export const runOfflineBackupCli = async (
   const place = {
     home,
     agent: await (dependencies.agent ?? piAgentDirectory)(),
-    platform: dependencies.platform ?? hostPlatform(),
-    now: dependencies.now ?? (() => new Date()),
+    platform: hostPlatform(),
+    now: () => new Date(),
   };
 
   const restored = await restoreNamedBackup(place, name).catch((error: unknown) => {

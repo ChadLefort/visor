@@ -17,7 +17,7 @@ type Held = {
 
 const LINGER_MS = 10_000;
 
-export const createFeeds = (open = openCamera, lingerMs = LINGER_MS) => {
+export const createFeeds = (open = openCamera) => {
   const held = new Map<string, Held>();
 
   const update = (entry: Held, change: Partial<CameraFeed>) => {
@@ -56,7 +56,7 @@ export const createFeeds = (open = openCamera, lingerMs = LINGER_MS) => {
         own.linger = setTimeout(() => {
           held.delete(entity);
           own.close();
-        }, lingerMs);
+        }, LINGER_MS);
       };
     },
     retry: (entity: string) => {
@@ -68,7 +68,6 @@ export const createFeeds = (open = openCamera, lingerMs = LINGER_MS) => {
       update(entry, { state: INITIAL_CAMERA, stream: undefined });
       connect(entity, entry);
     },
-    open: () => held.size,
   };
 };
 

@@ -3,6 +3,7 @@ import { afterEach, expect, setSystemTime, test } from 'bun:test';
 import type { ModelLogin } from '@visor/shared/setup';
 
 import { createSetup } from './setup';
+import { createCliSkills } from './skills';
 import type { ToolRunner } from './tool-check';
 
 afterEach(() => {
@@ -26,8 +27,15 @@ const counted = () => {
     return { ok: true, output: `${command} 1.0.0` };
   };
 
-  const setup = createSetup({ modelLogin, toolRunner }, () =>
-    Promise.reject(new Error('Settings are not read here.')),
+  const setup = createSetup(
+    () => Promise.reject(new Error('Settings are not read here.')),
+    {
+      signedIn: () => {},
+      signedOut: async () => {},
+      reloadModels: async () => {},
+      cliSkills: createCliSkills(async () => ({ status: 'missing' })),
+    },
+    { modelLogin, toolRunner },
   );
 
   return { setup, runs };

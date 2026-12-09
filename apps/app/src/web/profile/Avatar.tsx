@@ -1,7 +1,6 @@
+import { initialsOf } from '@visor/shared/avatars/initials';
 import { User } from 'lucide-react';
 import type { FC } from 'react';
-
-import { initialsOf } from '~/web/shared/initials';
 
 import { useOwnerName, useOwnerPhoto } from './api';
 

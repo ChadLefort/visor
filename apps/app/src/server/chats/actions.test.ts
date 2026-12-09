@@ -27,6 +27,8 @@ import { createChatStarter, parseNewChat } from './actions';
 
 const roots: string[] = [];
 
+const noPlanningLink = () => async () => {};
+
 afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
@@ -52,6 +54,7 @@ it("opens a chat with a skill's text when its first message is /skill:name, titl
   } as unknown as Engine;
 
   const createChat = createChatStarter({
+    linkAdmittedChat: noPlanningLink,
     engine: () => engine,
     settings: async () => ({
       workflow: DEFAULT_WORKFLOW,
@@ -85,6 +88,7 @@ it('opens a chat with only an image, and still needs one or a message', async ()
   } as unknown as Engine;
 
   const createChat = createChatStarter({
+    linkAdmittedChat: noPlanningLink,
     engine: () => engine,
     settings: async () => ({
       workflow: DEFAULT_WORKFLOW,
@@ -116,6 +120,7 @@ it("keeps a chat's background out of its first message and title, for Visor to r
   } as unknown as Engine;
 
   const createChat = createChatStarter({
+    linkAdmittedChat: noPlanningLink,
     engine: () => engine,
     settings: async () => ({
       workflow: DEFAULT_WORKFLOW,
@@ -151,6 +156,7 @@ it('starts a directory chat in a worktree on the board, but not in any other dir
   } as unknown as Engine;
 
   const createChat = createChatStarter({
+    linkAdmittedChat: noPlanningLink,
     engine: () => engine,
     settings: async () => ({
       workflow: DEFAULT_WORKFLOW,
@@ -617,6 +623,7 @@ it("never lets an agent's or a cron's starter work in a directory outside the ow
   roots.push(plain);
 
   const createChat = createChatStarter({
+    linkAdmittedChat: noPlanningLink,
     engine: () =>
       ({
         admit: async (input: Parameters<Engine['admit']>[0]) => {
@@ -662,6 +669,7 @@ it('sends literal text word for word: no skill, subagent, workflow or comment is
   } as unknown as Engine;
 
   const createChat = createChatStarter({
+    linkAdmittedChat: noPlanningLink,
     engine: () => engine,
     settings: async () => ({ workflow: DEFAULT_WORKFLOW, skillsRoot: root, agentsRoot: root }),
     profileAgents: join(root, 'no-fixture-agents'),
@@ -688,6 +696,7 @@ it('sends literal text word for word: no skill, subagent, workflow or comment is
   // The same text the owner wrote hands nothing to the instance it names: only the composer hands
   // a chat to another instance, so the mention stays words for the agent here.
   const owners = createChatStarter({
+    linkAdmittedChat: noPlanningLink,
     engine: () => engine,
     settings: async () => ({ workflow: DEFAULT_WORKFLOW, skillsRoot: root, agentsRoot: root }),
     profileAgents: join(root, 'no-fixture-agents'),

@@ -1,11 +1,16 @@
-import { expect, it } from 'bun:test';
+import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
 
 import { createClaimStore, verifyPkceS256 } from './claim-store';
 
+afterEach(() => {
+  setSystemTime();
+});
+
 it('redeems issued claims once and rejects malformed, unknown, expired, and closed claims', () => {
-  let currentTime = 1000;
-  const store = createClaimStore({ ttlMs: 30_000, now: () => currentTime });
+  setSystemTime(1000);
+
+  const store = createClaimStore({ ttlMs: 30_000 });
 
   const claim = store.issue();
 
@@ -17,7 +22,7 @@ it('redeems issued claims once and rejects malformed, unknown, expired, and clos
 
   const expiring = store.issue();
 
-  currentTime += 30_000;
+  setSystemTime(31_000);
   expect(store.take(expiring)).toBeNull();
 
   const beforeClose = store.issue();
@@ -28,11 +33,13 @@ it('redeems issued claims once and rejects malformed, unknown, expired, and clos
 });
 
 it('enforces bounded capacity and frees slots once expired claims are pruned', () => {
-  let currentTime = 10_000;
-  const store = createClaimStore({ ttlMs: 5000, maxOpen: 2, now: () => currentTime });
+  setSystemTime(10_000);
 
+  const store = createClaimStore({ ttlMs: 5000 });
   const first = store.issue();
   const second = store.issue();
+
+  for (let index = 2; index < 32; index++) store.issue();
 
   expect(() => store.issue()).toThrow('capacity');
 
@@ -42,7 +49,7 @@ it('enforces bounded capacity and frees slots once expired claims are pruned', (
 
   expect(() => store.issue()).toThrow('capacity');
 
-  currentTime += 5000;
+  setSystemTime(15_000);
 
   const fourth = store.issue();
 

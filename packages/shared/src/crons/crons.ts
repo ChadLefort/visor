@@ -18,7 +18,11 @@ export const DAY_NAMES = [
 
 export const EVERY_DAY = DAY_NAMES.map((_, day) => day);
 
+export const MAX_CRON_NAME = 100;
+
 export const MAX_CRON_TIMES = 12;
+
+export const MAX_MONTH_DAY = 31;
 
 /** Shorter intervals would mostly burn model usage. */
 export const MIN_INTERVAL_MINUTES = 5;
@@ -66,7 +70,7 @@ export const CronScheduleSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('weekly'), days: DaysSchema, times: TimesSchema }),
   z.object({
     kind: z.literal('monthly'),
-    day: z.int().check(z.gte(1), z.lte(31)),
+    day: z.int().check(z.gte(1), z.lte(MAX_MONTH_DAY)),
     times: TimesSchema,
   }),
   z
@@ -81,6 +85,31 @@ export const CronScheduleSchema = z.discriminatedUnion('kind', [
 ]);
 
 export type CronSchedule = z.infer<typeof CronScheduleSchema>;
+
+export const CRON_SCHEDULE_PROBLEMS = {
+  at: 'Pick a date and time.',
+  days: 'Pick at least one day.',
+  times: 'Add a time.',
+  day: `Pick a day from 1 to ${MAX_MONTH_DAY}.`,
+  minutes: `Run it every ${MIN_INTERVAL_MINUTES} minutes to ${MAX_INTERVAL_MINUTES / 60} hours.`,
+  hours: `Run it every 1 to ${MAX_INTERVAL_HOURS} hours.`,
+} as const;
+
+type CronScheduleProblem = keyof typeof CRON_SCHEDULE_PROBLEMS;
+
+export const cronScheduleProblem = (schedule: CronSchedule): CronScheduleProblem | undefined => {
+  const checked = CronScheduleSchema.safeParse(schedule);
+
+  if (checked.success) return undefined;
+
+  if (schedule.kind === 'interval') return schedule.unit;
+
+  if (schedule.kind === 'once') return 'at';
+
+  const [field] = checked.error.issues[0]?.path ?? [];
+
+  return field === 'days' || field === 'day' ? field : 'times';
+};
 
 export const CRON_DRAFT_DEFAULTS = {
   kind: 'weekly',
@@ -118,7 +147,7 @@ export const CronContextSchema = z.strictObject({
 export type CronContext = z.infer<typeof CronContextSchema>;
 
 const CRON_FIELDS = {
-  name: z.string().check(z.maxLength(100), z.trim(), z.minLength(1)),
+  name: z.string().check(z.maxLength(MAX_CRON_NAME), z.trim(), z.minLength(1)),
   prompt: z.string().check(z.maxLength(MAX_MESSAGE_LENGTH), z.trim(), z.minLength(1)),
   schedule: CronScheduleSchema,
   timeZone: TimeZoneSchema,
@@ -143,6 +172,26 @@ const CRON_FIELDS = {
    */
   reuseChat: z.optional(z.enum(CRON_REUSE)),
   enabled: z.boolean(),
+};
+
+export const CRON_DISCORD_TARGETS = {
+  off: {},
+  channel: { discord: true },
+  dm: { discord: true, discordDm: true },
+} as const;
+
+export type CronDiscordTarget = keyof typeof CRON_DISCORD_TARGETS;
+
+export const discordTarget = ({
+  discord,
+  discordDm,
+}: {
+  discord?: boolean;
+  discordDm?: boolean;
+}): CronDiscordTarget => {
+  if (!discord) return 'off';
+
+  return discordDm ? 'dm' : 'channel';
 };
 
 const revisionError = 'Provide the current cron revision.';

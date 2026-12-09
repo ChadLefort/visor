@@ -1,4 +1,5 @@
 import { MAX_PORT } from '@visor/shared/network';
+import { MAX_HOST, MAX_SETTING_TEXT } from '@visor/shared/settings/settings';
 import { Input } from '@visor/ui/controls/controls';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import type { FC } from 'react';
@@ -26,7 +27,7 @@ export const GeneralSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
         onChange={(host) => onChange({ host })}
         isRequired
         isDisabled={disabled}
-        maxLength={253}
+        maxLength={MAX_HOST}
       >
         <Label>Listen address</Label>
         <Input />
@@ -53,7 +54,7 @@ export const GeneralSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
         onChange={(origin) => onChange({ origin })}
         isRequired
         isDisabled={disabled}
-        maxLength={4096}
+        maxLength={MAX_SETTING_TEXT}
       >
         <Label>Browser address</Label>
         <Input />

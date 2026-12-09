@@ -29,7 +29,7 @@ A popup message reaches an opener frame only when all five checks pass:
 4. Both tabs belong to the conversation browser, and the popup's isolated-world origin matches (`desktop.ts`; sandboxed pages return `"null"`).
 5. The frame target URL matches the snapshot and remains at that origin when self-posting (`frames.ts`).
 
-Only plain JSON up to 60 KB passes (inside the 64 KB API body cap). Chromium storage partitioning stays enabled with no extra flags.
+Only plain JSON up to 55 KB of UTF-8 passes, leaving room in the 64 KB request body for the frame and origin. Chromium storage partitioning stays enabled with no extra flags.
 
 ## Diagnosing a sign-in
 

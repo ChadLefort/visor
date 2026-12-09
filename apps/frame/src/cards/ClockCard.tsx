@@ -1,7 +1,8 @@
 import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { clockText } from '@visor/shared/frame/frame-format';
 
 import { useMinute } from '../time/clock';
-import { clockText, dateText, shortDateText } from '../time/format';
+import { dateText, shortDateText } from '../time/format';
 
 export const ClockCard = ({ size }: { size: CardSize }) => {
   const minute = useMinute();

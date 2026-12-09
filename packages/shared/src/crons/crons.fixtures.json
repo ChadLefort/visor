@@ -1,0 +1,189 @@
+[
+  {
+    "schedule": {
+      "kind": "once",
+      "at": "2026-12-24T09:30"
+    },
+    "problem": null
+  },
+  {
+    "schedule": {
+      "kind": "once",
+      "at": "2026-02-30T09:00"
+    },
+    "problem": "at"
+  },
+  {
+    "schedule": {
+      "kind": "once",
+      "at": "2026-12-24 09:30"
+    },
+    "problem": "at"
+  },
+  {
+    "schedule": {
+      "kind": "weekly",
+      "days": [1, 5],
+      "times": ["07:00", "19:30"]
+    },
+    "problem": null
+  },
+  {
+    "schedule": {
+      "kind": "weekly",
+      "days": [],
+      "times": ["07:00"]
+    },
+    "problem": "days"
+  },
+  {
+    "schedule": {
+      "kind": "weekly",
+      "days": [1, 1],
+      "times": ["07:00"]
+    },
+    "problem": "days"
+  },
+  {
+    "schedule": {
+      "kind": "weekly",
+      "days": [7],
+      "times": ["07:00"]
+    },
+    "problem": "days"
+  },
+  {
+    "schedule": {
+      "kind": "weekly",
+      "days": [],
+      "times": []
+    },
+    "problem": "days"
+  },
+  {
+    "schedule": {
+      "kind": "weekly",
+      "days": [0],
+      "times": []
+    },
+    "problem": "times"
+  },
+  {
+    "schedule": {
+      "kind": "weekly",
+      "days": [0],
+      "times": ["07:00", "07:00"]
+    },
+    "problem": "times"
+  },
+  {
+    "schedule": {
+      "kind": "weekly",
+      "days": [0],
+      "times": ["24:00"]
+    },
+    "problem": "times"
+  },
+  {
+    "schedule": {
+      "kind": "monthly",
+      "day": 31,
+      "times": ["08:00"]
+    },
+    "problem": null
+  },
+  {
+    "schedule": {
+      "kind": "monthly",
+      "day": 0,
+      "times": ["08:00"]
+    },
+    "problem": "day"
+  },
+  {
+    "schedule": {
+      "kind": "monthly",
+      "day": 32,
+      "times": ["08:00"]
+    },
+    "problem": "day"
+  },
+  {
+    "schedule": {
+      "kind": "monthly",
+      "day": 1,
+      "times": []
+    },
+    "problem": "times"
+  },
+  {
+    "schedule": {
+      "kind": "monthly",
+      "day": 1,
+      "times": [
+        "00:00",
+        "01:00",
+        "02:00",
+        "03:00",
+        "04:00",
+        "05:00",
+        "06:00",
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00"
+      ]
+    },
+    "problem": "times"
+  },
+  {
+    "schedule": {
+      "kind": "interval",
+      "every": 5,
+      "unit": "minutes"
+    },
+    "problem": null
+  },
+  {
+    "schedule": {
+      "kind": "interval",
+      "every": 4,
+      "unit": "minutes"
+    },
+    "problem": "minutes"
+  },
+  {
+    "schedule": {
+      "kind": "interval",
+      "every": 1441,
+      "unit": "minutes"
+    },
+    "problem": "minutes"
+  },
+  {
+    "schedule": {
+      "kind": "interval",
+      "every": 168,
+      "unit": "hours"
+    },
+    "problem": null
+  },
+  {
+    "schedule": {
+      "kind": "interval",
+      "every": 0,
+      "unit": "hours"
+    },
+    "problem": "hours"
+  },
+  {
+    "schedule": {
+      "kind": "interval",
+      "every": 169,
+      "unit": "hours"
+    },
+    "problem": "hours"
+  }
+]

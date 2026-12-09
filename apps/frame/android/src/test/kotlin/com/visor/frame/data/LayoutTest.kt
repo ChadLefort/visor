@@ -31,23 +31,16 @@ class LayoutTest {
   }
 
   @Test
-  fun pullsCardsInsideTheGridAndDropsWhatItCannotUse() {
+  fun dropsCardsItCannotUse() {
     val cards = Layout.cards(
-      org.json.JSONArray(
-        """[{"id":"a","kind":"needs","x":14,"y":0,"w":4,"h":3},
-           {"id":"b","kind":"events","x":15,"y":1,"w":1,"h":1},
+      JSONArray(
+        """[{"id":"a","kind":"needs","x":12,"y":1,"w":4,"h":3},
            {"id":"c","kind":"garden","x":0,"y":5,"w":2,"h":2},
            {"id":"d","kind":"entity","x":0,"y":5,"w":2,"h":2},
-           {"id":"a","kind":"todos","x":0,"y":8,"w":2,"h":2},
-           {"id":"e","kind":"todos","x":0,"y":8,"w":2.5,"h":2},
-           {"id":"f","kind":"todos","x":0,"y":8,"w":20,"h":20}]""",
+           {"id":"e","kind":"todos","x":0,"y":8,"w":2.5,"h":2}]""",
       ),
-      minRow = 1,
     )
-    assertEquals(Card("a", "needs", null, 12, 1, 4, 3), cards[0])
-    assertEquals(listOf("a"), cards.map { it.id })
-    val big = Layout.cards(org.json.JSONArray("""[{"id":"f","kind":"todos","x":3,"y":8,"w":20,"h":20}]"""), minRow = 1)
-    assertEquals(listOf(Card("f", "todos", null, 0, 1, 16, 9)), big)
+    assertEquals(listOf(Card("a", "needs", null, 12, 1, 4, 3)), cards)
   }
 
   @Test
@@ -61,7 +54,7 @@ class LayoutTest {
     val clocks = (0 until FrameLayoutContract.PAGE_CARDS_MAX + 8).map {
       JSONObject().put("id", "c$it").put("kind", "clock").put("x", it % Grid.COLUMNS).put("y", 1 + it / Grid.COLUMNS).put("w", 1).put("h", 1).put("title", long)
     }
-    val cards = Layout.cards(JSONArray(clocks), minRow = 1)
+    val cards = Layout.cards(JSONArray(clocks))
     assertEquals(FrameLayoutContract.PAGE_CARDS_MAX, cards.size)
     assertEquals(FrameLayoutContract.TITLE_MAX, cards[0].title?.length)
   }

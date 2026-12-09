@@ -17,7 +17,6 @@ type LocalProfileInput = {
   device?: DeviceOptions;
   freshOwner?: LocalOwnerName;
   initialSettings?: SettingsValues;
-  onLocalRevoked?: () => void;
   onCompromised?: () => void;
   allowUpgrade?: boolean;
 };
@@ -64,7 +63,6 @@ export const prepareLocalProfile = async (input: LocalProfileInput) => {
 
     const auth = await openProfileAuthentication(store, configuration.origin, {
       device: input.device,
-      onLocalRevoked: input.onLocalRevoked,
     });
 
     const metadata = await auth.metadata();

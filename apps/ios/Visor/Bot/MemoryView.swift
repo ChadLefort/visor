@@ -1,24 +1,6 @@
 import SwiftUI
 import VisorKit
 
-enum MemoryWords {
-  static let intro =
-    "Short notes Visor keeps between conversations, so a new one starts with what earlier ones learned."
-  static let about =
-    "Off, no conversation reads or saves memory and nothing is reviewed. The files stay on disk, and Persona still loads."
-  static let reviewTitle = "Review on a schedule"
-  static let reviewAbout =
-    "Checks each entry against its project's code, your instructions and the other entries, and flags what looks outdated. It never edits or removes an entry."
-  static let groups: [(title: String, kinds: [MemorySummary.Kind])] = [
-    ("Bot, read by chats without a project", [.bot]),
-    ("Projects, read by project chats, tickets and local tasks", [.projects, .project]),
-  ]
-
-  static func entries(_ count: Int) -> String {
-    count == 0 ? "No entries" : "\(count.formatted()) \(count == 1 ? "entry" : "entries")"
-  }
-}
-
 extension Resource where Value == MemoryOverview {
   func read(_ client: VisorClient?) async { await load(client) { try await $0.memoryOverview() } }
 

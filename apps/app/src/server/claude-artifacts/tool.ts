@@ -12,8 +12,8 @@ import { sandboxedConversation } from '~/server/sandbox/tools';
 import { artifactSource } from '~/server/workflow/artifact-files';
 import { readOwnedItem, readOwner } from '~/server/workflow/documents';
 
-import { hasClaudeArtifactLogin, isClaudeArtifactProvider } from './availability';
-import { CLAUDE_ARTIFACT_KINDS, publishClaudeArtifact } from './cli';
+import { isClaudeArtifactProvider } from './availability';
+import { CLAUDE_ARTIFACT_KINDS } from './cli';
 import type { ClaudeArtifactKind, PublishClaudeArtifactInput } from './cli';
 import { recordClaudeArtifact } from './documents';
 
@@ -21,7 +21,8 @@ const MAX_ARTIFACT_BYTES = 16 * 1024 * 1024;
 
 export type ClaudeArtifactDependencies = {
   rules: readonly SandboxRule[];
-  publish?: (input: PublishClaudeArtifactInput) => Promise<ClaudeArtifact>;
+  publish: (input: PublishClaudeArtifactInput) => Promise<ClaudeArtifact>;
+  signedIn: () => Promise<boolean>;
 };
 
 const inferKind = (path: string | undefined): ClaudeArtifactKind => {
@@ -88,10 +89,7 @@ const publishedText = (
     .join(' ');
 };
 
-const claudeArtifactTool = ({
-  rules,
-  publish = (input) => publishClaudeArtifact(input),
-}: ClaudeArtifactDependencies) =>
+const claudeArtifactTool = ({ rules, publish }: ClaudeArtifactDependencies) =>
   defineTool({
     ...toolRegistration('claude_artifact'),
     callers: ['model'],
@@ -151,10 +149,7 @@ const claudeArtifactTool = ({
 const CLAUDE_ARTIFACTS =
   'When the owner asks for a claude.ai artifact, or to update one on claude.ai, publish it with claude_artifact, loaded with tool_search. Use create_artifact for local Visor artifacts.';
 
-export const createClaudeArtifactExtension = (
-  dependencies: ClaudeArtifactDependencies,
-  signedIn = hasClaudeArtifactLogin,
-) =>
+export const createClaudeArtifactExtension = (dependencies: ClaudeArtifactDependencies) =>
   defineExtension({
     name: 'durable.claude-artifacts',
     sections: [
@@ -169,7 +164,7 @@ export const createClaudeArtifactExtension = (
           return undefined;
         }
 
-        return (await signedIn()) ? CLAUDE_ARTIFACTS : undefined;
+        return (await dependencies.signedIn()) ? CLAUDE_ARTIFACTS : undefined;
       }),
     ],
     tools: [claudeArtifactTool(dependencies)],

@@ -167,8 +167,8 @@ const installed = async (entry: Installed, lookup: Lookup): Promise<LanguageServ
 
 export const languageServer = async (
   language: string,
+  copilotBinary: () => string | undefined,
   lookup?: Lookup,
-  copilotBinary: () => string | undefined = () => undefined,
 ) => {
   if (language === 'typescript') return typeScript();
 

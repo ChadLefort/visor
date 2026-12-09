@@ -1,3 +1,4 @@
+import { LOCAL_IMAGE_ROUTE } from '@visor/shared/images/local-images';
 import { DashboardEventsQuerySchema } from '@visor/shared/streams/transport';
 import { Hono } from 'hono';
 
@@ -15,6 +16,6 @@ export const createDashboardRoutes = (
     .get('/events', queryOf(DashboardEventsQuerySchema), (c) =>
       events.dashboard(c.req.raw, c.req.valid('query')),
     )
-    .get('/local-image', (c) => localImage(c.req.query('path') ?? ''));
+    .get(LOCAL_IMAGE_ROUTE, (c) => localImage(c.req.query('path') ?? ''));
 
 export type DashboardApp = ReturnType<typeof createDashboardRoutes>;

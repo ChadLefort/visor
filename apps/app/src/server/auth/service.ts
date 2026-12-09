@@ -81,8 +81,6 @@ export const assertSafeBinding = (
 
 type ProfileOptions = {
   device?: DeviceOptions;
-  now?: () => number;
-  onLocalRevoked?: () => void;
 };
 
 type AuthContext = {
@@ -593,7 +591,6 @@ const revokeLocalTrust = async (context: AuthContext, headers: Headers) => {
     disableLocalTrust(store, principal.id);
     context.claims.clear();
   });
-  options.onLocalRevoked?.();
 };
 
 const renameOwner = (context: AuthContext, name: string) =>
@@ -724,9 +721,9 @@ export const openProfileAuthentication = async (
 
   const facade = createSqliteFacade(store.connection, store.access);
   const principal = await readPrincipal(store);
-  const claims = createLaunchClaims(origin, options.now);
-  const linkedClaims = createClaimStore({ ttlMs: 60_000, now: options.now });
-  const mobileClaims = createClaimStore<MobileClaim>({ ttlMs: 30_000, now: options.now });
+  const claims = createLaunchClaims(origin);
+  const linkedClaims = createClaimStore({ ttlMs: 60_000 });
+  const mobileClaims = createClaimStore<MobileClaim>({ ttlMs: 30_000 });
   const photo = createOwnerPhoto(store.path);
   const passwordConfigured = () => Boolean(readPasswordHash(store, principal.id));
   const { verify, verifyNow } = deviceVerifier(store, principal.id, options.device);

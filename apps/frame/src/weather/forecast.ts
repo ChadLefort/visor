@@ -35,10 +35,10 @@ export const rainHint = (hourly: readonly Hour[], now: number) => {
 
 const POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 
-export const compass = (bearing: number) =>
+const compass = (bearing: number) =>
   POINTS[Math.round((((bearing % 360) + 360) % 360) / 45) % 8] ?? 'N';
 
-export const uvText = (uv: number) => {
+const uvText = (uv: number) => {
   const value = Math.round(uv);
 
   const band =

@@ -1,4 +1,5 @@
 import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
+import { initialsOf } from '@visor/shared/avatars/initials';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
@@ -6,7 +7,6 @@ import { Button } from 'react-aria-components';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { useOwnerName, useOwnerPhoto } from '~/web/profile/api';
 import { useModelLogins } from '~/web/settings/model-logins/api';
-import { initialsOf } from '~/web/shared/initials';
 import { useAppearance } from '~/web/themes/apply';
 
 import { useSkillChecks, useToolChecks } from './api';

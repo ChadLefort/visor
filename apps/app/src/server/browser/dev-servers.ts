@@ -163,10 +163,9 @@ const isVisor = async (
 export const probePort = async (
   { port, command, host }: Listening,
   signal: AbortSignal,
-  request: Request = fetch,
 ): Promise<DevServer | undefined> => {
   const ask = (path: string) =>
-    request(`http://${host}:${port}${path}`, {
+    fetch(`http://${host}:${port}${path}`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]),
       redirect: 'manual',
       headers: { accept: 'text/html' },
@@ -188,11 +187,9 @@ export const probePort = async (
   }
 };
 
-type Request = (url: string, init: RequestInit) => Promise<Response>;
-
 // Loopback with the name in the Host header reaches the proxy without resolving `.localhost` names.
-const askProxy = (host: string, path: string, signal: AbortSignal, request: Request) =>
-  request(`http://127.0.0.1${path}`, {
+const askProxy = (host: string, path: string, signal: AbortSignal) =>
+  fetch(`http://127.0.0.1${path}`, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]),
     redirect: 'manual',
     headers: { host, accept: 'text/html' },
@@ -202,12 +199,9 @@ const askProxy = (host: string, path: string, signal: AbortSignal, request: Requ
  * The managed proxy's dashboard while the proxy runs. The proxy holds port 80, below the ports
  * discovery lists, so this is the only entry for it.
  */
-export const proxyDashboard = async (
-  signal: AbortSignal,
-  request: Request = fetch,
-): Promise<DevServer | undefined> => {
+const proxyDashboard = async (signal: AbortSignal): Promise<DevServer | undefined> => {
   try {
-    const response = await askProxy(PROXY_DASHBOARD_HOST, '/dashboard/', signal, request);
+    const response = await askProxy(PROXY_DASHBOARD_HOST, '/dashboard/', signal);
 
     await response.body?.cancel();
 
@@ -297,7 +291,7 @@ export const proxyRoutes = (data: unknown): ProxyRoute[] => {
 
 const readRoutes = async (signal: AbortSignal) => {
   try {
-    const response = await askProxy(PROXY_DASHBOARD_HOST, '/api/rawdata', signal, fetch);
+    const response = await askProxy(PROXY_DASHBOARD_HOST, '/api/rawdata', signal);
 
     return proxyRoutes(response.ok ? await response.json() : undefined);
   } catch {
@@ -307,13 +301,12 @@ const readRoutes = async (signal: AbortSignal) => {
 
 const UNREACHED = new Set([502, 503, 504]);
 
-export const probeRoute = async (
+const probeRoute = async (
   { host, service }: ProxyRoute,
   signal: AbortSignal,
-  request: Request = fetch,
 ): Promise<DevServer | undefined> => {
   try {
-    const response = await askProxy(host, '/', signal, request);
+    const response = await askProxy(host, '/', signal);
 
     if (UNREACHED.has(response.status)) {
       await response.body?.cancel();
@@ -323,7 +316,7 @@ export const probeRoute = async (
 
     const page = await describePage(response, `http://${host}/`, signal);
 
-    if (await isVisor(page, (path) => askProxy(host, path, signal, request))) return undefined;
+    if (await isVisor(page, (path) => askProxy(host, path, signal))) return undefined;
 
     return { port: 80, command: 'traefik', ...(service ? { service } : {}), ...page };
   } catch {

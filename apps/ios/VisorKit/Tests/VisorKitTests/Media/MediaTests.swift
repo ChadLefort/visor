@@ -21,12 +21,23 @@ import Testing
   #expect(MediaKind.clock(.nan) == "0:00")
 }
 
-@Test func onlyPicturesOnThisMachineLoad() {
+private struct LocalImageCase: Decodable {
+  let name: String
+  let src: String
+  let path: String?
+}
+
+@Test func onlyPicturesOnThisMachineLoadAsOnTheWeb() throws {
+  let cases = try sharedFixture("packages/shared/src/images/local-images.fixtures.json", as: [LocalImageCase].self)
+
+  try #require(!cases.isEmpty)
+
+  for item in cases { #expect(LocalImage.path(item.src) == item.path, "\(item.name)") }
+}
+
+@Test func aPictureOnThisMachineLoadsThroughVisor() {
   #expect(LocalImage.source("/tmp/front door+1.png") == "/api/local-image?path=%2Ftmp%2Ffront%20door%2B1.png")
-  #expect(LocalImage.source("file:///tmp/a%20b.jpg") == "/api/local-image?path=%2Ftmp%2Fa%20b.jpg")
   #expect(LocalImage.source("https://example.com/a.png") == nil)
-  #expect(LocalImage.source("//example.com/a.png") == nil)
-  #expect(LocalImage.source("/tmp/notes.txt") == nil)
 }
 
 @Test func readsAVoiceNoteAndItsWords() {

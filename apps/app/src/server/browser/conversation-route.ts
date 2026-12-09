@@ -1,4 +1,5 @@
 import {
+  BROWSER_FRAME_BODY_BYTES,
   BrowserFrameInputSchema,
   BrowserPickInputSchema,
   BrowserTabInputSchema,
@@ -43,15 +44,19 @@ export const createConversationBrowserRoutes = (app: ConversationBrowser) =>
         return c.json(ok);
       },
     )
-    .post(`${TICKET}/browser-frame`, jsonBody(BrowserFrameInputSchema), async (c) => {
-      const reply = await app.frameMessage(
-        c.req.param('key'),
-        c.req.valid('json'),
-        c.req.raw.signal,
-      );
+    .post(
+      `${TICKET}/browser-frame`,
+      jsonBody(BrowserFrameInputSchema, { limit: BROWSER_FRAME_BODY_BYTES }),
+      async (c) => {
+        const reply = await app.frameMessage(
+          c.req.param('key'),
+          c.req.valid('json'),
+          c.req.raw.signal,
+        );
 
-      return c.json({ reply: reply ?? null });
-    })
+        return c.json({ reply: reply ?? null });
+      },
+    )
     .post(`${TICKET}/browser-pick`, jsonBody(BrowserPickInputSchema), async (c) => {
       const { mode, tab } = c.req.valid('json');
       const pick = await app.pickInBrowser(c.req.param('key'), mode, c.req.raw.signal, tab);

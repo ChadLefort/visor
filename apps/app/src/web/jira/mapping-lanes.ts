@@ -3,8 +3,6 @@ import type { JiraBoard, JiraMapping, JiraStage } from '@visor/shared/jira/jira-
 
 import { STAGE_COPY } from './stage-copy';
 
-export const WORK_STAGES = ['new', 'building', 'review', 'testing', 'approved'] as const;
-
 export type MappingCard = { id: string; name: string; column?: string; place?: JiraMapping };
 
 export const mappingCards = ({ columns, stages }: JiraBoard): MappingCard[] =>

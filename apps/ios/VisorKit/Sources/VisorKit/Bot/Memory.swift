@@ -9,7 +9,7 @@ public struct MemoryOverview: Decodable, Sendable, Hashable {
 }
 
 public struct MemorySummary: Decodable, Sendable, Hashable, Identifiable {
-  public enum Kind: String, OpenEnum, Sendable {
+  public enum Kind: String, OpenEnum, Sendable, CaseIterable {
     case bot, projects, project, other
 
     public init(unknown: String) { self = .other }
@@ -26,7 +26,7 @@ public struct MemorySummary: Decodable, Sendable, Hashable, Identifiable {
 }
 
 public struct MemoryEntry: Decodable, Sendable, Hashable, Identifiable {
-  public enum Verdict: String, OpenEnum, Sendable {
+  public enum Verdict: String, OpenEnum, Sendable, CaseIterable {
     case current, outdated, repeated, unknown, other
 
     public init(unknown: String) { self = .other }
@@ -39,6 +39,58 @@ public struct MemoryEntry: Decodable, Sendable, Hashable, Identifiable {
   public let flagged: Bool
 
   public var id: String { text }
+}
+
+// oxlint-disable-next-line visor/comments -- mirrors MEMORY_WORDS from the shared package
+/// What Settings, Memory says, as `MEMORY_WORDS` in `@visor/shared/agents/memory` has it.
+public enum MemoryWords {
+  public struct Group: Decodable, Sendable {
+    public let id: String
+    public let title: String
+    public let kinds: [MemorySummary.Kind]
+  }
+
+  struct Words: Decodable, Sendable {
+    let intro: String
+    let about: String
+    let reviewTitle: String
+    let reviewAbout: String
+    let empty: String
+    let groups: [Group]
+    let readers: Readers
+    let verdicts: [String: String]
+    let kept: String
+  }
+
+  struct Readers: Decodable, Sendable {
+    let bot: String
+    let projects: String
+    let project: [String]
+  }
+
+  private static var words: Words { Contract.shared.memory }
+
+  public static var intro: String { words.intro }
+  public static var about: String { words.about }
+  public static var reviewTitle: String { words.reviewTitle }
+  public static var reviewAbout: String { words.reviewAbout }
+  public static var empty: String { words.empty }
+  public static var groups: [Group] { words.groups }
+  public static var kept: String { words.kept }
+
+  public static func readers(_ memory: MemorySummary) -> String {
+    switch memory.kind {
+    case .project: words.readers.project.joined(separator: memory.id)
+    case .projects: words.readers.projects
+    case .bot, .other: words.readers.bot
+    }
+  }
+
+  public static func verdict(_ verdict: MemoryEntry.Verdict) -> String { words.verdicts[verdict.rawValue] ?? "" }
+
+  public static func entries(_ count: Int) -> String {
+    count == 0 ? "No entries" : "\(count.formatted()) \(count == 1 ? "entry" : "entries")"
+  }
 }
 
 public struct MemoryReview: Decodable, Sendable, Hashable {

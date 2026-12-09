@@ -11,7 +11,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { writeCodeFile } from '../files/files';
 import { rescan, restartable, watchIndex, WatchStopped } from './code-index';
 import { fakeCodeIndexes } from './code-index.fixture';
-import { createCodeFinders } from './finders';
+import { createCodeFinders, OPEN_LIMIT } from './finders';
 
 const cleanups: (() => void)[] = [];
 
@@ -313,14 +313,16 @@ it('says it stopped when one file goes past the page', async () => {
 });
 
 it('closes the least recently used index past its limit', async () => {
-  const [first, second] = await Promise.all([repository(), repository()]);
-  const finders = createCodeFinders({ limit: 1, open });
+  const first = await repository();
+  const others = await Promise.all(Array.from({ length: OPEN_LIMIT }, () => repository()));
+  const finders = createCodeFinders({ open });
 
   cleanups.push(finders.close);
 
   const opened = await finders.finder(first);
 
-  await finders.finder(second);
+  for (const other of others) await finders.finder(other);
+
   await Bun.sleep(0);
 
   expect(opened.isDestroyed).toBe(true);

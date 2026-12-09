@@ -4,6 +4,8 @@ import { getLogger } from '@logtape/logtape';
 import {
   MOBILE_SIGN_IN_ERROR_CODES,
   OIDC_CALLBACK_PATH,
+  OIDC_RETURN_PARAM,
+  oidcReturnUrl,
   PkceCodeChallengeSchema,
 } from '@visor/shared/auth/auth';
 import {
@@ -480,13 +482,14 @@ const finalizeCallbackResponse = async (
     answered.status < 400
       ? answered
       : redirectResponse(
-          `${publicOrigin}${state.flow?.isLink ? '/settings/account' : '/'}?oidc=error`,
+          oidcReturnUrl(publicOrigin, state.flow?.isLink ? 'link' : 'signIn', 'error'),
         );
 
   if (state.flow?.isLink) {
-    const location = response.headers.get('location') ?? '';
+    const location = URL.parse(response.headers.get('location') ?? '', publicOrigin);
+    const returned = location?.searchParams.get(OIDC_RETURN_PARAM);
 
-    if (response.status >= 300 && response.status < 400 && location.includes('oidc=linked')) {
+    if (response.status >= 300 && response.status < 400 && returned === 'linked') {
       await runDb(() => {
         if (input.oidcStore.isLinked()) input.oidcStore.recordLinked(state.capturedEmail ?? null);
       });
@@ -505,7 +508,7 @@ const finalizeCallbackResponse = async (
 
   return (await runDb(() => keepSignedInSession(input, createdSessionId)))
     ? response
-    : redirectResponse(`${publicOrigin}/?oidc=error`);
+    : redirectResponse(oidcReturnUrl(publicOrigin, 'signIn', 'error'));
 };
 
 type BuiltOidcEngine = Awaited<ReturnType<typeof buildOidcAuth>>;

@@ -18,11 +18,13 @@ const fixture = async () => {
 
   const { headers } = await f.login();
 
-  const routes = createAuthRoutes(
-    f.auth,
-    async () => true,
-    () => {},
-  );
+  const routes = createAuthRoutes({
+    auth: f.auth,
+    authenticated: async () => true,
+    closeStreams: () => {},
+    signedOut: () => {},
+    publicOrigins: async () => [],
+  });
 
   const send = (path: string, body: object, method: 'POST' | 'PUT' = 'POST') =>
     routes.app.fetch(

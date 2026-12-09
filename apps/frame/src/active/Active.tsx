@@ -1,5 +1,6 @@
 import { FRAME_NOTICE_MS } from '@visor/shared/frame/frame';
 import type { FrameHome, FrameScreen } from '@visor/shared/frame/frame';
+import { clockText } from '@visor/shared/frame/frame-format';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { tabCards } from '@visor/shared/frame/frame-layout';
 import { useContext, useEffect, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { store, useFrame } from '../data/store';
 import { HomeDetail } from '../home/HomeDetail';
 import { HomeSheet } from '../home/HomeSheet';
 import { useMinute } from '../time/clock';
-import { clockText, dateText } from '../time/format';
+import { dateText } from '../time/format';
 import { ItemModal } from '../today/ItemModal';
 import { TodayDetail } from '../today/TodayDetail';
 import { conditionIcon, conditionTone, degrees, weatherSummary } from '../today/weather';

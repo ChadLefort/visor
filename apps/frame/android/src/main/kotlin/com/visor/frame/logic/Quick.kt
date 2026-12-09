@@ -12,5 +12,5 @@ object Quick {
 
   fun share(level: Int, range: IntRange): Int = ((level.coerceIn(range) - range.first) * 100f / (range.last - range.first)).roundToInt()
 
-  fun photoCount(count: Int) = if (count == 1) "1 photo" else "${String.format(java.util.Locale.US, "%,d", count)} photos"
+  fun photoCount(count: Int) = if (count == 1) "1 photo" else "${String.format(java.util.Locale.getDefault(), "%,d", count)} photos"
 }

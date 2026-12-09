@@ -1,13 +1,29 @@
 import { expect, it } from 'bun:test';
 
-import { dueLabel, FRAME_DUE_CASES, readingText } from './frame-format';
+import {
+  agoText,
+  clockText,
+  dayNameText,
+  dueLabel,
+  FRAME_DUE_CASES,
+  FRAME_DURATION_CASES,
+  FRAME_READING_CASES,
+  FRAME_TIME_CASES,
+  lastedText,
+  momentText,
+  readingText,
+  sinceText,
+  spanText,
+  timeText,
+  untilText,
+  whenText,
+} from './frame-format';
 
 it('says a reading to one decimal, with no space before ° or %, a space before other units', () => {
-  expect(readingText('71.42', '°F')).toBe('71.4°');
-  expect(readingText('50.9', '%')).toBe('50.9%');
-  expect(readingText('1013.25', 'hPa')).toBe('1013.3 hPa');
-  expect(readingText('21', '°C')).toBe('21°');
-  expect(readingText('4', undefined)).toBe('4');
+  for (const { state, unit, text } of FRAME_READING_CASES) {
+    expect({ state, text: readingText(state, unit) }).toEqual({ state, text });
+  }
+
   expect(readingText('unknown', 'W')).toBe('unknown W');
 });
 
@@ -19,5 +35,32 @@ it('says when a todo is due the short way', () => {
         label,
       },
     );
+  }
+});
+
+const SAYS = {
+  clock: (at: Date) => clockText(at),
+  time: timeText,
+  when: whenText,
+  since: sinceText,
+  moment: (at: Date, now: Date) => momentText(at, now),
+  today: (at: Date, now: Date) => momentText(at, now, true),
+  span: (at: Date, _now: Date, end?: Date) => spanText(at, end),
+  dayName: dayNameText,
+};
+
+it('says times and days the way the frame says them', () => {
+  for (const { say, at, now, end, text } of FRAME_TIME_CASES) {
+    const said = SAYS[say](new Date(at), new Date(now), end ? new Date(end) : undefined);
+
+    expect({ say, at, text: said }).toEqual({ say, at, text });
+  }
+});
+
+const DURATIONS = { until: untilText, lasted: lastedText, ago: agoText };
+
+it('says how long the short way', () => {
+  for (const { say, ms, text } of FRAME_DURATION_CASES) {
+    expect({ say, ms, text: DURATIONS[say](ms) }).toEqual({ say, ms, text });
   }
 });

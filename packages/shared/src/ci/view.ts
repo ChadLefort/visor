@@ -139,6 +139,8 @@ const LOG_COMMON = {
 
 export const CI_LOG_MAX_BYTES = 8 * 1024 * 1024;
 
+export const CI_READ_CACHE_MS = 15_000;
+
 // Byte-order marks stay: like gh's, they start each step's section in the log.
 const logText = z.string().check(
   z.refine((value) => new TextEncoder().encode(value).byteLength <= CI_LOG_MAX_BYTES),

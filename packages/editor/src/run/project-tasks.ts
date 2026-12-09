@@ -20,11 +20,11 @@ const matching = (text: string, pattern: RegExp) => [
   ...new Set(text.split('\n').flatMap((line) => pattern.exec(line)?.[1] ?? [])),
 ];
 
-export const makeTargets = (text: string) => matching(text, MAKE_TARGET);
+const makeTargets = (text: string) => matching(text, MAKE_TARGET);
 
-export const justRecipes = (text: string) => matching(text, JUST_RECIPE);
+const justRecipes = (text: string) => matching(text, JUST_RECIPE);
 
-export const packageScripts = (text: string) =>
+const packageScripts = (text: string) =>
   Object.entries(readPackageJson(text).scripts).flatMap(([name, script]) =>
     typeof script === 'string' ? [name] : [],
   );

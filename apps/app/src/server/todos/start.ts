@@ -48,7 +48,7 @@ type TodoStartDeps = FeatureContext & {
   jira: Parameters<typeof startJiraTicket>[0];
   startLocalTask: LocalTaskActions['startLocalTask'];
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
-  peers?: TodoPeers;
+  peers: TodoPeers;
 };
 
 type TodoStartOptions = TodoStartDeps & {
@@ -257,9 +257,9 @@ const noteAsked = (options: TodoStartOptions, run: Run, id: string, url: string,
 // Notes toward instances no longer linked stop nothing, so a press that sees one drops it. Only
 // while this instance is linked, so a link still loading drops none.
 const withoutUnlinked = async (options: TodoStartOptions, run: Run, todo: Todo) => {
-  const members = options.peers?.members() ?? [];
+  const members = options.peers.members();
 
-  if (!options.peers?.self() || (todo.asked ?? []).every((url) => members.includes(url))) return;
+  if (!options.peers.self() || (todo.asked ?? []).every((url) => members.includes(url))) return;
 
   await options.root().commit(async (tx) => {
     const stored = await storedTodo(options, tx, todo.id, run.owner);
@@ -581,14 +581,14 @@ const peerDependencies = (options: TodoStartOptions) => ({
   read: async (id: string) =>
     (await ownersTodos(options, options.owner, (todo) => todo.id === id))[0],
   progress: (ids: string[], onward: boolean) => peerProgress(options, ids, onward),
-  name: (url: string) => options.peers?.other(url)?.name ?? url,
+  name: (url: string) => options.peers.other(url)?.name ?? url,
   projectFor: async (repository: string) =>
     checkoutOf(
       await projectDirectories(options.harness(), options.root(), options.context),
       repository,
     ),
   catchUp: async (record: SyncRecord) => {
-    await options.peers?.catchUp(record);
+    await options.peers.catchUp(record);
   },
   startHere: (todo: Todo, attempt: string) => {
     const owner = ownerOf(options, 'This instance has no owner signed in to start work for.');
@@ -611,63 +611,60 @@ const forwardsAndLooks = (deps: TodoStartDeps) => {
   return { forwards, looks: createLooks(deps.peers, forwards, deps.now) };
 };
 
-export const createTodoStart = (
-  deps: TodoStartDeps,
-  options: TodoStartOptions = {
-    ...deps,
-    ...forwardsAndLooks(deps),
-    starting: new Map(),
-  },
-) => ({
-  startTodo: (
-    id: string,
-    input: TodoStartInput,
-    { session, authorized }: Presser = { session: {}, authorized: async () => true },
-    context = options.context,
-  ) =>
-    signedOutWins(authorized, () =>
-      startTodo(options, id, input, {
-        owner: ownerOf(options, OWNER_REQUIRED, session.owner),
-        context,
-        authorized,
-      }),
-    ),
-  todoProgress: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
-    const principal = ownerOf(options, OWNER_REQUIRED, owner);
-    const todo = await readTodo(options, id, principal, context);
-    const here = (await progressHere(options, [todo], context))[id];
-    const there = isGoing(here) ? {} : await workThere(options, [todo], principal, context);
+export const createTodoStart = (deps: TodoStartDeps) => {
+  const options: TodoStartOptions = { ...deps, ...forwardsAndLooks(deps), starting: new Map() };
 
-    return preferredWork(here, there[id]);
-  },
-  todosProgress: async (owner?: OwnerPrincipal, context = options.context) => {
-    const principal = ownerOf(options, OWNER_REQUIRED, owner);
-    const todos = await ownersTodos(options, principal, (todo) => !todo.completedAt, context);
-
-    return { items: await progressHere(options, todos, context) };
-  },
-  linkedProgress: async (owner?: OwnerPrincipal, context = options.context) => {
-    const principal = ownerOf(options, OWNER_REQUIRED, owner);
-    const todos = await ownersTodos(options, principal, (todo) => !todo.completedAt, context);
-
-    const there = await workThere(options, todos, principal, context);
-
-    const here = await progressHere(
-      options,
-      todos.filter(({ id }) => Object.hasOwn(there, id)),
-      context,
-    );
-
-    return {
-      items: Object.fromEntries(
-        Object.entries(there).map(([id, work]): [string, TodoWork] => [
-          id,
-          preferredWork(here[id], work),
-        ]),
+  return {
+    startTodo: (
+      id: string,
+      input: TodoStartInput,
+      { session, authorized }: Presser,
+      context: Context,
+    ) =>
+      signedOutWins(authorized, () =>
+        startTodo(options, id, input, {
+          owner: ownerOf(options, OWNER_REQUIRED, session.owner),
+          context,
+          authorized,
+        }),
       ),
-    };
-  },
-  fromPeer: createTodoPeer(peerDependencies(options)),
-});
+    todoProgress: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
+      const principal = ownerOf(options, OWNER_REQUIRED, owner);
+      const todo = await readTodo(options, id, principal, context);
+      const here = (await progressHere(options, [todo], context))[id];
+      const there = isGoing(here) ? {} : await workThere(options, [todo], principal, context);
+
+      return preferredWork(here, there[id]);
+    },
+    todosProgress: async (owner?: OwnerPrincipal, context = options.context) => {
+      const principal = ownerOf(options, OWNER_REQUIRED, owner);
+      const todos = await ownersTodos(options, principal, (todo) => !todo.completedAt, context);
+
+      return { items: await progressHere(options, todos, context) };
+    },
+    linkedProgress: async (owner?: OwnerPrincipal, context = options.context) => {
+      const principal = ownerOf(options, OWNER_REQUIRED, owner);
+      const todos = await ownersTodos(options, principal, (todo) => !todo.completedAt, context);
+
+      const there = await workThere(options, todos, principal, context);
+
+      const here = await progressHere(
+        options,
+        todos.filter(({ id }) => Object.hasOwn(there, id)),
+        context,
+      );
+
+      return {
+        items: Object.fromEntries(
+          Object.entries(there).map(([id, work]): [string, TodoWork] => [
+            id,
+            preferredWork(here[id], work),
+          ]),
+        ),
+      };
+    },
+    fromPeer: createTodoPeer(peerDependencies(options)),
+  };
+};
 
 export type TodoStartActions = ReturnType<typeof createTodoStart>;

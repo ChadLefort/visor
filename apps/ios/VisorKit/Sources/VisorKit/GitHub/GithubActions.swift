@@ -1,6 +1,6 @@
 import Foundation
 
-public enum GithubMergeStatus: String, OpenEnum, Sendable {
+public enum GithubMergeStatus: String, OpenEnum, Sendable, CaseIterable {
   case clean, unstable, blocked, behind, conflicting, draft, unknown
 
   public init(unknown: String) { self = .unknown }
@@ -30,7 +30,7 @@ public struct GithubMerge: Decodable, Sendable, Hashable {
   }
 }
 
-public enum GithubMergeOutcome: String, OpenEnum, Sendable {
+public enum GithubMergeOutcome: String, OpenEnum, Sendable, CaseIterable {
   case merged, enqueued, pending
 
   public init(unknown: String) { self = .merged }

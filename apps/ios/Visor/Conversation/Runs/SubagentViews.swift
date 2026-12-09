@@ -13,21 +13,12 @@ struct SubagentIcon: View {
         Text(icon)
           .font(.custom(Fonts.glyphs, size: size))
       } else {
-        Image(systemName: Self.fallbackSymbol(for: role))
+        Image(systemName: role.flatMap(StageAgent.symbol(role:)) ?? "cpu")
           .font(.system(size: size * 0.9, weight: .medium))
       }
     }
     .foregroundStyle(Palette.named(StageAgent.tone(color)))
     .accessibilityHidden(true)
-  }
-
-  private static func fallbackSymbol(for role: String?) -> String {
-    switch role {
-    case "reviewer": "magnifyingglass"
-    case "implementer": "hammer"
-    case "investigator": "safari"
-    default: "cpu"
-    }
   }
 }
 

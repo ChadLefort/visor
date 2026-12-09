@@ -10,6 +10,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
 import { fileContext } from '@visor/shared/code/file-context';
+import { withInstanceColor } from '@visor/shared/link/instances';
 import type { LinkView, RemoteChat } from '@visor/shared/link/link';
 import type { Message, Ticket } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
@@ -61,16 +62,18 @@ client.setQueryData(DASHBOARD_KEY, {
   speech: { hearing: false, speaking: false, listen: false, voice: 'glados' },
 });
 
-const link: LinkView = {
+// oxlint-disable-next-line visor/comments -- server assigns missing member colors
+// The server sends each member's color, picking one for a member that has none.
+const link = {
   linked: true,
   self: MAC,
   master: MAC,
   members: [
-    { url: MAC, name: 'Mac' },
+    withInstanceColor({ url: MAC, name: 'Mac' }),
     { url: TOWER, name: 'Tower', color: '#4ec9b0', icon: 'server' },
   ],
   sync: { todos: false, calendar: false },
-};
+} satisfies LinkView;
 
 client.setQueryData(linkOptions.queryKey, link);
 client.setQueryData(modelCatalogKey('available'), {

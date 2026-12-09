@@ -12,6 +12,7 @@ import android.view.SoundEffectConstants
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ScrollView
+import com.visor.frame.generated.CalendarKind
 import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.ModalFrame
@@ -290,7 +291,7 @@ class CalendarFilterModal(
 
     val kinds = ui.column(2f)
     kinds.addView(heading("Kinds"))
-    for (kind in CalendarKind.FILTER_KINDS) {
+    for (kind in CalendarFilter.KINDS) {
       val shown = kind !in filter.hiddenKinds
       val icon = when (kind) {
         CalendarKind.EVENT -> "calendarDays"

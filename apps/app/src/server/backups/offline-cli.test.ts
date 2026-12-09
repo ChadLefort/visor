@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -11,6 +11,8 @@ import { createBackup } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
 import { OfflineBackupCliError, runOfflineBackupCli } from './offline-cli';
 import { readState, writeState } from './state';
+
+afterEach(() => setSystemTime());
 
 test('lists backups offline including pre-upgrade labels', async () => {
   await using home = await temporaryHome();
@@ -59,11 +61,10 @@ test('restores a backup offline while the backend is stopped and clears stale wa
 
   const lines: string[] = [];
 
+  setSystemTime(new Date(2026, 10, 20, 9, 0, 5));
   await runOfflineBackupCli(['restore', backup.name], {
     home: home.path,
     agent: async () => place.agent,
-    platform: place.platform,
-    now: place.now,
     log: (line) => lines.push(line),
   });
 
@@ -75,11 +76,10 @@ test('restores a backup offline while the backend is stopped and clears stale wa
   expect(lines.at(-1)).toContain(`== restored ${backup.name}.`);
 
   await rm(config);
+  setSystemTime(new Date(2026, 10, 20, 9, 0, 10));
   await runOfflineBackupCli(['restore', backup.name], {
     home: home.path,
     agent: async () => place.agent,
-    platform: place.platform,
-    now: () => new Date(2026, 10, 20, 9, 0, 10),
     log: () => {},
   });
   expect(await read(config)).toBe('before');

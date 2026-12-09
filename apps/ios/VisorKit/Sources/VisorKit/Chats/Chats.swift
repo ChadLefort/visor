@@ -5,7 +5,6 @@ public struct Owner: Decodable, Sendable, Hashable {
   public let name: String
 
   public var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
-  public var initials: String { name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined() }
 }
 
 public struct SessionState: Decodable, Sendable {

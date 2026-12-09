@@ -2,10 +2,9 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { CompactionEntry } from '@earendil-works/pi-durable';
-import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { countCacheMisses } from '~/server/runtime/snapshot/session-usage';
+import { createCacheMissCounter } from '~/server/runtime/snapshot/session-usage';
 import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
 import { openCountedApplication, seedChats, seedTurns } from '~/server/work-count.fixture';
 import type { CountedApplication } from '~/server/work-count.fixture';
@@ -149,25 +148,6 @@ const seedResponses = async ({ app }: CountedApplication, key: string, count: nu
   }, BACKGROUND_CONTEXT);
 };
 
-const allResponses = async (tx: Tx, conversationId: ConversationId) => {
-  const usages = [];
-  let cursor: Parameters<Tx['scanEntries']>[2];
-
-  do {
-    const page = await tx.scanEntries({ conversationId, order: 'ascending' }, 500, cursor);
-
-    for (const entry of page.items) {
-      for (const message of entry.model ?? []) {
-        if (message.role === 'assistant') usages.push(message.usage);
-      }
-    }
-
-    cursor = page.next;
-  } while (cursor);
-
-  return usages;
-};
-
 it('counts cache misses from where it last stopped, as a scan of the whole history would', async () => {
   const { counted, shorter, longer } = await openTwoLengths();
   const { app } = counted;
@@ -175,10 +155,7 @@ it('counts cache misses from where it last stopped, as a scan of the whole histo
   const fullScan = async (key: string) => {
     const id = await app.conversations.conversationId(key);
 
-    return app.harness.commit(
-      async (tx) => countCacheMisses(await allResponses(tx, id)),
-      BACKGROUND_CONTEXT,
-    );
+    return app.harness.commit((tx) => createCacheMissCounter()(tx, id), BACKGROUND_CONTEXT);
   };
 
   const read = async (key: string) => {

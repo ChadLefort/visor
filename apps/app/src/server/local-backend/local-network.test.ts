@@ -117,7 +117,6 @@ test('stopping the watch cancels the wait cleanly without restarting', async () 
     restart: async () => {
       restarts += 1;
     },
-    checkMs: 60_000,
     signal: controller.signal,
   });
 

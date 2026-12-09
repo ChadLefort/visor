@@ -12,7 +12,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.visor.frame.Actions
 import com.visor.frame.calendar.CalendarItem
-import com.visor.frame.calendar.CalendarKind
 import com.visor.frame.calendar.CalendarLogic
 import com.visor.frame.data.Chat
 import com.visor.frame.data.ChatMessage
@@ -21,6 +20,7 @@ import com.visor.frame.data.LinkedInstance
 import com.visor.frame.data.Phase
 import com.visor.frame.data.Store
 import com.visor.frame.data.Todo
+import com.visor.frame.generated.CalendarKind
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.Markdown
 import com.visor.frame.logic.Qr

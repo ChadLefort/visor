@@ -21,7 +21,7 @@ test('source and bundled server modules resolve this checkout’s dist binary', 
   await writeFile(join(root, 'apps', 'cli', 'package.json'), '{}');
 
   for (const module of ['src/server/cli', 'dist/server/assets']) {
-    expect(cliExecutable(join(root, module), '', '')).toBe(
+    expect(cliExecutable({ from: join(root, module), bundled: '', named: '' })).toBe(
       join(root, 'apps', 'cli', 'dist', 'visor'),
     );
   }
@@ -29,9 +29,13 @@ test('source and bundled server modules resolve this checkout’s dist binary', 
 
 test('packaged programs come from the app bundle without VISOR_CLI_PATH', () => {
   expect(
-    cliExecutable('/unrelated', '/Applications/Visor.app/Contents/Resources/app/bin', ''),
+    cliExecutable({
+      from: '/unrelated',
+      bundled: '/Applications/Visor.app/Contents/Resources/app/bin',
+      named: '',
+    }),
   ).toBe('/Applications/Visor.app/Contents/Resources/app/bin/visor');
-  expect(() => cliExecutable('/', '', '')).toThrow('bun run cli:build');
+  expect(() => cliExecutable({ from: '/', bundled: '', named: '' })).toThrow('bun run cli:build');
 });
 
 test('VISOR_CLI_PATH names the visor the app runs, in place of the bundled or checkout one', async () => {
@@ -41,9 +45,14 @@ test('VISOR_CLI_PATH names the visor the app runs, in place of the bundled or ch
   directories.push(root);
   await writeFile(own, '#!/bin/sh\n', { mode: 0o755 });
 
-  expect(cliExecutable('/unrelated', '/Applications/Visor.app/bin', own)).toBe(own);
-  expect(cliExecutable('/', '', own)).toBe(own);
-  expect(await cliInUse('/', '', own)).toEqual({ source: 'own', path: own });
+  expect(
+    cliExecutable({ from: '/unrelated', bundled: '/Applications/Visor.app/bin', named: own }),
+  ).toBe(own);
+  expect(cliExecutable({ from: '/', bundled: '', named: own })).toBe(own);
+  expect(await cliInUse({ from: '/', bundled: '', named: own })).toEqual({
+    source: 'own',
+    path: own,
+  });
 });
 
 test('an unusable VISOR_CLI_PATH is an error, never another visor', async () => {
@@ -62,13 +71,11 @@ test('an unusable VISOR_CLI_PATH is an error, never another visor', async () => 
   ] as const;
 
   for (const [named, problem] of cases) {
-    expect(() => cliExecutable('/unrelated', '/Applications/Visor.app/bin', named)).toThrow(
-      problem,
-    );
-    expect(await cliBuild(() => cliExecutable('/', '/Applications/Visor.app/bin', named))).toBe(
-      undefined,
-    );
-    expect(await cliInUse('/', '/Applications/Visor.app/bin', named)).toEqual({
+    const places = { from: '/', bundled: '/Applications/Visor.app/bin', named };
+
+    expect(() => cliExecutable(places)).toThrow(problem);
+    expect(await cliBuild(() => cliExecutable(places))).toBe(undefined);
+    expect(await cliInUse(places)).toEqual({
       source: 'own',
       path: named,
       problem: expect.stringContaining(problem),
@@ -83,11 +90,12 @@ test('the build key follows the named file, so a rebuilt visor is asked again', 
   directories.push(root);
   await writeFile(own, '#!/bin/sh\n', { mode: 0o755 });
 
-  const first = await cliBuild(() => cliExecutable('/', '', own));
+  const places = { from: '/', bundled: '', named: own };
+  const first = await cliBuild(() => cliExecutable(places));
 
   await writeFile(own, '#!/bin/sh\necho rebuilt\n', { mode: 0o755 });
 
-  const second = await cliBuild(() => cliExecutable('/', '', own));
+  const second = await cliBuild(() => cliExecutable(places));
 
   expect(first?.executable).toBe(own);
   expect(second?.build).not.toBe(first?.build);
@@ -100,15 +108,15 @@ test('says which visor is in use, and when the bundled or checkout one is missin
   await mkdir(join(root, 'apps', 'cli', 'dist'), { recursive: true });
   await writeFile(join(root, 'apps', 'cli', 'package.json'), '{}');
 
-  expect(await cliInUse(root, '', '')).toEqual({
+  expect(await cliInUse({ from: root, bundled: '', named: '' })).toEqual({
     source: 'checkout',
     problem: expect.stringContaining('bun run cli:build'),
   });
-  expect(await cliInUse(root, join(root, 'bin'), undefined)).toEqual({
+  expect(await cliInUse({ from: root, bundled: join(root, 'bin') })).toEqual({
     source: 'bundled',
     problem: expect.stringContaining('Reinstall Visor'),
   });
 
   await writeFile(join(root, 'apps', 'cli', 'dist', 'visor'), '#!/bin/sh\n', { mode: 0o755 });
-  expect(await cliInUse(root, '', '')).toEqual({ source: 'checkout' });
+  expect(await cliInUse({ from: root, bundled: '', named: '' })).toEqual({ source: 'checkout' });
 });

@@ -1,6 +1,6 @@
 import Foundation
 
-public enum MessageRole: String, OpenEnum, Sendable {
+public enum MessageRole: String, OpenEnum, Sendable, CaseIterable {
   case user, assistant, tool, system
 
   public init(unknown: String) { self = .system }
@@ -202,10 +202,39 @@ public struct PendingMessage: Decodable, Sendable, Hashable, Identifiable {
   public var steers: Bool { mode == "steer" }
 }
 
-public enum ThinkingLevel: String, OpenEnum, Encodable, Sendable, CaseIterable {
+// oxlint-disable-next-line visor/comments -- newer servers can send unknown levels
+/// A level a newer server names keeps its name, so choosing another model or fast mode sends it back unchanged.
+public enum ThinkingLevel: OpenEnum, Encodable, Sendable, Hashable {
   case off, minimal, low, medium, high, xhigh, max
+  case other(String)
 
-  public init(unknown: String) { self = .medium }
+  public init?(rawValue: String) {
+    switch rawValue {
+    case "off": self = .off
+    case "minimal": self = .minimal
+    case "low": self = .low
+    case "medium": self = .medium
+    case "high": self = .high
+    case "xhigh": self = .xhigh
+    case "max": self = .max
+    default: return nil
+    }
+  }
+
+  public init(unknown: String) { self = .other(unknown) }
+
+  public var rawValue: String {
+    switch self {
+    case .off: "off"
+    case .minimal: "minimal"
+    case .low: "low"
+    case .medium: "medium"
+    case .high: "high"
+    case .xhigh: "xhigh"
+    case .max: "max"
+    case .other(let raw): raw
+    }
+  }
 }
 
 public struct ModelOption: Decodable, Sendable, Hashable, Identifiable {
@@ -279,6 +308,15 @@ public struct StageAgent: Decodable, Sendable, Hashable, Identifiable {
     let tones = Contract.shared.agentTones
 
     return color.flatMap { tones.colors[$0] } ?? tones.fallback
+  }
+
+  public static func symbol(role: String) -> String? {
+    switch role {
+    case "reviewer": "magnifyingglass"
+    case "implementer": "hammer"
+    case "investigator": "safari"
+    default: nil
+    }
   }
 }
 

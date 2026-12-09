@@ -3,6 +3,7 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/env';
 import { getLogger } from '@logtape/logtape';
 import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/external-links';
+import { CI_READ_CACHE_MS } from '@visor/shared/ci/view';
 import type { CiIdentity, CiJob, CiJobsView, CiLogView, CiView } from '@visor/shared/ci/view';
 import {
   ACTION_STEPS_LIMIT,
@@ -765,7 +766,7 @@ const closeService = async (service: CiService) => {
 export const createCiViewService = (dependencies: CiViewDependencies) => {
   const lifetime = new AbortController();
   const activeCommands: CiService['activeCommands'] = new Set();
-  const cacheMs = dependencies.cacheMs ?? 15_000;
+  const cacheMs = dependencies.cacheMs ?? CI_READ_CACHE_MS;
   const deadlineMs = dependencies.deadlineMs ?? CI_READ_DEADLINE_MS;
   let closing: Promise<void> | undefined;
 

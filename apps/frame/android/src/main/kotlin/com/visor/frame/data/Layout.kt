@@ -43,9 +43,10 @@ data class TabLayout(
   val center: Boolean = false,
 )
 
+// oxlint-disable-next-line visor/comments -- the server, not this parser, keeps cards in bounds
 /**
- * Owner layout v2 (`FrameLayoutSchema`). Parsed tolerantly: unknown/invalid cards are skipped,
- * out-of-bounds cards are clamped, and overlapping cards are dropped.
+ * Owner layout v2 (`FrameLayoutSchema`). Parsed tolerantly: unknown/invalid cards are skipped.
+ * Visor tidies a layout (`tidyLayout`) before it sends it, so cards arrive inside the grid and apart.
  */
 data class Layout(
   val scale: Float = FrameLayoutContract.DEFAULT_SCALE,
@@ -73,7 +74,7 @@ data class Layout(
       return Layout(
         scale = (o.opt("scale") as? String)?.let(FrameLayoutContract.SCALES::get) ?: 1f,
         tabs = tabs,
-        idle = o.optJSONArray("idle")?.let { cards(it, minRow = 0).filter { card -> card.kind in IDLE_KINDS } } ?: DEFAULT_IDLE,
+        idle = o.optJSONArray("idle")?.let { cards(it).filter { card -> card.kind in IDLE_KINDS } } ?: DEFAULT_IDLE,
         fill = o.opt("photoFit") == "fill",
         idleAfter = IdleAfter.parse(o.opt("idleAfter")),
         panel = Panel.parse(o.opt("panelOpacity"), o.opt("panelBlur")),
@@ -96,37 +97,31 @@ data class Layout(
     private fun pages(screen: JSONObject): List<List<Card>> {
       val array = screen.optJSONArray("pages")
       val pages = (0 until (array?.length() ?: 0)).mapNotNull { index ->
-        array?.optJSONObject(index)?.let { cards(it.optJSONArray("cards"), minRow = 1) }
+        array?.optJSONObject(index)?.let { cards(it.optJSONArray("cards")) }
       }.take(FrameLayoutContract.PAGES_MAX)
       return pages.ifEmpty { listOf(emptyList()) }
     }
 
-    fun cards(array: JSONArray?, minRow: Int): List<Card> {
+    fun cards(array: JSONArray?): List<Card> {
       array ?: return emptyList()
-      val out = mutableListOf<Card>()
-      val ids = HashSet<String>()
-      for (index in 0 until array.length()) {
-        val o = array.optJSONObject(index) ?: continue
-        val card = card(o, minRow) ?: continue
-        if (!ids.add(card.id) || out.any { it.overlaps(card) }) continue
-        out += card
-      }
-      return out.take(FrameLayoutContract.PAGE_CARDS_MAX)
+      return (0 until array.length())
+        .mapNotNull { index -> array.optJSONObject(index)?.let { o -> card(o) } }
+        .take(FrameLayoutContract.PAGE_CARDS_MAX)
     }
 
     private fun whole(o: JSONObject, key: String): Int? = (o.opt(key) as? Number)?.toDouble()?.takeIf { it % 1.0 == 0.0 }?.toInt()
 
-    private fun card(o: JSONObject, minRow: Int): Card? {
+    private fun card(o: JSONObject): Card? {
       val id = (o.opt("id") as? String)?.takeIf { it.isNotEmpty() } ?: return null
       val kind = (o.opt("kind") as? String)?.takeIf { it in KINDS } ?: return null
       val entity = o.opt("entity") as? String
       if ((kind == "entity" || kind == "camera") && entity.isNullOrEmpty()) return null
       val system = (o.opt("system") as? String)?.takeIf { kind == "server" && it.isNotEmpty() }
       if (kind == "server" && system == null) return null
-      val w = (whole(o, "w") ?: return null).coerceIn(1, Grid.COLUMNS)
-      val h = (whole(o, "h") ?: return null).coerceIn(1, Grid.ROWS - minRow)
-      val x = (whole(o, "x") ?: return null).coerceIn(0, Grid.COLUMNS - w)
-      val y = (whole(o, "y") ?: return null).coerceIn(minRow, Grid.ROWS - h)
+      val w = whole(o, "w") ?: return null
+      val h = whole(o, "h") ?: return null
+      val x = whole(o, "x") ?: return null
+      val y = whole(o, "y") ?: return null
       val title = (o.opt("title") as? String)?.trim()?.takeIf { it.isNotEmpty() }?.take(FrameLayoutContract.TITLE_MAX)
       val steps = (o.opt("steps") as? JSONArray)?.let { array -> LightSteps.parse((0 until array.length()).map { array.opt(it) }) }
       return Card(id, kind, entity, x, y, w, h, title, icon(o), steps, controls = o.opt("controls") == true, ring = o.opt("ring") != false, system = system)

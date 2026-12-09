@@ -23,7 +23,6 @@ export const requestUsage = (
   channel: UsageChannel,
   request: UsageRequest,
   signal: AbortSignal,
-  deadlineMs = DEADLINE_MS,
 ): Promise<unknown> => {
   if (signal.aborted) return Promise.resolve(unavailable('cancelled'));
 
@@ -45,7 +44,7 @@ export const requestUsage = (
     };
 
     const cancel = () => finish(unavailable('cancelled'));
-    const timer = setTimeout(() => finish(unavailable('timeout')), deadlineMs);
+    const timer = setTimeout(() => finish(unavailable('timeout')), DEADLINE_MS);
 
     signal.addEventListener('abort', cancel, { once: true });
 

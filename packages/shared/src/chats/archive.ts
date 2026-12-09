@@ -36,6 +36,8 @@ export const removeTakesRuns = (
 
 export const ARCHIVED_PAGE = 50;
 
+const ARCHIVED_MAX = 200;
+
 export const ARCHIVED_KEYS_MAX = 50;
 
 // A query string gives one key as a string and several as a list.
@@ -45,7 +47,10 @@ const KeysSchema = z.pipe(
 );
 
 export const ArchivedQuerySchema = z.object({
-  limit: z._default(z.coerce.number().check(z.int(), z.minimum(1), z.maximum(200)), ARCHIVED_PAGE),
+  limit: z._default(
+    z.coerce.number().check(z.int(), z.minimum(1), z.maximum(ARCHIVED_MAX)),
+    ARCHIVED_PAGE,
+  ),
   cursor: z.optional(z.string().check(z.maxLength(400))),
   q: z.optional(z.string().check(z.maxLength(200))),
   keys: z.optional(

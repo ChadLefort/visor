@@ -1,14 +1,13 @@
 import { isChat } from '@visor/shared/types';
 
 import { createProjectActions } from '~/server/chats/projects';
-import type { ProjectActions } from '~/server/chats/projects';
 import { readBoardItems } from '~/server/conversations/board-items';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { createProjectIcons } from './project-icon';
 
-export const createProjectActionsView = (projects: ProjectActions) => {
+export const createProjectActionsView = (projects: ProfileProjects) => {
   const projectIcons = createProjectIcons();
 
   const readIcon = (path: string) =>
@@ -38,22 +37,29 @@ export const createProjectActionsView = (projects: ProjectActions) => {
 
 export type ProjectActionsView = ReturnType<typeof createProjectActionsView>;
 
+type ProfileProjects = ReturnType<typeof createProfileProjects>;
+
 export const createProfileProjects = ({
   removeChat,
   ...feature
 }: FeatureContext & {
   directoryRules: () => DirectoryRules;
   removeChat: (key: string) => Promise<void>;
-}) =>
-  createProjectActions({
-    ...feature,
-    removeChats: async (path) => {
-      const items = await readBoardItems(feature.harness(), feature.root());
+}) => {
+  const projectChats = async (path: string) =>
+    (await readBoardItems(feature.harness(), feature.root())).filter(
+      (item) => isChat(item) && item.repository === path,
+    );
 
-      for (const item of items) {
-        if (!isChat(item) || item.repository !== path) continue;
-
-        await removeChat(item.key);
-      }
-    },
-  });
+  return {
+    ...createProjectActions({
+      ...feature,
+      removeChats: async (path) => {
+        for (const { key } of await projectChats(path)) await removeChat(key);
+      },
+    }),
+    countProjectChats: async ({ path }: { path: string }) => ({
+      chats: (await projectChats(path)).length,
+    }),
+  };
+};

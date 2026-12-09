@@ -1,10 +1,24 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { VideoFormat } from '@visor/shared/devices';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
 import type { DevicesApp } from '~/server/devices/route';
 
-export const devicesApi = hc<DevicesApp>('/api');
+const API = '/api';
+
+export const devicesApi = hc<DevicesApp>(API);
+
+const device = devicesApi.devices[':id'];
+
+// oxlint-disable-next-line visor/comments -- Hono client keeps params raw and drops base
+// The browser loads these itself. Hono's client leaves a param as it is and drops the base from a path.
+const deviceParam = (id: string) => ({ param: { id: encodeURIComponent(id) } });
+
+export const videoPath = (id: string, format: VideoFormat) =>
+  `${API}${device.video.$path({ ...deviceParam(id), query: { format } })}`;
+
+export const screenshotPath = (id: string) => `${API}${device.screenshot.$path(deviceParam(id))}`;
 
 export const devicesQuery = queryOptions({
   queryKey: ['devices'],

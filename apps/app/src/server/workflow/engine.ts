@@ -193,7 +193,7 @@ type EngineOptions = FeatureContext & {
   agentDefaults: (requested?: AgentSettings) => Promise<AgentSettings>;
   defaultMode: () => Promise<WorkflowMode>;
   workflows: ReadWorkflows;
-  releaseRemote?: (
+  releaseRemote: (
     origin: string,
     runs: readonly StoredRun[],
     remove?: boolean,
@@ -867,7 +867,7 @@ const releaseRuns = async (
   remove = false,
 ) => {
   const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
-  const stayed = (await options.releaseRemote?.(key, split?.runs ?? [], remove)) ?? [];
+  const stayed = await options.releaseRemote(key, split?.runs ?? [], remove);
 
   for (const run of split?.runs ?? []) {
     const found = !run.instance && (await conversationFor(options, run.key).catch(() => undefined));

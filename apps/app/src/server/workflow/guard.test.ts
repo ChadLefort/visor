@@ -23,7 +23,7 @@ import type { RerunTarget } from './command-analysis';
 import type { CheckedOutBranch } from './command-lookups';
 import { ItemDoc, ParentDoc } from './documents';
 import { createGuardExtension, forbiddenCommand, pushBlock, rerunBlock } from './guard';
-import { readOnlyCommand } from './read-only-commands';
+import { readOnlyRefusal } from './read-only-commands';
 
 const toolGuard = async (
   name: string,
@@ -520,7 +520,10 @@ describe('everyday commands', () => {
   test.each(EVERYDAY)('allows %s', async (command) => {
     expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeUndefined();
     expect(
-      await pushBlock(command, branches('PROJ-1-fix').checkedOut, '/w', async () => 'main'),
+      await pushBlock(command, '/w', {
+        checkedOut: branches('PROJ-1-fix').checkedOut,
+        defaultBranch: async () => 'main',
+      }),
     ).toBeUndefined();
   });
 });
@@ -671,7 +674,7 @@ describe('the owner’s tools', () => {
     'runs %s in chats and after Branch, never in a read-only stage',
     async (command) => {
       expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeUndefined();
-      expect(readOnlyCommand(command)).toBe(false);
+      expect(readOnlyRefusal(command)).toBeString();
       expect(await toolGuard('bash', { command }, implement)).toBeUndefined();
       expect(await toolGuard('bash', { command }, chat)).toBeUndefined();
       expect((await toolGuard('bash', { command }, research))?.block).toContain('read-only');
@@ -700,7 +703,7 @@ describe('commands the guard can’t fully read', () => {
   test.each(UNREADABLE)('refuses %s', (command) => {
     expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeString();
     expect(pushesCode(command)).toBe(true);
-    expect(readOnlyCommand(command)).toBe(false);
+    expect(readOnlyRefusal(command)).toBeString();
   });
 
   test.each(READABLE)('reads %s', (command) => {
@@ -1026,27 +1029,31 @@ describe('re-runs', () => {
   ])('a pull request’s CI re-runs: %s', async (command, target) => {
     const { asked, runEvent } = events('pull_request');
 
-    expect(await rerunBlock(command, runEvent)).toBeUndefined();
+    expect(await rerunBlock(command, '/w', { runEvent })).toBeUndefined();
     expect(asked).toEqual([target]);
   });
 
   test('pushes and schedules re-run too, but never a deploy', async () => {
     for (const event of ['push', 'schedule', 'merge_group']) {
-      expect(await rerunBlock('gh run rerun 123', events(event).runEvent)).toBeUndefined();
+      expect(
+        await rerunBlock('gh run rerun 123', '/w', { runEvent: events(event).runEvent }),
+      ).toBeUndefined();
     }
 
     for (const event of ['workflow_dispatch', 'repository_dispatch']) {
-      expect(await rerunBlock('gh run rerun 123', events(event).runEvent)).toContain('deploy');
+      expect(
+        await rerunBlock('gh run rerun 123', '/w', { runEvent: events(event).runEvent }),
+      ).toContain('deploy');
     }
   });
 
   test('a run GitHub can’t vouch for, or one without an id, isn’t re-run', async () => {
-    expect(await rerunBlock('gh run rerun 123', events(undefined).runEvent)).toContain(
-      "couldn't check",
-    );
-    expect(await rerunBlock('gh run rerun', events('pull_request').runEvent)).toContain(
-      "couldn't check",
-    );
+    expect(
+      await rerunBlock('gh run rerun 123', '/w', { runEvent: events(undefined).runEvent }),
+    ).toContain("couldn't check");
+    expect(
+      await rerunBlock('gh run rerun', '/w', { runEvent: events('pull_request').runEvent }),
+    ).toContain("couldn't check");
   });
 
   test.each([
@@ -1058,7 +1065,7 @@ describe('re-runs', () => {
   ])('an API re-run whose repository or id can’t be read isn’t re-run: %s', async (command) => {
     const { asked, runEvent } = events('pull_request');
 
-    expect(await rerunBlock(command, runEvent)).toContain("couldn't check");
+    expect(await rerunBlock(command, '/w', { runEvent })).toContain("couldn't check");
     expect(asked).toEqual([]);
   });
 
@@ -1066,7 +1073,9 @@ describe('re-runs', () => {
     const { asked, runEvent } = events('pull_request');
 
     expect(
-      await rerunBlock('gh api -X POST repos/{owner}/{repo}/actions/runs/123/rerun', runEvent),
+      await rerunBlock('gh api -X POST repos/{owner}/{repo}/actions/runs/123/rerun', '/w', {
+        runEvent,
+      }),
     ).toBeUndefined();
     expect(asked).toEqual([{ run: '123' }]);
   });
@@ -1074,8 +1083,8 @@ describe('re-runs', () => {
   test('the job gh re-runs is the one checked, the last --job given', async () => {
     const { asked, runEvent } = events('pull_request');
 
-    await rerunBlock('gh run rerun --job 111 --job 222', runEvent);
-    await rerunBlock('gh run rerun --job=111 --job=333 -R o/r --repo p/q', runEvent);
+    await rerunBlock('gh run rerun --job 111 --job 222', '/w', { runEvent });
+    await rerunBlock('gh run rerun --job=111 --job=333 -R o/r --repo p/q', '/w', { runEvent });
     expect(asked).toEqual([{ job: '222' }, { job: '333', repo: 'p/q' }]);
   });
 
@@ -1086,7 +1095,7 @@ describe('re-runs', () => {
   ])('a re-run behind quotes or eval is still looked up: %s', async (command) => {
     const { asked, runEvent } = events('workflow_dispatch');
 
-    expect(await rerunBlock(command, runEvent)).toContain('deploy');
+    expect(await rerunBlock(command, '/w', { runEvent })).toContain('deploy');
     expect(asked).toEqual([{ run: '123' }]);
   });
 
@@ -1099,7 +1108,7 @@ describe('re-runs', () => {
       'rg -n "workflow_dispatch|gh run rerun" src',
       'ls',
     ]) {
-      expect(await rerunBlock(command, runEvent)).toBeUndefined();
+      expect(await rerunBlock(command, '/w', { runEvent })).toBeUndefined();
     }
 
     expect(asked).toEqual([]);
@@ -1129,7 +1138,7 @@ describe('pushes of the checked-out branch', () => {
   ])('looks up the branch %s sends and blocks main', async (command) => {
     const { asked, checkedOut } = branches('main');
 
-    expect(await pushBlock(command, checkedOut, '/work/PROJ-1')).toContain('default branch');
+    expect(await pushBlock(command, '/work/PROJ-1', { checkedOut })).toContain('default branch');
     expect(asked).toEqual(['/work/PROJ-1']);
   });
 
@@ -1139,36 +1148,54 @@ describe('pushes of the checked-out branch', () => {
     const { checkedOut } = branches('develop');
     const feature = branches('PROJ-1-fix').checkedOut;
 
-    expect(await pushBlock('git push', checkedOut, '/w', develop)).toContain('default');
-    expect(await pushBlock('git push origin develop', feature, '/w', develop)).toContain('default');
-    expect(await pushBlock('git push', feature, '/w', develop)).toBeUndefined();
-    expect(await pushBlock('git push origin develop', feature, '/w', none)).toBeUndefined();
+    expect(await pushBlock('git push', '/w', { checkedOut, defaultBranch: develop })).toContain(
+      'default',
+    );
+    expect(
+      await pushBlock('git push origin develop', '/w', {
+        checkedOut: feature,
+        defaultBranch: develop,
+      }),
+    ).toContain('default');
+    expect(
+      await pushBlock('git push', '/w', { checkedOut: feature, defaultBranch: develop }),
+    ).toBeUndefined();
+    expect(
+      await pushBlock('git push origin develop', '/w', {
+        checkedOut: feature,
+        defaultBranch: none,
+      }),
+    ).toBeUndefined();
   });
 
   test('pushes a feature branch, and not one it can’t read', async () => {
-    expect(await pushBlock('git push', branches('PROJ-1-fix').checkedOut, '/w')).toBeUndefined();
-    expect(await pushBlock('git push', branches('master').checkedOut, '/w')).toContain('default');
-    expect(await pushBlock('git push', branches(undefined).checkedOut, '/w')).toContain(
-      "couldn't read",
-    );
+    expect(
+      await pushBlock('git push', '/w', { checkedOut: branches('PROJ-1-fix').checkedOut }),
+    ).toBeUndefined();
+    expect(
+      await pushBlock('git push', '/w', { checkedOut: branches('master').checkedOut }),
+    ).toContain('default');
+    expect(
+      await pushBlock('git push', '/w', { checkedOut: branches(undefined).checkedOut }),
+    ).toContain("couldn't read");
   });
 
   test('looks where the push runs, past cd and -C', async () => {
     const { asked, checkedOut } = branches('PROJ-1-fix');
 
-    await pushBlock('cd ../main && git push', checkedOut, '/work/PROJ-1');
-    await pushBlock('git -C ../other push origin HEAD', checkedOut, '/work/PROJ-1');
-    await pushBlock("sh -c 'cd /repo && git push'", checkedOut, '/work/PROJ-1');
-    await pushBlock('pushd /src && git push', checkedOut, '/work/PROJ-1');
+    await pushBlock('cd ../main && git push', '/work/PROJ-1', { checkedOut });
+    await pushBlock('git -C ../other push origin HEAD', '/work/PROJ-1', { checkedOut });
+    await pushBlock("sh -c 'cd /repo && git push'", '/work/PROJ-1', { checkedOut });
+    await pushBlock('pushd /src && git push', '/work/PROJ-1', { checkedOut });
     expect(asked).toEqual(['/work/main', '/work/other', '/repo', '/src']);
   });
 
   test('a tags-only push sends no branch, so it goes from main too', async () => {
     const { checkedOut } = branches('main');
 
-    expect(await pushBlock('git push origin --tags', checkedOut, '/w')).toBeUndefined();
-    expect(await pushBlock('git push --follow-tags', checkedOut, '/w')).toContain('default');
-    expect(await pushBlock('git push --repo=origin', checkedOut, '/w')).toContain('default');
+    expect(await pushBlock('git push origin --tags', '/w', { checkedOut })).toBeUndefined();
+    expect(await pushBlock('git push --follow-tags', '/w', { checkedOut })).toContain('default');
+    expect(await pushBlock('git push --repo=origin', '/w', { checkedOut })).toContain('default');
   });
 
   test.each([
@@ -1179,9 +1206,9 @@ describe('pushes of the checked-out branch', () => {
     'env --chdir=/src git push',
     'sudo -D /src git push',
   ])('can’t check a push from a directory it can’t follow: %s', async (command) => {
-    expect(await pushBlock(command, branches('PROJ-1-fix').checkedOut, '/w')).toContain(
-      "couldn't read",
-    );
+    expect(
+      await pushBlock(command, '/w', { checkedOut: branches('PROJ-1-fix').checkedOut }),
+    ).toContain("couldn't read");
   });
 
   test.each([
@@ -1192,7 +1219,7 @@ describe('pushes of the checked-out branch', () => {
   ])('never asks for %s', async (command) => {
     const { asked, checkedOut } = branches('main');
 
-    expect(await pushBlock(command, checkedOut, '/work/PROJ-1')).toBeUndefined();
+    expect(await pushBlock(command, '/work/PROJ-1', { checkedOut })).toBeUndefined();
     expect(asked).toEqual([]);
   });
 });

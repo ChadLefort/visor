@@ -1,0 +1,67 @@
+[
+  {
+    "name": "A space written as an escape is a space",
+    "src": "/Users/me/captures/front%20door.jpg",
+    "path": "/Users/me/captures/front door.jpg"
+  },
+  {
+    "name": "A file address is its path",
+    "src": "file:///tmp/radar.PNG",
+    "path": "/tmp/radar.PNG"
+  },
+  {
+    "name": "An escaped accent is the letter",
+    "src": "/tmp/caf%C3%A9.png",
+    "path": "/tmp/café.png"
+  },
+  {
+    "name": "An escape for a character that means something in an address stays as written",
+    "src": "/tmp/shot%23.png",
+    "path": "/tmp/shot%23.png"
+  },
+  {
+    "name": "A question mark, ampersand or slash stays escaped too, in either case",
+    "src": "/tmp/a%3Fb%26c%2fd.png",
+    "path": "/tmp/a%3Fb%26c%2fd.png"
+  },
+  {
+    "name": "Any other escaped letter is the letter",
+    "src": "/tmp/%41.png",
+    "path": "/tmp/A.png"
+  },
+  {
+    "name": "A plus and a literal space stay as they are",
+    "src": "/tmp/front door+1.png",
+    "path": "/tmp/front door+1.png"
+  },
+  {
+    "name": "A lone percent sign leaves the path as written",
+    "src": "/tmp/100%.png",
+    "path": "/tmp/100%.png"
+  },
+  {
+    "name": "A broken accent leaves the path as written",
+    "src": "/tmp/caf%C3.png",
+    "path": "/tmp/caf%C3.png"
+  },
+  {
+    "name": "Another site is not loaded",
+    "src": "https://radar.test/now.png",
+    "path": null
+  },
+  {
+    "name": "A network path is not loaded",
+    "src": "//cdn.test/now.png",
+    "path": null
+  },
+  {
+    "name": "A file that is not a picture is not loaded",
+    "src": "/Users/me/.ssh/id_ed25519",
+    "path": null
+  },
+  {
+    "name": "A text file is not loaded",
+    "src": "/tmp/notes.txt",
+    "path": null
+  }
+]

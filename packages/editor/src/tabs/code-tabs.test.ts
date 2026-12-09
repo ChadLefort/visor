@@ -4,21 +4,29 @@ import {
   closeTab,
   directoryTabs,
   missingTabs,
+  moveTab,
+  moveTabFiles,
   openTab,
   otherTab,
   tabLabels,
-  withoutTab,
-  withTab,
-  withTabMoved,
-  withTabsMoved,
 } from './code-tabs';
 
-test('opening adds a tab once and shows it', () => {
-  const one = withTab({ paths: [] }, 'a.ts');
-  const two = withTab(one, 'b.ts');
+const opened = (directory: string, ...paths: string[]) => {
+  for (const path of paths) openTab(directory, path);
 
-  expect(two).toEqual({ paths: ['a.ts', 'b.ts'], active: 'b.ts', previous: 'a.ts' });
-  expect(withTab(two, 'a.ts')).toEqual({
+  return directory;
+};
+
+test('opening adds a tab once and shows it', () => {
+  const directory = opened('/open', 'a.ts', 'b.ts');
+
+  expect(directoryTabs(directory)).toEqual({
+    paths: ['a.ts', 'b.ts'],
+    active: 'b.ts',
+    previous: 'a.ts',
+  });
+  openTab(directory, 'a.ts');
+  expect(directoryTabs(directory)).toEqual({
     paths: ['a.ts', 'b.ts'],
     active: 'a.ts',
     previous: 'b.ts',
@@ -26,22 +34,20 @@ test('opening adds a tab once and shows it', () => {
 });
 
 test('closing the one showing moves to the tab beside it, or else the one before', () => {
-  const tabs = { paths: ['a', 'b', 'c'], active: 'b' };
+  const directory = opened('/close-showing', 'a', 'b', 'c', 'b');
 
-  expect(withoutTab(tabs, 'b')).toEqual({ paths: ['a', 'c'], active: 'c' });
-  expect(withoutTab({ ...tabs, active: 'c' }, 'c')).toEqual({ paths: ['a', 'b'], active: 'b' });
-  expect(withoutTab({ paths: ['a'], active: 'a' }, 'a')).toEqual({
-    paths: [],
-    active: undefined,
-    closed: true,
-  });
+  expect(closeTab(directory, 'b')).toBe('c');
+  expect(directoryTabs(directory).paths).toEqual(['a', 'c']);
+  expect(closeTab(directory, 'c')).toBe('a');
+  expect(closeTab(directory, 'a')).toBeUndefined();
+  expect(directoryTabs(directory)).toEqual({ paths: [], active: undefined, closed: true });
 });
 
 test('closing another leaves the one showing', () => {
-  expect(withoutTab({ paths: ['a', 'b'], active: 'b' }, 'a')).toEqual({
-    paths: ['b'],
-    active: 'b',
-  });
+  const directory = opened('/close-other', 'a', 'b');
+
+  expect(closeTab(directory, 'a')).toBe('b');
+  expect(directoryTabs(directory).paths).toEqual(['b']);
 });
 
 test('labels name the file, with its directory only when two share a name', () => {
@@ -83,27 +89,39 @@ test('the other tab is the last one showing, or else the one beside this', () =>
 });
 
 test('moving a tab stops at either end', () => {
-  const tabs = { paths: ['a', 'b', 'c'], active: 'b' };
+  const directory = opened('/move', 'a', 'b', 'c');
 
-  expect(withTabMoved(tabs, 'b', 1).paths).toEqual(['a', 'c', 'b']);
-  expect(withTabMoved(tabs, 'b', -1).paths).toEqual(['b', 'a', 'c']);
-  expect(withTabMoved(tabs, 'c', 1).paths).toEqual(['a', 'b', 'c']);
-  expect(withTabMoved(tabs, 'a', -1).paths).toEqual(['a', 'b', 'c']);
+  moveTab(directory, 'b', 1);
+  expect(directoryTabs(directory).paths).toEqual(['a', 'c', 'b']);
+  moveTab(directory, 'b', 1);
+  expect(directoryTabs(directory).paths).toEqual(['a', 'c', 'b']);
+  moveTab(directory, 'a', -1);
+  expect(directoryTabs(directory).paths).toEqual(['a', 'c', 'b']);
+  moveTab(directory, 'a', 1);
+  expect(directoryTabs(directory).paths).toEqual(['c', 'a', 'b']);
+  moveTab(directory, 'b', -1);
+  expect(directoryTabs(directory).paths).toEqual(['c', 'b', 'a']);
 });
 
 test('closing the tab it would go back to forgets it', () => {
-  expect(
-    withoutTab({ paths: ['a', 'b'], active: 'b', previous: 'a' }, 'a').previous,
-  ).toBeUndefined();
-  expect(withoutTab({ paths: ['a', 'b', 'c'], active: 'c', previous: 'a' }, 'b').previous).toBe(
-    'a',
-  );
+  const two = opened('/forget', 'a', 'b');
+
+  closeTab(two, 'a');
+  expect(directoryTabs(two).previous).toBeUndefined();
+
+  const three = opened('/remember', 'a', 'b', 'c', 'a', 'c');
+
+  closeTab(three, 'b');
+  expect(directoryTabs(three).previous).toBe('a');
 });
 
 test('keeps a moved file’s tab where it was, along with which is showing', () => {
-  const moved = (path: string) => (path.startsWith('src/') ? `lib/${path.slice(4)}` : path);
+  const directory = opened('/moved-files', 'a.ts', 'src/b.ts');
 
-  expect(
-    withTabsMoved({ paths: ['a.ts', 'src/b.ts'], active: 'src/b.ts', previous: 'a.ts' }, moved),
-  ).toEqual({ paths: ['a.ts', 'lib/b.ts'], active: 'lib/b.ts', previous: 'a.ts' });
+  moveTabFiles(directory, (path) => (path.startsWith('src/') ? `lib/${path.slice(4)}` : path));
+  expect(directoryTabs(directory)).toEqual({
+    paths: ['a.ts', 'lib/b.ts'],
+    active: 'lib/b.ts',
+    previous: 'a.ts',
+  });
 });

@@ -1,28 +1,15 @@
-import type { Project, Ticket } from '@visor/shared/types';
+import type { Project } from '@visor/shared/types';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import type { FC } from 'react';
 
-import { useArchivedMatches } from '~/web/archive/archive';
+import { useProjectActions, useProjectChatCount } from '../hooks';
 
-import { useProjectActions } from '../hooks';
+type RemoveProjectProps = { project?: Project; onClose: () => void };
 
-const ARCHIVED_LIMIT = 200;
-
-type RemoveProjectProps = {
-  project?: Project;
-  /** Every chat; the ones in the project go with it. */
-  chats: Ticket[];
-  onClose: () => void;
-};
-
-type ConfirmRemoveProps = { project: Project; count: number; onClose: () => void };
-
-const ConfirmRemove: FC<ConfirmRemoveProps> = ({ project, count: open, onClose }) => {
+const ConfirmRemove: FC<{ project: Project; onClose: () => void }> = ({ project, onClose }) => {
   const actions = useProjectActions();
-
-  // Its archived chats go too, which the dashboard doesn't list.
-  const archived = useArchivedMatches({ q: project.path, limit: ARCHIVED_LIMIT }).data ?? [];
-  const count = open + archived.filter((chat) => chat.repository === project.path).length;
+  const chats = useProjectChatCount(project.path);
+  const count = chats.data;
 
   return (
     <ConfirmDialog
@@ -34,7 +21,7 @@ const ConfirmRemove: FC<ConfirmRemoveProps> = ({ project, count: open, onClose }
       confirmLabel="Remove"
       pendingLabel="Removing..."
       pending={actions.isPending}
-      error={actions.error}
+      error={actions.error ?? chats.error}
       onConfirm={() =>
         actions.mutate({ action: 'remove', path: project.path }, { onSuccess: onClose })
       }
@@ -48,11 +35,5 @@ const ConfirmRemove: FC<ConfirmRemoveProps> = ({ project, count: open, onClose }
 };
 
 // Mounted per removal, so a failed one's error doesn't greet the next.
-export const RemoveProject: FC<RemoveProjectProps> = ({ project, chats, onClose }) =>
-  project && (
-    <ConfirmRemove
-      project={project}
-      count={chats.filter((chat) => chat.repository === project.path).length}
-      onClose={onClose}
-    />
-  );
+export const RemoveProject: FC<RemoveProjectProps> = ({ project, onClose }) =>
+  project && <ConfirmRemove project={project} onClose={onClose} />;

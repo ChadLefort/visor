@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { readOnlyCommand, readOnlyRefusal } from './read-only-commands';
+import { readOnlyRefusal } from './read-only-commands';
 
 const READ_ONLY = [
   'rg -n stage src > /tmp/hits.txt',
@@ -419,11 +419,11 @@ const WRITES = [
 
 describe('read-only commands', () => {
   test.each(READ_ONLY)('allows %s', (command) => {
-    expect(readOnlyCommand(command)).toBe(true);
+    expect(readOnlyRefusal(command)).toBeUndefined();
   });
 
   test.each(WRITES)('rejects %s', (command) => {
-    expect(readOnlyCommand(command)).toBe(false);
+    expect(readOnlyRefusal(command)).toBeString();
   });
 });
 
@@ -437,7 +437,7 @@ test('git plumbing reads and plain file checks count as read-only', () => {
     'readlink node_modules/x',
     'test -f package.json && cat package.json',
   ]) {
-    expect(readOnlyCommand(command)).toBe(true);
+    expect(readOnlyRefusal(command)).toBeUndefined();
   }
 });
 

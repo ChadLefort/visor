@@ -7,7 +7,7 @@ import {
 import type { Lang, Theme, ThemedToken } from '@pierre/highlights';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 
-export const MAX_TOKENIZE_LINE_LENGTH = 2000;
+const MAX_TOKENIZE_LINE_LENGTH = 2000;
 
 const THEME_LOADERS = {
   'dark-plus': () => import('@pierre/highlights/themes/dark-plus'),
@@ -65,30 +65,24 @@ const loadEntry = async (theme: SyntaxTheme) => {
 export const loadHighlightTheme = async (theme: SyntaxTheme): Promise<Theme> =>
   (await loadEntry(theme)).theme;
 
-export const resolveHighlightLang = (language: string): Lang => {
+const resolveHighlightLang = (language: string): Lang => {
   const normalized = language.toLowerCase();
 
   return isSupportedLanguage(normalized) ? normalized : 'text';
 };
 
-export const themeForeground = async (theme: SyntaxTheme) => (await loadEntry(theme)).foreground;
-
 type HighlightOptions = {
   lang: string;
   theme: SyntaxTheme;
-  maxLineLength?: number;
 };
 
-export const highlightTokens = async (
-  code: string,
-  { lang, theme, maxLineLength = MAX_TOKENIZE_LINE_LENGTH }: HighlightOptions,
-) => {
+export const highlightTokens = async (code: string, { lang, theme }: HighlightOptions) => {
   const { theme: loaded } = await loadEntry(theme);
 
   return codeToTokens(code, {
     lang: resolveHighlightLang(lang),
     theme: loaded,
-    tokenizeMaxLineLength: maxLineLength,
+    tokenizeMaxLineLength: MAX_TOKENIZE_LINE_LENGTH,
   });
 };
 
@@ -158,12 +152,7 @@ export const highlightHtml = async (code: string, options: HighlightOptions) => 
 
 export const createLiveTokenizer = async (
   code: string,
-  {
-    lang,
-    theme,
-    renderRange,
-    maxLineLength = MAX_TOKENIZE_LINE_LENGTH,
-  }: HighlightOptions & { renderRange: readonly [number, number] },
+  { lang, theme, renderRange }: HighlightOptions & { renderRange: readonly [number, number] },
 ) => {
   const { theme: loaded, foreground } = await loadEntry(theme);
 
@@ -171,24 +160,20 @@ export const createLiveTokenizer = async (
     code,
     lang: resolveHighlightLang(lang),
     theme: loaded,
-    tokenizeMaxLineLength: maxLineLength,
+    tokenizeMaxLineLength: MAX_TOKENIZE_LINE_LENGTH,
     renderRange,
   });
 
   return { tokenizer, foreground };
 };
 
-export const createStreamTokenizer = async ({
-  lang,
-  theme,
-  maxLineLength = MAX_TOKENIZE_LINE_LENGTH,
-}: HighlightOptions) => {
+export const createStreamTokenizer = async ({ lang, theme }: HighlightOptions) => {
   const { theme: loaded, foreground, background } = await loadEntry(theme);
 
   const tokenizer = new StreamTokenizer({
     lang: resolveHighlightLang(lang),
     theme: loaded,
-    tokenizeMaxLineLength: maxLineLength,
+    tokenizeMaxLineLength: MAX_TOKENIZE_LINE_LENGTH,
   });
 
   return { tokenizer, foreground, background };

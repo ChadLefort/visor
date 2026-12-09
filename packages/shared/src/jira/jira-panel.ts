@@ -1,19 +1,12 @@
 import * as z from 'zod/mini';
 
-export const JIRA_STAGES = [
-  'new',
-  'building',
-  'review',
-  'testing',
-  'approved',
-  'merged',
-  'done',
-  'stopped',
-] as const;
+export const JIRA_WORK_STAGES = ['new', 'building', 'review', 'testing', 'approved'] as const;
+
+export const JIRA_END_STAGES = ['merged', 'done', 'stopped'] as const;
+
+export const JIRA_STAGES = [...JIRA_WORK_STAGES, ...JIRA_END_STAGES] as const;
 
 export type JiraStage = (typeof JIRA_STAGES)[number];
-
-export const JIRA_END_STAGES = ['merged', 'done', 'stopped'] as const satisfies JiraStage[];
 
 export const JiraProjectKeySchema = z.string().check(z.regex(/^[A-Z][A-Z0-9]{0,9}$/));
 

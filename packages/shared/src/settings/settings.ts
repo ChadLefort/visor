@@ -56,13 +56,17 @@ const SETUP_FILES = [
   'CLAUDE.md',
 ] as const;
 
+export const MAX_SETTING_TEXT = 4096;
+
+export const MAX_HOST = 253;
+
 const TextSchema = z.string().check(
   z.minLength(1),
-  z.maxLength(4096),
+  z.maxLength(MAX_SETTING_TEXT),
   z.refine((value) => !/\p{Cc}/u.test(value)),
 );
 
-const PathSchema = TextSchema.check(
+export const SettingPathSchema = TextSchema.check(
   z.startsWith('/', 'Workspace and skill paths must be absolute.'),
 );
 
@@ -103,7 +107,7 @@ export const SETTINGS = {
   orchestrator: { schema: z.optional(z.boolean()), restart: 'live' },
   host: {
     schema: TextSchema.check(
-      z.maxLength(253),
+      z.maxLength(MAX_HOST),
       z.refine(
         (value) =>
           /^[a-zA-Z0-9](?:[a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?$/.test(value) ||
@@ -125,7 +129,10 @@ export const SETTINGS = {
    */
   jiraProjects: {
     schema: z.optional(
-      z.record(JiraProjectKeySchema, z.array(PathSchema).check(z.minLength(1), z.maxLength(20))),
+      z.record(
+        JiraProjectKeySchema,
+        z.array(SettingPathSchema).check(z.minLength(1), z.maxLength(20)),
+      ),
     ),
     restart: 'live',
   },
@@ -137,15 +144,15 @@ export const SETTINGS = {
     schema: z.optional(z.record(JiraProjectKeySchema, WorkflowIdSchema)),
     restart: 'live',
   },
-  skillsRoot: { schema: PathSchema, restart: 'live' },
+  skillsRoot: { schema: SettingPathSchema, restart: 'live' },
   /**
    * Where this instance may clone a repository it hasn't got, for a run another linked instance
    * starts here. Unset, it clones nothing. Only this instance's owner sets it; it isn't shared.
    */
-  cloneFolder: { schema: z.optional(PathSchema), restart: 'live' },
+  cloneFolder: { schema: z.optional(SettingPathSchema), restart: 'live' },
   /** Lets a linked instance's chat, open in this computer's desktop window, use its browser pane. */
   linkedBrowserPane: { schema: z.optional(z.boolean()), restart: 'live' },
-  agentsRoot: { schema: PathSchema, restart: 'live' },
+  agentsRoot: { schema: SettingPathSchema, restart: 'live' },
   provider: { schema: z.optional(identifier(100)), restart: 'live' },
   model: { schema: z.optional(identifier(200)), restart: 'live' },
   thinkingLevel: { schema: z.optional(ThinkingLevelSchema), restart: 'live' },
@@ -273,6 +280,15 @@ const settingsShape = pluck(SETTINGS, 'schema');
 export const SettingsValuesSchema = z.strictObject(settingsShape);
 
 export type SettingsValues = z.infer<typeof SettingsValuesSchema>;
+
+// oxlint-disable-next-line visor/comments -- saving one refetches calendars elsewhere
+/** The settings the calendar's sources read, so saving one reads its calendars again. */
+export const CALENDAR_SETTING_KEYS = [
+  'eventReminder',
+  'hiddenCalendars',
+  'calendarStyles',
+  'newEventCalendar',
+] as const satisfies readonly (keyof SettingsValues)[];
 
 export type SettingId = keyof typeof SETTINGS;
 

@@ -70,6 +70,8 @@ const projectRequest = (url: URL, state: FixtureState) => {
       : Response.json({ ok: true });
   }
 
+  if (url.pathname === '/api/projects/chats') return Response.json({ chats: 0 });
+
   if (url.pathname === '/api/projects/remove') {
     state.removals++;
 

@@ -1,8 +1,17 @@
 import { expect, test } from 'bun:test';
 
-import { chooseIndent } from './indent';
+import { indentUnit } from '@codemirror/language';
+import { EditorState } from '@codemirror/state';
 
-const indentOf = (text: string, path = 'src/file.txt') => chooseIndent(text, path);
+import { fileIndent } from './indent';
+
+type IndentChoices = Parameters<typeof fileIndent>[2];
+
+const indentOf = (text: string, path = 'src/file.txt', choices?: IndentChoices) => {
+  const state = EditorState.create({ extensions: fileIndent(text, path, choices) });
+
+  return { unit: state.facet(indentUnit), tabSize: state.tabSize };
+};
 
 test('spaces take the width most lines step in by', () => {
   expect(indentOf('a {\n    b {\n        c;\n    }\n}\n')).toEqual({ unit: '    ', tabSize: 4 });
@@ -53,33 +62,31 @@ test('.editorconfig goes first, then the text, then the language, then the defau
   const tabbed = 'a\n\tb\n\tc\n';
   const spaced = 'a\n    b\n';
 
-  expect(chooseIndent(spaced, 'a.ts', { editorConfig: { tabs: false, width: 2 } })).toEqual({
+  expect(indentOf(spaced, 'a.ts', { editorConfig: { tabs: false, width: 2 } })).toEqual({
     unit: '  ',
     tabSize: 2,
   });
-  expect(chooseIndent(spaced, 'a.ts', { editorConfig: { tabs: true, tabWidth: 8 } })).toEqual({
+  expect(indentOf(spaced, 'a.ts', { editorConfig: { tabs: true, tabWidth: 8 } })).toEqual({
     unit: '\t',
     tabSize: 8,
   });
-  expect(chooseIndent(tabbed, 'a.ts', { editorConfig: { width: 3 } })).toEqual({
+  expect(indentOf(tabbed, 'a.ts', { editorConfig: { width: 3 } })).toEqual({
     unit: '\t',
     tabSize: 3,
   });
-  expect(chooseIndent(spaced, 'a.ts', { editorConfig: { tabs: false } }).unit).toBe('    ');
+  expect(indentOf(spaced, 'a.ts', { editorConfig: { tabs: false } }).unit).toBe('    ');
 
-  expect(chooseIndent(spaced, 'a.ts', { language: { tabs: true, width: 8 } })).toEqual({
+  expect(indentOf(spaced, 'a.ts', { language: { tabs: true, width: 8 } })).toEqual({
     unit: '    ',
     tabSize: 4,
   });
-  expect(chooseIndent('flat\n', 'a.ts', { language: { tabs: true, width: 8 } })).toEqual({
+  expect(indentOf('flat\n', 'a.ts', { language: { tabs: true, width: 8 } })).toEqual({
     unit: '\t',
     tabSize: 8,
   });
-  expect(chooseIndent('flat\n', 'a.ts', { language: { width: 6 } }).unit).toBe('      ');
-  expect(chooseIndent('flat\n', 'a.py', { language: { tabs: false } }).unit).toBe('    ');
+  expect(indentOf('flat\n', 'a.ts', { language: { width: 6 } }).unit).toBe('      ');
+  expect(indentOf('flat\n', 'a.py', { language: { tabs: false } }).unit).toBe('    ');
 
-  expect(chooseIndent('flat\n', 'main.go').unit).toBe('\t');
-  expect(chooseIndent('flat\n', 'main.go', { language: { tabs: false, width: 3 } }).unit).toBe(
-    '   ',
-  );
+  expect(indentOf('flat\n', 'main.go').unit).toBe('\t');
+  expect(indentOf('flat\n', 'main.go', { language: { tabs: false, width: 3 } }).unit).toBe('   ');
 });

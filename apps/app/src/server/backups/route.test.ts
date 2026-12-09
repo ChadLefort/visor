@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -16,6 +16,10 @@ import { pretendPlace, put, temporaryHome } from './backups.fixture';
 import { createBackupRoutes } from './route';
 import { createBackupService } from './service';
 import { readPending, readSettings, writePending, writeState } from './state';
+
+afterEach(() => {
+  setSystemTime();
+});
 
 const countingRestart = (available = true) => {
   const restarts: string[] = [];
@@ -209,14 +213,16 @@ test('the last result shows only while nothing newer happened, and for 3 days', 
 
   const at = (day: number) => new Date(2026, 10, day, 9, 0, 0);
 
-  const viewOn = (day: number) =>
-    createBackupService({
+  const viewOn = (day: number) => {
+    setSystemTime(at(day));
+
+    return createBackupService({
       home: home.path,
       profile: join(home.path, '.config/visor'),
       restart: countingRestart().restart,
       build: () => undefined,
-      now: () => at(day),
     }).view();
+  };
 
   const skipped = {
     action: 'backup',
@@ -250,13 +256,13 @@ test('a missed pre-upgrade backup warning persists past 3 days and newer backups
   await writeState(home.path, { last: missed, missedUpgradeBackup: missed });
   await put(join(home.path, '.config/visor/config.json'), '{}');
   await createBackup({ ...pretendPlace(home.path), now: () => at(2) }, 'manual');
+  setSystemTime(at(20));
 
   const shared = await createBackupService({
     home: home.path,
     profile: join(home.path, '.config/visor'),
     restart: countingRestart().restart,
     build: () => undefined,
-    now: () => at(20),
   }).view();
 
   expect(shared.last).toBeUndefined();
@@ -267,7 +273,6 @@ test('a missed pre-upgrade backup warning persists past 3 days and newer backups
     profile: join(home.path, 'elsewhere'),
     restart: countingRestart().restart,
     build: () => undefined,
-    now: () => at(20),
   }).view();
 
   expect(other.missedUpgradeBackup).toBeUndefined();

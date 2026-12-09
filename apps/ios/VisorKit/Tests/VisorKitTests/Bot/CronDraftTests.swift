@@ -16,7 +16,7 @@ private func cron(_ fields: String) throws -> Cron {
 @Test func anEditSendsBackTheCronWithoutWhatOnlyTheServerSets() throws {
   let briefing = try cron(
     #","schedule":{"kind":"weekly","days":[1,2,3,4,5],"times":["07:00"]},"model":{"provider":"anthropic","modelId":"m"},"#
-      + #""context":{"todoIds":["todo-1"]},"sandboxed":true"#)
+      + #""context":{"todoIds":["todo-1"]},"sandboxed":true,"lastOutcome":"posted""#)
   var draft = CronDraft(briefing)
 
   draft.name = " Morning briefing "
@@ -90,6 +90,16 @@ private func cron(_ fields: String) throws -> Cron {
   #expect(draft.problem(now: now) == nil)
 }
 
+private struct ScheduleCase: Decodable, Sendable {
+  let schedule: JSONValue
+  let problem: String?
+}
+
+@Test(arguments: try sharedFixture("packages/shared/src/crons/crons.fixtures.json", as: [ScheduleCase].self))
+private func namesTheScheduleProblemAsTheWebDoes(_ test: ScheduleCase) throws {
+  #expect(try #require(CronSchedule(test.schedule)).problem == test.problem)
+}
+
 @Test func setsWhereRepliesGoAndWhatItKeeps() throws {
   let posting = try cron(
     #","schedule":{"kind":"interval","every":1,"unit":"hours"},"discord":true,"discordDm":true,"project":"/repos/visor""#
@@ -97,6 +107,12 @@ private func cron(_ fields: String) throws -> Cron {
   var draft = CronDraft(posting)
 
   #expect(draft.discord == .dm && draft.project == "/repos/visor")
+
+  draft.discord = .channel
+
+  let channel = draft.body(for: posting)
+
+  #expect(channel["discord"] == .bool(true) && channel["discordDm"] == nil)
 
   draft.discord = .off
   draft.project = nil

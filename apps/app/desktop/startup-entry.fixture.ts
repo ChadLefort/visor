@@ -28,6 +28,10 @@ export const ensureBackend = async () => {
   throw new Error('Fixture must not start a backend.');
 };
 
+export const spawnDaemon = () => {
+  throw new Error('Fixture must not start a backend.');
+};
+
 export const startDesktopClient = async (
   options: BackendLaunchOptions,
 ): Promise<DesktopApplication> => {

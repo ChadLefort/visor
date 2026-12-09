@@ -1,10 +1,10 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
+import { momentText } from '@visor/shared/frame/frame-format';
 import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useMinute } from '../time/clock';
-import { momentText } from '../time/moment';
 import { Glyph } from '../ui/Glyph';
 import { Icon } from '../ui/Icon';
 import { OwnerIcon } from '../ui/OwnerIcon';

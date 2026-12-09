@@ -13,20 +13,12 @@ type ForecastLeaseOptions = {
   forecast: ForecastSource;
   configured: () => Promise<boolean>;
   holdMs?: number;
-  waitMs?: number;
 };
 
-/**
- * The frame's forecast for a page that asks rather than follows: each ask keeps Home Assistant
- * followed for `holdMs` more, the first one waiting until Home Assistant has answered for the hours
- * and days, or `waitMs` at most. Null while
- * Home Assistant isn't set up, which follows nothing.
- */
 export const createForecastLease = ({
   forecast,
   configured,
   holdMs = HOLD_MS,
-  waitMs = WAIT_MS,
 }: ForecastLeaseOptions) => {
   let release: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,7 +35,7 @@ export const createForecastLease = ({
   const start = () => {
     release = forecast.subscribe(() => {});
     warming = new Promise<void>((resolve) => {
-      const wait = setTimeout(resolve, waitMs);
+      const wait = setTimeout(resolve, WAIT_MS);
 
       giveUp = () => {
         clearTimeout(wait);

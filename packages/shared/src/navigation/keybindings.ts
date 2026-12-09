@@ -767,6 +767,8 @@ export const parseChord = (text: string): Chord | undefined => {
 /** The most chords a key can have in a row, which gitsigns' `Space g h p` takes. */
 export const MAX_CHORDS = 4;
 
+export const MAX_KEYS_PER_ACTION = 4;
+
 export const parseSequence = (text: string): Chord[] | undefined => {
   const parts = text.split(' ');
 
@@ -934,7 +936,9 @@ export const parseKeybindings = (value: unknown): Keybindings | undefined => {
       continue;
     }
 
-    if (!isKeyAction(action) || !Array.isArray(keys) || keys.length > 4) return undefined;
+    if (!isKeyAction(action) || !Array.isArray(keys) || keys.length > MAX_KEYS_PER_ACTION) {
+      return undefined;
+    }
 
     const normalized = new Set<string>();
 

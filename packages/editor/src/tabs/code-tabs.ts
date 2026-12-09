@@ -8,10 +8,7 @@ import { isViewTab } from './view-tabs';
 
 const NONE: DirectoryTabs = { paths: [] };
 
-export const withTab = (
-  { paths, active, previous }: DirectoryTabs,
-  path: string,
-): DirectoryTabs => {
+const withTab = ({ paths, active, previous }: DirectoryTabs, path: string): DirectoryTabs => {
   const before = active && active !== path ? active : previous;
 
   return {
@@ -21,10 +18,7 @@ export const withTab = (
   };
 };
 
-export const withoutTab = (
-  { paths, active, previous }: DirectoryTabs,
-  path: string,
-): DirectoryTabs => {
+const withoutTab = ({ paths, active, previous }: DirectoryTabs, path: string): DirectoryTabs => {
   const at = paths.indexOf(path);
   const left = paths.filter((item) => item !== path);
 
@@ -44,7 +38,7 @@ export const otherTab = ({ paths, previous }: DirectoryTabs, path: string | unde
   return paths[at + 1] ?? paths[at - 1];
 };
 
-export const withTabMoved = (tabs: DirectoryTabs, path: string, by: number): DirectoryTabs => {
+const withTabMoved = (tabs: DirectoryTabs, path: string, by: number): DirectoryTabs => {
   const at = tabs.paths.indexOf(path);
   const to = at + by;
 
@@ -57,7 +51,7 @@ export const withTabMoved = (tabs: DirectoryTabs, path: string, by: number): Dir
   return { ...tabs, paths };
 };
 
-export const withTabsMoved = (
+const withTabsMoved = (
   { paths, active, previous, ...rest }: DirectoryTabs,
   moved: (path: string) => string,
 ): DirectoryTabs => ({

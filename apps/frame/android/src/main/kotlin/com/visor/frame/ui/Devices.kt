@@ -14,6 +14,7 @@ import com.visor.frame.Actions
 import com.visor.frame.data.Entity
 import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Devices
 import com.visor.frame.logic.Entities
 import kotlin.math.roundToInt
@@ -276,7 +277,7 @@ class LockDetail(private val ui: Ui, private val store: Store, private val actio
     action.contentDescription = "${actionText.text} ${entity.name}"
     action.isEnabled = !off
     action.alpha = if (off) 0.5f else 1f
-    note.say(if (locked) "Unlocking asks first." else "Locks right away.")
+    note.say(if (locked) FrameCopy.UNLOCK_ASKS_FIRST else FrameCopy.LOCKS_RIGHT_AWAY)
     renderFacts(entity)
   }
 

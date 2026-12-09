@@ -12,6 +12,7 @@ import type {
   ExternalReminder,
 } from '@visor/shared/calendar/calendar';
 import type { GoogleEventInput } from '@visor/shared/calendar/calendar-sources';
+import { CALENDAR_SETTING_KEYS } from '@visor/shared/settings/settings';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -23,9 +24,7 @@ import { invalidatePlanning } from '~/web/planning/queries';
 const calendar = hc<CalendarApp>('/api').calendar;
 export const CALENDAR_KEY = ['calendar'] as const;
 
-const CALENDAR_SETTINGS = {
-  settings: ['eventReminder', 'hiddenCalendars', 'calendarStyles', 'newEventCalendar'],
-} as const;
+const CALENDAR_SETTINGS = { settings: CALENDAR_SETTING_KEYS };
 
 export const calendarEventsOptions = (range: CalendarRange) =>
   queryOptions({

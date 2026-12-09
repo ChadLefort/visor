@@ -1,6 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import { countCacheMisses, sessionUsage } from './session-usage';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+
+import { createCacheMissCounter, sessionUsage } from './session-usage';
 
 const counters = (input: number, cacheRead: number, cacheWrite: number, cost = 0, output = 0) => ({
   input,
@@ -68,9 +70,25 @@ it('rates the cache by what came back out of everything sent', () => {
   expect(usage.cacheHitPercent).toBe(97);
 });
 
-it('counts responses that lost most of the prompt before them, and what they cost', () => {
+type Usage = ReturnType<typeof counters>;
+
+const history = (responses: Usage[]) =>
+  ({
+    doc: async () => ({ agents: {} }),
+    scanEntries: async () => ({
+      items: responses.map((usage, index) => ({
+        id: String(index),
+        model: [{ role: 'assistant', usage }],
+      })),
+    }),
+  }) as unknown as Tx;
+
+const countCacheMisses = (responses: Usage[]) =>
+  createCacheMissCounter()(history(responses), 1 as ConversationId);
+
+it('counts responses that lost most of the prompt before them, and what they cost', async () => {
   expect(
-    countCacheMisses([
+    await countCacheMisses([
       counters(4, 0, 20_000, 0.1),
       counters(2, 20_000, 500, 0.01),
       counters(0, 0, 0),
@@ -82,8 +100,8 @@ it('counts responses that lost most of the prompt before them, and what they cos
   ).toEqual({ count: 2, cost: 1.5, costLabel: '$1.50' });
 });
 
-it('ignores prompts too short for a provider to cache', () => {
-  expect(countCacheMisses([counters(900, 0, 0), counters(950, 0, 0)])).toEqual({
+it('ignores prompts too short for a provider to cache', async () => {
+  expect(await countCacheMisses([counters(900, 0, 0), counters(950, 0, 0)])).toEqual({
     count: 0,
     cost: 0,
     costLabel: '$0.00',

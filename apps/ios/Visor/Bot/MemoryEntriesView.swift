@@ -18,7 +18,8 @@ struct MemoryEntriesView: View {
         }
 
         Text(
-          readers(memory) + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : "")
+          MemoryWords.readers(memory)
+            + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : "")
         )
         .cardFooter()
 
@@ -46,7 +47,7 @@ struct MemoryEntriesView: View {
 
     SwipeCard {
       if memory.entries.isEmpty {
-        Text("Nothing saved yet. Visor adds entries as it learns, and you can add your own.")
+        Text(MemoryWords.empty)
           .foregroundStyle(Palette.muted)
           .cardRowSurface()
       }
@@ -73,14 +74,6 @@ struct MemoryEntriesView: View {
       Button("Add entry", systemImage: "plus") { editing = EntryEdit(entry: nil) }.buttonStyle(CardRowStyle())
     }
     .disabled(busy)
-  }
-
-  private func readers(_ memory: MemorySummary) -> String {
-    switch memory.kind {
-    case .project: "Read by every chat, ticket and local task in \(memory.id) and its worktrees."
-    case .projects: "Read by every project's chats, tickets and local tasks."
-    case .bot, .other: "Read by chats without a project."
-    }
   }
 
   private func turn(_ memory: MemorySummary, _ on: Bool) {
@@ -132,13 +125,15 @@ private struct MemoryEntryRow: View {
   private var status: some View {
     Group {
       if entry.flagged {
-        Text("\(Text(entry.verdict == .outdated ? "Outdated." : "Repeated.").bold()) \(entry.reason ?? "")")
+        Text(
+          "\(Text(MemoryWords.verdict(entry.verdict == .outdated ? .outdated : .repeated)).bold()) \(entry.reason ?? "")"
+        )
       } else if entry.kept == true {
-        Text("Kept by you")
+        Text(MemoryWords.kept)
       } else if entry.verdict == .current {
-        Text("\(Image(systemName: "checkmark")) Still true")
+        Text("\(Image(systemName: "checkmark")) \(MemoryWords.verdict(.current))")
       } else if entry.verdict == .unknown {
-        Text("Can't tell from the code. Left as it is.")
+        Text(MemoryWords.verdict(.unknown))
       }
     }
     .font(.footnote)

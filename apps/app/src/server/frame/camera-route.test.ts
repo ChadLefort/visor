@@ -30,12 +30,8 @@ const TODAY_RING = '2026-11-13T16:57:00.000Z';
 
 type CamerasOptions = Parameters<typeof createFrameCameras>[0];
 
-const fixture = (
-  limits: CamerasOptions['limits'] = {},
-  fake: Parameters<typeof fakeCameras>[0] = {},
-  timer?: CamerasOptions['timer'],
-) => {
-  const cameras = fakeCameras(fake);
+const fixture = (timer?: CamerasOptions['timer']) => {
+  const cameras = fakeCameras();
   const home = startFakeHome({ commands: cameras.commands });
 
   const live = createHomeAssistantLive({
@@ -46,7 +42,6 @@ const fixture = (
   const frames = createFrameCameras({
     source: createHomeCamera({ live }),
     allowed: (entity) => entity !== 'camera.hidden',
-    limits,
     ...(timer ? { timer } : {}),
   });
 
@@ -103,6 +98,21 @@ const fixture = (
   };
 
   return { cameras, request, start, changes };
+};
+
+const heldTimers = () => {
+  const held: { ms: number; run: () => void }[] = [];
+
+  const timer: CamerasOptions['timer'] = (run, ms) => {
+    held.push({ ms, run });
+
+    return () => {};
+  };
+
+  return {
+    timer,
+    run: (ms: number) => held.filter((limit) => limit.ms === ms).forEach(({ run }) => run()),
+  };
 };
 
 const readEvents = async (
@@ -247,42 +257,36 @@ describe('the frame camera routes', () => {
   });
 
   test('end a session nobody follows, one past its time, and the oldest past the limit', async () => {
-    const unfollowed = fixture({ followMs: 30 });
+    const unfollowedTimers = heldTimers();
+    const unfollowed = fixture(unfollowedTimers.timer);
 
     await unfollowed.start();
+    unfollowedTimers.run(FRAME_CAMERA_LIMITS.followMs);
     await eventually(() => unfollowed.cameras.closed.includes('S1'));
 
-    // The session's limits wait for the test, which ends its time on demand.
-    const limits: { ms: number; run: () => void }[] = [];
-
-    const expired = fixture({}, {}, (run, ms) => {
-      limits.push({ ms, run });
-
-      return () => {};
-    });
-
+    const expiredTimers = heldTimers();
+    const expired = fixture(expiredTimers.timer);
     const session = await expired.start();
 
     const { events } = await readEvents(
       await expired.request(`/sessions/${session}/events`),
       3,
       (heard) => {
-        if (heard.length === 2) {
-          for (const limit of limits) if (limit.ms === FRAME_CAMERA_LIMITS.sessionMs) limit.run();
-        }
+        if (heard.length === 2) expiredTimers.run(FRAME_CAMERA_LIMITS.sessionMs);
       },
     );
 
     expect(events.at(-1)).toEqual({ event: 'closed', data: { reason: 'expired' } });
     await eventually(() => expired.cameras.closed.includes('S1'));
 
-    const limited = fixture({ perFrame: 1 });
+    const limited = fixture();
 
     await limited.start();
     await limited.start('frame-2');
     await limited.start();
+    await limited.start();
     await eventually(() => limited.cameras.closed.includes('S1'));
-    expect(limited.cameras.open().sort()).toEqual(['S2', 'S3']);
+    expect(limited.cameras.open().sort()).toEqual(['S2', 'S3', 'S4']);
   });
 
   test('refuse a bad offer and a bad candidate', async () => {

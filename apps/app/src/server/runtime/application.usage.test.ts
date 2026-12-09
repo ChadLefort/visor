@@ -106,7 +106,7 @@ const storeTicketModel = async (fixture: AuthFixture, provider: string) => {
 const openWithoutDiscovery = async (
   fixture: AuthFixture,
   repository: SettingsRepository,
-  cliExecutable: string,
+  cli: string,
 ) => {
   const discovery = { reads: 0 };
 
@@ -115,11 +115,15 @@ const openWithoutDiscovery = async (
     throw new Error('Model discovery must not initialize.');
   };
 
+  process.env.VISOR_CLI_PATH = cli;
+  cleanups.push(async () => {
+    delete process.env.VISOR_CLI_PATH;
+  });
+
   const app = await openFixtureApplication({
     config: loadConfig({ VISOR_DATABASE: fixture.database }),
     storage: await fixture.store.openStorage(),
     modelOptions: {
-      cliExecutable,
       createRuntime: fail,
       readGlobalSettings: fail,
       providerUsage: { transport: undefined },

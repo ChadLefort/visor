@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
@@ -88,6 +88,17 @@ export const useEditProject = () => {
     void navigate({ to: '/projects/edit', search: { project: path } });
   };
 };
+
+export const useProjectChatCount = (path: string) =>
+  useQuery({
+    queryKey: ['projects', 'chats', path],
+    queryFn: ({ signal }) =>
+      call(conversations.projects.chats.$get({ query: { path } }, { init: { signal } })),
+    // oxlint-disable-next-line visor/comments -- gcTime 0 forces a fresh server count each open
+    // Read afresh each time the dialog opens, never a count from an earlier removal.
+    gcTime: 0,
+    select: (answer) => answer.chats,
+  });
 
 export const useProjectActions = () => {
   const client = useQueryClient();

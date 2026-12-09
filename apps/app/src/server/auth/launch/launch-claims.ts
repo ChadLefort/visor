@@ -4,18 +4,18 @@ import { hashKey } from '~/server/auth/key-hash';
 
 type PrivateLaunchClaim = { claim: string; origin: string; expiresAt: number };
 
-export const createLaunchClaims = (origin: string, now: () => number = Date.now) => {
+export const createLaunchClaims = (origin: string) => {
   const claims = new Map<string, { deviceId: string; expiresAt: number }>();
   let closed = false;
 
   return {
     issue: (deviceId: string): PrivateLaunchClaim => {
-      for (const [id, item] of claims) if (item.expiresAt <= now()) claims.delete(id);
+      for (const [id, item] of claims) if (item.expiresAt <= Date.now()) claims.delete(id);
 
       if (closed || claims.size >= 16) throw new Error('A private local launch is not available.');
 
       const claim = randomBytes(48).toString('base64url');
-      const expiresAt = now() + 30_000;
+      const expiresAt = Date.now() + 30_000;
 
       claims.set(hashKey(claim), { deviceId, expiresAt });
 
@@ -26,7 +26,7 @@ export const createLaunchClaims = (origin: string, now: () => number = Date.now)
 
       const item = claims.get(hashKey(claim));
 
-      return Boolean(item && item.expiresAt > now());
+      return Boolean(item && item.expiresAt > Date.now());
     },
     consume: (claim: string) => {
       if (closed || !/^[A-Za-z0-9_-]{64}$/.test(claim)) return null;
@@ -36,7 +36,7 @@ export const createLaunchClaims = (origin: string, now: () => number = Date.now)
 
       claims.delete(id);
 
-      return item && item.expiresAt > now() ? item.deviceId : null;
+      return item && item.expiresAt > Date.now() ? item.deviceId : null;
     },
     clear: () => claims.clear(),
     close: () => {

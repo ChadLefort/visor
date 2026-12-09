@@ -16,7 +16,7 @@ import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-run
 import { defaultBackendResources, installed, parseBackendArguments } from './arguments';
 import { connectBackend } from './control';
 import type { BackendClient } from './control';
-import { ensureBackend } from './launch';
+import { ensureBackend, spawnDaemon } from './launch';
 import { runMcpCommand } from './mcp-cli';
 import { BackendStartupRefusalError } from './startup-error';
 
@@ -162,13 +162,16 @@ const openBackendClient = (
   dependencies: CliDependencies,
 ) =>
   parsed.command === 'start'
-    ? (dependencies.ensure ?? ensureBackend)({
-        root,
-        resourcesPath,
-        daemonPath: installed
-          ? join(resourcesPath, DESKTOP_RUNTIME.daemon)
-          : join(import.meta.dir, 'daemon.ts'),
-      })
+    ? (dependencies.ensure ?? ensureBackend)(
+        {
+          root,
+          resourcesPath,
+          daemonPath: installed
+            ? join(resourcesPath, DESKTOP_RUNTIME.daemon)
+            : join(import.meta.dir, 'daemon.ts'),
+        },
+        { spawn: spawnDaemon() },
+      )
     : (dependencies.connect ?? connectBackend)({ root });
 
 const shareFromCli = async (

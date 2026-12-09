@@ -3,8 +3,11 @@ import * as z from 'zod/mini';
 import { CalendarDateSchema, REMINDER_LABELS } from '../calendar/calendar';
 import type { Reminder } from '../calendar/calendar';
 import { CALENDAR_ICONS, CALENDAR_SOURCES } from '../calendar/calendar-sources';
+import type { CalendarColor } from '../calendar/calendar-sources';
 import { CalendarViewSchema } from '../calendar/calendar-view';
 import type { CalendarView } from '../calendar/calendar-view';
+import { PLANNED_KINDS } from '../calendar/planned';
+import { objectKeys } from '../object-keys';
 import { FRAME_LIMITS, FrameTodoLinkSchema } from './frame';
 
 export const FRAME_CALENDAR_LIMITS = {
@@ -15,7 +18,14 @@ export const FRAME_CALENDAR_LIMITS = {
   errors: 10,
 } as const;
 
-export const FRAME_CALENDAR_KINDS = ['event', 'home', 'google', 'todo', 'snoozed', 'run'] as const;
+export const FRAME_CALENDAR_KINDS = {
+  event: { label: 'Event', color: 'blue' },
+  home: { label: 'Home Assistant', color: 'orange' },
+  google: { label: 'Google', color: 'rose' },
+  ...PLANNED_KINDS,
+} as const satisfies Record<string, { label: string; color: CalendarColor }>;
+
+const kindSchema = z.enum(objectKeys(FRAME_CALENDAR_KINDS));
 
 export const FRAME_CALENDAR_VIEWS = [
   { id: 'month', label: 'Month' },
@@ -97,7 +107,7 @@ export const FrameCalendarCronSchema = z.object({
 
 export const FrameCalendarItemSchema = z.object({
   id,
-  kind: z.enum(FRAME_CALENDAR_KINDS),
+  kind: kindSchema,
   title: text,
   day: CalendarDateSchema,
   start: z.optional(instant),
@@ -121,14 +131,7 @@ export const FrameCalendarItemSchema = z.object({
 
 export type FrameCalendarItem = z.infer<typeof FrameCalendarItemSchema>;
 
-export const FrameCalendarKindColorsSchema = z.object({
-  event: hexColor,
-  home: hexColor,
-  google: hexColor,
-  todo: hexColor,
-  snoozed: hexColor,
-  run: hexColor,
-});
+export const FrameCalendarKindColorsSchema = z.record(kindSchema, hexColor);
 
 export type FrameCalendarKindColors = z.infer<typeof FrameCalendarKindColorsSchema>;
 

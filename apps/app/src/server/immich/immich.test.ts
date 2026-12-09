@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, truncate, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,7 +11,7 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { encodePng, paint } from '~/server/images/png.fixture';
 
 import { applyImmichUpdate, parseImmichUpdate } from './config';
-import { createPhotoCache, PHOTO_CACHE_CONTROL, photoTag } from './photos';
+import { CACHE_BYTES, createPhotoCache, PHOTO_CACHE_CONTROL, photoTag } from './photos';
 import { openImmich } from './service';
 
 const KEY = 'k'.repeat(43);
@@ -348,7 +348,6 @@ test('the disk cache drops the least recently shown photos past its cap', async 
 
   const cache = createPhotoCache({
     folder: where,
-    maxBytes: 1,
     preview: async (id) => {
       previews.push(id);
 
@@ -359,15 +358,23 @@ test('the disk cache drops the least recently shown photos past its cap', async 
   await cache.read(asset(1));
   expect(await readdir(where)).toHaveLength(1);
 
+  const first = join(where, `${asset(1)}-1280x800.jpg`);
   const old = new Date(Date.now() - 60_000);
+  const filler = join(where, `${asset(8)}-1280x800.jpg`);
 
-  await utimes(join(where, (await readdir(where))[0] ?? ''), old, old);
+  await utimes(first, old, old);
+  // oxlint-disable-next-line visor/comments -- sparse files take no disk space
+  // Sparse, so it fills the cache to its cap without taking the disk. The same preview makes a
+  // photo of the same size, so the next one goes just past the cap.
+  await writeFile(filler, '');
+  await truncate(filler, CACHE_BYTES - (await stat(first)).size);
   await cache.read(asset(2));
 
-  const left = await readdir(where);
-
-  expect(left).toEqual([`${asset(2)}-1280x800.jpg`]);
-  expect((await stat(join(where, left[0] ?? ''))).size).toBeGreaterThan(0);
+  expect((await readdir(where)).toSorted()).toEqual([
+    `${asset(2)}-1280x800.jpg`,
+    `${asset(8)}-1280x800.jpg`,
+  ]);
+  expect((await stat(join(where, `${asset(2)}-1280x800.jpg`))).size).toBeGreaterThan(0);
 
   await cache.read(asset(1));
   expect(previews).toEqual([asset(1), asset(2), asset(1)]);

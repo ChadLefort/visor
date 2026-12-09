@@ -45,7 +45,9 @@ public struct ToolPresentation: Sendable, Hashable {
       ToolCatalog.label(name, action: fields["action"]?.string) ?? mcp?.server
       ?? name.replacingOccurrences(of: "_", with: " ")
     subject = Self.short(mcp?.tool ?? command ?? subjectField ?? "")
-    icon = Self.symbol(info?.icon, kind: ToolCatalog.kind(name))
+    icon =
+      info?.icon.flatMap(Self.symbol)
+      ?? (ToolCatalog.kind(name) == "mcp" ? "puzzlepiece.extension" : "wrench.and.screwdriver")
     self.command = command
     self.path = path
 
@@ -107,7 +109,7 @@ public struct ToolPresentation: Sendable, Hashable {
     return line.count > 220 ? line.prefix(220) + "…" : line
   }
 
-  static func symbol(_ icon: String?, kind: String) -> String {
+  static func symbol(_ icon: String) -> String? {
     switch icon {
     case "file": "doc.text"
     case "edit": "pencil"
@@ -120,7 +122,7 @@ public struct ToolPresentation: Sendable, Hashable {
     case "search": "magnifyingglass"
     case "globe": "globe"
     case "image": "photo"
-    default: kind == "mcp" ? "puzzlepiece.extension" : "wrench.and.screwdriver"
+    default: nil
     }
   }
 }

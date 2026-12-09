@@ -19,6 +19,12 @@ import { CommandTimedOut } from './cdp';
 import type { BrowserConfig } from './page';
 import { createBrowserTools } from './tools';
 
+const browserTools = (
+  config: BrowserConfig,
+  rules: Parameters<typeof createBrowserTools>[1] = [],
+  devices?: Parameters<typeof createBrowserTools>[2],
+) => createBrowserTools(async () => config, rules, devices);
+
 const cleanup: (() => Promise<unknown>)[] = [];
 
 afterEach(async () => {
@@ -425,7 +431,7 @@ const fakeChrome = ({ cdpTimeoutMs }: { cdpTimeoutMs?: number } = {}) => {
     ...(cdpTimeoutMs ? { cdpTimeoutMs } : {}),
   };
 
-  return { state, config, tools: createBrowserTools(config) };
+  return { state, config, tools: browserTools(config) };
 };
 
 const credentials = async (
@@ -455,7 +461,7 @@ const suite = 'supervised local browser tools';
 const pageListTests = () => {
   it('is disabled without a browser, and nothing it does is replayed', async () => {
     for (const config of [{}, { workspace: '/tmp/workspace' }]) {
-      const tools = createBrowserTools(config);
+      const tools = browserTools(config);
 
       await expect(invoke(tools, 'screen', { action: 'list' })).rejects.toThrow('disabled');
       expect(tools.filter((tool) => tool.replay === 'safe')).toEqual([]);
@@ -463,7 +469,7 @@ const pageListTests = () => {
   });
 
   it('takes each action’s own fields and names the one it misses', async () => {
-    const tools = createBrowserTools({});
+    const tools = browserTools({});
 
     await expect(invoke(tools, 'screen', { action: 'list', screen: 'page1' })).rejects.toThrow(
       "list doesn't take `screen`.",
@@ -567,7 +573,7 @@ const endpointTests = () => {
 
   it('keeps a sandboxed conversation off local files, which Chrome reads outside the sandbox', async () => {
     const { state, config } = fakeChrome();
-    const tools = createBrowserTools({ ...config, sandboxed: true });
+    const tools = browserTools({ ...config, sandboxed: true });
     const url = 'file:///tmp/report.html';
 
     await expect(
@@ -601,7 +607,7 @@ const endpointTests = () => {
       'http://user:pass@localhost:1',
     ]) {
       await expect(
-        invoke(createBrowserTools({ ...config, chromeEndpoint: endpoint }), 'screen', {
+        invoke(browserTools({ ...config, chromeEndpoint: endpoint }), 'screen', {
           action: 'list',
         }),
       ).rejects.toThrow();
@@ -685,7 +691,7 @@ const mutationGuardTests = () => {
 const credentialFillTests = () => {
   it('privately parses only allowlisted credential keys; output, errors and model args never contain values', async () => {
     const { state, config } = fakeChrome();
-    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+    const tools = browserTools({ ...config, workspace: await credentials() });
     const args = { screen: 'page1', node: await snapshot(tools), key: 'ADMIN_PASSWORD' };
 
     state.type = 'password';
@@ -720,7 +726,7 @@ const credentialFillTests = () => {
   it('fills any sign-in key the file has, not only the usual roles', async () => {
     const { state, config } = fakeChrome();
     const workspace = await credentials('BILLING_ADMIN_USERNAME="billing"\n');
-    const tools = createBrowserTools({ ...config, workspace });
+    const tools = browserTools({ ...config, workspace });
 
     await invoke(tools, 'screen', {
       action: 'fill_credential',
@@ -733,7 +739,7 @@ const credentialFillTests = () => {
 
   it('fills credentials on a .localhost dev host, one action at a time', async () => {
     const { state, config } = fakeChrome();
-    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+    const tools = browserTools({ ...config, workspace: await credentials() });
 
     expect(tools.find((tool) => tool.name === 'screen')?.executionMode).toBe('sequential');
 
@@ -750,7 +756,7 @@ const credentialFillTests = () => {
 
   it('never inserts a privately loaded credential after a redirect or a mutation-time race', async () => {
     const { state, config } = fakeChrome();
-    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+    const tools = browserTools({ ...config, workspace: await credentials() });
     const node = await snapshot(tools);
 
     state.raceUrl = 'https://remote.invalid/login';
@@ -786,7 +792,7 @@ const credentialFileTests = () => {
       { workspace: bigRoot },
       { workspace: missingRoot },
     ]) {
-      const tools = createBrowserTools({ ...config, ...extra });
+      const tools = browserTools({ ...config, ...extra });
       const node = await snapshot(tools);
       const before = state.metadataReads;
 
@@ -802,7 +808,7 @@ const credentialFileTests = () => {
       expect(state.value).toBe('');
     }
 
-    const tools = createBrowserTools({ ...config, workspace: root });
+    const tools = browserTools({ ...config, workspace: root });
 
     await expect(
       invoke(tools, 'screen', {
@@ -820,7 +826,7 @@ const scopeAndRedactionTests = () => {
     const { state, config } = fakeChrome();
     let workspace = await credentials('ADMIN_PASSWORD="owner-one-private"\n');
     const second = await credentials('ADMIN_PASSWORD="owner-two-private"\n');
-    const tools = createBrowserTools(config, async () => ({ ...config, workspace }));
+    const tools = createBrowserTools(async () => ({ ...config, workspace }), []);
     const firstHandle = await snapshot(tools);
 
     workspace = second;
@@ -847,7 +853,7 @@ const scopeAndRedactionTests = () => {
     const { state, config } = fakeChrome();
     const secret = String.raw`private-"quote\backslash-` + 'x'.repeat(350);
     const workspace = await credentials(`ADMIN_PASSWORD='${secret}'\n`);
-    const tools = createBrowserTools({ ...config, workspace });
+    const tools = browserTools({ ...config, workspace });
 
     const initial = JSON.stringify(
       await invoke(tools, 'screen', { action: 'snapshot', screen: 'page1' }),
@@ -1017,7 +1023,7 @@ const cdpFailureTests = () => {
       },
     };
 
-    const failure = invoke(createBrowserTools({ ...config, owned }), 'screen', {
+    const failure = invoke(browserTools({ ...config, owned }), 'screen', {
       action: 'open',
       url: `${origin}/slow?token=private`,
     });
@@ -1063,7 +1069,7 @@ const clearFailureTests = () => {
 
   it('says why each refused action did nothing, in its own words and none of the page’s', async () => {
     const { state, config } = fakeChrome();
-    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+    const tools = browserTools({ ...config, workspace: await credentials() });
 
     state.axName = 'page-private-label';
 
@@ -1119,7 +1125,7 @@ const clearFailureTests = () => {
 
     await closed.stop(true);
 
-    const failure = invoke(createBrowserTools({ chromeEndpoint: endpoint }), 'screen', {
+    const failure = invoke(browserTools({ chromeEndpoint: endpoint }), 'screen', {
       action: 'list',
     });
 
@@ -1182,7 +1188,7 @@ const screenshotTests = () => {
 
     const owned = { list: async () => new Set(['other']), open: async () => 'other' };
 
-    await expect(screenshot(createBrowserTools({ ...config, owned }))).rejects.toThrow('not found');
+    await expect(screenshot(browserTools({ ...config, owned }))).rejects.toThrow('not found');
     state.screenshot = PNG.slice(0, 20);
     expect((await screenshot(tools)).isError).toBe(true);
     await connectionsClosed(state);
@@ -1211,7 +1217,7 @@ const screenshotTests = () => {
     cleanup.push(() => rm(home, { recursive: true, force: true }));
     await mkdir(profile, { recursive: true });
 
-    const tools = createBrowserTools(config, undefined, [{ path: profile, access: 'hidden' }]);
+    const tools = browserTools(config, [{ path: profile, access: 'hidden' }]);
 
     const apiFor = (item: { sandboxed?: true }) =>
       ({
@@ -1241,7 +1247,7 @@ const screenshotTests = () => {
 
   it('shows a page even while a field shows a privately filled value', async () => {
     const { state, config } = fakeChrome();
-    const tools = createBrowserTools({ ...config, workspace: await credentials() });
+    const tools = browserTools({ ...config, workspace: await credentials() });
 
     state.type = 'password';
     await invoke(tools, 'screen', {
@@ -1297,14 +1303,15 @@ const deviceTests = () => {
         (result) => JSON.parse(textOf(result)) as { screen: string }[],
       );
 
-    expect(
-      (await listed(createBrowserTools(config, undefined, [], devices))).map((item) => item.screen),
-    ).toEqual(['page:page1', 'device:SIM-1']);
-    expect(
-      (await listed(createBrowserTools({}, undefined, [], devices))).map((item) => item.screen),
-    ).toEqual(['device:SIM-1']);
+    expect((await listed(browserTools(config, [], devices))).map((item) => item.screen)).toEqual([
+      'page:page1',
+      'device:SIM-1',
+    ]);
+    expect((await listed(browserTools({}, [], devices))).map((item) => item.screen)).toEqual([
+      'device:SIM-1',
+    ]);
 
-    const sandboxed = createBrowserTools({ ...config, sandboxed: true }, undefined, [], devices);
+    const sandboxed = browserTools({ ...config, sandboxed: true }, [], devices);
 
     expect((await listed(sandboxed)).map((item) => item.screen)).toEqual(['page:page1']);
     await expect(
@@ -1315,7 +1322,7 @@ const deviceTests = () => {
   it('shows a device, then clicks, swipes and types where its screenshot says', async () => {
     const { config } = fakeChrome();
     const { asked, devices } = fakeDevices();
-    const tools = createBrowserTools(config, undefined, [], devices);
+    const tools = browserTools(config, [], devices);
     const screen = 'device:SIM-1';
 
     await expect(invoke(tools, 'screen', { action: 'click', screen, x: 0, y: 0 })).rejects.toThrow(
@@ -1352,7 +1359,7 @@ const deviceTests = () => {
   it('keeps each kind of screen to the tools that work on it', async () => {
     const { config } = fakeChrome();
     const { asked, devices } = fakeDevices();
-    const tools = createBrowserTools(config, undefined, [], devices);
+    const tools = browserTools(config, [], devices);
 
     for (const args of [
       { action: 'snapshot' },
@@ -1378,7 +1385,7 @@ const deviceTests = () => {
       invoke(tools, 'screen', { action: 'click', screen: 'page:page1', x: 1, y: 1 }),
     ).rejects.toThrow('node');
     await expect(
-      invoke(createBrowserTools(config), 'screen', {
+      invoke(browserTools(config), 'screen', {
         action: 'press',
         screen: 'device:SIM-1',
         button: 'home',
@@ -1414,7 +1421,7 @@ const generalChat = () => {
   const chrome = fakeChrome();
   const { vault, saved } = fakeVault();
   const owned = { list: async () => new Set(['page1']), open: async () => 'page1' };
-  const tools = createBrowserTools({ ...chrome.config, vault, owned });
+  const tools = browserTools({ ...chrome.config, vault, owned });
 
   chrome.state.url = 'https://forum.example.com/login';
   chrome.state.type = 'password';

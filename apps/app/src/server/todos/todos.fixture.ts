@@ -17,6 +17,7 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { TodoListDoc } from './documents';
+import type { TodoPeers } from './peer-start';
 import { createTodoStart } from './start';
 
 export const cleanups: (() => Promise<void>)[] = [];
@@ -119,6 +120,18 @@ const refuse = async (): Promise<never> => {
   throw new Error('The fixture makes no work.');
 };
 
+export const UNLINKED: TodoPeers = {
+  self: () => undefined,
+  members: () => [],
+  other: () => undefined,
+  ask: refuse,
+  identity: async () => undefined,
+  record: async () => undefined,
+  catchUp: async () => {},
+};
+
+export const OWNER_PRESS = { session: {}, authorized: async () => true };
+
 type Starts = Pick<Parameters<typeof createTodoStart>[0], 'startChat' | 'jira' | 'startLocalTask'>;
 
 const before: Starts = {
@@ -156,6 +169,7 @@ const failingStart = (started: Fixture, when: 'before' | 'after') =>
     readSettings: () => started.app.settings.read(),
     ...(when === 'before' ? before : after(started)),
     agentFor: refuse,
+    peers: UNLINKED,
   });
 
 export const pressFailing = (
@@ -167,4 +181,5 @@ export const pressFailing = (
     todo.id,
     { revision: todo.revision, action: 'run' },
     { session: { owner: started.owner }, authorized: async () => true },
+    BACKGROUND_CONTEXT,
   );

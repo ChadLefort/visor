@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
+import type { CALENDAR_SETTING_KEYS } from '@visor/shared/settings/settings';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createCalendarActions } from '~/server/calendar/actions';
@@ -48,6 +49,9 @@ export const createCalendarServices = ({
     now,
   });
 
+  const setting = async <K extends (typeof CALENDAR_SETTING_KEYS)[number]>(key: K) =>
+    (await readSettings())[key];
+
   // Visor's events need its owner; without one there are only the other calendars'.
   const calendarSources = createCalendarSources({
     events: async (range, reader = owner, readContext) =>
@@ -58,10 +62,10 @@ export const createCalendarServices = ({
       client: googleCalendar,
     },
     reminders: externalReminders.read,
-    reminder: async () => (await readSettings()).eventReminder ?? DEFAULT_REMINDER,
-    hidden: async () => (await readSettings()).hiddenCalendars ?? [],
-    newEvents: async () => (await readSettings()).newEventCalendar,
-    styles: async () => (await readSettings()).calendarStyles,
+    reminder: async () => (await setting('eventReminder')) ?? DEFAULT_REMINDER,
+    hidden: async () => (await setting('hiddenCalendars')) ?? [],
+    newEvents: () => setting('newEventCalendar'),
+    styles: () => setting('calendarStyles'),
   });
 
   const googleEvents = createGoogleEvents({

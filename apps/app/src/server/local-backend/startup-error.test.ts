@@ -74,7 +74,6 @@ test('ensureBackend fails fast with BackendStartupRefusalError when the spawned 
       { root, resourcesPath: join(root, 'Visor.app'), daemonPath: join(root, 'daemon.ts') },
       {
         connect: async () => undefined,
-        timeoutMs: 10_000,
         spawn: async () => {
           await writeStartupError(root, refusal);
         },

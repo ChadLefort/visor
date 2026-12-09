@@ -23,7 +23,7 @@ public struct ChosenModel: Codable, Sendable, Hashable {
 
   public var reference: ModelReference { ModelReference(provider: provider, modelId: modelId) }
 
-  public var thinking: ThinkingLevel? { thinkingLevel.flatMap(ThinkingLevel.init(rawValue:)) }
+  public var thinking: ThinkingLevel? { thinkingLevel.map { ThinkingLevel(rawValue: $0) ?? .other($0) } }
 
   var json: JSONValue {
     var fields: [String: JSONValue] = ["provider": .string(provider), "modelId": .string(modelId)]

@@ -24,19 +24,18 @@ export type SetupOptions = {
 };
 
 type SetupHooks = {
-  signedIn?: (provider: string) => void;
-  signedOut?: (provider: string) => Promise<void>;
-  notes?: Readonly<Record<string, () => Promise<string | undefined>>>;
-  reloadModels?: () => Promise<void>;
-  cliSkills?: ReturnType<typeof createCliSkills>;
+  signedIn: (provider: string) => void;
+  signedOut: (provider: string) => Promise<void>;
+  reloadModels: () => Promise<void>;
+  cliSkills: ReturnType<typeof createCliSkills>;
 };
 
 export const createSetup = (
-  options: SetupOptions = {},
   readSettings: () => Promise<SettingsValues>,
-  hooks: SetupHooks = {},
+  hooks: SetupHooks,
+  options: SetupOptions = {},
 ) => {
-  const { signedIn, signedOut, notes, reloadModels, cliSkills } = hooks;
+  const { signedIn, signedOut, reloadModels, cliSkills } = hooks;
   const manifest = readAppManifest();
   const bundle = runningBundle();
   const skills = createSkillManager(bundle.skills, cliSkills);
@@ -48,19 +47,15 @@ export const createSetup = (
 
   const models =
     options.modelLogin ??
-    createModelLogin({
-      ...(manifest ? { allowed: manifest.providers } : {}),
-      ...(signedIn ? { signedIn } : {}),
-      ...(notes ? { notes } : {}),
-    });
+    createModelLogin({ ...(manifest ? { allowed: manifest.providers } : {}), signedIn });
 
   return {
     models: {
       ...models,
       signOut: async (provider: string) => {
         await models.signOut(provider);
-        await signedOut?.(provider);
-        await reloadModels?.();
+        await signedOut(provider);
+        await reloadModels();
       },
     },
     tools: () => tools(),
@@ -80,7 +75,7 @@ export const createSetup = (
     refresh: async () => {
       await (options.refreshEnvironment ?? refreshBackendEnvironment)();
       tools.clear();
-      await reloadModels?.();
+      await reloadModels();
     },
   };
 };

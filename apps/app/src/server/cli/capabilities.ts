@@ -1,7 +1,7 @@
 import { readCliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 
-import { cliBuild, cliExecutable } from '~/server/cli/executable';
+import { cliBuild } from '~/server/cli/executable';
 import { capture } from '~/server/processes/capture';
 
 export type CapabilitiesProbe = (executable: string) => Promise<unknown>;
@@ -37,13 +37,12 @@ export const capabilitiesProbe =
   };
 
 export const createCliCapabilities = (
-  find: () => string = () => cliExecutable(),
   run: CapabilitiesProbe = capabilitiesProbe(PROBE_TIMEOUT),
 ) => {
   let cached: { build: string; answer: Promise<CliCapabilities> } | undefined;
 
   return async (): Promise<CliCapabilities> => {
-    const current = await cliBuild(find);
+    const current = await cliBuild();
 
     if (!current) return MISSING;
 

@@ -32,11 +32,14 @@ const mountAuthClient = async (origin = 'http://localhost:4310') => {
 
   cleanups.push(fixture.close);
 
-  const routes = createAuthRoutes(
-    fixture.auth,
-    async (request) => Boolean(await fixture.auth.session(request.headers, request.signal)),
-    () => {},
-  );
+  const routes = createAuthRoutes({
+    auth: fixture.auth,
+    authenticated: async (request) =>
+      Boolean(await fixture.auth.session(request.headers, request.signal)),
+    closeStreams: () => {},
+    signedOut: () => {},
+    publicOrigins: async () => [],
+  });
 
   let cookieJar = '';
 

@@ -6,7 +6,7 @@ struct ArtifactWords: Decodable, Sendable {
 }
 
 public struct ArtifactSummary: Decodable, Sendable, Hashable, Identifiable {
-  public enum Kind: String, OpenEnum, Sendable, Hashable {
+  public enum Kind: String, OpenEnum, Sendable, Hashable, CaseIterable {
     case html, markdown, svg, mermaid, other
 
     public init(unknown: String) { self = .other }

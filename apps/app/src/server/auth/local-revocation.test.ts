@@ -151,20 +151,12 @@ for (const fault of faults) {
       original,
     };
 
-    let callbacks = 0;
-
-    const auth = await openProfileAuthentication(f.store, f.origin, {
-      device: f.device,
-      onLocalRevoked: () => {
-        callbacks++;
-      },
-    });
+    const auth = await openProfileAuthentication(f.store, f.origin, { device: f.device });
 
     await injectFault(fault, files);
 
     try {
       await expect(auth.revokeLocalTrust(headers)).rejects.toThrow();
-      expect(callbacks).toBe(0);
       expect((await auth.session(headers))?.authSource).toBe('password');
       expect((await auth.metadata(headers)).localTrust).not.toBe('disabled');
       expect((await lstat(survivingCredential(fault, files))).isFile()).toBe(true);
@@ -179,7 +171,7 @@ for (const fault of faults) {
   });
 }
 
-it('treats an actually missing key as absent, commits revocation and notifies even if its observer fails', async () => {
+it('treats an actually missing key as absent and commits revocation', async () => {
   const f = await createLocalFixture();
 
   cleanup.push(f.close);
@@ -196,18 +188,10 @@ it('treats an actually missing key as absent, commits revocation and notifies ev
   );
 
   await rm(f.device.credential);
-  let observed = 0;
 
-  const auth = await openProfileAuthentication(f.store, f.origin, {
-    device: f.device,
-    onLocalRevoked: () => {
-      observed++;
-      throw new Error('fixture observer failure');
-    },
-  });
+  const auth = await openProfileAuthentication(f.store, f.origin, { device: f.device });
 
-  await expect(auth.revokeLocalTrust(headers)).rejects.toThrow('fixture observer failure');
-  expect(observed).toBe(1);
+  await auth.revokeLocalTrust(headers);
   expect(await auth.session(local.headers)).toBeNull();
   expect((await auth.session(headers))?.authSource).toBe('password');
   expect((await auth.metadata(headers)).localTrust).toBe('disabled');

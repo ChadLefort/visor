@@ -9,7 +9,7 @@ import {
   canChangeOwnerPassword,
   changeOwnerPassword,
   configureOwnerPassword,
-  isNewOwnerPassword,
+  newPasswordProblem,
   refreshAuthenticationMetadata,
   revokeOwnerLocalTrust,
 } from './authentication';
@@ -50,11 +50,11 @@ it('accepts exactly the three published nonsecret authentication fields, includi
 });
 
 it('uses the actual 12–128 password length bounds without trimming or changing the chosen password', async () => {
-  expect(isNewOwnerPassword('')).toBe(false);
-  expect(isNewOwnerPassword('x'.repeat(11))).toBe(false);
-  expect(isNewOwnerPassword('x'.repeat(12))).toBe(true);
-  expect(isNewOwnerPassword('x'.repeat(128))).toBe(true);
-  expect(isNewOwnerPassword('x'.repeat(129))).toBe(false);
+  expect(newPasswordProblem('')).toBe('Enter 12 to 128 characters.');
+  expect(newPasswordProblem('x'.repeat(11))).toBe('Enter 12 to 128 characters.');
+  expect(newPasswordProblem('x'.repeat(12))).toBeUndefined();
+  expect(newPasswordProblem('x'.repeat(128))).toBeUndefined();
+  expect(newPasswordProblem('x'.repeat(129))).toBe('Enter 12 to 128 characters.');
 
   const password = ' fixture chosen password ';
   const setPassword = mock(async (_password: string) => {});

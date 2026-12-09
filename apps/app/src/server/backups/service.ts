@@ -27,7 +27,6 @@ type BackupServiceOptions = {
   profile: string;
   restart?: BackendRestart;
   build: () => string | undefined;
-  now?: () => Date;
 };
 
 // A trial has the real files set aside, one request at a time, and only for the page's backend.
@@ -83,13 +82,7 @@ const backupLister = (home: string) => {
     );
 };
 
-export const createBackupService = ({
-  home,
-  profile,
-  restart,
-  build,
-  now = () => new Date(),
-}: BackupServiceOptions) => {
+export const createBackupService = ({ home, profile, restart, build }: BackupServiceOptions) => {
   const status = () => restart?.status() ?? { bootId: '', available: false, restarting: false };
   const available = () => isSharedProfile(profile, home) && status().available;
 
@@ -105,7 +98,7 @@ export const createBackupService = ({
 
     const shared = isSharedProfile(profile, home);
     const state = shared ? readState(home) : {};
-    const last = lastWorthShowing(state.last, backups, now());
+    const last = lastWorthShowing(state.last, backups, new Date());
     const { missedUpgradeBackup } = state;
 
     return {
@@ -130,7 +123,7 @@ export const createBackupService = ({
   // The note goes first, so the start after the restart finds it; a refused restart takes it back.
   const restartFor = async (pending: Pending, bootId: string) => {
     checkAvailable();
-    await refuseRestart(home, status(), bootId, now());
+    await refuseRestart(home, status(), bootId, new Date());
     await writePending(home, pending);
 
     try {
@@ -154,12 +147,13 @@ export const createBackupService = ({
 
   return {
     view,
-    backUp: (bootId: string) => restartFor({ action: 'backup', at: now().toISOString() }, bootId),
+    backUp: (bootId: string) =>
+      restartFor({ action: 'backup', at: new Date().toISOString() }, bootId),
     restore: async (name: string, bootId: string) => {
       checkAvailable();
       await found(name);
 
-      return restartFor({ action: 'restore', name, at: now().toISOString() }, bootId);
+      return restartFor({ action: 'restore', name, at: new Date().toISOString() }, bootId);
     },
     remove: async (name: string) => {
       checkAvailable();

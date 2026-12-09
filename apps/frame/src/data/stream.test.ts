@@ -1,10 +1,11 @@
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
 
-import { FRAME_STREAM } from '@visor/shared/frame/frame';
+import { FRAME_STREAM, framePath } from '@visor/shared/frame/frame';
 
 import { fixtureHome, fixtureToday } from '../testing/sections.fixture';
+import { settle } from '../testing/settle.fixture';
 import { createStore } from './store';
-import { parseSection, retryDelay, startStream, STREAM_URL } from './stream';
+import { retryDelay, startStream } from './stream';
 import type { StreamDeps } from './stream';
 
 class FakeSource {
@@ -35,21 +36,27 @@ class FakeSource {
   }
 }
 
-type Handle = ReturnType<typeof setTimeout>;
+const stops: (() => void)[] = [];
 
-// Real handles that never fire, so the stream's timers run only when a test fires them.
-const handles = new Set<Handle>();
+const run: typeof startStream = (...args) => {
+  const stop = startStream(...args);
+
+  stops.push(stop);
+
+  return stop;
+};
+
+beforeEach(() => vi.useFakeTimers());
 
 afterEach(() => {
-  for (const handle of handles) clearTimeout(handle);
+  for (const stop of stops.splice(0)) stop();
 
-  handles.clear();
+  vi.useRealTimers();
 });
 
 const harness = (status: number | undefined = 200) => {
   FakeSource.opened = [];
 
-  const timers: { run: () => void; ms: number; handle: Handle }[] = [];
   let clock = 1000;
   const store = createStore({ connection: { state: 'connecting' } });
 
@@ -57,51 +64,40 @@ const harness = (status: number | undefined = 200) => {
     open: (url) => new FakeSource(url),
     probe: () => Promise.resolve(status),
     now: () => clock,
-    setTimer: (run, ms) => {
-      const handle = setTimeout(() => undefined, 2 ** 31 - 1);
-
-      handles.add(handle);
-      timers.push({ run, ms, handle });
-
-      return handle;
-    },
-    clearTimer: (timer) => {
-      const index = timers.findIndex(({ handle }) => handle === timer);
-
-      if (index >= 0) timers.splice(index, 1);
-    },
-    random: () => 0.5,
-  };
-
-  const fire = () => {
-    const timer = timers.shift();
-
-    timer?.run();
-
-    return timer?.ms;
   };
 
   return {
     store,
     deps,
-    timers,
-    fire,
     tick: (ms: number) => (clock += ms),
     source: () => FakeSource.opened.at(-1),
   };
 };
 
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+// oxlint-disable-next-line visor/comments -- backoff jitter lives in the stream module
+// Each retry waits its backoff give or take a quarter.
+const reopensAfter = (ms: number) => {
+  const opened = FakeSource.opened.length;
+
+  vi.advanceTimersByTime(ms * 0.75 - 1);
+  expect(FakeSource.opened).toHaveLength(opened);
+  vi.advanceTimersByTime(ms * 0.5 + 1);
+  expect(FakeSource.opened).toHaveLength(opened + 1);
+};
 
 it("parses each section with its schema and refuses what doesn't match", () => {
+  const { store, deps, source } = harness();
+  const stop = run(store, deps);
   const today = fixtureToday(Date.now());
 
-  expect(parseSection('today', JSON.stringify(today))).toEqual(today);
-  expect(parseSection('today', '{"events":"no"}')).toBeUndefined();
-  expect(parseSection('night', 'not json')).toBeUndefined();
+  source()?.send('today', today);
+  expect(store.get('today')).toEqual(today);
+
+  source()?.send('today', '{"events":"no"}');
+  source()?.send('today', 'not json');
+  expect(store.get('today')).toEqual(today);
+
+  stop();
 });
 
 it('doubles the wait from a second to a minute, with jitter', () => {
@@ -114,12 +110,12 @@ it('doubles the wait from a second to a minute, with jitter', () => {
 
 it('keeps the last good section when a bad one comes, and skips one that has not changed', () => {
   const { store, deps, source } = harness();
-  const stop = startStream(store, deps);
+  const stop = run(store, deps);
   const home = fixtureHome();
   let renders = 0;
 
   store.subscribe('home', () => renders++);
-  expect(source()?.url).toBe(STREAM_URL);
+  expect(source()?.url).toBe(framePath('stream'));
 
   source()?.onopen?.(new Event('open'));
   source()?.send('home', home);
@@ -137,7 +133,7 @@ it('keeps the last good section when a bad one comes, and skips one that has not
 
 it("keeps Visor's brightness apart from one the quick controls show before Visor takes it", () => {
   const { store, deps, source } = harness();
-  const stop = startStream(store, deps);
+  const stop = run(store, deps);
 
   source()?.send('brightness', { day: 60, night: 5 });
   store.set('brightness', { day: 20, night: 5 });
@@ -150,9 +146,9 @@ it("keeps Visor's brightness apart from one the quick controls show before Visor
 });
 
 it('marks the data stale and reconnects with backoff when the stream fails', async () => {
-  const { store, deps, source, fire, tick } = harness();
+  const { store, deps, source, tick } = harness();
 
-  startStream(store, deps);
+  run(store, deps);
 
   const first = source();
 
@@ -164,25 +160,24 @@ it('marks the data stale and reconnects with backoff when the stream fails', asy
   expect(first?.closed).toBe(true);
   expect(store.get('connection')).toEqual({ state: 'offline', since: 1000 });
   expect(store.get('night')).toEqual({ start: '23:00', end: '06:00' });
-  expect(fire()).toBe(1000);
-  expect(FakeSource.opened).toHaveLength(2);
+  reopensAfter(1000);
 
   source()?.onerror?.(new Event('error'));
   await settle();
-  expect(fire()).toBe(2000);
+  reopensAfter(2000);
 
   source()?.onopen?.(new Event('open'));
   expect(store.get('connection').state).toBe('live');
 
   source()?.onerror?.(new Event('error'));
   await settle();
-  expect(fire()).toBe(1000);
+  reopensAfter(1000);
 });
 
 it('says the frame is unpaired when the stream answers 401', async () => {
   const { store, deps, source } = harness(401);
 
-  startStream(store, deps);
+  run(store, deps);
   source()?.onerror?.(new Event('error'));
   await settle();
 
@@ -190,40 +185,41 @@ it('says the frame is unpaired when the stream answers 401', async () => {
 });
 
 it('stays on the pair screen through the retries of a revoked frame', async () => {
-  const { store, deps, source, fire } = harness(401);
+  const { store, deps, source } = harness(401);
   const states: string[] = [];
 
   store.subscribe('connection', () => states.push(store.get('connection').state));
-  startStream(store, deps);
+  run(store, deps);
 
   for (let attempt = 0; attempt < 3; attempt++) {
     source()?.onerror?.(new Event('error'));
     await settle();
-    fire();
+    vi.runOnlyPendingTimers();
   }
 
   expect(states).toEqual(['offline', 'unpaired']);
 });
 
 it('reconnects after a long silence once Visor has pinged', async () => {
-  const { store, deps, source, timers, fire } = harness();
+  const { store, deps, source } = harness();
 
-  startStream(store, deps);
-  expect(timers).toHaveLength(0);
+  run(store, deps);
+  vi.advanceTimersByTime(FRAME_STREAM.silenceMs * 2);
+  expect(store.get('connection').state).toBe('connecting');
 
   source()?.send('ping', {});
-  expect(timers.map(({ ms }) => ms)).toEqual([FRAME_STREAM.silenceMs]);
+  vi.advanceTimersByTime(FRAME_STREAM.silenceMs - 1);
+  expect(store.get('connection').state).toBe('connecting');
 
-  fire();
+  vi.advanceTimersByTime(1);
   await settle();
   expect(store.get('connection').state).toBe('offline');
-  expect(fire()).toBe(1000);
-  expect(FakeSource.opened).toHaveLength(2);
+  reopensAfter(1000);
 });
 
 it('hands each doorbell ring to the store with when it was heard, even the same one twice', () => {
   const { store, deps, source, tick } = harness();
-  const stop = startStream(store, deps);
+  const stop = run(store, deps);
   const ring = { camera: 'camera.front_gate_doorbell', at: '2026-11-12T20:00:00.000Z' };
 
   source()?.send('ring', ring);

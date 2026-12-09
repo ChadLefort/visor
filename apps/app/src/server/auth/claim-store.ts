@@ -3,12 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { hashKey } from './key-hash';
 
 const CLAIM_FORMAT = /^[\w-]{43}$/;
-
-type ClaimStoreOptions = {
-  ttlMs: number;
-  maxOpen?: number;
-  now?: () => number;
-};
+const MAX_OPEN = 32;
 
 export const verifyPkceS256 = (codeVerifier: string, expectedChallenge: string): boolean => {
   const actual = Buffer.from(
@@ -20,16 +15,12 @@ export const verifyPkceS256 = (codeVerifier: string, expectedChallenge: string):
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 };
 
-export const createClaimStore = <T = void>({
-  ttlMs,
-  maxOpen = 32,
-  now = Date.now,
-}: ClaimStoreOptions) => {
+export const createClaimStore = <T = void>({ ttlMs }: { ttlMs: number }) => {
   const claims = new Map<string, { expiresAt: number; payload: T }>();
   let closed = false;
 
   const prune = () => {
-    const cutoff = now();
+    const cutoff = Date.now();
 
     for (const [id, entry] of claims) {
       if (entry.expiresAt <= cutoff) claims.delete(id);
@@ -40,13 +31,13 @@ export const createClaimStore = <T = void>({
     issue: (payload: T): string => {
       prune();
 
-      if (closed || claims.size >= maxOpen) {
+      if (closed || claims.size >= MAX_OPEN) {
         throw new Error('Sign-in claim capacity reached.');
       }
 
       const claim = randomBytes(32).toString('base64url');
 
-      claims.set(hashKey(claim), { expiresAt: now() + ttlMs, payload });
+      claims.set(hashKey(claim), { expiresAt: Date.now() + ttlMs, payload });
 
       return claim;
     },
@@ -61,7 +52,9 @@ export const createClaimStore = <T = void>({
       // Any redemption attempt spends the claim, like an OAuth authorization code.
       claims.delete(id);
 
-      if (!entry || entry.expiresAt <= now() || (verify && !verify(entry.payload))) return null;
+      if (!entry || entry.expiresAt <= Date.now() || (verify && !verify(entry.payload))) {
+        return null;
+      }
 
       return { payload: entry.payload };
     },

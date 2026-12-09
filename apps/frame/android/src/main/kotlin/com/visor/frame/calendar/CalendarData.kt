@@ -4,35 +4,9 @@ import com.visor.frame.data.BadSection
 import com.visor.frame.data.Instants
 import com.visor.frame.data.JsonFields
 import com.visor.frame.data.TodoLink
+import com.visor.frame.generated.CalendarKind
 import com.visor.frame.generated.FrameCalendarIcons
 import com.visor.frame.theme.Tokens
-
-enum class CalendarKind(val wire: String, val label: String) {
-  EVENT("event", "Event"),
-  HOME("home", "Home Assistant"),
-  GOOGLE("google", "Google"),
-  TODO("todo", "Due todo"),
-  SNOOZED("snoozed", "Wakes"),
-  RUN("run", "Agent run"),
-  ;
-
-  companion object {
-    val FILTER_KINDS = listOf(EVENT, TODO, SNOOZED, RUN)
-
-    fun of(wire: String): CalendarKind? = entries.firstOrNull { it.wire == wire }
-  }
-}
-
-enum class CalendarViewMode(val wire: String) {
-  MONTH("month"),
-  WEEK("week"),
-  AGENDA("agenda"),
-  ;
-
-  companion object {
-    fun of(wire: String?): CalendarViewMode = entries.firstOrNull { it.wire == wire } ?: MONTH
-  }
-}
 
 data class CalendarSourceInfo(
   val key: String,
@@ -132,7 +106,7 @@ object CalendarData {
     if (DayKey.parse(today) == null) throw BadSection("invalid calendar today")
     val rawColors = j.objOrNull("kindColors")
     val kindColors = CalendarKind.entries.associateWith { kind ->
-      parseColor(rawColors?.stringOrNull(kind.wire), defaultKindColor(kind))
+      parseColor(rawColors?.stringOrNull(kind.wire))
     }
     CalendarPayload(
       range = parseRange(j),
@@ -157,15 +131,6 @@ object CalendarData {
     val end = DayKey.parse(j.string("end"))
     if (start == null || end == null) throw BadSection("invalid calendar range dates")
     return CalendarRange(start, end)
-  }
-
-  private fun defaultKindColor(kind: CalendarKind): Int = when (kind) {
-    CalendarKind.EVENT -> Tokens.DEFAULT["blue"]
-    CalendarKind.HOME -> Tokens.DEFAULT["orange"]
-    CalendarKind.GOOGLE -> Tokens.DEFAULT["purple"]
-    CalendarKind.TODO -> Tokens.DEFAULT["yellow"]
-    CalendarKind.SNOOZED -> Tokens.DEFAULT["purple"]
-    CalendarKind.RUN -> Tokens.DEFAULT["teal"]
   }
 
   private fun parseSource(j: JsonFields): CalendarSourceInfo? {

@@ -40,7 +40,11 @@ export const MAX_INSTANCES = 20;
 /** Where the app keeps what it needs offline; the offline page reads it too, without the app. */
 export const RECOVERY_KEY = 'visor:instances:recovery';
 
-const NAME = /^[^\p{Cc}]{1,40}$/u;
+// oxlint-disable-next-line visor/comments -- a `u` pattern counts code points, where `length` counts UTF-16 units
+/** Counted in code points, not UTF-16 units. */
+export const MAX_INSTANCE_NAME = 40;
+
+const NAME = new RegExp(`^[^\\p{Cc}]{1,${MAX_INSTANCE_NAME}}$`, 'u');
 
 export const instanceOrigin = (url: string) => (isWebOrigin(url) ? url : undefined);
 

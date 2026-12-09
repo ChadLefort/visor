@@ -8,8 +8,8 @@ import {
 } from '@pierre/diffs';
 import { SYNTAX_THEMES } from '@visor/shared/appearance/themes';
 
-import { getHighlightLanguage, withHighlightLanguage } from './highlight-language';
-import { highlightHtml, highlightTokens, themeForeground } from './highlights';
+import { withHighlightLanguage } from './highlight-language';
+import { createStreamTokenizer, highlightHtml, highlightTokens } from './highlights';
 import { HIGHLIGHT_LANGUAGES } from './languages';
 
 const patch = (name: string) => `diff --git a/${name} b/${name}
@@ -77,7 +77,7 @@ const checkBundledLanguages = async () => {
 
 const checkThemes = async () => {
   for (const [id] of SYNTAX_THEMES) {
-    const foreground = await themeForeground(id);
+    const { foreground } = await createStreamTokenizer({ lang: 'typescript', theme: id });
     const result = await highlightTokens('const value = 42;', { lang: 'typescript', theme: id });
 
     expect(foreground.toLowerCase()).toBe((result.fg ?? '').toLowerCase());
@@ -138,15 +138,15 @@ describe('local diff highlighting', () => {
     ['src/main.cr', 'crystal'],
     ['unknown.unrecognized', 'text'],
   ])('%s uses %s', (name, language) => {
-    expect<string>(getHighlightLanguage(parseFile(name))).toBe(language);
+    expect<string | undefined>(withHighlightLanguage(parseFile(name)).lang).toBe(language);
   });
 
   test('unknown explicit languages and prototype names fall back safely', () => {
     const file = parseFile('example.ts');
 
-    expect(getHighlightLanguage({ ...file, lang: 'notalang' })).toBe('text');
-    expect(getHighlightLanguage({ ...file, lang: 'constructor' })).toBe('text');
-    expect(getHighlightLanguage({ ...file, lang: 'text' })).toBe('text');
+    expect(withHighlightLanguage({ ...file, lang: 'notalang' }).lang).toBe('text');
+    expect(withHighlightLanguage({ ...file, lang: 'constructor' }).lang).toBe('text');
+    expect(withHighlightLanguage({ ...file, lang: 'text' }).lang).toBe('text');
   });
 
   test('the language list matches @pierre/highlights', checkBundledLanguages);

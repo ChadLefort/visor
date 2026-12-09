@@ -32,11 +32,6 @@ export type ApkFacts = {
   signer: string;
 };
 
-export type ApkSource = {
-  size: number;
-  read: (offset: number, length: number) => Promise<Uint8Array>;
-};
-
 const MANIFEST = 'AndroidManifest.xml';
 const MANIFEST_MAX_BYTES = 1024 * 1024;
 const EOCD = 0x06_05_4b_50;
@@ -124,11 +119,19 @@ class Reader {
   }
 }
 
+const read = async (file: Blob, offset: number, length: number) => {
+  if (offset < 0 || length < 0 || offset + length > file.size) {
+    throw new ApkError('The APK is cut short.');
+  }
+
+  return new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+};
+
 type Zip = { centralOffset: number; centralSize: number };
 
-const findEnd = async (source: ApkSource): Promise<Zip> => {
-  const length = Math.min(source.size, EOCD_SEARCH);
-  const tail = await source.read(source.size - length, length);
+const findEnd = async (file: Blob): Promise<Zip> => {
+  const length = Math.min(file.size, EOCD_SEARCH);
+  const tail = await read(file, file.size - length, length);
   const data = view(tail);
 
   for (let at = tail.byteLength - EOCD_MIN; at >= 0; at--) {
@@ -137,7 +140,7 @@ const findEnd = async (source: ApkSource): Promise<Zip> => {
     const centralSize = data.getUint32(at + 12, true);
     const centralOffset = data.getUint32(at + 16, true);
 
-    if (centralOffset + centralSize > source.size - length + at) continue;
+    if (centralOffset + centralSize > file.size - length + at) continue;
 
     return { centralOffset, centralSize };
   }
@@ -183,12 +186,12 @@ const findEntry = (central: Uint8Array, name: string): Entry => {
   throw new ApkError('That file isn’t an APK: it has no AndroidManifest.xml.');
 };
 
-const readEntry = async (source: ApkSource, entry: Entry) => {
+const readEntry = async (file: Blob, entry: Entry) => {
   if (entry.size > MANIFEST_MAX_BYTES || entry.compressed > MANIFEST_MAX_BYTES) {
     throw new ApkError('The APK’s manifest is too large.');
   }
 
-  const header = new Reader(await source.read(entry.local, 30));
+  const header = new Reader(await read(file, entry.local, 30));
 
   if (header.u32() !== LOCAL) throw new ApkError('The APK is damaged.');
 
@@ -196,9 +199,7 @@ const readEntry = async (source: ApkSource, entry: Entry) => {
 
   const start = entry.local + 30 + header.u16() + header.u16();
 
-  if (start + entry.compressed > source.size) throw new ApkError('The APK is cut short.');
-
-  const data = await source.read(start, entry.compressed);
+  const data = await read(file, start, entry.compressed);
 
   if (entry.method === 0) return data;
 
@@ -389,10 +390,10 @@ const firstCertificate = (scheme: Reader) => {
   return certificates.prefixed().bytes;
 };
 
-const readSigner = async (source: ApkSource, centralOffset: number) => {
+const readSigner = async (file: Blob, centralOffset: number) => {
   if (centralOffset < 32) throw new ApkError('The APK isn’t signed with APK Signature Scheme v2.');
 
-  const footer = new Reader(await source.read(centralOffset - 24, 24));
+  const footer = new Reader(await read(file, centralOffset - 24, 24));
   const blockSize = footer.u64();
 
   if (new TextDecoder('latin1').decode(footer.take(16)) !== SIG_BLOCK_MAGIC) {
@@ -405,7 +406,7 @@ const readSigner = async (source: ApkSource, centralOffset: number) => {
     throw new ApkError('The APK’s signing block is damaged.');
   }
 
-  const pairs = new Reader(await source.read(start + 8, blockSize - 24));
+  const pairs = new Reader(await read(file, start + 8, blockSize - 24));
   let v3: Reader | undefined;
 
   while (pairs.left >= 12) {
@@ -427,23 +428,13 @@ const readSigner = async (source: ApkSource, centralOffset: number) => {
   throw new ApkError('The APK isn’t signed with APK Signature Scheme v2.');
 };
 
-export const readApk = async (source: ApkSource): Promise<ApkFacts> => {
-  if (source.size < EOCD_MIN) throw new ApkError('That file isn’t an APK: it’s too small.');
+export const readApk = async (file: Blob): Promise<ApkFacts> => {
+  if (file.size < EOCD_MIN) throw new ApkError('That file isn’t an APK: it’s too small.');
 
-  const { centralOffset, centralSize } = await findEnd(source);
-  const central = await source.read(centralOffset, centralSize);
-  const manifest = readManifest(await readEntry(source, findEntry(central, MANIFEST)));
-  const certificate = await readSigner(source, centralOffset);
+  const { centralOffset, centralSize } = await findEnd(file);
+  const central = await read(file, centralOffset, centralSize);
+  const manifest = readManifest(await readEntry(file, findEntry(central, MANIFEST)));
+  const certificate = await readSigner(file, centralOffset);
 
   return { ...manifest, signer: createHash('sha256').update(certificate).digest('hex') };
-};
-
-export const apkFile = (path: string): ApkSource => {
-  const file = Bun.file(path);
-
-  return {
-    size: file.size,
-    read: async (offset, length) =>
-      new Uint8Array(await file.slice(offset, offset + length).arrayBuffer()),
-  };
 };

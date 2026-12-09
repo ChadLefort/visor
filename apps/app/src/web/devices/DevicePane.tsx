@@ -32,7 +32,7 @@ import { useStore } from 'zustand';
 
 import { SidePane } from '~/web/runs/side-panes/SidePane';
 
-import { devicesQuery, useDeviceAction } from './api';
+import { devicesQuery, screenshotPath, useDeviceAction } from './api';
 import { DeviceScreen } from './DeviceScreen';
 import { DeviceMessage, DeviceShell, ScreenBones } from './DeviceShell';
 import { createInputSender } from './input';
@@ -95,7 +95,6 @@ type ToolsProps = { device: Device; send: (input: DeviceInput) => void };
 
 const DeviceTools: FC<ToolsProps> = ({ device, send }) => {
   const shutdown = useDeviceAction('shutdown');
-  const screenshot = `/api/devices/${encodeURIComponent(device.id)}/screenshot`;
 
   if (!device.booted) return null;
 
@@ -112,7 +111,7 @@ const DeviceTools: FC<ToolsProps> = ({ device, send }) => {
       <TooltipTrigger>
         <Link
           className="icon-button"
-          href={screenshot}
+          href={screenshotPath(device.id)}
           download={`${device.name}.png`}
           aria-label="Screenshot"
         >

@@ -9,7 +9,6 @@ import type {
 
 import { readPromptId } from '~/server/terminal-chat/prompt';
 import type { TerminalChatService } from '~/server/terminal-chat/service';
-import type { Pause } from '~/server/terminals/key-steps';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
 
@@ -75,7 +74,6 @@ export const respondToRexPane = async (
   terminalChat: Pick<TerminalChatService, 'peekPane'>,
   { session, block }: { session: string; block: string },
   response: RexRespond,
-  pause?: Pause,
 ): Promise<RexRespondResult> => {
   const info = await rex.paneInfo(session, block);
 
@@ -89,7 +87,7 @@ export const respondToRexPane = async (
 
   if (!steps) return STALE;
 
-  await rex.typeKeys(session, block, steps, pause);
+  await rex.typeKeys(session, block, steps);
 
   return { ok: true };
 };

@@ -6,7 +6,11 @@ import { demoHome } from '../src/demo/desktop-home';
 import { readKeepEnvironment } from '../src/desktop/environment-setting';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
 import { keychain } from '../src/server/local-backend/environment-copy';
-import { ensureBackend, readBackendEnvironment } from '../src/server/local-backend/launch';
+import {
+  ensureBackend,
+  readBackendEnvironment,
+  spawnDaemon,
+} from '../src/server/local-backend/launch';
 import {
   resolveOwnerAccount,
   resolveOwnerHome,
@@ -111,8 +115,7 @@ const startApplication = async (
     },
     async (options) =>
       ensureBackend(options, {
-        environment,
-        ...(await backendKeeper()),
+        spawn: spawnDaemon({ environment, ...(await backendKeeper()) }),
         onSpawned: () => {
           clock.mark('backend spawned');
           launching();

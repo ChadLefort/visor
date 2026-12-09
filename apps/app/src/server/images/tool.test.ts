@@ -7,11 +7,14 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
 import { sandboxRules } from '~/server/sandbox/rules';
+import { ownPiDirectory } from '~/server/setup/pi-directory.fixture';
 
 import { readImageStream, requestImage } from './codex';
 import type { Send } from './tokens';
 import { accountIdOf } from './tokens';
 import { createImageExtension } from './tool';
+
+const piDirectory = ownPiDirectory();
 
 const IMAGE = Buffer.from('fake image bytes').toString('base64');
 const auth = { token: 'secret-token', accountId: 'account-1' };
@@ -239,10 +242,13 @@ test('a sandboxed chat can never send a hidden file as a reference, even through
 });
 
 test('points the model at the image tool only while it is enabled and a sign-in can make images', async () => {
-  const render = (signedIn: boolean, enabled: boolean) => {
-    const images = createImageExtension({ directory: tmpdir(), rules: [] }, () =>
-      Promise.resolve(signedIn),
-    );
+  const render = (enabled: boolean) => {
+    const images = createImageExtension({
+      directory: tmpdir(),
+      rules: [],
+      auth: () => Promise.reject(new Error('Rendering the hint never reads the sign-in.')),
+      send: () => Promise.reject(new Error('Rendering the hint never asks ChatGPT.')),
+    });
 
     const deferred = enabled ? (images.tools ?? []) : [];
 
@@ -252,7 +258,13 @@ test('points the model at the image tool only while it is enabled and a sign-in 
     );
   };
 
-  expect(await render(true, true)).toContain('generate_image, loaded with tool_search');
-  expect(await render(false, true)).toBeUndefined();
-  expect(await render(true, false)).toBeUndefined();
+  expect(await render(true)).toBeUndefined();
+
+  await writeFile(
+    join(piDirectory, 'auth.json'),
+    JSON.stringify({ 'codex-images': { type: 'oauth', access: 'a', refresh: 'r', expires: 0 } }),
+  );
+
+  expect(await render(true)).toContain('generate_image, loaded with tool_search');
+  expect(await render(false)).toBeUndefined();
 });

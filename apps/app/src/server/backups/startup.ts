@@ -53,7 +53,6 @@ export type StartupBackups = {
   now: () => Date;
   build: string;
   agent?: () => Promise<string>;
-  profileHeld?: () => Promise<boolean>;
   freeBytes?: (directory: string) => Promise<number>;
   sleep?: (ms: number) => Promise<void>;
 };
@@ -164,8 +163,8 @@ const isUpdate = ({ build, home }: StartupBackups, last: string | undefined) => 
   return Boolean(now && before && now !== before && readSettings(home).beforeUpdates);
 };
 
-const profileFree = async ({ home, profileHeld: held, sleep = Bun.sleep }: StartupBackups) => {
-  const check = held ?? (() => profileHeld(sharedProfilePaths(home).database));
+const profileFree = async ({ home, sleep = Bun.sleep }: StartupBackups) => {
+  const check = () => profileHeld(sharedProfilePaths(home).database);
 
   for (let waited = 0; waited < LOCK_WAIT_MS; waited += LOCK_CHECK_MS) {
     if (!(await check())) return true;

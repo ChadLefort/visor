@@ -77,12 +77,22 @@ it("reads each conversation's directories from its item, archived or not", async
   expect(items).toContainEqual({ key: general.key, kind: 'chat', createdAt: expect.any(String) });
 });
 
-it("removes a project's chats with it and leaves the others", async () => {
-  const { app, site, general } = await open();
+it("counts a project's chats, archived or not, and removes those with it and leaves the others", async () => {
+  const { app, site, project, general } = await open();
+
+  const another = await app.chats.createChat(
+    { content: 'Check the header.', mode: 'folder', folder: site },
+    owner,
+  );
+
+  await settleChat(app, another.key);
+  await setArchived(app.context, { key: project.key, archived: true });
+  expect(await app.projects.countProjectChats({ path: site })).toEqual({ chats: 2 });
 
   await app.projects.removeProject({ path: site });
 
   const board = await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT);
 
   expect(Object.keys(board?.tickets ?? {})).toEqual([general.key]);
+  expect(await app.projects.countProjectChats({ path: site })).toEqual({ chats: 0 });
 });

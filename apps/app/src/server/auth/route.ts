@@ -146,25 +146,24 @@ const handleRevokeLocalTrust = async (
 
 type PublicOrigins = () => Promise<string[]>;
 
-type AuthRouteContext = {
+type AuthRouteOptions = {
   auth: ProfileAuthentication;
   authenticated: (request: Request) => Promise<boolean>;
   closeStreams: () => void;
-  signedOut?: () => void;
-  publicOrigins?: PublicOrigins;
-  attempts: Attempts;
+  signedOut: () => void;
+  publicOrigins: PublicOrigins;
 };
 
-const resolveTrustedOrigins = async (authOrigin: string, publicOrigins?: PublicOrigins) => {
-  const extras = (await publicOrigins?.()) ?? [];
+type AuthRouteContext = AuthRouteOptions & { attempts: Attempts };
 
-  return [...new Set([...extras, authOrigin])];
-};
+const resolveTrustedOrigins = async (authOrigin: string, publicOrigins: PublicOrigins) => [
+  ...new Set([...(await publicOrigins()), authOrigin]),
+];
 
-const resolvePasskeyOrigins = async (authOrigin: string, publicOrigins?: PublicOrigins) =>
+const resolvePasskeyOrigins = async (authOrigin: string, publicOrigins: PublicOrigins) =>
   (await resolveTrustedOrigins(authOrigin, publicOrigins)).filter(isPasskeyOriginSupported);
 
-const resolvePrimaryOrigin = async (authOrigin: string, publicOrigins?: PublicOrigins) =>
+const resolvePrimaryOrigin = async (authOrigin: string, publicOrigins: PublicOrigins) =>
   (await resolveTrustedOrigins(authOrigin, publicOrigins))[0] ?? authOrigin;
 
 const readAuthMethods = async ({ auth, publicOrigins }: AuthRouteContext, request: Request) => {
@@ -211,7 +210,7 @@ const signOut = async (
 
   if (signedIn) {
     closeStreams();
-    signedOut?.();
+    signedOut();
   }
 
   if (response.status >= 500) {
@@ -351,21 +350,8 @@ const createAuthApp = (context: AuthRouteContext) => {
     .all('/api/auth/:rest{.+}', endpointNotFound);
 };
 
-export const createAuthRoutes = (
-  auth: ProfileAuthentication,
-  authenticated: (request: Request) => Promise<boolean>,
-  closeStreams: () => void,
-  signedOut?: () => void,
-  publicOrigins?: PublicOrigins,
-) => {
-  const context: AuthRouteContext = {
-    auth,
-    authenticated,
-    closeStreams,
-    ...(signedOut ? { signedOut } : {}),
-    ...(publicOrigins ? { publicOrigins } : {}),
-    attempts: createAttempts(),
-  };
+export const createAuthRoutes = (options: AuthRouteOptions) => {
+  const context: AuthRouteContext = { ...options, attempts: createAttempts() };
 
   const app = createAuthApp(context);
 
@@ -375,7 +361,7 @@ export const createAuthRoutes = (
     app,
     crossSiteApp,
     confirmPassword: (password: string, address: string, signal?: AbortSignal) =>
-      confirmPassword(auth, context.attempts, address, password, signal),
+      confirmPassword(options.auth, context.attempts, address, password, signal),
     clearAttempts: context.attempts.clear,
   };
 };

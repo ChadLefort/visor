@@ -22,11 +22,14 @@ const setupFixture = async () => {
 
   cleanups.push(f.close);
 
-  const routes = createAuthRoutes(
-    f.auth,
-    async (request) => Boolean(await f.auth.session(request.headers, request.signal)),
-    () => {},
-  );
+  const routes = createAuthRoutes({
+    auth: f.auth,
+    authenticated: async (request) =>
+      Boolean(await f.auth.session(request.headers, request.signal)),
+    closeStreams: () => {},
+    signedOut: () => {},
+    publicOrigins: async () => [],
+  });
 
   const send = (path: string, options: { method?: string; body?: object; cookie?: string } = {}) =>
     routes.app.fetch(

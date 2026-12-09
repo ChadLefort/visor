@@ -5,7 +5,6 @@ import type { CliUsageFamily, PiUsageFamily } from '@visor/shared/models/provide
 
 import { claudeCodeLoginAvailable } from './auth/anthropic';
 import { usageHost } from './pi-usage/host';
-import type { UsageHost } from './pi-usage/host';
 import {
   fetchConfiguredAnthropicUsage,
   fetchConfiguredClaudeCodeUsage,
@@ -107,8 +106,7 @@ export const USAGE_READERS: Record<CliUsageFamily, UsageReader> = {
 export const switchedOff = (family: CliUsageFamily, toggles?: AiUsageConfig) =>
   isOwnUsageFamily(family) && toggles?.[family] === false;
 
-export const signedInPiUsageFamilies = async (host: () => Promise<UsageHost> = usageHost) =>
-  (await host()).signedIn();
+export const signedInPiUsageFamilies = async () => (await usageHost()).signedIn();
 
 export const getAiUsageProviders = (
   toggles: AiUsageConfig,

@@ -2,10 +2,6 @@ import { runCapture } from '@visor/cli-shared/process/shell';
 import { REX_SHELL_FLAVOR } from '@visor/shared/rex/rex';
 import * as z from 'zod/mini';
 
-export type RexRunner = (args: string[]) => Promise<{ exitCode: number; stdout: string }>;
-
-const runRex: RexRunner = (args) => runCapture('rex', args);
-
 type RexTerminal = {
   label: string;
   cwd: string;
@@ -68,12 +64,12 @@ const json = (text: string): unknown => {
   }
 };
 
-export const openRexTab = async (label: string, layout: RexLayout, run: RexRunner = runRex) => {
+export const openRexTab = async (label: string, layout: RexLayout) => {
   const block = process.env.REX_BLOCK;
 
   if (!block) return null;
 
-  const created = await run([
+  const created = await runCapture('rex', [
     'api',
     'call',
     '-s',

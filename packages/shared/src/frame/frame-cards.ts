@@ -1,3 +1,5 @@
+import { FRAME_PANEL } from './frame';
+
 export type CardSize = {
   w: number;
   h: number;
@@ -49,7 +51,7 @@ export const busyRows = (size: CardSize) =>
 
 export const panelLook = (opacity: number, blur: number) => ({
   opacity: opacity / 100,
-  strong: Math.min(100, opacity + 16) / 100,
+  strong: Math.min(100, opacity + FRAME_PANEL.strongLift) / 100,
   blur,
 });
 

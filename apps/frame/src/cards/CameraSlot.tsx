@@ -1,6 +1,7 @@
 import type { FrameCard } from '@visor/shared/frame/frame';
 import { cameraVariant } from '@visor/shared/frame/frame-cards';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { whenText } from '@visor/shared/frame/frame-format';
 
 import type { View } from '../active/view';
 import { useCameraViews } from '../camera/lazy';
@@ -8,7 +9,6 @@ import { lastEvent } from '../camera/ring';
 import { useFrame } from '../data/store';
 import { CardHead } from '../home/SmallCards';
 import { useMinute } from '../time/clock';
-import { whenText } from '../time/format';
 import { OwnerIcon } from '../ui/OwnerIcon';
 
 import '../camera/card.css';

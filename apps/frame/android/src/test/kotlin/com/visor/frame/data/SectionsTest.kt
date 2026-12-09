@@ -175,6 +175,8 @@ class SectionsTest {
     assertEquals(Brightness.DEFAULT, parse(Section.BRIGHTNESS, fixture("brightness")))
     assertEquals(Brightness(80, 5), parse(Section.BRIGHTNESS, """{"day":80,"night":5}"""))
     assertNull(parse(Section.BRIGHTNESS, """{"day":0,"night":5}"""))
+    assertNull(parse(Section.BRIGHTNESS, """{"day":3,"night":5}"""))
+    assertNull(parse(Section.BRIGHTNESS, """{"day":80,"night":80}"""))
     assertNull(parse(Section.BRIGHTNESS, """{"day":50,"night":5.5}"""))
     assertNull(parse(Section.BRIGHTNESS, """{"day":50}"""))
     val theme = parse(Section.THEME, """{"id":"github-light","name":"GitHub Light","scheme":"light","tokens":{"bg":"#ffffff","n":1}}""") as Theme

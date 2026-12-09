@@ -13,8 +13,8 @@ const fixturePage = (leave: URL) => `<!doctype html>
 <div contenteditable>editable-secret</div><div style="height:1800px"></div><span>below-fold-secret</span>
 <script>window.count=0;window.inputs=0;window.changes=0;window.__visorControlObservation={forged:true}</script>`;
 
-export const controlBackend = ({ now }: { now?: () => number } = {}) => {
-  const broker = controlBroker({ now });
+export const controlBackend = () => {
+  const broker = controlBroker();
   const pairingId = crypto.randomUUID();
   const token = 'f'.repeat(43);
   let submitted = 0;

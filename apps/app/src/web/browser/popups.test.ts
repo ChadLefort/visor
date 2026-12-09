@@ -260,5 +260,8 @@ it('refuses a frame message too large to relay or naming a frame past the last',
 
   expect(pageMessage(message)).toEqual(message);
   expect(pageMessage({ ...message, data: 'x'.repeat(60_001) })).toBeUndefined();
+  // oxlint-disable-next-line visor/comments -- CJK characters are three UTF-8 bytes
+  // Few characters, but each takes three bytes in the request.
+  expect(pageMessage({ ...message, data: '界'.repeat(20_000) })).toBeUndefined();
   expect(pageMessage({ ...message, frame: 50 })).toBeUndefined();
 });

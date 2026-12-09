@@ -294,8 +294,8 @@ public struct JiraBoards: Sendable, Hashable {
   public let boards: [JiraBoard]
 
   public init(_ saved: SettingsSnapshot) throws {
-    let chosen = try (saved.settings["jiraBoard"] ?? .null).decode(JiraBoard.self)
-    let opened = try saved.settings["jiraBoards"]?.decode([JiraBoard].self) ?? []
+    let chosen = try (saved.settings[SettingKey.jiraBoard.rawValue] ?? .null).decode(JiraBoard.self)
+    let opened = try saved.settings[SettingKey.jiraBoards.rawValue]?.decode([JiraBoard].self) ?? []
     var seen = Set<Int?>()
 
     boards = ([chosen] + opened).filter { seen.insert($0.id).inserted }

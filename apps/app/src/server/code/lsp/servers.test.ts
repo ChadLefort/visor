@@ -5,6 +5,8 @@ import { join } from 'node:path';
 
 import { languageServer, noServerReason } from './servers';
 
+const noCopilot = () => undefined;
+
 const directories: string[] = [];
 
 const scratch = async () => {
@@ -42,13 +44,13 @@ it('takes a language from the fixed list, never something to run', async () => {
     'toString',
     '',
   ]) {
-    expect(await languageServer(language, lookup)).toBeUndefined();
+    expect(await languageServer(language, noCopilot, lookup)).toBeUndefined();
     expect(noServerReason(language)).toBeUndefined();
   }
 });
 
 it('finds a server on the owner’s PATH and no further for one that isn’t there', async () => {
-  const found = await languageServer('go', {
+  const found = await languageServer('go', noCopilot, {
     home: '/nobody',
     path: '/somewhere/bin:/other/bin',
     executable: onlyThere('/other/bin/gopls'),
@@ -58,7 +60,11 @@ it('finds a server on the owner’s PATH and no further for one that isn’t the
   expect(found?.light).toBeFalsy();
 
   expect(
-    await languageServer('go', { home: '/nobody', path: '/bin', executable: onlyThere() }),
+    await languageServer('go', noCopilot, {
+      home: '/nobody',
+      path: '/bin',
+      executable: onlyThere(),
+    }),
   ).toBeUndefined();
 });
 
@@ -76,10 +82,11 @@ it('takes pyright first, and basedpyright if that’s all that’s here', async 
 
   const both = await languageServer(
     'python',
+    noCopilot,
     lookup('/tools/pyright-langserver', '/tools/basedpyright-langserver'),
   );
 
-  const based = await languageServer('python', lookup('/tools/basedpyright-langserver'));
+  const based = await languageServer('python', noCopilot, lookup('/tools/basedpyright-langserver'));
 
   expect(both?.command).toEqual(['/tools/pyright-langserver', '--stdio']);
   expect(based?.command).toEqual(['/tools/basedpyright-langserver', '--stdio']);
@@ -88,13 +95,13 @@ it('takes pyright first, and basedpyright if that’s all that’s here', async 
 it('finds what launchd’s short PATH misses, where Homebrew and its own installer put it', async () => {
   const launchd = '/usr/bin:/bin:/usr/sbin:/sbin';
 
-  const brewed = await languageServer('json', {
+  const brewed = await languageServer('json', noCopilot, {
     home: '/nobody',
     path: launchd,
     executable: onlyThere('/opt/homebrew/bin/vscode-json-language-server'),
   });
 
-  const installed = await languageServer('go', {
+  const installed = await languageServer('go', noCopilot, {
     home: '/Users/me',
     path: launchd,
     executable: onlyThere('/Users/me/go/bin/gopls'),
@@ -106,7 +113,7 @@ it('finds what launchd’s short PATH misses, where Homebrew and its own install
 });
 
 it('won’t take a server from a relative PATH entry, which would be the project’s own file', async () => {
-  const found = await languageServer('go', {
+  const found = await languageServer('go', noCopilot, {
     home: '/nobody',
     path: '.:node_modules/.bin',
     executable: async (path) => path.endsWith('gopls') && !path.startsWith('/nobody'),
@@ -122,7 +129,7 @@ it('hands the server a PATH without relative entries, so what it runs can’t be
   process.env.PATH = '.:/usr/bin:node_modules/.bin';
 
   try {
-    const found = await languageServer('go', {
+    const found = await languageServer('go', noCopilot, {
       home: '/nobody',
       path: '/usr/local/bin',
       executable: async (candidate) => candidate === '/usr/local/bin/gopls',
@@ -145,7 +152,7 @@ it('hands on where a toolchain is, and nothing secret beside it', async () => {
   await writeFile(join(bin, 'rust-analyzer'), '#!/bin/sh\nexit 0\n');
   await chmod(join(bin, 'rust-analyzer'), 0o755);
 
-  const found = await languageServer('rust', { home, path: '/usr/bin' });
+  const found = await languageServer('rust', noCopilot, { home, path: '/usr/bin' });
 
   expect(found?.env?.CARGO_HOME).toBe('/moved/cargo');
   expect(JSON.stringify(found)).not.toContain('do-not-share');
@@ -159,30 +166,30 @@ it('takes rustup’s stub for a component that isn’t installed as no server', 
   await writeFile(join(bin, 'rust-analyzer'), '#!/bin/sh\nexit 1\n');
   await chmod(join(bin, 'rust-analyzer'), 0o755);
 
-  expect(await languageServer('rust', { home, path: '/usr/bin' })).toBeUndefined();
+  expect(await languageServer('rust', noCopilot, { home, path: '/usr/bin' })).toBeUndefined();
 });
 
 it('keeps JSON, CSS and HTML out of the heavy servers’ one place', async () => {
   const lookup = { home: '/nobody', path: '/tools', executable: async () => true };
 
   for (const language of ['json', 'css', 'html']) {
-    expect((await languageServer(language, lookup))?.light).toBe(true);
+    expect((await languageServer(language, noCopilot, lookup))?.light).toBe(true);
   }
 
   for (const language of ['python', 'go']) {
-    expect((await languageServer(language, lookup))?.light).toBeFalsy();
+    expect((await languageServer(language, noCopilot, lookup))?.light).toBeFalsy();
   }
 
-  expect((await languageServer('typescript'))?.light).toBeFalsy();
+  expect((await languageServer('typescript', noCopilot))?.light).toBeFalsy();
 });
 
 it('runs the Copilot language server the app has, as a lane of its own', async () => {
-  const found = await languageServer('copilot', undefined, () => '/profile/copilot/server');
+  const found = await languageServer('copilot', () => '/profile/copilot/server');
 
   expect(found?.command).toEqual(['/profile/copilot/server', '--stdio']);
   expect(found?.provider).toBe('copilot');
   expect(found?.light).toBeFalsy();
-  expect(await languageServer('copilot')).toBeUndefined();
+  expect(await languageServer('copilot', noCopilot)).toBeUndefined();
   expect(noServerReason('copilot')).toMatch(/Download .* in Settings, Editor/);
 });
 
@@ -194,7 +201,7 @@ it('probes the selected toolchain again when an executable at the same path chan
   await mkdir(bin, { recursive: true });
   await writeFile(executable, '#!/bin/sh\nexit 0\n');
   await chmod(executable, 0o755);
-  expect(await languageServer('rust', { home, path: '/usr/bin' })).toBeDefined();
+  expect(await languageServer('rust', noCopilot, { home, path: '/usr/bin' })).toBeDefined();
   await writeFile(executable, '#!/bin/sh\nexit 1\n');
-  expect(await languageServer('rust', { home, path: '/usr/bin' })).toBeUndefined();
+  expect(await languageServer('rust', noCopilot, { home, path: '/usr/bin' })).toBeUndefined();
 });

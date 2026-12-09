@@ -5,6 +5,7 @@ import {
   NoInputSchema,
   OIDC_CALLBACK_PATH,
   OidcLinkStartSchema,
+  oidcReturnUrl,
   OidcSaveSchema,
   OidcStartSchema,
 } from '@visor/shared/auth/auth';
@@ -108,8 +109,8 @@ const handleStartLink = async (
     await auth.oidc.startLink(
       request.headers,
       {
-        callbackURL: `${publicOrigin}/settings/account?oidc=linked`,
-        errorCallbackURL: `${publicOrigin}/settings/account?oidc=error`,
+        callbackURL: oidcReturnUrl(publicOrigin, 'link', 'linked'),
+        errorCallbackURL: oidcReturnUrl(publicOrigin, 'link', 'error'),
       },
       publicOrigin,
     ),
@@ -137,7 +138,7 @@ const handleStartSignIn = async (
     request.headers,
     {
       callbackURL: `${publicOrigin}${returnPath}`,
-      errorCallbackURL: `${publicOrigin}/?oidc=error`,
+      errorCallbackURL: oidcReturnUrl(publicOrigin, 'signIn', 'error'),
       rememberMe: input.rememberMe ?? true,
     },
     publicOrigin,
@@ -273,7 +274,7 @@ const handleMobileStart = async (
     request.headers,
     {
       callbackURL: `${publicOrigin}/`,
-      errorCallbackURL: `${publicOrigin}/?oidc=error`,
+      errorCallbackURL: oidcReturnUrl(publicOrigin, 'signIn', 'error'),
       rememberMe: true,
       mobileCodeChallenge: codeChallenge,
     },
@@ -299,7 +300,7 @@ export const createOidcCrossSiteRoutes = (route: OidcRoute) =>
       const publicOrigin = await route.origin();
       const response = await route.auth.oidc.handleCallback(c.req.raw, publicOrigin);
 
-      if (!response) return redirectResponse(`${publicOrigin}/?oidc=error`);
+      if (!response) return redirectResponse(oidcReturnUrl(publicOrigin, 'signIn', 'error'));
 
       return response;
     })

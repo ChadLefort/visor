@@ -21,6 +21,7 @@ import type { Application } from '~/server/runtime/application';
 
 import { goingOn, keysOn, random, words } from './start-checks.fixture';
 import { copy, pair, recordsOf } from './todo-peers.fixture';
+import { OWNER_PRESS } from './todos.fixture';
 
 const checkouts = holdCheckouts();
 
@@ -253,10 +254,12 @@ const goingFor = async (world: World, from: Side, id: string) => {
 };
 
 const startOn = (world: World, side: Side, todo: Pick<Todo, 'id' | 'revision'>) =>
-  world.apps[side].todos.startTodo(todo.id, { revision: todo.revision, action: 'run' }).then(
-    (answer) => count(world, 'on' in answer ? 'answered there' : 'answered here'),
-    () => count(world, 'refused'),
-  );
+  world.apps[side].todos
+    .startTodo(todo.id, { revision: todo.revision, action: 'run' }, OWNER_PRESS, context)
+    .then(
+      (answer) => count(world, 'on' in answer ? 'answered there' : 'answered here'),
+      () => count(world, 'refused'),
+    );
 
 const press = async (world: World, side: Side, todo: Pick<Todo, 'id' | 'revision'>, times = 1) => {
   const before = await goingFor(world, side, todo.id);

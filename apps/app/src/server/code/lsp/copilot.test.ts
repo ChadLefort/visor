@@ -36,8 +36,6 @@ const packed = async () => {
   return { bytes, integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}` };
 };
 
-const PLATFORM = 'darwin-arm64';
-
 const serving = (bytes: Uint8Array<ArrayBuffer>, urls: string[] = []) =>
   (async (url: string | URL | Request) => {
     urls.push(typeof url === 'string' ? url : url instanceof URL ? url.href : url.url);
@@ -60,7 +58,6 @@ it('pins the version and integrity bun.lock installs in a checkout', async () =>
 it('uses a checkout’s own install and downloads nothing', async () => {
   const copilot = createCopilotServer({
     folder: await scratch(),
-    platform: PLATFORM,
     checkout: () => '/repo/node_modules/copilot-language-server',
     download: (() => Promise.reject(new Error('no downloads'))) as unknown as typeof fetch,
   });
@@ -75,41 +72,35 @@ it('downloads the pinned package once, keeps only this version, and removes it',
   const { bytes, integrity } = await packed();
   const urls: string[] = [];
 
-  COPILOT_SERVER.integrity.test = integrity;
+  await mkdir(join(directory, '1.0.0'));
 
-  try {
-    await mkdir(join(directory, '1.0.0'));
+  const copilot = createCopilotServer({
+    folder: directory,
+    target: { platform: 'test', integrity },
+    checkout: () => undefined,
+    download: serving(bytes, urls),
+  });
 
-    const copilot = createCopilotServer({
-      folder: directory,
-      platform: 'test',
-      checkout: () => undefined,
-      download: serving(bytes, urls),
-    });
+  expect(copilot.status()).toEqual({ state: 'missing' });
 
-    expect(copilot.status()).toEqual({ state: 'missing' });
+  const first = copilot.install();
 
-    const first = copilot.install();
+  expect(copilot.status()).toEqual({ state: 'downloading' });
+  await Promise.all([first, copilot.install()]);
 
-    expect(copilot.status()).toEqual({ state: 'downloading' });
-    await Promise.all([first, copilot.install()]);
+  const binary = join(directory, COPILOT_SERVER.version, 'copilot-language-server');
 
-    const binary = join(directory, COPILOT_SERVER.version, 'copilot-language-server');
+  expect(urls).toEqual([
+    `https://registry.npmjs.org/@github/copilot-language-server-test/-/copilot-language-server-test-${COPILOT_SERVER.version}.tgz`,
+  ]);
+  expect(copilot.binary()).toBe(binary);
+  expect((await stat(binary)).mode & 0o111).toBeTruthy();
+  expect(copilot.status()).toEqual({ state: 'ready', downloaded: true });
+  expect(await readdir(directory)).toEqual([COPILOT_SERVER.version]);
 
-    expect(urls).toEqual([
-      `https://registry.npmjs.org/@github/copilot-language-server-test/-/copilot-language-server-test-${COPILOT_SERVER.version}.tgz`,
-    ]);
-    expect(copilot.binary()).toBe(binary);
-    expect((await stat(binary)).mode & 0o111).toBeTruthy();
-    expect(copilot.status()).toEqual({ state: 'ready', downloaded: true });
-    expect(await readdir(directory)).toEqual([COPILOT_SERVER.version]);
-
-    await copilot.remove();
-    expect(copilot.binary()).toBeUndefined();
-    expect(copilot.status()).toEqual({ state: 'missing' });
-  } finally {
-    delete COPILOT_SERVER.integrity.test;
-  }
+  await copilot.remove();
+  expect(copilot.binary()).toBeUndefined();
+  expect(copilot.status()).toEqual({ state: 'missing' });
 });
 
 it('says how far along the download is while it runs', async () => {
@@ -118,39 +109,33 @@ it('says how far along the download is while it runs', async () => {
   const half = Math.floor(bytes.length / 2);
   const { promise: rest, resolve: sendRest } = Promise.withResolvers<void>();
 
-  COPILOT_SERVER.integrity.test = integrity;
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      controller.enqueue(bytes.slice(0, half));
+      await rest;
+      controller.enqueue(bytes.slice(half));
+      controller.close();
+    },
+  });
 
-  try {
-    const body = new ReadableStream<Uint8Array>({
-      async start(controller) {
-        controller.enqueue(bytes.slice(0, half));
-        await rest;
-        controller.enqueue(bytes.slice(half));
-        controller.close();
-      },
-    });
+  const copilot = createCopilotServer({
+    folder: directory,
+    target: { platform: 'test', integrity },
+    checkout: () => undefined,
+    download: (async () =>
+      new Response(body, {
+        headers: { 'content-length': String(bytes.length) },
+      })) as unknown as typeof fetch,
+  });
 
-    const copilot = createCopilotServer({
-      folder: directory,
-      platform: 'test',
-      checkout: () => undefined,
-      download: (async () =>
-        new Response(body, {
-          headers: { 'content-length': String(bytes.length) },
-        })) as unknown as typeof fetch,
-    });
+  const done = copilot.install();
 
-    const done = copilot.install();
+  await eventually(() => copilot.status().received === half);
+  expect(copilot.status()).toEqual({ state: 'downloading', received: half, total: bytes.length });
 
-    await eventually(() => copilot.status().received === half);
-    expect(copilot.status()).toEqual({ state: 'downloading', received: half, total: bytes.length });
-
-    sendRest();
-    await done;
-    expect(copilot.status()).toEqual({ state: 'ready', downloaded: true });
-  } finally {
-    delete COPILOT_SERVER.integrity.test;
-  }
+  sendRest();
+  await done;
+  expect(copilot.status()).toEqual({ state: 'ready', downloaded: true });
 });
 
 it('keeps nothing that doesn’t match the lockfile, and says why', async () => {
@@ -159,7 +144,7 @@ it('keeps nothing that doesn’t match the lockfile, and says why', async () => 
 
   const copilot = createCopilotServer({
     folder: directory,
-    platform: PLATFORM,
+    target: { platform: 'test', integrity: 'sha512-published' },
     checkout: () => undefined,
     download: serving(bytes),
   });
@@ -176,7 +161,7 @@ it('keeps nothing that doesn’t match the lockfile, and says why', async () => 
 it('offers nothing on a platform GitHub doesn’t build for', async () => {
   const copilot = createCopilotServer({
     folder: await scratch(),
-    platform: 'plan9-mips',
+    target: { platform: 'plan9-mips' },
     checkout: () => undefined,
   });
 

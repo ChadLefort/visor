@@ -12,7 +12,8 @@ class PhotoOrderTest {
     assertEquals(0, album.first())
     assertEquals(listOf(1, 2, 3, 0), generateSequence(0) { album.next(it) }.drop(1).take(4).toList())
 
-    val shuffle = PhotoOrder(Random(7)).apply { reset(5, "shuffle") }
+    val seeded = Random(7)
+    val shuffle = PhotoOrder(seeded::nextDouble).apply { reset(5, "shuffle") }
     var at = shuffle.first()
     val firstRound = mutableListOf(at)
     repeat(4) { at = shuffle.next(at).also { firstRound += it } }

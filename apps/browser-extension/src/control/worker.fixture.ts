@@ -6,9 +6,9 @@ import { controlBroker, controlEndpoint, nextTurn } from './broker.fixture';
 import { controlDom } from './dom';
 import type { DomRequest } from './dom';
 
-export const controlFixture = ({ now }: { now?: () => number } = {}) => {
+export const controlFixture = () => {
   const fixture = chromeFixture();
-  const broker = controlBroker({ now });
+  const broker = controlBroker();
   const injections: DomRequest[] = [];
 
   const state = Object.assign(broker.faults, {

@@ -41,7 +41,6 @@ export type FrameHomeOptions = {
   pinned: () => string[];
   areaIcons?: () => Readonly<Record<string, FrameIconName>>;
   cameras?: () => string[];
-  confirmMs?: number;
   now?: () => number;
 };
 
@@ -299,7 +298,7 @@ const readArt = async (
 
 export const createFrameHome = (options: FrameHomeOptions) => {
   const watch = createHomeWatch(options);
-  const confirmations = createConfirmations(options.confirmMs, options.now);
+  const confirmations = createConfirmations(options.now);
   const drawn = createVacuumMaps(options);
 
   return {

@@ -3,8 +3,14 @@ import { afterEach, expect, it, mock } from 'bun:test';
 import { BUILT_IN_THEMES, DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { Appearance, Theme } from '@visor/shared/appearance/themes';
 
-import { backendAppearance, currentTheme, refreshAppearance, useThemeStore } from './appearance';
 import { cliColors, currentColors, DEFAULT_THEME } from './colors';
+
+const readDurableCli = mock(async (_args: string[]) => '');
+
+await mock.module('../cli/durable-cli', () => ({ readDurableCli }));
+
+const { backendAppearance, currentTheme, refreshAppearance, useThemeStore } =
+  await import('./appearance');
 
 const nord = BUILT_IN_THEMES.find((theme) => theme.id === 'nord') as Theme;
 const mine: Theme = { ...nord, id: 'custom-mine', name: 'Mine' };
@@ -15,12 +21,12 @@ afterEach(() => {
 });
 
 it("reads the owner's appearance from the backend CLI's one line of JSON", async () => {
-  const read = mock(async (_args: string[]) =>
+  readDurableCli.mockImplementation(async () =>
     JSON.stringify({ theme: 'custom-mine', custom: [mine] }),
   );
 
-  expect(await backendAppearance(read).read()).toEqual({ theme: 'custom-mine', custom: [mine] });
-  expect(read).toHaveBeenCalledWith(['appearance']);
+  expect(await backendAppearance().read()).toEqual({ theme: 'custom-mine', custom: [mine] });
+  expect(readDurableCli).toHaveBeenCalledWith(['appearance']);
 });
 
 it('falls back, reading nothing, when Visor is missing, stopped or answers nonsense', async () => {
@@ -31,19 +37,20 @@ it('falls back, reading nothing, when Visor is missing, stopped or answers nonse
     async () => 'Visor backend is not running.',
     async () => JSON.stringify({ theme: 'custom-gone', custom: [] }),
   ]) {
-    expect(await backendAppearance(read).read()).toBeUndefined();
+    readDurableCli.mockImplementation(read);
+    expect(await backendAppearance().read()).toBeUndefined();
   }
 });
 
 it('chooses a theme through the backend CLI and refuses an answer that is not an appearance', async () => {
-  const read = mock(async (args: string[]) =>
+  readDurableCli.mockImplementation(async (args) =>
     args.includes('nord') ? JSON.stringify({ theme: 'nord', custom: [] }) : 'nope',
   );
 
-  const client = backendAppearance(read);
+  const client = backendAppearance();
 
   expect(await client.choose('nord')).toEqual({ theme: 'nord', custom: [] });
-  expect(read).toHaveBeenCalledWith(['appearance', '--theme', 'nord']);
+  expect(readDurableCli).toHaveBeenCalledWith(['appearance', '--theme', 'nord']);
   await expect(client.choose('dracula')).rejects.toThrow('not an appearance');
 });
 

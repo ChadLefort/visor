@@ -207,16 +207,13 @@ const prompt = (service: Service, name: string, deviceClass: unknown): Prompt =>
 type Pending = { binding: string; expires: number };
 
 const KEPT = 32;
+const CONFIRM_MS = 30_000;
 
 // Sorted, so the same request binds the same way however its fields were ordered.
 const bindingOf = ({ entity, service, data = {} }: FrameHomeCall) =>
   JSON.stringify([entity, service, Object.entries(data).sort(([a], [b]) => a.localeCompare(b))]);
 
-/**
- * Single-use confirmations for sensitive calls, each bound to one entity, service and data and good
- * for `ttlMs`. The server checks them; the frame only asks.
- */
-export const createConfirmations = (ttlMs = 30_000, now: () => number = Date.now) => {
+export const createConfirmations = (now: () => number = Date.now) => {
   const pending = new Map<string, Pending>();
 
   const prune = () => {
@@ -232,7 +229,7 @@ export const createConfirmations = (ttlMs = 30_000, now: () => number = Date.now
 
       const confirm = randomBytes(24).toString('base64url');
 
-      pending.set(confirm, { binding: bindingOf(call), expires: now() + ttlMs });
+      pending.set(confirm, { binding: bindingOf(call), expires: now() + CONFIRM_MS });
 
       const name = entityName(call.entity, entity.attributes);
 

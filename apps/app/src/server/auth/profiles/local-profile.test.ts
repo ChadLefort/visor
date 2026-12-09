@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import { chmod, copyFile, link, mkdir, mkdtemp, rename, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,6 +20,8 @@ const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
+
+  setSystemTime();
 });
 
 const cookieHeaders = (response: Response, requestOrigin: string) =>
@@ -36,7 +38,6 @@ const fixture = async (options: { origin?: string } = {}) => {
 
   cleanups.push(() => rm(root, { recursive: true, force: true }));
   let identity = { uid: process.getuid?.() ?? 0, device: hashKey('fixture Mac hardware identity') };
-  let now = Date.now();
   const device = { credential: join(root, 'device/key.json'), identity: async () => identity };
   const database = join(root, 'profile/local.sqlite');
 
@@ -49,15 +50,8 @@ const fixture = async (options: { origin?: string } = {}) => {
   const store = await openOwnedStore({ database });
 
   cleanups.push(store.close);
-  let revoked = 0;
 
-  const auth = await openProfileAuthentication(store, options.origin ?? origin, {
-    device,
-    now: () => now,
-    onLocalRevoked: () => {
-      revoked++;
-    },
-  });
+  const auth = await openProfileAuthentication(store, options.origin ?? origin, { device });
 
   cleanups.push(async () => auth.close());
 
@@ -79,14 +73,10 @@ const fixture = async (options: { origin?: string } = {}) => {
     auth,
     headers,
     login,
-    revoked: () => revoked,
     identity: (next: typeof identity) => {
       identity = next;
     },
     currentIdentity: () => identity,
-    advance: (ms: number) => {
-      now += ms;
-    },
   };
 };
 
@@ -161,7 +151,7 @@ it('sets Secure for HTTPS, expires unspent capabilities, and gives only one conc
   const f = await fixture({ origin: 'https://localhost:4310' });
   const old = await f.auth.issuePrivateClaim();
 
-  f.advance(30_000);
+  setSystemTime(Date.now() + 30_000);
   expect((await f.auth.redeemPrivateClaim(old.claim)).status).toBe(401);
 
   const claim = await f.auth.issuePrivateClaim();
@@ -296,7 +286,6 @@ it('revocation destroys local sessions and outstanding claims without needing a 
   const pending = await f.auth.issuePrivateClaim();
 
   await f.auth.revokeLocalTrust(headers);
-  expect(f.revoked()).toBe(1);
   expect(await f.auth.session(headers)).toBeNull();
   expect((await f.auth.redeemPrivateClaim(pending.claim)).status).toBe(401);
   expect((await f.auth.metadata()).localTrust).toBe('disabled');

@@ -12,7 +12,7 @@ import { defineMiddleware } from 'hono/handler';
 
 import { apiHeaders, failure, requestLog } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { json } from '~/lib/http/response.server';
+import { HEARTBEAT_MS, json } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import { createKeyedRoutes } from '~/server/api/keyed-routes';
 import { readSyntaxTheme } from '~/server/appearance/appearance';
@@ -131,7 +131,7 @@ type ApiContext = {
   kept: WeakSet<Request>;
   authRoutes: AuthRoutes;
   closed: boolean;
-  heartbeat?: number;
+  heartbeat: number;
 };
 
 const authenticated = async (context: ApiContext, request: Request) => {
@@ -369,7 +369,7 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
           streams: context.streams,
           authorized,
           finish: context.finishes.get(request),
-          ...(context.heartbeat ? { heartbeat: context.heartbeat } : {}),
+          heartbeat: context.heartbeat,
         };
       },
       async (request) =>
@@ -390,7 +390,7 @@ const createApi = (context: ApiContext) => {
     reads,
     authenticated: (request: Request) => authenticated(context, request),
     finish: (request: Request) => finishes.get(request),
-    ...(context.heartbeat ? { heartbeat: context.heartbeat } : {}),
+    heartbeat: context.heartbeat,
   };
 
   const events = createEvents({ app, ...streamed });
@@ -402,7 +402,7 @@ const createApi = (context: ApiContext) => {
       streams,
       authorized: c.var.authorized,
       finish: finishes.get(c.req.raw),
-      ...(context.heartbeat ? { heartbeat: context.heartbeat } : {}),
+      heartbeat: context.heartbeat,
     };
   };
 
@@ -516,7 +516,7 @@ export const createApiHandler = (
   app: Application,
   config: Config,
   auth: ProfileAuthentication,
-  { heartbeat }: { heartbeat?: number } = {},
+  { heartbeat = HEARTBEAT_MS }: { heartbeat?: number } = {},
 ) => {
   const streams = new Set<() => void>();
   const closeAll = () => closeStreams(streams);
@@ -532,18 +532,18 @@ export const createApiHandler = (
     operations: new Set(),
     finishes: new WeakMap(),
     kept: new WeakSet(),
-    authRoutes: createAuthRoutes(
+    authRoutes: createAuthRoutes({
       auth,
-      (request) => authenticated(context, request),
-      closeAll,
-      () => {
+      authenticated: (request) => authenticated(context, request),
+      closeStreams: closeAll,
+      signedOut: () => {
         forgetEnvironmentOnSignOut();
         app.sites.endSessions();
       },
-      () => app.sharing.trustedOrigins(),
-    ),
+      publicOrigins: () => app.sharing.trustedOrigins(),
+    }),
     closed: false,
-    ...(heartbeat ? { heartbeat } : {}),
+    heartbeat,
   };
 
   const api = createApi(context);

@@ -1,4 +1,4 @@
-import { DeviceIdSchema, DeviceInputBatchSchema } from '@visor/shared/devices';
+import { DeviceIdSchema, DeviceInputBatchSchema, VideoFormatSchema } from '@visor/shared/devices';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import * as z from 'zod/mini';
@@ -11,7 +11,7 @@ import type { StreamHooks } from '~/lib/http/response.server';
 import type { Devices } from './service';
 
 const DeviceParam = z.object({ id: DeviceIdSchema });
-const VideoQuery = z.object({ format: z.enum(['h264', 'mjpeg']) });
+const VideoQuery = z.object({ format: VideoFormatSchema });
 
 /**
  * The screen lasts as long as the session that opened it, and holds its request open until it

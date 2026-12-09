@@ -2,6 +2,7 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import {
+  OIDC_RETURN_PARAM,
   PASSWORD_MAX_LENGTH,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
@@ -55,7 +56,7 @@ const OidcButton = lazy(() =>
 const oidcCallbackError = () => {
   if (typeof window === 'undefined') return null;
 
-  return new URLSearchParams(window.location.search).get('oidc') === 'error'
+  return new URLSearchParams(window.location.search).get(OIDC_RETURN_PARAM) === 'error'
     ? 'Single sign-on could not be completed. Sign in with your password or try again.'
     : null;
 };

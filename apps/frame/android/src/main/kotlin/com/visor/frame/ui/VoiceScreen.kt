@@ -15,6 +15,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import com.visor.frame.data.Phase
 import com.visor.frame.data.Voice
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Motion
 import com.visor.frame.logic.Panel
 import com.visor.frame.theme.Tokens
@@ -308,10 +309,10 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
     private const val REVEAL_WORDS = 40
 
     private val LABELS = mapOf(
-      Phase.IDLE to "Visor answered",
-      Phase.LISTENING to "Visor is listening",
-      Phase.THINKING to "Visor is thinking",
-      Phase.SPEAKING to "Visor is speaking",
+      Phase.IDLE to FrameCopy.VOICE_IDLE,
+      Phase.LISTENING to FrameCopy.VOICE_LISTENING,
+      Phase.THINKING to FrameCopy.VOICE_THINKING,
+      Phase.SPEAKING to FrameCopy.VOICE_SPEAKING,
     )
   }
 }

@@ -99,6 +99,6 @@ public struct WorkflowName: Decodable, Sendable, Hashable, Identifiable {
   }
 
   static func named(_ settings: [String: JSONValue]) -> [JSONValue] {
-    settings["workflows"]?.array ?? Contract.shared.shippedWorkflows
+    settings[SettingKey.workflows.rawValue]?.array ?? Contract.shared.shippedWorkflows
   }
 }

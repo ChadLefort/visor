@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,8 +19,16 @@ const asset = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '
 const cleanup: (() => unknown)[] = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
+
   for (const close of cleanup.splice(0).reverse()) await close();
 });
+
+const clock = () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-11-12T15:00:00Z') });
+
+  return { pass: (ms: number) => vi.setSystemTime(Date.now() + ms) };
+};
 
 const directory = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-immich-faces-'));
@@ -236,13 +244,12 @@ test('Settings learns at once that the key lacks face.read, and when it has it',
 
 test('one photo failing to answer is skipped, not the rest, and asked again less and less often', async () => {
   const fake = fakeImmich({ failing: { [asset(1)]: 500, [asset(2)]: 404 } });
-  const time = { now: 1_000_000 };
+  const time = clock();
 
   const cache = createFaceCache({
     folder: await directory(),
     client: fakeClient(fake),
     subject: async () => undefined,
-    now: () => time.now,
   });
 
   const photos = [{ id: asset(1) }, { id: asset(2) }, { id: asset(3) }];
@@ -262,21 +269,21 @@ test('one photo failing to answer is skipped, not the rest, and asked again less
     [60, 2],
     [60, 3],
   ] as const) {
-    time.now += wait * 60_000;
+    time.pass(wait * 60_000);
     await cache.focus(photos);
     await cache.settled();
     expect(askedOf(asset(1))).toBe(times);
   }
 
   fake.failing[asset(1)] = 0;
-  time.now += 4 * 60 * 60_000;
+  time.pass(4 * 60 * 60_000);
   expect((await cache.focus(photos)).get(asset(1))).toEqual([0.764, 0.185]);
   await cache.settled();
 });
 
 test("a photo without faces is cropped around its subject, worked out once for the photo's look", async () => {
   const fake = fakeImmich();
-  const time = { now: 1_000_000 };
+  const time = clock();
   const looked: string[] = [];
 
   const cache = createFaceCache({
@@ -287,7 +294,6 @@ test("a photo without faces is cropped around its subject, worked out once for t
 
       return [0.3, 0.7];
     },
-    now: () => time.now,
   });
 
   const photo = { id: asset(3), thumbhash: 'three' };
@@ -297,7 +303,7 @@ test("a photo without faces is cropped around its subject, worked out once for t
   expect(await cache.focus([photo])).toEqual(new Map([[asset(3), [0.3, 0.7]]]));
 
   // Asked about faces again a day on, the subject is kept.
-  time.now += 24 * 60 * 60_000;
+  time.pass(24 * 60 * 60_000);
   await cache.focus([photo]);
   await cache.settled();
   expect(asked(fake.requests)).toHaveLength(2);
@@ -312,14 +318,14 @@ test("a photo without faces is cropped around its subject, worked out once for t
   expect(await cache.focus([edited])).toEqual(new Map([[asset(3), [0.3, 0.7]]]));
 
   fake.faces[asset(3)] = [face([0, 0, 144, 108])];
-  time.now += 24 * 60 * 60_000;
+  time.pass(24 * 60 * 60_000);
   expect(await cache.focus([edited])).toEqual(new Map([[asset(3), [0.05, 0.05]]]));
   await cache.settled();
 });
 
 test("a photo with no subject that stands out, or one that can't be read, gets the default", async () => {
   const fake = fakeImmich();
-  const time = { now: 1_000_000 };
+  const time = clock();
   let tries = 0;
 
   const cache = createFaceCache({
@@ -331,7 +337,6 @@ test("a photo with no subject that stands out, or one that can't be read, gets t
       tries++;
       throw new Error('Immich sent a photo that was too big or too slow.');
     },
-    now: () => time.now,
   });
 
   const photos = [{ id: asset(3) }, { id: asset(5) }];
@@ -345,11 +350,11 @@ test("a photo with no subject that stands out, or one that can't be read, gets t
     ]),
   );
 
-  time.now += 60 * 60_000;
+  time.pass(60 * 60_000);
   await cache.focus(photos);
   await cache.settled();
   expect(tries).toBe(1);
-  time.now += 24 * 60 * 60_000;
+  time.pass(24 * 60 * 60_000);
   await cache.focus(photos);
   await cache.settled();
   expect(tries).toBe(2);
@@ -358,13 +363,12 @@ test("a photo with no subject that stands out, or one that can't be read, gets t
 test('a photo without faces is asked about again a day later; one with faces is not', async () => {
   const where = await directory();
   const fake = fakeImmich();
-  const time = { now: 1_000_000 };
+  const time = clock();
 
   const cache = createFaceCache({
     folder: where,
     client: fakeClient(fake),
     subject: async () => undefined,
-    now: () => time.now,
   });
 
   const photos = [{ id: asset(1), width: 4000, height: 3000 }, { id: asset(3) }];
@@ -373,12 +377,12 @@ test('a photo without faces is asked about again a day later; one with faces is 
   await cache.settled();
   expect(fake.requests).toHaveLength(2);
 
-  time.now += 60 * 60_000;
+  time.pass(60 * 60_000);
   await cache.focus(photos);
   expect(fake.requests).toHaveLength(2);
 
   fake.faces[asset(3)] = [face([0, 0, 144, 108])];
-  time.now += 24 * 60 * 60_000;
+  time.pass(24 * 60 * 60_000);
   expect(await cache.focus(photos)).toEqual(
     new Map([
       [asset(1), [0.764, 0.185]],
@@ -393,13 +397,14 @@ test('a photo without faces is asked about again a day later; one with faces is 
 });
 
 test('a slow Immich holds the list back only so long; its faces arrive by the next reading', async () => {
+  const asked = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
 
   const cache = createFaceCache({
     folder: await directory(),
-    budgetMs: 20,
     client: {
       faces: async () => {
+        asked.resolve();
         await release.promise;
 
         return [face([1000, 100, 1200, 300])];
@@ -411,7 +416,15 @@ test('a slow Immich holds the list back only so long; its faces arrive by the ne
 
   const photos = [{ id: asset(1), width: 4000, height: 3000 }];
 
-  expect(await cache.focus(photos)).toEqual(new Map());
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+  const listed = cache.focus(photos);
+
+  await asked.promise;
+  expect(vi.getTimerCount()).toBe(1);
+  vi.runOnlyPendingTimers();
+  expect(await listed).toEqual(new Map());
+  vi.useRealTimers();
   release.resolve();
   expect(await cache.focus(photos)).toEqual(new Map([[asset(1), [0.764, 0.185]]]));
   await cache.settled();
@@ -422,7 +435,6 @@ test('working out subjects never holds the list back, and a photo waiting for on
 
   const cache = createFaceCache({
     folder: await directory(),
-    budgetMs: 5000,
     client: fakeClient(fakeImmich()),
     subject: () => release.promise,
   });

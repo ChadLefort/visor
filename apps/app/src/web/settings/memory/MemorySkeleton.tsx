@@ -1,3 +1,4 @@
+import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { ChevronLeft } from 'lucide-react';
 import type { FC } from 'react';
@@ -6,14 +7,7 @@ import { Button } from 'react-aria-components';
 import { useRememberedHeights } from '~/web/shared/remembered-heights';
 
 import { useRememberedCount } from '../remembered-counts';
-import {
-  MEMORY_ABOUT,
-  MEMORY_GROUPS,
-  MEMORY_INTRO,
-  REVIEW_ABOUT,
-  REVIEW_TITLE,
-  shapeOf,
-} from './memory-parts';
+import { shapeOf } from './memory-parts';
 
 type Heights = readonly number[] | undefined;
 
@@ -42,8 +36,8 @@ const ReviewBones: FC<{ heights: Heights }> = ({ heights }) => (
     <div className="memory-review-form">
       <span className="switch">
         <span className="settings-switch-label memory-card-title">
-          <strong>{REVIEW_TITLE}</strong>
-          <span>{REVIEW_ABOUT}</span>
+          <strong>{MEMORY_WORDS.reviewTitle}</strong>
+          <span>{MEMORY_WORDS.reviewAbout}</span>
         </span>
         <SwitchBone />
       </span>
@@ -105,7 +99,7 @@ const ListBones: FC<{ heights: Heights }> = ({ heights }) => (
     className="settings-section memory-card memory-groups"
     style={{ ...heightOf(heights, 3), ...wave(6) }}
   >
-    {MEMORY_GROUPS.map((group, index) => (
+    {MEMORY_WORDS.groups.map((group, index) => (
       <div key={group.id} className="memory-group">
         <h2>{group.title}</h2>
         <RowBones group={group.id} index={index} />
@@ -139,13 +133,13 @@ export const MemorySkeleton: FC<{ open: boolean }> = ({ open }) => {
   return (
     <div className="memory-settings" {...skeleton('Loading memory')}>
       <p className="settings-section-description" style={heightOf(heights, 0)}>
-        {MEMORY_INTRO}
+        {MEMORY_WORDS.intro}
       </p>
       <div className="settings-section memory-card" style={heightOf(heights, 1)}>
         <span className="switch">
           <span className="settings-switch-label memory-card-title">
             <strong>Memory</strong>
-            <span>{MEMORY_ABOUT}</span>
+            <span>{MEMORY_WORDS.about}</span>
           </span>
           <SwitchBone />
         </span>

@@ -101,12 +101,12 @@ const evictedFor = (
   return same.slice(0, Math.max(0, same.length - limits[lane] + 1)).map(([id]) => id);
 };
 
-const pipeSession = (session: Session, maxFrameBytes?: number) =>
+const pipeSession = (session: Session) =>
   Promise.race([
     session.process.stdout
       .pipeTo(
         new WritableStream({
-          write: createFrameReader((text) => session.listener.message(text), maxFrameBytes),
+          write: createFrameReader((text) => session.listener.message(text)),
         }),
         { signal: session.reading.signal },
       )
@@ -124,16 +124,14 @@ const pipeSession = (session: Session, maxFrameBytes?: number) =>
   ]);
 
 export const createLspSessions = ({
-  limit = MAX_SESSIONS,
   idleMs = OPEN_IDLE_MS,
   killAfterMs = KILL_AFTER_MS,
-  maxFrameBytes,
-}: { limit?: number; idleMs?: number; killAfterMs?: number; maxFrameBytes?: number } = {}) => {
+}: { idleMs?: number; killAfterMs?: number } = {}) => {
   const sessions = new Map<string, Session>();
   const crashes = createCrashGuard();
 
   const limits: Record<Lane, number> = {
-    heavy: limit,
+    heavy: MAX_SESSIONS,
     light: MAX_LIGHT_SESSIONS,
     copilot: MAX_COPILOT_SESSIONS,
   };
@@ -159,7 +157,7 @@ export const createLspSessions = ({
   };
 
   const watch = async (id: string, session: Session) => {
-    await pipeSession(session, maxFrameBytes);
+    await pipeSession(session);
 
     if (!sessions.has(id)) {
       return;

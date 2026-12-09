@@ -1,6 +1,9 @@
-import { expect, test, vi } from 'bun:test';
+import { afterEach, expect, setSystemTime, test, vi } from 'bun:test';
 
-import { CONTROL_LEASE_MS } from '@visor/shared/browser/browser-extension-control';
+import {
+  CONTROL_COMMAND_MS,
+  CONTROL_LEASE_MS,
+} from '@visor/shared/browser/browser-extension-control';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createExtensionControl } from './control';
@@ -10,22 +13,29 @@ const key = 'conversation';
 const pairingId = 'pairing';
 const click = { type: 'click', node: 'e1' } as const;
 const output = { type: 'text', text: 'clicked' } as const;
+const start = 1000;
 
-const fixture = async (commandMs = 100) => {
-  let time = 1;
+afterEach(() => {
+  vi.useRealTimers();
+  setSystemTime();
+});
+
+const advance = (ms: number) => {
+  setSystemTime(Date.now() + ms);
+};
+
+const fixture = async () => {
   let active = true;
-  const broker = createExtensionControl({ now: () => time, commandMs });
+
+  setSystemTime(start);
+
+  const broker = createExtensionControl();
   const grant = await broker.grant({ pairingId, origin, key, authorized: async () => active });
 
   return {
     broker,
     grant,
-    expire: () => {
-      time += CONTROL_LEASE_MS;
-    },
-    advance: (ms: number) => {
-      time += ms;
-    },
+    expire: () => advance(CONTROL_LEASE_MS),
     revoke: () => {
       active = false;
     },
@@ -64,11 +74,11 @@ test('a renewal extends the lease and never hands out a queued command', async (
     const result = f.broker.execute(origin, key, f.grant.grantId, click);
 
     await Bun.sleep(1);
-    f.advance(50);
+    advance(50);
 
     const renewed = await f.broker.poll(pairingId, f.grant.grantId, { renew: true });
 
-    expect(renewed).toEqual({ expiresAt: 51 + CONTROL_LEASE_MS, command: null });
+    expect(renewed).toEqual({ expiresAt: start + 50 + CONTROL_LEASE_MS, command: null });
     expect((await f.broker.poll(pairingId, f.grant.grantId)).command?.action).toEqual(click);
     f.broker.close();
     expect(await result).toEqual({ type: 'error', code: 'uncertain' });
@@ -78,13 +88,13 @@ test('a renewal extends the lease and never hands out a queued command', async (
 });
 
 test('queued command expiry is enforced even before its timer callback runs', async () => {
-  const f = await fixture(1000);
+  const f = await fixture();
 
   try {
     const result = f.broker.execute(origin, key, f.grant.grantId, click);
 
     await Bun.sleep(1);
-    f.advance(1001);
+    advance(CONTROL_COMMAND_MS);
     expect((await f.broker.poll(pairingId, f.grant.grantId)).command).toBeNull();
     expect(await result).toEqual({ type: 'error', code: 'refused' });
   } finally {
@@ -99,7 +109,7 @@ test('commands dispatch once and results cannot be replayed or cross grants/pair
     const result = f.broker.execute(origin, key, f.grant.grantId, click);
     const command = await dispatch(f);
 
-    expect(command.expiresAt).toBe(101);
+    expect(command.expiresAt).toBe(start + CONTROL_COMMAND_MS);
     expect((await f.broker.poll(pairingId, f.grant.grantId)).command).toBeNull();
     await expect(f.broker.execute(origin, key, f.grant.grantId, click)).rejects.toThrow();
     await expect(
@@ -122,7 +132,7 @@ test('commands dispatch once and results cannot be replayed or cross grants/pair
 test.each(['expiry', 'revoke', 'authority', 'close'] as const)(
   'dispatched actions fail uncertain on %s and cannot return stale data',
   async (change) => {
-    const f = await fixture(20);
+    const f = await fixture();
 
     try {
       const result = f.broker.execute(origin, key, f.grant.grantId, click);
@@ -148,12 +158,25 @@ test.each(['expiry', 'revoke', 'authority', 'close'] as const)(
 );
 
 test('timeout never redelivers a dispatched mutation and late results fail closed', async () => {
-  const f = await fixture(20);
+  const f = await fixture();
+
+  // oxlint-disable-next-line visor/comments -- Bun's fake timers also fake Bun.sleep
+  // Faked before the command is sent so its timeout runs here. Bun fakes Bun.sleep as well, which
+  // eventually() waits with, so this waits a turn with setImmediate instead.
+  vi.useFakeTimers();
 
   try {
     const result = f.broker.execute(origin, key, f.grant.grantId, click);
-    const command = await dispatch(f);
 
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
+
+    const { command } = await f.broker.poll(pairingId, f.grant.grantId);
+
+    if (!command) throw new Error('No command dispatched');
+
+    vi.advanceTimersByTime(CONTROL_COMMAND_MS);
     expect(await result).toEqual({ type: 'error', code: 'uncertain' });
     expect((await f.broker.poll(pairingId, f.grant.grantId)).command).toBeNull();
     await expect(
@@ -236,14 +259,12 @@ test('result bounds and action/output mismatch are rejected without completing t
 });
 
 test('a grant, revoke or lapse says which conversation changed, and a renewal stays quiet', async () => {
-  let time = 1;
   const changes: string[] = [];
 
-  // The sweep runs on fake timers, beside the broker's own fake clock.
+  setSystemTime(start);
   vi.useFakeTimers();
 
   const broker = createExtensionControl({
-    now: () => time,
     onChange: (changedOrigin, changed) => changes.push(`${changedOrigin} ${changed}`),
   });
 
@@ -255,7 +276,7 @@ test('a grant, revoke or lapse says which conversation changed, and a renewal st
     await broker.grant({ pairingId, origin, key: 'another', authorized });
     expect(changes).toEqual([`${origin} ${key}`, `${origin} another`]);
 
-    time += CONTROL_LEASE_MS - 1;
+    advance(CONTROL_LEASE_MS - 1);
     await broker.poll(pairingId, first.grantId);
     await broker.list(origin, key);
     expect(changes).toHaveLength(2);
@@ -264,7 +285,7 @@ test('a grant, revoke or lapse says which conversation changed, and a renewal st
     expect(changes).toHaveLength(3);
     expect(changes.at(-1)).toBe(`${origin} ${key}`);
 
-    time += 2;
+    advance(2);
     vi.advanceTimersByTime(1000);
     expect(changes).toHaveLength(4);
     expect(changes.at(-1)).toBe(`${origin} another`);
@@ -273,7 +294,6 @@ test('a grant, revoke or lapse says which conversation changed, and a renewal st
     expect(changes).toHaveLength(4);
   } finally {
     broker.close();
-    vi.useRealTimers();
   }
 });
 

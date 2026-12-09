@@ -212,18 +212,13 @@ const rejectStale = async (attempt: Attempt, request: PiForkInput): Promise<neve
   throw new PiForkRejected(persisted);
 };
 
-const writeFork = async (
-  attempt: Attempt,
-  request: PiForkInput,
-  source: PiForkSource,
-  now: (() => Date) | undefined,
-) => {
+const writeFork = async (attempt: Attempt, request: PiForkInput, source: PiForkSource) => {
   const { root, ownerId, ticketKey, ownerScope, payloadHash, id, path } = attempt;
   const cwd = join(path, 'context');
 
   await mkdir(cwd, { mode: 0o700 });
 
-  const createdAt = (now?.() ?? new Date()).toISOString();
+  const createdAt = new Date().toISOString();
   const artifact = buildPiForkJsonl({ ...source, cwd }, { id, ticketKey, createdAt });
 
   const fork: PiFork = {
@@ -253,7 +248,7 @@ const writeFork = async (
 };
 
 const createAttempt = async (
-  storage: { root: string; now?: () => Date },
+  root: string,
   ownerId: string,
   ticketKey: string,
   request: PiForkInput,
@@ -263,7 +258,6 @@ const createAttempt = async (
     throw new Error('Invalid Pi fork request.');
   }
 
-  const { root } = storage;
   const ownerScope = scope(ownerId, ticketKey);
   const id = sha256(JSON.stringify([ownerScope, request.requestId]));
   const payloadHash = sha256(JSON.stringify([ticketKey, request.checkpointId]));
@@ -284,14 +278,14 @@ const createAttempt = async (
 
   if (source.checkpointId !== request.checkpointId) return rejectStale(attempt, request);
 
-  return writeFork(attempt, request, source, storage.now);
+  return writeFork(attempt, request, source);
 };
 
 type ActiveForks = Map<string, { payload: string; result: Promise<PiFork> }>;
 
 const createOnce = (
   active: ActiveForks,
-  storage: { root: string; now?: () => Date },
+  root: string,
   ownerId: string,
   ticketKey: string,
   request: PiForkInput,
@@ -307,7 +301,7 @@ const createOnce = (
       : Promise.reject(new Error('This request ID was already used for a different checkpoint.'));
   }
 
-  const result = createAttempt(storage, ownerId, ticketKey, request, capture).finally(() =>
+  const result = createAttempt(root, ownerId, ticketKey, request, capture).finally(() =>
     active.delete(key),
   );
 
@@ -338,14 +332,13 @@ const forkCommand = async (
 export const openPiForkArtifacts = async (input: {
   root: string;
   forbiddenRoots: readonly string[];
-  now?: () => Date;
 }) => {
   if (!isAbsolute(input.root)) {
     throw new Error('Pi fork storage requires an absolute private path.');
   }
 
   if (!input.forbiddenRoots.length) {
-    throw new Error('Declare the application bundle and ticket checkout roots before exporting.');
+    throw new Error('Name the roots Pi fork storage has to stay outside before exporting.');
   }
 
   await mkdir(input.root, { recursive: true, mode: 0o700 });
@@ -355,7 +348,6 @@ export const openPiForkArtifacts = async (input: {
 
   await assertPiStorageOutside(root, input.forbiddenRoots);
 
-  const storage = { root, now: input.now };
   const active: ActiveForks = new Map();
 
   return {
@@ -365,7 +357,7 @@ export const openPiForkArtifacts = async (input: {
       ticketKey: string,
       request: PiForkInput,
       capture: () => Promise<PiForkSource>,
-    ): Promise<PiFork> => createOnce(active, storage, ownerId, ticketKey, request, capture),
+    ): Promise<PiFork> => createOnce(active, root, ownerId, ticketKey, request, capture),
     read: (ownerId: string, ticketKey: string, id: string) =>
       readFork(root, ownerId, ticketKey, id),
     command: (ownerId: string, ticketKey: string, id: string) =>

@@ -3,13 +3,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  openQueuedWorkspace,
-  openWorkspace,
-  queueWorkspace,
-} from '@visor/cli-shared/cli/workspace';
-
 import { restoreEnv } from '../env.fixture';
+
+const runCapture = mock();
+
+await mock.module('@visor/cli-shared/process/shell', () => ({ runCapture }));
+
+const { openQueuedWorkspace, openWorkspace, queueWorkspace } =
+  await import('@visor/cli-shared/cli/workspace');
 
 const originalEnv = { ...process.env };
 const block = 'block:01a23886-a063-70de-8cbe-33dbf48b9c91';
@@ -18,17 +19,11 @@ const created = { window_id: 'window:01a23886-a091-7afc-97ea-465b0a5c0c10', bloc
 let config: string;
 let cdFile: string;
 
-const fakeRex = (answer: { exitCode: number; stdout: string }) => {
-  const calls: string[][] = [];
-
-  const run = async (args: string[]) => {
-    calls.push(args);
-
-    return answer;
-  };
-
-  return { calls, run };
+const answerRex = (answer: { exitCode: number; stdout: string }) => {
+  runCapture.mockResolvedValue({ ...answer, stderr: '' });
 };
+
+const rexCalls = () => runCapture.mock.calls as [string, string[]][];
 
 type Terminal = { block: { label: string; options: Record<string, unknown> } };
 
@@ -40,6 +35,7 @@ const terminals = (node: Terminal | Split): Terminal['block'][] =>
     : [...terminals(node.split.before), ...terminals(node.split.after)];
 
 beforeEach(() => {
+  runCapture.mockReset();
   config = mkdtempSync(join(tmpdir(), 'workspace-'));
   delete process.env['REX_BLOCK'];
   cdFile = join(config, 'visor-cd.test');
@@ -57,15 +53,19 @@ describe('openWorkspace', () => {
   it('opens one focused Rex tab with nvim, a shell running the start command, and pi', async () => {
     process.env['REX_BLOCK'] = block;
 
-    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
+    answerRex({ exitCode: 0, stdout: JSON.stringify(created) });
 
     await expect(
-      openWorkspace('/repo.worktrees/PROJ-1 fix', ['bun', 'run', 'dev:web'], rex.run),
+      openWorkspace('/repo.worktrees/PROJ-1 fix', ['bun', 'run', 'dev:web']),
     ).resolves.toBe('opened');
-    expect(rex.calls).toHaveLength(1);
-    expect(rex.calls[0]?.slice(0, 5)).toEqual(['api', 'call', '-s', block, 'session.new_window']);
+    expect(rexCalls()).toHaveLength(1);
 
-    const sent = JSON.parse(rex.calls[0]?.[5] ?? '{}') as {
+    const [command, args] = rexCalls()[0] ?? ['', []];
+
+    expect(command).toBe('rex');
+    expect(args.slice(0, 5)).toEqual(['api', 'call', '-s', block, 'session.new_window']);
+
+    const sent = JSON.parse(args[5] ?? '{}') as {
       window_label: string;
       focus: boolean;
       layout: Split;
@@ -90,17 +90,17 @@ describe('openWorkspace', () => {
   it('leaves the path for the shell wrapper when Rex cannot open the tab', async () => {
     process.env['REX_BLOCK'] = block;
 
-    const rex = fakeRex({ exitCode: 1, stdout: '' });
+    answerRex({ exitCode: 1, stdout: '' });
 
-    await expect(openWorkspace('/repo.worktrees/PROJ-1', undefined, rex.run)).resolves.toBe('cd');
+    await expect(openWorkspace('/repo.worktrees/PROJ-1')).resolves.toBe('cd');
     expect(readFileSync(cdFile, 'utf8')).toBe('/repo.worktrees/PROJ-1');
   });
 
   it("leaves the path in the shell wrapper's file for this run outside Rex", async () => {
-    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
+    answerRex({ exitCode: 0, stdout: JSON.stringify(created) });
 
-    await expect(openWorkspace('/repo.worktrees/PROJ-1', undefined, rex.run)).resolves.toBe('cd');
-    expect(rex.calls).toEqual([]);
+    await expect(openWorkspace('/repo.worktrees/PROJ-1')).resolves.toBe('cd');
+    expect(runCapture).not.toHaveBeenCalled();
     expect(readFileSync(cdFile, 'utf8')).toBe('/repo.worktrees/PROJ-1');
     expect(existsSync(join(config, 'visor', 'cd-target'))).toBe(false);
   });

@@ -9,13 +9,14 @@ import {
   keyLabelOf,
   keysOf,
   MAX_CHORDS,
+  MAX_KEYS_PER_ACTION,
   parseKeybindings,
 } from '@visor/shared/navigation/keybindings';
 import type { Chord, KeyAction, Keybindings, KeyGroup } from '@visor/shared/navigation/keybindings';
 import { offActions, sidebarLayout } from '@visor/shared/navigation/views';
 import { objectKeys } from '@visor/shared/object-keys';
 import { IconButton, Input } from '@visor/ui/controls/controls';
-import { isMac, pressedChord } from '@visor/ui/keys/keymap';
+import { isMac, pressedChord, SEQUENCE_MS } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { KeyGroupIcon } from '@visor/ui/vim/KeyGroupIcon';
 import { X } from 'lucide-react';
@@ -30,10 +31,6 @@ import { PanelFilter, SettingsPanel } from './SettingsPanel';
 import { usePinnedKeys } from './usePinnedKeys';
 
 const GROUPS = objectKeys(KEY_GROUPS);
-
-const MAX_KEYS = 4;
-
-const SEQUENCE_MS = 800;
 
 type RecorderProps = { action: KeyAction; onKey: (key: string) => void; onCancel: () => void };
 
@@ -149,7 +146,7 @@ const RecordKey: FC<RecordKeyProps> = ({
         <Dialog className="keybind-dialog" aria-label={label}>
           {full ? (
             <p className="keybind-recorder-hint">
-              {MAX_KEYS} keys is the most. Remove one to add another.
+              {MAX_KEYS_PER_ACTION} keys is the most. Remove one to add another.
             </p>
           ) : (
             <KeyRecorder
@@ -241,11 +238,13 @@ const KeyRow: FC<KeyRowProps> = (props) => {
           action={action}
           className="button button-quiet"
           label={`Add a key to ${label}`}
-          full={keys.length >= MAX_KEYS}
+          full={keys.length >= MAX_KEYS_PER_ACTION}
           triggerRef={add}
           onKey={(key) =>
             change((current) =>
-              current.includes(key) || current.length >= MAX_KEYS ? current : [...current, key],
+              current.includes(key) || current.length >= MAX_KEYS_PER_ACTION
+                ? current
+                : [...current, key],
             )
           }
         >

@@ -182,11 +182,7 @@ export const LinkedBackendSchema = z.object({
 
 export type LinkedBackend = z.infer<typeof LinkedBackendSchema>;
 
-export const LinkedBackendsSchema = z.array(LinkedBackendSchema);
-
 export const LinkClaimSchema = z.object({ claim: z.string() });
-
-export const LinkSignInSchema = z.object({ url: z.string(), from: z.string() });
 
 // The owner's link actions read a field that isn't text as missing, which each action refuses with
 // its own message.
@@ -271,8 +267,6 @@ export const RemoteChatSchema = z.object({
 });
 
 export type RemoteChat = z.infer<typeof RemoteChatSchema>;
-
-export const RemoteChatsSchema = z.array(RemoteChatSchema);
 
 export type PairingSide = {
   id: string;

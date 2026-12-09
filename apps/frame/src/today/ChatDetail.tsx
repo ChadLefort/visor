@@ -1,4 +1,5 @@
 import type { FrameChat } from '@visor/shared/frame/frame';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import { useEffect, useRef, useState } from 'react';
 
 import { FrameRequestError } from '../data/api';
@@ -93,7 +94,7 @@ const useListen = (key: string) => {
       },
       () => {
         setBusy(false);
-        showNotice("Couldn't start a voice satellite. Try again in a moment.");
+        showNotice(FRAME_COPY.voiceFailed);
       },
     );
   };

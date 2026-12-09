@@ -26,7 +26,7 @@ type ImageRequest = {
   inputs: InputImage[];
   auth: ImageAuth;
   signal?: AbortSignal;
-  send?: Send;
+  send: Send;
 };
 
 const QUOTA = /quota|usage_limit|billing/;
@@ -164,7 +164,7 @@ const requestBody = ({ prompt, format, conversationId, inputs }: ImageRequest) =
 
 /** Asks ChatGPT for one image, once. Errors never carry the token or the response's own text. */
 export const requestImage = async (request: ImageRequest): Promise<GeneratedImage> => {
-  const { auth, signal, send = fetch } = request;
+  const { auth, signal, send } = request;
 
   const response = await send(RESPONSES_URL, {
     method: 'POST',

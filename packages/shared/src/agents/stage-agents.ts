@@ -17,10 +17,12 @@ export const AGENT_COLORS = [
 
 export type AgentColor = (typeof AGENT_COLORS)[number];
 
+export const STAGE_AGENT_ROLES = ['investigator', 'reviewer', 'implementer'] as const;
+
 const StageAgentRecordSchema = z.object({
   id: z.string(),
   stage: z.optional(StageSchema),
-  role: z.enum(['investigator', 'reviewer', 'implementer']),
+  role: z.enum(STAGE_AGENT_ROLES),
   assignment: z.string(),
   agentName: z.optional(z.string()),
   /** From the agent's frontmatter: a One Dark color name and a Nerd Font glyph. */

@@ -68,7 +68,7 @@ const shownByText = (text: string): IndentRule => {
 
 type IndentChoices = { editorConfig?: IndentRule; language?: IndentRule };
 
-export const chooseIndent = (
+const chooseIndent = (
   text: string,
   path: string,
   { editorConfig = {}, language = {} }: IndentChoices = {},

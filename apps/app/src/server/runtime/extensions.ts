@@ -25,6 +25,8 @@ import type { ChatPruner } from '~/server/chats/prune';
 import type { StartChat, StartChatOn } from '~/server/chats/start-chat-tool';
 import { targetsSection } from '~/server/chats/targets-section';
 import type { Targets } from '~/server/chats/targets-section';
+import { hasClaudeArtifactLogin } from '~/server/claude-artifacts/availability';
+import { publishClaudeArtifact } from '~/server/claude-artifacts/cli';
 import { createClaudeArtifactExtension } from '~/server/claude-artifacts/tool';
 import { createCodeFinders } from '~/server/code/search/finders';
 import type { CodeFinderOptions } from '~/server/code/search/finders';
@@ -47,6 +49,7 @@ import { createGoogleExtension } from '~/server/google/tools';
 import type { HeartbeatTask } from '~/server/heartbeat/task';
 import type { HomeAssistantClient } from '~/server/home-assistant/client';
 import { createHomeAssistantExtension } from '~/server/home-assistant/tools';
+import { readImageAuth } from '~/server/images/auth';
 import { generatedImagesDirectory } from '~/server/images/directory';
 import { imageLabelsExtension } from '~/server/images/labels';
 import { createImageExtension } from '~/server/images/tool';
@@ -222,8 +225,14 @@ const createServiceExtensions = (dependencies: ExtensionDependencies): Extension
   createImageExtension({
     directory: generatedImagesDirectory(dependencies.config),
     rules: dependencies.rules,
+    auth: readImageAuth,
+    send: fetch,
   }),
-  createClaudeArtifactExtension({ rules: dependencies.rules }),
+  createClaudeArtifactExtension({
+    rules: dependencies.rules,
+    publish: publishClaudeArtifact,
+    signedIn: hasClaudeArtifactLogin,
+  }),
 ];
 
 const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffTools) => {
@@ -273,7 +282,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
       name: 'durable.browser',
       sections: [browserSection, vaultSection],
       tools: createBrowserTools(
-        config,
         resolveBrowserScope(desktopBrowsers, panes, readSettings, dependencies.vault),
         rules,
         dependencies.deviceScreens,

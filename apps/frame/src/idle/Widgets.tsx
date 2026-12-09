@@ -7,13 +7,14 @@ import {
   weatherNowVariant,
 } from '@visor/shared/frame/frame-cards';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { clockText, timeText, untilText } from '@visor/shared/frame/frame-format';
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
-import { fitted, gridArea, useLayout } from '../data/layout';
+import { gridArea, useLayout } from '../data/layout';
 import { useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
-import { clockText, dateText, shortDateText, timeText, untilText } from '../time/format';
+import { dateText, shortDateText } from '../time/format';
 import { startsSoon, todaysEvents } from '../today/agenda';
 import { dueLineText } from '../today/due-line';
 import { InstanceBadge } from '../today/InstanceBadge';
@@ -253,14 +254,13 @@ export const Widgets = () => {
     <div className="frame-grid widgets" style={look.vars}>
       {layout.idle.map((card) => {
         const Card = IDLE_CARDS[card.kind];
-        const size = fitted(card, false);
 
         return Card ? (
           <Card
             key={card.id}
-            size={size}
+            size={card}
             label={{ title: card.title, icon: card.icon }}
-            style={{ ...gridArea(size), ...look.blur }}
+            style={{ ...gridArea(card), ...look.blur }}
             opacity={look.opacity}
           />
         ) : null;

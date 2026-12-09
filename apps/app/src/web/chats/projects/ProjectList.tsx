@@ -346,7 +346,6 @@ const useProjectGroups = (
   const pins = useDashboardPart((dashboard) => dashboard.pins).data ?? [];
   const order = useProjectOrder(projects, pins);
 
-  // Pinned chats show in Pinned instead; removing a project still counts them.
   const pinned = pinnedKeys(pins);
 
   return {
@@ -419,7 +418,7 @@ export const ProjectList: FC<ProjectListProps> = ({
           )}
         </nav>
       </div>
-      <RemoveProject project={removing} chats={chats} onClose={() => setRemoving(undefined)} />
+      <RemoveProject project={removing} onClose={() => setRemoving(undefined)} />
     </>
   );
 };

@@ -56,7 +56,7 @@ export const EventEditor: FC<EventEditorProps> = ({ todos, conversations, ...opt
               todoIds: event.links?.todoIds,
               conversationKeys: event.links?.conversationKeys,
             },
-            name: event.title.slice(0, 100),
+            name: event.title,
             timeZone: event.time.kind === 'timed' ? event.time.timeZone : undefined,
           }}
         />

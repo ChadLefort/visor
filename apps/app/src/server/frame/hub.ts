@@ -24,11 +24,8 @@ export type FrameSources = Record<FrameSection, SectionSource>;
 
 type Send = (section: FrameSection, data: string) => void;
 
-type HubOptions = {
-  debounceMs?: number;
-  maxWaitMs?: number;
-  now?: () => number;
-};
+const DEBOUNCE_MS = 250;
+const MAX_WAIT_MS = 2000;
 
 type SectionState = {
   json?: string;
@@ -61,31 +58,25 @@ const publish = (
   for (const send of subscribers) send(section, json);
 };
 
-type Timing = Required<HubOptions>;
-
-const debounce = (
-  state: SectionState,
-  { debounceMs, maxWaitMs, now }: Timing,
-  read: () => void,
-) => {
+const debounce = (state: SectionState, read: () => void) => {
   if (state.reading) {
     state.again = true;
 
     return;
   }
 
-  const time = now();
+  const time = Date.now();
 
   state.firstAt ??= time;
 
-  if (state.timer && time - state.firstAt >= maxWaitMs) return;
+  if (state.timer && time - state.firstAt >= MAX_WAIT_MS) return;
 
   clearTimeout(state.timer);
   state.timer = setTimeout(() => {
     state.timer = undefined;
     state.firstAt = undefined;
     read();
-  }, debounceMs);
+  }, DEBOUNCE_MS);
 };
 
 /**
@@ -94,11 +85,7 @@ const debounce = (
  * was last sent, so an unrelated change never resends photos or the home. A new frame gets every
  * section at once. Sources run only while a frame is connected.
  */
-export const createFrameHub = (
-  sources: FrameSources,
-  { debounceMs = 250, maxWaitMs = 2000, now = Date.now }: HubOptions = {},
-) => {
-  const timing = { debounceMs, maxWaitMs, now };
+export const createFrameHub = (sources: FrameSources) => {
   const subscribers = new Set<Send>();
   let sections = new Map<FrameSection, SectionState>();
   let stops: (() => void)[] = [];
@@ -132,7 +119,7 @@ export const createFrameHub = (
   function schedule(section: FrameSection) {
     const state = sections.get(section);
 
-    if (state) debounce(state, timing, () => void read(section, state));
+    if (state) debounce(state, () => void read(section, state));
   }
 
   const start = () => {

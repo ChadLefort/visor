@@ -1,4 +1,5 @@
 import { now, toCalendarDateTime } from '@internationalized/date';
+import { MAX_CRON_NAME } from '@visor/shared/crons/crons';
 import type { CronInput } from '@visor/shared/crons/crons';
 import type { FC } from 'react';
 
@@ -27,7 +28,7 @@ export const ScheduledAgentDialog: FC<ScheduledAgentDialogProps> = ({
 }) => (
   <CronEditor
     template={{
-      name,
+      name: name.slice(0, MAX_CRON_NAME),
       prompt,
       context,
       project,

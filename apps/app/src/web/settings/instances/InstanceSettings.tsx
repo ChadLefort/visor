@@ -1,4 +1,4 @@
-import { MAX_INSTANCES } from '@visor/shared/link/instances';
+import { MAX_INSTANCE_NAME, MAX_INSTANCES } from '@visor/shared/link/instances';
 import type { Instance } from '@visor/shared/link/instances';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { Plus, X } from 'lucide-react';
@@ -25,7 +25,7 @@ const OwnInstance: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
       data-setting-id="instanceName"
       onChange={(instanceName) => onChange({ instanceName })}
       isDisabled={disabled}
-      maxLength={40}
+      maxLength={MAX_INSTANCE_NAME}
     >
       <Label>This instance's name</Label>
       <Input placeholder="Tower" />
@@ -57,7 +57,7 @@ const InstanceRow: FC<InstanceRowProps> = ({ instance, onChange, onRemove, disab
       data-setting-id="instances.name"
       onChange={(name) => onChange({ name })}
       isDisabled={disabled}
-      maxLength={40}
+      maxLength={MAX_INSTANCE_NAME}
     >
       <Label>Name</Label>
       <Input />
@@ -68,7 +68,6 @@ const InstanceRow: FC<InstanceRowProps> = ({ instance, onChange, onRemove, disab
       data-setting-id="instances.address"
       onChange={(url) => onChange({ url })}
       isDisabled={disabled}
-      maxLength={2048}
     >
       <Label>Address</Label>
       <Input placeholder="https://pi.example.com" />

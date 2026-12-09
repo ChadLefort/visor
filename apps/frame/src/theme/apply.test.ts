@@ -5,9 +5,24 @@ import { colorTokens, frameTokensCss } from '@visor/frame/build/tokens';
 import { FRAME_WEATHER_COLORS as WEATHER_COLORS } from '@visor/shared/frame/frame-weather-colors';
 
 import { fixtureTheme } from '../testing/sections.fixture';
-import { themeStyle } from './apply';
+import { applyRoot } from './apply';
 import { derivedTokens } from './derived';
 import { DERIVED_CASES } from './derived-cases';
+
+const themeStyle = (theme: NonNullable<Parameters<typeof applyRoot>[0]>) => {
+  let style = '';
+
+  const root = {
+    setAttribute: (_name: string, value: string) => {
+      style = value;
+    },
+    dataset: {},
+  };
+
+  applyRoot(theme, 1, root as unknown as HTMLElement);
+
+  return style;
+};
 
 const declarations = (style: string) =>
   Object.fromEntries(style.split('; ').map((part) => part.split(': ') as [string, string]));

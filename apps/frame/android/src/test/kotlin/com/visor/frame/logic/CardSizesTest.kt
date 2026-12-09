@@ -68,9 +68,6 @@ class CardSizesTest {
     val formats = Formats(Locale.US, zone, is24 = false)
     val now = Instants.parse("2026-11-12T12:00:00", zone) ?: 0
     val series = Series("°F", (0..24).map { now - (24 - it) * Instants.HOUR to 70.7 + if (it > 18) 1.0 else 0.0 })
-    assertEquals("71.7°", SensorText.value(71.7, "°F"))
-    assertEquals("61.8%", SensorText.value(61.8, "%"))
-    assertEquals("12 kWh", SensorText.value(12.0, "kWh"))
     assertEquals("70.7° to 71.7° today", SensorText.range(series, now, formats))
     val plot = SensorText.plot(series, 100f, 40f)
     assertEquals(0f, plot.first().first, 0.001f)

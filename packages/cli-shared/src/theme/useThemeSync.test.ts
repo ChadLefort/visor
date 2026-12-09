@@ -1,35 +1,15 @@
-import { expect, it } from 'bun:test';
+import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
+import { setImmediate } from 'node:timers';
 
 import { throttledReads } from './useThemeSync';
 
-const manualClock = () => {
-  let time = 0;
-  let timers: { at: number; run: () => void; id: number }[] = [];
-  let ids = 0;
+beforeEach(() => {
+  vi.useFakeTimers();
+});
 
-  return {
-    now: () => time,
-    setTimeout: (run: () => void, ms: number) => {
-      ids += 1;
-      timers.push({ at: time + ms, run, id: ids });
-
-      return ids;
-    },
-    clearTimeout: (timer: number) => {
-      timers = timers.filter(({ id }) => id !== timer);
-    },
-    advance: (ms: number) => {
-      time += ms;
-
-      const due = timers.filter(({ at }) => at <= time);
-
-      timers = timers.filter(({ at }) => at > time);
-
-      for (const { run } of due) run();
-    },
-    pending: () => timers.length,
-  };
-};
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const reads = () => {
   const finishers: (() => void)[] = [];
@@ -42,47 +22,46 @@ const reads = () => {
     count: () => finishers.length,
     finish: async () => {
       finishers.at(-1)?.();
-      await Bun.sleep(0);
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+      });
     },
   };
 };
 
 it('reads once more after focus that came while a read was still running', async () => {
-  const clock = manualClock();
   const visor = reads();
-  const { request } = throttledReads(visor.read, 2000, clock);
+  const { request } = throttledReads(visor.read);
 
   request();
   request();
   request();
   expect(visor.count()).toBe(1);
 
-  clock.advance(2500);
+  vi.advanceTimersByTime(2500);
   await visor.finish();
   expect(visor.count()).toBe(2);
 });
 
 it('reads once the cooldown ends after focus that came during it', async () => {
-  const clock = manualClock();
   const visor = reads();
-  const { request, stop } = throttledReads(visor.read, 2000, clock);
+  const { request, stop } = throttledReads(visor.read);
 
   request();
   await visor.finish();
 
-  clock.advance(500);
+  vi.advanceTimersByTime(500);
   request();
   request();
   expect(visor.count()).toBe(1);
-  expect(clock.pending()).toBe(1);
 
-  clock.advance(1500);
+  vi.advanceTimersByTime(1500);
   expect(visor.count()).toBe(2);
 
   await visor.finish();
-  clock.advance(500);
+  vi.advanceTimersByTime(500);
   request();
   stop();
-  clock.advance(2000);
+  vi.advanceTimersByTime(2000);
   expect(visor.count()).toBe(2);
 });

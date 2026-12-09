@@ -1,8 +1,5 @@
 package com.visor.frame.logic
 
-import com.visor.frame.data.Entity
-import com.visor.frame.data.EntityKind
-import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Instants
 import java.util.Calendar
 import java.util.Locale
@@ -53,36 +50,9 @@ class SensorSpeakerTest {
     assertEquals(8, SensorView.marks(SensorView.domain(day, SensorRange.WEEK, now), SensorRange.WEEK, formats).size)
   }
 
-  private val living = Entity(
-    "media_player.living", EntityKind.MEDIA, "Living Room", null, "playing", false,
-    mediaPosition = 134.0, mediaPositionAt = 1_000_000L, mediaDuration = 336.0, mediaSource = "Spotify",
-    groupMembers = listOf("media_player.living", "media_player.kitchen"), mediaControls = listOf("seek", "group"),
-  )
-
   @Test
-  fun theTrackMovesOnWhilePlayingNeverPastItsEnd() {
-    assertEquals(144.0, Speakers.position(living, "playing", 1_010_000L)!!, 0.001)
-    assertEquals(134.0, Speakers.position(living, "paused", 1_010_000L)!!, 0.001)
-    assertEquals(336.0, Speakers.position(living, "playing", 9_000_000L)!!, 0.001)
-    assertEquals("2:14", Speakers.time(134.6))
-    assertEquals("1:02:09", Speakers.time(3729.0))
+  fun repeatGoesOffAllOneAndRoundAgain() {
     assertEquals("all", Speakers.nextRepeat(null))
     assertEquals("off", Speakers.nextRepeat("one"))
-    assertEquals("Kitchen, playing from Spotify", Speakers.line("Kitchen", living, "playing"))
-    assertEquals("Paused from Spotify", Speakers.line(null, living, "paused"))
-  }
-
-  @Test
-  fun playOnListsItselfThenPinnedSpeakersThatGroup() {
-    val kitchen = living.copy(id = "media_player.kitchen", name = "Kitchen")
-    val office = living.copy(id = "media_player.office", name = "Office")
-    val tv = living.copy(id = "media_player.tv", mediaControls = emptyList())
-    assertEquals(
-      listOf("media_player.living" to true, "media_player.kitchen" to true, "media_player.office" to false),
-      Speakers.playOn(living, listOf(living, kitchen, office, tv)).map { it.first.id to it.second },
-    )
-    assertEquals(emptyList<Any>(), Speakers.playOn(tv, listOf(living)))
-    assertEquals(HomeCall("media_player.kitchen", "unjoin"), Speakers.groupCall(living, kitchen, true))
-    assertEquals(HomeCall("media_player.living", "join", members = listOf("media_player.office")), Speakers.groupCall(living, office, false))
   }
 }

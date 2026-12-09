@@ -1,20 +1,24 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LinkedBackendsSchema, LinkViewSchema } from '@visor/shared/link/link';
+import { LinkSyncSchema } from '@visor/shared/link/link';
 import type { LinkSync, LinkView } from '@visor/shared/link/link';
-import { post, request } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
+import { hc } from 'hono/client';
 import { useState } from 'react';
 import * as z from 'zod/mini';
 
+import type { LinkApp } from '~/server/link/route';
 import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { SETTINGS_KEY } from '../data';
 import { turnFailure } from '../setting-changes';
-import { LINK_KEY } from './link-keys';
+import { BACKENDS_KEY, LINK_KEY } from './link-keys';
 import { restartLinkedBackends } from './restart-backends';
+
+const link = hc<LinkApp>('/api').link;
 
 export const linkOptions = queryOptions({
   queryKey: LINK_KEY,
-  queryFn: ({ signal }) => request('/api/link', LinkViewSchema, { signal }),
+  queryFn: ({ signal }) => call(link.$get(undefined, { init: { signal } })),
 });
 
 /**
@@ -37,12 +41,10 @@ export const useLinkMember = (url: string) =>
 
 export const useLink = () => useQuery({ ...linkOptions, refetchInterval: 30_000 });
 
-const BACKENDS_KEY = ['link', 'backends'] as const;
-
 export const useLinkedBackends = (enabled: boolean) =>
   useQuery({
     queryKey: BACKENDS_KEY,
-    queryFn: ({ signal }) => request('/api/link/backends', LinkedBackendsSchema, { signal }),
+    queryFn: ({ signal }) => call(link.backends.$get(undefined, { init: { signal } })),
     enabled,
     refetchInterval: 15_000,
     retry: false,
@@ -64,15 +66,13 @@ export const useRestartLinkedBackends = (self: string) => {
   return { ...restart, progress };
 };
 
-const CodeSchema = z.object({ code: z.string() });
-
 // The group decides the instance list, so Settings reads again after any change to it.
-const useLinkChange = <T>(path: string, schema: z.core.$ZodType<T>) => {
+const useLinkChange = <Input, Output>(send: (input: Input) => Promise<Output>) => {
   const client = useQueryClient();
 
   return useMutation({
     retry: false,
-    mutationFn: (input: Record<string, string>) => post(path, schema, input),
+    mutationFn: send,
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: LINK_KEY });
       void client.invalidateQueries({ queryKey: SETTINGS_KEY });
@@ -80,19 +80,23 @@ const useLinkChange = <T>(path: string, schema: z.core.$ZodType<T>) => {
   });
 };
 
-export const useInviteLink = () => useLinkChange('/api/link/invite', CodeSchema);
+export const useInviteLink = () =>
+  useLinkChange((json: { origin: string }) => call(link.invite.$post({ json })));
 
-export const useJoinLink = () => useLinkChange('/api/link/join', LinkViewSchema);
+export const useJoinLink = () =>
+  useLinkChange((json: { code: string; origin: string }) => call(link.join.$post({ json })));
 
-export const useSetLinkMaster = () => useLinkChange('/api/link/master', LinkViewSchema);
+export const useSetLinkMaster = () =>
+  useLinkChange((json: { url: string }) => call(link.master.$post({ json })));
 
-export const useRemoveLinkMember = () => useLinkChange('/api/link/remove', LinkViewSchema);
+export const useRemoveLinkMember = () =>
+  useLinkChange((json: { url: string }) => call(link.remove.$post({ json })));
 
-const SyncChangeSchema = z.strictObject({ key: z.enum(['todos', 'calendar']), on: z.boolean() });
+const SyncChangeSchema = z.strictObject({ key: z.keyof(LinkSyncSchema), on: z.boolean() });
 
 type SyncChange = z.infer<typeof SyncChangeSchema>;
 
-const SYNC_NAMES: Record<SyncChange['key'], string> = {
+const SYNC_NAMES: Record<keyof LinkSync, string> = {
   todos: 'todo sync',
   calendar: 'calendar sync',
 };
@@ -101,7 +105,7 @@ export const useLinkSync = (reported: LinkSync) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['link', 'sync'],
     schema: SyncChangeSchema,
-    send: ({ key, on }: SyncChange) => post('/api/link/sync', LinkViewSchema, { [key]: on }),
+    send: ({ key, on }: SyncChange) => call(link.sync.$post({ json: { [key]: on } })),
     // Only the group's own view: the backends' list lives under the same key, in another shape.
     confirm: async (client, _change, view: LinkView) => {
       await client.cancelQueries({ queryKey: LINK_KEY, exact: true });
@@ -117,6 +121,6 @@ export const useLinkSync = (reported: LinkSync) => {
 
   return {
     sync,
-    set: (key: SyncChange['key'], on: boolean) => push({ key, on }),
+    set: (key: keyof LinkSync, on: boolean) => push({ key, on }),
   };
 };

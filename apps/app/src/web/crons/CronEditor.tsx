@@ -3,12 +3,18 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { nextRuns, UPCOMING_RUNS } from '@visor/shared/crons/cron-schedule';
 import {
+  CRON_DISCORD_TARGETS,
+  CRON_SCHEDULE_PROBLEMS,
   CronInputSchema,
+  cronScheduleProblem,
   CronScheduleSchema,
+  discordTarget,
+  MAX_CRON_NAME,
   MAX_SCRIPT_TIMEOUT_MINUTES,
   SCRIPT_TIMEOUT_MINUTES,
 } from '@visor/shared/crons/crons';
-import type { Cron, CronInput, CronSchedule } from '@visor/shared/crons/crons';
+import type { Cron, CronDiscordTarget, CronInput, CronSchedule } from '@visor/shared/crons/crons';
+import { ownKey } from '@visor/shared/object-keys';
 import { Input, Segment } from '@visor/ui/controls/controls';
 import { FormModal } from '@visor/ui/dialogs/FormModal';
 import { draftForm, draftProblem } from '@visor/ui/forms/form';
@@ -53,10 +59,6 @@ type CronEditorProps = {
   onClose: () => void;
 };
 
-const DISCORD_TARGETS = ['off', 'channel', 'dm'] as const;
-
-type DiscordTarget = (typeof DISCORD_TARGETS)[number];
-
 const RUNS_CHOICES = [
   { value: 'new', label: 'New chat each run' },
   { value: 'today', label: 'Continue today’s chat' },
@@ -67,18 +69,12 @@ type RunsChoice = (typeof RUNS_CHOICES)[number]['value'];
 
 type CronDraft = Pick<CronInput, 'name' | 'prompt' | 'project' | 'enabled' | 'script' | 'model'> & {
   scriptTimeoutMinutes: number;
-  discord: DiscordTarget;
+  discord: CronDiscordTarget;
   fast: boolean;
   sandboxed: boolean;
   keepFinishedRuns: boolean;
   reuseChat: RunsChoice;
   schedule: ScheduleDraft;
-};
-
-const discordTarget = (cron?: Cron): DiscordTarget => {
-  if (!cron?.discord) return 'off';
-
-  return cron.discordDm ? 'dm' : 'channel';
 };
 
 const initialDraft = (
@@ -90,7 +86,7 @@ const initialDraft = (
   prompt: cron?.prompt ?? template?.prompt ?? '',
   project: cron?.project ?? template?.project,
   enabled: cron?.enabled ?? template?.enabled ?? true,
-  discord: discordTarget(cron),
+  discord: discordTarget(cron ?? {}),
   script: cron?.script,
   scriptTimeoutMinutes: cron?.scriptTimeoutMinutes ?? SCRIPT_TIMEOUT_MINUTES,
   model: cron?.model,
@@ -125,7 +121,13 @@ const cronProblem = (draft: CronDraft, timeZone: string) => {
     return 'Use whole minutes from 1 to 60 for the script time limit.';
   }
 
-  if (!validSchedule(draft.schedule)) return 'Finish the schedule.';
+  const schedule = scheduleFromDraft(draft.schedule);
+
+  if (!schedule) return 'Finish the schedule.';
+
+  const scheduleProblem = cronScheduleProblem(schedule);
+
+  if (scheduleProblem) return CRON_SCHEDULE_PROBLEMS[scheduleProblem];
 
   if (draft.enabled && !upcomingRuns(draft.schedule, timeZone, 1).length) {
     return 'Pick a time in the future.';
@@ -140,8 +142,7 @@ const cronInput = (draft: CronDraft, schedule: CronSchedule, timeZone: string) =
   schedule,
   timeZone,
   project: draft.project,
-  ...(draft.discord === 'off' ? {} : { discord: true }),
-  ...(draft.discord === 'dm' ? { discordDm: true } : {}),
+  ...CRON_DISCORD_TARGETS[draft.discord],
   ...(draft.script
     ? { script: draft.script, scriptTimeoutMinutes: draft.scriptTimeoutMinutes }
     : {}),
@@ -210,7 +211,7 @@ const CronFields: FC<CronDraftProps> = ({ draft }) => {
             onChange={field.handleChange}
             isRequired
             isDisabled={pending}
-            maxLength={100}
+            maxLength={MAX_CRON_NAME}
             autoFocus
           >
             <Label>Name</Label>
@@ -330,8 +331,8 @@ const UpcomingRuns: FC<CronDraftProps> = ({ draft: { form, timeZone } }) => {
 };
 
 type DiscordFieldProps = {
-  target: DiscordTarget;
-  onChange: (target: DiscordTarget) => void;
+  target: CronDiscordTarget;
+  onChange: (target: CronDiscordTarget) => void;
   isDisabled: boolean;
 };
 
@@ -347,7 +348,7 @@ const DiscordField: FC<DiscordFieldProps> = ({ target, onChange, isDisabled }) =
       className="field"
       value={target}
       onChange={(value) => {
-        const next = DISCORD_TARGETS.find((item) => item === value);
+        const next = ownKey(CRON_DISCORD_TARGETS, value);
 
         if (next) onChange(next);
       }}

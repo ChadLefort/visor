@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
@@ -18,14 +18,16 @@ const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
+
+  setSystemTime();
 });
 
 const fixture = async () => {
-  let clock = 1000;
+  setSystemTime(1000);
 
   const harness = await Harness.open(
     new MemoryStorage(),
-    { registry: createRegistry(), models: createModels(), now: () => clock },
+    { registry: createRegistry(), models: createModels() },
     BACKGROUND_CONTEXT,
   );
 
@@ -49,13 +51,12 @@ const fixture = async () => {
     other: (url) => [MAC, STUDIO].find((member) => member.url === url),
     ask: async () => ({ chats: [] }),
     context: BACKGROUND_CONTEXT,
-    now: () => clock,
   });
 
   return {
     remote,
     advance: (ms: number) => {
-      clock += ms;
+      setSystemTime(Date.now() + ms);
     },
   };
 };

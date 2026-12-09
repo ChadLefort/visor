@@ -23,15 +23,19 @@ const logged: string[] = [];
 const write = (...args: unknown[]) => logged.push(args.map(String).join(' '));
 const output = { debug: write, info: write, warn: write, error: write } as unknown as Console;
 
+const testLevel = process.env.VISOR_LOG_LEVEL;
+
 beforeEach(async () => {
   logged.length = 0;
-  await configure({
-    ...loggingConfig({ env: { VISOR_LOG_LEVEL: 'debug' }, terminal: false, output }),
-    reset: true,
-  });
+  process.env.VISOR_LOG_LEVEL = 'debug';
+  await configure({ ...loggingConfig(output), reset: true });
 });
 
-afterAll(() => configure({ ...loggingConfig(), reset: true }));
+afterAll(() => {
+  process.env.VISOR_LOG_LEVEL = testLevel;
+
+  return configure({ ...loggingConfig(), reset: true });
+});
 
 type CefPage = { id: string; title: string; url: string; faviconUrl?: string };
 
@@ -242,14 +246,17 @@ const invoke = async (tools: ToolRegistration[], name: string, args: Record<stri
 };
 
 const desktopTools = (browsers: ReturnType<typeof createDesktopBrowsers>, owner: string) =>
-  createBrowserTools({
-    chromeEndpoint: browsers.endpoint,
-    workspace: '/tmp/workspace',
-    owned: {
-      list: async () => browsers.pages(owner),
-      open: (url, signal) => browsers.open(owner, url, signal ?? AbortSignal.timeout(5000)),
-    },
-  });
+  createBrowserTools(
+    async () => ({
+      chromeEndpoint: browsers.endpoint,
+      workspace: '/tmp/workspace',
+      owned: {
+        list: async () => browsers.pages(owner),
+        open: (url, signal) => browsers.open(owner, url, signal ?? AbortSignal.timeout(5000)),
+      },
+    }),
+    [],
+  );
 
 test('open finds the desktop pane by its marker and the other tools drive that page', async () => {
   const cef = fakeCef();

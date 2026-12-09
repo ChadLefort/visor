@@ -30,14 +30,17 @@ import {
   showsDay,
 } from '@visor/shared/calendar/calendar-view';
 import type { CalendarView } from '@visor/shared/calendar/calendar-view';
-import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
 import { descriptionFormat } from '@visor/shared/calendar/rich-text';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import type { Cron } from '@visor/shared/crons/crons';
 import { FRAME_LIMITS } from '@visor/shared/frame/frame';
 import type { FrameTheme } from '@visor/shared/frame/frame';
-import { FRAME_CALENDAR_LIMITS, frameReminderText } from '@visor/shared/frame/frame-calendar';
+import {
+  FRAME_CALENDAR_KINDS,
+  FRAME_CALENDAR_LIMITS,
+  frameReminderText,
+} from '@visor/shared/frame/frame-calendar';
 import type {
   FrameCalendar,
   FrameCalendarItem,
@@ -123,12 +126,12 @@ const colorResolver = (frameTheme: FrameTheme) => {
   const surface = { scheme, palette };
 
   const kindColors: FrameCalendarKindColors = {
-    event: named('blue'),
-    home: named('orange'),
-    google: named('rose'),
-    todo: named(PLANNED_KINDS.todo.color),
-    snoozed: named(PLANNED_KINDS.snoozed.color),
-    run: named(PLANNED_KINDS.run.color),
+    event: named(FRAME_CALENDAR_KINDS.event.color),
+    home: named(FRAME_CALENDAR_KINDS.home.color),
+    google: named(FRAME_CALENDAR_KINDS.google.color),
+    todo: named(FRAME_CALENDAR_KINDS.todo.color),
+    snoozed: named(FRAME_CALENDAR_KINDS.snoozed.color),
+    run: named(FRAME_CALENDAR_KINDS.run.color),
   };
 
   const markOf = (calendar: Pick<CalendarInfo, 'key' | 'name' | 'color' | 'style'>) => {

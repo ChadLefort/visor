@@ -101,7 +101,7 @@ const SECTION_COUNT = FrameEventNames.length + 1;
 describe('frame hub', () => {
   test('sends every section on connect, then only what changed', async () => {
     const fixture = fixtureSources();
-    const hub = createFrameHub(fixture.sources, { debounceMs: 5 });
+    const hub = createFrameHub(fixture.sources);
     const frame = listen(hub);
 
     await settle();
@@ -122,7 +122,7 @@ describe('frame hub', () => {
 
     values.today = today('Feed the cat');
     fixture.change('today');
-    await settle(5);
+    await settle(250);
 
     expect(frame.of('today')).toHaveLength(2);
     expect(JSON.parse(frame.of('today')[1]?.data ?? '{}').todos[0].title).toBe('Feed the cat');
@@ -133,15 +133,15 @@ describe('frame hub', () => {
 
   test('does not resend a section whose JSON did not change', async () => {
     const fixture = fixtureSources();
-    const hub = createFrameHub(fixture.sources, { debounceMs: 5 });
+    const hub = createFrameHub(fixture.sources);
     const frame = listen(hub);
 
     await settle();
     fixture.change('photos');
     fixture.change('home');
-    await settle(5);
+    await settle(250);
     fixture.change('photos');
-    await settle(5);
+    await settle(250);
 
     expect(fixture.reads.photos).toBe(3);
     expect(frame.of('photos')).toHaveLength(1);
@@ -152,18 +152,18 @@ describe('frame hub', () => {
 
   test('reads a burst of changes once', async () => {
     const fixture = fixtureSources();
-    const hub = createFrameHub(fixture.sources, { debounceMs: 20 });
+    const hub = createFrameHub(fixture.sources);
     const frame = listen(hub);
 
     await settle();
 
     for (let index = 0; index < 10; index++) fixture.change('today');
 
-    await settle(19);
+    await settle(249);
     expect(fixture.reads.today).toBe(1);
     await settle(1);
     expect(fixture.reads.today).toBe(2);
-    await settle(100);
+    await settle(2000);
     expect(fixture.reads.today).toBe(2);
     frame.stop();
     hub.close();
@@ -171,17 +171,14 @@ describe('frame hub', () => {
 
   test('a burst longer than the longest wait still reads', async () => {
     const fixture = fixtureSources();
-    let time = 0;
-    const hub = createFrameHub(fixture.sources, { debounceMs: 20, maxWaitMs: 50, now: () => time });
+    const hub = createFrameHub(fixture.sources);
     const frame = listen(hub);
 
     await settle();
 
-    // A change every 10 ms never lets the 20 ms wait settle, so only the longest wait reads.
-    for (let index = 0; index < 10; index++) {
-      time += 10;
+    for (let index = 0; index < 30; index++) {
       fixture.change('today');
-      await settle(10);
+      await settle(100);
     }
 
     expect(fixture.reads.today).toBeGreaterThan(1);
@@ -191,7 +188,7 @@ describe('frame hub', () => {
 
   test('a second frame gets the current sections without another read', async () => {
     const fixture = fixtureSources();
-    const hub = createFrameHub(fixture.sources, { debounceMs: 5 });
+    const hub = createFrameHub(fixture.sources);
     const first = listen(hub);
 
     await settle();
@@ -207,7 +204,7 @@ describe('frame hub', () => {
 
   test('skips a section that breaks the contract and keeps the last good one', async () => {
     const fixture = fixtureSources();
-    const hub = createFrameHub(fixture.sources, { debounceMs: 5 });
+    const hub = createFrameHub(fixture.sources);
     const frame = listen(hub);
 
     await settle();
@@ -216,7 +213,7 @@ describe('frame hub', () => {
 
     values.night = { start: '25:00', end: 'later' };
     fixture.change('night');
-    await settle(5);
+    await settle(250);
     values.night = good;
 
     expect(fixture.reads.night).toBe(2);
@@ -227,7 +224,7 @@ describe('frame hub', () => {
 
   test('stops watching once the last frame leaves', async () => {
     const fixture = fixtureSources();
-    const hub = createFrameHub(fixture.sources, { debounceMs: 5 });
+    const hub = createFrameHub(fixture.sources);
     const frame = listen(hub);
 
     expect(fixture.watching()).toBe(SECTION_COUNT);

@@ -6,6 +6,7 @@ import com.visor.frame.data.Instants
 import com.visor.frame.data.Night
 import com.visor.frame.generated.FrameCardRules
 import com.visor.frame.generated.FrameLayoutContract
+import com.visor.frame.generated.FrameMediaCases
 import com.visor.frame.generated.FrameWeather
 import java.util.Locale
 import java.util.TimeZone
@@ -46,6 +47,54 @@ class SharedCasesTest {
   }
 
   @Test
+  fun saysTimesAndDaysAsTheSharedRulesDo() {
+    val zone = TimeZone.getTimeZone("America/New_York")
+    val formats = Formats(Locale.US, zone, is24 = false)
+    fun local(text: String) = Instants.parse(text, zone) ?: error("Bad time $text")
+    for (case in FrameCardRules.TIME_CASES) {
+      val at = local(case.at)
+      val now = local(case.now)
+      val said = when (case.say) {
+        "clock" -> formats.clock(at)
+        "time" -> formats.time(at, now)
+        "when" -> formats.whenText(at, now)
+        "since" -> formats.since(at, now)
+        "moment" -> formats.moment(at, now)
+        "today" -> formats.moment(at, now, today = true)
+        "span" -> formats.span(at, case.end?.let(::local))
+        "dayName" -> formats.dayName(at, now)
+        else -> error("Unknown case ${case.say}")
+      }
+      assertEquals("${case.say} ${case.at}", case.text, said)
+    }
+    for (case in FrameCardRules.DURATION_CASES) {
+      val said = when (case.say) {
+        "until" -> Formats.until(case.ms)
+        "lasted" -> Formats.lasted(case.ms)
+        "ago" -> Formats.ago(case.ms)
+        else -> error("Unknown case ${case.say}")
+      }
+      assertEquals("${case.say} ${case.ms}", case.text, said)
+    }
+  }
+
+  @Test
+  fun saysASensorReadingAsTheSharedRulesDo() {
+    for (case in FrameCardRules.READING_CASES) {
+      val reading = SensorText.number(case.state) ?: error("Not a number: ${case.state}")
+      assertEquals(case.state, case.text, SensorText.value(reading, case.unit))
+    }
+  }
+
+  @Test
+  fun shufflesARoundOfPhotosAsTheSharedRulesDo() {
+    for (case in FrameLayoutContract.SHUFFLE_CASES) {
+      val draws = case.draws.iterator()
+      assertEquals(case.name, case.round, PhotoOrder.round(case.count, case.last ?: -1, draws::next).toList())
+    }
+  }
+
+  @Test
   fun tellsTheNightHoursAsTheSharedRulesDo() {
     for (case in FrameLayoutContract.NIGHT_CASES) {
       assertEquals(case.name, case.dark, Schedule.isNight(case.minute, Night(case.start, case.end)))
@@ -65,6 +114,43 @@ class SharedCasesTest {
     for (case in FrameCardRules.TIMELINE_HIT_CASES) {
       val blocks = case.blocks.map { Agenda.Block(it.id, it.id, it.from, it.to) }
       assertEquals(case.name, case.hit, Agenda.hitBlock(blocks, case.x, case.y, case.width, case.touchWidth, case.maxY))
+    }
+  }
+
+  private fun speaker(id: String, state: String = "playing", groups: Boolean = true, members: List<String> = emptyList()) = Entity(
+    id, EntityKind.MEDIA, id, null, state, false,
+    groupMembers = members, mediaControls = if (groups) listOf("group") else emptyList(),
+  )
+
+  @Test
+  fun followsATrackAsTheSharedRulesDo() {
+    val reported = 1_000_000L
+    for (case in FrameMediaCases.POSITION_CASES) {
+      val entity = speaker("media_player.case", case.state).copy(
+        mediaPosition = case.position, mediaPositionAt = reported, mediaDuration = case.duration,
+      )
+      assertEquals(case.name, case.shows, Speakers.position(entity, case.state, reported + case.sinceMs))
+    }
+    for (case in FrameMediaCases.TIME_CASES) assertEquals(case.shows, Speakers.time(case.seconds))
+  }
+
+  @Test
+  fun saysWhereASpeakerPlaysFromAsTheSharedRulesDo() {
+    for (case in FrameMediaCases.LINE_CASES) {
+      val entity = speaker("media_player.case", case.state).copy(mediaSource = case.source)
+      assertEquals(case.shows, Speakers.line(case.room, entity, case.state))
+    }
+  }
+
+  @Test
+  fun groupsSpeakersAsTheSharedRulesDo() {
+    for (case in FrameMediaCases.PLAY_ON_CASES) {
+      val pinned = case.speakers.map { speaker(it.id, groups = it.groups, members = it.members) }
+      val playing = pinned.first { it.id == case.speaker }
+      assertEquals(case.name, case.shows, Speakers.playOn(playing, pinned).map { it.first.id to it.second })
+    }
+    for (case in FrameMediaCases.GROUP_CALL_CASES) {
+      assertEquals(case.shows, Speakers.groupCall(speaker(case.speaker), speaker(case.other), case.on))
     }
   }
 }

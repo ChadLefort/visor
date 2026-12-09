@@ -1,7 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { CouncilDefinition } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { mentionInstances, resolveMention } from '@visor/shared/composer/mentions';
 import type {
   CouncilChoice,
@@ -10,15 +9,15 @@ import type {
   MentionInstance,
   MentionSources,
 } from '@visor/shared/composer/mentions';
-import { RemoteChatsSchema } from '@visor/shared/link/link';
 import type { RemoteChat } from '@visor/shared/link/link';
 import { modelReference } from '@visor/shared/types';
 import type { ModelOption } from '@visor/shared/types';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
-import { request } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 
 import { councilsOptions } from '~/web/council/council-api';
+import { conversation as conversationRoutes, keyed } from '~/web/data/conversations';
 import { useAvailableModelCatalog } from '~/web/runs/model/queries';
 import { linkOptions } from '~/web/settings/instances/link-hooks';
 import { useSettings } from '~/web/settings/useSettings';
@@ -45,7 +44,7 @@ const remoteChatsOptions = (key: string | undefined, handOffs: number, enabled: 
   queryOptions({
     queryKey: ['remote-chats', key, handOffs],
     queryFn: ({ signal }) =>
-      request(`${ticketPath(key ?? '')}/remote-chats`, RemoteChatsSchema, { signal }),
+      call(conversationRoutes['remote-chats'].$get(keyed(key ?? ''), { init: { signal } })),
     enabled: enabled && Boolean(key),
     staleTime: 15_000,
   });

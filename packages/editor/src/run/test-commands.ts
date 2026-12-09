@@ -23,7 +23,7 @@ const ansiEscape = (character: string) => {
 export const shellQuote = (text: string) =>
   CONTROL.test(text) ? `$'${Array.from(text).map(ansiEscape).join('')}'` : shellWord(text);
 
-export const namePattern = (names: readonly TestName[]) => {
+const namePattern = (names: readonly TestName[]) => {
   const pattern = names
     .map(({ parts }) =>
       parts.map((part) => (part === '*' ? '.*' : escapeStringRegexp(part))).join(''),

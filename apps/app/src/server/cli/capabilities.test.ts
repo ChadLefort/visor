@@ -8,12 +8,20 @@ import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli/cli-capabilities';
 import { capabilitiesProbe, createCliCapabilities } from './capabilities';
 
 const directories: string[] = [];
+const named = process.env.VISOR_CLI_PATH;
 
 afterEach(async () => {
+  if (named === undefined) delete process.env.VISOR_CLI_PATH;
+  else process.env.VISOR_CLI_PATH = named;
+
   for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+const useCli = (command: string) => {
+  process.env.VISOR_CLI_PATH = command;
+};
 
 // A stand-in visor at a path of its own, so the real CLI is never asked.
 const fakeCli = async (script: string) => {
@@ -33,7 +41,9 @@ test('asks the CLI once per build and reads what it offers', async () => {
     `[ "$1" = capabilities ] && echo '${JSON.stringify({ ...reply, capabilities: ['workspaces', 'deploy'] })}'`,
   );
 
-  const read = createCliCapabilities(() => command);
+  useCli(command);
+
+  const read = createCliCapabilities();
 
   expect(await read()).toEqual({
     status: 'ready',
@@ -43,7 +53,7 @@ test('asks the CLI once per build and reads what it offers', async () => {
   });
 
   const probe = mock(async () => ({ ...reply, capabilities: ['workspaces'] }));
-  const counted = createCliCapabilities(() => command, probe);
+  const counted = createCliCapabilities(probe);
 
   await counted();
   await counted();
@@ -54,13 +64,11 @@ test('asks the CLI once per build and reads what it offers', async () => {
 });
 
 test('an older CLI with no probe offers nothing', async () => {
-  const command = await fakeCli(`echo 'Unknown command capabilities' >&2\nexit 1`);
+  useCli(await fakeCli(`echo 'Unknown command capabilities' >&2\nexit 1`));
+  expect(await createCliCapabilities()()).toEqual({ status: 'missing' });
 
-  expect(await createCliCapabilities(() => command)()).toEqual({ status: 'missing' });
-
-  const chatty = await fakeCli(`echo 'Usage: visor <command>'`);
-
-  expect(await createCliCapabilities(() => chatty)()).toEqual({ status: 'missing' });
+  useCli(await fakeCli(`echo 'Usage: visor <command>'`));
+  expect(await createCliCapabilities()()).toEqual({ status: 'missing' });
 });
 
 test('a probe that hangs or never starts is asked again, not remembered as missing', async () => {
@@ -80,10 +88,9 @@ test('a probe that hangs or never starts is asked again, not remembered as missi
   const patient = capabilitiesProbe(10_000);
   let asked = 0;
 
-  const read = createCliCapabilities(
-    () => command,
-    (...args) => (asked++ ? patient : quick)(...args),
-  );
+  useCli(command);
+
+  const read = createCliCapabilities((...args) => (asked++ ? patient : quick)(...args));
 
   await writeFile(hanging, '');
   expect(await read()).toEqual({ status: 'missing' });
@@ -94,7 +101,7 @@ test('a probe that hangs or never starts is asked again, not remembered as missi
     .mockRejectedValueOnce(new Error('spawn failed'))
     .mockResolvedValue({ ...reply, capabilities: ['workspaces'] });
 
-  const retried = createCliCapabilities(() => command, flaky);
+  const retried = createCliCapabilities(flaky);
 
   expect(await retried()).toEqual({ status: 'missing' });
   expect(await retried()).toMatchObject({ status: 'ready', capabilities: ['workspaces'] });
@@ -106,22 +113,20 @@ test('a CLI on a newer contract version is unsupported', async () => {
     `echo '${JSON.stringify({ ...reply, version: CLI_CAPABILITIES_VERSION + 1, capabilities: ['deploy'] })}'`,
   );
 
-  expect(await createCliCapabilities(() => command)()).toEqual({
+  useCli(command);
+  expect(await createCliCapabilities()()).toEqual({
     status: 'unsupported',
     version: CLI_CAPABILITIES_VERSION + 1,
   });
 });
 
-test('no CLI, or one that was never built, offers nothing and is never run', async () => {
+test('an unusable or missing CLI offers nothing and is never run', async () => {
   const probe = mock(async () => reply);
+  const read = createCliCapabilities(probe);
 
-  const unbuilt = createCliCapabilities(() => {
-    throw new Error('Cannot locate the visor CLI.');
-  }, probe);
-
-  expect(await unbuilt()).toEqual({ status: 'missing' });
-  expect(await createCliCapabilities(() => '/nowhere/visor', probe)()).toEqual({
-    status: 'missing',
-  });
+  useCli('visor');
+  expect(await read()).toEqual({ status: 'missing' });
+  useCli('/nowhere/visor');
+  expect(await read()).toEqual({ status: 'missing' });
   expect(probe).not.toHaveBeenCalled();
 });

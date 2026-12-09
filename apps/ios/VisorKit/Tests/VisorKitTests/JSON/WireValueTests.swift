@@ -12,10 +12,14 @@ import Testing
   #expect(try read([TicketStatus].self, #"["waiting","paused"]"#) == [.waiting, .other("paused")])
   #expect(try read(TicketKind.self, #""meeting""#) == .general)
   #expect(try read(WorkflowMode.self, #""hybrid""#) == .manual)
-  #expect(try read(ThinkingLevel.self, #""ultra""#) == .medium)
+  #expect(try read(ThinkingLevel.self, #""ultra""#) == .other("ultra"))
   #expect(try read(GithubCheckState.self, #""stale""#) == .neutral)
   #expect(try read(PullState.self, #""draft""#) == .open)
   #expect(try read(PullReview.self, #""commented""#) == .none)
+}
+
+@Test func aThinkingLevelFromANewerServerGoesBackUnchanged() throws {
+  #expect(String(decoding: try JSONEncoder().encode(ThinkingLevel.other("ultra")), as: UTF8.self) == #""ultra""#)
 }
 
 @Test func writesInstantsAsTheServerTakesThem() throws {

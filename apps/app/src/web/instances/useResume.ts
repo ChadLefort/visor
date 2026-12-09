@@ -1,11 +1,9 @@
 import { useRouter } from '@tanstack/react-router';
+import { INSTANCE_QUERY } from '@visor/shared/navigation/web-shell';
 import { useEffect } from 'react';
 
 import { inInstanceFrame, installedApp, tellFramePage } from './frame';
 import { openedAtHome, readResume, rememberPage } from './recovery';
-
-// A notice opens the app with these, which it acts on and then takes out of the address.
-const LAUNCH_PARAMS = ['instance', 'open'];
 
 // Opened at home, the app goes back to its last page. Opened at a page, like a chat from a notice,
 // it keeps that one, since a first load brings no route change.
@@ -19,9 +17,9 @@ const startAt = (router: ReturnType<typeof useRouter>) => {
     return;
   }
 
-  const search = new URLSearchParams(location.search);
-
-  if (!LAUNCH_PARAMS.some((name) => search.has(name))) rememberPage(here);
+  // oxlint-disable-next-line visor/comments -- notifications open the app with this query param
+  // A notice opens the app with this, which it acts on and then takes out of the address.
+  if (!new URLSearchParams(location.search).has(INSTANCE_QUERY)) rememberPage(here);
 };
 
 /**

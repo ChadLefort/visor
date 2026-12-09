@@ -126,11 +126,8 @@ const assertRemoveReport = (report: SkillActionReport) => {
   }
 };
 
-export const checkSkills = async (
-  directory: string,
-  bundled?: string,
-  home = homeDirectory(),
-): Promise<SkillChecks> => {
+export const checkSkills = async (directory: string, bundled?: string): Promise<SkillChecks> => {
+  const home = homeDirectory();
   const shown = abbreviateHome(directory, home);
 
   if (!bundled) return { folder: shown, skills: [] };
@@ -144,18 +141,16 @@ const mutateBundledSkills = async (
   directory: string,
   bundled: string | undefined,
   names: string[],
-  options: { force?: boolean; home?: string },
+  force: boolean | undefined,
   mutate: typeof setupSkills,
   assertReport: (report: SkillActionReport) => void,
 ): Promise<SkillChecks> => {
   if (!bundled) throw new Error("This app doesn't carry any skills.");
 
-  const home = options.home ?? homeDirectory();
-
-  if (names.length === 0) return checkSkills(directory, bundled, home);
+  if (names.length === 0) return checkSkills(directory, bundled);
 
   const bundles = readSkillDirectory(bundled);
-  const report = await mutate(directory, bundles, { names, force: options.force, home });
+  const report = await mutate(directory, bundles, { names, force, home: homeDirectory() });
 
   assertReport(report);
 
@@ -166,17 +161,17 @@ export const installSkills = (
   directory: string,
   bundled: string | undefined,
   names: string[],
-  options: { force?: boolean; home?: string } = {},
+  force?: boolean,
 ): Promise<SkillChecks> =>
-  mutateBundledSkills(directory, bundled, names, options, setupSkills, assertInstallReport);
+  mutateBundledSkills(directory, bundled, names, force, setupSkills, assertInstallReport);
 
 export const removeInstalledSkills = (
   directory: string,
   bundled: string | undefined,
   names: string[],
-  options: { force?: boolean; home?: string } = {},
+  force?: boolean,
 ): Promise<SkillChecks> =>
-  mutateBundledSkills(directory, bundled, names, options, removeSkills, assertRemoveReport);
+  mutateBundledSkills(directory, bundled, names, force, removeSkills, assertRemoveReport);
 
 export type CliSkillCapture = (
   command: string[],
@@ -255,16 +250,16 @@ export const createCliSkills = (
 
 export const createSkillManager = (
   bundled: string | undefined,
-  cli?: ReturnType<typeof createCliSkills>,
+  cli: ReturnType<typeof createCliSkills>,
 ): SkillManager => ({
   check: async (directory) =>
-    cli && (await cli.available()) ? cli.check(directory) : checkSkills(directory, bundled),
+    (await cli.available()) ? cli.check(directory) : checkSkills(directory, bundled),
   install: async (directory, names, force) =>
-    cli && (await cli.available())
+    (await cli.available())
       ? cli.install(directory, names, force)
-      : installSkills(directory, bundled, names, { force }),
+      : installSkills(directory, bundled, names, force),
   remove: async (directory, names, force) =>
-    cli && (await cli.available())
+    (await cli.available())
       ? cli.remove(directory, names, force)
-      : removeInstalledSkills(directory, bundled, names, { force }),
+      : removeInstalledSkills(directory, bundled, names, force),
 });

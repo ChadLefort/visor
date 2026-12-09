@@ -62,7 +62,6 @@ const PinnedItem: FC<PinnedItemProps> = ({
 export const PinnedList: FC<PinnedListProps> = ({ dashboard, selected, onSelect }) => {
   const [removing, setRemoving] = useState<Project>();
   const pins = dashboard.pins ?? [];
-  const chats = dashboard.chats ?? [];
   const { collapsed, listId, onToggle } = useSectionFold('pinnedCollapsed');
 
   if (!pins.length) return null;
@@ -99,7 +98,7 @@ export const PinnedList: FC<PinnedListProps> = ({ dashboard, selected, onSelect 
           />
         ))}
       </ConversationList>
-      <RemoveProject project={removing} chats={chats} onClose={() => setRemoving(undefined)} />
+      <RemoveProject project={removing} onClose={() => setRemoving(undefined)} />
     </>
   );
 };

@@ -1,23 +1,25 @@
-import { expect, mock, test } from 'bun:test';
+import { afterEach, expect, mock, spyOn, test, vi } from 'bun:test';
 
 import { createTicketFinder } from './tickets';
 
 const ISSUES = new Set(['TEST-412', 'TEST-398', 'GEL-77']);
 
+afterEach(() => {
+  vi.useRealTimers();
+  mock.restore();
+});
+
 const finder = (
   exists = mock(async (key: string): Promise<boolean | undefined> => ISSUES.has(key)),
 ) => {
   // oxlint-disable-next-line visor/comments -- lru-cache behavior
-  // lru-cache reads an entry stored at 0 as one with no ttl.
-  let now = 1;
+  // lru-cache dates entries by performance.now, which fake timers leave alone.
+  vi.useFakeTimers();
+  spyOn(performance, 'now').mockImplementation(() => Date.now());
 
-  const find = createTicketFinder({
-    keys: async () => ['TEST', 'GEL', 'CORE'],
-    exists,
-    perf: { now: () => now },
-  });
+  const find = createTicketFinder({ keys: async () => ['TEST', 'GEL', 'CORE'], exists });
 
-  return { find, exists, later: (ms: number) => (now += ms) };
+  return { find, exists, later: (ms: number) => vi.advanceTimersByTime(ms) };
 };
 
 test("links a key from the board's projects only if Jira has it", async () => {

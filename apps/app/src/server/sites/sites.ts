@@ -25,7 +25,7 @@ type SitesOptions = {
   dashboard: () => Promise<Conversations>;
   origin: string;
   lan?: () => SiteHost | undefined;
-  serviceKinds?: (repos: Iterable<string>) => Promise<ServiceKinds>;
+  serviceKinds: (repos: Iterable<string>) => Promise<ServiceKinds>;
 };
 
 type Mirrored = { host: SiteHost; localUrl: string; mirror: Mirror };
@@ -65,13 +65,7 @@ const repositoriesOf = (conversations: Conversations, items: Ticket[]) => [
   ...items.flatMap(({ repository }) => (repository ? [repository] : [])),
 ];
 
-export const createSites = ({
-  devServers,
-  dashboard,
-  origin,
-  lan,
-  serviceKinds = async () => new Map(),
-}: SitesOptions) => {
+export const createSites = ({ devServers, dashboard, origin, lan, serviceKinds }: SitesOptions) => {
   const own = new URL(origin);
   const here: SiteHost = { address: own.hostname, hostname: own.hostname };
   const mirrors = new Map<string, Mirrored>();

@@ -1,6 +1,8 @@
 import type { DevicePlatform } from '@visor/shared/devices';
 import { ErrorSchema } from '@visor/shared/responses';
 
+import { videoPath } from './api';
+
 export type StreamStatus = 'connecting' | 'waiting' | 'streaming' | 'error';
 
 type StreamEvents = {
@@ -15,9 +17,6 @@ const BACKLOG = 8;
 const FRAME_US = 16_667;
 const SEMU_MAGIC = 0x53_45_4d_55;
 const SEMU_HEADER = 16;
-
-const videoUrl = (id: string, format: 'h264' | 'mjpeg') =>
-  `/api/devices/${encodeURIComponent(id)}/video?format=${format}`;
 
 const webCodecs = () => 'VideoDecoder' in globalThis && 'EncodedVideoChunk' in globalThis;
 
@@ -264,7 +263,7 @@ const readStream = async ({
   try {
     // The first request attaches the simulator's stream, which can take a while; frames are due
     // once it answers.
-    const response = await fetch(videoUrl(id, 'h264'), { signal });
+    const response = await fetch(videoPath(id, 'h264'), { signal });
 
     if (!response.ok || !response.body) return { kind: 'refused', detail: await refusal(response) };
 
@@ -352,7 +351,7 @@ export const startStream = (
   const cantDecode = () => {
     sink.clearWait();
 
-    if (platform === 'ios') events.onMjpeg(videoUrl(id, 'mjpeg'));
+    if (platform === 'ios') events.onMjpeg(videoPath(id, 'mjpeg'));
     else status('error', "This browser can't show Android screens.");
   };
 

@@ -1,28 +1,14 @@
 import type { FramePhotos } from '@visor/shared/frame/frame';
+import { shuffleRound } from '@visor/shared/frame/frame-shuffle';
 
 export type PhotoOrder = FramePhotos['order'];
-
-const shuffled = (count: number, random: () => number) => {
-  const deck = Array.from({ length: count }, (_, index) => index);
-
-  for (let index = deck.length - 1; index > 0; index--) {
-    const other = Math.floor(random() * (index + 1));
-    const held = deck[index] ?? 0;
-
-    deck[index] = deck[other] ?? 0;
-    deck[other] = held;
-  }
-
-  return deck;
-};
 
 export const createSequence = (
   count: number,
   order: PhotoOrder,
   random: () => number = Math.random,
-  start = 0,
 ) => {
-  let cursor = start % Math.max(count, 1);
+  let cursor = 0;
   let deck: number[] = [];
   let upcoming: number | undefined;
   let last: number | undefined;
@@ -36,11 +22,7 @@ export const createSequence = (
       return index;
     }
 
-    if (!deck.length) {
-      deck = shuffled(count, random);
-
-      if (count > 1 && deck[0] === last) deck.push(deck.shift() ?? 0);
-    }
+    if (!deck.length) deck = shuffleRound(count, random, last);
 
     return deck.shift() ?? 0;
   };

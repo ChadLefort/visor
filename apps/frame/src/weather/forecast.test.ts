@@ -1,16 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { fixtureWeather } from '../testing/sections.fixture';
-import {
-  compass,
-  dayText,
-  nextHours,
-  nowFoot,
-  rainHint,
-  readings,
-  uvText,
-  weekBars,
-} from './forecast';
+import { dayText, nextHours, nowFoot, rainHint, readings, weekBars } from './forecast';
 
 const now = new Date(2026, 10, 11, 7, 20).getTime();
 const forecast = fixtureWeather(now);
@@ -36,6 +27,14 @@ it('says when rain gets likely, from the first hour at half or more', () => {
 });
 
 it('names the wind on eight points and the UV index with its band', () => {
+  const shown = (label: string, change: Partial<NonNullable<typeof forecast.now>>) =>
+    readings(forecast.now && { ...forecast.now, ...change }).find(
+      (reading) => reading.label === label,
+    )?.value;
+
+  const compass = (windBearing: number) => shown('Wind', { windBearing })?.split(' ').at(-1);
+  const uvText = (uv: number) => shown('UV index', { uv });
+
   expect(compass(315)).toBe('NW');
   expect(compass(0)).toBe('N');
   expect(compass(359)).toBe('N');

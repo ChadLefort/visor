@@ -1,18 +1,20 @@
 package com.visor.frame.data
 
 import com.visor.frame.generated.FrameLayoutContract
+import com.visor.frame.generated.FrameWire
 import org.json.JSONObject
 
 data class PhotoSource(val album: String?) {
-  fun json(): JSONObject = if (album == null) JSONObject().put("kind", "recent") else JSONObject().put("kind", "album").put("id", album)
+  fun json(): JSONObject =
+    if (album == null) JSONObject().put("kind", FrameWire.PHOTO_SOURCE_RECENT) else JSONObject().put("kind", FrameWire.PHOTO_SOURCE_ALBUM).put("id", album)
 
   companion object {
     val RECENT = PhotoSource(null)
 
     /** `FramePhotoSourceSchema`, or null for anything else. */
     fun parse(j: JsonFields): PhotoSource? = when (j.stringOrNull("kind")) {
-      "recent" -> RECENT
-      "album" -> j.stringOrNull("id")?.let(::PhotoSource)
+      FrameWire.PHOTO_SOURCE_RECENT -> RECENT
+      FrameWire.PHOTO_SOURCE_ALBUM -> j.stringOrNull("id")?.let(::PhotoSource)
       else -> null
     }
   }

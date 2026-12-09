@@ -136,7 +136,7 @@ export const matchingChord = (press: KeyPress, action: KeyAction) =>
 export const matchesAction = (press: KeyPress, action: KeyAction) =>
   Boolean(matchingChord(press, action));
 
-const SEQUENCE_MS = 800;
+export const SEQUENCE_MS = 800;
 
 export const createKeyReader = <A extends KeyAction>(
   actions: readonly A[] | (() => readonly A[]),

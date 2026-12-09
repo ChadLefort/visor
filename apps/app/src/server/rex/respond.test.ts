@@ -8,7 +8,6 @@ import type {
 import type { LiveTool } from '@visor/shared/types';
 
 import { writeKeySteps } from '~/server/terminals/key-steps';
-import type { Pause } from '~/server/terminals/key-steps';
 
 import type { RexPaneInfo } from './bridge';
 import { readRexPrompt, respondToRexPane } from './respond';
@@ -54,12 +53,12 @@ const makePane = (patch: Partial<Pane> = {}) => {
 
   const rex = {
     paneInfo: async () => info(),
-    typeKeys: (
-      _session: string,
-      _block: string,
-      steps: readonly TerminalChatKeyStep[],
-      pause?: Pause,
-    ) => writeKeySteps((data) => written.push(data), steps, pause),
+    typeKeys: (_session: string, _block: string, steps: readonly TerminalChatKeyStep[]) =>
+      writeKeySteps(
+        (data) => written.push(data),
+        steps,
+        async () => {},
+      ),
     screen: async () => {
       if (pane.screen === undefined) throw new Error('No screen.');
 
@@ -80,13 +79,7 @@ const makePane = (patch: Partial<Pane> = {}) => {
     (await readRexPrompt(rex, terminalChat, SESSION, BLOCK, info())).promptId ?? '';
 
   const respond = (response: RexRespond) =>
-    respondToRexPane(
-      rex,
-      terminalChat,
-      { session: SESSION, block: BLOCK },
-      response,
-      async () => {},
-    );
+    respondToRexPane(rex, terminalChat, { session: SESSION, block: BLOCK }, response);
 
   return { pane, written, promptId, respond };
 };

@@ -12,7 +12,7 @@ import { listWorktrees } from './worktrees';
 export const createRepositoryRoutes = (
   projects: () => Promise<string[]>,
   providerOf: RepositoryProvider,
-  findTicket?: FindTicket,
+  findTicket: FindTicket,
 ) =>
   new Hono<ApiEnv>()
     // Asks visor about each project, so only Settings reads it.
@@ -21,9 +21,8 @@ export const createRepositoryRoutes = (
     )
     .get('/repositories/worktrees', queryOf(WorktreesQuerySchema), async (c) =>
       c.json(
-        await listWorktrees(
-          requireProject(await projects(), c.req.valid('query').path),
-          findTicket && ((branch) => findTicket(branch)),
+        await listWorktrees(requireProject(await projects(), c.req.valid('query').path), (branch) =>
+          findTicket(branch),
         ),
       ),
     );

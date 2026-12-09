@@ -1,3 +1,4 @@
+import { ProjectPathSchema } from '@visor/shared/projects/projects';
 import { RepositoryDirectoryQuerySchema } from '@visor/shared/projects/repositories';
 import { Hono } from 'hono';
 
@@ -42,6 +43,9 @@ export const createProjectRoutes = (app: ReturnType<typeof createProjectActionsV
     )
     .post('/projects/move', parsedBody(parseMoveProject), async (c) =>
       c.json(await app.moveProject(c.req.valid('json'))),
+    )
+    .get('/projects/chats', queryOf(ProjectPathSchema), async (c) =>
+      c.json(await app.countProjectChats(c.req.valid('query'))),
     )
     .post('/projects/remove', parsedBody(parseProjectPath), async (c) =>
       c.json(await app.removeProject(c.req.valid('json'))),

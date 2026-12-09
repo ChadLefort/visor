@@ -3,6 +3,7 @@ package com.visor.frame.logic
 import com.visor.frame.data.Series
 import com.visor.frame.generated.FrameCardRules
 import com.visor.frame.generated.FrameLayoutContract
+import java.math.BigDecimal
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -149,8 +150,11 @@ object SensorText {
   fun number(state: String): Double? = state.toDoubleOrNull()?.takeIf { it.isFinite() }
 
   fun value(value: Double, unit: String?): String {
-    val rounded = (value * 10).roundToInt() / 10.0
-    val text = if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
+    // oxlint-disable-next-line visor/comments -- JVM number formatting differs from JavaScript's
+    // Rounds half up as JavaScript's Math.round does, and BigDecimal writes large readings without
+    // the E notation Double.toString switches to at 10 million.
+    val rounded = Math.floor(value * 10 + 0.5) / 10
+    val text = BigDecimal.valueOf(rounded).stripTrailingZeros().toPlainString()
     return when {
       unit == null || unit.isEmpty() -> text
       unit.startsWith("°") -> "$text°"

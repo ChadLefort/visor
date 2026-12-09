@@ -6,7 +6,10 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 import { modelReference } from '@visor/shared/types';
 import type { AgentSettings } from '@visor/shared/types';
 
-import { gateClaudeArtifactTool } from '~/server/claude-artifacts/availability';
+import {
+  gateClaudeArtifactTool,
+  hasClaudeArtifactLogin,
+} from '~/server/claude-artifacts/availability';
 import { gateImageTool } from '~/server/images/availability';
 import { modelOption } from '~/server/models/agent';
 import type { FastMode } from '~/server/models/fast-mode';
@@ -195,14 +198,10 @@ const modelLoading = (
 ) => {
   const { promise: asked, resolve: ask } = Promise.withResolvers<void>();
 
-  // A runtime brought in whole loads no Pi packages, so there are none to follow.
-  const readPackages =
-    modelOptions?.readPiPackages ?? (modelOptions?.createRuntime ? () => undefined : piPackages);
-
   let packages: string | undefined;
 
   const load = async () => {
-    const listed = readPackages();
+    const listed = piPackages();
     const loaded = await loadModels(config, modelOptions);
 
     current.loaded = loaded;
@@ -216,7 +215,7 @@ const modelLoading = (
   const whenLoaded = () => {
     ask();
     latest = latest.then(() => {
-      const listed = readPackages();
+      const listed = piPackages();
 
       if (listed === undefined || listed === packages) return;
 
@@ -330,6 +329,11 @@ export const harnessModels = (
 ) =>
   logResponsePhases(
     guardStalls(
-      gateImageTool(gateClaudeArtifactTool(fast.models(nativeTools.models(state.runtimeModels)))),
+      gateImageTool(
+        gateClaudeArtifactTool(
+          fast.models(nativeTools.models(state.runtimeModels)),
+          hasClaudeArtifactLogin,
+        ),
+      ),
     ),
   );

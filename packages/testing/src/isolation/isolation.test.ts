@@ -362,7 +362,9 @@ describe("the owner's environment", () => {
     expect(Object.keys(report)).toEqual(['process', 'spawn', 'childProcess', 'shell']);
 
     for (const lines of Object.values(report)) {
-      expect(leaked(lines)).toEqual([]);
+      // oxlint-disable-next-line visor/comments -- the app's preload sets this value after clearing the owner's
+      // apps/app/src/test-setup.ts sets this level itself, after the owner's is gone.
+      expect(leaked(lines.filter((line) => line !== 'VISOR_LOG_LEVEL=error'))).toEqual([]);
       expect(pathOf(lines)).not.toContain(ownerBin());
     }
   });

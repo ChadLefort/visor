@@ -1,10 +1,18 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
 
 import { EXTENSION_DELIVERY_ERRORS } from '@visor/shared/browser/browser-extension';
 import type { ExtensionDelivery } from '@visor/shared/browser/browser-extension';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createExtensionInbox } from './inbox';
+
+afterEach(() => {
+  setSystemTime();
+});
+
+const advance = (ms: number) => {
+  setSystemTime(Date.now() + ms);
+};
 
 const allowed = async () => true;
 const receiver = (key: string | null = 'chat:1') => ({ id: crypto.randomUUID(), key });
@@ -88,21 +96,22 @@ test('delivery waits for the window showing its conversation to acknowledge and 
 });
 
 test('of two windows showing a conversation, the one that opened it last takes its captures', async () => {
-  let time = 100;
-  const inbox = createExtensionInbox(() => time);
+  setSystemTime(100);
+
+  const inbox = createExtensionInbox();
   const first = receiver();
   const second = receiver();
 
   inbox.register('session', first, allowed);
-  time += 100;
+  advance(100);
   inbox.register('session', second, allowed);
   await deliversTo(inbox, capture(), second, [first]);
-  time += 100;
+  advance(100);
   inbox.register('session', { ...first, key: 'chat:2' }, allowed);
-  time += 100;
+  advance(100);
   inbox.register('session', first, allowed);
   await deliversTo(inbox, capture(), first, [second]);
-  time += 100;
+  advance(100);
   inbox.register('session', second, allowed);
   await deliversTo(inbox, capture(), first, [second]);
   inbox.close();
@@ -131,8 +140,9 @@ test('several windows that do not show the conversation leave its capture withou
 });
 
 test('missing, expired, closed and other-session receivers cannot receive captures', async () => {
-  let time = 100;
-  const inbox = createExtensionInbox(() => time);
+  setSystemTime(100);
+
+  const inbox = createExtensionInbox();
   const target = receiver();
 
   await expect(inbox.deliver(capture(), allowed)).rejects.toThrow(
@@ -141,7 +151,7 @@ test('missing, expired, closed and other-session receivers cannot receive captur
   inbox.register('session', target, allowed);
   expect(() => inbox.register('other', target, allowed)).toThrow('another session');
   await expect(inbox.poll('other', target.id)).rejects.toThrow();
-  time += 8000;
+  advance(8000);
   await expect(inbox.deliver(capture(), allowed)).rejects.toThrow(
     EXTENSION_DELIVERY_ERRORS.receiverMissing,
   );

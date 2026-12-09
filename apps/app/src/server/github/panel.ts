@@ -93,7 +93,6 @@ export const createGithubPanel = (
   command: GhCommand = runGh,
   github: GithubFetch = createGithubFetch(),
   scope: () => Promise<GithubRepositories | undefined> = async () => undefined,
-  sleep: (ms: number) => Promise<void> = Bun.sleep,
 ) => {
   const login = memoPromise(() =>
     graphql(command, ViewerSchema, 'query { viewer { login } }', {}).then(
@@ -297,7 +296,7 @@ export const createGithubPanel = (
     review: (repository: string, number: number, input: GithubReviewInput) =>
       wrote(repository, () => review(command, repository, number, input)),
     merge: (repository: string, number: number, input: GithubMergeInput) =>
-      wrote(repository, () => merge(command, repository, number, input, sleep)),
+      wrote(repository, () => merge(command, repository, number, input)),
     changeReviewer: (repository: string, number: number, change: GithubReviewerChange) =>
       wrote(repository, () => changeReviewer(command, repository, number, change)),
     readLabels: (repository: string, signal?: AbortSignal) =>

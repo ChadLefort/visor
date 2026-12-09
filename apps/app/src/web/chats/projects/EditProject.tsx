@@ -1,7 +1,13 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { defaultWorktreeDirectory, MAX_PROJECT_NAME } from '@visor/shared/projects/projects';
+import {
+  defaultWorktreeDirectory,
+  MAX_DIRECTORY,
+  MAX_PROJECT_NAME,
+  ProjectNameSchema,
+  WorktreeDirectorySchema,
+} from '@visor/shared/projects/projects';
 import type { EditProjectDto } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow/workflow-config';
@@ -55,6 +61,9 @@ const useSaveProject = (path: string) => {
 };
 
 type EditProjectProps = { project: Project };
+
+const problem = ({ error }: { error?: { issues: { message: string }[] } }) =>
+  error?.issues[0]?.message ?? null;
 
 // The workflow as the project saves it: none for the default, and none for one since removed,
 // which its work follows the default for. Until the workflows are read, it keeps what it has.
@@ -183,7 +192,7 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
               isRequired
               maxLength={MAX_PROJECT_NAME}
               isDisabled={pending}
-              validate={(value) => (value.trim() ? null : 'Enter a display name.')}
+              validate={(value) => problem(ProjectNameSchema.safeParse(value))}
             >
               <Label>Display name</Label>
               <Input />
@@ -197,12 +206,10 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
               className="field field-mono"
               value={field.state.value}
               onChange={field.handleChange}
-              maxLength={4096}
+              maxLength={MAX_DIRECTORY}
               isDisabled={pending}
               validate={(value) =>
-                !value.trim() || value.trim().startsWith('/')
-                  ? null
-                  : 'Give the worktree directory as a full path.'
+                value.trim() ? problem(WorktreeDirectorySchema.safeParse(value.trim())) : null
               }
             >
               <Label>Worktree directory</Label>

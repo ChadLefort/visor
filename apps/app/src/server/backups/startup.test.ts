@@ -40,7 +40,6 @@ const starting = (home: string, overrides: Partial<StartupBackups> = {}): Startu
     now: place.now,
     agent: async () => place.agent,
     build: '0.2.0 (bbbbbbb)',
-    profileHeld: async () => false,
     freeBytes: async () => 1024 * GB,
     sleep: async () => {},
     ...overrides,
@@ -145,13 +144,25 @@ test('a profile let go within the wait is restored', async () => {
   await withProfile(home.path, 'then');
 
   const { name } = await createBackup(pretendPlace(home.path), 'manual');
-  let checks = 0;
 
   await withProfile(home.path, 'now');
   await writePending(home.path, { action: 'restore', name, at: minutesFrom(-1) });
-  await backUpAtStart(starting(home.path, { profileHeld: async () => ++checks < 3 }));
 
-  expect(checks).toBe(3);
+  const release = await lockfile.lock(join(home.path, '.config/visor/state.sqlite'), {
+    realpath: false,
+  });
+
+  let waits = 0;
+
+  await backUpAtStart(
+    starting(home.path, {
+      sleep: async () => {
+        if (++waits === 2) await release();
+      },
+    }),
+  );
+
+  expect(waits).toBe(2);
   expect(await read(config)).toBe('then');
   expect(readState(home.path).last).toMatchObject({ action: 'restore', outcome: 'done' });
 });
@@ -174,7 +185,7 @@ test('a profile still held after the wait puts the request back for the next sta
   const release = await lockfile.lock(database, { realpath: false });
 
   try {
-    await backUpAtStart(starting(home.path, { profileHeld: undefined }));
+    await backUpAtStart(starting(home.path));
   } finally {
     await release();
   }

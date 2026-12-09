@@ -23,7 +23,7 @@ const tool = (name: string, description: string, deferred = true) =>
   });
 
 const extensions = [
-  defineExtension({ name: 'browser', tools: createBrowserTools({}) }),
+  defineExtension({ name: 'browser', tools: createBrowserTools(async () => ({}), []) }),
   createConnectedTabExtension(() => {
     throw new Error('No tab is connected in this test.');
   }),

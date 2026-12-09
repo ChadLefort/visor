@@ -1,5 +1,7 @@
 package com.visor.frame.calendar
 
+import com.visor.frame.generated.CalendarKind
+import com.visor.frame.generated.CalendarViewMode
 import com.visor.frame.logic.Formats
 import java.util.Locale
 import org.json.JSONArray
@@ -148,7 +150,7 @@ data class CalendarFilter(
     copy(hiddenCrons = if (shown) hiddenCrons - id else hiddenCrons + id)
 
   fun hiddenCount(calendars: List<CalendarSourceInfo>, schedules: List<CalendarSchedule>): Int {
-    val kinds = CalendarKind.FILTER_KINDS.count { it in hiddenKinds }
+    val kinds = KINDS.count { it in hiddenKinds }
     val external = calendars.filter { it.source != "pi" }.count { isCalendarHidden(it.source, it.key) }
     val crons = if (CalendarKind.RUN in hiddenKinds) 0 else schedules.count { it.id in hiddenCrons }
     return kinds + external + crons
@@ -162,6 +164,8 @@ data class CalendarFilter(
 
   companion object {
     val EMPTY = CalendarFilter()
+
+    val KINDS = listOf(CalendarKind.EVENT, CalendarKind.TODO, CalendarKind.SNOOZED, CalendarKind.RUN)
 
     fun deserialize(raw: String?): CalendarFilter {
       if (raw.isNullOrBlank()) return EMPTY

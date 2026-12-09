@@ -34,7 +34,7 @@ const cron: StoredCron = {
 };
 
 const fixture = (
-  resolveContext?: ResolveCronContext,
+  resolveContext: ResolveCronContext = async () => ({ status: 'ready', text: '' }),
   turn: ChatTurn = { status: 'waiting', messages: [] },
 ) => {
   const admit = mock(
@@ -96,7 +96,7 @@ test('every run resolves current owner-authorized context and treats linked bodi
   expect(admit.mock.calls[1]?.[1]).toEqual(owner);
 });
 
-test('a source that is gone, or no resolver at all, skips with a bounded reason before any script or chat', async () => {
+test('a source that is gone skips with a bounded reason before any script or chat', async () => {
   for (const [reason, shown] of [
     ['missing', 'missing'],
     ['', 'Linked context is unavailable.'],
@@ -110,14 +110,6 @@ test('a source that is gone, or no resolver at all, skips with a bounded reason 
     expect(admit).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
   }
-
-  const { start, admit, run } = fixture();
-
-  expect(
-    await start({ ...cron, script: 'collect.sh' }, 'chat-unwired', { at: cron.createdAt }),
-  ).toEqual({ status: 'skipped', reason: 'Linked context is unavailable.' });
-  expect(admit).not.toHaveBeenCalled();
-  expect(run).not.toHaveBeenCalled();
 });
 
 test('resolver failure and cancellation cannot fall through to execution', async () => {

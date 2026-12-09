@@ -1,3 +1,5 @@
+import { frameNightOffset } from '@visor/shared/frame/frame';
+import { clockText, timeText } from '@visor/shared/frame/frame-format';
 import { useRef } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
 
@@ -5,8 +7,7 @@ import { useLayout } from '../data/layout';
 import { useFrame } from '../data/store';
 import { loadActive } from '../lazy';
 import { useMinute } from '../time/clock';
-import { clockText, timeText, weekdayText } from '../time/format';
-import { nightOffset } from '../time/schedule';
+import { weekdayText } from '../time/format';
 import { conditionLabel, degrees } from '../today/weather';
 import { Mascot } from '../ui/Mascot';
 import { Stale } from '../ui/Stale';
@@ -21,7 +22,7 @@ import './idle.css';
 const NightClock = ({ minute }: { minute: number }) => {
   const today = useFrame('today');
   const now = new Date(minute);
-  const offset = nightOffset(now);
+  const offset = frameNightOffset(now.getFullYear(), now.getMonth() + 1, now.getDate());
   const weather = today?.weather;
   const next = today?.tomorrow;
 

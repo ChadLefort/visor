@@ -472,24 +472,21 @@ describe('openPRDiff', () => {
   const block = 'block:01a23886-a063-70de-8cbe-33dbf48b9c91';
   const created = { window_id: 'window:01a23886-a091-7afc-97ea-465b0a5c0c10', block_ids: [] };
 
-  const fakeRex = (answer: { exitCode: number; stdout: string }) => {
-    const calls: string[][] = [];
+  const answerRex = async (answer: { exitCode: number; stdout: string }) => {
+    const mock = await mockRunCapture();
 
-    const run = async (args: string[]) => {
-      calls.push(args);
+    mockCommandResult(mock, { ...answer, stderr: '' });
 
-      return answer;
-    };
-
-    return { calls, run };
+    return mock;
   };
 
-  const sentLayout = (calls: string[][]) => {
-    const [args] = calls;
+  const sentLayout = (rex: ReturnType<typeof mock>) => {
+    const [command, args] = rex.mock.calls[0] as [string, string[]];
 
-    expect(args?.slice(0, 5)).toEqual(['api', 'call', '-s', block, 'session.new_window']);
+    expect(command).toBe('rex');
+    expect(args.slice(0, 5)).toEqual(['api', 'call', '-s', block, 'session.new_window']);
 
-    return JSON.parse(args?.[5] ?? '{}') as {
+    return JSON.parse(args[5] ?? '{}') as {
       window_label: string;
       focus: boolean;
       layout: { block: { options: { cwd: string; command: string[]; exit: unknown } } };
@@ -510,25 +507,25 @@ describe('openPRDiff', () => {
   it('says so outside Rex and asks Rex for nothing', async () => {
     delete process.env.REX_BLOCK;
 
-    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
-    const result = await openPRDiff(583, 'main', rex.run);
+    const rex = await answerRex({ exitCode: 0, stdout: JSON.stringify(created) });
+    const result = await openPRDiff(583, 'main');
 
     expect(result).toEqual({
       ok: false,
       error: 'Not inside Rex. Run visor in a Rex terminal to open the PR diff.',
     });
-    expect(rex.calls).toEqual([]);
+    expect(rex).not.toHaveBeenCalled();
   });
 
   it('opens a focused Rex tab in this session that fetches the PR and runs CodeDiff against its base', async () => {
-    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
+    const rex = await answerRex({ exitCode: 0, stdout: JSON.stringify(created) });
 
-    expect(await openPRDiff(583, 'release/2026.04', rex.run)).toEqual({
+    expect(await openPRDiff(583, 'release/2026.04')).toEqual({
       ok: true,
       data: undefined,
     });
 
-    const sent = sentLayout(rex.calls);
+    const sent = sentLayout(rex);
 
     expect(sent.window_label).toBe('pr-583-diff');
     expect(sent.focus).toBe(true);
@@ -544,22 +541,22 @@ describe('openPRDiff', () => {
   });
 
   it('falls back to main when baseRefName is empty', async () => {
-    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
+    const rex = await answerRex({ exitCode: 0, stdout: JSON.stringify(created) });
 
-    await openPRDiff(42, '', rex.run);
+    await openPRDiff(42, '');
 
-    expect(sentLayout(rex.calls).layout.block.options.command[2]).toContain(
+    expect(sentLayout(rex).layout.block.options.command[2]).toContain(
       "git merge-base FETCH_HEAD 'origin/main'",
     );
   });
 
   it('quotes branch names before interpolating them into the shell script', async () => {
-    const rex = fakeRex({ exitCode: 0, stdout: JSON.stringify(created) });
+    const rex = await answerRex({ exitCode: 0, stdout: JSON.stringify(created) });
     const branchName = "team's-branch";
 
-    await openPRDiff(584, branchName, rex.run);
+    await openPRDiff(584, branchName);
 
-    const script = sentLayout(rex.calls).layout.block.options.command[2];
+    const script = sentLayout(rex).layout.block.options.command[2];
 
     expect(script).toContain(`git merge-base FETCH_HEAD ${singleQuote(`origin/${branchName}`)}`);
     expect(script).not.toContain("git merge-base FETCH_HEAD origin/team's-branch");
@@ -570,9 +567,9 @@ describe('openPRDiff', () => {
     { exitCode: 0, stdout: 'not json' },
     { exitCode: 0, stdout: JSON.stringify({ block_ids: [] }) },
   ])('reports a failure when Rex answers %j', async (answer) => {
-    const rex = fakeRex(answer);
+    await answerRex(answer);
 
-    expect(await openPRDiff(583, 'main', rex.run)).toEqual({
+    expect(await openPRDiff(583, 'main')).toEqual({
       ok: false,
       error: 'Rex could not open the diff tab.',
     });

@@ -541,7 +541,7 @@ struct AccountAvatar: View {
       if let photo = app.ownerPhoto {
         Image(uiImage: photo).resizable().scaledToFill()
       } else {
-        Text(owner?.initials ?? "?")
+        Text(owner.map { Initials.of($0.name) } ?? "?")
           .font(.mono(size * 0.38, weight: .semibold))
           .foregroundStyle(Palette.onAccent)
           .frame(maxWidth: .infinity, maxHeight: .infinity)

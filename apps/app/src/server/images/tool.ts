@@ -12,7 +12,6 @@ import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import type { SandboxRule } from '~/server/sandbox/rules';
 import { conversationEnvironment } from '~/server/sandbox/tools';
 
-import { readImageAuth } from './auth';
 import type { ImageAuth } from './auth';
 import { hasImageLogin } from './availability';
 import { requestImage } from './codex';
@@ -29,8 +28,8 @@ const FILE_EXTENSIONS: Record<Format, string> = { png: 'png', jpeg: 'jpg', webp:
 export type ImageDependencies = {
   directory: string;
   rules: readonly SandboxRule[];
-  auth?: () => Promise<ImageAuth>;
-  send?: Send;
+  auth: () => Promise<ImageAuth>;
+  send: Send;
 };
 
 // The chat keeps every image in its transcript, so what it shows is a copy small enough to carry.
@@ -96,12 +95,7 @@ const savedImageText = (path: string, revisedPrompt: string | undefined, shown: 
     .filter(Boolean)
     .join(' ');
 
-const generateImageTool = ({
-  directory: imagesDirectory,
-  rules,
-  auth = readImageAuth,
-  send,
-}: ImageDependencies) =>
+const generateImageTool = ({ directory: imagesDirectory, rules, auth, send }: ImageDependencies) =>
   defineTool({
     ...toolRegistration('generate_image'),
     // Only on the model's own turn, so a script can't spend the owner's quota in a loop.
@@ -123,7 +117,7 @@ const generateImageTool = ({
         inputs,
         auth: await auth(),
         signal: context.abortSignal,
-        ...(send ? { send } : {}),
+        send,
       });
 
       const bytes = Buffer.from(image.data, 'base64');
@@ -155,14 +149,14 @@ const generateImageTool = ({
 const IMAGES =
   'When the owner asks for a picture, or to change one, make it with generate_image, loaded with tool_search.';
 
-export const createImageExtension = (dependencies: ImageDependencies, signedIn = hasImageLogin) =>
+export const createImageExtension = (dependencies: ImageDependencies) =>
   defineExtension({
     name: 'durable.images',
     sections: [
       section('images', async ({ agent }) =>
         [...agent.tools, ...agent.deferred].some(
           ({ name }) => name === TOOL_NAMES.generate_image,
-        ) && (await signedIn())
+        ) && (await hasImageLogin())
           ? IMAGES
           : undefined,
       ),

@@ -17,7 +17,9 @@ public struct HomeWeather: Decodable, Sendable, Hashable {
 
   public var symbol: String { Self.symbol(condition) }
 
-  public static func symbol(_ condition: String) -> String {
+  public static func symbol(_ condition: String) -> String { knownSymbol(condition) ?? "thermometer.medium" }
+
+  static func knownSymbol(_ condition: String) -> String? {
     switch condition {
     case "sunny": "sun.max"
     case "clear-night": "moon.stars"
@@ -30,7 +32,8 @@ public struct HomeWeather: Decodable, Sendable, Hashable {
     case "snowy": "cloud.snow"
     case "snowy-rainy", "hail": "cloud.sleet"
     case "windy", "windy-variant": "wind"
-    default: "thermometer.medium"
+    case "exceptional": "exclamationmark.triangle"
+    default: nil
     }
   }
 }

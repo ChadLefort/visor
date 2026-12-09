@@ -12,7 +12,6 @@ import * as z from 'zod/mini';
 import { createSerial } from '~/server/runtime/serialize';
 import type { AgentLaunch } from '~/server/terminals/agents';
 import { writeKeySteps } from '~/server/terminals/key-steps';
-import type { Pause } from '~/server/terminals/key-steps';
 
 import { createSession, newAgent, ProcessSchema, runAction, typeInto } from './actions';
 import type { StandardRexAction } from './actions';
@@ -575,15 +574,9 @@ export const createRexBridge = (socket: string | undefined) => {
       withControl((control) => runAction(control, session, action), session),
     write: (session: string, block: string, data: string) =>
       withControl((control) => typeInto({ control, session }, block, data), session),
-    typeKeys: (
-      session: string,
-      block: string,
-      steps: readonly TerminalChatKeyStep[],
-      pause?: Pause,
-    ) =>
+    typeKeys: (session: string, block: string, steps: readonly TerminalChatKeyStep[]) =>
       withControl(
-        (control) =>
-          writeKeySteps((data) => typeInto({ control, session }, block, data), steps, pause),
+        (control) => writeKeySteps((data) => typeInto({ control, session }, block, data), steps),
         session,
       ),
     screen: (session: string, block: string) =>

@@ -14,6 +14,16 @@ export const GITHUB_IMAGE_PATHS = new Map([
   ['camo.githubusercontent.com', CAMO_IMAGE],
 ]);
 
+const pullImagePath = (repository: string, number: string) =>
+  `/api/github/pulls/${repository}/${number}/image`;
+
+// oxlint-disable-next-line visor/comments -- the iPhone app fills these placeholders
+/** With `:repository` and `:number` for the iPhone app to fill in. */
+export const GITHUB_IMAGE_PATH = pullImagePath(':repository', ':number');
+
+export const githubImageSrc = (pull: { repository: string; number: number }, source: string) =>
+  `${pullImagePath(pull.repository, String(pull.number))}?source=${encodeURIComponent(source)}`;
+
 export const githubImageUrl = (src: string) => {
   if (src.length > MAX_GITHUB_IMAGE_URL || /[\s\\]/.test(src) || !URL.canParse(src)) {
     return undefined;

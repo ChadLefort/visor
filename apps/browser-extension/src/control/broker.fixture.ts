@@ -36,8 +36,8 @@ export const nextTurn = () =>
 
 const refused = () => Response.json({ code: 'controlRefused' }, { status: 503 });
 
-export const controlBroker = ({ now = Date.now }: { now?: () => number } = {}) => {
-  const broker = createExtensionControl({ now });
+export const controlBroker = () => {
+  const broker = createExtensionControl();
   const pairingId = crypto.randomUUID();
 
   const faults = {
@@ -138,7 +138,7 @@ export const controlBroker = ({ now = Date.now }: { now?: () => number } = {}) =
 
   const poll = async (body: unknown) => {
     const { grantId, renew = false } = ExtensionControlPollRequestSchema.parse(body);
-    const at = now();
+    const at = Date.now();
 
     await faults.beforePoll(renew);
 

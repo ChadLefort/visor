@@ -10,7 +10,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import { BODY_TIMEOUT, bodyDeadline } from '~/lib/http/response.server';
 
-import { ApkError, apkFile, readApk } from './apk';
+import { ApkError, readApk } from './apk';
 
 const logger = getLogger(['visor', 'frame']);
 
@@ -25,7 +25,7 @@ const sha256Of = async (path: string) => {
 };
 
 const factsOf = async (path: string, sha256: string, size: number, at: Date): Promise<FrameApp> => {
-  const facts = await readApk(apkFile(path));
+  const facts = await readApk(Bun.file(path));
 
   if (facts.package !== FRAME_APP_PACKAGE) {
     throw new ApkError(`That APK is ${facts.package}, not the frame’s app, ${FRAME_APP_PACKAGE}.`);

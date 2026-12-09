@@ -794,7 +794,7 @@ export const createFrame = (dependencies: FrameDependencies) => {
   const now = Date.now;
   const parts = createFrameParts(dependencies, now);
   const pairings = createFramePairings(dependencies.secrets('frame'));
-  const hub = createFrameHub(createSources(parts), { now });
+  const hub = createFrameHub(createSources(parts));
 
   const { cameras, presence, appUpdates } = createDeviceServices(
     dependencies,

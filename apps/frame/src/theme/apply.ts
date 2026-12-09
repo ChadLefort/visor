@@ -13,7 +13,7 @@ const RGBA = /^rgba\(\s*\d{1,3},\s*\d{1,3},\s*\d{1,3},\s*(?:0|1|0?\.\d+)\s*\)$/;
  * custom properties with plain names and six-digit hex or `rgba()` values pass, since the frame's
  * WebView draws nothing else reliably and the values come over the wire.
  */
-export const themeStyle = (theme: Theme) => {
+const themeStyle = (theme: Theme) => {
   const colors = Object.fromEntries(
     Object.entries(theme.tokens).filter(
       ([name, value]) => NAME.test(name) && (HEX.test(value) || RGBA.test(value)),

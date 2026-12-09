@@ -1,10 +1,37 @@
-import { afterEach, describe, expect, it, vi } from 'bun:test';
+import { afterEach, describe, expect, it, mock, vi } from 'bun:test';
 
 import type { ExecResult } from '@visor/cli-shared/process/shell';
 
 import { advanceTime } from '../timers.fixture';
-import { filterByPortRange, getRunningProcesses, killProcess, parseLsofOutput } from './process';
 import type { RunningProcess } from './process';
+
+const target = {
+  started: 'fixture',
+  present: true,
+  signals: [] as string[],
+  onSignal: (_signal: string) => {},
+};
+
+await mock.module('./shell', () => ({
+  runCapture: async (_command: string, [signal = '']: string[]) => {
+    target.signals.push(signal);
+    target.onSignal(signal);
+
+    return { exitCode: 0, stdout: '', stderr: '' };
+  },
+}));
+
+await mock.module('./process-owner', () => ({
+  readProcessOwner: async (pid: number) => ({
+    pid,
+    started: target.present ? target.started : '',
+  }),
+  ownsProcess: async ({ started }: { started: string }) =>
+    target.present && started === target.started,
+  isRunning: () => target.present,
+}));
+
+const { filterByPortRange, getRunningProcesses, killProcess } = await import('./process');
 
 const answering =
   (answers: Record<string, Partial<ExecResult>>) =>
@@ -15,13 +42,16 @@ const answering =
     ...answers[command],
   });
 
-describe('parseLsofOutput', () => {
-  it('parses typical lsof LISTEN lines', () => {
+describe('reading lsof', () => {
+  const listening = (output: string, matchers: string[]) =>
+    getRunningProcesses(matchers, answering({ lsof: { stdout: output }, ps: { exitCode: 1 } }));
+
+  it('parses typical lsof LISTEN lines', async () => {
     const output = `node      12345 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)
 node      12346 user   23u  IPv4 0x1235  0t0  TCP *:4200 (LISTEN)
 vite      12347 user   24u  IPv4 0x1236  0t0  TCP *:5173 (LISTEN)`;
 
-    const result = parseLsofOutput(output, ['node', 'vite']);
+    const result = await listening(output, ['node', 'vite']);
 
     expect(result).toHaveLength(3);
     expect(result[0].port).toBe(3000);
@@ -30,36 +60,36 @@ vite      12347 user   24u  IPv4 0x1236  0t0  TCP *:5173 (LISTEN)`;
     expect(result[2].process).toBe('vite');
   });
 
-  it('filters by matchers', () => {
+  it('filters by matchers', async () => {
     const output = `node      12345 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)
 ruby      12346 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)
 vite      12347 user   24u  IPv4 0x1236  0t0  TCP *:5173 (LISTEN)`;
 
-    const result = parseLsofOutput(output, ['vite', String.raw`^node\s`]);
+    const result = await listening(output, ['vite', String.raw`^node\s`]);
 
     expect(result).toHaveLength(2);
     expect(result.find((p) => p.process === 'ruby')).toBeUndefined();
   });
 
-  it('skips non-LISTEN lines', () => {
+  it('skips non-LISTEN lines', async () => {
     const output = `node      12345 user   22u  IPv4 0x1234  0t0  TCP *:3000 (ESTABLISHED)
 node      12346 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)`;
 
-    const result = parseLsofOutput(output, ['node']);
+    const result = await listening(output, ['node']);
 
     expect(result).toHaveLength(1);
     expect(result[0].port).toBe(3001);
   });
 
-  it('handles empty output', () => {
-    expect(parseLsofOutput('', ['node'])).toEqual([]);
+  it('handles empty output', async () => {
+    expect(await listening('', ['node'])).toEqual([]);
   });
 
-  it('deduplicates by port', () => {
+  it('deduplicates by port', async () => {
     const output = `node      12345 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)
 node      12345 user   23u  IPv4 0x1235  0t0  TCP *:3000 (LISTEN)`;
 
-    const result = parseLsofOutput(output, ['node']);
+    const result = await listening(output, ['node']);
 
     expect(result).toHaveLength(1);
   });
@@ -191,35 +221,27 @@ bun       1003 user   24u  IPv4 0x1236  0t0  TCP 127.0.0.1:3142 (LISTEN)`,
 const fakeProcess = (
   onSignal: (signal: string, process: { started: string; present: boolean }) => void,
 ) => {
-  const process = { started: 'fixture', present: true };
-  const signals: string[] = [];
+  Object.assign(target, {
+    started: 'fixture',
+    present: true,
+    signals: [],
+    onSignal: (signal: string) => onSignal(signal, target),
+  });
 
-  return {
-    signals,
-    system: {
-      run: async (_command: string, [signal = '']: string[]) => {
-        signals.push(signal);
-        onSignal(signal, process);
-
-        return { exitCode: 0, stdout: '', stderr: '' };
-      },
-      owner: async (pid: number) => ({ pid, started: process.present ? process.started : '' }),
-      running: () => process.present,
-    },
-  };
+  return target.signals;
 };
 
 describe('killProcess', () => {
   afterEach(() => vi.useRealTimers());
 
   it('returns as soon as SIGTERM terminates the process', async () => {
-    const { signals, system } = fakeProcess((_signal, process) => {
+    const signals = fakeProcess((_signal, process) => {
       process.present = false;
     });
 
     vi.useFakeTimers();
 
-    const completed = killProcess(12_345, system);
+    const completed = killProcess(12_345);
 
     await advanceTime(0);
     expect(await completed).toEqual({ ok: true, data: { method: 'killed' } });
@@ -227,13 +249,13 @@ describe('killProcess', () => {
   });
 
   it('allows graceful termination before escalating to SIGKILL', async () => {
-    const { signals, system } = fakeProcess((signal, process) => {
+    const signals = fakeProcess((signal, process) => {
       if (signal === '-9') process.present = false;
     });
 
     vi.useFakeTimers();
 
-    const completed = killProcess(12_345, system);
+    const completed = killProcess(12_345);
 
     await advanceTime(2000);
     expect(await completed).toEqual({ ok: true, data: { method: 'force killed' } });
@@ -241,13 +263,13 @@ describe('killProcess', () => {
   });
 
   it('does not signal a new process that reused the PID during termination', async () => {
-    const { signals, system } = fakeProcess((_signal, process) => {
+    const signals = fakeProcess((_signal, process) => {
       process.started = 'replacement';
     });
 
     vi.useFakeTimers();
 
-    const completed = killProcess(12_345, system);
+    const completed = killProcess(12_345);
 
     await advanceTime(1000);
     expect(await completed).toEqual({ ok: true, data: { method: 'killed' } });
@@ -255,11 +277,11 @@ describe('killProcess', () => {
   });
 
   it('reports failure when the owned process survives every signal', async () => {
-    const { system } = fakeProcess(() => {});
+    fakeProcess(() => {});
 
     vi.useFakeTimers();
 
-    const completed = killProcess(12_345, system);
+    const completed = killProcess(12_345);
 
     await advanceTime(3000);
     expect(await completed).toEqual({ ok: false, error: 'Failed to kill process 12345' });

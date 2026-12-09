@@ -5662,6 +5662,10 @@
   "pullRequestUrl": "^https:\\/\\/github\\.com\\/([\\w.-]+)\\/([\\w.-]+)\\/pull\\/(\\d+)$",
   "branchName": "^[A-Za-z0-9][\\w.-]{0,119}$",
   "jiraAttachment": "^\\/api\\/jira\\/attachments\\/(\\d{1,20})$",
+  "imagePaths": {
+    "local": "/api/local-image",
+    "github": "/api/github/pulls/:repository/:number/image"
+  },
   "githubImages": {
     "github.com": "(?i)^\\/(?:user-attachments\\/assets|[\\w.-]+\\/[\\w.-]+\\/assets\\/\\d+)\\/[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}$",
     "user-images.githubusercontent.com": "(?i)^\\/\\d+\\/[\\w.-]+\\.(?:png|jpe?g|gif|webp)$",
@@ -7346,6 +7350,10 @@
       "min": 1,
       "max": 168
     },
+    "monthDays": {
+      "min": 1,
+      "max": 31
+    },
     "scriptMinutes": {
       "min": 1,
       "max": 60,
@@ -7364,7 +7372,44 @@
       "day": 1,
       "every": 30,
       "unit": "minutes"
-    }
+    },
+    "problems": {
+      "at": "Pick a date and time.",
+      "days": "Pick at least one day.",
+      "times": "Add a time.",
+      "day": "Pick a day from 1 to 31.",
+      "minutes": "Run it every 5 minutes to 24 hours.",
+      "hours": "Run it every 1 to 168 hours."
+    },
+    "discordTargets": {
+      "off": {},
+      "channel": {
+        "discord": true
+      },
+      "dm": {
+        "discord": true,
+        "discordDm": true
+      }
+    },
+    "editFields": [
+      "name",
+      "prompt",
+      "schedule",
+      "timeZone",
+      "project",
+      "discord",
+      "discordDm",
+      "script",
+      "scriptTimeoutMinutes",
+      "model",
+      "fast",
+      "sandboxed",
+      "context",
+      "keepFinishedRuns",
+      "reuseChat",
+      "enabled",
+      "revision"
+    ]
   },
   "reminders": {
     "choices": [
@@ -7430,12 +7475,178 @@
     "id": "default",
     "name": "Default"
   },
+  "thinkingLevels": [
+    "off",
+    "minimal",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+  ],
   "splitThinkingLevel": "medium",
   "cronThinkingLevel": "off",
   "jiraInterval": {
     "defaultMs": 60000,
     "minMs": 15000,
     "maxMs": 86400000
+  },
+  "settings": {
+    "keys": [
+      "workflowDefaultMode",
+      "workflow",
+      "workflows",
+      "orchestrator",
+      "host",
+      "port",
+      "origin",
+      "jiraProjects",
+      "jiraWorkflows",
+      "skillsRoot",
+      "cloneFolder",
+      "linkedBrowserPane",
+      "agentsRoot",
+      "provider",
+      "model",
+      "thinkingLevel",
+      "fastMode",
+      "promptCache",
+      "gitCommitModel",
+      "setupComplete",
+      "setupRerun",
+      "jiraEnabled",
+      "jiraIntervalMs",
+      "jiraBoard",
+      "jiraBoards",
+      "botChatRetentionDays",
+      "projectChatRetentionDays",
+      "automaticRunsPaused",
+      "automaticSpendCap",
+      "chromeEndpoint",
+      "managedPortRange",
+      "disabledTools",
+      "disabledSkills",
+      "declinedSkills",
+      "disabledMcpServers",
+      "webSearchProvider",
+      "webFetchProvider",
+      "instanceName",
+      "instanceColor",
+      "instanceIcon",
+      "instances",
+      "githubRepositories",
+      "managedSetupFiles",
+      "eventReminder",
+      "eventNotifications",
+      "todoNotifications",
+      "hiddenCalendars",
+      "calendarStyles",
+      "newEventCalendar",
+      "sidebarOrder",
+      "homeCards",
+      "showThinking",
+      "errorReports",
+      "sidebarOff"
+    ],
+    "ranges": {
+      "botChatRetentionDays": {
+        "min": 0,
+        "max": 3650
+      },
+      "projectChatRetentionDays": {
+        "min": 0,
+        "max": 3650
+      },
+      "automaticSpendCap": {
+        "above": 0,
+        "max": 10000
+      }
+    }
+  },
+  "wireValues": {
+    "messageRoles": [
+      "user",
+      "assistant",
+      "tool",
+      "system"
+    ],
+    "ticketStatuses": [
+      "running",
+      "waiting",
+      "approval",
+      "blocked",
+      "stopped",
+      "completed"
+    ],
+    "councilPhases": [
+      "workers",
+      "reviewers",
+      "decide",
+      "apply",
+      "done",
+      "failed",
+      "stopped"
+    ],
+    "pullStates": [
+      "open",
+      "closed",
+      "merged"
+    ],
+    "mergeStatuses": [
+      "clean",
+      "unstable",
+      "blocked",
+      "behind",
+      "conflicting",
+      "draft",
+      "unknown"
+    ],
+    "mergeOutcomes": [
+      "merged",
+      "enqueued",
+      "pending"
+    ],
+    "memoryKinds": [
+      "bot",
+      "projects",
+      "project"
+    ],
+    "memoryVerdicts": [
+      "current",
+      "outdated",
+      "repeated",
+      "unknown"
+    ],
+    "gitSegmentHalves": [
+      "top",
+      "bottom"
+    ],
+    "gitActions": [
+      "stage",
+      "unstage",
+      "discard",
+      "commit",
+      "pull",
+      "push",
+      "rebase",
+      "merge",
+      "fast-forward",
+      "cherry-pick",
+      "rewrite",
+      "branch-create",
+      "checkout",
+      "revert",
+      "reset",
+      "branch-delete",
+      "continue",
+      "abort"
+    ],
+    "errorReportStates": [
+      "unavailable",
+      "blocked",
+      "off",
+      "on"
+    ]
   },
   "slashCommands": {
     "new": {
@@ -7597,6 +7808,45 @@
     "lines": 4,
     "characters": 480
   },
+  "memory": {
+    "intro": "Short notes Visor keeps between conversations, so a new one starts with what earlier ones learned.",
+    "about": "Off, no conversation reads or saves memory and nothing is reviewed. The files stay on disk, and Persona still loads.",
+    "reviewTitle": "Review on a schedule",
+    "reviewAbout": "Checks each entry against its project's code, your instructions and the other entries, and flags what looks outdated. It never edits or removes an entry.",
+    "empty": "Nothing saved yet. Visor adds entries as it learns, and you can add your own.",
+    "groups": [
+      {
+        "id": "bot",
+        "title": "Bot, read by chats without a project",
+        "kinds": [
+          "bot"
+        ]
+      },
+      {
+        "id": "projects",
+        "title": "Projects, read by project chats, tickets and local tasks",
+        "kinds": [
+          "projects",
+          "project"
+        ]
+      }
+    ],
+    "readers": {
+      "bot": "Read by chats without a project.",
+      "projects": "Read by every project's chats, tickets and local tasks.",
+      "project": [
+        "Read by every chat, ticket and local task in ",
+        " and its worktrees."
+      ]
+    },
+    "verdicts": {
+      "current": "Still true",
+      "outdated": "Outdated.",
+      "repeated": "Repeated.",
+      "unknown": "Can't tell from the code. Left as it is."
+    },
+    "kept": "Kept by you"
+  },
   "readable": {
     "surfaces": [
       "bg",
@@ -7621,6 +7871,11 @@
     },
     "fallback": "teal"
   },
+  "stageAgentRoles": [
+    "investigator",
+    "reviewer",
+    "implementer"
+  ],
   "pickedCalendarColors": [
     "orange",
     "green",

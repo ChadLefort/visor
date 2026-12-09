@@ -23,6 +23,7 @@ import {
   ThinkingLevelSchema,
   TicketSchema,
 } from '../types';
+import type { Ticket } from '../types';
 import { SplitSchema } from '../workflow/orchestration';
 import { WorkflowModeSchema } from '../workflow/workflow-policy';
 import { ArtifactSummarySchema, ClaudeArtifactSchema } from './artifacts';
@@ -106,6 +107,8 @@ export const ModelVisibilitySchema = z.object({
 });
 
 export type ModelVisibility = z.infer<typeof ModelVisibilitySchema>;
+
+export const MAX_EARLIER_PAGES = 50;
 
 export const ConversationSnapshotSchema = z.object({
   responseActivity: z.optional(
@@ -199,6 +202,8 @@ export const BrowserTabInputSchema = z.object({
 
 export type BrowserTabInput = z.infer<typeof BrowserTabInputSchema>;
 
+export const BROWSER_FRAME_BODY_BYTES = 65_536;
+
 /**
  * A message a popup tab's page posts to a frame of the page that opened it, from the frame's own
  * origin, for the backend to deliver with Chrome's DevTools. The pane has already checked the link
@@ -233,3 +238,29 @@ export const CommentChangeSchema = z.object({
 });
 
 export type CommentChange = z.infer<typeof CommentChangeSchema>;
+
+export const MAX_RESOLVED_COMMENTS = 100;
+
+type CommentFields = Pick<Ticket, 'agentComments' | 'resolvedComments' | 'commentReplies'>;
+
+export const changedComments = (
+  { agentComments, resolvedComments, commentReplies }: CommentFields,
+  { action, id }: CommentChange,
+  at: string,
+): CommentFields => {
+  if (action === 'dismiss') {
+    return {
+      ...(agentComments && { agentComments: agentComments.filter((comment) => comment.id !== id) }),
+      ...(resolvedComments && {
+        resolvedComments: resolvedComments.filter((entry) => entry.id !== id),
+      }),
+      ...(commentReplies && { commentReplies: commentReplies.filter((reply) => reply.to !== id) }),
+    };
+  }
+
+  if (resolvedComments?.some((entry) => entry.id === id)) return {};
+
+  return {
+    resolvedComments: [...(resolvedComments ?? []), { id, at }].slice(-MAX_RESOLVED_COMMENTS),
+  };
+};

@@ -7,8 +7,6 @@ import com.visor.frame.data.Part
 import com.visor.frame.data.Section
 import com.visor.frame.data.Sections
 import com.visor.frame.data.Upkeeps
-import java.util.Locale
-import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,11 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpkeepTest {
-  private val zone = TimeZone.getTimeZone("America/New_York")
-  private val formats = Formats(Locale.US, zone, is24 = false)
-  private val now = Instants.parse("2026-11-13T18:00:00", zone) ?: 0
-  private fun local(text: String) = Instants.parse(text, zone) ?: 0
-
   private val brush = Part("sensor.a", "Main brush", "brush", null, null)
 
   @Test
@@ -52,15 +45,6 @@ class UpkeepTest {
     assertEquals("6,240 m²", UpkeepText.total(6240.0, "m²"))
     assertEquals("10:00 PM to 8:00 AM", UpkeepText.hoursSpan("22:00", "08:00"))
     assertEquals("12:30 AM to 12:00 PM", UpkeepText.hoursSpan("00:30", "12:00"))
-  }
-
-  @Test
-  fun aPastMomentSaysItsTimeInFullWithItsDayOnceNotToday() {
-    assertEquals("4:57 PM", formats.moment(local("2026-11-13T16:57:00"), now))
-    assertEquals("Today, 1:12 PM", formats.moment(local("2026-11-13T13:12:00"), now, today = true))
-    assertEquals("Yesterday, 7:30 PM", formats.moment(local("2026-11-12T19:30:00"), now))
-    assertEquals("Tuesday, 7:30 PM", formats.moment(local("2026-11-10T19:30:00"), now))
-    assertEquals("Nov 3, 7:05 AM", formats.moment(local("2026-11-03T07:05:00"), now))
   }
 
   @Test

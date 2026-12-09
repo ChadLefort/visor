@@ -8,65 +8,38 @@ import { useHex } from './colors';
 // However often the terminal regains focus, Visor is asked at most this often.
 const REFRESH_MS = 2000;
 
-type Clock<Timer> = {
-  now: () => number;
-  setTimeout: (run: () => void, ms: number) => Timer;
-  clearTimeout: (timer: Timer) => void;
-};
-
-const realClock: Clock<ReturnType<typeof setTimeout>> = {
-  now: () => performance.now(),
-  setTimeout: (run, ms) => setTimeout(run, ms),
-  clearTimeout: (timer) => clearTimeout(timer),
-};
-
-export const throttledReads = <Timer>(
-  read: () => Promise<void>,
-  cooldownMs: number,
-  clock: Clock<Timer>,
-) => {
+export const throttledReads = (read: () => Promise<void>) => {
   let reading = false;
-  let readAt = -Infinity;
-  let queued = false;
-  let timer: Timer | undefined;
+  let cooldown: ReturnType<typeof setTimeout> | undefined;
+  let wanted = false;
   let stopped = false;
 
   const request = () => {
     if (stopped) return;
 
-    if (reading) {
-      queued = true;
+    if (reading || cooldown !== undefined) {
+      wanted = true;
 
       return;
     }
 
-    const wait = readAt + cooldownMs - clock.now();
-
-    if (wait > 0) {
-      timer ??= clock.setTimeout(() => {
-        timer = undefined;
-        request();
-      }, wait);
-
-      return;
-    }
-
+    wanted = false;
     reading = true;
-    readAt = clock.now();
+    cooldown = setTimeout(() => {
+      cooldown = undefined;
+
+      if (wanted) request();
+    }, REFRESH_MS);
     void read().finally(() => {
       reading = false;
 
-      if (!queued) return;
-
-      queued = false;
-      request();
+      if (wanted) request();
     });
   };
 
   const stop = () => {
     stopped = true;
-
-    if (timer !== undefined) clock.clearTimeout(timer);
+    clearTimeout(cooldown);
   };
 
   return { request, stop };
@@ -81,7 +54,7 @@ export const useThemeSync = (client: AppearanceClient) => {
   }, [renderer, panel]);
 
   useEffect(() => {
-    const reads = throttledReads(() => refreshAppearance(client), REFRESH_MS, realClock);
+    const reads = throttledReads(() => refreshAppearance(client));
 
     reads.request();
     renderer.on('focus', reads.request);

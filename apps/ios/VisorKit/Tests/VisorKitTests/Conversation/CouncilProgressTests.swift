@@ -61,8 +61,8 @@ struct CouncilProgressTests {
   }
 
   @Test func everyRoleAndStateTheServerSendsHasWords() {
-    #expect(Set(Contract.shared.council.headings.keys) == ["worker", "reviewer", "apply"])
-    #expect(Set(Contract.shared.council.states.keys) == ["waiting", "running", "done", "failed", "stopped"])
+    #expect(Set(Contract.shared.council.headings.keys) == rawValues(of: CouncilMember.Role.self, but: .other))
+    #expect(Set(Contract.shared.council.states.keys) == rawValues(of: CouncilMember.State.self, but: .other))
     #expect(Set(Contract.shared.council.choices.keys) == Set(CouncilPick.Choice.allCases.map(\.rawValue)))
   }
 }

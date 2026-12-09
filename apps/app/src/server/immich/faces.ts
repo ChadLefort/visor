@@ -180,8 +180,6 @@ type FaceCacheOptions = {
   folder: string;
   client: Pick<ImmichClient, 'faces' | 'orientation'>;
   subject: SubjectFinder;
-  now?: () => number;
-  budgetMs?: number;
 };
 
 const eachOf = async <T>(
@@ -204,7 +202,6 @@ const eachOf = async <T>(
 type Asking = {
   client: Pick<ImmichClient, 'faces' | 'orientation'>;
   subject: SubjectFinder;
-  now: () => number;
 };
 
 /**
@@ -212,7 +209,7 @@ type Asking = {
  * stops the rest; any other failure skips the photo until it's due again. Answers whether Immich
  * refused, or undefined when no photo said either way.
  */
-const askFaces = async ({ client, now }: Asking, held: Map<string, Entry>, due: ImmichPhoto[]) => {
+const askFaces = async ({ client }: Asking, held: Map<string, Entry>, due: ImmichPhoto[]) => {
   const failures: string[] = [];
   let stopped = false;
   let answered = false;
@@ -227,7 +224,7 @@ const askFaces = async ({ client, now }: Asking, held: Map<string, Entry>, due: 
       try {
         const focus = await ask(client, photo);
 
-        held.set(photo.id, { ...(focus ? { focus } : subject), at: now() });
+        held.set(photo.id, { ...(focus ? { focus } : subject), at: Date.now() });
         answered = true;
       } catch (error) {
         if (error instanceof ImmichForbiddenError) {
@@ -237,7 +234,7 @@ const askFaces = async ({ client, now }: Asking, held: Map<string, Entry>, due: 
         }
 
         failures.push(reason(error));
-        held.set(photo.id, { ...subject, at: now(), failed: (previous?.failed ?? 0) + 1 });
+        held.set(photo.id, { ...subject, at: Date.now(), failed: (previous?.failed ?? 0) + 1 });
       }
     },
     () => stopped,
@@ -260,13 +257,13 @@ const askFaces = async ({ client, now }: Asking, held: Map<string, Entry>, due: 
 };
 
 const findSubjects = async (
-  { subject, now }: Asking,
+  { subject }: Asking,
   held: Map<string, Entry>,
   photos: ImmichPhoto[],
 ) => {
   const failures: string[] = [];
   let stopped = false;
-  const due = photos.filter((photo) => subjectDue(held.get(photo.id), photo, now()));
+  const due = photos.filter((photo) => subjectDue(held.get(photo.id), photo, Date.now()));
 
   const found = (photo: ImmichPhoto, result: NonNullable<Entry['subject']>) => {
     const entry = held.get(photo.id);
@@ -283,7 +280,7 @@ const findSubjects = async (
       try {
         const focus = await subject(photo.id, AbortSignal.timeout(SUBJECT_MS));
 
-        found(photo, { ...(focus ? { focus } : {}), ...hash, at: now() });
+        found(photo, { ...(focus ? { focus } : {}), ...hash, at: Date.now() });
       } catch (error) {
         // Without `asset.view` no photo can be read; the frame says so when it loads one.
         if (error instanceof ImmichForbiddenError) {
@@ -293,7 +290,7 @@ const findSubjects = async (
         }
 
         failures.push(reason(error));
-        found(photo, { ...hash, at: now(), failed: true });
+        found(photo, { ...hash, at: Date.now(), failed: true });
       }
     },
     () => stopped,
@@ -352,15 +349,9 @@ const createFaceStore = (directory: string) => {
   };
 };
 
-export const createFaceCache = ({
-  folder: directory,
-  client,
-  subject,
-  now = Date.now,
-  budgetMs = BUDGET_MS,
-}: FaceCacheOptions) => {
+export const createFaceCache = ({ folder: directory, client, subject }: FaceCacheOptions) => {
   const store = createFaceStore(directory);
-  const asking: Asking = { client, subject, now };
+  const asking: Asking = { client, subject };
   let running: { faces: Promise<void>; all: Promise<void> } | undefined;
   let refused = false;
 
@@ -388,7 +379,7 @@ export const createFaceCache = ({
   return {
     focus: async (photos: ImmichPhoto[]) => {
       const held = await store.load();
-      const at = now();
+      const at = Date.now();
 
       const due = photos.filter(
         (photo) => facesDue(held.get(photo.id), at) || subjectDue(held.get(photo.id), photo, at),
@@ -396,7 +387,7 @@ export const createFaceCache = ({
 
       if (due.length && !running) running = work(held, due, at);
 
-      if (running) await within(running.faces, budgetMs, undefined);
+      if (running) await within(running.faces, BUDGET_MS, undefined);
 
       return new Map(
         photos.flatMap((photo) => {

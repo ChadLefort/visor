@@ -57,7 +57,7 @@ test('rejects missing, relative, malformed and nonexistent browser applications 
     '',
     'Editor.app',
     '/usr/bin/vi',
-    `${application}\n`,
+    `${application}\n${application}`,
     `${application}/../Other.app`,
     '/missing/Browser.app',
   ]) {
@@ -65,8 +65,9 @@ test('rejects missing, relative, malformed and nonexistent browser applications 
 
     const open = createMacBrowserOpener({
       platform: 'darwin',
-      resolveBrowserApplication: async () => value,
-      execute: async () => {
+      execute: async (command) => {
+        if (command === '/usr/bin/osascript') return value;
+
         executed = true;
 
         return '';
@@ -92,13 +93,10 @@ test('cleans private files and cancels the claim on no-handler or explicit brows
 
     const openFile = createMacBrowserOpener({
       platform: 'darwin',
-      resolveBrowserApplication: async () => {
-        if (failure === 'lookup') throw new Error('No handler.');
+      execute: async (command) => {
+        if (command === '/usr/bin/osascript' && failure === 'execution') return application;
 
-        return application;
-      },
-      execute: async () => {
-        throw new Error('Injected execution failure.');
+        throw new Error(failure === 'lookup' ? 'No handler.' : 'Injected execution failure.');
       },
     });
 

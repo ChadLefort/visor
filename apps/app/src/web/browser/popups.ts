@@ -1,3 +1,4 @@
+import { BROWSER_FRAME_BODY_BYTES } from '@visor/shared/chats/conversation';
 import * as z from 'zod/mini';
 
 /**
@@ -25,12 +26,16 @@ const FRAME_MESSAGE = 'visor:frame-message';
 /** The pane can't share live objects between tabs, and a page sends nothing this large. */
 const MAX_MESSAGE = 1_000_000;
 
-/** A frame's message goes through the backend, so it fits in a request; a sign-in's is a few KB. */
-const MAX_FRAME_MESSAGE = 60_000;
-
 const MAX_FRAMES = 50;
 
 const MAX_FRAME_URL = 4096;
+
+// oxlint-disable-next-line visor/comments -- the backend caps the whole request body
+/**
+ * A frame's message goes through the backend in one request, beside the frame's address and origin,
+ * so it fits in what's left; a sign-in's is a few KB.
+ */
+const MAX_FRAME_MESSAGE = BROWSER_FRAME_BODY_BYTES - 2 * MAX_FRAME_URL - 1024;
 
 const literal = (value: string) => JSON.stringify(value);
 
@@ -284,7 +289,12 @@ const isOrigin = (value: string) => {
   }
 };
 
-const fitsRelay = (data: unknown, limit: number) => (JSON.stringify(data) ?? '').length <= limit;
+const encoder = new TextEncoder();
+
+// oxlint-disable-next-line visor/comments -- the backend measures request bodies in bytes
+// Limits count UTF-8 bytes, as the backend reads a request.
+const fitsRelay = (data: unknown, limit: number) =>
+  encoder.encode(JSON.stringify(data) ?? '').byteLength <= limit;
 
 /**
  * The opener's frames its page reported, keeping only those at the popup's first address's origin:

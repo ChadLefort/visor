@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import type { Device, DeviceInput, DeviceList } from '@visor/shared/devices';
+import type { Device, DeviceInput, DeviceList, VideoFormat } from '@visor/shared/devices';
 import * as z from 'zod/mini';
 
 import { memoPromise } from '~/server/cache/promises';
@@ -264,7 +264,7 @@ const iosVideo = async (
   { attach, requestKeyframe }: { attach: Attach; requestKeyframe: RequestKeyframe },
   hub: Hub,
   device: Device,
-  format: 'h264' | 'mjpeg',
+  format: VideoFormat,
   signal: AbortSignal,
   release: () => void,
 ) => {
@@ -437,7 +437,7 @@ export const createDevices = ({
           await hubJson(running, '/vendor/serve-sim/grid/api/shutdown', { udid: id });
         } else await hubJson(running, '/api/devices/shutdown', { platform: 'android', id });
       }),
-    video: async (id: string, format: 'h264' | 'mjpeg', signal: AbortSignal) => {
+    video: async (id: string, format: VideoFormat, signal: AbortSignal) => {
       // Not the last listing: a simulator shut down since then must read as off.
       const device = await catalog.refreshed(id);
       const release = hub.hold();

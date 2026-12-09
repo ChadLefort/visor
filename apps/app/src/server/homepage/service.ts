@@ -16,7 +16,6 @@ type HomepageOptions = {
   row: SecretRow;
   items: () => Promise<StateItem[]>;
   started: () => Promise<StartedItem[]>;
-  now?: () => Date;
 };
 
 const StoredKeySchema = z.object({ keyHash: z.string() });
@@ -46,12 +45,7 @@ export const homepageStatus = (
   };
 };
 
-export const createHomepageService = ({
-  row,
-  items,
-  started,
-  now = () => new Date(),
-}: HomepageOptions) => ({
+export const createHomepageService = ({ row, items, started }: HomepageOptions) => ({
   settings: async () => viewOf(Boolean(await keyHash(row))),
   createKey: async () => {
     const { key, hash } = createBearerKey('vsh');
@@ -70,6 +64,6 @@ export const createHomepageService = ({
 
     const [states, starts] = await Promise.all([items(), started()]);
 
-    return homepageStatus({ items: states, started: starts }, now());
+    return homepageStatus({ items: states, started: starts }, new Date());
   },
 });

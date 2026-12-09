@@ -52,8 +52,8 @@ struct ModelPickerSheet: View {
   var body: some View {
     ModelSheet(title: title) {
       if let thinking, let pickThinking, let levels = current?.thinkingLevels, levels.count > 1 {
-        ThinkingLevelsSection(levels: levels.map(\.rawValue), selected: thinking.rawValue) {
-          if let level = ThinkingLevel(rawValue: $0) { pickThinking(level) }
+        ThinkingLevelsSection(levels: levels.map(\.rawValue), selected: thinking.rawValue) { picked in
+          if let level = levels.first(where: { $0.rawValue == picked }) { pickThinking(level) }
         }
       }
 

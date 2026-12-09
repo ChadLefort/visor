@@ -8,7 +8,7 @@ data class Panel(
   val blur: Int = FrameLayoutContract.PANEL_BLUR_DEFAULT,
 ) {
   val alpha: Double get() = opacity / 100.0
-  val strong: Double get() = minOf(100, opacity + 16) / 100.0
+  val strong: Double get() = minOf(100, opacity + FrameLayoutContract.PANEL_STRONG_LIFT) / 100.0
 
   companion object {
     fun parse(opacity: Any?, blur: Any?) = Panel(

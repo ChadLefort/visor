@@ -40,9 +40,12 @@ const fixture = async () => {
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(workspace, 'src'), { recursive: true });
+  // oxlint-disable-next-line visor/comments -- the background service start races the exec request into one file
+  // A running container item also has Visor start its services through this CLI in the background,
+  // and that request would race the exec one into the same file, so only exec is recorded.
   await Bun.write(
     binary,
-    `#!/bin/sh\ncat > ${singleQuote(record)}\nprintf 'container stdout\\n'\nprintf 'container stderr\\n' >&2\nexit 7\n`,
+    `#!/bin/sh\nif [ "$2" = exec ]; then cat > ${singleQuote(record)}; else cat > /dev/null; fi\nprintf 'container stdout\\n'\nprintf 'container stderr\\n' >&2\nexit 7\n`,
   );
   await chmod(binary, 0o755);
 

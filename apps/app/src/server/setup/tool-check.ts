@@ -45,7 +45,7 @@ type ToolSpec = {
 // An unusable VISOR_CLI_PATH is what setup reports, rather than a visor it didn't name.
 const setupCli = ({ bundled, ownCli }: ToolSetup) => {
   try {
-    return cliExecutable(undefined, bundled, ownCli);
+    return cliExecutable({ bundled, named: ownCli });
   } catch (error) {
     return error instanceof Error ? error : new Error(String(error));
   }

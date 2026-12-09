@@ -9,7 +9,7 @@ import { Button, Form } from 'react-aria-components';
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
 
 import { TextBones } from '../SettingsBones';
-import { isNewOwnerPassword } from './authentication';
+import { newPasswordProblem } from './authentication';
 
 type PasswordSetupProps = {
   metadata: AuthenticationMetadata | null;
@@ -26,9 +26,7 @@ const usePasswordSetupForm = ({
   onSetPassword,
 }: Pick<PasswordSetupProps, 'disabled' | 'onSetPassword'>) =>
   useForm({
-    ...draftForm({ password: '' }, ({ password }) =>
-      isNewOwnerPassword(password) ? undefined : `Enter ${PASSWORD_LENGTH}.`,
-    ),
+    ...draftForm({ password: '' }, ({ password }) => newPasswordProblem(password)),
     onSubmit: ({ value, formApi }) => {
       if (disabled) return;
 

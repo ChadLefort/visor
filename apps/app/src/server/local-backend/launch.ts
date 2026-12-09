@@ -23,19 +23,18 @@ import { BackendStartupRefusalError, clearStartupError, readStartupError } from 
 
 const logger = getLogger(['visor', 'backend', 'launch']);
 
-export type BackendLaunchOptions = {
-  root: string;
-  resourcesPath: string;
-  daemonPath: string;
-  executable?: string;
-};
+export type BackendLaunchOptions = { root: string; resourcesPath: string; daemonPath: string };
+
+type DaemonSpawn = (options: BackendLaunchOptions & { log: number }) => void | Promise<void>;
 
 type LaunchDependencies = {
+  spawn: DaemonSpawn;
   connect?: typeof connectBackend;
-  account?: () => Promise<OwnerAccount>;
-  spawn?: (options: BackendLaunchOptions & { log: number }) => void | Promise<void>;
-  timeoutMs?: number;
   onSpawned?: () => void;
+};
+
+type DaemonStart = {
+  account?: () => Promise<OwnerAccount>;
   environment?: Promise<NodeJS.ProcessEnv | undefined>;
   /**
    * The Mac app's launcher, which keeps the backend as its child so macOS judges the backend as the
@@ -43,6 +42,8 @@ type LaunchDependencies = {
    */
   keeper?: string;
 };
+
+const BACKEND_WAIT_MS = 15_000;
 
 const LOCALE = /^[A-Za-z0-9_.@-]{1,64}$/;
 
@@ -108,16 +109,15 @@ export const backendEnvironment = (
  * memory and goes only to the backend's process.
  */
 export const readBackendEnvironment = async (
-  options: Pick<BackendLaunchOptions, 'resourcesPath' | 'executable'>,
+  options: Pick<BackendLaunchOptions, 'resourcesPath'>,
   account: () => Promise<OwnerAccount> = resolveOwnerAccount,
 ) => {
   const owner = await account();
-  const executable = options.executable ?? process.execPath;
 
   return loadOwnerEnvironment({
     environment: backendEnvironment(
       owner,
-      executable,
+      process.execPath,
       process.env,
       appBundle(options.resourcesPath),
     ),
@@ -157,7 +157,7 @@ export const refreshBackendEnvironment = async (
 
 // The environment the launcher read for it, or none when it couldn't: then the backend's first
 // process reads it, and says in the backend's log if the login shell fails.
-const ownerEnvironment = async (environment: LaunchDependencies['environment']) => {
+const ownerEnvironment = async (environment: DaemonStart['environment']) => {
   try {
     return await environment;
   } catch {
@@ -165,68 +165,65 @@ const ownerEnvironment = async (environment: LaunchDependencies['environment']) 
   }
 };
 
-const spawnDaemon = async (
-  options: BackendLaunchOptions & { log: number },
-  resolveAccount: () => Promise<OwnerAccount>,
-  { environment: read, keeper }: Pick<LaunchDependencies, 'environment' | 'keeper'>,
-) => {
-  try {
-    const executable = options.executable ?? process.execPath;
-    const owner = await ownerEnvironment(read);
+export const spawnDaemon =
+  ({ account = resolveOwnerAccount, environment: read, keeper }: DaemonStart = {}): DaemonSpawn =>
+  async (options) => {
+    try {
+      const owner = await ownerEnvironment(read);
 
-    const env =
-      owner ??
-      backendEnvironment(
-        await resolveAccount(),
-        executable,
-        process.env,
-        appBundle(options.resourcesPath),
-      );
+      const env =
+        owner ??
+        backendEnvironment(
+          await account(),
+          process.execPath,
+          process.env,
+          appBundle(options.resourcesPath),
+        );
 
-    // The keeper runs the Bun beside it with the rest, and stays as the backend's parent.
-    const [program, ...keeping] = keeper ? [keeper, '--backend'] : [executable];
+      // The keeper runs the Bun beside it with the rest, and stays as the backend's parent.
+      const [program, ...keeping] = keeper ? [keeper, '--backend'] : [process.execPath];
 
-    await new Promise<void>((resolve, reject) => {
-      const child = spawn(
-        program,
-        [
-          ...keeping,
-          '--no-env-file',
-          options.daemonPath,
-          ...(owner ? [readyFlagSpawnedAt(DESKTOP_RUNTIME.ownerEnvironmentReady)] : []),
-          '--root',
-          options.root,
-          '--resources',
-          options.resourcesPath,
-        ],
-        {
-          cwd: options.resourcesPath,
-          env,
-          detached: true,
-          stdio: ['ignore', options.log, options.log],
-        },
-      );
+      await new Promise<void>((resolve, reject) => {
+        const child = spawn(
+          program,
+          [
+            ...keeping,
+            '--no-env-file',
+            options.daemonPath,
+            ...(owner ? [readyFlagSpawnedAt(DESKTOP_RUNTIME.ownerEnvironmentReady)] : []),
+            '--root',
+            options.root,
+            '--resources',
+            options.resourcesPath,
+          ],
+          {
+            cwd: options.resourcesPath,
+            env,
+            detached: true,
+            stdio: ['ignore', options.log, options.log],
+          },
+        );
 
-      child.once('error', reject);
-      child.once('spawn', () => {
-        child.unref();
-        resolve();
+        child.once('error', reject);
+        child.once('spawn', () => {
+          child.unref();
+          resolve();
+        });
       });
-    });
-  } catch (error) {
-    logger.error('The backend process could not start: {error}', { error });
-    throw new Error(
-      'Backend process could not start. Check the runtime executable and resource directory.',
-      { cause: error },
-    );
-  }
-};
+    } catch (error) {
+      logger.error('The backend process could not start: {error}', { error });
+      throw new Error(
+        'Backend process could not start. Check the runtime executable and resource directory.',
+        { cause: error },
+      );
+    }
+  };
 
 const launchWithPrivateLog = async (
   options: BackendLaunchOptions,
   root: string,
   uid: number,
-  dependencies: LaunchDependencies,
+  spawnBackend: DaemonSpawn,
 ) => {
   const log = await open(
     profileDirectories(root).backendLog,
@@ -241,11 +238,7 @@ const launchWithPrivateLog = async (
       throw new Error('Backend log is not a private owned file.');
     }
 
-    const daemon = { ...options, root, log: log.fd };
-
-    await (dependencies.spawn
-      ? dependencies.spawn(daemon)
-      : spawnDaemon(daemon, dependencies.account ?? resolveOwnerAccount, dependencies));
+    await spawnBackend({ ...options, root, log: log.fd });
   } finally {
     await log.close();
   }
@@ -258,10 +251,9 @@ const POLL_MS = 25;
 const waitForBackend = async (
   connect: typeof connectBackend,
   identity: { root: string },
-  timeoutMs: number,
   launchedAt: number,
 ) => {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + BACKEND_WAIT_MS;
 
   do {
     const client = await connect(identity);
@@ -309,7 +301,7 @@ const outdated = async (backend: BackendClient, options: BackendLaunchOptions) =
   );
 };
 
-const retire = async (backend: BackendClient, timeoutMs: number) => {
+const retire = async (backend: BackendClient) => {
   try {
     await backend.shutdown();
   } catch {
@@ -317,7 +309,7 @@ const retire = async (backend: BackendClient, timeoutMs: number) => {
     throw new Error('The previous backend could not stop. Quit Visor and open it again.');
   }
 
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + BACKEND_WAIT_MS;
 
   while (alive(backend.pid)) {
     if (Date.now() > deadline) {
@@ -330,7 +322,7 @@ const retire = async (backend: BackendClient, timeoutMs: number) => {
 
 export const ensureBackend = async (
   options: BackendLaunchOptions,
-  dependencies: LaunchDependencies = {},
+  dependencies: LaunchDependencies,
 ): Promise<BackendClient> => {
   for (const path of [options.root, options.resourcesPath, options.daemonPath]) {
     if (!isAbsolute(path) || /\p{Cc}/u.test(path)) {
@@ -351,19 +343,18 @@ export const ensureBackend = async (
   const identity = { root };
   const connect = dependencies.connect ?? connectBackend;
   const existing = await connect(identity);
-  const timeoutMs = dependencies.timeoutMs ?? 15_000;
 
   if (existing) {
     if (!(await outdated(existing, options))) return existing;
 
-    await retire(existing, timeoutMs);
+    await retire(existing);
   }
 
   const launchedAt = Date.now();
 
   await clearStartupError(root).catch(() => {});
-  await launchWithPrivateLog(options, root, uid, dependencies);
+  await launchWithPrivateLog(options, root, uid, dependencies.spawn);
   dependencies.onSpawned?.();
 
-  return waitForBackend(connect, identity, timeoutMs, launchedAt);
+  return waitForBackend(connect, identity, launchedAt);
 };

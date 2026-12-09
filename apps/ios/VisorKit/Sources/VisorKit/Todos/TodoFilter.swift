@@ -61,7 +61,7 @@ public struct TodoFilter: Sendable, Hashable {
   public static func isGeneral(_ todo: OwnerTodo) -> Bool { todo.project == nil && todo.ticket == nil }
 
   public static func jiraProjects(_ settings: [String: JSONValue]) -> [String: [String]] {
-    (settings["jiraProjects"]?.object ?? [:]).compactMapValues { $0.array?.compactMap(\.string) }
+    (settings[SettingKey.jiraProjects.rawValue]?.object ?? [:]).compactMapValues { $0.array?.compactMap(\.string) }
   }
 
   public static func project(of todo: OwnerTodo, jiraProjects: [String: [String]]) -> String? {

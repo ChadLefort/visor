@@ -6,8 +6,6 @@ export type VapidKeys = { publicKey: string; privateKey: string };
 
 export type PushResult = 'sent' | 'gone' | 'failed';
 
-export const toBase64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
-
 export const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> =>
   new Uint8Array(Buffer.from(text, 'base64url'));
 

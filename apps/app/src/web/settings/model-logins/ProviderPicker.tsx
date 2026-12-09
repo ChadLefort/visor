@@ -133,8 +133,8 @@ const Connected: FC<ConnectedProps> = ({ providers, accounts, ...actions }) => (
           <div className="provider-text">
             <strong>{provider.name}</strong>
             <span>{rowCaption(provider, accounts?.get(provider.id))}</span>
-            {(provider.note ?? COPY[provider.id]?.note) && (
-              <span className="provider-note">{provider.note ?? COPY[provider.id]?.note}</span>
+            {COPY[provider.id]?.note && (
+              <span className="provider-note">{COPY[provider.id]?.note}</span>
             )}
             {COPY[provider.id]?.docs && (
               <a

@@ -35,14 +35,13 @@ test('caches Claude Code login state, deduplicates concurrent checks, and treats
 
       return next();
     },
-    { ready: 5000, missing: 1000 },
     () => clock,
   );
 
   expect(await Promise.all([check(), check()])).toEqual([true, true]);
   expect(calls).toBe(1);
 
-  clock += 4999;
+  clock += 59_999;
   expect(await check()).toBe(true);
   expect(calls).toBe(1);
 
@@ -51,7 +50,7 @@ test('caches Claude Code login state, deduplicates concurrent checks, and treats
   expect(await check()).toBe(false);
   expect(calls).toBe(2);
 
-  clock += 999;
+  clock += 9999;
   expect(await check()).toBe(false);
   expect(calls).toBe(2);
 

@@ -1,6 +1,7 @@
 import { useSentComments } from '@visor/editor/comments/snippets';
 import type { SentComment } from '@visor/editor/comments/snippets';
 import type { AgentCard, CommentThread, SentCard, ThreadReply } from '@visor/editor/host';
+import { changedComments, CommentChangeSchema } from '@visor/shared/chats/conversation';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Ticket } from '@visor/shared/types';
@@ -12,10 +13,8 @@ import { usePendingChanges } from '~/web/shared/useOptimisticChanges';
 
 type ThreadSource = Pick<Ticket, 'resolvedComments' | 'commentReplies'>;
 
-export const AgentCommentChangeSchema = z.object({
+export const AgentCommentChangeSchema = z.extend(CommentChangeSchema, {
   key: z.string(),
-  action: z.enum(['resolve', 'dismiss']),
-  id: z.string(),
   label: z.string(),
   at: z.string(),
 });
@@ -29,29 +28,13 @@ export const agentCommentChanges = (key: string) => [...AGENT_COMMENT_CHANGES, k
 
 type CommentFields = Pick<Ticket, 'key' | 'agentComments' | 'resolvedComments' | 'commentReplies'>;
 
-/** A conversation with the change made, as the server makes it: a dismissed one goes with its thread. */
 export const applyCommentChange = <Conversation extends CommentFields>(
   conversation: Conversation,
-  { key, action, id, at }: AgentCommentChange,
-): Conversation => {
-  if (conversation.key !== key) return conversation;
-
-  if (action === 'dismiss') {
-    return {
-      ...conversation,
-      agentComments: conversation.agentComments?.filter((comment) => comment.id !== id),
-      resolvedComments: conversation.resolvedComments?.filter((entry) => entry.id !== id),
-      commentReplies: conversation.commentReplies?.filter((reply) => reply.to !== id),
-    };
-  }
-
-  if (conversation.resolvedComments?.some((entry) => entry.id === id)) return conversation;
-
-  return {
-    ...conversation,
-    resolvedComments: [...(conversation.resolvedComments ?? []), { id, at }],
-  };
-};
+  change: AgentCommentChange,
+): Conversation =>
+  conversation.key === change.key
+    ? { ...conversation, ...changedComments(conversation, change, change.at) }
+    : conversation;
 
 export const threadOf = (
   source: ThreadSource | undefined,

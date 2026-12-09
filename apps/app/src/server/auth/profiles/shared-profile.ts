@@ -54,7 +54,6 @@ export const prepareSharedProfile = async (
     root?: string;
     port?: number;
     onCompromised?: () => void;
-    onLocalRevoked?: () => void;
     allowUpgrade?: boolean;
   } = {},
   platform: {
@@ -79,7 +78,6 @@ export const prepareSharedProfile = async (
     freshOwner: (platform.owner ?? osOwner)(),
     initialSettings: parseSettings({ port: input.port, setupComplete: false }),
     onCompromised: input.onCompromised,
-    onLocalRevoked: input.onLocalRevoked,
     allowUpgrade: input.allowUpgrade,
   });
 };

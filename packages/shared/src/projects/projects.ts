@@ -40,9 +40,12 @@ const control = (character: string) => {
 };
 
 export const ProjectNameSchema = z.string().check(
-  z.refine((value) => !Array.from(value).some(control)),
+  z.refine(
+    (value) => !Array.from(value).some(control),
+    'Leave control characters out of the name.',
+  ),
   z.trim(),
-  z.minLength(1),
+  z.minLength(1, 'Enter a display name.'),
   z.maxLength(MAX_PROJECT_NAME),
 );
 
@@ -54,7 +57,9 @@ export const ProjectMetadataSchema = z.object({
 
 export type ProjectMetadata = z.infer<typeof ProjectMetadataSchema>;
 
-export const DirectorySchema = z.string().check(z.minLength(1), z.maxLength(4096));
+export const MAX_DIRECTORY = 4096;
+
+export const DirectorySchema = z.string().check(z.minLength(1), z.maxLength(MAX_DIRECTORY));
 
 export const defaultWorktreeDirectory = (project: string) => `${project}.worktrees`;
 

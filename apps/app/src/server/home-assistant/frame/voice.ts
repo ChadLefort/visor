@@ -57,16 +57,10 @@ const voiceSnapshot = (
   };
 };
 
-export const createFrameVoice = ({
-  live,
-  now = Date.now,
-}: {
-  live: HomeAssistantLive;
-  now?: () => number;
-}) => {
+export const createFrameVoice = ({ live }: { live: HomeAssistantLive }) => {
   const states = new Map<string, string>();
   let exchange: VoiceExchange | undefined;
-  let at = now();
+  let at = Date.now();
 
   const snapshot = () => voiceSnapshot(live, exchange, at);
 
@@ -74,7 +68,7 @@ export const createFrameVoice = ({
   const announce = () => {
     if (!watch.moved()) return;
 
-    at = now();
+    at = Date.now();
     watch.notify();
   };
 

@@ -11,6 +11,7 @@ import com.visor.frame.data.Instants
 import com.visor.frame.data.Need
 import com.visor.frame.data.Store
 import com.visor.frame.data.Todo
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Agenda
 import com.visor.frame.logic.CardSizes
 import com.visor.frame.logic.Formats
@@ -112,7 +113,7 @@ class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) :
     hideWhenEmpty(total < 1)
     if (!changed(listOf(list, HashSet(busy)))) return
     body.removeAllViews()
-    showEmpty(if (list.isEmpty() && !idle) ui.emptyState("shieldCheck", "All clear", "Nothing needs you right now.") else null)
+    showEmpty(if (list.isEmpty() && !idle) ui.emptyState("shieldCheck", FrameCopy.ALL_CLEAR, FrameCopy.NOTHING_NEEDS_YOU) else null)
     list.forEachIndexed { index, need -> body.addView(ruled(needRow(need), index == 0)) }
   }
 

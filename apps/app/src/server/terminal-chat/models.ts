@@ -233,8 +233,6 @@ export type TerminalModelCatalogOptions = {
   runAgyModels?: () => Promise<string>;
   runOpenCodeModels?: () => Promise<string>;
   piModels?: () => Promise<PiModel[]>;
-  ttlMs?: number;
-  failureTtlMs?: number;
 };
 
 type FetchResult = {
@@ -306,8 +304,6 @@ export const createTerminalModelCatalog = ({
   runAgyModels = () => runCliModels('agy'),
   runOpenCodeModels = () => runCliModels('opencode'),
   piModels,
-  ttlMs = DEFAULT_CACHE_TTL_MS,
-  failureTtlMs = FAILURE_CACHE_TTL_MS,
 }: TerminalModelCatalogOptions = {}) => {
   const cache = new Map<TerminalChatHarness, CacheEntry>();
   const inflight = new Map<TerminalChatHarness, Promise<FetchResult>>();
@@ -327,7 +323,7 @@ export const createTerminalModelCatalog = ({
     if (!inflight.has(harness)) {
       const task = fetchHarnessModels(harness, home, sources)
         .then((result) => {
-          const entryTtl = result.discovered ? ttlMs : Math.min(ttlMs, failureTtlMs);
+          const entryTtl = result.discovered ? DEFAULT_CACHE_TTL_MS : FAILURE_CACHE_TTL_MS;
 
           cache.set(harness, {
             models: result.models,

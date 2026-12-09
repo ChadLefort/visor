@@ -1,4 +1,4 @@
-import { MAX_PORT, MIN_MANAGED_PORT } from '@visor/shared/network';
+import { MAX_MANAGED_PORTS, MAX_PORT, MIN_MANAGED_PORT } from '@visor/shared/network';
 import { SETTINGS } from '@visor/shared/settings/settings';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { useState } from 'react';
@@ -12,7 +12,7 @@ export const PortSettings: FC<SettingsGroupProps> = (group) => (
   <fieldset className="settings-section">
     <legend>Ports</legend>
     <p className="settings-section-description">
-      Dev servers get ports from this range, up to 1,000.
+      Dev servers get ports from this range, up to {MAX_MANAGED_PORTS.toLocaleString('en-US')}.
     </p>
     <PortRangeFields {...group} />
   </fieldset>

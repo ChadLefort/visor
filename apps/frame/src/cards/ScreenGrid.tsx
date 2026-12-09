@@ -7,7 +7,7 @@ import { lightSteps } from '@visor/shared/frame/frame-lights';
 import type { CSSProperties } from 'react';
 
 import type { View } from '../active/view';
-import { fitted, gridArea } from '../data/layout';
+import { gridArea } from '../data/layout';
 import { useFrame } from '../data/store';
 import { Tile } from '../home/Tiles';
 import { loadServers } from '../servers/load';
@@ -55,10 +55,7 @@ const EntityCard = ({ card, size, onView, tab }: CardProps) => {
 };
 
 const centered = (cards: readonly FrameCard[], chips: boolean): CSSProperties | undefined => {
-  const { x, y } = centerOffset(
-    cards.map((card) => fitted(card, true)),
-    1,
-  );
+  const { x, y } = centerOffset(cards, 1);
 
   if (!x && !y) return undefined;
 
@@ -175,9 +172,8 @@ export const ScreenGrid = ({
         <p className="screen-empty">No cards yet. Add some in Visor, Settings, Frame.</p>
       )}
       {cards.map((card) => {
-        const fit = fitted(card, true);
-        const place = chips ? { ...fit, cell: CHIPS_CELL } : fit;
-        const cell = chips ? { ...fit, y: fit.y - 1 } : fit;
+        const place = chips ? { ...card, cell: CHIPS_CELL } : card;
+        const cell = chips ? { ...card, y: card.y - 1 } : card;
 
         return (
           <div key={card.id} className="grid-cell" style={gridArea(cell)}>

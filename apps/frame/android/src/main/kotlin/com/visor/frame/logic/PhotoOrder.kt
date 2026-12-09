@@ -1,9 +1,8 @@
 package com.visor.frame.logic
 
 import com.visor.frame.generated.FrameWire
-import java.util.Random
 
-class PhotoOrder(private val random: Random = Random()) {
+class PhotoOrder(private val random: () -> Double = Math::random) {
   var mode = ALBUM
     private set
   private var count = 0
@@ -45,24 +44,23 @@ class PhotoOrder(private val random: Random = Random()) {
     return upcoming
   }
 
-  private fun shuffled(last: Int): IntArray {
-    val out = IntArray(count) { it }
-    for (i in count - 1 downTo 1) {
-      val j = random.nextInt(i + 1)
-      val t = out[i]
-      out[i] = out[j]
-      out[j] = t
-    }
-    if (count > 1 && out[0] == last) {
-      val t = out[0]
-      out[0] = out[1]
-      out[1] = t
-    }
-    return out
-  }
+  private fun shuffled(last: Int): IntArray = round(count, last, random)
 
   companion object {
     const val ALBUM = FrameWire.PHOTO_ORDER_ALBUM
     const val SHUFFLE = FrameWire.PHOTO_ORDER_SHUFFLE
+
+    // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
+    /** A round as `shuffleRound` in `@visor/shared/frame/frame-shuffle` deals it from the same draws. */
+    fun round(count: Int, last: Int, random: () -> Double): IntArray {
+      val out = IntArray(count) { it }
+      for (i in count - 1 downTo 1) {
+        val j = (random() * (i + 1)).toInt()
+        val t = out[i]
+        out[i] = out[j]
+        out[j] = t
+      }
+      return if (count > 1 && out[0] == last) IntArray(count) { out[(it + 1) % count] } else out
+    }
   }
 }

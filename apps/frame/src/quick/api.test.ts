@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 
 import type { FramePhotoChoices } from '@visor/shared/frame/frame';
 
-import { createStore } from '../data/store';
+import { store } from '../data/store';
 import { changeBrightness, choosePhotos, photoChoices } from './api';
 
 const realFetch = globalThis.fetch;
@@ -25,17 +25,16 @@ const answer = (...responses: Response[]) => {
 afterEach(() => {
   globalThis.fetch = realFetch;
   sent.length = 0;
+  store.set('notice', undefined);
+  store.set('brightness', undefined);
+  store.set('streamedBrightness', undefined);
 });
 
 it('applies a brightness at once and posts the whole of it', async () => {
-  const store = createStore({
-    connection: { state: 'live' },
-    brightness: { day: 80, night: 5 },
-  });
-
+  store.set('brightness', { day: 80, night: 5 });
   answer();
 
-  const done = changeBrightness({ day: 40, night: 5 }, store);
+  const done = changeBrightness({ day: 40, night: 5 });
 
   expect(store.get('brightness')).toEqual({ day: 40, night: 5 });
   await done;
@@ -46,14 +45,11 @@ it('applies a brightness at once and posts the whole of it', async () => {
 it("goes back to Visor's brightness and says so when Visor doesn't take it", async () => {
   const streamed = { day: 80, night: 5 };
 
-  const store = createStore({
-    connection: { state: 'live' },
-    brightness: streamed,
-    streamedBrightness: streamed,
-  });
+  store.set('brightness', streamed);
+  store.set('streamedBrightness', streamed);
 
   answer(Response.json({ error: 'Unavailable' }, { status: 503 }));
-  await changeBrightness({ night: 10 }, store);
+  await changeBrightness({ night: 10 });
 
   expect(store.get('brightness')).toBe(streamed);
   expect(store.get('notice')?.text).toBe("Couldn't change the brightness. It stays as it was.");
@@ -62,19 +58,16 @@ it("goes back to Visor's brightness and says so when Visor doesn't take it", asy
 it('never goes back to a brightness Visor refused too, when two in a row fail', async () => {
   const streamed = { day: 80, night: 5 };
 
-  const store = createStore({
-    connection: { state: 'live' },
-    brightness: streamed,
-    streamedBrightness: streamed,
-  });
+  store.set('brightness', streamed);
+  store.set('streamedBrightness', streamed);
 
   answer(
     Response.json({ error: 'Unavailable' }, { status: 503 }),
     Response.json({ error: 'Unavailable' }, { status: 503 }),
   );
   await Promise.all([
-    changeBrightness({ day: 40, night: 5 }, store),
-    changeBrightness({ day: 20, night: 5 }, store),
+    changeBrightness({ day: 40, night: 5 }),
+    changeBrightness({ day: 20, night: 5 }),
   ]);
 
   expect(store.get('brightness')).toBe(streamed);
@@ -96,15 +89,13 @@ it('reads the photo choices, refusing ones outside the contract', async () => {
 });
 
 it('posts a photo choice, and says so when it fails', async () => {
-  const store = createStore({ connection: { state: 'live' } });
-
   answer(Response.json({ ok: true }), Response.json({ error: 'No' }, { status: 503 }));
 
-  expect(await choosePhotos({ source: { kind: 'album', id: 'a1' } }, store)).toBe(true);
+  expect(await choosePhotos({ source: { kind: 'album', id: 'a1' } })).toBe(true);
   expect(sent[0]).toEqual({
     url: '/api/frame/photo-source',
     body: { source: { kind: 'album', id: 'a1' } },
   });
-  expect(await choosePhotos({ order: 'shuffle' }, store)).toBe(false);
+  expect(await choosePhotos({ order: 'shuffle' })).toBe(false);
   expect(store.get('notice')?.text).toBe("Couldn't change the photos. They stay as they were.");
 });

@@ -91,22 +91,13 @@ type GithubStatusItemOptions = {
   value: string;
   name: string;
   state: GithubCheckState;
-  borderColor?: string;
   details?: ReactNode;
   flexDirection?: 'row' | 'column';
 };
 
 const buildGithubStatusItem = (
   hex: CliColors,
-  {
-    label,
-    value,
-    name,
-    state,
-    borderColor,
-    details,
-    flexDirection = 'row',
-  }: GithubStatusItemOptions,
+  { label, value, name, state, details, flexDirection = 'row' }: GithubStatusItemOptions,
 ): SelectMenuItem => {
   const color = checkColor(hex, state);
   const icon = checkIcon(state);
@@ -117,7 +108,7 @@ const buildGithubStatusItem = (
     renderLabel: (isFocused: boolean) => (
       <FocusableCard
         isFocused={isFocused}
-        borderColor={borderColor ?? color}
+        borderColor={color}
         flexDirection={flexDirection}
         gap={1}
       >

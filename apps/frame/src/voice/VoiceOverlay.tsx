@@ -1,4 +1,5 @@
 import type { FrameVoice } from '@visor/shared/frame/frame';
+import { FRAME_VOICE_LABELS } from '@visor/shared/frame/frame-copy';
 import type { CSSProperties } from 'react';
 
 import { usePanelLook } from '../idle/panel';
@@ -72,13 +73,6 @@ const Words = ({ voice }: { voice: FrameVoice }) => {
   }
 };
 
-const LABELS = {
-  idle: 'Visor answered',
-  listening: 'Visor is listening',
-  thinking: 'Visor is thinking',
-  speaking: 'Visor is speaking',
-} as const;
-
 export const VoiceOverlay = ({
   voice,
   full,
@@ -97,7 +91,9 @@ export const VoiceOverlay = ({
       className={`voice ${full ? 'is-full' : 'is-docked'} is-${voice.phase}${dark ? ' is-night' : ''}`}
       style={full || dark ? undefined : { ...panel.vars, ...panel.blur }}
       aria-label={
-        voice.satellite ? `${LABELS[voice.phase]}, ${voice.satellite}` : LABELS[voice.phase]
+        voice.satellite
+          ? `${FRAME_VOICE_LABELS[voice.phase]}, ${voice.satellite}`
+          : FRAME_VOICE_LABELS[voice.phase]
       }
       aria-live="polite"
     >

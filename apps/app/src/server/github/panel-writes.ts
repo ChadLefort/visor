@@ -236,7 +236,6 @@ export const merge = async (
   repository: string,
   number: number,
   input: GithubMergeInput,
-  sleep: (ms: number) => Promise<void>,
 ): Promise<GithubMergeResult> => {
   const path = `repos/${repository}/pulls/${number}/merge-async`;
   let answer;
@@ -261,7 +260,7 @@ export const merge = async (
   const until = Date.now() + MERGE_WAIT_MS;
 
   while (answer.status === 'pending' && answer.uuid && Date.now() < until) {
-    await sleep(MERGE_POLL_MS);
+    await Bun.sleep(MERGE_POLL_MS);
     answer = mergeAnswer(await read(command, ['api', `${path}/${answer.uuid}`]));
   }
 

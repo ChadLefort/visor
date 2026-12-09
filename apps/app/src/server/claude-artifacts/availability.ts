@@ -18,7 +18,6 @@ export const isClaudeArtifactProvider = (provider: string | undefined) =>
 export const createClaudeArtifactLogin = (
   readStatus: () => Promise<Pick<ClaudeStatus, 'available' | 'loggedIn'>> = () =>
     getClaudeStatus(claudeCodeEnv()),
-  ttl = { ready: READY_TTL_MS, missing: MISSING_TTL_MS },
   now = Date.now,
 ) => {
   let cached: { value: boolean; expires: number } | undefined;
@@ -33,7 +32,7 @@ export const createClaudeArtifactLogin = (
       .then((status) => status.available && status.loggedIn)
       .catch(() => false)
       .then((value) => {
-        cached = { value, expires: now() + (value ? ttl.ready : ttl.missing) };
+        cached = { value, expires: now() + (value ? READY_TTL_MS : MISSING_TTL_MS) };
 
         return value;
       })
@@ -47,7 +46,7 @@ export const createClaudeArtifactLogin = (
 
 export const hasClaudeArtifactLogin = createClaudeArtifactLogin();
 
-export const gateClaudeArtifactTool = (models: Models, signedIn = hasClaudeArtifactLogin): Models =>
+export const gateClaudeArtifactTool = (models: Models, signedIn: () => Promise<boolean>): Models =>
   gateModelTool(models, TOOL_NAMES.claude_artifact, (model) =>
     isClaudeArtifactProvider(model.provider) ? signedIn() : false,
   );

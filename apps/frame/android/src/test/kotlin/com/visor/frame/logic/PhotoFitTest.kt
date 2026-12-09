@@ -1,6 +1,7 @@
 package com.visor.frame.logic
 
 import com.visor.frame.data.Focus
+import com.visor.frame.generated.FrameLayoutContract
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,11 +9,16 @@ import org.junit.Test
 
 class PhotoFitTest {
   @Test
+  fun coversTheScreenAsTheSharedRulesDo() {
+    for (case in FrameLayoutContract.FIT_CASES) {
+      assertEquals(case.name, case.covers, PhotoFit.covers(case.width, case.height, case.boxWidth, case.boxHeight))
+    }
+  }
+
+  @Test
   fun fitsPhotosWithoutOddCrops() {
-    assertTrue(PhotoFit.covers(1280, 720, 1280, 800))
     val filled = PhotoFit.place(1280, 720, 0, 0, 1280, 800, false)
     assertEquals(800f, filled.height, 0.01f)
-    assertFalse(PhotoFit.covers(1067, 800, 1280, 800))
     val square = PhotoFit.place(800, 800, 0, 0, 1280, 800, false)
     assertEquals(240f, square.left, 0.01f)
     assertEquals(800f, square.width, 0.01f)

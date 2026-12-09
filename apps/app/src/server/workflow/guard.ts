@@ -114,7 +114,11 @@ const apiProblem = (script: string) =>
  * Agents re-run CI, like a flaky check, but never a deploy: each run the command re-runs is looked
  * up first, and one GitHub can't vouch for isn't re-run.
  */
-export const rerunBlock = async (script: string, runEvent: RunEvent = ghRunEvent, cwd?: string) => {
+export const rerunBlock = async (
+  script: string,
+  cwd: string | undefined,
+  { runEvent = ghRunEvent }: { runEvent?: RunEvent } = {},
+) => {
   for (const target of rerunTargets(script)) {
     if (target.unknown || !/^\d+$/.test(target.run ?? target.job ?? '')) return RERUN_UNKNOWN;
 
@@ -134,9 +138,11 @@ export const rerunBlock = async (script: string, runEvent: RunEvent = ghRunEvent
  */
 export const pushBlock = async (
   script: string,
-  checkedOut: CheckedOutBranch = gitCheckedOut,
-  cwd?: string,
-  defaultBranch: RemoteDefaultBranch = gitDefaultBranch,
+  cwd: string | undefined,
+  {
+    checkedOut = gitCheckedOut,
+    defaultBranch = gitDefaultBranch,
+  }: { checkedOut?: CheckedOutBranch; defaultBranch?: RemoteDefaultBranch } = {},
 ) => {
   for (const push of scriptPushes(script, cwd ?? process.cwd())) {
     if (push.dir === undefined) return PUSH_DIRECTORY_UNKNOWN;
@@ -315,8 +321,8 @@ export const forbiddenCommand = (
 const workingDirectory = (council: MemberRule, workspace: string | undefined) =>
   ownWorktree(council) ?? workspace;
 
-const lookedUpBlock = async (command: string, cwd?: string) =>
-  (await rerunBlock(command, undefined, cwd)) ?? (await pushBlock(command, undefined, cwd));
+const lookedUpBlock = async (command: string, cwd: string | undefined) =>
+  (await rerunBlock(command, cwd)) ?? (await pushBlock(command, cwd));
 
 export const SANDBOXED_TABS =
   'Sandboxed runs cannot access connected user tabs, including inspection.';

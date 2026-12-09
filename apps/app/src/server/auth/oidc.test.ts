@@ -863,13 +863,13 @@ it('offers single sign-on only where the provider sends the browser back', async
 
   const reached = 'https://visor.example.test';
 
-  const routes = createAuthRoutes(
-    f.auth,
-    async () => false,
-    () => {},
-    undefined,
-    async () => [reached],
-  );
+  const routes = createAuthRoutes({
+    auth: f.auth,
+    authenticated: async () => false,
+    closeStreams: () => {},
+    signedOut: () => {},
+    publicOrigins: async () => [reached],
+  });
 
   const offered = async (query: string) =>
     (

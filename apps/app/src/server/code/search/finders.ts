@@ -49,7 +49,7 @@ import type { CodeIndex, Landed, OpenCodeIndex, WatchTiming } from './code-index
 import { grepRequest } from './grep-query';
 import { replaceCodeFiles } from './replace';
 
-const OPEN_LIMIT = 6;
+export const OPEN_LIMIT = 6;
 const STATUS_REFRESH_MS = 3000;
 const EMPTY_REFRESH_MS = 15_000;
 
@@ -242,10 +242,10 @@ const indexDirectory = (indexes: OpenIndexes, directory: string, options: IndexO
 
 // A walk starts when the last one's old, and only the first has to be waited for: a look at a large
 // repository shouldn't hold up every listing that comes after it.
-const emptyDirectories = (entry: Indexed, fresh = false): Promise<string[]> => {
+const emptyDirectories = (entry: Indexed, now: () => number, fresh = false): Promise<string[]> => {
   const { empties } = entry;
 
-  if (!fresh && empties && Date.now() - empties.at < EMPTY_REFRESH_MS) {
+  if (!fresh && empties && now() - empties.at < EMPTY_REFRESH_MS) {
     return Promise.resolve(empties.folders);
   }
 
@@ -257,7 +257,7 @@ const emptyDirectories = (entry: Indexed, fresh = false): Promise<string[]> => {
     ).then((directories) => {
       // A change since it started has dropped it, and it's already out of date.
       if (entry.walking === walking) {
-        entry.empties = { at: Date.now(), folders: directories };
+        entry.empties = { at: now(), folders: directories };
         entry.walking = undefined;
       }
 
@@ -287,7 +287,7 @@ const codeTree = async (entry: Indexed, now: () => number): Promise<CodeTree> =>
   // A slow first scan answers with what it has so far, which isn't everything that's there.
   return {
     files,
-    folders: await emptyDirectories(entry),
+    folders: await emptyDirectories(entry, now),
     truncated: false,
     ...(entry.finder.isScanning() ? { scanning: true } : {}),
   };
@@ -385,11 +385,13 @@ const isOrHolds = (entry: string, path: string) => entry === path || entry.start
 const holdsListed = (entry: Indexed, path: string) =>
   listing(entry).some((file) => isOrHolds(file.path, path));
 
-const requireEntry = async (entry: Indexed, path: string) => {
+const requireEntry = async (entry: Indexed, path: string, now: () => number) => {
   if (holdsListed(entry, path)) return;
 
   // Looked at again now rather than trusted from earlier, since what it says lets a move go ahead.
-  if ((await emptyDirectories(entry, true)).some((directory) => isOrHolds(directory, path))) return;
+  const empties = await emptyDirectories(entry, now, true);
+
+  if (empties.some((directory) => isOrHolds(directory, path))) return;
 
   throw new RequestError('invalid-request', 'That is not in this directory, or Git ignores it.');
 };
@@ -438,7 +440,6 @@ const sameDirectory = async (entry: Indexed, directory: string) =>
   (await directoryIdentity(entry.root)) === entry.identity;
 
 export type CodeFinderOptions = {
-  limit?: number;
   timing?: WatchTiming;
   open?: OpenCodeIndex;
   now?: () => number;
@@ -447,7 +448,6 @@ export type CodeFinderOptions = {
 };
 
 export const createCodeFinders = ({
-  limit = OPEN_LIMIT,
   timing = WATCH_TIMING,
   open = openFinder,
   now = Date.now,
@@ -455,7 +455,7 @@ export const createCodeFinders = ({
   trashHome,
 }: CodeFinderOptions = {}) => {
   const options: IndexOptions = { timing, open };
-  const indexes: OpenIndexes = new LRUCache({ max: limit, dispose: closeIndex });
+  const indexes: OpenIndexes = new LRUCache({ max: OPEN_LIMIT, dispose: closeIndex });
   let closed = false;
 
   const index = async (directory: string) => {
@@ -529,7 +529,7 @@ export const createCodeFinders = ({
     move: async (directory: string, from: string, to: string) => {
       const entry = await index(directory);
 
-      await requireEntry(entry, from);
+      await requireEntry(entry, from, now);
 
       const files = holdsListed(entry, from);
 
@@ -539,7 +539,7 @@ export const createCodeFinders = ({
     trash: async (directory: string, path: string) => {
       const entry = await index(directory);
 
-      await requireEntry(entry, path);
+      await requireEntry(entry, path, now);
 
       const files = holdsListed(entry, path);
       const done = await trashCodeEntry(directory, path, trashHome);
@@ -551,7 +551,7 @@ export const createCodeFinders = ({
     trashEmpty: async (directory: string, path: string) => {
       const entry = await index(directory);
 
-      await requireEntry(entry, path);
+      await requireEntry(entry, path, now);
 
       const done = await trashEmptyEntry(directory, path, trashHome);
 

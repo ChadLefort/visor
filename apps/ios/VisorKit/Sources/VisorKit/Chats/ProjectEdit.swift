@@ -11,6 +11,19 @@ public struct ProjectRules: Decodable, Sendable {
   public let nameLength: Int
 
   public static var server: ProjectRules { Contract.shared.projects }
+
+  // oxlint-disable-next-line visor/comments -- favicon loading happens in the view layer
+  /// `auto` draws the project's favicon, and this until it loads.
+  public static func symbol(_ icon: String) -> String? {
+    switch icon {
+    case "auto", "folder": "folder"
+    case "code": "chevron.left.forwardslash.chevron.right"
+    case "globe": "globe"
+    case "terminal": "apple.terminal"
+    case "book": "book"
+    default: nil
+    }
+  }
 }
 
 // oxlint-disable-next-line visor/comments

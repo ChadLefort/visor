@@ -3,13 +3,9 @@ import type { SkillChecks } from '@visor/shared/setup';
 import type { Capabilities } from '@visor/shared/tools/capabilities';
 
 import type { McpServers } from '~/server/mcp/servers';
-import { runningBundle } from '~/server/runtime/app-bundle';
-import type { AppBundle } from '~/server/runtime/app-bundle';
 import { toolCatalog } from '~/server/runtime/tool-settings';
 import type { ReadSettings } from '~/server/settings/repository';
 import { readSkills, skillInfo } from '~/server/skills/catalog';
-
-import { checkSkills } from './skills';
 
 export const createCapabilitiesReader =
   (
@@ -20,15 +16,12 @@ export const createCapabilitiesReader =
       tools: { extensions: readonly Extension[]; mcp: Pick<McpServers, 'info'> };
       readSettings: ReadSettings;
     },
-    bundle: AppBundle = runningBundle(),
-    readBundled?: (directory: string) => Promise<SkillChecks>,
+    readBundled: (directory: string) => Promise<SkillChecks>,
   ) =>
   async (): Promise<Capabilities> => {
     const { skillsRoot } = await readSettings();
 
-    const bundledChecks = await (
-      readBundled ? readBundled(skillsRoot) : checkSkills(skillsRoot, bundle.skills)
-    ).catch(() => checkSkills(skillsRoot, bundle.skills));
+    const bundledChecks = await readBundled(skillsRoot);
 
     const bundled = new Set(bundledChecks.skills.map(({ name }) => name));
 

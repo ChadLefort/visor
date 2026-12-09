@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.LinearLayout
 import com.visor.frame.data.Server
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.ServerText
 
@@ -152,7 +153,7 @@ class ServerDetail(private val ui: Ui, private val store: Store, private val for
     }
     body.addView(charts, ui.linear(0, ui.match(), 1f))
     view.addView(body, ui.linear(ui.match(), 0, 1f))
-    empty.text = "Beszel no longer reports this server."
+    empty.text = FrameCopy.SERVER_GONE
     empty.pad(ui, 32f, 0f)
     view.addView(empty, ui.linear(ui.match(), ui.wrap()))
   }

@@ -1,4 +1,7 @@
 import { expect, it } from 'bun:test';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { createFixtureModels } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -129,14 +132,20 @@ it('starts on the first model with a working login when neither Settings nor Pi 
 it("loads Pi's models again once pi install changes Pi's packages, and only then", async () => {
   const fixture = createFixtureModels();
   const config = loadConfig();
-  let packages = '[]';
+  const agentDir = await mkdtemp(join(tmpdir(), 'visor-pi-agent-'));
+  const testAgentDir = process.env.PI_CODING_AGENT_DIR;
   let loads = 0;
+
+  const listPackages = (packages: string[]) =>
+    writeFile(join(agentDir, 'settings.json'), JSON.stringify({ packages }));
+
+  process.env.PI_CODING_AGENT_DIR = agentDir;
+  await listPackages([]);
 
   const state = createApplicationModelState(
     config,
     {
       ...fixture.options,
-      readPiPackages: () => packages,
       createRuntime: async (options) => {
         loads += 1;
 
@@ -148,13 +157,18 @@ it("loads Pi's models again once pi install changes Pi's packages, and only then
     async () => config,
   );
 
-  await state.whenLoaded();
-  await state.whenLoaded();
-  expect(loads).toBe(1);
+  try {
+    await state.whenLoaded();
+    await state.whenLoaded();
+    expect(loads).toBe(1);
 
-  packages = '["git:github.com/earendil-works/pi-claude-code"]';
-  await state.whenLoaded();
-  await state.whenLoaded();
-  expect(loads).toBe(2);
-  expect(state.initialized).toBe(true);
+    await listPackages(['git:github.com/earendil-works/pi-claude-code']);
+    await state.whenLoaded();
+    await state.whenLoaded();
+    expect(loads).toBe(2);
+    expect(state.initialized).toBe(true);
+  } finally {
+    process.env.PI_CODING_AGENT_DIR = testAgentDir;
+    await rm(agentDir, { recursive: true, force: true });
+  }
 });

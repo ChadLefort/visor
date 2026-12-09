@@ -1,6 +1,5 @@
 import { ticketKeys } from '@visor/shared/jira/jira-panel';
 import { LRUCache } from 'lru-cache';
-import type { Perf } from 'lru-cache';
 
 const KNOWN_MS = 60 * 60_000;
 // A Jira that didn't answer is asked again only after this, so a list of worktrees doesn't wait on
@@ -11,16 +10,12 @@ type TicketFinderOptions = {
   keys: () => Promise<string[]>;
   /** Whether Jira has the issue, or undefined when there's no Jira to ask. Throws when it fails. */
   exists: (key: string) => Promise<boolean | undefined>;
-  perf?: Perf;
 };
 
-export const createTicketFinder = ({ keys, exists, perf }: TicketFinderOptions) => {
+export const createTicketFinder = ({ keys, exists }: TicketFinderOptions) => {
   const known = new LRUCache<string, boolean>({
     max: 1000,
     ttl: KNOWN_MS,
-    // oxlint-disable-next-line visor/comments -- lru-cache behavior
-    // lru-cache otherwise reuses a clock reading for a millisecond, which a clock passed in skips past.
-    ...(perf ? { perf, ttlResolution: 0 } : {}),
     fetchMethod: async (key, _stale, { options }) => {
       try {
         return await exists(key);

@@ -1,7 +1,7 @@
 import { parseTime } from '@internationalized/date';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
-import { MemoryReviewInputSchema } from '@visor/shared/agents/memory';
+import { MEMORY_WORDS, MemoryReviewInputSchema } from '@visor/shared/agents/memory';
 import type {
   MemoryOverview,
   MemoryReviewInput,
@@ -30,7 +30,6 @@ import { DayPicker } from '~/web/shared/DayPicker';
 import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { useRunReview, useSaveReview } from './memory-api';
-import { REVIEW_ABOUT, REVIEW_TITLE } from './memory-parts';
 
 type ReviewDraft = {
   enabled: boolean;
@@ -101,8 +100,8 @@ const ReviewForm: FC<ReviewFormProps> = ({ saved, onEditingChange }) => {
           >
             <SwitchButton className="switch">
               <span className="settings-switch-label memory-card-title">
-                <strong>{REVIEW_TITLE}</strong>
-                <span>{REVIEW_ABOUT}</span>
+                <strong>{MEMORY_WORDS.reviewTitle}</strong>
+                <span>{MEMORY_WORDS.reviewAbout}</span>
               </span>
               <span className="switch-track" aria-hidden="true" />
             </SwitchButton>
@@ -221,7 +220,7 @@ export const ReviewCard: FC<ReviewCardProps> = ({ overview, onEditingChange }) =
     className="settings-section memory-card"
     data-setting-id="memory.review"
     data-off={!overview.enabled || undefined}
-    aria-label={REVIEW_TITLE}
+    aria-label={MEMORY_WORDS.reviewTitle}
   >
     {/* A save, or a change elsewhere, starts the form over from what's saved. */}
     <ReviewForm

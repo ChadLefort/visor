@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import type { Query } from '@tanstack/react-query';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import {
+  CI_READ_CACHE_MS,
   ciJobsViewSchema,
   ciLogViewSchema,
   ciViewSchema,
@@ -55,10 +56,11 @@ const identityKey = (identity: CiIdentity) =>
     identity.branch,
   ] as const;
 
+// oxlint-disable-next-line visor/comments -- TanStack cache lifetime tied to server cache
 // Kept for a while after the dialog closes, so opening it again shows the last read at once
-// while a fresh one loads behind it. The server caches its reads as long.
+// while a fresh one loads behind it. A read stays fresh as long as the server's cache keeps it.
 const readOptions = {
-  staleTime: 15_000,
+  staleTime: CI_READ_CACHE_MS,
   gcTime: 5 * 60_000,
   retry: false,
   refetchOnWindowFocus: false,

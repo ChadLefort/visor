@@ -1,4 +1,8 @@
-import { CommentChangeSchema } from '@visor/shared/chats/conversation';
+import {
+  changedComments,
+  CommentChangeSchema,
+  MAX_RESOLVED_COMMENTS,
+} from '@visor/shared/chats/conversation';
 import type { CommentChange } from '@visor/shared/chats/conversation';
 import { commentIdsIn } from '@visor/shared/code/comment-ids';
 import { parseRequest, RequestError } from '@visor/shared/responses';
@@ -7,7 +11,6 @@ import type { StoredItem } from './documents';
 
 export const MAX_AGENT_COMMENTS = 30;
 const MAX_REPLIES = 60;
-const MAX_RESOLVED = 100;
 const MAX_COMMENT_IDS = 200;
 
 export const noteSentComments = (item: StoredItem, content: string) => {
@@ -46,7 +49,7 @@ export const resolveComment = (
   item.resolvedComments = [
     ...(item.resolvedComments ?? []),
     { id, ...(reason ? { reason } : {}), at },
-  ].slice(-MAX_RESOLVED);
+  ].slice(-MAX_RESOLVED_COMMENTS);
 
   return 'resolved';
 };
@@ -92,25 +95,10 @@ export const addCommentReply = (item: StoredItem, reply: NewReply) => {
   item.commentReplies = [...replies, reply];
 };
 
-const forget = (item: StoredItem, id: string) => {
-  if (item.agentComments) {
-    item.agentComments = item.agentComments.filter((comment) => comment.id !== id);
-  }
-
-  if (item.resolvedComments) {
-    item.resolvedComments = item.resolvedComments.filter((entry) => entry.id !== id);
-  }
-
-  if (item.commentReplies) {
-    item.commentReplies = item.commentReplies.filter((reply) => reply.to !== id);
-  }
-};
-
 export const changeAgentComment = (item: StoredItem, change: CommentChange, at: string) => {
   if (!isAgents(item, change.id)) throw new RequestError('stale', 'That comment is gone.');
 
-  if (change.action === 'dismiss') forget(item, change.id);
-  else resolveComment(item, change.id, undefined, at);
+  Object.assign(item, changedComments(item, change, at));
 };
 
 export const parseCommentChange = (input: unknown) =>

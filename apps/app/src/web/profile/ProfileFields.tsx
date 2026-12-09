@@ -1,12 +1,12 @@
 import { useForm, useSelector } from '@tanstack/react-form';
+import { OWNER_NAME_MAX } from '@visor/shared/auth/auth';
+import { initialsOf } from '@visor/shared/avatars/initials';
 import { Input } from '@visor/ui/controls/controls';
 import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/forms/form';
 import { toast } from '@visor/ui/toasts/toast';
 import { Camera, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, FileTrigger, Form, Label, Text, TextField } from 'react-aria-components';
-
-import { initialsOf } from '~/web/shared/initials';
 
 import { useOwnerName, useOwnerPhoto, useRemovePhoto, useRenameOwner, useSavePhoto } from './api';
 import './assets/profile.css';
@@ -99,7 +99,7 @@ const NameField: FC<{ saveButton: boolean }> = ({ saveButton }) => {
             onBlur={() => submitDraft(form)}
             // Read-only rather than disabled, so a field saved with Enter keeps its focus.
             isReadOnly={pending}
-            maxLength={100}
+            maxLength={OWNER_NAME_MAX}
             isRequired
             data-setting-id="profile.name"
           >

@@ -15,7 +15,7 @@ const PHOTO_BOX = { width: 1280, height: 800 } as const;
 const SIZE = `${PHOTO_BOX.width}x${PHOTO_BOX.height}`;
 const QUALITY = 80;
 const MAX_PIXELS = 64_000_000;
-const CACHE_BYTES = 400 * 1024 * 1024;
+export const CACHE_BYTES = 400 * 1024 * 1024;
 
 /** A photo's address never changes what it shows, so the frame's WebView keeps it for good. */
 export const PHOTO_CACHE_CONTROL = 'max-age=31536000, immutable';
@@ -36,12 +36,11 @@ const framePhoto = (preview: Uint8Array) =>
 type PhotoCacheOptions = {
   folder: string;
   preview: (assetId: string) => Promise<Uint8Array>;
-  maxBytes?: number;
 };
 
 const stale = (name: string) => name.endsWith('.jpg') && !name.endsWith(SUFFIX);
 
-const prune = async (directory: string, maxBytes: number, keep: string) => {
+const prune = async (directory: string, keep: string) => {
   // The faces file is tiny and kept for every photo, shown or not.
   const names = (await readdir(directory).catch(() => [])).filter((name) => name !== FACES_FILE);
 
@@ -58,7 +57,7 @@ const prune = async (directory: string, maxBytes: number, keep: string) => {
   const order = (file: { name: string; used: number }) => (stale(file.name) ? -1 : file.used);
 
   for (const file of files.sort((a, b) => order(a) - order(b))) {
-    if (total <= maxBytes && !stale(file.name)) break;
+    if (total <= CACHE_BYTES && !stale(file.name)) break;
 
     if (file.name === keep) continue;
 
@@ -67,11 +66,7 @@ const prune = async (directory: string, maxBytes: number, keep: string) => {
   }
 };
 
-export const createPhotoCache = ({
-  folder: directory,
-  preview,
-  maxBytes = CACHE_BYTES,
-}: PhotoCacheOptions) => {
+export const createPhotoCache = ({ folder: directory, preview }: PhotoCacheOptions) => {
   const making = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 
   // Not cancelled with one request: others may be waiting on it, and it lands in the cache anyway.
@@ -90,7 +85,7 @@ export const createPhotoCache = ({
 
     await Bun.write(partial, bytes);
     await rename(partial, path);
-    await prune(directory, maxBytes, basename(path));
+    await prune(directory, basename(path));
 
     return bytes;
   };

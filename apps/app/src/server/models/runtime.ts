@@ -68,7 +68,7 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
     ...modelOptions?.providerUsage,
     // Found on each read, so fixing VISOR_CLI_PATH needs no restart; Settings, Projects says why
     // it can't be used meanwhile.
-    executable: modelOptions?.cliExecutable ?? (() => cliExecutable()),
+    executable: () => cliExecutable(),
     fallback: {
       // The visor the app ships, when VISOR_CLI_PATH names one too old to read usage.
       fallback: () => {

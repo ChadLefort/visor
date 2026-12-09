@@ -1,4 +1,5 @@
 import { formatBytes } from '@visor/shared/bytes';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import type { FrameServer } from '@visor/shared/frame/frame-servers';
 import {
   formatPercent,
@@ -215,7 +216,7 @@ export const ServerDetail = ({
           <Charts system={system} />
         </div>
       ) : (
-        <p className="row-ref">Beszel no longer reports this server.</p>
+        <p className="row-ref">{FRAME_COPY.serverGone}</p>
       )}
     </div>
   );

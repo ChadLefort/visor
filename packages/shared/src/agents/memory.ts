@@ -68,7 +68,7 @@ const MemoryEntrySchema = z.object({
 
 export type MemoryEntry = z.infer<typeof MemoryEntrySchema>;
 
-const MemorySummarySchema = z.object({
+export const MemorySummarySchema = z.object({
   id: MemoryIdSchema,
   kind: z.enum(['bot', 'projects', 'project']),
   name: z.string(),
@@ -79,6 +79,50 @@ const MemorySummarySchema = z.object({
 });
 
 export type MemorySummary = z.infer<typeof MemorySummarySchema>;
+
+// oxlint-disable-next-line visor/comments -- the web and iPhone app show this copy
+/** What Settings, Memory says, on the web and in the iPhone app. */
+export const MEMORY_WORDS = {
+  intro:
+    'Short notes Visor keeps between conversations, so a new one starts with what earlier ones learned.',
+  about:
+    'Off, no conversation reads or saves memory and nothing is reviewed. The files stay on disk, and Persona still loads.',
+  reviewTitle: 'Review on a schedule',
+  reviewAbout:
+    "Checks each entry against its project's code, your instructions and the other entries, and flags what looks outdated. It never edits or removes an entry.",
+  empty: 'Nothing saved yet. Visor adds entries as it learns, and you can add your own.',
+  groups: [
+    { id: 'bot', title: 'Bot, read by chats without a project', kinds: ['bot'] },
+    {
+      id: 'projects',
+      title: 'Projects, read by project chats, tickets and local tasks',
+      kinds: ['projects', 'project'],
+    },
+  ],
+  // oxlint-disable-next-line visor/comments -- clients put the project folder between the two parts
+  /** Who reads a memory of each kind; a project's names its folder between the two parts. */
+  readers: {
+    bot: 'Read by chats without a project.',
+    projects: "Read by every project's chats, tickets and local tasks.",
+    project: ['Read by every chat, ticket and local task in ', ' and its worktrees.'],
+  },
+  verdicts: {
+    current: 'Still true',
+    outdated: 'Outdated.',
+    repeated: 'Repeated.',
+    unknown: "Can't tell from the code. Left as it is.",
+  },
+  kept: 'Kept by you',
+} as const satisfies Record<
+  'intro' | 'about' | 'reviewTitle' | 'reviewAbout' | 'empty' | 'kept',
+  string
+> & {
+  groups: readonly { id: string; title: string; kinds: readonly MemorySummary['kind'][] }[];
+  readers: Record<Exclude<MemorySummary['kind'], 'project'>, string> & {
+    project: readonly [string, string];
+  };
+  verdicts: Record<MemoryVerdict, string>;
+};
 
 const unique = (values: readonly unknown[]) => new Set(values).size === values.length;
 

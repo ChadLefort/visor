@@ -397,12 +397,9 @@ it('says what is wrong with a file that is not a workflow, and keeps the form', 
   expect(canSave()).toBe(false);
 });
 
-it('refuses a file too big to read and a workflow too long to save', async () => {
+it('refuses a workflow file too long to save', async () => {
   const page = await open();
   const notice = () => page.element('[data-setting-id="stages.file"] .notice-error').textContent;
-
-  await upload(page, ' '.repeat(64 * 1024 + 1));
-  await waitFor(() => expect(notice()).toStartWith('That file is too big for a workflow'));
 
   const long = changed(
     Object.fromEntries(

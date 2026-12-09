@@ -2,7 +2,6 @@ import { writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { insideRex, openRexTab, rexSplit, rexTerminal } from '@visor/cli-shared/features/rex/rex';
-import type { RexRunner } from '@visor/cli-shared/features/rex/rex';
 import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { shellWord } from '@visor/shared/terminal/shell-quote';
@@ -24,10 +23,9 @@ const workspaceLayout = (dir: string, startCommand?: string[]) =>
     0.6,
   );
 
-export const openWorkspace = async (dir: string, startCommand?: string[], run?: RexRunner) => {
+export const openWorkspace = async (dir: string, startCommand?: string[]) => {
   const opened =
-    insideRex() &&
-    (await openRexTab(tabName(dir), workspaceLayout(dir, startCommand), run)) !== null;
+    insideRex() && (await openRexTab(tabName(dir), workspaceLayout(dir, startCommand))) !== null;
 
   // oxlint-disable-next-line visor/comments
   // Outside Rex the CLI can't change its parent shell's directory, so the wrapper

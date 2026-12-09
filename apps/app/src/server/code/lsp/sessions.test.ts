@@ -112,20 +112,18 @@ it('hears about a server that exits on its own', async () => {
 });
 
 it('makes room by ending the oldest', async () => {
-  const sessions = opened({ limit: 2 });
+  const sessions = opened();
   const path = await directory();
   const first = listen(sessions, path);
   const second = listen(sessions, path);
-  const third = listen(sessions, path);
 
   expect(first.hasEnded()).toBe(true);
   expect(second.hasEnded()).toBe(false);
-  expect(third.hasEnded()).toBe(false);
-  expect(sessions.size()).toBe(2);
+  expect(sessions.size()).toBe(1);
 });
 
 it('gets real type errors out of TypeScript’s own server', async () => {
-  const server = await languageServer('typescript');
+  const server = await languageServer('typescript', () => undefined);
 
   expect(server).toBeDefined();
 
@@ -181,7 +179,7 @@ it('gets real type errors out of TypeScript’s own server', async () => {
 const quit = { command: [process.execPath, '-e', 'process.exit(1)'] };
 
 it('says a server stopped by itself, which being closed or making room isn’t', async () => {
-  const sessions = opened({ limit: 1 });
+  const sessions = opened();
   const path = await directory();
   const heard: (boolean | undefined)[] = [];
   const listener = { message: () => {}, ended: (exited?: boolean) => void heard.push(exited) };
@@ -212,26 +210,6 @@ it('stops starting one that keeps dying, and doesn’t blame it for the others',
   expect(sessions.keepsStopping(path, quit)).toBe(true);
   expect(sessions.keepsStopping(path, fake)).toBe(false);
   expect(sessions.keepsStopping(await directory(), quit)).toBe(false);
-});
-
-it('ends a server that writes something other than the protocol, however much', async () => {
-  const sessions = opened({ maxFrameBytes: 1024 });
-  const noise = `process.stdin.resume(); process.stdout.write(Buffer.alloc(1025, 'x'));`;
-  const ended = Promise.withResolvers<boolean | undefined>();
-  const messages: string[] = [];
-
-  sessions.open(
-    await directory(),
-    { command: [process.execPath, '-e', noise] },
-    {
-      message: (message) => messages.push(message),
-      ended: ended.resolve,
-    },
-  );
-
-  expect(await ended.promise).toBe(true);
-  expect(messages).toEqual([]);
-  expect(sessions.size()).toBe(0);
 });
 
 it('kills one that won’t stop when asked', async () => {
@@ -379,7 +357,7 @@ it('ends an idle session cleanly without marking it as crashed', async () => {
 });
 
 it('keeps an active session alive past the idle timeout while messages arrive', async () => {
-  const sessions = opened({ limit: 2, idleMs: 180 });
+  const sessions = opened({ idleMs: 180 });
   const path = await directory();
   const idleEnded = Promise.withResolvers<boolean | undefined>();
   const activeEnded = Promise.withResolvers<boolean | undefined>();
@@ -394,10 +372,14 @@ it('keeps an active session alive past the idle timeout while messages arrive', 
     },
   });
 
-  sessions.open(path, fake, {
-    message: () => {},
-    ended: idleEnded.resolve,
-  });
+  sessions.open(
+    path,
+    { ...fake, light: true },
+    {
+      message: () => {},
+      ended: idleEnded.resolve,
+    },
+  );
 
   const keepAlive = setInterval(() => {
     void sessions.write(activeId, '{}');

@@ -58,12 +58,10 @@ export const isDraftReviewing = (key: string) => reviewing.has(key);
 
 export const useDirtyDrafts = () => useStore(dirty, (state) => state.keys);
 
-export const hasDrafts = () => dirty.getState().keys.size > 0;
-
 export const useLeaveGuard = () => {
   useEffect(() => {
     const guard = (event: BeforeUnloadEvent) => {
-      if (hasDrafts()) event.preventDefault();
+      if (dirty.getState().keys.size > 0) event.preventDefault();
     };
 
     window.addEventListener('beforeunload', guard);

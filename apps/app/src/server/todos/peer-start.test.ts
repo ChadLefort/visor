@@ -23,7 +23,15 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { TodoListDoc } from './documents';
 import { keysOn } from './start-checks.fixture';
-import { chatsOf, pair, press, recordsOf, sync, syncBack, todoSyncOn } from './todo-peers.fixture';
+import {
+  chatsOf,
+  pair,
+  pressIn,
+  recordsOf,
+  sync,
+  syncBack,
+  todoSyncOn,
+} from './todo-peers.fixture';
 
 const checkouts = holdCheckouts();
 
@@ -64,13 +72,13 @@ test('Start on Mac runs there, never here, and a retry answers the same chat', a
   await sync(tower, mac);
   expect(await chatsOf(mac)).toEqual([]);
 
-  const started = await press(tower, todo);
+  const started = await pressIn(tower, todo);
 
   expect(started).toMatchObject({ on: MAC, key: expect.stringMatching(/^chat-/) });
   expect((await itemOf(mac, started.key)).item).toBeDefined();
   expect((await itemOf(tower, started.key)).item).toBeUndefined();
   await settle(mac, started.key);
-  expect(await press(tower, todo)).toMatchObject({ key: started.key, on: MAC });
+  expect(await pressIn(tower, todo)).toMatchObject({ key: started.key, on: MAC });
   expect(await chatsOf(mac)).toHaveLength(1);
   expect(await chatsOf(tower)).toHaveLength(0);
 
@@ -93,7 +101,7 @@ test("Mac starts nothing for a todo it lacks, holds at another version, or can't
   const { tower, mac } = await pair(checkouts);
   const unsynced = await onMac(tower);
 
-  await expect(press(tower, unsynced)).rejects.toThrow("Mac: It hasn't got this todo.");
+  await expect(pressIn(tower, unsynced)).rejects.toThrow("Mac: It hasn't got this todo.");
 
   const todo = await onMac(tower, { title: 'Tidy the docs' });
 
@@ -104,17 +112,17 @@ test("Mac starts nothing for a todo it lacks, holds at another version, or can't
     start: { instance: MAC },
     revision: 0,
   });
-  await expect(press(tower, { ...todo, revision: 1 })).rejects.toThrow('another version');
+  await expect(pressIn(tower, { ...todo, revision: 1 })).rejects.toThrow('another version');
 
   const serve = peers.get(MAC);
 
   peers.set(MAC, () => new Response('404 Not Found', { status: 404 }));
-  await expect(press(tower, { ...todo, revision: 1 })).rejects.toThrow(
+  await expect(pressIn(tower, { ...todo, revision: 1 })).rejects.toThrow(
     'Mac needs updating before it can start todos.',
   );
   // Every press was turned away, so no note stands; while Mac is away a press is refused plainly.
   peers.delete(MAC);
-  await expect(press(tower, { ...todo, revision: 1 })).rejects.toThrow(
+  await expect(pressIn(tower, { ...todo, revision: 1 })).rejects.toThrow(
     "Mac doesn't answer. Try again once it's back.",
   );
   expect((await tower.todos.listTodos()).find((item) => item.id === todo.id)).not.toHaveProperty(
@@ -144,7 +152,7 @@ test('Mac runs a press from Tower guarded, word for word, and never sends it on 
   await sync(tower, mac, (value) => ({ ...value, ownerWrote: true, start: { instance: TOWER } }));
   expect((await mac.todos.listTodos())[0]).not.toHaveProperty('ownerWrote');
 
-  const started = await press(tower, todo);
+  const started = await pressIn(tower, todo);
   const { item } = await itemOf(mac, started.key);
 
   await settle(mac, started.key);
@@ -167,7 +175,7 @@ test('work already going here answers here, even once another instance is chosen
     true,
   );
 
-  const here = await press(tower, todo);
+  const here = await pressIn(tower, todo);
 
   await settle(tower, here.key);
 
@@ -180,7 +188,7 @@ test('work already going here answers here, even once another instance is chosen
 
   await sync(tower, mac);
 
-  const again = await press(tower, chosen);
+  const again = await pressIn(tower, chosen);
 
   expect(again).toMatchObject({ todo: chosen, key: here.key });
   expect(again).not.toHaveProperty('on');
@@ -195,7 +203,7 @@ test("Mac works in its own checkout of the project's repository, and refuses wit
 
   await sync(tower, mac);
 
-  const started = await press(tower, todo);
+  const started = await pressIn(tower, todo);
 
   expect((await itemOf(mac, started.key)).item).toMatchObject({
     sourceRepo: there,
@@ -208,7 +216,7 @@ test("Mac works in its own checkout of the project's repository, and refuses wit
 test('a ticket Start already ran on Tower answers there from Mac, not twice', async () => {
   const { tower, mac } = await pair(checkouts);
   const todo = await tower.todos.createTodo({ title: 'Split it', notes: '', ticket: 'PROJ-1' });
-  const here = await press(tower, todo);
+  const here = await pressIn(tower, todo);
 
   expect(here).toMatchObject({ key: 'PROJ-1' });
   await sync(tower, mac);
@@ -226,7 +234,7 @@ test('a ticket Start already ran on Tower answers there from Mac, not twice', as
     revision: copy?.revision ?? 0,
   });
 
-  expect(await press(mac, chosen)).toMatchObject({ key: 'PROJ-1', on: TOWER });
+  expect(await pressIn(mac, chosen)).toMatchObject({ key: 'PROJ-1', on: TOWER });
   expect((await itemOf(mac, 'PROJ-1')).item).toBeUndefined();
 });
 
@@ -237,7 +245,7 @@ test("Mac refuses a project whose repository it hasn't got", async () => {
   const todo = await onMac(tower, { project: home });
 
   await sync(tower, mac);
-  await expect(press(tower, todo)).rejects.toThrow(
+  await expect(pressIn(tower, todo)).rejects.toThrow(
     "Mac: It doesn't have this todo's project repository.",
   );
   expect(await chatsOf(mac)).toEqual([]);
@@ -286,7 +294,7 @@ test('an edit here before sync leaves the run Mac started its own, and a press a
 
   await sync(tower, mac);
 
-  const started = await press(tower, todo);
+  const started = await pressIn(tower, todo);
 
   const edited = await tower.todos.editTodo(todo.id, {
     title: 'Tidy the whole site',
@@ -307,7 +315,7 @@ test('an edit here before sync leaves the run Mac started its own, and a press a
   // Tower keeps only that it asked Mac, and asks it again.
   expect(copy).toMatchObject({ asked: [MAC] });
   expect(copy).not.toHaveProperty('started');
-  expect(await press(tower, copy ?? edited)).toMatchObject({ key: started.key, on: MAC });
+  expect(await pressIn(tower, copy ?? edited)).toMatchObject({ key: started.key, on: MAC });
   expect(await chatsOf(mac)).toHaveLength(1);
   await settle(mac, started.key);
 });
@@ -320,7 +328,7 @@ test('a todo with no instance chosen starts here at once and asks no other insta
 
   await sync(tower, mac);
 
-  const first = await press(tower, todo);
+  const first = await pressIn(tower, todo);
   const [macCopy] = await mac.todos.listTodos();
 
   peers.set(TOWER, (request) => {
@@ -329,7 +337,7 @@ test('a todo with no instance chosen starts here at once and asks no other insta
     return serve ? serve(request) : new Response(null, { status: 404 });
   });
 
-  const second = await press(mac, macCopy ?? todo);
+  const second = await pressIn(mac, macCopy ?? todo);
 
   expect(asked).toEqual([]);
   expect((await mac.todos.linkedProgress()).items).toEqual({});
@@ -355,7 +363,7 @@ test('a todo with no instance chosen starts here at once and asks no other insta
     method: 'POST',
     body: JSON.stringify({ key: second.key, archived: true }),
   });
-  expect(await press(tower, here ?? todo)).toMatchObject({ key: first.key });
+  expect(await pressIn(tower, here ?? todo)).toMatchObject({ key: first.key });
   expect(await tower.todos.todoProgress(todo.id)).toMatchObject({ key: first.key });
   expect(await chatsOf(tower)).toHaveLength(1);
   expect(await chatsOf(mac)).toEqual([]);
@@ -364,7 +372,7 @@ test('a todo with no instance chosen starts here at once and asks no other insta
 test('a run finished here gives way to the one started on Mac after it', async () => {
   const { tower, mac } = await pair(checkouts);
   const todo = await tower.todos.createTodo({ title: 'Tidy the site', notes: '' });
-  const here = await press(tower, todo);
+  const here = await pressIn(tower, todo);
 
   await settle(tower, here.key);
   await asOwner(TOWER, '/conversations/archive', {
@@ -381,7 +389,7 @@ test('a run finished here gives way to the one started on Mac after it', async (
 
   await sync(tower, mac);
 
-  const there = await press(tower, chosen);
+  const there = await pressIn(tower, chosen);
 
   expect(there).toMatchObject({ on: MAC });
   await syncBack(mac, tower);
@@ -391,7 +399,7 @@ test('a run finished here gives way to the one started on Mac after it', async (
 
   expect(copy).toMatchObject({ started: [{ key: here.key }], asked: [MAC] });
   expect(copy?.conversationKeys).toEqual([there.key]);
-  expect(await press(tower, copy ?? chosen)).toMatchObject({ key: there.key, on: MAC });
+  expect(await pressIn(tower, copy ?? chosen)).toMatchObject({ key: there.key, on: MAC });
   expect(await chatsOf(mac)).toHaveLength(1);
   await settle(mac, there.key);
 });
@@ -407,7 +415,7 @@ test("a press from Tower stays word for word even when Mac's own copy has the ow
     if (copy) copy.ownerWrote = true;
   }, context);
 
-  const started = await press(tower, todo);
+  const started = await pressIn(tower, todo);
   const { item } = await itemOf(mac, started.key);
 
   expect(item?.description).toBe('@workflow:research-only tidy the site');
@@ -422,12 +430,14 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
 
   await sync(tower, mac);
   peers.delete(MAC);
-  await expect(press(tower, todo)).rejects.toThrow("Mac doesn't answer. Try again once it's back.");
+  await expect(pressIn(tower, todo)).rejects.toThrow(
+    "Mac doesn't answer. Try again once it's back.",
+  );
   expect((await tower.todos.linkedProgress()).items[todo.id]).toEqual({ state: 'not-started' });
 
   if (serve) peers.set(MAC, serve);
 
-  const started = await press(tower, todo);
+  const started = await pressIn(tower, todo);
 
   expect(started).toMatchObject({ on: MAC, progress: { state: 'in-progress', on: MAC } });
   expect(await chatsOf(mac)).toHaveLength(1);
@@ -436,7 +446,7 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
     on: MAC,
   });
 
-  expect(await press(tower, todo)).toMatchObject({ key: started.key, on: MAC });
+  expect(await pressIn(tower, todo)).toMatchObject({ key: started.key, on: MAC });
   expect(await chatsOf(mac)).toHaveLength(1);
   expect(await chatsOf(tower)).toEqual([]);
 
@@ -453,7 +463,7 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
 
   // A press after it ended starts new work there, though Mac's copy moved on by linking the run.
   const made = await keysOn(mac);
-  const again = await press(tower, todo);
+  const again = await pressIn(tower, todo);
 
   expect(again).toMatchObject({ on: MAC, progress: { state: 'in-progress' } });
   expect(again.key).not.toBe(started.key);
@@ -482,7 +492,7 @@ test('picking another instance and pressing at once starts it there, before any 
 
   expect(await mac.todos.listTodos()).toEqual([]);
 
-  const started = await press(tower, chosen);
+  const started = await pressIn(tower, chosen);
 
   expect(started).toMatchObject({ on: MAC });
   expect(await chatsOf(mac)).toHaveLength(1);
@@ -510,7 +520,7 @@ test('picking another instance and pressing at once starts it there, before any 
     revision: copy?.revision ?? 0,
   });
   // A round of the group's settings names Mac by the fixture's group name, Visor.
-  await expect(press(tower, later)).rejects.toThrow(
+  await expect(pressIn(tower, later)).rejects.toThrow(
     ': It has another version of this todo. Try again once todos have synced.',
   );
 });
@@ -521,7 +531,7 @@ test('a todo whose work on Mac finished is like any other, even with Mac asleep'
 
   await sync(tower, mac);
 
-  const started = await press(tower, todo);
+  const started = await pressIn(tower, todo);
 
   await settle(mac, started.key);
   await asOwner(MAC, '/conversations/archive', {
@@ -543,7 +553,7 @@ test('a todo whose work on Mac finished is like any other, even with Mac asleep'
   });
 
   expect((await tower.todos.linkedProgress()).items).toEqual({});
-  expect(await press(tower, here)).not.toHaveProperty('on');
+  expect(await pressIn(tower, here)).not.toHaveProperty('on');
 });
 
 test('a note toward an instance unlinked since stops nothing, and goes', async () => {
@@ -552,7 +562,7 @@ test('a note toward an instance unlinked since stops nothing, and goes', async (
 
   await sync(tower, mac);
 
-  const there = await press(tower, todo);
+  const there = await pressIn(tower, todo);
 
   const here = await tower.todos.editTodo(todo.id, {
     title: todo.title,
@@ -564,7 +574,7 @@ test('a note toward an instance unlinked since stops nothing, and goes', async (
   await tower.link.remove({ url: MAC });
   expect(tower.link.view()).toMatchObject({ members: [{ url: TOWER }] });
 
-  const started = await press(tower, here);
+  const started = await pressIn(tower, here);
 
   expect(started).not.toHaveProperty('on');
   expect(await chatsOf(tower)).toHaveLength(1);

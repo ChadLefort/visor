@@ -1000,7 +1000,7 @@ const draftOf = async ({ program, readScreen }: TypingTarget) => {
 };
 
 const typeIntoPane =
-  (queued: QueuedPrompts, pause: Pause | undefined) =>
+  (queued: QueuedPrompts, pause: Pause) =>
   (target: TypingTarget, steps: readonly TerminalChatKeyStep[], message?: TerminalChatSent) =>
     serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
       const withdraw = message && queued.queue(target.paneKey, message);
@@ -1011,7 +1011,7 @@ const typeIntoPane =
           steps,
         );
 
-        if (!message) await confirmCommand(target, steps, pause ?? ((ms) => Bun.sleep(ms)));
+        if (!message) await confirmCommand(target, steps, pause);
       } catch (error) {
         withdraw?.();
 
@@ -1026,7 +1026,7 @@ export const createTerminalChatService = ({
   providerUsage,
   debounceMs = 100,
   pollMs = 1000,
-  pause,
+  pause = (ms) => Bun.sleep(ms),
 }: {
   home?: () => string;
   openFiles?: OpenFilesReader;
@@ -1073,8 +1073,7 @@ export const createTerminalChatService = ({
 
   const typeMessage = typeIntoPane(queued, pause);
 
-  const sendNow = (target: SendNowTarget) =>
-    sendQueuedNow(queued, target, pause ?? ((ms) => Bun.sleep(ms)));
+  const sendNow = (target: SendNowTarget) => sendQueuedNow(queued, target, pause);
 
   return { followPane, peekPane, typeMessage, sendNow };
 };

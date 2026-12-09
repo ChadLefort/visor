@@ -13,10 +13,7 @@ export const highlightLanguage = (name: string, named?: string): Lang => {
   return isBundledLanguage(language) ? language : 'text';
 };
 
-export const getHighlightLanguage = (file: FileDiffMetadata) =>
-  highlightLanguage(file.name, file.lang);
-
 export const withHighlightLanguage = (file: FileDiffMetadata): FileDiffMetadata => ({
   ...file,
-  lang: getHighlightLanguage(file),
+  lang: highlightLanguage(file.name, file.lang),
 });

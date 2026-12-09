@@ -1,7 +1,6 @@
+import { initialsOf } from '@visor/shared/avatars/initials';
 import { useState } from 'react';
 import type { FC } from 'react';
-
-import { initialsOf } from './initials';
 
 export const Initials: FC<{ name: string; size?: number }> = ({ name, size }) => (
   <span

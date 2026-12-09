@@ -16,8 +16,7 @@ export const refreshLoginAgent = () => loginAgent.refresh();
 
 // The profile the Mac app's launcher reads the environment switch from, beside its window's look.
 // Only the Mac app keeps a copy of the environment, so only its backend offers the switch.
-const launcherProfile = (launch = daemonLaunch(), platform = process.platform) =>
-  platform === 'darwin' ? launch?.root : undefined;
+const launcherProfile = () => (process.platform === 'darwin' ? daemonLaunch()?.root : undefined);
 
 const withEnvironment = async (
   status: Omit<BackgroundStatus, 'environment' | 'keepEnvironment'>,

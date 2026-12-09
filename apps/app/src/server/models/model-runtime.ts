@@ -39,11 +39,9 @@ type GlobalModelSettings = Pick<
 type ApplicationModelRuntime = Models & Pick<ModelRuntime, 'registerNativeProvider'>;
 
 export type ApplicationModelsOptions = {
-  cliExecutable?: string;
   readSettingsCatalog?: () => Promise<SettingsModelCatalog>;
   createRuntime?: (options: CreateModelRuntimeOptions) => Promise<ApplicationModelRuntime>;
   readGlobalSettings?: () => GlobalModelSettings;
-  readPiPackages?: () => string | undefined;
   providerUsage?: Omit<ProviderUsageOptions, 'enabled' | 'executable'>;
   usageAccounts?: { file: string; github?: GithubFetch };
 };
@@ -115,20 +113,26 @@ type TimePhase = <T>(phase: ModelLoadPhase, run: () => Promise<T> | T) => Promis
 
 const untimed: TimePhase = async (_phase, run) => run();
 
-const loadRuntime = async (options: ApplicationModelsOptions, time: TimePhase) => {
-  try {
-    const models = await time('Pi runtime', () =>
-      options.createRuntime
-        ? options.createRuntime({ allowModelNetwork: false, refreshOnCreate: false })
-        : createDiscoveryRuntime(),
-    );
+// oxlint-disable-next-line visor/comments -- Pi resolves its default model at catalog load
+// Pi's runtime with the providers its packages add, registered before the catalog loads so a
+// package's provider can be Pi's default model too.
+const createPiRuntime = async (time: TimePhase) => {
+  const models = await time('Pi runtime', () => createDiscoveryRuntime());
 
-    // Before the catalog loads, so a package's provider can be Pi's default model too.
-    if (!options.createRuntime) {
-      for (const provider of await time('Pi packages', () => loadProviders())) {
-        models.registerNativeProvider(provider);
-      }
-    }
+  for (const provider of await time('Pi packages', () => loadProviders())) {
+    models.registerNativeProvider(provider);
+  }
+
+  return models;
+};
+
+const loadRuntime = async ({ createRuntime }: ApplicationModelsOptions, time: TimePhase) => {
+  try {
+    const models = createRuntime
+      ? await time('Pi runtime', () =>
+          createRuntime({ allowModelNetwork: false, refreshOnCreate: false }),
+        )
+      : await createPiRuntime(time);
 
     await time('Pi catalog', () => models.refresh({ allowNetwork: false }));
 

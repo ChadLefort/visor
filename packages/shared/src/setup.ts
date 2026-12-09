@@ -56,7 +56,6 @@ export const ModelProviderSchema = z.object({
   configured: z.boolean(),
   signOut: z.optional(z.boolean()),
   defaultModel: z.optional(z.string()),
-  note: z.optional(z.string()),
 });
 
 export type ModelProvider = z.infer<typeof ModelProviderSchema>;

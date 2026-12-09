@@ -51,7 +51,6 @@ export type BeszelOptions = {
   row: SecretRow;
   fetch?: typeof fetch;
   now?: () => number;
-  intervalMs?: number;
 };
 
 type Snapshot = {
@@ -181,10 +180,9 @@ type PollerParts = {
   config: ReturnType<typeof createBeszelConfigStore>;
   client: Client;
   now: () => number;
-  intervalMs: number;
 };
 
-const createPoller = ({ config, client, now, intervalMs }: PollerParts) => {
+const createPoller = ({ config, client, now }: PollerParts) => {
   const clock = createAlertClock(now);
   const listeners = new Set<() => void>();
   let snapshot: Snapshot | undefined;
@@ -233,7 +231,7 @@ const createPoller = ({ config, client, now, intervalMs }: PollerParts) => {
   return {
     refresh,
     start: () => {
-      timer ??= setInterval(() => void refresh(), intervalMs);
+      timer ??= setInterval(() => void refresh(), BESZEL_POLL_MS);
       void refresh();
     },
     snapshot: () => snapshot,
@@ -385,15 +383,10 @@ const serversOverview = async (
   };
 };
 
-export const openBeszel = ({
-  row,
-  fetch,
-  now = Date.now,
-  intervalMs = BESZEL_POLL_MS,
-}: BeszelOptions) => {
+export const openBeszel = ({ row, fetch, now = Date.now }: BeszelOptions) => {
   const config = createBeszelConfigStore(row);
   const client = createBeszelClient(config.read, fetch);
-  const poller = createPoller({ config, client, now, intervalMs });
+  const poller = createPoller({ config, client, now });
   const ranges = createRangeReads(client, now);
 
   return {

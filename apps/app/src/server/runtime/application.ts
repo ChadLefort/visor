@@ -1133,7 +1133,7 @@ const createDeveloperServices = (
     copilot,
     languageServer:
       core.options.languageServer ??
-      ((language: string) => languageServer(language, undefined, copilot.binary)),
+      ((language: string) => languageServer(language, copilot.binary)),
   };
 };
 
@@ -1480,24 +1480,28 @@ const ownerSetupActions = (
   const { readSettings, options } = core;
   const cliSkills = createCliSkills(core.integrations.cliCapabilities);
 
-  const setup = createSetup(options.setup, readSettings, {
-    signedIn: (provider) => {
-      void core.modelAvailability.clearProvider(provider).catch((error: unknown) => {
-        logger.warning("A provider's refused models couldn't be cleared: {error}", { error });
-      });
+  const setup = createSetup(
+    readSettings,
+    {
+      signedIn: (provider) => {
+        void core.modelAvailability.clearProvider(provider).catch((error: unknown) => {
+          logger.warning("A provider's refused models couldn't be cleared: {error}", { error });
+        });
 
-      void agentServers[provider]?.();
+        void agentServers[provider]?.();
+      },
+      signedOut: async (provider) => {
+        await agentServers[provider]?.();
+      },
+      reloadModels: () => core.modelState.reload(),
+      cliSkills,
     },
-    signedOut: async (provider) => {
-      await agentServers[provider]?.();
-    },
-    reloadModels: () => core.modelState.reload(),
-    cliSkills,
-  });
+    options.setup,
+  );
 
   return {
     ...setup,
-    capabilities: createCapabilitiesReader(core, undefined, () => setup.skills()),
+    capabilities: createCapabilitiesReader(core, () => setup.skills()),
     setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
       setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),
   };

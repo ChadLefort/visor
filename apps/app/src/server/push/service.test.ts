@@ -23,7 +23,6 @@ import { collapseIdFor, runMac } from './envelope';
 import { envelopeKey, openEnvelope } from './envelope.fixture';
 import { createPushService } from './service';
 import type { NoticeListener } from './service';
-import { toBase64Url } from './web-push';
 
 const chat = (status: Ticket['status']): Ticket => ({
   key: 'chat-1',
@@ -70,8 +69,38 @@ afterEach(() => {
   setSystemTime();
 });
 
-const fakePush = (options: Parameters<typeof createPushService>[0]) => {
-  const push = fakeInterval(createPushService(options));
+type PushOptions = Parameters<typeof createPushService>[0];
+
+type Link = PushOptions['link'];
+
+const UNLINKED: Link = {
+  forward: () => undefined,
+  held: () => ({ todos: false, events: false, away: false }),
+  now: async () => [],
+  desks: async () => [],
+  desktops: async () => [],
+  clearElsewhere: async () => {},
+  self: () => undefined,
+};
+
+type Read = 'commits' | 'agentPanes' | 'needs' | 'externalCalendars';
+
+type FakeOptions = Omit<PushOptions, Read | 'link'> &
+  Partial<Pick<PushOptions, Read>> & { link?: Partial<Link> };
+
+const fakePush = ({ link, ...options }: FakeOptions) => {
+  let commits = 0;
+
+  const push = fakeInterval(
+    createPushService({
+      commits: () => commits++,
+      agentPanes: () => undefined,
+      needs: async () => ({ rows: [], loading: true }),
+      externalCalendars: async () => false,
+      ...options,
+      link: { ...UNLINKED, ...link },
+    }),
+  );
 
   cleanups.push(push.close);
 
@@ -86,17 +115,17 @@ const browserSubscription = async (endpoint: string) => {
   return {
     endpoint,
     keys: {
-      p256dh: toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))),
-      auth: toBase64Url(crypto.getRandomValues(new Uint8Array(16))),
+      p256dh: Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString(
+        'base64url',
+      ),
+      auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url'),
     },
   };
 };
 
-type Link = Parameters<typeof createPushService>[0]['link'];
-
 const setup = (
   instances = [{ name: 'MacBook', url: 'https://pi-mac.example.com' }],
-  link?: Link,
+  link?: Partial<Link>,
 ) => {
   const posted: { url: string; headers: Headers; body: string }[] = [];
   let status = 201;
@@ -674,12 +703,12 @@ const fakeApnsRelay = () => {
   };
 };
 
-type NeedsRead = Parameters<typeof createPushService>[0]['needs'];
+type NeedsRead = PushOptions['needs'];
 
 const phones = async (
   tickets: Ticket[] = [],
   chats: Ticket[] = [chat('running')],
-  link?: Link,
+  link?: Partial<Link>,
   needs?: NeedsRead,
 ) => {
   const apns = fakeApnsRelay();

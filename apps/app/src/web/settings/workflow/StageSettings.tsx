@@ -34,8 +34,6 @@ import {
   stageLabel,
   stagesBase,
   stagesOf,
-  WORKFLOW_FILE_LIMIT,
-  WORKFLOW_FILE_TOO_BIG,
   workflowFile,
 } from './workflow-draft';
 import type { WorkflowSlot } from './workflow-draft';
@@ -105,11 +103,7 @@ const FileActions: FC<FileActionsProps> = ({ form, ...reset }) => {
 
     if (!file) return;
 
-    // A file this big can't be a workflow, so it isn't read.
-    const read =
-      file.size > WORKFLOW_FILE_LIMIT
-        ? { error: WORKFLOW_FILE_TOO_BIG }
-        : readWorkflowFile(await file.text());
+    const read = readWorkflowFile(await file.text());
 
     setProblem('error' in read ? read.error : undefined);
 

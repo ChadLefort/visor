@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 
 import {
   canonicalModelId,
@@ -81,6 +81,8 @@ describe('parseOpenCodeModelsOutput', () => {
 });
 
 describe('createTerminalModelCatalog', () => {
+  afterEach(() => setSystemTime());
+
   test('lists the active model first when the CLI does not, and names it by its listed id', async () => {
     const listed = Promise.withResolvers<void>();
 
@@ -135,8 +137,6 @@ describe('createTerminalModelCatalog', () => {
     const secondLoad = Promise.withResolvers<void>();
 
     const catalog = createTerminalModelCatalog({
-      ttlMs: 60_000,
-      failureTtlMs: 0,
       runAgyModels: async () => {
         calls += 1;
 
@@ -147,6 +147,9 @@ describe('createTerminalModelCatalog', () => {
     catalog.peek('antigravity', '/tmp', undefined, firstLoad.resolve);
     await firstLoad.promise;
 
+    // oxlint-disable-next-line visor/comments -- TTLs are set in the catalog module
+    // A minute on: past the failure TTL, well inside the full one.
+    setSystemTime(new Date(Date.now() + 60_000));
     catalog.peek('antigravity', '/tmp', undefined, secondLoad.resolve);
     await secondLoad.promise;
 

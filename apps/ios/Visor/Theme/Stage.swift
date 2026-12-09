@@ -77,7 +77,7 @@ struct PersonPhoto: View {
       if let image {
         Image(uiImage: image).resizable().scaledToFill()
       } else {
-        Text(initials)
+        Text(Initials.of(name))
           .font(.mono(size * 0.4, weight: .semibold))
           .foregroundStyle(Palette.onAccent)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -88,10 +88,6 @@ struct PersonPhoto: View {
     .clipShape(.circle)
     .accessibilityHidden(true)
     .task(id: photo) { await load() }
-  }
-
-  private var initials: String {
-    name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
   }
 
   private var tint: Color {

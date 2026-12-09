@@ -5,9 +5,8 @@ import { createSequence } from './sequence';
 const take = (sequence: ReturnType<typeof createSequence>, count: number) =>
   Array.from({ length: count }, () => sequence.take());
 
-it("keeps the album's own order, from where it starts", () => {
+it("keeps the album's own order", () => {
   expect(take(createSequence(4, 'album'), 6)).toEqual([0, 1, 2, 3, 0, 1]);
-  expect(take(createSequence(4, 'album', Math.random, 2), 3)).toEqual([2, 3, 0]);
 });
 
 it('shuffles every photo once a round, and never opens a round with the last one', () => {

@@ -33,6 +33,13 @@ export const imageType = (path: string) => IMAGE_TYPES[path.split('.').at(-1)?.t
 export const codeImageType = (path: string) =>
   path.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : imageType(path);
 
+export const LOCAL_IMAGE_ROUTE = '/local-image';
+
+export const LOCAL_IMAGE_PATH = `/api${LOCAL_IMAGE_ROUTE}`;
+
+export const localImageSrc = (path: string) =>
+  `${LOCAL_IMAGE_PATH}?path=${encodeURIComponent(path)}`;
+
 export const localImagePath = (src: string) => {
   const path = src.replace(/^file:\/\//, '');
 

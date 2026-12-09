@@ -1,6 +1,6 @@
 import { InstanceSchema, MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/link/instances';
 import type { Instance } from '@visor/shared/link/instances';
-import { isSafeNext } from '@visor/shared/link/link';
+import { isSafeNext, LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
@@ -16,7 +16,7 @@ export const resumePage = (page: string): string => {
 
   const url = new URL(page, 'https://pi.invalid');
 
-  if (url.pathname === '/api/auth/linked') {
+  if (url.pathname === LINKED_SIGN_IN_PATH) {
     const next = url.searchParams.get('next');
 
     return next && isSafeNext(next) ? resumePage(next) : '/';

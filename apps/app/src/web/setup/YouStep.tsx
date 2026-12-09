@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth/auth';
+import { PASSWORD_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth/auth';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -17,7 +17,7 @@ import { useSession } from '~/web/auth/queries';
 import { ProfileFields } from '~/web/profile/ProfileFields';
 import {
   canSetOwnerPassword,
-  isNewOwnerPassword,
+  newPasswordProblem,
 } from '~/web/settings/authentication/authentication';
 
 import { SetupOption } from './SetupOption';
@@ -32,7 +32,9 @@ const useNewPasswordForm = (onSaved: () => Promise<unknown>) => {
 
   const form = useForm({
     ...draftForm<PasswordDraft>({ password: '', confirm: '' }, ({ password, confirm }) => {
-      if (!isNewOwnerPassword(password)) return 'Enter 12 to 128 characters.';
+      const problem = newPasswordProblem(password);
+
+      if (problem) return problem;
 
       return password === confirm ? undefined : "The passwords don't match.";
     }),
@@ -66,7 +68,7 @@ const NewPassword: FC<{ onSaved: () => Promise<unknown>; disallow?: readonly str
         {(field) => (
           <PasswordField
             label="Password"
-            description="12 to 128 characters."
+            description={`${PASSWORD_LENGTH}.`}
             autoComplete="new-password"
             showStrength
             disallow={disallow}

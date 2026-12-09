@@ -76,5 +76,4 @@ export const useFrame = <K extends Key>(key: K): FrameState[K] =>
     () => store.get(key),
   );
 
-export const showNotice = (text: string, target: FrameStore = store) =>
-  target.set('notice', { text, at: Date.now() });
+export const showNotice = (text: string) => store.set('notice', { text, at: Date.now() });

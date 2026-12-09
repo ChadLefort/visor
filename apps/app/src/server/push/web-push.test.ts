@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { parsePushConfig } from './config';
-import { createVapidKeys, fromBase64Url, sendPush, toBase64Url } from './web-push';
+import { createVapidKeys, fromBase64Url, sendPush } from './web-push';
 import type { VapidKeys } from './web-push';
 
 const encoder = new TextEncoder();
@@ -66,9 +66,11 @@ const newBrowser = async () => {
   ]);
 
   return {
-    publicKey: toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))),
+    publicKey: Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString(
+      'base64url',
+    ),
     privateKey: pair.privateKey,
-    auth: toBase64Url(crypto.getRandomValues(new Uint8Array(16))),
+    auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url'),
   };
 };
 
@@ -131,8 +133,8 @@ it('keeps sending with a key stored as a JWK before web-push', async () => {
     'verify',
   ]);
 
-  const publicKey = toBase64Url(
-    new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)),
+  const publicKey = Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString(
+    'base64url',
   );
 
   const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);

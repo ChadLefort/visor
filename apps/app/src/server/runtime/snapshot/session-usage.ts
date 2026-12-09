@@ -100,14 +100,6 @@ const countResponse = (tally: Tally, usage: ResponseUsage) => {
   tally.previous = prompt;
 };
 
-export const countCacheMisses = (responses: ResponseUsage[]): CacheMisses => {
-  const tally: Tally = { count: 0, cost: 0, previous: 0 };
-
-  for (const usage of responses) countResponse(tally, usage);
-
-  return missed(tally);
-};
-
 type Kept = Tally & { through?: EntryId };
 
 const UNCOUNTED: Kept = { count: 0, cost: 0, previous: 0 };

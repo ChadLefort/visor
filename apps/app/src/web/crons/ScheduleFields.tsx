@@ -4,6 +4,7 @@ import {
   MAX_CRON_TIMES,
   MAX_INTERVAL_HOURS,
   MAX_INTERVAL_MINUTES,
+  MAX_MONTH_DAY,
   MIN_INTERVAL_MINUTES,
 } from '@visor/shared/crons/crons';
 import { IconButton, Segment } from '@visor/ui/controls/controls';
@@ -115,11 +116,11 @@ const DaysField: FC<DraftProps> = ({ draft, onChange, isDisabled }) => (
 const DayOfMonthField: FC<DraftProps> = ({ draft, onChange, isDisabled }) => (
   <UnitNumberField
     label="Day of the month"
-    description="Day 31 runs on the last day of shorter months."
+    description={`Day ${MAX_MONTH_DAY} runs on the last day of shorter months.`}
     value={draft.day}
     onChange={(day) => onChange({ ...draft, day })}
     minValue={1}
-    maxValue={31}
+    maxValue={MAX_MONTH_DAY}
     step={1}
     isDisabled={isDisabled}
     isRequired

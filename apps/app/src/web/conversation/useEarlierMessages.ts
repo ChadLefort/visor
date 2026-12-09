@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { MAX_EARLIER_PAGES } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import type { Message } from '@visor/shared/types';
@@ -6,9 +7,6 @@ import { call } from '@visor/ui/api';
 import { useState } from 'react';
 
 import { conversation, keyed } from '~/web/data/conversations';
-
-// The server reads at most this many pages of earlier messages at once.
-const MAX_EARLIER_PAGES = 50;
 
 type Kept = { latest: Message[]; slid: Message[] };
 

@@ -4,6 +4,7 @@ import com.visor.frame.Handed
 import com.visor.frame.data.HomeCall
 import com.visor.frame.data.JsonFields
 import com.visor.frame.generated.FramePaths
+import com.visor.frame.generated.FrameWire
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import okhttp3.MediaType.Companion.toMediaType
@@ -49,7 +50,7 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
 
   fun pair(code: String, device: String? = null) {
     val body = JSONObject().put("code", code)
-    device?.trim()?.take(60)?.trim()?.takeIf { it.isNotEmpty() }?.let { body.put("device", it) }
+    device?.trim()?.take(FrameWire.DEVICE_NAME_MAX)?.trim()?.takeIf { it.isNotEmpty() }?.let { body.put("device", it) }
     post(FramePaths.pair(), body)
   }
 

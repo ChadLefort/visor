@@ -1,4 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
+import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { MemorySummary } from '@visor/shared/agents/memory';
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
@@ -13,20 +14,18 @@ import { MemoryMeter } from './MemoryMeter';
 
 const Readers: FC<{ memory: MemorySummary }> = ({ memory }) => {
   if (memory.kind === 'project') {
+    const [before, after] = MEMORY_WORDS.readers.project;
+
     return (
       <p className="settings-section-description">
-        Read by every chat, ticket and local task in <code>{memory.id}</code> and its worktrees.
+        {before}
+        <code>{memory.id}</code>
+        {after}
       </p>
     );
   }
 
-  return (
-    <p className="settings-section-description">
-      {memory.kind === 'projects'
-        ? "Read by every project's chats, tickets and local tasks."
-        : 'Read by chats without a project.'}
-    </p>
-  );
+  return <p className="settings-section-description">{MEMORY_WORDS.readers[memory.kind]}</p>;
 };
 
 const ToList: FC<{ className?: string; children: ReactNode }> = ({ className, children }) => (

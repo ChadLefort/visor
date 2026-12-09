@@ -68,7 +68,7 @@ export const createWorkflow = ({
   stageCouncil,
   ...late
 }: FeatureContext & {
-  releaseRemote?: (
+  releaseRemote: (
     origin: string,
     runs: readonly StoredRun[],
     remove?: boolean,
@@ -103,7 +103,7 @@ export const createWorkflow = ({
     chatWorkspace: chatWorkspace(config),
     scopes,
     stageCouncil,
-    ...(releaseRemote ? { releaseRemote } : {}),
+    releaseRemote,
   });
 
   return { workspaces, engine };

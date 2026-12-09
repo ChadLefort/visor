@@ -59,7 +59,7 @@ const EXCLUDED_PROCESSES = [
   new RegExp(`/${DESKTOP_RUNTIME.daemon.replaceAll('.', String.raw`\.`)}(?:\\s|$)`),
 ];
 
-export const parseLsofOutput = (output: string, matchers: string[]): RunningProcess[] => {
+const parseLsofOutput = (output: string, matchers: string[]): RunningProcess[] => {
   const lines = output.split('\n').filter(Boolean);
   const processes: RunningProcess[] = [];
   const seenPorts = new Set<number>();
@@ -169,9 +169,9 @@ export const getRunningProcesses = async (
 };
 
 // Checked without `ps`: the PID was ours a moment ago, and nothing reuses one that quickly.
-const waitForExit = async (pid: number, running: (pid: number) => boolean) => {
+const waitForExit = async (pid: number) => {
   for (const deadline = Date.now() + 500; ;) {
-    if (!running(pid)) return true;
+    if (!isRunning(pid)) return true;
 
     if (Date.now() >= deadline) return false;
 
@@ -181,13 +181,8 @@ const waitForExit = async (pid: number, running: (pid: number) => boolean) => {
   }
 };
 
-const localProcesses = { run: runCapture, owner: readProcessOwner, running: isRunning };
-
-export const killProcess = async (
-  pid: number,
-  { run, owner: readOwner, running } = localProcesses,
-): Promise<Result<{ method: string }>> => {
-  const owner = await readOwner(pid);
+export const killProcess = async (pid: number): Promise<Result<{ method: string }>> => {
+  const owner = await readProcessOwner(pid);
 
   if (!owner.started) return { ok: true, data: { method: 'killed' } };
 
@@ -197,13 +192,13 @@ export const killProcess = async (
     ['-9', -pid],
     ['-9', pid],
   ] as const) {
-    if (!(await ownsProcess(owner, readOwner))) {
+    if (!(await ownsProcess(owner))) {
       return { ok: true, data: { method: 'killed' } };
     }
 
-    await run('kill', [signal, String(target)]);
+    await runCapture('kill', [signal, String(target)]);
 
-    if (await waitForExit(pid, running)) {
+    if (await waitForExit(pid)) {
       return { ok: true, data: { method: signal === '-9' ? 'force killed' : 'killed' } };
     }
   }

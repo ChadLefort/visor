@@ -9,6 +9,7 @@ import type {
   FramePhotoOrder,
   FramePhotoSource,
 } from '@visor/shared/frame/frame';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import { useEffect, useRef, useState } from 'react';
 
 import { store, useFrame } from '../data/store';
@@ -164,9 +165,7 @@ const SourceList = ({
   onChoose: (choice: FramePhotoChoice) => void;
 }) => {
   if (choices === 'failed') {
-    return (
-      <p className="quick-message">Couldn’t reach Visor for the albums. Try again in a moment.</p>
-    );
+    return <p className="quick-message">{FRAME_COPY.albumsFailed}</p>;
   }
 
   if (!choices) return <div className="quick-sources" />;
@@ -174,7 +173,7 @@ const SourceList = ({
   return choices.connected ? (
     <Sources choices={choices} onChoose={onChoose} />
   ) : (
-    <p className="quick-message">Connect Immich in Visor’s Connectors to choose its photos here.</p>
+    <p className="quick-message">{FRAME_COPY.connectImmich}</p>
   );
 };
 

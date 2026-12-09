@@ -1,6 +1,6 @@
 // One contract for the app's control broker and the extension tests' fake backends, which answer
 // with it, so a fake can't drift from what Visor does with the extension's polls and results.
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 
 import { createExtensionControl } from '@visor/app/src/server/browser-extension/control';
 import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser/browser-extension-client';
@@ -52,8 +52,12 @@ const refusal = (error: unknown) => {
   throw error;
 };
 
-const appBroker = (now: () => number): Broker => {
-  const broker = createExtensionControl({ now });
+const advance = (ms: number) => {
+  setSystemTime(Date.now() + ms);
+};
+
+const appBroker = (): Broker => {
+  const broker = createExtensionControl();
   const pairingId = crypto.randomUUID();
 
   return {
@@ -104,10 +108,10 @@ const routes = (
   close,
 });
 
-const brokers: Record<string, (now: () => number) => Broker> = {
+const brokers: Record<string, () => Broker> = {
   'the app broker': appBroker,
-  'the fake for the worker': (now) => {
-    const f = controlFixture({ now });
+  'the fake for the worker': () => {
+    const f = controlFixture();
 
     return routes(
       (operation, body) =>
@@ -119,8 +123,8 @@ const brokers: Record<string, (now: () => number) => Broker> = {
       f.close,
     );
   },
-  'the fake for the loaded extension': (now) => {
-    const backend = controlBackend({ now });
+  'the fake for the loaded extension': () => {
+    const backend = controlBackend();
 
     return routes(
       (operation, body) =>
@@ -139,7 +143,6 @@ const brokers: Record<string, (now: () => number) => Broker> = {
 };
 
 describe.each(Object.keys(brokers))('%s', (name) => {
-  let time = 0;
   let broker: Broker;
 
   const command = async (grantId: string) => {
@@ -151,23 +154,28 @@ describe.each(Object.keys(brokers))('%s', (name) => {
   };
 
   beforeEach(() => {
-    time = Date.now();
+    // oxlint-disable-next-line visor/comments -- Date.now advances otherwise, skewing deadlines
+    // Frozen, so a deadline is exactly as far off as a test moves the clock.
+    setSystemTime(Date.now());
 
     const create = brokers[name];
 
     if (!create) throw new Error(`No broker named ${name}`);
 
-    broker = create(() => time);
+    broker = create();
   });
 
-  afterEach(() => broker.close());
+  afterEach(async () => {
+    setSystemTime();
+    await broker.close();
+  });
 
   test('a command’s deadline runs from when it was sent, not when it was handed out', async () => {
     const grantId = await broker.grant();
-    const sent = time;
+    const sent = Date.now();
 
     await broker.send(grantId, snapshot);
-    time += CONTROL_COMMAND_MS - 1;
+    advance(CONTROL_COMMAND_MS - 1);
     expect(await command(grantId)).toMatchObject({
       grantId,
       expiresAt: sent + CONTROL_COMMAND_MS,
@@ -179,7 +187,7 @@ describe.each(Object.keys(brokers))('%s', (name) => {
     const grantId = await broker.grant();
     const { outcome } = await broker.send(grantId, snapshot);
 
-    time += CONTROL_COMMAND_MS;
+    advance(CONTROL_COMMAND_MS);
     expect(await broker.poll(grantId)).toBeNull();
     expect(await outcome).toEqual({ type: 'error', code: 'refused' });
   });
@@ -236,7 +244,7 @@ describe.each(Object.keys(brokers))('%s', (name) => {
 
     const { id } = await command(grantId);
 
-    time += CONTROL_COMMAND_MS;
+    advance(CONTROL_COMMAND_MS);
     expect(await broker.report({ grantId, id, output: text })).toBe(false);
   });
 

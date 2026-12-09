@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { InstanceOnlineSchema, InstanceStatusSchema } from '@visor/shared/link/instances';
 import type { Instance } from '@visor/shared/link/instances';
-import { isSafeNext, LinkedNowSchema, LinkSignInSchema } from '@visor/shared/link/link';
+import { isSafeNext } from '@visor/shared/link/link';
 import { settingsPage } from '@visor/shared/navigation/web-shell';
 import { isLoopbackHost } from '@visor/shared/network';
-import { post, request } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
+import { hc } from 'hono/client';
 import { useEffect } from 'react';
 import * as z from 'zod/mini';
 
+import type { LinkApp } from '~/server/link/route';
 import { useSettings } from '~/web/settings/useSettings';
 import { desktopBridge, useDesktopInstances } from '~/web/shared/desktop-bridge';
 
@@ -20,10 +22,20 @@ import {
 } from './frame';
 import { rememberOfflineInstances } from './recovery';
 
+const api = hc<LinkApp>('/api');
+
+// oxlint-disable-next-line visor/comments -- one server route serves two response shapes
+// One route answers for every instance, or for the one a url names, so each read checks its shape.
+const instanceStatus = async <T>(
+  schema: z.core.$ZodType<T>,
+  query: { url?: string; refresh?: 'true' },
+  signal?: AbortSignal,
+) => z.parse(schema, await call(api.instances.status.$get({ query }, { init: { signal } })));
+
 export const useLinkedNow = () =>
   useQuery({
     queryKey: ['instances', 'now'],
-    queryFn: ({ signal }) => request('/api/link/now', LinkedNowSchema, { signal }),
+    queryFn: ({ signal }) => call(api.link.now.$get(undefined, { init: { signal } })),
     refetchInterval: 15_000,
     staleTime: 10_000,
     retry: false,
@@ -50,7 +62,7 @@ const choice = (instance: Instance, here: string) => ({
 const useOnline = (enabled: boolean) =>
   useQuery({
     queryKey: ['instances', 'status'],
-    queryFn: ({ signal }) => request('/api/instances/status', InstanceStatusSchema, { signal }),
+    queryFn: ({ signal }) => instanceStatus(InstanceStatusSchema, {}, signal),
     enabled,
     refetchInterval: 30_000,
   });
@@ -98,7 +110,7 @@ export const useInstanceAvailability = () => {
   const client = useQueryClient();
 
   const retry = useMutation({
-    mutationFn: () => request('/api/instances/status?refresh=true', InstanceStatusSchema),
+    mutationFn: () => instanceStatus(InstanceStatusSchema, { refresh: 'true' }),
     onSuccess: (status) => client.setQueryData(['instances', 'status'], status),
   });
 
@@ -135,9 +147,7 @@ const answers = async (url: string) => {
   if (inInstanceFrame()) return true;
 
   try {
-    return (
-      await request(`/api/instances/status?url=${encodeURIComponent(url)}`, InstanceOnlineSchema)
-    ).online;
+    return (await instanceStatus(InstanceOnlineSchema, { url })).online;
   } catch {
     return false;
   }
@@ -158,7 +168,7 @@ const opening = async (
   }
 
   try {
-    const { url: page, from } = await post('/api/link/sign-in', LinkSignInSchema, { url, next });
+    const { url: page, from } = await call(api.link['sign-in'].$post({ json: { url, next } }));
     const signed = new URL(page);
 
     return {

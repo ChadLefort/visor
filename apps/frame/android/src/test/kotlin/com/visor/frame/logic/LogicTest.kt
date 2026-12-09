@@ -7,6 +7,7 @@ import com.visor.frame.data.ForecastDay
 import com.visor.frame.data.ForecastHour
 import com.visor.frame.data.Instants
 import com.visor.frame.data.WeatherNow
+import com.visor.frame.generated.FrameLayoutContract
 import java.util.Locale
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
@@ -22,18 +23,12 @@ class LogicTest {
   private fun at(hours: Double) = now + (hours * Instants.HOUR).toLong()
 
   @Test
-  fun saysAnEventsSpanDayAndAToDosDueDay() {
-    val nine = Instants.parse("2026-11-12T09:00:00", zone) ?: 0
-    assertEquals("9:00 to 9:30 AM", formats.span(nine, nine + 30 * Instants.MINUTE))
-    assertEquals("11:30 AM to 12:15 PM", formats.span(nine + 150 * Instants.MINUTE, nine + 195 * Instants.MINUTE))
-    assertEquals("9:00 AM", formats.span(nine, null))
+  fun saysWhenAToDoIsDue() {
     assertEquals("Overdue", formats.dueIn("2026-11-09", true, now))
     assertEquals("Due tomorrow", formats.dueIn("2026-11-13", false, now))
     assertEquals("In 5 days", formats.dueIn("2026-11-17", false, now))
     assertEquals("In 3 weeks", formats.dueIn("2026-12-03", false, now))
     assertNull(formats.dueIn(null, false, now))
-    assertEquals("Today", formats.dayName(nine, now))
-    assertEquals("Saturday", formats.dayName(nine + 2 * Instants.DAY, now))
   }
 
   @Test
@@ -48,17 +43,8 @@ class LogicTest {
   }
 
   @Test
-  fun saysTimesAndDatesAsTheWebPageDoes() {
-    assertEquals("7:42", formats.clock(now))
-    assertEquals("9:30", formats.time(at(1.8), now))
-    assertEquals("6:30 PM", formats.time(Instants.parse("2026-11-12T18:30:00", zone) ?: 0, now))
+  fun saysDatesAndHours() {
     assertEquals("Thursday, November 12", formats.date(now))
-    assertEquals("Tomorrow 9:00 AM", formats.whenText(Instants.parse("2026-11-13T09:00:00", zone) ?: 0, now))
-    assertEquals("Sat 9:00 AM", formats.whenText(Instants.parse("2026-11-14T09:00:00", zone) ?: 0, now))
-    assertEquals("Nov 20 9:00 AM", formats.whenText(Instants.parse("2026-11-20T09:00:00", zone) ?: 0, now))
-    assertEquals("in 1 h 48 m", Formats.until(108 * Instants.MINUTE))
-    assertEquals("in 5 m", Formats.until(5 * Instants.MINUTE))
-    assertEquals("2 h ago", Formats.ago(2 * Instants.HOUR))
     assertEquals("2026-11-12", formats.dateKey(now))
     assertEquals("Overdue", formats.due("2026-11-01", true, now))
     assertEquals("Today", formats.due("2026-11-12", false, now))
@@ -85,9 +71,10 @@ class LogicTest {
   }
 
   @Test
-  fun stepsTheNightClockAsTheWebPageDoes() {
-    assertEquals(-22 to 9, Schedule.nightOffset(2026, 11, 12))
-    assertEquals(15 to 9, Schedule.nightOffset(2027, 1, 1))
+  fun stepsTheNightClockAsTheSharedRulesDo() {
+    for (case in FrameLayoutContract.NIGHT_OFFSET_CASES) {
+      assertEquals("${case.year}-${case.month}-${case.day}", case.x to case.y, Schedule.nightOffset(case.year, case.month, case.day))
+    }
   }
 
   @Test

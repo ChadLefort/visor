@@ -1,7 +1,7 @@
 /** Env keys that conflict with Nx-injected `FORCE_COLOR` on forked workers (Node warns when both are set). */
 const COLOR_SUPPRESS_ENV_KEYS = ['NO_COLOR', 'NODE_DISABLE_COLORS'] as const;
 
-export const stripConflictingColorEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => {
+const stripConflictingColorEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => {
   const next = { ...env };
 
   for (const key of COLOR_SUPPRESS_ENV_KEYS) {

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 
 import { encodeExtensionCode, parseExtensionCode } from '@visor/shared/browser/browser-extension';
@@ -15,20 +15,20 @@ const EXTENSION = `chrome-extension://${EXTENSION_ID}`;
 const OTHER_EXTENSION = `chrome-extension://${'b'.repeat(32)}`;
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 
+afterEach(() => {
+  setSystemTime();
+});
+
+const advance = (ms: number) => {
+  setSystemTime(Date.now() + ms);
+};
+
 const fixture = () => {
   const row = createMemorySecretRows()('browser-extension');
-  let time = 1_000_000;
-  const now = () => time;
-  const pairings = createExtensionPairings(row, ORIGIN, now);
 
-  return {
-    row,
-    now,
-    pairings,
-    advance: (ms: number) => {
-      time += ms;
-    },
-  };
+  setSystemTime(1_000_000);
+
+  return { row, pairings: createExtensionPairings(row, ORIGIN) };
 };
 
 const redeemNew = async (pairings: ReturnType<typeof createExtensionPairings>) =>
@@ -54,7 +54,7 @@ const validState = () => ({
 
 describe('extension pairings', () => {
   test('issues high entropy codes and tokens, lists metadata, and persists only hashes', async () => {
-    const { pairings, row, now } = fixture();
+    const { pairings, row } = fixture();
     const created = await pairings.create();
     const decoded = parseExtensionCode(created.code);
 
@@ -62,7 +62,7 @@ describe('extension pairings', () => {
       origin: ORIGIN,
       claim: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
     });
-    expect(created.expiresAt).toBe(now() + 300_000);
+    expect(created.expiresAt).toBe(Date.now() + 300_000);
 
     if (!decoded) throw new Error('Expected a pairing code');
 
@@ -81,7 +81,9 @@ describe('extension pairings', () => {
     expect(await pairings.authorize(paired.token, EXTENSION)).toBe(paired.id);
     expect(await pairings.active(paired.id, EXTENSION)).toBe(true);
     expect(await pairings.list()).toEqual({
-      pairings: [{ id: paired.id, extensionId: EXTENSION_ID, createdAt: now(), revokedAt: null }],
+      pairings: [
+        { id: paired.id, extensionId: EXTENSION_ID, createdAt: Date.now(), revokedAt: null },
+      ],
     });
     expect(await row.read()).toMatchObject({
       codes: [],
@@ -93,7 +95,7 @@ describe('extension pairings', () => {
   });
 
   test('expires codes at five minutes and rejects replay', async () => {
-    const { pairings, advance } = fixture();
+    const { pairings } = fixture();
     const first = await pairings.create();
 
     advance(299_999);
@@ -107,7 +109,7 @@ describe('extension pairings', () => {
   });
 
   test('rechecks expiration after awaiting storage', async () => {
-    const { pairings, row, now, advance } = fixture();
+    const { pairings, row } = fixture();
     const { code } = await pairings.create();
 
     const delayed: SecretRow = {
@@ -122,7 +124,7 @@ describe('extension pairings', () => {
     };
 
     await expect(
-      createExtensionPairings(delayed, ORIGIN, now).redeem(code, EXTENSION),
+      createExtensionPairings(delayed, ORIGIN).redeem(code, EXTENSION),
     ).rejects.toMatchObject(invalid);
     expect((await pairings.list()).pairings).toHaveLength(0);
   });
@@ -186,9 +188,9 @@ describe('extension pairings', () => {
   });
 
   test('restores codes and pairings on restart and rechecks durable revocation', async () => {
-    const { pairings, row, now, advance } = fixture();
+    const { pairings, row } = fixture();
     const { code } = await pairings.create();
-    const restarted = createExtensionPairings(row, ORIGIN, now);
+    const restarted = createExtensionPairings(row, ORIGIN);
     const paired = await restarted.redeem(code, EXTENSION);
 
     expect(await pairings.authorize(paired.token, EXTENSION)).toBe(paired.id);
@@ -196,15 +198,13 @@ describe('extension pairings', () => {
     await restarted.revoke(paired.id);
     expect(await pairings.active(paired.id, EXTENSION)).toBe(false);
     expect(await pairings.authorize(paired.token, EXTENSION)).toBeUndefined();
-    expect(await createExtensionPairings(row, ORIGIN, now).active(paired.id, EXTENSION)).toBe(
-      false,
-    );
+    expect(await createExtensionPairings(row, ORIGIN).active(paired.id, EXTENSION)).toBe(false);
     advance(10);
     await pairings.revoke(paired.id);
     await pairings.revoke('missing');
-    expect((await pairings.list()).pairings[0]?.revokedAt).toBe(now() - 10);
+    expect((await pairings.list()).pairings[0]?.revokedAt).toBe(Date.now() - 10);
     await expect(
-      createExtensionPairings(row, 'https://other.example', now).authorize(paired.token, EXTENSION),
+      createExtensionPairings(row, 'https://other.example').authorize(paired.token, EXTENSION),
     ).rejects.toMatchObject(unavailable);
   });
 
@@ -221,7 +221,7 @@ describe('extension pairings', () => {
   });
 
   test('bounds pending codes even with concurrent creation and frees expired slots', async () => {
-    const { pairings, row, advance } = fixture();
+    const { pairings, row } = fixture();
     const results = await Promise.allSettled(Array.from({ length: 10 }, () => pairings.create()));
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(4);
@@ -258,7 +258,7 @@ describe('extension pairings', () => {
   });
 
   test('limits invalid attempts globally to thirty per fixed minute', async () => {
-    const { pairings, advance } = fixture();
+    const { pairings } = fixture();
     const { code } = await pairings.create();
 
     for (let index = 0; index < 30; index += 1) {
@@ -323,7 +323,7 @@ describe('extension pairings', () => {
   });
 
   test('fails closed on read failure and recovers its queue after write failure', async () => {
-    const { row, now } = fixture();
+    const { row } = fixture();
     let failRead = true;
     let failWrite = false;
 
@@ -340,7 +340,7 @@ describe('extension pairings', () => {
       },
     };
 
-    const pairings = createExtensionPairings(unreliable, ORIGIN, now);
+    const pairings = createExtensionPairings(unreliable, ORIGIN);
 
     await expect(pairings.create()).rejects.toMatchObject(unavailable);
     failRead = false;

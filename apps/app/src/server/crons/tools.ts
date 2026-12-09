@@ -3,7 +3,12 @@ import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { Schema } from '@earendil-works/pi-schema';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
-import { CRON_ID, CronInputSchema, SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons/crons';
+import {
+  CRON_DISCORD_TARGETS,
+  CRON_ID,
+  CronInputSchema,
+  SCRIPT_TIMEOUT_MINUTES,
+} from '@visor/shared/crons/crons';
 import type { Cron } from '@visor/shared/crons/crons';
 import { objectKeys } from '@visor/shared/object-keys';
 import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog';
@@ -111,12 +116,6 @@ const FIELDS: Record<CronArgs['action'], ReadonlySet<string>> = {
 
 const schema = <T extends z.ZodMiniType>(type: T) => z.toJSONSchema(type) as Schema<z.infer<T>>;
 
-const discordFields = (discord: Fields['discord']) => {
-  if (discord === 'dm') return { discord: true, discordDm: true };
-
-  return discord === 'channel' ? { discord: true } : {};
-};
-
 /**
  * The whole cron the actions take, from an edited cron's current fields and the changes given. An
  * agent never takes a cron out of the sandbox: only the owner does.
@@ -145,7 +144,7 @@ const merged = (
   reuseChat: reuseChat === undefined ? current.reuseChat : (reuseChat ?? undefined),
   ...(discord === undefined
     ? { discord: current.discord, discordDm: current.discordDm }
-    : discordFields(discord)),
+    : CRON_DISCORD_TARGETS[discord ?? 'off']),
   ...rest,
 });
 

@@ -1,4 +1,4 @@
-import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
+import { afterEach, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
 import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -977,19 +977,18 @@ test('a merged pull request says when, who merged it and the merge commit', asyn
   expect(detail.merge.closedAt).toBe('2026-10-20T12:00:00Z');
 });
 
+afterEach(() => mock.restore());
+
 const asyncMerge = (...answers: object[]) => {
   const calls: { args: string[]; input?: string }[] = [];
 
-  const panel = createGithubPanel(
-    async (args, options) => {
-      calls.push({ args, input: options?.input });
+  spyOn(Bun, 'sleep').mockResolvedValue(undefined);
 
-      return JSON.stringify(answers.shift() ?? {});
-    },
-    undefined,
-    undefined,
-    async () => {},
-  );
+  const panel = createGithubPanel(async (args, options) => {
+    calls.push({ args, input: options?.input });
+
+    return JSON.stringify(answers.shift() ?? {});
+  });
 
   return { calls, panel };
 };

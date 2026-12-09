@@ -43,6 +43,7 @@ test('publishes from path with embedded HTML images, persists to owner conversat
 
   const extension = createClaudeArtifactExtension({
     rules: [],
+    signedIn: async () => true,
     publish: async (input) => {
       calls.push(input);
       version += 1;
@@ -119,6 +120,7 @@ test('publishes from path with embedded HTML images, persists to owner conversat
 test('reports when an update request publishes a new artifact id instead of updating in place', async () => {
   const extension = createClaudeArtifactExtension({
     rules: [],
+    signedIn: async () => true,
     publish: async ({ title }) => ({
       id: 'xyz',
       title,
@@ -178,6 +180,7 @@ test('refuses sandboxed chats and their subagents, and requires source or instru
 
   const extension = createClaudeArtifactExtension({
     rules: [],
+    signedIn: async () => true,
     publish: async ({ title }) => {
       published += 1;
 
@@ -233,10 +236,14 @@ test('shows the prompt hint only for unsandboxed Claude providers when enabled a
     enabled: boolean,
     { sandboxed = false, subagent = false }: { sandboxed?: boolean; subagent?: boolean } = {},
   ) => {
-    const extension = createClaudeArtifactExtension({ rules: [] }, () => {
-      signInChecks += 1;
+    const extension = createClaudeArtifactExtension({
+      rules: [],
+      publish: () => Promise.reject(new Error('Rendering the hint never publishes.')),
+      signedIn: () => {
+        signInChecks += 1;
 
-      return Promise.resolve(signedIn);
+        return Promise.resolve(signedIn);
+      },
     });
 
     const deferred = enabled ? (extension.tools ?? []) : [];

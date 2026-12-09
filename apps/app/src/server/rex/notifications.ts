@@ -21,8 +21,8 @@ import { readRexPrompt, singleChoiceQuestion } from './respond';
 const logger = getLogger(['visor', 'rex', 'notifications']);
 
 // Agents that approve on their own block for a moment, so a pane has to stay blocked this long.
-const DEFAULT_DEBOUNCE_MS = 250;
-const DEFAULT_RECONNECT_MS = 10_000;
+const DEBOUNCE_MS = 250;
+const RECONNECT_MS = 10_000;
 
 const COMMAND_KEYS = ['command', 'CommandLine', 'cmd'] as const;
 const PATH_KEYS = ['path', 'file_path', 'Path', 'TargetFile', 'AbsolutePath'] as const;
@@ -173,10 +173,8 @@ type RexNotifierOptions = {
   rex: Pick<RexBridge, 'hasSocket' | 'watchSocket' | 'sessions' | 'watch' | 'paneInfo' | 'screen'>;
   terminalChat: Pick<TerminalChatService, 'peekPane'>;
   announce: (notice: PushNotice) => Promise<void>;
-  isViewing?: (target: string) => boolean;
-  agents?: AgentPanes;
-  debounceMs?: number;
-  reconnectMs?: number;
+  isViewing: (target: string) => boolean;
+  agents: AgentPanes;
 };
 
 const seedPaneStatuses = async (
@@ -246,7 +244,7 @@ const inspectAndAnnounce = async (
   still: () => boolean,
   { session, block, status }: { session: string; block: string; status: Noticed },
 ) => {
-  if (!still() || options.isViewing?.(rexPaneKey(session, block))) return;
+  if (!still() || options.isViewing(rexPaneKey(session, block))) return;
 
   try {
     const info = await options.rex.paneInfo(session, block);
@@ -268,8 +266,6 @@ const showAgent = async (
 ) => {
   const status = statusNow();
 
-  if (!agents) return;
-
   if (status !== 'working' && status !== 'blocked') return agents.saw(block, undefined);
 
   const info = await rex.paneInfo(session, block).catch(() => undefined);
@@ -283,7 +279,7 @@ const showAgent = async (
 };
 
 export const createRexNotifier = (options: RexNotifierOptions) => {
-  const { rex, debounceMs = DEFAULT_DEBOUNCE_MS, reconnectMs = DEFAULT_RECONNECT_MS } = options;
+  const { rex } = options;
   const knownStatus = new Map<string, RexStatus>();
   const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -327,7 +323,7 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
       if (status === 'blocked') void agentRow(session, block);
 
       void inspectAndAnnounce(options, still, { session, block, status });
-    }, debounceMs);
+    }, DEBOUNCE_MS);
 
     timer.unref?.();
     pending.set(block, timer);
@@ -339,7 +335,7 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       void connect();
-    }, reconnectMs);
+    }, RECONNECT_MS);
     retryTimer.unref?.();
   };
 
@@ -347,7 +343,7 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
     if (closed || stopWatch || !rex.hasSocket()) return;
 
     await seedPaneStatuses(rex, knownStatus, agentRow);
-    options.agents?.seeded();
+    options.agents.seeded();
 
     if (closed || stopWatch) return;
 
@@ -355,7 +351,7 @@ export const createRexNotifier = (options: RexNotifierOptions) => {
       status: handleStatus,
       ended: () => {
         stopWatch = undefined;
-        options.agents?.lost();
+        options.agents.lost();
         retry();
       },
     });

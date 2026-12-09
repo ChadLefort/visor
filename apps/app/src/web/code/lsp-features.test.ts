@@ -82,7 +82,7 @@ const makeProject = async () => {
 };
 
 const serverTransport = async (directory: string) => {
-  const language = await languageServer('typescript');
+  const language = await languageServer('typescript', () => undefined);
 
   if (!language) throw new Error('TypeScript’s server is missing');
 

@@ -1,6 +1,6 @@
 import { boardWarnings } from '@visor/shared/jira/jira-boards';
 import type { BoardWarning } from '@visor/shared/jira/jira-boards';
-import { JIRA_END_STAGES } from '@visor/shared/jira/jira-panel';
+import { JIRA_END_STAGES, JIRA_WORK_STAGES } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard, JiraMapping } from '@visor/shared/jira/jira-panel';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -8,7 +8,7 @@ import { TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 import type { FC } from 'react';
 
-import { mappingCards, placeStatus, warningText, WORK_STAGES } from './mapping-lanes';
+import { mappingCards, placeStatus, warningText } from './mapping-lanes';
 import { MappingLane, UnmappedTray } from './MappingLane';
 import './assets/workflow-mapping.css';
 
@@ -99,7 +99,7 @@ export const WorkflowMapping: FC<WorkflowMappingProps> = ({
     <div ref={container} className="jira-mapping" {...{ [VIM.columns]: true }}>
       <MappingWarnings warnings={warnings} />
       {unmapped.length > 0 && <UnmappedTray cards={unmapped} {...list} />}
-      <div className="jira-map-lanes jira-map-lanes-work">{WORK_STAGES.map(lane)}</div>
+      <div className="jira-map-lanes jira-map-lanes-work">{JIRA_WORK_STAGES.map(lane)}</div>
       <div className="jira-map-lanes-ends">
         <div className="jira-map-lanes-group" role="group" aria-labelledby={ends}>
           <p className="jira-map-lanes-group-label" id={ends}>

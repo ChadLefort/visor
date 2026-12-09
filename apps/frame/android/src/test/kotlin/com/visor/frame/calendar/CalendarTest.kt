@@ -1,5 +1,7 @@
 package com.visor.frame.calendar
 
+import com.visor.frame.generated.CalendarKind
+import com.visor.frame.generated.CalendarViewMode
 import com.visor.frame.logic.Formats
 import java.util.Locale
 import java.util.TimeZone

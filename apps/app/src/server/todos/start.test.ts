@@ -25,9 +25,11 @@ import {
   draft,
   fixture,
   modelRequests,
+  OWNER_PRESS,
   press,
   pressFailing,
   TASK,
+  UNLINKED,
 } from './todos.fixture';
 import type { Started } from './todos.fixture';
 
@@ -1047,9 +1049,15 @@ it('a start that succeeded answers success even when where it stands cannot be r
       return run;
     },
     agentFor: refuse,
+    peers: UNLINKED,
   });
 
-  const answer = await start.startTodo(todo.id, { revision: todo.revision, action: 'run' });
+  const answer = await start.startTodo(
+    todo.id,
+    { revision: todo.revision, action: 'run' },
+    OWNER_PRESS,
+    BACKGROUND_CONTEXT,
+  );
 
   expect(answer.progress).toEqual({ state: 'in-progress', key: answer.key });
   await settleChat(app, answer.key);

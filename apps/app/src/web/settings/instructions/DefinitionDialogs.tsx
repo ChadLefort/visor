@@ -1,7 +1,11 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { DEFINITION_NAME, DEFINITION_NAME_ERROR } from '@visor/shared/agents/definition-name';
+import {
+  DEFINITION_NAME,
+  DEFINITION_NAME_ERROR,
+  DEFINITION_NAME_MAX,
+} from '@visor/shared/agents/definition-name';
 import { Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { FormModal } from '@visor/ui/dialogs/FormModal';
@@ -78,7 +82,7 @@ const NameModal = <F,>({
             className="field field-mono"
             value={field.state.value}
             onChange={field.handleChange}
-            maxLength={80}
+            maxLength={DEFINITION_NAME_MAX}
             isDisabled={pending}
             autoFocus
           >

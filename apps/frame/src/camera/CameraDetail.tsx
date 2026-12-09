@@ -1,4 +1,6 @@
 import type { FrameCameraChange, FrameCameraToday } from '@visor/shared/frame/frame-camera';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
+import { momentText } from '@visor/shared/frame/frame-format';
 import { useEffect, useState } from 'react';
 
 import { useLayout } from '../data/layout';
@@ -8,7 +10,6 @@ import { Switch } from '../home/LightDetail';
 import { useAreaName } from '../home/useAreaName';
 import { useHeld } from '../home/useHeld';
 import { useMinute } from '../time/clock';
-import { momentText } from '../time/moment';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { useCameraViews } from './lazy';
 import { changeCamera, EVENT_NAMES, fetchCameraToday, quietUntil, ringsOnFrame } from './today';
@@ -43,7 +44,7 @@ const useSetting = (camera: string, name: string, current: boolean) => {
       () => settle(true),
       () => {
         settle(false);
-        showNotice(`Couldn't change ${name}. It stays as it was.`);
+        showNotice(FRAME_COPY.changeFailed(name));
       },
     );
   };

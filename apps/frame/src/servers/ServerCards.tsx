@@ -1,6 +1,7 @@
 import type { FrameCard } from '@visor/shared/frame/frame';
 import { busyRows } from '@visor/shared/frame/frame-cards';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import type { FrameServer } from '@visor/shared/frame/frame-servers';
 import { formatPercent, formatUsage, statusText } from '@visor/shared/integrations/beszel-format';
 import { useId } from 'react';
@@ -61,9 +62,7 @@ const DOTS = {
 } as const;
 
 const missingText = (servers: { systems: readonly unknown[] } | undefined) =>
-  servers?.systems.length
-    ? 'Beszel no longer reports this server.'
-    : 'Connect Beszel in Visor, Bot, Connectors.';
+  servers?.systems.length ? FRAME_COPY.serverGone : FRAME_COPY.connectBeszel;
 
 export const ServerCard = ({
   card,
@@ -139,9 +138,7 @@ export const BusyContainers = ({ size, ...label }: CardLabel & { size: CardSize 
         </div>
       ) : (
         <p className="row-ref">
-          {servers?.connected
-            ? 'No containers running.'
-            : 'Connect Beszel in Visor, Bot, Connectors.'}
+          {servers?.connected ? 'No containers running.' : FRAME_COPY.connectBeszel}
         </p>
       )}
     </section>

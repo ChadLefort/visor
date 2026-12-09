@@ -1,4 +1,5 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 
 import { Icon } from '../ui/Icon';
 import { humanize } from './climate';
@@ -53,7 +54,7 @@ export const LockDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: ()
             {locked ? 'Unlock' : 'Lock'}
           </button>
           <span className="lock-note">
-            {locked ? 'Unlocking asks first.' : 'Locks right away.'}
+            {locked ? FRAME_COPY.unlockAsksFirst : FRAME_COPY.locksRightAway}
           </span>
         </div>
         <div className="lock-facts">

@@ -17,6 +17,7 @@ import com.visor.frame.data.Key
 import com.visor.frame.data.PhotoChoices
 import com.visor.frame.data.PhotoSource
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.generated.FrameLayoutContract
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.Quick
@@ -305,8 +306,8 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val actio
     order.view.shown(connected)
     message.say(
       when {
-        failed -> "Couldn’t reach Visor for the albums. Try again in a moment."
-        current?.connected == false -> "Connect Immich in Visor’s Connectors to choose its photos here."
+        failed -> FrameCopy.ALBUMS_FAILED
+        current?.connected == false -> FrameCopy.CONNECT_IMMICH
         else -> null
       },
     )

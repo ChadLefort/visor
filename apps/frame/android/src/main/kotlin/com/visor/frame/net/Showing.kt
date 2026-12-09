@@ -1,5 +1,7 @@
 package com.visor.frame.net
 
+import com.visor.frame.generated.FrameWire
+
 /**
  * What the frame tells Visor it shows (`POST /api/frame/showing`): `idle` for the photos, `night`,
  * a tab's id, or `voice`. A change waits [WAIT_MS] for the screen to settle, so a run of swipes
@@ -18,7 +20,7 @@ class Showing(private val scheduler: Scheduler, private val send: (String, (Bool
 
   fun show(screen: String) {
     if (screen.isEmpty()) return
-    wanted = screen.take(40)
+    wanted = screen.take(FrameWire.SHOWING_MAX)
     scheduler.cancel(fire)
     scheduler.postDelayed(fire, WAIT_MS)
   }

@@ -410,9 +410,8 @@ export type BrowserScopeResolver = (
 ) => Promise<BrowserScope>;
 
 export const createBrowserTools = (
-  config: BrowserConfig,
-  resolveScope?: BrowserScopeResolver,
-  rules: readonly SandboxRule[] = [],
+  resolveScope: BrowserScopeResolver,
+  rules: readonly SandboxRule[],
   devices?: () => DeviceScreens,
 ): ToolRegistration[] => {
   const privateValues = new Set<string>();
@@ -421,16 +420,10 @@ export const createBrowserTools = (
   // Devices are the machine's, not a scope's, so every scope points into the same screenshots.
   const shown = new Map<string, ShownSize>();
 
-  const tools: ToolRegistration[] = createScopedBrowserTools(config, {
-    privateValues,
-    counter,
-    rules,
-    devices,
-    shown,
-    ...newPageMemory(),
-  });
-
-  if (!resolveScope) return tools;
+  const tools: ToolRegistration[] = createScopedBrowserTools(
+    {},
+    { privateValues, counter, rules, devices, shown, ...newPageMemory() },
+  );
 
   // Snapshot handles only work in the scope that observed them; filled secrets stay redacted everywhere.
   const scopes = new LRUCache<string, PageMemory>({ max: 32 });

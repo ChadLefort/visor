@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { MemoryOverview } from '@visor/shared/agents/memory';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -11,13 +12,7 @@ import { useRememberHeights } from '~/web/shared/remembered-heights';
 import { useRememberCounts } from '../remembered-counts';
 import type { SectionProps } from '../sections';
 import { useMemoryOverview, useMemorySwitches } from './memory-api';
-import {
-  groupedMemories,
-  MEMORY_ABOUT,
-  MEMORY_GROUPS,
-  MEMORY_INTRO,
-  shapeOf,
-} from './memory-parts';
+import { groupedMemories, shapeOf } from './memory-parts';
 import { MemoryList } from './MemoryList';
 import { MemoryPage } from './MemoryPage';
 import { MemorySkeleton } from './MemorySkeleton';
@@ -45,7 +40,7 @@ const MemorySwitchCard: FC<SwitchCardProps> = ({ enabled, onChange }) => (
       <SwitchButton className="switch">
         <span className="settings-switch-label memory-card-title">
           <strong>Memory</strong>
-          <span>{MEMORY_ABOUT}</span>
+          <span>{MEMORY_WORDS.about}</span>
         </span>
         <span className="switch-track" aria-hidden="true" />
       </SwitchButton>
@@ -98,7 +93,7 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => 
 
   return (
     <div ref={setView} className="memory-settings">
-      <p className="settings-section-description">{MEMORY_INTRO}</p>
+      <p className="settings-section-description">{MEMORY_WORDS.intro}</p>
       <MemorySwitchCard enabled={overview.enabled} onChange={(enabled) => turn({ enabled })} />
       <ReviewCard overview={overview} onEditingChange={hold('review')} />
       <MemoryList memories={overview.memories} off={!overview.enabled} onTurn={onTurn} />
@@ -115,7 +110,7 @@ export const MemorySettings: FC<SectionProps> = ({ onEditingChange }) => {
   useRememberCounts(
     overview.data &&
       Object.fromEntries(
-        MEMORY_GROUPS.map((group) => [
+        MEMORY_WORDS.groups.map((group) => [
           `memory:${group.id}`,
           groupedMemories(overview.data.memories, group.kinds).length,
         ]),

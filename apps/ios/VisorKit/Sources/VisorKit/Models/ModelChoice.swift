@@ -15,7 +15,8 @@ public struct ModelChoice: Sendable {
     return ModelChoice(
       models: models,
       defaultModel: models.first {
-        $0.provider == settings?["provider"]?.string && $0.id == settings?["model"]?.string
+        $0.provider == settings?[SettingKey.provider.rawValue]?.string
+          && $0.id == settings?[SettingKey.model.rawValue]?.string
       } ?? models.first,
       favorites: (catalog.preferences?.favorites ?? []).compactMap(ModelReference.init(rawValue:)))
   }

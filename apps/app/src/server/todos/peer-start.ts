@@ -153,12 +153,12 @@ const workAcross = (
 };
 
 const lookAround = async (
-  peers: TodoPeers | undefined,
+  peers: TodoPeers,
   ids: readonly string[],
   how: LookHow,
   { quiet, now, seen }: { quiet: Map<string, number>; now: () => number; seen: Seen },
 ): Promise<Looked[]> => {
-  if (!peers || !ids.length) return [];
+  if (!ids.length) return [];
 
   const members = peers.members();
 
@@ -213,11 +213,7 @@ const withoutSettled = <T extends Pick<Todo, 'id' | 'asked'>>(seen: Seen, todo: 
 
 export type SettledNotes = Record<string, string[]>;
 
-export const createLooks = (
-  peers: TodoPeers | undefined,
-  forwards: TodoForwards,
-  now = Date.now,
-) => {
+export const createLooks = (peers: TodoPeers, forwards: TodoForwards, now = Date.now) => {
   const quiet = new Map<string, number>();
   const seen: Seen = { forwards, answers: new LRUCache({ max: 5000 }) };
   const answers = createPromiseCache<string, Looked[]>({ ttlMs: 5000, maxEntries: 32, now });
@@ -226,7 +222,7 @@ export const createLooks = (
     lookAround(peers, ids, how, { quiet, now, seen });
 
   const across = (todos: readonly Pick<Todo, 'id' | 'asked'>[], looked: readonly Looked[]) => {
-    const linked = { self: peers?.self(), members: peers?.members() ?? [] };
+    const linked = { self: peers.self(), members: peers.members() };
 
     return Object.fromEntries(
       todos.map((todo) => [todo.id, workAcross(looked, withoutSettled(seen, todo), linked)]),
@@ -261,7 +257,7 @@ export const createLooks = (
       if (work?.state === 'unknown') {
         throw new RequestError(
           'unavailable',
-          `${peers?.other(work.on)?.name ?? work.on} doesn't answer, and it may still be working on this.`,
+          `${peers.other(work.on)?.name ?? work.on} doesn't answer, and it may still be working on this.`,
         );
       }
 
@@ -284,12 +280,12 @@ export const createLooks = (
 
 export type TodoLooks = ReturnType<typeof createLooks>;
 
-export const targetOf = (peers: TodoPeers | undefined, todo: Todo) => {
+export const targetOf = (peers: TodoPeers, todo: Todo) => {
   const chosen = todo.start?.instance;
 
   if (todo.workflow) return undefined;
 
-  return chosen && chosen !== peers?.self() ? chosen : undefined;
+  return chosen && chosen !== peers.self() ? chosen : undefined;
 };
 
 const startRequest = async (peers: TodoPeers, todo: Todo) => {
@@ -346,7 +342,7 @@ export const createForwards = () => {
 export type TodoForwards = ReturnType<typeof createForwards>;
 
 type Forward = {
-  peers?: TodoPeers;
+  peers: TodoPeers;
   silent: readonly string[];
   forwards: TodoForwards;
   note: (asked: boolean) => Promise<boolean>;
@@ -363,9 +359,7 @@ export const startThere = async (
   todo: Todo,
   target: string,
 ) => {
-  const name = peers?.other(target)?.name;
-
-  if (!peers) throw invalid("This instance isn't linked any more. Start it here.");
+  const name = peers.other(target)?.name;
 
   if (!name) throw invalid("That instance isn't linked to this one any more. Choose another.");
 

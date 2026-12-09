@@ -1,6 +1,6 @@
 import type { GithubPull } from '@visor/shared/github/github';
-import { githubImageUrl } from '@visor/shared/images/github-images';
-import { localImagePath } from '@visor/shared/images/local-images';
+import { githubImageSrc, githubImageUrl } from '@visor/shared/images/github-images';
+import { localImagePath, localImageSrc } from '@visor/shared/images/local-images';
 import { jiraAttachmentId, jiraAttachmentPath } from '@visor/shared/jira/jira-attachments';
 import type * as React from 'react';
 import { createContext, useContext, useState } from 'react';
@@ -82,7 +82,7 @@ const GithubImage: React.FC<GithubImageProps> = ({ source, alt, pull }) => {
   return (
     <img
       className="markdown-github-image"
-      src={`/api/github/pulls/${pull.repository}/${pull.number}/image?source=${encodeURIComponent(source)}`}
+      src={githubImageSrc(pull, source)}
       alt={alt ?? ''}
       loading="lazy"
       onError={() => setFailed(true)}
@@ -134,7 +134,7 @@ export const MarkdownImage: React.FC<MarkdownImageProps> = ({ src, alt }) => {
   return (
     <img
       className="markdown-local-image"
-      src={`/api/local-image?path=${encodeURIComponent(path)}`}
+      src={localImageSrc(path)}
       alt={alt ?? ''}
       loading="lazy"
     />

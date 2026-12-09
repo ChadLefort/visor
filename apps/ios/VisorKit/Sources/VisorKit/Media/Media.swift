@@ -35,11 +35,67 @@ extension ImageAttachment {
 /// picture on another site, isn't loaded.
 public enum LocalImage {
   public static func source(_ src: String) -> String? {
+    path(src).map { VisorClient.path(Contract.shared.imagePaths.local, ["path": $0]) }
+  }
+
+  static func path(_ src: String) -> String? {
     let path = src.hasPrefix("file://") ? String(src.dropFirst("file://".count)) : src
 
     guard path.hasPrefix("/"), !path.hasPrefix("//"), MediaKind(name: path) == .image else { return nil }
 
-    return VisorClient.path("/api/local-image", ["path": path.removingPercentEncoding ?? path])
+    return decodeURI(path) ?? path
+  }
+
+  // oxlint-disable-next-line visor/comments -- matches JavaScript decodeURI semantics
+  // As JavaScript's decodeURI reads it: an escape for a character that means something in an address,
+  // like %23 or %3F, stays as written, and a malformed escape or broken UTF-8 fails the whole path.
+  private static func decodeURI(_ text: String) -> String? {
+    let kept = Set(";/?:@&=+$,#".utf8)
+    let bytes = Array(text.utf8)
+    var decoded: [UInt8] = []
+    var run: [UInt8] = []
+    var index = 0
+
+    func endRun() -> Bool {
+      guard !run.isEmpty else { return true }
+      guard String(bytes: run, encoding: .utf8) != nil else { return false }
+
+      decoded += run
+      run = []
+
+      return true
+    }
+
+    func digit(_ byte: UInt8) -> Int? { Character(Unicode.Scalar(byte)).hexDigitValue }
+
+    while index < bytes.count {
+      guard bytes[index] == UInt8(ascii: "%") else {
+        guard endRun() else { return nil }
+
+        decoded.append(bytes[index])
+        index += 1
+
+        continue
+      }
+
+      guard index + 2 < bytes.count, let high = digit(bytes[index + 1]), let low = digit(bytes[index + 2]) else {
+        return nil
+      }
+
+      let byte = UInt8(high * 16 + low)
+
+      if byte >= 0x80 {
+        run.append(byte)
+      } else {
+        guard endRun() else { return nil }
+
+        decoded += kept.contains(byte) ? Array(bytes[index...index + 2]) : [byte]
+      }
+
+      index += 3
+    }
+
+    return endRun() ? String(decoding: decoded, as: UTF8.self) : nil
   }
 }
 

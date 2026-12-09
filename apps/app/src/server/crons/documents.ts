@@ -7,6 +7,7 @@ import {
   CronEnabledSchema,
   CronInputSchema,
   CronSchema,
+  MAX_CRON_NAME,
 } from '@visor/shared/crons/crons';
 import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons/crons';
 import { parseRequest, RequestError } from '@visor/shared/responses';
@@ -67,8 +68,7 @@ export const publicCrons = (crons: StoredCron[]) =>
     });
   });
 
-const CRON_ERROR =
-  'Provide a name (1–100 characters), a prompt (up to 20000 characters), a schedule, a time zone, an optional project, script and model, and whether the cron is on.';
+const CRON_ERROR = `Provide a name (1 to ${MAX_CRON_NAME} characters), a prompt (up to 20000 characters), a schedule, a time zone, an optional project, script and model, and whether the cron is on.`;
 
 const normalized = ({ discordDm, ...input }: CronInput) =>
   z.parse(

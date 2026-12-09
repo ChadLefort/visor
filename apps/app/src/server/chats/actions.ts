@@ -50,7 +50,7 @@ type ChatActionOptions = {
   readFile?: ContextFileReader;
   handOffs?: Pick<HandOffs, 'handOff'>;
   mentionInstances?: () => readonly MentionInstance[];
-  linkAdmittedChat?: PlanningActions['linkAdmittedChat'];
+  linkAdmittedChat: PlanningActions['linkAdmittedChat'];
   councilMention?: (
     text: string,
     scope: { workspace?: string; sourceProject?: string },
@@ -78,7 +78,7 @@ const planningLink = (
 
   const source = parseRequest(PlanningSourceSchema, input);
 
-  if (!options.linkAdmittedChat || limits.sandboxed) {
+  if (limits.sandboxed) {
     throw new RequestError(
       'invalid-request',
       'Linked planning context is unavailable for this chat.',

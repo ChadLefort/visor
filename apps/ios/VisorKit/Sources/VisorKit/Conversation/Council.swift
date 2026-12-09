@@ -39,7 +39,7 @@ public struct CouncilProposal: Decodable, Sendable, Hashable {
 }
 
 public struct CouncilRun: Decodable, Sendable, Hashable, Identifiable {
-  public enum Phase: String, OpenEnum, Sendable {
+  public enum Phase: String, OpenEnum, Sendable, CaseIterable {
     case workers, reviewers, decide, apply, done, failed, stopped, other
 
     public init(unknown: String) { self = .other }
@@ -106,7 +106,7 @@ public struct CouncilRun: Decodable, Sendable, Hashable, Identifiable {
 }
 
 public struct CouncilMember: Decodable, Sendable, Hashable, Identifiable {
-  public enum Role: String, OpenEnum, Sendable {
+  public enum Role: String, OpenEnum, Sendable, CaseIterable {
     case worker, reviewer, apply, other
 
     public init(unknown: String) { self = .other }
@@ -114,7 +114,7 @@ public struct CouncilMember: Decodable, Sendable, Hashable, Identifiable {
     public var heading: String { Contract.shared.council.headings[rawValue] ?? "Others" }
   }
 
-  public enum State: String, OpenEnum, Sendable {
+  public enum State: String, OpenEnum, Sendable, CaseIterable {
     case waiting, running, done, failed, stopped, other
 
     public init(unknown: String) { self = .other }

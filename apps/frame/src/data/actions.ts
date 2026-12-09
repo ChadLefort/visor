@@ -1,9 +1,9 @@
 import { FrameCallResultSchema, framePath } from '@visor/shared/frame/frame';
 import type { FrameHomeCall } from '@visor/shared/frame/frame';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 
 import { jsonBody, requestJson } from './api';
-import { showNotice, store as frameStore } from './store';
-import type { FrameStore } from './store';
+import { showNotice, store } from './store';
 import { visit } from './visits';
 
 const callHome = (call: FrameHomeCall) =>
@@ -14,11 +14,7 @@ const callHome = (call: FrameHomeCall) =>
  * for the owner; `confirmCall` sends it again with the token on yes. Answers whether the call went
  * through or is waiting on the owner, false when it failed, after saying so.
  */
-export const runHomeCall = async (
-  call: FrameHomeCall,
-  name: string,
-  store: FrameStore = frameStore,
-) => {
+export const runHomeCall = async (call: FrameHomeCall, name: string) => {
   const sent = visit();
 
   try {
@@ -30,18 +26,18 @@ export const runHomeCall = async (
 
     return true;
   } catch {
-    if (sent === visit()) showNotice(`Couldn't change ${name}. It stays as it was.`, store);
+    if (sent === visit()) showNotice(FRAME_COPY.changeFailed(name));
 
     return false;
   }
 };
 
-export const confirmCall = async (accept: boolean, store: FrameStore = frameStore) => {
+export const confirmCall = async (accept: boolean) => {
   const pending = store.get('confirm');
 
   store.set('confirm', undefined);
 
   if (!accept || !pending) return;
 
-  await runHomeCall({ ...pending.call, confirm: pending.confirm }, pending.name, store);
+  await runHomeCall({ ...pending.call, confirm: pending.confirm }, pending.name);
 };

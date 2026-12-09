@@ -66,14 +66,14 @@ type PushOptions = {
    * How many commits could have changed the dashboard. A poll with the same count as the last, and
    * no snooze ended since, has nothing new to tell.
    */
-  commits?: () => number;
+  commits: () => number;
   quietChats: () => Promise<ReadonlySet<string>>;
-  agentPanes?: () => AgentPaneActivity[] | undefined;
-  needs?: () => Promise<Pick<Needs, 'rows' | 'loading'>>;
+  agentPanes: () => AgentPaneActivity[] | undefined;
+  needs: () => Promise<Pick<Needs, 'rows' | 'loading'>>;
   /** Whether Home Assistant's or Google's calendars are read, which change without a commit. */
-  externalCalendars?: () => Promise<boolean>;
+  externalCalendars: () => Promise<boolean>;
   instances: () => Promise<Instance[]>;
-  link?: {
+  link: {
     forward: () =>
       | {
           url: string;
@@ -81,12 +81,12 @@ type PushOptions = {
           tls?: { ca: string[] };
         }
       | undefined;
-    held?: () => HeldReminders;
-    now?: () => Promise<LinkedNow>;
-    desks?: () => Promise<{ instance: string; active: boolean; visor: boolean }[]>;
-    desktops?: (notice: ShownNotice, except?: string) => Promise<string[]>;
-    clearElsewhere?: (cleared: PushCleared, except?: string) => Promise<void>;
-    self?: () => string | undefined;
+    held: () => HeldReminders;
+    now: () => Promise<LinkedNow>;
+    desks: () => Promise<{ instance: string; active: boolean; visor: boolean }[]>;
+    desktops: (notice: ShownNotice, except?: string) => Promise<string[]>;
+    clearElsewhere: (cleared: PushCleared, except?: string) => Promise<void>;
+    self: () => string | undefined;
   };
   desk?: Desk;
   fetch?: typeof fetch;
@@ -138,7 +138,7 @@ const audience = (state: PushState) =>
   state.config.devices.length > 0 ||
   apnsAudience(state) ||
   state.listeners.size > 0 ||
-  Boolean(state.options.link?.forward());
+  Boolean(state.options.link.forward());
 
 const save = async (state: PushState, next: PushConfig) => {
   state.config = next;
@@ -220,7 +220,7 @@ const listed = ({ devices, apnsDevices }: PushConfig): PushDeviceView[] => [
 ];
 
 const view = ({ config, options, relayUrl, startError }: PushState): PushSettingsView => {
-  const forward = options.link?.forward()?.url;
+  const forward = options.link.forward()?.url;
 
   return {
     publicKey: config.vapid?.publicKey ?? '',
@@ -265,9 +265,9 @@ const sendToDevices = async (state: PushState, payload: DevicePayload, path: str
 
 const badgeNow = async ({ options }: PushState) => {
   try {
-    const needs = await options.needs?.();
+    const needs = await options.needs();
 
-    return needs && !needs.loading ? needs.rows.length : undefined;
+    return !needs.loading ? needs.rows.length : undefined;
   } catch (error) {
     logger.debug('The app icon badge could not read Needs you: {error}', { error });
 
@@ -332,7 +332,7 @@ const askToRenew = async (state: PushState, now: number) => {
 };
 
 const forward = async ({ options }: PushState, notice: PushNotice, told: boolean) => {
-  const target = options.link?.forward();
+  const target = options.link.forward();
 
   if (!target) return;
 
@@ -377,12 +377,12 @@ const HERE = 'this Mac';
 const deskHere = async ({ options }: PushState): Promise<DeskLook> =>
   (await options.desk?.()) ?? AWAY;
 
-const linkedDesks = async ({ options }: PushState) => (await options.link?.desks?.()) ?? [];
+const linkedDesks = ({ options }: PushState) => options.link.desks();
 
 const desktopHere = ({ listeners }: PushState) =>
   [...listeners].some((listener) => listener.desktop);
 
-const leads = ({ options }: PushState) => !options.link?.forward();
+const leads = ({ options }: PushState) => !options.link.forward();
 
 const hears = async (state: PushState) =>
   audience(state) || (leads(state) && (await linkedDesks(state)).some((desk) => desk.visor));
@@ -414,9 +414,7 @@ const whoTells = async (
 
   const shown = showHere(state, notice);
 
-  const there = leads(state)
-    ? ((await state.options.link?.desktops?.(notice, sender?.url)) ?? [])
-    : [];
+  const there = leads(state) ? await state.options.link.desktops(notice, sender?.url) : [];
 
   if (here.active && shown) return { where: HERE, teller: 'Visor' };
 
@@ -443,7 +441,7 @@ const atDesk = async (state: PushState) =>
     ? HERE
     : (await linkedDesks(state)).find((desk) => desk.active)?.instance;
 
-const selfOf = ({ options }: PushState) => options.link?.self?.() ?? '';
+const selfOf = ({ options }: PushState) => options.link.self() ?? '';
 
 type NoticeRef = PushCleared['notices'][number];
 
@@ -581,7 +579,7 @@ const clear = async (state: PushState, notices: NoticeRef[], by: ClearedBy = {})
 
   for (const listener of state.listeners) listener.withdraw(ids);
 
-  void state.options.link?.clearElsewhere?.({ notices }, by.instance);
+  void state.options.link.clearElsewhere({ notices }, by.instance);
   void clearPhones(state, ids, by.device);
   logger.info('{count} notifications were cleared.', { count: ids.length, ...by });
 };
@@ -614,7 +612,7 @@ const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard)
     path: notice.path,
     browsers: state.config.devices.length,
     phones: apnsRelayOf(state) ? state.config.apnsDevices.length : 0,
-    forwarded: Boolean(state.options.link?.forward()),
+    forwarded: Boolean(state.options.link.forward()),
   });
 
   await Promise.allSettled([
@@ -766,7 +764,7 @@ const readAgainAt = (dashboard: Dashboard, now: number, external: boolean) =>
     now + (external ? EXTERNAL_REFRESH_MS : CALENDAR_REFRESH_MS),
   );
 
-const heldNow = ({ options }: PushState) => JSON.stringify(options.link?.held?.() ?? {});
+const heldNow = ({ options }: PushState) => JSON.stringify(options.link.held());
 
 // oxlint-disable-next-line visor/comments
 // A linked instance that misses one brief call usually answers the next, so its last answer stands this long.
@@ -793,7 +791,7 @@ const holding = (state: PushState, linked: LinkedNow, now: number): LinkedNow =>
 const linkedNow = async (state: PushState): Promise<LinkedNow> => {
   const { activities, activityStarts } = state.config;
   const keeps = Boolean(apnsRelayOf(state)) && activities.length + activityStarts.length > 0;
-  const linked = (keeps && (await state.options.link?.now?.())) || [];
+  const linked = keeps ? await state.options.link.now() : [];
 
   return holding(state, linked, Date.now());
 };
@@ -815,7 +813,7 @@ const readAndTell = async (
     linked,
     agents,
   }: Pick<Looked, 'linked' | 'agents'> & {
-    commits: number | undefined;
+    commits: number;
     held: string;
     looked: string;
   },
@@ -825,7 +823,7 @@ const readAndTell = async (
   const [dashboard, quiet, external] = await Promise.all([
     state.options.dashboard(),
     state.options.quietChats(),
-    state.options.externalCalendars?.() ?? false,
+    state.options.externalCalendars(),
   ]);
 
   // One time for both, so a snooze ending between two looks at the clock is neither still quiet
@@ -836,9 +834,7 @@ const readAndTell = async (
   const seen = new Set([...quiet, ...state.presence.viewing()]);
   const notices = state.watch(dashboard, seen, now);
 
-  if (commits !== undefined) {
-    state.read = { commits, held, looked, until: readAgainAt(dashboard, now, external) };
-  }
+  state.read = { commits, held, looked, until: readAgainAt(dashboard, now, external) };
 
   // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
   if (state.listening) {
@@ -875,12 +871,12 @@ const poll = async (state: PushState) => {
   try {
     await askToRenew(state, Date.now());
 
-    const commits = state.options.commits?.();
+    const commits = state.options.commits();
     const linked = await linkedNow(state);
-    const agents = state.options.agentPanes?.();
+    const agents = state.options.agentPanes();
     const looked = JSON.stringify([linked, agents]);
 
-    if (commits !== undefined && unchanged(state, commits, looked)) return;
+    if (unchanged(state, commits, looked)) return;
 
     await readAndTell(state, { commits, held, looked, linked, agents });
   } catch (error) {

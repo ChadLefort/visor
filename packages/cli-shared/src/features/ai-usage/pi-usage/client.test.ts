@@ -1,4 +1,4 @@
-import { expect, it } from 'bun:test';
+import { afterEach, expect, it, vi } from 'bun:test';
 
 import { requestUsage } from './client';
 import type { UsageChannel } from './client';
@@ -12,6 +12,8 @@ const bus = (answer?: (offer: Offer) => void) => ({
 });
 
 const open = () => new AbortController().signal;
+
+afterEach(() => vi.useRealTimers());
 
 it('waits for the answer pi-usage offers while the request is sent', async () => {
   const ready = { status: 'ready', providerId: 'openai-codex' };
@@ -119,13 +121,15 @@ it('cancels with its caller and times out, ending the service work either way', 
   expect(await cancelled).toMatchObject({ reason: 'cancelled' });
   expect(work?.aborted).toBe(true);
 
-  const slow = await requestUsage(
+  vi.useFakeTimers();
+
+  const slow = requestUsage(
     bus((offer) => offer.respond(new Promise(() => {}))),
     'usage:query:v1',
     scope,
     open(),
-    5,
   );
 
-  expect(slow).toMatchObject({ reason: 'timeout' });
+  vi.advanceTimersByTime(15_000);
+  expect(await slow).toMatchObject({ reason: 'timeout' });
 });

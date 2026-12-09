@@ -1,6 +1,5 @@
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { insideRex, openRexTab, rexTerminal } from '@visor/cli-shared/features/rex/rex';
-import type { RexRunner } from '@visor/cli-shared/features/rex/rex';
 import { runCapture } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
 import {
@@ -323,11 +322,7 @@ export const fetchJobLog = async (jobId: number, repo: string): Promise<Result<s
   return { ok: true, data: result.data };
 };
 
-export const openPRDiff = async (
-  prNumber: number,
-  baseRefName: string,
-  run?: RexRunner,
-): Promise<Result> => {
+export const openPRDiff = async (prNumber: number, baseRefName: string): Promise<Result> => {
   if (!insideRex()) {
     return { ok: false, error: 'Not inside Rex. Run visor in a Rex terminal to open the PR diff.' };
   }
@@ -352,7 +347,7 @@ export const openPRDiff = async (
     keepOpen: true,
   });
 
-  if (!(await openRexTab(`pr-${prNumber}-diff`, layout, run))) {
+  if (!(await openRexTab(`pr-${prNumber}-diff`, layout))) {
     return { ok: false, error: 'Rex could not open the diff tab.' };
   }
 

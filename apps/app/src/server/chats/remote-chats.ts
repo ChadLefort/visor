@@ -46,7 +46,6 @@ type RemoteChatsOptions = {
   other: (url: string) => LinkMember | undefined;
   ask: (url: string, path: typeof LINK_CHATS_PATH, body: unknown) => Promise<unknown>;
   context: Context;
-  now?: () => number;
 };
 
 const sameChat = (url: string, key: string) => (chat: RemoteChatRecord) =>
@@ -140,7 +139,7 @@ const goneWith =
     !other(url) || answers.get(url)?.every((state) => state.key !== key) === true;
 
 export const createRemoteChats = (options: RemoteChatsOptions) => {
-  const { conversationFor, context, now = Date.now } = options;
+  const { conversationFor, context } = options;
 
   const read = async (key: string) => {
     const conversation = await conversationFor(key);
@@ -201,12 +200,12 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
         if (kept) {
           kept.summary = chat.summary;
 
-          if (continued) kept.pending = now();
-        } else chats.push({ ...chat, pending: now() });
+          if (continued) kept.pending = Date.now();
+        } else chats.push({ ...chat, pending: Date.now() });
       });
     },
     note: (caller: LinkMember, report: LinkedReport) =>
-      changeChats(report.origin, (chats) => noteReport(chats, caller, report, now())),
+      changeChats(report.origin, (chats) => noteReport(chats, caller, report, Date.now())),
     find: async (key: string, chat: string) => (await read(key)).find((item) => item.key === chat),
     list: async (key: string): Promise<RemoteChat[]> => {
       const chats = await read(key);

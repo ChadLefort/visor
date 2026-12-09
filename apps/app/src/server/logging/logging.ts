@@ -14,29 +14,17 @@ import { errorReporter } from '~/server/error-reports/reporter';
 
 import { redactedConsoleSink } from './redaction';
 
-type LoggingOptions = {
-  env?: NodeJS.ProcessEnv;
-  terminal?: boolean;
-  output?: Console;
+const lowestLevel = () => {
+  const level = process.env.VISOR_LOG_LEVEL?.trim().toLowerCase();
+
+  return level && isLogLevel(level) ? level : 'info';
 };
 
-// Tests show only errors unless VISOR_LOG_LEVEL asks for more.
-const lowestLevel = (env: NodeJS.ProcessEnv) => {
-  const level = env.VISOR_LOG_LEVEL?.trim().toLowerCase();
-
-  if (level && isLogLevel(level)) return level;
-
-  return env.NODE_ENV === 'test' ? 'error' : 'info';
-};
-
-export const loggingConfig = ({
-  env = process.env,
-  terminal = Boolean(process.stdout.isTTY),
-  output,
-}: LoggingOptions = {}): Config<'console' | 'reports', never> => {
-  const formatter = terminal
-    ? getAnsiColorFormatter({ timestamp: 'time', value: 'bare' })
-    : getTextFormatter({ timestamp: 'date-time-timezone', value: 'bare' });
+export const loggingConfig = (output?: Console): Config<'console' | 'reports', never> => {
+  const formatter =
+    !output && process.stdout.isTTY
+      ? getAnsiColorFormatter({ timestamp: 'time', value: 'bare' })
+      : getTextFormatter({ timestamp: 'date-time-timezone', value: 'bare' });
 
   return {
     sinks: {
@@ -44,7 +32,7 @@ export const loggingConfig = ({
       reports: errorReportSink(errorReporter),
     },
     loggers: [
-      { category: ['visor'], sinks: ['console', 'reports'], lowestLevel: lowestLevel(env) },
+      { category: ['visor'], sinks: ['console', 'reports'], lowestLevel: lowestLevel() },
       { category: ['logtape', 'meta'], sinks: ['console'], lowestLevel: 'warning' },
     ],
   };

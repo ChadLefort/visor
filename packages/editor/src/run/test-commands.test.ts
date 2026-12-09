@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { justRecipes, makeTargets, packageScripts, taskCommands, taskFiles } from './project-tasks';
-import { namePattern, shellQuote, testCommand } from './test-commands';
+import { taskCommands, taskFiles } from './project-tasks';
+import { shellQuote, testCommand } from './test-commands';
 import type { TestName } from './test-names';
 
 const directory = mkdtempSync(join(tmpdir(), 'visor-shell-quote-'));
@@ -54,13 +54,6 @@ test('what needs no quoting stays easy to read and to run again', () => {
 
 const name = (parts: string[], group = false): TestName => ({ parts, group });
 
-test('a name becomes a pattern that only fits that test', () => {
-  expect(namePattern([name(['adds (a+b)?'])])).toBe(String.raw`adds \(a\+b\)\?$`);
-  expect(namePattern([name(['outer'], true), name(['inner'])])).toBe('outer inner$');
-  expect(namePattern([name(['outer'], true)])).toBe('outer');
-  expect(namePattern([name(['adds ', '*', ' up'])])).toBe('adds .* up$');
-});
-
 type Files = Record<string, string>;
 
 const command = async (files: Files, path: string, names?: TestName[]) =>
@@ -75,6 +68,22 @@ const command = async (files: Files, path: string, names?: TestName[]) =>
 
 const TEST = 'src/a b.test.ts';
 const NAMES = [name(["it's"])];
+
+test('a name becomes a pattern that only fits that test', async () => {
+  const bunTest = (names: TestName[]) =>
+    command({ 'bun.lock': '', 'package.json': '{}', 'a.test.ts': '' }, 'a.test.ts', names);
+
+  expect(await bunTest([name(['adds (a+b)?'])])).toBe(
+    String.raw`bun test ./a.test.ts -t 'adds \(a\+b\)\?$'`,
+  );
+  expect(await bunTest([name(['outer'], true), name(['inner'])])).toBe(
+    "bun test ./a.test.ts -t 'outer inner$'",
+  );
+  expect(await bunTest([name(['outer'], true)])).toBe('bun test ./a.test.ts -t outer');
+  expect(await bunTest([name(['adds ', '*', ' up'])])).toBe(
+    "bun test ./a.test.ts -t 'adds .* up$'",
+  );
+});
 
 test('bun runs a Bun project, from what its lockfile and scripts say', async () => {
   expect(await command({ 'bun.lock': '', 'package.json': '{}', [TEST]: '' }, TEST)).toBe(
@@ -182,22 +191,29 @@ test('Rust, Python and Go', async () => {
 });
 
 test('tasks are a package’s scripts and a Makefile’s or justfile’s targets', () => {
-  expect(packageScripts('{"scripts":{"build":"x","test:unit":"y","bad":3}}')).toEqual([
-    'build',
-    'test:unit',
+  const files = new Set(['bun.lock', 'package.json', 'Makefile', 'justfile']);
+  const tasks = (path: string, text: string) => taskCommands(files, path, text);
+
+  expect(tasks('package.json', '{"scripts":{"build":"x","test:unit":"y","bad":3}}')).toEqual([
+    'bun run build',
+    'bun run test:unit',
   ]);
-  expect(packageScripts('not json')).toEqual([]);
-  expect(packageScripts('{"scripts":[]}')).toEqual([]);
+  expect(tasks('package.json', 'not json')).toEqual([]);
+  expect(tasks('package.json', '{"scripts":[]}')).toEqual([]);
 
   expect(
-    makeTargets(
+    tasks(
+      'Makefile',
       'VAR := 1\nOTHER = 2\n.PHONY: all\nall: build\n\techo hi\nbuild:\n%.o: %.c\nall: more\n',
     ),
-  ).toEqual(['all', 'build']);
+  ).toEqual(['make all', 'make build']);
 
   expect(
-    justRecipes('set shell := ["sh"]\nalias b := build\nbuild:\n  go\n@test name="x":\n_hidden:\n'),
-  ).toEqual(['build', 'test']);
+    tasks(
+      'justfile',
+      'set shell := ["sh"]\nalias b := build\nbuild:\n  go\n@test name="x":\n_hidden:\n',
+    ),
+  ).toEqual(['just build', 'just test']);
 });
 
 test('each task’s command is quoted and runs from where its file is', () => {

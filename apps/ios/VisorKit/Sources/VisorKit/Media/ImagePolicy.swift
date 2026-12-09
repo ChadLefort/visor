@@ -17,7 +17,10 @@ public enum ImagePolicy: Hashable, Sendable {
       Contract.regex(Contract.shared.jiraAttachment).flatMap { src.wholeMatch(of: $0) } == nil ? nil : src
     case .github(let repository, let number):
       Self.githubImage(src).map {
-        VisorClient.path("/api/github/pulls/\(repository)/\(number)/image", ["source": $0])
+        let path = Contract.shared.imagePaths.github.replacing(":repository", with: repository)
+          .replacing(":number", with: String(number))
+
+        return VisorClient.path(path, ["source": $0])
       }
     }
   }
@@ -39,4 +42,11 @@ public enum ImagePolicy: Hashable, Sendable {
 
     return url.string
   }
+}
+
+struct ImagePaths: Decodable, Sendable {
+  let local: String
+  // oxlint-disable-next-line visor/comments -- server sends a route template
+  /// With `:repository` and `:number` to fill in.
+  let github: String
 }

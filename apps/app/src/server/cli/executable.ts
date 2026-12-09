@@ -29,15 +29,17 @@ const ownCliProblem = (named: string) => {
   return undefined;
 };
 
+type CliPlaces = { from?: string; bundled?: string; named?: string };
+
 /**
  * Visor's own CLI: the one the owner names with `VISOR_CLI_PATH`, else the app's bundled copy, else
  * the one this checkout built. Never one on PATH.
  */
-export const cliExecutable = (
+export const cliExecutable = ({
   from = import.meta.dir,
   bundled = runningBundle().tools,
   named = namedCli(),
-) => {
+}: CliPlaces = {}) => {
   if (named) {
     const problem = ownCliProblem(named);
 
@@ -90,11 +92,11 @@ const UNBUILT = {
   checkout: "This checkout's visor isn't built yet. Run bun run cli:build.",
 };
 
-export const cliInUse = async (
+export const cliInUse = async ({
   from = import.meta.dir,
   bundled = runningBundle().tools,
   named = namedCli(),
-): Promise<CliInUse> => {
+}: CliPlaces = {}): Promise<CliInUse> => {
   if (named) {
     const problem = ownCliProblem(named);
 
@@ -102,7 +104,7 @@ export const cliInUse = async (
   }
 
   const source = bundled ? 'bundled' : 'checkout';
-  const built = await cliBuild(() => cliExecutable(from, bundled, named));
+  const built = await cliBuild(() => cliExecutable({ from, bundled, named }));
 
   return built ? { source } : { source, problem: UNBUILT[source] };
 };

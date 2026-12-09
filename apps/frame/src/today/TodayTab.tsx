@@ -1,6 +1,14 @@
 import type { FrameToday } from '@visor/shared/frame/frame';
 import { eventsVariant } from '@visor/shared/frame/frame-cards';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
+import {
+  dayNameText,
+  lastedText,
+  spanText,
+  timeText,
+  untilText,
+} from '@visor/shared/frame/frame-format';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { useId, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
@@ -9,7 +17,6 @@ import type { TodayDetailKind, View } from '../active/view';
 import { doNeed, setTodoDone } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
-import { dayNameText, lastedText, spanText, timeText, untilText } from '../time/format';
 import { Glyph } from '../ui/Glyph';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
@@ -57,7 +64,7 @@ const NeedCard = ({ need, opens }: { need: Need; opens: CardOpens | undefined })
 
     setBusy(undefined);
 
-    if (!sent) showNotice(`Couldn't send that for ${need.title}. It's still waiting on you.`);
+    if (!sent) showNotice(FRAME_COPY.sendFailed(need.title));
   };
 
   const text = <NeedText need={need} />;
@@ -184,7 +191,11 @@ export const NeedsSection = ({ opens, ...label }: CardLabel & { opens?: CardOpen
           ))}
         </div>
       ) : (
-        <TodayEmpty icon="shieldCheck" title="All clear" detail="Nothing needs you right now." />
+        <TodayEmpty
+          icon="shieldCheck"
+          title={FRAME_COPY.allClear}
+          detail={FRAME_COPY.nothingNeedsYou}
+        />
       )}
     </section>
   );
@@ -627,7 +638,7 @@ const TodoRow = ({ todo, minute, opens }: { todo: Todo; minute: number; opens: C
       await setTodoDone(todo.id, !done);
     } catch {
       setPending(undefined);
-      showNotice(`Couldn't save ${todo.title}. It's as it was.`);
+      showNotice(FRAME_COPY.saveFailed(todo.title));
     }
   };
 

@@ -18,7 +18,7 @@ export const TodoAgent: FC<{ todo: Todo }> = ({ todo }) => {
       startsChat={false}
       schedule={{
         context: { todoIds: [todoSeries(todo)], conversationKeys: todo.conversationKeys },
-        name: todo.title.slice(0, 100),
+        name: todo.title,
         timeZone,
         at: todo.dueAt ? todoDateTime(todo.dueAt, timeZone) : undefined,
       }}

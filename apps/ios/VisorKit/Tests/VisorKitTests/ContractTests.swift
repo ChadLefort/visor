@@ -54,6 +54,77 @@ import Testing
   #expect(Set(TicketKind.allCases.map(\.rawValue)) == Set(Contract.shared.ticketKinds.keys))
 }
 
+func rawValues<Value>(of _: Value.Type, but fallback: Value? = nil) -> Set<String>
+where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == String {
+  Set(Value.allCases.filter { $0 != fallback }.map(\.rawValue))
+}
+
+@Test func theWireValuesTheAppReadsAreTheServers() throws {
+  let read: [String: Set<String>] = [
+    "messageRoles": rawValues(of: MessageRole.self),
+    "councilPhases": rawValues(of: CouncilRun.Phase.self, but: .other),
+    "pullStates": rawValues(of: PullState.self),
+    "mergeStatuses": rawValues(of: GithubMergeStatus.self),
+    "mergeOutcomes": rawValues(of: GithubMergeOutcome.self),
+    "memoryKinds": rawValues(of: MemorySummary.Kind.self, but: .other),
+    "memoryVerdicts": rawValues(of: MemoryEntry.Verdict.self, but: .other),
+    "gitSegmentHalves": rawValues(of: GitSegment.Half.self, but: .unknown),
+  ]
+
+  for (name, values) in read {
+    let sent = try #require(Contract.shared.wireValues[name], "\(name)")
+
+    #expect(Set(sent) == values, "\(name)")
+  }
+
+  let known: [String: (String) -> Bool] = [
+    "ticketStatuses": { TicketStatus(rawValue: $0) != nil },
+    "gitActions": { GitAction.Kind(rawValue: $0) != nil },
+    "errorReportStates": { ErrorReportsStatus.State(rawValue: $0) != nil },
+  ]
+
+  for (name, knows) in known {
+    for value in try #require(Contract.shared.wireValues[name], "\(name)") {
+      #expect(knows(value), "\(name): \(value)")
+    }
+  }
+
+  #expect(rawValues(of: ArtifactSummary.Kind.self, but: .other) == Set(Contract.shared.artifacts.kinds.keys))
+  #expect(rawValues(of: PullReview.self, but: PullReview.none) == Set(Contract.shared.pullReviews.keys))
+}
+
+@Test func everySettingThePhoneNamesIsOneTheServerTakes() throws {
+  let keys = Set(SettingKey.allCases.map(\.rawValue))
+
+  #expect(keys.isSubset(of: Contract.shared.settings.keys))
+  #expect(Set(Contract.shared.settings.ranges.keys).isSubset(of: keys))
+
+  let cap = try #require(SettingKey.automaticSpendCap.range)
+
+  #expect(!cap.allows(0))
+  #expect(cap.allows(0.01))
+}
+
+@Test func everyThinkingLevelTheServerNamesIsOneTheAppKnows() {
+  for level in Contract.shared.thinkingLevels {
+    #expect(ThinkingLevel(rawValue: level) != nil, "\(level)")
+  }
+}
+
+@Test func everyIconTheServerNamesHasASymbol() {
+  for (name, tool) in Contract.shared.tools {
+    if let icon = tool.icon { #expect(ToolPresentation.symbol(icon) != nil, "\(name)") }
+  }
+
+  for icon in ProjectRules.server.icons { #expect(ProjectRules.symbol(icon.id) != nil, "\(icon.id)") }
+
+  for condition in Contract.shared.weatherWords.keys {
+    #expect(HomeWeather.knownSymbol(condition) != nil, "\(condition)")
+  }
+
+  for role in Contract.shared.stageAgentRoles { #expect(StageAgent.symbol(role: role) != nil, "\(role)") }
+}
+
 @Test func homeCardKindsAndWeatherViewsAreTheServers() {
   #expect(HomeCard.Kind.allCases.map(\.rawValue) == Contract.shared.home.kinds)
   #expect(HomeCard.Shows.allCases.map(\.rawValue) == Contract.shared.home.shows)

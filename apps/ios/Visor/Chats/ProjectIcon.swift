@@ -22,7 +22,8 @@ struct ProjectIcon: View {
       if auto, let favicon {
         Image(uiImage: favicon).resizable().scaledToFit()
       } else {
-        Image(systemName: symbol).font(.system(size: size * 0.85, weight: .medium))
+        Image(systemName: ProjectRules.symbol(project.icon ?? "auto") ?? "folder")
+          .font(.system(size: size * 0.85, weight: .medium))
       }
     }
     .frame(width: size, height: size)
@@ -32,16 +33,6 @@ struct ProjectIcon: View {
   }
 
   private var auto: Bool { (project.icon ?? "auto") == "auto" }
-
-  private var symbol: String {
-    switch project.icon {
-    case "code": "chevron.left.forwardslash.chevron.right"
-    case "globe": "globe"
-    case "terminal": "apple.terminal"
-    case "book": "book"
-    default: "folder"
-    }
-  }
 
   private func load() async {
     guard auto, let version = project.iconVersion, let client = app.client else {

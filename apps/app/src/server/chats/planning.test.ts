@@ -157,7 +157,7 @@ test('projects and attached files are checked before any source link', async () 
   expect((await f.links(source)).conversationKeys).toEqual([]);
 });
 
-test('malformed, foreign, unwired and sandboxed requests never create a chat or a link', async () => {
+test('malformed, foreign and sandboxed requests never create a chat or a link', async () => {
   const f = await fixture();
   const todo = await f.createTodo();
   const source: PlanningSource = { kind: 'todo', id: todo.id };
@@ -175,9 +175,6 @@ test('malformed, foreign, unwired and sandboxed requests never create a chat or 
   }
 
   await expect(f.createChat(input, otherPlanningOwner)).rejects.toThrow('Todo not found.');
-  await expect(
-    createChatStarter({ ...f.options, linkAdmittedChat: undefined })(input),
-  ).rejects.toThrow('unavailable');
   await expect(f.createChat(input, planningOwner, 'agent', { sandboxed: true })).rejects.toThrow(
     'unavailable',
   );

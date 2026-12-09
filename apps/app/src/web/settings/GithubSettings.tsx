@@ -1,10 +1,17 @@
+import { GITHUB_REPOSITORIES } from '@visor/shared/settings/settings';
+import type { GithubRepositories } from '@visor/shared/settings/settings';
 import { Segment } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
-import { GITHUB_CHOICES, githubRepositories } from './github-choices';
 import { useSettingChanges } from './setting-changes';
+
+const REPOSITORY_LABELS: Record<GithubRepositories | 'all', string> = {
+  all: 'All',
+  mine: 'Only mine',
+  organizations: "Only my organizations'",
+};
 
 const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
@@ -20,16 +27,16 @@ const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
       onChange={(choice) =>
         changes.set(
           'githubRepositories',
-          githubRepositories(choice),
+          GITHUB_REPOSITORIES.find((repositories) => repositories === choice),
           'change whose repositories show',
         )
       }
     >
       <Label>Repositories</Label>
       <div className="segmented">
-        {GITHUB_CHOICES.map(([id, text]) => (
+        {(['all', ...GITHUB_REPOSITORIES] as const).map((id) => (
           <Segment value={id} key={id}>
-            {text}
+            {REPOSITORY_LABELS[id]}
           </Segment>
         ))}
       </div>

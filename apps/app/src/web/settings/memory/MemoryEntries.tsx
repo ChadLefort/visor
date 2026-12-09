@@ -1,3 +1,4 @@
+import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { MemoryEntry, MemorySummary } from '@visor/shared/agents/memory';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -11,11 +12,6 @@ import { Markdown } from '~/web/shared/markdown/Markdown';
 import { EntryEditor } from './EntryEditor';
 import { changeFailed, useChangeEntry, useKeepEntry } from './memory-api';
 
-const EMPTY_MEMORY =
-  'Nothing saved yet. Visor adds entries as it learns, and you can add your own.';
-
-const VERDICTS = { outdated: 'Outdated.', repeated: 'Repeated.' } as const;
-
 // The review's reason is the model's own words, so it only ever shows as text.
 const EntryStatus: FC<{ entry: MemoryEntry }> = ({ entry }) => {
   if (entry.flagged && (entry.verdict === 'outdated' || entry.verdict === 'repeated')) {
@@ -23,25 +19,25 @@ const EntryStatus: FC<{ entry: MemoryEntry }> = ({ entry }) => {
       <p className="memory-entry-status" data-flagged>
         <TriangleAlert size={14} aria-hidden="true" />
         <span>
-          <strong>{VERDICTS[entry.verdict]}</strong> {entry.reason}
+          <strong>{MEMORY_WORDS.verdicts[entry.verdict]}</strong> {entry.reason}
         </span>
       </p>
     );
   }
 
-  if (entry.kept) return <p className="memory-entry-status">Kept by you</p>;
+  if (entry.kept) return <p className="memory-entry-status">{MEMORY_WORDS.kept}</p>;
 
   if (entry.verdict === 'current') {
     return (
       <p className="memory-entry-status">
         <Check size={14} aria-hidden="true" />
-        Still true
+        {MEMORY_WORDS.verdicts.current}
       </p>
     );
   }
 
   if (entry.verdict === 'unknown') {
-    return <p className="memory-entry-status">Can't tell from the code. Left as it is.</p>;
+    return <p className="memory-entry-status">{MEMORY_WORDS.verdicts.unknown}</p>;
   }
 
   return null;
@@ -247,7 +243,7 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
   return (
     <>
       {memory.entries.length === 0 && editing !== 'new' && (
-        <p className="settings-section-description">{EMPTY_MEMORY}</p>
+        <p className="settings-section-description">{MEMORY_WORDS.empty}</p>
       )}
       {shown.length > 0 && (
         <ul

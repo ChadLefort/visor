@@ -11,14 +11,11 @@ import type * as z from 'zod/mini';
 import { parseRing } from '../camera/ring';
 import type { FrameStore, SectionName, Sections } from './store';
 
-export const STREAM_URL = framePath('stream');
+const STREAM_URL = framePath('stream');
 
 const SCHEMAS: { [N in SectionName]: z.ZodMiniType<Sections[N]> } = FrameStreamSchemas;
 
-export const parseSection = <N extends SectionName>(
-  name: N,
-  data: string,
-): Sections[N] | undefined => {
+const parseSection = <N extends SectionName>(name: N, data: string): Sections[N] | undefined => {
   let json: unknown;
 
   try {
@@ -64,9 +61,6 @@ export type StreamDeps = {
   open: (url: string) => Source;
   probe: (url: string) => Promise<number | undefined>;
   now: () => number;
-  setTimer: (run: () => void, ms: number) => ReturnType<typeof setTimeout>;
-  clearTimer: (timer: ReturnType<typeof setTimeout>) => void;
-  random?: () => number;
 };
 
 const PROBE_MS = 10_000;
@@ -97,8 +91,6 @@ export const browserDeps = (): StreamDeps => ({
   open: (url) => new EventSource(url),
   probe: browserProbe,
   now: Date.now,
-  setTimer: (run, ms) => setTimeout(run, ms),
-  clearTimer: (timer) => clearTimeout(timer),
 });
 
 export const startStream = (store: FrameStore, deps: StreamDeps) => {
@@ -114,9 +106,9 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
   const heard = () => {
     if (!pinged) return;
 
-    if (watchdog !== undefined) deps.clearTimer(watchdog);
+    if (watchdog !== undefined) clearTimeout(watchdog);
 
-    watchdog = deps.setTimer(() => fail(), FRAME_STREAM.silenceMs);
+    watchdog = setTimeout(() => fail(), FRAME_STREAM.silenceMs);
   };
 
   const receive = (name: SectionName, data: string) => {
@@ -139,7 +131,7 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
     source?.close();
     source = undefined;
 
-    if (watchdog !== undefined) deps.clearTimer(watchdog);
+    if (watchdog !== undefined) clearTimeout(watchdog);
 
     watchdog = undefined;
   };
@@ -161,7 +153,7 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
         if (!unpaired) store.set('connection', { state: 'unpaired' });
       } else if (unpaired) store.set('connection', { state: 'offline', since });
 
-      retry = deps.setTimer(open, retryDelay(attempt++, deps.random));
+      retry = setTimeout(open, retryDelay(attempt++));
     });
   };
 
@@ -207,7 +199,7 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
   return () => {
     stopped = true;
 
-    if (retry !== undefined) deps.clearTimer(retry);
+    if (retry !== undefined) clearTimeout(retry);
 
     close();
   };

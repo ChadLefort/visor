@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
 import {
   chmod,
   mkdir,
@@ -21,6 +21,7 @@ import {
   ensureBackend,
   readBackendEnvironment,
   refreshBackendEnvironment,
+  spawnDaemon,
 } from './launch';
 
 const roots: string[] = [];
@@ -110,13 +111,20 @@ test('waits for the winning verified owner and preserves paths with spaces', asy
 test('startup timeout is bounded and never adopts an arbitrary HTTP listener', async () => {
   const options = await fixture();
 
-  await expect(
-    ensureBackend(options, {
-      connect: async () => undefined,
-      spawn: () => {},
-      timeoutMs: 1,
-    }),
-  ).rejects.toThrow('did not become available');
+  try {
+    await expect(
+      ensureBackend(options, {
+        connect: async () => {
+          setSystemTime(new Date(Date.now() + 60_000));
+
+          return undefined;
+        },
+        spawn: () => {},
+      }),
+    ).rejects.toThrow('did not become available');
+  } finally {
+    setSystemTime();
+  }
 });
 
 test('failed async spawn rejects before discovery polling', async () => {
@@ -138,23 +146,19 @@ test('failed async spawn rejects before discovery polling', async () => {
   expect(connects).toBe(1);
 });
 
-test('missing runtime rejects immediately with a static error and does not poll', async () => {
+test('a backend that cannot start rejects immediately with a static error and does not poll', async () => {
   const options = await fixture();
   let connects = 0;
 
-  await mkdir(options.resourcesPath);
   await expect(
-    ensureBackend(
-      { ...options, executable: join(options.root, 'private-runtime-secret') },
-      {
-        connect: async () => {
-          connects += 1;
+    ensureBackend(options, {
+      connect: async () => {
+        connects += 1;
 
-          return undefined;
-        },
-        account: async () => ({ username: 'owner', home: options.root }),
+        return undefined;
       },
-    ),
+      spawn: spawnDaemon({ account: async () => ({ username: 'owner', home: options.root }) }),
+    }),
   ).rejects.toThrow(
     'Backend process could not start. Check the runtime executable and resource directory.',
   );
@@ -167,7 +171,9 @@ test('rejects unsafe logs and never writes through a symlink', async () => {
 
   await writeFile(target, 'untouched');
   await symlink(target, join(options.root, 'backend.log'));
-  await expect(ensureBackend(options, { connect: async () => undefined })).rejects.toThrow();
+  await expect(
+    ensureBackend(options, { connect: async () => undefined, spawn: () => {} }),
+  ).rejects.toThrow();
   expect(await readFile(target, 'utf8')).toBe('untouched');
 });
 
@@ -306,28 +312,20 @@ const withUntrustedPath = async (run: () => Promise<unknown>) => {
 };
 
 test('detached daemon receives no inherited secrets or dotenv, and argv preserves spaces', async () => {
-  const options = await fixture();
+  const paths = await fixture();
+  const options = { ...paths, resourcesPath: join(paths.root, 'Visor app') };
   const ready = join(options.root, 'ready.json');
 
   await writeReadyDaemon(options, ready);
-
-  const runtimeDirectory = join(options.root, 'runtime tools');
-  const executable = join(runtimeDirectory, 'bun');
-
-  await mkdir(runtimeDirectory);
-  await symlink(process.execPath, executable);
 
   const owner = { username: 'owner', home: options.root };
   const ownerHome = owner.home;
 
   await withUntrustedPath(() =>
-    ensureBackend(
-      { ...options, executable },
-      {
-        connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
-        account: async () => owner,
-      },
-    ),
+    ensureBackend(options, {
+      connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
+      spawn: spawnDaemon({ account: async () => owner }),
+    }),
   );
 
   const result = await Bun.file(ready).json();
@@ -342,7 +340,7 @@ test('detached daemon receives no inherited secrets or dotenv, and argv preserve
       .join(':'),
   ).toBe(
     [
-      dirname(executable),
+      dirname(process.execPath),
       join(ownerHome, '.local/bin'),
       '/opt/homebrew/bin',
       ...(process.platform === 'linux' ? ['/home/linuxbrew/.linuxbrew/bin'] : []),
@@ -419,8 +417,7 @@ test('a backend started with the environment the launcher read skips its login s
 
   await ensureBackend(options, {
     connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
-    account: async () => owner,
-    environment: Promise.resolve(environment),
+    spawn: spawnDaemon({ account: async () => owner, environment: Promise.resolve(environment) }),
   });
 
   const result = await Bun.file(ready).json();
@@ -450,8 +447,10 @@ test("a login shell the launcher couldn't read is left to the backend's first pr
 
   await ensureBackend(options, {
     connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
-    account: async () => ({ username: 'owner', home: options.root }),
-    environment,
+    spawn: spawnDaemon({
+      account: async () => ({ username: 'owner', home: options.root }),
+      environment,
+    }),
   });
 
   const result = await Bun.file(ready).json();
@@ -474,9 +473,11 @@ test('a keeper is started with the daemon’s command and environment, and runs 
 
   await ensureBackend(options, {
     connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
-    account: async () => ({ username: 'owner', home: options.root }),
-    environment: Promise.resolve(environment),
-    keeper,
+    spawn: spawnDaemon({
+      account: async () => ({ username: 'owner', home: options.root }),
+      environment: Promise.resolve(environment),
+      keeper,
+    }),
   });
 
   const [owner, ...args] = (await readFile(ready, 'utf8')).trimEnd().split('\n');

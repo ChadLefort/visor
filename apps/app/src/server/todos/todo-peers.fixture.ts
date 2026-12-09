@@ -8,6 +8,7 @@ import { createLinkedRecords } from '~/server/planning/linked-records';
 import type { Application } from '~/server/runtime/application';
 
 import { TodoListDoc } from './documents';
+import { OWNER_PRESS } from './todos.fixture';
 
 // The owner an instance makes synced todos theirs, as its sync does.
 const ownerOf = async (app: Application) => {
@@ -72,8 +73,8 @@ export const pair = async (checkouts: Checkouts, now = alwaysLater()) => {
   return { tower, mac };
 };
 
-export const press = (app: Application, todo: Pick<Todo, 'id' | 'revision'>) =>
-  app.todos.startTodo(todo.id, { revision: todo.revision, action: 'run' });
+export const pressIn = (app: Application, todo: Pick<Todo, 'id' | 'revision'>) =>
+  app.todos.startTodo(todo.id, { revision: todo.revision, action: 'run' }, OWNER_PRESS, context);
 
 export const chatsOf = async (app: Application) => (await app.dashboard()).chats ?? [];
 

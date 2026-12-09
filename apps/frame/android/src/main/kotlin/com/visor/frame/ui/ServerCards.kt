@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.LinearLayout
 import com.visor.frame.data.Card as LayoutCard
 import com.visor.frame.data.Server
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.CardSizes
 import com.visor.frame.logic.ServerText
 
@@ -191,7 +192,7 @@ class ServerCard(private val deps: CardDeps, private val card: LayoutCard) : Car
     missing.shown(server == null)
     column.isClickable = server != null
     if (server == null) {
-      missing.say(if (servers?.systems.isNullOrEmpty()) "Connect Beszel in Visor, Bot, Connectors." else "Beszel no longer reports this server.")
+      missing.say(if (servers?.systems.isNullOrEmpty()) FrameCopy.CONNECT_BESZEL else FrameCopy.SERVER_GONE)
       return
     }
     show(server)
@@ -233,7 +234,7 @@ class BusyContainersCard(deps: CardDeps) : ListCard(deps, "Busiest containers", 
       body.addView(ruled(row, index == 0), ui.linear(ui.match(), ui.wrap()))
     }
     showEmpty(
-      if (containers.isEmpty()) empty(if (servers?.connected == true) "No containers running." else "Connect Beszel in Visor, Bot, Connectors.") else null,
+      if (containers.isEmpty()) empty(if (servers?.connected == true) "No containers running." else FrameCopy.CONNECT_BESZEL) else null,
     )
   }
 }

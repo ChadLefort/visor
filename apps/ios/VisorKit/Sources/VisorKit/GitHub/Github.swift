@@ -21,13 +21,13 @@ public enum GithubCheckState: String, OpenEnum, Sendable, CaseIterable {
   public var runLabel: String { words?.runLabel ?? rawValue }
 }
 
-public enum PullState: String, OpenEnum, Sendable {
+public enum PullState: String, OpenEnum, Sendable, CaseIterable {
   case open, closed, merged
 
   public init(unknown: String) { self = .open }
 }
 
-public enum PullReview: String, OpenEnum, Sendable {
+public enum PullReview: String, OpenEnum, Sendable, CaseIterable {
   case approved, changes, required, none
 
   public init(unknown: String) { self = .none }

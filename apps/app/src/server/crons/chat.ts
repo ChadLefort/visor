@@ -72,7 +72,7 @@ type CronChatOptions = {
   projects: () => Promise<string[]>;
   scripts: Scripts;
   agent: UnattendedAgent;
-  resolveContext?: ResolveCronContext;
+  resolveContext: ResolveCronContext;
   readTurn: (chat: string) => Promise<ChatTurn>;
   deliver: (chat: string, home: DiscordHome & { after?: string }) => Promise<void> | undefined;
   archiveWhenFinished: (chat: string, follow?: boolean) => Promise<void>;
@@ -81,20 +81,20 @@ type CronChatOptions = {
 
 const resolveLinkedContext = async (
   cron: StoredCron,
-  resolve: ResolveCronContext | undefined,
+  resolve: ResolveCronContext,
   signal?: AbortSignal,
 ) => {
   if (!cron.context || !hasCronContext(cron.context)) return { status: 'ready' as const, text: '' };
 
-  const resolved = await resolve?.(cron.context, cron.owner, { signal });
+  const resolved = await resolve(cron.context, cron.owner, { signal });
 
   signal?.throwIfAborted();
 
-  if (resolved?.status === 'ready') return resolved;
+  if (resolved.status === 'ready') return resolved;
 
   return {
     status: 'skipped' as const,
-    reason: resolved?.reason.slice(0, 500) || 'Linked context is unavailable.',
+    reason: resolved.reason.slice(0, 500) || 'Linked context is unavailable.',
   };
 };
 

@@ -1,5 +1,7 @@
-import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame/frame';
+import { FRAME_PHOTO_FIT } from '@visor/shared/frame/frame';
 
+import { coverPosition, fitFor } from './photo-fit';
+import type { Focus, Size } from './photo-fit';
 import { createSequence } from './sequence';
 import type { PhotoOrder, Sequence } from './sequence';
 
@@ -7,15 +9,6 @@ import type { PhotoOrder, Sequence } from './sequence';
 export const FADE_MS = 1200;
 
 const RETRY_MS = 10_000;
-
-/** The gap between two portrait photos shown side by side; `idle.css` uses the same. */
-const PAIR_GAP = 16;
-
-const CROP_LIMIT = 0.1;
-
-type Size = { width: number; height: number };
-
-export type Focus = readonly [number, number];
 
 type Classes = Pick<DOMTokenList, 'add' | 'remove' | 'contains'>;
 
@@ -28,45 +21,6 @@ type Photo = Pick<HTMLImageElement, 'decode' | 'removeAttribute'> & {
 };
 
 export type Slide = { classList: Classes; photos: readonly [Photo, Photo] };
-
-type Timers = {
-  setTimer: (run: () => void, ms: number) => ReturnType<typeof setTimeout>;
-  clearTimer: (timer: ReturnType<typeof setTimeout>) => void;
-};
-
-const browserTimers: Timers = {
-  setTimer: (run, ms) => setTimeout(run, ms),
-  clearTimer: (timer) => clearTimeout(timer),
-};
-
-export const fitFor = (photo: Size, box: Size, mode: 'fit' | 'fill') => {
-  if (mode === 'fill' || !photo.width || !photo.height || !box.width || !box.height) return 'cover';
-
-  const photoRatio = photo.width / photo.height;
-  const boxRatio = box.width / box.height;
-  const crop = photoRatio > boxRatio ? 1 - boxRatio / photoRatio : 1 - photoRatio / boxRatio;
-
-  return crop <= CROP_LIMIT ? 'cover' : 'contain';
-};
-
-const sidePosition = (scaled: number, box: number, focus: number) => {
-  const overflow = scaled - box;
-
-  if (overflow < 0.5) return 50;
-
-  const shift = Math.min(Math.max(focus * scaled - box / 2, 0), overflow);
-
-  return Math.round((shift / overflow) * 1000) / 10;
-};
-
-export const coverPosition = (photo: Size, box: Size, focus: Focus = FRAME_PHOTO_FOCUS) => {
-  const scale = Math.max(box.width / photo.width, box.height / photo.height) || 1;
-
-  return {
-    x: sidePosition(photo.width * scale, box.width, focus[0]),
-    y: sidePosition(photo.height * scale, box.height, focus[1]),
-  };
-};
 
 const portrait = (photo: Photo) => photo.naturalHeight > photo.naturalWidth;
 
@@ -91,12 +45,12 @@ const fitPhoto = (photo: Photo, box: Size, mode: 'fit' | 'fill', focus: Focus | 
 
 type Shown = { first: number; second?: number };
 
-const timerSet = (timers: Timers) => {
+const timerSet = () => {
   const pending = new Set<ReturnType<typeof setTimeout>>();
 
   return {
     later: (run: () => void, wait: number) => {
-      const timer = timers.setTimer(() => {
+      const timer = setTimeout(() => {
         pending.delete(timer);
         run();
       }, wait);
@@ -106,11 +60,11 @@ const timerSet = (timers: Timers) => {
       return timer;
     },
     cancel: (timer: ReturnType<typeof setTimeout>) => {
-      timers.clearTimer(timer);
+      clearTimeout(timer);
       pending.delete(timer);
     },
     clear: () => {
-      for (const timer of pending) timers.clearTimer(timer);
+      for (const timer of pending) clearTimeout(timer);
 
       pending.clear();
     },
@@ -198,7 +152,7 @@ const placeSlide = (
   const [first, second] = back.photos;
 
   if (shown.second !== undefined) {
-    const half = { width: (screen.width - PAIR_GAP) / 2, height: screen.height };
+    const half = { width: (screen.width - FRAME_PHOTO_FIT.pairGap) / 2, height: screen.height };
 
     back.classList.add('is-pair');
     fitPhoto(first, half, fit, focus[shown.first]);
@@ -214,10 +168,10 @@ let memory: { key: string; sequence: Sequence; shown?: Shown } | undefined;
 
 const HISTORY = 50;
 
-const remember = (urls: readonly string[], order: PhotoOrder, random: () => number) => {
+const remember = (urls: readonly string[], order: PhotoOrder) => {
   const key = `${order}\n${urls.join('\n')}`;
 
-  if (memory?.key !== key) memory = { key, sequence: createSequence(urls.length, order, random) };
+  if (memory?.key !== key) memory = { key, sequence: createSequence(urls.length, order) };
 
   return memory;
 };
@@ -287,8 +241,8 @@ const loadSlide = async (
   return paired === undefined ? { first: index } : { first: index, second: paired };
 };
 
-const slideTrack = (urls: readonly string[], order: PhotoOrder, random: () => number) => {
-  const remembered = remember(urls, order, random);
+const slideTrack = (urls: readonly string[], order: PhotoOrder) => {
+  const remembered = remember(urls, order);
   const past: Shown[] = [];
   let shown: Shown | undefined;
 
@@ -346,8 +300,6 @@ export type SlideshowOptions = {
   order?: PhotoOrder;
   paused?: boolean;
   box: () => Size;
-  timers?: Timers;
-  random?: () => number;
   preload?: Preload;
 };
 
@@ -355,8 +307,8 @@ export const runSlideshow = (options: SlideshowOptions) => {
   const { slides, urls, focus = [], ms, fit, order = 'album', paused = false, box } = options;
   const preload = options.preload ?? browserPreload;
   const count = urls.length;
-  const track = slideTrack(urls, order, options.random ?? Math.random);
-  const clock = timerSet(options.timers ?? browserTimers);
+  const track = slideTrack(urls, order);
+  const clock = timerSet();
   const layers = layerFades(slides, clock);
   let stopped = false;
   let turn = 0;

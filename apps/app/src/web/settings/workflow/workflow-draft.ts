@@ -304,11 +304,6 @@ export const workflowProblem = (draft: WorkflowDraft, saved: WorkflowDraft) => {
   return same(parsed.data, parseWorkflowDraft(saved).data) ? 'Change the workflow.' : undefined;
 };
 
-export const WORKFLOW_FILE_LIMIT = 64 * 1024;
-
-export const WORKFLOW_FILE_TOO_BIG =
-  'That file is too big for a workflow, which fits in 64 KB. Pick a workflow file, like the example in the docs.';
-
 export const readWorkflowFile = (
   text: string,
 ): { workflow: WorkflowConfig } | { error: string } => {

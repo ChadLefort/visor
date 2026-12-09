@@ -27,6 +27,7 @@ const fixture = (origin = 'http://127.0.0.1:3141', tickets: Ticket[] = []) => {
     devServers: async () => running,
     dashboard: async () => ({ tickets }),
     origin,
+    serviceKinds: async () => new Map(),
   });
 
   return { sites, stopAll: () => (running = []), signal: AbortSignal.timeout(5000) };
@@ -136,6 +137,7 @@ test('the phone opens sites where it reaches Visor, its LAN name when sharing is
     dashboard: async () => ({ tickets: [] }),
     origin: 'http://127.0.0.1:3141',
     lan: () => lan,
+    serviceKinds: async () => new Map(),
   });
 
   const {
@@ -207,6 +209,7 @@ test('a client calls its API on another origin through the mirrors, signed in on
       tickets: [item([{ service: 'api', kind: 'api', origin: `${apiOrigin}/` }])],
     }),
     origin: 'http://127.0.0.1:3141',
+    serviceKinds: async () => new Map(),
   });
 
   const { sites: listed, origins } = await sites.list(AbortSignal.timeout(5000));

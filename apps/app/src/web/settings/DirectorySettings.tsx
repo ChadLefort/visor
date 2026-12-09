@@ -1,3 +1,4 @@
+import { MAX_SETTING_TEXT } from '@visor/shared/settings/settings';
 import { Input } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { FieldError, Label, TextField } from 'react-aria-components';
@@ -13,7 +14,7 @@ export const SkillsRootField: FC<SettingsGroupProps> = ({ value, onChange, disab
     onChange={(skillsRoot) => onChange({ skillsRoot })}
     isRequired
     isDisabled={disabled}
-    maxLength={4096}
+    maxLength={MAX_SETTING_TEXT}
   >
     <Label>Skills directory</Label>
     <Input />
@@ -34,7 +35,7 @@ export const AgentsRootField: FC<AgentsRootProps> = ({ value, onChange, disabled
     onChange={(agentsRoot) => onChange({ agentsRoot })}
     isRequired
     isDisabled={disabled}
-    maxLength={4096}
+    maxLength={MAX_SETTING_TEXT}
   >
     <Label>Agents directory</Label>
     <Input />

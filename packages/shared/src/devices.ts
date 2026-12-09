@@ -4,6 +4,10 @@ export const DevicePlatformSchema = z.enum(['ios', 'android']);
 
 export type DevicePlatform = z.infer<typeof DevicePlatformSchema>;
 
+export const VideoFormatSchema = z.enum(['h264', 'mjpeg']);
+
+export type VideoFormat = z.infer<typeof VideoFormatSchema>;
+
 /**
  * A simulator's UDID, a running emulator's adb serial, or `avd:<name>` for an Android virtual
  * device that isn't running yet. Never a path, so it can't reach anything but a device.

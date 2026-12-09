@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import { getLogger } from '@logtape/logtape';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
@@ -30,31 +31,16 @@ type LocalNetworkOptions = {
   fetcher?: PeerFetch;
   boot?: () => Promise<string>;
   restart?: () => Promise<void>;
-  checkMs?: number;
-  watchMs?: number;
   now?: () => number;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   signal?: AbortSignal;
 };
 
-const abortableSleep = (ms: number, signal?: AbortSignal) =>
-  new Promise<void>((resolve) => {
-    if (signal?.aborted) {
-      resolve();
-
-      return;
-    }
-
-    const done = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', done);
-      resolve();
-    };
-
-    const timer = setTimeout(done, ms);
-
-    timer.unref?.();
-    signal?.addEventListener('abort', done, { once: true });
+// oxlint-disable-next-line visor/comments -- an aborted delay rejects
+// A stopped watch ends at the loop's own check, not with an error.
+const pause = (ms: number, signal?: AbortSignal) =>
+  delay(ms, undefined, { signal, ref: false }).catch((error: unknown) => {
+    if (!signal?.aborted) throw error;
   });
 
 const bootTime = async () => {
@@ -110,12 +96,12 @@ export const watchLocalNetwork = async (options: LocalNetworkOptions) => {
   const gateway = options.gateway ?? macGateway;
   const fetcher = options.fetcher ?? fetch;
   const now = options.now ?? Date.now;
-  const sleep = options.sleep ?? abortableSleep;
-  const until = now() + (options.watchMs ?? WATCH_MS);
+  const sleep = options.sleep ?? pause;
+  const until = now() + WATCH_MS;
   let refusals = 0;
 
   while (!options.signal?.aborted && now() < until) {
-    await sleep(options.checkMs ?? CHECK_MS, options.signal);
+    await sleep(CHECK_MS, options.signal);
 
     if (options.signal?.aborted) return;
 

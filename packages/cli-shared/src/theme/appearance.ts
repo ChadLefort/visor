@@ -18,16 +18,16 @@ const appearanceOf = (stdout: string) => {
   }
 };
 
-export const backendAppearance = (read = readDurableCli): AppearanceClient => ({
+export const backendAppearance = (): AppearanceClient => ({
   read: async () => {
     try {
-      return appearanceOf(await read(['appearance']));
+      return appearanceOf(await readDurableCli(['appearance']));
     } catch {
       return undefined;
     }
   },
   choose: async (theme) => {
-    const appearance = appearanceOf(await read(['appearance', '--theme', theme]));
+    const appearance = appearanceOf(await readDurableCli(['appearance', '--theme', theme]));
 
     if (!appearance) throw new Error('Visor answered with something that is not an appearance.');
 

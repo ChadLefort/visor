@@ -71,17 +71,15 @@ const makeRoom = (pairings: State['pairings']) => {
 
 const createRedemption = ({
   origin,
-  now,
   read,
   write,
 }: {
   origin: string;
-  now: () => number;
   read: () => Promise<State>;
   write: (state: State) => Promise<void>;
 }) => {
   const attempts = createPairingAttempts({
-    now,
+    now: Date.now,
     invalid: () =>
       new RequestError('invalid-request', 'The connection code is invalid or expired.'),
     limited: unavailable,
@@ -90,7 +88,7 @@ const createRedemption = ({
   const invalidCode = attempts.refuse;
 
   return async (code: string, extensionOrigin: string) => {
-    const time = now();
+    const time = Date.now();
 
     attempts.check(time);
 
@@ -101,7 +99,7 @@ const createRedemption = ({
     if (!decoded || decoded.origin !== origin) return invalidCode();
 
     const state = await read();
-    const codes = spendCode(state.codes, decoded.claim, now());
+    const codes = spendCode(state.codes, decoded.claim, Date.now());
 
     if (!codes) return invalidCode();
 
@@ -124,7 +122,7 @@ const createRedemption = ({
   };
 };
 
-export const createExtensionPairings = (row: SecretRow, origin: string, now = Date.now) => {
+export const createExtensionPairings = (row: SecretRow, origin: string) => {
   const secureOrigin = z.safeParse(ExtensionOriginSchema, origin).success;
 
   const requireSecureOrigin = () => {
@@ -157,7 +155,7 @@ export const createExtensionPairings = (row: SecretRow, origin: string, now = Da
 
   const write = (state: State) => stored.write(state);
 
-  const redeem = createRedemption({ origin, now, read, write });
+  const redeem = createRedemption({ origin, read, write });
 
   return {
     create: (): Promise<{ code: string; expiresAt: number }> =>
@@ -165,7 +163,7 @@ export const createExtensionPairings = (row: SecretRow, origin: string, now = Da
         requireSecureOrigin();
 
         const state = await read();
-        const time = now();
+        const time = Date.now();
 
         state.codes = liveCodes(state.codes, time);
 
@@ -208,7 +206,7 @@ export const createExtensionPairings = (row: SecretRow, origin: string, now = Da
 
         if (!pairing || pairing.revokedAt !== null) return;
 
-        pairing.revokedAt = now();
+        pairing.revokedAt = Date.now();
         await write(state);
       }),
     authorize: (token: string, extensionOrigin: string): Promise<string | undefined> =>

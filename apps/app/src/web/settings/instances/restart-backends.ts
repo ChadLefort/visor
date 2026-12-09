@@ -1,20 +1,25 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { BackendStatusSchema, LinkedBackendsSchema } from '@visor/shared/link/link';
-import { ApiError, errorText, request } from '@visor/ui/api';
+import { ApiError, call, errorText } from '@visor/ui/api';
+import { hc } from 'hono/client';
 
+import type { LinkApp } from '~/server/link/route';
 import { waitForNewBoot } from '~/web/settings/reconnect';
+
+import { BACKENDS_KEY } from './link-keys';
+
+const link = hc<LinkApp>('/api').link;
 
 type Progress = (url: string, message: string) => void;
 
 const backendOptions = (url: string) =>
   queryOptions({
-    queryKey: ['link', 'backends', url],
+    queryKey: [...BACKENDS_KEY, url],
     queryFn: async () =>
       (
-        await request(`/api/link/backends?url=${encodeURIComponent(url)}`, LinkedBackendsSchema, {
-          signal: AbortSignal.timeout(12_000),
-        })
+        await call(
+          link.backends.$get({ query: { url } }, { init: { signal: AbortSignal.timeout(12_000) } }),
+        )
       ).find((item) => item.url === url)?.backend ?? null,
     retry: false,
   });
@@ -39,11 +44,12 @@ const restartOne = async (client: QueryClient, url: string, progress: Progress) 
   progress(url, 'Restarting');
 
   try {
-    await request('/api/link/restart', BackendStatusSchema, {
-      method: 'POST',
-      body: JSON.stringify({ url, bootId: before.bootId }),
-      signal: AbortSignal.timeout(12_000),
-    });
+    await call(
+      link.restart.$post(
+        { json: { url, bootId: before.bootId } },
+        { init: { signal: AbortSignal.timeout(12_000) } },
+      ),
+    );
   } catch (error) {
     // A disconnected response may have accepted the command. Never send it twice.
     if (error instanceof ApiError) throw error;

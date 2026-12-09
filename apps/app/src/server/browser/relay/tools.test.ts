@@ -59,7 +59,7 @@ const relayedTools = (answer: (call: PaneCall) => unknown) => {
 
   const relay = panes.forChat('7', { url: MAC, name: 'Mac' });
 
-  const tools = createBrowserTools({}, async () => ({ relay, relayed: true }), [], devices);
+  const tools = createBrowserTools(async () => ({ relay, relayed: true }), [], devices);
 
   return { tools, calls, asked };
 };
@@ -385,7 +385,7 @@ test("no tool of a chat whose pane is on another computer reaches this computer'
     vault,
   );
 
-  const tools = createBrowserTools({}, resolver, [], fakeDevices().devices);
+  const tools = createBrowserTools(resolver, [], fakeDevices().devices);
 
   for (const [item, local, refusedHere] of [
     [{ kind: 'chat' }, ['vault logins'], {}],

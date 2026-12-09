@@ -2,6 +2,7 @@ package com.visor.frame.data
 
 import com.visor.frame.generated.FrameGlyphs
 import com.visor.frame.generated.FrameIcons
+import com.visor.frame.generated.FrameLayoutContract
 import com.visor.frame.generated.FrameWire
 import com.visor.frame.theme.Tokens
 
@@ -89,19 +90,19 @@ data class Today(
 )
 
 enum class EntityKind(val wire: String) {
-  LIGHT("light"),
-  SWITCH("switch"),
-  FAN("fan"),
-  CLIMATE("climate"),
-  LOCK("lock"),
-  COVER("cover"),
-  MEDIA("media"),
-  SCENE("scene"),
-  SENSOR("sensor"),
-  BINARY_SENSOR("binary_sensor"),
-  VACUUM("vacuum"),
-  ALARM("alarm"),
-  PERSON("person"),
+  LIGHT(FrameWire.ENTITY_KIND_LIGHT),
+  SWITCH(FrameWire.ENTITY_KIND_SWITCH),
+  FAN(FrameWire.ENTITY_KIND_FAN),
+  CLIMATE(FrameWire.ENTITY_KIND_CLIMATE),
+  LOCK(FrameWire.ENTITY_KIND_LOCK),
+  COVER(FrameWire.ENTITY_KIND_COVER),
+  MEDIA(FrameWire.ENTITY_KIND_MEDIA),
+  SCENE(FrameWire.ENTITY_KIND_SCENE),
+  SENSOR(FrameWire.ENTITY_KIND_SENSOR),
+  BINARY_SENSOR(FrameWire.ENTITY_KIND_BINARY_SENSOR),
+  VACUUM(FrameWire.ENTITY_KIND_VACUUM),
+  ALARM(FrameWire.ENTITY_KIND_ALARM),
+  PERSON(FrameWire.ENTITY_KIND_PERSON),
   ;
 
   companion object {
@@ -199,7 +200,17 @@ data class Area(val id: String, val name: String, val icon: String? = null)
 
 data class Home(val connected: Boolean, val areas: List<Area>, val entities: List<Entity>)
 
-enum class Phase { IDLE, LISTENING, THINKING, SPEAKING }
+enum class Phase(val wire: String) {
+  IDLE(FrameWire.VOICE_PHASE_IDLE),
+  LISTENING(FrameWire.VOICE_PHASE_LISTENING),
+  THINKING(FrameWire.VOICE_PHASE_THINKING),
+  SPEAKING(FrameWire.VOICE_PHASE_SPEAKING),
+  ;
+
+  companion object {
+    fun of(wire: String) = entries.firstOrNull { it.wire == wire }
+  }
+}
 
 data class Voice(
   val phase: Phase,
@@ -217,17 +228,18 @@ data class Photos(
   val album: String?,
   val seconds: Double,
   val ids: List<String>,
-  val order: String = "album",
+  val order: String = FrameWire.PHOTO_ORDER_ALBUM,
   val focus: Map<String, Focus> = emptyMap(),
 )
 
 /** Local 24-hour `HH:MM`; equal times mean no night. */
 data class Night(val start: String, val end: String)
 
-/** Whole percent (1..100); null [day] keeps the frame's own brightness. */
+// oxlint-disable-next-line visor/comments -- null day means hardware keeps own brightness
+/** Whole percent, within `BRIGHTNESS_DAY` and `BRIGHTNESS_NIGHT`; null [day] keeps the frame's own brightness. */
 data class Brightness(val day: Int?, val night: Int) {
   companion object {
-    val DEFAULT = Brightness(null, com.visor.frame.generated.FrameLayoutContract.BRIGHTNESS_NIGHT_DEFAULT)
+    val DEFAULT = Brightness(null, FrameLayoutContract.BRIGHTNESS_NIGHT_DEFAULT)
   }
 }
 
@@ -505,13 +517,7 @@ object Sections {
   )
 
   fun voice(j: JsonFields): Voice {
-    val phase = when (j.string("phase")) {
-      "idle" -> Phase.IDLE
-      "listening" -> Phase.LISTENING
-      "thinking" -> Phase.THINKING
-      "speaking" -> Phase.SPEAKING
-      else -> throw BadSection("unknown voice phase")
-    }
+    val phase = Phase.of(j.string("phase")) ?: throw BadSection("unknown voice phase")
     return Voice(phase, j.stringOrNull("satellite"), j.stringOrNull("heard"), j.stringOrNull("reply"), j.string("at"))
   }
 
@@ -521,7 +527,7 @@ object Sections {
       album = j.stringOrNull("album"),
       seconds = j.number("seconds"),
       ids = photos.map { it.first },
-      order = j.stringOrNull("order")?.takeIf { it == "shuffle" } ?: "album",
+      order = j.stringOrNull("order")?.takeIf { it == FrameWire.PHOTO_ORDER_SHUFFLE } ?: FrameWire.PHOTO_ORDER_ALBUM,
       focus = photos.mapNotNull { (id, focus) -> focus?.let { id to it } }.toMap(),
     )
   }
@@ -541,10 +547,10 @@ object Sections {
   }
 
   fun brightness(j: JsonFields): Brightness {
-    val level = { value: Double? -> value?.takeIf { it % 1.0 == 0.0 && it in 1.0..100.0 }?.toInt() }
-    val night = level(j.number("night")) ?: throw BadSection("night isn't 1 to 100")
+    val level = { value: Double, range: IntRange -> value.takeIf { it % 1.0 == 0.0 && it.toInt() in range }?.toInt() }
+    val night = level(j.number("night"), FrameLayoutContract.BRIGHTNESS_NIGHT) ?: throw BadSection("night is out of range")
     val day = j.numberOrNull("day")
-    return Brightness(day?.let { level(it) ?: throw BadSection("day isn't 1 to 100") }, night)
+    return Brightness(day?.let { level(it, FrameLayoutContract.BRIGHTNESS_DAY) ?: throw BadSection("day is out of range") }, night)
   }
 
   fun theme(j: JsonFields): Theme {

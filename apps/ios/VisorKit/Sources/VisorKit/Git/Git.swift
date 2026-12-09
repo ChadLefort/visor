@@ -96,7 +96,7 @@ public struct GitPill: Decodable, Sendable, Hashable {
 }
 
 public struct GitSegment: Decodable, Sendable, Hashable {
-  public enum Half: String, OpenEnum, Sendable {
+  public enum Half: String, OpenEnum, Sendable, CaseIterable {
     case top, bottom, unknown
 
     public init(unknown: String) { self = .unknown }
