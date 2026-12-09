@@ -107,9 +107,9 @@ final class ConversationTests: DemoTestCase {
     let compose = app.buttons["composer-field"]
 
     XCTAssertTrue(compose.waitForExistence(timeout: 20))
+    compose.tap()
     XCTAssertTrue(
       modelChip("Claude Opus 5.5").waitForExistence(timeout: 10), "The chat didn't start on the demo's model")
-    compose.tap()
     app.typeText("@codex")
 
     let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '@GPT-5.5 Codex'")).firstMatch
@@ -164,28 +164,37 @@ final class ConversationTests: DemoTestCase {
     let sides = try JSONSerialization.data(withJSONObject: appearance.merging(["messageSides": true]) { $1 })
 
     visit("visor://chat/\(try await startChat(prompt))")
-    XCTAssertTrue(waitUntil(timeout: 30) { self.lowest(prompt) != nil && self.lowest(start) != nil }, "No reply came")
+    XCTAssertTrue(waitUntil(timeout: 30) { self.bubble() != nil && self.lowest(start) != nil }, "No reply came")
 
-    let mine = try XCTUnwrap(lowest(prompt))
+    let mine = try XCTUnwrap(bubble())
     let reply = try XCTUnwrap(lowest(start))
+    let right = app.windows.firstMatch.frame.maxX
 
+    // oxlint-disable-next-line visor/comments -- SwiftUI accessibility frames differ from drawn bounds
+    // SwiftUI frames the bubble's element around its text and the row's avatar, not the drawn bubble, so the
+    // test checks which side it sits on rather than its edge.
     XCTAssertTrue(
-      (0..<20).contains(mine.minX - reply.minX), "Off, the bubble didn't start where the reply does: \(mine) \(reply)")
+      mine.minX < reply.minX + 40 && right - mine.maxX > 80,
+      "Off, the owner's message didn't sit on the reply's side: \(mine) \(reply)")
 
     addTeardownBlock {
       let _: Saved = try await DemoAPI.post("/api/appearance", data: original, type: "application/json")
     }
 
     let _: Saved = try await DemoAPI.post("/api/appearance", data: sides, type: "application/json")
-    let right = app.windows.firstMatch.frame.maxX
 
     XCTAssertTrue(
       waitUntil(timeout: 15) {
-        guard let mine = self.lowest(prompt), let reply = self.lowest(start) else { return false }
+        guard let mine = self.bubble(), let reply = self.lowest(start) else { return false }
 
         return mine.minX > reply.minX + 40 && right - mine.maxX < 80
       },
-      "On, the owner's message didn't move right: \(String(describing: self.lowest(prompt)))")
+      "On, the owner's message didn't move right: \(String(describing: self.bubble()))")
+  }
+
+  private func bubble() -> CGRect? {
+    app.otherElements.matching(identifier: "owner-message").allElementsBoundByIndex.map(\.frame)
+      .filter { !$0.isEmpty }.max { $0.maxY < $1.maxY }
   }
 
   private func lowest(_ start: String) -> CGRect? {

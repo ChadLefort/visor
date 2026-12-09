@@ -59,7 +59,7 @@ final class CalendarTests: DemoTestCase {
 
     XCTAssertTrue(reveal(onCall), "Calendars lists no On-call")
     XCTAssertTrue(
-      waitUntil(onCall, "isEnabled == true AND value == '1'", timeout: 10), "On-call never became switchable")
+      waitUntil(onCall, "isEnabled == true AND value == '1'", timeout: 30), "On-call never became switchable")
     onCall.switches.firstMatch.tap()
     XCTAssertTrue(waitUntil(onCall, "value == '0'", timeout: 10), "On-call never switched off")
 

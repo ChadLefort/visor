@@ -110,7 +110,7 @@ final class SettingsTests: DemoTestCase {
     let toggle = app.switches["turret-control"].firstMatch
 
     XCTAssertTrue(waitUntil(toggle, "isEnabled == true AND value == '1'"), "The broken server has no switch on offer")
-    toggle.tap()
+    toggle.switches.firstMatch.tap()
     XCTAssertTrue(app.staticTexts["Off"].waitForExistence(timeout: 10), "The server never read Off")
     let off = try await disabledMcpServers()
     XCTAssertEqual(off, ["turret-control"], "Visor didn't save the server as off")
@@ -118,7 +118,7 @@ final class SettingsTests: DemoTestCase {
 
     // oxlint-disable-next-line visor/comments -- demos are shared within a test shard
     // On again also leaves the shard's shared demo as it found it.
-    toggle.tap()
+    toggle.switches.firstMatch.tap()
     XCTAssertTrue(waitUntil(toggle, "isEnabled == true AND value == '1'", timeout: 10), "The switch never went back on")
     let back = try await disabledMcpServers()
     XCTAssertEqual(back, [], "Turning it back on left it off")

@@ -109,6 +109,8 @@ struct UserBubble: View {
     .padding(.horizontal, 14)
     .padding(.vertical, 10)
     .background(Palette.panelLight, in: .rect(cornerRadius: 18))
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("owner-message")
   }
 }
 

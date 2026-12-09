@@ -71,6 +71,7 @@ struct ComposerCard<Chips: View>: View {
   var caret: Binding<TextSelection?>?
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var ownCaret: TextSelection?
+  @State private var typed = ""
   @State private var fieldWidth: CGFloat = 0
 
   var body: some View {
@@ -79,7 +80,7 @@ struct ComposerCard<Chips: View>: View {
 
       ZStack(alignment: .topLeading) {
         TextField(
-          placeholder, text: $text, selection: selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
+          placeholder, text: typing, selection: selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
           axis: .vertical
         )
         .lineLimit(2...6)
@@ -105,6 +106,15 @@ struct ComposerCard<Chips: View>: View {
       // Focusing sets the caret for the first time, which isn't the owner moving it.
       .onChange(of: selection.wrappedValue) { before, _ in
         if before != nil { reportCaret() }
+      }
+      // oxlint-disable-next-line visor/comments -- SwiftUI leaves a bound caret at its old offset on outside edits
+      // SwiftUI keeps a bound caret at its old offset when the text changes from outside the field, so a picked
+      // mention or command would take the next words in its middle. Deferred like NewChatComposer's, past focusing.
+      .onChange(of: text) { _, next in
+        guard next != typed else { return }
+
+        typed = next
+        Task { selection.wrappedValue = TextSelection(insertionPoint: text.endIndex) }
       }
 
       if dictation.active {
@@ -140,6 +150,15 @@ struct ComposerCard<Chips: View>: View {
   }
 
   private var selection: Binding<TextSelection?> { caret ?? $ownCaret }
+
+  private var typing: Binding<String> {
+    Binding {
+      text
+    } set: {
+      typed = $0
+      text = $0
+    }
+  }
 
   private var font: Font { mono ? .mono(15) : .body }
 

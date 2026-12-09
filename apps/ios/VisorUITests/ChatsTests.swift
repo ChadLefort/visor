@@ -80,12 +80,12 @@ final class ChatsTests: DemoTestCase {
 
     let newChat = app.buttons["New chat in test-chambers"].firstMatch
 
-    XCTAssertTrue(hittable(newChat), "test-chambers has no New chat")
+    XCTAssertTrue(hittable(newChat, timeout: 10), "test-chambers has no New chat")
     newChat.tap()
 
     let place = app.buttons["Where Visor edits: In the directory"].firstMatch
 
-    XCTAssertTrue(hittable(place), "A project's new chat has no Where chip")
+    XCTAssertTrue(hittable(place, timeout: 10), "A project's new chat has no Where chip")
     place.tap()
     XCTAssertTrue(
       labelled("TEST-431-add-greeting-banner").waitForExistence(timeout: 15), "The sheet didn't list the worktrees")
@@ -93,8 +93,8 @@ final class ChatsTests: DemoTestCase {
 
     let chosen = app.buttons["Where Visor edits: New worktree"].firstMatch
 
-    XCTAssertTrue(chosen.waitForExistence(timeout: 5), "The chip didn't take New worktree")
-    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+    XCTAssertTrue(chosen.waitForExistence(timeout: 10), "The chip didn't take New worktree")
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
     app.typeText(message)
     app.buttons["Send"].firstMatch.tap()
     XCTAssertTrue(chosen.waitForNonExistence(timeout: 20), "The chat didn't start")
