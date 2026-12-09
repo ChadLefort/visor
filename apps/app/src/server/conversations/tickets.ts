@@ -1,10 +1,15 @@
 import { AgentDoc, InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import {
+  hasFinishedResponse,
+  isChat,
+  TICKET_KINDS,
+  TicketSchema,
+} from '@visor/shared/chats/ticket';
+import type { Ticket, TicketStage, TicketState } from '@visor/shared/chats/ticket';
 import { ticketDescription } from '@visor/shared/jira/ticket-description';
 import { RequestError } from '@visor/shared/responses';
-import { hasFinishedResponse, isChat, TICKET_KINDS, TicketSchema } from '@visor/shared/types';
-import type { Ticket, TicketStage, TicketState } from '@visor/shared/types';
 import { fallbackStageName, findStage, stageOutline } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig, WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
@@ -26,7 +31,7 @@ const logger = getLogger(['visor', 'snapshot']);
 const namedStages = (ids: readonly string[], workflow: WorkflowConfig): TicketStage[] =>
   ids.map((id) => ({ id, name: findStage(workflow, id)?.name ?? fallbackStageName(id) }));
 
-export const itemStages = (item: StoredItem, workflow: WorkflowConfig): TicketStage[] => {
+const itemStages = (item: StoredItem, workflow: WorkflowConfig): TicketStage[] => {
   const kind = TICKET_KINDS[item.kind].stages;
 
   const ids =

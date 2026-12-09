@@ -36,7 +36,7 @@ export const reorderCommit = (
   return rewrite(status, steps);
 };
 
-export const joinCommit = (
+const joinCommit = (
   rows: readonly GitGraphRow[],
   status: GitStatus,
   moved: string,

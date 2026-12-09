@@ -1,5 +1,6 @@
 import { FRAME_IDLE_AFTER_DEFAULT } from '@visor/shared/frame/frame';
 import type { FrameEntityCatalog, FrameSettingsView } from '@visor/shared/frame/frame';
+import { CHIPS_CELL } from '@visor/shared/frame/frame-cards';
 import { centerOffset, tabCards } from '@visor/shared/frame/frame-layout';
 import type { FC } from 'react';
 
@@ -45,7 +46,7 @@ const Cards: FC<WallProps & { screen: string; catalog?: FrameEntityCatalog }> = 
             style={cardPlace({ ...card, x: card.x + offset.x, y: card.y + offset.y })}
           >
             <CardFace
-              card={card}
+              card={chips ? { ...card, cell: CHIPS_CELL } : card}
               {...(option ? { option } : {})}
               name={card.title ?? cardName(card, catalog, CARD_LABELS)}
               live={live}

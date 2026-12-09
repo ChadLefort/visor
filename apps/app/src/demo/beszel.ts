@@ -5,14 +5,17 @@ const DEMO_USER = 'demouser0000001';
 const base64url = (text: string) =>
   btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 
-export const demoBeszelToken = (exp = 4_102_444_800) =>
+const demoBeszelToken = (exp: number) =>
   [
     base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' })),
     base64url(JSON.stringify({ id: DEMO_USER, exp, type: 'auth', refreshable: false })),
     'demo-signature',
   ].join('.');
 
-export const DEMO_BESZEL = { url: 'http://beszel.demo.invalid', token: demoBeszelToken() } as const;
+const DEMO_BESZEL = {
+  url: 'http://beszel.demo.invalid',
+  token: demoBeszelToken(4_102_444_800),
+} as const;
 
 const GIB = 1024 ** 3;
 const MIB = 1024 ** 2;
@@ -369,6 +372,8 @@ export const createDemoBeszel = ({
   return {
     fetch,
     requests,
+    credentials: DEMO_BESZEL,
+    tokenExpiring: demoBeszelToken,
     revokeToken: () => accepted.clear(),
     system: (name: string) => {
       const found = systems.find((system) => system.name === name);

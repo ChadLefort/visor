@@ -1,4 +1,4 @@
-import { createPrivateKey, randomBytes, X509Certificate } from 'node:crypto';
+import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { isAbsolute } from 'node:path';
 
@@ -24,6 +24,7 @@ import { privateStat, readPrivateFile } from '~/server/files/private-files';
 import { isFramePagePath } from '~/server/frame/page';
 import type { SiteHost } from '~/server/sites/mirror';
 
+import { sharingClientHeader } from './client-header';
 import { bonjourPublisher } from './mdns';
 import { isLanAddress, LOCAL_HOSTNAME } from './rules';
 
@@ -68,26 +69,8 @@ type ListenerOptions = {
   ) => Promise<Response>;
 };
 
-/**
- * Who the proxy is passing a request along for. Sign-in attempts are counted per client, and
- * every proxied request reaches the backend from loopback, so the proxy names the client itself.
- * The proxy never forwards one it was sent, and signs its own with a secret only this process
- * knows, so another program on this machine can't name a client either.
- */
-const SHARING_CLIENT_HEADER = 'x-visor-client';
-const SHARING_PROOF = randomBytes(18).toString('base64url');
 // Bun can lose a connection's address; the backend must still never read the request as loopback.
 const UNKNOWN_CLIENT = 'unknown';
-
-export const sharingClientHeader = (client: string) => ({
-  [SHARING_CLIENT_HEADER]: `${SHARING_PROOF} ${client}`,
-});
-
-export const sharingClient = (headers: Headers) => {
-  const [proof, client] = headers.get(SHARING_CLIENT_HEADER)?.split(' ') ?? [];
-
-  return proof === SHARING_PROOF ? client : undefined;
-};
 
 /**
  * Bun drops a request that sends nothing for 10 seconds by default. Some wait quietly longer: a
@@ -111,9 +94,6 @@ type SharingDependencies = {
   stopStale?: () => void;
   fetch?: (request: Request, options: { redirect: 'manual' }) => Promise<Response>;
   interfaces?: typeof networkInterfaces;
-  platform?: string;
-  now?: () => number;
-  publisherTimeoutMs?: number;
 };
 
 const forbidden = (status = 403) =>
@@ -317,7 +297,7 @@ const validateSharingInput = (input: SharingInput, deps: SharingDependencies) =>
   const { hostname } = input;
   const port = Number(privateUrl.port || '80');
 
-  if (!['darwin', 'linux'].includes(deps.platform ?? process.platform) || uid === undefined) {
+  if (!['darwin', 'linux'].includes(process.platform) || uid === undefined) {
     throw new Error('Sharing on this network requires macOS or Linux and an OS filesystem owner.');
   }
 
@@ -363,17 +343,12 @@ const readTlsFiles = async (input: SharingInput, uid: number) => {
   };
 };
 
-const readSharingTls = async (
-  input: SharingInput,
-  uid: number,
-  hostname: string,
-  deps: SharingDependencies,
-) => {
+const readSharingTls = async (input: SharingInput, uid: number, hostname: string) => {
   await privateStat(input.root, 'directory', uid);
 
   const { cert, key } = input.tls ?? (await readTlsFiles(input, uid));
   const leaf = new X509Certificate(cert);
-  const now = (deps.now ?? Date.now)();
+  const now = Date.now();
 
   if (
     leaf.ca ||
@@ -478,6 +453,8 @@ const SERVICE_REGISTERED =
   /Got a reply for service Visor(?: \(\d+\))?\._https\._tcp\.local\.: Name now registered and active/;
 
 const PUBLISHER_COMPLAINT = /error|failed|in use|removed/i;
+
+const PUBLISHER_TIMEOUT_MS = 5000;
 
 const noteRegistrations = (lines: string[], watch: PublisherWatch) => {
   for (const line of lines) {
@@ -590,10 +567,13 @@ const awaitPublisher = async (
   child: Publisher,
   hostname: string,
   close: () => Promise<void>,
-  timeoutMs: number,
 ) => {
   const { readiness, failed } = watchPublisher(session, child, hostname, close);
-  const timeout = setTimeout(() => failed(`did not register within ${timeoutMs} ms`), timeoutMs);
+
+  const timeout = setTimeout(
+    () => failed(`did not register within ${PUBLISHER_TIMEOUT_MS} ms`),
+    PUBLISHER_TIMEOUT_MS,
+  );
 
   try {
     await readiness;
@@ -614,7 +594,7 @@ const prepareSharing = async (input: SharingInput, deps: SharingDependencies) =>
   await input.assertOwner();
 
   const { uid, hostname, port } = validateSharingInput(input, deps);
-  const tls = await readSharingTls(input, uid, hostname, deps);
+  const tls = await readSharingTls(input, uid, hostname);
 
   await input.assertOwner();
 
@@ -672,7 +652,7 @@ export const startLanSharing = async (
   };
 
   // Linux has no dns-sd; a reverse proxy and local DNS give the server its name, so it serves at once.
-  if ((deps.platform ?? process.platform) !== 'darwin') {
+  if (process.platform !== 'darwin') {
     session.state = 'advertising';
 
     return resource;
@@ -680,13 +660,7 @@ export const startLanSharing = async (
 
   try {
     session.publisher = spawnPublisher(input, hostname, port, deps);
-    await awaitPublisher(
-      session,
-      session.publisher,
-      hostname,
-      close,
-      deps.publisherTimeoutMs ?? 5000,
-    );
+    await awaitPublisher(session, session.publisher, hostname, close);
 
     return resource;
   } catch (error) {

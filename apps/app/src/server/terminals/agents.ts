@@ -4,8 +4,8 @@ import { AGENT_CLIS } from '@visor/shared/terminal/terminals';
 import type { AgentIdSchema, AgentPlace, StartAgent } from '@visor/shared/terminal/terminals';
 import type * as z from 'zod/mini';
 
+import { which } from '~/server/processes/search-path';
 import { homeDirectory } from '~/server/runtime/home';
-import { which } from '~/server/setup/search-path';
 
 import type { Terminals } from './sessions';
 

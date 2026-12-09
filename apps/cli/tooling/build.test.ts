@@ -5,27 +5,9 @@ import { dirname, join, resolve } from 'node:path';
 
 import { REACT_DEVELOPMENT } from '@visor/shared/build/production-build';
 
-import {
-  buildCli,
-  bundleCli,
-  bundledInputs,
-  cliBuildOptions,
-  cliTarget,
-  duplicatePackages,
-  nativeDefines,
-} from './build';
-
-it('only fixes the libc selection for Linux host builds', () => {
-  expect(nativeDefines('linux', { header: { glibcVersionRuntime: '2.39' } })).toEqual({
-    'process.env.OPENTUI_LIBC': '"glibc"',
-  });
-  expect(nativeDefines('linux', { header: {} })).toEqual({
-    'process.env.OPENTUI_LIBC': '"musl"',
-  });
-  expect(nativeDefines('darwin', undefined)).toEqual({});
-  expect(nativeDefines('win32', undefined)).toEqual({});
-  expect(() => nativeDefines('linux', undefined)).toThrow('Cannot determine');
-});
+import { buildCli, bundleCli, cliTarget } from './cli-build';
+import { duplicatePackages } from './duplicate-packages';
+import { nativeDefines } from './native-libc';
 
 it.each(['glibc', 'musl'])(
   'embeds %s assets without resolving the foreign libc package',
@@ -90,10 +72,8 @@ const progressBar = resolve(import.meta.dir, 'progress-bar.fixture.tsx');
 
 const compiled = async (root: string) => {
   const outfile = join(root, process.platform === 'win32' ? 'fixture.exe' : 'fixture');
-  const result = await Bun.build(cliBuildOptions(progressBar, outfile));
 
-  expect(result.logs).toEqual([]);
-  expect(result.success).toBe(true);
+  await buildCli({ entrypoint: progressBar, outfile });
 
   return { artifact: outfile, command: [outfile] };
 };
@@ -228,29 +208,6 @@ it('minifies the bundle without a sourcemap, keeping the names code reads at run
   }
 });
 
-it('finds a shared package the bundle carries from two directories', () => {
-  expect(
-    duplicatePackages([
-      'node_modules/react/index.js',
-      'node_modules/react/cjs/react.production.js',
-      '../my-visor/node_modules/react/index.js',
-      'node_modules/@opentui/react/index.js',
-      '../my-visor/node_modules/@opentui/react/index.js',
-      'node_modules/citty/dist/index.mjs',
-      '../my-visor/node_modules/citty/dist/index.mjs',
-      'node_modules/@opentui/react/node_modules/react-reconciler/index.js',
-      'packages/cli-shared/src/cli/visor.ts',
-    ]),
-  ).toEqual([
-    { name: 'react', folders: ['../my-visor/node_modules/react', 'node_modules/react'] },
-    {
-      name: '@opentui/react',
-      folders: ['../my-visor/node_modules/@opentui/react', 'node_modules/@opentui/react'],
-    },
-  ]);
-  expect(duplicatePackages(['node_modules/react/index.js', 'src/index.ts'])).toEqual([]);
-});
-
 const outsideEntry = async (root: string, ownReact: boolean) => {
   const entry = join(root, 'my-visor/src/index.ts');
   const shared = JSON.stringify(resolve(import.meta.dir, 'shared-react.fixture.ts'));
@@ -314,15 +271,6 @@ it('replaces the visor that was there once a build passes, leaving nothing besid
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-});
-
-it('fails a build Bun returned no metafile for', () => {
-  expect(() => bundledInputs({ metafile: undefined })).toThrow('no metafile');
-  expect(
-    bundledInputs({
-      metafile: { inputs: { 'src/index.ts': { bytes: 1, imports: [] } }, outputs: {} },
-    }),
-  ).toEqual(['src/index.ts']);
 });
 
 const root = resolve(import.meta.dir, '../../..');

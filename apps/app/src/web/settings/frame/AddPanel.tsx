@@ -11,8 +11,6 @@ import { useState } from 'react';
 import type { FC } from 'react';
 import {
   Button,
-  GridList,
-  GridListItem,
   Header,
   ListBox,
   ListBoxItem,
@@ -21,14 +19,15 @@ import {
   SearchField,
   Select,
   SelectValue,
-  useDragAndDrop,
   useFilter,
 } from 'react-aria-components';
+
+import { CardLibrary } from '~/web/layout-editor/CardLibrary';
+import { Segmented } from '~/web/layout-editor/Segmented';
 
 import { CardIcon } from './CardIcon';
 import { KINDS, stateText } from './kinds';
 import { CARD_DRAG, CARD_LIBRARY, NIGHT_SCREEN } from './layout-editor';
-import { Segmented } from './Segmented';
 
 type PanelProps = {
   screen: string;
@@ -51,44 +50,18 @@ const Cards: FC<PanelProps> = ({ idle, servers, onAdd }) => {
     ({ kind }) => (!idle || kinds.includes(kind)) && (servers || !SERVER_KINDS.has(kind)),
   );
 
-  const { dragAndDropHooks } = useDragAndDrop({
-    getItems: (keys) =>
-      [...keys].map((key) => ({ [CARD_DRAG]: String(key), 'text/plain': String(key) })),
-    getAllowedDropOperations: () => ['copy'],
-  });
-
   return (
-    <>
-      <GridList
-        className="se-kinds"
-        aria-label="Cards to add"
-        items={items}
-        onAction={(key) => {
-          const item = items.find(({ kind }) => kind === key);
-
-          if (item) {
-            onAdd({ kind: item.kind });
-          }
-        }}
-        dragAndDropHooks={dragAndDropHooks}
-      >
-        {(item) => (
-          <GridListItem id={item.kind} textValue={item.label} className="se-kind">
-            <Button slot="drag" className="se-kind-icon" aria-label={`Drag ${item.label}`}>
-              <CardIcon card={{ kind: item.kind }} size={16} />
-            </Button>
-            <span>
-              {item.label}
-              <small>{item.hint}</small>
-            </span>
-          </GridListItem>
-        )}
-      </GridList>
-      <p className="se-note se-foot se-hint-keys">
-        Drag one onto the frame, or press Enter to put it in the first free spot.
-      </p>
-      <p className="se-note se-foot se-hint-touch">Tap one to put it in the first free spot.</p>
-    </>
+    <CardLibrary
+      cards={items.map(({ kind, label, hint }) => ({
+        id: kind,
+        title: label,
+        hint,
+        icon: <CardIcon card={{ kind }} size={16} />,
+      }))}
+      dragType={CARD_DRAG}
+      target="the frame"
+      onAdd={(kind) => onAdd({ kind })}
+    />
   );
 };
 
@@ -232,7 +205,7 @@ const Devices: FC<PanelProps> = ({ title, placed: onTab, catalog, onAdd, onPick 
         <Menu label="Kind" any="Any kind" value={kind} choices={kinds} onChange={setKind} />
       </div>
       <ListBox
-        className="se-devices"
+        className="se-kinds"
         aria-label="Devices"
         onAction={(key) => {
           const id = String(key);

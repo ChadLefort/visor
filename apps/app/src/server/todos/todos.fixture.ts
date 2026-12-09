@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { Todo } from '@visor/shared/todos/todo-list';
-import type { CreateTicket } from '@visor/shared/types';
 
 import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';

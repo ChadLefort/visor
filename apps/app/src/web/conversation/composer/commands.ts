@@ -1,14 +1,16 @@
 import type { AgentStatus } from '@visor/shared/chats/conversation';
+import { hasRepository, isChat, stageNameOf } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import {
   fillSlashTemplate,
   readThinkingCommand,
   SLASH_COMMANDS,
 } from '@visor/shared/composer/slash-commands';
 import { BRANCH_NAME } from '@visor/shared/github/github';
+import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import { findModel } from '@visor/shared/models/model-search';
+import { SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import type { SkillInfo } from '@visor/shared/tools/capabilities';
-import { hasRepository, isChat, stageNameOf } from '@visor/shared/types';
-import type { ModelOption, ThinkingLevel, Ticket } from '@visor/shared/types';
 import { runCommand } from '@visor/ui/commands/registry';
 import { toast } from '@visor/ui/toasts/toast';
 
@@ -83,7 +85,7 @@ const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand
 
 const skillCommands = (skills: SkillInfo[], runSkill: CommandActions['runSkill']): SlashCommand[] =>
   skills.map((skill) => ({
-    name: `skill:${skill.name}`,
+    name: `${SKILL_COMMAND}${skill.name}`,
     argument: '[request]',
     description: skill.description,
     searchOnly: true,

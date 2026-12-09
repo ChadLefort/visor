@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 

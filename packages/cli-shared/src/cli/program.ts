@@ -34,7 +34,7 @@ import { fail, succeed } from './output';
 import { resolveValue } from './resolve';
 import { formatProcess, printStatus } from './status';
 import type { VisorCli } from './visor';
-import { openQueuedWorkspace, openWorkspace } from './workspace';
+import { openWorkspace } from './workspace';
 import { parseWorktreeArgs } from './worktree-args';
 
 export type CommandContext<Config extends CliConfig> = {
@@ -409,8 +409,6 @@ const commandContext = <Config extends CliConfig>(
       );
 
       const code = run ? await run() : 0;
-
-      await openQueuedWorkspace();
 
       return exitWith(code);
     },

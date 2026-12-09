@@ -1,8 +1,8 @@
 import type { Text } from '@codemirror/state';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
+import type { AgentComment } from '@visor/shared/chats/ticket';
 import { commentEndLine, commentLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
-import type { AgentComment } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 
 import { lineBelowFold } from '../file-editor/folds';

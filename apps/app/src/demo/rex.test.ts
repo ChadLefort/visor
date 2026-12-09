@@ -8,7 +8,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { createRexBridge } from '~/server/rex/bridge';
 import { createTerminalChatService } from '~/server/terminal-chat/service';
 
-import { DEMO_REX_CHAT_REPLY, startDemoRex } from './rex';
+import { startDemoRex } from './rex';
 
 test("the fixture Rex's Claude Code pane chats from the demo's own home", async () => {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'demo-rex-')));
@@ -30,7 +30,7 @@ test("the fixture Rex's Claude Code pane chats from the demo's own home", async 
     );
 
     try {
-      await eventually(() => replies.includes(DEMO_REX_CHAT_REPLY));
+      await eventually(() => replies.includes('The cake in test chamber 19 is cooling on GLaDOS.'));
     } finally {
       stop();
     }

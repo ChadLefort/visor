@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import type { ViewName } from '../app/view';
-import {
-  getCompletions,
-  getGroupTitle,
-  LEADER_KEY,
-  processKeybind,
-  SEQUENCE_TIMEOUT,
-} from './keybind-sequences';
+import { getCompletions, getGroupTitle, LEADER_KEY, processKeybind } from './keybind-sequences';
 import type { LeaderTree, SequenceBuffer } from './keybind-sequences';
 
 const leaf = (view: ViewName, label: string) => ({
@@ -27,55 +21,37 @@ const TREE: LeaderTree = {
   },
 };
 
-const NOW = 1_000_000;
-
-const press = (key: string, buffer: SequenceBuffer, offset = 0) =>
-  processKeybind(TREE, key, buffer, NOW + offset);
+const press = (key: string, buffer: SequenceBuffer) => processKeybind(TREE, key, buffer);
 
 const leader = () => press(LEADER_KEY, null);
 
 describe('leader key', () => {
   it('starts the buffer on leader press, and on ? for anyone looking for the keys', () => {
-    expect(leader()).toEqual({ buffer: { keys: '', time: NOW }, match: null });
+    expect(leader()).toEqual({ buffer: '', match: null });
 
     const started = press('?', null);
 
-    expect(started).toEqual({ buffer: { keys: '', time: NOW }, match: null });
-    expect(press('h', started.buffer, 100).match).toBe('main-menu');
+    expect(started).toEqual({ buffer: '', match: null });
+    expect(press('h', started.buffer).match).toBe('main-menu');
   });
 
   it('ignores other keys with no buffer, and the leader once one exists', () => {
     expect(press('h', null)).toEqual({ buffer: null, match: null });
-    expect(press(LEADER_KEY, leader().buffer, 100)).toEqual({ buffer: null, match: null });
+    expect(press(LEADER_KEY, leader().buffer)).toEqual({ buffer: null, match: null });
   });
 
   it('buffers a group prefix and matches the leaf after it', () => {
-    const grouped = press('g', leader().buffer, 100);
+    const grouped = press('g', leader().buffer);
 
-    expect(grouped).toEqual({ buffer: { keys: 'g', time: NOW }, match: null });
-    expect(press('r', grouped.buffer, 200).match).toBe('github-review-requests');
-  });
-});
-
-describe('timeout', () => {
-  it('matches within the window and expires after it', () => {
-    const { buffer } = leader();
-
-    expect(press('h', buffer, SEQUENCE_TIMEOUT - 1).match).toBe('main-menu');
-    expect(press('h', buffer, SEQUENCE_TIMEOUT + 1)).toEqual({ buffer: null, match: null });
-  });
-
-  it('expires mid-sequence inside a group', () => {
-    const { buffer } = press('g', leader().buffer, 100);
-
-    expect(press('p', buffer, SEQUENCE_TIMEOUT + 1)).toEqual({ buffer: null, match: null });
+    expect(grouped).toEqual({ buffer: 'g', match: null });
+    expect(press('r', grouped.buffer).match).toBe('github-review-requests');
   });
 });
 
 describe('invalid sequences', () => {
   it('resets the buffer on an unknown key after the leader or inside a group', () => {
-    expect(press('x', leader().buffer, 100)).toEqual({ buffer: null, match: null });
-    expect(press('x', press('g', leader().buffer, 100).buffer, 200)).toEqual({
+    expect(press('x', leader().buffer)).toEqual({ buffer: null, match: null });
+    expect(press('x', press('g', leader().buffer).buffer)).toEqual({
       buffer: null,
       match: null,
     });

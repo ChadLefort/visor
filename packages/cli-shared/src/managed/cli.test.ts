@@ -18,16 +18,25 @@ await mock.module('./workspaces/services', () => ({
 
 const { Readable } = await import('node:stream');
 
+import type { ManagedCommand } from '@visor/shared/cli/managed-protocol';
+
 import type { ManagedProvider } from './provider';
 
-const { ManagedError } = await import('./provider');
-const { runManaged, runManagedCommand } = await import('./cli');
+const { managedReply, runManaged } = await import('./cli');
 const { containerCommand, containerExec, isContainer } = await import('./containers/container');
 const { phone, restart, start, stop } = await import('./workspaces/services');
 const { prepare } = await import('./workspaces/worktree');
 const { findGitDir } = await import('./git-dir');
 
 const provider: ManagedProvider = { name: 'fixture', services: [], launches: () => [] };
+
+const reply = (provider: ManagedProvider, command: ManagedCommand, input: unknown) =>
+  managedReply(async () => provider, command, input);
+
+const refused = (message = '') => ({
+  ok: false as const,
+  error: expect.stringContaining(message),
+});
 
 const input = {
   sourceRepo: '/source',
@@ -51,8 +60,8 @@ beforeEach(() => {
 });
 
 it('leaves default prepare and start on the host', async () => {
-  await runManagedCommand(provider, 'prepare', input);
-  await runManagedCommand(provider, 'start', { workspace: '/worktrees/ticket', services: [] });
+  await reply(provider, 'prepare', input);
+  await reply(provider, 'start', { workspace: '/worktrees/ticket', services: [] });
 
   expect(prepare).toHaveBeenCalledWith(provider, input);
   expect(start).toHaveBeenCalled();
@@ -62,9 +71,9 @@ it('leaves default prepare and start on the host', async () => {
 it('restarts recorded host services without preparing or starting another workspace', async () => {
   const input = { workspace: '/worktrees/ticket', services: ['web-api'] };
 
-  await runManagedCommand(provider, 'restart', input);
+  await reply(provider, 'restart', input);
   expect(restart).toHaveBeenCalledWith(provider, input);
-  await runManagedCommand(provider, 'restart', { workspace: input.workspace });
+  await reply(provider, 'restart', { workspace: input.workspace });
   expect(restart).toHaveBeenLastCalledWith(provider, { workspace: input.workspace });
   expect(prepare).not.toHaveBeenCalled();
   expect(start).not.toHaveBeenCalled();
@@ -73,76 +82,73 @@ it('restarts recorded host services without preparing or starting another worksp
 
 it('validates restart requests and refuses container restart before any lifecycle action', async () => {
   for (const input of [{ workspace: 'relative' }, { workspace: '/ticket', services: [] }]) {
-    await expect(runManagedCommand(provider, 'restart', input)).rejects.toThrow();
+    expect(await reply(provider, 'restart', input)).toEqual(refused());
   }
 
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
-  await expect(
-    runManagedCommand(provider, 'restart', { workspace: '/worktrees/ticket' }),
-  ).rejects.toThrow('only available for host workspaces');
+  expect(await reply(provider, 'restart', { workspace: '/worktrees/ticket' })).toEqual(
+    refused('only available for host workspaces'),
+  );
   expect(restart).not.toHaveBeenCalled();
   expect(stop).not.toHaveBeenCalled();
   expect(containerCommand).not.toHaveBeenCalled();
 });
 
 it('rejects unsupported container preparation without creating a worktree', async () => {
-  await expect(
-    runManagedCommand(provider, 'prepare', { ...input, mode: 'container' }),
-  ).rejects.toThrow(
-    'fixture does not support container workspaces. Prepare a host worktree instead.',
+  expect(await reply(provider, 'prepare', { ...input, mode: 'container' })).toEqual(
+    refused('fixture does not support container workspaces. Prepare a host worktree instead.'),
   );
   expect(prepare).not.toHaveBeenCalled();
 });
 
 it('refuses a host prepare of a container worktree with what to do instead', async () => {
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
-  await expect(runManagedCommand(provider, 'prepare', { ...input, mode: 'host' })).rejects.toThrow(
-    'Prepare it in container mode, or use another branch for a host worktree.',
+  expect(await reply(provider, 'prepare', { ...input, mode: 'host' })).toEqual(
+    refused('Prepare it in container mode, or use another branch for a host worktree.'),
   );
   expect(prepare).not.toHaveBeenCalled();
 });
 
 it('uses saved mode for lifecycle commands and rejects conflicting mode and port range', async () => {
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
-  await runManagedCommand(provider, 'stop', { workspace: '/worktrees/ticket' });
+  await reply(provider, 'stop', { workspace: '/worktrees/ticket' });
   expect(containerCommand).toHaveBeenCalledWith(provider, '/worktrees/ticket', 'stop');
-  await expect(
-    runManagedCommand(provider, 'start', {
-      workspace: '/worktrees/ticket',
-      services: [],
-      mode: 'host',
-    }),
-  ).rejects.toThrow(
-    'This worktree was prepared in container mode, so it starts that way; omit mode or pass container.',
+  expect(
+    await reply(provider, 'start', { workspace: '/worktrees/ticket', services: [], mode: 'host' }),
+  ).toEqual(
+    refused(
+      'This worktree was prepared in container mode, so it starts that way; omit mode or pass container.',
+    ),
   );
-  await expect(
-    runManagedCommand(provider, 'start', {
+  expect(
+    await reply(provider, 'start', {
       workspace: '/worktrees/ticket',
       services: [],
       portRange: { min: 3000, max: 3999 },
     }),
-  ).rejects.toThrow('omit portRange');
+  ).toEqual(refused('omit portRange'));
   expect(start).not.toHaveBeenCalled();
 });
 
 it('routes remove to container cleanup or host stop and returns the removal result', async () => {
-  expect(await runManagedCommand(provider, 'remove', { workspace: '/worktrees/ticket' })).toEqual({
-    removed: true,
+  expect(await reply(provider, 'remove', { workspace: '/worktrees/ticket' })).toEqual({
+    ok: true,
+    result: { removed: true },
   });
   expect(stop).toHaveBeenCalledWith('/worktrees/ticket');
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
-  await runManagedCommand(provider, 'remove', { workspace: '/worktrees/ticket' });
+  await reply(provider, 'remove', { workspace: '/worktrees/ticket' });
   expect(containerCommand).toHaveBeenCalledWith(provider, '/worktrees/ticket', 'remove');
 });
 
 it('supports generic dev containers without changing prepare results or saved mode', async () => {
   const generic: ManagedProvider = { ...provider, container: 'devcontainer' };
 
-  await runManagedCommand(generic, 'prepare', { ...input, mode: 'container' });
+  await reply(generic, 'prepare', { ...input, mode: 'container' });
   expect(prepare).toHaveBeenCalledWith(generic, { ...input, mode: 'container' });
   expect(containerCommand).toHaveBeenCalledWith(generic, '/worktrees/ticket', 'prepare');
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
-  await runManagedCommand(generic, 'prepare', input);
+  await reply(generic, 'prepare', input);
   expect(prepare).toHaveBeenLastCalledWith(generic, { ...input, mode: 'container' });
 });
 
@@ -152,7 +158,7 @@ it("copies the owner's setup files in container mode beside the plan's own", asy
     container: () => ({ setupFiles: ['.devcontainer/.env.docker'] }) as never,
   };
 
-  await runManagedCommand(hosted, 'prepare', {
+  await reply(hosted, 'prepare', {
     ...input,
     mode: 'container',
     setupFiles: ['.env.local', 'AGENTS.md'],
@@ -168,16 +174,18 @@ it('validates exec argv and relative cwd before executing', async () => {
   const workspace = '/worktrees/ticket';
   const argv = ['printf', '%s', 'a; $HOME'];
 
-  await runManagedCommand(provider, 'exec', { workspace, argv, cwd: 'apps/web' });
+  await reply(provider, 'exec', { workspace, argv, cwd: 'apps/web' });
   expect(containerExec).toHaveBeenCalledWith(provider, workspace, argv, 'apps/web');
 
   for (const cwd of ['/tmp', '..', '../outside', 'apps/../../outside']) {
-    await expect(runManagedCommand(provider, 'exec', { workspace, argv, cwd })).rejects.toThrow();
+    expect(await reply(provider, 'exec', { workspace, argv, cwd })).toEqual(refused());
   }
 
   for (const args of [[], [''], ['node', '\0']]) {
-    await expect(runManagedCommand(provider, 'exec', { workspace, argv: args })).rejects.toThrow();
+    expect(await reply(provider, 'exec', { workspace, argv: args })).toEqual(refused());
   }
+
+  expect(containerExec).toHaveBeenCalledTimes(1);
 });
 
 const invoke = async (
@@ -294,14 +302,12 @@ it('reports exec protocol and runtime errors on one stderr line with exit 2', as
   expect(await invoke('exec', 'not-json')).toMatchObject({ code: 2, stdout: '' });
 });
 
-it('rejects invalid hosts as ManagedError before preparing or starting anything', async () => {
+it('rejects invalid hosts before preparing or starting anything', async () => {
   for (const host of ['', 'UPPER', 'a.b', '-bad', 'bad-', 'a'.repeat(64), null, 123]) {
-    await expect(runManagedCommand(provider, 'prepare', { ...input, host })).rejects.toBeInstanceOf(
-      ManagedError,
-    );
-    await expect(
-      runManagedCommand(provider, 'start', { workspace: '/worktrees/ticket', services: [], host }),
-    ).rejects.toBeInstanceOf(ManagedError);
+    expect(await reply(provider, 'prepare', { ...input, host })).toEqual(refused('host'));
+    expect(
+      await reply(provider, 'start', { workspace: '/worktrees/ticket', services: [], host }),
+    ).toEqual(refused('host'));
   }
 
   expect(prepare).not.toHaveBeenCalled();
@@ -309,15 +315,15 @@ it('rejects invalid hosts as ManagedError before preparing or starting anything'
 });
 
 it('passes host through prepare and both launch modes without changing response envelopes', async () => {
-  await runManagedCommand(provider, 'prepare', { ...input, host: 'proj-5011' });
+  await reply(provider, 'prepare', { ...input, host: 'proj-5011' });
   expect(prepare).toHaveBeenCalledWith(provider, { ...input, host: 'proj-5011' });
 
   const startInput = { workspace: '/worktrees/ticket', services: [], host: 'proj-5011' };
 
-  await runManagedCommand(provider, 'start', startInput);
+  await reply(provider, 'start', startInput);
   expect(start).toHaveBeenCalledWith(provider, startInput);
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
-  await runManagedCommand(provider, 'start', startInput);
+  await reply(provider, 'start', startInput);
   expect(containerCommand).toHaveBeenCalledWith(
     provider,
     startInput.workspace,
@@ -340,18 +346,18 @@ it('doctor reports what a container plan needs, and container prepare refuses be
     }),
   };
 
-  expect(await runManagedCommand(checked, 'doctor', { sourceRepo: '/source' })).toEqual({
-    ok: false,
-    problems: ['a.yml is missing.'],
+  expect(await reply(checked, 'doctor', { sourceRepo: '/source' })).toEqual({
+    ok: true,
+    result: { ok: false, problems: ['a.yml is missing.'] },
   });
   (prepare as Mock<typeof prepare>).mockClear();
-  await expect(
-    runManagedCommand(checked, 'prepare', { ...input, mode: 'container' }),
-  ).rejects.toThrow('a.yml is missing.');
+  expect(await reply(checked, 'prepare', { ...input, mode: 'container' })).toEqual(
+    refused('a.yml is missing.'),
+  );
   expect(prepare).not.toHaveBeenCalled();
-  expect(await runManagedCommand(provider, 'doctor', { sourceRepo: '/source' })).toEqual({
+  expect(await reply(provider, 'doctor', { sourceRepo: '/source' })).toEqual({
     ok: true,
-    problems: [],
+    result: { ok: true, problems: [] },
   });
 });
 
@@ -365,11 +371,11 @@ it('checks the prepared branch as well as the source before any container comman
     container: (repo) => ({ check: () => check(repo) }) as never,
   };
 
-  await expect(
-    runManagedCommand(checked, 'prepare', { ...input, mode: 'container' }),
-  ).rejects.toThrow(
-    "fixture's container plan no longer fits this repo:\n- branch file is missing.\nUpdate visor's fixture plan to match.",
-  );
+  expect(await reply(checked, 'prepare', { ...input, mode: 'container' })).toEqual({
+    ok: false,
+    error:
+      "fixture's container plan no longer fits this repo:\n- branch file is missing.\nUpdate visor's fixture plan to match.",
+  });
   expect(check.mock.calls).toEqual([['/source'], ['/worktrees/ticket']]);
   expect(prepare).toHaveBeenCalledTimes(1);
   expect(containerCommand).not.toHaveBeenCalled();
@@ -383,9 +389,9 @@ it('requires a host for a new container of a provider with hosts before creating
     container: () => ({}) as never,
   };
 
-  await expect(
-    runManagedCommand(hosted, 'prepare', { ...input, mode: 'container' }),
-  ).rejects.toThrow('requires a host');
+  expect(await reply(hosted, 'prepare', { ...input, mode: 'container' })).toEqual(
+    refused('requires a host'),
+  );
   expect(prepare).not.toHaveBeenCalled();
   expect(containerCommand).not.toHaveBeenCalled();
 });
@@ -393,12 +399,12 @@ it('requires a host for a new container of a provider with hosts before creating
 it('starts phone mode with the exact input and rejects containers before launch', async () => {
   const input = { workspace: '/worktrees/ticket', service: 'web-client' };
 
-  await runManagedCommand(provider, 'phone', input);
+  await reply(provider, 'phone', input);
   expect(phone).toHaveBeenCalledWith(provider, input);
   (phone as Mock<typeof phone>).mockClear();
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
-  await expect(runManagedCommand(provider, 'phone', input)).rejects.toThrow(
-    "Phone mode isn't available for dev container worktrees yet.",
+  expect(await reply(provider, 'phone', input)).toEqual(
+    refused("Phone mode isn't available for dev container worktrees yet."),
   );
   expect(phone).not.toHaveBeenCalled();
   expect(containerCommand).not.toHaveBeenCalled();

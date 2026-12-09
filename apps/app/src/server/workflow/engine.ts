@@ -7,6 +7,15 @@ import type { ItemLinks } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import type { CommentChange, RestoredMessage } from '@visor/shared/chats/conversation';
 import {
+  acceptsFeedback,
+  hasStages,
+  isChat,
+  isChatKind,
+  isGeneralChat,
+  requiresRepository,
+} from '@visor/shared/chats/ticket';
+import type { Stage, Ticket, WorkflowContext } from '@visor/shared/chats/ticket';
+import {
   readSendMessage,
   SEND_ENTRY,
   sendEntry,
@@ -14,16 +23,8 @@ import {
 } from '@visor/shared/composer/send-notes';
 import type { SendNote } from '@visor/shared/composer/send-notes';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import {
-  acceptsFeedback,
-  hasStages,
-  isChat,
-  isChatKind,
-  isGeneralChat,
-  requiresRepository,
-} from '@visor/shared/types';
-import type { AgentSettings, Stage, Ticket, WorkflowContext } from '@visor/shared/types';
 import { findStage, firstStage, stageNeedsApproval } from '@visor/shared/workflow/workflow-config';
 import type {
   WorkflowChoice,

@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { describeMarkdown, parseMarkdown } from './markdown';
+import { parseMarkdown } from './markdown';
 import { MARKDOWN_CASES, MARKDOWN_STRESS } from './markdown-cases';
+import { describeMarkdown } from './markdown.fixture';
 
 test.each(MARKDOWN_CASES.map((each) => [each.name, each] as const))(
   'shows %s as the native frame does',

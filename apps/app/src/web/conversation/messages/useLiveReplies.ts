@@ -1,9 +1,9 @@
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import { useState } from 'react';
 
 export type LiveReply = { key: string; fresh: boolean };
 
-export type LiveReplies = {
+type LiveReplies = {
   first?: string;
   known: ReadonlySet<string>;
   stored: ReadonlyMap<string, LiveReply>;
@@ -23,7 +23,7 @@ const openReplies = (activity: readonly Message[], partial: string): LiveReplies
   count: 1,
 });
 
-export const followReplies = (
+const followReplies = (
   replies: LiveReplies,
   activity: readonly Message[],
   partial: string,

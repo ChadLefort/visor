@@ -68,8 +68,10 @@ public struct TodoFilter: Sendable, Hashable {
     todo.project ?? todo.ticket.flatMap { jiraProjects[String($0.prefix { $0 != "-" })]?.first }
   }
 
-  // oxlint-disable-next-line visor/comments -- matches the web's ordering
-  /// Sorted by the name each shows, like the web's `projectOptions`.
+  public static func count(_ state: State, of todos: [OwnerTodo], work: [String: TodoWork]) -> Int {
+    todos.filter { work[$0.id]?.state == state.rawValue }.count
+  }
+
   public static func projects(
     _ todos: [OwnerTodo], jiraProjects: [String: [String]], name: (String) -> String
   ) -> [(path: String, name: String, count: Int)] {

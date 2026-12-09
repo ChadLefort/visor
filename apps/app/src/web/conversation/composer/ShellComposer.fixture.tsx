@@ -4,7 +4,7 @@ import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import '~/web/assets/styles/styles.css';

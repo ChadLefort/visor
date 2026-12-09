@@ -27,7 +27,7 @@ const SEEN_EVERY = 60 * 60_000;
 
 const FRAME_KIOSK_ACTIVITY = 'com.visor.frame/.Setup';
 
-export const FRAME_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const FRAME_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 const StateSchema = z.strictObject({
   version: z.literal(1),

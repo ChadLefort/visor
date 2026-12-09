@@ -1,5 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import type { Message } from '@visor/shared/chats/transcript';
 import { TimeZoneSchema } from '@visor/shared/crons/crons';
 import type { GithubPulls } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -8,7 +9,6 @@ import { sidebarLayout, viewById, viewShown } from '@visor/shared/navigation/vie
 import { needsRevision } from '@visor/shared/needs-you/needs-you-rows';
 import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import type { Todo } from '@visor/shared/todos/todo-list';
-import type { Message } from '@visor/shared/types';
 
 import { createPromiseCache, within } from '~/server/cache/promises';
 import { BRIEF_CALL_MS } from '~/server/link/peer-call';

@@ -1,8 +1,8 @@
 import type { CalendarList } from '@visor/shared/calendar/calendar-sources';
+import type { Message } from '@visor/shared/chats/transcript';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type { LinkView } from '@visor/shared/link/link';
-import type { Message } from '@visor/shared/types';
 
 import type { Panels } from '~/server/integrations/panel-http';
 import type { DismissalSync } from '~/server/notices/dismissal-sync';

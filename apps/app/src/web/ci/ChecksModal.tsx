@@ -1,10 +1,11 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useBlocker, useLocation, useRouter } from '@tanstack/react-router';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ExternalLink } from '@visor/shared/ci/external-links';
 import type { CiIdentity, CiJob, CiRun, CiView } from '@visor/shared/ci/view';
+import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GithubCheckState } from '@visor/shared/github/github';
 import type { ticketPulls } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Modal, RefreshButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -161,7 +162,7 @@ export const ChecksModal: React.FC<ChecksModalProps> = ({
             {view.data && (
               <span className="checks-identity">
                 <span className="mono">PR #{view.data.identity.pr}</span>
-                <code>{view.data.identity.head.slice(0, 7)}</code>
+                <code>{shortCommit(view.data.identity.head)}</code>
               </span>
             )}
           </div>

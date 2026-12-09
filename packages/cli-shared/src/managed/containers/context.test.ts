@@ -1,14 +1,20 @@
-import { expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, expect, mock, setSystemTime, test } from 'bun:test';
 
-import { createContextEnv, findContext } from './context';
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
 
 type Engine = { current?: boolean; proxy?: string; down?: boolean };
 
-const docker = (engines: Record<string, Engine>) => {
-  const asked: string[][] = [];
+const originalEnv = { ...process.env };
 
-  const run = async (args: string[]) => {
+let engines: Record<string, Engine> = {};
+let asked: string[][] = [];
+let unavailable = false;
+
+await mock.module('execa', () => ({
+  execa: async (_command: string, args: string[]) => {
     asked.push(args);
+
+    if (unavailable) throw new Error('docker unavailable');
 
     if (args[0] === 'context') {
       return {
@@ -24,70 +30,89 @@ const docker = (engines: Record<string, Engine>) => {
     return engine?.down
       ? { exitCode: 1, stdout: 'Cannot connect to the Docker daemon' }
       : { exitCode: 0, stdout: engine?.proxy ? `${engine.proxy}\n` : '' };
-  };
+  },
+}));
 
-  return { run, asked };
+const { contextEnv } = await import('./context');
+
+let now = Date.now();
+
+const contextFor = async (docker: Record<string, Engine>) => {
+  engines = docker;
+  now += 60_000;
+  setSystemTime(now);
+
+  return (await contextEnv()).DOCKER_CONTEXT;
 };
 
-test("the proxy's own context wins, though another is current and its engine runs", async () => {
-  const { run } = docker({
-    'desktop-linux': { current: true },
-    kiri: { proxy: 'running' },
-  });
+beforeEach(() => {
+  asked = [];
+  unavailable = false;
+  delete process.env['DOCKER_CONTEXT'];
+  delete process.env['DOCKER_HOST'];
+});
 
-  expect(await findContext(run, {})).toBe('kiri');
+afterEach(() => restoreEnv(originalEnv));
+
+afterAll(() => setSystemTime());
+
+test("the proxy's own context wins, though another is current and its engine runs", async () => {
+  expect(await contextFor({ 'desktop-linux': { current: true }, kiri: { proxy: 'running' } })).toBe(
+    'kiri',
+  );
 });
 
 test('a running proxy wins over a stopped one', async () => {
-  const { run } = docker({
-    'desktop-linux': { current: true, proxy: 'exited' },
-    kiri: { proxy: 'running' },
-  });
-
-  expect(await findContext(run, {})).toBe('kiri');
+  expect(
+    await contextFor({
+      'desktop-linux': { current: true, proxy: 'exited' },
+      kiri: { proxy: 'running' },
+    }),
+  ).toBe('kiri');
 });
 
 test('a stopped proxy still says where it belongs, so it starts there', async () => {
-  const { run } = docker({ 'desktop-linux': { current: true }, kiri: { proxy: 'exited' } });
-
-  expect(await findContext(run, {})).toBe('kiri');
+  expect(await contextFor({ 'desktop-linux': { current: true }, kiri: { proxy: 'exited' } })).toBe(
+    'kiri',
+  );
 });
 
 test('without a proxy anywhere, the current context while it runs, else one that does', async () => {
-  expect(await findContext(docker({ a: {}, b: { current: true } }).run, {})).toBe('b');
-  expect(await findContext(docker({ a: {}, b: { current: true, down: true } }).run, {})).toBe('a');
-  expect(
-    await findContext(docker({ a: { down: true }, b: { current: true, down: true } }).run, {}),
-  ).toBeUndefined();
+  expect(await contextFor({ a: {}, b: { current: true } })).toBe('b');
+  expect(await contextFor({ a: {}, b: { current: true, down: true } })).toBe('a');
+  expect(await contextFor({ a: { down: true }, b: { current: true, down: true } })).toBeUndefined();
 });
 
 test("an engine that doesn't answer can't hold the proxy", async () => {
-  const { run } = docker({ kiri: { proxy: 'running', down: true }, desktop: { current: true } });
-
-  expect(await findContext(run, {})).toBe('desktop');
+  expect(
+    await contextFor({ kiri: { proxy: 'running', down: true }, desktop: { current: true } }),
+  ).toBe('desktop');
 });
 
 test('a context or host the environment names, or a lone context, is left to docker', async () => {
-  const { run, asked } = docker({ a: { current: true }, b: { proxy: 'running' } });
+  const docker = { a: { current: true }, b: { proxy: 'running' } };
 
-  expect(await findContext(run, { DOCKER_CONTEXT: 'a' })).toBeUndefined();
-  expect(await findContext(run, { DOCKER_HOST: 'unix:///tmp/docker.sock' })).toBeUndefined();
+  process.env['DOCKER_CONTEXT'] = 'a';
+  expect(await contextFor(docker)).toBeUndefined();
+  delete process.env['DOCKER_CONTEXT'];
+  process.env['DOCKER_HOST'] = 'unix:///tmp/docker.sock';
+  expect(await contextFor(docker)).toBeUndefined();
   expect(asked).toEqual([]);
-  expect(await findContext(docker({ only: { current: true } }).run, {})).toBeUndefined();
+  delete process.env['DOCKER_HOST'];
+  expect(await contextFor({ only: { current: true } })).toBeUndefined();
 });
 
-test('a rejected context lookup is not cached so the next call retries', async () => {
-  let calls = 0;
+test('a failed lookup is not reused, so the next call retries, and a found one is', async () => {
+  engines = { desktop: { current: true }, kiri: { proxy: 'running' } };
+  now += 60_000;
+  setSystemTime(now);
+  unavailable = true;
 
-  const read = createContextEnv(async () => {
-    calls++;
+  expect(await contextEnv()).toEqual({});
 
-    if (calls === 1) throw new Error('docker unavailable');
+  unavailable = false;
 
-    return 'kiri';
-  });
-
-  expect(await read()).toEqual({});
-  expect(await read()).toEqual({ DOCKER_CONTEXT: 'kiri' });
-  expect(calls).toBe(2);
+  expect(await contextEnv()).toEqual({ DOCKER_CONTEXT: 'kiri' });
+  expect(await contextEnv()).toEqual({ DOCKER_CONTEXT: 'kiri' });
+  expect(asked.filter(([command]) => command === 'context')).toHaveLength(2);
 });

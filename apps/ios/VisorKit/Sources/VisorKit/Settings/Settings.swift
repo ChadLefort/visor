@@ -1,6 +1,12 @@
 import Foundation
 
-public struct SettingsSnapshot: Codable, Sendable, Hashable {
+public struct SettingsSnapshot: Decodable, Sendable, Hashable {
+  public let settings: [String: JSONValue]
+  public let revision: Int
+  public let restartRequired: Bool
+}
+
+public struct SettingsUpdate: Encodable, Sendable {
   public let settings: [String: JSONValue]
   public let revision: Int
 
@@ -16,7 +22,8 @@ public enum SettingKey: String, CaseIterable, Sendable {
   case provider, model, gitCommitModel, homeCards, workflow, workflows, workflowDefaultMode, jiraEnabled,
     jiraIntervalMs, jiraBoard, jiraBoards, jiraProjects, errorReports, showThinking, thinkingLevel, fastMode,
     promptCache, automaticRunsPaused, automaticSpendCap, botChatRetentionDays, projectChatRetentionDays,
-    eventReminder, eventNotifications, todoNotifications
+    eventReminder, eventNotifications, todoNotifications, webSearchProvider, webFetchProvider, hiddenCalendars,
+    newEventCalendar, disabledMcpServers
 
   public var range: SettingRange? { Contract.shared.settings.ranges[rawValue] }
 }
@@ -39,8 +46,8 @@ struct SettingRules: Decodable, Sendable {
 extension VisorClient {
   public func settings() async throws -> SettingsSnapshot { try await get("/api/settings") }
 
-  public func save(_ settings: SettingsSnapshot) async throws -> SettingsSnapshot {
-    try await put("/api/settings", settings)
+  public func save(_ update: SettingsUpdate) async throws -> SettingsSnapshot {
+    try await put("/api/settings", update)
   }
 }
 

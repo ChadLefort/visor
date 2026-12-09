@@ -1,4 +1,4 @@
-import { LinkUrlSchema } from '@visor/shared/links';
+import { LinkUrlSchema } from '@visor/shared/todos/planning-links';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { PropertyChip } from '@visor/ui/controls/PropertyChip';
 import { Link2, X } from 'lucide-react';

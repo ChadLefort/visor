@@ -1,10 +1,44 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
-import { launchSummary, LaunchTimingSchema } from './launch-timing';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 
-test("the launcher's steps read in the order they ended, from its start", () => {
+import { LaunchTimingSchema, logLaunchTiming } from './launch-timing';
+import type { LaunchTiming } from './launch-timing';
+import { controlSocketReadyAt, markStartup } from './startup-timing';
+
+const restore: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const undo of restore.splice(0)) await undo();
+});
+
+const launchLine = async (timing: LaunchTiming) => {
+  const logging = getConfig();
+  const records: LogRecord[] = [];
+
+  await configure({
+    sinks: { capture: (record) => void records.push(record) },
+    loggers: [
+      { category: ['visor', 'runtime'], sinks: ['capture'], lowestLevel: 'info' },
+      { category: ['logtape', 'meta'], lowestLevel: 'warning' },
+    ],
+    reset: true,
+  });
+  restore.push(async () => {
+    if (logging) await configure({ ...logging, reset: true });
+  });
+
+  logLaunchTiming(timing);
+
+  const { total, phases } = records[0]?.properties ?? {};
+
+  return { total, phases };
+};
+
+test("the launcher's steps read in the order they ended, from its start", async () => {
   expect(
-    launchSummary({
+    await launchLine({
       steps: [
         ['app code', 180.4],
         ['window', 260],
@@ -32,18 +66,22 @@ test('launch times carry only known steps and plain numbers', () => {
   expect(LaunchTimingSchema.safeParse({ steps: [], path: '/Users/owner' }).success).toBe(false);
 });
 
-test("the line says how long after the backend's control socket answered the launcher saw it", () => {
+test("the line says how long after the backend's control socket answered the launcher saw it", async () => {
+  // oxlint-disable-next-line visor/comments -- startup marks are once per process
+  // The backend marks its control socket once per process, and whichever mark came first stands.
+  markStartup('control socket');
+
+  const readyAt = controlSocketReadyAt() ?? 0;
+  const launchedAt = Math.floor(readyAt) - 2040;
+
   expect(
-    launchSummary(
-      { steps: [['backend seen', 2100]], launchedAt: 1_700_000_000_000 },
-      1_700_000_002_040,
-    ).phases,
-  ).toBe("backend seen at 2100 ms, seen 60 ms after the backend's control socket answered");
+    (await launchLine({ steps: [['backend seen', readyAt - launchedAt + 60]], launchedAt })).phases,
+  ).toEndWith(", seen 60 ms after the backend's control socket answered");
 });
 
-test('a launch from the copy says so, with the login shell read behind the backend', () => {
+test('a launch from the copy says so, with the login shell read behind the backend', async () => {
   expect(
-    launchSummary({
+    await launchLine({
       steps: [
         ['app code', 160],
         ['environment from the last launch', 210],

@@ -1,6 +1,7 @@
+import { LinkedWaitingSchema, RUN_STATES } from '@visor/shared/chats/ticket';
 import { OBJECT_ID } from '@visor/shared/git/commit-ids';
-import { isSafeNext, KeySchema } from '@visor/shared/link/link';
-import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES } from '@visor/shared/types';
+import { isSafeNext, KeySchema, MAX_ORIGIN_SUMMARY } from '@visor/shared/link/link';
+import { ModelChoiceSchema } from '@visor/shared/models/model-options';
 import { SPLIT_BRIEF_LIMIT } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
@@ -23,7 +24,7 @@ const RunRefSchema = z.object({
 export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
   z.extend(RunRefSchema, {
     action: z.literal('start'),
-    summary: z.string().check(z.maxLength(300)),
+    summary: z.string().check(z.maxLength(MAX_ORIGIN_SUMMARY)),
     path: z.string().check(z.refine(isSafeNext)),
     title: z.string().check(z.minLength(1), z.maxLength(120)),
     brief: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),

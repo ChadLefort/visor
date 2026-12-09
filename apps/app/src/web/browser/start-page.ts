@@ -1,3 +1,5 @@
+import { desktopBrowserMarker } from '@visor/shared/browser/browser-marker';
+
 export type StartServer = {
   url: string;
   title: string;
@@ -114,4 +116,4 @@ const running = (servers: StartServer[]) => {
 
 /** The title is the marker the backend finds over CDP. */
 export const startPage = (tab: string, servers: StartServer[], theme: string) =>
-  `<!doctype html><title>visor:${escape(tab)}</title><style>${theme}${STYLE}</style><main><header><h1>Browser ready</h1><p>Enter an address above, or Visor opens pages here while it works.</p></header>${running(servers)}</main>`;
+  `<!doctype html><title>${escape(desktopBrowserMarker(tab))}</title><style>${theme}${STYLE}</style><main><header><h1>Browser ready</h1><p>Enter an address above, or Visor opens pages here while it works.</p></header>${running(servers)}</main>`;

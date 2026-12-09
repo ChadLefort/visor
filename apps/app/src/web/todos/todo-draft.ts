@@ -1,4 +1,4 @@
-import { MAX_LINKS } from '@visor/shared/links';
+import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { TodoInputSchema } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 

@@ -1,5 +1,5 @@
-import { LISTED_VARIABLE_NAME, LISTED_VARIABLES } from '@visor/shared/background';
-import type { EnvironmentChanges } from '@visor/shared/background';
+import { LISTED_VARIABLE_NAME, LISTED_VARIABLES } from '@visor/shared/background/background';
+import type { EnvironmentChanges } from '@visor/shared/background/background';
 
 type Environment = NodeJS.ProcessEnv;
 

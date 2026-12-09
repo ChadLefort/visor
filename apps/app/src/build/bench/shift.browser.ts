@@ -1,8 +1,9 @@
 // In a real browser: the shift group holds a page's data, then follows each part to where it lands.
 import { expect, test } from '@playwright/test';
 
-import { measurePage, partsOutOfPlace } from './shift';
-import type { ShiftPage, Size } from './shift-pages';
+import { closeBrowser } from './browser';
+import { measurePages, partsOutOfPlace } from './shift';
+import type { ShiftPage, Size, Visit } from './shift-pages';
 
 const LAPTOP: Size = { name: 'laptop', width: 800, height: 600, phone: false };
 
@@ -10,14 +11,19 @@ const serving = (page: string) => {
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
-    fetch: (request) =>
-      new URL(request.url).pathname === '/api/data'
-        ? Response.json({ rows: 3 })
-        : new Response(page, { headers: { 'content-type': 'text/html' } }),
+    fetch: (request) => {
+      const { pathname } = new URL(request.url);
+
+      if (pathname === '/api/dashboard') return Response.json({ chats: [] });
+
+      if (pathname === '/api/data') return Response.json({ rows: 3 });
+
+      return new Response(page, { headers: { 'content-type': 'text/html' } });
+    },
   });
 
   return {
-    url: server.url.href,
+    origin: server.url.origin,
     [Symbol.asyncDispose]: () => server.stop(true),
   };
 };
@@ -70,12 +76,24 @@ const listPage: ShiftPage = {
   },
 };
 
-test('records the skeleton, then the content that replaced it, and the shift between', async ({
-  browser,
-}) => {
+const measure = async (origin: string, visits: Visit[]) => {
+  const { results, missing } = await measurePages(origin, {
+    pages: [listPage],
+    sizes: [LAPTOP],
+    visits,
+  });
+
+  expect(missing).toEqual([]);
+
+  return results;
+};
+
+test.afterAll(closeBrowser);
+
+test('records the skeleton, then the content that replaced it, and the shift between', async () => {
   await using server = serving(page(20));
 
-  const result = await measurePage(browser, listPage, server.url, LAPTOP, 'first');
+  const [result] = await measure(server.origin, ['first']);
 
   expect(result.loading.bones).toBeGreaterThan(0);
   expect(result.loaded.bones).toBe(0);
@@ -88,26 +106,20 @@ test('records the skeleton, then the content that replaced it, and the shift bet
   expect(result.shifts.flatMap(({ sources }) => sources)).toContain('footer');
 });
 
-test('finds nothing out of place when the skeleton holds the content’s room', async ({
-  browser,
-}) => {
+test('finds nothing out of place when the skeleton holds the content’s room', async () => {
   await using server = serving(page(180));
 
-  const result = await measurePage(browser, listPage, server.url, LAPTOP, 'first');
+  const [result] = await measure(server.origin, ['first']);
 
   expect(partsOutOfPlace(result)).toEqual(['row 1']);
   expect(result.loaded.boxes.footer).toEqual(result.loading.boxes.footer);
   expect(result.total).toBe(0);
 });
 
-test('a return visit finds what the first one remembered, and a first visit never does', async ({
-  browser,
-}) => {
+test('a return visit finds what the first one remembered, and a first visit never does', async () => {
   await using server = serving(rememberingPage);
 
-  const first = await measurePage(browser, listPage, server.url, LAPTOP, 'first');
-
-  const back = await measurePage(browser, listPage, server.url, LAPTOP, 'return');
+  const [first, back] = await measure(server.origin, ['first', 'return']);
 
   expect([first.loading.rows, first.loaded.rows]).toEqual([1, 3]);
   expect(partsOutOfPlace(first)).toContain('footer');

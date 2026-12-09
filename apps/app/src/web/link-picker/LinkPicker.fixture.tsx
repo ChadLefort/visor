@@ -10,13 +10,13 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import type { LinkChoice } from './link-choice';
 import { LinkPicker } from './LinkPicker';
-import { linkedValue } from './offer';
+import { linkedId } from './offer';
 import type { Linked, LinkOffer } from './offer';
 
 import '~/web/assets/styles/styles.css';
@@ -46,7 +46,7 @@ const Fixture = () => {
   const [linked, setLinked] = useState<Linked>({ project: ['/repos/site'] });
 
   const toggle = (choice: LinkChoice, set: boolean) => {
-    const value = linkedValue(choice);
+    const value = linkedId(choice).slice(`${choice.kind}:`.length);
     const one = choice.kind === 'ticket' || choice.kind === 'project';
     const others = one ? [] : (linked[choice.kind] ?? []).filter((item) => item !== value);
 

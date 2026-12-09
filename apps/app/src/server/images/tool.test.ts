@@ -9,7 +9,7 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { sandboxRules } from '~/server/sandbox/rules';
 import { ownPiDirectory } from '~/server/setup/pi-directory.fixture';
 
-import { readImageStream, requestImage } from './codex';
+import { requestImage } from './codex';
 import type { Send } from './codex';
 import { accountIdOf } from './tokens';
 import { createImageExtension } from './tool';
@@ -44,6 +44,8 @@ const request = (send: Send) =>
     auth,
     send,
   });
+
+const answered = (response: Response) => request(() => Promise.resolve(response));
 
 const signIn = (expires: number) =>
   writeFile(
@@ -82,7 +84,7 @@ test('reads the image from a stream, even split across chunks or only in the fin
     }),
   );
 
-  expect((await readImageStream(split)).image).toMatchObject({ id: 'ig_1', data: IMAGE });
+  expect(await answered(split)).toMatchObject({ id: 'ig_1', data: IMAGE });
 
   const final = stream({
     type: 'response.completed',
@@ -91,15 +93,15 @@ test('reads the image from a stream, even split across chunks or only in the fin
     },
   });
 
-  expect((await readImageStream(final)).image?.id).toBe('ig_2');
+  expect((await answered(final)).id).toBe('ig_2');
 });
 
 test('reads comments, CRLF, split data and a last event with no blank line after it', async () => {
-  const [created, item, completed] = finished().map((event) => JSON.stringify(event));
+  const [created, , completed] = finished().map((event) => JSON.stringify(event));
   const delta = JSON.stringify({ type: 'response.output_text.delta', delta: 'Here' });
   const cut = delta.indexOf(',') + 1;
 
-  const read = await readImageStream(
+  const read = answered(
     new Response(
       [
         ': keep-alive\r\n\r\n',
@@ -107,13 +109,12 @@ test('reads comments, CRLF, split data and a last event with no blank line after
         // Data split over lines joins with a newline, which JSON reads as whitespace.
         `data:${delta.slice(0, cut)}\ndata:${delta.slice(cut)}\n\n`,
         `data: ${JSON.stringify({ type: 'response.output_text.delta', delta: ' it is' })}\n\n`,
-        `data: ${item}\n\n`,
         `data: ${completed}\n`,
       ].join(''),
     ),
   );
 
-  expect(read).toMatchObject({ done: true, text: 'Here it is', image: { id: 'ig_1' } });
+  await expect(read).rejects.toThrow("ChatGPT didn't make an image: Here it is");
 });
 
 test('makes one request, with the sign-in, and says why when no image comes back', async () => {
@@ -132,42 +133,33 @@ test('makes one request, with the sign-in, and says why when no image comes back
     'chatgpt-account-id': 'account-1',
   });
 
-  const answers =
-    (response: Response): Send =>
-    () =>
-      Promise.resolve(response);
-
   await expect(
-    request(
-      answers(
-        stream(
-          { type: 'response.output_text.delta', delta: 'No, because eyJabc.def' },
-          { type: 'response.completed', response: {} },
-        ),
+    answered(
+      stream(
+        { type: 'response.output_text.delta', delta: 'No, because eyJabc.def' },
+        { type: 'response.completed', response: {} },
       ),
     ),
   ).rejects.toThrow("ChatGPT didn't make an image: No, because [hidden]");
 });
 
 test('turns failures into plain words without passing on what the server said', async () => {
-  const failing = (response: Response) => request(() => Promise.resolve(response));
-
   await expect(
-    failing(
+    answered(
       new Response(JSON.stringify({ error: { code: 'usage_limit_reached', detail: 'private' } }), {
         status: 429,
       }),
     ),
   ).rejects.toThrow('quota is used up');
-  await expect(failing(new Response('{}', { status: 401 }))).rejects.toThrow(
+  await expect(answered(new Response('{}', { status: 401 }))).rejects.toThrow(
     'Settings, Image generation',
   );
   await expect(
-    failing(
+    answered(
       stream({ type: 'response.failed', response: { error: { code: 'moderation_blocked' } } }),
     ),
   ).rejects.toThrow("wouldn't make this image");
-  await expect(failing(new Response('data: {"type":"response.created"}\n\n'))).rejects.toThrow(
+  await expect(answered(new Response('data: {"type":"response.created"}\n\n'))).rejects.toThrow(
     'The connection ended',
   );
   await expect(request(() => Promise.reject(new Error('secret-token leaked')))).rejects.toThrow(

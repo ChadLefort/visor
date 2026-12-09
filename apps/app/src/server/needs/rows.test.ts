@@ -6,7 +6,7 @@ import type { LinkedNow } from '@visor/shared/link/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
-import { NeedRowSchema } from '@visor/shared/needs-you/needs-you-rows';
+import { NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
 import * as z from 'zod/mini';
 
 import { CLOCK, NOW, ticket, todo } from '~/server/frame/today.fixture';
@@ -234,7 +234,11 @@ const reviewOnStudio = fromStudio({
 });
 
 const PageCasesSchema = z.array(
-  z.object({ name: z.string(), row: NeedRowSchema, link: z.nullable(z.string()) }),
+  z.object({
+    name: z.string(),
+    row: NeedsSchema.shape.rows.def.element,
+    link: z.nullable(z.string()),
+  }),
 );
 
 test.each(PageCasesSchema.parse(pageCases))(

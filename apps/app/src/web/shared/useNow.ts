@@ -2,6 +2,11 @@ import { useSyncExternalStore } from 'react';
 
 type Clock = { read: () => number; subscribe: (listener: () => void) => () => void };
 
+const clocks = new Map<number, Clock>();
+
+// oxlint-disable-next-line visor/comments -- React Strict Mode resubscribes after unmount
+// A clock leaves once nothing watches it, so the next to read one starts from now. React's Strict
+// Mode subscribes again after unsubscribing a component it has just mounted, which brings it back.
 const createClock = (every: number): Clock => {
   const listeners = new Set<() => void>();
   let now = Date.now();
@@ -13,7 +18,7 @@ const createClock = (every: number): Clock => {
     for (const listener of listeners) listener();
   };
 
-  return {
+  const clock: Clock = {
     read: () => {
       if (!timer && Date.now() - now >= every) now = Date.now();
 
@@ -23,6 +28,8 @@ const createClock = (every: number): Clock => {
       listeners.add(listener);
       timer ??= setInterval(tick, every);
 
+      if (!clocks.has(every)) clocks.set(every, clock);
+
       return () => {
         listeners.delete(listener);
 
@@ -30,12 +37,14 @@ const createClock = (every: number): Clock => {
 
         clearInterval(timer);
         timer = undefined;
+
+        if (clocks.get(every) === clock) clocks.delete(every);
       };
     },
   };
-};
 
-const clocks = new Map<number, Clock>();
+  return clock;
+};
 
 const clockFor = (every: number) => {
   const clock = clocks.get(every) ?? createClock(every);
@@ -50,5 +59,3 @@ export const useNow = (every = 30_000) => {
 
   return useSyncExternalStore(subscribe, read, read);
 };
-
-export const forgetClocks = () => clocks.clear();

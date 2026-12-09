@@ -134,9 +134,6 @@ export const placeHomeCards = <Card extends StoredHomeCard>(
   });
 };
 
-export const phoneOrder = <Card extends StoredHomeCard>(cards: readonly Card[]) =>
-  inReadingOrder(placeHomeCards(cards));
-
 export const phoneHeight = (card: PlacedHomeCard) =>
   Math.min(card.h, homeCardPresets(card).medium.h);
 
@@ -145,7 +142,7 @@ export const moveInReadingOrder = <Card extends StoredHomeCard>(
   id: string,
   toIndex: number,
 ): PlacedHomeCard<Card>[] => {
-  const order = phoneOrder(cards);
+  const order = inReadingOrder(placeHomeCards(cards));
   const from = order.findIndex((card) => card.id === id);
   const to = whole(0, toIndex, order.length - 1);
   const moving = order[from];

@@ -1,11 +1,11 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { isMissing } from '@visor/shared/fs-errors';
 import { JIRA_KEY, jiraInProgressJql } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { RequestError } from '@visor/shared/responses';
-import type { CreateTicket } from '@visor/shared/types';
 import { lenient, LooseFlagSchema, LooseTextSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -36,7 +36,7 @@ export const JiraDoc = defineDoc<JiraWatch>({
 /** The most issues one Jira read returns; a read that fills it may have missed some. */
 export const JIRA_PAGE_LIMIT = 100;
 
-export const jiraArgs = (jql: string) => [
+const jiraArgs = (jql: string) => [
   'issue',
   'list',
   '--jql',

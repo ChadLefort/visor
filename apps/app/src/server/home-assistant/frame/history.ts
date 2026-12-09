@@ -106,7 +106,7 @@ const bucketMeans = (samples: Sample[], start: number, bucket: number, count: nu
   return points;
 };
 
-export const halfHourly = (samples: Sample[], start: number): Sample[] =>
+const halfHourly = (samples: Sample[], start: number): Sample[] =>
   bucketMeans(samples, start, BUCKET_S, FRAME_HISTORY.points);
 
 // Statistics times are milliseconds in current Home Assistant and ISO text in older ones.

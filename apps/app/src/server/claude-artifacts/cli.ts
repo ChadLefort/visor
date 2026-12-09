@@ -7,7 +7,6 @@ import {
   INSTALL_HINT,
   LOGIN_HINT,
 } from '@earendil-works/pi-claude-code/src/claude-cli.ts';
-import type { ClaudeStatus } from '@earendil-works/pi-claude-code/src/claude-cli.ts';
 import { claudeCodeEnv } from '@earendil-works/pi-claude-code/src/provider.ts';
 import { getLogger } from '@logtape/logtape';
 import { ClaudeArtifactSchema } from '@visor/shared/chats/artifacts';
@@ -34,38 +33,7 @@ export type PublishClaudeArtifactInput = {
   signal?: AbortSignal;
 };
 
-export type ClaudeCliRunInput = {
-  command: string;
-  args: string[];
-  cwd: string;
-  env: Record<string, string>;
-  stdin: string;
-  signal?: AbortSignal;
-  timeoutMs: number;
-};
-
-export type ClaudeCliRunResult = {
-  code: number;
-  stdout: string;
-  stderr: string;
-  timedOut?: boolean;
-};
-
-export type ClaudeCliRunner = (input: ClaudeCliRunInput) => Promise<ClaudeCliRunResult>;
-
-export type ClaudeStatusReader = (
-  env: Record<string, string | undefined>,
-  signal?: AbortSignal,
-) => Promise<ClaudeStatus>;
-
-export type ClaudeArtifactRunnerOptions = {
-  env?: () => Record<string, string | undefined>;
-  status?: ClaudeStatusReader;
-  run?: ClaudeCliRunner;
-  timeoutMs?: number;
-};
-
-const DEFAULT_TIMEOUT_MS = 180_000;
+const TIMEOUT_MS = 180_000;
 const INLINE_CONTENT_BYTES = 128 * 1024;
 const MAX_ERROR_TAIL = 400;
 const MAX_TURNS = 8;
@@ -78,7 +46,7 @@ const STAGED_NAMES: Record<ClaudeArtifactKind, string> = {
 
 const LOCAL_FILE_TOOLS = new Set(['Read', 'Write']);
 
-export const claudeArtifactEnvironment = (
+const claudeArtifactEnvironment = (
   envInput: Record<string, string | undefined>,
 ): Record<string, string> => {
   const env: Record<string, string> = {};
@@ -109,7 +77,7 @@ const scopedFileRules = (tool: 'Read' | 'Write', filename: string, stagedPath: s
     ? [`${tool}(./${filename})`, `${tool}(/${stagedPath})`]
     : [`${tool}(./${filename})`];
 
-export const buildClaudeArtifactArgs = ({
+const buildClaudeArtifactArgs = ({
   filename,
   stagedPath,
   hasContent,
@@ -350,11 +318,7 @@ const chooseArtifact = (
   }).data;
 };
 
-export const parseClaudeArtifactStream = (
-  stdout: string,
-  fallbackTitle: string,
-  targetId?: string,
-) => {
+const parseClaudeArtifactStream = (stdout: string, fallbackTitle: string, targetId?: string) => {
   const state: StreamState = {
     calledArtifact: false,
     isError: false,
@@ -390,44 +354,38 @@ const tail = (text: string) => {
   return trimmed.length > MAX_ERROR_TAIL ? `…${trimmed.slice(-MAX_ERROR_TAIL)}` : trimmed;
 };
 
-const runClaudeCli: ClaudeCliRunner = async ({
-  command,
-  args,
-  cwd,
-  env,
-  stdin,
-  signal,
-  timeoutMs,
-}) => {
+const runClaudeCli = async (
+  command: readonly string[],
+  {
+    cwd,
+    env,
+    stdin,
+    signal,
+  }: { cwd: string; env: Record<string, string>; stdin: string; signal?: AbortSignal },
+) => {
   signal?.throwIfAborted();
 
-  const deadline = AbortSignal.timeout(timeoutMs);
+  const deadline = AbortSignal.timeout(TIMEOUT_MS);
 
-  const { code, stdout, stderr } = await capture([command, ...args], {
+  const { code, stdout, stderr } = await capture(command, {
     cwd,
     env,
     input: stdin,
     signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
   });
 
-  return {
-    code,
-    stdout,
-    stderr,
-    ...(deadline.aborted && !signal?.aborted ? { timedOut: true } : {}),
-  };
+  return { code, stdout, stderr, timedOut: deadline.aborted && !signal?.aborted };
 };
 
 export const publishClaudeArtifact = async (
   input: PublishClaudeArtifactInput,
-  options: ClaudeArtifactRunnerOptions = {},
 ): Promise<ClaudeArtifact> => {
   const { signal } = input;
 
   signal?.throwIfAborted();
 
-  const envInput = (options.env ?? claudeCodeEnv)();
-  const status = await (options.status ?? getClaudeStatus)(envInput, signal);
+  const envInput = claudeCodeEnv();
+  const status = await getClaudeStatus(envInput, signal);
 
   if (!status.available || !status.command) throw new Error(INSTALL_HINT);
 
@@ -467,14 +425,11 @@ export const publishClaudeArtifact = async (
       update: Boolean(input.artifactId),
     });
 
-    const result = await (options.run ?? runClaudeCli)({
-      command: status.command,
-      args,
+    const result = await runClaudeCli([status.command, ...args], {
       cwd,
       env: claudeArtifactEnvironment(envInput),
       stdin: stdinFrame(prompt),
       signal,
-      timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     });
 
     signal?.throwIfAborted();

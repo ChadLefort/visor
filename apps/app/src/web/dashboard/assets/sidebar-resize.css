@@ -1,4 +1,5 @@
 @import '@visor/ui/assets/styles/media.css';
+@import '../../shell/assets/navigation-rail.css';
 .sidebar-resize {
   position: absolute;
   inset-block: 0;
@@ -61,7 +62,7 @@
   .app-shell > .desktop-ticket-sidebar:has(.sidebar[data-collapsed='true']),
   .settings-sidebar:has(.settings-nav[data-collapsed]),
   .code-mode.app-shell > .desktop-ticket-sidebar {
-    width: 60px;
+    width: var(--navigation-rail-width);
   }
 
   .app-shell .desktop-ticket-sidebar > .sidebar {

@@ -1,7 +1,7 @@
 import { APPLY_SLOT, CouncilLineupSchema, slotId } from '@visor/shared/agents/council';
 import type { CouncilLineup, CouncilSlot } from '@visor/shared/agents/council';
-import { parseModelReference, THINKING_LEVELS } from '@visor/shared/types';
-import type { ThinkingLevel } from '@visor/shared/types';
+import { parseModelReference, THINKING_LEVELS } from '@visor/shared/models/model-options';
+import type { ThinkingLevel } from '@visor/shared/models/model-options';
 import * as z from 'zod';
 
 // One row of Pi's `bestOfN` lineup, as its prompt files write it. `cwd` is Pi's own and ignored.

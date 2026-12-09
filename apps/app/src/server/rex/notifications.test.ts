@@ -5,14 +5,17 @@ import { rexPaneKey } from '@visor/shared/rex/rex';
 import type { RexSessions, RexStatus } from '@visor/shared/rex/rex';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import type { TerminalChatPeek } from '~/server/terminal-chat/service';
+
 import { createAgentPanes } from './agent-panes';
 import type { RexPaneInfo, RexStatusListener } from './bridge';
-import { buildRexBlockedNotice, buildRexDoneNotice, createRexNotifier } from './notifications';
+import { createRexNotifier } from './notifications';
 
 const SESSION = 'session:00000000-0000-4000-8000-000000000001';
 const BLOCK = 'block:00000000-0000-4000-8000-000000000002';
 const MASCOT_BLOCK = 'block:00000000-0000-4000-8000-000000000003';
-const PROMPT_ID = '0123456789abcdef';
+const PATH = `/rex/${encodeURIComponent(SESSION)}/${encodeURIComponent(BLOCK)}`;
+const PROMPT_ID = expect.stringMatching(/^[0-9a-f]{16}$/);
 
 const baseInfo = (patch: Partial<RexPaneInfo> = {}): RexPaneInfo => ({
   title: 'visor',
@@ -23,197 +26,166 @@ const baseInfo = (patch: Partial<RexPaneInfo> = {}): RexPaneInfo => ({
   ...patch,
 });
 
-test('formats a 2-option and 3-option single-choice question with direct action categories', () => {
-  const two = buildRexBlockedNotice({
-    session: SESSION,
-    block: BLOCK,
-    info: baseInfo(),
-    promptId: PROMPT_ID,
-    peek: {
-      harness: 'antigravity',
-      name: 'Antigravity',
-      tools: [],
-      question: {
-        id: 'q1',
-        submitMode: 'tui-menu',
-        questions: [
-          {
-            question: 'Deploy now?',
-            options: [{ label: 'Yes, deploy' }, { label: 'Wait' }],
-          },
-        ],
+const noticeFor = async (
+  status: 'blocked' | 'done',
+  info: Partial<RexPaneInfo>,
+  peek?: TerminalChatPeek,
+) => {
+  let listener: RexStatusListener | undefined;
+  let current: RexStatus = 'working';
+  const announced: PushNotice[] = [];
+
+  const notifier = createRexNotifier({
+    rex: {
+      hasSocket: () => true,
+      watchSocket: () => () => {},
+      sessions: async () => ({ available: true, sessions: [], keys: {}, popups: [] }),
+      watch: (next) => {
+        listener = next;
+
+        return () => {};
       },
+      paneInfo: async () => baseInfo({ ...info, status: current }),
+      screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
+    terminalChat: { peekPane: async () => peek },
+    announce: async (notice) => {
+      announced.push(notice);
+    },
+    isViewing: () => false,
+    agents: createAgentPanes(),
   });
+
+  notifier.start();
+
+  const watching = await eventually(() => listener);
+
+  watching.status(BLOCK, 'working', SESSION);
+  current = status;
+  watching.status(BLOCK, status, SESSION);
+
+  const notice = await eventually(() => announced[0]);
+
+  notifier.close();
+
+  return notice;
+};
+
+const asking = (text: string, labels: string[], multiSelect?: boolean): TerminalChatPeek => ({
+  harness: 'antigravity',
+  name: 'Antigravity',
+  tools: [],
+  question: {
+    id: 'q1',
+    submitMode: 'tui-menu',
+    questions: [
+      {
+        question: text,
+        ...(multiSelect ? { multiSelect } : {}),
+        options: labels.map((label) => ({ label })),
+      },
+    ],
+  },
+});
+
+test('formats a 2-option and 3-option single-choice question with direct action categories', async () => {
+  const [two, three] = await Promise.all([
+    noticeFor('blocked', {}, asking('Deploy now?', ['Yes, deploy', 'Wait'])),
+    noticeFor('blocked', {}, asking('Pick a voice', ['Baritone', 'HAL', 'Mascot'])),
+  ]);
 
   expect(two).toEqual({
     title: 'Antigravity has a question · visor',
     body: 'Deploy now?\n1. Yes, deploy\n2. Wait',
-    path: `/rex/${encodeURIComponent(SESSION)}/${encodeURIComponent(BLOCK)}`,
+    path: PATH,
     tag: `rex:${BLOCK}`,
     category: 'VISOR_REX_QUESTION_2',
     promptId: PROMPT_ID,
   });
-
-  const three = buildRexBlockedNotice({
-    session: SESSION,
-    block: BLOCK,
-    info: baseInfo({ program: 'claude' }),
-    promptId: PROMPT_ID,
-    peek: {
-      harness: 'claude',
-      name: 'Claude',
-      tools: [],
-      question: {
-        id: 'q2',
-        submitMode: 'tui-menu',
-        questions: [
-          {
-            question: 'Pick a voice',
-            options: [{ label: 'Baritone' }, { label: 'HAL' }, { label: 'Mascot' }],
-          },
-        ],
-      },
-    },
-  });
-
   expect(three.category).toBe('VISOR_REX_QUESTION_3');
   expect(three.body).toBe('Pick a voice\n1. Baritone\n2. HAL\n3. Mascot');
 });
 
-test('falls back to reply-only for 4+ options and omits inline actions for multi-select questions', () => {
-  const four = buildRexBlockedNotice({
-    session: SESSION,
-    block: BLOCK,
-    info: baseInfo(),
-    promptId: PROMPT_ID,
-    peek: {
-      harness: 'antigravity',
-      name: 'Antigravity',
-      tools: [],
-      question: {
-        id: 'q3',
-        submitMode: 'tui-menu',
-        questions: [
-          {
-            question: 'Pick one',
-            options: [{ label: 'A' }, { label: 'B' }, { label: 'C' }, { label: 'D' }],
-          },
-        ],
-      },
-    },
-  });
+test('falls back to reply-only for 4+ options and omits inline actions for multi-select questions', async () => {
+  const [four, multi] = await Promise.all([
+    noticeFor('blocked', {}, asking('Pick one', ['A', 'B', 'C', 'D'])),
+    noticeFor('blocked', {}, asking('Select targets', ['target-a', 'target-b'], true)),
+  ]);
 
   expect(four.category).toBe('VISOR_REX_QUESTION');
-
-  const multi = buildRexBlockedNotice({
-    session: SESSION,
-    block: BLOCK,
-    info: baseInfo(),
-    promptId: PROMPT_ID,
-    peek: {
-      harness: 'antigravity',
-      name: 'Antigravity',
-      tools: [],
-      question: {
-        id: 'q4',
-        submitMode: 'tui-menu',
-        questions: [
-          {
-            question: 'Select targets',
-            multiSelect: true,
-            options: [{ label: 'target-a' }, { label: 'target-b' }],
-          },
-        ],
-      },
-    },
-  });
-
   expect(multi.category).toBeUndefined();
 });
 
-test('formats tool approvals with command or path preview and generic blocked panes cleanly', () => {
-  const bash = buildRexBlockedNotice({
-    session: SESSION,
-    block: BLOCK,
-    info: baseInfo(),
-    promptId: PROMPT_ID,
-    peek: {
-      harness: 'antigravity',
-      name: 'Antigravity',
-      tools: [
-        {
-          id: 't1',
-          name: 'bash',
-          arguments: JSON.stringify({ command: 'bun run test:swift\n--verbose' }),
-          output: '',
-        },
-      ],
-    },
-  });
+test('formats tool approvals with command or path preview and generic blocked panes cleanly', async () => {
+  const [bash, generic] = await Promise.all([
+    noticeFor(
+      'blocked',
+      {},
+      {
+        harness: 'antigravity',
+        name: 'Antigravity',
+        tools: [
+          {
+            id: 't1',
+            name: 'bash',
+            arguments: JSON.stringify({ command: 'bun run test:swift\n--verbose' }),
+            output: '',
+          },
+        ],
+      },
+    ),
+    noticeFor('blocked', { program: 'sudo', title: 'Deploy script', cwd: undefined }),
+  ]);
 
   expect(bash).toEqual({
     title: 'Antigravity needs approval · visor',
     body: '$ bun run test:swift --verbose',
-    path: `/rex/${encodeURIComponent(SESSION)}/${encodeURIComponent(BLOCK)}`,
+    path: PATH,
     tag: `rex:${BLOCK}`,
     category: 'VISOR_REX_APPROVAL',
     promptId: PROMPT_ID,
   });
-
-  const generic = buildRexBlockedNotice({
-    session: SESSION,
-    block: BLOCK,
-    info: baseInfo({ program: 'sudo', title: 'Deploy script', cwd: undefined }),
-  });
-
   expect(generic).toEqual({
     title: 'sudo needs input',
     body: 'Deploy script',
-    path: `/rex/${encodeURIComponent(SESSION)}/${encodeURIComponent(BLOCK)}`,
+    path: PATH,
     tag: `rex:${BLOCK}`,
   });
 });
 
-test("names what a pane Visor can't read waits for, in its program's own words", () => {
-  const notice = (info: Partial<RexPaneInfo>) => {
-    const { title, body } = buildRexBlockedNotice({
-      session: SESSION,
-      block: BLOCK,
-      info: baseInfo({ program: 'claude', title: 'Deploy script', ...info }),
+test("names what a pane Visor can't read waits for, in its program's own words", async () => {
+  const notice = async (info: Partial<RexPaneInfo>) => {
+    const { title, body } = await noticeFor('blocked', {
+      program: 'claude',
+      title: 'Deploy script',
+      ...info,
     });
 
     return { title, body };
   };
 
-  expect(notice({ kind: 'permission', msg: 'Trust this directory?' })).toEqual({
-    title: 'claude needs approval · visor',
-    body: 'Trust this directory?',
-  });
-  expect(notice({ kind: 'question', msg: 'Which branch?' })).toEqual({
-    title: 'claude has a question · visor',
-    body: 'Which branch?',
-  });
-  expect(notice({ kind: 'auth' })).toEqual({
-    title: 'claude needs you to sign in · visor',
-    body: 'Deploy script',
-  });
-  expect(notice({ title: '' })).toEqual({
-    title: 'claude needs input · visor',
-    body: 'Waiting for approval or input in Rex',
-  });
+  expect(
+    await Promise.all([
+      notice({ kind: 'permission', msg: 'Trust this directory?' }),
+      notice({ kind: 'question', msg: 'Which branch?' }),
+      notice({ kind: 'auth' }),
+      notice({ title: '' }),
+    ]),
+  ).toEqual([
+    { title: 'claude needs approval · visor', body: 'Trust this directory?' },
+    { title: 'claude has a question · visor', body: 'Which branch?' },
+    { title: 'claude needs you to sign in · visor', body: 'Deploy script' },
+    { title: 'claude needs input · visor', body: 'Waiting for approval or input in Rex' },
+  ]);
 });
 
-test("says how a pane finished in its program's words, when it gave some", () => {
-  const body = (info: Partial<RexPaneInfo>) =>
-    buildRexDoneNotice({
-      session: SESSION,
-      block: BLOCK,
-      info: baseInfo({ status: 'done', ...info }),
-    }).body;
+test("says how a pane finished in its program's words, when it gave some", async () => {
+  const body = async (info: Partial<RexPaneInfo>) => (await noticeFor('done', info)).body;
 
-  expect(body({ msg: 'Shipped 3 commits' })).toBe('Shipped 3 commits');
-  expect(body({ title: '' })).toBe('Finished and waiting in Rex');
+  expect(await Promise.all([body({ msg: 'Shipped 3 commits' }), body({ title: '' })])).toEqual([
+    'Shipped 3 commits',
+    'Finished and waiting in Rex',
+  ]);
 });
 
 test('notifies once per transition into blocked, skips seeded/viewed/transient blips, and cleans up', async () => {
@@ -395,18 +367,13 @@ test('waits for Rex to open its socket instead of retrying on a timer', async ()
   expect(socketWatchStopped).toBe(true);
 });
 
-test('names the agent and directory when a terminal agent finishes', () => {
+test('names the agent and directory when a terminal agent finishes', async () => {
   expect(
-    buildRexDoneNotice({
-      session: SESSION,
-      block: BLOCK,
-      info: baseInfo({ status: 'done', title: 'claude' }),
-      peek: { harness: 'claude', name: 'Claude', tools: [] },
-    }),
+    await noticeFor('done', { title: 'claude' }, { harness: 'claude', name: 'Claude', tools: [] }),
   ).toEqual({
     title: 'Claude is done · visor',
     body: 'claude',
-    path: `/rex/${encodeURIComponent(SESSION)}/${encodeURIComponent(BLOCK)}`,
+    path: PATH,
     tag: `rex:${BLOCK}`,
   });
 });

@@ -1,7 +1,7 @@
 import type { Key, Selection } from 'react-aria-components';
 import { createStore, useStore } from 'zustand';
 
-export type ListSelection = { list?: string; keys: Selection; opened: boolean };
+type ListSelection = { list?: string; keys: Selection; opened: boolean };
 
 const EMPTY: Selection = new Set<Key>();
 const NONE: ListSelection = { keys: EMPTY, opened: false };
@@ -13,15 +13,13 @@ const isOnly = (keys: Selection, key: Key) => keys !== 'all' && keys.size === 1 
  * What a list shows as selected: its own picks, or the row a plain press opened while that row is
  * still the open page. Once the page moves on some other way, the opened row is let go.
  */
-export const shownSelection = (state: ListSelection, list: string, current: string): Selection => {
+const shownSelection = (state: ListSelection, list: string, current: string): Selection => {
   if (state.list !== list) return EMPTY;
 
   if (state.opened && !isOnly(state.keys, current)) return EMPTY;
 
   return state.keys;
 };
-
-export const readSelection = () => selection.getState();
 
 export const selectIn = (list: string, keys: Selection) =>
   selection.setState({ list, keys, opened: false }, true);

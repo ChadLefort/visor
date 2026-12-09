@@ -13,7 +13,7 @@ import { createRoot } from 'react-dom/client';
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { Conversation } from '~/web/conversation/Conversation';
 import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 

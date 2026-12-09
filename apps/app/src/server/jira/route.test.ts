@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { RequestError } from '@visor/shared/responses';
 
-import { demoJiraRest } from '~/demo/integrations';
+import { createDemoJira } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createPanelRoutes } from '~/server/integrations/panel-http.fixture';
@@ -13,7 +13,7 @@ import { JIRA_READ_FAILED } from './jira';
 import { JiraError } from './panel';
 
 const routes = () => {
-  const { view, boards } = memoryJira(demoJiraRest, {
+  const { view, boards } = memoryJira(createDemoJira().rest, {
     ...settingsFixture.settings,
     jiraBoard: DEMO_JIRA_BOARD,
   });

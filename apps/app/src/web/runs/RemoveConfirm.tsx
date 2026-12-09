@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { isChat } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import type { FC, ReactNode } from 'react';
 

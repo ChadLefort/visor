@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
-import { SaveState } from '~/web/settings/frame/SaveState';
+import { SaveState } from '~/web/layout-editor/SaveState';
 import { changesTo, SETTING_CHANGES } from '~/web/settings/setting-changes';
 
 // Settings' other switches save through the same changes, so the bar counts only Home's.

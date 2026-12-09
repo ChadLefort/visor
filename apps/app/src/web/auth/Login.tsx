@@ -27,7 +27,6 @@ import {
 } from 'react-aria-components';
 
 import '@visor/ui/controls/assets/checkbox.css';
-import { AUTH_METHODS_KEY } from '~/web/data/query-keys';
 import { eyeOf, readAlong } from '~/web/shared/mascot-eye';
 import { TypedText } from '~/web/shared/TypedText';
 
@@ -46,6 +45,8 @@ import { TwoFactorStep } from './TwoFactorStep';
 import './assets/login.css';
 
 type Credentials = { username: string; password: string };
+
+const AUTH_METHODS_KEY = ['auth', 'methods'] as const;
 
 const DEFAULT_AUTH_METHODS: AuthMethods = { password: true, passkey: false, oidc: null };
 

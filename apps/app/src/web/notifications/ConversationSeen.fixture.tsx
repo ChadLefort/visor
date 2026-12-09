@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 

@@ -20,7 +20,7 @@
   opacity: 0.6;
 }
 
-.memory-card-title strong {
+.memory-card .settings-switch-label strong {
   color: var(--text);
   font-size: var(--text-md);
   font-weight: 600;

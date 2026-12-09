@@ -18,7 +18,7 @@ const widthOf = (value: unknown) => {
   return Number.isInteger(width) && width >= 1 && width <= MAX_WIDTH ? width : undefined;
 };
 
-export const resolveEditorConfig = (root: string, path: string, files: ECFile[]) => {
+const resolveEditorConfig = (root: string, path: string, files: ECFile[]) => {
   // oxlint-disable-next-line typescript/no-deprecated -- the only form that doesn't read from disk, which the symlink guard needs
   const properties = parseFromFilesSync(join(root, path), files, { root, unset: true });
   const indentStyle = STYLES.find((style) => style === properties.indent_style);

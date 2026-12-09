@@ -1,8 +1,9 @@
 import { getLogger } from '@logtape/logtape';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { siteId } from '@visor/shared/sites/sites';
-import type { Ticket } from '@visor/shared/types';
+import type { SiteList } from '@visor/shared/sites/sites';
 
 import type { DevServer } from '~/server/browser/dev-servers';
 
@@ -24,7 +25,7 @@ type SitesOptions = {
   devServers: (signal: AbortSignal) => Promise<DevServer[]>;
   dashboard: () => Promise<Conversations>;
   origin: string;
-  lan?: () => SiteHost | undefined;
+  lan: () => SiteHost | undefined;
   serviceKinds: (repos: Iterable<string>) => Promise<ServiceKinds>;
 };
 
@@ -115,7 +116,7 @@ export const createSites = ({ devServers, dashboard, origin, lan, serviceKinds }
     const running = all.filter(({ port }) => port !== Number(own.port));
 
     servers = new Map(running.map((server) => [siteId(server.url) ?? server.url, server]));
-    mirrorAll(lan?.() ?? here);
+    mirrorAll(lan() ?? here);
 
     return {
       found: shownServers(running, items, kinds),
@@ -125,7 +126,7 @@ export const createSites = ({ devServers, dashboard, origin, lan, serviceKinds }
   };
 
   return {
-    list: async (signal: AbortSignal) => {
+    list: async (signal: AbortSignal): Promise<SiteList> => {
       const { found, apis, items } = await look(signal);
 
       return {

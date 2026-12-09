@@ -1,4 +1,4 @@
-import type { ChatOrigin, Ticket } from '../types';
+import type { ChatOrigin, Ticket } from './ticket';
 
 export type ChatFilter = {
   id: string;

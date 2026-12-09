@@ -18,15 +18,15 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 import { Button } from 'react-aria-components';
 
 import { DashboardSearchSchema } from '~/web/router/search';
 
-import { useGlobalChatSearch } from './global-chat-search';
 import { GlobalChatResults } from './GlobalChatResults';
 import { GlobalChatSearch } from './GlobalChatSearch';
+import { useGlobalChatSearch } from './useGlobalChatSearch';
 
 const chats: Ticket[] = [
   { ...generalTicket, kind: 'chat', key: 'chat-home', summary: 'Shared general chat' },

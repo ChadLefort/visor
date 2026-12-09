@@ -1,13 +1,12 @@
-import { DESKTOP_DEBUG_PORT } from '@visor/shared/build/desktop-runtime';
-import { PROXY_DASHBOARD_HOST, proxyRouteService } from '@visor/shared/cli/managed-services';
-import { BACKEND_PORT, DEMO_PORT } from '@visor/shared/network';
-import { isVisorPage, VISOR_TITLE } from '@visor/shared/sites/sites';
-import { decodeHTML, decodeHTMLAttribute } from 'entities';
-import * as z from 'zod/mini';
+import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
 
 import { fetchPageIcon } from '~/server/images/remote-image';
-import { capture } from '~/server/processes/capture';
-import { BOOTSTRAP_PORT } from '~/server/sharing/bootstrap';
+
+import { listeningPorts, runLsof } from './listening-ports';
+import type { Listening } from './listening-ports';
+import { proxyRoutes } from './proxy-routes';
+import type { ProxyRoute } from './proxy-routes';
+import { iconAddress, isVisor, pageTitle } from './served-page';
 
 export type DevServer = {
   port: number;
@@ -18,98 +17,9 @@ export type DevServer = {
   service?: string;
 };
 
-const SKIPPED = new Set([BACKEND_PORT, DEMO_PORT, BOOTSTRAP_PORT, 9222, DESKTOP_DEBUG_PORT]);
-
-/** Apps pick random ports from here; dev servers use fixed ones below it. */
-const EPHEMERAL = 49_152;
-
-/** Things macOS and browsers listen with, which aren't anyone's dev server. */
-const SYSTEM = new Set(['ControlCenter', 'rapportd', 'sharingd', 'Google Chrome', 'Safari']);
-
 const MAX_SERVERS = 24;
 const PROBE_MS = 800;
 const TITLE_BYTES = 65_536;
-
-/** `host` is where to reach it: Vite on macOS listens on IPv6 loopback only. */
-type Listening = { port: number; command: string; host: string };
-
-const reachable = (address: string) =>
-  address === '[::1]' || address === '[::]' ? '[::1]' : '127.0.0.1';
-
-/** Ports from `lsof -F pcn` output: a `c` line names the process, `n` lines its listening sockets. */
-export const listeningPorts = (output: string): Listening[] => {
-  const ports = new Map<number, Listening>();
-  let command = '';
-
-  for (const line of output.split('\n')) {
-    if (line.startsWith('c')) command = line.slice(1);
-
-    const port = line.startsWith('n') ? Number(/:(\d+)$/.exec(line)?.[1]) : Number.NaN;
-
-    const address = /^n(\*|127\.0\.0\.1|\[::1\]|\[::\]|localhost):/.exec(line)?.[1];
-    const local = address !== undefined;
-
-    const candidate =
-      port >= 1024 && port < EPHEMERAL && !SKIPPED.has(port) && !SYSTEM.has(command);
-
-    if (local && candidate && !ports.has(port)) {
-      ports.set(port, { port, command, host: reachable(address) });
-    }
-  }
-
-  return [...ports.values()];
-};
-
-// HTMLRewriter hands over text and attributes as written, entities and all.
-export const pageTitle = (html: string) => {
-  const chunks: string[] = [];
-  let done = false;
-
-  new HTMLRewriter()
-    .on('title', {
-      text: (text) => {
-        if (done) return;
-
-        chunks.push(text.text);
-        done = text.lastInTextNode;
-      },
-    })
-    .transform(html);
-
-  return decodeHTML(chunks.join('')).trim().slice(0, 200);
-};
-
-type IconLink = { href: string; type: string; sizes: string };
-
-const iconScore = (link: IconLink) => {
-  if (/svg/i.test(link.type) || /\.svg(?:$|\?)/i.test(link.href)) return Infinity;
-
-  return Math.max(0, ...link.sizes.split(/\s+/).map((size) => Number.parseInt(size) || 0));
-};
-
-export const iconAddress = (html: string, page: string) => {
-  const links: IconLink[] = [];
-
-  new HTMLRewriter()
-    .on('link[href]', {
-      element: (link) => {
-        const read = (name: string) => decodeHTMLAttribute(link.getAttribute(name) ?? '');
-
-        if (!read('rel').toLowerCase().split(/\s+/).includes('icon') || !read('href')) return;
-
-        links.push({ href: read('href'), type: read('type'), sizes: read('sizes') });
-      },
-    })
-    .transform(html);
-
-  const href = links.toSorted((a, b) => iconScore(b) - iconScore(a))[0]?.href;
-
-  try {
-    return new URL(href ?? '/favicon.ico', page).href;
-  } catch {
-    return new URL('/favicon.ico', page).href;
-  }
-};
 
 const servesPage = (response: Response) =>
   (response.headers.get('content-type') ?? '').includes('html');
@@ -131,37 +41,7 @@ const describePage = async (response: Response, url: string, signal: AbortSignal
   return { url, title: pageTitle(html), ...(loads ? { icon } : {}) };
 };
 
-const VisorManifestSchema = z.object({
-  name: z.literal(VISOR_TITLE),
-  short_name: z.literal(VISOR_TITLE),
-});
-
-/**
- * Another Visor here, like an agent's demo, isn't a site of the owner's. It serves Visor's app
- * manifest before sign-in, which tells it apart; a title alone could be anyone's.
- */
-const isVisor = async (
-  { url, title }: { url: string; title: string },
-  ask: (path: string) => Promise<Response>,
-) => {
-  if (!isVisorPage(title, url)) return false;
-
-  try {
-    const response = await ask('/manifest.webmanifest');
-
-    if (!response.ok) {
-      await response.body?.cancel();
-
-      return false;
-    }
-
-    return VisorManifestSchema.safeParse(await response.json()).success;
-  } catch {
-    return false;
-  }
-};
-
-export const probePort = async (
+const probePort = async (
   { port, command, host }: Listening,
   signal: AbortSignal,
 ): Promise<DevServer | undefined> => {
@@ -219,82 +99,11 @@ const proxyDashboard = async (signal: AbortSignal): Promise<DevServer | undefine
   }
 };
 
-const ProxyDataSchema = z.object({
-  routers: z.optional(
-    z.record(
-      z.string(),
-      z.object({
-        rule: z.optional(z.string()),
-        service: z.optional(z.string()),
-        status: z.optional(z.string()),
-      }),
-    ),
-  ),
-  services: z.optional(
-    z.record(
-      z.string(),
-      z.object({
-        loadBalancer: z.optional(
-          z.object({ servers: z.optional(z.array(z.object({ url: z.optional(z.string()) }))) }),
-        ),
-      }),
-    ),
-  ),
-});
-
-type ProxyData = z.infer<typeof ProxyDataSchema>;
-
-export type ProxyRoute = { host: string; port?: number; service?: string };
-
-// Workspace routes match one `.localhost` name each. A rule that matches more has no single address
-// to offer, and a name from a container's label that leaves this machine isn't a local server.
-const HOST_RULE = /^Host\(`([a-z\d.-]+\.localhost)`\)$/;
-
-// Host processes sit behind `host.docker.internal`; a container's own address isn't a local port.
-const localPort = (url: string | undefined) => {
-  try {
-    const { hostname, port } = new URL(url ?? '');
-
-    return hostname === 'host.docker.internal' && port ? Number(port) : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-// A router names its service without the provider when both come from the same one.
-const serviceOf = (name: string, service: string, { services }: ProxyData) =>
-  services?.[service.includes('@') ? service : `${service}${name.slice(name.lastIndexOf('@'))}`];
-
-export const proxyRoutes = (data: unknown): ProxyRoute[] => {
-  const parsed = ProxyDataSchema.safeParse(data);
-
-  if (!parsed.success) return [];
-
-  const routes = new Map<string, ProxyRoute>();
-
-  for (const [name, { rule = '', service = '', status }] of Object.entries(
-    parsed.data.routers ?? {},
-  )) {
-    const host = HOST_RULE.exec(rule)?.[1];
-
-    if (!host || status !== 'enabled' || service.endsWith('@internal') || routes.has(host)) {
-      continue;
-    }
-
-    const port = localPort(serviceOf(name, service, parsed.data)?.loadBalancer?.servers?.[0]?.url);
-    const managed = proxyRouteService(service || name);
-
-    routes.set(host, { host, ...(port ? { port } : {}), ...(managed ? { service: managed } : {}) });
-  }
-
-  return [...routes.values()].sort((a, b) => a.host.localeCompare(b.host)).slice(0, MAX_SERVERS);
-};
-
 const readRoutes = async (signal: AbortSignal) => {
   try {
     const response = await askProxy(PROXY_DASHBOARD_HOST, '/api/rawdata', signal);
 
-    return proxyRoutes(response.ok ? await response.json() : undefined);
+    return proxyRoutes(response.ok ? await response.json() : undefined).slice(0, MAX_SERVERS);
   } catch {
     return [];
   }
@@ -323,25 +132,6 @@ const probeRoute = async (
   } catch {
     return undefined;
   }
-};
-
-const runLsof = async (signal: AbortSignal) => {
-  const uid = process.getuid?.();
-
-  const { stdout } = await capture(
-    [
-      'lsof',
-      '-nP',
-      '-iTCP',
-      '-sTCP:LISTEN',
-      ...(uid === undefined ? [] : ['-a', '-u', String(uid)]),
-      '-F',
-      'pcn',
-    ],
-    { stderr: 'ignore', signal },
-  );
-
-  return stdout;
 };
 
 const found = (servers: (DevServer | undefined)[]) =>

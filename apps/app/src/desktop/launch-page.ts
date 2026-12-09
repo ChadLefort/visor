@@ -1,5 +1,11 @@
 import { INTRO_MS, SCAN, SCAN_MS } from '@visor/brand/intro';
-import { MASCOT_PARTS, MASCOT_VIEW_BOX, STARTUP_MARK_SIZE, toneColor } from '@visor/brand/mascot';
+import {
+  MASCOT_PARTS,
+  MASCOT_VIEW_BOX,
+  mascotGlow,
+  STARTUP_MARK_SIZE,
+  toneColor,
+} from '@visor/brand/mascot';
 import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 
 import { introEyeKeyframes } from '~/web/pwa/launch-intro';
@@ -17,9 +23,9 @@ const scanKeyframes = `@keyframes launch-scan{${SCAN.map(
 ).join('')}}`;
 
 const style = ({ background, accent }: LaunchColors) =>
-  `html,body{margin:0;height:100%;background:${background}}
+  `html,body{margin:0;height:100%;background:${background};color-scheme:dark}
 body{display:grid;place-items:center;overflow:hidden}
-.mark{filter:drop-shadow(0 0 ${STARTUP_MARK_SIZE * 0.086}px color-mix(in srgb, ${accent} 18%, transparent)) drop-shadow(0 0 ${STARTUP_MARK_SIZE * 0.023}px color-mix(in srgb, ${accent} 12%, transparent))}
+.mark{filter:${mascotGlow(`${STARTUP_MARK_SIZE}px`, accent)}}
 @media (prefers-reduced-motion: no-preference){
 .pupil{animation:launch-eye ${INTRO_MS}ms step-end both,launch-scan ${SCAN_MS}ms step-end ${INTRO_MS}ms infinite}}
 ${introEyeKeyframes('launch-eye')}

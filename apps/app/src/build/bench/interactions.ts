@@ -2,31 +2,17 @@ import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { Page } from 'playwright';
 import * as z from 'zod/mini';
 
-import { openSettled, settled } from './browser';
+import { openSettled, settled, timed } from './browser';
+import type { Sample } from './browser';
 import { measured, percentile } from './metrics';
 import type { Metric } from './metrics';
 import { post, recordEvents } from './server';
 
 const ROUNDS = 5;
 
-// oxlint-disable-next-line visor/comments
-// Chrome reports no Event Timing entry for an interaction under 16 ms, its lowest threshold.
-const THRESHOLD = 16;
-
-const EventSchema = z.array(
-  z.object({
-    id: z.number(),
-    duration: z.number(),
-    processingStart: z.number(),
-    processingEnd: z.number(),
-  }),
-);
-
 const ChatSchema = z.object({ key: z.string() });
 
 const BoxSchema = z.object({ x: z.number(), y: z.number() });
-
-type Sample = { duration: number; processing: number };
 
 type Round = (page: Page, index: number) => Promise<Sample[]>;
 
@@ -34,17 +20,6 @@ type Interaction = {
   name: string;
   start: (origin: string) => Promise<{ path: string; round: Round }>;
 };
-
-const drain = async (page: Page) => {
-  await page.evaluate(
-    'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))))',
-  );
-
-  return EventSchema.parse(await page.evaluate('window.__benchProbe.drainEvents()'));
-};
-
-const interactionCount = async (page: Page) =>
-  z.number().parse(await page.evaluate('performance.interactionCount'));
 
 const until = async (page: Page, expression: string, what: string) => {
   const deadline = performance.now() + 10_000;
@@ -74,44 +49,6 @@ const click = async (page: Page, selector: string) => {
   }
 
   throw new Error(`${selector} kept moving.`);
-};
-
-const samplesOf = (events: z.infer<typeof EventSchema>, count: number) => {
-  const interactions = new Map<number, typeof events>();
-
-  for (const event of events) {
-    interactions.set(event.id, [...(interactions.get(event.id) ?? []), event]);
-  }
-
-  const samples: Sample[] = [...interactions.values()].map((entries) => ({
-    duration: Math.max(...entries.map(({ duration }) => duration)),
-    processing:
-      Math.max(...entries.map(({ processingEnd }) => processingEnd)) -
-      Math.min(...entries.map(({ processingStart }) => processingStart)),
-  }));
-
-  for (let missing = samples.length; missing < count; missing += 1) {
-    samples.push({ duration: THRESHOLD, processing: THRESHOLD });
-  }
-
-  return samples;
-};
-
-export const timed = async (page: Page, what: string, act: () => Promise<void>) => {
-  await drain(page);
-
-  const before = await interactionCount(page);
-
-  await act();
-
-  const events = await drain(page);
-  const count = (await interactionCount(page)) - before;
-
-  if (count < 1) {
-    throw new Error(`${what}: Chrome counted no interaction, so the input never landed.`);
-  }
-
-  return samplesOf(events, count);
 };
 
 const COMPOSER = '.composer-wrap .cm-content';

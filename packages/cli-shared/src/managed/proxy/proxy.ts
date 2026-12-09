@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, realpath, rm } from 'node:fs/promises';
-import { get } from 'node:http';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -24,6 +23,8 @@ import type { ContainerRun } from '../containers/run';
 import { localOrigin, ManagedError, PROXY_HOST, PROXY_NAME } from '../provider';
 import type { ManagedProvider } from '../provider';
 import { workspaceFiles } from '../workspace-files';
+import { traefikRawData } from './traefik-raw-data';
+import type { RawData } from './traefik-raw-data';
 
 export type Routing = { host: string; repo: string; key: string };
 
@@ -138,7 +139,7 @@ export const serviceOrigin = (
 // oxlint-disable-next-line visor/comments
 // The route files and lock keep the directory they had before the proxy's rename, which running proxies
 // mount and running stacks have already written to.
-export const proxyDirectory = () => sharedStatePath('managed-proxy');
+const proxyDirectory = () => sharedStatePath('managed-proxy');
 
 const startProxy = async (run: ContainerRun) => {
   try {
@@ -287,39 +288,6 @@ export const writeRoutes = async (
 };
 
 type DesiredRoutes = Awaited<ReturnType<typeof writeRoutes>>;
-
-type RawData = { status?: number; body: string } | undefined;
-
-export const traefikRawData = (port = 80) =>
-  new Promise<RawData>((resolve) => {
-    const request = get(
-      {
-        host: '127.0.0.1',
-        port,
-        path: '/api/rawdata',
-        headers: { Host: PROXY_DASHBOARD_HOST },
-        timeout: 2000,
-      },
-      (response) => {
-        let body = '';
-
-        response.setEncoding('utf8');
-        response.on('error', () => resolve(undefined));
-        response.on('data', (chunk: string) => {
-          body += chunk;
-
-          if (body.length > 1_000_000) {
-            resolve(undefined);
-            request.destroy();
-          }
-        });
-        response.on('end', () => resolve({ status: response.statusCode, body }));
-      },
-    );
-
-    request.on('timeout', () => request.destroy());
-    request.on('error', () => resolve(undefined));
-  });
 
 export type ProxyProbe = {
   rawData: () => Promise<RawData>;

@@ -1,8 +1,9 @@
 import { expect, it } from 'bun:test';
 
-import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import { UsageDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx, UsageState } from '@earendil-works/pi-durable';
 
-import { createCacheMissCounter, sessionUsage } from './session-usage';
+import { createCacheMissCounter, readSessionUsage } from './session-usage';
 
 const counters = (input: number, cacheRead: number, cacheWrite: number, cost = 0, output = 0) => ({
   input,
@@ -13,9 +14,20 @@ const counters = (input: number, cacheRead: number, cacheWrite: number, cost = 0
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: cost },
 });
 
-it('adds up responses, tools and subagents, with each model most expensive first', () => {
+const usageOf = (own: UsageState, ...subagents: UsageState[]) => {
+  const states = [own, ...subagents];
+
+  const tx = {
+    doc: async (doc: unknown, id: number) =>
+      doc === UsageDoc ? states[id] : { agents: {}, retired: subagents.map((_, at) => at + 1) },
+  } as unknown as Tx;
+
+  return readSessionUsage(tx, 0 as ConversationId);
+};
+
+it('adds up responses, tools and subagents, with each model most expensive first', async () => {
   expect(
-    sessionUsage([
+    await usageOf(
       {
         models: { 'anthropic/opus': counters(10, 100, 20, 1, 5) },
         tools: { search: counters(1, 0, 0, 0.5) },
@@ -27,7 +39,7 @@ it('adds up responses, tools and subagents, with each model most expensive first
         },
         tools: {},
       },
-    ]),
+    ),
   ).toEqual({
     input: 16,
     output: 7,
@@ -44,8 +56,8 @@ it('adds up responses, tools and subagents, with each model most expensive first
   });
 });
 
-it('leaves thinking and cache hits out until something reports them', () => {
-  expect(sessionUsage([{ models: {}, tools: {} }])).toEqual({
+it('leaves thinking and cache hits out until something reports them', async () => {
+  expect(await usageOf({ models: {}, tools: {} })).toEqual({
     input: 0,
     output: 0,
     cacheRead: 0,
@@ -56,16 +68,16 @@ it('leaves thinking and cache hits out until something reports them', () => {
   });
 });
 
-it('keeps cost to the cent without rounding a small spend down to nothing', () => {
-  const label = (cost: number) =>
-    sessionUsage([{ models: { 'anthropic/opus': counters(1, 0, 0, cost) }, tools: {} }]).costLabel;
+it('keeps cost to the cent without rounding a small spend down to nothing', async () => {
+  const label = async (cost: number) =>
+    (await usageOf({ models: { 'anthropic/opus': counters(1, 0, 0, cost) }, tools: {} })).costLabel;
 
-  expect(label(0.004)).toBe('<$0.01');
-  expect(label(1234.5)).toBe('$1,234.50');
+  expect(await label(0.004)).toBe('<$0.01');
+  expect(await label(1234.5)).toBe('$1,234.50');
 });
 
-it('rates the cache by what came back out of everything sent', () => {
-  const usage = sessionUsage([{ models: { 'anthropic/opus': counters(2, 970, 28) }, tools: {} }]);
+it('rates the cache by what came back out of everything sent', async () => {
+  const usage = await usageOf({ models: { 'anthropic/opus': counters(2, 970, 28) }, tools: {} });
 
   expect(usage.cacheHitPercent).toBe(97);
 });

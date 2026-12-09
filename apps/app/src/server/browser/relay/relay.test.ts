@@ -138,7 +138,6 @@ const openInstance = async (
   self: string,
   change: Partial<SettingsValues>,
   desktop: (origin: string) => string,
-  paneWaitMs?: number,
 ) => {
   const local = await createLocalFixture();
 
@@ -176,7 +175,7 @@ const openInstance = async (
       link: LINKS.row(self),
     }),
     jiraReader: async () => [],
-    desktopBrowsers: createDesktopBrowsers(desktop(config.origin), { paneWaitMs }),
+    desktopBrowsers: createDesktopBrowsers(desktop(config.origin)),
   });
 
   cleanups.push(() => app.close());
@@ -184,30 +183,21 @@ const openInstance = async (
   return { app, config, auth: local.auth, owner: local.owner };
 };
 
-const setup = async ({
-  on = true,
-  chrome = false,
-  paneWaitMs,
-}: { on?: boolean; chrome?: boolean; paneWaitMs?: number } = {}) => {
+const setup = async ({ on = true, chrome = false }: { on?: boolean; chrome?: boolean } = {}) => {
   routePeers();
 
   let seen = (_report: PaneSeen) => {};
   const panes: Pane[] = [];
 
   // The host watches for checks at the Mac's own origin, not its link address.
-  const mac = await openInstance(
-    MAC,
-    { linkedBrowserPane: on },
-    (origin) => {
-      const made = fakePane(origin, (report) => seen(report));
+  const mac = await openInstance(MAC, { linkedBrowserPane: on }, (origin) => {
+    const made = fakePane(origin, (report) => seen(report));
 
-      cleanups.push(made.stop);
-      panes.push(made);
+    cleanups.push(made.stop);
+    panes.push(made);
 
-      return made.endpoint;
-    },
-    paneWaitMs,
-  );
+    return made.endpoint;
+  });
 
   const [pane] = panes;
 
@@ -330,9 +320,15 @@ test("with the Mac's setting off, the agent hears to turn it on there", async ()
   expect(pane.commands).toEqual([]);
 });
 
-test("with no pane in the Mac's window, the page opens in Cake's configured Chrome", async () => {
-  const { cake, pane, chrome, startChat } = await setup({ chrome: true, paneWaitMs: 200 });
+test("with the Mac's pane turned down, the page opens in Cake's configured Chrome", async () => {
+  const { cake, pane, chrome, startChat } = await setup({ chrome: true });
   const key = await startChat('open');
+
+  const browser = await eventually(() => boardBrowser(cake, key), {
+    message: "Cake's board never showed the pane.",
+  });
+
+  const view = pane.mount(browser.active, null);
 
   await settleChat(cake, key);
 
@@ -341,5 +337,6 @@ test("with no pane in the Mac's window, the page opens in Cake's configured Chro
   expect(opened).toMatchObject({ error: false });
   expect(opened?.text).toContain(SITE);
   expect(chrome?.targets.size).toBe(1);
-  expect(pane.commands).toEqual([]);
+  expect(pane.checks).toEqual([view.id]);
+  expect(view.url).toBe('about:blank');
 });

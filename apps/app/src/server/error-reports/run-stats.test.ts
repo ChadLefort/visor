@@ -20,10 +20,9 @@ import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 import { obj } from '@earendil-works/pi-schema';
 
 import { createMcpServers } from '~/server/mcp/servers';
-import type { McpServerConfig } from '~/server/mcp/servers';
 
-import type { SpanHandle, SpanOptions } from './reporter';
 import { createRunStats, createRunStatsExtension, observeRunEnds, ownToolNames } from './run-stats';
+import type { SpanHandle, SpanOptions } from './sentry';
 
 type Recorded = {
   options: SpanOptions;
@@ -302,18 +301,17 @@ const acmeServer = () => {
 
 test('a tool from an MCP server is reported as mcp, and one Visor defines by its name', async () => {
   const mcp = createMcpServers({
-    servers: () =>
-      [
-        {
-          name: 'acme-corp',
-          exposure: 'direct',
-          toolExposure: {},
-          timeoutMs: 5000,
-          transport: 'stdio',
-          command: 'unused',
-          args: [],
-        },
-      ] as McpServerConfig[],
+    servers: () => [
+      {
+        name: 'acme-corp',
+        exposure: 'direct',
+        toolExposure: {},
+        timeoutMs: 5000,
+        transport: 'stdio',
+        command: 'unused',
+        args: [],
+      },
+    ],
     onChange: () => {},
     transport: acmeServer,
   });

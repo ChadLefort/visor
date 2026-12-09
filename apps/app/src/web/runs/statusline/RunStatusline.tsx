@@ -1,5 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { isChat, isIdleChat, modelReference, stageNameOf } from '@visor/shared/types';
+import { isChat, isIdleChat, stageNameOf } from '@visor/shared/chats/ticket';
+import { modelReference } from '@visor/shared/models/model-options';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { FolderGit2, Gauge, GitBranch } from 'lucide-react';

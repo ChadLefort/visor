@@ -41,7 +41,7 @@ export default defineConfig({
       name: 'demo',
       command: [
         `bun --bun vite build --configLoader native --outDir ${build} --logLevel warn`,
-        `env -u NODE_ENV bun --no-env-file --preload ../../packages/testing/src/isolation/isolation-preload.ts --preload ./src/build/bench/production-preload.ts src/dev-demo.ts --no-open --no-chrome --clock ${DEMO_NOW} --port 0`,
+        `env -u NODE_ENV bun --no-env-file --preload ../../packages/testing/src/isolation/isolation-preload.ts src/dev-demo.ts --no-open --no-chrome --production ${build} --clock ${DEMO_NOW} --port 0`,
       ].join(' && '),
       wait: {
         stdout: new RegExp(
@@ -49,7 +49,7 @@ export default defineConfig({
           'm',
         ),
       },
-      env: { TZ: 'UTC', DEMO_PRODUCTION_BUILD: build },
+      env: { TZ: 'UTC' },
       timeout: 180_000,
       cwd: 'apps/app',
       reuseExistingServer: false,

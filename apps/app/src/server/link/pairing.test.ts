@@ -8,7 +8,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { certificateFingerprint, createAuthority } from '~/server/sharing/authority';
 
 import { inviteCode } from './config';
-import { createPairing, matchingCode } from './pairing';
+import { createPairing } from './pairing';
 import type { PairingOptions } from './pairing';
 import { UNCONSTRAINED_AUTHORITY } from './unconstrained-authority.fixture';
 
@@ -436,30 +436,31 @@ test('a request whose from.url was rewritten yields a different code on each sid
   expect(studio.calls.joined).toHaveLength(0);
 });
 
-test('the code mixes both authorities, both nonces, both addresses and the holder', () => {
-  const transcript = {
-    responderCa: studioCa,
-    initiatorCa: labCa,
-    initiatorNonce: 'a'.repeat(32),
-    responderNonce: 'b'.repeat(32),
-    initiator: LAB,
-    responder: STUDIO,
-  };
+test.each([
+  [
+    'adds a holder',
+    {
+      rewrite: (step: Record<string, unknown>) =>
+        step.step === 'request' ? { ...step, holder: 'https://mallory.example.com' } : step,
+    },
+  ],
+  [
+    "swaps the responder's nonce",
+    {
+      tamper: (body: unknown) =>
+        body && typeof body === 'object' && 'nonce' in body
+          ? { ...body, nonce: 'c'.repeat(32) }
+          : body,
+    },
+  ],
+])("a device in between that %s can't make the code match", async (_name, change) => {
+  const { lab, studio, toStudio } = pair();
 
-  const code = matchingCode(transcript);
+  Object.assign(toStudio, change);
 
-  const changed = [
-    { responderCa: otherCa },
-    { initiatorCa: otherCa },
-    { initiatorNonce: 'c'.repeat(32) },
-    { responderNonce: 'c'.repeat(32) },
-    { initiator: 'https://mallory.example.com' },
-    { responder: 'https://mallory.example.com' },
-    { holder: 'https://mallory.example.com' },
-  ].map((change) => matchingCode({ ...transcript, ...change }));
+  const started = await lab.pairing.start(ROW);
 
-  expect(code).toMatch(/^\d{6}$/);
-  expect(changed).not.toContain(code);
+  expect(studio.pairing.view().incoming[0]?.code).not.toBe(started.outgoing?.code);
 });
 
 test("a reveal that doesn't match its commitment ends the request", async () => {

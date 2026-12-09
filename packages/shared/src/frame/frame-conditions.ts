@@ -2,41 +2,50 @@ import type { FrameBackdrop } from './frame-weather';
 import type { FrameWeatherTone } from './frame-weather-colors';
 import type { FrameWeatherGlyphName } from './frame-weather-glyphs';
 
-export type FrameCondition = {
+export type FrameConditionLook = {
   label: string;
   icon: FrameWeatherGlyphName;
   tone: FrameWeatherTone;
   backdrop: FrameBackdrop;
 };
 
+export type FrameCondition = FrameConditionLook & { words: string };
+
 const condition = (
   label: string,
+  words: string,
   icon: FrameWeatherGlyphName,
   tone: FrameWeatherTone,
   backdrop: FrameBackdrop,
-): FrameCondition => ({ label, icon, tone, backdrop });
+): FrameCondition => ({ label, words, icon, tone, backdrop });
 
 export const FRAME_CONDITIONS: Readonly<Record<string, FrameCondition>> = {
-  sunny: condition('Sunny', 'sun', 'sun', 'clear-day'),
-  'clear-night': condition('Clear', 'moon', 'moon', 'clear-night'),
-  partlycloudy: condition('Partly cloudy', 'cloud-sun', 'sun', 'partly-cloudy'),
-  cloudy: condition('Cloudy', 'cloud', 'cloud', 'cloudy'),
-  rainy: condition('Rain', 'cloud-rain', 'rain', 'rain'),
-  pouring: condition('Heavy rain', 'cloud-rain-wind', 'rain', 'rain'),
-  lightning: condition('Lightning', 'cloud-lightning', 'bolt', 'storm'),
-  'lightning-rainy': condition('Thunderstorms', 'cloud-lightning', 'bolt', 'storm'),
-  snowy: condition('Snow', 'cloud-snow', 'snow', 'snow'),
-  'snowy-rainy': condition('Sleet', 'cloud-snow', 'snow', 'snow'),
-  hail: condition('Hail', 'cloud-hail', 'snow', 'snow'),
-  fog: condition('Fog', 'cloud-fog', 'fog', 'fog'),
-  windy: condition('Windy', 'wind', 'cloud', 'cloudy'),
-  'windy-variant': condition('Windy and cloudy', 'wind', 'cloud', 'cloudy'),
-  exceptional: condition('Severe weather', 'triangle-alert', 'alert', 'cloudy'),
+  sunny: condition('Sunny', 'sunny', 'sun', 'sun', 'clear-day'),
+  'clear-night': condition('Clear', 'clear', 'moon', 'moon', 'clear-night'),
+  partlycloudy: condition('Partly cloudy', 'partly cloudy', 'cloud-sun', 'sun', 'partly-cloudy'),
+  cloudy: condition('Cloudy', 'cloudy', 'cloud', 'cloud', 'cloudy'),
+  rainy: condition('Rain', 'rainy', 'cloud-rain', 'rain', 'rain'),
+  pouring: condition('Heavy rain', 'pouring', 'cloud-rain-wind', 'rain', 'rain'),
+  lightning: condition('Lightning', 'stormy', 'cloud-lightning', 'bolt', 'storm'),
+  'lightning-rainy': condition('Thunderstorms', 'stormy', 'cloud-lightning', 'bolt', 'storm'),
+  snowy: condition('Snow', 'snowy', 'cloud-snow', 'snow', 'snow'),
+  'snowy-rainy': condition('Sleet', 'sleet', 'cloud-snow', 'snow', 'snow'),
+  hail: condition('Hail', 'hail', 'cloud-hail', 'snow', 'snow'),
+  fog: condition('Fog', 'foggy', 'cloud-fog', 'fog', 'fog'),
+  windy: condition('Windy', 'windy', 'wind', 'cloud', 'cloudy'),
+  'windy-variant': condition('Windy and cloudy', 'windy', 'wind', 'cloud', 'cloudy'),
+  exceptional: condition('Severe weather', 'unusual weather', 'triangle-alert', 'alert', 'cloudy'),
 };
 
-export const FRAME_OTHER_CONDITION = condition('Weather', 'cloud', 'cloud', 'cloudy');
+export const FRAME_OTHER_CONDITION: FrameConditionLook = {
+  label: 'Weather',
+  icon: 'cloud',
+  tone: 'cloud',
+  backdrop: 'cloudy',
+};
 
-export const frameCondition = (name: string) => FRAME_CONDITIONS[name] ?? FRAME_OTHER_CONDITION;
+export const frameCondition = (name: string): FrameCondition =>
+  FRAME_CONDITIONS[name] ?? { ...FRAME_OTHER_CONDITION, words: name.replaceAll('-', ' ') };
 
 /**
  * Whether the sun is down, from Home Assistant's next sunrise and sunset: night when the sunrise

@@ -336,9 +336,9 @@ const randomPart = () =>
  * An id for a new stage that no other has. It doesn't come from the name, so a stage removed and
  * saved never comes back under its old id for work still planned with it.
  */
-export const newStageId = (taken: readonly string[], part = randomPart) => {
+const newStageId = (taken: readonly string[]) => {
   for (;;) {
-    const id = `stage-${part()}`;
+    const id = `stage-${randomPart()}`;
 
     if (!taken.includes(id)) return id;
   }
@@ -633,7 +633,7 @@ const RANDOM_ROOM = 9;
  * An id for a new workflow: its name, readable, then a random part. Jira keys, projects and work
  * name a workflow by it, so one removed and saved never comes back under its id for them.
  */
-export const workflowId = (name: string, taken: readonly string[], part = randomPart) => {
+const workflowId = (name: string, taken: readonly string[]) => {
   const base =
     name
       .normalize('NFKD')
@@ -646,7 +646,7 @@ export const workflowId = (name: string, taken: readonly string[], part = random
       .replace(/-+$/, '') || 'workflow';
 
   for (;;) {
-    const id = `${base}-${part()}`;
+    const id = `${base}-${randomPart()}`;
 
     if (id !== DEFAULT_WORKFLOW_ID && !taken.includes(id)) return id;
   }

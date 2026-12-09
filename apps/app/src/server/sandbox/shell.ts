@@ -7,7 +7,7 @@ import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { canonicalPath } from '~/server/files/access';
 import { safeEnvironment } from '~/server/processes/environment';
-import { absoluteDirectories } from '~/server/setup/search-path';
+import { absoluteDirectories } from '~/server/processes/search-path';
 
 import { compileSandboxRules, everCompiled } from './rules';
 import type { SandboxRule } from './rules';

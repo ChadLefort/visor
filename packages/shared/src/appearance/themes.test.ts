@@ -1,13 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import * as z from 'zod/mini';
-
 import ink from './ink.fixtures.json';
 import {
   badgeInk,
   BUILT_IN_THEMES,
   contrast,
-  CustomThemeSchema,
   onAccent,
   PALETTE_KEYS,
   parseAppearance,
@@ -17,7 +14,8 @@ import {
 } from './themes';
 import type { Theme } from './themes';
 
-const isCustomTheme = (value: unknown) => z.validate(CustomThemeSchema, value);
+const isCustomTheme = (value: unknown) =>
+  parseAppearance({ theme: 'one-dark', custom: [value] }) !== undefined;
 
 const custom = (change: Partial<Theme> = {}): Theme => ({
   ...BUILT_IN_THEMES[1],

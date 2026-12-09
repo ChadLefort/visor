@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
-import { getUpgradeCommand } from '@visor/cli-shared/managed/plan';
+import { getOutdatedCommand, getUpgradeCommand } from '@visor/cli-shared/managed/plan';
 import { runCapture } from '@visor/cli-shared/process/shell';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
@@ -83,13 +83,44 @@ const OutdatedEntrySchema = z.object({
 
 const OutdatedValueSchema = z.union([OutdatedEntrySchema, z.array(OutdatedEntrySchema)]);
 
-export const getOutdatedPackages = async (cwd = '.'): Promise<Record<string, OutdatedInfo>> => {
-  const result = await runCapture('npm', ['outdated', '--json'], { cwd });
+// oxlint-disable-next-line visor/comments -- bun outdated output format
+// bun outdated has no JSON output, only a table drawn with `|`, or with box characters and colors
+// when FORCE_COLOR is set. It marks a dev, peer or optional dependency after the name.
+const readBunOutdated = (stdout: string): Record<string, OutdatedInfo> => {
+  const [head = [], ...rows] = Bun.stripANSI(stdout)
+    .split('\n')
+    .map((line) =>
+      line
+        .split(/[|│]/)
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+    )
+    .filter((cells) => cells.some((cell) => !/^-*$/.test(cell)));
 
-  if (!result.stdout.trim()) return {};
+  const [name, current, wanted, latest] = ['Package', 'Current', 'Update', 'Latest'].map((title) =>
+    head.indexOf(title),
+  );
 
+  const outdated: Record<string, OutdatedInfo> = {};
+
+  for (const row of rows) {
+    const entry = z.safeParse(OutdatedEntrySchema, {
+      current: row[current] || undefined,
+      wanted: row[wanted],
+      latest: row[latest],
+    });
+
+    const pkg = row[name]?.replace(/ \((?:dev|peer|optional)\)$/, '');
+
+    if (pkg && entry.success) outdated[pkg] = entry.data;
+  }
+
+  return outdated;
+};
+
+const readJsonOutdated = (stdout: string, cwd: string): Record<string, OutdatedInfo> => {
   try {
-    const parsed = z.safeParse(JsonObjectSchema, JSON.parse(result.stdout));
+    const parsed = z.safeParse(JsonObjectSchema, JSON.parse(stdout));
 
     if (!parsed.success) return {};
 
@@ -115,6 +146,15 @@ export const getOutdatedPackages = async (cwd = '.'): Promise<Record<string, Out
   } catch {
     return {};
   }
+};
+
+export const getOutdatedPackages = async (cwd = '.'): Promise<Record<string, OutdatedInfo>> => {
+  const { command, args, manager } = getOutdatedCommand(cwd);
+  const result = await runCapture(command, args, { cwd });
+
+  if (!result.stdout.trim()) return {};
+
+  return manager === 'bun' ? readBunOutdated(result.stdout) : readJsonOutdated(result.stdout, cwd);
 };
 
 // oxlint-disable-next-line visor/comments -- Bun.semver behavior

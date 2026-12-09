@@ -4,7 +4,7 @@ import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { use } from 'react';
 import type { FC } from 'react';
-import { Form, SwitchButton, SwitchField } from 'react-aria-components';
+import { Form } from 'react-aria-components';
 
 import { useNotificationPreference } from '~/web/notifications/useNotifications';
 
@@ -14,6 +14,7 @@ import { NotificationDevices } from './NotificationDevices';
 import { PUSH_KEY, usePush, useSetApnsEnabled } from './push-hooks';
 import { ReminderSettings } from './ReminderSettings';
 import { InlineBone } from './SettingsBones';
+import { SettingSwitch } from './SettingSwitch';
 
 const host = (url: string) => new URL(url).host;
 
@@ -43,8 +44,10 @@ const SystemAlertsSwitch: FC = () => {
 
   return (
     <>
-      <SwitchField
-        name="push.system"
+      <SettingSwitch
+        label="System alerts"
+        description="Show alerts on this device while Visor is in the background."
+        settingId="push.system"
         isSelected={enabled}
         onChange={() => {
           void toggle().finally(() => {
@@ -52,15 +55,7 @@ const SystemAlertsSwitch: FC = () => {
           });
         }}
         isDisabled={pending}
-      >
-        <SwitchButton className="switch" data-setting-id="push.system">
-          <span className="settings-switch-label">
-            <strong>System alerts</strong>
-            <span>Show alerts on this device while Visor is in the background.</span>
-          </span>
-          <span className="switch-track" aria-hidden="true" />
-        </SwitchButton>
-      </SwitchField>
+      />
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </>
   );
@@ -75,20 +70,14 @@ const IphoneNotificationsSwitch: FC<{
   const forwarded = Boolean(data?.forward);
 
   return (
-    <SwitchField
-      name="push.apns"
+    <SettingSwitch
+      label="iPhone notifications"
+      description={iphoneDescription(data)}
+      settingId="push.apns"
       isSelected={data?.apns === true}
       onChange={(enabled) => toggle.mutate(enabled)}
       isDisabled={loading || toggle.isPending || !relayAvailable || forwarded}
-    >
-      <SwitchButton className="switch" data-setting-id="push.apns">
-        <span className="settings-switch-label">
-          <strong>iPhone notifications</strong>
-          <span>{iphoneDescription(data)}</span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </SwitchButton>
-    </SwitchField>
+    />
   );
 };
 

@@ -19,7 +19,7 @@ const HistorySchema = z.object({ visits: z.array(VisitSchema) });
  * The pages the pane has shown. It stays in localStorage rather than IndexedDB, since the address
  * bar reads it as it opens, and it's capped at a hundred visits.
  */
-export const browserHistory = persistedStore<z.infer<typeof HistorySchema>>({
+const browserHistory = persistedStore<z.infer<typeof HistorySchema>>({
   key: BROWSER_HISTORY_KEY,
   defaults: { visits: [] },
   schema: HistorySchema,

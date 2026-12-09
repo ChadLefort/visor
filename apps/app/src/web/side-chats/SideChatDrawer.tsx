@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { isAppPage } from '@visor/shared/navigation/app-page';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -46,7 +47,7 @@ const followInside = (event: MouseEvent, navigate: ReturnType<typeof useNavigate
   const { target } = event;
   const href = target instanceof Element ? target.closest('a')?.getAttribute('href') : undefined;
 
-  if (!href?.startsWith('/') || href.startsWith('//')) return;
+  if (!href || !isAppPage(href)) return;
 
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
     return;

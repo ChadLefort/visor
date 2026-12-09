@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
+import { createWorker } from '../background/worker';
 import { chromeFixture } from '../testing/chrome.fixture';
-import { createWorker } from '../worker';
 
 const connect = () => ({
   action: 'connect',

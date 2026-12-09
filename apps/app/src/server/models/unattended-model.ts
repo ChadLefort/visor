@@ -1,8 +1,8 @@
 import { fallbackNote, markFor, missingReason } from '@visor/shared/models/model-availability';
 import type { ModelFallback, ModelMark } from '@visor/shared/models/model-availability';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { RequestError } from '@visor/shared/responses';
-import type { AgentSettings } from '@visor/shared/types';
 
 import { modelOption } from './agent';
 import type { ApplicationModelState } from './application-models';

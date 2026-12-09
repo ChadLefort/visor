@@ -11,7 +11,7 @@ export const reactCompilerOptions = {
 
 const root = resolve(import.meta.dir, '../../../..');
 
-export const COMPILED_DIRECTORIES = [
+const COMPILED_DIRECTORIES = [
   'apps/app/src',
   'packages/brand/src',
   'packages/editor/src',
@@ -31,7 +31,7 @@ const sourceFiles = (directory: string) =>
     .filter((path) => !NOT_BUILT.test(path) && !path.split('/').includes('node_modules'))
     .map((path) => join(directory, path));
 
-export const compileDiagnostics = async (path: string, code: string) => {
+const compileDiagnostics = async (path: string, code: string) => {
   if (!MIGHT_COMPILE.test(code)) return [];
 
   const result = await transform(path, code, {
@@ -57,18 +57,3 @@ export const checkReactCompiler = async (
 
   return { files: files.length, diagnostics: found.flat() };
 };
-
-if (import.meta.main) {
-  const started = performance.now();
-  const { files, diagnostics } = await checkReactCompiler();
-  const seconds = ((performance.now() - started) / 1000).toFixed(1);
-
-  for (const diagnostic of diagnostics) console.error(`${diagnostic}\n`);
-
-  if (diagnostics.length > 0) {
-    console.error(`React Compiler: ${diagnostics.length} diagnostics the build would fail on.`);
-    process.exit(1);
-  }
-
-  console.log(`React Compiler: ${files} modules compile cleanly (${seconds} s).`);
-}

@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { isSafeNext, LinkSyncChoiceSchema, LinkViewSchema } from './link';
+import { isSafeNext, LinkSyncChoiceSchema } from './link';
 
 it('takes only a short page of this app as the place to land', () => {
   expect(isSafeNext('/')).toBe(true);
@@ -19,18 +19,4 @@ it('turns sync on or off only for a yes or no, leaving out what isn’t named', 
   expect(LinkSyncChoiceSchema.parse({})).toEqual({});
   expect(LinkSyncChoiceSchema.safeParse({ todos: 'yes' }).success).toBe(false);
   expect(LinkSyncChoiceSchema.safeParse({ calendar: null }).success).toBe(false);
-});
-
-it('a linked view always says what the group syncs', () => {
-  const view = {
-    linked: true,
-    self: 'https://a.example',
-    master: 'https://a.example',
-    members: [],
-  };
-
-  expect(LinkViewSchema.safeParse(view).success).toBe(false);
-  expect(
-    LinkViewSchema.safeParse({ ...view, sync: { todos: false, calendar: true } }).success,
-  ).toBe(true);
 });

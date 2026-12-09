@@ -1,3 +1,4 @@
+import { readEnvironmentCopy } from './environment-copy';
 import type { SecretStore } from './environment-copy';
 
 /**
@@ -33,6 +34,9 @@ export const memoryStore = (failure?: string) => {
   return {
     store,
     raw: () => value,
+    forgotten: async () =>
+      value !== null &&
+      (await readEnvironmentCopy(store, { home: '', values: {} })).result === undefined,
     put: (next: string | null) => (value = next),
     writes: () => writes,
     hold: () => {

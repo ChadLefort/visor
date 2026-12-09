@@ -4,7 +4,7 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import { act, screen, waitFor } from '@testing-library/react';
 import { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import { editorSettings } from '@visor/editor/settings/store';
-import type { EditorBridge, EditorId } from '@visor/shared/code/editor';
+import type { EditorId } from '@visor/shared/code/editor';
 import { renderComponent } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 
@@ -106,7 +106,7 @@ test('a linked instance’s page shows the desktop’s editor read-only, and its
   const save = mock(async () => ({ editor: 'system' as const, hosts: [] }));
   const persisted = mock((outcome: string) => outcome);
 
-  const bridge: EditorBridge = {
+  const bridge: NonNullable<Window['visorEditor']> = {
     home: 'https://home.test',
     origins: [location.origin],
     preferences: async () => ({ editor: 'vscode', hosts: [] }),

@@ -1,0 +1,277 @@
+{
+  "notes": [
+    {
+      "name": "a member read as connected",
+      "pending": false,
+      "read": "read",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false
+      },
+      "note": "Connected"
+    },
+    {
+      "name": "a member still being read",
+      "pending": false,
+      "read": "loading",
+      "note": "Checking connection…"
+    },
+    {
+      "name": "a read that failed",
+      "pending": false,
+      "read": "failed",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false
+      },
+      "note": "Not reachable"
+    },
+    {
+      "name": "a member missing from the read",
+      "pending": false,
+      "read": "read",
+      "note": "Not reachable"
+    },
+    {
+      "name": "a backend that reports an error",
+      "pending": false,
+      "read": "read",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false,
+        "error": "Shutdown blocked."
+      },
+      "note": "Shutdown blocked."
+    },
+    {
+      "name": "a backend already restarting",
+      "pending": false,
+      "read": "read",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": true
+      },
+      "note": "Restarting"
+    },
+    {
+      "name": "a backend that cannot restart remotely",
+      "pending": false,
+      "read": "read",
+      "backend": {
+        "bootId": "",
+        "available": false,
+        "restarting": false
+      },
+      "note": "Restart unavailable: update Visor or restart locally"
+    },
+    {
+      "name": "a restart in progress shows its step",
+      "progress": "Reconnecting",
+      "pending": true,
+      "read": "read",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false
+      },
+      "note": "Reconnecting"
+    },
+    {
+      "name": "a skip stays after the run ends",
+      "progress": "Skipped: not reachable",
+      "pending": false,
+      "read": "read",
+      "note": "Skipped: not reachable"
+    },
+    {
+      "name": "a finished restart hands back to the read",
+      "progress": "Connected",
+      "pending": false,
+      "read": "read",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": true
+      },
+      "note": "Restarting"
+    },
+    {
+      "name": "a connected member waits for the rest of the group",
+      "progress": "Connected",
+      "pending": true,
+      "read": "read",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": true
+      },
+      "note": "Connected"
+    }
+  ],
+  "canRestart": [
+    {
+      "name": "an available backend",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false
+      },
+      "can": true
+    },
+    {
+      "name": "an unreachable member",
+      "can": false
+    },
+    {
+      "name": "a backend without remote restart",
+      "backend": {
+        "bootId": "",
+        "available": false,
+        "restarting": false
+      },
+      "can": false
+    },
+    {
+      "name": "a backend already restarting",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": true
+      },
+      "can": false
+    },
+    {
+      "name": "a backend with no boot to name",
+      "backend": {
+        "bootId": "",
+        "available": true,
+        "restarting": false
+      },
+      "can": false
+    }
+  ],
+  "skips": [
+    {
+      "name": "an available backend goes ahead",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false
+      }
+    },
+    {
+      "name": "an unreachable member",
+      "skip": "Skipped: not reachable"
+    },
+    {
+      "name": "a backend without remote restart",
+      "backend": {
+        "bootId": "",
+        "available": false,
+        "restarting": false
+      },
+      "skip": "Skipped: restart unavailable"
+    },
+    {
+      "name": "a backend with no boot to name",
+      "backend": {
+        "bootId": "",
+        "available": true,
+        "restarting": false
+      },
+      "skip": "Skipped: restart unavailable"
+    },
+    {
+      "name": "a backend already restarting",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": true
+      },
+      "skip": "Skipped: already restarting"
+    }
+  ],
+  "orders": [
+    {
+      "name": "this instance goes last",
+      "urls": ["self", "peer", "other"],
+      "self": "self",
+      "order": ["peer", "other", "self"]
+    },
+    {
+      "name": "each member once",
+      "urls": ["peer", "self", "peer", "other", "self"],
+      "self": "self",
+      "order": ["peer", "other", "self"]
+    },
+    {
+      "name": "a group without this instance keeps its order",
+      "urls": ["peer", "other"],
+      "self": "self",
+      "order": ["peer", "other"]
+    }
+  ],
+  "boots": [
+    {
+      "name": "nothing read yet",
+      "before": "boot-1",
+      "state": "wait"
+    },
+    {
+      "name": "the same boot",
+      "boot": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false
+      },
+      "before": "boot-1",
+      "state": "wait"
+    },
+    {
+      "name": "the old boot shutting down",
+      "boot": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": true
+      },
+      "before": "boot-1",
+      "state": "wait"
+    },
+    {
+      "name": "a new boot still starting",
+      "boot": {
+        "bootId": "boot-2",
+        "available": true,
+        "restarting": true
+      },
+      "before": "boot-1",
+      "state": "wait"
+    },
+    {
+      "name": "a new boot",
+      "boot": {
+        "bootId": "boot-2",
+        "available": true,
+        "restarting": false
+      },
+      "before": "boot-1",
+      "state": "back"
+    },
+    {
+      "name": "a restart that failed",
+      "boot": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false,
+        "error": "Shutdown blocked."
+      },
+      "before": "boot-1",
+      "state": "failed",
+      "error": "Shutdown blocked."
+    }
+  ]
+}

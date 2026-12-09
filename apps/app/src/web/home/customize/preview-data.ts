@@ -33,6 +33,7 @@ const SAMPLE_SERVERS = (now: number): ServersOverview => ({
       spark: [],
     },
   ],
+  notices: [],
   containers: ['photos', 'media', 'dns', 'proxy', 'metrics'].map((name, index) => ({
     name,
     system: 'Server',

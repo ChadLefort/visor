@@ -1,6 +1,6 @@
 import type { FrameForecast } from '@visor/shared/frame/frame';
 
-export const HOLD_MS = 5 * 60_000;
+const HOLD_MS = 5 * 60_000;
 const WAIT_MS = 3000;
 
 type ForecastSource = {

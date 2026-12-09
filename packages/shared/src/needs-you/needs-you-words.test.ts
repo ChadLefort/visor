@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
-import { TicketSchema } from '../types';
-import type { Ticket } from '../types';
+import { TicketSchema } from '../chats/ticket';
+import type { Ticket } from '../chats/ticket';
 import { statusLine, waitingWords } from './needs-you-words';
 import type { RemoteItem } from './priority';
 import lines from './status-lines.fixtures.json';

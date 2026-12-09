@@ -50,6 +50,7 @@ import {
   ToggleButtonGroup,
   useFilter,
 } from 'react-aria-components';
+import { useStore } from 'zustand';
 
 import { ActionsRunLink } from '~/web/github/ActionsRunLink';
 import { CiStatusIcon } from '~/web/github/CiStatusIcon';
@@ -58,7 +59,7 @@ import { RunJobs } from '~/web/github/RunPage';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { DeployLineBone, DeploySkeleton } from './DeploySkeleton';
-import { clearDispatch, startDispatch, useDispatchState } from './dispatch-store';
+import { clearDispatch, dispatchStore, startDispatch } from './dispatch-store';
 import type { Dispatching } from './dispatch-store';
 import { deployOptions, deployPlanOptions, deployRunsOptions } from './queries';
 import './assets/deploy.css';
@@ -723,7 +724,7 @@ const RecentDeploys: FC<{ options: DeployOptions }> = ({ options }) => {
 
 const DeployForm: FC<{ options: DeployOptions }> = ({ options }) => {
   const client = useQueryClient();
-  const deploy = useDispatchState();
+  const deploy = useStore(dispatchStore);
   const form = useDeployForm(options, deploy.selection);
   const [confirming, setConfirming] = useState(false);
   const plan = useQuery(deployPlanOptions(form.selection, form.complete)).data;

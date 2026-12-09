@@ -31,7 +31,7 @@ export const siteTheme = persistedStore<SiteTheme>({
   schema: z.object({ id: z.optional(z.string().check(z.refine(isChoice))) }),
 });
 
-export const chosenTheme = (id: string, systemDark: boolean) =>
+const chosenTheme = (id: string, systemDark: boolean) =>
   builtIn(id === AUTO_THEME ? AUTO_THEMES[systemDark ? 'dark' : 'light'] : id);
 
 export const drawSiteTheme = (theme: Theme) => {

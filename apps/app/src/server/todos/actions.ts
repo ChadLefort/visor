@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { MAX_LINKS } from '@visor/shared/links';
 import { RequestError } from '@visor/shared/responses';
+import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { recentTodo } from '@visor/shared/todos/todo-list';
 import type { TodoInput, TodoPage } from '@visor/shared/todos/todo-list';
 import type {
@@ -39,7 +39,7 @@ type TodoActionOptions = FeatureContext & {
   now?: () => number;
 };
 
-export const orderedTodos = (
+const orderedTodos = (
   doc: TodoList | undefined,
   owner: OwnerPrincipal | undefined,
   kept: (todo: StoredTodo) => boolean = () => true,

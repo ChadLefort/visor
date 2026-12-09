@@ -1,8 +1,8 @@
 import { TurnDetailsSchema } from '@visor/shared/agents/agent-turn';
 import type { TurnStep } from '@visor/shared/agents/agent-turn';
+import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import { AGENT_MCP_SERVER, leavesVisor } from '@visor/shared/tools/agent-mcp';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
-import type { LiveTool, Message } from '@visor/shared/types';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod';
 

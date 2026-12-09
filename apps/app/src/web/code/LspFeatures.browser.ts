@@ -312,7 +312,7 @@ test('a file changed since is named, and the rest is still undone', async ({ pag
 
   await project.writeOnDisk('src/user.ts', changed);
   await undoButton(page).click();
-  await expect(status(page)).toContainText('except in src/user.ts');
+  await expect(status(page)).toContainText('Skipped src/user.ts, which changed on disk');
   expect(await project.onDisk('src/user.ts')).toBe(changed);
   expect(await project.onDisk('src/app.ts')).toBe(APP);
 });

@@ -11,7 +11,7 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { encodePng, paint } from '~/server/images/png.fixture';
 
 import { applyImmichUpdate, parseImmichUpdate } from './config';
-import { CACHE_BYTES, createPhotoCache, PHOTO_CACHE_CONTROL, photoTag } from './photos';
+import { createPhotoCache } from './photos';
 import { openImmich } from './service';
 
 const KEY = 'k'.repeat(43);
@@ -303,12 +303,12 @@ test("a key that can't search is refused clearly, until one that can lists photo
 test('a photo is a JPEG that fits inside 1280 by 800, cached on disk with a strong ETag for good', async () => {
   const { immich, fake } = await connected();
   const first = await immich.photo(asset(1));
+  const tag = `"${asset(1)}-1280x800-q80"`;
 
   expect(first.status).toBe(200);
   expect(first.headers.get('content-type')).toBe('image/jpeg');
-  expect(first.headers.get('cache-control')).toBe(PHOTO_CACHE_CONTROL);
-  expect(first.headers.get('etag')).toBe(photoTag(asset(1)));
-  expect(photoTag(asset(1))).toMatch(/^"[^"]+-1280x800-q80"$/);
+  expect(first.headers.get('cache-control')).toBe('max-age=31536000, immutable');
+  expect(first.headers.get('etag')).toBe(tag);
 
   const bytes = new Uint8Array(await first.arrayBuffer());
   const size = await new Bun.Image(bytes).metadata();
@@ -322,10 +322,10 @@ test('a photo is a JPEG that fits inside 1280 by 800, cached on disk with a stro
     { path: `/api/assets/${asset(1)}/thumbnail?size=preview`, key: KEY },
   ]);
 
-  const unchanged = await immich.photo(asset(1), undefined, photoTag(asset(1)));
+  const unchanged = await immich.photo(asset(1), undefined, tag);
 
   expect(unchanged.status).toBe(304);
-  expect(unchanged.headers.get('etag')).toBe(photoTag(asset(1)));
+  expect(unchanged.headers.get('etag')).toBe(tag);
 });
 
 test('a small photo keeps its size, and a bad id never reaches Immich or the disk', async () => {
@@ -367,7 +367,7 @@ test('the disk cache drops the least recently shown photos past its cap', async 
   // Sparse, so it fills the cache to its cap without taking the disk. The same preview makes a
   // photo of the same size, so the next one goes just past the cap.
   await writeFile(filler, '');
-  await truncate(filler, CACHE_BYTES - (await stat(first)).size);
+  await truncate(filler, 400 * 1024 * 1024 - (await stat(first)).size);
   await cache.read(asset(2));
 
   expect((await readdir(where)).toSorted()).toEqual([

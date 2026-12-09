@@ -1,8 +1,16 @@
 import type { Page } from '@playwright/test';
 
-import { UNREVOKED } from '../connection/backend';
 import { PopupRequestSchema } from '../popup-protocol';
-import { BINDING, CODE, CROWDED_TITLES, expect, PAIRING, POPUP_VIEW, test } from './page.fixture';
+import {
+  BINDING,
+  CODE,
+  CROWDED_TITLES,
+  expect,
+  FORGET_ERROR,
+  PAIRING,
+  POPUP_VIEW,
+  test,
+} from './page.fixture';
 
 test.use(POPUP_VIEW);
 
@@ -257,7 +265,7 @@ test('offline disconnect keeps its revocation warning visible after forgetting t
   await textAppears(page, 'Capture page');
   await pressButton(page, 'Disconnect');
   await textAppears(page, 'Connection code');
-  await expect(page.getByRole('alert')).toContainText(UNREVOKED);
+  await expect(page.getByRole('alert')).toContainText(FORGET_ERROR);
   await expect(page.locator('[aria-label="Connected conversation"]')).toHaveCount(0);
   await pressButton(page, 'Dismiss');
   await expect(page.locator('[role=alert]')).toHaveCount(0);

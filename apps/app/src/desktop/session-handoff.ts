@@ -19,7 +19,7 @@ export const desktopSessionPreload = (origin: string, launchShown?: number) => {
   })();`;
 };
 
-export const desktopSessionDelivery = (origin: string, claim?: string) => {
+const desktopSessionDelivery = (origin: string, claim?: string) => {
   const exact = ownedOrigin(`${origin}/`);
 
   if (claim !== undefined && !/^[A-Za-z0-9_-]{64}$/.test(claim)) {

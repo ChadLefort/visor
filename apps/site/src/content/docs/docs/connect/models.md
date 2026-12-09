@@ -11,6 +11,15 @@ Sign in during setup's **Models** step or in Settings, Providers. Visor lists pr
 
 **Connected** lists active providers with **Reconnect** and **Sign out** actions (Claude Code manages its own sign-in). **Add a provider** offers **Sign in**, **Add key**, or **Use an API key instead** inside the sign-in sheet. Setup shows Claude Code, Codex, GitHub Copilot and Antigravity first and the rest behind **More providers**, while Settings, Providers lists all of them.
 
+### On iPhone
+
+The iPhone app's Settings, **Model providers** lists **Connected** and **Add a provider** with the same **Sign in**, **Add key**, **Reconnect** and **Sign out** actions, so you can fix an expired sign-in away from your Mac. First-time setup stays on the web or desktop app.
+
+- Sign-in pages open in a browser sheet. Close it when you're done to return to Visor.
+- Device codes copy with one tap, and **Open** copies the code again before it opens the provider's page.
+- When a provider asks how to sign in, pick **Copy code login (headless)** or **Device code login (headless)**.
+- Providers whose sign-in ends on a `127.0.0.1` or `localhost` page (OpenAI, Antigravity, OpenRouter, and the browser logins of Anthropic and Codex) open in Safari instead. That page fails to load on the phone, so copy its address from Safari and paste it into the code field.
+
 You do not need Pi installed. Visor bundles Pi's libraries along with its own [Claude Code](#claude-through-claude-code) and [Antigravity](#antigravity) providers. If you already use Pi, Visor reads `~/.pi/agent/auth.json`, custom models in `models.json`, and your default model, thinking level and `enabledModels` in `settings.json`. Provider packages installed with `pi install` appear without restarting Visor (only the provider loads, not Pi terminal commands).
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
@@ -92,7 +101,7 @@ Add unlisted providers or OpenAI-compatible local servers to `~/.pi/agent/models
 
 ### Sign out
 
-Use **Sign out** from a provider's menu under **Connected** in Settings, Providers (sign out of Claude Code in Claude Code itself). You can also sign out with Pi in a terminal or remove the entry from `~/.pi/agent/auth.json`.
+Use **Sign out** from a provider's menu under **Connected** in Settings, Providers, or from the row's menu in the iPhone app's Settings, **Model providers** (sign out of Claude Code in Claude Code itself). You can also sign out with Pi in a terminal or remove the entry from `~/.pi/agent/auth.json`.
 
 ## Choose a default model
 
@@ -142,11 +151,13 @@ In builds that include it, Settings, Image generation lets agents generate image
 
 ## Usage
 
-The **Usage** page (`⌘9`) lists each signed-in account's limits (fullest window first) and reset times, with **Limit to watch** at the top showing the fullest tracked window. Visor polls providers roughly every five minutes even when the page is closed, marks stale readings out of date, prompts re-authentication on expired sign-ins, and automatically refreshes Pi and Claude Code credentials.
+The **Usage** page (`⌘9`) lists each signed-in account's limits (fullest window first) and reset times, with **Limit to watch** at the top showing the fullest tracked window. Visor polls providers roughly every five minutes even when the page is closed, marks stale readings out of date, prompts re-authentication on expired sign-ins, and automatically refreshes Pi and Claude Code credentials. On iPhone, the usage sheet offers **Sign in** for an account whose sign-in expired.
 
 - **Anthropic and Claude Code** appear on separate cards with plan windows and **Extra usage** spend against monthly caps. When extra usage is active, a chat's usage ring tracks it. Claude plans with separate model limits (such as Fable's weekly window) show them beside the main weekly window.
 - **Antigravity** reports 5-hour and weekly limits per model group without consuming quota once signed in through Visor, read from Antigravity's CLI (`agy usage`). Without the CLI, or with one too old to report usage, they show as unavailable until you install or update it.
 - **Other providers** (Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go, xAI) read through [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), showing percentages, allowances or balances as reported. Use **Codex** for ChatGPT plan usage, because the newer OpenAI sign-in does not report usage. Codex accounts with banked resets show the count and next expiry.
+
+**Refresh usage** reads every signed-in account again now. Visor asks a provider at most once every 30 seconds however often you press it, so a second press soon after shows the same numbers. In the iPhone app, tap the usage ring on Home to open **Account limits**, then refresh from there.
 
 ### Copilot through an organization
 

@@ -1,9 +1,9 @@
 import type { AskedQuestion } from '@visor/shared/agents/ask-question';
+import type { Message } from '@visor/shared/chats/transcript';
 import { localImagePath } from '@visor/shared/images/local-images';
 import { parseVoiceMessage } from '@visor/shared/speech/speech';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { toolOutputText } from '@visor/shared/tools/tool-output';
-import type { Message } from '@visor/shared/types';
 import type { Code, Nodes, Root } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';

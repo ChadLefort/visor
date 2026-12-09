@@ -3,9 +3,9 @@ import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import { AppKeys } from '~/web/vim/LeaderKeys';
+import { AppKeys } from '~/web/vim/AppKeys';
 
 import '@visor/ui/vim/assets/vim.css';
 import '~/web/assets/styles/styles.css';

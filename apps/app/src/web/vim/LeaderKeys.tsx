@@ -8,7 +8,6 @@ import type { FC } from 'react';
 import { SHOW_KEYS } from './command-ids';
 import { leaderEntries } from './leader-entries';
 import { useLeaderKeys } from './useLeaderKeys';
-import { useVimNavigation } from './useVimNavigation';
 
 const KeyGuide = lazy(() => import('./KeyGuide').then((module) => ({ default: module.KeyGuide })));
 
@@ -50,14 +49,4 @@ export const LeaderKeys: FC = () => {
       )}
     </>
   );
-};
-
-/**
- * The app's keys: Vim navigation with the leader keys inside it. A child's effects run before its
- * parent's, so the leader keys are heard before Vim navigation's.
- */
-export const AppKeys: FC = () => {
-  useVimNavigation();
-
-  return <LeaderKeys />;
 };

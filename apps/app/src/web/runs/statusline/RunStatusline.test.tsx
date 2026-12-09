@@ -5,7 +5,7 @@ import { QueryClient, useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { ConversationSnapshot, ModelCatalog } from '@visor/shared/chats/conversation';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
-import type { AgentSettings } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 

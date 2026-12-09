@@ -1,10 +1,13 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { startedChatText } from '@visor/shared/chats/chats';
+import { hasStages, isChat, supportsRepository } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import { MAX_ORIGIN_SUMMARY } from '@visor/shared/link/link';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link/link';
+import { parseModelReference } from '@visor/shared/models/model-options';
+import type { ModelChoice } from '@visor/shared/models/model-options';
 import { conversationPage } from '@visor/shared/navigation/web-shell';
-import { hasStages, isChat, parseModelReference, supportsRepository } from '@visor/shared/types';
-import type { ModelChoice, Ticket } from '@visor/shared/types';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
@@ -95,7 +98,7 @@ export const repositoryOf = async (directory?: string) => {
 // Where the conversation is on this instance, for a chat on another to link back to.
 export const originOf = (item: StoredItem) => ({
   key: item.key,
-  summary: item.summary.slice(0, 300),
+  summary: item.summary.slice(0, MAX_ORIGIN_SUMMARY),
   path: conversationPage(isChat(item) ? 'chat' : 'conversation', item.key),
 });
 

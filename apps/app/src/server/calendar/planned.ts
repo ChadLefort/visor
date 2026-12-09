@@ -16,7 +16,7 @@ const MOST_RUNS_A_DAY = Math.ceil((24 * 60) / MIN_INTERVAL_MINUTES) + 1;
 
 const RUNS_PER_DAY = 4;
 
-export const scheduledRuns = (cron: Cron, after: Date, end: Date) => {
+const scheduledRuns = (cron: Cron, after: Date, end: Date) => {
   const anchor = new Date(cron.nextRunAt ?? cron.createdAt);
   const runs: Date[] = [];
   let next =

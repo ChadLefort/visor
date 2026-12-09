@@ -8,8 +8,7 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { JsonRpcMessage } from '@earendil-works/pi-mcp';
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 
-import { createMcpServers, mcpToolName, readMcpConfig, toolExposure } from './servers';
-import type { McpServerConfig } from './servers';
+import { createMcpServers, readMcpConfig } from './servers';
 
 const directories: string[] = [];
 
@@ -52,6 +51,8 @@ const fakeServer = (tools: string[]) => () => {
 
   return client;
 };
+
+type McpServerConfig = ReturnType<typeof readMcpConfig>[number];
 
 const config = (name: string, extra: Partial<McpServerConfig> = {}): McpServerConfig =>
   ({
@@ -119,16 +120,27 @@ it("reads Pi's mcp.json, expanding variables and skipping disabled entries", asy
   expect(readMcpConfig(join(dir, 'missing'), own)).toEqual([]);
 });
 
-it('picks a tool exposure by exact name, then pattern, then the server default', () => {
-  const server = config('grafana', {
-    exposure: 'codemode',
-    toolExposure: { 'query_*': 'direct', query_loki_logs: 'hidden' },
+it('picks a tool exposure by exact name, then pattern, then the server default', async () => {
+  const mcp = createMcpServers({
+    servers: () => [
+      config('grafana', {
+        exposure: 'deferred',
+        toolExposure: { 'query_*': 'direct', query_loki_logs: 'hidden' },
+      }),
+    ],
+    onChange: () => {},
+    transport: fakeServer(['query_loki_logs', 'query_prometheus', 'list.dashboards']),
   });
 
-  expect(toolExposure(server, 'query_loki_logs')).toBe('hidden');
-  expect(toolExposure(server, 'query_prometheus')).toBe('direct');
-  expect(toolExposure(server, 'list_dashboards')).toBe('codemode');
-  expect(mcpToolName('grafana', 'list.dashboards')).toBe('mcp__grafana__list_dashboards');
+  await mcp.sync();
+
+  const tools = mcp.extensions(true).flatMap((extension) => extension.tools ?? []);
+
+  expect(tools.map((tool) => [tool.name, tool.deferred])).toEqual([
+    ['mcp__grafana__query_prometheus', undefined],
+    ['mcp__grafana__list_dashboards', true],
+  ]);
+  await mcp.close();
 });
 
 it('connects enabled servers and offers their tools by exposure', async () => {

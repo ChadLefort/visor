@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { applyCompletionView, withCompletionView } from '@visor/shared/home/completion-views';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { LinkedNowSchema } from '@visor/shared/link/link';
+import { LinkedItemSchema } from '@visor/shared/link/link';
 import type { LinkedNow } from '@visor/shared/link/link';
 import { priorityItems } from '@visor/shared/needs-you/priority';
-import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 const ticket: Ticket = {
@@ -122,23 +122,15 @@ test('linked summaries carry only owner-scoped presentation and keep approvals i
     },
   ];
 
-  expect(z.validate(LinkedNowSchema, linked)).toBe(true);
-  expect(
-    z.validate(LinkedNowSchema, [
-      { ...linked[0], items: [{ ...linked[0]?.items[0], snoozedUntil: 'not a time' }] },
-    ]),
-  ).toBe(false);
-  expect(
-    z.validate(LinkedNowSchema, [
-      { ...linked[0], items: [{ ...linked[0]?.items[0], snoozedUntil: '2026-01-01T12:00:00Z' }] },
-    ]),
-  ).toBe(true);
+  const [completed] = linked[0]?.items ?? [];
+
+  expect(linked[0]?.items.every((item) => z.validate(LinkedItemSchema, item))).toBe(true);
+  expect(z.validate(LinkedItemSchema, { ...completed, snoozedUntil: 'not a time' })).toBe(false);
+  expect(z.validate(LinkedItemSchema, { ...completed, snoozedUntil: '2026-01-01T12:00:00Z' })).toBe(
+    true,
+  );
   expect(
     priorityItems({ tickets: linked[0]?.items ?? [] }).waiting.map((item) => item.key),
   ).toEqual(['approval', 'PROJ-1']);
-  expect(
-    z.validate(LinkedNowSchema, [
-      { ...linked[0], items: [{ ...linked[0]?.items[0], unseenCompletion: 'yes' }] },
-    ]),
-  ).toBe(false);
+  expect(z.validate(LinkedItemSchema, { ...completed, unseenCompletion: 'yes' })).toBe(false);
 });

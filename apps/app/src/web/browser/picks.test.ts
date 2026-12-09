@@ -3,7 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { MAX_PICKS } from '@visor/shared/browser/browser-pick';
 import type { BrowserPick } from '@visor/shared/browser/browser-pick';
 
-import { addPick, clearPicks, pendingPicks } from './picks';
+import { addPick, pendingPicks } from './picks';
+import { clearPicks } from './picks.fixture';
 
 const pick = (title: string): BrowserPick => ({
   kind: 'view',

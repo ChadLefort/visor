@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import type { Ticket } from '../types';
+import type { Ticket } from '../chats/ticket';
 import type { Dashboard } from './dashboard';
 
 const IdSchema = z.string().check(z.minLength(1), z.maxLength(300));

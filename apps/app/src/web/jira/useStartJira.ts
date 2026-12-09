@@ -1,6 +1,6 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
-import type { WorkspaceRuntime } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';

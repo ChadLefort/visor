@@ -21,6 +21,7 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { localDay, machineTimeZone } from '~/server/time/local-day';
 
 import type { Signal } from './signals';
+import { heartbeatStatus } from './status';
 
 const KEPT_BEATS = 12;
 
@@ -63,15 +64,17 @@ export const publicHeartbeat = (state: HeartbeatState | undefined, now: number):
     });
   });
 
+  const view = {
+    settings,
+    revision: state?.revision ?? 0,
+    ...(state?.nextAt ? { nextAt: new Date(state.nextAt).toISOString() } : {}),
+    beats,
+    ...(today ? { today } : {}),
+  };
+
   return parseOrThrow(
     HeartbeatViewSchema,
-    {
-      settings,
-      revision: state?.revision ?? 0,
-      ...(state?.nextAt ? { nextAt: new Date(state.nextAt).toISOString() } : {}),
-      beats,
-      ...(today ? { today } : {}),
-    },
+    { ...view, status: heartbeatStatus(view, new Date(now)) },
     () =>
       new RequestError(
         'unavailable',

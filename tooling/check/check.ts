@@ -1,63 +1,7 @@
-import { isSkippedLine } from '@visor/shared/build/skipped';
-
 import { ROOT } from '../repo';
-import { HEALTH_SCORE, readable } from './check-output';
-
-/**
- * The stages of `bun run check`, in order, each a package script a person can run on its own. CI's
- * check job runs each as a step of its own, and tooling/checks-workflow.test.ts holds it to this.
- */
-export const STAGES = [
-  { script: 'check:types', name: 'types' },
-  { script: 'check:format', name: 'formatting' },
-  { script: 'check:generated', name: 'generated files' },
-  { script: 'lint', name: 'lint' },
-  { script: 'fallow:gate', name: 'health and dead code' },
-  { script: 'fallow:affected', name: 'changed code' },
-  { script: 'check:compiler', name: 'React Compiler' },
-  { script: 'check:budgets', name: 'size budgets' },
-  { script: 'check:docs', name: 'docs commands' },
-] as const;
-
-type Stage = (typeof STAGES)[number];
-
-export type Result = { stage: Stage; passed: boolean; output: string; seconds: number };
-
-const isNote = (line: string) => isSkippedLine(line) || line.startsWith(HEALTH_SCORE);
-
-const WIDTH = Math.max(...STAGES.map(({ name }) => name.length));
-
-const style = (code: number) => (text: string) => `\u001B[${code}m${text}\u001B[0m`;
-const plain = (text: string) => text;
-
-const seconds = (value: number) => `${value.toFixed(1)}s`;
-
-export const report = (result: Result, colour: boolean) => {
-  const [green, red, dim] = colour ? [style(32), style(31), style(2)] : [plain, plain, plain];
-  const mark = result.passed ? green('✓') : red('✗');
-  const lines = result.output.split('\n');
-  const notes = result.passed ? lines.filter(isNote) : [];
-
-  const headline = [
-    `${mark} ${result.stage.name.padEnd(WIDTH)}`,
-    ...notes.map((note) => note.replace(/\.$/, '')),
-    dim(seconds(result.seconds)),
-  ].join('  ');
-
-  if (result.passed) return headline;
-
-  const output = result.output ? lines.map((text) => (text ? `  ${text}` : '')) : [];
-
-  return [headline, ...output, `  Run it again: bun run ${result.stage.script}`].join('\n');
-};
-
-export const summary = (results: Result[], total: number) => {
-  const failed = results.filter(({ passed }) => !passed).map(({ stage }) => stage.name);
-
-  if (failed.length === 0) return `All ${results.length} checks passed in ${seconds(total)}.`;
-
-  return `${failed.length} of ${results.length} checks failed in ${seconds(total)}: ${failed.join(', ')}.`;
-};
+import { readable } from './check-output';
+import { report, STAGES, summary } from './check-stages';
+import type { Result, Stage } from './check-stages';
 
 // Stdout and stderr share one pipe so their lines keep the order the stage wrote them in.
 const run = async (stage: Stage): Promise<Result> => {

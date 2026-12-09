@@ -1,5 +1,5 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 
 const orchestrator: Ticket = {
   ...generalTicket,

@@ -100,7 +100,7 @@ export const EditorTargetSchema = z
 
 export type EditorTarget = z.infer<typeof EditorTargetSchema>;
 
-export type EditorBridge = {
+type EditorBridge = {
   home: string;
   origins: readonly string[];
   preferences: () => Promise<EditorPreferences>;

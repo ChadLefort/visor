@@ -91,19 +91,7 @@ struct JiraIssueView: View {
 
   private var start: some View {
     HStack(spacing: 10) {
-      Menu {
-        Picker("Workspace runtime", selection: $runtime) {
-          Label("Host", systemImage: "laptopcomputer").tag(WorkspaceRuntime.host)
-          Label("Dev container", systemImage: "shippingbox").tag(WorkspaceRuntime.container)
-        }
-      } label: {
-        Label(
-          runtime == .host ? "Host" : "Dev container",
-          systemImage: runtime == .host ? "laptopcomputer" : "shippingbox"
-        )
-        .font(.subheadline)
-      }
-      .disabled(starting)
+      RuntimeChoice(runtime: $runtime).disabled(starting)
 
       Spacer()
 

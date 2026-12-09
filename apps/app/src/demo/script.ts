@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import type { TextContent, ToolCall, TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { getCurrentSystemPrompt } from '@earendil-works/pi-ai/utils/transcript';
+import type { Stage } from '@visor/shared/chats/ticket';
 import { parseSkillBlock, skillCommand } from '@visor/shared/skills/skill-block';
-import type { Stage } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';

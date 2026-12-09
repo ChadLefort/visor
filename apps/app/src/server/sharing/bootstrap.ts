@@ -35,7 +35,7 @@ type Listen = (options: {
 
 type BootstrapOptions = {
   listen?: Listen;
-  now?: () => number;
+  now: () => number;
   onSetUp: () => void;
 };
 
@@ -175,7 +175,7 @@ const handle = (state: BootstrapState, request: Request, client: string | undefi
   return route(material, code, request);
 };
 
-export const createBootstrap = ({ listen, now = Date.now, onSetUp }: BootstrapOptions) => {
+export const createBootstrap = ({ listen, now, onSetUp }: BootstrapOptions) => {
   const state: BootstrapState = {
     codes: new Map(),
     allow: createRateLimit(REQUESTS_PER_MINUTE, now),

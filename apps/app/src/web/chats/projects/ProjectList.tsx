@@ -1,6 +1,7 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { projectGroups } from '@visor/shared/projects/project-groups';
-import type { Project, Ticket } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';

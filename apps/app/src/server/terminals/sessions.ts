@@ -5,9 +5,10 @@ import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness
 import type { TerminalSize } from '@visor/shared/terminal/terminals';
 import type { Subprocess } from 'bun';
 
+import { readProcessCwd, readProcessTable } from '~/server/processes/inspect';
+
 import { createHarnessWatch } from './harness-watch';
 import type { HarnessWatch } from './harness-watch';
-import { runBoundedCommand } from './run-bounded';
 
 const SCRIPT_RUNTIMES = new Set(['node', 'bun', 'deno', 'python', 'python3', 'env']);
 
@@ -26,7 +27,7 @@ const programFromRow = ({ comm, args }: ProcessRow): string => {
   return script ? basename(script).replace(/^-/, '') : base;
 };
 
-export const parseProcessTable = (
+const parseProcessTable = (
   output: string,
   rootPid: number,
 ): { pid: number; program: string } | undefined => {
@@ -96,32 +97,6 @@ export const parseProcessTable = (
   return fallback ? { pid: fallback.pid, program: programFromRow(fallback) } : undefined;
 };
 
-export const parseLsofCwd = (output: string): string | undefined => {
-  for (const line of output.split('\n')) {
-    if (!line.startsWith('n/')) {
-      continue;
-    }
-
-    const dir = line.slice(1).trim();
-
-    if (dir) {
-      return dir;
-    }
-  }
-
-  return undefined;
-};
-
-const processCwd = async (pid: number): Promise<string | undefined> => {
-  if (!Number.isSafeInteger(pid) || pid <= 0) {
-    return undefined;
-  }
-
-  const output = await runBoundedCommand(['lsof', '-a', '-d', 'cwd', '-Fn', '-p', String(pid)]);
-
-  return output ? parseLsofCwd(output) : undefined;
-};
-
 type ForegroundProgram = { pid: number; program: string };
 
 const foregroundProgram = async (pid: number): Promise<ForegroundProgram | undefined> => {
@@ -129,7 +104,7 @@ const foregroundProgram = async (pid: number): Promise<ForegroundProgram | undef
     return undefined;
   }
 
-  const output = await runBoundedCommand(['ps', '-eo', 'pid=,ppid=,comm=,args=']);
+  const output = await readProcessTable();
 
   return output ? parseProcessTable(output, pid) : undefined;
 };
@@ -307,7 +282,7 @@ export const createTerminals = ({
     foreground: async (id: string): Promise<(ForegroundProgram & { cwd?: string }) | undefined> => {
       const pid = sessions.get(id)?.process.pid;
       const found = pid ? await detect(pid) : undefined;
-      const cwd = found && (await processCwd(found.pid));
+      const cwd = found && (await readProcessCwd(found.pid));
 
       return found && cwd ? { ...found, cwd } : found;
     },

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { loadSkills, loadSkillsFromDir, parseFrontmatter } from '@earendil-works/pi-coding-agent';
+import { SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import { chatHarnessForProgram, terminalMenu } from '@visor/shared/terminal/terminal-chat';
 import type { TerminalChatHarness, TerminalMenuItem } from '@visor/shared/terminal/terminal-chat';
 
@@ -84,7 +85,7 @@ const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => Termin
       ...as(
         '/',
         [...own, ...shared].map(({ name, description }) => ({
-          name: `skill:${name}`,
+          name: `${SKILL_COMMAND}${name}`,
           description,
         })),
       ),
@@ -128,7 +129,7 @@ export const paneComposer = async (
   };
 };
 
-export const readAgentSkills = (harness: TerminalChatHarness, cwd: string, home: string) => {
+const readAgentSkills = (harness: TerminalChatHarness, cwd: string, home: string) => {
   const seen = new Set(terminalMenu(harness).map(({ typed }) => typed));
 
   return READERS[harness](cwd, home)

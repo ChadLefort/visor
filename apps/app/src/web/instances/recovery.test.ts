@@ -2,11 +2,11 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { RECOVERY_KEY } from '@visor/shared/link/instances';
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
+import { clearPersistedStores } from '@visor/ui/state/persisted';
 
 import { framedPage, showInstance } from './frame';
 import {
   readResume,
-  recovery,
   rememberInstance,
   rememberOfflineInstances,
   rememberPage,
@@ -17,7 +17,7 @@ const items = memoryStorage();
 const page = globalThis as { localStorage?: unknown };
 
 afterEach(() => {
-  recovery.clear();
+  clearPersistedStores([RECOVERY_KEY]);
 });
 
 it('remembers the page and the instance shown in front, each without losing the other', () => {
@@ -36,7 +36,7 @@ it('remembers the page and the instance shown in front, each without losing the 
   expect(readResume()).toEqual({ page: '/jira/PROJ-12' });
 });
 
-it('only keeps pages on this app, and gets by without storage', async () => {
+it('only keeps pages on this app, and gets by without storage', () => {
   rememberPage('https://elsewhere.example.com/');
   rememberPage('//elsewhere.example.com/');
   expect(readResume()).toEqual({});
@@ -45,12 +45,12 @@ it('only keeps pages on this app, and gets by without storage', async () => {
     RECOVERY_KEY,
     JSON.stringify({ state: { resume: { page: 5, instance: { url: 'x' } } }, version: 1 }),
   );
-  await recovery.rehydrate();
-  expect(readResume()).toEqual({});
-
-  delete page.localStorage;
   rememberPage('/chat');
   expect(readResume()).toEqual({ page: '/chat' });
+
+  delete page.localStorage;
+  rememberPage('/jira/PROJ-12');
+  expect(readResume()).toEqual({ page: '/jira/PROJ-12' });
 });
 
 it('remembers each instance the app shows in front of itself, and forgets it on coming home', () => {

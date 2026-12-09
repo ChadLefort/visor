@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import type { AssistantMessage, FetchFunction, Models } from '@earendil-works/pi-ai';
 import { isRetryableAssistantError } from '@earendil-works/pi-ai/utils/retry';
 
-import { guardStalls, stallFetch } from './stall-guard';
+import { guardStalls } from './stall-guard';
 
 const QUIET = 30;
 const encoder = new TextEncoder();
@@ -27,11 +27,30 @@ const respond = (chunks: string[], end: boolean) =>
       ),
   );
 
+const sentThrough = (base: FetchFunction) => {
+  let sent: FetchFunction | undefined;
+
+  const models = {
+    streamSimple: (_model: unknown, _request: unknown, options?: { fetch?: FetchFunction }) => {
+      sent = options?.fetch;
+    },
+  } as unknown as Models;
+
+  guardStalls(models, QUIET).streamSimple(
+    { api: 'anthropic-messages' } as never,
+    { messages: [] },
+    { fetch: base },
+  );
+
+  if (!sent) throw new Error('The request went out without a fetch.');
+
+  return sent;
+};
+
 it('passes a stream that keeps arriving straight through', async () => {
-  const response = await stallFetch(
-    respond(['event: ping\n\n', 'data: {}\n\n'], true),
-    QUIET,
-  )('https://example.com');
+  const response = await sentThrough(respond(['event: ping\n\n', 'data: {}\n\n'], true))(
+    'https://example.com',
+  );
 
   expect(response.status).toBe(200);
   expect(response.headers.get('content-type')).toBe('text/event-stream');
@@ -39,10 +58,7 @@ it('passes a stream that keeps arriving straight through', async () => {
 });
 
 it('fails a body that goes quiet with a retryable timeout', async () => {
-  const response = await stallFetch(
-    respond(['event: ping\n\n'], false),
-    QUIET,
-  )('https://example.com');
+  const response = await sentThrough(respond(['event: ping\n\n'], false))('https://example.com');
 
   const error = await response.text().catch((error: unknown) => error);
 
@@ -72,7 +88,7 @@ it('fails a request whose response never comes, and passes the abort on', async 
       }),
   );
 
-  await expect(stallFetch(hanging, QUIET)('https://example.com')).rejects.toThrow('timed out');
+  await expect(sentThrough(hanging)('https://example.com')).rejects.toThrow('timed out');
   expect(aborted).toBe(true);
 });
 

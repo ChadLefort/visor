@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { stageNameOf } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
+import { stageNameOf } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { GitBranch } from 'lucide-react';
 import type { ReactNode } from 'react';
 

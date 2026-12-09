@@ -1,0 +1,28 @@
+public struct CalendarGroup: Sendable, Hashable, Identifiable {
+  public let source: CalendarSourceRule
+  public let calendars: [CalendarInfo]
+
+  public var id: String { source.id }
+}
+
+extension CalendarList {
+  public var groups: [CalendarGroup] {
+    CalendarSourceRule.all.compactMap { source in
+      let listed = calendars.filter { $0.source == source.id }
+
+      return listed.isEmpty ? nil : CalendarGroup(source: source, calendars: listed)
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments -- the server's fallback, which the phone can't see
+  /// The server sends a new event to Visor instead of a calendar whose whole source is hidden.
+  public func newEventChoices(hidden: Set<String>) -> [CalendarInfo] {
+    calendars.filter { $0.writable == true && !hidden.contains($0.source ?? "") }
+  }
+
+  public static func hidden(_ keys: [String], key: String, shown: Bool) -> [String] {
+    if shown { return keys.filter { $0 != key } }
+
+    return keys.contains(key) ? keys : keys + [key]
+  }
+}

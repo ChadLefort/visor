@@ -27,7 +27,7 @@ import { createSettingsRepository } from '~/server/settings/repository';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import type { CloneRepository } from './clone';
-import { PeerStartsDoc } from './peer-starts';
+import { PeerStartsDoc } from './documents';
 import type { OrchestrationTimings } from './runtime';
 
 export const context = BACKGROUND_CONTEXT;

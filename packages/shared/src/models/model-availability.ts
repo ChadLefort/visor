@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import type { NeedsYouItem } from '../needs-you/needs-you';
-import { AgentSettingsSchema, modelReference } from '../types';
+import { AgentSettingsSchema, modelReference } from './model-options';
 import { usageAccountLabel } from './provider-usage';
 
 /**

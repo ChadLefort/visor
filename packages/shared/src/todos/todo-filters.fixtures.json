@@ -1,0 +1,203 @@
+{
+  "jiraProjects": {
+    "TEST": ["/repos/visor"]
+  },
+  "names": {
+    "/repos/visor": "Visor",
+    "/repos/site": "Site",
+    "/work/site": "Site"
+  },
+  "todos": [
+    {
+      "id": "split",
+      "title": "Split the bundle",
+      "notes": "Settings is heavy",
+      "project": "/repos/visor"
+    },
+    {
+      "id": "login",
+      "title": "Fix the login loop",
+      "notes": "",
+      "ticket": "TEST-5394"
+    },
+    {
+      "id": "plants",
+      "title": "Water the plants",
+      "notes": "The fern too"
+    },
+    {
+      "id": "backup",
+      "title": "Find a backup schedule",
+      "notes": ""
+    },
+    {
+      "id": "orphan",
+      "title": "Look at a ticket",
+      "notes": "",
+      "ticket": "ZZ-1"
+    },
+    {
+      "id": "post",
+      "title": "Write the launch post",
+      "notes": "",
+      "project": "/repos/site"
+    },
+    {
+      "id": "away",
+      "title": "Check the other box",
+      "notes": "",
+      "project": "/work/site"
+    }
+  ],
+  "work": {
+    "split": "in-progress",
+    "login": "needs-you",
+    "plants": "not-started",
+    "backup": "finished",
+    "post": "not-started",
+    "away": "unknown"
+  },
+  "cases": [
+    {
+      "name": "no filters keep every todo in its order",
+      "filters": {
+        "projects": []
+      },
+      "kept": ["split", "login", "plants", "backup", "orphan", "post", "away"]
+    },
+    {
+      "name": "a state keeps the todos whose work is in it",
+      "filters": {
+        "state": "not-started",
+        "projects": []
+      },
+      "kept": ["plants", "post"]
+    },
+    {
+      "name": "In progress keeps the todos being worked on",
+      "filters": {
+        "state": "in-progress",
+        "projects": []
+      },
+      "kept": ["split"]
+    },
+    {
+      "name": "Needs you keeps the todos waiting on you",
+      "filters": {
+        "state": "needs-you",
+        "projects": []
+      },
+      "kept": ["login"]
+    },
+    {
+      "name": "Finished keeps the todos whose work ended",
+      "filters": {
+        "state": "finished",
+        "projects": []
+      },
+      "kept": ["backup"]
+    },
+    {
+      "name": "a picked project keeps a ticket's todo under its Jira project",
+      "filters": {
+        "projects": ["/repos/visor"]
+      },
+      "kept": ["split", "login"]
+    },
+    {
+      "name": "picked projects widen each other",
+      "filters": {
+        "projects": ["/repos/visor", "/repos/site"]
+      },
+      "kept": ["split", "login", "post"]
+    },
+    {
+      "name": "General keeps the todos with no project and no ticket",
+      "filters": {
+        "show": "general",
+        "projects": []
+      },
+      "kept": ["plants", "backup"]
+    },
+    {
+      "name": "General wins over project picks",
+      "filters": {
+        "show": "general",
+        "projects": ["/repos/visor"]
+      },
+      "kept": ["plants", "backup"]
+    },
+    {
+      "name": "the search ignores case",
+      "filters": {
+        "q": "LOGIN",
+        "projects": []
+      },
+      "kept": ["login"]
+    },
+    {
+      "name": "the search reads the notes",
+      "filters": {
+        "q": "fern",
+        "projects": []
+      },
+      "kept": ["plants"]
+    },
+    {
+      "name": "the search reads the ticket key",
+      "filters": {
+        "q": "test-5394",
+        "projects": []
+      },
+      "kept": ["login"]
+    },
+    {
+      "name": "the search is trimmed",
+      "filters": {
+        "q": " the ",
+        "projects": []
+      },
+      "kept": ["split", "login", "plants", "post", "away"]
+    },
+    {
+      "name": "the filters narrow each other",
+      "filters": {
+        "state": "needs-you",
+        "q": "loop",
+        "projects": ["/repos/visor"]
+      },
+      "kept": ["login"]
+    },
+    {
+      "name": "a project and a state none share keep nothing",
+      "filters": {
+        "state": "in-progress",
+        "projects": ["/repos/site"]
+      },
+      "kept": []
+    }
+  ],
+  "counts": {
+    "not-started": 2,
+    "in-progress": 1,
+    "needs-you": 1,
+    "finished": 1
+  },
+  "projects": [
+    {
+      "path": "/repos/site",
+      "name": "Site",
+      "count": 1
+    },
+    {
+      "path": "/work/site",
+      "name": "Site",
+      "count": 1
+    },
+    {
+      "path": "/repos/visor",
+      "name": "Visor",
+      "count": 2
+    }
+  ]
+}

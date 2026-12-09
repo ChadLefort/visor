@@ -1,8 +1,7 @@
-import { existsSync } from 'node:fs';
 import { mkdir, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
-import type { BackgroundStatus } from '@visor/shared/background';
+import type { BackgroundStatus } from '@visor/shared/background/background';
 import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { build } from 'plist';
@@ -13,7 +12,6 @@ import { capture } from '../processes/capture';
 import { appBundle } from '../runtime/app-bundle';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
 import { backendEnvironment } from './launch';
-import { resolveOwnerAccount } from './owner-environment';
 import type { OwnerAccount } from './owner-environment';
 
 // Not dev.visor.backend, which `bun run setup --service` uses for a checkout's backend. launcher.c
@@ -70,7 +68,7 @@ export const daemonLaunch = (
  * environment, never the owner's shell variables. It comes back after a crash, not after a clean
  * stop, and one that finds another backend already running exits without being retried.
  */
-export const loginAgentPlist = (
+const loginAgentPlist = (
   launch: DaemonLaunch,
   environment: Record<string, string>,
   runner = launch.executable,
@@ -111,7 +109,7 @@ const unitQuoted = (text: string) =>
 // The command line also reads $ as a variable.
 const unitWord = (text: string) => unitQuoted(text).replaceAll('$', () => '$$');
 
-export const loginServiceUnit = (launch: DaemonLaunch, environment: Record<string, string>) => {
+const loginServiceUnit = (launch: DaemonLaunch, environment: Record<string, string>) => {
   const { executable, script, root, resources } = launch;
   const log = unitValue(profileDirectories(root).backendLog);
   const command = [executable, '--no-env-file', script, '--root', root, '--resources', resources];
@@ -140,7 +138,7 @@ const SERVICE = `${LABEL}.service`;
 type Systemctl = (args: string[]) => Promise<void>;
 
 // The user's own systemd, which the backend's clean environment doesn't point at by itself.
-const userSystemctl: Systemctl = async (args) => {
+export const userSystemctl: Systemctl = async (args) => {
   const { code, stderr } = await capture(['systemctl', '--user', ...args], {
     env: { ...process.env, XDG_RUNTIME_DIR: `/run/user/${process.getuid?.()}` },
   });
@@ -175,8 +173,6 @@ const agentFormat = (platform: string, systemctl: Systemctl): AgentFormat =>
         contents: loginAgentPlist,
       };
 
-const inContainer = () => existsSync('/run/.containerenv') || existsSync('/.dockerenv');
-
 const exists = (path: string) =>
   stat(path).then(
     () => true,
@@ -203,11 +199,10 @@ const writeAgent = async (format: AgentFormat, account: OwnerAccount, launch: Da
 };
 
 type LoginAgentOptions = {
-  launch?: DaemonLaunch;
-  account?: () => Promise<OwnerAccount>;
-  platform?: string;
-  systemctl?: Systemctl;
-  contained?: boolean;
+  launch: DaemonLaunch | undefined;
+  account: () => Promise<OwnerAccount>;
+  platform: string;
+  systemctl: Systemctl;
 };
 
 /**
@@ -215,31 +210,17 @@ type LoginAgentOptions = {
  * Linux, that starts the backend at login. It takes effect at the next login, so turning it on or
  * off never stops the backend serving this page.
  */
-export const createLoginAgent = ({
-  launch: own = daemonLaunch(),
-  account = resolveOwnerAccount,
-  platform = process.platform,
-  systemctl,
-  contained = platform === 'linux' && inContainer(),
-}: LoginAgentOptions = {}) => {
-  const format = agentFormat(platform, systemctl ?? userSystemctl);
+export const createLoginAgent = ({ launch, account, platform, systemctl }: LoginAgentOptions) => {
+  const format = agentFormat(platform, systemctl);
 
-  const usable = () => (contained ? undefined : own);
-
-  const status = async (): Promise<BackgroundStatus> => {
-    const launch = usable();
-
-    return {
-      available: launch !== undefined,
-      enabled: launch !== undefined && (await exists(format.path(await account()))),
-    };
-  };
+  const status = async (): Promise<BackgroundStatus> => ({
+    available: launch !== undefined,
+    enabled: launch !== undefined && (await exists(format.path(await account()))),
+  });
 
   return {
     status,
     setEnabled: async (enabled: boolean) => {
-      const launch = usable();
-
       if (!launch) throw new Error('Only the desktop app’s backend can run in the background.');
 
       const owner = await account();
@@ -258,8 +239,6 @@ export const createLoginAgent = ({
       return status();
     },
     refresh: async () => {
-      const launch = usable();
-
       if (!launch) return;
 
       const owner = await account();

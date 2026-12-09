@@ -9,9 +9,9 @@ import { ACCESS_QUERY, DRAFT_QUERY, errorMessage, PAIRING_QUERY, request } from 
 
 export type DraftStatus = { draft: PairingDraft | null; connecting: boolean };
 
-export type PairingStep = 'code' | 'checking' | 'access' | 'connect' | 'connecting';
+type PairingStep = 'code' | 'checking' | 'access' | 'connect' | 'connecting';
 
-export const pairingStep = ({
+const pairingStep = ({
   origin,
   access,
   connecting,

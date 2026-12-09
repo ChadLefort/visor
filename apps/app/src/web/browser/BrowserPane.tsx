@@ -1,4 +1,4 @@
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { errorText } from '@visor/ui/api';
 import { useEffect, useRef } from 'react';
 import type { FC } from 'react';

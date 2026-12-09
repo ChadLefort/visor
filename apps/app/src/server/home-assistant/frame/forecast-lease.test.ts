@@ -1,12 +1,12 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
-import { FrameForecastSchema } from '@visor/shared/frame/frame';
+import { FrameStreamSchemas } from '@visor/shared/frame/frame';
 
 import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
 import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
 import { createFrameForecast } from './forecast';
-import { createForecastLease, HOLD_MS } from './forecast-lease';
+import { createForecastLease } from './forecast-lease';
 
 const cleanup: (() => unknown)[] = [];
 
@@ -16,7 +16,8 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const NOW = Date.parse('2026-11-12T15:20:00Z');
 
 const HOURLY = Array.from({ length: 30 }, (_, index) => ({
@@ -58,14 +59,14 @@ test('the first ask follows Home Assistant and answers with the hours and days',
   const { home, lease } = fixture();
   const answer = await lease.read();
 
-  expect(FrameForecastSchema.safeParse(answer).success).toBe(true);
+  expect(FrameStreamSchemas.weather.safeParse(answer).success).toBe(true);
   expect(answer?.now?.temperature).toBe(44);
   expect(answer?.hourly.length).toBeGreaterThan(0);
   expect(answer?.daily.length).toBeGreaterThan(0);
   expect(home.forecastFollowers()).toBe(2);
 });
 
-test('asks keep it followed, and it lets go of only its own follow once they stop', async () => {
+test('asks keep it followed, and it lets go of only its own follow five minutes after they stop', async () => {
   vi.useFakeTimers();
 
   const followers = new Set<() => void>();
@@ -93,13 +94,13 @@ test('asks keep it followed, and it lets go of only its own follow once they sto
   await lease.read();
 
   for (let ask = 0; ask < 3; ask++) {
-    vi.advanceTimersByTime(HOLD_MS / 2);
+    vi.advanceTimersByTime(2.5 * MINUTE);
     await lease.read();
     expect(followers.size).toBe(2);
   }
 
   expect(follows).toBe(2);
-  vi.advanceTimersByTime(HOLD_MS);
+  vi.advanceTimersByTime(5 * MINUTE);
   expect(followers.size).toBe(1);
 });
 

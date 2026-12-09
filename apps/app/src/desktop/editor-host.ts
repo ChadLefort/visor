@@ -2,8 +2,8 @@ import { EditorPreferencesSchema, EditorTargetSchema } from '@visor/shared/code/
 import type { EditorId, EditorPreferences, EditorTarget } from '@visor/shared/code/editor';
 import * as z from 'zod';
 
-import { desktopEditorDelivery } from './editor-preload';
-import type { DesktopBridgeTokens } from './interaction-preload';
+import { bridgeDelivery, bridgeRequest } from './host-bridge';
+import type { DesktopBridgeTokens } from './host-bridge';
 
 type EditorHostOptions = {
   home: string;
@@ -21,32 +21,28 @@ type EditorHostState = { saving: Promise<void>; opening: boolean };
 
 type EditorDelivery = (result: { value?: EditorPreferences | EditorId[]; error?: string }) => void;
 
-const EditorDetailSchema = z.object({
-  payload: z.object({
-    origin: z.string(),
-    client: z.string().regex(/^[a-f0-9-]{36}$/),
-    id: z.int().positive(),
-    value: z.unknown().optional(),
-  }),
-  token: z.unknown().optional(),
-  kind: z.unknown().optional(),
+const EditorPayloadSchema = z.object({
+  origin: z.string(),
+  client: z.string().regex(/^[a-f0-9-]{36}$/),
+  id: z.int().positive(),
+  value: z.unknown().optional(),
 });
 
 const editorRequest = (detail: unknown, options: EditorHostOptions) => {
-  const parsed = EditorDetailSchema.safeParse(detail);
+  const request = bridgeRequest(detail, options.tokens);
+  const parsed = EditorPayloadSchema.safeParse(request?.payload);
 
-  if (!parsed.success) return;
+  if (!request || !parsed.success) return;
 
-  const { payload, token, kind } = parsed.data;
+  const { kind } = request;
+  const payload = parsed.data;
 
   if (!['editor-get', 'editor-list', 'editor-save', 'editor-open'].includes(String(kind))) return;
 
-  const home = payload.origin === options.home && token === options.tokens.home;
+  const home = request.home && payload.origin === options.home;
 
   const away =
-    payload.origin !== options.home &&
-    options.origins().includes(payload.origin) &&
-    token === options.tokens.switching;
+    !request.home && payload.origin !== options.home && options.origins().includes(payload.origin);
 
   if (home || away) return { kind, payload };
 };
@@ -118,7 +114,9 @@ export const createEditorHost = (options: EditorHostOptions) => {
 
     const deliver: EditorDelivery = (result) => {
       if (options.isOwnedView()) {
-        options.execute(desktopEditorDelivery(origin, { client, id, ...result }));
+        options.execute(
+          bridgeDelivery('__durableEditorReceive', origin, { client, id, ...result }),
+        );
       }
     };
 

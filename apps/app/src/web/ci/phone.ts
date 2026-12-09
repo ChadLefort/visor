@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
-import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 

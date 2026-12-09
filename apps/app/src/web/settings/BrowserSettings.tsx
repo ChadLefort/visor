@@ -1,7 +1,7 @@
 import { MAX_SETTING_TEXT } from '@visor/shared/settings/settings';
 import { Input } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
-import { FieldError, Label, SwitchButton, SwitchField, TextField } from 'react-aria-components';
+import { FieldError, Label, TextField } from 'react-aria-components';
 
 import { lendPaneLabel } from '~/web/browser/this-computer';
 import { HelpTip } from '~/web/settings/HelpTip';
@@ -11,6 +11,7 @@ import { ABOUT, CHROME_ADDRESS_LABEL, LINKED_PANE_ABOUT } from './browser-words'
 import { optionalText } from './draft';
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
+import { SettingSwitch } from './SettingSwitch';
 
 type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;
 
@@ -28,7 +29,10 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
 
   return (
-    <SwitchField
+    <SettingSwitch
+      label={lendPaneLabel()}
+      description={LINKED_PANE_ABOUT}
+      settingId="linkedBrowserPane"
       isSelected={value.linkedBrowserPane === true}
       onChange={(on) =>
         changes.set(
@@ -38,15 +42,7 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
         )
       }
       isDisabled={disabled}
-    >
-      <SwitchButton className="switch" data-setting-id="linkedBrowserPane">
-        <span className="settings-switch-label">
-          <strong>{lendPaneLabel()}</strong>
-          <span>{LINKED_PANE_ABOUT}</span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </SwitchButton>
-    </SwitchField>
+    />
   );
 };
 

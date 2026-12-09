@@ -134,7 +134,7 @@ export const CATEGORY_STAGES: Record<JiraStatusCategory, JiraStage> = {
 
 const namedStage = (name: string) => COMMON_STAGES.get(name.trim().toLowerCase());
 
-export const guessStage = (name: string, category?: JiraStatusCategory) => {
+const guessStage = (name: string, category?: JiraStatusCategory) => {
   const named = namedStage(name);
 
   if (named) return { stage: named, sure: true };

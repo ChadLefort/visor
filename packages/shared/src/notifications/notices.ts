@@ -1,9 +1,9 @@
+import { needsOwnerDecision, stageNameOf } from '../chats/ticket';
+import type { Ticket, TicketState } from '../chats/ticket';
 import type { Dashboard } from '../home/dashboard';
 import { conversationPage } from '../navigation/web-shell';
 import { isRexNoticePath } from '../rex/rex';
 import { isTicketKey } from '../tasks/local-tasks';
-import { needsOwnerDecision, stageNameOf } from '../types';
-import type { Ticket, TicketState } from '../types';
 import { runWaitingWords } from '../workflow/orchestration';
 
 export type NotificationTarget = { ticket: string };

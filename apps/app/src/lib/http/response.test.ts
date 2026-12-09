@@ -130,6 +130,30 @@ test('a stream pings with a comment each beat and names every nth ping, if asked
   expect(streams.size).toBe(0);
 });
 
+test('a client that falls a whole backlog behind is cut off with an error', async () => {
+  const streams = new Set<() => void>();
+
+  const response = ownedEventStream(
+    new Request('http://127.0.0.1/events'),
+    { streams, authorized: async () => true },
+    { backlog: 64 },
+    ({ write }) => {
+      write('x'.repeat(40));
+      write('y'.repeat(40));
+
+      return () => {};
+    },
+  );
+
+  const ended = await response.body?.getReader().closed.then(
+    () => 'closed',
+    (error: unknown) => (error instanceof Error ? error.message : ''),
+  );
+
+  expect(ended).toContain('Stream consumer is too slow');
+  expect(streams.size).toBe(0);
+});
+
 test('ownStream closes an already-aborted request without registering it', () => {
   const controller = new AbortController();
 

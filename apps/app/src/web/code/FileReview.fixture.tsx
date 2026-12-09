@@ -20,7 +20,7 @@ import { openTab } from '@visor/editor/testing/tabs/code-tabs.ts';
 import { EditorTabs } from '@visor/editor/testing/tabs/EditorTabs.tsx';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 const asked = new URLSearchParams(location.search);

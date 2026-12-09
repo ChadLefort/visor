@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { LinkedItemsSchema } from '@visor/shared/link/link';
-import type { Ticket } from '@visor/shared/types';
 
 import { linkedItems } from './items';
 

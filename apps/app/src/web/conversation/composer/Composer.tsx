@@ -1,15 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePendingSnippets } from '@visor/editor/comments/snippets';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
-import { agentToken, messageIntent } from '@visor/shared/composer/mentions';
-import type { MessageIntent } from '@visor/shared/composer/mentions';
+import { agentToken, messageIntent, sentWith } from '@visor/shared/composer/mentions';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { skillCommand } from '@visor/shared/skills/skill-block';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
-import { isChat } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { useVimToggle } from '@visor/ui/vim/preference';
@@ -150,19 +149,6 @@ const useComposerCommands = ({
   );
 
   return { commands, error: todo.error ?? btw.error };
-};
-
-const sentWith = ({ switchTo, handOff, models, agents }: MessageIntent, agent: AgentStatus) => {
-  const same =
-    switchTo?.provider === agent.model.provider &&
-    switchTo.modelId === agent.model.id &&
-    switchTo.thinkingLevel === agent.thinkingLevel;
-
-  return {
-    ...(switchTo && !same ? { agent: switchTo } : {}),
-    ...(handOff ? { handOff } : {}),
-    ...(models.length || agents.length ? { mentions: { models, agents } } : {}),
-  };
 };
 
 type ShellStopControl = {

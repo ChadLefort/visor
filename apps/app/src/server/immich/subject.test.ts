@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { encodePng, paint } from '~/server/images/png.fixture';
 
-import { subjectCenter, subjectFocus } from './subject';
+import { subjectFocus } from './subject';
 
 const noise = (seed: number) => {
   let state = seed;
@@ -96,8 +96,8 @@ test('a horizon has no subject', async () => {
   expect(await subjectFocus(await asJpeg(encodePng(photo)))).toBeUndefined();
 });
 
-test('a plain picture has nothing standing out', () => {
-  expect(subjectCenter(paint(64, 48, () => [90, 90, 90]))).toBeUndefined();
+test('a plain picture has nothing standing out', async () => {
+  expect(await subjectFocus(encodePng(paint(64, 48, () => [90, 90, 90])))).toBeUndefined();
 });
 
 test('a picture that is not an image is refused', async () => {

@@ -1,6 +1,6 @@
 import { EditorLaunchError } from '@visor/editor/open-in/OpenInEditor';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';

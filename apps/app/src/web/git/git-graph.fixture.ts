@@ -1,10 +1,14 @@
-import { GIT_DEFAULT_LANES, GIT_LANE_COLORS } from '@visor/shared/git/git';
+import { GIT_LANE_COLORS } from '@visor/shared/git/git';
 import type {
-  GitCommitSummary,
-  GitGraphPage,
+  GIT_ROUTES,
+  GitAuthorPerson,
+  GitCommit,
   GitGraphRow,
   GitSegment,
 } from '@visor/shared/git/git';
+import type * as z from 'zod/mini';
+
+type CommitSummary = Omit<GitCommit, 'body' | 'committer' | 'files'>;
 
 const colorOf = (lane: number) => GIT_LANE_COLORS[lane % GIT_LANE_COLORS.length] ?? 'blue';
 
@@ -14,11 +18,11 @@ const free = (lanes: (string | null)[]) => {
   return at < 0 ? lanes.length : at;
 };
 
-export const graphLayout = (cap = GIT_DEFAULT_LANES) => {
+export const graphLayout = (cap: number) => {
   const lanes: (string | null)[] = [];
   const fold = (lane: number) => Math.min(lane, cap - 1);
 
-  return (commit: GitCommitSummary): GitGraphRow => {
+  return (commit: CommitSummary): GitGraphRow => {
     let lane = lanes.indexOf(commit.id);
 
     if (lane < 0) {
@@ -93,7 +97,7 @@ export const graphPage = (
   rows: GitGraphRow[],
   cap: number,
   cursor: string | null,
-): GitGraphPage => {
+): z.output<typeof GIT_ROUTES.graph.answer> => {
   const widest = Math.max(
     1,
     ...rows.flatMap((row) => [
@@ -122,7 +126,7 @@ const hex = (index: number) => {
 
 export const hugeIndex = (id: string) => Number.parseInt(id.slice(-8), 16);
 
-const AUTHORS: GitCommitSummary['author'][] = [
+const AUTHORS: GitAuthorPerson[] = [
   {
     name: 'Chell Johnson',
     email: 'chell.johnson@aperture.example',
@@ -147,7 +151,7 @@ export const HUGE_REFS = 2000;
 const hugeBranch = (branch: number) =>
   branch === 0 ? 'main' : `TEST-${1000 + branch}-chamber-${branch}`;
 
-export const hugeCommit = (index: number): GitCommitSummary => {
+export const hugeCommit = (index: number): CommitSummary => {
   const branch = index % HUGE_BRANCHES;
   const parent = index + HUGE_BRANCHES;
   const step = index / HUGE_BRANCHES;

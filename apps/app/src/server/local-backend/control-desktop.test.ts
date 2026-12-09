@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { LaunchTiming } from '../runtime/launch-timing';
 import { connectBackend, startBackendControl } from './control';
 import type { BackendClient } from './control';
+import { fixtureServices } from './control.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -17,6 +18,7 @@ const fixture = async (desktop: Partial<Parameters<typeof startBackendControl>[0
   const database = join(root, 'state.sqlite');
 
   const control = await startBackendControl({
+    ...fixtureServices,
     root,
     database,
     origin: 'http://127.0.0.1:3141',

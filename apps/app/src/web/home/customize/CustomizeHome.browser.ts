@@ -23,6 +23,7 @@ const SERVERS: ServersOverview = {
   connected: true,
   range: '1h',
   systems: [system('atlas1', 'Atlas'), system('pbody1', 'P-body')],
+  notices: [],
   containers: [],
 };
 

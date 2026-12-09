@@ -2,8 +2,8 @@ import { CLI_CAPABILITIES, offers } from '@visor/shared/cli/cli-capabilities';
 import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import { savedBoard } from '@visor/shared/jira/jira-boards';
 import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
+import type { Project } from '@visor/shared/projects/projects';
 import { RequestError } from '@visor/shared/responses';
-import type { Project } from '@visor/shared/types';
 
 import { createCliCapabilities } from '~/server/cli/capabilities';
 import { cliInUse } from '~/server/cli/executable';
@@ -16,10 +16,10 @@ import { createJiraView } from '~/server/jira/board-reads';
 import { createJiraBoards } from '~/server/jira/boards';
 import { createInProgressReader } from '~/server/jira/jira';
 import { createTicketFinder } from '~/server/jira/tickets';
+import { which } from '~/server/processes/search-path';
 import { createRepositoryProvider } from '~/server/repositories/repositories';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { ReadSettings } from '~/server/settings/repository';
-import { which } from '~/server/setup/search-path';
 
 export const createIntegrations = (
   options: Pick<
@@ -30,7 +30,7 @@ export const createIntegrations = (
   sandbox: boolean,
 ) => {
   const cliCapabilities = options.cliCapabilities ?? createCliCapabilities();
-  const visorInUse = options.cliInUse ?? (() => cliInUse());
+  const visorInUse = options.cliInUse ?? cliInUse;
   const githubFetch = options.integrationCommands?.github ?? createGithubFetch();
 
   const github = createGithubPanel(

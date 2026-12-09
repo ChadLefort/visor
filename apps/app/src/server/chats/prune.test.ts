@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createDesktopBrowsers } from '~/server/browser/desktop';
@@ -21,7 +21,8 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
-import { createChatPruner, pruneChats } from './prune';
+import { createChatPruner } from './prune';
+import type { ChatPruneDependencies } from './prune';
 import type { ChatTurn } from './turn';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
@@ -105,7 +106,14 @@ const QUESTION: Message = {
   }),
 };
 
-const prune = (
+const prunePass = (dependencies: ChatPruneDependencies, sleepUntil = async () => {}) =>
+  createChatPruner(dependencies).definition.phases.prune(
+    { state: { checkpoint: { phase: 'prune', at: NOW } } } as never,
+    { now: () => NOW, sleepUntil } as never,
+    BACKGROUND_CONTEXT,
+  );
+
+const prune = async (
   app: Application,
   options: {
     asking?: string[];
@@ -113,38 +121,41 @@ const prune = (
     project?: number;
     beforeRead?: (key: string) => Promise<void>;
   } = {},
-) =>
-  pruneChats(
-    {
+) => {
+  const removed: string[] = [];
+
+  await prunePass({
+    harness: () => app.harness,
+    root: () => app.root,
+    readSettings: async () => ({
+      ...loadConfig({}),
+      botChatRetentionDays: options.bot ?? 2,
+      projectChatRetentionDays: options.project ?? 30,
+    }),
+    readTurn: async (key): Promise<ChatTurn> => {
+      await options.beforeRead?.(key);
+
+      const { ticket, messages } = await app.conversations.snapshot(key);
+
+      return {
+        status: ticket.status,
+        messages: options.asking?.includes(key) ? [...messages, QUESTION] : messages,
+      };
+    },
+    remove: async (key) => {
+      await app.chats.remove(key);
+      removed.push(key);
+    },
+    retained: createPlanningContext({
       harness: () => app.harness,
       root: () => app.root,
-      readSettings: async () => ({
-        ...loadConfig({}),
-        botChatRetentionDays: options.bot ?? 2,
-        projectChatRetentionDays: options.project ?? 30,
-      }),
-      readTurn: async (key): Promise<ChatTurn> => {
-        await options.beforeRead?.(key);
-
-        const { ticket, messages } = await app.conversations.snapshot(key);
-
-        return {
-          status: ticket.status,
-          messages: options.asking?.includes(key) ? [...messages, QUESTION] : messages,
-        };
-      },
-      remove: async (key) => {
-        await app.chats.remove(key);
-      },
-      retained: createPlanningContext({
-        harness: () => app.harness,
-        root: () => app.root,
-        context: BACKGROUND_CONTEXT,
-      }).retainedConversations,
       context: BACKGROUND_CONTEXT,
-    },
-    NOW,
-  );
+    }).retainedConversations,
+    context: BACKGROUND_CONTEXT,
+  });
+
+  return removed;
+};
 
 test('bot chats go after two days and project chats after thirty, by their last message', async () => {
   const app = await openApp();
@@ -242,27 +253,26 @@ test('a chat that fails to go holds back no other', async () => {
   const stuck = await chat(app, 5);
   const other = await chat(app, 5);
   const logs = await captureLogs();
+  const removed: string[] = [];
 
-  const removed = await pruneChats(
-    {
-      harness: () => app.harness,
-      root: () => app.root,
-      readSettings: async () => loadConfig({}),
-      readTurn: async (key) => {
-        const { ticket, messages } = await app.conversations.snapshot(key);
+  await prunePass({
+    harness: () => app.harness,
+    root: () => app.root,
+    readSettings: async () => loadConfig({}),
+    readTurn: async (key) => {
+      const { ticket, messages } = await app.conversations.snapshot(key);
 
-        return { status: ticket.status, messages };
-      },
-      remove: async (key) => {
-        if (key === stuck) throw new Error('Its worktree is gone.');
-
-        await app.chats.remove(key);
-      },
-      retained: async () => new Set(),
-      context: BACKGROUND_CONTEXT,
+      return { status: ticket.status, messages };
     },
-    NOW,
-  );
+    remove: async (key) => {
+      if (key === stuck) throw new Error('Its worktree is gone.');
+
+      await app.chats.remove(key);
+      removed.push(key);
+    },
+    retained: async () => new Set(),
+    context: BACKGROUND_CONTEXT,
+  });
 
   expect(removed).toEqual([other]);
   expect((await app.dashboard()).chats?.map((item) => item.key)).toEqual([stuck]);
@@ -275,28 +285,25 @@ test('a failed pass is logged and the pruner still sleeps until the next hour', 
   const logs = await captureLogs();
   const sleepUntil = mock(async () => {});
 
-  const pruner = createChatPruner({
-    harness: () => {
-      throw new Error('The Harness is closed.');
+  await prunePass(
+    {
+      harness: () => {
+        throw new Error('The Harness is closed.');
+      },
+      root: () => {
+        throw new Error('The Harness is closed.');
+      },
+      readSettings: async () => {
+        throw new Error('Settings are unreadable.');
+      },
+      readTurn: async () => {
+        throw new Error('Unused.');
+      },
+      remove: async () => {},
+      retained: async () => new Set(),
+      context: BACKGROUND_CONTEXT,
     },
-    root: () => {
-      throw new Error('The Harness is closed.');
-    },
-    readSettings: async () => {
-      throw new Error('Settings are unreadable.');
-    },
-    readTurn: async () => {
-      throw new Error('Unused.');
-    },
-    remove: async () => {},
-    retained: async () => new Set(),
-    context: BACKGROUND_CONTEXT,
-  });
-
-  await pruner.definition.phases.prune(
-    { state: { checkpoint: { phase: 'prune', at: NOW } } } as never,
-    { now: () => NOW, sleepUntil } as never,
-    BACKGROUND_CONTEXT,
+    sleepUntil,
   );
 
   expect(logs.map((record) => record.level)).toEqual(['error']);

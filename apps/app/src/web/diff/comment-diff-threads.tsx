@@ -2,15 +2,14 @@ import type { FileDiffMetadata } from '@pierre/diffs';
 import { dismissSent } from '@visor/editor/comments/snippets';
 import type { AgentCard, SentCard } from '@visor/editor/host';
 import { commentEndLine } from '@visor/shared/code/comments';
-import type { DiffScope } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/git/diff-scopes';
 
-import { useDirectoryComments } from '~/web/code/comment-threads';
 import { AgentCommentCard, SentCommentCard } from '~/web/code/CommentCards';
 
 import type { DiffThread } from './DiffBrowser';
 import { diffLineText } from './review';
 
-export const shownLine = (
+const shownLine = (
   file: FileDiffMetadata | undefined,
   side: 'old' | 'new',
   first: number,
@@ -65,12 +64,6 @@ export const placeComments = (
 });
 
 export type DiffComments = ReturnType<typeof placeComments>;
-
-export const useDiffComments = (
-  directory: string | undefined,
-  files: readonly FileDiffMetadata[],
-  scope: DiffScope,
-) => placeComments({ files, scope }, useDirectoryComments(directory));
 
 export const markedThreads = ({ sent, agent }: DiffComments): DiffThread[] =>
   [...sent, ...agent].map(({ card, spot }) => ({ id: card.comment.id, ...spot }));

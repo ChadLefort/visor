@@ -1,10 +1,10 @@
 import { createModels } from '@earendil-works/pi-ai/models';
 import { getLogger } from '@logtape/logtape';
+import { modelReference } from '@visor/shared/models/model-options';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { modelReference } from '@visor/shared/types';
-import type { AgentSettings } from '@visor/shared/types';
 
 import {
   gateClaudeArtifactTool,

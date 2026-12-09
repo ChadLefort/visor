@@ -11,9 +11,10 @@ import type {
   ToolExecutionApi,
   Tx,
 } from '@earendil-works/pi-durable';
+import { hasStages } from '@visor/shared/chats/ticket';
+import { modelReference } from '@visor/shared/models/model-options';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
-import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { configureModel } from '~/server/models/agent-model';

@@ -1,10 +1,10 @@
 import type { FrameHomeCall } from '@visor/shared/frame/frame';
 import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
+import type { FrameVacuumPhase } from '@visor/shared/frame/frame-vacuum-text';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 
 import { Robot } from './Robot';
-import type { VacuumPhase } from './vacuum';
 
 type Shapes = {
   walls: string;
@@ -169,7 +169,7 @@ export type ZoneDrawing = { zone: Zone | undefined; onZone: (zone: Zone | undefi
 type DrawingProps = {
   map: FrameVacuumMap;
   size: { width: number; height: number };
-  phase: VacuumPhase;
+  phase: FrameVacuumPhase;
   picked: readonly string[];
   onPick: (picked: readonly string[]) => void;
   drawing?: ZoneDrawing;
@@ -252,7 +252,7 @@ export const VacuumMap = ({
   fallback,
 }: {
   map: FrameVacuumMap | undefined;
-  phase: VacuumPhase;
+  phase: FrameVacuumPhase;
   picked: readonly string[];
   onPick: (picked: readonly string[]) => void;
   drawing?: ZoneDrawing;

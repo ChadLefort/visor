@@ -42,7 +42,7 @@ const kept = (instances: readonly Instance[]) =>
     .filter(isInstance)
     .slice(0, MAX_INSTANCES + 1);
 
-export const recovery = persistedStore<z.infer<typeof RecoverySchema>>({
+const recovery = persistedStore<z.infer<typeof RecoverySchema>>({
   key: RECOVERY_KEY,
   defaults: { resume: {}, instances: [] },
   schema: z.partial(RecoverySchema),

@@ -46,7 +46,7 @@
 #
 # `bun run release:secrets` sets them from a Mac, from the .p12 and the frame's keystore.
 #
-# tooling/release-workflow.test.ts fails when the files here drift from the docs and the site, or
+# tooling/release/release-workflow.test.ts fails when the files here drift from the docs and the site, or
 # these secrets from the ones the jobs use or the ones release:secrets sets.
 name: Release
 

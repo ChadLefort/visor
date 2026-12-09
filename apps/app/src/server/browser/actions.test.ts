@@ -6,10 +6,11 @@ import { RequestError } from '@visor/shared/responses';
 import { PaneRefusedError } from '~/server/link/pane';
 import type { Engine } from '~/server/workflow/engine';
 
-import { createBrowserActions, sharedDevServers } from './actions';
+import { createBrowserActions } from './actions';
 import type { DesktopBrowsers } from './desktop';
 import type { DevServer } from './dev-servers';
 import { createChatPanes } from './panes';
+import type { ChatPanes } from './panes';
 import { MAC, paneBrowser, relayedPanesFixture } from './relay/link.fixture';
 import type { PaneCall } from './relay/link.fixture';
 
@@ -24,10 +25,18 @@ const SERVER: DevServer = {
   command: 'node',
 };
 
+const devServersOf = (listDevServers: (signal: AbortSignal) => Promise<DevServer[]>) =>
+  createBrowserActions({
+    harness: {} as Harness,
+    engine: {} as Engine,
+    tools: { desktopBrowsers: {} as DesktopBrowsers, panes: {} as ChatPanes },
+    listDevServers,
+  }).devServers;
+
 test('panes polling close together share one look at the ports, and look again after it', async () => {
   let looks = 0;
 
-  const devServers = sharedDevServers(async () => {
+  const devServers = devServersOf(async () => {
     looks += 1;
 
     return [SERVER];
@@ -49,7 +58,7 @@ test('a page that goes away stops waiting, and the look still answers the next o
   const look = Promise.withResolvers<DevServer[]>();
   let looks = 0;
 
-  const devServers = sharedDevServers(() => {
+  const devServers = devServersOf(() => {
     looks += 1;
 
     return look.promise;

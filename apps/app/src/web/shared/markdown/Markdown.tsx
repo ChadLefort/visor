@@ -1,5 +1,5 @@
 import { Markdown as MarkdownRenderer } from '@tanstack/markdown/react';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { IconButton } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { Clipboard, ClipboardCheck } from 'lucide-react';

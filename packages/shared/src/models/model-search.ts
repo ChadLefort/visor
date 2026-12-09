@@ -1,5 +1,5 @@
-import { modelReference } from '../types';
-import type { ModelOption } from '../types';
+import { modelReference } from './model-options';
+import type { ModelOption } from './model-options';
 
 type SearchModel = Pick<ModelOption, 'id' | 'name' | 'provider'>;
 

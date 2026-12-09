@@ -98,10 +98,12 @@ public struct CalendarInfo: Decodable, Sendable, Hashable {
 public struct CalendarList: Decodable, Sendable, Hashable {
   public let calendars: [CalendarInfo]
   public let newEvents: String?
+  public let errors: [String]?
 
-  public init(calendars: [CalendarInfo] = [], newEvents: String? = nil) {
+  public init(calendars: [CalendarInfo] = [], newEvents: String? = nil, errors: [String]? = nil) {
     self.calendars = calendars
     self.newEvents = newEvents
+    self.errors = errors
   }
 
   public var writable: [CalendarInfo] {

@@ -1,4 +1,5 @@
-import type { Message, Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 
 export type ChatTurn = { status: Ticket['status']; messages: Message[]; failed?: true };
 

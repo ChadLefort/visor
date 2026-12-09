@@ -36,7 +36,7 @@ Visor stores the login without showing it again and exchanges it for short-lived
 
 Calendar displays events from every Google calendar the agent can see. Selecting an event offers **Open in Google Calendar** and **Do with an agent**. Visor can create events on writable Google calendars, but does not edit or delete them.
 
-In Settings, Calendars, toggle **Show** per calendar and use **New events go to** to choose whether new events default to Visor or a writable Google calendar. See [todos and calendar](/docs/using/planning/#google-calendars).
+In Settings, Calendars on the web or iPhone, toggle **Show** per calendar and use **New events go to** to choose whether new events default to Visor or a writable Google calendar. See [todos and calendar](/docs/using/planning/#google-calendars).
 
 ![Calendar's month view for March 2036, with today's hourly triage run, release go/no-go, standup and incident review in the agenda beside it, and agent runs and team events across the month](../../../../assets/screenshots/calendar.webp)
 

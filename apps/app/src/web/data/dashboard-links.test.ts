@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { pullHistoryOptions, pullsOptions } from '~/web/github/queries';

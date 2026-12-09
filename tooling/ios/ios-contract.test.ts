@@ -27,6 +27,48 @@ test("the iPhone app's contract is what tooling/ios/ios-contract.ts makes", asyn
   });
 });
 
+const VISORKIT = 'apps/ios/VisorKit';
+
+const openEnums = async () => {
+  const names: string[] = [];
+
+  for await (const path of new Bun.Glob('**/*.swift').scan({
+    cwd: join(ROOT, VISORKIT, 'Sources/VisorKit'),
+  })) {
+    const source = await Bun.file(join(ROOT, VISORKIT, 'Sources/VisorKit', path)).text();
+    let outer = '';
+
+    for (const line of source.split('\n')) {
+      const top = line.match(/^(?:public |)(?:struct|enum|class|extension) (\w+)/)?.[1];
+      const open = line.match(/^( *)(?:public |)enum (\w+):[^{]*\bOpenEnum\b/);
+
+      if (top) outer = top;
+
+      if (open?.[2]) names.push(open[1] ? `${outer}.${open[2]}` : open[2]);
+    }
+  }
+
+  return names;
+};
+
+test('every open enum the iPhone app reads has a contract line and reads a value it does not know', async () => {
+  const names = await openEnums();
+
+  const tests = await Promise.all(
+    ['ContractTests.swift', 'JSON/WireValueTests.swift'].map((path) =>
+      Bun.file(join(ROOT, VISORKIT, 'Tests/VisorKitTests', path)).text(),
+    ),
+  );
+
+  expect(names.length).toBeGreaterThan(0);
+
+  for (const name of names) {
+    const named = new RegExp(String.raw`(?<![\w.])${name.replace('.', String.raw`\.`)}(?!\w)`);
+
+    for (const source of tests) expect(named.test(source), name).toBe(true);
+  }
+});
+
 test('the iPhone app may browse for the service other Visors advertise', async () => {
   const plist = await Bun.file(join(ROOT, 'apps/ios/Visor/Info.plist')).text();
 

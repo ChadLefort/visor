@@ -12,11 +12,12 @@ import {
   setOwnerPassword,
 } from '~/web/auth/auth-client';
 import { useSignOut } from '~/web/auth/useSignOut';
-import { AUTHENTICATION_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { SESSION_KEY } from '~/web/data/query-keys';
 import { Avatar } from '~/web/profile/Avatar';
 import { ProfileFields } from '~/web/profile/ProfileFields';
 import { RerunSetup } from '~/web/settings/RerunSetup';
 
+import { AUTHENTICATION_KEY } from './authentication/authentication';
 import { AuthenticationSettings } from './authentication/AuthenticationSettings';
 import type { SectionProps } from './sections';
 

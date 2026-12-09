@@ -9,11 +9,11 @@ import {
 } from '@tanstack/react-router';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { Keybindings } from '@visor/shared/navigation/keybindings';
-import type { Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { createRoot } from 'react-dom/client';
@@ -22,7 +22,7 @@ import { ticketLinksOptions } from '~/web/ci/queries';
 import { CommandPalette } from '~/web/commands/CommandPalette';
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
 import { issueOptions } from '~/web/jira/queries';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
@@ -33,7 +33,7 @@ import { App } from '~/web/dashboard/App';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
-import { AppKeys } from '~/web/vim/LeaderKeys';
+import { AppKeys } from '~/web/vim/AppKeys';
 
 import { activitySnapshot } from './activity-data.fixture';
 

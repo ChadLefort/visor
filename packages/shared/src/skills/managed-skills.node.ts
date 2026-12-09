@@ -239,7 +239,7 @@ const readManifest = async (
 // oxlint-disable-next-line visor/comments -- pi parses skill front matter as YAML
 // Read as YAML, as pi reads it, so the description listed is the one agents see. Front matter pi
 // can't read either has none.
-export const parseSkillDescription = (markdown: string) => {
+const parseSkillDescription = (markdown: string) => {
   const fields = skillFrontMatter(markdown);
 
   if (!fields) return '';
@@ -269,7 +269,7 @@ const baseStatus = (directory: string, bundle: SkillBundle) => ({
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'Could not read skill.';
 
-export const inspectSkill = async (
+const inspectSkill = async (
   directory: string,
   bundle: SkillBundle,
   home = homedir(),

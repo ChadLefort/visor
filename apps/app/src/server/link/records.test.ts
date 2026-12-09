@@ -5,7 +5,7 @@ import {
   clampStamps,
   isNewerRecord,
   RECORD_BATCH,
-  RECORD_BATCH_BYTES,
+  RECORDS_BODY_BYTES,
   recordStamp,
 } from './records';
 
@@ -68,17 +68,21 @@ test('a large first sync goes in batches', () => {
   expect(answerOffer(mine, {}).records).toHaveLength(RECORD_BATCH);
 });
 
-test('a batch stops at its size, but always carries one record however large', () => {
-  const large = (index: number) => ({
+test('a batch fits in what the other side accepts, but always carries one record however large', () => {
+  const large = (index: number, bytes: number) => ({
     id: `todo-${index}`,
     at: 1,
-    value: { title: 'x'.repeat(RECORD_BATCH_BYTES / 2) },
+    value: { title: 'x'.repeat(bytes) },
   });
 
-  expect(answerOffer([large(0), large(1), large(2)], {}).records).toHaveLength(1);
-  expect(
-    answerOffer([{ ...large(0), value: { title: 'x'.repeat(RECORD_BATCH_BYTES) } }], {}).records,
-  ).toHaveLength(1);
+  const answer = answerOffer(
+    Array.from({ length: 5 }, (_, index) => large(index, RECORDS_BODY_BYTES / 3)),
+    {},
+  );
+
+  expect(answer.records.length).toBeGreaterThan(0);
+  expect(Buffer.byteLength(JSON.stringify(answer))).toBeLessThan(RECORDS_BODY_BYTES);
+  expect(answerOffer([large(0, RECORDS_BODY_BYTES / 2)], {}).records).toHaveLength(1);
 });
 
 test('a version either side refused is neither sent nor asked for again, but a newer one is', () => {

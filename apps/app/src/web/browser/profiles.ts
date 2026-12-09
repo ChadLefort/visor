@@ -1,6 +1,6 @@
+import { isGeneralChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { fnv1a } from '@visor/shared/hashing/fnv1a';
-import { isGeneralChat } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
@@ -18,7 +18,7 @@ const PROJECT_PROFILE = 'persist:visor-_project-';
 // Hashed twice over, as a profile name may only use a few characters and a path uses any.
 const hex = (text: string, seed?: number) => fnv1a(text, seed).toString(16).padStart(8, '0');
 
-export const projectProfile = (path: string) =>
+const projectProfile = (path: string) =>
   `${PROJECT_PROFILE}${hex(path)}${hex(path, 0x05_0c_5d_1f)}`;
 
 export const browserProfile = (item: Ticket, projects: ReadonlySet<string>) => {

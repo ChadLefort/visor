@@ -1,4 +1,4 @@
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ResponsiveSelectPopover } from '@visor/ui/responsive/ResponsivePopover';

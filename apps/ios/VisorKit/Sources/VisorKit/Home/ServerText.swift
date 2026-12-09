@@ -3,7 +3,7 @@ import Foundation
 // oxlint-disable-next-line visor/comments -- ported from the shared TypeScript rule
 /// A Beszel system's status line and meter tone, ported from `packages/shared/src/integrations/beszel-format.ts`.
 public enum ServerText {
-  public enum Tone: Sendable {
+  public enum Tone: String, Sendable {
     case normal, warning, danger
   }
 

@@ -11,6 +11,13 @@ const EXPECTED = {
 
 const every = Object.keys(EXPECTED).map((name) => ({ name, ms: 1 }));
 
+it('gives each timing its kind, and the ones with a budget their budget', () => {
+  expect(childMetrics('frame', `building\n${timingsLine('frame', every)}\n`, EXPECTED)).toEqual([
+    { name: 'frame: paint', kind: 'frame paint', value: 1, unit: 'ms', budget: 2500 },
+    { name: 'frame: tick', kind: 'frame idle', value: 1, unit: 'ms' },
+  ]);
+});
+
 it("refuses a timing it doesn't know, a missing one, a missing value and no output", () => {
   expect(() =>
     childMetrics('frame', timingsLine('frame', [...every, { name: 'unknown', ms: 1 }]), EXPECTED),

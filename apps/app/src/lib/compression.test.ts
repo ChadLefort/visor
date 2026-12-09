@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from 'node:zlib';
 
-import { acceptedEncoding, assetResponse, compressResponse } from './compression.server';
+import { assetResponse, compressResponse } from './compression.server';
 
 const large = JSON.stringify({ items: Array.from({ length: 300 }, (_, id) => ({ id })) });
 
@@ -16,15 +16,24 @@ const jsonResponse = (body = large) =>
 
 const decompress = { zstd: zstdDecompressSync, br: brotliDecompressSync, gzip: gunzipSync };
 
-test('takes zstd only when named, then Brotli, then gzip, and honours q-values', () => {
-  expect(acceptedEncoding('gzip, deflate, br, zstd')).toBe('zstd');
-  expect(acceptedEncoding('gzip, deflate, br')).toBe('br');
-  expect(acceptedEncoding('gzip, br;q=0')).toBe('gzip');
-  expect(acceptedEncoding('gzip;q=1, br;q=0.5, zstd;q=0.2')).toBe('gzip');
-  expect(acceptedEncoding('*')).toBe('br');
-  expect(acceptedEncoding('*, br;q=0, gzip;q=0')).toBeUndefined();
-  expect(acceptedEncoding('identity')).toBeUndefined();
-  expect(acceptedEncoding(null)).toBeUndefined();
+test('takes zstd only when named, then Brotli, then gzip, and honours q-values', async () => {
+  for (const [accepts, encoding] of [
+    ['gzip, deflate, br, zstd', 'zstd'],
+    ['gzip, deflate, br', 'br'],
+    ['gzip, br;q=0', 'gzip'],
+    ['gzip;q=1, br;q=0.5, zstd;q=0.2', 'gzip'],
+    ['*', 'br'],
+    ['*, br;q=0, gzip;q=0', null],
+    ['identity', null],
+    [undefined, null],
+  ] as const) {
+    const response = await compressResponse(
+      get(accepts === undefined ? {} : { 'accept-encoding': accepts }),
+      jsonResponse(),
+    );
+
+    expect(response.headers.get('content-encoding')).toBe(encoding);
+  }
 });
 
 test('compresses a large JSON body in the encoding the client takes and adds Vary once', async () => {

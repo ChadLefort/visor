@@ -9,7 +9,7 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import type { StoredItem } from './documents';
 
-export const MAX_AGENT_COMMENTS = 30;
+const MAX_AGENT_COMMENTS = 30;
 const MAX_REPLIES = 60;
 const MAX_COMMENT_IDS = 200;
 

@@ -16,7 +16,7 @@ const validValue = (value: unknown) =>
 
 // Storage is local to the instance's origin, including when it is opened in another instance's
 // frame.
-export const filters = persistedStore<z.infer<typeof FiltersSchema>>({
+const filters = persistedStore<z.infer<typeof FiltersSchema>>({
   key: 'visor:router:filters',
   defaults: { lists: {} },
   schema: z.partial(FiltersSchema),

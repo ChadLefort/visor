@@ -179,7 +179,7 @@ const bundleTip = async (
     : { refused: `${name ?? ref} isn't a branch name Visor takes.` };
 };
 
-export const landBundle = async ({
+const landBundle = async ({
   repository,
   file,
   ref,

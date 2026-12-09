@@ -1,6 +1,7 @@
 import Foundation
 
-/// A reply's text as it types, the web's `useRevealedText.ts` without React. Text arrives in bursts,
+// oxlint-disable-next-line visor/comments -- mirrors web reveal.ts and shared fixtures
+/// A reply's text as it types, the web's `reveal.ts`. Text arrives in bursts,
 /// from a few times a second to all at once, and this types it out a letter at a time at an even
 /// pace from where the reader is. Times are milliseconds and lengths UTF-16, as on the web, so
 /// `typing.fixtures.json` holds both to the same steps.

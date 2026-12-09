@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { frameCondition } from '@visor/shared/frame/frame-conditions';
 import type { FrameWeatherGlyphName } from '@visor/shared/frame/frame-weather-glyphs';
-import { HOME_WEATHER_TTL_MS, weatherWords } from '@visor/shared/integrations/home-assistant';
+import { HOME_WEATHER_TTL_MS } from '@visor/shared/integrations/home-assistant';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import {
@@ -41,10 +41,11 @@ const ICONS: Record<FrameWeatherGlyphName, LucideIcon> = {
 
 export const degrees = (value: number) => `${Math.round(value)}°`;
 
-export const weatherCondition = (condition: string) => ({
-  icon: ICONS[frameCondition(condition).icon],
-  words: weatherWords(condition),
-});
+export const weatherCondition = (condition: string) => {
+  const { icon, words } = frameCondition(condition);
+
+  return { icon: ICONS[icon], words };
+};
 
 export const HOME_WEATHER_KEY = ['home-weather'] as const;
 

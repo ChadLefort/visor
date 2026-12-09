@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { LINK_EXTENSION_CONTROL_LIST } from '@visor/shared/browser/browser-extension-control';
 import {
+  BackendActionSchema,
+  LINK_BACKEND_PATH,
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_NOW_PATH,
@@ -23,6 +25,7 @@ export const PEER = { url: 'https://visor-glados.local:3141', name: 'GLaDOS' };
 const SELF_KEYS = newSigningKeys();
 const PEER_KEYS = newSigningKeys();
 const REPORT_DELAY = 4000;
+const RESTART_DELAY = 3000;
 
 const LINK: LinkConfig = {
   self: SELF,
@@ -104,13 +107,37 @@ const handOff = async (request: Request, origin: string) => {
   return Response.json(chat);
 };
 
-export const answerAsGlados = (origin: string) => {
-  const realFetch = globalThis.fetch;
+const gladosBackend = () => {
+  let boot = { bootId: randomUUID(), restarting: false };
+
+  return async (request: Request) => {
+    const { action, bootId } = BackendActionSchema.parse(await request.json());
+
+    if (action === 'restart') {
+      if (bootId !== boot.bootId || boot.restarting) {
+        return Response.json(
+          { error: 'This backend has changed. Refresh before restarting it.' },
+          { status: 400 },
+        );
+      }
+
+      boot = { ...boot, restarting: true };
+      setTimeout(() => {
+        boot = { bootId: randomUUID(), restarting: false };
+      }, RESTART_DELAY);
+    }
+
+    return Response.json({ ...boot, available: true });
+  };
+};
+
+export const answerAsGlados = (origin: string): typeof fetch => {
+  const backend = gladosBackend();
 
   const demoFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
 
-    if (!request.url.startsWith(`${PEER.url}/`)) return realFetch(input, init);
+    if (!request.url.startsWith(`${PEER.url}/`)) return fetch(input, init);
 
     const { pathname } = new URL(request.url);
 
@@ -130,10 +157,12 @@ export const answerAsGlados = (origin: string) => {
 
     if (pathname === LINK_NOW_PATH) return Response.json({ items: [] });
 
+    if (pathname === LINK_BACKEND_PATH) return backend(request);
+
     if (pathname === LINK_EXTENSION_CONTROL_LIST) return Response.json({ grants: [] });
 
     return Response.json({ error: 'GLaDOS is busy.' }, { status: 503 });
   };
 
-  globalThis.fetch = Object.assign(demoFetch, { preconnect: realFetch.preconnect });
+  return Object.assign(demoFetch, { preconnect: fetch.preconnect });
 };

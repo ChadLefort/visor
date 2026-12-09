@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AgentStatusSchema } from '@visor/shared/chats/conversation';
+import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import {
   PROVIDER_USAGE_LABELS,
@@ -22,6 +22,7 @@ import { createProviderUsage } from './provider-usage';
 import { OutdatedCliError } from './provider-usage-protocol';
 
 const validSnapshot = (value: unknown) => z.validate(ProviderUsageSnapshotSchema, value);
+const AgentStatusSchema = ConversationSnapshotSchema.shape.agent;
 const isAgentStatus = (value: unknown) => z.validate(AgentStatusSchema, value);
 
 const account = (): ProviderUsageAccount => ({
@@ -43,9 +44,12 @@ const account = (): ProviderUsageAccount => ({
   ],
 });
 
-// oxlint-disable-next-line visor/test-sleeps -- one turn lets a transport read settle, and many checks assert no further read started
-const tick = () => Bun.sleep(0);
 const selection = { provider: 'openai-codex' };
+
+type Usage = ReturnType<typeof createProviderUsage>;
+
+const settled = (usage: Usage, input: { provider: string } = selection) =>
+  eventually(() => usage.readSnapshot(input).state !== 'loading');
 
 const codexProtocolTests = () => {
   test.each(['openai', 'openai-codex'] as const)(
@@ -69,7 +73,7 @@ const codexProtocolTests = () => {
         usage.readSnapshot({ provider });
       }
 
-      await tick();
+      await settled(usage, { provider });
 
       const snapshot = usage.readSnapshot({ provider });
 
@@ -107,12 +111,12 @@ const readAgainTests = () => {
     usage.readAgain();
     expect(requests).toEqual([]);
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage);
     usage.readAgain();
     expect(requests).toEqual(['openai-codex']);
     now = 60_000;
     usage.readAgain();
-    await tick();
+    await eventually(() => requests.length > 1);
     expect(requests).toEqual(['openai-codex', 'openai-codex']);
     await usage.close();
   });
@@ -146,10 +150,10 @@ const singleflightTests = () => {
       usage.readSnapshot(selection);
     }
 
-    await tick();
+    await eventually(() => calls > 0);
     expect(calls).toBe(1);
     complete(account());
-    await tick();
+    await settled(usage);
 
     const ready = usage.readSnapshot(selection);
 
@@ -165,10 +169,10 @@ const singleflightTests = () => {
       usage.readSnapshot(selection);
     }
 
-    await tick();
+    await eventually(() => calls > 1);
     expect(calls).toBe(2);
     complete(account());
-    await tick();
+    await settled(usage);
     await usage.close();
   });
 };
@@ -200,7 +204,7 @@ const restartTests = () => {
     });
 
     first.readSnapshot(selection);
-    await tick();
+    await settled(first);
     await first.close();
     now = 61_000;
 
@@ -216,7 +220,7 @@ const restartTests = () => {
       state: 'loading',
       account: { limits: [{ percentage: 45 }] },
     });
-    await tick();
+    await settled(restarted);
 
     expect(restarted.readSnapshot(selection)).toMatchObject({
       state: 'ready',
@@ -262,7 +266,7 @@ const restartTests = () => {
     const usage = createProviderUsage({ cacheFile, transport: async () => account() });
 
     expect(usage.readSnapshot(selection)).toMatchObject({ state: 'loading', account: null });
-    await tick();
+    await settled(usage);
     expect(usage.readSnapshot(selection)).toMatchObject({
       state: 'ready',
       account: { label: 'Codex' },
@@ -293,11 +297,11 @@ const staleFailureTests = () => {
     });
 
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage);
     failure = true;
     now = 60_000;
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage);
 
     const stale = usage.readSnapshot(selection);
 
@@ -333,7 +337,7 @@ const backoffTests = () => {
     const readAt = async (time: number) => {
       now = time;
       usage.readSnapshot(selection);
-      await tick();
+      await settled(usage);
     };
 
     await readAt(0);
@@ -368,14 +372,13 @@ const cacheKeyTests = () => {
 
     usage.readSnapshot(selection);
     usage.readSnapshot({ provider: 'openai' });
-    await tick();
+    await eventually(() => requests.length > 1);
     expect(requests).toEqual([
       { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'openai-codex' },
       { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'openai' },
     ]);
     void usage.close();
     expect(signals.every((signal) => signal.aborted)).toBe(true);
-    await tick();
     expect(usage.readSnapshot(selection)).toMatchObject({
       state: 'unavailable',
       reason: 'closed',
@@ -421,7 +424,7 @@ const boundaryTests = () => {
     });
 
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage);
 
     const first = usage.readSnapshot(selection);
     const limit = first.account?.limits[0];
@@ -436,7 +439,7 @@ const boundaryTests = () => {
     const missing = createProviderUsage({ transport: async () => null });
 
     missing.readSnapshot(selection);
-    await tick();
+    await settled(missing);
     expect(missing.readSnapshot(selection)).toMatchObject({ state: 'unavailable', account: null });
     await missing.close();
   });
@@ -459,10 +462,8 @@ describe('Provider usage observations', () => {
       expect(usage.readSnapshot({ provider }).state).toBe('unavailable');
     }
 
-    await tick();
-    expect(calls).toBe(0);
     expect(usage.readSnapshot(selection).state).toBe('loading');
-    await tick();
+    await settled(usage);
     expect(calls).toBe(1);
     expect(usage.readSnapshot(selection)).toMatchObject({
       state: 'unavailable',
@@ -508,7 +509,7 @@ const FAMILY_LABELS = PROVIDER_USAGE_LABELS;
 
 const familyProviders = ['openai', 'openai-codex', 'anthropic', 'claude-code', 'github-copilot'];
 
-const readPinned = async (usage: ReturnType<typeof createProviderUsage>, provider: string) => {
+const readPinned = async (usage: Usage, provider: string) => {
   const loading = usage.readSnapshot({ provider });
 
   expect(loading).toMatchObject({
@@ -518,7 +519,7 @@ const readPinned = async (usage: ReturnType<typeof createProviderUsage>, provide
     account: null,
   });
   expect(isAgentStatus(agentRoundtrip(provider, loading))).toBe(true);
-  await tick();
+  await settled(usage, { provider });
 
   const ready = usage.readSnapshot({ provider });
 
@@ -580,11 +581,11 @@ const transientTests = () => {
     });
 
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage);
     failing = true;
     now = 60_000;
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage);
 
     const snapshot = usage.readSnapshot(selection);
 
@@ -611,8 +612,7 @@ const outdatedCliTests = () => {
     });
 
     usage.readSnapshot(selection);
-    await tick();
-    await tick();
+    await settled(usage);
 
     const snapshot = usage.readSnapshot(selection);
 
@@ -658,8 +658,7 @@ const outdatedCliTests = () => {
       stale: true,
       observedAt: old.observedAt,
     });
-    await tick();
-    await tick();
+    await settled(usage);
 
     expect(usage.readSnapshot(selection)).toMatchObject({
       state: 'ready',
@@ -740,14 +739,14 @@ const cachedErrorTests = () => {
     });
 
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage);
     failure = true;
     now = 60_000;
 
     const refreshing = usage.readSnapshot(selection);
 
     expect(isAgentStatus(agentRoundtrip(selection.provider, refreshing))).toBe(true);
-    await tick();
+    await settled(usage);
 
     const stale = usage.readSnapshot(selection);
 
@@ -764,7 +763,7 @@ const cachedErrorTests = () => {
     });
 
     unavailable.readSnapshot(selection);
-    await tick();
+    await settled(unavailable);
 
     const fresh = unavailable.readSnapshot(selection);
 
@@ -791,11 +790,11 @@ const cachedErrorTests = () => {
     });
 
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage);
     signedOut = true;
     now = 60_000;
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage);
 
     const snapshot = usage.readSnapshot(selection);
 
@@ -856,7 +855,8 @@ test('Claude Code asks for its own family, apart from Pi’s Anthropic login', a
 
   usage.readSnapshot({ provider: 'anthropic' });
   usage.readSnapshot({ provider: 'claude-code' });
-  await tick();
+  await settled(usage, { provider: 'anthropic' });
+  await settled(usage, { provider: 'claude-code' });
 
   const snapshot = (provider: string) => usage.readSnapshot({ provider });
 
@@ -882,7 +882,7 @@ test('a refresh asks the provider again, but not for every press', async () => {
 
   const read = async () => {
     usage.readSnapshot({ provider: 'anthropic' });
-    await tick();
+    await settled(usage, { provider: 'anthropic' });
   };
 
   await read();
@@ -918,7 +918,8 @@ test('forgetting a provider drops its readings, saved ones too, and its next rea
   try {
     usage.readSnapshot(copilot);
     usage.readSnapshot(selection);
-    await tick();
+    await settled(usage, copilot);
+    await settled(usage);
     expect(usage.readSnapshot(copilot).account?.accountName).toBeUndefined();
 
     organization = 'acme';
@@ -926,7 +927,7 @@ test('forgetting a provider drops its readings, saved ones too, and its next rea
 
     expect(Object.keys(JSON.parse(await readFile(cacheFile, 'utf8')))).toEqual(['openai-codex']);
     expect(usage.readSnapshot(copilot)).toMatchObject({ state: 'loading', account: null });
-    await tick();
+    await settled(usage, copilot);
     expect(usage.readSnapshot(copilot).account?.accountName).toBe('acme');
   } finally {
     await usage.close();
@@ -954,7 +955,7 @@ test('an account the app reads comes from the app, never through visor, and wait
   });
 
   usage.readSnapshot({ provider: 'antigravity' });
-  await tick();
+  await settled(usage, { provider: 'antigravity' });
 
   expect(usage.readSnapshot({ provider: 'antigravity' })).toMatchObject({
     state: 'ready',

@@ -1,0 +1,40 @@
+import { expect, it } from 'bun:test';
+
+import { defaultHeartbeat } from '@visor/shared/crons/heartbeat';
+import type { HeartbeatBeat } from '@visor/shared/crons/heartbeat';
+
+import { heartbeatStatus } from './status';
+
+const NOW = new Date('2026-11-16T14:30:00-05:00');
+
+const at = (day: number, hour: number) =>
+  new Date(`2026-11-${day}T${String(hour).padStart(2, '0')}:00:00-05:00`).toISOString();
+
+const settings = { ...defaultHeartbeat('America/New_York'), enabled: true };
+
+const sent: HeartbeatBeat = { at: at(16, 14), outcome: 'sent' };
+
+it('says when the next check runs and how the last one went, by the day in its zone', () => {
+  expect(heartbeatStatus({ settings, nextAt: at(16, 15), beats: [sent] }, NOW)).toBe(
+    'Next check today at 15:00 · Last check today at 14:00: sent a message',
+  );
+  expect(heartbeatStatus({ settings, nextAt: at(17, 9), beats: [] }, NOW)).toBe(
+    'Next check tomorrow at 09:00',
+  );
+  expect(heartbeatStatus({ settings, beats: [] }, NOW)).toBe('On');
+});
+
+it('keeps the last check once it is off, and says when it is on but never checks', () => {
+  const off = { ...settings, enabled: false };
+
+  expect(heartbeatStatus({ settings: off, beats: [sent] }, NOW)).toBe(
+    'Last check today at 14:00: sent a message',
+  );
+  expect(heartbeatStatus({ settings: off, beats: [] }, NOW)).toBe('Off');
+  expect(heartbeatStatus({ settings: { ...settings, days: [] }, beats: [sent] }, NOW)).toBe(
+    'On, but it never checks without hours or days',
+  );
+  expect(heartbeatStatus({ settings: { ...settings, windows: [] }, beats: [] }, NOW)).toBe(
+    'On, but it never checks without hours or days',
+  );
+});

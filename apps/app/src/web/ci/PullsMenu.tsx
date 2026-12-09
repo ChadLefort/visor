@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import type { PullRequest, Ticket } from '@visor/shared/chats/ticket';
 import { parsePullUrl } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
-import type { PullRequest, Ticket } from '@visor/shared/types';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, GitPullRequest, X } from 'lucide-react';
 import type { FC } from 'react';

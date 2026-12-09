@@ -2,12 +2,13 @@ import * as z from 'zod/mini';
 
 import { ClaudeArtifactSchema } from '../chats/artifacts';
 import { ContextSnapshotSchema } from '../chats/conversation';
+import { LiveToolSchema, MessageSchema } from '../chats/transcript';
 import { SLASH_COMMANDS } from '../composer/slash-commands';
+import { ThinkingLevelSchema } from '../models/model-options';
+import type { ThinkingLevel } from '../models/model-options';
 import { ProviderUsageSnapshotSchema } from '../models/provider-usage';
 import { RexStatusSchema } from '../rex/rex';
 import { RexPromptIdSchema } from '../rex/rex-prompt';
-import { LiveToolSchema, MessageSchema, ThinkingLevelSchema } from '../types';
-import type { ThinkingLevel } from '../types';
 import {
   CLAUDE_COMMANDS,
   CODEX_COMMANDS,
@@ -394,7 +395,7 @@ export const encodeQuestionAnswers = (
   return steps;
 };
 
-export const TerminalChatSessionSchema = z.strictObject({
+const TerminalChatSessionSchema = z.strictObject({
   id: z.string(),
   title: z.optional(z.string()),
   label: z.string(),

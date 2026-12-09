@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, it } from 'bun:test';
+import { afterEach, beforeAll, expect, it, setSystemTime, vi } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -31,18 +31,21 @@ import { Hono } from 'hono';
 import { createExtensionLinkedRoutes } from '~/server/browser-extension/linked-route';
 import { createBrowserExtension } from '~/server/browser-extension/service';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { parseBackendAction } from '~/server/link/backends';
 import { quietLinkParts, savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { createLinkService } from '~/server/link/service';
 import { createMcpRoute } from '~/server/mcp/route';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
-import { LanSharingCleanupError, sharingClient, startLanSharing } from './sharing';
+import { sharingClient } from './client-header';
+import { LanSharingCleanupError, startLanSharing } from './sharing';
 
 type Dependencies = NonNullable<Parameters<typeof startLanSharing>[1]>;
 
 type Listener = Parameters<NonNullable<Dependencies['listen']>>[0];
 
 const cleanup: (() => Promise<void>)[] = [];
+const platform = Object.getOwnPropertyDescriptor(process, 'platform');
 let certificate = '';
 let privateKey = '';
 
@@ -84,7 +87,16 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) {
     await close();
   }
+
+  if (platform) Object.defineProperty(process, 'platform', platform);
 });
+
+const flushMicrotasks = async () => {
+  for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
+};
+
+const onPlatform = (value: string) =>
+  Object.defineProperty(process, 'platform', { ...platform, value });
 
 const publisher = (output = true) => {
   let out: ReadableStreamDefaultController<Uint8Array> | undefined;
@@ -160,7 +172,6 @@ const fixtureDependencies = (
   child: ReturnType<typeof publisher>['child'],
   recorded: Recorded,
 ): Dependencies => ({
-  platform: 'darwin',
   interfaces: () => ({
     en0: [
       {
@@ -197,7 +208,6 @@ const fixtureDependencies = (
 
     return new Response('Password required', { status: 401 });
   },
-  publisherTimeoutMs: 40,
 });
 
 const listenerRequest =
@@ -216,6 +226,8 @@ const listenerRequest =
   };
 
 const fixture = async () => {
+  onPlatform('darwin');
+
   const { root, certificateFile, privateKeyFile } = await fixtureRoot();
   const p = publisher();
   const recorded: Recorded = { stops: 0, staleStops: 0, spawns: 0, command: [], requests: [] };
@@ -307,9 +319,13 @@ it('rejects wrong hostname, expired certificate, and mismatched private key with
   await expect(
     startLanSharing({ ...f.input, hostname: 'different.local' }, f.deps),
   ).rejects.toThrow('certificate');
-  await expect(f.start({}, { now: () => Date.now() + 7 * 86_400_000 })).rejects.toThrow(
-    'certificate',
-  );
+  setSystemTime(new Date(Date.now() + 7 * 86_400_000));
+
+  try {
+    await expect(f.start()).rejects.toThrow('certificate');
+  } finally {
+    setSystemTime();
+  }
 
   const differentKey = generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey;
 
@@ -362,7 +378,10 @@ it('advertises when Bonjour renames the service because another Mac already shar
 
 it('serves on Linux without an mDNS publisher, since a proxy and local DNS name it', async () => {
   const f = await fixture();
-  const sharing = await f.start({}, { platform: 'linux' });
+
+  onPlatform('linux');
+
+  const sharing = await f.start();
 
   expect(sharing.status()).toBe('advertising');
   expect(f.state().listener).toMatchObject({ hostname: '10.0.1.7', port: 3141 });
@@ -370,7 +389,8 @@ it('serves on Linux without an mDNS publisher, since a proxy and local DNS name 
   expect((await f.request()).status).toBe(401);
   await sharing.close();
   expect(sharing.status()).toBe('closed');
-  await expect(f.start({}, { platform: 'win32' })).rejects.toThrow('macOS or Linux');
+  onPlatform('win32');
+  await expect(f.start()).rejects.toThrow('macOS or Linux');
 });
 
 it('does not manufacture authentication and never forwards spoofed host or client address headers', async () => {
@@ -1082,7 +1102,7 @@ const linkedBackendFixture = async () => {
           service.verified({ method: 'POST', path: pathname, headers: request.headers, body });
 
         const status = caller
-          ? await service.backendFor(JSON.parse(new TextDecoder().decode(body)))
+          ? await service.backendFor(parseBackendAction(JSON.parse(new TextDecoder().decode(body))))
           : undefined;
 
         return Response.json(status ?? { error: 'Unknown linked instance.' }, {
@@ -1297,11 +1317,18 @@ it('rolls back only the sharing listener on publisher spawn failure, timeout or 
       p.send('Got a reply for record visor.local: Error -65548\n');
     }
 
-    await expect(
-      f.start(
+    const waits = mode === 'timeout' || mode === 'partial';
+    const spawned = Promise.withResolvers<void>();
+
+    if (waits) vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    try {
+      const starting = f.start(
         {},
         {
           spawn: () => {
+            spawned.resolve();
+
             if (mode === 'spawn') {
               throw new Error('Spawn fixture failure');
             }
@@ -1309,8 +1336,21 @@ it('rolls back only the sharing listener on publisher spawn failure, timeout or 
             return p.child;
           },
         },
-      ),
-    ).rejects.toThrow();
+      );
+
+      if (waits) {
+        await spawned.promise;
+        // oxlint-disable-next-line visor/comments -- the fake clock fires before Bun reads the stream
+        // Read the partial line first, so a half registration taken as ready fails the test.
+        await flushMicrotasks();
+        vi.runOnlyPendingTimers();
+      }
+
+      await expect(starting).rejects.toThrow();
+    } finally {
+      vi.useRealTimers();
+    }
+
     expect(f.state().stops).toBe(1);
 
     if (mode !== 'spawn') {

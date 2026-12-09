@@ -23,7 +23,7 @@ import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { Conversation } from '~/web/conversation/Conversation';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { DETAILS_LIMITS } from '~/web/preferences/sidebar-widths';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { EvidencePanel } from '~/web/runs/RunDetails';

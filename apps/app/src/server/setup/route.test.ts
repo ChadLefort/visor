@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { ModelLogin } from '@visor/shared/setup';
+import type { ModelLogin } from '@visor/shared/setup/setup';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createSetupRoutes } from '~/server/setup/route';

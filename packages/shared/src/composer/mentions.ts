@@ -3,10 +3,10 @@ import * as z from 'zod/mini';
 import { AGENT_COLORS, StageAgentProgressSchema } from '../agents/stage-agents';
 import type { StageAgentProgress } from '../agents/stage-agents';
 import type { HandOffInput } from '../chats/hand-offs';
-import type { LinkMember, LinkView } from '../link/link';
+import type { LinkMember, LinkView, RemoteChat } from '../link/link';
+import { ModelChoiceSchema, modelReference, parseModelReference } from '../models/model-options';
+import type { AgentSettings, ModelOption, ThinkingLevel } from '../models/model-options';
 import { chooseThinkingLevel } from '../models/model-thinking';
-import { ModelChoiceSchema, modelReference, parseModelReference } from '../types';
-import type { AgentSettings, ModelOption, ThinkingLevel } from '../types';
 import type { WorkflowChoice } from '../workflow/workflow-config';
 
 export type MentionInstance = Pick<LinkMember, 'name' | 'url' | 'color' | 'icon'>;
@@ -69,6 +69,25 @@ export const instanceHandle = (name: string) =>
 
 export const mentionInstances = (view: LinkView): readonly MentionInstance[] =>
   view.linked ? view.members.filter((member) => member.url !== view.self) : [];
+
+export const mentionConversations = (
+  chats: readonly RemoteChat[],
+  instances: readonly MentionInstance[],
+  models: readonly ModelOption[],
+): MentionConversation[] =>
+  chats.map(({ instance, key, summary, number, state }) => {
+    const model = models.find((item) => modelReference(item.provider, item.id) === state?.model);
+
+    return {
+      instance: instances.find((item) => item.url === instance.url) ?? instance,
+      key,
+      summary,
+      number,
+      ...(state?.model ? { model: model?.name ?? state.model } : {}),
+      ...(state ? { status: state.status === 'running' ? 'running' : 'done' } : {}),
+      ...(state?.archived ? { archived: true } : {}),
+    };
+  });
 
 export const modelToken = (model: Pick<ModelOption, 'provider' | 'id'>, level?: ThinkingLevel) =>
   `@${modelReference(model.provider, model.id, level)}`;
@@ -527,5 +546,23 @@ export const messageIntent = (
       name: mention.model.name,
     })),
     agents: [...new Set(agents.filter((agent) => agent !== steer))].map(agentOf),
+  };
+};
+
+type CurrentModel = { model: Pick<ModelOption, 'provider' | 'id'>; thinkingLevel: ThinkingLevel };
+
+export const sentWith = (
+  { switchTo, handOff, models, agents }: MessageIntent,
+  current?: CurrentModel,
+) => {
+  const same =
+    switchTo?.provider === current?.model.provider &&
+    switchTo?.modelId === current?.model.id &&
+    switchTo?.thinkingLevel === current?.thinkingLevel;
+
+  return {
+    ...(switchTo && !same ? { agent: switchTo } : {}),
+    ...(handOff ? { handOff } : {}),
+    ...(models.length || agents.length ? { mentions: { models, agents } } : {}),
   };
 };

@@ -1,7 +1,5 @@
 import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
-
-// A scheme like `https:` or `javascript:` at the start, which a path never has.
-const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+import { isAppPage } from '@visor/shared/navigation/app-page';
 
 /**
  * Where to go after signing in, from the page's `?return=`: only the frame's own page on this
@@ -11,14 +9,7 @@ const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 export const frameReturnPath = (search: string, origin: string) => {
   const value = new URLSearchParams(search).get('return');
 
-  if (
-    !value?.startsWith('/') ||
-    value.startsWith('//') ||
-    value.includes('\\') ||
-    SCHEME.test(value)
-  ) {
-    return undefined;
-  }
+  if (!value || !isAppPage(value)) return undefined;
 
   try {
     const url = new URL(value, origin);

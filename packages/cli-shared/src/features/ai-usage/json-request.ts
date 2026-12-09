@@ -5,11 +5,7 @@ import {
   ProviderUsageRequestSchema,
 } from '@visor/shared/models/provider-usage';
 
-export const readJsonRequest = async (
-  input: Readable,
-  signal: AbortSignal,
-  maxBytes: number,
-): Promise<unknown> => {
+const readJsonRequest = async (input: Readable, signal: AbortSignal): Promise<unknown> => {
   let size = 0;
   const chunks: Buffer[] = [];
   const abort = () => input.destroy(new Error('Request deadline exceeded'));
@@ -30,7 +26,7 @@ export const readJsonRequest = async (
 
       size += bytes.length;
 
-      if (size > maxBytes) throw new Error('Request limit exceeded');
+      if (size > PROVIDER_USAGE_REQUEST_MAX_BYTES) throw new Error('Request limit exceeded');
 
       chunks.push(bytes);
     }
@@ -42,6 +38,4 @@ export const readJsonRequest = async (
 };
 
 export const readUsageRequest = async (input: Readable, signal: AbortSignal) =>
-  ProviderUsageRequestSchema.parse(
-    await readJsonRequest(input, signal, PROVIDER_USAGE_REQUEST_MAX_BYTES),
-  );
+  ProviderUsageRequestSchema.parse(await readJsonRequest(input, signal));

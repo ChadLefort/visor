@@ -1,5 +1,6 @@
+import { shortCommit } from '@visor/shared/git/commit-ids';
 import { isNamedScope, scopeCommit } from '@visor/shared/git/diff-scopes';
-import type { DiffScope, NamedDiffScope } from '@visor/shared/types';
+import type { DiffScope, NamedDiffScope } from '@visor/shared/git/diff-scopes';
 
 export const DEFAULT_SCOPE: DiffScope = 'working';
 
@@ -12,7 +13,7 @@ const SCOPE_LABELS: Record<NamedDiffScope, { full: string; short: string }> = {
 export const scopeLabels = (scope: DiffScope) => {
   if (isNamedScope(scope)) return SCOPE_LABELS[scope];
 
-  const short = (scopeCommit(scope) ?? '').slice(0, 7);
+  const short = shortCommit(scopeCommit(scope) ?? '');
 
   return { full: `Against ${short}`, short };
 };

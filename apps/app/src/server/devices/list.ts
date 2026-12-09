@@ -1,5 +1,5 @@
-import type { Device } from '@visor/shared/devices';
-import { DeviceIdSchema } from '@visor/shared/devices';
+import type { Device } from '@visor/shared/devices/devices';
+import { DeviceIdSchema } from '@visor/shared/devices/devices';
 import * as z from 'zod/mini';
 
 const SimctlListSchema = z.object({

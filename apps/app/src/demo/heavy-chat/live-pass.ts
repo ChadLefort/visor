@@ -8,8 +8,6 @@ type Step = { say: string; calls: Call[] };
 
 const LIVE_PASS = /next pass on the chamber board/i;
 
-export const livePassDone = (pass: number) => `Live pass ${pass} is done.`;
-
 const NOTES = 'notes/board-pass.md';
 const MODULE = 'notes/board-pass.ts';
 
@@ -140,7 +138,7 @@ const steps = (pass: number): Step[] => [
 
 const summary = (pass: number) =>
   [
-    livePassDone(pass),
+    `Live pass ${pass} is done.`,
     '',
     `- **Notes**: \`${NOTES}\` lists every chamber and width.`,
     `- **Order**: \`${MODULE}\` puts chambers in test first and cleaning ones last.`,

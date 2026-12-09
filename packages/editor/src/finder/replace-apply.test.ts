@@ -3,8 +3,9 @@ import { expect, test } from 'bun:test';
 import { applyCodeEdits } from '@visor/shared/code/code';
 import type { CodeReplaceFile, CodeReplaceResult } from '@visor/shared/code/code';
 
-import { applyReplace, outcomeText, undoReplace } from './replace-apply';
-import type { ReplaceAccess } from './replace-apply';
+import { writeFileEdits } from '../file-editor/file-edits';
+import type { FileAccess } from '../file-editor/file-edits';
+import { applyReplace, outcomeText } from './replace-apply';
 import { pickedFiles, replaceRows } from './replace-plan';
 import type { FilePick } from './replace-plan';
 
@@ -12,7 +13,7 @@ const disk = (files: Record<string, string>, dirty: string[] = []) => {
   const revisions = new Map(Object.keys(files).map((path) => [path, 1]));
   const saved: string[] = [];
 
-  const access: ReplaceAccess = {
+  const access: FileAccess = {
     read: async (path) => {
       const text = files[path];
 
@@ -224,7 +225,7 @@ test('undo writes back exactly what was there', async () => {
 
   expect(files['a.ts']).toBe('longer longer\r\nbar\nlonger');
 
-  const outcome = await undoReplace(undo, access);
+  const outcome = await writeFileEdits(undo, access);
 
   expect(files).toEqual(before);
   expect(outcomeText('Undid', outcome)).toBe('Undid 4 in 2 files.');
@@ -244,7 +245,7 @@ test('undo fails for a file changed since, or now being edited, and only that fi
   change('a.ts', 'an agent got here\n');
   dirty.push('b.ts');
 
-  const outcome = await undoReplace(undo, access);
+  const outcome = await writeFileEdits(undo, access);
 
   expect(files).toEqual({ 'a.ts': 'an agent got here\n', 'b.ts': 'bar\n', 'c.ts': 'foo\n' });
   expect(outcomeText('Undid', outcome)).toBe(

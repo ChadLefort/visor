@@ -1,7 +1,3 @@
-import * as z from 'zod/mini';
-
-import { PEM_MAX } from '../sharing/certificates';
-
 export const FRAME_AUTHORITIES_MAX = 4;
 
 export const FRAME_KEYS_MAX = 4;
@@ -13,11 +9,7 @@ export const FRAME_KEYS_MAX = 4;
  * renewed certificate passes, and a removed member's, from the same authority, doesn't. Public: the
  * frame fetches them over the connection it already trusts, and they're public anyway.
  */
-export const FrameAuthoritiesSchema = z.object({
-  authorities: z
-    .array(z.string().check(z.maxLength(PEM_MAX)))
-    .check(z.maxLength(FRAME_AUTHORITIES_MAX)),
-  keys: z.array(z.string().check(z.regex(/^[0-9a-f]{64}$/))).check(z.maxLength(FRAME_KEYS_MAX)),
-});
-
-export type FrameAuthorities = z.infer<typeof FrameAuthoritiesSchema>;
+export type FrameAuthorities = {
+  authorities: string[];
+  keys: string[];
+};

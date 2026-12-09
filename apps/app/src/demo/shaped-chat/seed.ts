@@ -10,7 +10,7 @@ import { generateChat } from './generate';
 import { SHAPED_CHATS } from './scenarios';
 import { ChatShapeSchema } from './shape';
 
-export const readChatShape = async (name: string) =>
+const readChatShape = async (name: string) =>
   ChatShapeSchema.parse(await Bun.file(join(import.meta.dir, `${name}.shape.json`)).json());
 
 export const seedShapedChats = async (app: Application, repository: string) => {

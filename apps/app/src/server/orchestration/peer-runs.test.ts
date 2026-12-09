@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
+import { needsOwner } from '@visor/shared/chats/ticket';
 import { LINK_REPOSITORY_PATH } from '@visor/shared/link/link';
-import { needsOwner } from '@visor/shared/types';
 import {
   DEFAULT_WORKFLOW,
   runStages,

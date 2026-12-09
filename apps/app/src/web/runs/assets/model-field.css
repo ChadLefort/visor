@@ -1,0 +1,57 @@
+.model-field {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.model-field-picker {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.model-field-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.model-field .settings-model-trigger {
+  width: 100%;
+}
+
+.model-field-fast {
+  grid-column: 1 / -1;
+}
+
+.model-field-fast-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.model-field-fast-label strong {
+  font-weight: 500;
+}
+
+.model-field-fast-label span {
+  color: var(--muted);
+}
+
+.model-field-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.model-field .settings-model-trigger > span {
+  flex: 1;
+  text-align: left;
+}
+
+@media (max-width: 900px) {
+  .model-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

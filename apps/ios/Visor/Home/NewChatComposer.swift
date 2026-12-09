@@ -13,6 +13,8 @@ struct NewChatComposer: View {
   @State private var linking = false
   @State private var attaching = false
   @State private var choosingDirectory = false
+  @State private var place: NewChatPlace = .directory
+  @State private var choosingPlace = false
   @State private var images: [ImageAttachment] = []
   @State private var files: [UploadedFile] = []
   @State private var picking = false
@@ -42,6 +44,9 @@ struct NewChatComposer: View {
       focused = true
     }
     .sheet(isPresented: $choosingDirectory, onDismiss: { focused = true }) { directoryPicker }
+    .sheet(isPresented: $choosingPlace, onDismiss: { focused = true }) {
+      if let directory { NewChatWhere(project: directory, place: place) { move(to: $0) } }
+    }
     .sheet(isPresented: $linking, onDismiss: { focused = true }) {
       LinkPicker(offer: .own(app.dashboard?.todos ?? []), client: app.client, rules: links.rules) { choice, set in
         links.change(choice, set: set)
@@ -58,6 +63,7 @@ struct NewChatComposer: View {
       .failureAlert()
     }
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
+    .onChange(of: directory) { move(to: .directory) }
     .task(id: MentionSearch.query(in: text)) {
       if let query = MentionSearch.query(in: text) {
         await mentions.search(query, app: app, client: app.client, directory: directory?.path, ticket: nil)
@@ -92,6 +98,13 @@ struct NewChatComposer: View {
           ChipLabel(chosen.name, systemImage: "xmark", active: true)
         }
         .accessibilityLabel("Remove directory \(chosen.name)")
+
+        Button {
+          choosingPlace = true
+        } label: {
+          ChipLabel(place.label, systemImage: place.symbol, mono: place.mono)
+        }
+        .accessibilityLabel("Where Visor edits: \(place.label)")
       }
 
       ForEach(files) { file in
@@ -134,6 +147,11 @@ struct NewChatComposer: View {
       .navigationBarTitleDisplayMode(.inline)
     }
     .presentationDetents([.medium, .large])
+  }
+
+  private func move(to next: NewChatPlace) {
+    place = next
+    links.follow(next)
   }
 
   private func pick(_ project: Project?) {
@@ -207,7 +225,12 @@ struct NewChatComposer: View {
         content: UploadedFile.withFiles(content, files), links: links.request, planningSource: links.source,
         images: images.isEmpty ? nil : images, folder: directory?.path, agent: agent)
 
-      chat.handOffMentioned = true
+      chat.readMentions = true
+
+      if directory != nil {
+        chat.mode = place.mode
+        chat.worktree = place.worktree
+      }
 
       guard let key = await app.attempt("Couldn't start the chat", { try await $0.startChat(chat).key }) else { return }
 
@@ -215,6 +238,7 @@ struct NewChatComposer: View {
       images = []
       files = []
       links = NewChatDraft()
+      place = .directory
       dismiss()
       app.path.append(.conversation(key))
     }
@@ -225,6 +249,7 @@ private struct NewChatDraft {
   var tickets: [TicketResult] = []
   var pulls: [PullResult] = []
   var about: LinkChoice?
+  var worktreeTicket: String?
 
   var chosen: [LinkChoice] { tickets.map(LinkChoice.ticket) + pulls.map(LinkChoice.pull) + [about].compactMap { $0 } }
 
@@ -246,12 +271,24 @@ private struct NewChatDraft {
     switch choice {
     case .ticket(let ticket):
       tickets.removeAll { $0.key == ticket.key }
-      if set { tickets.append(ticket) }
+      if set { tickets.append(ticket) } else if ticket.key == worktreeTicket { worktreeTicket = nil }
     case .pull(let pull):
       pulls.removeAll { $0.url == pull.url }
       if set { pulls.append(pull) }
     case .todo, .event: about = set ? choice : nil
     case .chat, .project, .url: break
     }
+  }
+
+  mutating func follow(_ place: NewChatPlace) {
+    if let previous = worktreeTicket { tickets.removeAll { $0.key == previous } }
+
+    worktreeTicket = nil
+
+    guard case .existing(let worktree) = place, let key = worktree.ticket else { return }
+
+    tickets.removeAll { $0.key == key }
+    tickets.insert(TicketResult(key: key), at: 0)
+    worktreeTicket = key
   }
 }

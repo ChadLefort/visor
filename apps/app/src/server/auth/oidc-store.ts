@@ -9,7 +9,7 @@ import { account, secrets } from '~/server/database/schema';
 
 import { revokeSessionsBySource } from './local-sessions';
 
-export const OIDC_SECRET_KEY = 'auth.oidc';
+const OIDC_SECRET_KEY = 'auth.oidc';
 export const OIDC_PROVIDER_ID = 'oidc';
 
 const logger = getLogger(['visor', 'auth', 'oidc-store']);
@@ -29,7 +29,7 @@ export type StoredOidcConfig = z.infer<typeof StoredOidcSchema>;
 
 const normalizeIssuer = (url: string) => url.trim().replace(/\/+$/, '');
 
-export const readStoredOidc = (store: Pick<OwnedStore, 'db'>): StoredOidcConfig | null => {
+const readStoredOidc = (store: Pick<OwnedStore, 'db'>): StoredOidcConfig | null => {
   const row = store.db
     .select({ value: secrets.value })
     .from(secrets)

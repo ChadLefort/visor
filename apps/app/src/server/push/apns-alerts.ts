@@ -1,3 +1,5 @@
+import { needsOwnerDecision } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { notificationUrl } from '@visor/shared/notifications/notices';
 import { APNS_ALERT_LIFETIME_S } from '@visor/shared/notifications/push';
@@ -7,8 +9,6 @@ import type {
   ApnsRelayRequest,
   PushNotice,
 } from '@visor/shared/notifications/push';
-import { needsOwnerDecision } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 
 import type { ApnsDevice } from './config';
 import { collapseIdFor, sealAlert } from './envelope';
@@ -24,7 +24,7 @@ export const noticeConversation = (dashboard: Dashboard, path: string) =>
   dashboard.chats?.find((chat) => chatNoticePath(chat.key) === path);
 
 /** A wait in one of a conversation's runs omits actions, since they would target the conversation and not the run. */
-export const categoryOf = (ticket: Ticket): ApnsCategory | undefined => {
+const categoryOf = (ticket: Ticket): ApnsCategory | undefined => {
   if (ticket.runsWaiting?.length && !needsOwnerDecision(ticket)) return undefined;
 
   if (ticket.status === 'approval') return 'VISOR_APPROVAL';

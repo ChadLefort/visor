@@ -38,6 +38,9 @@ export type ShiftPage = {
   budget: Record<Visit, Budget>;
 };
 
+export const pagePath = (shiftPage: ShiftPage, dashboard: DemoKeys) =>
+  typeof shiftPage.path === 'string' ? shiftPage.path : shiftPage.path(dashboard);
+
 const blocks = (root: string, count: number) =>
   Object.fromEntries(
     Array.from({ length: count }, (_, index) => [

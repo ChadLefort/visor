@@ -1,6 +1,6 @@
 import { openQuestion, outsidePrompt } from '@visor/shared/agents/ask-question';
+import type { Message } from '@visor/shared/chats/transcript';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
-import type { Message } from '@visor/shared/types';
 
 export const lastAssistantText = (messages: readonly Message[]) =>
   messages

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { loadPackageProviders } from './package-providers';
+import { BUNDLED_PROVIDERS, loadProviders } from './package-providers';
 
 const directories: string[] = [];
 
@@ -12,6 +12,11 @@ afterEach(async () => {
     directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
+
+const BUNDLED = BUNDLED_PROVIDERS.map((provider) => provider.id);
+
+const providerIds = async (agentDir: string) =>
+  (await loadProviders(agentDir)).map((provider) => provider.id);
 
 const piPackage = async (root: string, name: string, source: string) => {
   const directory = join(root, name);
@@ -52,17 +57,15 @@ it('loads only the Pi packages that register a provider, and hands over what the
     JSON.stringify({ packages: [provider, 42, other] }),
   );
 
-  const providers = await loadPackageProviders(agentDir);
-
-  expect(providers.map((item) => item.id)).toEqual(['subscription']);
+  expect(await providerIds(agentDir)).toEqual([...BUNDLED, 'subscription']);
 });
 
-it('offers nothing when Pi has no packages', async () => {
+it('offers only what Visor ships when Pi has no packages', async () => {
   const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
 
   directories.push(agentDir);
 
-  expect(await loadPackageProviders(agentDir)).toEqual([]);
+  expect(await providerIds(agentDir)).toEqual(BUNDLED);
 });
 
 it('leaves out a package provider Visor ships its own copy of', async () => {
@@ -80,7 +83,7 @@ it('leaves out a package provider Visor ships its own copy of', async () => {
 
   await writeFile(join(agentDir, 'settings.json'), JSON.stringify({ packages: [claudeCode] }));
 
-  expect(await loadPackageProviders(agentDir)).toEqual([]);
+  expect(await providerIds(agentDir)).toEqual(BUNDLED);
 });
 
 it('loads the provider a package adds once Pi lists it, without a restart', async () => {
@@ -88,7 +91,7 @@ it('loads the provider a package adds once Pi lists it, without a restart', asyn
 
   directories.push(agentDir);
 
-  expect(await loadPackageProviders(agentDir)).toEqual([]);
+  expect(await providerIds(agentDir)).toEqual(BUNDLED);
 
   const provider = await piPackage(
     agentDir,
@@ -100,7 +103,5 @@ it('loads the provider a package adds once Pi lists it, without a restart', asyn
 
   await writeFile(join(agentDir, 'settings.json'), JSON.stringify({ packages: [provider] }));
 
-  const providers = await loadPackageProviders(agentDir);
-
-  expect(providers.map((item) => item.id)).toEqual(['subscription']);
+  expect(await providerIds(agentDir)).toEqual([...BUNDLED, 'subscription']);
 });

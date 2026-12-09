@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { ModelCatalog, ModelVisibility } from '@visor/shared/chats/conversation';
+import { modelReference } from '@visor/shared/models/model-options';
 import type {
   ChosenModels,
   ModelFavorite,
@@ -8,7 +9,6 @@ import type {
   ProviderModelsChoice,
 } from '@visor/shared/models/model-preferences';
 import { RequestError } from '@visor/shared/responses';
-import { modelReference } from '@visor/shared/types';
 
 import { readTicketState } from '~/server/conversations/tickets';
 import { modelOption } from '~/server/models/agent';

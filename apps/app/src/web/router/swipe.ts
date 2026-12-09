@@ -1,4 +1,4 @@
-export const SWIPE_DISTANCE = 140;
+const SWIPE_DISTANCE = 140;
 
 export type Swipe = { blocked: boolean; total: number; fired: boolean };
 

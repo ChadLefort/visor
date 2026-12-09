@@ -37,3 +37,17 @@ private let group = #"""
   #expect(link.others(besides: "https://m1.example.com").map(\.name) == ["Cake", "Mac M3"])
   #expect(link.others.map(\.name) == ["Mac M3", "Mac M1"])
 }
+
+@Test func theShownVisorIsNamedOnlyWhenThereIsAnotherToTellItFrom() throws {
+  let link = try JSONDecoder().decode(LinkView.self, from: Data(group.utf8))
+  let alone = try JSONDecoder().decode(
+    LinkView.self,
+    from: Data(
+      #"{"linked":true,"self":"https://cake.example.com","members":[{"url":"https://cake.example.com","name":"Cake"}]}"#
+        .utf8))
+
+  #expect(link.shown(viewing: nil)?.name == "Cake")
+  #expect(link.shown(viewing: LinkMember(url: "https://m3.example.com", name: "Old M3"))?.name == "Mac M3")
+  #expect(try JSONDecoder().decode(LinkView.self, from: Data(#"{"linked":false}"#.utf8)).shown(viewing: nil) == nil)
+  #expect(alone.shown(viewing: nil) == nil)
+}

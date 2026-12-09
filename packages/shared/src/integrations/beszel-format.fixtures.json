@@ -1,0 +1,121 @@
+{
+  "usage": [
+    {
+      "used": 12348030976,
+      "total": 17179869184,
+      "text": "11.5 of 16 GB"
+    },
+    {
+      "used": 220546570649.6,
+      "total": 272730423296,
+      "text": "205 of 254 GB"
+    },
+    {
+      "used": 966367641600,
+      "total": 2040109465600,
+      "text": "0.9 of 1.9 TB"
+    },
+    {
+      "used": 322122547.2,
+      "total": 450971566.08,
+      "text": "307 of 430 MB"
+    }
+  ],
+  "bytes": [
+    {
+      "bytes": 1000,
+      "text": "1 KB"
+    },
+    {
+      "bytes": 0,
+      "text": "0 B"
+    }
+  ],
+  "rate": [
+    {
+      "bytes": 1468006.4,
+      "text": "1.4 MB/s"
+    },
+    {
+      "bytes": 380000,
+      "text": "371 KB/s"
+    }
+  ],
+  "niceRate": [
+    {
+      "bytes": 1468006.4,
+      "text": "2 MB/s"
+    },
+    {
+      "bytes": 3250585.6,
+      "text": "4 MB/s"
+    },
+    {
+      "bytes": 610000,
+      "text": "800 KB/s"
+    },
+    {
+      "bytes": 0,
+      "text": "1 B/s"
+    }
+  ],
+  "uptime": [
+    {
+      "seconds": 3542405,
+      "text": "Up 41 days"
+    },
+    {
+      "seconds": 86400,
+      "text": "Up 1 day"
+    },
+    {
+      "seconds": 7200,
+      "text": "Up 2 hours"
+    },
+    {
+      "seconds": 30,
+      "text": "Up 1 minute"
+    }
+  ],
+  "status": [
+    {
+      "status": "up",
+      "uptime": 7200,
+      "text": "Up 2 hours"
+    },
+    {
+      "status": "up",
+      "text": "Up"
+    },
+    {
+      "status": "down",
+      "text": "Down"
+    },
+    {
+      "status": "paused",
+      "text": "Paused"
+    },
+    {
+      "status": "pending",
+      "text": "Waiting for its agent"
+    }
+  ],
+  "tone": [
+    {
+      "percent": 79.9,
+      "tone": "normal"
+    },
+    {
+      "percent": 80,
+      "tone": "warning"
+    },
+    {
+      "percent": 89.9,
+      "tone": "warning"
+    },
+    {
+      "percent": 90,
+      "tone": "danger"
+    }
+  ]
+}

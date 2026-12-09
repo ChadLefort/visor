@@ -20,10 +20,10 @@ const openEditor = async (missing: boolean) => {
         : undefined,
   });
 
-  const notice = () => document.querySelector('.voice-model .model-unavailable');
+  const notice = () => document.querySelector('.model-field .model-unavailable');
 
   const trigger = () => {
-    const button = document.querySelector<HTMLElement>('.voice-model .settings-model-trigger');
+    const button = document.querySelector<HTMLElement>('.model-field .settings-model-trigger');
 
     if (!button) throw new Error('The model trigger is missing.');
 

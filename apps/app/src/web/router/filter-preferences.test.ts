@@ -5,7 +5,7 @@ import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 import { listParam, param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 
-import { filters, readFilterPreferences, writeFilterPreferences } from './filter-preferences';
+import { readFilterPreferences, writeFilterPreferences } from './filter-preferences';
 import { rememberSearch } from './remembered-search';
 
 const items = memoryStorage();
@@ -57,7 +57,7 @@ it('restores stored filters through the route validator before navigation', () =
   }
 });
 
-it('validates saved shapes, ignores unknown keys, and keeps a choice for the page without storage', async () => {
+it('validates saved shapes, ignores unknown keys, and keeps a choice for the page without storage', () => {
   items.set(
     'visor:router:filters',
     JSON.stringify({
@@ -76,7 +76,7 @@ it('validates saved shapes, ignores unknown keys, and keeps a choice for the pag
       version: 1,
     }),
   );
-  await filters.rehydrate();
+  writeFilterPreferences('other', {});
   expect(readFilterPreferences('fixture', ['show', 'status', 'people', 'tab', 'q'])).toEqual({});
   // A single choice saved before filters took several still loads.
   writeFilterPreferences('fixture', { show: 'removed-filter', people: ['', 'account:12'] });

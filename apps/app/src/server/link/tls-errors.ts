@@ -1,3 +1,5 @@
+import { errorCode } from '@visor/shared/fs-errors';
+
 // oxlint-disable-next-line visor/comments
 // What Bun says when a certificate doesn't check out, as opposed to nothing answering.
 const CERTIFICATE_ERRORS = new Set([
@@ -13,8 +15,7 @@ const CERTIFICATE_ERRORS = new Set([
 ]);
 
 export const certificateError = (error: unknown) => {
-  const code =
-    error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined;
+  const code = errorCode(error);
 
   return code && CERTIFICATE_ERRORS.has(code) ? code : undefined;
 };

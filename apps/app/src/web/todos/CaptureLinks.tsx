@@ -1,4 +1,4 @@
-import { MAX_LINKS } from '@visor/shared/links';
+import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 

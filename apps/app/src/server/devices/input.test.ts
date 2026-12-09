@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { androidMessage, hidUsage, IOS_TAG, iosMessage, parseScreen } from './input';
+import { androidMessage, IOS_TAG, iosMessage, parseScreen } from './input';
 
 const decode = (message?: Uint8Array) =>
   message && {
@@ -9,12 +9,15 @@ const decode = (message?: Uint8Array) =>
   };
 
 test('maps keyboard codes to the HID usages the simulator types', () => {
-  expect(hidUsage('KeyA')).toBe(0x04);
-  expect(hidUsage('KeyZ')).toBe(0x1d);
-  expect(hidUsage('Digit1')).toBe(0x1e);
-  expect(hidUsage('Digit0')).toBe(0x27);
-  expect(hidUsage('ShiftLeft')).toBe(0xe1);
-  expect(hidUsage('F13')).toBeUndefined();
+  const usage = (code: string) =>
+    decode(iosMessage({ type: 'key', phase: 'down', code, key: code }))?.payload.usage;
+
+  expect(usage('KeyA')).toBe(0x04);
+  expect(usage('KeyZ')).toBe(0x1d);
+  expect(usage('Digit1')).toBe(0x1e);
+  expect(usage('Digit0')).toBe(0x27);
+  expect(usage('ShiftLeft')).toBe(0xe1);
+  expect(usage('F13')).toBeUndefined();
 });
 
 test('sends simulator touches, keys, buttons and rotation as serve-sim tags them', () => {

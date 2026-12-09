@@ -56,7 +56,12 @@ struct HomeView: View {
           .composerFade()
       }
     }
-    .sheet(isPresented: $showsUsage) { UsageSheet(all: app.catalog.usage.value ?? []).failureAlert() }
+    .sheet(isPresented: $showsUsage) {
+      UsageSheet(all: app.catalog.usage.value ?? [], busy: app.catalog.refreshingUsage) {
+        await app.attempt("Couldn't refresh usage") { _ in try await app.catalog.refreshUsage() }
+      }
+      .failureAlert()
+    }
     .toolbar {
       ToolbarItem(placement: .topBarLeading) {
         Button("Sidebar", systemImage: "sidebar.left") {

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import type { AgentCard, SentCard } from '@visor/editor/host';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { phoneThreads } from './phone-comments';
 import fixtures from './phone-comments.fixtures.json';

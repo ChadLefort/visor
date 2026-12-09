@@ -1,10 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
 import type { AgentChoice } from '@visor/shared/chats/conversation';
+import { modelReference } from '@visor/shared/models/model-options';
+import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { RequestError } from '@visor/shared/responses';
-import { modelReference } from '@visor/shared/types';
-import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 
 import { modelOption } from '~/server/models/agent';
 import { configureModel } from '~/server/models/agent-model';

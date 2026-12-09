@@ -9,8 +9,8 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';

@@ -1,14 +1,38 @@
-import { expect, test } from 'bun:test';
+import { afterAll, expect, mock, test } from 'bun:test';
+import { rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import type { AuthInteraction } from '@earendil-works/pi-ai';
 import { SettingsManager } from '@earendil-works/pi-coding-agent';
+import type { ModelLogin, ModelLoginState } from '@visor/shared/setup/setup';
+import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createModelLogin } from './model-login';
-import type { LoginRuntime } from './model-login';
 import { ownPiDirectory } from './pi-directory.fixture';
 
 const piDirectory = ownPiDirectory();
+
+// oxlint-disable-next-line visor/comments -- the real sign-out touches the owner's Keychain
+// The real sign-out also deletes Antigravity's entry from the owner's Keychain.
+const antigravity = await import('@visor/antigravity/provider');
+const antigravitySignOuts: string[] = [];
+
+await mock.module('@visor/antigravity/provider', () => ({
+  ...antigravity,
+  signOutAntigravity: async () => {
+    antigravitySignOuts.push('antigravity');
+  },
+}));
+
+afterAll(async () => {
+  await mock.module('@visor/antigravity/provider', () => antigravity);
+});
+
+const { createModelLogin } = await import('./model-login');
+
+type LoginRuntime = Awaited<
+  ReturnType<NonNullable<NonNullable<Parameters<typeof createModelLogin>[0]>['runtime']>>
+>;
 
 type FakeProvider = ReturnType<LoginRuntime['getProviders']>[number];
 
@@ -101,8 +125,18 @@ const fakeRuntime = () => {
   return { runtime, keys, devices };
 };
 
-// oxlint-disable-next-line visor/test-sleeps -- A sign-in runs on in the background after start or answer returns, and reports nothing when it moves on.
-const settle = () => Bun.sleep(0);
+// oxlint-disable-next-line visor/comments -- sign-in continues asynchronously after the call returns
+// A sign-in runs on in the background after start or answer returns, so tests wait for its state.
+const loginWhen = (login: ModelLogin, ready: (state: ModelLoginState) => boolean) =>
+  eventually(async () => {
+    const { login: state } = await login.status();
+
+    return state && ready(state) ? state : undefined;
+  });
+
+const asked = (login: ModelLogin) => loginWhen(login, (state) => state.prompt !== undefined);
+
+const ended = (login: ModelLogin) => loginWhen(login, (state) => state.status !== 'waiting');
 
 test('providers come from Pi with their own names and sign-ins', async () => {
   const { runtime } = fakeRuntime();
@@ -171,9 +205,8 @@ test('a sign-in shows its page, waits for the pasted code, then picks the defaul
   const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('anthropic', 'oauth');
-  await settle();
 
-  expect((await login.status()).login).toMatchObject({
+  expect(await asked(login)).toMatchObject({
     provider: 'anthropic',
     method: 'oauth',
     status: 'waiting',
@@ -182,7 +215,7 @@ test('a sign-in shows its page, waits for the pasted code, then picks the defaul
   });
 
   login.answer('right');
-  await settle();
+  await ended(login);
 
   const done = await login.status();
 
@@ -222,15 +255,14 @@ test('a second start while the first is still loading replaces it, and the answe
 
   await login.start('fireworks', 'api_key');
   expect(await first).toBeInstanceOf(Error);
-  await settle();
 
-  expect((await login.status()).login).toMatchObject({
+  expect(await asked(login)).toMatchObject({
     provider: 'fireworks',
     prompt: { type: 'secret', message: 'API key' },
   });
 
   login.answer('gsk-test');
-  await settle();
+  await ended(login);
   expect(keys).toEqual(['gsk-test']);
   expect((await login.status()).login?.status).toBe('done');
 });
@@ -240,12 +272,11 @@ test('an API key is asked for step by step, like any other prompt', async () => 
   const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('fireworks', 'api_key');
-  await settle();
 
-  expect((await login.status()).login?.prompt).toEqual({ type: 'secret', message: 'API key' });
+  expect((await asked(login)).prompt).toEqual({ type: 'secret', message: 'API key' });
 
   login.answer('gsk-fixture');
-  await settle();
+  await ended(login);
 
   expect(keys).toEqual(['gsk-fixture']);
   expect((await login.status()).providers.find((item) => item.id === 'fireworks')).toMatchObject({
@@ -259,11 +290,10 @@ test('a failed sign-in says why, and a cancelled one is forgotten', async () => 
   const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('openai', 'oauth');
-  await settle();
+  await asked(login);
   login.answer('wrong');
-  await settle();
 
-  expect((await login.status()).login).toMatchObject({ status: 'failed', error: 'Wrong code.' });
+  expect(await ended(login)).toMatchObject({ status: 'failed', error: 'Wrong code.' });
 
   await login.start('openai', 'oauth');
   login.cancel();
@@ -297,36 +327,42 @@ test('a release signs in only to its own providers, and only the ways they suppo
 
 test("Pi's own default model is offered only while its provider is signed in and still has it", async () => {
   const { runtime } = fakeRuntime();
+  const login = createModelLogin({ runtime: async () => runtime });
+  const settings = join(piDirectory, 'settings.json');
 
-  const login = (defaultModel: string) =>
-    createModelLogin({
-      runtime: async () => runtime,
-      defaults: () => ({ defaultProvider: 'openai', defaultModel, defaultThinkingLevel: 'low' }),
-    });
+  const piDefault = async (defaultModel: string) => {
+    await writeFile(
+      settings,
+      JSON.stringify({ defaultProvider: 'openai', defaultModel, defaultThinkingLevel: 'low' }),
+    );
 
-  expect((await login('gpt-6.1-sol').status()).piDefault).toBeUndefined();
+    return (await login.status()).piDefault;
+  };
+
+  expect(await piDefault('gpt-6.1-sol')).toBeUndefined();
 
   await runtime.login('openai', 'api_key', {
     notify: () => {},
     prompt: async () => 'key',
   });
 
-  expect((await login('gpt-6.1-sol').status()).piDefault).toEqual({
+  expect(await piDefault('gpt-6.1-sol')).toEqual({
     provider: 'openai',
     model: 'gpt-6.1-sol',
     thinkingLevel: 'low',
   });
+  expect(await piDefault('gpt-5')).toBeUndefined();
 
-  expect((await login('gpt-5').status()).piDefault).toBeUndefined();
+  await rm(settings);
 });
 
 test('a sign-in carries the installation’s device id, which Sign in with ChatGPT needs', async () => {
   const { runtime, devices } = fakeRuntime();
 
-  const login = createModelLogin({ runtime: async () => runtime, defaults: () => ({}) });
+  const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('openai', 'api_key');
-  await settle();
+  await asked(login);
 
   // oxlint-disable-next-line visor/comments -- Pi persists the device id in its directory
   // The id Pi saved in its own directory, so every later sign-in sends the same one.
@@ -396,9 +432,8 @@ test("a provider's notice that links to its sign-in page shows that page", async
   const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('antigravity', 'oauth');
-  await settle();
 
-  expect((await login.status()).login).toMatchObject({
+  expect(await asked(login)).toMatchObject({
     provider: 'antigravity',
     status: 'waiting',
     url: 'https://accounts.google.com/o/oauth2/v2/auth?state=fixture',
@@ -412,31 +447,21 @@ test('a pasted-address question goes away when the sign-in finishes without it',
   const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('antigravity', 'oauth');
-  await settle();
+  await asked(login);
   aborted.abort();
-  await settle();
 
-  expect((await login.status()).login?.prompt).toBeUndefined();
+  expect((await ended(login)).prompt).toBeUndefined();
   expect(() => login.answer('late')).toThrow();
 });
 
 test("Antigravity signs out of Pi's saved login and its own", async () => {
   const { runtime } = antigravityRuntime();
-  const ended: string[] = [];
-
-  const login = createModelLogin({
-    runtime: async () => runtime,
-    signOuts: {
-      antigravity: async () => {
-        ended.push('antigravity');
-      },
-    },
-  });
+  const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('antigravity', 'oauth');
-  await settle();
+  await asked(login);
   login.answer('http://127.0.0.1:1/?code=fixture');
-  await settle();
+  await ended(login);
 
   expect((await login.status()).providers.find((item) => item.id === 'antigravity')).toMatchObject({
     name: 'Antigravity',
@@ -446,7 +471,7 @@ test("Antigravity signs out of Pi's saved login and its own", async () => {
 
   await login.signOut('antigravity');
 
-  expect(ended).toEqual(['antigravity']);
+  expect(antigravitySignOuts).toEqual(['antigravity']);
   expect(
     (await login.status()).providers.find((item) => item.id === 'antigravity')?.configured,
   ).toBe(false);
@@ -469,14 +494,13 @@ test("a sign-in's earlier question being taken back leaves the question that fol
   const login = createModelLogin({ runtime: async () => runtime });
 
   await login.start('fireworks', 'api_key');
-  await settle();
+  await asked(login);
   login.answer('one');
-  await settle();
+  await loginWhen(login, (state) => state.prompt?.message === 'Second');
   first.abort();
-  await settle();
 
   expect((await login.status()).login?.prompt).toMatchObject({ message: 'Second' });
   login.answer('two');
-  await settle();
+  await ended(login);
   expect(answers).toEqual(['one', 'two']);
 });

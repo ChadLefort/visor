@@ -10,7 +10,7 @@ import type {
   NeedDismissalInput,
   NeedDismissalsRequest,
 } from '@visor/shared/needs-you/needs-you-dismissals';
-import { RequestError } from '@visor/shared/responses';
+import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { nextStamp } from '~/server/link/config';
@@ -252,6 +252,9 @@ const createTrading = (peers: DismissalPeers, local: Local) => {
   };
 };
 
+export const parseDismissalTrade = (input: unknown) =>
+  parseRequest(RecordTradeSchema, input, 'Send Needs you dismissals this can read.');
+
 export const createDismissalSync = (
   store: DismissalStore,
   peers: DismissalPeers,
@@ -310,19 +313,13 @@ export const createDismissalSync = (
     },
     nowFields: async () => ({ dismissals: dismissalDigest(await records()) }),
     heard,
-    receive: async (input: unknown) => {
-      const request = RecordTradeSchema.safeParse(input);
+    receive: async (request: RecordTrade) => {
+      if (request.give?.length) spread(await keep(request.give));
 
-      if (!request.success) {
-        throw new RequestError('invalid-request', 'Send Needs you dismissals this can read.');
-      }
-
-      if (request.data.give?.length) spread(await keep(request.data.give));
-
-      return request.data.offer
-        ? answerOffer(await records(), request.data.offer, {
+      return request.offer
+        ? answerOffer(await records(), request.offer, {
             mine: refused,
-            theirs: request.data.refused,
+            theirs: request.refused,
           })
         : { records: [], want: [] };
     },

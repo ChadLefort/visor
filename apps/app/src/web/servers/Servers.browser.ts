@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import { Hono } from 'hono';
 
-import { createDemoBeszel, DEMO_BESZEL, demoBeszelToken } from '~/demo/beszel';
+import { createDemoBeszel } from '~/demo/beszel';
 import type { DemoBeszelOptions } from '~/demo/beszel';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createBeszelRoutes } from '~/server/beszel/route';
@@ -10,6 +10,8 @@ import { openBeszel } from '~/server/beszel/service';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 type Open = (entry: URL, options?: { search?: string }) => Promise<void>;
+
+const { credentials, tokenExpiring } = createDemoBeszel();
 
 // The real routes over the demo's Beszel; nothing reaches a real hub.
 const openServers = async (
@@ -20,7 +22,7 @@ const openServers = async (
     vim = false,
     change,
     systems,
-    token = DEMO_BESZEL.token,
+    token = credentials.token,
     held,
   }: {
     held?: Promise<void>;
@@ -36,7 +38,7 @@ const openServers = async (
 
   const beszel = openBeszel({ row: createMemorySecretRows()('beszel'), fetch: hub.fetch });
 
-  await beszel.save({ url: DEMO_BESZEL.url, token });
+  await beszel.save({ url: credentials.url, token });
 
   const api = new Hono<ApiEnv>().basePath('/api').route('/', createBeszelRoutes(beszel));
 
@@ -142,7 +144,7 @@ test("a token Beszel won't take, with nothing read before, says why rather than 
   page,
   openFixture,
 }) => {
-  await openServers(page, openFixture, '/servers/', { token: demoBeszelToken(1_700_000_000) });
+  await openServers(page, openFixture, '/servers/', { token: tokenExpiring(1_700_000_000) });
 
   await expect(page.getByRole('heading', { name: "Visor can't read Beszel" })).toBeVisible();
   await expect(page.getByText(/API token expired on 2023-11-14/)).toBeVisible();

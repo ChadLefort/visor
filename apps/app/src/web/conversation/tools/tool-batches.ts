@@ -1,3 +1,4 @@
+import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import {
   callAction,
   hiddenCall,
@@ -5,7 +6,6 @@ import {
   toolInfo,
   toolKind,
 } from '@visor/shared/tools/tool-catalog';
-import type { LiveTool, Message } from '@visor/shared/types';
 
 import { callArguments, finishedAttachment } from './tool-details';
 

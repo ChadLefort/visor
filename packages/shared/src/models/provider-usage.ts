@@ -427,6 +427,8 @@ export const mostUsedFirst = (a: { percentage: number | null }, b: { percentage:
 
 export const USAGE_LEVELS = { warn: 50, near: 75 } as const;
 
+export const USAGE_LOADING_POLL_MS = 2000;
+
 export const nearUsageLimit = (percent: number | null) =>
   percent !== null && percent > USAGE_LEVELS.near;
 

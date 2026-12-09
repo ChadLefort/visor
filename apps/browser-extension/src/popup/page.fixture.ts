@@ -2,11 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { buildExtension } from '@visor/browser-extension/build';
+import { buildExtension } from '@visor/browser-extension/packaging/extension';
 import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
 import { expect, fakeBackend, test as base } from '@visor/testing/browser/browser.fixture';
 
-import { UNREVOKED } from '../connection/backend';
 import type { ConnectionState } from '../popup-protocol';
 import type { Binding } from '../protocol';
 
@@ -17,6 +16,8 @@ export const PAIRING = {
 };
 
 export const CODE = encodeExtensionCode({ origin: PAIRING.origin, claim: 'a'.repeat(43) });
+
+export const FORGET_ERROR = 'Disconnected here, but Visor couldn’t revoke access.';
 
 export const CROWDED_TITLES = [
   'Where should we start investigating the dashboard and the conversations that are no longer appearing?',
@@ -90,7 +91,7 @@ const fakeChrome = (options: PopupOptions) => `
       if (command.action === 'pair-draft') return { ok: true, draft: null, connecting: false };
       if (command.action === 'save-draft') return { ok: true, draft: command.code ? { code: command.code, error: null } : null, connecting: false };
       if (command.action === 'pair') { pairing = desktop; return { ok: true, pairing }; }
-      if (command.action === 'forget') { pairing = null; state = { ...disconnected }; return options.forgetError ? { ok: false, error: ${JSON.stringify(UNREVOKED)} } : { ok: true, pairing }; }
+      if (command.action === 'forget') { pairing = null; state = { ...disconnected }; return options.forgetError ? { ok: false, error: ${JSON.stringify(FORGET_ERROR)} } : { ok: true, pairing }; }
       if (command.action === 'instances' && options.offline) return { ok: false, error: 'Visor is offline. Keep the desktop app running and refresh.' };
       if (command.action === 'instances') return { ok: true, instances: [
         { name: desktop.name, url: desktop.origin, color: '#000000', icon: 'apple', availability: 'available' },

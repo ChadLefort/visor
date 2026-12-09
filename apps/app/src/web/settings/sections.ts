@@ -3,8 +3,7 @@ import type { Session } from '@visor/shared/auth/auth';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
-import { lendPaneLabel } from '~/web/browser/this-computer';
-
+import { lendPaneLabel } from '../browser/this-computer';
 import type { SettingsGroupProps } from './draft';
 
 export type SectionProps = SettingsGroupProps & {

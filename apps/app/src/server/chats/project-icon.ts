@@ -93,7 +93,7 @@ const iconCandidates = (indexed: readonly { path: string }[]) =>
     })
     .slice(0, MAX_ICON_CANDIDATES);
 
-export const readProjectIcon = async (directory: string, indexed: readonly { path: string }[]) => {
+const readProjectIcon = async (directory: string, indexed: readonly { path: string }[]) => {
   const root = await realpath(directory);
 
   for (const { path } of iconCandidates(indexed)) {

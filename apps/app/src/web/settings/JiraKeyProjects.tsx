@@ -1,5 +1,5 @@
 import { repositoryName } from '@visor/shared/projects/project-groups';
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';

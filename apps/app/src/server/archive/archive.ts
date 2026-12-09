@@ -2,10 +2,10 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import { ArchiveRequestSchema, AutoArchiveRequestSchema } from '@visor/shared/chats/archive';
 import type { ArchiveRequest, AutoArchiveRequest } from '@visor/shared/chats/archive';
+import { needsOwnerDecision, waitsOnOwner } from '@visor/shared/chats/ticket';
+import type { TicketState } from '@visor/shared/chats/ticket';
 import { ticketNoticeId } from '@visor/shared/notifications/notices';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import { needsOwnerDecision, waitsOnOwner } from '@visor/shared/types';
-import type { TicketState } from '@visor/shared/types';
 
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { readTicketState } from '~/server/conversations/tickets';

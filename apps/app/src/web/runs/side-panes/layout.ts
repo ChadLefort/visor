@@ -1,5 +1,5 @@
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 

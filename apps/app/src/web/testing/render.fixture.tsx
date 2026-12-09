@@ -25,7 +25,6 @@ import type { DesktopBrowserBridge } from '~/desktop/interactions';
 import { DASHBOARD_KEY, NEEDS_KEY } from '~/web/data/query-keys';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { forgetRememberedSearch } from '~/web/router/remembered-search';
-import { forgetClocks } from '~/web/shared/useNow';
 import { fetchedEventSource } from '~/web/testing/event-source.fixture';
 import { answerNeeds, cachedNeedsSources } from '~/web/tickets/needs-backend.fixture';
 
@@ -85,9 +84,7 @@ export const renderWebComponent = async (
     ...options
   }: WebRenderOptions = {},
 ) => {
-  // Search text and the clocks last for a visit, so each render starts a new one.
   forgetRememberedSearch();
-  forgetClocks();
 
   // oxlint-disable-next-line visor/comments -- happy-dom keeps an address a test navigated to
   // happy-dom only sets the address when a page navigates, so a test that sends this one to another

@@ -6,7 +6,7 @@ import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
-import { keepBrowserProfile, projectProfile } from './profiles';
+import { browserProfile, keepBrowserProfile } from './profiles';
 import {
   desktopBrowserSupport,
   desktopBrowserView,
@@ -37,6 +37,9 @@ const { FakeWebview } = defineFakeWebview({
 });
 
 let tickets = 0;
+
+const projectProfile = (path: string) =>
+  browserProfile({ ...generalTicket, repository: path }, new Set([path]));
 
 const homeBridge = (cleared: string[]) => ({
   clearBrowser: (name: string) => cleared.push(name),

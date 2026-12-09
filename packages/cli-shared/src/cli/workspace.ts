@@ -2,8 +2,6 @@ import { writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { insideRex, openRexTab, rexSplit, rexTerminal } from '@visor/cli-shared/features/rex/rex';
-import { colors } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
 import { shellWord } from '@visor/shared/terminal/shell-quote';
 
 const tabName = (dir: string) =>
@@ -35,20 +33,4 @@ export const openWorkspace = async (dir: string, startCommand?: string[]) => {
   if (!opened && cdFile) writeFileSync(cdFile, dir, 'utf8');
 
   return opened ? 'opened' : 'cd';
-};
-
-let queued: { dir: string; startCommand?: string[] } | null = null;
-
-export const queueWorkspace = (dir: string, startCommand?: string[]) => {
-  queued = { dir, startCommand };
-};
-
-export const openQueuedWorkspace = async () => {
-  if (!queued) return;
-
-  const { dir, startCommand } = queued;
-
-  queued = null;
-  await openWorkspace(dir, startCommand);
-  console.log(colors.success(`\n${icons.success} Worktree created: ${dir}`));
 };

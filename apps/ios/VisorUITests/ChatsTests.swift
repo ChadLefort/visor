@@ -72,4 +72,60 @@ final class ChatsTests: DemoTestCase {
     XCTAssertTrue(app.buttons["Unpin"].firstMatch.waitForExistence(timeout: 5), "The slide-out's chat isn't pinned")
     app.buttons["Unpin"].firstMatch.tap()
   }
+
+  func testStartsAProjectChatInANewWorktree() async throws {
+    let message = "Sketch a quieter alarm for chamber 19."
+
+    openChats()
+
+    let newChat = app.buttons["New chat in test-chambers"].firstMatch
+
+    XCTAssertTrue(hittable(newChat), "test-chambers has no New chat")
+    newChat.tap()
+
+    let place = app.buttons["Where Visor edits: In the directory"].firstMatch
+
+    XCTAssertTrue(hittable(place), "A project's new chat has no Where chip")
+    place.tap()
+    XCTAssertTrue(
+      labelled("TEST-431-add-greeting-banner").waitForExistence(timeout: 15), "The sheet didn't list the worktrees")
+    labelled("New worktree").tap()
+
+    let chosen = app.buttons["Where Visor edits: New worktree"].firstMatch
+
+    XCTAssertTrue(chosen.waitForExistence(timeout: 5), "The chip didn't take New worktree")
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+    app.typeText(message)
+    app.buttons["Send"].firstMatch.tap()
+    XCTAssertTrue(chosen.waitForNonExistence(timeout: 20), "The chat didn't start")
+
+    struct Listed: Decodable {
+      struct Chat: Decodable {
+        let key: String
+        let description: String
+      }
+
+      let chats: [Chat]?
+    }
+
+    struct Started: Decodable {
+      struct Ticket: Decodable {
+        let workspaceMode: String?
+        let repository: String?
+      }
+
+      let ticket: Ticket
+    }
+
+    struct Removed: Decodable { let ok: Bool }
+
+    let listed: Listed = try await DemoAPI.get("/api/dashboard")
+    let key = try XCTUnwrap(listed.chats?.first { $0.description == message }?.key, "The dashboard lists no new chat")
+    let started: Started = try await DemoAPI.get("/api/tickets/\(key)")
+
+    XCTAssertEqual(started.ticket.workspaceMode, "worktree")
+    XCTAssertEqual(started.ticket.repository.map { URL(fileURLWithPath: $0).lastPathComponent }, "test-chambers")
+
+    let _: Removed = try await DemoAPI.post("/api/tickets/\(key)/remove", [String: Bool]())
+  }
 }

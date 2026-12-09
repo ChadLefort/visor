@@ -92,19 +92,17 @@ const UNBUILT = {
   checkout: "This checkout's visor isn't built yet. Run bun run cli:build.",
 };
 
-export const cliInUse = async ({
-  from = import.meta.dir,
-  bundled = runningBundle().tools,
-  named = namedCli(),
-}: CliPlaces = {}): Promise<CliInUse> => {
+export const cliInUse = async (): Promise<CliInUse> => {
+  const named = namedCli();
+
   if (named) {
     const problem = ownCliProblem(named);
 
     return { source: 'own', path: named, ...(problem ? { problem } : {}) };
   }
 
-  const source = bundled ? 'bundled' : 'checkout';
-  const built = await cliBuild(() => cliExecutable({ from, bundled, named }));
+  const source = runningBundle().tools ? 'bundled' : 'checkout';
+  const built = await cliBuild();
 
   return built ? { source } : { source, problem: UNBUILT[source] };
 };

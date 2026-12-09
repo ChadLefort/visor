@@ -1,4 +1,4 @@
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Check, ChevronDown } from 'lucide-react';
 import type { FC } from 'react';

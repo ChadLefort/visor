@@ -7,7 +7,7 @@ import { getLogger } from '@logtape/logtape';
 
 const logger = getLogger(['visor', 'models', 'response']);
 
-export type ResponsePhases = {
+type ResponsePhases = {
   outcome: string;
   waitingMs: number;
   thinkingMs: number;

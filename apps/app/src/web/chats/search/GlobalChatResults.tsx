@@ -1,6 +1,7 @@
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { repositoryName } from '@visor/shared/projects/project-groups';
-import { isChat } from '@visor/shared/types';
-import type { Project, Ticket } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import type { FC } from 'react';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
@@ -8,7 +9,7 @@ import { TicketItem } from '~/web/tickets/TicketItem';
 
 import { ChatItem } from '../ChatItem';
 import { ProjectIcon } from '../projects/ProjectIcon';
-import type { useGlobalChatSearch } from './global-chat-search';
+import type { useGlobalChatSearch } from './useGlobalChatSearch';
 import '../assets/global-chat-search.css';
 
 const UNPROJECTED_LABELS = { chat: 'Chat', coding: 'Development', general: 'Development' };

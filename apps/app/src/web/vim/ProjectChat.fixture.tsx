@@ -7,7 +7,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
@@ -16,7 +16,7 @@ import { Composer } from '~/web/conversation/composer/Composer';
 import { useComposerDraft } from '~/web/conversation/composer/useComposerDraft';
 import { QuoteProvider } from '~/web/conversation/QuoteContext';
 import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { runHeaderProps } from '~/web/runs/header-pane';

@@ -8,6 +8,7 @@ import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import type { InstancesReport } from '../instances/check-report';
 import { connectBackend, startBackendControl } from './control';
+import { fixtureServices } from './control.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -21,9 +22,11 @@ const REPORT: InstancesReport = {
   nearby: [],
 };
 
-type Answers = Pick<
-  Parameters<typeof startBackendControl>[0],
-  'instances' | 'instanceList' | 'listHoldMs' | 'usage'
+type Answers = Partial<
+  Pick<
+    Parameters<typeof startBackendControl>[0],
+    'instances' | 'instanceList' | 'listHoldMs' | 'usage'
+  >
 >;
 
 const fixture = async (answers: Answers = {}, callMs?: number) => {
@@ -31,6 +34,7 @@ const fixture = async (answers: Answers = {}, callMs?: number) => {
   const database = join(root, 'state.sqlite');
 
   const control = await startBackendControl({
+    ...fixtureServices,
     root,
     database,
     origin: 'http://127.0.0.1:3141',
@@ -76,12 +80,6 @@ it('waits for an instances check that outlasts the other calls and reads its rep
   await expect(client.usage()).rejects.toThrow('Local backend control could not be verified.');
   outlasted.resolve();
   expect(await report).toEqual(REPORT);
-});
-
-it('says so when this backend has no instances check', async () => {
-  const client = await fixture();
-
-  await expect(client.instances()).rejects.toThrow('The instances check is unavailable.');
 });
 
 const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };

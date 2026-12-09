@@ -1,6 +1,6 @@
+import { hasStages, isActiveTicket, isChat, needsOwner } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { HomepageStatus } from '@visor/shared/integrations/homepage';
-import { hasStages, isActiveTicket, isChat, needsOwner } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 import { bearerMatches, createBearerKey } from '~/server/auth/key-hash';
@@ -29,7 +29,7 @@ const keyHash = async (row: SecretRow) => StoredKeySchema.safeParse(await row.re
 
 // What's working and what needs the owner count open work, as Needs you does. Today's chats count
 // every chat started today, including a cron run that archived itself once it finished.
-export const homepageStatus = (
+const homepageStatus = (
   { items, started }: { items: StateItem[]; started: StartedItem[] },
   now: Date,
 ): HomepageStatus => {

@@ -9,8 +9,7 @@ import { HomeEditor } from './HomeEditor';
 import { TopBar } from './TopBar';
 import '~/web/home/assets/home.css';
 import '~/web/settings/assets/settings.css';
-import '~/web/settings/frame/frame-settings.css';
-import '~/web/settings/frame/screens.css';
+import '~/web/layout-editor/layout-editor.css';
 import './customize-home.css';
 
 // Home's cards read from the settings, which the page asks for itself when opened on its own.

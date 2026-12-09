@@ -1,5 +1,5 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationPage } from '@visor/shared/navigation/web-shell';
-import type { Ticket } from '@visor/shared/types';
 import { CornerUpLeft, GitFork } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';

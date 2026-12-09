@@ -13,8 +13,8 @@ const FIELDS = [
   /^(?:body|contents?|params|payload)$/i,
 ];
 
-export const redactedConsoleSink = (formatter: TextFormatter, output?: Console) =>
-  redactByField(
-    getConsoleSink({ formatter: redactByPattern(formatter, SECRET_PATTERNS), console: output }),
-    { fieldPatterns: FIELDS, action: () => REDACTED },
-  );
+export const redactedConsoleSink = (formatter: TextFormatter) =>
+  redactByField(getConsoleSink({ formatter: redactByPattern(formatter, SECRET_PATTERNS) }), {
+    fieldPatterns: FIELDS,
+    action: () => REDACTED,
+  });

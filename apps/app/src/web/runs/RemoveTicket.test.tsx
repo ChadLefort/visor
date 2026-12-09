@@ -2,8 +2,8 @@
 import { expect, mock, test } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';

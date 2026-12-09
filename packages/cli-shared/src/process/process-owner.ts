@@ -1,3 +1,4 @@
+import { errorCode } from '@visor/shared/fs-errors';
 import { execa } from 'execa';
 import { z } from 'zod';
 
@@ -36,6 +37,6 @@ export const isRunning = (pid: number) => {
     return true;
   } catch (error) {
     // Someone else's process is still there.
-    return error instanceof Error && 'code' in error && error.code === 'EPERM';
+    return errorCode(error) === 'EPERM';
   }
 };

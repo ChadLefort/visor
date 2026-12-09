@@ -1,4 +1,5 @@
 import { PHONE_QUERY } from '@visor/ui/responsive/breakpoints';
+import { COARSE_POINTER } from '@visor/ui/responsive/media-query';
 
 import './assets/pinned-bars.css';
 
@@ -8,7 +9,7 @@ import './assets/pinned-bars.css';
  */
 export const PINNED_BAR = { 'data-pinned-bar': true } as const;
 
-const TOUCH_PHONE = `${PHONE_QUERY} and (pointer: coarse)`;
+const TOUCH_PHONE = `${PHONE_QUERY} and ${COARSE_POINTER}`;
 
 /**
  * Brings back a pinned bar that stepped aside before something in it takes focus, like a reply

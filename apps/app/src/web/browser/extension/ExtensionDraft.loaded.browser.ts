@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { BrowserContext, Page } from '@playwright/test';
-import { PopupResponseSchema } from '@visor/browser-extension/src/popup-protocol';
+import { POPUP_OPERATIONS } from '@visor/browser-extension/src/popup-protocol';
 import {
   EXTENSION_DELIVERY_ERRORS,
   ExtensionPickSchema,
@@ -264,7 +264,7 @@ loadedTest(
       permissions: { origins: [] },
     });
 
-    const reply = PopupResponseSchema.parse(
+    const reply = POPUP_OPERATIONS.pair.response.parse(
       await popup.evaluate(
         (code) => chrome.runtime.sendMessage({ action: 'pair', code }),
         await draft.issueCode(),
@@ -453,7 +453,7 @@ test.describe('with loopback granted', () => {
         'Chrome’s own pages can’t be captured',
       );
 
-      const reply = PopupResponseSchema.parse(
+      const reply = POPUP_OPERATIONS.capture.response.parse(
         await popup.evaluate(async () => {
           const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 

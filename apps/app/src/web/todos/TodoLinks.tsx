@@ -3,7 +3,7 @@ import { useSelector } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { CalendarEvent } from '@visor/shared/calendar/calendar';
-import { MAX_LINKS } from '@visor/shared/links';
+import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { todoSeries } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';

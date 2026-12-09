@@ -1,8 +1,8 @@
 import { expect, it, mock } from 'bun:test';
 
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
-import type { CreateTicket } from '@visor/shared/types';
 
 import { refreshAssignedTickets, startAssignedTicket } from './intake';
 import { JiraReadFailure, parseJiraIssues } from './jira';

@@ -2,7 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
 import { chatTickets } from '@visor/shared/chats/chats';
 import type { ItemLinks } from '@visor/shared/chats/chats';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 /** A note for the agent that a ticket was linked after the chat began, which the transcript hides. */
 export const TICKET_CONTEXT_ENTRY = 'visor.ticket-context';

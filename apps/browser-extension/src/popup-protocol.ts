@@ -87,10 +87,6 @@ export const PopupRequestSchema = z.union(
   Object.values(POPUP_OPERATIONS).map((operation) => operation.request),
 );
 
-export const PopupResponseSchema = z.union(
-  Object.values(POPUP_OPERATIONS).map((operation) => operation.response),
-);
-
 export type PopupRequest = z.infer<typeof PopupRequestSchema>;
 
 export type PopupAction = keyof typeof POPUP_OPERATIONS;
@@ -103,4 +99,4 @@ export type ConnectionState = z.infer<typeof ConnectionStateSchema>;
 
 export type DiscoveredConversation = z.infer<typeof DiscoveredConversationSchema>;
 
-export type PopupResponse = z.infer<typeof PopupResponseSchema>;
+export type PopupResponse = z.output<(typeof POPUP_OPERATIONS)[PopupAction]['response']>;

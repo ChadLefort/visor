@@ -198,7 +198,7 @@ class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val i
     feels.say(current.apparent?.let { "Feels like ${Formats.degrees(it)}" })
     range.say(WeatherText.range(current.high ?: today?.high, current.low ?: today?.low))
     range.layoutParams = (range.layoutParams as LinearLayout.LayoutParams).apply { marginStart = if (current.apparent != null) ui.px(20) else 0 }
-    rain.say(forecast?.let { WeatherText.rainHint(it.hourly, now, deps.formats) })
+    rain.say(forecast?.let { WeatherText.rainHint(it.hourly, now) { at -> deps.formats.hour(at) } })
     if (width > 0) sizeSky()
   }
 

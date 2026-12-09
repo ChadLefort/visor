@@ -4,11 +4,7 @@ import { useState } from 'react';
 
 type ChatHistory = Pick<TerminalChatSnapshot, 'sessionId' | 'agentId' | 'messages'>;
 
-export const joinChatHistory = (
-  shown: ChatHistory,
-  next: ChatHistory,
-  max: number,
-): ChatHistory => {
+const joinChatHistory = (shown: ChatHistory, next: ChatHistory, max: number): ChatHistory => {
   const first = next.messages[0];
 
   const start =

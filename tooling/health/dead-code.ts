@@ -77,4 +77,4 @@ const testOnly = testOnlyExports(entryExports(['--production']), entryExports([]
 
 if (testOnly.length > 0) console.error(formatTestOnlyExports(testOnly));
 
-process.exit(checked.exitCode);
+process.exit(checked.exitCode || (testOnly.length > 0 ? 1 : 0));

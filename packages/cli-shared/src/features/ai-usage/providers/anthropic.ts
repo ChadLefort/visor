@@ -226,7 +226,7 @@ const anthropicGet = (token: string, path: string, options: UsageRequestOptions)
     headers: { Authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20' },
   });
 
-export const fetchAnthropicUsage = async (
+const fetchAnthropicUsage = async (
   token: string,
   options: UsageRequestOptions = {},
 ): Promise<AnthropicUsage> => {

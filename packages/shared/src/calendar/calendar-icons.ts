@@ -28,7 +28,7 @@ const iconForWord = (word: string) =>
   (word.endsWith('s') ? ICON_WORDS.get(word.slice(0, -1)) : undefined) ??
   (word.endsWith('es') ? ICON_WORDS.get(word.slice(0, -2)) : undefined);
 
-export const inferredIcon = (name: string): CalendarIcon => {
+const inferredIcon = (name: string): CalendarIcon => {
   for (const word of name.toLowerCase().split(/[^a-z]+/)) {
     const icon = word ? iconForWord(word) : undefined;
 

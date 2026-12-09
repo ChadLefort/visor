@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, spyOn, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,8 +13,6 @@ const ATTIC = { url: 'https://visor-attic.example.test', name: 'Attic' };
 const directories: string[] = [];
 
 afterEach(async () => {
-  mock.restore();
-
   for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
   }
@@ -38,21 +36,8 @@ const checkout = async () => {
   return directory;
 };
 
-const targets = (asked: string[]) => {
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      async (input: RequestInfo | URL) => {
-        const url = input instanceof Request ? input.url : input.toString();
-
-        if (url.startsWith(ATTIC.url)) throw new TypeError('That instance is offline.');
-
-        return new Response(null, { status: 200 });
-      },
-      { preconnect: fetch.preconnect },
-    ),
-  );
-
-  return createTargets({
+const targets = (asked: string[]) =>
+  createTargets({
     link: () => ({
       peers: () => [TOWER, STUDIO, ATTIC],
       linkedNow: async () => [
@@ -60,7 +45,11 @@ const targets = (asked: string[]) => {
         { instance: STUDIO, items: [] },
         { instance: ATTIC, items: [], error: 'timed out' },
       ],
-      peerTls: () => ({}),
+      peerFetch: async (url) => {
+        if (url.startsWith(ATTIC.url)) throw new TypeError('That instance is offline.');
+
+        return new Response(null, { status: 200 });
+      },
     }),
     modelState: { initialize: async () => {}, availableModels: async () => [] },
     instancesFor: async (repository, online) =>
@@ -72,7 +61,6 @@ const targets = (asked: string[]) => {
           return { ...member, online: true, repository: 'has', canClone: false };
         }),
   });
-};
 
 test('an offline instance is never asked about the repository', async () => {
   const asked: string[] = [];

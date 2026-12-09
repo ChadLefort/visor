@@ -26,7 +26,7 @@ export const COUNCIL_REQUEST_ERROR = 'Name a council, its directory and its text
 
 const KEEP_BEST_OF_N = 'Keep the bestOfN block, or this stops being a council.';
 
-export const COUNCIL_TEMPLATE = `---
+const COUNCIL_TEMPLATE = `---
 description: Two independent reviews of the changes, checked by a third.
 bestOfN:
   worktree: false

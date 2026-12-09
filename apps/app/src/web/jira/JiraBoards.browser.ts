@@ -5,7 +5,7 @@ import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { z } from 'zod';
 
-import { demoJiraRest } from '~/demo/integrations';
+import { createDemoJira } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD, demoTransitions } from '~/demo/jira-boards';
 import type { JiraRest } from '~/server/jira/panel';
 import { settledOn } from '~/web/panels/page-boxes.fixture';
@@ -393,13 +393,14 @@ test.describe('the backlog on a phone', () => {
  */
 const movingBackend = () => {
   const moves: { key: string; id?: string }[] = [];
+  const demo = createDemoJira().rest;
 
   const rest: JiraRest = {
-    ...demoJiraRest,
+    ...demo,
     request: async (path, options = {}) => {
       const key = /^\/issue\/([A-Z]+-\d+)\/transitions$/.exec(path)?.[1];
 
-      if (!key || options.method !== 'POST') return demoJiraRest.request(path, options);
+      if (!key || options.method !== 'POST') return demo.request(path, options);
 
       moves.push({ key, id: (options.body as { transition?: { id?: string } }).transition?.id });
 
@@ -777,10 +778,12 @@ const LONG_TITLE =
 
 const LONG_NAME = 'Maximiliana Bartholomew-Featherstonehaugh Quillfeather';
 
+const demoJira = createDemoJira().rest;
+
 const crowdedRest: JiraRest = {
-  ...demoJiraRest,
+  ...demoJira,
   request: async (path, options) => {
-    const answer = await demoJiraRest.request(path, options);
+    const answer = await demoJira.request(path, options);
 
     if (path !== '/search/jql') return answer;
 

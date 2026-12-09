@@ -34,7 +34,7 @@ export type Remote = { host: string; device?: string; realChat?: string };
 
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 
-export const remoteOf = (remote: Remote): Remote => {
+const remoteOf = (remote: Remote): Remote => {
   if (!/^[\w.@-]+$/.test(remote.host) || remote.host.startsWith('-')) {
     throw new Error(`--host ${remote.host} isn't an ssh host name.`);
   }
@@ -52,13 +52,7 @@ export const remoteOf = (remote: Remote): Remote => {
 
 // oxlint-disable-next-line visor/comments -- ssh runs commands through the login shell
 /** ssh runs its command through the host's login shell, so the script goes in as one quoted word. */
-export const sshCommand = (host: string, script: string) => [
-  ...SSH,
-  host,
-  '/bin/sh',
-  '-c',
-  quote(script),
-];
+const sshCommand = (host: string, script: string) => [...SSH, host, '/bin/sh', '-c', quote(script)];
 
 const pushCommand = (host: string, sha: string) => [
   'git',
@@ -82,7 +76,7 @@ const PREFLIGHT_EXIT: Record<number, string> = {
   5: `is already running a bench. Wait for it, or stop it there with: launchctl bootout gui/$(id -u)/${LABEL}`,
 };
 
-export const preflightScript = ({ device }: Remote) =>
+const preflightScript = ({ device }: Remote) =>
   [
     'cd "$HOME" || exit 1',
     `test -e ${CHECKOUT}/.git || exit 3`,
@@ -98,7 +92,7 @@ export const preflightScript = ({ device }: Remote) =>
       : []),
   ].join('\n');
 
-export const runScript = ({ device, realChat }: Remote, sha: string) =>
+const runScript = ({ device, realChat }: Remote, sha: string) =>
   [
     'set -eu',
     'export PATH="$HOME/.bun/bin:$PATH"',
@@ -130,7 +124,7 @@ const agentPlist = () => `<?xml version="1.0" encoding="UTF-8"?>
 <key>ExitTimeOut</key><integer>60</integer>
 </dict></plist>`;
 
-export const launchScript = (remote: Remote, sha: string) =>
+const launchScript = (remote: Remote, sha: string) =>
   [
     'set -e',
     `mkdir -p "$HOME/${STATE}"`,
@@ -145,14 +139,14 @@ export const launchScript = (remote: Remote, sha: string) =>
     `launchctl bootstrap gui/$(id -u) "$HOME/${STATE}/agent.plist"`,
   ].join('\n');
 
-export const pollScript = (offset: number) =>
+const pollScript = (offset: number) =>
   [
     `job=$(launchctl print ${JOB} 2>/dev/null) || { echo gone; exit 0; }`,
     `printf '%s\\n%s\\n' "$(${jobField('state')})" "$(${jobField('last exit code')})"`,
     `tail -c +${offset + 1} "$HOME/${STATE}/log" 2>/dev/null || true`,
   ].join('\n');
 
-export const readPoll = (stdout: string) => {
+const readPoll = (stdout: string) => {
   const [state = '', code = '', ...log] = stdout.split('\n');
 
   return {
@@ -179,14 +173,14 @@ const DevicesSchema = z.object({
   }),
 });
 
-export const phoneTransport = (devicectl: string, udid: string) =>
+const phoneTransport = (devicectl: string, udid: string) =>
   DevicesSchema.parse(JSON.parse(devicectl)).result.devices.find(
     ({ properties }) => properties.hardware.udid?.toLowerCase() === udid.toLowerCase(),
   )?.properties.connection?.transportType;
 
-export type Ran = { stdout: string; stderr: string; code: number };
+type Ran = { stdout: string; stderr: string; code: number };
 
-export type Link = { run: (command: string[]) => Promise<Ran>; wait: () => Promise<void> };
+type Link = { run: (command: string[]) => Promise<Ran>; wait: () => Promise<void> };
 
 const overSsh: Link = {
   run: async (command) => {

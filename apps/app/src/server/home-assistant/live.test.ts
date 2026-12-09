@@ -6,9 +6,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { FAKE_TOKEN, startFakeHome, startStalledHome } from './fake-home.fixture';
 import type { FakeHomeOptions } from './fake-home.fixture';
-import { applyEntityEvent, createHomeAssistantLive, resolveAreas } from './live';
-import type { LiveEntity } from './live';
-import { parseRegistry } from './registry';
+import { createHomeAssistantLive } from './live';
 
 const cleanup: (() => unknown)[] = [];
 
@@ -166,41 +164,52 @@ test('a rejected token is logged without the token, and retried slowly', async (
   ).not.toContain(wrong);
 });
 
-test('entity events add, change, drop attributes and remove', () => {
-  const entities = new Map<string, LiveEntity>();
+test('entity events add, change, drop attributes and remove', async () => {
+  const { home, live } = fixture();
+  const changes: ReadonlySet<string>[] = [];
 
-  applyEntityEvent(entities, {
-    a: { 'light.a': { s: 'on', a: { brightness: 10, effect: 'x' }, lc: 1 } },
+  live.retain();
+  await eventually(() => live.connected());
+  live.onChange(({ entities }) => {
+    if (entities.size) changes.push(entities);
   });
 
-  const changed = applyEntityEvent(entities, {
+  home.push({ a: { 'light.a': { s: 'on', a: { brightness: 10, effect: 'x' }, lc: 1 } } });
+  await eventually(() => changes.length === 1);
+  home.push({
     c: {
       'light.a': { '+': { a: { brightness: 20 } }, '-': { a: ['effect'] } },
       'light.unknown': { '+': { s: 'on' } },
     },
   });
+  await eventually(() => changes.length === 2);
 
-  expect(changed).toEqual(new Set(['light.a']));
-  expect(entities.get('light.a')).toEqual({
+  expect(changes[1]).toEqual(new Set(['light.a']));
+  expect(live.entities().get('light.a')).toEqual({
     state: 'on',
     attributes: { brightness: 20 },
     changedAt: 1000,
   });
-  expect(applyEntityEvent(entities, { r: ['light.a'] })).toEqual(new Set(['light.a']));
-  expect(entities.size).toBe(0);
+
+  home.push({ r: ['light.a'] });
+  await eventually(() => changes.length === 3);
+  expect(changes[2]).toEqual(new Set(['light.a']));
+  expect(live.entities().has('light.a')).toBe(false);
 });
 
-test('an entity in an unknown area has none', () => {
-  const { entityAreas } = resolveAreas(
-    [{ area_id: 'kitchen', name: 'Kitchen' }],
-    parseRegistry(
-      [
-        { entity_id: 'light.a', area_id: 'garage' },
-        { entity_id: 'light.b', device_id: 'missing' },
-      ],
-      'not a list',
-    ),
-  );
+test('an entity in an unknown area, or on a device Home Assistant does not list, has none', async () => {
+  const { live } = fixture({
+    areas: [{ area_id: 'kitchen', name: 'Kitchen' }],
+    entities: [
+      { entity_id: 'light.a', area_id: 'garage' },
+      { entity_id: 'light.b', device_id: 'missing' },
+    ],
+    states: { 'light.a': { s: 'on', a: {} }, 'light.b': { s: 'on', a: {} } },
+  });
 
-  expect(entityAreas.size).toBe(0);
+  live.retain();
+  await eventually(() => live.connected());
+  expect(live.areas().get('kitchen')).toBe('Kitchen');
+  expect(live.area('light.a')).toBeUndefined();
+  expect(live.area('light.b')).toBeUndefined();
 });

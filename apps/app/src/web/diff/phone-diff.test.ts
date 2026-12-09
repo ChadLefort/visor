@@ -2,13 +2,13 @@ import { describe, expect, mock, test } from 'bun:test';
 
 import { parsePatchFiles } from '@pierre/diffs';
 import { QueryClient } from '@tanstack/react-query';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { PhoneMessageSchema } from '~/web/code/phone-protocol';
 import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
 import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
 
-import { changedFile, phoneDiff } from './phone-diff';
+import { phoneDiff } from './phone-diff';
 
 const PATCH = [
   'diff --git a/src/app.ts b/src/app.ts',
@@ -59,9 +59,16 @@ const hosted = () => {
 };
 
 test('lists each changed file with how it changed and how many lines came and went', () => {
-  const files = parsePatchFiles(PATCH, { throwOnError: true }).flatMap((item) => item.files);
+  const { told, diff } = hosted();
 
-  expect(files.map(changedFile)).toEqual([
+  diff.show(
+    'working',
+    parsePatchFiles(PATCH, { throwOnError: true }).flatMap((item) => item.files),
+  );
+
+  const [message] = told.map((item) => PhoneMessageSchema.parse(item));
+
+  expect(message?.type === 'changes' && message.files).toEqual([
     {
       path: 'src/app.ts',
       from: undefined,

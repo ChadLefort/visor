@@ -5,10 +5,9 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { ARCHIVED_PAGE } from '@visor/shared/chats/archive';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { priorityItems } from '@visor/shared/needs-you/priority';
-import type { Ticket } from '@visor/shared/types';
 
 import { createDesktopBrowsers } from '~/server/browser/desktop';
 import { setPin } from '~/server/pins/pins';
@@ -46,7 +45,7 @@ const open = async (
 
   const find = async (key: string) =>
     conversationsOf(await app.dashboard()).find((item) => item.key === key) ??
-    (await app.archived({ keys: [key], limit: ARCHIVED_PAGE })).items[0];
+    (await app.archived({ keys: [key], limit: 1 })).items[0];
 
   const settle = async (key: string) => {
     await settleChat(app, key);

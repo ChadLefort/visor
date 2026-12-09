@@ -1,16 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  branchExists,
-  createBranch,
-  createWorktree,
+  ensureBranch,
+  executeWorktreeCreate,
+  listRefs,
   listWorktrees,
   removeWorktree,
-  validateWorktreeName,
 } from '@visor/cli-shared/features/worktrees/git';
 import { execa } from 'execa';
 
@@ -34,54 +33,74 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-describe('validateWorktreeName', () => {
-  it.each([
-    ['', 'Worktree name cannot be empty'],
-    ['foo/bar', "Worktree name cannot contain '/'"],
-    ['bad..name', 'Invalid git branch name: bad..name'],
-    ['my-feature', null],
-    ['feature-1.0', null],
-  ])('reads %j as %j', async (name, error) => {
-    expect(await validateWorktreeName(name)).toBe(error);
-  });
+const create = (name: string, worktreesRoot = trees) =>
+  executeWorktreeCreate({ repo, worktreesRoot, name, selectedRef: 'main', scope: 'local' });
+
+const branches = () => listRefs(repo, 'local');
+
+it.each([
+  ['', 'Worktree name cannot be empty'],
+  ['foo/bar', "Worktree name cannot contain '/'"],
+  ['bad..name', 'Invalid git branch name: bad..name'],
+])('refuses the name %j with %j and creates nothing', async (name, error) => {
+  expect(await ensureBranch(repo, name, 'main')).toEqual({ ok: false, error });
+  expect(await create(name)).toEqual({ success: false, error });
+  expect(await branches()).toEqual(['main']);
 });
 
 it('creates worktrees on a new branch from a base or on a branch that exists, and lists only those', async () => {
-  expect(await createWorktree(repo, join(trees, 'fresh'), 'fresh', 'main')).toEqual({
-    ok: true,
-    data: undefined,
-  });
-  expect(await createBranch(repo, 'existing')).toEqual({ ok: true, data: undefined });
-  expect(await createWorktree(repo, join(trees, 'existing'), 'existing')).toEqual({
-    ok: true,
-    data: undefined,
+  expect(await create('fresh')).toEqual({ success: true, targetPath: join(trees, 'fresh') });
+  expect(await ensureBranch(repo, 'feature-1.0', 'main')).toEqual({ ok: true, data: undefined });
+  expect(await create('feature-1.0')).toEqual({
+    success: true,
+    targetPath: join(trees, 'feature-1.0'),
   });
   await git(repo, 'worktree', 'add', '-q', '--detach', join(trees, 'loose'));
 
   expect(existsSync(join(trees, 'fresh', 'README.md'))).toBe(true);
   expect(await listWorktrees(repo, trees)).toEqual([
-    { name: 'existing', path: join(trees, 'existing'), branch: 'existing' },
+    { name: 'feature-1.0', path: join(trees, 'feature-1.0'), branch: 'feature-1.0' },
     { name: 'fresh', path: join(trees, 'fresh'), branch: 'fresh' },
     { name: 'loose', path: join(trees, 'loose'), branch: '(detached)' },
   ]);
   expect(await listWorktrees(root, trees)).toEqual([]);
 });
 
-it("passes on git's reason when a branch or worktree can't be created", async () => {
-  expect(await createBranch(repo, 'taken', 'main')).toEqual({ ok: true, data: undefined });
-  expect(await branchExists(repo, 'taken')).toBe(true);
+it("passes on git's reason when a worktree can't be created", async () => {
+  expect((await create('taken')).success).toBe(true);
 
-  const branch = await createBranch(repo, 'taken');
-  const worktree = await createWorktree(repo, join(trees, 'taken'), 'taken', 'main');
+  const again = await create('taken', join(root, 'other-trees'));
 
-  expect(!branch.ok && branch.error).toContain('already exists');
-  expect(!worktree.ok && worktree.error).toContain('already exists');
+  expect(again.success).toBe(false);
+  expect(again.error).toContain("'taken' is already");
+});
+
+it('creates the branch, or carries on with one that already exists', async () => {
+  expect(await ensureBranch(repo, 'feature', 'main')).toEqual({ ok: true, data: undefined });
+  expect(await branches()).toEqual(['feature', 'main']);
+  expect(await ensureBranch(repo, 'feature', 'main')).toEqual({ ok: true, data: undefined });
+});
+
+it('reports a base git cannot find, and creates nothing', async () => {
+  const missing = await ensureBranch(repo, 'orphan', 'missing-base');
+
+  expect(!missing.ok && missing.error).toContain('missing-base');
+  expect(
+    await executeWorktreeCreate({
+      repo,
+      worktreesRoot: trees,
+      name: 'stray',
+      selectedRef: 'missing-base',
+      scope: 'local',
+    }),
+  ).toEqual({ success: false, error: 'Could not resolve ref: missing-base' });
+  expect(await branches()).toEqual(['main']);
 });
 
 it('removes a worktree with changes only when forced', async () => {
   const target = join(trees, 'dirty');
 
-  await createWorktree(repo, target, 'dirty', 'main');
+  await create('dirty');
   await writeFile(join(target, 'README.md'), 'edited\n');
 
   const refused = await removeWorktree(repo, target);

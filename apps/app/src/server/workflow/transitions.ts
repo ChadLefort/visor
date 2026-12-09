@@ -1,7 +1,12 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
+import {
+  canReportStage,
+  canReturnStage,
+  hasPlanningStep,
+  hasStages,
+} from '@visor/shared/chats/ticket';
+import type { Stage, WorkflowContext } from '@visor/shared/chats/ticket';
 import { ticketDescription } from '@visor/shared/jira/ticket-description';
-import { canReportStage, canReturnStage, hasPlanningStep, hasStages } from '@visor/shared/types';
-import type { Stage, WorkflowContext } from '@visor/shared/types';
 import {
   DEFAULT_WORKFLOW_ID,
   DEFAULT_WORKFLOW_NAME,

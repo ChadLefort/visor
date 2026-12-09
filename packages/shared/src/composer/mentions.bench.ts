@@ -1,4 +1,4 @@
-import type { ModelOption } from '../types';
+import type { ModelOption } from '../models/model-options';
 import { messageIntent } from './mentions';
 import type { MentionSources } from './mentions';
 

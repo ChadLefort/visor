@@ -34,7 +34,7 @@ const StoredSchema = z.object({
 
 type Stored = z.infer<typeof StoredSchema>;
 
-export class UnreadableCertificatesError extends Error {
+class UnreadableCertificatesError extends Error {
   constructor() {
     super(
       "Visor's certificates in this profile can't be read, so it won't replace the authority your devices trust. Restore a backup of the profile to share again.",
@@ -146,7 +146,7 @@ const leaveGroup = async ({ row, read }: Store) => {
 
 export const createCertificates = (
   row: SecretRow,
-  { restart, now = Date.now }: { restart: () => Promise<void>; now?: () => number },
+  { restart, now }: { restart: () => Promise<void>; now: () => number },
 ) => {
   const serial = createSerial();
 

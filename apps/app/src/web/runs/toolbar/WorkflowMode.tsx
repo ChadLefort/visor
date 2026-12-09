@@ -1,4 +1,4 @@
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Hand, Zap } from 'lucide-react';

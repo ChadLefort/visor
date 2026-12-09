@@ -4,7 +4,7 @@ import { FRAME_LIMITS, FrameSetupSchema } from '@visor/shared/frame/frame';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
-import { createFramePairings, FRAME_TOKEN } from './pairing';
+import { createFramePairings } from './pairing';
 
 const LAN = {
   url: 'https://192.0.2.7:3141',
@@ -56,7 +56,7 @@ describe('frame pairing', () => {
     const paired = await pairings.redeem(code, { name: 'Kitchen' });
 
     expect(paired.name).toBe('Kitchen');
-    expect(paired.token).toMatch(FRAME_TOKEN);
+    expect(paired.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(await pairings.authorize(paired.token)).toBe(paired.id);
     expect(JSON.stringify(await rows('frame').read())).not.toContain(paired.token);
     expect(JSON.stringify(await rows('frame').read())).not.toContain(code);

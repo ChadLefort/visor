@@ -3,7 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
 import { FRAME_SYSTEMS_MAX, FrameServersSchema } from '@visor/shared/frame/frame-servers';
-import { serverNeeds, ServersOverviewSchema } from '@visor/shared/integrations/beszel';
+import { serverNeeds } from '@visor/shared/integrations/beszel';
+import type { ServersOverview } from '@visor/shared/integrations/beszel';
 import {
   DISK_FULL_PERCENT,
   SERVER_TEXT_MAX,
@@ -13,7 +14,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import * as mini from 'zod/mini';
 
-import { createDemoBeszel, DEMO_BESZEL, demoBeszelToken } from '~/demo/beszel';
+import { createDemoBeszel } from '~/demo/beszel';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
@@ -30,13 +31,15 @@ afterEach(async () => {
 
 const NOW = Date.parse('2026-11-13T15:30:20.000Z');
 
+const { credentials, tokenExpiring } = createDemoBeszel();
+
 const connected = async (hub = createDemoBeszel({ now: () => NOW })) => {
   const rows = createMemorySecretRows();
   const beszel = openBeszel({ row: rows('beszel'), fetch: hub.fetch, now: () => NOW });
 
   cleanup.push(beszel.close);
 
-  const view = await beszel.save({ ...DEMO_BESZEL });
+  const view = await beszel.save({ ...credentials });
 
   return { hub, beszel, rows, view };
 };
@@ -73,14 +76,14 @@ test('saving reads with the token, and Connectors sees the systems and when it e
   const { hub, view, rows } = await connected();
 
   expect(view).toEqual({
-    url: DEMO_BESZEL.url,
+    url: credentials.url,
     tokenSet: true,
     expiresAt: '2100-01-01T00:00:00.000Z',
     status: { connected: true, systems: 5 },
     connection: { state: 'on', text: 'Connected' },
   });
-  expect(JSON.stringify(view)).not.toContain(DEMO_BESZEL.token);
-  expect(await rows('beszel').read()).toEqual({ ...DEMO_BESZEL });
+  expect(JSON.stringify(view)).not.toContain(credentials.token);
+  expect(await rows('beszel').read()).toEqual({ ...credentials });
   expect(hub.requests.every((request) => request.method === 'GET' && request.authorized)).toBe(
     true,
   );
@@ -91,7 +94,7 @@ test('the overview has every system with its last hour of CPU', async () => {
   const overview = await beszel.overview('1h');
 
   expect(overview.connected).toBe(true);
-  expect(overview.url).toBe(DEMO_BESZEL.url);
+  expect(overview.url).toBe(credentials.url);
   expect(overview.systems.map((system) => system.name)).toEqual([
     'GLaDOS',
     'atlas',
@@ -117,7 +120,7 @@ test('the overview has the busiest containers across every system, as the frame 
   const { beszel } = await connected();
   const api = new Hono<ApiEnv>().basePath('/api').route('/', createBeszelRoutes(beszel));
   const response = await api.request('/api/servers?range=1h');
-  const overview = ServersOverviewSchema.parse(await response.json());
+  const overview: ServersOverview = await response.json();
 
   expect(overview.containers).toEqual(beszel.frame.snapshot().containers);
   expect(overview.containers).toHaveLength(8);
@@ -128,6 +131,33 @@ test('the overview has the busiest containers across every system, as the frame 
   expect(overview.containers?.map((item) => item.cpu)).toEqual(
     overview.containers?.map((item) => item.cpu).toSorted((a, b) => b - a),
   );
+});
+
+test('the overview warns of a disk at 80% or more, worded for every client', async () => {
+  const { hub, beszel } = await connected();
+  const api = new Hono<ApiEnv>().basePath('/api').route('/', createBeszelRoutes(beszel));
+  const overview: ServersOverview = await (await api.request('/api/servers?range=1h')).json();
+
+  expect(overview.notices).toEqual([
+    {
+      system: hub.system('atlas').id,
+      name: 'atlas',
+      text: "atlas's disk is 81% full: 206 of 254 GB.",
+    },
+  ]);
+});
+
+test('a down system gets its own warning and none for its disk', async () => {
+  const { hub, beszel } = await connected();
+
+  hub.system('Core-Zero').status = 'down';
+  hub.system('Core-Zero').disk.used = 29 * 0.95;
+  await beszel.refresh();
+
+  expect((await beszel.overview('1h')).notices.map((notice) => notice.text)).toEqual([
+    "atlas's disk is 81% full: 206 of 254 GB.",
+    'Core-Zero is down. Beszel has lost touch with it.',
+  ]);
 });
 
 test('longer ranges read Beszel’s longer records, once a minute at most', async () => {
@@ -234,7 +264,7 @@ test('an expired token is never sent, and says when it expired', async () => {
 
   cleanup.push(beszel.close);
 
-  const view = await beszel.save({ url: DEMO_BESZEL.url, token: demoBeszelToken(1_700_000_000) });
+  const view = await beszel.save({ url: credentials.url, token: tokenExpiring(1_700_000_000) });
 
   expect(view.status).toEqual({
     connected: false,
@@ -253,7 +283,7 @@ test('each minute reads only the newest records, and the hour moves on', async (
   const beszel = openBeszel({ row: rows('beszel'), fetch: hub.fetch, now: () => clock });
 
   cleanup.push(beszel.close);
-  await beszel.save({ ...DEMO_BESZEL });
+  await beszel.save({ ...credentials });
 
   const first = (await beszel.overview('1h')).systems[1]?.spark ?? [];
 
@@ -262,7 +292,7 @@ test('each minute reads only the newest records, and the hour moves on', async (
 
   const stats = hub.requests
     .filter((request) => request.path.includes('/system_stats/'))
-    .map((request) => new URL(request.path, DEMO_BESZEL.url).searchParams.get('filter'));
+    .map((request) => new URL(request.path, credentials.url).searchParams.get('filter'));
 
   // The second read starts a minute before the newest record it already had.
   const newest = new Date((first.at(-1)?.[0] ?? 0) - 60_000).toISOString().replace('T', ' ');
@@ -290,7 +320,7 @@ test('a redirect is never followed, so the token stays with Beszel', async () =>
 
   cleanup.push(beszel.close);
 
-  const view = await beszel.save({ ...DEMO_BESZEL });
+  const view = await beszel.save({ ...credentials });
 
   expect(view.status?.error).toBe(
     'Beszel redirected Visor elsewhere. Use the address Beszel finally opens at.',
@@ -336,7 +366,7 @@ test('an unreachable hub keeps the last reading and logs no secret', async () =>
   expect(overview.systems).toHaveLength(5);
   expect(beszel.frame.snapshot().systems).toHaveLength(5);
   expect(records.length).toBeGreaterThan(0);
-  expect(JSON.stringify(records)).not.toContain(DEMO_BESZEL.token);
+  expect(JSON.stringify(records)).not.toContain(credentials.token);
 });
 
 test('the frame gets each system’s hour and the busiest containers across them', async () => {
@@ -420,7 +450,7 @@ test('saving while a read is going answers for the saved token, not the read', a
 
   await eventually(() => held.length === 4, { message: 'The read never reached Beszel.' });
 
-  const saving = beszel.save({ url: DEMO_BESZEL.url, token: demoBeszelToken(1_700_000_000) });
+  const saving = beszel.save({ url: credentials.url, token: tokenExpiring(1_700_000_000) });
 
   hold = false;
 
@@ -441,6 +471,11 @@ test('disconnecting forgets the hub and clears what it reported', async () => {
 
   expect(view).toEqual({ tokenSet: false, connection: { state: 'off', text: 'Not set up' } });
   expect(await rows('beszel').read()).toBeUndefined();
-  expect(await beszel.overview('1h')).toEqual({ connected: false, range: '1h', systems: [] });
+  expect(await beszel.overview('1h')).toEqual({
+    connected: false,
+    range: '1h',
+    systems: [],
+    notices: [],
+  });
   expect(beszel.frame.snapshot()).toEqual({ connected: false, systems: [], containers: [] });
 });

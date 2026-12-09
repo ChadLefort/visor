@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { Outlet } from '@tanstack/react-router';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import type { GithubMergeStatus, GithubPullDetail } from '@visor/shared/github/github';
+import type { GithubPullDetail } from '@visor/shared/github/github';
 import { toastViews } from '@visor/ui/toasts/toast';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
@@ -305,7 +305,7 @@ it('a merge refreshes the lists and tickets the pull shows in', async () => {
   expect(f.writes).toEqual(['/api/github/pulls/fixture/ready/1/merge']);
 });
 
-const stacked = (status: GithubMergeStatus) => {
+const stacked = (status: GithubPullDetail['merge']['status']) => {
   const data = detail();
 
   data.pull.draft = false;

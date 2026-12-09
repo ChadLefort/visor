@@ -4,6 +4,7 @@ import Synchronization
 struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
   let mcpToolName: String
+  let mcpStatuses: [String: String]
   let mascot: [MascotLayer]
   let themes: [VisorTheme]
   let providerMarks: [ProviderMarkRule]
@@ -14,6 +15,7 @@ struct Contract: Decodable, Sendable {
   let needMarks: [String]
   let needTones: [String: String]
   let calendarIcons: [String]
+  let calendarSources: [CalendarSourceRule]
   let needActions: NeedActions
   let permission: PermissionWords
   let serverRanges: [String]
@@ -27,6 +29,7 @@ struct Contract: Decodable, Sendable {
   let limits: ServerLimits
   let heartbeat: HeartbeatLimits
   let levels: Levels
+  let usagePoll: UsagePollRules
   let visorService: String
   let visorTitle: String
   let siteTicketParam: String
@@ -46,6 +49,7 @@ struct Contract: Decodable, Sendable {
   let authEndpoints: AuthEndpoints
   let serverApiLevel: Int
   let loopbackHosts: [String]
+  let modelLogin: ModelLoginRules
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String
   let rail: RailContract
@@ -57,6 +61,7 @@ struct Contract: Decodable, Sendable {
   let home: HomeGrid.Rules
   let typing: TypingPace
   let look: MascotLook
+  let mascotGlow: MascotGlowRules
   let intro: MascotIntro
   let liveActivity: LiveActivityRules
   let badgeInk: BadgeInk
@@ -81,8 +86,10 @@ struct Contract: Decodable, Sendable {
   let cronThinkingLevel: ThinkingLevel
   let jiraInterval: JiraInterval
   let settings: SettingRules
+  let webProviders: WebProviderRules
   let wireValues: [String: [String]]
   let slashCommands: [String: SlashCommandWords]
+  let skillCommand: String
   let reviewerStates: [String]
   let pullReviews: [String: PullReview.Badge]
   let github: GithubContract
@@ -107,6 +114,7 @@ struct Contract: Decodable, Sendable {
   let git: GitContract
   let pushEndpoints: PushEndpoints
   let presenceEveryMs: Int
+  let backendRestart: BackendRestart.Rules
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.
@@ -176,6 +184,10 @@ struct EventStreamRules: Decodable, Sendable {
   let staleMs: Int
   let backoffFirstMs: Int
   let backoffMaxMs: Int
+}
+
+struct UsagePollRules: Decodable, Sendable {
+  let loadingMs: Int
 }
 
 struct JiraStages: Decodable, Sendable {
@@ -308,6 +320,20 @@ public struct MascotLook: Decodable, Sendable {
   public static var reach: Int { Contract.shared.look.reach }
 }
 
+public struct MascotGlowRules: Decodable, Sendable {
+  public struct Halo: Decodable, Sendable {
+    public let reach: Double
+    public let dark: Double
+    public let light: Double
+  }
+
+  let wide: Halo
+  let tight: Halo
+
+  public static var wide: Halo { Contract.shared.mascotGlow.wide }
+  public static var tight: Halo { Contract.shared.mascotGlow.tight }
+}
+
 public struct MascotIntro: Decodable, Sendable {
   public struct Step: Decodable, Sendable {
     public let ms: Int
@@ -378,6 +404,15 @@ public enum PaletteKeys {
   public static func stage(_ stage: String) -> String { Contract.shared.stageColors[stage] ?? "dim" }
 
   public static func burden(_ label: String) -> String? { Contract.shared.burdenTones[label] }
+}
+
+public struct CalendarSourceRule: Decodable, Sendable, Hashable {
+  public let id: String
+  public let name: String
+  public let hideable: Bool
+  public let writes: String
+
+  public static var all: [CalendarSourceRule] { Contract.shared.calendarSources }
 }
 
 public struct ProviderMarkRule: Decodable, Sendable {

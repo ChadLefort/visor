@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
-import type { ModelLoginStatus } from '@visor/shared/setup';
+import type { ModelLoginStatus } from '@visor/shared/setup/setup';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 

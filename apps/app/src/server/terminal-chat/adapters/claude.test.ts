@@ -3,12 +3,12 @@ import { mkdir, mkdtemp, realpath, rm, symlink, utimes, writeFile } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { claudeAdapter, parseClaudeTranscript } from './claude';
+import { claudeAdapter } from './claude';
 
 const jsonl = (...entries: object[]) =>
   `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
 
-describe('parseClaudeTranscript', () => {
+describe('claudeAdapter.parse', () => {
   test('parses user, assistant, thinking, tool calls, tool results, and open live tools while skipping sidechains', () => {
     const raw = jsonl(
       {
@@ -54,7 +54,7 @@ describe('parseClaudeTranscript', () => {
       },
     );
 
-    const parsed = parseClaudeTranscript(raw, 60);
+    const parsed = claudeAdapter.parse(raw, 60);
 
     expect(parsed.model).toBe('claude-sonnet-4-5');
     expect(parsed.hasEarlier).toBe(false);
@@ -130,9 +130,9 @@ describe('parseClaudeTranscript', () => {
     );
 
     expect(
-      parseClaudeTranscript(raw, 60).messages.map(({ role, text, toolPhase }) =>
-        role === 'tool' ? toolPhase : text,
-      ),
+      claudeAdapter
+        .parse(raw, 60)
+        .messages.map(({ role, text, toolPhase }) => (role === 'tool' ? toolPhase : text)),
     ).toEqual([
       'What is left?',
       'Two steps:\n\n1. Build\n   - check the logs',
@@ -152,7 +152,7 @@ describe('parseClaudeTranscript', () => {
       { uuid: 'u3', type: 'user', message: { content: 'three' } },
     );
 
-    const parsed = parseClaudeTranscript(raw, 2);
+    const parsed = claudeAdapter.parse(raw, 2);
 
     expect(parsed.hasEarlier).toBe(true);
     expect(parsed.messages.map((m) => m.text)).toEqual(['two', 'three']);
@@ -197,7 +197,7 @@ describe('parseClaudeTranscript', () => {
       },
     );
 
-    const parsed = parseClaudeTranscript(raw, 60);
+    const parsed = claudeAdapter.parse(raw, 60);
 
     expect(parsed.messages[0]?.text).toBe('Deploy now');
     expect(parsed.tools).toEqual([]);
@@ -267,7 +267,7 @@ describe('parseClaudeTranscript', () => {
       },
     );
 
-    const parsed = parseClaudeTranscript(raw, 60);
+    const parsed = claudeAdapter.parse(raw, 60);
 
     expect(parsed.model).toBe('claude-opus-4-6');
     expect(parsed.messages).toEqual([
@@ -290,7 +290,7 @@ describe('parseClaudeTranscript', () => {
       const newer = new Date('2026-11-27T10:05:00Z');
       const older = new Date('2026-11-27T09:00:00Z');
 
-      const base = parseClaudeTranscript(
+      const base = claudeAdapter.parse(
         jsonl({
           uuid: 'a1',
           type: 'assistant',
@@ -372,7 +372,7 @@ describe('parseClaudeTranscript', () => {
         )?.thinkingLevel,
       ).toBe('low');
 
-      const olderAnswer = parseClaudeTranscript(
+      const olderAnswer = claudeAdapter.parse(
         jsonl({
           type: 'user',
           uuid: 'e1',
@@ -463,7 +463,7 @@ test("shows the owner's message with its image, not the file note Claude Code ad
     },
   );
 
-  const messages = parseClaudeTranscript(raw, 60).messages;
+  const messages = claudeAdapter.parse(raw, 60).messages;
 
   expect(messages.map((message) => message.text)).toEqual(['[Image #1] Why does this look odd?']);
   expect(messages[0]?.images).toHaveLength(1);
@@ -493,13 +493,11 @@ test('shows a compaction as a note, not its summary as the owner speaking', () =
     { uuid: 'u2', type: 'user', message: { role: 'user', content: 'Now the logout bug' } },
   );
 
-  expect(parseClaudeTranscript(raw, 60).messages.map(({ role, text }) => ({ role, text }))).toEqual(
-    [
-      { role: 'user', text: 'Fix the login bug' },
-      { role: 'system', text: 'Conversation compacted' },
-      { role: 'user', text: 'Now the logout bug' },
-    ],
-  );
+  expect(claudeAdapter.parse(raw, 60).messages.map(({ role, text }) => ({ role, text }))).toEqual([
+    { role: 'user', text: 'Fix the login bug' },
+    { role: 'system', text: 'Conversation compacted' },
+    { role: 'user', text: 'Now the logout bug' },
+  ]);
 });
 
 test("shows a background task's end as a note with its summary, not as the owner speaking", () => {
@@ -515,9 +513,9 @@ test("shows a background task's end as a note with its summary, not as the owner
     },
   });
 
-  expect(parseClaudeTranscript(raw, 60).messages.map(({ role, text }) => ({ role, text }))).toEqual(
-    [{ role: 'system', text: 'Agent "Hardening: push" finished' }],
-  );
+  expect(claudeAdapter.parse(raw, 60).messages.map(({ role, text }) => ({ role, text }))).toEqual([
+    { role: 'system', text: 'Agent "Hardening: push" finished' },
+  ]);
 });
 
 test('shows what the owner sends mid-turn, and task reports that land then as notes', () => {
@@ -561,7 +559,7 @@ test('shows what the owner sends mid-turn, and task reports that land then as no
   );
 
   expect(
-    parseClaudeTranscript(raw, 60).messages.map(({ role, text, images }) => ({
+    claudeAdapter.parse(raw, 60).messages.map(({ role, text, images }) => ({
       role,
       text,
       images: images?.length ?? 0,
@@ -584,7 +582,7 @@ test('keeps pasted text but drops the tags Claude Code wraps it in', () => {
     },
   });
 
-  expect(parseClaudeTranscript(raw, 60).messages.map((message) => message.text)).toEqual([
+  expect(claudeAdapter.parse(raw, 60).messages.map((message) => message.text)).toEqual([
     'Here is the handoff.\n\n# Voice cleanup\nFix hold-to-talk.',
   ]);
 });
@@ -635,13 +633,13 @@ test("reads Claude Code's effort from its `/effort` answer, as its transcript wr
     },
   );
 
-  expect(parseClaudeTranscript(raw, 60).thinkingLevel).toBe('xhigh');
-  expect(parseClaudeTranscript(jsonl(), 60).thinkingLevel).toBeUndefined();
+  expect(claudeAdapter.parse(raw, 60).thinkingLevel).toBe('xhigh');
+  expect(claudeAdapter.parse(jsonl(), 60).thinkingLevel).toBeUndefined();
 });
 
 test('reads the level Claude Code kept or capped an `/effort` at', () => {
   const answer = (stdout: string) =>
-    parseClaudeTranscript(
+    claudeAdapter.parse(
       jsonl({
         type: 'user',
         uuid: 'c1',
@@ -743,11 +741,11 @@ describe('Claude Code subagents', () => {
       sidechain('a1', 'r1', 'assistant', [{ type: 'text', text: 'They live in server.' }]),
     );
 
-    expect(parseClaudeTranscript(raw, 60, 'a1').messages.map(({ text }) => text)).toEqual([
+    expect(claudeAdapter.parse(raw, 60, 'a1').messages.map(({ text }) => text)).toEqual([
       'Find the routes',
       'They live in server.',
     ]);
-    expect(parseClaudeTranscript(raw, 60).messages).toEqual([]);
+    expect(claudeAdapter.parse(raw, 60).messages).toEqual([]);
   });
 
   test('shows what the owner sends a working subagent as their own message', () => {
@@ -768,7 +766,7 @@ describe('Claude Code subagents', () => {
       wrapped('coordinator'),
     );
 
-    expect(parseClaudeTranscript(raw, 60, 'a1').messages.map(({ text }) => text)).toEqual([
+    expect(claudeAdapter.parse(raw, 60, 'a1').messages.map(({ text }) => text)).toEqual([
       'Find the routes',
       'Is Lighthouse enough?',
     ]);
@@ -902,7 +900,7 @@ test('detects claude.ai artifact links the reply shares from non-error tool resu
     },
   );
 
-  const parsed = parseClaudeTranscript(raw, 60);
+  const parsed = claudeAdapter.parse(raw, 60);
 
   const finalCanvas = {
     id: 'Pegyn9nkfvQ1RM5TEmgawf',

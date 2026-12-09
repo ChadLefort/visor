@@ -4,13 +4,12 @@ import { join } from 'node:path';
 
 import type { AppManifest } from '@visor/shared/build/app-manifest';
 import { objectKeys } from '@visor/shared/object-keys';
-import type { SetupTool, ToolCheck } from '@visor/shared/setup';
+import type { SetupTool, ToolCheck } from '@visor/shared/setup/setup';
 
 import { cliExecutable, namedCli } from '~/server/cli/executable';
 import { capture } from '~/server/processes/capture';
+import { userBinDirectory } from '~/server/processes/search-path';
 import { homeDirectory } from '~/server/runtime/home';
-
-import { userBinDirectory } from './search-path';
 
 export type ToolRunner = (
   command: string,
@@ -138,8 +137,11 @@ export const checkTools = ({ ownCli = namedCli(), ...setup }: ToolSetup = {}) =>
 
 const MARK = '__VISOR_PATH__';
 
-export const shellPath = async (run: ToolRunner = runTool, shell = process.env.SHELL) => {
-  const { output } = await run(shell || '/bin/zsh', ['-ilc', `printf '${MARK}%s${MARK}' "$PATH"`]);
+const shellPath = async () => {
+  const { output } = await runTool(process.env.SHELL || '/bin/zsh', [
+    '-ilc',
+    `printf '${MARK}%s${MARK}' "$PATH"`,
+  ]);
 
   return new RegExp(`${MARK}(.*?)${MARK}`).exec(output)?.[1];
 };
@@ -153,8 +155,6 @@ const profileFor = (shell = process.env.SHELL ?? '') => {
   return "your shell's profile";
 };
 
-type LinkOptions = { home?: string; readPath?: () => Promise<string | undefined> };
-
 /**
  * Links a bundled CLI into ~/.local/bin, so it works in the owner's terminal too. A command
  * already there is theirs and stays. When Terminal's PATH lacks ~/.local/bin, says what to add.
@@ -162,7 +162,6 @@ type LinkOptions = { home?: string; readPath?: () => Promise<string | undefined>
 export const linkTool = async (
   tool: SetupTool,
   bundle: { tools?: string; manifest?: AppManifest },
-  { home = homeDirectory(), readPath = () => shellPath() }: LinkOptions = {},
 ) => {
   const source = bundle.tools && join(bundle.tools, tool);
 
@@ -170,7 +169,7 @@ export const linkTool = async (
     throw new Error(`This app doesn't offer ${tool} for Terminal.`);
   }
 
-  const directory = userBinDirectory(home);
+  const directory = userBinDirectory(homeDirectory());
   const target = join(directory, tool);
 
   if (
@@ -186,9 +185,7 @@ export const linkTool = async (
   await mkdir(directory, { recursive: true });
   await symlink(source, target);
 
-  const path = await readPath().catch(
-    () => /* An unreadable shell PATH cannot confirm that the terminal link is on it. */ undefined,
-  );
+  const path = await shellPath();
 
   if (path?.split(':').includes(directory)) return { path: target };
 

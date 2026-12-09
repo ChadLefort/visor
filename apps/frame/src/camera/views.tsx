@@ -3,9 +3,9 @@ import { useContext, useEffect, useRef } from 'react';
 
 import { DashboardShown } from '../active/shown';
 import { OwnerIcon } from '../ui/OwnerIcon';
-import { useCameraFeed } from './feed';
 import { LiveVideo } from './LiveVideo';
 import { cameraError } from './signalling';
+import { useCameraFeed } from './useCameraFeed';
 import { usePageVisible } from './visible';
 
 import './views.css';

@@ -7,7 +7,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';

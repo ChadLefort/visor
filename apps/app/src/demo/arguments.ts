@@ -27,6 +27,9 @@ Options:
                  entries and a ticket chat of 1,100 with about 100 pictures, which take a pass too.
   --real-chat DIR
                  Add the chat bun run bench:export-chat wrote to DIR, which takes a pass too.
+  --production DIR
+                 Serve this production build, as the desktop app does, instead of Vite's dev
+                 server.
   --sealed       Start no shell, project tool or Chrome for a request, and keep every directory
                  in the demo's own, for a demo another device reaches.
   -h, --help     Show this help.`;
@@ -57,6 +60,7 @@ export const demoArguments = (args: string[]) => {
       'heavy-chat': { type: 'boolean' },
       'shaped-chats': { type: 'boolean' },
       'real-chat': { type: 'string' },
+      production: { type: 'string' },
       sealed: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -89,6 +93,7 @@ export const demoArguments = (args: string[]) => {
     heavyChat: Boolean(values['heavy-chat']),
     shapedChats: Boolean(values['shaped-chats']),
     realChat: values['real-chat'],
+    production: values.production,
     sealed: Boolean(values.sealed),
     port,
     now: isoTime(values.now),

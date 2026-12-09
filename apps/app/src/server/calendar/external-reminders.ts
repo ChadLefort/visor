@@ -15,7 +15,7 @@ type StoredExternalReminder = {
   owner: OwnerPrincipal;
 };
 
-export const ExternalRemindersDoc = defineDoc<{
+const ExternalRemindersDoc = defineDoc<{
   reminders: Record<string, StoredExternalReminder>;
 }>({
   kind: 'durable.external-reminders',

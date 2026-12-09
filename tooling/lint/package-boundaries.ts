@@ -2,8 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 
-import { ROOT } from '../repo';
-
 /** Lowest first: a package may only import the ones before it, and never an app. */
 const PACKAGE_ORDER = ['shared', 'antigravity', 'brand', 'ui', 'testing', 'editor'] as const;
 
@@ -66,6 +64,7 @@ export const packageOf = (specifier: string) => {
   return name === 'bun' ? undefined : name;
 };
 
+// fallow-ignore-next-line unused-export -- the boundary check runs only from its test in the always-run repository lane
 export const packageViolations = (root: string) => {
   const violations: string[] = [];
 
@@ -109,15 +108,18 @@ export const packageViolations = (root: string) => {
     ...frameViolations(root),
   );
 
+  const workspaces = workspacesIn(root);
+
   for (const directory of ['apps', 'packages']) {
     for (const file of sourceFiles(join(root, directory))) {
       for (const specifier of importsOf(readFileSync(file, 'utf8'))) {
         const at = relative(root, file);
+        const target = importTarget(at, specifier, workspaces);
 
         const violation =
-          workspaceImportViolation(at, specifier) ??
+          workspaceImportViolation(at, specifier, target) ??
           testAccessViolation(at, specifier) ??
-          harnessViolation(at, specifier);
+          harnessViolation(at, specifier, target);
 
         if (violation) {
           violations.push(violation);
@@ -162,7 +164,7 @@ const SITE_PACKAGES = new Set([
 
 const SITE = 'apps/site';
 
-export const siteImportViolation = (file: string, specifier: string, declared: Set<string>) => {
+const siteImportViolation = (file: string, specifier: string, declared: Set<string>) => {
   const npm = packageOf(specifier);
 
   if (specifier.startsWith('.') && !join(dirname(file), specifier).startsWith(`${SITE}/`)) {
@@ -211,7 +213,7 @@ const FRAME_PACKAGES = new Set(['@visor/shared', '@visor/brand', '@visor/design-
 
 const FRAME = 'apps/frame';
 
-export const frameImportViolation = (file: string, specifier: string) => {
+const frameImportViolation = (file: string, specifier: string) => {
   const npm = packageOf(specifier);
 
   if (!npm?.startsWith('@visor/') || npm === '@visor/frame' || FRAME_PACKAGES.has(npm)) {
@@ -256,25 +258,23 @@ const TEST_TOOLING = [
 const testOnly = (file: string) =>
   TEST_ONLY_NAME.test(file) || TEST_TOOLING.some((pattern) => pattern.test(file));
 
-export const harnessViolation = (file: string, specifier: string) => {
-  const target = importTarget(file, specifier);
-
-  return target !== undefined && workspaceOf(target) === `packages/${HARNESS}` && !testOnly(file)
+const harnessViolation = (file: string, specifier: string, target: string | undefined) =>
+  target !== undefined && workspaceOf(target) === `packages/${HARNESS}` && !testOnly(file)
     ? `${file} imports the test harness outside a test: ${specifier}`
     : undefined;
-};
 
-const WORKSPACES = new Map(
-  [...new Bun.Glob('{apps,packages}/*/package.json').scanSync({ cwd: ROOT })].flatMap((path) => {
-    const name: unknown = Reflect.get(JSON.parse(readFileSync(join(ROOT, path), 'utf8')), 'name');
+const workspacesIn = (root: string) =>
+  new Map(
+    [...new Bun.Glob('{apps,packages}/*/package.json').scanSync({ cwd: root })].flatMap((path) => {
+      const name: unknown = Reflect.get(JSON.parse(readFileSync(join(root, path), 'utf8')), 'name');
 
-    return typeof name === 'string' ? [[name, dirname(path)] as const] : [];
-  }),
-);
+      return typeof name === 'string' ? [[name, dirname(path)] as const] : [];
+    }),
+  );
 
 const workspaceOf = (path: string) => /^(?:apps|packages)\/[^/]+/.exec(path)?.[0];
 
-const importTarget = (file: string, specifier: string) => {
+const importTarget = (file: string, specifier: string, workspaces: Map<string, string>) => {
   if (specifier.startsWith('.')) {
     return join(dirname(file), specifier);
   }
@@ -292,7 +292,7 @@ const importTarget = (file: string, specifier: string) => {
     return undefined;
   }
 
-  return WORKSPACES.get(npm);
+  return workspaces.get(npm);
 };
 
 const CLI_CODE = new Set(['apps/cli', 'packages/cli-shared']);
@@ -303,9 +303,8 @@ const CLI_PACKAGES = new Set(['packages/shared', 'packages/brand', 'packages/cli
  * for the CLI alone, and the CLI uses no other package but `@visor/shared` and `@visor/brand`, and in
  * its tests the harness, `@visor/testing`. Only tests and fixtures may reach another app.
  */
-export const workspaceImportViolation = (file: string, specifier: string) => {
+const workspaceImportViolation = (file: string, specifier: string, target: string | undefined) => {
   const importer = workspaceOf(file);
-  const target = importTarget(file, specifier);
   const workspace = target === undefined ? undefined : workspaceOf(target);
 
   if (!importer || !workspace || workspace === importer) {

@@ -70,12 +70,7 @@ const directory = async (
 
 const unknownTerminal = { error: 'Unknown terminal.' };
 
-export const terminalEvents = (
-  terminals: Terminals,
-  request: Request,
-  id: string,
-  hooks: StreamHooks,
-) => {
+const terminalEvents = (terminals: Terminals, request: Request, id: string, hooks: StreamHooks) => {
   if (terminals.folder(id) === undefined) {
     return json(404, unknownTerminal);
   }

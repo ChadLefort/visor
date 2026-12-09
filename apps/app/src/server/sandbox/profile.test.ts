@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { profileRules, visorCliRules } from './profile';
+import { profileRules } from './profile';
 import { accessTo, hiddenBy, sandboxRules } from './rules';
 
 const directories: string[] = [];
@@ -26,13 +26,14 @@ test("a sandboxed chat can read the owner's own visor but not rewrite it, throug
   await writeFile(target, '#!/bin/sh\n', { mode: 0o755 });
   await symlink(target, link);
 
-  const rules = visorCliRules(link);
+  const database = join(root, 'profile', 'state.sqlite');
+  const rules = profileRules({ database }, { VISOR_CLI_PATH: link });
 
   expect(accessTo(rules, link)).toBe('read');
   expect(accessTo(rules, target)).toBe('read');
   expect(accessTo(rules, join(root, 'bin', 'other'))).toBe('open');
-  expect(visorCliRules(undefined)).toEqual([]);
-  expect(visorCliRules('')).toEqual([]);
+  expect(accessTo(profileRules({ database }, {}), link)).toBe('open');
+  expect(accessTo(profileRules({ database }, { VISOR_CLI_PATH: '' }), link)).toBe('open');
 });
 
 // A read-only rule opens its path to read, so one placed after the hidden rules would unhide it.

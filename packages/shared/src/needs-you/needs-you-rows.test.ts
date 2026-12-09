@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
+import type { Ticket } from '../chats/ticket';
 import type { Dashboard } from '../home/dashboard';
-import type { Ticket } from '../types';
 import { needsRevision } from './needs-you-rows';
 
 const at = '2036-03-03T09:30:00.000Z';

@@ -36,7 +36,7 @@ export const runCommand =
   (command, input) =>
     capture(command, { env: { PATH: SYSTEM_PATH, HOME: home }, input });
 
-export const localSigningPaths = (home: string) => {
+const localSigningPaths = (home: string) => {
   const directory = join(home, 'Library/Application Support', LOCAL_SIGNING_NAME);
 
   return {
@@ -216,7 +216,7 @@ export const LOCAL_SIGNING_FIX = `Run \`${LOCAL_SIGNING_COMMAND} remove\` to go 
  * The identity an install signs with, unlocked and ready, or `undefined` when there is none. A
  * broken one throws: signing ad hoc instead would quietly reset every permission.
  */
-export const unlockLocalIdentity = async (
+const unlockLocalIdentity = async (
   home: string,
   run: CommandRun,
 ): Promise<SigningIdentity | undefined> => {

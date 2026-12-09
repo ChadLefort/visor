@@ -1,10 +1,10 @@
+import { needsOwner } from '@visor/shared/chats/ticket';
+import type { RemoteWaiting, Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { conversationPage, itemPage } from '@visor/shared/navigation/web-shell';
 import { waitingWords } from '@visor/shared/needs-you/needs-you-words';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
-import { needsOwner } from '@visor/shared/types';
-import type { RemoteWaiting, Ticket } from '@visor/shared/types';
 import { TICKET_STATUS } from '@visor/ui/feedback/status-presentation';
 
 import { rowKey } from '~/web/conversation-list/row-key';

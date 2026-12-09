@@ -3,11 +3,11 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { configure, defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, ToolExecutionApi, Tx } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
+import { hasStages, isChat } from '@visor/shared/chats/ticket';
+import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { BRANCH_NAME, PULL_REQUEST_IN_TEXT } from '@visor/shared/github/github';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
-import { hasStages, isChat } from '@visor/shared/types';
-import type { WorkspaceRuntime } from '@visor/shared/types';
 import {
   MANAGED_RESTART_GUIDANCE,
   STAGE_ID,

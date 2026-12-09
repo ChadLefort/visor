@@ -1,4 +1,4 @@
-import { IMAGE_LOGIN } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
 import * as z from 'zod/mini';

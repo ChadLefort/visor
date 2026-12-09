@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { entriesOf } from '@visor/shared/agents/memory';
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 
 import { archiveWhenFinished } from '~/server/archive/archive';
 import type { AutomaticRunGate } from '~/server/automation/gate';

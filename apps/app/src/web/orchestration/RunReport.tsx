@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { useState } from 'react';

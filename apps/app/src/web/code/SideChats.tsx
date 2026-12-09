@@ -1,7 +1,7 @@
 import { isArchived } from '@visor/shared/chats/archive';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import { isChatKind } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
-import { isChatKind } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';

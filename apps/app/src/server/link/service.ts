@@ -39,7 +39,7 @@ import {
   PushDesktopAnswerSchema,
 } from '@visor/shared/notifications/push';
 import type { PushCleared, RelayedNotice, ShownNotice } from '@visor/shared/notifications/push';
-import { RequestError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { hashKey } from '~/server/auth/key-hash';
@@ -103,7 +103,7 @@ import {
   unlink,
   verifiedCaller,
 } from './trade';
-import type { LinkOptions, LinkState, ReceivedCall } from './trade';
+import type { Exchange, LinkOptions, LinkState, ReceivedCall } from './trade';
 
 const logger = getLogger(['visor', 'link', 'service']);
 
@@ -191,6 +191,9 @@ const ChangeSchema = z.discriminatedUnion('change', [
 ]);
 
 type Change = z.infer<typeof ChangeSchema>;
+
+export const parseChange = (input: unknown) =>
+  parseRequest(ChangeSchema, input, 'Send a change to the group.');
 
 const askLeader = async (state: LinkState, current: LinkConfig, change: Change) => {
   const answer = await call(state, current.group.master, LINK_MEMBERSHIP_PATH, change).catch(
@@ -294,26 +297,20 @@ const fromMember = <T>(
     return current && stillMember(state, caller) ? take(current) : undefined;
   });
 
-const changeAsked = (state: LinkState, caller: LinkCaller, input: unknown) =>
+const changeAsked = (state: LinkState, caller: LinkCaller, asked: Change) =>
   fromMember(state, caller, async (current) => {
     if (!leads(current)) {
       throw new RequestError('invalid-request', 'This instance doesn’t lead the group.');
     }
 
-    const asked = ChangeSchema.safeParse(input);
-
-    if (!asked.success) {
-      throw new RequestError('invalid-request', 'Send a change to the group.');
-    }
-
     await notice(state, current);
-    await lead(state, current, asked.data, caller.url);
+    await lead(state, current, asked, caller.url);
 
     return exchangeBody(current);
   });
 
-const change = async (state: LinkState, caller: LinkCaller, input: unknown) => {
-  const answer = await changeAsked(state, caller, input);
+const change = async (state: LinkState, caller: LinkCaller, asked: Change) => {
+  const answer = await changeAsked(state, caller, asked);
 
   void tick(state).catch((error: unknown) => {
     logger.warning('The linked group could not be told of a change: {error}', { error });
@@ -421,10 +418,8 @@ const pin = (state: LinkState, ca: string) =>
     await save(state);
   });
 
-const receive = (state: LinkState, caller: LinkCaller, input: unknown) =>
+const receive = (state: LinkState, caller: LinkCaller, remote: Exchange) =>
   fromMember(state, caller, async (current) => {
-    const remote = parseExchange(input);
-
     await notice(state, current);
 
     if (remote.member) describeMember(state, current, caller.url, remote.member);
@@ -514,7 +509,7 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
   return { url: `${target.url}${linkedSignInPage(value.data.claim, page)}`, from: self };
 };
 
-export const NOW_MS = 10_000;
+const NOW_MS = 10_000;
 const RECORD_ROUND_MS = 30_000;
 
 type Instance = LinkedNeedsNow[number]['instance'];
@@ -756,8 +751,8 @@ const membership = (state: LinkState) => ({
   pin: (ca: string) => pin(state, ca),
   askCertificate: (holder: string, body: unknown) =>
     call(state, member(state, holder).url, LINK_CERTIFICATE_PATH, body),
-  receive: (caller: LinkCaller, input: unknown) => receive(state, caller, input),
-  change: (caller: LinkCaller, input: unknown) => change(state, caller, input),
+  receive: (caller: LinkCaller, remote: Exchange) => receive(state, caller, remote),
+  change: (caller: LinkCaller, asked: Change) => change(state, caller, asked),
   setMaster: ({ url }: { url?: string }) => setMaster(state, url),
   remove: ({ url }: { url?: string }) => remove(state, url),
 });
@@ -769,6 +764,8 @@ const peerIdentity = (state: LinkState) => ({
     return config && !leads(config) ? config.group.master : undefined;
   },
   peerTls: (url: string) => pinnedTls(state, url),
+  peerFetch: (url: string, init: BunFetchRequestInit) =>
+    (state.options.fetch ?? fetch)(url, { ...init, ...pinnedTls(state, url) }),
   groupAuthority: () => (state.config ? groupAuthority(state.config.group) : undefined),
   claimed: (headers: Headers) => claimed(state, headers),
   verified: (received: ReceivedCall): LinkCaller | undefined => {

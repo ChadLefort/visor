@@ -6,12 +6,12 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import '~/web/assets/styles/styles.css';

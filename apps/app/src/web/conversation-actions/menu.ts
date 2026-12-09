@@ -1,10 +1,10 @@
 import { isArchived } from '@visor/shared/chats/archive';
+import { hasStages, isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { isSnoozed } from '@visor/shared/notifications/notices';
 import type { LocalTask } from '@visor/shared/tasks/local-tasks';
-import { hasStages, isChat } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import {
   AlarmClock,

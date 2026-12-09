@@ -6,15 +6,12 @@ import * as z from 'zod/mini';
 import type { OwnedStore } from '~/server/database/owned-store';
 import { favorites } from '~/server/database/schema';
 
-export const FAVORITE_LIMIT = 2048;
+const FAVORITE_LIMIT = 2048;
 
 export type FavoriteRepository = {
   read: () => Promise<string[]>;
   set: (reference: string, favorite: boolean) => Promise<string[]>;
 };
-
-export const favoritesFull = () =>
-  new RequestError('invalid-request', 'The favorite limit has been reached.');
 
 export const createFavoriteRepository = ({
   db,
@@ -49,7 +46,7 @@ export const createFavoriteRepository = ({
           if (starred) return;
 
           if ((tx.select({ total: count() }).from(favorites).get()?.total ?? 0) >= FAVORITE_LIMIT) {
-            throw favoritesFull();
+            throw new RequestError('invalid-request', 'The favorite limit has been reached.');
           }
 
           tx.insert(favorites).values({ reference }).run();

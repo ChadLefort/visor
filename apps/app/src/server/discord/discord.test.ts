@@ -7,9 +7,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import { ARCHIVED_PAGE } from '@visor/shared/chats/archive';
+import { needsOwner } from '@visor/shared/chats/ticket';
 import { voiceMessage } from '@visor/shared/speech/speech';
-import { needsOwner } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
@@ -21,7 +20,6 @@ import type { Speech } from '~/server/speech/speech';
 
 import { parseDiscordUpdate } from './config';
 import type { DiscordConfig } from './config';
-import { STRANGER_REPLY } from './connector';
 import { TakenElsewhere } from './gateway';
 import type {
   DiscordButton,
@@ -34,6 +32,7 @@ import type {
 const OWNER = '100000000000000001';
 const TOKEN = `${'A'.repeat(24)}.${'B'.repeat(6)}.${'C'.repeat(27)}`;
 const REPLY = 'Fixture response. No external action or verified evidence.';
+const STRANGER_REPLY = "Visor only responds to the Discord account it's connected to.";
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -239,7 +238,7 @@ type DiscordApp = Awaited<ReturnType<typeof openDiscordApp>>['app'];
 // A cron run's chat: on the dashboard while it's open, in the archived list once a clean run archives.
 const runChat = async (app: DiscordApp, key: string | undefined) =>
   (await app.dashboard()).chats?.find((chat) => chat.key === key) ??
-  (await app.archived({ keys: [key ?? ''], limit: ARCHIVED_PAGE })).items[0];
+  (await app.archived({ keys: [key ?? ''], limit: 1 })).items[0];
 
 const replyWaiting = (app: Awaited<ReturnType<typeof openDiscordApp>>['app']) =>
   eventually(async () =>

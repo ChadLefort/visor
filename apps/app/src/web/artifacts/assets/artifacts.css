@@ -1,4 +1,5 @@
 @import '@visor/ui/assets/styles/media.css';
+@import '../../shell/assets/navigation-rail.css';
 .artifact-card {
   display: flex;
   align-items: center;
@@ -201,11 +202,13 @@
 
 @media (--wider-than-phone) {
   .artifact-dialog:has(> .expanded-rail-slot) {
-    grid-template-columns: 60px var(--artifact-navigation-width, 225px) minmax(0, 1fr);
+    grid-template-columns:
+      var(--navigation-rail-width) var(--artifact-navigation-width, 225px)
+      minmax(0, 1fr);
   }
 
   .artifact-dialog-full:has(> .expanded-rail-slot) {
-    grid-template-columns: 60px minmax(0, 1fr);
+    grid-template-columns: var(--navigation-rail-width) minmax(0, 1fr);
   }
 }
 

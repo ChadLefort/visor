@@ -4,8 +4,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats/chats';
+import type { Message } from '@visor/shared/chats/transcript';
 import { RequestError } from '@visor/shared/responses';
-import type { Message } from '@visor/shared/types';
 
 import { generatedImagesDirectory } from '~/server/images/directory';
 import { SplitDoc } from '~/server/orchestration/documents';
@@ -76,7 +76,7 @@ const runsToRemove = async (options: RemovalOptions, id: ConversationId) => {
 
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
-export const runsChoice = (runs: RemovableRuns['runs']) => {
+const runsChoice = (runs: RemovableRuns['runs']) => {
   const count = runs.length;
 
   const titles = runs.map((run) =>

@@ -1,7 +1,7 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { LinkedNow } from '@visor/shared/link/link';
 import { priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
-import type { Ticket } from '@visor/shared/types';
 
 import { useLinkedNow } from '~/web/instances/useInstances';
 import { projectSplits } from '~/web/orchestration/fold';

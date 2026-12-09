@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Context } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation } from '@earendil-works/pi-durable';
+import type { LinkedFrom, Ticket, TicketState } from '@visor/shared/chats/ticket';
 import { LinkedChatsRequestSchema } from '@visor/shared/link/link';
 import type {
   LinkedChat,
@@ -10,15 +11,9 @@ import type {
   LinkedChatState,
   LinkMember,
 } from '@visor/shared/link/link';
+import { modelReference } from '@visor/shared/models/model-options';
+import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import { modelReference } from '@visor/shared/types';
-import type {
-  AgentSettings,
-  LinkedFrom,
-  ModelChoice,
-  Ticket,
-  TicketState,
-} from '@visor/shared/types';
 
 import { configureModel } from '~/server/models/agent-model';
 import { requireItem } from '~/server/workflow/documents';
@@ -27,6 +22,11 @@ export const linkedFromOf = (caller: LinkMember, { origin }: LinkedChatRequest):
   instance: { url: caller.url, name: caller.name },
   chat: { key: origin.key, summary: origin.summary, path: origin.path },
 });
+
+export const parseLinkedChatsAsk = (input: unknown) =>
+  parseRequest(LinkedChatsRequestSchema, input, 'Send the conversation and the chats it started.');
+
+export type LinkedChatsAsk = ReturnType<typeof parseLinkedChatsAsk>;
 
 const startedBy = (ticket: Pick<Ticket, 'linkedFrom'>, caller: LinkMember, origin: string) =>
   ticket.linkedFrom?.instance.url === caller.url && ticket.linkedFrom.chat.key === origin;
@@ -106,13 +106,10 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
 
       return chat;
     },
-    states: async (caller: LinkMember, input: unknown): Promise<LinkedChatState[]> => {
-      const { origin, keys } = parseRequest(
-        LinkedChatsRequestSchema,
-        input,
-        'Send the conversation and the chats it started.',
-      );
-
+    states: async (
+      caller: LinkMember,
+      { origin, keys }: LinkedChatsAsk,
+    ): Promise<LinkedChatState[]> => {
       const tickets = (await options.tickets(keys)).filter((ticket) =>
         startedBy(ticket, caller, origin),
       );

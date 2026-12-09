@@ -6,7 +6,7 @@ const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 export const windowLabel = (label: string) => label.replace(/ (limit|window)$/i, '');
 
-export const usageResetDate = (value: string | null) => {
+const usageResetDate = (value: string | null) => {
   const match = /^(\d{2})-(\d{2}) (\d{1,2}):(\d{2}) ([AP]M)$/.exec(value ?? '');
 
   if (!match) return undefined;

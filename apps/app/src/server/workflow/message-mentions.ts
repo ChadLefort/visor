@@ -1,0 +1,50 @@
+import type { FileMention } from '@visor/shared/code/file-mentions';
+import {
+  mentionConversations,
+  mentionInstances,
+  messageIntent,
+} from '@visor/shared/composer/mentions';
+import type { MentionAgentDefinition } from '@visor/shared/composer/mentions';
+import { unquoted } from '@visor/shared/composer/quote';
+
+import type { Application } from '~/server/runtime/application';
+
+type Sources = Pick<Application, 'conversations' | 'models' | 'remoteChats' | 'link'>;
+
+// oxlint-disable-next-line visor/comments -- mirrors the web composer's reading
+/**
+ * What the mentions in a message the owner typed ask for, read as the web composer reads them
+ * before it sends: from the words below any quote, against the models the pickers offer, linked
+ * instances and their chats, and the subagents at work here.
+ */
+export const typedMentions = async (
+  app: Sources,
+  key: string,
+  { content, fileMentions }: { content: string; fileMentions?: readonly FileMention[] },
+  definitions: readonly MentionAgentDefinition[],
+) => {
+  const text = unquoted(content).trim();
+  const instances = mentionInstances(app.link.view());
+
+  const [snapshot, { models, hidden }, chats] = await Promise.all([
+    app.conversations.snapshot(key),
+    app.models.availableModels(),
+    instances.length ? app.remoteChats.list(key) : [],
+  ]);
+
+  const intent = messageIntent(
+    text,
+    {
+      instances,
+      conversations: mentionConversations(chats, instances, models),
+      models,
+      hidden,
+      agents: snapshot.agents,
+      definitions,
+      files: fileMentions?.map(({ path }) => path),
+    },
+    snapshot.agent.thinkingLevel,
+  );
+
+  return { text, intent, agent: snapshot.agent };
+};

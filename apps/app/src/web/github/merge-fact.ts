@@ -1,3 +1,4 @@
+import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GithubMerge, GithubPull } from '@visor/shared/github/github';
 import { relativeTime } from '@visor/ui/display-time';
 
@@ -29,7 +30,7 @@ export const mergeFact = (
       return {
         state: 'merged',
         text: `Merged into ${pull.base}${by}${ago(merge.merged?.at ?? merge.closedAt, now)}`,
-        commit: merge.merged?.commit?.slice(0, 7),
+        commit: merge.merged?.commit && shortCommit(merge.merged.commit),
       };
     }
     case 'closed':

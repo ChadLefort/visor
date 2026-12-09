@@ -141,7 +141,7 @@ const stripOuterQuotes = (text: string) => {
   return text;
 };
 
-export const cleanCommitMessage = (raw: string) => {
+const cleanCommitMessage = (raw: string) => {
   const normalized = raw.replaceAll(/\r\n?/g, '\n').trim();
   const unwrapped = stripOuterQuotes(stripCodeFence(normalized)).trim();
 

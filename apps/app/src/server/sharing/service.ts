@@ -30,7 +30,7 @@ import { runSecurity, trustOnMac, untrustOnMac } from './keychain';
 import type { Security } from './keychain';
 import { createListener } from './listener';
 import type { ListenerOptions } from './listener';
-import { mdnsFor } from './mdns';
+import { mdnsFor, systemTools } from './mdns';
 import type { MdnsTools } from './mdns';
 import { createNameCheck, defaultShortName } from './names';
 import { createPrefs } from './prefs';
@@ -56,8 +56,6 @@ export type SharingServiceOptions = ListenerOptions & {
   ask: (holder: string, body: unknown) => Promise<unknown>;
   tellGroup: () => Promise<unknown>;
   listenBootstrap?: Parameters<typeof createBootstrap>[0]['listen'];
-  watchMs?: number;
-  now?: () => number;
 };
 
 const WATCH_MS = 30_000;
@@ -70,15 +68,12 @@ const warn = (what: string) => (error: unknown) => {
 const refuse = (message: string) => new RequestError('invalid-request', message);
 
 const createParts = (options: SharingServiceOptions) => {
-  const tools = options.tools;
+  const tools = options.tools ?? systemTools();
   const mdns = mdnsFor(tools);
   const listener = createListener(options);
   const prefs = createPrefs(options.row);
-
-  const certificates = createCertificates(options.certificates, {
-    restart: listener.restart,
-    now: options.now,
-  });
+  const now = Date.now;
+  const certificates = createCertificates(options.certificates, { restart: listener.restart, now });
 
   const serial = createSerial();
 
@@ -88,14 +83,14 @@ const createParts = (options: SharingServiceOptions) => {
   let renaming: string | undefined;
 
   return {
-    platform: tools?.platform ?? process.platform,
+    platform: tools.platform,
     available: Boolean(options.control),
     mdns,
     own: options.own,
     advertiser: createAdvertiser(mdns, options.spawn),
     bootstrap: createBootstrap({
       listen: options.listenBootstrap,
-      now: options.now,
+      now,
       onSetUp: () => {
         void serial(async () => {
           const saved = await prefs.read();
@@ -118,7 +113,7 @@ const createParts = (options: SharingServiceOptions) => {
       self: options.linkedAddress,
       memberHost: options.memberHost,
       confirmed: async () => (await prefs.read()).confirmedAuthority,
-      now: options.now ?? Date.now,
+      now,
       announce: async (hostname) => {
         renaming = hostname;
 
@@ -626,7 +621,7 @@ export const createSharingService = (options: SharingServiceOptions) => {
         await sync(parts).catch(warn('Checking what is advertised'));
         watch ??= setInterval(
           () => void serial(() => sync(parts)).catch(warn('Checking what is advertised')),
-          options.watchMs ?? WATCH_MS,
+          WATCH_MS,
         );
         watch.unref?.();
       }),

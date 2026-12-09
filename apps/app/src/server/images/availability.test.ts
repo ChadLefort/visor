@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,23 +13,41 @@ import {
   settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import { ownPiDirectory } from '~/server/setup/pi-directory.fixture';
 
 import { gateImageTool, hasImageLogin } from './availability';
 
-const login = (providerId: string, type: 'oauth' | 'api_key' = 'oauth') => ({ providerId, type });
+const piDirectory = ownPiDirectory();
+const authFile = join(piDirectory, 'auth.json');
+
+const oauth = { type: 'oauth', access: 'a', refresh: 'r', expires: 0 };
+
+const signIn = (logins: Record<string, object>) => writeFile(authFile, JSON.stringify(logins));
+
+const cleanup: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanup.splice(0).reverse()) await close();
+
+  await rm(authFile, { force: true });
+});
 
 test('only the logins that can make images count, and an unreadable store counts as none', async () => {
-  const listing = (...logins: ReturnType<typeof login>[]) => ({
-    list: () => Promise.resolve(logins),
-  });
+  expect(await hasImageLogin()).toBe(false);
 
-  expect(await hasImageLogin(listing(login('codex-images')))).toBe(true);
-  expect(await hasImageLogin(listing(login('openai-codex')))).toBe(false);
-  expect(await hasImageLogin(listing(login('openai')))).toBe(false);
-  expect(await hasImageLogin(listing(login('anthropic')))).toBe(false);
-  expect(await hasImageLogin(listing(login('codex-images', 'api_key')))).toBe(false);
-  expect(await hasImageLogin(listing())).toBe(false);
-  expect(await hasImageLogin({ list: () => Promise.reject(new Error('unreadable')) })).toBe(false);
+  await signIn({
+    'openai-codex': oauth,
+    openai: { type: 'api_key', key: 'k' },
+    anthropic: oauth,
+    'codex-images': { type: 'api_key', key: 'k' },
+  });
+  expect(await hasImageLogin()).toBe(false);
+
+  await signIn({ 'codex-images': oauth });
+  expect(await hasImageLogin()).toBe(true);
+
+  await writeFile(authFile, 'not json');
+  expect(await hasImageLogin()).toBe(false);
 });
 
 // Pi Durable declares tools in system messages, not in the request's own list.
@@ -38,25 +56,8 @@ const declaredTools = ({ messages }: Context) =>
     message.role === 'system' ? (message.toolsAdded ?? []).map(({ name }) => name) : [],
   );
 
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
-
 test('a real conversation is only offered the tool once this machine has an image sign-in', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-image-gate-'));
-  // oxlint-disable-next-line visor/comments
-  // Pi reads PI_CODING_AGENT_DIR on every call.
-  const agentDir = join(root, 'agent');
-  const previous = process.env.PI_CODING_AGENT_DIR;
-
-  await mkdir(agentDir);
-  process.env.PI_CODING_AGENT_DIR = agentDir;
-  cleanup.push(async () => {
-    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
-    else process.env.PI_CODING_AGENT_DIR = previous;
-  });
 
   const config = {
     ...loadConfig({}),
@@ -103,10 +104,7 @@ test('a real conversation is only offered the tool once this machine has an imag
   expect(offers[1]).toContain('tool_search');
   expect(offers[1]).not.toContain('generate_image');
 
-  await writeFile(
-    join(agentDir, 'auth.json'),
-    JSON.stringify({ 'codex-images': { type: 'oauth', access: 'a', refresh: 'r', expires: 0 } }),
-  );
+  await signIn({ 'codex-images': oauth });
 
   await app.conversations.message(chat.key, 'Second', 'followUp', 'request-2');
   await settleChat(app, chat.key);
@@ -116,7 +114,7 @@ test('a real conversation is only offered the tool once this machine has an imag
 
 const tool = (name: string) => ({ name, description: name, parameters: {} });
 
-const offered = async (signedIn: () => Promise<boolean>, names: string[]) => {
+const offered = async (names: string[]) => {
   const seen: (string[] | undefined)[] = [];
 
   const models = {
@@ -128,7 +126,7 @@ const offered = async (signedIn: () => Promise<boolean>, names: string[]) => {
     },
   } as unknown as Models;
 
-  const gated = gateImageTool(models, signedIn);
+  const gated = gateImageTool(models);
 
   const request = {
     messages: [{ role: 'system', content: 'Prompt', toolsAdded: names.map(tool), timestamp: 0 }],
@@ -149,12 +147,11 @@ const offered = async (signedIn: () => Promise<boolean>, names: string[]) => {
 test('offers the image tool only while signed in, and leaves every other tool alone', async () => {
   const names = ['read', 'generate_image', 'bash'];
 
-  expect(await offered(() => Promise.resolve(true), names)).toEqual(names);
-  expect(await offered(() => Promise.resolve(false), names)).toEqual(['read', 'bash']);
+  expect(await offered(names)).toEqual(['read', 'bash']);
+  expect(await offered(['read'])).toEqual(['read']);
 
-  expect(await offered(() => Promise.reject(new Error('should not be asked')), ['read'])).toEqual([
-    'read',
-  ]);
+  await signIn({ 'codex-images': oauth });
+  expect(await offered(names)).toEqual(names);
 });
 
 test('image gating covers direct and transcript declarations without changing the caller request', async () => {
@@ -175,7 +172,7 @@ test('image gating covers direct and transcript declarations without changing th
     },
   } as unknown as Models;
 
-  const gated = gateImageTool(models, () => Promise.resolve(false));
+  const gated = gateImageTool(models);
 
   await gated
     .streamSimple({ id: 'm', api: 'a', provider: 'p' } as unknown as Model<never>, request)

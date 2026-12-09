@@ -1,5 +1,5 @@
-import { isGeneralChat } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
+import { isGeneralChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 export const frameReadable = (
   item: Parameters<typeof isGeneralChat>[0] & Pick<Ticket, 'container'>,

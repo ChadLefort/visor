@@ -3,10 +3,12 @@ import { resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+import { errorCode } from '@visor/shared/fs-errors';
 import * as z from 'zod';
 
 import { within } from '~/server/cache/promises';
 import { runningBundle } from '~/server/runtime/app-bundle';
+import type { AppBundle } from '~/server/runtime/app-bundle';
 
 import type { VolatileParts } from './environment-changes';
 import { ENVIRONMENT_NAME, environmentFrom } from './owner-environment';
@@ -28,7 +30,7 @@ export type SecretStore = {
  * off for an owner who relies on that prompt. A sandboxed agent can't reach the Keychain at all. The name carries Bun's build, so a new Bun gets
  * an item of its own rather than a dialog.
  */
-export const ENVIRONMENT_ITEM = {
+const ENVIRONMENT_ITEM = {
   service: BUNDLE_ID,
   name: `login environment, Bun ${Bun.revision.slice(0, 12)}`,
 };
@@ -95,10 +97,10 @@ export type CopyProblem = {
 };
 
 // Bun's own error codes, like ERR_SECRETS_INTERACTION_NOT_ALLOWED; anything else is left out.
-const errorCode = (error: unknown) => {
-  const code = error instanceof Error && 'code' in error ? error.code : undefined;
+const bunCode = (error: unknown) => {
+  const code = errorCode(error);
 
-  return typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? { code } : {};
+  return code && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? { code } : {};
 };
 
 const parseSaved = (text: string) => {
@@ -113,7 +115,7 @@ const parseSaved = (text: string) => {
  * What forgetting leaves: no environment, only a mark that a launch reading the shell at the time
  * finds, so it doesn't put back a copy the owner just signed out of or stopped.
  */
-export const FORGOTTEN = '{"version":1,"forgotten":true}';
+const FORGOTTEN = '{"version":1,"forgotten":true}';
 
 const ANSWER_MS = 2000;
 const LATE = Symbol('late');
@@ -140,7 +142,7 @@ export const readEnvironmentCopy = async (
   try {
     text = await inTime(store.get(), timeoutMs);
   } catch (error) {
-    return { text: undefined, result: { problem: 'unreadable', ...errorCode(error) } };
+    return { text: undefined, result: { problem: 'unreadable', ...bunCode(error) } };
   }
 
   if (text === null || text === FORGOTTEN) return { text };
@@ -195,7 +197,7 @@ export const saveEnvironmentCopy = async (
 
     return undefined;
   } catch (error) {
-    return { problem: 'not saved', ...errorCode(error) };
+    return { problem: 'not saved', ...bunCode(error) };
   }
 };
 
@@ -209,7 +211,7 @@ export const forgetEnvironmentCopy = async (
 
     return { forgotten: true };
   } catch (error) {
-    return { forgotten: false, ...errorCode(error) };
+    return { forgotten: false, ...bunCode(error) };
   }
 };
 
@@ -221,15 +223,15 @@ const bundledBun = (tools: string) => resolve(tools, '../../../MacOS/bun');
  * forget it. Anything else, like a backend from a checkout or a test an agent runs with the app's
  * environment, leaves the Keychain alone.
  */
-export const runsAppBun = (bundle = runningBundle(), executable = process.execPath) =>
+const runsAppBun = (bundle: AppBundle, executable: string) =>
   Boolean(bundle.tools && resolve(executable) === bundledBun(bundle.tools));
 
 export const forgetFromBackend = async (
   forget: () => Promise<{ forgotten: boolean; code?: string }> = () =>
     forgetEnvironmentCopy(keychain()),
-  here = runsAppBun(),
+  { bundle = runningBundle(), executable = process.execPath } = {},
 ) => {
-  if (!here) return;
+  if (!runsAppBun(bundle, executable)) return;
 
   const { forgotten, code } = await forget();
 

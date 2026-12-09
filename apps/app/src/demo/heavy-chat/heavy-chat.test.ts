@@ -4,7 +4,6 @@ import { settleChat } from '~/server/runtime/application.fixture';
 
 import { openDemoApp } from './demo-app.fixture';
 import { HEAVY_CHAT_ROUNDS, heavyChatReply, seedHeavyChat } from './history';
-import { livePassDone } from './live-pass';
 
 const openHeavyChat = async (sealed = false) => {
   const { app, repository } = await openDemoApp(sealed);
@@ -66,7 +65,7 @@ it.each([
     messages.findIndex(({ id }) => id === before.messages.at(-1)?.id) + 1,
   );
 
-  expect(messages.at(-1)?.text).toStartWith(livePassDone(2));
+  expect(messages.at(-1)?.text).toStartWith('Live pass 2 is done.');
   expect(added.filter(({ error }) => error).map(({ toolName, text }) => [toolName, text])).toEqual(
     [],
   );

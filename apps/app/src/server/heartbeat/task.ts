@@ -4,9 +4,9 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import type { Message } from '@visor/shared/chats/transcript';
 import type { HeartbeatBeat, HeartbeatSettings } from '@visor/shared/crons/heartbeat';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
-import type { Message } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';

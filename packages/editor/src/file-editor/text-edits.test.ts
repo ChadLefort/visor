@@ -1,10 +1,15 @@
 import { expect, test } from 'bun:test';
 
 import { EditorState, Text } from '@codemirror/state';
+import { applyCodeEdits } from '@visor/shared/code/code';
 
-import { applyTextEdits, lineChanges } from './text-edits';
+import { codeEditsFor, lineChanges } from './text-edits';
+import type { TextEdit } from './text-edits';
 
 const at = (line: number, character: number) => ({ line, character });
+
+const applyTextEdits = (text: string, edits: readonly TextEdit[]) =>
+  applyCodeEdits(text, codeEditsFor(text, edits));
 
 const edit = (from: [number, number], to: [number, number], newText: string) => ({
   range: { start: at(...from), end: at(...to) },

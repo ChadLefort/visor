@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { SkillCheck } from '@visor/shared/setup';
+import type { SkillCheck } from '@visor/shared/setup/setup';
 import type { ManagedSkillStatus } from '@visor/shared/skills/managed-skills';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { toast } from '@visor/ui/toasts/toast';

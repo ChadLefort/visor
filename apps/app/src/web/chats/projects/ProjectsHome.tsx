@@ -1,4 +1,5 @@
-import type { Project, Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Project } from '@visor/shared/projects/projects';
 import { Bone, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { withChat } from '@visor/shared/links';
+import { withChat } from '@visor/shared/todos/planning-links';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import type { TodoEdit, TodoMove, TodoRevision } from '@visor/shared/todos/todo-requests';
 import { call } from '@visor/ui/api';

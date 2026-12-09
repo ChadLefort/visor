@@ -2,7 +2,7 @@ import type { FC } from 'react';
 
 import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
 
-import type { useGlobalChatSearch } from './global-chat-search';
+import type { useGlobalChatSearch } from './useGlobalChatSearch';
 import '../assets/global-chat-search.css';
 
 type GlobalChatSearchProps = { search: ReturnType<typeof useGlobalChatSearch> };

@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join, normalize } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import type { CouncilMember } from '@visor/shared/agents/council';
+import { errorCode } from '@visor/shared/fs-errors';
 
 import { capture } from '~/server/processes/capture';
 import { captureGit } from '~/server/processes/git';
@@ -77,9 +78,7 @@ const copySetupFiles = async (from: string, to: string, files: readonly string[]
     await mkdir(dirname(join(to, file)), { recursive: true });
     await copyFile(join(from, file), join(to, file), constants.COPYFILE_EXCL).catch(
       (error: unknown) => {
-        if (!(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')) {
-          throw error;
-        }
+        if (errorCode(error) !== 'EEXIST') throw error;
       },
     );
   }

@@ -1,6 +1,6 @@
+import { isChat, stageNameOf } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
-import { isChat, stageNameOf } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { Play } from 'lucide-react';
 import { useId } from 'react';

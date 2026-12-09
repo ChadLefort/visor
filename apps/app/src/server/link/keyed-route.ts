@@ -23,12 +23,26 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 
 import { readBody } from '~/lib/http/response.server';
+import { parseLinkedChatRequest, parseLinkedReport } from '~/server/chats/linked-chats';
+import { parseLinkedChatsAsk } from '~/server/chats/linked-from';
+import { parseBackendAction } from '~/server/link/backends';
+import { parseFrameChatAsk } from '~/server/link/frame-chats';
 import { linked, signedJson, UNKNOWN_INSTANCE } from '~/server/link/middleware';
 import type { LinkedEnv } from '~/server/link/middleware';
 import { PAIRING_BODY_BYTES } from '~/server/link/pairing';
-import { RECORDS_BODY_BYTES } from '~/server/link/records';
-import { LINK_BODY_BYTES } from '~/server/link/trade';
+import { parseRecordsRequest, RECORDS_BODY_BYTES } from '~/server/link/records';
+import { parseChange } from '~/server/link/service';
+import { LINK_BODY_BYTES, parseExchange } from '~/server/link/trade';
+import { parseDismissalTrade } from '~/server/notices/dismissal-sync';
+import { parseLinkedRunExec } from '~/server/orchestration/peer-exec';
+import {
+  parseLinkedRepository,
+  parseLinkedRun,
+  parseLinkedRunBundle,
+} from '~/server/orchestration/peer-runs';
 import type { Application } from '~/server/runtime/application.ts';
+import { parseCertificateRequest } from '~/server/sharing/group';
+import { parseLinkedTodo } from '~/server/todos/peer-start';
 
 const known = <T extends object>(c: Context<LinkedEnv>, value: T | undefined) =>
   value ? c.json(value) : c.json(UNKNOWN_INSTANCE, 401);
@@ -55,52 +69,56 @@ export const createLinkedServerRoutes = (
 
       return c.json(body, status);
     })
-    .post(LINK_CERTIFICATE_PATH, signedJson(app.link, 8192), async (c) =>
+    .post(LINK_CERTIFICATE_PATH, signedJson(app.link, parseCertificateRequest, 8192), async (c) =>
       c.json(await app.sharing.signForMember(c.var.caller.url, c.req.valid('json'))),
     )
-    .post(LINK_SYNC_PATH, signedJson(app.link, LINK_BODY_BYTES), async (c) =>
+    .post(LINK_SYNC_PATH, signedJson(app.link, parseExchange, LINK_BODY_BYTES), async (c) =>
       known(c, await app.link.receive(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_MEMBERSHIP_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_MEMBERSHIP_PATH, signedJson(app.link, parseChange), async (c) =>
       known(c, await app.link.change(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_RECORDS_PATH, signedJson(app.link, RECORDS_BODY_BYTES), async (c) =>
-      known(c, await app.link.records(c.req.valid('json'))),
+    .post(
+      LINK_RECORDS_PATH,
+      signedJson(app.link, parseRecordsRequest, RECORDS_BODY_BYTES),
+      async (c) => known(c, await app.link.records(c.req.valid('json'))),
     )
     .post(LINK_NOW_PATH, linked(app.link), async (c) => c.json(await app.link.nowFor()))
-    .post(LINK_BACKEND_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_BACKEND_PATH, signedJson(app.link, parseBackendAction), async (c) =>
       c.json(await app.link.backendFor(c.req.valid('json'))),
     )
     .post(LINK_CLAIM_PATH, linked(app.link), (c) => known(c, app.link.claim()))
-    .post(LINK_CHAT_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_CHAT_PATH, signedJson(app.link, parseLinkedChatRequest), async (c) =>
       c.json(await app.linkedChats.chatFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_CHATS_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_CHATS_PATH, signedJson(app.link, parseLinkedChatsAsk), async (c) =>
       c.json(await app.linkedChats.chatsFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_FRAME_CHAT_PATH, signedJson(app.link), async (c) => {
+    .post(LINK_FRAME_CHAT_PATH, signedJson(app.link, parseFrameChatAsk), async (c) => {
       const answer = await app.link.frameChatFor(c.req.valid('json'));
 
       return answer.chat ? c.json(answer.chat) : c.json({ error: 'That chat isn’t shown.' }, 404);
     })
-    .post(LINK_REPORT_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_REPORT_PATH, signedJson(app.link, parseLinkedReport), async (c) =>
       c.json(await app.linkedChats.reportFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_RUN_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_RUN_PATH, signedJson(app.link, parseLinkedRun), async (c) =>
       c.json(await app.peerRuns.runFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_RUN_BUNDLE_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_RUN_BUNDLE_PATH, signedJson(app.link, parseLinkedRunBundle), async (c) =>
       app.peerRuns.bundleFor(c.var.caller, c.req.valid('json')),
     )
-    .post(LINK_RUN_EXEC_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_RUN_EXEC_PATH, signedJson(app.link, parseLinkedRunExec), async (c) =>
       c.json(await app.peerRuns.execFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_REPOSITORY_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_REPOSITORY_PATH, signedJson(app.link, parseLinkedRepository), async (c) =>
       c.json(await app.peerRuns.repositoryFor(c.req.valid('json'))),
     )
-    .post(LINK_TODO_PATH, signedJson(app.link), async (c) =>
+    .post(LINK_TODO_PATH, signedJson(app.link, parseLinkedTodo), async (c) =>
       c.json(await app.todos.fromPeer(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_DISMISSALS_PATH, signedJson(app.link, RECORDS_BODY_BYTES), async (c) =>
-      c.json(await app.notices.dismissals.receive(c.req.valid('json'))),
+    .post(
+      LINK_DISMISSALS_PATH,
+      signedJson(app.link, parseDismissalTrade, RECORDS_BODY_BYTES),
+      async (c) => c.json(await app.notices.dismissals.receive(c.req.valid('json'))),
     );

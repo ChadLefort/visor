@@ -9,9 +9,9 @@ import type { LogRecord } from '@logtape/logtape';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { writeCodeFile } from '../files/files';
-import { rescan, restartable, watchIndex, WatchStopped } from './code-index';
+import { restartable, waitUntilShown, watchIndex, WatchStopped } from './code-index';
 import { fakeCodeIndexes } from './code-index.fixture';
-import { createCodeFinders, OPEN_LIMIT } from './finders';
+import { createCodeFinders } from './finders';
 
 const cleanups: (() => void)[] = [];
 
@@ -244,7 +244,7 @@ it('asks for a rescan again until one has started, as FFF skips it while others 
     waitForScan: async () => ({ ok: true as const, value: true }),
   };
 
-  await rescan(finder);
+  await waitUntilShown({ finder: finder as never, closed: () => true, restart: async () => {} });
   expect(asked).toBe(3);
 });
 
@@ -314,16 +314,17 @@ it('says it stopped when one file goes past the page', async () => {
 
 it('closes the least recently used index past its limit', async () => {
   const first = await repository();
-  const others = await Promise.all(Array.from({ length: OPEN_LIMIT }, () => repository()));
   const finders = createCodeFinders({ open });
 
   cleanups.push(finders.close);
 
   const opened = await finders.finder(first);
 
-  for (const other of others) await finders.finder(other);
+  for (let others = 0; others < 20 && !opened.isDestroyed; others++) {
+    await finders.finder(await repository());
+  }
 
-  await eventually(() => opened.isDestroyed);
+  expect(opened.isDestroyed).toBe(true);
   expect((await finders.finder(first)).isDestroyed).toBe(false);
 });
 

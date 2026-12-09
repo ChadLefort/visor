@@ -6,9 +6,9 @@ import {
   MAX_EVENT_NOTES,
   MAX_EVENT_TITLE,
 } from '@visor/shared/calendar/calendar';
-import { MAX_LINKS } from '@visor/shared/links';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { linkableTodos, linkedTodo } from '@visor/shared/todos/todo-list';
-import type { Ticket } from '@visor/shared/types';
 import { Input } from '@visor/ui/controls/controls';
 import { PropertyChip, PropertyChips } from '@visor/ui/controls/PropertyChip';
 import { TimeZoneField } from '@visor/ui/forms/TimeZoneField';

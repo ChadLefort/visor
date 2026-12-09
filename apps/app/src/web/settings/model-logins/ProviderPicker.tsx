@@ -1,5 +1,5 @@
-import { IMAGE_LOGIN } from '@visor/shared/setup';
-import type { ModelLoginState, ModelProvider } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
+import type { ModelLoginState, ModelProvider } from '@visor/shared/setup/setup';
 import { docsUrl } from '@visor/shared/site';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { PasswordField } from '@visor/ui/forms/PasswordField';

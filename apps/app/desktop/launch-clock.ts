@@ -12,14 +12,15 @@ const RECENT_MS = 10 * 60_000;
  * When the launcher process started. The app's code runs in a worker whose own clock starts later,
  * so the native launcher hands its start time over; run any other way, it's the worker's start.
  */
-export const launchStart = (env: NodeJS.ProcessEnv = process.env, now = Date.now()) => {
+const launchStart = (env: NodeJS.ProcessEnv, now: number) => {
   const value = env[LAUNCHED_AT];
   const at = value && /^\d{1,15}$/.test(value) ? Number(value) : Number.NaN;
 
   return at <= now && now - at < RECENT_MS ? at : performance.timeOrigin;
 };
 
-export const createLaunchClock = (started = launchStart(), now = () => Date.now()) => {
+export const createLaunchClock = (env: NodeJS.ProcessEnv = process.env, now = () => Date.now()) => {
+  const started = launchStart(env, now());
   const steps = new Map<LaunchStep, number>();
   let loginShell: number | undefined;
   let environment: LaunchEnvironment | undefined;

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
-import type { Device, DeviceInput, DeviceList } from '@visor/shared/devices';
+import type { Device, DeviceInput, DeviceList } from '@visor/shared/devices/devices';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';

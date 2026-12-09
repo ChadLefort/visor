@@ -23,6 +23,7 @@ import com.visor.frame.data.HomeCall
 import com.visor.frame.data.QueueItem
 import com.visor.frame.data.Series
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.SensorRange
 import com.visor.frame.logic.SensorText
@@ -210,9 +211,9 @@ class SensorDetail(
     note.shown(points.size < 2)
     noteText.say(
       when {
-        loading -> "Loading ${range.label}"
-        failed == key() -> "Couldn't load ${range.label}."
-        else -> "No readings yet"
+        loading -> FrameCopy.loading(range.label)
+        failed == key() -> FrameCopy.loadFailed(range.label)
+        else -> FrameCopy.NO_READINGS
       },
     )
     retry.shown(failed == key())

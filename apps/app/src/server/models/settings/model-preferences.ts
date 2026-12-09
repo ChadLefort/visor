@@ -1,6 +1,8 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
 import { resolveModelScopeWithDiagnostics } from '@earendil-works/pi-coding-agent';
 import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
+import { modelReference } from '@visor/shared/models/model-options';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import {
   isOffered,
   ModelFavoriteSchema,
@@ -8,8 +10,6 @@ import {
 } from '@visor/shared/models/model-preferences';
 import type { ChosenModels, ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { parseRequest } from '@visor/shared/responses';
-import { modelReference } from '@visor/shared/types';
-import type { ModelOption } from '@visor/shared/types';
 
 export const parseFavoriteInput = (input: unknown) =>
   parseRequest(

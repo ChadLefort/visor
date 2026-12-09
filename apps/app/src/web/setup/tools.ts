@@ -1,4 +1,4 @@
-import type { SetupTool, ToolCheck } from '@visor/shared/setup';
+import type { SetupTool, ToolCheck } from '@visor/shared/setup/setup';
 
 // Visor works without these; each only turns on its own part of the app.
 export const OPTIONAL_TOOLS: Partial<Record<SetupTool, string>> = {

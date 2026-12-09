@@ -1,5 +1,5 @@
 import { changedFiles, ROOT } from '../repo';
-import { kotlinLane } from './test-lanes';
+import { kotlinLane } from './lanes';
 
 // oxlint-disable-next-line visor/comments -- GitHub Actions output format
 // Prints `kotlin=true` or `kotlin=false` for a GitHub Actions output: whether what changed since the

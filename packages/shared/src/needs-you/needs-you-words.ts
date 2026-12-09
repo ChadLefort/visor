@@ -1,5 +1,5 @@
-import { isChat, remoteWaitingLabel, stageNameOf } from '../types';
-import type { Ticket } from '../types';
+import { isChat, remoteWaitingLabel, stageNameOf } from '../chats/ticket';
+import type { Ticket } from '../chats/ticket';
 import { runsWaitingReason } from '../workflow/orchestration';
 import type { RemoteItem } from './priority';
 

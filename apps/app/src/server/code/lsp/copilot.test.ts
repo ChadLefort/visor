@@ -6,7 +6,8 @@ import { join, resolve } from 'node:path';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { COPILOT_SERVER, createCopilotServer } from './copilot';
+import { createCopilotServer } from './copilot';
+import COPILOT_SERVER from './copilot-server.json';
 
 const directories: string[] = [];
 

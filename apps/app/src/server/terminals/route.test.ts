@@ -1,40 +1,51 @@
 import { expect, test, vi } from 'bun:test';
 
+import type { StreamHooks } from '~/lib/http/response.server';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import type { TerminalChatService } from '~/server/terminal-chat/service';
 import type { Terminals } from '~/server/terminals/sessions';
 
-import { terminalEvents } from './route';
+import { createTerminalRoutes } from './route';
+
+const homeEvents = (terminals: Terminals, hooks: StreamHooks) =>
+  mountRoutes(
+    '/api',
+    createTerminalRoutes(
+      {} as Parameters<typeof createTerminalRoutes>[0],
+      terminals,
+      () => hooks,
+      {} as TerminalChatService,
+      async () => false,
+    ),
+  ).request('/api/terminals/home/events');
 
 test('a terminal stream nobody reads ends instead of piling up output', async () => {
   let write = (_text: string) => {};
+  const unsubscribe = vi.fn();
+  const streams = new Set<() => void>();
 
   const terminals = {
     folder: () => '/tmp',
     subscribe: (_id: string, listener: { data: (text: string) => void }) => {
       write = listener.data;
 
-      return () => {};
+      return unsubscribe;
     },
   } as unknown as Terminals;
 
-  const response = terminalEvents(
-    terminals,
-    new Request('http://127.0.0.1/api/terminals/home/events'),
-    'home',
-    { streams: new Set(), authorized: async () => true },
-  );
+  const response = await homeEvents(terminals, { streams, authorized: async () => true });
 
   // Like `yes` on a phone that has stopped reading: far more than the stream holds.
   for (let count = 0; count < 40; count++) write('y\n'.repeat(32 * 1024));
 
-  let received = 0;
-  const reader = response?.body?.getReader();
+  const ended = await response.body?.getReader().closed.then(
+    () => 'closed',
+    (error: unknown) => (error instanceof Error ? error.message : ''),
+  );
 
-  for (let chunk = await reader?.read(); chunk && !chunk.done; chunk = await reader?.read()) {
-    received += chunk.value.byteLength;
-  }
-
-  expect(received).toBeGreaterThan(0);
-  expect(received).toBeLessThan(1.5 * 1024 * 1024);
+  expect(ended).toContain('Stream consumer is too slow');
+  expect(unsubscribe).toHaveBeenCalledTimes(1);
+  expect(streams.size).toBe(0);
 });
 
 test('a terminal stream ends once its session has expired', async () => {
@@ -43,12 +54,10 @@ test('a terminal stream ends once its session has expired', async () => {
   try {
     const terminals = { folder: () => '/tmp', subscribe: () => () => {} } as unknown as Terminals;
 
-    const response = terminalEvents(
-      terminals,
-      new Request('http://127.0.0.1/api/terminals/home/events'),
-      'home',
-      { streams: new Set(), authorized: async () => false },
-    );
+    const response = await homeEvents(terminals, {
+      streams: new Set(),
+      authorized: async () => false,
+    });
 
     const reader = response?.body?.getReader();
 
@@ -73,12 +82,7 @@ test('a terminal events request for a shell that is not running answers 404 inst
     },
   } as unknown as Terminals;
 
-  const response = terminalEvents(
-    terminals,
-    new Request('http://127.0.0.1/api/terminals/home/events'),
-    'home',
-    { streams, authorized: async () => true },
-  );
+  const response = await homeEvents(terminals, { streams, authorized: async () => true });
 
   expect(response.status).toBe(404);
   expect(await response.json()).toEqual({ error: 'Unknown terminal.' });

@@ -3,7 +3,7 @@ import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createManagedCli, ManagedError, managedProvider } from './managed-cli';
+import { managedCli, ManagedError, managedProvider } from './managed-cli';
 
 let directory: string;
 
@@ -29,7 +29,7 @@ const fakeCli = async (reply: string) => {
 };
 
 test('sends one JSON request and returns the result', async () => {
-  const cli = createManagedCli(
+  const cli = managedCli(
     await fakeCli(
       '{"ok":true,"result":{"container":{"project":"bookshop-proj-5011"},"services":[{"service":"web","port":3001,"origin":"http://proj-5011.app.example.localhost"}]}}',
     ),
@@ -51,20 +51,20 @@ test('sends one JSON request and returns the result', async () => {
 });
 
 test('turns CLI errors and missing answers into managed errors', async () => {
-  const failing = createManagedCli(await fakeCli('{"ok":false,"error":"No free port left."}'));
+  const failing = managedCli(await fakeCli('{"ok":false,"error":"No free port left."}'));
 
   await expect(failing.stop('/w')).rejects.toThrow(new ManagedError('No free port left.'));
 
-  const silent = createManagedCli(await fakeCli('not json'));
+  const silent = managedCli(await fakeCli('not json'));
 
   await expect(silent.status('/w')).rejects.toThrow('gave no answer');
-  await expect(createManagedCli(join(directory, 'missing')).services('/repo')).rejects.toThrow(
+  await expect(managedCli(join(directory, 'missing')).services('/repo')).rejects.toThrow(
     ManagedError,
   );
 });
 
 test('names the source repository so visor picks its catalog', async () => {
-  const cli = createManagedCli(await fakeCli('{"ok":true,"result":[]}'));
+  const cli = managedCli(await fakeCli('{"ok":true,"result":[]}'));
 
   expect(await cli.services('/repo')).toEqual([]);
   expect(await Bun.file(join(directory, 'args')).text()).toBe('managed services\n');
@@ -85,7 +85,7 @@ test('asks visor which provider serves a repository, since visor decides', async
 });
 
 test('remove sends the workspace and returns its removal acknowledgement', async () => {
-  const cli = createManagedCli(await fakeCli('{"ok":true,"result":{"removed":true}}'));
+  const cli = managedCli(await fakeCli('{"ok":true,"result":{"removed":true}}'));
 
   expect(await cli.remove('/w')).toEqual({ removed: true });
   expect(await Bun.file(join(directory, 'args')).text()).toBe('managed remove\n');
@@ -100,7 +100,7 @@ test('status retains the Compose project and proxy origin from the CLI', async (
     container: { project: 'bookshop-proj-5011' },
   };
 
-  const cli = createManagedCli(await fakeCli(JSON.stringify({ ok: true, result })));
+  const cli = managedCli(await fakeCli(JSON.stringify({ ok: true, result })));
 
   expect(await cli.status('/w')).toEqual(result);
   expect(await Bun.file(join(directory, 'stdin')).json()).toEqual({ workspace: '/w' });
@@ -113,7 +113,7 @@ test('phone sends the workspace and service and parses every network URL', async
     urls: ['http://10.0.1.2:3100', 'http://10.0.0.2:3100'],
   };
 
-  const cli = createManagedCli(await fakeCli(JSON.stringify({ ok: true, result })));
+  const cli = managedCli(await fakeCli(JSON.stringify({ ok: true, result })));
 
   expect(await cli.phone('/worktree', 'web-client')).toEqual(result);
   expect(await Bun.file(join(directory, 'args')).text()).toBe('managed phone\n');
@@ -124,7 +124,7 @@ test('phone sends the workspace and service and parses every network URL', async
 });
 
 test('phone surfaces the CLI error and rejects malformed phone and status replies', async () => {
-  const failing = createManagedCli(
+  const failing = managedCli(
     await fakeCli(JSON.stringify({ ok: false, error: 'Start web-api first.' })),
   );
 
@@ -132,7 +132,7 @@ test('phone surfaces the CLI error and rejects malformed phone and status replie
     new ManagedError('Start web-api first.'),
   );
 
-  const malformed = createManagedCli(
+  const malformed = managedCli(
     await fakeCli(
       JSON.stringify({
         ok: true,
@@ -150,15 +150,13 @@ test('phone surfaces the CLI error and rejects malformed phone and status replie
 });
 
 test('normalizes a host or container status without phone servers', async () => {
-  const cli = createManagedCli(
-    await fakeCli('{"ok":true,"result":{"running":false,"services":[]}}'),
-  );
+  const cli = managedCli(await fakeCli('{"ok":true,"result":{"running":false,"services":[]}}'));
 
   expect(await cli.status('/w')).toEqual({ running: false, services: [], phone: [] });
 });
 
 test('rejects malformed catalogs and lifecycle results', async () => {
-  const cli = createManagedCli(await fakeCli('{"ok":true,"result":{}}'));
+  const cli = managedCli(await fakeCli('{"ok":true,"result":{}}'));
 
   await expect(cli.services('/repo')).rejects.toThrow(ManagedError);
   await expect(
@@ -189,7 +187,7 @@ test('visor managed runs without what only the backend reads, like which visor i
   try {
     for (const name of names) process.env[name] = `/owner/${name}`;
 
-    await createManagedCli(path).services('/repo');
+    await managedCli(path).services('/repo');
   } finally {
     names.forEach((name, index) => {
       const value = before[index];

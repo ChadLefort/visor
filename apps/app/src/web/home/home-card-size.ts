@@ -1,5 +1,6 @@
 import type { CardSize } from '@visor/shared/frame/frame-cards';
 import { HOME_GRID } from '@visor/shared/home/home-cards';
+import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { createContext, use } from 'react';
 
 /** Home's grid in px, as home.css draws it. */
@@ -35,7 +36,7 @@ const CHROME = 42 + LINE + 12;
 export const roomIn = (size: Pick<CardSize, 'h'>) => Math.max(0, cardHeight(size) - CHROME);
 
 // Touch rows are at least 44 px tall (home.css).
-const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 44 : 0;
+const TOUCH = coarsePointer() ? 44 : 0;
 
 const ROWS = { line: 12 + LINE, detail: 12 + LINE + SMALL_LINE, todo: 38 };
 

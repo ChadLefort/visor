@@ -59,10 +59,7 @@ const sameContent = (a: FrameCard, b: FrameCard) =>
   (((a.kind === 'entity' || a.kind === 'camera') && a.entity === b.entity) ||
     (a.kind === 'server' && a.system === b.system));
 
-export const tidyCards = (
-  cards: readonly FrameCard[],
-  { idle }: { idle: boolean },
-): FrameCard[] => {
+const tidyCards = (cards: readonly FrameCard[], { idle }: { idle: boolean }): FrameCard[] => {
   const kept: FrameCard[] = [];
   const kinds: readonly string[] = FRAME_IDLE_KINDS;
 

@@ -16,11 +16,8 @@ import type { OwnedStore } from '~/server/database/owned-store';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { createSecretRows } from '~/server/database/secret-rows';
 import { createAvatarRows } from '~/server/git/avatar-rows';
-import { checkInstances } from '~/server/instances/check';
 import { ownerJira } from '~/server/jira/owner-jira';
-import { refreshLoginAgent } from '~/server/local-backend/background-route';
 import { startBackendControl } from '~/server/local-backend/control';
-import { noteLaunchEnvironment } from '~/server/local-backend/environment-notice';
 import { watchLocalNetworkAfterLogin } from '~/server/local-backend/local-network';
 import { createBackendRestart } from '~/server/local-backend/restart';
 import { configureLogging } from '~/server/logging/logging';
@@ -33,7 +30,6 @@ import type { ApplicationOptions } from '~/server/runtime/options';
 import {
   logStartupTiming,
   markStartup,
-  startupBuild,
   timeStartup,
   timeStartupAsync,
 } from '~/server/runtime/startup-timing';
@@ -418,7 +414,9 @@ const startRuntime = async (
     });
     signal.throwIfAborted();
     state.config = config;
-    void refreshLoginAgent().catch(() => logger.error('Visor could not update its login agent.'));
+    void opened.background
+      .refresh()
+      .catch(() => logger.error('Visor could not update its login agent.'));
     void watchLocalNetworkAfterLogin(signal).catch((error: unknown) =>
       logger.warning('Visor could not check the local network after login: {error}', { error }),
     );
@@ -579,15 +577,14 @@ const startControl = async (runtime: Runtime, root: string) => {
       read: () => runtime.app.settings.appearance.read(),
       choose: (theme) => chooseTheme(runtime.app.settings.appearance, theme),
     },
-    instances: () =>
-      checkInstances({ link: runtime.app.link, sharing: runtime.app.sharing, build: startupBuild }),
+    instances: runtime.app.checkInstances,
     instanceList: runtime.app.settings.instances,
     usage: () => runtime.app.models.usage(),
     launchTiming: (timing) => {
       logLaunchTiming(timing);
 
       if (timing.environment) {
-        noteLaunchEnvironment(timing.environment);
+        runtime.app.background.noteLaunch(timing.environment);
       }
     },
     paneHost: () => runtime.app.lentPanes.address(),

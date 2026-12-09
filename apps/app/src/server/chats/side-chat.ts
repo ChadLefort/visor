@@ -1,8 +1,8 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationPage } from '@visor/shared/navigation/web-shell';
-import { isChat } from '@visor/shared/types';
-import type { Message } from '@visor/shared/types';
 
 const RECENT = 12;
 const MESSAGE_LIMIT = 2000;

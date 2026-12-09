@@ -1,6 +1,6 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { linkedTodo } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
-import type { Ticket } from '@visor/shared/types';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { Globe, Link2, ListTodo } from 'lucide-react';
 

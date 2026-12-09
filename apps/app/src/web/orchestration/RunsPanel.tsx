@@ -1,4 +1,4 @@
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';

@@ -8,3 +8,7 @@ export const quotedMessage = (quote: string, content: string) =>
     .split('\n')
     .map((line) => (line.trim() ? `> ${line}` : '>'))
     .join('\n')}\n\n${content}`;
+
+const QUOTED = /^(?:>[^\n]*\n)+\n/;
+
+export const unquoted = (message: string) => message.replace(QUOTED, '');

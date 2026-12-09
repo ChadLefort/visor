@@ -8,7 +8,7 @@ Every deliverable ships with its third-party licenses, summarized at [`THIRD-PAR
 | ----------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
 | Desktop app (macOS and Linux) | `apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md`          | App `licenses/` directory (copied by `desktop/stage.ts`) |
 | `visor` CLI                   | `apps/cli/src/licenses/THIRD-PARTY-NOTICES.md`              | Embedded in binary (`visor licenses`)                    |
-| Browser extension             | `apps/browser-extension/THIRD-PARTY-NOTICES.md`             | Extension directory (copied by `build.ts`)               |
+| Browser extension             | `apps/browser-extension/THIRD-PARTY-NOTICES.md`             | Extension directory (copied by `packaging/extension.ts`) |
 | Frame Android app             | `apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md` | APK assets                                               |
 
 The desktop app's notice file also covers the wall frame web page shipped inside it.

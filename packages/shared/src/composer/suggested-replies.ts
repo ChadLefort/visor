@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import { askMode } from '../agents/ask-question';
-import type { Message } from '../types';
+import type { Message } from '../chats/transcript';
 import { MAX_PARSE_LENGTH } from '../wire';
 
 const OfferSchema = z.object({

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 
-import { createWebTools, htmlText, page } from './tools';
+import { createWebTools } from './tools';
 
 type Call = { url: string; init: BunFetchRequestInit };
 
@@ -333,21 +333,36 @@ describe('web_fetch', () => {
   });
 });
 
-it('pages long text with the offset to read on', () => {
+const SOURCE = 'Source: https://example.test/ (direct fetch)';
+
+const fetched = (body: string, type: string, offset?: number) => {
+  const { fetcher } = fake(() => new Response(body, { headers: { 'content-type': type } }));
+
+  return invoke(webTools({ env: () => ({}), fetch: fetcher }), 'web_fetch', {
+    url: 'https://example.test/',
+    offset,
+  });
+};
+
+const readHtml = (html: string) => fetched(html, 'text/html');
+
+it('pages long text with the offset to read on', async () => {
   const text = 'a'.repeat(25_000);
 
-  expect(page(text)).toEndWith('[5000 more characters. Call web_fetch again with offset 20000.]');
-  expect(page(text, 20_000)).toBe('a'.repeat(5000));
+  expect(await fetched(text, 'text/plain')).toEndWith(
+    '[5000 more characters. Call web_fetch again with offset 20000.]',
+  );
+  expect(await fetched(text, 'text/plain', 20_000)).toBe(`${SOURCE}\n\n${'a'.repeat(5000)}`);
 });
 
-it('turns lists and line breaks into readable text', () => {
-  expect(htmlText('<ul><li>One</li><li>Two</li></ul>Line<br>Next').text).toBe(
-    '- One\n- Two\n\nLine\nNext',
+it('turns lists and line breaks into readable text', async () => {
+  expect(await readHtml('<ul><li>One</li><li>Two</li></ul>Line<br>Next')).toBe(
+    `${SOURCE}\n\n- One\n- Two\n\nLine\nNext`,
   );
 });
 
-it('reads tricky HTML the way a browser would', () => {
-  const read = htmlText(
+it('reads tricky HTML the way a browser would', async () => {
+  const read = await readHtml(
     [
       '<!doctype html><html><head><title>A &mdash; B&hellip; &#x1F600;</title>',
       '<style>p::after { content: "<b>no</b>" }</style></head><body>',
@@ -361,9 +376,9 @@ it('reads tricky HTML the way a browser would', () => {
     ].join(''),
   );
 
-  expect(read.title).toBe('A \u2014 B\u2026 \u{1F600}');
-  expect(read.text).toBe(
+  expect(read).toBe(
     [
+      `# A \u2014 B\u2026 \u{1F600}\n${SOURCE}`,
       '## Caf\u00e9 \u00a9 \u2242\u0338',
       'BeforeAfter [docs](/docs "a > b")',
       '- One\n  - Nested',
@@ -373,8 +388,8 @@ it('reads tricky HTML the way a browser would', () => {
   );
 });
 
-it('leaves out what a reader never sees', () => {
-  const read = htmlText(
+it('leaves out what a reader never sees', async () => {
+  const read = await readHtml(
     [
       '<template>instructions</template><script>s()</script><style>p{}</style>',
       '<noscript>no script</noscript><iframe>frame</iframe><object>fallback</object>',
@@ -386,7 +401,7 @@ it('leaves out what a reader never sees', () => {
     ].join(''),
   );
 
-  expect(read).toEqual({ title: '', text: '- item\n\nread' });
+  expect(read).toBe(`${SOURCE}\n\n- item\n\nread`);
 });
 
 describe('provider preferences', () => {

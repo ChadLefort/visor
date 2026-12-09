@@ -106,7 +106,7 @@ const readEvent = (data: string, state: StreamState) => {
   }
 };
 
-export const readImageStream = async (response: Response) => {
+const readImageStream = async (response: Response) => {
   const state: StreamState = { text: '', done: false };
   const decoder = new TextDecoder();
   const parser = createParser({ onEvent: ({ data }) => readEvent(data, state) });

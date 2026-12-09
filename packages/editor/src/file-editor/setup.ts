@@ -26,6 +26,7 @@ import {
 import type { BlockInfo, ViewUpdate } from '@codemirror/view';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import { runCommand } from '@visor/ui/commands/registry';
+import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 
 import { highlightLanguage } from '../code-view/highlight-language';
@@ -72,7 +73,7 @@ const readOnlyMode = (readOnly: boolean): Extension =>
     ? [
         EditorState.readOnly.of(true),
         EditorState.changeFilter.of((transaction) => Boolean(transaction.annotation(fromDisk))),
-        window.matchMedia('(pointer: coarse)').matches ? EditorView.editable.of(false) : [],
+        coarsePointer() ? EditorView.editable.of(false) : [],
       ]
     : [];
 

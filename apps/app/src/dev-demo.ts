@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { DEMO_IDLE, demoBanner } from '@visor/testing/demo/demo-output';
 import {
   forgetOwnerEnvironment,
@@ -50,8 +51,17 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => void cleanup().finally(() => process.exit(0)));
 }
 
+// oxlint-disable-next-line visor/comments -- bench protocol reads this line after SIGUSR2
+// The bench asks for the demo's memory with SIGUSR2 and reads this line. A full collection first
+// makes the number follow what the demo keeps rather than when its collector last ran.
+process.on('SIGUSR2', () => {
+  Bun.gc(true);
+  console.log(`bench memory: ${process.memoryUsage().rss}`);
+});
+
 try {
   const home = join(root, 'home');
+  const agentDir = join(home, '.pi/agent');
 
   const { open, fresh, desktop, linked, jira, longChat, heavyChat, shapedChats, realChat, sealed } =
     options;
@@ -70,13 +80,12 @@ try {
 
   const startedAt = options.now ?? Date.now();
 
-  // The demo keeps only what a test run would of the owner's environment, and its own switches: the
-  // production build the end-to-end run names, and the addresses of a Sentry project of its own
-  // that a run trying error reports names. A throwaway Rex, as the iPhone's terminal tests attach,
-  // comes as DEMO_REX_SERVER, since the owner's shell exports REX_SERVER for his real one.
-  const own = Object.entries(process.env).filter(
-    ([name]) => name === 'DEMO_PRODUCTION_BUILD' || name.startsWith('VISOR_SENTRY_DSN_'),
-  );
+  // oxlint-disable-next-line visor/comments -- owner shell exports REX_SERVER for a real Rex
+  // The demo keeps only what a test run would of the owner's environment, and the addresses of a
+  // Sentry project of its own that a run trying error reports names. A throwaway Rex, as the
+  // iPhone's terminal tests attach, comes as DEMO_REX_SERVER, since the owner's shell exports
+  // REX_SERVER for his real one.
+  const own = Object.entries(process.env).filter(([name]) => name.startsWith('VISOR_SENTRY_DSN_'));
 
   const fixtureRex = options.rexFixture
     ? await (await import('./demo/rex')).startDemoRex(home)
@@ -94,7 +103,7 @@ try {
 
   Object.assign(process.env, {
     ...isolatedHome(home),
-    PI_CODING_AGENT_DIR: join(home, '.pi/agent'),
+    PI_CODING_AGENT_DIR: agentDir,
     GIT_AUTHOR_NAME: 'Chell Johnson',
     GIT_AUTHOR_EMAIL: 'chell.johnson@aperture.example',
     GIT_COMMITTER_NAME: 'Chell Johnson',
@@ -114,8 +123,6 @@ try {
   stopRuntime = runtime.closeRuntime;
 
   const [
-    { createServer },
-    { default: developmentConfig },
     { sharedProfilePaths },
     { hashKey },
     { prepareLocalProfile },
@@ -126,7 +133,7 @@ try {
     { demoCliCapabilities, demoCliInUse, demoDeploy },
     { createDemoGithub },
     { demoGitAvatars },
-    { DEMO_GITHUB_JOBS, DEMO_JIRA_SITE, demoGh, demoJiraReader, demoJiraRest },
+    { DEMO_GITHUB_JOBS, DEMO_JIRA_SITE, createDemoJira, demoGh },
     { DEMO_JIRA_BOARD },
     { DEMO_MODEL, createDemoModels },
     { seedPlanning },
@@ -135,6 +142,7 @@ try {
     { createDemoBeszel },
     { createDemoResponder, demoScenarios },
     { createDemoBundledSkills, createDemoSkills },
+    { createDemoMcp },
     { installDemoAgent },
     { startDemoSite },
     { startDemoSites },
@@ -156,8 +164,6 @@ try {
     { sealedOverrides, sealedSettings },
     { CHROME },
   ] = await Promise.all([
-    import('vite'),
-    import('../vite.config'),
     import('./server/database/profile-paths'),
     import('./server/auth/key-hash'),
     import('./server/auth/profiles/prepared-profile'),
@@ -177,6 +183,7 @@ try {
     import('./demo/beszel'),
     import('./demo/script'),
     import('./demo/skills'),
+    import('./demo/mcp'),
     import('./demo/agents'),
     import('./demo/site'),
     import('./demo/sites'),
@@ -265,11 +272,10 @@ try {
   await createTurretRepository(turrets);
   await createDemoSkills(join(home, '.agents/skills'), fresh);
   await createDemoBundledSkills(join(root, 'bundled-skills'));
+  await createDemoMcp({ agentDir, home });
   await installDemoAgent(home);
 
   const origin = `http://127.0.0.1:${PORT}`;
-
-  if (linked) answerAsGlados(origin);
 
   // The canonical profile path for the demo HOME, so the backend publishes its control descriptor.
   const database = sharedProfilePaths(home).database;
@@ -339,6 +345,7 @@ try {
   const demoHome = createDemoHome(startedAt);
   const demoGoogle = createDemoGoogle(startedAt);
   const demoBeszel = createDemoBeszel();
+  const demoJira = createDemoJira();
   const models = createDemoModels(createDemoResponder(scenarios, repository));
 
   const { app } = await runtime.getRuntime({
@@ -353,13 +360,13 @@ try {
       ciRun: demoCiRunner,
       integrationCommands: {
         gh: demoGh,
-        jiraRest: demoJiraRest,
+        jiraRest: demoJira.rest,
         github: createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
         deploy: demoDeploy,
       },
       gitAvatars: demoGitAvatars(),
       readJiraSite: async () => DEMO_JIRA_SITE,
-      jiraReader: demoJiraReader,
+      jiraReader: demoJira.reader,
       homeAssistantFetch: demoHome.fetch,
       googleFetch: demoGoogle.fetch,
       beszelFetch: demoBeszel.fetch,
@@ -374,21 +381,63 @@ try {
         }
       },
       mdnsTools: demoMdnsTools,
-      ...(linked ? { secrets: demoLinkedSecrets(profile.store) } : {}),
-      setup: createDemoSetup(site.url.origin),
+      ...(linked
+        ? { secrets: demoLinkedSecrets(profile.store), linkFetch: answerAsGlados(origin) }
+        : {}),
+      setup: createDemoSetup(site.url.origin, fresh),
       ...(sealed ? sealedOverrides({ root, home, database }) : {}),
     },
   });
 
-  const server = await createServer({
-    ...(await developmentConfig({ command: 'serve', mode: 'development' })),
-    configFile: false,
-  });
+  const prepareServer = async () => {
+    if (!options.production) {
+      const [{ createServer }, { default: developmentConfig }] = await Promise.all([
+        import('vite'),
+        import('../vite.config'),
+      ]);
+
+      const server = await createServer({
+        ...(await developmentConfig({ command: 'serve', mode: 'development' })),
+        configFile: false,
+      });
+
+      return () => server.listen();
+    }
+
+    const build = resolve(options.production);
+
+    const [{ DesktopServerEntrySchema, listenerOptions }, { FRAME_PAGE_ROOT }] = await Promise.all([
+      import('./server/local-backend/application'),
+      import('./server/frame/page-root'),
+    ]);
+
+    // oxlint-disable-next-line visor/comments -- built server bundle stores runtime state on globalThis
+    // The built server keeps its runtime state on globalThis, so it serves this process's runtime.
+    const entry = DesktopServerEntrySchema.parse(await import(join(build, DESKTOP_RUNTIME.ssr)));
+
+    return () => {
+      const server = Bun.serve(
+        listenerOptions({
+          entry,
+          state: { accepting: true, listener: undefined, pendingClaim: undefined },
+          config: profile.configuration,
+          clientRoot: join(build, DESKTOP_RUNTIME.client),
+          frameRoot: FRAME_PAGE_ROOT,
+        }),
+      );
+
+      runtime.onRuntimeClose(() => server.stop(true));
+
+      return server;
+    };
+  };
+
+  const listen = await prepareServer();
 
   await runtime.bindRuntimeListener(() => {
     reserved?.stop(true);
 
-    return server.listen();
+    return listen();
   });
 
   const setDefaultMode = async (mode: 'manual' | 'auto') => {

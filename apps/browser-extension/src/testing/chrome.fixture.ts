@@ -4,10 +4,6 @@ import {
 } from '@visor/shared/browser/browser-extension';
 import type { ExtensionInstance } from '@visor/shared/browser/browser-extension';
 
-import { installDomCapture } from '../capture/dom';
-import { cancelPicker, installPicker } from '../capture/picker';
-import { pageSnapshot } from '../capture/screenshot';
-
 const event = <T extends unknown[]>() => {
   const listeners: ((...args: T) => void)[] = [];
 
@@ -176,7 +172,7 @@ export const chromeFixture = () => {
     scripting: {
       executeScript: async (injection: {
         target: chrome.scripting.InjectionTarget;
-        func: unknown;
+        func: () => unknown;
         args?: unknown[];
         world: string;
       }) => {
@@ -190,24 +186,30 @@ export const chromeFixture = () => {
 
         let result: unknown;
 
-        if (injection.func === installDomCapture) {
-          result = undefined;
-        } else if (injection.func === pageSnapshot) {
-          state.snapshotCount++;
-          await state.onSnapshot(state.snapshotCount);
+        // oxlint-disable-next-line visor/comments -- capture modules keep these functions private
+        // Matched by name, as the capture modules keep some of these page-side functions private.
+        switch (injection.func.name) {
+          case 'installDomCapture':
+            break;
+          case 'pageSnapshot':
+            state.snapshotCount++;
+            await state.onSnapshot(state.snapshotCount);
 
-          result = {
-            url: tab.url,
-            title: 'Source',
-            ...state.viewport,
-            visible: true,
-          };
-        } else if (injection.func === installPicker) {
-          pickers.push(String(injection.args?.[0]));
-        } else if (injection.func === cancelPicker) {
-          state.cancelCount++;
-        } else {
-          throw new Error('Unexpected injection');
+            result = {
+              url: tab.url,
+              title: 'Source',
+              ...state.viewport,
+              visible: true,
+            };
+            break;
+          case 'installPicker':
+            pickers.push(String(injection.args?.[0]));
+            break;
+          case 'cancelPicker':
+            state.cancelCount++;
+            break;
+          default:
+            throw new Error('Unexpected injection');
         }
 
         return [{ frameId: 0, documentId, result }];

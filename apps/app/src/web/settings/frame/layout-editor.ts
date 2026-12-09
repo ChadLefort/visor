@@ -194,7 +194,7 @@ const LOOK_TEXT: Record<CardLook, string | undefined> = {
 
 export const listRows = (h: number) => Math.max(1, Math.floor((h * 80 - 48) / 56));
 
-export const cardVariant = (card: FrameCard) => {
+export const cardVariant = (card: FrameCard & CardSize) => {
   const look = cardLook(card);
 
   if (look !== 'list') return LOOK_TEXT[look];
@@ -277,18 +277,6 @@ export const moveToPage = (
   return withCards(left, screen, [...target, { ...card, ...spot }], to);
 };
 
-export const nudgeCard = (
-  card: FrameCard,
-  { dx = 0, dy = 0, dw = 0, dh = 0 }: { dx?: number; dy?: number; dw?: number; dh?: number },
-  idle: boolean,
-) =>
-  clampCard(
-    dw || dh
-      ? stepBox(card, { dx: dw, dy: dh }, 'resize', FRAME_GRID)
-      : stepBox(card, { dx, dy }, 'move', FRAME_GRID),
-    firstRow(idle),
-  );
-
 const dragOptions = (card: FrameCard, mode: GridEditMode, top: number) => {
   const options: FrameCard[] = [];
 
@@ -319,10 +307,10 @@ export const dragCard = (
   { idle, center }: { idle: boolean; center: boolean },
 ) => {
   const [x, y] = [Math.round(dx), Math.round(dy)];
-
-  if (!center) return nudgeCard(card, mode === 'move' ? { dx: x, dy: y } : { dw: x, dh: y }, idle);
-
   const top = firstRow(idle);
+
+  if (!center) return clampCard(stepBox(card, { dx: x, dy: y }, mode, FRAME_GRID), top);
+
   const others = cards.filter((item) => item.id !== card.id);
 
   // The drawn top left when moving, the drawn bottom right when resizing.

@@ -5,13 +5,13 @@ import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 
 import { preferences } from '~/web/preferences/store';
 
-import { followVimPreference, setVimMode, setVimPreference } from './vim-preference';
+import { followVimPreference, setVimPreference } from './vim-preference';
 
 memoryStorage();
 
 afterEach(() => {
   mock.restore();
-  setVimMode(false);
+  preferences.setState({ vim: false });
 });
 
 it('follows the server once it has a choice, without saving one back', () => {

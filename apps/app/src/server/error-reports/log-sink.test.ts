@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { LogRecord } from '@logtape/logtape';
 
 import { errorReportSink } from './log-sink';
-import type { Report } from './reporter';
+import type { Report } from './sentry';
 
 const record = (level: LogRecord['level'], properties: Record<string, unknown>): LogRecord => ({
   category: ['visor', 'http'],

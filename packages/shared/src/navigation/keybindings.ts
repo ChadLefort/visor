@@ -748,7 +748,7 @@ export const isKeyName = (key: string) =>
 
 export const held = (chord: Chord) => chord.mod || chord.ctrl || chord.alt;
 
-export const parseChord = (text: string): Chord | undefined => {
+const parseChord = (text: string): Chord | undefined => {
   const parts = text.split('+');
   const name = parts.pop() ?? '';
   const key = SPELLED[name] ?? name;

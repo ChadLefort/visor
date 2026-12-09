@@ -10,7 +10,8 @@ import type {
   ToolExecutionApi,
   Tx,
 } from '@earendil-works/pi-durable';
-import { hasStages, modelReference } from '@visor/shared/types';
+import { hasStages } from '@visor/shared/chats/ticket';
+import { modelReference } from '@visor/shared/models/model-options';
 import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 

@@ -1,4 +1,4 @@
-import type { Device, DeviceInput } from '@visor/shared/devices';
+import type { Device, DeviceInput } from '@visor/shared/devices/devices';
 
 import { unavailable } from './catalog';
 import type { Devices } from './service';
@@ -76,7 +76,7 @@ const press = (code: string, key: string): DeviceInput[] => [
   { type: 'key', phase: 'up', code, key },
 ];
 
-export const typedKeys = (text: string, platform: Device['platform']): DeviceInput[] => {
+const typedKeys = (text: string, platform: Device['platform']): DeviceInput[] => {
   const characters = Array.from(text);
 
   if (platform === 'android') {

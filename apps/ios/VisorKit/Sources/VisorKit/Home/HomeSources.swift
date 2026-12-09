@@ -86,10 +86,21 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     public var id: String { system + "/" + name }
   }
 
+  public struct Notice: Decodable, Sendable, Hashable, Identifiable {
+    public let system: String
+    public let name: String
+    public let text: String
+
+    public var id: String { text }
+  }
+
   public let connected: Bool
   public let error: String?
   public let url: String?
   public let systems: [System]
+  // oxlint-disable-next-line visor/comments -- older servers omit notices
+  /// Nil from a Visor older than the server-worded warnings.
+  public let notices: [Notice]?
   public let containers: [Container]?
 }
 

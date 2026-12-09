@@ -54,14 +54,14 @@ const CLICK_AFTER_MS = 400;
 
 type Point = { id: number; x: number; y: number };
 
-export type TapState = {
+type TapState = {
   scrolled: WeakMap<Element, number>;
   touchedAt: number;
   touch?: Point & { tap: boolean };
   swallowUntil: number;
 };
 
-export const tapState = (): TapState => ({
+const tapState = (): TapState => ({
   scrolled: new WeakMap(),
   touchedAt: -Infinity,
   swallowUntil: 0,
@@ -74,11 +74,11 @@ export const markAppScroll = (element: Element) => appScrolls.set(element, perfo
 const scrolledByApp = (element: Element, now: number) =>
   now - (appScrolls.get(element) ?? -Infinity) < MOVING_MS;
 
-export const noteScroll = (state: TapState, element: Element, now: number) => {
+const noteScroll = (state: TapState, element: Element, now: number) => {
   if (state.touch || now - state.touchedAt < COAST_MS) state.scrolled.set(element, now);
 };
 
-export const touchDown = (state: TapState, point: Point, path: Element[], now: number) => {
+const touchDown = (state: TapState, point: Point, path: Element[], now: number) => {
   const moving = path.some(
     (element) => now - (state.scrolled.get(element) ?? -Infinity) < MOVING_MS,
   );
@@ -86,11 +86,11 @@ export const touchDown = (state: TapState, point: Point, path: Element[], now: n
   state.touch = { ...point, tap: !moving };
 };
 
-export const touchMove = ({ touch }: TapState, { id, x, y }: Point) => {
+const touchMove = ({ touch }: TapState, { id, x, y }: Point) => {
   if (touch?.id === id && Math.hypot(x - touch.x, y - touch.y) > SLOP_PX) touch.tap = false;
 };
 
-export const touchUp = (state: TapState, id: number, now: number) => {
+const touchUp = (state: TapState, id: number, now: number) => {
   const tap = state.touch?.id !== id || state.touch.tap;
 
   state.touch = state.touch?.id === id ? undefined : state.touch;

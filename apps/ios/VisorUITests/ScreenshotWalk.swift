@@ -141,8 +141,11 @@ final class ScreenshotWalk: DemoTestCase {
 
     walk("visor://settings", "every-settings")
 
-    for row in ["Chell Johnson", "Action button", "Notifications", "Voice", "Models", "Workflow", "Projects", "Memory"]
-    {
+    for row in [
+      "Chell Johnson", "Action button", "Notifications", "Voice", "Models", "Model providers", "Web search", "Workflow",
+      "Projects",
+      "Memory",
+    ] {
       let cell = app.cells.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
 
       XCTAssertTrue(reveal(cell), "Settings has no \(row)")

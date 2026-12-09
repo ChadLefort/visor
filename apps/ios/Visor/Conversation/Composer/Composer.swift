@@ -225,7 +225,7 @@ struct Composer: View {
       return
     }
 
-    model.send(model.quote.map { Quote.message($0, trimmed) } ?? trimmed, images: images, files: files)
+    model.send(model.quote.map { Quote.message($0, trimmed) } ?? trimmed, images: images, files: files, typed: true)
     model.quote = nil
     text = ""
     images = []

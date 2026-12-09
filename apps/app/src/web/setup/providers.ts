@@ -1,5 +1,5 @@
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import type { ModelLoginStatus } from '@visor/shared/setup';
+import type { ModelLoginStatus } from '@visor/shared/setup/setup';
 
 /**
  * With no default model yet, or one from a provider setup offers that isn't signed in, Pi's own

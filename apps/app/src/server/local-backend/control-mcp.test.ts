@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { createMemoryMcpClientRows } from '~/server/mcp/client-rows';
 import { createMcpTokens } from '~/server/mcp/tokens';
 
-import { runBackendCli } from './cli';
+import { runBackendCli } from './commands';
 import { connectBackend, startBackendControl } from './control';
+import { fixtureServices } from './control.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -20,6 +21,7 @@ const fixture = async () => {
   const tokens = createMcpTokens(createMemoryMcpClientRows());
 
   const control = await startBackendControl({
+    ...fixtureServices,
     root,
     database,
     origin: 'http://127.0.0.1:3141',

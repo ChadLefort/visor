@@ -6,11 +6,7 @@ import { join } from 'node:path';
 import { GithubFailure } from '~/server/github/failures';
 import type { GithubFetch } from '~/server/github/rest';
 
-import {
-  copilotUsageSources,
-  readCopilotOrganization,
-  saveCopilotOrganization,
-} from './copilot-source';
+import { copilotUsageSources, saveCopilotOrganization } from './copilot-source';
 
 let directory: string;
 let path: string;
@@ -36,12 +32,20 @@ const github =
 const billing = (login: string) =>
   `organizations/${login}/settings/billing/usage/summary?product=Copilot`;
 
+const savedChoice = async () =>
+  (
+    await copilotUsageSources(
+      path,
+      github({ 'copilot_internal/user': () => Response.json({ organization_list: [] }) }),
+    )
+  ).organization;
+
 describe('the saved choice', () => {
   test('is the owner’s own seat until one is saved, and keeps what else the file says', async () => {
-    expect(await readCopilotOrganization(path)).toBeNull();
+    expect(await savedChoice()).toBeNull();
 
     await saveCopilotOrganization(path, 'acme');
-    expect(await readCopilotOrganization(path)).toBe('acme');
+    expect(await savedChoice()).toBe('acme');
     expect((await stat(path)).mode & 0o777).toBe(0o600);
 
     await writeFile(
@@ -51,17 +55,17 @@ describe('the saved choice', () => {
     await saveCopilotOrganization(path, null);
 
     expect(JSON.parse(await readFile(path, 'utf8'))).toEqual({ later: true });
-    expect(await readCopilotOrganization(path)).toBeNull();
+    expect(await savedChoice()).toBeNull();
   });
 
   test('a file it can’t read is the owner’s own seat, and saving replaces it', async () => {
     await saveCopilotOrganization(path, null);
     await writeFile(path, '{');
 
-    expect(await readCopilotOrganization(path)).toBeNull();
+    expect(await savedChoice()).toBeNull();
 
     await saveCopilotOrganization(path, 'acme');
-    expect(await readCopilotOrganization(path)).toBe('acme');
+    expect(await savedChoice()).toBe('acme');
   });
 });
 

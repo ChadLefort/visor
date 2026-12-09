@@ -1,5 +1,5 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
-import type { DiffScope } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { useEffect, useEffectEvent } from 'react';
 
 import { diffThreads, markedThreads } from './comment-diff-threads';

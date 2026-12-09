@@ -6,7 +6,7 @@ import { UNCONSTRAINED_AUTHORITY } from '~/server/link/unconstrained-authority.f
 
 import { createAuthority } from './authority';
 import { createCertificates } from './certificates';
-import { createGroupCertificates } from './group';
+import { createGroupCertificates, parseCertificateRequest } from './group';
 import type { GroupAuthority } from './group';
 
 const STUDIO = 'https://studio.home.example';
@@ -50,6 +50,7 @@ const instance = async ({
     restart: async () => {
       restarts.push(hostname);
     },
+    now: Date.now,
   });
 
   const listener = {
@@ -107,7 +108,7 @@ test('a member behind a proxy takes its certificate from the holder, which serve
     label: 'Visor on Lab Mac',
     self: LAB,
     authority,
-    ask: (_holder, body) => studio.group.sign(LAB, body),
+    ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
   });
 
   expect((await lab.group.issuing())?.holder).toBeUndefined();
@@ -138,7 +139,7 @@ test('a member renames by telling the group first, so the holder signs the new n
     label: 'Visor on Lab Mac',
     self: LAB,
     authority,
-    ask: (_holder, body) => studio.group.sign(LAB, body),
+    ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
     announce: async (hostname) => {
       hosts[LAB] = hostname;
     },
@@ -162,7 +163,7 @@ test("a rename the holder hasn't heard of is refused, and the old name keeps the
     label: 'Visor on Lab Mac',
     self: LAB,
     authority,
-    ask: (_holder, body) => studio.group.sign(LAB, body),
+    ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
     announce: async () => {},
   });
 
@@ -184,7 +185,7 @@ test("a rename waits while the group's new authority waits on the owner", async 
     label: 'Visor on Lab Mac',
     self: LAB,
     authority: () => current,
-    ask: (_holder, body) => studio.group.sign(LAB, body),
+    ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
     announce: async () => {},
   });
 
@@ -197,8 +198,8 @@ test("a rename waits while the group's new authority waits on the owner", async 
 test('the holder signs only names that are the member’s own', async () => {
   const { studio } = await studioHolding();
 
-  const ask = (hostname: string, member = LAB) =>
-    studio.group.sign(member, { publicKey: 'AAAA', hostname });
+  const ask = async (hostname: string, member = LAB) =>
+    studio.group.sign(member, parseCertificateRequest({ publicKey: 'AAAA', hostname }));
 
   await expect(ask('visor-den.local')).rejects.toThrow('your own');
   await expect(ask('visor-studio.local')).rejects.toThrow('your own');
@@ -263,7 +264,7 @@ test("leaving goes back to the instance's own authority", async () => {
     label: 'Visor on Lab Mac',
     self: LAB,
     authority,
-    ask: (_holder, body) => studio.group.sign(LAB, body),
+    ask: (_holder, body) => studio.group.sign(LAB, parseCertificateRequest(body)),
   });
 
   await lab.group.keep();
@@ -290,7 +291,7 @@ test('a changed group authority is neither asked for nor served until the owner 
       asked += 1;
 
       return holder === STUDIO
-        ? studio.group.sign(LAB, body)
+        ? studio.group.sign(LAB, parseCertificateRequest(body))
         : next.certificates.sign(
             Buffer.from((body as { publicKey: string }).publicKey, 'base64'),
             'visor-lab.local',

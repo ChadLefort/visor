@@ -7,17 +7,28 @@ struct NotificationsView: View {
   let store: SettingsStore
   @State private var status: UNAuthorizationStatus = .notDetermined
   @State private var push = Resource<PushSettings>()
+  @State private var switched: Bool?
   @Environment(\.openURL) private var openURL
 
   var body: some View {
     CardList {
+      if let settings = push.value {
+        SwipeCard(inset: 16) {
+          Toggle(
+            "iPhone notifications",
+            isOn: Binding(get: { switched ?? (settings.apns == true) }, set: { setEnabled($0) })
+          )
+          .disabled(settings.apnsSwitch != .available || switched != nil)
+          .cardRowSurface()
+        }
+
+        Text(Self.apnsNote(settings.apnsSwitch)).cardFooter()
+      }
+
       if !RelayAttest.isSupported {
         unavailable(
           "Visor's Cloudflare Worker relay only sends to iPhones that pass Apple's App Attest check, and this one can't. Simulators and some older iPhones lack it."
         )
-      } else if let settings = push.value, settings.relayUrl == nil {
-        unavailable(
-          "This Visor has iPhone notifications turned off. Turn them on under Settings > Notifications on the web.")
       } else {
         SwipeCard(inset: 16) {
           LabeledContent(
@@ -58,6 +69,31 @@ struct NotificationsView: View {
   }
 
   private func load() async { await push.load(app.homeClient) { try await $0.pushSettings() } }
+
+  private func setEnabled(_ on: Bool) {
+    guard let client = app.homeClient else { return }
+
+    switched = on
+
+    Task {
+      if let answer = await app.attempt(
+        "Couldn't turn \(on ? "on" : "off") iPhone notifications", on: client, { try await $0.setPushEnabled(on) })
+      {
+        push.set(answer)
+      }
+
+      switched = nil
+    }
+  }
+
+  private static func apnsNote(_ apnsSwitch: ApnsSwitch) -> String {
+    switch apnsSwitch {
+    case .noRelay: "Off on this Visor because it has no push relay."
+    case .managed(let host): "Managed on \(host). Turn it on there."
+    case .available:
+      "Sends alerts and Live Activities to your iPhone through Visor's Cloudflare Worker relay and Apple. Alerts are encrypted for your phone, but the relay and Apple can read what a Live Activity shows: chat and ticket titles and run progress. The relay stores nothing, and Visor first hides what looks like a password, key or token."
+    }
+  }
 
   @ViewBuilder
   private func unavailable(_ why: String) -> some View {

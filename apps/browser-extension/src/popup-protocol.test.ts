@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { HOST_PERMISSIONS, permissionPattern } from './origins';
-import { PopupRequestSchema, PopupResponseSchema } from './popup-protocol';
+import { POPUP_OPERATIONS, PopupRequestSchema } from './popup-protocol';
 
 test('Visor origin scope allows HTTPS and loopback HTTP that Chrome can grant', () => {
   for (const origin of [
@@ -70,8 +70,10 @@ test('pairing commands and replies expose metadata, not capabilities', () => {
 
   const pairing = { id: crypto.randomUUID(), origin: 'http://localhost:3141', name: 'Local Visor' };
 
-  expect(PopupResponseSchema.safeParse({ ok: true, pairing }).success).toBe(true);
-  expect(
-    PopupResponseSchema.safeParse({ ok: true, pairing: { ...pairing, token: 'secret' } }).success,
-  ).toBe(false);
+  const reply = POPUP_OPERATIONS['pair-status'].success;
+
+  expect(reply.safeParse({ ok: true, pairing }).success).toBe(true);
+  expect(reply.safeParse({ ok: true, pairing: { ...pairing, token: 'secret' } }).success).toBe(
+    false,
+  );
 });

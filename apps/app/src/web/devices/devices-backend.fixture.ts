@@ -1,4 +1,4 @@
-import type { DeviceList } from '@visor/shared/devices';
+import type { DeviceList } from '@visor/shared/devices/devices';
 
 export const UDID = 'BCAC5D25-7505-4FF5-8D43-2140A6930BB3';
 

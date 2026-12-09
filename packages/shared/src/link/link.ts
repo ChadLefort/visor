@@ -1,20 +1,22 @@
 import * as z from 'zod/mini';
 
 import { MAX_MESSAGE_LENGTH } from '../chats/messages';
-import { LinkedActivitySchema } from '../notifications/push';
 import {
   CHAT_ORIGINS,
   LinkedWaitingSchema,
-  ModelChoiceSchema,
   RemoteWaitingSchema,
   RunRowSchema,
   TicketStatusSchema,
-} from '../types';
+} from '../chats/ticket';
+import { ModelChoiceSchema } from '../models/model-options';
+import { LinkedActivitySchema } from '../notifications/push';
 import { isDateString } from '../wire';
 import { InstanceColorSchema, InstanceIconSchema } from './instances';
 import type { InstanceColor, InstanceIcon } from './instances';
 
 export const isSafeNext = (next: string) => /^\/(?!\/)[\w/-]*$/.test(next) && next.length < 300;
+
+export const MAX_ORIGIN_SUMMARY = 300;
 
 export const LinkMemberSchema = z.object({
   url: z.string(),
@@ -29,18 +31,9 @@ export const LinkSyncSchema = z.object({ todos: z.boolean(), calendar: z.boolean
 
 export type LinkSync = z.infer<typeof LinkSyncSchema>;
 
-export const LinkViewSchema = z.discriminatedUnion('linked', [
-  z.object({ linked: z.literal(false) }),
-  z.object({
-    linked: z.literal(true),
-    self: z.string(),
-    master: z.string(),
-    members: z.array(LinkMemberSchema),
-    sync: LinkSyncSchema,
-  }),
-]);
-
-export type LinkView = z.infer<typeof LinkViewSchema>;
+export type LinkView =
+  | { linked: false }
+  | { linked: true; self: string; master: string; members: LinkMember[]; sync: LinkSync };
 
 export const LINK_VERSION = 3;
 
@@ -141,16 +134,12 @@ export const LinkedItemsSchema = z.object({
 
 export type LinkedItems = z.infer<typeof LinkedItemsSchema>;
 
-export const LinkedNowSchema = z.array(
-  z.object({
-    instance: LinkMemberSchema,
-    items: z.array(LinkedItemSchema),
-    splits: z.optional(z.array(LinkedItemSchema)),
-    error: z.optional(z.string()),
-  }),
-);
-
-export type LinkedNow = z.infer<typeof LinkedNowSchema>;
+export type LinkedNow = {
+  instance: LinkMember;
+  items: LinkedItem[];
+  splits?: LinkedItem[];
+  error?: string;
+}[];
 
 export const LINK_INSTANCE_HEADER = 'x-visor-instance';
 export const LINK_TIMESTAMP_HEADER = 'x-visor-timestamp';
@@ -217,7 +206,7 @@ export const LinkedChatRequestSchema = z.object({
   sandboxed: z.optional(z.literal(true)),
   origin: z.object({
     key: KeySchema,
-    summary: z.string().check(z.maxLength(300)),
+    summary: z.string().check(z.maxLength(MAX_ORIGIN_SUMMARY)),
     path: z.string().check(z.refine(isSafeNext)),
   }),
   continue: z.optional(KeySchema),

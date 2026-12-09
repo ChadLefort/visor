@@ -6,7 +6,7 @@ import { LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { capture } from '~/server/processes/capture';
-import { which } from '~/server/setup/search-path';
+import { which } from '~/server/processes/search-path';
 
 import { parseOpenCodeModelState } from './adapters/opencode';
 import { looseRecord } from './normalize';
@@ -63,7 +63,7 @@ const claudeWindow = (model: string) => {
   return major > 4 || (major === 4 && minor >= 6) ? 1_000_000 : 200_000;
 };
 
-export const contextWindowOf = (harness: TerminalChatHarness, model?: string): number | null => {
+const contextWindowOf = (harness: TerminalChatHarness, model?: string): number | null => {
   const lower = (model ?? '').toLowerCase();
 
   if (lower.includes('[1m]') || lower.includes('gemini') || harness === 'antigravity') {
@@ -109,7 +109,7 @@ const parseCliModelLines = (
   return models;
 };
 
-export const parseAgyModelsOutput = (output: string): TerminalChatModel[] =>
+const parseAgyModelsOutput = (output: string): TerminalChatModel[] =>
   parseCliModelLines(output, (cleaned) => {
     if (cleaned.startsWith('Fetching ')) return undefined;
 
@@ -132,7 +132,7 @@ const runCliModels = async (command: string): Promise<string> => {
   return result.ok ? result.stdout : '';
 };
 
-export const parseOpenCodeModelsOutput = (output: string): TerminalChatModel[] =>
+const parseOpenCodeModelsOutput = (output: string): TerminalChatModel[] =>
   parseCliModelLines(output, (cleaned) => {
     if (/\s/.test(cleaned)) return undefined;
 
@@ -151,7 +151,7 @@ const readOpenCodeStateModels = async (home: string): Promise<TerminalChatModel[
   return raw ? parseOpenCodeModelState(raw) : [];
 };
 
-export const parseCodexModelsCache = (raw: string): TerminalChatModel[] => {
+const parseCodexModelsCache = (raw: string): TerminalChatModel[] => {
   try {
     const parsed = CodexModelsCacheSchema.safeParse(JSON.parse(raw));
 
@@ -186,7 +186,7 @@ const readCodexModels = async (
     : { models: [...CODEX_FALLBACK_MODELS], discovered: false };
 };
 
-export const canonicalModelId = (
+const canonicalModelId = (
   models: readonly TerminalChatModel[],
   activeModel: string | undefined,
 ): string | undefined => {

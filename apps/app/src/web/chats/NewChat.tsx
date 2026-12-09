@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FileMention } from '@visor/shared/code/file-mentions';
-import { messageIntent } from '@visor/shared/composer/mentions';
+import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
 import { withFiles } from '@visor/shared/composer/uploads';
 import type { UploadedFile } from '@visor/shared/composer/uploads';
 import { greeting } from '@visor/shared/home/greeting';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
+import type { AgentSettings } from '@visor/shared/models/model-options';
+import type { Project } from '@visor/shared/projects/projects';
 import { skillCommand } from '@visor/shared/skills/skill-block';
-import type { AgentSettings, Project } from '@visor/shared/types';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, SyntheticEvent } from 'react';
@@ -67,24 +68,19 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   ) => {
     const files = fileMentions.map(({ path }) => path);
 
-    const { switchTo, handOff, models } = messageIntent(
-      content,
-      { ...mentionSources, files },
-      thinking,
-    );
+    const intent = messageIntent(content, { ...mentionSources, files }, thinking);
 
     // A chat can't start on a model that can't run, unless the message picks another. A picker
     // that can't open just now lets it go, and the server says why it won't.
-    if (unavailable && !switchTo && opener.current?.()) return false;
+    if (unavailable && !intent.switchTo && opener.current?.()) return false;
 
     create.mutate(
       {
         content,
         images,
         fileMentions: mentionedFiles(content, fileMentions),
-        agent: switchTo ?? agent,
-        ...(handOff ? { handOff } : {}),
-        ...(models.length ? { mentions: { models, agents: [] } } : {}),
+        agent,
+        ...sentWith(intent),
         ...links.request(),
       },
       { onError, onSuccess: links.remember },

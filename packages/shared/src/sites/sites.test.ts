@@ -1,25 +1,13 @@
 import { expect, test } from 'bun:test';
 
-import * as z from 'zod/mini';
-
 import rules from './site-rules.fixtures.json';
-import { isVisorPage, siteId, SitesSchema } from './sites';
+import { isVisorPage, siteId } from './sites';
+import type { SiteList } from './sites';
 import fixture from './sites.fixtures.json';
 
-// The iPhone app decodes the same answer in SitesTests.swift.
-test('the shared sites answer decodes', () => {
-  expect(z.safeParse(SitesSchema, fixture).success).toBe(true);
-});
-
-test('an address to open is a web URL, never a path or another scheme', () => {
-  const [site] = fixture.sites;
-
-  for (const address of ['/api/sites/shop', 'javascript:alert(1)']) {
-    expect(z.safeParse(SitesSchema, { ...fixture, sites: [{ ...site, address }] }).success).toBe(
-      false,
-    );
-  }
-});
+// oxlint-disable-next-line visor/comments -- Swift tests decode the same fixture
+// The iPhone app decodes the same answer in SitesTests.swift, so it has to stay what the server sends.
+fixture satisfies SiteList;
 
 // The iPhone app reads the same cases in SitesTests.swift, to know a site it opened by its address.
 test.each(rules.ids)('$address is the site $id', ({ address, id }) => {

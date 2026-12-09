@@ -109,7 +109,12 @@ const assertOrigin = async (checkout: Checkout, repo: string) => {
 export const createGh =
   (env: ExecutionEnv, repo: string, cwd: string, context: Context, run: CommandRunner): GhReader =>
   (args, accepted) =>
-    ghJson(env, repo, args, { cwd, context, run, ...(accepted ? { accepted } : {}) });
+    ghJson(env, [...args, '--repo', `github.com/${repo}`], {
+      cwd,
+      context,
+      run,
+      ...(accepted ? { accepted } : {}),
+    });
 
 export const viewPr = async (gh: GhReader, repo: string, selector: string) => {
   const raw = parseOrThrow(

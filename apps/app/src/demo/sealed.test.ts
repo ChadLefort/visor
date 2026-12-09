@@ -15,7 +15,7 @@ import { sealConnections } from '@visor/testing/isolation/isolation';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { openDemoApi, refuseSpawns } from './api.fixture';
-import { SEALED_COMMAND, SEALED_SCREEN, sealedOverrides, sealedSettings } from './sealed';
+import { sealedOverrides, sealedSettings } from './sealed';
 
 const cleanups: (() => unknown)[] = [];
 
@@ -65,7 +65,7 @@ test('a terminal shows a line and starts no shell, whatever is typed', async () 
   const first = new TextDecoder().decode((await reader?.read())?.value);
 
   await reader?.cancel();
-  expect(first).toContain(JSON.stringify(SEALED_SCREEN).slice(1, -1));
+  expect(first).toContain('This demo starts no shell, so nothing typed here runs.');
   expect(existsSync(join(home, 'typed'))).toBe(false);
   expect(asked).toEqual([]);
 });
@@ -95,7 +95,7 @@ test("a chat's commands never start", async () => {
     return shell?.status === 'done' ? shell : undefined;
   });
 
-  expect(command.output).toContain(SEALED_COMMAND);
+  expect(command.output).toContain('This demo runs no commands on this Mac.');
   expect(existsSync(join(repository, 'ran'))).toBe(false);
 });
 

@@ -3,9 +3,9 @@ import { describe, expect, test } from 'bun:test';
 import * as z from 'zod/mini';
 
 import { readThinkingCommand } from '../composer/slash-commands';
+import { ThinkingLevelSchema } from '../models/model-options';
 import { terminalThinkingCommand } from '../terminal/terminal-chat';
 import { ChatHarnessSchema } from '../terminal/terminals';
-import { ThinkingLevelSchema } from '../types';
 import { foldsThinking } from './thinking';
 import fixtures from './thinking.fixtures.json';
 

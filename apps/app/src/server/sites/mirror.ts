@@ -1,5 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import { FRAME_COOKIE } from '@visor/shared/frame/frame';
+import { errorCode } from '@visor/shared/fs-errors';
 import { SITE_TICKET_PARAM } from '@visor/shared/sites/sites';
 import type { Server, ServerWebSocket } from 'bun';
 
@@ -226,8 +227,7 @@ const upgrade = (request: Request, bun: Server<Relay>, target: string) => {
   return new Response('That connection could not be upgraded.', { status: 400 });
 };
 
-const inUse = (error: unknown) =>
-  error instanceof Error && 'code' in error && error.code === 'EADDRINUSE';
+const inUse = (error: unknown) => errorCode(error) === 'EADDRINUSE';
 
 type Handler = (request: Request, bun: Server<Relay>) => Promise<Response | undefined>;
 

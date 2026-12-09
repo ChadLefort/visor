@@ -1,4 +1,4 @@
-import type { DeviceInput } from '@visor/shared/devices';
+import type { DeviceInput } from '@visor/shared/devices/devices';
 import * as z from 'zod/mini';
 
 /** serve-sim's helper socket tags each binary message with its first byte. */
@@ -63,7 +63,7 @@ const HID_USAGES: Record<string, number> = {
   MetaRight: 0xe7,
 };
 
-export const hidUsage = (code: string) => {
+const hidUsage = (code: string) => {
   if (/^Key[A-Z]$/.test(code)) return 0x04 + code.charCodeAt(3) - 65;
 
   if (/^Digit[1-9]$/.test(code)) return 0x1e + code.charCodeAt(5) - 49;

@@ -4,7 +4,7 @@ import { useGlobalKeybinds } from '@visor/cli-shared/hooks/useGlobalKeybinds';
 import { useNavigation } from '@visor/cli-shared/hooks/useNavigation';
 import { useInputLockStore } from '@visor/cli-shared/input-lock/store';
 import { isLeaderKey, leaderTree } from '@visor/cli-shared/which-key/keybind-sequences';
-import { isWhichKeyActive } from '@visor/cli-shared/which-key/useWhichKeyLock';
+import { isWhichKeyActive } from '@visor/cli-shared/which-key/store';
 import { useEffect, useState } from 'react';
 
 import type { AppDefinition, Section, ViewTable } from './definition';

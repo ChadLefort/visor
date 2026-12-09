@@ -1,11 +1,11 @@
 import { expect, it } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
 import { withStanding } from '@visor/shared/github/github-stage';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
-import type { Ticket } from '@visor/shared/types';
 
 import { archiveCandidates, autoArchiveReasons, pullsToSettle } from './auto-archive';
 

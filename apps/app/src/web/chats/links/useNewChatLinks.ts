@@ -4,9 +4,9 @@ import type { ChatLink } from '@visor/shared/chats/chats';
 import { parsePullUrl } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import type { Project } from '@visor/shared/projects/projects';
 import type { Worktree } from '@visor/shared/projects/repositories';
 import type { PlanningSource } from '@visor/shared/todos/planning';
-import type { Project } from '@visor/shared/types';
 import { useState } from 'react';
 
 import { pullOptions, pullsOptions } from '~/web/github/queries';

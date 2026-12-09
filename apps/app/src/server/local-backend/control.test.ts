@@ -15,6 +15,7 @@ import {
 import { join } from 'node:path';
 
 import { connectBackend, startBackendControl } from './control';
+import { fixtureServices } from './control.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -40,6 +41,7 @@ const fixtureInput = (
   expiresAt: number,
   state: FixtureState,
 ) => ({
+  ...fixtureServices,
   root,
   database,
   origin,

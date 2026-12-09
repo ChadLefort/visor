@@ -20,7 +20,7 @@ import { defaultSettings } from '~/server/settings/settings';
 
 import { createLocalFixture } from '../local.fixture';
 import { openProfileAuthentication } from '../service';
-import { parseLocalOwnerArguments } from './local-owner';
+import { parseLocalOwnerArguments } from './local-owner-arguments';
 import { enrollExistingLocalOwner } from './offline-enrollment';
 import { prepareLocalProfile } from './prepared-profile';
 import { sharedDeviceCredential } from './shared-profile';

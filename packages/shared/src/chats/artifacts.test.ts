@@ -5,6 +5,7 @@ import {
   claudeArtifactUrl,
   savedArtifact,
   savedArtifactSentence,
+  showsClaudeArtifact,
 } from './artifacts';
 
 it('reads back the artifact a create_artifact reply says it saved', () => {
@@ -54,4 +55,15 @@ it('validates canonical claude.ai artifact links', () => {
     ClaudeArtifactSchema.safeParse({ id, title: 'Evil', url: `https://evil.test/artifact/${id}` })
       .success,
   ).toBe(false);
+});
+
+it('finds an artifact at either claude.ai address, and nowhere else', () => {
+  expect(showsClaudeArtifact('https://claude.ai/artifact/abc_1', 'abc_1')).toBe(true);
+  expect(showsClaudeArtifact('https://claude.ai/artifact/abc_1/?v=2', 'abc_1')).toBe(true);
+  expect(showsClaudeArtifact('https://claude.ai/code/artifact/abc_1', 'abc_1')).toBe(true);
+  expect(showsClaudeArtifact('https://claude.ai/code/artifact/abc_1/#top', 'abc_1')).toBe(true);
+  expect(showsClaudeArtifact('https://claude.ai/artifact/other', 'abc_1')).toBe(false);
+  expect(showsClaudeArtifact('https://claude.ai/artifact/abc_1/files', 'abc_1')).toBe(false);
+  expect(showsClaudeArtifact('https://evil.test/artifact/abc_1', 'abc_1')).toBe(false);
+  expect(showsClaudeArtifact('not a url', 'abc_1')).toBe(false);
 });

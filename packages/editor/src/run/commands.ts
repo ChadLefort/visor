@@ -4,7 +4,7 @@ import { FlaskConical, TestTubeDiagonal } from 'lucide-react';
 import type { FileSession } from '../file-editor/session';
 import { cursorPlace } from '../file-editor/status';
 import { RUN_TEST, RUN_TEST_FILE } from '../tab-commands';
-import { typeInTerminal } from './terminal-typing';
+import type { TerminalTyping } from './terminal-typing';
 import { testCommand } from './test-commands';
 import { isTestFile, testLanguage, testsAround } from './test-names';
 
@@ -19,7 +19,11 @@ const namesHere = ({ path, view }: FileSession) => {
   return testsAround(language, state.doc.toString(), line);
 };
 
-const typeTestCommand = async (session: FileSession, names?: ReturnType<typeof namesHere>) => {
+const typeTestCommand = async (
+  session: FileSession,
+  type: TerminalTyping['type'],
+  names?: ReturnType<typeof namesHere>,
+) => {
   const say = (text: string) => session.announce(text);
   let unread: string | undefined;
 
@@ -40,34 +44,34 @@ const typeTestCommand = async (session: FileSession, names?: ReturnType<typeof n
 
   if (!command && unread) say(`Couldn’t read ${unread} to see how this project runs its tests`);
   else if (!command) say('This project doesn’t say how it runs its tests');
-  else if (!typeInTerminal(command, say)) say('There’s no terminal for this directory');
+  else if (!type(command, say)) say('There’s no terminal for this directory');
 };
 
-const runTestHere = (session: FileSession) => {
+const runTestHere = (session: FileSession, type: TerminalTyping['type']) => {
   const names = namesHere(session);
 
-  if (names.length) void typeTestCommand(session, names);
+  if (names.length) void typeTestCommand(session, type, names);
   else session.announce('No test around the cursor');
 };
 
-const runFileTests = (session: FileSession) => {
-  if (isTestFile(session.path)) void typeTestCommand(session);
+const runFileTests = (session: FileSession, type: TerminalTyping['type']) => {
+  if (isTestFile(session.path)) void typeTestCommand(session, type);
   else session.announce('This isn’t a test file');
 };
 
-export const runCommands = (session: FileSession): Command[] => [
+export const runCommands = (session: FileSession, type: TerminalTyping['type']): Command[] => [
   {
     id: RUN_TEST,
     leader: 'leader.run-test' as const,
     label: 'Run the test under the cursor',
     icon: FlaskConical,
-    run: () => runTestHere(session),
+    run: () => runTestHere(session, type),
   },
   {
     id: RUN_TEST_FILE,
     leader: 'leader.run-test-file' as const,
     label: 'Run this file’s tests',
     icon: TestTubeDiagonal,
-    run: () => runFileTests(session),
+    run: () => runFileTests(session, type),
   },
 ];

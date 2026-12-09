@@ -7,16 +7,20 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import { ARCHIVED_PAGE } from '@visor/shared/chats/archive';
+import { NewChatSchema } from '@visor/shared/chats/chats';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { missingReason, modelNeeds } from '@visor/shared/models/model-availability';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createNoticeWatch } from '~/server/push/notices';
-import { openFixtureApplication } from '~/server/runtime/application.fixture';
+import {
+  FIXTURE_OWNER,
+  openFixtureApplication,
+  settleChat,
+} from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
-import { createModelAvailability, noteResponse } from './model-availability';
+import { createModelAvailability } from './model-availability';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -118,7 +122,7 @@ const chatOf = (dashboard: Dashboard, key?: string) =>
 
 const runChat = async (app: App, key?: string) =>
   chatOf(await app.dashboard(), key) ??
-  (await app.archived({ keys: [key ?? ''], limit: ARCHIVED_PAGE })).items[0];
+  (await app.archived({ keys: [key ?? ''], limit: 1 })).items[0];
 
 test("a refused run marks its model, and the cron's next run falls back once, telling the owner", async () => {
   const { app } = await openApp();
@@ -237,6 +241,14 @@ test("an answer clears its model's mark and fallbacks, and the cron goes back to
   const { app, refused, availability } = await openApp();
   const cron = await createCron(app);
 
+  refused.clear();
+
+  const chat = await app.chats.createChat(
+    NewChatSchema.parse({ content: 'Hello', mode: 'folder', agent: luna }),
+    FIXTURE_OWNER,
+  );
+
+  await settleChat(app, chat.key);
   await availability.mark({
     provider: 'fixture',
     modelId: 'luna',
@@ -247,14 +259,11 @@ test("an answer clears its model's mark and fallbacks, and the cron goes back to
   await runNow(app, cron.id);
   expect(availabilityOf(await app.dashboard()).fallbacks).toHaveLength(1);
 
-  await noteResponse(availability, {
-    ...fauxAssistantMessage('Back.'),
-    provider: 'fixture',
-    model: 'luna',
+  await app.conversations.message(chat.key, 'Still there?', 'followUp', 'still-there');
+  await settleChat(app, chat.key);
+  await eventually(async () => !('modelAvailability' in (await app.dashboard())), {
+    message: "Luna's answer never cleared its mark.",
   });
-  expect(await app.dashboard()).not.toHaveProperty('modelAvailability');
-
-  refused.clear();
 
   const run = await runNow(app, cron.id);
 

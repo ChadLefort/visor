@@ -1,4 +1,4 @@
-export const AWAY_RETRY_MS = 30_000;
+const AWAY_RETRY_MS = 30_000;
 
 type AwayOptions = {
   ask: (key: string) => Promise<boolean | undefined>;

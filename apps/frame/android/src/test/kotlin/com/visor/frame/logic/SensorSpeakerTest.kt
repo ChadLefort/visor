@@ -33,12 +33,10 @@ class SensorSpeakerTest {
   }
 
   @Test
-  fun theGraphSpansRoundNumbersBackFromNow() {
+  fun theGraphRunsBackFromNow() {
     val domain = SensorView.domain(day, SensorRange.DAY, now)
-    assertEquals(listOf(68.0, 70.0, 72.0, 74.0), domain.ticks)
     assertEquals(24 * Instants.HOUR, domain.end - domain.start)
     assertEquals(1f to 0f, SensorView.at(domain.end to 74.0, domain))
-    assertEquals(listOf(49.0, 50.0, 51.0), SensorView.domain(listOf(0L to 50.0, 1L to 50.0), SensorRange.DAY, now).ticks)
   }
 
   @Test

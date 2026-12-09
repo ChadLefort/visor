@@ -27,7 +27,7 @@ Visor shows **Connected** with the visible system count and expiry date, and kee
 
 ## Servers
 
-Each system card shows status, uptime, OS, a CPU sparkline with peak (**1 hour**, **24 hours** or **1 week**), CPU/memory/disk meters (yellow at 80%, red at 90%), network traffic, temperature and running container count. A banner above the cards links to any down system or disk at 80% or higher, and **Open Beszel** opens the hub.
+Each system card shows status, uptime, OS, a CPU sparkline with peak (**1 hour**, **24 hours** or **1 week**), CPU/memory/disk meters (yellow at 80%, red at 90%), network traffic, temperature and running container count. A banner above the cards links to any down system or disk at 80% or higher, and **Open Beszel** opens the hub. The iPhone app's **Servers** page lists the same warnings above the systems, and tapping one opens that system.
 
 Click a card to open its system page:
 

@@ -7,6 +7,8 @@ import {
 import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
 import { ApiError } from '@visor/ui/api';
 
+export const AUTHENTICATION_KEY = ['authentication'] as const;
+
 export type SetOwnerPassword = (password: string) => Promise<void>;
 
 export type ChangeOwnerPassword = (currentPassword: string, newPassword: string) => Promise<void>;

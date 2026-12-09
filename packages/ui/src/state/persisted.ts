@@ -196,6 +196,7 @@ export const clearPersistedStores = (keys: readonly string[]) => {
   }
 };
 
+// fallow-ignore-next-line unused-export -- the test preload resets every registered store between tests; only this module reaches the registry
 export const resetPersistedStores = () => {
   for (const store of stores.values()) store.clear();
 };

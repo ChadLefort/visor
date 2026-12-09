@@ -1,13 +1,10 @@
 import { expect, test } from 'bun:test';
 
 import {
-  ENVIRONMENT_ITEM,
   forgetEnvironmentCopy,
   forgetFromBackend,
-  FORGOTTEN,
   keychain,
   readEnvironmentCopy,
-  runsAppBun,
   saveEnvironmentCopy,
 } from './environment-copy';
 import { memoryStore } from './environment-copy.fixture';
@@ -28,7 +25,7 @@ const environment = {
 };
 
 test('keeps the environment for the next launch, reads it back, and forgets it', async () => {
-  const { store, raw } = memoryStore();
+  const { store, forgotten } = memoryStore();
   const moving = new Map([['PATH', [0]]]);
 
   expect(await readEnvironmentCopy(store, expected)).toEqual({ text: null });
@@ -37,19 +34,19 @@ test('keeps the environment for the next launch, reads it back, and forgets it',
   ).toBeUndefined();
   expect(await read(store, expected)).toEqual({ environment, moving });
   expect(await forgetEnvironmentCopy(store)).toEqual({ forgotten: true });
-  expect(raw()).toBe(FORGOTTEN);
-  expect(await readEnvironmentCopy(store, expected)).toEqual({ text: FORGOTTEN });
+  expect(await forgotten()).toBe(true);
+  expect(await read(store, expected)).toBeUndefined();
   expect(await forgetEnvironmentCopy(undefined)).toEqual({ forgotten: false });
 });
 
 test('a save over a copy that changed since the launch read it leaves it alone', async () => {
-  const { store, raw, writes } = memoryStore();
+  const { store, forgotten, writes } = memoryStore();
 
   await forgetEnvironmentCopy(store);
   expect(
     await saveEnvironmentCopy(store, expected.home, { environment, moving: new Map() }, null),
   ).toBeUndefined();
-  expect(raw()).toBe(FORGOTTEN);
+  expect(await forgotten()).toBe(true);
   expect(writes()).toBe(1);
 });
 
@@ -170,26 +167,26 @@ test("an environment too large to keep isn't saved", async () => {
   expect(raw()).toBeNull();
 });
 
-test("Linux reads the login shell each launch, and the item is Visor's own", () => {
+test('Linux reads the login shell each launch', () => {
   expect(keychain('linux')).toBeUndefined();
-  expect(ENVIRONMENT_ITEM.service).toBe('dev.visor.desktop');
-  expect(ENVIRONMENT_ITEM.name).toBe(`login environment, Bun ${Bun.revision.slice(0, 12)}`);
 });
 
 test("only the app's own backend, run by its own Bun, forgets the copy", async () => {
   const tools = '/Applications/Visor.app/Contents/Resources/app/bin';
+  const appBun = '/Applications/Visor.app/Contents/MacOS/bun';
 
-  expect(runsAppBun({ tools }, '/Applications/Visor.app/Contents/MacOS/bun')).toBe(true);
-  expect(runsAppBun({}, '/Applications/Visor.app/Contents/MacOS/bun')).toBe(false);
-  expect(runsAppBun({ tools }, '/Users/owner/.bun/bin/bun')).toBe(false);
+  const forgets = async (bundle: { tools?: string }, executable: string) => {
+    const { store, put, forgotten } = memoryStore();
 
-  const { store, raw, put } = memoryStore();
+    put('a copy');
+    await forgetFromBackend(() => forgetEnvironmentCopy(store), { bundle, executable });
 
-  put('a copy');
-  await forgetFromBackend(() => forgetEnvironmentCopy(store), false);
-  expect(raw()).toBe('a copy');
-  await forgetFromBackend(() => forgetEnvironmentCopy(store), true);
-  expect(raw()).toBe(FORGOTTEN);
+    return forgotten();
+  };
+
+  expect(await forgets({ tools }, appBun)).toBe(true);
+  expect(await forgets({}, appBun)).toBe(false);
+  expect(await forgets({ tools }, '/Users/owner/.bun/bin/bun')).toBe(false);
 });
 
 // A stalled securityd can't hold up a stop.

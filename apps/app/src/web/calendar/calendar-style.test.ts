@@ -6,7 +6,7 @@ import {
   readableColor,
   readablePalette,
 } from '@visor/shared/appearance/themes';
-import { CALENDAR_COLORS, hashedColor } from '@visor/shared/calendar/calendar-sources';
+import { CALENDAR_COLORS, PICKED_CALENDAR_COLORS } from '@visor/shared/calendar/calendar-sources';
 import type { CalendarColor } from '@visor/shared/calendar/calendar-sources';
 
 import { calendarLook, colorValue } from './calendar-style';
@@ -67,7 +67,9 @@ it("keeps every calendar's icons and dots readable on every surface of every bui
 it('colors a calendar with no color of its own from its key', () => {
   const key = 'home-assistant:calendar.birthdays';
 
-  expect(calendarLook({ key, name: 'Birthdays' }, asIs).color).toBe(colorValue(hashedColor(key)));
+  expect(PICKED_CALENDAR_COLORS.map(colorValue)).toContain(
+    calendarLook({ key, name: 'Birthdays' }, asIs).color,
+  );
 });
 
 const channels = (hex: string) =>

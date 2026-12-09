@@ -520,11 +520,12 @@ const answer = async (
   return startFor(dependencies, todo, request);
 };
 
+export const parseLinkedTodo = (input: unknown) =>
+  parseRequest(LinkedTodoRequestSchema, input, 'Name the todo and the action.');
+
 export const createTodoPeer =
   (dependencies: PeerDependencies) =>
-  async (caller: LinkMember, input: unknown): Promise<LinkedTodoReply> => {
-    const request = parseRequest(LinkedTodoRequestSchema, input, 'Name the todo and the action.');
-
+  async (caller: LinkMember, request: LinkedTodoRequest): Promise<LinkedTodoReply> => {
     // The screens look often, so only a start is worth noting.
     if (request.action === 'look') {
       logger.debug('{caller} asked after {count} todos.', {

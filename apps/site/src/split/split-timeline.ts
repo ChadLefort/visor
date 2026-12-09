@@ -4,7 +4,7 @@ export const REQUEST = 'Split this: the API on mac-mini, the front-end on devbox
 export const TYPE_AT = 0.3;
 export const CARD_AT = TYPE_AT + typingTime(REQUEST) + 0.3;
 export const START_AT = CARD_AT + 2;
-export const TRAVEL = 0.6;
+const TRAVEL = 0.6;
 
 export interface Line {
   title: string;
@@ -22,9 +22,9 @@ export const LINES: readonly Line[] = [
 
 const startOf = (line: Line) => START_AT + (line.wire ? TRAVEL : 0);
 
-export const doneAt = (line: Line) => startOf(line) + line.work;
+const doneAt = (line: Line) => startOf(line) + line.work;
 
-export const backAt = (line: Line) => doneAt(line) + (line.wire ? TRAVEL : 0);
+const backAt = (line: Line) => doneAt(line) + (line.wire ? TRAVEL : 0);
 
 export const COMBINE_AT = Math.max(...LINES.map(backAt)) + 0.4;
 export const COMBINED_AT = COMBINE_AT + 1;

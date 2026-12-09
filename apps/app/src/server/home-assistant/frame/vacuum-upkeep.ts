@@ -241,7 +241,7 @@ const RUN = new Set(['cleaning', 'paused', 'returning']);
  * The cleans in a vacuum's state history, newest first: each run of cleaning, pausing and heading
  * home that started cleaning, timed by its minutes in `cleaning`. One still going counts to now.
  */
-export const cleansOf = (samples: readonly Sample[], now: number) => {
+const cleansOf = (samples: readonly Sample[], now: number) => {
   const cleans: { at: number; ms: number }[] = [];
   let current: { at: number; ms: number } | undefined;
 

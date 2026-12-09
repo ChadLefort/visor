@@ -1,6 +1,6 @@
-import { ARCHIVED_PAGE, matchesConversation } from '@visor/shared/chats/archive';
-import { isChat } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
+import { ArchivedQuerySchema, matchesConversation } from '@visor/shared/chats/archive';
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 export const manyArchivedChats = (base: Ticket, count: number): Ticket[] =>
   Array.from({ length: count }, (_, index) => ({
@@ -23,7 +23,10 @@ export const archivedBackend = (
   const requests: unknown[] = [];
 
   const page = (url: URL) => {
-    const limit = Number(url.searchParams.get('limit') ?? ARCHIVED_PAGE);
+    const { limit } = ArchivedQuerySchema.parse({
+      limit: url.searchParams.get('limit') ?? undefined,
+    });
+
     const start = Number(url.searchParams.get('cursor') ?? 0);
     const q = url.searchParams.get('q');
     const keys = url.searchParams.getAll('keys');

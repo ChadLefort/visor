@@ -5,13 +5,13 @@ import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { hasAntigravityLogin, readAntigravityUsage } from '@visor/antigravity/usage';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import {
   APP_USAGE_FAMILIES,
   OWN_USAGE_FAMILIES,
   PI_USAGE_FAMILIES,
   usageAccountsPath,
 } from '@visor/shared/models/provider-usage';
-import type { AgentSettings } from '@visor/shared/types';
 
 import { projectDirectories } from '~/server/chats/projects';
 import { cliExecutable } from '~/server/cli/executable';
@@ -28,13 +28,13 @@ import { requireRunnable } from '~/server/models/unattended-model';
 import { copilotUsageSources, saveCopilotOrganization } from '~/server/models/usage/copilot-source';
 import { createProviderUsage, USAGE_TTL_MS } from '~/server/models/usage/provider-usage';
 import type { ProviderUsageSelection } from '~/server/models/usage/provider-usage';
+import { which } from '~/server/processes/search-path';
 import { requireProject } from '~/server/repositories/repositories';
 import { runningBundle } from '~/server/runtime/app-bundle';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
 import { serialize } from '~/server/runtime/serialize';
 import type { ReadSettings, SettingsRepository } from '~/server/settings/repository';
-import { which } from '~/server/setup/search-path';
 import type { Engine } from '~/server/workflow/engine';
 import {
   loadAgentCatalog,

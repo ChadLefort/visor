@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
-import type { Stage } from '@visor/shared/types';
+import type { Stage } from '@visor/shared/chats/ticket';
 
 import { ItemDoc, ParentDoc, readOwnedItem, WorkspaceDoc } from './documents';
 

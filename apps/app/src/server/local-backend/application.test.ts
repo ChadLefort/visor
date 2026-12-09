@@ -15,7 +15,7 @@ import { rejectUntrustedRequest } from '~/server/auth/request-policy';
 import { openOwnedStore } from '~/server/database/owned-store';
 import { framePageResponse } from '~/server/frame/page';
 
-import { DesktopStartupCleanupError, startDesktopApplication } from './application';
+import { startDesktopApplication } from './application';
 import type { DesktopServerEntry } from './application';
 
 const cleanups: (() => Promise<unknown>)[] = [];
@@ -276,7 +276,7 @@ test('startup exposes failed cleanup as retained ownership rather than a safe-to
         throw new Error('EADDRINUSE');
       },
     }),
-  ).rejects.toBeInstanceOf(DesktopStartupCleanupError);
+  ).rejects.toThrow('Desktop startup could not close safely.');
   await expect(openOwnedStore({ database: f.profile().store.path })).rejects.toThrow();
 });
 

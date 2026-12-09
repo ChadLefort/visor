@@ -1,7 +1,7 @@
 import type { CouncilRun } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { Ticket, TicketStage } from '@visor/shared/chats/ticket';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
-import type { Ticket, TicketStage } from '@visor/shared/types';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Circle, CircleCheck, CircleDot } from 'lucide-react';

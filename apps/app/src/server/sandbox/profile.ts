@@ -6,17 +6,17 @@ import { isLoopbackHost } from '@visor/shared/network';
 import { DESKTOP_ENDPOINT } from '~/server/browser/desktop';
 import { namedCli } from '~/server/cli/executable';
 import { profilePaths } from '~/server/database/profile-paths';
+import { searchPath } from '~/server/processes/search-path';
 import { rexSocket } from '~/server/rex/socket';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
 import { sandboxRules } from '~/server/sandbox/rules';
 import type { SandboxRule } from '~/server/sandbox/rules';
 import { CONFIG_FILE } from '~/server/settings/machine-settings';
-import { searchPath } from '~/server/setup/search-path';
 
 // The visor VISOR_CLI_PATH names runs outside the sandbox with the backend's environment, so like
 // the owner's scripts it opens only to read; a link protects its target too.
-export const visorCliRules = (named?: string): SandboxRule[] =>
+const visorCliRules = (named?: string): SandboxRule[] =>
   named ? [{ path: named, access: 'read' }] : [];
 
 // oxlint-disable-next-line visor/comments

@@ -1,4 +1,4 @@
-import type { Device, DeviceInput } from '@visor/shared/devices';
+import type { Device, DeviceInput } from '@visor/shared/devices/devices';
 import { AlertCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, PointerEvent, RefObject } from 'react';

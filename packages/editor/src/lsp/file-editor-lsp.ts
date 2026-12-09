@@ -23,6 +23,7 @@ import type { SessionClient } from './session-client';
 import { requestResult } from './session-client';
 import { askSignature, closeSignature, lspSignature } from './signature';
 import { closeOnMove, tooltipSlot } from './tooltip-slot';
+import { relativePath } from './uri';
 
 const PULL_DELAY_MS = 300;
 
@@ -210,14 +211,6 @@ const NOT_FOUND: Record<LocationKind, string> = {
   definition: 'No definition found here',
   typeDefinition: 'No type definition found here',
   implementation: 'No implementation found here',
-};
-
-export const relativePath = (directory: string, uri: string) => {
-  // Each side escapes differently, like a server's %40 for @, so they're compared as plain text.
-  const root = `file://${directory}/`;
-  const plain = decodeURIComponent(uri);
-
-  return plain.startsWith(root) ? plain.slice(root.length) : undefined;
 };
 
 export const describeLocation = (uri: string) => {

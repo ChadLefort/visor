@@ -26,7 +26,7 @@ const pullComment = (url: string, comment: CodeComment) =>
     .filter(Boolean)
     .join('\n\n');
 
-export const sendPullComment = async (
+const sendPullComment = async (
   client: QueryClient,
   dashboard: Dashboard | undefined,
   { repository, url }: Pull,

@@ -12,6 +12,8 @@ Open **Browser** from the slide-out or command palette, or pin it to the tab bar
 - **Running now** holds running dev servers, labeled with the chat whose worktree started them. Worktree APIs are hidden, though APIs discovered outside worktrees still appear. A running server Visor can't offer to the phone shows dimmed with **Can't open on iPhone**.
 - **Recently open** holds stopped servers, dimmed with **Stopped** until restarted, and pages remembered on this phone. **Clear** forgets the remembered pages, or swipe one to remove it.
 
+With nothing running or remembered, the list says so, and in a linked group it names the instance you're viewing, like **No sites running on Mac M3**, so you know which machine was asked. Switch instances from the top of the slide-out to check another.
+
 Type or paste any URL to open an unlisted page. Worktree dev servers also show as chips under replies and in ticket details; tapping a chip or any localhost or network server link in chat opens Browser.
 
 ## Phone and Desktop

@@ -5,19 +5,17 @@ import { PROXY_NAME } from '../provider';
 const LOOK_MS = 5000;
 const REUSE_MS = 30_000;
 
-type Docker = (args: string[]) => Promise<{ stdout: string; exitCode: number }>;
-
-const look: Docker = async (args) => {
+const look = async (args: string[]) => {
   const { stdout, exitCode } = await execa('docker', args, { reject: false, timeout: LOOK_MS });
 
   return { stdout: typeof stdout === 'string' ? stdout : '', exitCode: exitCode ?? 1 };
 };
 
 // Workspace stacks join the proxy's networks, so containers must use its Docker context.
-export const findContext = async (docker: Docker = look, env = process.env) => {
-  if (env.DOCKER_CONTEXT || env.DOCKER_HOST) return undefined;
+const findContext = async () => {
+  if (process.env.DOCKER_CONTEXT || process.env.DOCKER_HOST) return undefined;
 
-  const listed = await docker(['context', 'ls', '--format', '{{.Name}}\t{{.Current}}']);
+  const listed = await look(['context', 'ls', '--format', '{{.Name}}\t{{.Current}}']);
 
   const contexts = listed.stdout
     .split('\n')
@@ -28,7 +26,7 @@ export const findContext = async (docker: Docker = look, env = process.env) => {
 
   const engines = await Promise.all(
     contexts.map(async (context) => {
-      const { stdout, exitCode } = await docker([
+      const { stdout, exitCode } = await look([
         '--context',
         context.name,
         'ps',
@@ -51,27 +49,25 @@ export const findContext = async (docker: Docker = look, env = process.env) => {
   )?.name;
 };
 
-export const createContextEnv = (find = findContext) => {
-  let chosen: { at: number; context: Promise<string | undefined> } | undefined;
+type Chosen = { at: number; context: Promise<string | undefined> };
 
-  return async (): Promise<Record<string, string>> => {
-    if (!chosen || Date.now() - chosen.at > REUSE_MS) {
-      const next: { at: number; context: Promise<string | undefined> } = {
-        at: Date.now(),
-        context: find().catch(() => {
-          if (chosen === next) chosen = undefined;
+let chosen: Chosen | undefined;
 
-          return undefined;
-        }),
-      };
+export const contextEnv = async (): Promise<Record<string, string>> => {
+  if (!chosen || Date.now() - chosen.at > REUSE_MS) {
+    const next: Chosen = {
+      at: Date.now(),
+      context: findContext().catch(() => {
+        if (chosen === next) chosen = undefined;
 
-      chosen = next;
-    }
+        return undefined;
+      }),
+    };
 
-    const context = await chosen.context;
+    chosen = next;
+  }
 
-    return context ? { DOCKER_CONTEXT: context } : {};
-  };
+  const context = await chosen.context;
+
+  return context ? { DOCKER_CONTEXT: context } : {};
 };
-
-export const contextEnv = createContextEnv();

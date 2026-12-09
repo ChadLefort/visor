@@ -68,10 +68,12 @@ enum SlashCommands {
 
     return commands + open(ticket, model: model, app: app, sources: sources)
       + sources.skills.map { skill in
-        SlashCommand(
-          name: "skill:\(skill.name)", argument: "[request]", description: skill.description, searchOnly: true
+        let name = SlashCommandWords.skill(skill.name)
+
+        return SlashCommand(
+          name: name, argument: "[request]", description: skill.description, searchOnly: true
         ) { request in
-          model.send("/skill:\(skill.name)" + (request.isEmpty ? "" : " \(request)"))
+          model.send("/\(name)" + (request.isEmpty ? "" : " \(request)"))
         }
       }
   }

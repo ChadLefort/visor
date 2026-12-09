@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { Maximize2, PanelRight, SquareTerminal } from 'lucide-react';
 import { useState } from 'react';
 import { MenuItem, Separator, Text } from 'react-aria-components';

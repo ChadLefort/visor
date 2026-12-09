@@ -39,7 +39,7 @@ const isRingLight = (entity: RegistryEntity) =>
  * device Home Assistant lists as a Nabu Casa Home Assistant Voice, or on an ESPHome voice satellite,
  * as a Voice PE built in the ESPHome Device Builder shows up. Visor changes no other light.
  */
-export const findVoicePeRings = ({ devices, entities }: Registry) => {
+const findVoicePeRings = ({ devices, entities }: Registry) => {
   const voicePes = new Set([...devices.values()].filter(isVoicePe).map((device) => device.id));
 
   for (const entity of entities.values()) {
@@ -71,7 +71,7 @@ const rgb = (hex: string | undefined): Rgb | undefined => {
   return [red, green, blue];
 };
 
-export const voicePePalette = (tokens: Record<string, string>): VoicePePalette | undefined => {
+const voicePePalette = (tokens: Record<string, string>): VoicePePalette | undefined => {
   const accent = rgb(tokens.accent);
 
   return accent && { accent, danger: rgb(tokens.danger) };

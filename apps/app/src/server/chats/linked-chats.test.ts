@@ -17,6 +17,8 @@ import {
 import type { TaskId } from '@earendil-works/pi-durable';
 import { startedChat } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { needsOwner } from '@visor/shared/chats/ticket';
+import type { LinkedWaiting } from '@visor/shared/chats/ticket';
 import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
@@ -28,8 +30,6 @@ import { RequestError } from '@visor/shared/responses';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { toolOutputText } from '@visor/shared/tools/tool-output';
-import { needsOwner } from '@visor/shared/types';
-import type { LinkedWaiting } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 
@@ -38,7 +38,8 @@ import { setArchived } from '~/server/archive/archive';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { SHELL_ENTRY } from '~/server/conversation-shell/documents';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { frameChatView } from '~/server/frame/chat';
+import { readFrameChat } from '~/server/frame/chat';
+import { dashboard, NOW, ticket } from '~/server/frame/today.fixture';
 import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import {
   createFixtureModels,
@@ -551,7 +552,16 @@ test('a message to two instances shows each report once, and wakes the agent onc
   expect(woken[0]).toContain('add something across them, like where they disagree');
   expect(afterReports(snapshot)).toEqual([]);
 
-  const shown = frameChatView(chat, snapshot.messages).messages;
+  const framed = await readFrameChat(
+    {
+      dashboard: async () => dashboard({ chats: [ticket({ key: chat.key, kind: 'chat' })] }),
+      messages: async () => snapshot.messages,
+    },
+    NOW,
+    chat.key,
+  );
+
+  const shown = framed?.messages ?? [];
 
   expect(
     shown

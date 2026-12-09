@@ -3,16 +3,19 @@ import { expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { loadYaml } from '../messages/skill-presentation';
-import { ToolActivity } from './ToolActivity';
+import { ToolCallRow } from './ToolActivity';
 
 const skillRead = (
-  <ToolActivity
-    name="read"
-    arguments={JSON.stringify({ path: 'skills/jira/SKILL.md' })}
-    output={JSON.stringify([
-      { type: 'text', text: '---\nname: jira-tickets\ndescription: Read Jira.\n---\n# Jira' },
-    ])}
-    state="output"
+  <ToolCallRow
+    message={{
+      id: 'read',
+      role: 'tool',
+      toolName: 'read',
+      toolArguments: JSON.stringify({ path: 'skills/jira/SKILL.md' }),
+      text: JSON.stringify([
+        { type: 'text', text: '---\nname: jira-tickets\ndescription: Read Jira.\n---\n# Jira' },
+      ]),
+    }}
   />
 );
 

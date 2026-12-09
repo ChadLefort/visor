@@ -1,9 +1,6 @@
-import { DashboardSchema } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { INSTANCES_EVENT } from '@visor/shared/link/instances';
 import { viewById } from '@visor/shared/navigation/views';
 import { carriesItem, SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
-import { dashboardEventsPath, VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { useCommands } from '@visor/ui/commands/registry';
 import { RotateCcw, RotateCw } from 'lucide-react';
@@ -12,12 +9,9 @@ import { useState } from 'react';
 import { ARCHIVED_KEY, useArchivedLookup } from '~/web/archive/archive';
 import { useSignOut } from '~/web/auth/useSignOut';
 import { useDesktopBrowser, useDesktopBrowserSync } from '~/web/browser/hooks';
-import type { DesktopBrowser } from '~/web/browser/hooks';
 import { useCodeEverywhere, useCodeTerminal } from '~/web/code/hooks';
 import { useDashboard } from '~/web/data/dashboard';
-import { useEventStream } from '~/web/data/event-stream';
 import { useInvalidateOnChange } from '~/web/data/lookups';
-import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY } from '~/web/data/query-keys';
 import { useHostPaused } from '~/web/instances/useHostPaused';
 import {
   isChatKey,
@@ -29,17 +23,16 @@ import {
   useTerminalLayout,
   useZenMode,
 } from '~/web/router/workspace-state';
-import { SETTINGS_KEY } from '~/web/settings/data';
 import { useRerunSetup } from '~/web/settings/rerun-setup';
 import { useSettings } from '~/web/settings/useSettings';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
 import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
-import { TERMINAL_HARNESSES } from '~/web/terminal/harnesses';
 import { useThemeSync } from '~/web/themes/apply';
 import { TODOS_KEY } from '~/web/todos/data';
 
 import { terminalToggle } from './layout-toggles';
+import { useDashboardStream } from './useDashboardStream';
 
 type TerminalLayout = ReturnType<typeof useTerminalLayout>;
 
@@ -90,27 +83,6 @@ const useWorkspaceCommands = ({
         ]
       : []),
   ]);
-};
-
-export const useDashboardStream = (
-  paused: boolean,
-  { desktop, paneHost }: Pick<DesktopBrowser, 'desktop' | 'paneHost'>,
-) => {
-  const from = paneHost === undefined ? 'own' : { paneHost };
-
-  return useEventStream(
-    paused ? null : dashboardEventsPath(desktop ? from : undefined),
-    VIEW_STREAMS.dashboard.event,
-    DASHBOARD_KEY,
-    DashboardSchema,
-    undefined,
-    // The instance list lives in Settings, which linking changes as instances join and leave.
-    [
-      { event: VIEW_STREAMS.dashboard.notice, key: EXTENSION_PAIRINGS_KEY },
-      { event: INSTANCES_EVENT, key: SETTINGS_KEY },
-    ],
-    TERMINAL_HARNESSES,
-  );
 };
 
 const useLiveDashboard = (paused: boolean, dashboard: Dashboard | undefined) => {

@@ -15,7 +15,6 @@ import { settleChat } from '~/server/runtime/application.fixture';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { linkTodoConversation } from './actions';
-import { occurrenceId } from './completion';
 import { TodoListDoc } from './documents';
 import { createTodoStart } from './start';
 import {
@@ -297,7 +296,7 @@ it('making, editing, linking, moving, dating and completing a todo start nothing
   expect((await request(`${path}/reopen`, cookie, { revision: 3 })).status).toBe(200);
 
   const todos = (await app.dashboard()).todos ?? [];
-  const next = todos.find((item) => item.id === occurrenceId(todo.id, '2099-01-12T09:00:00.000Z'));
+  const next = todos.find((item) => item.series === todo.id);
 
   expect(todos.find((item) => item.id === todo.id)).toMatchObject({
     ...fields,
@@ -390,9 +389,7 @@ it("a repeating todo's next occurrence starts work of its own", async () => {
   await settleChat(app, first.key);
   await request(`/api/todos/${todo.id}/complete`, cookie, { revision: first.todo.revision });
 
-  const next = (await app.dashboard()).todos?.find(
-    (item) => item.id === occurrenceId(todo.id, '2099-01-12T09:00:00.000Z'),
-  );
+  const next = (await app.dashboard()).todos?.find((item) => item.series === todo.id);
 
   expect(next).toMatchObject({ conversationKeys: [first.key] });
   expect(next).not.toHaveProperty('started');

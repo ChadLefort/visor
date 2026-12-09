@@ -2,7 +2,7 @@
 import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import { chatRunWorkflows } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';

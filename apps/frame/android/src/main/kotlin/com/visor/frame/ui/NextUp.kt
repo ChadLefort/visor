@@ -15,6 +15,7 @@ import android.view.MotionEvent
 import android.view.SoundEffectConstants
 import android.view.View
 import android.view.ViewConfiguration
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Agenda
 import com.visor.frame.logic.Formats
 
@@ -43,7 +44,7 @@ class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) 
   private val title = ui.text(44f, "text", 600).name()
   private val time = ui.text(20f, "muted")
   private val then = ui.text(18f, "text").name()
-  private val empty = ui.emptyState("calendarCheck", "Free for the rest of today", "Nothing else on your calendar.")
+  private val empty = ui.emptyState("calendarCheck", FrameCopy.FREE_TODAY, FrameCopy.NOTHING_ELSE_TODAY)
   private val line = DayLineView(
     ui.context,
     ui,

@@ -19,7 +19,7 @@ import { RecentFiles } from '@visor/editor/testing/tabs/RecentFiles.tsx';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 

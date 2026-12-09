@@ -10,19 +10,19 @@ export type GridEditMode = 'move' | 'resize';
 
 export type CellDelta = { dx: number; dy: number };
 
-export type CellSize = { width: number; height: number };
+type CellSize = { width: number; height: number };
 
-export const cellSize = ({ width, height }: CellSize, { columns, rows }: Required<GridShape>) => ({
+const cellSize = ({ width, height }: CellSize, { columns, rows }: Required<GridShape>) => ({
   width: width / columns || 1,
   height: height / rows || 1,
 });
 
-export const cellDelta = ({ x, y }: { x: number; y: number }, cell: CellSize): CellDelta => ({
+const cellDelta = ({ x, y }: { x: number; y: number }, cell: CellSize): CellDelta => ({
   dx: x / cell.width,
   dy: y / cell.height,
 });
 
-export const cellAt = ({ x, y }: { x: number; y: number }, cell: CellSize) => ({
+const cellAt = ({ x, y }: { x: number; y: number }, cell: CellSize) => ({
   x: Math.floor(x / cell.width),
   y: Math.floor(y / cell.height),
 });
@@ -48,7 +48,7 @@ export const stepBox = <Box extends GridBox>(
   };
 };
 
-export const snapBox = <Box extends GridBox>(
+const snapBox = <Box extends GridBox>(
   box: Box,
   { dx, dy }: CellDelta,
   mode: GridEditMode,

@@ -6,7 +6,6 @@ import {
   LINK_RECORDS_PATH,
   LINK_SYNC_PATH,
   LINK_VERSION,
-  LinkViewSchema,
 } from '@visor/shared/link/link';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -15,8 +14,9 @@ import { fakeInterval } from '~/server/interval.fixture';
 import type { LinkCaller } from './group-document';
 import { quietLinkParts, receivedCall } from './link-state.fixture';
 import type { RecordKind, RecordStore, SyncRecord } from './record-store';
-import { isNewerRecord } from './records';
-import { createLinkService } from './service';
+import { isNewerRecord, parseRecordsRequest } from './records';
+import { createLinkService, parseChange } from './service';
+import { parseExchange } from './trade';
 
 const cleanups: (() => void)[] = [];
 
@@ -72,9 +72,9 @@ const group = () => {
     const { caller, body } = receivedCall(node.service, input, init);
 
     const routes: Record<string, (from: LinkCaller) => Promise<unknown>> = {
-      [LINK_SYNC_PATH]: (from) => node.service.receive(from, body),
-      [LINK_MEMBERSHIP_PATH]: (from) => node.service.change(from, body),
-      [LINK_RECORDS_PATH]: () => node.service.records(body),
+      [LINK_SYNC_PATH]: (from) => node.service.receive(from, parseExchange(body)),
+      [LINK_MEMBERSHIP_PATH]: (from) => node.service.change(from, parseChange(body)),
+      [LINK_RECORDS_PATH]: () => node.service.records(parseRecordsRequest(body)),
     };
 
     const answered = caller ? await routes[url.pathname]?.(caller) : undefined;
@@ -154,7 +154,7 @@ test('todos and calendars stay on their own instance until the group turns sync 
   macbook.copies.todos.set('todo-macbook', todo('todo-macbook', 1, 'Water the plants'));
   await settle(macbook, imac);
 
-  expect(LinkViewSchema.parse(tower.service.view())).toMatchObject({
+  expect(tower.service.view()).toMatchObject({
     sync: { todos: false, calendar: false },
   });
   expect(titles(tower)).toEqual({});

@@ -1,11 +1,11 @@
+import { QueryClient } from '@tanstack/react-query';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 
-import { sendFrameMessage } from './tabs';
+import { viewHandlers } from './tabs';
 import {
   desktopBrowserView,
   followDesktopSlot,
   openDesktopTab,
-  placeDesktopBrowser,
   syncDesktopBrowsers,
 } from './views';
 import type { ViewHandlers } from './views';
@@ -110,14 +110,25 @@ const handlers: ViewHandlers = {
 
     sync();
   },
-  frameMessage: sendFrameMessage,
+  frameMessage: viewHandlers(new QueryClient()).frameMessage,
 };
 
 sync();
 
+let following = false;
+
+const place = () => {
+  if (!following) {
+    followDesktopSlot(generalTicket.key, slot, 'tab', []);
+    following = true;
+  }
+
+  window.dispatchEvent(new Event('resize'));
+};
+
 window.browserViews = {
   syncs,
-  place: () => placeDesktopBrowser(generalTicket.key, slot, 'tab'),
+  place,
   view: () => {
     const { left, top, width, height } =
       document.querySelector<HTMLElement>('electrobun-webview')?.style ?? {};

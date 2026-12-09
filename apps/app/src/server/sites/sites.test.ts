@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'bun:test';
 import { networkInterfaces } from 'node:os';
 
-import type { Ticket, TicketService } from '@visor/shared/types';
+import type { Ticket, TicketService } from '@visor/shared/chats/ticket';
 
 import type { DevServer } from '~/server/browser/dev-servers';
 
@@ -29,6 +29,7 @@ const fixture = (origin = 'http://127.0.0.1:3141', tickets: Ticket[] = []) => {
     devServers: async () => running,
     dashboard: async () => ({ tickets }),
     origin,
+    lan: () => undefined,
     serviceKinds: async () => new Map(),
   });
 
@@ -110,6 +111,7 @@ test("a proxy route to an API in a project's catalogue isn't listed", async () =
     devServers: async () => [{ ...board, service: 'chamber-api' }],
     dashboard: async () => ({ tickets: [], projects: [{ path: '/src/chambers' }] }),
     origin: 'http://127.0.0.1:3141',
+    lan: () => undefined,
     serviceKinds: async (repos) => {
       asked.push([...repos]);
 
@@ -170,7 +172,7 @@ const proxiedSites = (lan?: SiteHost) =>
     devServers: async () => [proxied('ap-1.student'), proxied('ap-2.student')],
     dashboard: async () => ({ tickets: [] }),
     origin: 'http://127.0.0.1:3141',
-    ...(lan ? { lan: () => lan } : {}),
+    lan: () => lan,
     serviceKinds: async () => new Map(),
   });
 
@@ -271,6 +273,7 @@ test('a client calls its API on another origin through the mirrors, signed in on
       tickets: [item([{ service: 'api', kind: 'api', origin: `${apiOrigin}/` }])],
     }),
     origin: 'http://127.0.0.1:3141',
+    lan: () => undefined,
     serviceKinds: async () => new Map(),
   });
 

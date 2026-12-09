@@ -1,4 +1,4 @@
-import { modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/models/model-options';
 
 import { useAvailableModelCatalog } from './queries';
 

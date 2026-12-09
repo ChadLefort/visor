@@ -22,7 +22,7 @@ import { Sparkline } from './charts';
 import { NetworkRate, RangePicker } from './parts';
 import { serversOptions } from './queries';
 import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
-import { RANGE_SPANS, systemNotices } from './text';
+import { RANGE_SPANS } from './text';
 
 import '~/web/panels/assets/panels.css';
 import './assets/servers.css';
@@ -96,19 +96,17 @@ const SystemCard: FC<{ system: ServerCard; range: ServerRange }> = ({ system, ra
 );
 
 const Notices: FC<{ overview: ServersOverview }> = ({ overview }) => {
-  const notices = systemNotices(overview.systems);
-
-  if (!notices.length) return null;
+  if (!overview.notices.length) return null;
 
   return (
     <div className="notice notice-warning servers-notice" role="status" data-vim-pane>
       <TriangleAlert size={18} aria-hidden="true" />
       <ul>
-        {notices.map(({ system, text }) => (
-          <li key={text}>
-            <span>{text}</span>
-            <Link className="text-button" to="/servers/$id" params={{ id: system.id }}>
-              Open {system.name}
+        {overview.notices.map((notice) => (
+          <li key={notice.text}>
+            <span>{notice.text}</span>
+            <Link className="text-button" to="/servers/$id" params={{ id: notice.system }}>
+              Open {notice.name}
             </Link>
           </li>
         ))}
@@ -136,7 +134,7 @@ const MOST_NOTICES = 6;
 const useRememberedShape = (overview?: ServersOverview) => {
   const shape = useStore(shownShape, (state) => state);
   const systems = overview?.systems.length;
-  const notices = overview && systemNotices(overview.systems).length;
+  const notices = overview?.notices.length;
 
   useEffect(() => {
     const current = shownShape.getState();

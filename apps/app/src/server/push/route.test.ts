@@ -7,7 +7,7 @@ import { mountRoutes } from '~/lib/http/routes.fixture';
 import { transportHeaders } from '~/server/auth/request-policy';
 
 import { createPushRoutes } from './route';
-import type { NoticeListener } from './service';
+import type { NoticeListener } from './state';
 
 type PushService = Parameters<typeof createPushRoutes>[0];
 

@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import type { ContextSnapshot } from '@visor/shared/chats/conversation';
+import type { Message } from '@visor/shared/chats/transcript';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { RexStatus } from '@visor/shared/rex/rex';
@@ -22,7 +23,6 @@ import type {
   TerminalChatSnapshot,
   TerminalChatState,
 } from '@visor/shared/terminal/terminal-chat';
-import type { Message } from '@visor/shared/types';
 
 import { homeDirectory } from '~/server/runtime/home';
 import { createSerial, serialize } from '~/server/runtime/serialize';

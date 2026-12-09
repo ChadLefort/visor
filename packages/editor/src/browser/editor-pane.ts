@@ -1,15 +1,16 @@
 import { createContext, useContext } from 'react';
 
+import type { TerminalTyping } from '../run/terminal-typing';
+
 export type EditorPane = {
   active: boolean;
   split: boolean;
-  terminal: boolean;
+  terminal?: TerminalTyping['type'];
 };
 
 const EditorPaneContext = createContext<EditorPane>({
   active: true,
   split: false,
-  terminal: false,
 });
 
 export const EditorPaneProvider = EditorPaneContext.Provider;

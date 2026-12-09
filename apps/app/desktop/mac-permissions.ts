@@ -1,6 +1,6 @@
 import { basename, dirname } from 'node:path';
 
-import type { MacPermission } from '@visor/shared/setup';
+import type { MacPermission } from '@visor/shared/setup/setup';
 
 import type { MacPermissionAction } from '../src/desktop/mac-permissions';
 

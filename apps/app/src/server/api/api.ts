@@ -96,8 +96,8 @@ import type { Application } from '~/server/runtime/application.ts';
 import type { Config } from '~/server/runtime/config.ts';
 import { createSettingsRoutes } from '~/server/settings/route';
 import { createCapabilityRoutes, createSetupRoutes } from '~/server/setup/route';
+import { sharingClient } from '~/server/sharing/client-header';
 import { createSharingRoutes } from '~/server/sharing/route';
-import { sharingClient } from '~/server/sharing/sharing';
 import { createSiteRoutes } from '~/server/sites/route';
 import { createSpeechRoutes } from '~/server/speech/route';
 import { createStreamRoutes } from '~/server/streams/route';
@@ -196,6 +196,7 @@ const conversationRoutes = (app: Application, events: Events) =>
         createChat: app.chats.createChat,
         snapshot: app.conversations.snapshot,
         instances: () => mentionInstances(app.link.view()),
+        models: app.models.availableModels,
       }),
     )
     .route('/', createTicketAdmissionRoutes(app.jira))
@@ -248,7 +249,7 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication, authRoute
     .route('/', createKeybindingRoutes(app.context))
     .route('/', createNoticeRoutes(app.notices))
     .route('/', createDiscordRoutes(app.discord))
-    .route('/', createBackgroundRoutes())
+    .route('/', createBackgroundRoutes(app.background))
     .route('/', createHeartbeatRoutes(app.heartbeat))
     .route('/', createVaultRoutes(app.vault))
     .route('/', createGoogleRoutes(app.google))

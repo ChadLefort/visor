@@ -1,6 +1,6 @@
 import type { Provider } from '@earendil-works/pi-ai';
 import { getAgentDir, ModelRuntime } from '@earendil-works/pi-coding-agent';
-import { IMAGE_LOGIN } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 
 import { createPromiseCache } from '~/server/cache/promises';
 

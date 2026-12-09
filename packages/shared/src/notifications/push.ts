@@ -1,10 +1,10 @@
 import * as z from 'zod/mini';
 
+import type { ChatOrigin } from '../chats/ticket';
 import { isAppPage } from '../navigation/app-page';
 import { objectKeys } from '../object-keys';
 import { RexPromptIdSchema } from '../rex/rex-prompt';
 import { SITE_ORIGIN } from '../site';
-import type { ChatOrigin } from '../types';
 
 export const PUSH_RELAY_PATH = '/api/push/relay';
 export const PUSH_DESK_PATH = '/api/push/desk';
@@ -227,22 +227,20 @@ export const APNS_ALERT_LIFETIME_S = 24 * 60 * 60;
 /** The longest sealed alert that keeps the relay's payload within the 4 KB APNs takes. */
 export const APNS_ENVELOPE_MAX = 3800;
 
-export const ApnsAlertContentSchema = z.strictObject({
-  title: z.string(),
-  body: z.string(),
-  exp: z.int(),
-  category: z.optional(ApnsCategorySchema),
-  threadId: z.optional(z.string()),
-  key: z.optional(z.string()),
-  path: z.optional(z.string()),
-  url: z.optional(z.string()),
-  promptId: z.optional(z.string()),
-  stage: z.optional(z.string()),
-  id: z.optional(z.string()),
-  badge: z.optional(z.int().check(z.gte(0))),
-});
-
-export type ApnsAlertContent = z.infer<typeof ApnsAlertContentSchema>;
+export type ApnsAlertContent = {
+  title: string;
+  body: string;
+  exp: number;
+  category?: ApnsCategory;
+  threadId?: string;
+  key?: string;
+  path?: string;
+  url?: string;
+  promptId?: string;
+  stage?: string;
+  id?: string;
+  badge?: number;
+};
 
 export const ApnsBackgroundContentSchema = z.strictObject({
   cleared: z.optional(z.array(z.string())),
@@ -252,6 +250,21 @@ export const ApnsBackgroundContentSchema = z.strictObject({
 
 export type ApnsBackgroundContent = z.infer<typeof ApnsBackgroundContentSchema>;
 
+// oxlint-disable-next-line visor/comments -- Live Activity status semantics
+/**
+ * `reply` for a chat whose finished reply the owner hasn't read. `completed` and `done` (stopped or
+ * waiting) only once the activity ends.
+ */
+export const LIVE_ACTIVITY_STATUSES = [
+  'running',
+  'approval',
+  'blocked',
+  'question',
+  'reply',
+  'completed',
+  'done',
+] as const;
+
 const LiveActivityRunSchema = z.strictObject({
   key: z.string().check(z.minLength(1), z.maxLength(200)),
   title: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.title)),
@@ -259,11 +272,7 @@ const LiveActivityRunSchema = z.strictObject({
   stageId: z.optional(z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.stage))),
   stageIndex: z.int().check(z.gte(0)),
   stageCount: z.int().check(z.gte(1)),
-  /**
-   * `reply` for a chat whose finished reply the owner hasn't read. `completed` and `done` (stopped
-   * or waiting) only once the activity ends.
-   */
-  status: z.enum(['running', 'approval', 'blocked', 'question', 'reply', 'completed', 'done']),
+  status: z.enum(LIVE_ACTIVITY_STATUSES),
   startedAt: z.int(),
   // oxlint-disable-next-line visor/comments
   /**
@@ -290,18 +299,16 @@ export const LinkedActivitySchema = z.extend(
 
 export type LinkedActivity = z.infer<typeof LinkedActivitySchema>;
 
-export const AgentPaneActivitySchema = z.strictObject({
-  key: z.string().check(z.minLength(1), z.maxLength(200)),
-  title: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.title)),
-  stage: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.stage)),
-  status: z.enum(['running', 'blocked']),
-  detail: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.detail)),
-  since: z.string(),
-});
+export type AgentPaneActivity = {
+  key: string;
+  title: string;
+  stage: string;
+  status: 'running' | 'blocked';
+  detail: string;
+  since: string;
+};
 
-export type AgentPaneActivity = z.infer<typeof AgentPaneActivitySchema>;
-
-export const LiveActivityContentSchema = z.strictObject({
+const LiveActivityContentSchema = z.strictObject({
   runs: z.array(LiveActivityRunSchema).check(z.maxLength(LIVE_ACTIVITY_LIMITS.runs)),
   running: z.int().check(z.gte(0)),
   needs: z.int().check(z.gte(0)),

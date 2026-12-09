@@ -7,7 +7,7 @@ Brand assets under `packages/brand/` cover the mascot, its colors and wordmark, 
 | Path                                          | Contents                                                                                     |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `src/mascot-mark.ts`                          | 64x64 pixel grid, per-tone run paths, and steel colors                                       |
-| `src/mascot.ts`                               | Sizes, movable parts (body, lens, pupil, glint), and grid sampling                           |
+| `src/mascot.ts`                               | Sizes, accent glow, movable parts (body, lens, pupil, glint), and grid sampling              |
 | `src/intro.ts`                                | Launch intro and loader scan shared by the app and CLI                                       |
 | `src/palette.ts`                              | Brand colors (launch background, banner ink); theme tokens stay in `ui`                      |
 | `src/wordmark.ts`                             | Wordmark, terminal spelling, and tagline                                                     |
@@ -20,7 +20,7 @@ Brand assets under `packages/brand/` cover the mascot, its colors and wordmark, 
 | `packages/brand/tooling/build.ts`, `check.ts` | Entrypoints for `bun run brand:build` and `bun run brand:check`                              |
 | `renders.json`                                | Input and output hashes for each rendered raster                                             |
 
-`MascotMark` lives in `@visor/ui` because it uses theme tokens, its accent glow lives in `ui`'s `components.css`, and loader CSS animates its pupil. The CLI draws the mascot in half blocks in `packages/cli-shared/src/theme/logo.ts`. Both read pixels from this package.
+`MascotMark` lives in `@visor/ui` because it uses theme tokens, and loader CSS animates its pupil. Its accent glow is `MASCOT_GLOW` in `src/mascot.ts`, which the app, the desktop launch page and, through the iOS contract, the iPhone app draw. The CLI draws the mascot in half blocks in `packages/cli-shared/src/theme/logo.ts`. Both read pixels from this package.
 
 ## Changing the mark
 

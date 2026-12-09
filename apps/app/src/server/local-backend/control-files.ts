@@ -3,7 +3,7 @@ import type { Stats } from 'node:fs';
 import { lstat, mkdir, open, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 
-import { isMissing } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 
 import { isPrivate } from '../files/private-files';
 import type { PrivateKind } from '../files/private-files';
@@ -52,9 +52,7 @@ const controlUid = (root: string, database: string) => {
 
 const createRuntime = async (runtime: string) => {
   await mkdir(runtime, { mode: 0o700 }).catch((error: unknown) => {
-    if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) {
-      throw error;
-    }
+    if (errorCode(error) !== 'EEXIST') throw error;
   });
 };
 

@@ -1,8 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
+import { hasStages, isChat } from '@visor/shared/chats/ticket';
 import { messageIntent } from '@visor/shared/composer/mentions';
 import type { SendNote } from '@visor/shared/composer/send-notes';
-import { hasStages, isChat } from '@visor/shared/types';
 import {
   enabledStages,
   storedWorkflowId,

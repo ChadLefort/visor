@@ -1,15 +1,18 @@
 import { expect, test } from 'bun:test';
 
-import { parseModelReference } from '../types';
-import type { ModelOption } from '../types';
+import type { RemoteChat } from '../link/link';
+import { parseModelReference } from '../models/model-options';
+import type { ModelOption } from '../models/model-options';
 import handles from './mention-handles.fixtures.json';
 import {
   conversationToken,
   councilToken,
   findMentions,
   instanceHandle,
+  mentionConversations,
   messageIntent,
   modelToken,
+  sentWith,
   workflowToken,
 } from './mentions';
 import type { MentionConversation, MentionSources } from './mentions';
@@ -431,4 +434,62 @@ test('a model right beside a subagent is the one it runs on, before or after it,
   expect(
     messageIntent('@anthropic/claude-opus-5-5 and ask @Reviewer', catalog).switchTo,
   ).toMatchObject({ modelId: opus.id });
+});
+
+test('a message sends a switch only to a model or level the conversation is not on', () => {
+  const current = { model: opus, thinkingLevel: 'high' as const };
+  const intent = (text: string) => messageIntent(text, sources, 'high');
+
+  expect(sentWith(intent('@anthropic/claude-opus-5-5:high review it'), current)).toEqual({});
+  expect(sentWith(intent('@anthropic/claude-opus-5-5:low review it'), current)).toEqual({
+    agent: { provider: 'anthropic', modelId: opus.id, thinkingLevel: 'low' },
+  });
+  expect(sentWith(intent('@anthropic/claude-opus-5-5 review it'))).toEqual({
+    agent: { provider: 'anthropic', modelId: opus.id, thinkingLevel: 'high' },
+  });
+  expect(sentWith(intent('Ask @anthropic/claude-opus-5-5:low'), current)).toEqual({
+    mentions: {
+      models: [{ provider: 'anthropic', modelId: opus.id, thinkingLevel: 'low', name: opus.name }],
+      agents: [],
+    },
+  });
+  expect(sentWith(intent('@tower check the deploy'), current)).toEqual({
+    handOff: { instances: ['https://tower.example.test'], prompt: 'check the deploy' },
+  });
+});
+
+test("a linked instance's chats take its link's look and the name of the model they're on", () => {
+  const [tower] = sources.instances;
+  const remote = { url: 'https://tower.example.test', name: 'Tower (old name)' };
+
+  const gone = { url: 'https://gone.example.test', name: 'Gone' };
+
+  const chats: RemoteChat[] = [
+    {
+      instance: remote,
+      key: 'chat-1',
+      summary: 'Fix the deploy',
+      number: 1,
+      state: {
+        model: 'anthropic/claude-opus-5-5',
+        status: 'running',
+        archived: true,
+        updatedAt: '2026-12-09T09:00:00.000Z',
+      },
+    },
+    { instance: gone, key: 'chat-2', summary: 'Old', number: 2 },
+  ];
+
+  expect(mentionConversations(chats, sources.instances, sources.models)).toEqual([
+    {
+      instance: tower,
+      key: 'chat-1',
+      summary: 'Fix the deploy',
+      number: 1,
+      model: opus.name,
+      status: 'running',
+      archived: true,
+    },
+    { instance: gone, key: 'chat-2', summary: 'Old', number: 2 },
+  ]);
 });

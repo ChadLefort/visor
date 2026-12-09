@@ -9,8 +9,6 @@ import {
   Button,
   FieldError,
   Label,
-  SwitchButton,
-  SwitchField,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -19,6 +17,7 @@ import {
 import { LazyCodeField } from '~/web/shared/code-field/LazyCodeField';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
+import { SettingSwitch } from '../SettingSwitch';
 import { stageSteps } from './stage-lanes';
 import { StageCouncil } from './StageCouncil';
 import { StageKindFields } from './StageKindFields';
@@ -283,19 +282,13 @@ const StageRules: FC<StagePartProps> = ({ form, setStages, at, index, disabled }
       <h3 id={headingId}>What Visor enforces here</h3>
       {RULES.map(({ rule, label, hint }) => (
         <div key={rule} className="stage-form-rule">
-          <SwitchField
+          <SettingSwitch
+            label={label}
+            description={hint}
             isSelected={Boolean(stage[rule])}
             isDisabled={disabled}
             onChange={(on) => setStages(setStageRule(stages, stage.id, rule, on))}
-          >
-            <SwitchButton className="switch">
-              <span className="settings-switch-label">
-                <strong>{label}</strong>
-                <span>{hint}</span>
-              </span>
-              <span className="switch-track" aria-hidden="true" />
-            </SwitchButton>
-          </SwitchField>
+          />
           {errors[rule] && <ErrorNotice>{errors[rule]}</ErrorNotice>}
         </div>
       ))}

@@ -1,0 +1,27 @@
+import Foundation
+import Testing
+
+@testable import VisorKit
+
+extension StubbedNetworkTests {
+  @Test func aUsageRefreshAsksTheServerToReadAgainAndSaysWhichReadsAreStillLoading() async throws {
+    StubProtocol.handler = nil
+
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
+      configuration: stubConfiguration())
+
+    StubProtocol.answer = (
+      200, [:],
+      #"[{"state":"loading","providerId":"anthropic","account":{"label":"Anthropic","status":"success","limits":[]}}]"#
+    )
+
+    let usage = try await client.refreshUsage()
+
+    #expect(StubProtocol.seen?.httpMethod == "POST")
+    #expect(StubProtocol.seen?.url?.absoluteString == "https://visor.example.com/api/usage/refresh")
+    #expect(usage.count == 1)
+    #expect(usage.first?.loading == true)
+    #expect(usage.first?.answered == true)
+  }
+}

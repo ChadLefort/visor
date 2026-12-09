@@ -5,7 +5,7 @@ import {
   ModelLoginStartSchema,
   SkillInstallSchema,
   ToolLinkInputSchema,
-} from '@visor/shared/setup';
+} from '@visor/shared/setup/setup';
 import { SkillSlashOnlySchema } from '@visor/shared/tools/capabilities';
 import type { Capabilities } from '@visor/shared/tools/capabilities';
 import { Hono } from 'hono';

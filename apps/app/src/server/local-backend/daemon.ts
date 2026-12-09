@@ -2,14 +2,9 @@ import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
-import * as z from 'zod/mini';
 
-import {
-  markStartup,
-  noteStartupBuild,
-  readyFlagWithTiming,
-  takeReadyFlag,
-} from '~/server/runtime/startup-timing';
+import { readyFlagWithTiming } from '~/server/runtime/ready-flag';
+import { markStartup, noteStartupBuild, takeReadyFlag } from '~/server/runtime/startup-timing';
 
 import type { DesktopServerEntry } from './application';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
@@ -23,31 +18,6 @@ if (environmentReady) process.argv.splice(2, 1);
 
 const logger = getLogger(['visor', 'backend']);
 
-const exported = <K extends keyof DesktopServerEntry>() =>
-  z.custom<DesktopServerEntry[K]>((value) => typeof value === 'function');
-
-const DesktopServerEntrySchema = z.looseObject({
-  rejectUntrustedRequest: exported<'rejectUntrustedRequest'>(),
-  securityHeaders: exported<'securityHeaders'>(),
-  clientAssetResponse: exported<'clientAssetResponse'>(),
-  framePageResponse: exported<'framePageResponse'>(),
-  isApiPath: exported<'isApiPath'>(),
-  default: z.custom<DesktopServerEntry['default']>(
-    (value) =>
-      typeof value === 'object' &&
-      value !== null &&
-      'fetch' in value &&
-      typeof value.fetch === 'function',
-  ),
-  startRuntime: exported<'startRuntime'>(),
-  getRuntimeConfig: exported<'getRuntimeConfig'>(),
-  bindRuntimeListener: exported<'bindRuntimeListener'>(),
-  onRuntimeClose: exported<'onRuntimeClose'>(),
-  closeRuntime: exported<'closeRuntime'>(),
-  enableRuntimeRestart: exported<'enableRuntimeRestart'>(),
-  runtimeEnded: exported<'runtimeEnded'>(),
-});
-
 type DaemonOptions = Exclude<ReturnType<typeof parseDaemonArguments>, { help: true }>;
 
 // Loaded only once the environment is the owner's: the first process just reads it and replaces
@@ -56,7 +26,7 @@ const loadDaemonModules = async () => {
   const [
     { sharedProfilePaths },
     { prepareSharedProfile },
-    { startDesktopApplication },
+    { DesktopServerEntrySchema, startDesktopApplication },
     { keepBackendLogRotated },
     { builtFrom },
     { backUpAtStart, ensureUpgradeBackupTracked, newestCompatibleUpgradeBackup },
@@ -86,6 +56,7 @@ const loadDaemonModules = async () => {
   return {
     sharedProfilePaths,
     prepareSharedProfile,
+    DesktopServerEntrySchema,
     startDesktopApplication,
     keepBackendLogRotated,
     builtFrom,
@@ -193,7 +164,9 @@ const startLoadedDaemon = async (
             allowUpgrade: true,
           }),
         loadServer: async (path) => {
-          const entry: DesktopServerEntry = DesktopServerEntrySchema.parse(await import(path));
+          const entry: DesktopServerEntry = modules.DesktopServerEntrySchema.parse(
+            await import(path),
+          );
 
           entry.enableRuntimeRestart();
           loaded(entry);
@@ -248,7 +221,7 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
   await startLoadedDaemon(options, loaded);
 };
 
-export const startBackendDaemon = async (args: string[]) => {
+const startBackendDaemon = async (args: string[]) => {
   let entry: DesktopServerEntry | undefined;
 
   try {

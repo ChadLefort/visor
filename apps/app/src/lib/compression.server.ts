@@ -55,7 +55,7 @@ const encode = (bytes: Uint8Array, encoding: Encoding, best = false) => {
     : gzipAsync(bytes, { level: best ? 9 : 6 });
 };
 
-export const acceptedEncoding = (header: string | null): Encoding | undefined => {
+const acceptedEncoding = (header: string | null): Encoding | undefined => {
   const weights = new Map<string, number>();
 
   for (const part of (header ?? '').toLowerCase().split(',')) {

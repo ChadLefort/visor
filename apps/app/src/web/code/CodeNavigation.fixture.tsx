@@ -27,8 +27,8 @@ import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { focusPane } from '@visor/ui/vim/regions';
 
-import { setVimMode } from '~/web/keys/vim-preference';
-import { AppKeys } from '~/web/vim/LeaderKeys';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
+import { AppKeys } from '~/web/vim/AppKeys';
 
 setVimMode(true);
 

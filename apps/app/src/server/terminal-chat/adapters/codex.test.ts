@@ -3,12 +3,12 @@ import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { codexAdapter, parseCodexTranscript } from './codex';
+import { codexAdapter } from './codex';
 
 const jsonl = (...entries: object[]) =>
   `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
 
-describe('parseCodexTranscript', () => {
+describe('codexAdapter.parse', () => {
   test('asks a pending request_user_input, which submits after its last question', () => {
     const raw = jsonl({
       type: 'response_item',
@@ -29,7 +29,7 @@ describe('parseCodexTranscript', () => {
       },
     });
 
-    expect(parseCodexTranscript(raw, 60).question).toEqual({
+    expect(codexAdapter.parse(raw, 60).question).toEqual({
       id: 'call-ask',
       submitMode: 'tui-menu',
       confirm: false,
@@ -87,7 +87,7 @@ describe('parseCodexTranscript', () => {
       { type: 'event_msg', payload: { type: 'agent_message', message: 'Tree is clean.' } },
     );
 
-    const parsed = parseCodexTranscript(raw, 60);
+    const parsed = codexAdapter.parse(raw, 60);
 
     expect(parsed.model).toBe('o3');
     expect(parsed.messages.filter((m) => m.role === 'user')).toHaveLength(1);
@@ -162,7 +162,7 @@ describe('parseCodexTranscript', () => {
       { type: 'event_msg', payload: { type: 'turn_aborted', reason: 'context_window_exceeded' } },
     );
 
-    const parsed = parseCodexTranscript(raw, 60);
+    const parsed = codexAdapter.parse(raw, 60);
 
     expect(parsed.model).toBe('gpt-5.4');
     expect(parsed.messages).toEqual([
@@ -200,7 +200,7 @@ describe('parseCodexTranscript', () => {
 
       await utimes(cfgPath, newer, newer);
 
-      const base = parseCodexTranscript(
+      const base = codexAdapter.parse(
         jsonl({
           type: 'turn_context',
           timestamp: '2026-11-27T10:00:00Z',
@@ -223,7 +223,7 @@ describe('parseCodexTranscript', () => {
   });
 
   test('reads the effort each turn ran at, or else the one config.toml sets', async () => {
-    const turn = parseCodexTranscript(
+    const turn = codexAdapter.parse(
       jsonl({
         type: 'turn_context',
         timestamp: '2026-11-27T10:00:00Z',
@@ -306,7 +306,7 @@ test('keeps one thinking message for a reasoning item Codex also streams part by
     },
   );
 
-  expect(parseCodexTranscript(raw, 60).messages.map((message) => message.thinking)).toEqual([
+  expect(codexAdapter.parse(raw, 60).messages.map((message) => message.thinking)).toEqual([
     'Read the config\nThen run the tests',
   ]);
 });

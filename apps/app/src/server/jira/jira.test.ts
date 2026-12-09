@@ -11,15 +11,14 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { DEFAULT_JIRA_BOARD, jiraInProgressJql } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
-import type { CreateTicket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import {
   createInProgressReader,
   createJiraWatcher,
-  jiraArgs,
   JiraDoc,
   JiraReadFailure,
   jiraReadMessage,
@@ -213,7 +212,12 @@ describe('read-only Jira intake', () => {
     expect((await watch())?.error).toContain('page limit');
     expect((await watch())?.baseline).toBe(false);
     expect((await watch())?.seen).toEqual([]);
-    expect(jiraArgs('project = PROJ')).toContain('0:100');
+
+    const pageLimited = await readThrough(
+      `case " $* " in *" --paginate 0:100 "*) printf '[]' ;; *) exit 2 ;; esac`,
+    );
+
+    expect(await pageLimited(AbortSignal.timeout(5000))).toEqual([]);
     expect(jiraInProgressJql(DEFAULT_JIRA_BOARD)).toBe(
       'project = PROJ AND assignee = currentUser() AND status = "In Progress"',
     );

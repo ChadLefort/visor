@@ -1,4 +1,4 @@
-import { OBJECT_ID } from '@visor/shared/git/commit-ids';
+import { OBJECT_ID, shortCommit } from '@visor/shared/git/commit-ids';
 
 import type { GitSide } from './git-api';
 
@@ -40,7 +40,7 @@ export const gitTabLabel = (path: string) => {
 
   if (view.kind === 'graph') return { name: 'Graph', title: 'Every branch' };
 
-  if (view.kind === 'commit') return { name: view.id.slice(0, 7), title: `Commit ${view.id}` };
+  if (view.kind === 'commit') return { name: shortCommit(view.id), title: `Commit ${view.id}` };
 
   return {
     name: `${view.path.split('/').at(-1) ?? view.path} · ${view.side === 'staged' ? 'Staged' : 'Changes'}`,

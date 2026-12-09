@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
+import type { Ticket } from '../chats/ticket';
 import type { Dashboard } from '../home/dashboard';
-import type { Ticket } from '../types';
 import { isNoticePath, newNotices, notificationUrl, taskNotices, ticketNoticeId } from './notices';
 
 const dashboard = (...tickets: Ticket[]): Dashboard => ({

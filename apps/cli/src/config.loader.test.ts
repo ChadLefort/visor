@@ -8,7 +8,7 @@ import { ConfigError } from '@visor/cli-shared/cli/config';
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 
-import { defaultConfig, loadConfig } from '~/config';
+import { loadConfig } from '~/config';
 
 const originalEnv = { ...process.env };
 
@@ -33,7 +33,11 @@ afterAll(async () => {
 
 describe('loadConfig', () => {
   it('uses the defaults without writing a file when there is none', () => {
-    expect(loadConfig()).toEqual(defaultConfig);
+    expect(loadConfig()).toEqual({
+      environments: ['local'],
+      process_matchers: ['vite', 'node', 'tsx', 'bun'],
+      ai_usage: AI_USAGE_DEFAULTS,
+    });
     expect(existsSync(file('config.json'))).toBe(false);
   });
 
@@ -59,8 +63,8 @@ describe('loadConfig', () => {
 
     const config = loadConfig();
 
-    expect(config.environments).toEqual(defaultConfig.environments);
-    expect(config.process_matchers).toEqual(defaultConfig.process_matchers);
+    expect(config.environments).toEqual(['local']);
+    expect(config.process_matchers).toEqual(['vite', 'node', 'tsx', 'bun']);
     expect(config.ai_usage).toEqual({ ...AI_USAGE_DEFAULTS, 'claude-code': false });
   });
 

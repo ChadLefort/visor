@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { bundleLayout, desktopPlatform } from '@visor/shared/build/desktop-runtime';
 
 import { bundleManagedClis } from './managed-clis';
-import { copyProductionDependencies } from './package-assets';
+import { copyProductionDependencies } from './production-dependencies';
 
 const echoBundle = async (_: string, outdir: string) => {
   await mkdir(outdir);

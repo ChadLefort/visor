@@ -6,7 +6,6 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi
 import { settleChat } from '~/server/runtime/application.fixture';
 
 import { openDemoApp } from '../heavy-chat/demo-app.fixture';
-import { livePassDone } from '../heavy-chat/live-pass';
 import { REAL_CHAT_END } from './export-format';
 import { seedRealChat } from './seed';
 
@@ -79,7 +78,7 @@ it('serves an exported chat as it was and streams a live pass into it', async ()
 
   const after = await app.conversations.snapshot(key);
 
-  expect(after.messages.at(-1)?.text).toStartWith(livePassDone(1));
+  expect(after.messages.at(-1)?.text).toStartWith('Live pass 1 is done.');
   expect(after.messages.filter(({ error }) => error)).toEqual([]);
 });
 

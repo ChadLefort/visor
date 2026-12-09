@@ -20,9 +20,10 @@ import {
 
 import { pushesCode } from './command-analysis';
 import type { RerunTarget } from './command-analysis';
+import { forbiddenCommand, pushBlock, rerunBlock } from './command-blocks';
 import type { CheckedOutBranch } from './command-lookups';
 import { ItemDoc, ParentDoc } from './documents';
-import { createGuardExtension, forbiddenCommand, pushBlock, rerunBlock } from './guard';
+import { createGuardExtension } from './guard';
 import { readOnlyRefusal } from './read-only-commands';
 
 const toolGuard = async (

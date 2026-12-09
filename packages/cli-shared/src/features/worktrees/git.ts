@@ -69,7 +69,7 @@ export const listWorktrees = async (repo: string, worktreesRoot: string): Promis
   );
 };
 
-export const validateWorktreeName = async (name: string): Promise<string | null> => {
+const validateWorktreeName = async (name: string): Promise<string | null> => {
   if (!name) return 'Worktree name cannot be empty';
 
   if (name.includes('/')) return "Worktree name cannot contain '/'";
@@ -81,7 +81,7 @@ export const validateWorktreeName = async (name: string): Promise<string | null>
   return null;
 };
 
-export const branchExists = async (repo: string, name: string): Promise<boolean> => {
+const branchExists = async (repo: string, name: string): Promise<boolean> => {
   const result = await runCapture('git', [
     '-C',
     repo,
@@ -107,7 +107,7 @@ const verifyRef = async (repo: string, ref: string): Promise<boolean> => {
   return result.exitCode === 0;
 };
 
-export const createWorktree = async (
+const createWorktree = async (
   repo: string,
   target: string,
   name: string,
@@ -156,11 +156,7 @@ export const removeWorktree = async (
   return toResult(await runCapture('git', args), 'Failed to remove worktree');
 };
 
-export const createBranch = async (
-  repo: string,
-  name: string,
-  startPoint?: string,
-): Promise<Result> => {
+const createBranch = async (repo: string, name: string, startPoint?: string): Promise<Result> => {
   const args = ['-C', repo, 'branch'];
 
   if (startPoint) {
@@ -170,6 +166,20 @@ export const createBranch = async (
   }
 
   return toResult(await runCapture('git', args), 'Failed to create branch');
+};
+
+export const ensureBranch = async (
+  repo: string,
+  name: string,
+  baseRef: string,
+): Promise<Result> => {
+  const nameError = await validateWorktreeName(name);
+
+  if (nameError) return { ok: false, error: nameError };
+
+  if (await branchExists(repo, name)) return { ok: true, data: undefined };
+
+  return createBranch(repo, name, baseRef);
 };
 
 // Only a merged branch: Git refuses the rest, and what they hold is kept.

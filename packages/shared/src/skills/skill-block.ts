@@ -2,8 +2,24 @@
 // The text pi's `/skill:name` expands to, which pi reads back with its own parseSkillBlock.
 export type SkillBlock = { name: string; location: string; body: string; request: string };
 
-export const skillCommand = (name: string, request = '') =>
-  request ? `/skill:${name} ${request}` : `/skill:${name}`;
+export const SKILL_COMMAND = 'skill:';
+
+export const skillCommand = (name: string, request = '') => {
+  const command = `/${SKILL_COMMAND}${name}`;
+
+  return request ? `${command} ${request}` : command;
+};
+
+export const parseSkillCommand = (text: string) => {
+  const trimmed = text.trim();
+
+  if (!trimmed.startsWith(`/${SKILL_COMMAND}`)) return undefined;
+
+  const [, name, request] =
+    /^(\S+)(?:\s+([\s\S]*))?$/.exec(trimmed.slice(SKILL_COMMAND.length + 1)) ?? [];
+
+  return name ? { name, request: request?.trim() ?? '' } : undefined;
+};
 
 export const skillBlock = (
   skill: { name: string; filePath: string; baseDir: string },

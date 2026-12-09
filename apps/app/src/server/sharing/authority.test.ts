@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test';
+import { execFileSync } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { checkServerIdentity } from 'node:tls';
 
 import { UNCONSTRAINED_AUTHORITY } from '~/server/link/unconstrained-authority.fixture';
@@ -11,12 +15,13 @@ import {
   issueOwnLeaf,
   leafServes,
   newServerKey,
-  signServerCertificate,
 } from './authority';
 import type { KeyedCertificate } from './authority';
 
 const NOW = Date.parse('2026-11-20T12:00:00Z');
 const DAY_MS = 86_400_000;
+
+const openssl = (args: string[]) => execFileSync('openssl', args, { stdio: 'ignore' });
 
 const handshake = async (leaf: KeyedCertificate, ca: string, hostname: string) => {
   const server = Bun.serve({
@@ -99,16 +104,56 @@ test('a client trusting the authority accepts its leaf for that name only', asyn
 test("the authority's constraints hold even for a name it was made to sign", async () => {
   const authority = createAuthority('Visor on Studio');
   const key = newServerKey();
+  const root = await mkdtemp(join(tmpdir(), 'visor-authority-'));
+  const path = (name: string) => join(root, name);
 
-  const forged = {
-    certificate: signServerCertificate(authority, {
-      publicKey: key.publicKey,
-      hostname: 'example.com',
-    }),
-    privateKey: key.privateKey,
-  };
+  try {
+    await Promise.all([
+      writeFile(path('ca.pem'), authority.certificate),
+      writeFile(path('ca-key.pem'), authority.privateKey),
+      writeFile(path('key.pem'), key.privateKey),
+      writeFile(path('extensions.cnf'), 'subjectAltName=DNS:example.com\n'),
+    ]);
+    openssl([
+      'req',
+      '-new',
+      '-key',
+      path('key.pem'),
+      '-subj',
+      '/CN=example.com',
+      '-out',
+      path('leaf.csr'),
+    ]);
+    openssl([
+      'x509',
+      '-req',
+      '-in',
+      path('leaf.csr'),
+      '-CA',
+      path('ca.pem'),
+      '-CAkey',
+      path('ca-key.pem'),
+      '-set_serial',
+      '1',
+      '-days',
+      '2',
+      '-extfile',
+      path('extensions.cnf'),
+      '-out',
+      path('leaf.pem'),
+    ]);
 
-  expect(await handshake(forged, authority.certificate, 'example.com')).toBe('PERMITTED_VIOLATION');
+    const forged = {
+      certificate: await readFile(path('leaf.pem'), 'utf8'),
+      privateKey: key.privateKey,
+    };
+
+    expect(await handshake(forged, authority.certificate, 'example.com')).toBe(
+      'PERMITTED_VIOLATION',
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('a leaf serves until its name or authority changes, or it nears its end', () => {

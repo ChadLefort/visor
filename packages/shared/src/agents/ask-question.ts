@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
+import type { Message } from '../chats/transcript';
 import { callFlag, TOOL_NAMES } from '../tools/tool-catalog';
-import type { Message } from '../types';
 import { MAX_PARSE_LENGTH } from '../wire';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from './agent-access';
 
@@ -22,7 +22,7 @@ export type AskedQuestion = {
   command?: string;
 };
 
-export const PERMISSION_OPTIONS = [{ label: PERMISSION_ALLOW }, { label: PERMISSION_DECLINE }];
+const PERMISSION_OPTIONS = [{ label: PERMISSION_ALLOW }, { label: PERMISSION_DECLINE }];
 
 export const outsidePrompt = (asked: AskedQuestion): AskedQuestion =>
   asked.command ? { question: `${asked.question}\n\n${asked.command}`, options: [] } : asked;

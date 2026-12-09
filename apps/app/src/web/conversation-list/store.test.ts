@@ -1,37 +1,46 @@
+/** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it } from 'bun:test';
 
-import { clearSelection, deselect, openIn, readSelection, selectIn, shownSelection } from './store';
-import type { ListSelection } from './store';
+import { renderHook } from '@testing-library/react';
 
-const shown = (from: ListSelection, list: string, current: string) => {
-  const keys = shownSelection(from, list, current);
+import { clearSelection, deselect, openIn, selectIn, useListSelection } from './store';
+
+const selection = (list: string, current: string) =>
+  renderHook(() => useListSelection(list, current)).result.current;
+
+const shown = (list: string, current: string) => {
+  const { keys } = selection(list, current);
 
   return keys === 'all' ? keys : [...keys];
 };
 
 beforeEach(clearSelection);
 
-describe('shownSelection', () => {
+describe('what a list shows', () => {
   it('shows a pick only in the list that holds it', () => {
-    const picked: ListSelection = { list: 'a', keys: new Set(['x', 'y']), opened: false };
+    selectIn('a', new Set(['x', 'y']));
 
-    expect(shown(picked, 'a', '')).toEqual(['x', 'y']);
-    expect(shown(picked, 'b', '')).toEqual([]);
+    expect(shown('a', '')).toEqual(['x', 'y']);
+    expect(shown('b', '')).toEqual([]);
   });
 
   it('shows an opened row only while it is still the open page', () => {
-    const opened: ListSelection = { list: 'a', keys: new Set(['x']), opened: true };
+    openIn('a', 'x');
 
-    expect(shown(opened, 'a', 'x')).toEqual(['x']);
-    expect(shown(opened, 'a', 'y')).toEqual([]);
+    expect(shown('a', 'x')).toEqual(['x']);
+    expect(shown('a', 'y')).toEqual([]);
   });
 
   it('keeps a Cmd-picked row that is not the open page', () => {
-    expect(shown({ list: 'a', keys: new Set(['x']), opened: false }, 'a', 'y')).toEqual(['x']);
+    selectIn('a', new Set(['x']));
+
+    expect(shown('a', 'y')).toEqual(['x']);
   });
 
   it('passes every row through, as after Cmd+A', () => {
-    expect(shown({ list: 'a', keys: 'all', opened: false }, 'a', '')).toBe('all');
+    selectIn('a', 'all');
+
+    expect(shown('a', '')).toBe('all');
   });
 });
 
@@ -41,33 +50,34 @@ describe('changes', () => {
 
     selectIn('a', pick);
     openIn('a', 'x');
-    expect(readSelection()).toEqual({ list: 'a', keys: pick, opened: true });
-    expect(readSelection().keys).toBe(pick);
+    expect(selection('a', 'x').keys).toBe(pick);
+    expect(selection('a', 'x').opened).toBe(true);
   });
 
   it('leaves only the opened row after a tap, which toggles rather than replacing', () => {
     selectIn('a', new Set(['x', 'y']));
     openIn('a', 'y');
-    expect(readSelection()).toEqual({ list: 'a', keys: new Set(['y']), opened: true });
+    expect(shown('a', 'y')).toEqual(['y']);
+    expect(selection('a', 'y').opened).toBe(true);
   });
 
   it('moves the pick to the list it was made in', () => {
     selectIn('a', new Set(['x']));
     selectIn('b', new Set(['y']));
-    expect(shown(readSelection(), 'a', '')).toEqual([]);
-    expect(shown(readSelection(), 'b', '')).toEqual(['y']);
+    expect(shown('a', '')).toEqual([]);
+    expect(shown('b', '')).toEqual(['y']);
   });
 
   it('lets go of a removed row and keeps the rest', () => {
     selectIn('a', new Set(['x', 'y']));
     deselect('x');
     deselect('gone');
-    expect(shown(readSelection(), 'a', '')).toEqual(['y']);
+    expect(shown('a', '')).toEqual(['y']);
   });
 
   it('clears everything', () => {
     selectIn('a', new Set(['x']));
     clearSelection();
-    expect(shown(readSelection(), 'a', '')).toEqual([]);
+    expect(shown('a', '')).toEqual([]);
   });
 });

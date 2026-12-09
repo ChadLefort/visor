@@ -1,9 +1,9 @@
 import { SnapshotPatchSchema } from '@visor/shared/streams/snapshot-patch';
 import * as z from 'zod/mini';
 
-import { PAGES } from './build';
 import { measured, median, percentile } from './metrics';
 import type { Metric } from './metrics';
+import { PAGES } from './pages';
 
 const pageHeaders = (origin: string) => ({ origin, 'sec-fetch-site': 'same-origin' });
 

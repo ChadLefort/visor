@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it } from 'bun:test';
 
 import { act, screen, waitFor, within } from '@testing-library/react';
-import type { ModelOption } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { renderComponent } from '@visor/testing/render.fixture';
 import type { ComponentProps } from 'react';
 import { Dialog } from 'react-aria-components';

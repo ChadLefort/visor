@@ -1,7 +1,6 @@
 import { FRAME_GATES } from '@visor/shared/frame/frame';
-import { useEffect, useState } from 'react';
 
-import { openCamera } from './connect';
+import type { CameraView } from './connect';
 import { INITIAL_CAMERA } from './signalling';
 import type { CameraState } from './signalling';
 
@@ -16,7 +15,7 @@ type Held = {
   linger?: ReturnType<typeof setTimeout>;
 };
 
-export const createFeeds = (open = openCamera) => {
+export const createFeeds = (open: (entity: string, view: CameraView) => () => void) => {
   const held = new Map<string, Held>();
 
   const update = (entry: Held, change: Partial<CameraFeed>) => {
@@ -66,27 +65,6 @@ export const createFeeds = (open = openCamera) => {
       entry.close();
       update(entry, { state: INITIAL_CAMERA, stream: undefined });
       connect(entity, entry);
-    },
-  };
-};
-
-const feeds = createFeeds();
-
-export const useCameraFeed = (entity: string | undefined, active: boolean) => {
-  const [feed, setFeed] = useState<CameraFeed>();
-
-  useEffect(() => {
-    if (!entity || !active) return undefined;
-
-    const release = feeds.watch(entity, setFeed);
-
-    return () => release();
-  }, [entity, active]);
-
-  return {
-    feed: active ? feed : undefined,
-    retry: () => {
-      if (entity) feeds.retry(entity);
     },
   };
 };

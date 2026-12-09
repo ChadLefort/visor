@@ -1,5 +1,5 @@
+import { isGeneralChat } from '@visor/shared/chats/ticket';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { isGeneralChat } from '@visor/shared/types';
 
 import type { Vault } from '~/server/vault/bitwarden';
 import { readOwnedItem } from '~/server/workflow/documents';

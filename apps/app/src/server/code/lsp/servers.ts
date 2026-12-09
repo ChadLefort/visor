@@ -1,9 +1,9 @@
 import { delimiter, dirname, join } from 'node:path';
 
-import { resolveEditorBinary } from '~/desktop/editor-binary';
 import { safeEnvironment } from '~/server/processes/environment';
+import { absoluteDirectories, findCommand } from '~/server/processes/search-path';
+import type { CommandLookup } from '~/server/processes/search-path';
 import { homeDirectory } from '~/server/runtime/home';
-import { absoluteDirectories } from '~/server/setup/search-path';
 
 import type { LanguageServer } from './sessions';
 
@@ -112,22 +112,16 @@ const runs = async (
   return (await child.exited) === 0;
 };
 
-type Lookup = Parameters<typeof resolveEditorBinary>[1];
-
 const searchPath = (homeBins: readonly string[], home: string, path: string) =>
   [...absoluteDirectories(path), ...homeBins.map((directory) => join(home, directory))].join(
     delimiter,
   );
 
-const findExecutable = async (binary: string, entry: Installed, lookup: Lookup) => {
-  const home = lookup?.home ?? homeDirectory();
-  const path = searchPath(entry.homeBins ?? [], home, lookup?.path ?? process.env.PATH ?? '');
+const findExecutable = (binary: string, entry: Installed, lookup: CommandLookup) => {
+  const home = lookup.home ?? homeDirectory();
+  const path = searchPath(entry.homeBins ?? [], home, lookup.path ?? process.env.PATH ?? '');
 
-  try {
-    return await resolveEditorBinary(binary, { ...lookup, home, path });
-  } catch {
-    return undefined;
-  }
+  return findCommand(binary, { ...lookup, home, path });
 };
 
 const toolchainOf = (names: readonly string[]) =>
@@ -139,7 +133,10 @@ const toolchainOf = (names: readonly string[]) =>
     }),
   );
 
-const installed = async (entry: Installed, lookup: Lookup): Promise<LanguageServer | undefined> => {
+const installed = async (
+  entry: Installed,
+  lookup: CommandLookup,
+): Promise<LanguageServer | undefined> => {
   for (const [binary, ...args] of entry.commands) {
     const executable = await findExecutable(binary, entry, lookup);
 
@@ -168,7 +165,7 @@ const installed = async (entry: Installed, lookup: Lookup): Promise<LanguageServ
 export const languageServer = async (
   language: string,
   copilotBinary: () => string | undefined,
-  lookup?: Lookup,
+  lookup: CommandLookup = {},
 ) => {
   if (language === 'typescript') return typeScript();
 

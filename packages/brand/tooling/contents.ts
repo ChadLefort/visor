@@ -28,7 +28,7 @@ const decodedPng = (bytes: Buffer) => {
 
 const isPng = (bytes: Buffer) => bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE);
 
-export const sameBytes = (actual: Buffer, expected: Buffer) =>
+const sameBytes = (actual: Buffer, expected: Buffer) =>
   actual.equals(expected) ||
   (isPng(actual) && isPng(expected) && decodedPng(actual).equals(decodedPng(expected)));
 

@@ -10,7 +10,7 @@ const logger = getLogger(['visor', 'instances', 'status']);
 
 type InstanceStatus = Record<string, boolean>;
 
-export const FRESH_MS = 15_000;
+const FRESH_MS = 15_000;
 
 // Any answer below 500 is the instance itself; a reverse proxy in front of a down instance returns 502 or 504.
 const missing = async (url: string, fetcher: PeerFetch) => {

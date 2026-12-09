@@ -17,7 +17,7 @@ import { LRUCache } from 'lru-cache';
 
 import { createPromiseCache, memoPromise } from '~/server/cache/promises';
 
-import { runGh } from './commands';
+import { ghAt } from './commands';
 import type { GhCommand } from './commands';
 import { GITHUB_READ_FAILED } from './failures';
 import { fetchGithubImage } from './images';
@@ -88,7 +88,7 @@ const shows = (scope: GithubRepositories | undefined, login: string, repository:
 };
 
 export const createGithubPanel = (
-  command: GhCommand = runGh,
+  command: GhCommand = ghAt('gh'),
   github: GithubFetch = createGithubFetch(),
   scope: () => Promise<GithubRepositories | undefined> = async () => undefined,
 ) => {

@@ -9,7 +9,7 @@ const TOKEN = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])+'|"(?:\\.|[^"\\\n])
 
 type ApiPathViolation = { file: string; line: number; text: string };
 
-export const findApiPaths = (file: string, text: string): ApiPathViolation[] =>
+const findApiPaths = (file: string, text: string): ApiPathViolation[] =>
   [...text.matchAll(TOKEN)]
     .filter(([token]) => token.startsWith('"/api/'))
     .map(({ 0: token, index }) => ({

@@ -3,16 +3,18 @@ import { join } from 'node:path';
 
 import { GITHUB } from '@visor/shared/site';
 
-import { absoluteLinks, llmsFull, llmsIndex, section } from './llms';
+import { llmsFull, llmsIndex } from './llms';
+
+const docs = (links: string) => llmsIndex(`## Docs\n\n${links}\n`);
 
 test('relative README links point at GitHub, and absolute or in-page ones stay', () => {
-  expect(absoluteLinks('[latest release](../../releases/latest)')).toBe(
+  expect(docs('[latest release](../../releases/latest)')).toContain(
     `[latest release](${GITHUB}/releases/latest)`,
   );
-  expect(absoluteLinks('[contract](docs/north-star.md)')).toBe(
+  expect(docs('[contract](docs/north-star.md)')).toContain(
     `[contract](${GITHUB}/blob/main/docs/north-star.md)`,
   );
-  expect(absoluteLinks('[Bun](https://bun.sh) and [steps](#install)')).toBe(
+  expect(docs('[Bun](https://bun.sh) and [steps](#install)')).toContain(
     '[Bun](https://bun.sh) and [steps](#install)',
   );
 });
@@ -48,5 +50,7 @@ test('a missing README section fails rather than publishing the files without it
 });
 
 test('a README with Windows line endings reads the same', () => {
-  expect(section('## Install\r\n\r\nDownload it.\r\n## Docs\r\n', 'Install')).toBe('Download it.');
+  const readme = '## Docs\n\nRead them.\n## Install\n\nDownload it.\n';
+
+  expect(llmsIndex(readme.replaceAll('\n', '\r\n'))).toBe(llmsIndex(readme));
 });

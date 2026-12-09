@@ -1,15 +1,9 @@
 import { expect, it } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
 
-import {
-  alertMessage,
-  alertRequest,
-  categoryOf,
-  noticeConversation,
-  relayedMessage,
-} from './apns-alerts';
+import { alertMessage, alertRequest, noticeConversation, relayedMessage } from './apns-alerts';
 import { envelopeKey, openEnvelope } from './envelope.fixture';
 
 const ticket = (patch: Partial<Ticket>): Ticket => ({
@@ -30,20 +24,20 @@ const ticket = (patch: Partial<Ticket>): Ticket => ({
 });
 
 it('picks the actions that fit what the conversation needs', () => {
-  expect(categoryOf(ticket({ status: 'approval' }))).toBe('VISOR_APPROVAL');
-  expect(categoryOf(ticket({ status: 'blocked', blocker: 'No access' }))).toBe('VISOR_BLOCKED');
-  expect(categoryOf(ticket({ status: 'waiting', question: 'Which one?' }))).toBe('VISOR_QUESTION');
-  expect(categoryOf(ticket({ status: 'waiting' }))).toBe('VISOR_FINISHED');
-  expect(categoryOf(ticket({ status: 'completed' }))).toBe('VISOR_FINISHED');
+  const notice = {
+    title: 'PROJ-7',
+    body: 'Add phone pushes',
+    path: '/development/PROJ-7',
+    tag: 't',
+  };
 
-  expect(
-    categoryOf(
-      ticket({
-        status: 'running',
-        runsWaiting: [{ key: 'PROJ-7-a', summary: 'Part A', kind: 'approval' }],
-      }),
-    ),
-  ).toBeUndefined();
+  const category = (patch: Partial<Ticket>) => alertMessage(notice, ticket(patch)).content.category;
+
+  expect(category({ status: 'approval' })).toBe('VISOR_APPROVAL');
+  expect(category({ status: 'blocked', blocker: 'No access' })).toBe('VISOR_BLOCKED');
+  expect(category({ status: 'waiting', question: 'Which one?' })).toBe('VISOR_QUESTION');
+  expect(category({ status: 'waiting' })).toBe('VISOR_FINISHED');
+  expect(category({ status: 'completed' })).toBe('VISOR_FINISHED');
 });
 
 it('gives a conversation’s alert for a waiting run no actions, but a category so a swipe away is heard', () => {

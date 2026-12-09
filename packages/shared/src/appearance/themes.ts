@@ -397,7 +397,7 @@ export const MAX_THEME_NAME = 40;
 
 const SYNTAX_IDS = SYNTAX_THEMES.map(([id]) => id);
 
-export const CustomThemeSchema = z.object({
+const CustomThemeSchema = z.object({
   id: z.string().check(z.regex(/^custom-[a-z0-9-]{1,40}$/)),
   name: z.string().check(
     z.refine((name) => name.trim().length > 0),

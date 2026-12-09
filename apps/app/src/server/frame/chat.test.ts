@@ -1,15 +1,37 @@
 import { expect, test } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import { FRAME_LIMITS, FrameChatSchema } from '@visor/shared/frame/frame';
-import type { Message } from '@visor/shared/types';
+import type { LinkMember } from '@visor/shared/link/link';
 import * as z from 'zod/mini';
 
-import { frameChatView } from './chat';
-import { ticket } from './today.fixture';
+import { readFrameChat } from './chat';
+import { dashboard, NOW, ticket } from './today.fixture';
 
 const chat = ticket({ key: 'chat-1', kind: 'chat', summary: 'Porch lights' });
 
-test('shows what the owner said and what Visor answered, nothing else', () => {
+const frameView = async (
+  shown: Ticket,
+  messages: readonly Message[],
+  members: readonly LinkMember[] = [],
+) => {
+  const view = await readFrameChat(
+    {
+      dashboard: async () => dashboard({ chats: [shown] }),
+      messages: async () => messages,
+      instances: () => members,
+    },
+    NOW,
+    shown.key,
+  );
+
+  if (!view) throw new Error('The frame left the chat out.');
+
+  return view;
+};
+
+test('shows what the owner said and what Visor answered, nothing else', async () => {
   const messages: Message[] = [
     { id: 'm1', role: 'user', text: 'Are the porch lights on?' },
     { id: 'm2', role: 'tool', text: 'cat secrets.env', toolName: 'bash', toolPhase: 'call' },
@@ -21,7 +43,7 @@ test('shows what the owner said and what Visor answered, nothing else', () => {
     { id: 'm9', role: 'assistant', text: 'They are on.' },
   ];
 
-  const view = frameChatView(chat, messages);
+  const view = await frameView(chat, messages);
 
   expect(view).toEqual({
     title: 'Porch lights',
@@ -34,8 +56,8 @@ test('shows what the owner said and what Visor answered, nothing else', () => {
   expect(z.safeParse(FrameChatSchema, view).success).toBe(true);
 });
 
-test('keeps code blocks and masks what looks like a secret, in them too', () => {
-  const view = frameChatView(chat, [
+test('keeps code blocks and masks what looks like a secret, in them too', async () => {
+  const view = await frameView(chat, [
     {
       id: 'm1',
       role: 'assistant',
@@ -48,14 +70,14 @@ test('keeps code blocks and masks what looks like a secret, in them too', () => 
   );
 });
 
-test('keeps the latest messages, each clipped, within the contract', () => {
+test('keeps the latest messages, each clipped, within the contract', async () => {
   const messages: Message[] = Array.from({ length: FRAME_LIMITS.chatMessages + 5 }, (_, index) => ({
     id: `m${index}`,
     role: 'assistant',
     text: 'x'.repeat(FRAME_LIMITS.chatText + 10),
   }));
 
-  const view = frameChatView({ ...chat, status: 'waiting' }, messages);
+  const view = await frameView({ ...chat, status: 'waiting', unseenCompletion: true }, messages);
 
   expect(view.running).toBe(false);
   expect(view.messages).toHaveLength(FRAME_LIMITS.chatMessages);
@@ -76,8 +98,8 @@ const report = (id: string, instance: string, agent: string, text: string): Mess
   instance,
 });
 
-test("shows a linked instance's report in its place, under its name and badge, without its link", () => {
-  const view = frameChatView(
+test("shows a linked instance's report in its place, under its name and badge, without its link", async () => {
+  const view = await frameView(
     chat,
     [
       { id: 'm1', role: 'user', text: '@glados @wheatley is the porch camera dark by sunset?' },
@@ -114,8 +136,8 @@ test("shows a linked instance's report in its place, under its name and badge, w
   expect(z.safeParse(FrameChatSchema, view).success).toBe(true);
 });
 
-test("draws a system's logo as the instance's letter, and keeps a link the report wrote itself", () => {
-  const view = frameChatView(
+test("draws a system's logo as the instance's letter, and keeps a link the report wrote itself", async () => {
+  const view = await frameView(
     chat,
     [
       report('r1', GLADOS, 'GLaDOS', 'Done.'),
@@ -133,8 +155,8 @@ test("draws a system's logo as the instance's letter, and keeps a link the repor
   );
 });
 
-test('a frame from before reports reads one as an answer of its own', () => {
-  const view = frameChatView(chat, [report('r1', GLADOS, 'GLaDOS', 'Done.')]);
+test('a frame from before reports reads one as an answer of its own', async () => {
+  const view = await frameView(chat, [report('r1', GLADOS, 'GLaDOS', 'Done.')]);
 
   const older = z.object({
     messages: z.array(

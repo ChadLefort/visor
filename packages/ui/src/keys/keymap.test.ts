@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { parseChord } from '@visor/shared/navigation/keybindings';
+import { parseSequence } from '@visor/shared/navigation/keybindings';
 
 import { createMotionReader } from '../vim/motions';
 import {
@@ -29,9 +29,9 @@ const press = (key: string, held: Partial<KeyPress> = {}, timeStamp = 0): KeyPre
 });
 
 const chord = (text: string) => {
-  const parsed = parseChord(text);
+  const [parsed, ...rest] = parseSequence(text) ?? [];
 
-  if (!parsed) throw new Error(`Bad chord ${text}`);
+  if (!parsed || rest.length) throw new Error(`Bad chord ${text}`);
 
   return parsed;
 };

@@ -1,10 +1,10 @@
-import { parseChord } from '@visor/shared/navigation/keybindings';
+import { parseSequence } from '@visor/shared/navigation/keybindings';
 
 import { chordMatches, pressedChord } from './keymap';
 
 window.addEventListener('keydown', (event) => {
   const output = document.createElement('output');
-  const at = parseChord('@');
+  const [at] = parseSequence('@') ?? [];
 
   try {
     output.textContent = JSON.stringify({

@@ -12,9 +12,9 @@ import {
 
 import { HOME_CARD_INFO } from '~/web/home/home-card-kinds';
 
-import { CardLibrary } from './CardLibrary';
 import { CardSettings } from './CardSettings';
 import type { PlacedCard } from './home-edit';
+import { HomeCardLibrary } from './HomeCardLibrary';
 import type { Editor } from './HomeEditor';
 
 type Row = { card: PlacedCard; on: boolean };
@@ -150,7 +150,7 @@ export const PhoneEditor: FC<{ editor: Editor }> = ({ editor }) => {
         <h2 id={addTitle} className="hb-heading">
           Add a card
         </h2>
-        <CardLibrary
+        <HomeCardLibrary
           missing={editor.sources.missing}
           onAdd={(kind) => editor.edits.add(kind)}
           phone

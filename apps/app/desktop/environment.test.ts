@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { forgetEnvironmentCopy, FORGOTTEN } from '../src/server/local-backend/environment-copy';
+import { forgetEnvironmentCopy } from '../src/server/local-backend/environment-copy';
 import type { SecretStore } from '../src/server/local-backend/environment-copy';
 import { memoryStore } from '../src/server/local-backend/environment-copy.fixture';
 import { forgetOnStop, launchEnvironment, launcherStore } from './environment';
@@ -211,7 +211,7 @@ test('without a copy, a failed shell read leaves the backend to read it itself',
 
 test('a copy forgotten while the launch reads the shell stays forgotten', async () => {
   for (const before of ['first launch', 'with a copy'] as const) {
-    const { store, raw } = memoryStore();
+    const { store, forgotten } = memoryStore();
     const shell = loginShell(() => base);
 
     if (before === 'with a copy') {
@@ -228,7 +228,7 @@ test('a copy forgotten while the launch reads the shell stays forgotten', async 
     shell.answer();
     shell.answer();
     await reading.settled;
-    expect(raw()).toBe(FORGOTTEN);
+    expect(await forgotten()).toBe(true);
   }
 });
 
@@ -240,7 +240,7 @@ const stoppable = (calls: string[], raw: () => string | null) => ({
 });
 
 test('stopping or restarting the backend forgets the copy, after the backend stops', async () => {
-  const { store, raw, put } = memoryStore();
+  const { store, raw, put, forgotten } = memoryStore();
   const calls: string[] = [];
 
   put('a copy');
@@ -253,7 +253,7 @@ test('stopping or restarting the backend forgets the copy, after the backend sto
 
   await application.stopBackend();
   expect(calls).toEqual(['stopped with a copy']);
-  expect(raw()).toBe(FORGOTTEN);
+  expect(await forgotten()).toBe(true);
   expect(application.origin).toBe('http://127.0.0.1:3141');
 });
 

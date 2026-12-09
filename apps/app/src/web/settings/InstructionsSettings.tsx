@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import type { CouncilFile, CouncilFiles } from '@visor/shared/agents/council-files';
 import type { InstructionsFile } from '@visor/shared/agents/instructions';
 import type { SubagentFile, SubagentFiles } from '@visor/shared/agents/subagent-files';
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { use, useEffect, useEffectEvent, useState } from 'react';

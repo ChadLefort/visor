@@ -1,12 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import {
-  bankedLabel,
-  formatTokens,
-  limitResetText,
-  usageResetDate,
-  usageStaleLabel,
-} from './usage-labels';
+import { bankedLabel, formatTokens, limitResetText, usageStaleLabel } from './usage-labels';
 import fixtures from './usage-labels.fixtures.json';
 
 it('banked resets say how many and when the next one expires', () => {
@@ -17,10 +11,12 @@ it('banked resets say how many and when the next one expires', () => {
   expect(bankedLabel({ count: 1, expiresLabel: 'soon' })).toBe('↻ 1 banked reset');
 });
 
+const resetText = (resetLabel: string | null) => limitResetText({ kind: 'window', resetLabel });
+
 it('reads month/day reset labels without inventing a year, timezone or countdown', () => {
-  expect(usageResetDate('10-24 9:47 AM')).toBe('Oct 24, 9:47 AM');
-  expect(usageResetDate('01-01 12:00 AM')).toBe('Jan 1, 12:00 AM');
-  expect(usageResetDate('02-29 1:05 PM')).toBe('Feb 29, 1:05 PM');
+  expect(resetText('10-24 9:47 AM')).toBe('↻ Oct 24, 9:47 AM');
+  expect(resetText('01-01 12:00 AM')).toBe('↻ Jan 1, 12:00 AM');
+  expect(resetText('02-29 1:05 PM')).toBe('↻ Feb 29, 1:05 PM');
 });
 
 it('does not guess reset dates from malformed, impossible or missing labels', () => {
@@ -39,7 +35,7 @@ it('does not guess reset dates from malformed, impossible or missing labels', ()
     '10-24 9:60 AM',
     '10-24 9:47 AM UTC',
   ]) {
-    expect(usageResetDate(label)).toBeUndefined();
+    expect(resetText(label)).toBeUndefined();
   }
 });
 

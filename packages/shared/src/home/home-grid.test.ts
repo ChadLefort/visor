@@ -10,7 +10,6 @@ import {
   inReadingOrder,
   moveInReadingOrder,
   phoneHeight,
-  phoneOrder,
   placeHomeCards,
 } from './home-grid';
 import type { PlacedHomeCard } from './home-grid';
@@ -151,7 +150,7 @@ describe('sizes', () => {
       { id: 'weather', kind: 'weather', x: 0, y: 2, w: 4, h: 6 },
     ];
 
-    const stacked = phoneOrder(cards);
+    const stacked = inReadingOrder(placeHomeCards(cards));
 
     expect(ids(stacked)).toEqual(['clock', 'todos', 'weather']);
     expect(stacked.map(phoneHeight)).toEqual([2, 6, 3]);
@@ -300,7 +299,7 @@ describe('the layouts the phone shares', () => {
 
   test('place the same here', () => {
     for (const { cards, placed } of fixtures.places) {
-      expect(boxes(phoneOrder(stored(cards)))).toEqual(placed);
+      expect(boxes(inReadingOrder(placeHomeCards(stored(cards))))).toEqual(placed);
     }
   });
 

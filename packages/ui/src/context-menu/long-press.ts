@@ -9,7 +9,7 @@ const SLOP_PX = 10;
 
 type Touch = { id: number; x: number; y: number };
 
-export const createHold = (onHold: (touch: Touch) => void) => {
+const createHold = (onHold: (touch: Touch) => void) => {
   let held: { touch: Touch; timer: ReturnType<typeof setTimeout> } | undefined;
 
   const cancel = () => {

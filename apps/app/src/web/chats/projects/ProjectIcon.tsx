@@ -1,4 +1,4 @@
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { BookOpen, Code2, FolderGit2, Globe, Terminal } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

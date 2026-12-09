@@ -1,7 +1,13 @@
 import * as z from 'zod/mini';
 
 import { TimeZoneSchema } from '../crons/crons';
-import { ConversationKeysSchema, MAX_LINKS, unique, WebUrlsSchema, withChat } from '../links';
+import {
+  ConversationKeysSchema,
+  MAX_LINKS,
+  unique,
+  WebUrlsSchema,
+  withChat,
+} from '../todos/planning-links';
 import { TODO_ID } from '../todos/todo-list';
 import { isIsoInstant } from '../wire';
 

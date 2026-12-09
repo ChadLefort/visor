@@ -33,7 +33,7 @@ const DIRECTORY_PREFACE =
 const DIRECTORY_WAITING =
   'A directory of this project can have an AGENTS.md or CLAUDE.md of its own. Visor adds it here once you use read, edit or write on a file under that directory. Commands and searches do not add one.';
 
-export const ProjectInstructionsDoc = defineDoc<{ nested: string[] }>({
+const ProjectInstructionsDoc = defineDoc<{ nested: string[] }>({
   kind: 'durable.project-instructions',
   version: 1,
   ...LATEST_DOC_OPTIONS,
@@ -65,7 +65,7 @@ type Places = {
   profile: string;
 };
 
-export const projectRootOf = async (directory: string, { home, profile }: Places) => {
+const projectRootOf = async (directory: string, { home, profile }: Places) => {
   if (contains(directory, home) || contains(profile, directory)) return undefined;
 
   for (let at = resolve(directory); at !== dirname(at) && !contains(at, home); at = dirname(at)) {
@@ -81,7 +81,7 @@ const directoriesBetween = (top: string, bottom: string) => {
   return steps.map((_, index) => join(top, ...steps.slice(0, index + 1)));
 };
 
-export const projectInstructionFiles = async (directory: string, places: Places) => {
+const projectInstructionFiles = async (directory: string, places: Places) => {
   const root = await projectRootOf(directory, places);
 
   if (!root) return { root, files: [] };
@@ -93,7 +93,7 @@ export const projectInstructionFiles = async (directory: string, places: Places)
   return { root, files: found.flatMap((path) => (path ? [relative(root, path)] : [])) };
 };
 
-export const directoryInstructionFiles = async (
+const directoryInstructionFiles = async (
   directory: string,
   file: string,
   places: Places,

@@ -32,7 +32,7 @@ import { CodeRoute } from '~/web/code/CodeRoute';
 import { editorHost } from '~/web/code/editor-host';
 import { BulkActions } from '~/web/conversation-actions/BulkActions';
 import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { DashboardSearchSchema } from '~/web/router/search';
 
 import { ExpandedNavigationProvider } from './ExpandedNavigation';

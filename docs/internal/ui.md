@@ -48,7 +48,7 @@ Editable shortcuts live in [the shared keymap](../../packages/shared/src/navigat
 
 ### How Vim finds panes
 
-When Vim is enabled, a single capture-phase listener (`apps/app/src/web/vim/useVimNavigation.ts`) intercepts unclaimed keys, and `packages/ui/src/vim` detects panes from DOM structure:
+When Vim is enabled, one capture-phase listener (`apps/app/src/web/vim/key-order.ts`) offers each key to the leader keys first, then to Vim navigation (`useVimNavigation.ts`), which intercepts unclaimed keys. `packages/ui/src/vim` detects panes from DOM structure:
 
 - **Always panes.** `aside`, `#main-content`, and `[data-vim-pane]`.
 - **Structural panes.** `main`, `nav`, `header`, `footer`, `[role="toolbar"]`, `[role="region"]`, and `section`/`article` with `h1`-`h3` or `aria-labelledby`.
@@ -78,7 +78,7 @@ Use only when semantic markup isn't enough:
 
 ### New pages and sections
 
-- Use semantic `header`, `nav`, `aside`, `footer`, and titled/labelled `section` elements, composing shared components like `FilterBar`, `BoardColumn`, `FeedComposer`, and React Aria tab lists.
+- Use semantic `header`, `nav`, `aside`, `footer`, and titled/labelled `section` elements, composing shared components like `FilterBar`, `FeedComposer`, and React Aria tab lists.
 - Add a browser test with Vim enabled verifying `Ctrl+J`/`Ctrl+K` reach every pane and `j`/`k` step rows.
 
 ## Phone layout

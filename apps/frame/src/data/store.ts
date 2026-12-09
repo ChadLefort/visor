@@ -40,7 +40,7 @@ export type FrameState = Partial<Sections> & {
 
 type Key = keyof FrameState;
 
-export const createStore = (initial: FrameState) => {
+const createStore = (initial: FrameState) => {
   const values: FrameState = { ...initial };
   const listeners = new Map<Key, Set<() => void>>();
 

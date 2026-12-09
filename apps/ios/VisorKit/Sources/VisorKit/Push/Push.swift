@@ -2,9 +2,26 @@ import Foundation
 
 public struct PushSettings: Decodable, Sendable, Hashable {
   public let devices: [PushDevice]
+  public let apns: Bool?
+  // oxlint-disable-next-line visor/comments -- what the server means by a missing relayUrl
+  /// Absent only when the server has no push relay, not when iPhone notifications are off.
   public let relayUrl: URL?
   public let forward: String?
   public let error: String?
+
+  public var apnsSwitch: ApnsSwitch {
+    if relayUrl == nil { return .noRelay }
+
+    if let forward { return .managed(URL(string: forward)?.host() ?? forward) }
+
+    return .available
+  }
+}
+
+public enum ApnsSwitch: Sendable, Hashable {
+  case available
+  case noRelay
+  case managed(String)
 }
 
 public struct PushDevice: Decodable, Sendable, Hashable, Identifiable {
@@ -23,6 +40,7 @@ struct PushEndpoints: Decodable, Sendable {
   let activity: String
   let activityStart: String
   let removeDevice: String
+  let apnsEnabled: String
   let dismissed: String
   let presence: String
 }
@@ -69,6 +87,10 @@ extension VisorClient {
 
   public func removePushDevice(_ id: String) async throws -> PushSettings {
     try await post(Contract.shared.pushEndpoints.removeDevice, ["id": id])
+  }
+
+  public func setPushEnabled(_ enabled: Bool) async throws -> PushSettings {
+    try await post(Contract.shared.pushEndpoints.apnsEnabled, ["enabled": enabled])
   }
 
   public func unregisterPush(_ token: String) async throws {

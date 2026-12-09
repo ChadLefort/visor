@@ -8,7 +8,7 @@ import {
   calendarSourceDefaults,
   openCalendarFixture,
 } from './calendar.fixture';
-import { createExternalReminders, ExternalRemindersDoc } from './external-reminders';
+import { createExternalReminders } from './external-reminders';
 import { createCalendarSources } from './sources';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -96,7 +96,4 @@ test('Home Assistant reminders are the owner’s, join the calendar read, and ol
 
   await externalReminders.set({ id, reminder: null, at: '2026-03-08T15:00:00.000Z' });
   expect(await externalReminders.read()).toEqual({});
-  expect(
-    (await harness.snapshot(ExternalRemindersDoc, root.id, BACKGROUND_CONTEXT))?.reminders,
-  ).toEqual({});
 });

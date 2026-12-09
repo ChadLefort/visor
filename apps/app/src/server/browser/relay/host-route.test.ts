@@ -74,7 +74,6 @@ const routes = async () => {
     origin: MAC,
     readSettings: async () => ({ linkedBrowserPane: true }),
     link: links.link,
-    checkWaitMs: 300,
     resolve: fixtureResolve,
   });
 

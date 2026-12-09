@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { ThinkingLevelSchema } from '../types';
+import { ThinkingLevelSchema } from '../models/model-options';
 import {
   DefinitionTextSchema,
   NewDefinitionNameSchema,

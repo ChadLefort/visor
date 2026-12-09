@@ -16,8 +16,8 @@ import type {
   MemoryReviewView,
   MemorySwitch,
 } from '@visor/shared/agents/memory';
+import type { Project } from '@visor/shared/projects/projects';
 import { RequestError } from '@visor/shared/responses';
-import type { Project } from '@visor/shared/types';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

@@ -102,7 +102,7 @@ export type WorkflowStage = z.infer<typeof WorkflowStageSchema>;
  * config.json, which is read up to 256 KiB with every other portable setting, so a workflow keeps
  * well under both.
  */
-export const WORKFLOW_SIZE_LIMIT = 24 * 1024;
+const WORKFLOW_SIZE_LIMIT = 24 * 1024;
 
 export const STAGE_LIMIT = 24;
 
@@ -352,7 +352,7 @@ const WorkflowNameSchema = z.string().check(
   z.refine((value) => !/\p{Cc}/u.test(value), 'Write the name on one line.'),
 );
 
-export const NamedWorkflowSchema = z
+const NamedWorkflowSchema = z
   .strictObject({ id: WorkflowIdSchema, name: WorkflowNameSchema, stages: StagesSchema })
   .check(
     z.superRefine(({ stages }, context) => {
@@ -362,7 +362,7 @@ export const NamedWorkflowSchema = z
 
 export type NamedWorkflow = z.infer<typeof NamedWorkflowSchema>;
 
-export const WORKFLOW_LIMIT = 10;
+const WORKFLOW_LIMIT = 10;
 
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 

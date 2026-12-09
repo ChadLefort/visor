@@ -2,13 +2,13 @@ import { afterEach, expect, spyOn, test, vi } from 'bun:test';
 import { createHash } from 'node:crypto';
 
 import type { ProviderAuthInteraction } from '@earendil-works/pi-ai';
-import { IMAGE_LOGIN } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createModelLogin } from '~/server/setup/model-login';
 import { ownPiDirectory } from '~/server/setup/pi-directory.fixture';
 
-import { callbackCode, imageLogin } from './login';
+import { imageLogin } from './login';
 
 ownPiDirectory();
 
@@ -113,14 +113,31 @@ test('the browser coming back finishes it without anything being pasted', async 
   expect(body?.get('code')).toBe('back');
 });
 
-test('an address from another attempt, or a declined sign-in, never gets a token', () => {
-  expect(() => callbackCode(redirect('other'), 'mine')).toThrow("isn't the right address");
-  expect(() => callbackCode('not a url', 'mine')).toThrow("isn't the right address");
-  expect(() => callbackCode('http://evil.test/auth/callback?state=mine&code=x', 'mine')).toThrow(
+test.each([
+  ['an address from another attempt', () => redirect('other'), "isn't the right address"],
+  ['something that is no address', () => 'not a url', "isn't the right address"],
+  [
+    'an address on another site',
+    (state: string | null) => `http://evil.test/auth/callback?state=${state}&code=x`,
     "isn't the right address",
-  );
-  expect(() => callbackCode(redirect('mine', 'error=access_denied'), 'mine')).toThrow('declined');
-  expect(callbackCode(`  ${redirect('mine')} `, 'mine')).toBe('the-code');
+  ],
+  [
+    'a declined sign-in',
+    (state: string | null) => redirect(state, 'error=access_denied'),
+    'declined',
+  ],
+])('%s never gets a token', async (_, pasted, error) => {
+  await expect(
+    run({ answer: (url) => Promise.resolve(pasted(url.searchParams.get('state'))) }),
+  ).rejects.toThrow(error);
+});
+
+test('a pasted address with spaces around it still finishes the sign-in', async () => {
+  const { body } = await run({
+    answer: (url) => Promise.resolve(`  ${redirect(url.searchParams.get('state'))} `),
+  });
+
+  expect(body?.get('code')).toBe('the-code');
 });
 
 test('cancelling stops the sign-in and lets go of the callback port', async () => {

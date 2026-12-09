@@ -293,7 +293,8 @@ struct SignInView: View {
         throw VisorError(status: 0, message: "Couldn't build the sign-in address.")
       }
 
-      let callbackURL = try await SignInBrowser(anchor: anchor).authenticate(url: startURL)
+      let callbackURL = try await SignInBrowser(anchor: anchor).authenticate(
+        url: startURL, callback: .https(host: MobileAuthCallback.host, path: MobileAuthCallback.path))
 
       switch MobileAuthCallback(callbackURL) {
       case .claim(let claim):

@@ -1,4 +1,4 @@
-import type { DeviceInput, DevicePlatform } from '@visor/shared/devices';
+import type { DeviceInput, DevicePlatform } from '@visor/shared/devices/devices';
 
 import { hubFetch } from './hub';
 import type { Hub } from './hub';

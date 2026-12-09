@@ -2,7 +2,7 @@ import type { FileDiffMetadata } from '@pierre/diffs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import { isNamedScope } from '@visor/shared/git/diff-scopes';
-import type { DiffScope, NamedDiffScope } from '@visor/shared/types';
+import type { DiffScope, NamedDiffScope } from '@visor/shared/git/diff-scopes';
 import { displayTime } from '@visor/ui/display-time';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
@@ -12,11 +12,12 @@ import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
 import { sendToConversation } from '~/web/code/ask-agent';
+import { useDirectoryComments } from '~/web/code/comment-threads';
 import { useSnapshot } from '~/web/data/snapshots';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useReviewDraft } from '~/web/shared/review/draft';
 
-import { useDiffComments } from './comment-diff-threads';
+import { placeComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';
 import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
@@ -86,7 +87,7 @@ const useDiffWorkspace = ({ ticketKey, phone, scope: pickedScope, onScope }: Dif
   const directory = snapshot.data?.ticket.workspace ?? snapshot.data?.ticket.repository;
   const summary = snapshot.data?.ticket.summary ?? ticketKey;
   const files = query.data?.files ?? NO_FILES;
-  const comments = useDiffComments(directory, files, scope);
+  const comments = placeComments({ files, scope }, useDirectoryComments(directory));
 
   const threads = useDiffThreads(phone, {
     folder: directory,

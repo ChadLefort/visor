@@ -13,7 +13,7 @@ import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import type { ComponentProps, FC } from 'react';
-import { Button, Form, SwitchButton, SwitchField, TabPanel, Tabs } from 'react-aria-components';
+import { Button, Form, TabPanel, Tabs } from 'react-aria-components';
 
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 import { useElementSize } from '~/web/shared/layout/useElementSize';
@@ -21,6 +21,7 @@ import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 
 import type { SectionProps } from '../sections';
+import { SettingSwitch } from '../SettingSwitch';
 import { MoveToStatuses } from './MoveToStatuses';
 import { CANVAS_MIN_WIDTH } from './stage-places';
 import { StageCanvasSkeleton } from './StageCanvasFrame';
@@ -264,19 +265,14 @@ const PullRequestsAndJira: FC<PullRequestsAndJiraProps> = ({ form, board, disabl
       <p className="settings-section-description">These apply to every workflow.</p>
       <form.Field name="draft">
         {(field) => (
-          <SwitchField
+          <SettingSwitch
+            label="Open pull requests as drafts"
+            description="You mark them ready for review."
+            settingId="stages.draft"
             isSelected={field.state.value}
             onChange={field.handleChange}
             isDisabled={disabled}
-          >
-            <SwitchButton className="switch" data-setting-id="stages.draft">
-              <span className="settings-switch-label">
-                <strong>Open pull requests as drafts</strong>
-                <span>You mark them ready for review.</span>
-              </span>
-              <span className="switch-track" aria-hidden="true" />
-            </SwitchButton>
-          </SwitchField>
+          />
         )}
       </form.Field>
       <MoveToStatuses form={form} board={board} disabled={disabled} />

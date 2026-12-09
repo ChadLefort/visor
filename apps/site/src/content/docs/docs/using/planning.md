@@ -43,7 +43,7 @@ Calendar combines:
 
 Desktop offers Month, Week, and Agenda views with a toggleable day panel on Month and Week; phones offer a 7-day agenda and Month grid. Times display in your browser's time zone, while timed event details also note the saved zone. Use arrow keys and Tab or Enter to navigate days and entries.
 
-The Visor iPhone app shows a Day, Week, Month or Year calendar and remembers your choice. Pinch to zoom between them, or tap a month in the year, a selected day in the month or a day in the week to open it. Swipe sideways to move a period at a time and use **Today** to come back. Tap a day in the month to see its events below. Due todos, snoozed chats and upcoming cron runs show there too: tap one to edit the todo, open the chat or open the cron. Use the filter button to hide kinds, calendars or crons on the phone.
+The Visor iPhone app shows a Day, Week, Month or Year calendar and remembers your choice. Pinch to zoom between them, or tap a month in the year, a selected day in the month or a day in the week to open it. Swipe sideways to move a period at a time and use **Today** to come back. Tap a day in the month to see its events below. Due todos, snoozed chats and upcoming cron runs show there too: tap one to edit the todo, open the chat or open the cron. Use the filter button to hide kinds, calendars or crons on the phone. To hide a calendar on every device, or to pick where new events go, use [Settings, Calendars](#calendar-settings) on the iPhone, which has the same **Show** switches and **New events go to** as the web.
 
 ## Link context
 
@@ -83,7 +83,7 @@ When creating a new event, the **Calendar** chip can target Visor or any writabl
 
 ## Calendar settings
 
-**Settings, Calendars** lists Visor, Home Assistant, and Google calendars with **Show** toggles per calendar and per source. Turning one off hides its events from Calendar, Needs you, and reminders without affecting the [heartbeat](/docs/using/bot/#heartbeat-and-pr-feedback)'s Home Assistant read. **New events go to** picks the default target calendar and falls back to Visor if hidden, removed, or read-only. Changes apply without restart.
+**Settings, Calendars** lists Visor, Home Assistant, and Google calendars with **Show** toggles per calendar and per source. Turning one off hides its events from Calendar, Needs you, and reminders without affecting the [heartbeat](/docs/using/bot/#heartbeat-and-pr-feedback)'s Home Assistant read. **New events go to** picks the default target calendar and falls back to Visor if hidden, removed, or read-only. Changes apply without restart. The iPhone app's **Settings, Calendars** has the same per-calendar and per-source **Show** switches and **New events go to** picker, and hides calendars on every device, unlike the Calendar page's filter button, which hides them on that iPhone only.
 
 ## Reminders in Needs you
 

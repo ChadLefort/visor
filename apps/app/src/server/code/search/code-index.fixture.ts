@@ -3,7 +3,7 @@ import { realpathSync } from 'node:fs';
 import { FileFinder } from '@ff-labs/fff-bun';
 import type { WatchBatchCallback, WatchEvent } from '@ff-labs/fff-bun';
 
-import { rescan } from './code-index';
+import { waitUntilShown } from './code-index';
 import type { CodeIndex, OpenCodeIndex } from './code-index';
 
 type FakeIndex = {
@@ -79,7 +79,7 @@ export const fakeCodeIndexes = ({ up = true } = {}) => {
       refused: 0,
       listeners,
       send: async (events) => {
-        await rescan(finder);
+        await waitUntilShown({ finder: index, closed: () => false, restart: async () => {} });
 
         for (const listener of listeners) listener(events);
       },

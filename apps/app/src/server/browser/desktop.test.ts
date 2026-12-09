@@ -1,15 +1,15 @@
-import { afterAll, afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { runInNewContext } from 'node:vm';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
-import { configure } from '@logtape/logtape';
+import { desktopBrowserMarker } from '@visor/shared/browser/browser-marker';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { noDeviceScreens } from '~/server/devices/screens.fixture';
-import { loggingConfig } from '~/server/logging/logging';
+import { captureLogs } from '~/server/logging/logging.fixture';
 
-import { createDesktopBrowsers, desktopBrowserMarker } from './desktop';
+import { createDesktopBrowsers } from './desktop';
 import { createBrowserTools } from './tools';
 
 const site = 'http://127.0.0.1:43210';
@@ -20,22 +20,11 @@ afterEach(() => {
 });
 
 // What the backend logs at debug level, as VISOR_LOG_LEVEL=debug shows it.
-const logged: string[] = [];
-const write = (...args: unknown[]) => logged.push(args.map(String).join(' '));
-const output = { debug: write, info: write, warn: write, error: write } as unknown as Console;
-
-const testLevel = process.env.VISOR_LOG_LEVEL;
+const { lines: logged, logAt } = captureLogs();
 
 beforeEach(async () => {
   logged.length = 0;
-  process.env.VISOR_LOG_LEVEL = 'debug';
-  await configure({ ...loggingConfig(output), reset: true });
-});
-
-afterAll(() => {
-  process.env.VISOR_LOG_LEVEL = testLevel;
-
-  return configure({ ...loggingConfig(), reset: true });
+  await logAt('debug');
 });
 
 type CefPage = { id: string; title: string; url: string; faviconUrl?: string };

@@ -1,0 +1,5 @@
+/* oxlint-disable-next-line visor/comments -- sidebar-widths.ts depends on this width */
+/* sidebar-widths.ts subtracts the same width to size the file tree beside the rail. */
+:root {
+  --navigation-rail-width: 60px;
+}

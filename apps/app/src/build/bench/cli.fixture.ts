@@ -86,7 +86,7 @@ if (import.meta.main) {
   const [mode, ...args] = process.argv.slice(2);
 
   if (mode === 'nightly') {
-    console.log(await (await import('./nightly')).runNightly(args));
+    console.log(await (await import('./nightly-run')).runNightly(args));
   } else {
     const outcome = await (await import('./cli')).runBench(args);
 

@@ -2,7 +2,7 @@
 // (prompt-template-model), with its compact review context for the digest.
 import { memberLabel, memberTitle } from '@visor/shared/agents/council';
 import type { CouncilSlot } from '@visor/shared/agents/council';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 
 import type { StoredMember } from './documents';
 

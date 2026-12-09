@@ -1,9 +1,10 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import { FRAME_LIMITS } from '@visor/shared/frame/frame';
 import type { FrameChat } from '@visor/shared/frame/frame';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkMember } from '@visor/shared/link/link';
 import { maskSecrets } from '@visor/shared/secret-text';
-import type { Message, Ticket } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';
 
@@ -53,7 +54,7 @@ const frameMessage = (message: Message, members: readonly LinkMember[]) => {
   };
 };
 
-export const frameChatView = (
+const frameChatView = (
   ticket: Ticket,
   messages: readonly Message[],
   members: readonly LinkMember[] = [],

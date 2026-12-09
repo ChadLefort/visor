@@ -25,8 +25,9 @@ import {
   verifyTwoFactorTotp,
 } from '~/web/auth/auth-client';
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
-import { AUTHENTICATION_KEY } from '~/web/data/query-keys';
 import { CopyCode } from '~/web/shared/CopyCode';
+
+import { AUTHENTICATION_KEY } from './authentication';
 
 type TwoFactorCardProps = {
   passwordConfigured: boolean;

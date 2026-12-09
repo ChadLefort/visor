@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import type { NewChatInput } from '@visor/shared/chats/chats';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
@@ -66,6 +66,24 @@ const started = async (body: object) => {
           return { ticket: parent, messages };
         },
         instances: () => [{ name: 'Tower', url: 'https://tower.local' }],
+        models: async () => ({
+          models: [
+            {
+              provider: 'anthropic',
+              id: 'claude-sonnet-5-5',
+              name: 'Claude Sonnet 5.5',
+              contextWindow: 1_000_000,
+              thinkingLevels: ['off', 'low', 'high'],
+            },
+            {
+              provider: 'openai',
+              id: 'gpt-6',
+              name: 'GPT-6',
+              contextWindow: 400_000,
+              thinkingLevels: ['low', 'medium'],
+            },
+          ],
+        }),
       }),
     );
 
@@ -103,12 +121,36 @@ it('keeps a chat without a parent as it was asked', async () => {
 });
 
 it('hands off to an instance the text mentions when the client asks', async () => {
-  const { chats } = await started({ content: '@tower check the deploy', handOffMentioned: true });
+  const { chats } = await started({ content: '@tower check the deploy', readMentions: true });
 
   expect(chats[0]?.handOff).toEqual({
     instances: ['https://tower.local'],
     prompt: 'check the deploy',
   });
+});
+
+it('starts on the model a typed message leads with, naming the others it mentions', async () => {
+  const opus = {
+    provider: 'anthropic',
+    modelId: 'claude-opus-5-5',
+    thinkingLevel: 'high' as const,
+  };
+
+  const content = '@anthropic/claude-sonnet-5-5 review the deploy, then ask @openai/gpt-6 about it';
+  const typed = await started({ content, agent: opus, readMentions: true });
+  const pasted = await started({ content, agent: opus });
+
+  expect(typed.chats[0]?.agent).toEqual({
+    provider: 'anthropic',
+    modelId: 'claude-sonnet-5-5',
+    thinkingLevel: 'high',
+  });
+  expect(typed.chats[0]?.mentions).toEqual({
+    models: [{ provider: 'openai', modelId: 'gpt-6', name: 'GPT-6' }],
+    agents: [],
+  });
+  expect(pasted.chats[0]?.agent).toEqual(opus);
+  expect(pasted.chats[0]).not.toHaveProperty('mentions');
 });
 
 it("leaves a mention in text the owner didn't type as a prompt alone", async () => {

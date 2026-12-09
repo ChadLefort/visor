@@ -358,6 +358,8 @@ extension VisorClient {
     try await send(Self.issuePath(key, "/assignee"), ["accountId": account.map(JSONValue.string) ?? .null])
   }
 
+  public func assignedJira() async throws -> [Dashboard.JiraState.Candidate] { try await get("/api/jira/assigned") }
+
   public func startWork(on key: String, runtime: WorkspaceRuntime) async throws -> String {
     nonisolated struct Started: Decodable { let key: String }
 

@@ -5,13 +5,11 @@ import { join } from 'node:path';
 
 import { piAdapter } from './adapters/pi';
 import type { TranscriptAdapter, TranscriptCandidate } from './adapters/types';
-import {
-  createSessionMatcher,
-  extractScreenSnippets,
-  parseLsofPaths,
-  parsePsLaunchOutput,
-  stripAnsiForMatch,
-} from './match';
+import { createSessionMatcher, parseLsofPaths, stripAnsiForMatch } from './match';
+
+const LAUNCHED = 'Tue Nov 14 22:15:00 2023';
+const startedAtMs = Date.parse(LAUNCHED);
+const launchedWith = (args: string) => async () => `${LAUNCHED} ${args}`;
 
 const makeAdapter = (candidates: () => TranscriptCandidate[]): TranscriptAdapter => ({
   harness: 'claude',
@@ -176,8 +174,6 @@ describe('createSessionMatcher', () => {
   });
 
   test('waits in an empty state for a newly launched agent until it creates its own transcript', async () => {
-    const startedAtMs = 1_700_000_100_000;
-
     const oldSession: TranscriptCandidate = {
       id: 'sess-previous',
       filePath: '/tmp/home/.claude/projects/p/sess-previous.jsonl',
@@ -198,10 +194,12 @@ describe('createSessionMatcher', () => {
       openFiles: async () => [],
       processLaunch: async (pid) =>
         pid === 99
-          ? { startedAtMs, resumed: false }
+          ? `${LAUNCHED} /opt/bin/claude`
           : pid === 100
-            ? { startedAtMs, resumed: true }
-            : undefined,
+            ? `${LAUNCHED} claude --resume abc`
+            : pid === 101
+              ? `${LAUNCHED} pi --session abc`
+              : undefined,
     });
 
     const adapter = makeAdapter(() => files);
@@ -215,6 +213,16 @@ describe('createSessionMatcher', () => {
 
     expect(waiting.state).toBe('waiting');
     expect(waiting.selected).toBeUndefined();
+
+    const session = await matcher.resolve({
+      paneKey: 'pane-session',
+      adapter,
+      home: '/tmp/home',
+      pid: 101,
+      claim: false,
+    });
+
+    expect(session.selected?.id).toBe('sess-previous');
 
     files = [newSession, oldSession];
 
@@ -240,8 +248,6 @@ describe('createSessionMatcher', () => {
   });
 
   test('attaches to an interactively resumed session once it receives new writes while waiting', async () => {
-    const startedAtMs = 1_700_000_100_000;
-
     let files: TranscriptCandidate[] = [
       {
         id: 'sess-existing',
@@ -253,7 +259,7 @@ describe('createSessionMatcher', () => {
 
     const matcher = createSessionMatcher({
       openFiles: async () => [],
-      processLaunch: async () => ({ startedAtMs, resumed: false }),
+      processLaunch: launchedWith('pi'),
     });
 
     const adapter = makeAdapter(() => files);
@@ -282,8 +288,6 @@ describe('createSessionMatcher', () => {
   });
 
   test('follows the session its agent process names, never a busy one beside it', async () => {
-    const startedAtMs = 1_700_000_100_000;
-
     const busy: TranscriptCandidate = {
       id: 'sess-busy',
       filePath: '/tmp/home/.claude/projects/p/sess-busy.jsonl',
@@ -303,7 +307,7 @@ describe('createSessionMatcher', () => {
 
     const matcher = createSessionMatcher({
       openFiles: async () => [],
-      processLaunch: async () => ({ startedAtMs, resumed: false }),
+      processLaunch: launchedWith('pi'),
     });
 
     const adapter: TranscriptAdapter = {
@@ -332,8 +336,6 @@ describe('createSessionMatcher', () => {
   });
 
   test('keeps a pane waiting when its process confirms no active session, even while another writes or starts', async () => {
-    const startedAtMs = 1_700_000_100_000;
-
     const busy: TranscriptCandidate = {
       id: 'sess-busy',
       filePath: '/tmp/home/.gemini/antigravity-cli/brain/sess-busy/transcript.jsonl',
@@ -353,7 +355,7 @@ describe('createSessionMatcher', () => {
 
     const matcher = createSessionMatcher({
       openFiles: async () => [],
-      processLaunch: async () => ({ startedAtMs, resumed: false }),
+      processLaunch: launchedWith('pi'),
     });
 
     const adapter: TranscriptAdapter = {
@@ -396,7 +398,6 @@ describe('createSessionMatcher', () => {
     const dir = await mkdtemp(join(tmpdir(), 'visor-match-multi-'));
 
     try {
-      const startedAtMs = 1_700_000_100_000;
       const idlePath = join(dir, 'idle.jsonl');
       const runningPath = join(dir, 'running.jsonl');
 
@@ -452,7 +453,7 @@ describe('createSessionMatcher', () => {
 
       const matcher = createSessionMatcher({
         openFiles: async () => [],
-        processLaunch: async () => ({ startedAtMs, resumed: false }),
+        processLaunch: launchedWith('pi'),
       });
 
       const resolved = await matcher.resolve({
@@ -474,7 +475,6 @@ describe('createSessionMatcher', () => {
     const dir = await mkdtemp(join(tmpdir(), 'visor-match-waiting-'));
 
     try {
-      const startedAtMs = 1_700_000_100_000;
       const busyPath = join(dir, 'busy.jsonl');
       const resumedPath = join(dir, 'resumed.jsonl');
 
@@ -534,7 +534,7 @@ describe('createSessionMatcher', () => {
 
       const matcher = createSessionMatcher({
         openFiles: async () => [],
-        processLaunch: async () => ({ startedAtMs, resumed: false }),
+        processLaunch: launchedWith('pi'),
       });
 
       const pane = {
@@ -563,7 +563,6 @@ describe('createSessionMatcher', () => {
     const dir = await mkdtemp(join(tmpdir(), 'visor-match-screen-'));
 
     try {
-      const startedAtMs = 1_700_000_100_000;
       const otherPath = join(dir, 'other.jsonl');
       const resumedPath = join(dir, 'resumed.jsonl');
 
@@ -622,7 +621,7 @@ describe('createSessionMatcher', () => {
 
       const matcher = createSessionMatcher({
         openFiles: async () => [],
-        processLaunch: async () => ({ startedAtMs, resumed: false }),
+        processLaunch: launchedWith('pi'),
       });
 
       const blank = await matcher.resolve({
@@ -648,22 +647,8 @@ describe('createSessionMatcher', () => {
       expect(matched.state).toBe('ready');
       expect(matched.selected?.id).toBe('sess-resumed');
       expect(stripAnsiForMatch('\u001b[32mHello\u001b[0m\u001b[1;1Hworld')).toBe('Hello world');
-      expect(extractScreenSnippets('**`adfced3d`**: Make Claude dotfiles portable')).toEqual([
-        'adfced3d: Make Claude dotfiles portable',
-      ]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
-  });
-
-  test('parsePsLaunchOutput parses start time and detects resume flags', () => {
-    const fresh = parsePsLaunchOutput('Thu Nov 26 11:40:00 2026 /opt/bin/agy');
-    const resumed = parsePsLaunchOutput('Thu Nov 26 11:40:00 2026 claude --resume abc');
-    const piSession = parsePsLaunchOutput('Thu Nov 26 11:40:00 2026 pi --session abc');
-
-    expect(fresh?.startedAtMs).toBe(Date.parse('Thu Nov 26 11:40:00 2026'));
-    expect(fresh?.resumed).toBe(false);
-    expect(resumed?.resumed).toBe(true);
-    expect(piSession?.resumed).toBe(true);
   });
 });

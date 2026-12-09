@@ -1,20 +1,18 @@
 /** @vitest-environment happy-dom */
-import { beforeEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { createRoute, Outlet, useParams } from '@tanstack/react-router';
 import { screen, waitFor, within } from '@testing-library/react';
+import { persistedSeed } from '@visor/ui/state/persisted.fixture';
 
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { boardChoice } from './board-choice';
 import { jiraBackend } from './jira-backend.fixture';
 import { JiraView } from './JiraView';
 import { JiraSearchSchema } from './search';
-
-beforeEach(() => boardChoice.clear());
 
 const IssueHeading = () => <h1>Issue {useParams({ strict: false }).key}</h1>;
 
@@ -65,8 +63,17 @@ const toggle = () => screen.getByRole('button', { name: /^Backlog/ });
 const boardReads = (calls: string[]) =>
   calls.filter((call) => call === 'GET /api/jira/issues/board').length;
 
+const BOARD_KEY = 'visor:jira:board';
+
 const stored = () =>
-  (JSON.parse(localStorage.getItem('visor:jira:board') ?? '{}') as { state?: object }).state;
+  (JSON.parse(localStorage.getItem(BOARD_KEY) ?? '{}') as { state?: object }).state;
+
+// oxlint-disable-next-line visor/comments -- browsers sync other windows via the storage event
+// What another window saved reaches this one through the storage event.
+const storeBacklogs = (backlogs: string[]) => {
+  localStorage.setItem(BOARD_KEY, persistedSeed({ backlogs }));
+  window.dispatchEvent(new StorageEvent('storage', { key: BOARD_KEY }));
+};
 
 test('the backlog starts hidden, with its count, and shows and hides without reading Jira again', async () => {
   const jira = await open();
@@ -129,14 +136,14 @@ test('a link that chooses someone only in the hidden backlog shows their chip', 
 });
 
 test('a device that showed the backlog keeps it shown, for that board only', async () => {
-  boardChoice.setState({ backlogs: ['1'] });
+  storeBacklogs(['1']);
 
   await open();
 
   expect(columns()[0]).toBe('Backlog');
   expect(toggle().getAttribute('aria-pressed')).toBe('true');
 
-  boardChoice.setState({ backlogs: ['3'] });
+  storeBacklogs(['3']);
   await waitFor(() => expect(columns()).not.toContain('Backlog'));
 });
 

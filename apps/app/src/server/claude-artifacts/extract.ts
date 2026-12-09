@@ -5,9 +5,9 @@ import {
   claudeArtifactUrl,
 } from '@visor/shared/chats/artifacts';
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
+import type { Message } from '@visor/shared/chats/transcript';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { toolOutputText } from '@visor/shared/tools/tool-output';
-import type { Message } from '@visor/shared/types';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
 
 export type DetectedClaudeArtifact = { id: string; url: string; title?: string };

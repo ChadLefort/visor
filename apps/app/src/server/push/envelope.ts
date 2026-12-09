@@ -51,7 +51,7 @@ const lengthPrefixed = (fields: string[]) =>
     }),
   );
 
-export const runMac = (run: Omit<Run, 'mac'>, pushKey: string) =>
+const runMac = (run: Omit<Run, 'mac'>, pushKey: string) =>
   createHmac('sha256', derived(pushKey, PUSH_RUN_MAC.info))
     .update(
       lengthPrefixed([

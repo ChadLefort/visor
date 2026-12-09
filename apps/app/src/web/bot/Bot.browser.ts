@@ -53,6 +53,7 @@ const HEARTBEAT: HeartbeatView = {
   },
   revision: 1,
   beats: [],
+  status: 'Off',
 };
 
 const speech = (missing: string[]): SpeechStatus => ({

@@ -10,7 +10,8 @@ import {
 } from '@earendil-works/pi-ai/providers/faux';
 
 import { logResponsePhases } from './response-phases';
-import type { ResponsePhases } from './response-phases';
+
+type Phases = Parameters<NonNullable<Parameters<typeof logResponsePhases>[1]>['report']>[0];
 
 // A clock that moves 10 ms each time it's read, so every phase has a length to report.
 const ticking = () => {
@@ -22,7 +23,7 @@ const ticking = () => {
 const respond = async (content: Parameters<typeof fauxAssistantMessage>[0], stop = true) => {
   const faux = fauxProvider({ tokensPerSecond: 0 });
   const models = createModels();
-  const reports: ResponsePhases[] = [];
+  const reports: Phases[] = [];
 
   models.setProvider(faux.provider);
   faux.setResponses([fauxAssistantMessage(content, stop ? {} : { stopReason: 'toolUse' })]);

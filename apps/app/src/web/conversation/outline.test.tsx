@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { renderToStaticMarkup } from 'react-dom/server';
 

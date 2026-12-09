@@ -219,17 +219,17 @@ const startDemo = async (
     Bun.spawn(
       [
         process.execPath,
-        '--preload',
-        './src/build/bench/production-preload.ts',
         'src/dev-demo.ts',
         '--no-open',
+        '--production',
+        web,
         '--port',
         '0',
         ...args,
       ],
       {
         cwd: `${ROOT}/apps/app`,
-        env: { ...rest, ...extra, DEMO_PRODUCTION_BUILD: web },
+        env: { ...rest, ...extra },
         stdout: 'pipe',
         stderr: 'pipe',
       },

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import type { Project } from '@visor/shared/projects/projects';
 import type { Worktree } from '@visor/shared/projects/repositories';
-import type { Project } from '@visor/shared/types';
 import { relativeTime } from '@visor/ui/display-time';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Check, ChevronDown, Folder, FolderOpen, GitBranch, GitBranchPlus } from 'lucide-react';

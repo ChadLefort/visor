@@ -9,8 +9,8 @@ import type {
   HomeAssistantUpdate,
   VoiceSetup,
 } from '@visor/shared/integrations/home-assistant';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import type { AgentSettings } from '@visor/shared/types';
 
 import { bearerMatches } from '~/server/auth/key-hash';
 import { checkChosenModel } from '~/server/chats/chosen-model';

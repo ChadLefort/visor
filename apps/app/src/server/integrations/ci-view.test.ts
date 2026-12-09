@@ -7,7 +7,6 @@ import { Hono } from 'hono';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { cleanJobLog } from '~/server/github/commands';
-import { prefixJobLog } from '~/server/github/rest';
 
 import { createCiViewService } from './ci-view';
 import type { CiScope } from './ci-view';
@@ -410,28 +409,18 @@ it('discards logs when ownership/head/run attempt/job drift after reading', asyn
   }
 });
 
-// Like GitHub's: a byte-order mark opens the log, and prefixJobLog marks each step's start.
-const githubJobLog = () => {
-  const steps = [
-    { name: 'Setup', started_at: '2026-11-10T12:00:00Z', completed_at: '2026-11-10T12:00:01Z' },
-    {
-      name: 'Unit tests',
-      started_at: '2026-11-10T12:00:02Z',
-      completed_at: '2026-11-10T12:00:09Z',
-    },
-  ];
-
-  const raw = [
-    '\uFEFF2026-11-10T12:00:00.1000000Z setup line',
-    '2026-11-10T12:00:02.1000000Z ##[group]Run bun test',
+// oxlint-disable-next-line visor/comments -- gh job log format with BOM per step
+// A job log as readJobLog hands it over, like gh: job and step before each line, and a byte-order
+// mark opening each step.
+const githubJobLog = () =>
+  [
+    'unit\tSetup\t\uFEFF2026-11-10T12:00:00.1000000Z setup line',
+    'unit\tUnit tests\t\uFEFF2026-11-10T12:00:02.1000000Z ##[group]Run bun test',
     ...Array.from(
       { length: 30_000 },
-      (_, index) => `2026-11-10T12:00:03.0000000Z line ${index} é😀`,
+      (_, index) => `unit\tUnit tests\t2026-11-10T12:00:03.0000000Z line ${index} é😀`,
     ),
   ].join('\n');
-
-  return prefixJobLog('unit', steps, raw);
-};
 
 it('serves a large log whole through the authenticated route, within the browser schema', async () => {
   const f = await fixture();

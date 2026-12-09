@@ -1,8 +1,8 @@
 import * as z from 'zod/mini';
 
 import { MAX_MESSAGE_LENGTH } from '../chats/messages';
+import { AgentSettingsSchema } from '../models/model-options';
 import { ClockTimeSchema } from '../time/clock-time';
-import { AgentSettingsSchema } from '../types';
 
 export const CRON_ID = /^cron-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -220,7 +220,7 @@ export const CronEnabledSchema = z.object({
 
 export type CronEnabled = z.infer<typeof CronEnabledSchema>;
 
-export const CronRunSchema = z.object({
+const CronRunSchema = z.object({
   at: z.string(),
   /**
    * `skipped` when sources are unavailable, a script prints nothing, a scheduled run overlaps, or

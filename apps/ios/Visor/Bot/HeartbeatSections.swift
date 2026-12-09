@@ -10,7 +10,7 @@ struct HeartbeatStatusSection: View {
       Toggle(isOn: Binding(get: { enabled }, set: toggle)) {
         VStack(alignment: .leading, spacing: 2) {
           Text("Message me on Discord")
-          Text(store.checking ? "Checking now…" : status).font(.footnote).foregroundStyle(Palette.muted)
+          Text(status).font(.footnote).foregroundStyle(Palette.muted)
         }
       }
 
@@ -26,30 +26,14 @@ struct HeartbeatStatusSection: View {
 
   private var enabled: Bool { store.savedValue(.enabled)?.bool ?? false }
 
+  private var status: String { store.checking ? "Checking now…" : store.saved?.status ?? "" }
+
   private func toggle(_ on: Bool) {
     Task {
       await app.attempt("Couldn't turn \(on ? "on" : "off") heartbeat messages") {
         try await store.save($0, now: [.enabled: .bool(on)])
       }
     }
-  }
-
-  private var status: String {
-    guard let saved = store.saved else { return "" }
-
-    let last = saved.beats?.first.map {
-      "Last check \(BotTime.text($0.at)): \(HeartbeatOutcome.text($0.outcome).lowercased())"
-    }
-
-    if !enabled { return last ?? "Off" }
-
-    if store.savedValue(.windows)?.array?.isEmpty != false || store.savedValue(.days)?.array?.isEmpty == true {
-      return "On, but it never checks without hours or days"
-    }
-
-    let parts = [saved.nextAt.map { "Next check \(BotTime.text($0))" }, last].compactMap(\.self)
-
-    return parts.isEmpty ? "On" : parts.joined(separator: " · ")
   }
 }
 

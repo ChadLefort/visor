@@ -5,6 +5,8 @@ import { useId } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
+import { Segmented } from '~/web/layout-editor/Segmented';
+
 import type { useFrameChange } from './frame-save';
 import { IdleSelect } from './IdleSelect';
 import {
@@ -16,7 +18,6 @@ import {
   SCALES,
 } from './layout-editor';
 import { ScreenThumb } from './ScreenThumb';
-import { Segmented } from './Segmented';
 import type { FrameLive } from './use-frame-stream';
 import { firstPhoto } from './use-frame-stream';
 

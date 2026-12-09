@@ -1,10 +1,10 @@
 import { useQueries } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { parsePullPrefix } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { PlanningEvent, PlanningTodo } from '@visor/shared/todos/planning';
-import type { Ticket } from '@visor/shared/types';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton } from '@visor/ui/controls/controls';

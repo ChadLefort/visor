@@ -2,15 +2,15 @@ import * as z from 'zod/mini';
 
 import type { NeedsYouItem } from '../needs-you/needs-you';
 import { WebUrlSchema } from '../wire';
+import { formatPercent, formatUsage } from './beszel-format';
 import {
-  BUSY_CONTAINERS,
-  BusyContainerSchema,
   DISK_FULL_PERCENT,
+  DISK_WARN_PERCENT,
   ServerContainerSchema,
   ServerSeriesSchema,
   ServerSystemSchema,
 } from './beszel-system';
-import type { ServerSystem } from './beszel-system';
+import type { BusyContainer, ServerSystem } from './beszel-system';
 import { ConnectionSchema } from './connection';
 
 const id = z.string().check(z.minLength(1), z.maxLength(200));
@@ -81,17 +81,42 @@ export const ServerCardSchema = z.object({
 
 export type ServerCard = z.infer<typeof ServerCardSchema>;
 
-export const ServersOverviewSchema = z.object({
-  connected: z.boolean(),
-  url: z.optional(z.string()),
-  readAt: z.optional(instant),
-  error: z.optional(z.string()),
-  range: ServerRangeSchema,
-  systems: z.array(ServerCardSchema).check(z.maxLength(100)),
-  containers: z.optional(z.array(BusyContainerSchema).check(z.maxLength(BUSY_CONTAINERS))),
-});
+type ServerNotice = { system: string; name: string; text: string };
 
-export type ServersOverview = z.infer<typeof ServersOverviewSchema>;
+export const serverNotices = (systems: readonly ServerSystem[]): ServerNotice[] =>
+  systems.flatMap((system) => {
+    const base = { system: system.id, name: system.name };
+
+    if (system.status === 'down') {
+      return [{ ...base, text: `${system.name} is down. Beszel has lost touch with it.` }];
+    }
+
+    const disks = [
+      ...(system.diskPercent >= DISK_WARN_PERCENT
+        ? [
+            `${system.name}'s disk is ${formatPercent(system.diskPercent)} full${system.disk ? `: ${formatUsage(system.disk)}` : ''}.`,
+          ]
+        : []),
+      ...(system.disks ?? [])
+        .filter((disk) => disk.percent >= DISK_WARN_PERCENT)
+        .map(
+          (disk) => `${system.name}'s ${disk.name} disk is ${formatPercent(disk.percent)} full.`,
+        ),
+    ];
+
+    return disks.map((notice) => ({ ...base, text: notice }));
+  });
+
+export type ServersOverview = {
+  connected: boolean;
+  url?: string;
+  readAt?: string;
+  error?: string;
+  range: ServerRange;
+  systems: ServerCard[];
+  notices: ServerNotice[];
+  containers?: BusyContainer[];
+};
 
 export const ServerDetailSchema = z.object({
   url: z.string(),

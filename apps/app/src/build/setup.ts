@@ -1,119 +1,25 @@
-import { access, chmod, mkdir, readFile, realpath } from 'node:fs/promises';
+import { access, chmod, mkdir, realpath } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { parseArgs } from 'node:util';
 
-import { shortNameOf } from '@visor/shared/sharing/network-names';
 import { $ } from 'bun';
-import { build } from 'plist';
 
 import { sharedProfilePaths } from '../server/database/profile-paths';
-import { searchPath } from '../server/setup/search-path';
+import { which } from '../server/processes/search-path';
+import { parseSetupArguments, setupHelp } from './setup-arguments';
+import type { SetupOptions } from './setup-arguments';
+import {
+  BACKEND_CLI,
+  LAUNCH_AGENT,
+  launchAgent,
+  SYSTEMD_SERVICE,
+  systemdUnit,
+  systemdUnitPath,
+} from './setup-service';
 
 const REPO = resolve(import.meta.dir, '../../../..');
 const APP = join(REPO, 'apps/app');
-const CLI = 'src/server/local-backend/cli.ts';
 const PROFILE = sharedProfilePaths();
-const LAUNCH_AGENT = 'dev.visor.backend';
-export const SYSTEMD_SERVICE = 'visor';
-
-const systemdUnitPath = (home: string) =>
-  join(home, '.config/systemd/user', `${SYSTEMD_SERVICE}.service`);
-
-export const setupHelp = `Sets up Visor on this Mac or Linux machine. Safe to run again.
-
-Usage: bun run setup [--service] [--hostname visor-NAME.local] [--no-start] [--no-voice]
-
-  --service    Run the backend in the background: a systemd user service on Linux, a
-               LaunchAgent on macOS. It shares over LAN HTTPS for a reverse proxy or phones.
-  --hostname   The .local name sharing answers to, like visor-server.local. The service sets
-               it each time it starts (default: the network name in Settings, Instances).
-               Visor issues its certificate.
-  --no-start   Install the service without starting it.
-  --no-voice   Skip ffmpeg, Piper and whisper.cpp.
-`;
-
-export type SetupOptions = { service: boolean; start: boolean; voice: boolean; hostname?: string };
-
-const SETUP_FLAGS = {
-  help: { type: 'boolean', default: false },
-  service: { type: 'boolean', default: false },
-  'no-start': { type: 'boolean', default: false },
-  'no-voice': { type: 'boolean', default: false },
-  hostname: { type: 'string' },
-} as const;
-
-const readSetupFlags = (args: string[]) => {
-  try {
-    return parseArgs({ args, options: SETUP_FLAGS }).values;
-  } catch (error) {
-    throw new Error(`${error instanceof Error ? error.message : String(error)}\nUse --help.`, {
-      cause: error,
-    });
-  }
-};
-
-export const parseSetupArguments = (args: string[]): SetupOptions | 'help' => {
-  const flags = readSetupFlags(args);
-
-  if (flags.help) return 'help';
-
-  const { hostname } = flags;
-
-  if (hostname !== undefined && !shortNameOf(hostname)) {
-    throw new Error(`--hostname takes a visor-NAME.local name, not ${hostname}. Use --help.`);
-  }
-
-  return {
-    service: flags.service,
-    start: !flags['no-start'],
-    voice: !flags['no-voice'],
-    ...(hostname ? { hostname } : {}),
-  };
-};
-
-const shareArguments = (hostname: string | undefined) =>
-  hostname ? `share --hostname ${hostname}` : 'share';
-
-export const systemdUnit = (repo: string, hostname: string | undefined, bun: string) => `[Unit]
-Description=Visor backend
-
-[Service]
-# The CLI starts the backend as its own process and returns, so the unit stays active after it exits.
-Type=oneshot
-RemainAfterExit=yes
-WorkingDirectory=${repo}
-ExecStart="${bun}" ${CLI} start
-# LAN HTTPS for a reverse proxy or phones; the backend keeps running if this fails.
-ExecStart=-"${bun}" ${CLI} ${shareArguments(hostname)}
-ExecStop="${bun}" ${CLI} stop
-TimeoutStartSec=180
-TimeoutStopSec=120
-
-[Install]
-WantedBy=default.target
-`;
-
-export const systemdCheckout = async (home: string) =>
-  /^WorkingDirectory=(.+)$/m
-    .exec(await readFile(systemdUnitPath(home), 'utf8').catch(() => ''))?.[1]
-    ?.trim();
-
-// launchd keeps a job's processes only while it runs, so the detached backend needs AbandonProcessGroup.
-export const launchAgent = (repo: string, hostname: string | undefined, log: string, bun: string) =>
-  build({
-    Label: LAUNCH_AGENT,
-    ProgramArguments: [
-      '/bin/sh',
-      '-c',
-      `"$0" ${CLI} start && "$0" ${CLI} ${shareArguments(hostname)}`,
-      bun,
-    ],
-    WorkingDirectory: repo,
-    RunAtLoad: true,
-    AbandonProcessGroup: true,
-    StandardErrorPath: log,
-  });
 
 const exists = (path: string) =>
   access(path).then(
@@ -123,9 +29,7 @@ const exists = (path: string) =>
 
 const step = (label: string) => console.log(`\n• ${label}`);
 
-const VOICE_PATH = searchPath();
-
-const has = (name: string) => Boolean(Bun.which(name, { PATH: VOICE_PATH }));
+const has = (name: string) => Boolean(which(name));
 
 const tryRun = async (label: string, run: () => Promise<unknown>) => {
   try {
@@ -154,7 +58,7 @@ const installVoice = async () => {
     has('piper') || has('uv') || has('pipx') ? undefined : 'uv',
   ].filter((name) => name !== undefined);
 
-  const brew = Bun.which('brew', { PATH: VOICE_PATH });
+  const brew = which('brew');
 
   if (missing.length && brew) {
     await tryRun(`install ${missing.join(', ')}`, () => $`${brew} install ${missing}`);
@@ -202,7 +106,7 @@ const enrollCopiedProfile = async (database: string) => {
 
   console.log("  Copied profile: trust this machine as the owner's device.");
   // Enrollment needs the database to itself.
-  await $`${process.execPath} ${CLI} stop`.cwd(APP);
+  await $`${process.execPath} ${BACKEND_CLI} stop`.cwd(APP);
 
   await prompted(
     [

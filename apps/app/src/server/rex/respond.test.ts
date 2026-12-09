@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 
+import type { LiveTool } from '@visor/shared/chats/transcript';
 import type { RexRespond, RexStatus } from '@visor/shared/rex/rex';
 import type {
   TerminalChatKeyStep,
   TerminalChatQuestion,
 } from '@visor/shared/terminal/terminal-chat';
-import type { LiveTool } from '@visor/shared/types';
 
 import { writeKeySteps } from '~/server/terminals/key-steps';
 

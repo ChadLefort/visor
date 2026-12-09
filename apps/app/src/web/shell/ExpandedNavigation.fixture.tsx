@@ -37,7 +37,7 @@ import { Sidebar } from './Sidebar';
 import '~/web/terminal/assets/terminal.css';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { setSidebarWidth, useSidebarWidth } from '~/web/preferences/sidebar-widths';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { DockedSidebar } from '~/web/shell/DockedSidebar';

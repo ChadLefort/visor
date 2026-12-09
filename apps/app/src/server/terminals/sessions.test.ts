@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
 
@@ -133,6 +133,30 @@ test('a watcher hears what each open shell runs, now and as it changes, and none
     expect(later).toEqual([['home', 'claude']]);
   } finally {
     stop();
+    terminals.closeAll();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('the foreground program is the shell until it runs one, and a CLI a runtime launches goes by its own name', async () => {
+  const { directory, terminals } = await fixture();
+
+  try {
+    await writeFile(
+      join(directory, 'claude'),
+      "console.log('harness-up');\nsetTimeout(() => {}, 30_000);\n",
+    );
+    terminals.open('home', directory, { cols: 80, rows: 24 });
+
+    const viewer = view(terminals, 'home');
+
+    await viewer.shows('$ ');
+    expect(await terminals.foreground('home')).toMatchObject({ program: 'sh' });
+
+    terminals.write('home', `PATH="${dirname(process.execPath)}:$PATH" bun ./claude\n`);
+    await viewer.shows('harness-up');
+    expect(await terminals.foreground('home')).toMatchObject({ program: 'claude' });
+  } finally {
     terminals.closeAll();
     await rm(directory, { recursive: true, force: true });
   }

@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { Message } from '../types';
+import type { Message } from '../chats/transcript';
 import { suggestedReplies } from './suggested-replies';
 
 it('offers only the latest turn’s suggested replies, until anyone sends a message', () => {

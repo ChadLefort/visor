@@ -30,6 +30,32 @@ final class LinkedInstanceTests: DemoTestCase {
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15), "TEST-428 on GLaDOS didn't open")
   }
 
+  func testRestartLinkedBackend() {
+    visit("visor://settings")
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
+
+    let glados = app.buttons.matching(identifier: "linked-backend").matching(
+      NSPredicate(format: "label CONTAINS 'GLaDOS'")
+    ).firstMatch
+
+    XCTAssertTrue(waitUntil(glados, "value == 'Connected'", timeout: 20), "GLaDOS's backend never read as Connected")
+    glados.press(forDuration: 1.5)
+
+    let restart = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Restart backend'")).firstMatch
+
+    XCTAssertTrue(restart.waitForExistence(timeout: 5), "Holding GLaDOS offers no Restart backend")
+    restart.tap()
+    XCTAssertTrue(
+      app.staticTexts["Restart GLaDOS?"].firstMatch.waitForExistence(timeout: 5),
+      "Restart backend asked for no confirmation")
+    app.buttons.matching(NSPredicate(format: "identifier == 'confirm-restart' OR label == 'Restart backend'"))
+      .firstMatch.tap()
+    XCTAssertTrue(
+      waitUntil(glados, "value IN {'Checking', 'Restarting', 'Reconnecting'}", timeout: 10),
+      "GLaDOS's restart never showed its progress")
+    XCTAssertTrue(waitUntil(glados, "value == 'Connected'", timeout: 30), "GLaDOS never came back")
+  }
+
   func testOutsideLinksOpenOnYourOwnVisor() throws {
     app.launchArguments += ["-VisorLinkedServer", Demo.server]
     app.launch()

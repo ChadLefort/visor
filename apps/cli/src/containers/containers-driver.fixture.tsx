@@ -1,5 +1,7 @@
+// oxlint-disable-next-line visor/comments -- usage for an outside launcher
 // Usage: bun containers-driver.fixture.tsx '<json script>' — prints one JSON line with captured
-// frames and managed commands answered by fixture runners (no Docker).
+// frames and managed commands answered by fixture runners (no Docker). Its launcher points
+// XDG_CONFIG_HOME at an empty home, so the shell loads the default config.
 
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
@@ -15,7 +17,7 @@ import type { ManagedEndpoint } from '@visor/shared/cli/managed-services';
 import { execa } from 'execa';
 import { z } from 'zod';
 
-import { defaultConfig } from '~/config';
+import { loadConfig } from '~/config';
 import { definition } from '~/definition';
 
 import { scriptSchema } from './containers-steps.fixture';
@@ -134,7 +136,7 @@ const run: ManagedRunner = async (command, input) => {
 const setup = await testRender(
   <AppShell
     definition={definition}
-    config={{ ...defaultConfig, worktree: { repo: script.repo, root: script.root } }}
+    config={{ ...loadConfig(), worktree: { repo: script.repo, root: script.root } }}
     initialView={{ name: 'dev-container' }}
     onExit={async () => {}}
     appearance={{

@@ -1,4 +1,4 @@
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { useState } from 'react';
 
 import { archiveMenuItem, useArchiveConversations } from '~/web/archive/archive';

@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { IconButton } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { toast } from '@visor/ui/toasts/toast';

@@ -3,9 +3,8 @@ import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 
 import { addLines } from '../comments/file-comments';
-import { draftKey, isDraftDirty } from '../file-editor/drafts';
-import { readForEdits, saveFileEdits } from '../file-editor/file-edits';
-import { offerFileUndo, trackWrites } from '../file-editor/file-undo';
+import { prepareFileEdits, problemsText, writeFileEdits } from '../file-editor/file-edits';
+import { offerFileUndo } from '../file-editor/file-undo';
 import { recordJump } from '../file-editor/jumps';
 import {
   cursorJump,
@@ -114,7 +113,7 @@ export const findReferencesHere = async (session: FileSession) => {
 const planEdits = async (session: FileSession, doc: Text, all: FileEdits[]) => ({
   doc,
   here: all.find(({ path }) => path === session.path),
-  ...(await readForEdits(
+  ...(await prepareFileEdits(
     session.files,
     all.filter(({ path }) => path !== session.path),
   )),
@@ -130,36 +129,35 @@ const changesIn = (doc: Text, edits: FileEdits['edits']) =>
   }));
 
 const applyFileEdits = async (session: FileSession, view: EditorView, plan: PlannedEdits) => {
-  const { doc, here, ready, unreadable } = plan;
+  const { doc, here, prepared, problems } = plan;
 
   // A tab left since keeps its old state, so that alone wouldn't show it.
   if (!view.dom.isConnected || view.state.doc !== doc) {
     return 'This file changed meanwhile, so nothing’s changed';
   }
 
-  const unsaved = ready.find(({ path }) => isDraftDirty(draftKey(session.folder, path)));
+  const unsaved = prepared.find(({ change }) => session.files.isDirty(change.path));
 
-  if (unsaved) return `Save ${unsaved.path} first, since this would change it too`;
+  if (unsaved) return `Save ${unsaved.change.path} first, since this would change it too`;
 
   const wasSaved = doc.eq(session.saved);
 
   if (here) view.dispatch({ changes: changesIn(doc, here.edits) });
 
   const edited = view.state.doc;
-  const writes = trackWrites(session.files);
-  const failed = [...unreadable, ...(await saveFileEdits(session.folder, writes.files, ready))];
+  const outcome = await writeFileEdits(prepared, session.files, problems);
   const typedSince = view.state.doc !== edited;
 
-  if ((ready.length || unreadable.length) && wasSaved) await saveFile(session);
+  if ((prepared.length || problems.length) && wasSaved) await saveFile(session);
 
   // Undo would take typing done since with it. A formatter's lines on save are part of the change.
   const after = view.state.doc;
 
   if (!typedSince && (after === edited || after.eq(session.saved))) {
-    offerFileUndo(session, { others: writes.undoable(ready), before: doc, wasSaved }, after);
+    offerFileUndo(session, { others: outcome.undo, before: doc, wasSaved }, after);
   }
 
-  return failed.length ? `Couldn't change ${failed.join(', ')}` : undefined;
+  return outcome.problems.length ? problemsText(outcome.problems) : undefined;
 };
 
 const loadRefactoring = () => import('./refactor');

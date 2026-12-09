@@ -2,6 +2,7 @@ import { realpathSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
 import { expandHome } from '~/server/files/paths';
+import { which } from '~/server/processes/search-path';
 import { homeDirectory } from '~/server/runtime/home';
 
 import { has, optionValue, optionValues, plainWords } from './command-options';
@@ -92,9 +93,7 @@ const realFile = (path: string) => {
 };
 
 const commandFile = (name: string) =>
-  name.includes('/')
-    ? realFile(expandHome(name, homeDirectory()))
-    : (Bun.which(name, { PATH: process.env.PATH ?? '' }) ?? undefined);
+  name.includes('/') ? realFile(expandHome(name, homeDirectory())) : which(name);
 
 // The visor the owner names with VISOR_CLI_PATH, which agents are handed, can have a file name of
 // its own, and be called by another: through a link or a copy of the link on PATH, or by the file

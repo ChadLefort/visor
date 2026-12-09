@@ -44,9 +44,21 @@ enum DemoAPI {
   static func post<Answer: Decodable & Sendable>(
     _ path: String, data: Data, type: String, on server: String = Demo.server
   ) async throws -> Answer {
+    try await send("POST", path, data: data, type: type, on: server)
+  }
+
+  static func put<Answer: Decodable & Sendable>(
+    _ path: String, _ body: some Encodable & Sendable, on server: String = Demo.server
+  ) async throws -> Answer {
+    try await send("PUT", path, data: try JSONEncoder().encode(body), type: "application/json", on: server)
+  }
+
+  private static func send<Answer: Decodable & Sendable>(
+    _ method: String, _ path: String, data: Data, type: String, on server: String
+  ) async throws -> Answer {
     var request = URLRequest(url: try url(path, on: server))
 
-    request.httpMethod = "POST"
+    request.httpMethod = method
     request.setValue(type, forHTTPHeaderField: "Content-Type")
     request.setValue(server, forHTTPHeaderField: "Origin")
     request.httpBody = data

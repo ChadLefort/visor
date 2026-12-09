@@ -3,12 +3,13 @@ import { InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, InboxItem, LiveState, Tx } from '@earendil-works/pi-durable';
 import type { PermissionRequest } from '@visor/shared/agents/agent-access';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { LiveTool, Message, PendingMessage } from '@visor/shared/chats/transcript';
 import { readSendMessage } from '@visor/shared/composer/send-notes';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { ShellCommandSchema } from '@visor/shared/terminal/shell-command';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
-import type { LiveTool, Message, PendingMessage, Ticket } from '@visor/shared/types';
 import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { readTurnPending, turnTools } from '~/server/antigravity/messages';

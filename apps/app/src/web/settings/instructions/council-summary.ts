@@ -1,6 +1,6 @@
 import type { CouncilSlot } from '@visor/shared/agents/council';
 import type { CouncilFile, CouncilLook } from '@visor/shared/agents/council-files';
-import { modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/models/model-options';
 
 import { MODE_LABELS } from '~/web/council/council-run';
 

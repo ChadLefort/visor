@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-form';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { FormModal } from '@visor/ui/dialogs/FormModal';
 import type { FC } from 'react';
 

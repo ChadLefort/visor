@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { FrameSettingsView } from '@visor/shared/frame/frame';
-import { IMAGE_LOGIN } from '@visor/shared/setup';
-import type { ModelLoginStatus } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
+import type { ModelLoginStatus } from '@visor/shared/setup/setup';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';

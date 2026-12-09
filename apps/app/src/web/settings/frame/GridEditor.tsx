@@ -1,5 +1,6 @@
 import { FRAME_GRID } from '@visor/shared/frame/frame';
 import type { FrameCard, FrameEntityCatalog, FrameLayout } from '@visor/shared/frame/frame';
+import { CHIPS_CELL } from '@visor/shared/frame/frame-cards';
 import { centerOffset, clampCard, firstRow } from '@visor/shared/frame/frame-layout';
 import { overlapping } from '@visor/shared/grid/grid';
 import type { FC } from 'react';
@@ -64,6 +65,7 @@ type CardProps = {
   live: FrameLive;
   picked: boolean;
   overlap: boolean;
+  chips: boolean;
   offset: Offset;
   onPick: () => void;
   onRemove: () => void;
@@ -72,13 +74,15 @@ type CardProps = {
 };
 
 const GridCard: FC<CardProps> = (props) => {
-  const { card, catalog, live, picked, overlap, offset, onPick, onRemove, edit, disabled } = props;
+  const { card, catalog, live, picked, overlap, chips, offset, onPick, onRemove, edit, disabled } =
+    props;
 
   const entity = catalog?.entities.find((item) => item.id === card.entity);
 
   const name = card.title ?? cardName(card, catalog, CARD_LABELS, live.servers?.systems);
 
-  const variant = cardVariant(card);
+  const face = chips ? { ...card, cell: CHIPS_CELL } : card;
+  const variant = cardVariant(face);
   const editProps = useGridCard(card, edit, { onPick, onRemove });
 
   return (
@@ -108,7 +112,7 @@ const GridCard: FC<CardProps> = (props) => {
         if (!event.isDefaultPrevented()) event.continuePropagation();
       }}
     >
-      <CardFace card={card} {...(entity ? { option: entity } : {})} name={name} live={live} />
+      <CardFace card={face} {...(entity ? { option: entity } : {})} name={name} live={live} />
       <span
         className="frame-grid-resize"
         aria-hidden="true"
@@ -177,6 +181,7 @@ export const GridEditor: FC<GridProps> = (props) => {
             catalog={catalog}
             picked={card.id === picked}
             overlap={clashes.has(card.id)}
+            chips={Boolean(props.chips?.length)}
             offset={offset}
             onPick={() => onPick(card.id)}
             onRemove={() => onRemove(card.id)}

@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { userBinDirectory } from '~/server/setup/search-path';
+import { userBinDirectory } from '~/server/processes/search-path';
 
 // oxlint-disable-next-line visor/comments -- a login zsh's PATH order
 // Visor lists the agent CLIs it finds in the home's bin directory among others, so a stand-in Pi there gives the

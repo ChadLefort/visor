@@ -1,6 +1,8 @@
 import * as z from 'zod/mini';
 
-import { LiveToolSchema, MessageSchema, StageSchema, ThinkingLevelSchema } from '../types';
+import { StageSchema } from '../chats/ticket';
+import { LiveToolSchema, MessageSchema } from '../chats/transcript';
+import { ThinkingLevelSchema } from '../models/model-options';
 
 export const AGENT_COLORS = [
   'red',

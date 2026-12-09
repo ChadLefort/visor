@@ -285,7 +285,7 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.connector-voice .voice-model-picker p {
+.connector-voice .model-field-picker p {
   margin: 0;
 }
 
@@ -690,6 +690,25 @@
 .voice-option > p {
   grid-column: 1 / -1;
   margin: 0;
+}
+
+.voice-fast {
+  grid-column: 1 / -1;
+}
+
+.voice-fast-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.voice-fast-label strong {
+  font-weight: 500;
+}
+
+.voice-fast-label span {
+  color: var(--muted);
 }
 
 .voice-about {

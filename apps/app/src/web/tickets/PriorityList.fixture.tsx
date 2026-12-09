@@ -5,11 +5,11 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { LinkedItem } from '@visor/shared/link/link';
 import { priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
-import type { Ticket } from '@visor/shared/types';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 

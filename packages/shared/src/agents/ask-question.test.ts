@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { Message } from '../types';
+import type { Message } from '../chats/transcript';
 import { openQuestion } from './ask-question';
 
 it('keeps the last question open until the owner replies', () => {

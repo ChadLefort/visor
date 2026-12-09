@@ -1,13 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { isKiosk, stageFit } from './stage';
-
-it('fits the 1280 by 800 stage whole into any window, centered', () => {
-  expect(stageFit(1280, 800)).toEqual({ scale: 1, x: 0, y: 0 });
-  expect(stageFit(1920, 1080)).toEqual({ scale: 1.35, x: 96, y: 0 });
-  expect(stageFit(1024, 768)).toEqual({ scale: 0.8, x: 0, y: 64 });
-  expect(stageFit(390, 844)).toEqual({ scale: 0.3046875, x: 0, y: 300 });
-});
+import { fitStage, isKiosk } from './stage';
 
 const realUserAgent = Object.getOwnPropertyDescriptor(navigator, 'userAgent') ?? {};
 
@@ -16,6 +9,39 @@ const browsingAs = (userAgent: string) =>
 
 afterEach(() => {
   Object.defineProperty(navigator, 'userAgent', realUserAgent);
+  Reflect.deleteProperty(globalThis, 'window');
+});
+
+it('fits the 1280 by 800 stage whole into any window, centered, as the window resizes', () => {
+  const stage = { style: { transform: '' } };
+  let resized = () => {};
+
+  const view = {
+    innerWidth: 1280,
+    innerHeight: 800,
+    addEventListener: (_: string, listener: () => void) => {
+      resized = listener;
+    },
+  };
+
+  const resize = (width: number, height: number) => {
+    view.innerWidth = width;
+    view.innerHeight = height;
+    resized();
+  };
+
+  Object.defineProperty(globalThis, 'window', { value: view, configurable: true });
+  fitStage(stage as HTMLElement);
+  expect(stage.style.transform).toBe('');
+
+  resize(1920, 1080);
+  expect(stage.style.transform).toBe('translate(96px, 0px) scale(1.35)');
+  resize(1024, 768);
+  expect(stage.style.transform).toBe('translate(0px, 64px) scale(0.8)');
+  resize(390, 844);
+  expect(stage.style.transform).toBe('translate(0px, 300px) scale(0.3046875)');
+  resize(1280, 800);
+  expect(stage.style.transform).toBe('');
 });
 
 it("tells a frame's kiosk by its WebView", () => {

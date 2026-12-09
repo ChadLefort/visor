@@ -1,5 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Tx } from '@earendil-works/pi-durable';
+import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { isGoing, MAX_STARTS, preferredWork } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoProgress, TodoWork } from '@visor/shared/todos/todo-list';
@@ -12,7 +13,6 @@ import {
   todoStartRefusal,
 } from '@visor/shared/todos/todo-start';
 import type { TodoStartKind } from '@visor/shared/todos/todo-start';
-import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 
 import { ownerOf } from '~/server/auth/owner';

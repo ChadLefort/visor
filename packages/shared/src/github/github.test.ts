@@ -4,10 +4,9 @@ import * as z from 'zod/mini';
 
 import {
   checkState,
-  GITHUB_REVIEW_EVENTS,
   githubJob,
+  GithubReviewInputSchema,
   githubRun,
-  parseActionJob,
   parseActionRun,
   parseGithubCheck,
   parseWorkflowRuns,
@@ -100,14 +99,16 @@ test('a run or job the GitHub view lists needs a numeric id', () => {
   expect(githubRun('o/r', parseActionRun({ databaseId: '5' }))).toBeUndefined();
 
   expect(
-    githubJob(
-      parseActionJob(
+    parseActionRun({
+      jobs: [
         { databaseId: 7, name: 'test', status: 'completed', conclusion: 'success', steps: [{}] },
-        false,
-      ),
-    ),
-  ).toEqual({ id: 7, name: 'test', state: 'passed', steps: [{ name: '', state: 'running' }] });
-  expect(githubJob(parseActionJob({ name: 'test' }, false))).toBeUndefined();
+        { name: 'test' },
+      ],
+    }).jobs.map(githubJob),
+  ).toEqual([
+    { id: 7, name: 'test', state: 'passed', steps: [{ name: '', state: 'running' }] },
+    undefined,
+  ]);
 });
 
 test('a workflow run for another head says so before its other fields are checked', () => {
@@ -129,7 +130,7 @@ test('a workflow run for another head says so before its other fields are checke
 });
 
 test.each(fixtures.reviews)('$name', ({ event, body, comments, accepts }) => {
-  const review = { event: z.parse(z.enum(GITHUB_REVIEW_EVENTS), event), body, comments };
+  const review = { event: z.parse(GithubReviewInputSchema.shape.event, event), body, comments };
 
   expect(reviewAccepts(review)).toBe(accepts);
 });

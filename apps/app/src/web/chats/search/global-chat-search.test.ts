@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 
 import { applyFilter, countFilters } from '~/web/shared/filters/filters';
 

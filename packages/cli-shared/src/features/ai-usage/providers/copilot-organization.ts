@@ -23,10 +23,14 @@ const CREDITS_PER_SEAT: Record<string, number> = { business: 1900, enterprise: 3
 
 const MAX_CHOICE_BYTES = 4096;
 
-export const copilotOrganization = (path = usageAccountsPath(process.env, homedir())) => {
+export const copilotOrganization = () => {
   try {
     const parsed = UsageAccountsSchema.safeParse(
-      readOwnedJson(path, 'Usage accounts are unavailable.', MAX_CHOICE_BYTES),
+      readOwnedJson(
+        usageAccountsPath(process.env, homedir()),
+        'Usage accounts are unavailable.',
+        MAX_CHOICE_BYTES,
+      ),
     );
 
     return parsed.success ? (parsed.data['github-copilot']?.organization ?? null) : null;

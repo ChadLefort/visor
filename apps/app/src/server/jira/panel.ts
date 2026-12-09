@@ -1,3 +1,4 @@
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { RASTER_IMAGE_TYPES } from '@visor/shared/images/local-images';
 import { JIRA_ATTACHMENT_ID, jiraImages } from '@visor/shared/jira/jira-attachments';
 import { jiraLinkSuggestionsJql } from '@visor/shared/jira/jira-boards';
@@ -18,7 +19,6 @@ import type {
 } from '@visor/shared/jira/jira-panel';
 import { RequestError } from '@visor/shared/responses';
 import { SUGGESTED } from '@visor/shared/search';
-import type { CreateTicket } from '@visor/shared/types';
 import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -63,7 +63,7 @@ export class JiraNotFound extends JiraError {}
  * Jira turned a request down and said why. Only the owner's own changes repeat `reasons`, which are
  * Jira's workflow and field messages; everything else still says only that the call failed.
  */
-export class JiraRefusal extends JiraError {
+class JiraRefusal extends JiraError {
   constructor(readonly reasons: string[]) {
     super(JIRA_READ_FAILED);
   }

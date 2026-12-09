@@ -1,15 +1,5 @@
-import { isDiffScope, scopeCommit } from '@visor/shared/git/diff-scopes';
-import {
-  GIT_DEFAULT_LANES,
-  GIT_ROUTES,
-  GitAuthorsPageSchema,
-  GitCommitSchema,
-  GitFileDiffSchema,
-  GitGraphPageSchema,
-  GitPreviewSchema,
-  GitRefsPageSchema,
-  GitStatusSchema,
-} from '@visor/shared/git/git';
+import { DiffScopeSchema, isDiffScope, scopeCommit } from '@visor/shared/git/diff-scopes';
+import { GIT_ROUTES } from '@visor/shared/git/git';
 import type {
   GitAction,
   GitActionRequest,
@@ -22,7 +12,6 @@ import type {
 import fixtures from '@visor/shared/git/git.fixtures.json';
 import { SettingsUpdateSchema } from '@visor/shared/settings/settings';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
-import { DiffScopeSchema, WorkspaceDiffSchema } from '@visor/shared/types';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
@@ -37,20 +26,20 @@ import {
 } from './git-graph.fixture';
 
 const SHARED = {
-  status: GitStatusSchema.parse(fixtures.status),
-  stopped: GitStatusSchema.parse(fixtures.stoppedStatus),
-  file: GitFileDiffSchema.parse(fixtures.file),
-  graph: GitGraphPageSchema.parse(fixtures.graph),
-  searched: GitGraphPageSchema.parse(fixtures.graphs.search),
-  focused: GitGraphPageSchema.parse(fixtures.graphs.focus),
-  byAuthor: GitGraphPageSchema.parse(fixtures.graphs.author),
-  authors: GitAuthorsPageSchema.parse(fixtures.authors),
-  commit: GitCommitSchema.parse(fixtures.commit),
-  refs: GitRefsPageSchema.parse(fixtures.refs),
+  status: GIT_ROUTES.status.answer.parse(fixtures.status),
+  stopped: GIT_ROUTES.status.answer.parse(fixtures.stoppedStatus),
+  file: GIT_ROUTES.file.answer.parse(fixtures.file),
+  graph: GIT_ROUTES.graph.answer.parse(fixtures.graph),
+  searched: GIT_ROUTES.graph.answer.parse(fixtures.graphs.search),
+  focused: GIT_ROUTES.graph.answer.parse(fixtures.graphs.focus),
+  byAuthor: GIT_ROUTES.graph.answer.parse(fixtures.graphs.author),
+  authors: GIT_ROUTES.authors.answer.parse(fixtures.authors),
+  commit: GIT_ROUTES.commit.answer.parse(fixtures.commit),
+  refs: GIT_ROUTES.refs.answer.parse(fixtures.refs),
   previews: {
-    rebase: GitPreviewSchema.parse(fixtures.previews.rebase),
-    'branch-delete': GitPreviewSchema.parse(fixtures.previews.deleteBranch),
-    pull: GitPreviewSchema.parse(fixtures.previews.pull),
+    rebase: GIT_ROUTES.preview.answer.parse(fixtures.previews.rebase),
+    'branch-delete': GIT_ROUTES.preview.answer.parse(fixtures.previews.deleteBranch),
+    pull: GIT_ROUTES.preview.answer.parse(fixtures.previews.pull),
   } as Partial<Record<GitAction['kind'], GitPreview>>,
 };
 
@@ -88,19 +77,19 @@ const smallGraph = (url: URL) => {
 const PAGE = 200;
 
 const hugeGraph = () => {
-  const pages: GitGraphRow[][] = [];
-  let layout = graphLayout();
-  let cap = GIT_DEFAULT_LANES;
+  let built:
+    { cap: number; layout: ReturnType<typeof graphLayout>; pages: GitGraphRow[][] } | undefined;
 
   return (url: URL) => {
-    const lanes = Number(url.searchParams.get('lanes') ?? GIT_DEFAULT_LANES);
+    const cap = GIT_ROUTES.graph.query.shape.lanes.parse(
+      url.searchParams.get('lanes') ?? undefined,
+    );
+
     const at = Number(url.searchParams.get('cursor') ?? 0);
 
-    if (lanes !== cap) {
-      cap = lanes;
-      layout = graphLayout(cap);
-      pages.length = 0;
-    }
+    if (built?.cap !== cap) built = { cap, layout: graphLayout(cap), pages: [] };
+
+    const { layout, pages } = built;
 
     while (pages.length <= at) {
       const start = pages.length * PAGE;
@@ -176,13 +165,9 @@ const compared = (url: URL) => {
   const id = isDiffScope(scope) ? scopeCommit(scope) : undefined;
   const { answer, missing } = fixtures.compare;
 
-  if (id && answer.base.startsWith(id)) return WorkspaceDiffSchema.parse({ ...answer, scope });
+  if (id && answer.base.startsWith(id)) return { ...answer, scope };
 
-  return WorkspaceDiffSchema.parse({
-    ...missing.answer,
-    scope,
-    reason: `${id ?? scope} isn't a commit in this checkout.`,
-  });
+  return { ...missing.answer, scope, reason: `${id ?? scope} isn't a commit in this checkout.` };
 };
 
 const MODELS_CATALOG = {

@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { LSPClient, Transport } from '@codemirror/lsp-client';
-import { hintLabel } from '@visor/editor/testing/lsp/inlay-hints.ts';
-import type { InlayHint } from '@visor/editor/testing/lsp/inlay-hints.ts';
+import type { InlayHint } from '@visor/editor/testing/lsp/hint-decorations.ts';
+import { hintLabel } from '@visor/editor/testing/lsp/hint-label.ts';
 import { SessionClient } from '@visor/editor/testing/lsp/session-client.ts';
 import { fileSymbolRows, projectSymbolRows } from '@visor/editor/testing/lsp/symbols.ts';
 import type { DocumentSymbol, ProjectSymbol } from '@visor/editor/testing/lsp/symbols.ts';

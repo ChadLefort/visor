@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { ModelProvider } from '@visor/shared/setup';
+import type { ModelProvider } from '@visor/shared/setup/setup';
 
 import { implicitModel } from './providers';
 

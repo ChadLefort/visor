@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { DiffScopeSchema } from '../types';
+import { DiffScopeSchema } from '../git/diff-scopes';
 
 export const CodeCommentSchema = z.object({
   id: z.string(),

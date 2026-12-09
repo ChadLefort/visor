@@ -9,9 +9,9 @@ import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 const count = z.int().check(z.gte(0));
 
-export const TOOL_CLASSES = [...Object.keys(TOOL_CATALOG), 'other'];
+const TOOL_CLASSES = new Set([...Object.keys(TOOL_CATALOG), 'other']);
 
-const ToolClassSchema = z.string().check(z.refine((name) => TOOL_CLASSES.includes(name)));
+const ToolClassSchema = z.string().check(z.refine((name) => TOOL_CLASSES.has(name)));
 
 const toolClass = (name: string) => (Object.hasOwn(TOOL_CATALOG, name) ? name : 'other');
 
@@ -40,7 +40,7 @@ const PlainSchema = z.tuple([count, count]);
 
 export type Plain = z.infer<typeof PlainSchema>;
 
-export const STOP_REASONS = [
+const STOP_REASONS = [
   'pending',
   'stop',
   'length',
@@ -153,7 +153,7 @@ const startBlock = (line: string, kind: Line): Markdown[number] => {
   return ['p', line.length, spans(line)];
 };
 
-export const markdownShape = (text: string): Markdown => {
+const markdownShape = (text: string): Markdown => {
   const blocks: Markdown = [];
   let fenced = false;
   let previous: Line = 'blank';

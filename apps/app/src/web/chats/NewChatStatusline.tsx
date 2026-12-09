@@ -1,7 +1,7 @@
 /* oxlint-disable react-doctor/only-export-components -- The agent hook sits beside the statusline that edits it. */
 import { useQuery } from '@tanstack/react-query';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { settingsForModel } from '@visor/shared/models/model-settings';
-import type { AgentSettings } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
 

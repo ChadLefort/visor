@@ -36,7 +36,7 @@ object UpkeepText {
 
   fun total(value: Double, unit: String? = null): String {
     val text = NumberFormat.getIntegerInstance(Locale.US).format(value.roundToLong())
-    return if (unit != null) "$text $unit" else text
+    return if (!unit.isNullOrEmpty()) "$text $unit" else text
   }
 
   fun hoursSpan(from: String, to: String): String = "${twelve(from)} to ${twelve(to)}"

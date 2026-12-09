@@ -1,5 +1,7 @@
 import { calendarMark } from '@visor/shared/calendar/calendar-icons';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
+import { isChat, stageNameOf } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { GithubPulls } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { serverNeeds } from '@visor/shared/integrations/beszel';
@@ -26,8 +28,6 @@ import { waitingWords } from '@visor/shared/needs-you/needs-you-words';
 import { linkedPlace, priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import type { Todo } from '@visor/shared/todos/todo-list';
-import { isChat, stageNameOf } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';
 

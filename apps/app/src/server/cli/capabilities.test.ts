@@ -1,11 +1,12 @@
-import { afterEach, expect, mock, test } from 'bun:test';
-import { mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { afterEach, expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli/cli-capabilities';
 
-import { capabilitiesProbe, createCliCapabilities } from './capabilities';
+import { createCliCapabilities } from './capabilities';
 
 const directories: string[] = [];
 const named = process.env.VISOR_CLI_PATH;
@@ -23,22 +24,34 @@ const useCli = (command: string) => {
   process.env.VISOR_CLI_PATH = command;
 };
 
-// A stand-in visor at a path of its own, so the real CLI is never asked.
-const fakeCli = async (script: string) => {
+const scratch = async () => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-capabilities-'));
-  const command = join(directory, 'visor');
 
   directories.push(directory);
-  await writeFile(command, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+
+  return directory;
+};
+
+// A stand-in visor at a path of its own, so the real CLI is never asked.
+const fakeCli = async (script: string, mode = 0o755) => {
+  const command = join(await scratch(), 'visor');
+
+  await writeFile(command, `#!/bin/sh\n${script}\n`, { mode });
 
   return command;
 };
 
 const reply = { version: CLI_CAPABILITIES_VERSION, cli: { id: 'outside', version: '0.3.0' } };
+const answer = (capabilities: string[]) => `echo '${JSON.stringify({ ...reply, capabilities })}'`;
+
+const timesAsked = async (log: string) =>
+  existsSync(log) ? (await readFile(log, 'utf8')).split('\n').filter(Boolean).length : 0;
 
 test('asks the CLI once per build and reads what it offers', async () => {
+  const log = join(await scratch(), 'asked');
+
   const command = await fakeCli(
-    `[ "$1" = capabilities ] && echo '${JSON.stringify({ ...reply, capabilities: ['workspaces', 'deploy'] })}'`,
+    `echo "$1" >> '${log}'\n[ "$1" = capabilities ] && ${answer(['workspaces', 'deploy'])}`,
   );
 
   useCli(command);
@@ -51,16 +64,11 @@ test('asks the CLI once per build and reads what it offers', async () => {
     capabilities: ['workspaces', 'deploy'],
     others: [],
   });
-
-  const probe = mock(async () => ({ ...reply, capabilities: ['workspaces'] }));
-  const counted = createCliCapabilities(probe);
-
-  await counted();
-  await counted();
-  expect(probe).toHaveBeenCalledTimes(1);
+  await read();
+  expect(await timesAsked(log)).toBe(1);
   await utimes(command, new Date(), new Date(Date.now() + 60_000));
-  expect(await counted()).toMatchObject({ capabilities: ['workspaces'] });
-  expect(probe).toHaveBeenCalledTimes(2);
+  expect(await read()).toMatchObject({ capabilities: ['workspaces', 'deploy'] });
+  expect(await timesAsked(log)).toBe(2);
 });
 
 test('an older CLI with no probe offers nothing', async () => {
@@ -71,41 +79,17 @@ test('an older CLI with no probe offers nothing', async () => {
   expect(await createCliCapabilities()()).toEqual({ status: 'missing' });
 });
 
-test('a probe that hangs or never starts is asked again, not remembered as missing', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'visor-capabilities-'));
+test('a probe that is stopped is asked again, not remembered as missing', async () => {
+  const killsProbe = join(await scratch(), 'kills-probe');
 
-  directories.push(directory);
+  useCli(await fakeCli(`if [ -e '${killsProbe}' ]; then kill -9 $$; fi\n${answer(['deploy'])}`));
 
-  // Hangs while the marker is there, as a CLI can on a busy machine, then answers.
-  const hanging = join(directory, 'hanging');
+  const read = createCliCapabilities();
 
-  const command = await fakeCli(
-    `if [ -e '${hanging}' ]; then sleep 30; fi\necho '${JSON.stringify({ ...reply, capabilities: ['deploy'] })}'`,
-  );
-
-  // The hang is cut short, and the answer after it gets the time a busy machine needs to start a CLI.
-  const quick = capabilitiesProbe(200);
-  const patient = capabilitiesProbe(10_000);
-  let asked = 0;
-
-  useCli(command);
-
-  const read = createCliCapabilities((...args) => (asked++ ? patient : quick)(...args));
-
-  await writeFile(hanging, '');
+  await writeFile(killsProbe, '');
   expect(await read()).toEqual({ status: 'missing' });
-  await rm(hanging);
+  await rm(killsProbe);
   expect(await read()).toMatchObject({ status: 'ready', capabilities: ['deploy'] });
-
-  const flaky = mock<() => Promise<unknown>>()
-    .mockRejectedValueOnce(new Error('spawn failed'))
-    .mockResolvedValue({ ...reply, capabilities: ['workspaces'] });
-
-  const retried = createCliCapabilities(flaky);
-
-  expect(await retried()).toEqual({ status: 'missing' });
-  expect(await retried()).toMatchObject({ status: 'ready', capabilities: ['workspaces'] });
-  expect(flaky).toHaveBeenCalledTimes(2);
 });
 
 test('a CLI on a newer contract version is unsupported', async () => {
@@ -121,12 +105,14 @@ test('a CLI on a newer contract version is unsupported', async () => {
 });
 
 test('an unusable or missing CLI offers nothing and is never run', async () => {
-  const probe = mock(async () => reply);
-  const read = createCliCapabilities(probe);
+  const log = join(await scratch(), 'asked');
+  const read = createCliCapabilities();
 
   useCli('visor');
   expect(await read()).toEqual({ status: 'missing' });
   useCli('/nowhere/visor');
   expect(await read()).toEqual({ status: 'missing' });
-  expect(probe).not.toHaveBeenCalled();
+  useCli(await fakeCli(`echo "$1" >> '${log}'\n${answer(['deploy'])}`, 0o644));
+  expect(await read()).toEqual({ status: 'missing' });
+  expect(await timesAsked(log)).toBe(0);
 });

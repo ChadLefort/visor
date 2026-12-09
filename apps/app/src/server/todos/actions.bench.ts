@@ -1,8 +1,9 @@
-import { orderedTodos } from './actions';
+import { dashboardTodos } from './actions';
 import type { StoredTodo } from './documents';
 
-// The dashboard read's todo part, its slowest pure step: every todo parsed out of the document,
-// in the owner's order. The rest of the read waits on Pi Durable and the other calendars.
+// oxlint-disable-next-line visor/comments -- why this step is benched alone
+// The dashboard read's todo part, its slowest pure step: every recent todo parsed out of the
+// document, in the owner's order. The rest of the read waits on Pi Durable and the other calendars.
 const owner = { id: 'owner', name: 'Demo Owner', username: 'demo' };
 const uuid = (index: number) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 
@@ -18,6 +19,7 @@ const todo = (index: number): StoredTodo => ({
   owner,
 });
 
+const now = Date.parse('2026-11-08T12:00:00.000Z');
 const todos = Array.from({ length: 60 }, (_, index) => todo(index));
 
 const doc = {
@@ -26,5 +28,5 @@ const doc = {
 };
 
 export const benchmarks: Record<string, () => unknown> = {
-  'dashboard: ordered todos (60)': () => orderedTodos(doc, owner),
+  'dashboard: ordered todos (60)': () => dashboardTodos(doc, owner, now),
 };

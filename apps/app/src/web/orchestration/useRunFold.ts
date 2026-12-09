@@ -1,6 +1,6 @@
 import { isArchived } from '@visor/shared/chats/archive';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
 import { use } from 'react';
 import { useStore } from 'zustand';
 

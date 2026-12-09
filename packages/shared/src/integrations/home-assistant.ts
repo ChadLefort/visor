@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { AgentSettingsSchema } from '../types';
+import { AgentSettingsSchema } from '../models/model-options';
 import { WebUrlSchema, withError } from '../wire';
 import { ConnectionSchema } from './connection';
 
@@ -10,12 +10,10 @@ export const HOME_ASSISTANT_VOICE_KEY_PREFIX = 'vsv';
 
 export const HOME_ASSISTANT_VOICE_REPLY_MS = 50_000;
 
-export const HOME_ASSISTANT_FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
-
 export const HomeAssistantSetupCodeSchema = z.object({
   url: z.string().check(z.startsWith('https://')),
   key: z.string().check(z.startsWith(`${HOME_ASSISTANT_VOICE_KEY_PREFIX}_`)),
-  fingerprint: z.string().check(z.regex(HOME_ASSISTANT_FINGERPRINT)),
+  fingerprint: z.string().check(z.regex(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)),
 });
 
 export const HomeAssistantStatusSchema = z.object({
@@ -34,32 +32,6 @@ export const HomeWeatherSchema = z.object({
 });
 
 export type HomeWeather = z.infer<typeof HomeWeatherSchema>;
-
-export const WEATHER_WORDS = {
-  sunny: 'sunny',
-  'clear-night': 'clear',
-  partlycloudy: 'partly cloudy',
-  cloudy: 'cloudy',
-  fog: 'foggy',
-  hail: 'hail',
-  lightning: 'stormy',
-  'lightning-rainy': 'stormy',
-  pouring: 'pouring',
-  rainy: 'rainy',
-  snowy: 'snowy',
-  'snowy-rainy': 'sleet',
-  windy: 'windy',
-  'windy-variant': 'windy',
-  exceptional: 'unusual weather',
-} as const;
-
-export type WeatherCondition = keyof typeof WEATHER_WORDS;
-
-const isWeatherCondition = (condition: string): condition is WeatherCondition =>
-  Object.hasOwn(WEATHER_WORDS, condition);
-
-export const weatherWords = (condition: string) =>
-  isWeatherCondition(condition) ? WEATHER_WORDS[condition] : condition.replaceAll('-', ' ');
 
 export const HOME_WEATHER_TTL_MS = 10 * 60_000;
 

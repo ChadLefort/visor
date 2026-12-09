@@ -6,13 +6,7 @@ import type { Target } from '~/server/browser/desktop';
 import { PANE_CHECK_WAIT_MS, paneCheckUrl } from './pane-check';
 import type { PaneSeen } from './pane-check';
 
-export const createPaneChecks = ({
-  origin,
-  waitMs = PANE_CHECK_WAIT_MS,
-}: {
-  origin: string;
-  waitMs?: number;
-}) => {
+export const createPaneChecks = (origin: string) => {
   const waits = new Map<string, (seen?: PaneSeen) => void>();
 
   const reported = (nonce: string, signal: AbortSignal) =>
@@ -25,7 +19,7 @@ export const createPaneChecks = ({
       };
 
       const stop = () => done();
-      const timer = setTimeout(stop, waitMs);
+      const timer = setTimeout(stop, PANE_CHECK_WAIT_MS);
 
       signal.addEventListener('abort', stop, { once: true });
       waits.set(nonce, done);

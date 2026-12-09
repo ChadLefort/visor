@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { parse } from 'plist';
 
-import { createLoginAgent, daemonLaunch, loginAgentPlist, loginServiceUnit } from './login-agent';
+import { createLoginAgent, daemonLaunch } from './login-agent';
 
 const homes: string[] = [];
 
@@ -15,6 +15,12 @@ afterEach(async () => {
 
   for (const home of homes.splice(0)) await rm(home, { recursive: true, force: true });
 });
+
+// oxlint-disable-next-line visor/comments -- macOS has no systemd
+// A Mac's login agent never asks systemd.
+const noSystemd = async () => {
+  throw new Error('A Mac has no systemd.');
+};
 
 const launch = {
   executable: '/Applications/Visor.app/Contents/MacOS/bun',
@@ -46,15 +52,34 @@ test('only the desktop app’s backend daemon can start at login', () => {
   expect(daemonLaunch([...argv, '--port', '4100'], launch.executable, 'darwin')).toBeUndefined();
 });
 
+const macAgent = async (root = launch.root) => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+
+  homes.push(home);
+
+  // oxlint-disable-next-line visor/comments -- avoid running an installed Visor.app
+  // An executable of its own, so an installed Visor.app's Visor program isn't the one it runs.
+  const executable = join(home, 'bin/bun');
+
+  const agent = createLoginAgent({
+    launch: { ...launch, executable, root },
+    account: async () => ({ username: 'owner', home }),
+    platform: 'darwin',
+    systemctl: noSystemd,
+  });
+
+  await agent.setEnabled(true);
+
+  return { executable, path: join(home, 'Library/LaunchAgents/dev.visor.desktop.backend.plist') };
+};
+
 test('the agent starts the backend as the app does, and only a crash brings it back', async () => {
-  const plist = loginAgentPlist(
-    { ...launch, root: '/Users/owner/Visor & <co>' },
-    { HOME: '/Users/owner', PATH: '/usr/bin:/bin' },
-  );
+  const { executable, path } = await macAgent('/Users/owner/Visor & <co>');
+  const plist = await readFile(path, 'utf8');
 
   expect(parse(plist)).toMatchObject({
     ProgramArguments: [
-      launch.executable,
+      executable,
       '--no-env-file',
       launch.script,
       '--root',
@@ -70,11 +95,6 @@ test('the agent starts the backend as the app does, and only a crash brings it b
   expect(plist).not.toContain('SuccessfulExit');
 
   if (existsSync('/usr/bin/plutil')) {
-    const path = join(await mkdtemp(join(tmpdir(), 'pi-login-agent-')), 'agent.plist');
-
-    homes.push(join(path, '..'));
-    await writeFile(path, plist);
-
     const lint = Bun.spawnSync(['/usr/bin/plutil', '-lint', path]);
 
     expect(lint.exitCode).toBe(0);
@@ -84,11 +104,7 @@ test('the agent starts the backend as the app does, and only a crash brings it b
 test.skipIf(!existsSync('/usr/bin/plutil'))(
   'the agent runs its backend with no more limits than the app gives one',
   async () => {
-    const path = join(await mkdtemp(join(tmpdir(), 'pi-login-agent-')), 'agent.plist');
-
-    homes.push(join(path, '..'));
-    await writeFile(path, loginAgentPlist(launch, { HOME: '/Users/owner' }));
-
+    const { path } = await macAgent();
     const json = Bun.spawnSync(['/usr/bin/plutil', '-convert', 'json', '-o', '-', path]);
     const agent = JSON.parse(json.stdout.toString());
 
@@ -109,6 +125,7 @@ test('turning it on writes the agent, off removes it, and a refresh only keeps o
     launch,
     account: async () => ({ username: 'owner', home }),
     platform: 'darwin',
+    systemctl: noSystemd,
   });
 
   const path = join(home, 'Library/LaunchAgents/dev.visor.desktop.backend.plist');
@@ -146,6 +163,7 @@ test('the agent runs the app’s Visor program when it has one, so macOS names t
     launch: bundled,
     account: async () => ({ username: 'owner', home }),
     platform: 'darwin',
+    systemctl: noSystemd,
   });
 
   await agent.setEnabled(true);
@@ -170,26 +188,46 @@ const linuxLaunch = {
   resources: '/opt/visor-desktop/Resources/app',
 };
 
-test('on Linux a systemd user service starts the backend as the app does, back after a crash only', () => {
-  const unit = loginServiceUnit(
-    { ...linuxLaunch, root: '/home/owner/50% "Visor" $HOME' },
-    { HOME: '/home/owner', PATH: '/usr/bin:/bin' },
+const linuxUnit = async (root: string) => {
+  const parent = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+  // oxlint-disable-next-line visor/comments -- systemd Environment lines keep $ and quotes
+  // A home with $ and " in it, which an Environment line keeps as written.
+  const home = join(parent, 'a$b "c"');
+
+  homes.push(parent);
+  await mkdir(home);
+
+  const agent = createLoginAgent({
+    launch: { ...linuxLaunch, root },
+    account: async () => ({ username: 'owner', home }),
+    platform: 'linux',
+    systemctl: async () => {},
+  });
+
+  await agent.setEnabled(true);
+
+  const unit = await readFile(
+    join(home, '.config/systemd/user/dev.visor.desktop.backend.service'),
+    'utf8',
   );
+
+  return { parent, unit };
+};
+
+test('on Linux a systemd user service starts the backend as the app does, back after a crash only', async () => {
+  const { parent, unit } = await linuxUnit('/home/owner/50% "Visor" $HOME');
 
   expect(unit).toContain(
     String.raw`ExecStart="/opt/visor-desktop/bin/bun" "--no-env-file" "/opt/visor-desktop/Resources/app/server/shared-backend.js" "--root" "/home/owner/50%% \"Visor\" $$HOME"`,
   );
   // systemd takes a working directory as written, quotes and all, and $ only means a variable on the command line.
   expect(unit).toContain('WorkingDirectory=/opt/visor-desktop/Resources/app\n');
-  expect(unit).toContain('Environment="HOME=/home/owner"');
-  expect(loginServiceUnit(linuxLaunch, { PS: 'a$b "c"' })).toContain(
-    String.raw`Environment="PS=a$b \"c\""`,
-  );
+  expect(unit).toContain(String.raw`Environment="HOME=${parent}/a$b \"c\""`);
   expect(unit).toContain('StandardOutput=append:/home/owner/50%% "Visor" $HOME/backend.log');
   expect(unit).toContain('UMask=0077');
   expect(unit).toContain('Restart=on-abnormal');
   expect(unit).toContain('WantedBy=default.target');
-  expect(() => loginServiceUnit(linuxLaunch, { NOTE: 'two\nlines' })).toThrow('one line');
+  await expect(linuxUnit('/home/owner/two\nlines')).rejects.toThrow('one line');
 });
 
 test('on Linux turning it on writes and enables the service, and off disables and removes it', async () => {
@@ -202,7 +240,6 @@ test('on Linux turning it on writes and enables the service, and off disables an
     launch: linuxLaunch,
     account: async () => ({ username: 'owner', home }),
     platform: 'linux',
-    contained: false,
     systemctl: async (args) => {
       calls.push(args);
     },
@@ -236,7 +273,6 @@ test('a backend started at login gets the app’s manifest, CLIs and skills, as 
     launch: { ...linuxLaunch, resources },
     account: async () => ({ username: 'owner', home }),
     platform: 'linux',
-    contained: false,
     systemctl: async () => {},
   });
 
@@ -263,7 +299,6 @@ test('a service systemd won’t enable is removed again, so it never reads as on
     launch: linuxLaunch,
     account: async () => ({ username: 'owner', home }),
     platform: 'linux',
-    contained: false,
     systemctl: async () => {
       throw new Error('Failed to connect to bus');
     },
@@ -273,17 +308,18 @@ test('a service systemd won’t enable is removed again, so it never reads as on
   expect(await agent.status()).toEqual({ available: true, enabled: false });
 });
 
-test('a backend that isn’t the desktop app’s, or runs in a container, says so', async () => {
-  const agent = createLoginAgent({ launch: undefined });
+test('a backend that isn’t the desktop app’s says so', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+
+  homes.push(home);
+
+  const agent = createLoginAgent({
+    launch: undefined,
+    account: async () => ({ username: 'owner', home }),
+    platform: 'darwin',
+    systemctl: noSystemd,
+  });
 
   expect(await agent.status()).toEqual({ available: false, enabled: false });
   await expect(agent.setEnabled(true)).rejects.toThrow('desktop app');
-
-  const boxed = createLoginAgent({
-    launch: linuxLaunch,
-    platform: 'linux',
-    contained: true,
-  });
-
-  expect(await boxed.status()).toEqual({ available: false, enabled: false });
 });

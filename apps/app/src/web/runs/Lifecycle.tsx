@@ -1,4 +1,4 @@
-import type { Ticket, TicketStatus } from '@visor/shared/types';
+import type { Ticket, TicketStatus } from '@visor/shared/chats/ticket';
 import {
   Check,
   ChevronRight,

@@ -1,4 +1,4 @@
-import type { SkillCheck } from '@visor/shared/setup';
+import type { SkillCheck } from '@visor/shared/setup/setup';
 import { Loading } from '@visor/ui/feedback/ui';
 import { Check, CircleCheck } from 'lucide-react';
 import type { FC } from 'react';

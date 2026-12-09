@@ -1,11 +1,11 @@
+import { acceptsFeedback } from '@visor/shared/chats/ticket';
+import type { TicketState } from '@visor/shared/chats/ticket';
 import type {
   GithubComment,
   GithubPull,
   GithubPullDetail,
   GithubPulls,
 } from '@visor/shared/github/github';
-import { acceptsFeedback } from '@visor/shared/types';
-import type { TicketState } from '@visor/shared/types';
 
 import { fenced } from '~/server/scripts/scripts';
 

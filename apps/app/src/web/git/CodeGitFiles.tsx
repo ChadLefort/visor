@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { CodeTreeContext } from '@visor/editor/browser/code-tree';
 import type { EditorGit } from '@visor/editor/host';
+import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GitFileChange } from '@visor/shared/git/git';
 import { IconButton } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';
@@ -62,7 +63,7 @@ const CommitFiles: FC<{ folder: string; path: string; id: string; onBack: () => 
 }) => {
   const commit = useQuery(commitQuery({ folder: directory }, id));
   const files: GitFileChange[] = commit.data?.files ?? [];
-  const title = `Commit ${id.slice(0, 7)}`;
+  const title = `Commit ${commit.data?.short ?? shortCommit(id)}`;
 
   return (
     <>

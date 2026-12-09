@@ -238,7 +238,7 @@ test('switches to Jira-only search and status filters without broadening queries
   await fakeBackend(page, (request) => {
     requests.push(request.url);
 
-    return Response.json({});
+    return undefined;
   });
   await openFixture(SIDEBAR);
   await searchTrigger(page).click();
@@ -336,7 +336,9 @@ test('opens assigned Jira details without starting work, leaving Start as a sepa
   let starts = 0;
 
   await fakeBackend(page, (request) => {
-    if (request.method === 'POST' && request.url.endsWith('/start')) starts++;
+    if (request.method !== 'POST' || !request.url.endsWith('/start')) return undefined;
+
+    starts++;
 
     return Response.json({});
   });

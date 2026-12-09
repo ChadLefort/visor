@@ -20,7 +20,7 @@ import {
 import { snippetLocation } from './review';
 import { usePendingSnippets } from './snippets';
 import type { SentComment } from './snippets';
-import { markThreads } from './thread-markers';
+import { markThreads } from './thread-marks';
 
 type CommentsProps = { session: FileSession; editing: FileEditorStatus['commenting'] };
 

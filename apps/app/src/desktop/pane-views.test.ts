@@ -3,7 +3,9 @@ import { expect, test } from 'bun:test';
 import { PANE_CHECK_PATH, PANE_CHECK_WAIT_MS } from '~/server/browser/relay/pane-check';
 import type { PaneSeen } from '~/server/browser/relay/pane-check';
 
-import { createPaneViews, PANE_SEEN_KEEP_MS } from './pane-views';
+import { createPaneViews } from './pane-views';
+
+const KEEP_MS = PANE_CHECK_WAIT_MS + 7000;
 
 const home = 'http://127.0.0.1:3141';
 const partition = 'persist:visor-linked-0123456789abcdef-0123456789abcdef';
@@ -143,7 +145,7 @@ test('a flood of sightings silences the host instead of letting a later view go 
   panes.created({ id: 8, partition });
   clock.at += 1;
   panes.navigating(8, check(nonce(dropped)));
-  clock.at += PANE_SEEN_KEEP_MS - 1;
+  clock.at += KEEP_MS - 1;
   panes.navigating(8, check(nonce(dropped + 1)));
   expect(reports).toHaveLength(kept);
 
@@ -151,7 +153,7 @@ test('a flood of sightings silences the host instead of letting a later view go 
   panes.navigating(8, check(nonce(dropped)));
   expect(reports).toHaveLength(kept);
 
-  clock.at += PANE_SEEN_KEEP_MS;
+  clock.at += KEEP_MS;
   panes.navigating(8, check(nonce(dropped + 2)));
   expect(reports.at(-1)).toEqual({ nonce: nonce(dropped + 2), view: 8, partition });
 });
@@ -182,7 +184,7 @@ test('too many reports in flight drop the sighting and quiet the host', async ()
   panes.navigating(4, check(nonce(sent + 1)));
   expect(reports).toHaveLength(kept);
 
-  clock.at += PANE_SEEN_KEEP_MS;
+  clock.at += KEEP_MS;
   panes.navigating(4, check(nonce(sent + 2)));
   expect(reports.at(-1)).toEqual({ nonce: nonce(sent + 2), view: 4, partition: null });
 });

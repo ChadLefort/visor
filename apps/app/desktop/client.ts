@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises';
 import type { InstanceList } from '@visor/shared/link/instances';
 
 import type { DesktopApplication } from '../src/desktop/host';
-import { shareBackend } from '../src/server/local-backend/cli';
+import { shareBackend } from '../src/server/local-backend/commands';
 import { connectBackend } from '../src/server/local-backend/control';
 import type { BackendClient } from '../src/server/local-backend/control';
 import type { BackendLaunchOptions } from '../src/server/local-backend/launch';

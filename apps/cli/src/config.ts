@@ -2,7 +2,7 @@ import { loadConfigFile, sharedConfigShape } from '@visor/cli-shared/cli/config'
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { z } from 'zod';
 
-export const defaultConfig = {
+const defaultConfig = {
   environments: ['local'],
   process_matchers: ['vite', 'node', 'tsx', 'bun'],
   ai_usage: AI_USAGE_DEFAULTS,

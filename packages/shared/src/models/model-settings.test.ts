@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { ModelOption, ThinkingLevel } from '../types';
+import type { ModelOption, ThinkingLevel } from './model-options';
 import { settingsForModel } from './model-settings';
 import cases from './model-settings.fixtures.json';
 

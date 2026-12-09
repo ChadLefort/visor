@@ -1,9 +1,9 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { hasRepository, isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
-import { hasRepository, isChat } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';

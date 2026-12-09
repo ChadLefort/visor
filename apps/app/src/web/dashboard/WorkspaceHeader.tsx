@@ -1,6 +1,6 @@
 import { viewById } from '@visor/shared/navigation/views';
 import { repositoryName } from '@visor/shared/projects/project-groups';
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { ChevronDown, PanelTop } from 'lucide-react';
 

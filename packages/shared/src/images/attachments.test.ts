@@ -5,10 +5,9 @@ import {
   IMAGE_REFS_HEADER,
   IMAGE_REFS_VALUE,
   ImageAttachmentSchema,
-  ImageReferenceSchema,
   imageUrl,
   isImageReference,
-  MessageImageSchema,
+  MessageImagesSchema,
   ticketImagePath,
   wantsImageRefs,
 } from './attachments';
@@ -22,35 +21,22 @@ const REF = {
   height: 480,
 };
 
+const accepts = (image: object) => MessageImagesSchema.safeParse([image]).success;
+
 test('message image accepts either inline base64 or a ticket image reference and rejects mixed shapes', () => {
-  expect(MessageImageSchema.safeParse(INLINE).success).toBe(true);
-  expect(MessageImageSchema.safeParse(REF).success).toBe(true);
+  expect(accepts(INLINE)).toBe(true);
+  expect(accepts(REF)).toBe(true);
   expect(ImageAttachmentSchema.safeParse(REF).success).toBe(false);
-  expect(ImageReferenceSchema.safeParse(INLINE).success).toBe(false);
-  expect(MessageImageSchema.safeParse({ ...REF, data: INLINE.data }).success).toBe(false);
-  expect(MessageImageSchema.safeParse({ ...REF, width: 0 }).success).toBe(false);
-  expect(MessageImageSchema.safeParse({ ...REF, height: 1.5 }).success).toBe(false);
-  expect(
-    MessageImageSchema.safeParse({
-      ...REF,
-      url: 'https://evil.example/api/tickets/PROJ-1/images/1/0',
-    }).success,
-  ).toBe(false);
-  expect(
-    MessageImageSchema.safeParse({ ...REF, url: '/api/tickets/PROJ-1/images/1/0?x=1' }).success,
-  ).toBe(false);
-  expect(
-    MessageImageSchema.safeParse({ ...REF, url: '/api/tickets/PROJ-1/agents/42/images/1/0' })
-      .success,
-  ).toBe(true);
-  expect(
-    MessageImageSchema.safeParse({ ...REF, url: '/api/tickets/PROJ-1/agents/../images/1/0' })
-      .success,
-  ).toBe(false);
-  expect(
-    MessageImageSchema.safeParse({ ...REF, url: '/api/tickets/PROJ-1/agents/bad/images/1/0' })
-      .success,
-  ).toBe(false);
+  expect(accepts({ ...REF, data: INLINE.data })).toBe(false);
+  expect(accepts({ ...REF, width: 0 })).toBe(false);
+  expect(accepts({ ...REF, height: 1.5 })).toBe(false);
+  expect(accepts({ ...REF, url: 'https://evil.example/api/tickets/PROJ-1/images/1/0' })).toBe(
+    false,
+  );
+  expect(accepts({ ...REF, url: '/api/tickets/PROJ-1/images/1/0?x=1' })).toBe(false);
+  expect(accepts({ ...REF, url: '/api/tickets/PROJ-1/agents/42/images/1/0' })).toBe(true);
+  expect(accepts({ ...REF, url: '/api/tickets/PROJ-1/agents/../images/1/0' })).toBe(false);
+  expect(accepts({ ...REF, url: '/api/tickets/PROJ-1/agents/bad/images/1/0' })).toBe(false);
 });
 
 test('helpers build ticket image paths, resolve URLs, and parse the opt-in header', () => {

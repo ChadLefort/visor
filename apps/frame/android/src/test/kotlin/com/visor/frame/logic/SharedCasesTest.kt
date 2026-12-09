@@ -1,9 +1,14 @@
 package com.visor.frame.logic
 
+import com.visor.frame.data.DockFact
 import com.visor.frame.data.Entity
 import com.visor.frame.data.EntityKind
+import com.visor.frame.data.ForecastDay
+import com.visor.frame.data.ForecastHour
 import com.visor.frame.data.Instants
 import com.visor.frame.data.Night
+import com.visor.frame.data.Part
+import com.visor.frame.data.WeatherNow
 import com.visor.frame.generated.FrameCardRules
 import com.visor.frame.generated.FrameLayoutContract
 import com.visor.frame.generated.FrameMediaCases
@@ -48,6 +53,7 @@ class SharedCasesTest {
       val entity = Entity("climate.case", EntityKind.CLIMATE, "Case", null, case.state, false, target = case.target, hvacAction = case.hvacAction)
       val status = Entities.climateStatus(entity)
       assertEquals(case.name, case.icon to case.text, status.icon to status.text)
+      assertEquals(case.name, case.action, Entities.climateAction(entity))
     }
   }
 
@@ -58,6 +64,7 @@ class SharedCasesTest {
       val entity = Entity(
         "${case.kind}.case", kind, "Case", null, case.state, false,
         unit = case.unit, brightness = case.brightness, mediaTitle = case.mediaTitle,
+        hvacAction = case.hvacAction, target = case.target,
       )
       assertEquals("${case.kind} ${case.state}", case.shows, Entities.stateText(entity))
     }
@@ -146,6 +153,78 @@ class SharedCasesTest {
   fun tellsNightFromTheNextSunriseAndSunsetAsTheSharedRulesDo() {
     for (case in FrameWeather.SUN_CASES) {
       assertEquals(case.name, case.down, WeatherText.down(case.sunrise, case.sunset, case.now))
+    }
+  }
+
+  @Test
+  fun saysWhatAVacuumIsDoingAsTheSharedRulesDo() {
+    for (case in FrameCardRules.VACUUM_STATUS_CASES) {
+      val entity = Entity("vacuum.case", EntityKind.VACUUM, "Case", null, case.state, false, battery = case.battery)
+      assertEquals("${case.state} ${case.battery}", case.shows, Vacuums.status(entity))
+    }
+    for ((option, shows) in FrameCardRules.VACUUM_OPTION_CASES) assertEquals(option, shows, Vacuums.optionLabel(option))
+    for (case in FrameCardRules.VACUUM_SHOWN_OPTIONS_CASES) {
+      assertEquals("${case.current}", case.shows, Vacuums.shownOptions(case.options, case.current))
+    }
+  }
+
+  @Test
+  fun saysAVacuumsUpkeepAsTheSharedRulesDo() {
+    for (case in FrameCardRules.UPKEEP_PART_CASES) {
+      val part = Part("sensor.case", "Case", case.kind, case.hours, case.percent)
+      assertEquals(case.shows, case.due to case.shows, UpkeepText.due(part) to UpkeepText.part(part))
+    }
+    for (case in FrameCardRules.UPKEEP_FACT_CASES) {
+      val fact = DockFact("binary_sensor.case", "Case", case.on, case.problem)
+      assertEquals(case.shows, case.shows to case.wants, UpkeepText.fact(fact) to UpkeepText.wants(fact))
+    }
+    for ((minutes, shows) in FrameCardRules.UPKEEP_LENGTH_CASES) assertEquals(shows, UpkeepText.length(minutes))
+    for (case in FrameCardRules.UPKEEP_TOTAL_CASES) assertEquals(case.shows, UpkeepText.total(case.value, case.unit))
+    for (case in FrameCardRules.UPKEEP_SPAN_CASES) assertEquals(case.shows, UpkeepText.hoursSpan(case.from, case.to))
+  }
+
+  @Test
+  fun spansASensorsGraphAsTheSharedRulesDo() {
+    for (case in FrameCardRules.SENSOR_SCALE_CASES) {
+      val points = case.values.mapIndexed { index, value -> index.toLong() to value }
+      val domain = SensorView.domain(points, SensorRange.DAY, Instants.HOUR * 24)
+      assertEquals(case.name, case.ticks, domain.ticks)
+      assertEquals(case.name, case.low, domain.low, 1e-9)
+      assertEquals(case.name, case.high, domain.high, 1e-9)
+    }
+  }
+
+  @Test
+  fun saysWhenRainGetsLikelyAsTheSharedRulesDo() {
+    for (case in FrameWeather.RAIN_CASES) {
+      val hours = case.hours.map { ForecastHour(it.at, 48.0, "cloudy", it.precipitation) }
+      assertEquals(case.name, case.shows, WeatherText.rainHint(hours, case.now) { it.toString() })
+    }
+  }
+
+  @Test
+  fun saysTheWindUvAndMeasuresAsTheSharedRulesDo() {
+    for ((bearing, shows) in FrameWeather.COMPASS_CASES) assertEquals("$bearing", shows, WeatherText.compass(bearing))
+    for (case in FrameWeather.WIND_CASES) {
+      val now = WeatherNow(48.0, "°F", "sunny", null, null, null, null, case.speed, case.bearing, case.unit, null)
+      assertEquals("${case.speed} ${case.unit}", case.shows, WeatherText.wind(now))
+    }
+    for ((uv, shows) in FrameWeather.UV_CASES) assertEquals("$uv", shows, WeatherText.uv(uv))
+    for (case in FrameWeather.MEASURE_CASES) assertEquals(case.shows, WeatherText.measure(case.value, case.unit))
+  }
+
+  @Test
+  fun laysEachDayOnTheWeeksBarAsTheSharedRulesDo() {
+    for (case in FrameWeather.WEEK_CASES) {
+      val days = case.days.map { ForecastDay("2026-11-12", it.high, it.low, "sunny", null) }
+      val range = WeatherText.weekRange(days, case.current)
+      assertEquals(case.name, case.range, range)
+      if (range == null) continue
+      days.zip(case.rows).forEach { (day, row) ->
+        assertEquals(case.name, row.first, WeatherText.share(day.low ?: day.high, range).toDouble(), 1e-6)
+        assertEquals(case.name, row.second, WeatherText.share(day.high, range).toDouble(), 1e-6)
+      }
+      case.now?.let { assertEquals(case.name, it, WeatherText.share(case.current ?: error("No temperature now"), range).toDouble(), 1e-6) }
     }
   }
 

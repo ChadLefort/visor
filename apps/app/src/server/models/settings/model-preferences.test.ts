@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { isOffered } from '@visor/shared/models/model-preferences';
-import type { ModelOption } from '@visor/shared/types';
 
 import {
   chosenByPi,

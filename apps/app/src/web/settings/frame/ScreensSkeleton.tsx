@@ -58,7 +58,7 @@ const AddBones: FC = () => (
     </div>
     <div className="se-kinds">
       {range(CARD_LIBRARY.length).map((index) => (
-        <span key={index} className="se-kind" style={wave(index)}>
+        <span key={index} className="se-kind se-device" style={wave(index)}>
           <span className="se-kind-icon" />
           <span className="se-skeleton-text">
             <Bone width={lineWidth(index)} />

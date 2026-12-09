@@ -27,9 +27,10 @@ import {
   SelectValue,
 } from 'react-aria-components';
 
+import { Segmented } from '~/web/layout-editor/Segmented';
+
 import { useFrameAlbums } from './frame-hooks';
 import type { useFrameChange } from './frame-save';
-import { Segmented } from './Segmented';
 import type { FrameLive } from './use-frame-stream';
 
 type CardProps = {

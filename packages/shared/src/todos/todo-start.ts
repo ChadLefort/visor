@@ -1,6 +1,6 @@
 import { MAX_MESSAGE_LENGTH } from '../chats/messages';
-import { isActiveTicket, needsOwner } from '../types';
-import type { Ticket } from '../types';
+import { isActiveTicket, needsOwner } from '../chats/ticket';
+import type { Ticket } from '../chats/ticket';
 import type { Todo, TodoProgress } from './todo-list';
 
 // What Start runs and how a todo's work stands, which only the screens that start todos and the

@@ -22,7 +22,7 @@ import { CodeFile } from '@visor/editor/testing/browser/CodeFile.tsx';
 import { available, runShortcut } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 

@@ -477,7 +477,7 @@ private struct VisorSwitcher: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    if let link = app.group.link, !link.others.isEmpty, let shown = shown(link) {
+    if let link = app.group.link, let shown = app.shownInstance {
       Menu {
         ForEach(link.members) { member in
           if member.url == shown.url {
@@ -512,10 +512,6 @@ private struct VisorSwitcher: View {
       }
       .accessibilityIdentifier("visor-switcher")
     }
-  }
-
-  private func shown(_ link: LinkView) -> LinkMember? {
-    app.viewing ?? link.members.first { $0.url == link.selfURL }
   }
 
   private func status(_ now: LinkedNow?) -> String {

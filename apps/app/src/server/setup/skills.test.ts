@@ -4,13 +4,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  checkSkills,
-  createCliSkills,
-  createSkillManager,
-  installSkills,
-  removeInstalledSkills,
-} from './skills';
+import { createCliSkills, createSkillManager } from './skills';
+import { bundledSkillManager } from './skills.fixture';
 
 const roots: string[] = [];
 const cleanups: (() => void)[] = [];
@@ -46,8 +41,9 @@ test('setup installs the missing skills into the owner directory and leaves thei
   ]);
 
   const owner = await directory([['pr-description', 'My own copy.']]);
+  const skills = bundledSkillManager(bundled);
 
-  expect((await checkSkills(owner, bundled)).skills).toEqual([
+  expect((await skills.check(owner)).skills).toEqual([
     {
       name: 'docs-cli',
       description: 'Run the docs commands.',
@@ -71,7 +67,7 @@ test('setup installs the missing skills into the owner directory and leaves thei
     },
   ]);
 
-  const after = await installSkills(owner, bundled, ['gh-stack', 'pr-description']);
+  const after = await skills.install(owner, ['gh-stack', 'pr-description']);
 
   expect(after.skills.map((skill) => [skill.name, skill.installed, skill.status])).toEqual([
     ['docs-cli', false, 'missing'],
@@ -85,11 +81,11 @@ test('setup installs the missing skills into the owner directory and leaves thei
     'My own copy.',
   );
 
-  await expect(removeInstalledSkills(owner, bundled, ['pr-description'])).rejects.toThrow(
+  await expect(skills.remove(owner, ['pr-description'])).rejects.toThrow(
     "wasn't installed by Visor",
   );
 
-  const removed = await removeInstalledSkills(owner, bundled, ['gh-stack']);
+  const removed = await skills.remove(owner, ['gh-stack']);
 
   expect(removed.skills.find((skill) => skill.name === 'gh-stack')).toMatchObject({
     installed: false,
@@ -105,19 +101,21 @@ test('a leftover directory that is not a skill is named instead of silently skip
   ]);
 
   const owner = await directory([]);
+  const skills = bundledSkillManager(bundled);
 
   await mkdir(join(owner, 'gh-stack'));
 
-  await expect(installSkills(owner, bundled, ['gh-stack', 'pr-babysit'])).rejects.toThrow(
+  await expect(skills.install(owner, ['gh-stack', 'pr-babysit'])).rejects.toThrow(
     'already has gh-stack',
   );
   expect(
-    (await checkSkills(owner, bundled)).skills.find((skill) => skill.name === 'pr-babysit'),
+    (await skills.check(owner)).skills.find((skill) => skill.name === 'pr-babysit'),
   ).toMatchObject({ installed: true, status: 'current' });
 });
 
 test('a checkout carries no skills, so there is nothing to install', async () => {
   const owner = await directory([]);
+  const skills = bundledSkillManager(undefined);
   // oxlint-disable-next-line no-restricted-syntax -- Kept only to put HOME back after the test points it at its own directory.
   const previous = process.env.HOME;
 
@@ -125,17 +123,19 @@ test('a checkout carries no skills, so there is nothing to install', async () =>
     process.env.HOME = previous;
   });
   process.env.HOME = '/nowhere';
-  expect(await checkSkills(owner, undefined)).toEqual({ folder: owner, skills: [] });
+  expect(await skills.check(owner)).toEqual({ folder: owner, skills: [] });
   process.env.HOME = owner;
-  expect((await checkSkills(join(owner, 'skills'), undefined)).folder).toBe('~/skills');
-  await expect(installSkills(owner, undefined, ['gh-stack'])).rejects.toThrow("doesn't carry");
+  expect((await skills.check(join(owner, 'skills'))).folder).toBe('~/skills');
+  await expect(skills.install(owner, ['gh-stack'])).rejects.toThrow("doesn't carry");
 });
 
 test('installing creates the skills directory when the owner has none yet', async () => {
   const bundled = await directory([['gh-stack', 'Manage stacked pull requests.']]);
   const owner = join(await directory([]), 'missing', 'skills');
 
-  expect((await installSkills(owner, bundled, ['gh-stack'])).skills[0]).toMatchObject({
+  const skills = bundledSkillManager(bundled);
+
+  expect((await skills.install(owner, ['gh-stack'])).skills[0]).toMatchObject({
     installed: true,
     status: 'current',
   });

@@ -1,7 +1,7 @@
 import { defineTool } from '@earendil-works/pi-durable';
 import { obj, str } from '@earendil-works/pi-schema';
+import { hasStages } from '@visor/shared/chats/ticket';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
-import { hasStages } from '@visor/shared/types';
 import {
   firstStage,
   storedWorkflowId,

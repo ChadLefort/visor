@@ -15,7 +15,7 @@ import { EditorDialogs } from '@visor/editor/testing/file-editor/EditorDialogs.t
 import FileEditor from '@visor/editor/testing/file-editor/FileEditor.tsx';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 import { editorHost } from './editor-host';
@@ -46,10 +46,10 @@ const Editor = () => {
 
   return search.has('twice') ? (
     <>
-      <EditorPaneProvider value={{ active: false, split: true, terminal: false }}>
+      <EditorPaneProvider value={{ active: false, split: true }}>
         <FileEditor directory={directory} file={data} readOnly={readOnly} />
       </EditorPaneProvider>
-      <EditorPaneProvider value={{ active: true, split: true, terminal: false }}>
+      <EditorPaneProvider value={{ active: true, split: true }}>
         <FileEditor directory={directory} file={data} readOnly={readOnly} />
       </EditorPaneProvider>
     </>

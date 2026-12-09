@@ -1,4 +1,4 @@
-import type { Device, DevicePlatform } from '@visor/shared/devices';
+import type { Device, DevicePlatform } from '@visor/shared/devices/devices';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';

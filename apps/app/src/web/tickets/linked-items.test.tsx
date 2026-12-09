@@ -2,8 +2,8 @@
 import { expect, test } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { remoteItems } from '@visor/shared/needs-you/priority';
-import type { Ticket } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import { useState } from 'react';
 

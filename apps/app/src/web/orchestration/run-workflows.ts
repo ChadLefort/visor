@@ -1,4 +1,4 @@
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { chatRunWorkflows, stopName, stoppedAfter } from '@visor/shared/workflow/orchestration';
 import {
   DEFAULT_WORKFLOW_ID,

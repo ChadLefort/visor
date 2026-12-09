@@ -1,7 +1,7 @@
 import { describe, expect, it, mock } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket, task } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 
 import { bulkMenuSections, pickedItems, removeLabel } from './menu';

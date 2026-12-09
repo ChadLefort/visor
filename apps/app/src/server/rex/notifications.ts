@@ -1,13 +1,13 @@
 import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import type { LiveTool } from '@visor/shared/chats/transcript';
 import type { ApnsCategory, PushNotice } from '@visor/shared/notifications/push';
 import { rexNoticePath, rexPaneKey } from '@visor/shared/rex/rex';
 import type { RexStatus } from '@visor/shared/rex/rex';
 import type { TerminalChatQuestion } from '@visor/shared/terminal/terminal-chat';
 import { TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
-import type { LiveTool } from '@visor/shared/types';
 import { JsonObjectSchema } from '@visor/shared/wire';
 
 import { clip } from '~/server/chats/text';
@@ -118,7 +118,7 @@ const paneNames = ({ session, block, info, peek }: PaneNotice) => ({
   tag: `rex:${block}`,
 });
 
-export const buildRexBlockedNotice = ({
+const buildRexBlockedNotice = ({
   promptId,
   ...pane
 }: PaneNotice & { promptId?: string }): PushNotice => {
@@ -160,7 +160,7 @@ export const buildRexBlockedNotice = ({
   return { title: clip(title, 120), body: clip(detail, 300), path, tag };
 };
 
-export const buildRexDoneNotice = (pane: PaneNotice): PushNotice => {
+const buildRexDoneNotice = (pane: PaneNotice): PushNotice => {
   const { folder: directory, label, path, tag } = paneNames(pane);
   const title = directory ? `${label} is done · ${directory}` : `${label} is done`;
 

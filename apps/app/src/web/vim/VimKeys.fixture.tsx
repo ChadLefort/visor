@@ -1,4 +1,4 @@
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 
 import { useVimNavigation } from './useVimNavigation';
 

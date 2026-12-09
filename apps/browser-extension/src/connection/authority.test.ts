@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test, vi } from 'bun:test';
 
 import { CONTROL_POLL_MS } from '@visor/shared/browser/browser-extension-control';
 
-import { advance, controlFixture, until } from '../control/worker.fixture';
+import { nextTurn } from '../control/broker.fixture';
+import { advance, controlFixture } from '../control/worker.fixture';
 
 type Fixture = ReturnType<typeof controlFixture>;
 
@@ -138,7 +139,8 @@ describe('revoke', () => {
     await controlled(f, 3);
     f.state.granted = false;
     f.revoked.emit();
-    await until(() => f.badges.get(1) === '' && f.badges.get(3) === '');
+    await nextTurn();
+    expect([f.badges.get(1), f.badges.get(3)]).toEqual(['', '']);
     expect(await handle(f, { action: 'pair-status' })).toEqual({ ok: true, pairing: null });
 
     for (const tabId of [1, 3]) {
@@ -167,13 +169,19 @@ describe('revoke', () => {
   test('a backend 401 during a control poll revokes control and the pairing', async () => {
     const f = fixture();
     const respond = f.state.onFetch;
+    const unauthorized = Promise.withResolvers<void>();
 
-    f.state.onFetch = async (url, init) =>
-      url.pathname.endsWith('/control-poll')
-        ? new Response(null, { status: 401 })
-        : respond(url, init);
+    f.state.onFetch = async (url, init) => {
+      if (!url.pathname.endsWith('/control-poll')) return respond(url, init);
+
+      unauthorized.resolve();
+
+      return new Response(null, { status: 401 });
+    };
     await controlled(f, 1);
-    await until(() => f.local['visor-backend-pairing'] === undefined);
+    await unauthorized.promise;
+    await nextTurn();
+    expect(f.local['visor-backend-pairing']).toBeUndefined();
     expect(await status(f, 1)).toMatchObject({ state: { binding: null, control: off } });
   });
 });
@@ -391,7 +399,8 @@ test('host permission teardown leaves slow server revocations alive', async () =
   try {
     f.state.granted = false;
     f.revoked.emit();
-    await until(() => Object.keys(f.local).length === 0);
+    await nextTurn();
+    expect(f.local).toEqual({});
     expect(calls(f, '/control-revoke')).toHaveLength(1);
     expect(calls(f, '/control-revoke')[0]?.init?.signal?.aborted).toBe(false);
     expect(f.injections).toHaveLength(0);

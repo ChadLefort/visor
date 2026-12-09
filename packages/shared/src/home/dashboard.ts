@@ -2,18 +2,19 @@ import * as z from 'zod/mini';
 
 import { CalendarSourcesSchema } from '../calendar/calendar-sources';
 import { chatTickets } from '../chats/chats';
+import { TicketSchema } from '../chats/ticket';
+import type { PullRequest, Ticket } from '../chats/ticket';
 import { CronSchema } from '../crons/crons';
 import { ServerAlertSchema } from '../integrations/beszel';
 import { DiscordStatusSchema } from '../integrations/discord';
 import { HomeAssistantStatusSchema } from '../integrations/home-assistant';
 import { ModelAvailabilitySchema } from '../models/model-availability';
 import { NeedDismissalSchema } from '../needs-you/needs-you-dismissals';
+import { ProjectSchema, RefusedProjectSchema } from '../projects/projects';
 import type { SettingsValues } from '../settings/settings';
 import { VoiceIdSchema } from '../speech/speech';
 import { LocalTaskSchema } from '../tasks/local-tasks';
 import { TodoSchema } from '../todos/todo-list';
-import { ProjectSchema, RefusedProjectSchema, TicketSchema } from '../types';
-import type { PullRequest, Ticket } from '../types';
 import { PinSchema } from './pins';
 
 export const JiraCandidateSchema = z.object({ key: z.string(), summary: z.string() });

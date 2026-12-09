@@ -1,5 +1,5 @@
-import { DEVICE_INPUT_BATCH } from '@visor/shared/devices';
-import type { DeviceInput } from '@visor/shared/devices';
+import { DEVICE_INPUT_BATCH } from '@visor/shared/devices/devices';
+import type { DeviceInput } from '@visor/shared/devices/devices';
 import { call } from '@visor/ui/api';
 
 import { devicesApi } from './api';

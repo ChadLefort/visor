@@ -1,4 +1,8 @@
-import { DeviceIdSchema, DeviceInputBatchSchema, VideoFormatSchema } from '@visor/shared/devices';
+import {
+  DeviceIdSchema,
+  DeviceInputBatchSchema,
+  VideoFormatSchema,
+} from '@visor/shared/devices/devices';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import * as z from 'zod/mini';

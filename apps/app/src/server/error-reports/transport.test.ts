@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 
 import * as Sentry from '@sentry/bun';
 
-import { createErrorReporter } from './reporter';
-import type { Reporting } from './reporter';
+import { createErrorReporter } from './sentry';
+import type { Reporting } from './sentry';
 
 const running = async () => {
   const sent: unknown[] = [];

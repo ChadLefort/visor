@@ -6,6 +6,7 @@ struct WorkView: View {
   @State private var filter = Filter.open
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
+  @State private var assigned = Resource<[Dashboard.JiraState.Candidate]>()
 
   enum Filter: String, CaseIterable {
     case open = "Open"
@@ -50,6 +51,10 @@ struct WorkView: View {
           }
         }
       }
+
+      if showsAssigned {
+        AssignedTickets(candidates: app.dashboard?.jira?.candidates ?? [], assigned: assigned)
+      }
     }
     .pageTitle("Work")
     .pinnedBar(.top) {
@@ -58,14 +63,28 @@ struct WorkView: View {
       }
       .pickerStyle(.segmented)
     }
-    .refreshable { await app.refresh() }
+    .refreshable {
+      async let assignedRead: Void = loadAssigned()
+
+      await app.refresh()
+      await assignedRead
+    }
+    .task(id: app.dashboard?.jira?.panel) { await loadAssigned() }
     .overlay {
-      if tickets.isEmpty, app.dashboard != nil {
+      if tickets.isEmpty, app.dashboard != nil, !showsAssigned {
         ContentUnavailableView(
           "No tickets", systemImage: "square.grid.2x2", description: Text("Tickets Visor works on show here by stage."))
       }
     }
     .conversationSelection(.work, shown: tickets, picked: $picked)
+  }
+
+  private var showsAssigned: Bool { filter == .open && app.dashboard?.jira?.panel == true }
+
+  private func loadAssigned() async {
+    guard app.dashboard?.jira?.panel == true else { return }
+
+    await assigned.load(app.client) { try await $0.assignedJira() }
   }
 
   private func row(_ ticket: Ticket) -> some View {

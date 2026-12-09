@@ -7,12 +7,7 @@ import type { CodeHighlight } from '@visor/shared/code/highlight';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 
-import {
-  createHighlightRoutes,
-  highlightCode,
-  highlightTarget,
-  withQuickColors,
-} from './highlight';
+import { createHighlightRoutes, withQuickColors } from './highlight';
 
 const SOURCE = "import { readCart } from './cart';\n\nexport const limit = 20;";
 
@@ -30,6 +25,8 @@ const post = (body: unknown, headers: Record<string, string> = {}) =>
     headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
+
+const highlighted = async (body: unknown) => (await (await post(body)).json()) as CodeHighlight;
 
 const runsOver = (text: string, highlight: CodeHighlight) => {
   const { lines } = seedOf(highlight);
@@ -83,7 +80,7 @@ test('answers 304 when the client already has the same text in the same theme', 
 });
 
 test('a file comes with its colors in the theme it names, laid over its own text', async () => {
-  await highlightCode(highlightTarget({ text: SOURCE, path: onDisk.path, theme: 'one-dark-pro' }));
+  await post({ text: SOURCE, path: onDisk.path, theme: 'one-dark-pro' });
 
   const file = await withQuickColors(onDisk, 'one-dark-pro');
   const highlight = 'text' in file ? file.highlight : undefined;
@@ -113,22 +110,18 @@ test('a file comes without colors when none are asked for, it is large or they t
 });
 
 test('a named language wins, and anything unknown is plain text in the foreground', async () => {
-  const named = await highlightCode(
-    highlightTarget({
-      text: 'SELECT 1;',
-      path: 'notes.txt',
-      language: 'sql',
-      theme: 'github-light',
-    }),
-  );
+  const named = await highlighted({
+    text: 'SELECT 1;',
+    path: 'notes.txt',
+    language: 'sql',
+    theme: 'github-light',
+  });
 
-  const plain = await highlightCode(
-    highlightTarget({
-      text: 'just words',
-      path: 'README.unknown',
-      theme: 'github-light',
-    }),
-  );
+  const plain = await highlighted({
+    text: 'just words',
+    path: 'README.unknown',
+    theme: 'github-light',
+  });
 
   expect(named.language).toBe('sql');
   expect(plain.language).toBe('text');
@@ -146,29 +139,19 @@ test('refuses text past the limit and themes Visor has no colors for', async () 
 });
 
 test('colors a large file in slices, so other work goes on meanwhile', async () => {
-  await highlightCode(highlightTarget({ text: SOURCE, path: 'warm.ts', theme: 'dark-plus' }));
+  await post({ text: SOURCE, path: 'warm.ts', theme: 'dark-plus' });
 
-  let colored = false;
+  const big = { ...onDisk, path: 'big.ts', text: `${SOURCE}\n`.repeat(2500) };
 
-  const coloring = highlightCode(
-    highlightTarget({ text: `${SOURCE}\n`.repeat(2500), path: 'big.ts', theme: 'dark-plus' }),
-  ).then(() => (colored = true));
-
-  // oxlint-disable-next-line visor/test-sleeps -- the test is that a timer gets a turn between slices
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-
-  expect(colored).toBe(false);
-  await coloring;
+  // oxlint-disable-next-line visor/comments -- a zero timer runs only once pending microtasks are done
+  // With the theme warm, only a timer getting a turn between slices outlasts a zero wait.
+  expect(await withQuickColors(big, 'dark-plus', 0)).toEqual(big);
 });
 
 test('a string that runs across slices stays a string', async () => {
   const text = `const page = \`\n${'still the template\n'.repeat(2000)}\`;`;
 
-  const { lines, colors } = await highlightCode(
-    highlightTarget({ text, path: 'page.ts', theme: 'one-dark-pro' }),
-  );
+  const { lines, colors } = await highlighted({ text, path: 'page.ts', theme: 'one-dark-pro' });
 
   const colorOf = (line: number) => colors[lines[line]?.[0]?.[1] ?? 0];
 

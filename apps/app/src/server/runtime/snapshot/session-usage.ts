@@ -1,6 +1,10 @@
 import { UsageDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, EntryId, Tx, UsageState } from '@earendil-works/pi-durable';
-import type { CacheMisses, SessionModelUsage, SessionUsage } from '@visor/shared/types';
+import type {
+  CacheMisses,
+  SessionModelUsage,
+  SessionUsage,
+} from '@visor/shared/models/session-usage';
 import { LRUCache } from 'lru-cache';
 
 import { readSubagentUsage, subagentConversations } from '~/server/workflow/subagents/documents';
@@ -45,7 +49,7 @@ const modelUsage = (states: UsageState[]) => {
     .map((model): SessionModelUsage => ({ ...model, costLabel: costLabel(model.cost) }));
 };
 
-export const sessionUsage = (states: UsageState[]): SessionUsage => {
+const sessionUsage = (states: UsageState[]): SessionUsage => {
   const totals = states.flatMap((state) => [
     ...Object.values(state.models),
     ...Object.values(state.tools),

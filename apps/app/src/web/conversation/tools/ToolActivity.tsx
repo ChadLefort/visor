@@ -1,7 +1,8 @@
+import type { TicketStage } from '@visor/shared/chats/ticket';
+import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import type { MessageImage } from '@visor/shared/images/attachments';
 import { toolInfo, toolKind } from '@visor/shared/tools/tool-catalog';
 import type { ToolKind, ToolMetadata } from '@visor/shared/tools/tool-catalog';
-import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
 import {
   Bot,
   ChevronRight,
@@ -114,7 +115,7 @@ const STATE_LABELS: Record<ToolState, string> = {
   error: '',
 };
 
-export const ToolActivity: React.FC<ToolActivityProps> = ({
+const ToolActivity: React.FC<ToolActivityProps> = ({
   name,
   arguments: args = '',
   output,

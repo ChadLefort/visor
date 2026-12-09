@@ -6,7 +6,7 @@ import type {
   DeploySelection,
 } from '@visor/shared/cli/deploy';
 import { ApiError, errorText } from '@visor/ui/api';
-import { createStore, useStore } from 'zustand';
+import { createStore } from 'zustand';
 
 import { dispatchDeploy } from './queries';
 
@@ -19,14 +19,10 @@ type DispatchState = {
   running: boolean;
 };
 
-export const LOST =
+const LOST =
   'Visor lost touch with the deploy before visor finished, so some workflows may have started. Recent deploys shows what did.';
 
-const store = createStore<DispatchState>()(() => ({ running: false }));
-
-export const dispatchState = () => store.getState();
-
-export const useDispatchState = () => useStore(store);
+export const dispatchStore = createStore<DispatchState>()(() => ({ running: false }));
 
 const withEvent = (current: Dispatching | undefined, event: DeployEvent): Dispatching => {
   const now = current ?? { results: [] };
@@ -39,23 +35,25 @@ const withEvent = (current: Dispatching | undefined, event: DeployEvent): Dispat
 };
 
 const failed = (error: string) =>
-  store.setState(({ dispatching }) => ({ dispatching: { results: [], ...dispatching, error } }));
+  dispatchStore.setState(({ dispatching }) => ({
+    dispatching: { results: [], ...dispatching, error },
+  }));
 
 export const startDispatch = async (
   selection: DeploySelection,
   plan: DeployPlan,
   onSettled: () => void,
 ) => {
-  if (dispatchState().selection) return;
+  if (dispatchStore.getState().selection) return;
 
-  store.setState({ selection, plan, dispatching: { results: [] }, running: true }, true);
+  dispatchStore.setState({ selection, plan, dispatching: { results: [] }, running: true }, true);
 
   let finished = false;
 
   try {
     await dispatchDeploy(selection, (event) => {
       finished ||= event.type !== 'result';
-      store.setState(({ dispatching }) => ({ dispatching: withEvent(dispatching, event) }));
+      dispatchStore.setState(({ dispatching }) => ({ dispatching: withEvent(dispatching, event) }));
     });
 
     // The stream ended without visor's summary, so some workflows may not have reported.
@@ -66,11 +64,11 @@ export const startDispatch = async (
     else if (!finished) failed(LOST);
     else failed(errorText(error));
   } finally {
-    store.setState({ running: false });
+    dispatchStore.setState({ running: false });
     onSettled();
   }
 };
 
 export const clearDispatch = () => {
-  if (!dispatchState().running) store.setState({ running: false }, true);
+  if (!dispatchStore.getState().running) dispatchStore.setState({ running: false }, true);
 };

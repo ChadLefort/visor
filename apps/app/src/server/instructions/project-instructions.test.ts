@@ -11,10 +11,6 @@ import { ItemDoc } from '~/server/workflow/documents';
 import {
   createDirectoryInstructionsNote,
   createProjectInstructionsExtension,
-  directoryInstructionFiles,
-  projectInstructionFiles,
-  ProjectInstructionsDoc,
-  projectRootOf,
 } from './project-instructions';
 
 const directories: string[] = [];
@@ -46,98 +42,13 @@ const fixture = async () => {
   return { home, profile, repo, worktree, places };
 };
 
-test('a project is the nearest repository, a worktree included, and never home or the profile', async () => {
-  const f = await fixture();
-
-  await mkdir(join(f.repo, 'packages', 'ui'), { recursive: true });
-  await mkdir(join(f.home, 'notes'));
-  await mkdir(join(f.profile, 'chats', 'one'), { recursive: true });
-  await mkdir(join(f.home, '.git'));
-
-  expect(await projectRootOf(join(f.repo, 'packages', 'ui'), f.places)).toBe(f.repo);
-  expect(await projectRootOf(f.worktree, f.places)).toBe(f.worktree);
-  expect(await projectRootOf(join(f.home, 'notes'), f.places)).toBe(join(f.home, 'notes'));
-  expect(await projectRootOf(f.home, f.places)).toBeUndefined();
-  expect(await projectRootOf(join(f.home, '..'), f.places)).toBeUndefined();
-  expect(await projectRootOf(join(f.profile, 'chats', 'one'), f.places)).toBeUndefined();
-});
-
-test("reads the root's file and each directory's down to where the conversation works, AGENTS.md first", async () => {
-  const f = await fixture();
-  const ui = join(f.repo, 'packages', 'ui');
-
-  await write(join(f.repo, 'CLAUDE.md'), 'Root, for Claude.');
-  await write(join(f.repo, 'packages', 'AGENTS.md'), 'Packages.');
-  await write(join(f.repo, 'packages', 'CLAUDE.md'), 'Packages, for Claude.');
-  await write(join(ui, 'src', 'AGENTS.md'), 'Below.');
-  await write(join(f.home, 'AGENTS.md'), 'Home.');
-
-  expect(await projectInstructionFiles(f.repo, f.places)).toEqual({
-    root: f.repo,
-    files: ['CLAUDE.md'],
-  });
-  expect((await projectInstructionFiles(ui, f.places)).files).toEqual([
-    'CLAUDE.md',
-    join('packages', 'AGENTS.md'),
-  ]);
-  expect(await projectInstructionFiles(f.home, f.places)).toEqual({ root: undefined, files: [] });
-});
-
-test("finds the directories' files between the conversation's directory and a file it used", async () => {
-  const f = await fixture();
-  const file = join(f.repo, 'packages', 'ui', 'src', 'button.ts');
-
-  await write(join(f.repo, 'AGENTS.md'), 'Root.');
-  await write(join(f.repo, 'packages', 'AGENTS.md'), 'Packages.');
-  await write(join(f.repo, 'packages', 'ui', 'src', 'CLAUDE.md'), 'Source.');
-  await write(file, 'export {};');
-
-  expect(await directoryInstructionFiles(f.repo, file, f.places)).toEqual([
-    join('packages', 'AGENTS.md'),
-    join('packages', 'ui', 'src', 'CLAUDE.md'),
-  ]);
-  expect(await directoryInstructionFiles(f.repo, join(f.repo, 'README.md'), f.places)).toEqual([]);
-  expect(await directoryInstructionFiles(f.repo, join(f.worktree, 'a.ts'), f.places)).toEqual([]);
-  expect(await directoryInstructionFiles(join(f.repo, 'packages'), file, f.places)).toEqual([
-    join('packages', 'ui', 'src', 'CLAUDE.md'),
-  ]);
-});
-
-test('a directory Git ignores brings no instructions, while an ignored file in a kept directory does', async () => {
-  const f = await fixture();
-  const repo = join(f.home, 'dev', 'app');
-
-  await mkdir(repo, { recursive: true });
-  await Bun.spawn(['git', 'init', '--quiet', repo]).exited;
-  await write(join(repo, '.gitignore'), 'node_modules/\nAGENTS.md\n');
-  await write(join(repo, 'node_modules', 'left-pad', 'AGENTS.md'), 'A package says so.');
-  await write(join(repo, 'node_modules', 'left-pad', 'index.js'), '');
-  await write(join(repo, 'src', 'AGENTS.md'), 'Ours, copied in.');
-  await write(join(repo, 'src', 'main.ts'), '');
-
-  expect(
-    await directoryInstructionFiles(
-      repo,
-      join(repo, 'node_modules', 'left-pad', 'index.js'),
-      f.places,
-    ),
-  ).toEqual([]);
-  expect(await directoryInstructionFiles(repo, join(repo, 'src', 'main.ts'), f.places)).toEqual([
-    join('src', 'AGENTS.md'),
-  ]);
-});
-
 type Doc = { nested: string[] };
 
 const conversation = (sandboxed = false) => {
   const doc: Doc = { nested: [] };
   let commits = 0;
 
-  const snapshot = async (kind: unknown) => {
-    if (kind === ProjectInstructionsDoc) return doc;
-
-    return kind === ItemDoc ? { item: { sandboxed } } : undefined;
-  };
+  const snapshot = async (kind: unknown) => (kind === ItemDoc ? { item: { sandboxed } } : doc);
 
   const api = {
     conversationId: 'conversation',
@@ -176,6 +87,102 @@ const sections = async (
     ),
   );
 };
+
+const noted = async (
+  places: Awaited<ReturnType<typeof fixture>>['places'],
+  cwd: string,
+  file: string,
+) => {
+  const chat = conversation();
+
+  await createDirectoryInstructionsNote(places)(cwd, file, chat.api, BACKGROUND_CONTEXT);
+
+  return chat.doc.nested;
+};
+
+test('a project is the nearest repository, a worktree included, and never home or the profile', async () => {
+  const f = await fixture();
+  const chat = conversation();
+  const project = async (cwd: string) => (await sections(f, chat, cwd))[0];
+
+  await write(join(f.repo, 'AGENTS.md'), 'Site rules.');
+  await write(join(f.worktree, 'AGENTS.md'), 'Fix rules.');
+  await write(join(f.home, 'AGENTS.md'), 'Home rules.');
+  await write(join(f.home, 'notes', 'AGENTS.md'), 'Notes rules.');
+  await mkdir(join(f.repo, 'packages', 'ui'), { recursive: true });
+  await mkdir(join(f.worktree, 'src'), { recursive: true });
+  await mkdir(join(f.profile, 'chats', 'one'), { recursive: true });
+  await mkdir(join(f.home, '.git'));
+
+  expect(await project(join(f.repo, 'packages', 'ui'))).toEndWith('From AGENTS.md:\n\nSite rules.');
+  expect(await project(join(f.worktree, 'src'))).toEndWith('From AGENTS.md:\n\nFix rules.');
+  expect(await project(join(f.home, 'notes'))).toEndWith('From AGENTS.md:\n\nNotes rules.');
+  expect(await project(join(f.home, 'notes'))).not.toContain('Home rules.');
+  expect(await sections(f, chat, f.home)).toEqual([undefined, undefined]);
+  expect(await sections(f, chat, join(f.home, '..'))).toEqual([undefined, undefined]);
+  expect(await sections(f, chat, join(f.profile, 'chats', 'one'))).toEqual([undefined, undefined]);
+});
+
+test("reads the root's file and each directory's down to where the conversation works, AGENTS.md first", async () => {
+  const f = await fixture();
+  const chat = conversation();
+  const project = async (cwd: string) => (await sections(f, chat, cwd))[0];
+  const ui = join(f.repo, 'packages', 'ui');
+
+  await write(join(f.repo, 'CLAUDE.md'), 'Root, for Claude.');
+  await write(join(f.repo, 'packages', 'AGENTS.md'), 'Packages.');
+  await write(join(f.repo, 'packages', 'CLAUDE.md'), 'Packages, for Claude.');
+  await write(join(ui, 'src', 'AGENTS.md'), 'Below.');
+  await write(join(f.home, 'AGENTS.md'), 'Home.');
+
+  expect(await project(f.repo)).toEndWith('From CLAUDE.md:\n\nRoot, for Claude.');
+  expect(await project(f.repo)).not.toContain('Packages');
+  expect(await project(ui)).toEndWith(
+    `From CLAUDE.md:\n\nRoot, for Claude.\n\nFrom ${join('packages', 'AGENTS.md')}:\n\nPackages.`,
+  );
+  expect(await project(ui)).not.toContain('Home.');
+  expect(await project(f.home)).toBeUndefined();
+});
+
+test("finds the directories' files between the conversation's directory and a file it used", async () => {
+  const f = await fixture();
+  const file = join(f.repo, 'packages', 'ui', 'src', 'button.ts');
+
+  await write(join(f.repo, 'AGENTS.md'), 'Root.');
+  await write(join(f.repo, 'packages', 'AGENTS.md'), 'Packages.');
+  await write(join(f.repo, 'packages', 'ui', 'src', 'CLAUDE.md'), 'Source.');
+  await write(file, 'export {};');
+
+  expect(await noted(f.places, f.repo, file)).toEqual([
+    join('packages', 'AGENTS.md'),
+    join('packages', 'ui', 'src', 'CLAUDE.md'),
+  ]);
+  expect(await noted(f.places, f.repo, join(f.repo, 'README.md'))).toEqual([]);
+  expect(await noted(f.places, f.repo, join(f.worktree, 'a.ts'))).toEqual([]);
+  expect(await noted(f.places, join(f.repo, 'packages'), file)).toEqual([
+    join('packages', 'ui', 'src', 'CLAUDE.md'),
+  ]);
+});
+
+test('a directory Git ignores brings no instructions, while an ignored file in a kept directory does', async () => {
+  const f = await fixture();
+  const repo = join(f.home, 'dev', 'app');
+
+  await mkdir(repo, { recursive: true });
+  await Bun.spawn(['git', 'init', '--quiet', repo]).exited;
+  await write(join(repo, '.gitignore'), 'node_modules/\nAGENTS.md\n');
+  await write(join(repo, 'node_modules', 'left-pad', 'AGENTS.md'), 'A package says so.');
+  await write(join(repo, 'node_modules', 'left-pad', 'index.js'), '');
+  await write(join(repo, 'src', 'AGENTS.md'), 'Ours, copied in.');
+  await write(join(repo, 'src', 'main.ts'), '');
+
+  expect(await noted(f.places, repo, join(repo, 'node_modules', 'left-pad', 'index.js'))).toEqual(
+    [],
+  );
+  expect(await noted(f.places, repo, join(repo, 'src', 'main.ts'))).toEqual([
+    join('src', 'AGENTS.md'),
+  ]);
+});
 
 test("a directory's file joins once a file under it is used, and is written down only when new", async () => {
   const f = await fixture();

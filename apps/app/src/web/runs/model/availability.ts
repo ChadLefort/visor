@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { markFor, missingReason } from '@visor/shared/models/model-availability';
 import type { ModelMark } from '@visor/shared/models/model-availability';
-import { modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/models/model-options';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

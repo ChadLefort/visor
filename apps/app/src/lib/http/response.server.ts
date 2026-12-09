@@ -228,6 +228,8 @@ export type OwnedEvents = {
   write: (text: string) => void;
   close: () => void;
   closed: () => boolean;
+  queued: () => number;
+  tooSlow: () => void;
 };
 
 type OwnedOptions = {
@@ -246,13 +248,22 @@ export const ownedEventStream = (
     let stop: (() => void) | undefined;
     let beats = 0;
 
+    const queued = () => backlog - (controller.desiredSize ?? backlog);
+
+    const tooSlow = () => {
+      if (owned.closed()) return;
+
+      controller.error(new Error('Stream consumer is too slow. Reconnect to recover.'));
+      owned.close();
+    };
+
     const write = (text: string) => {
       if (owned.closed()) return;
 
       const chunk = encoder.encode(text);
-      const queued = backlog - (controller.desiredSize ?? backlog);
+      const waiting = queued();
 
-      if (queued > 0 && queued + chunk.byteLength > backlog) owned.close();
+      if (waiting > 0 && waiting + chunk.byteLength > backlog) tooSlow();
       else controller.enqueue(chunk);
     };
 
@@ -265,11 +276,17 @@ export const ownedEventStream = (
         try {
           controller.close();
         } catch {
-          // Already closed if the client's the one that went away.
+          // Already closed if the client's the one that went away, or errored if it fell behind.
         }
       },
       () => {
         beats++;
+
+        // oxlint-disable-next-line visor/comments -- views give clients 30 s to catch up
+        // A stream still sending isn't idle, and a ping queued behind its backlog would cut off a
+        // client that a view gives half a minute to catch up.
+        if (queued() > 0) return;
+
         write(namedPing && beats % namedPing.every === 0 ? namedPing.text : ping);
       },
     );
@@ -279,6 +296,8 @@ export const ownedEventStream = (
       write,
       close: owned.close,
       closed: owned.closed,
+      queued,
+      tooSlow,
     });
 
     // A source can end before `open` returns, like a language server that can't start.

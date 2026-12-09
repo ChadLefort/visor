@@ -1,30 +1,17 @@
+/** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
-import { trackTabFocus } from './tab-focus';
+import { renderHook } from '@testing-library/react';
 
-const fixture = () => {
-  const attributes = new Set<string>();
+import { useTabFocus } from './tab-focus';
 
-  const html = {
-    toggleAttribute: (name: string, force: boolean) => {
-      if (force) attributes.add(name);
-      else attributes.delete(name);
-    },
-    removeAttribute: (name: string) => attributes.delete(name),
-  };
+const fire = (type: string, init: Partial<KeyboardEventInit> = {}) =>
+  document.dispatchEvent(Object.assign(new Event(type), init));
 
-  const root = Object.assign(new EventTarget(), { documentElement: html });
-
-  const fire = (type: string, init: Partial<KeyboardEventInit> = {}) =>
-    root.dispatchEvent(Object.assign(new Event(type), init));
-
-  const dispose = trackTabFocus(root as unknown as Document);
-
-  return { tabbed: () => attributes.has('data-tab-focus'), fire, dispose };
-};
+const tabbed = () => document.documentElement.hasAttribute('data-tab-focus');
 
 it('marks focus that Tab moved and nothing else', () => {
-  const { tabbed, fire, dispose } = fixture();
+  const { unmount } = renderHook(() => useTabFocus());
 
   fire('keydown', { key: 'Tab' });
   fire('focusin');
@@ -58,7 +45,7 @@ it('marks focus that Tab moved and nothing else', () => {
 
   fire('keydown', { key: 'Tab' });
   fire('focusin');
-  dispose();
+  unmount();
   expect(tabbed()).toBe(false);
   fire('keydown', { key: 'Tab' });
   fire('focusin');

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, mock, setSystemTime, spyOn } from 'bun:test';
+import { afterEach, describe, expect, it, mock, spyOn, vi } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -7,11 +7,11 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage, UserEntry } from '@earendil-works/pi-durable';
 import { SERVER_API_LEVEL } from '@visor/shared/auth/auth';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import { LINK_SYNC_PATH, LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
 import { applyPatch } from '@visor/shared/streams/snapshot-patch';
-import type { CreateTicket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { HEARTBEAT_MS } from '~/lib/http/response.server';
@@ -29,7 +29,7 @@ import {
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
-import { sharingClientHeader } from '~/server/sharing/sharing';
+import { sharingClientHeader } from '~/server/sharing/client-header';
 import { BoardDoc, TodosDoc } from '~/server/workflow/documents';
 
 import { rejectUntrustedRequest } from '../auth/request-policy';
@@ -39,7 +39,7 @@ const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
   mock.restore();
-  setSystemTime();
+  vi.useRealTimers();
 
   for (const close of cleanups.splice(0)) await close();
 });
@@ -1426,11 +1426,14 @@ const streamAuthorizationTests = () => {
   it('closes a stream at its next check once its session expires', async () => {
     const { request, login, expire } = await start();
     const { cookie } = await login();
+
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
     const reader = streamReader(await request('/api/events', { headers: { Cookie: cookie } }));
 
     await reader.read();
     expire();
-    setSystemTime(new Date(Date.now() + HEARTBEAT_MS));
+    vi.advanceTimersByTime(HEARTBEAT_MS);
 
     let done = false;
 

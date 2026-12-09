@@ -1,6 +1,6 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
 import { taskNotices } from '@visor/shared/notifications/notices';
-import type { Ticket } from '@visor/shared/types';
 
 /**
  * Something the heartbeat noticed. The id names the state, not the thing, so a pull request

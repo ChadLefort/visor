@@ -3,10 +3,10 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { commitScope } from '@visor/shared/git/diff-scopes';
-import type { Ticket } from '@visor/shared/types';
 
-import { linkedWorktree, readWorkspaceDiff } from './diff';
+import { chatCheckout, readWorkspaceDiff } from './diff';
 
 const cleanup: string[] = [];
 
@@ -198,8 +198,8 @@ test('a chat in its directory finds the worktree its agent made for the linked t
   git(repo, 'worktree', 'add', '-q', '-b', 'PROJ-7-cleanup', worktree);
   await writeFile(join(worktree, 'base.txt'), 'changed\n');
 
-  expect(await linkedWorktree(repo, 'PROJ-7')).toBe(await realpath(worktree));
-  expect(await linkedWorktree(repo, 'PROJ-8')).toBeUndefined();
+  expect(await chatCheckout(repo, { key: 'PROJ-7' })).toBe(await realpath(worktree));
+  expect(await chatCheckout(repo, { key: 'PROJ-8' })).toBe(repo);
 
   const diff = await readWorkspaceDiff(
     { ...ticket(await realpath(worktree)), kind: 'chat' },

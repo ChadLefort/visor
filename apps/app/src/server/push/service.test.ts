@@ -1,5 +1,6 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkedNow } from '@visor/shared/link/link';
 import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
@@ -12,7 +13,6 @@ import type {
   RelayedNotice,
   ShownNotice,
 } from '@visor/shared/notifications/push';
-import type { Ticket } from '@visor/shared/types';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';
@@ -20,10 +20,10 @@ import { fakeInterval } from '~/server/interval.fixture';
 import { parseSubscription } from './config';
 import { AWAY } from './desk';
 import type { DeskLook } from './desk';
-import { collapseIdFor, runMac } from './envelope';
+import { collapseIdFor, signRuns } from './envelope';
 import { envelopeKey, openEnvelope } from './envelope.fixture';
-import { createPushService } from './service';
-import type { NoticeListener } from './service';
+import { createPushService, parsePushCleared, parseShownNotice } from './service';
+import type { NoticeListener } from './state';
 
 const chat = (status: Ticket['status']): Ticket => ({
   key: 'chat-1',
@@ -1222,7 +1222,7 @@ it('tells the leader it showed a notice only while its desktop app took it and t
   seat(AT_MAC);
   expect(await push.showLinked(fromTower)).toEqual({ told: true });
   expect(await push.showLinked(reply)).toEqual({ told: false });
-  await expect(push.showLinked({ ...reply, path: 'https://evil.invalid' })).rejects.toThrow();
+  expect(() => parseShownNotice({ ...reply, path: 'https://evil.invalid' })).toThrow();
 
   expect(desktop.shown).toEqual(['/chat/c', '/chat/c']);
 });
@@ -1548,9 +1548,9 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
     },
   });
 
-  const shown = apns.activities()[0]?.payload.aps['content-state'].runs[0];
+  const shown = apns.activities()[0]?.payload.aps['content-state'];
 
-  expect(shown && shown.mac).toBe(shown && runMac(shown, pushKey));
+  expect(shown?.runs[0]?.mac).toBe(shown && signRuns(shown, pushKey).runs[0]?.mac);
 
   setSystemTime(new Date('2026-11-20T12:10:00Z'));
   show({ tickets: [{ ...staged('approval', 'implement'), results: [] }] });
@@ -2445,7 +2445,7 @@ it('clears what another instance cleared, naming it as it shows here, and sends 
 
   expect(desktop.withdrawn).toEqual([`${MAC} chat-9`, 'chat-1']);
   expect(elsewhere[0]?.[1]).toBe(MAC);
-  expect(() => push.clearedLinked(MAC, { notices: 'all' })).toThrow();
+  expect(() => parsePushCleared({ notices: 'all' })).toThrow();
 });
 
 it('tells each phone to take a cleared notice off its screen, sealed, but not the phone that dismissed it', async () => {

@@ -390,6 +390,11 @@ test('Space t r types the test under the cursor, quoted, and keeps the keys here
   expect(typed[0]).toBe(`\u0015bun test ./src/a.test.ts -t 'adding it'\\''s right$'\r`);
   expect(await focused(page)).toBe('first');
 
+  await ctrl(page, 'j');
+  await expect(terminal(page)).toBeFocused();
+  await ctrl(page, 'k');
+  await inPane(page, 'first');
+
   await keys(page, ' tt');
   await expect.poll(() => typed.length).toBe(2);
   expect(typed[1]).toBe('\u0015bun test ./src/a.test.ts\r');

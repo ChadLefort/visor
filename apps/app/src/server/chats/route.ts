@@ -1,7 +1,7 @@
 import { NewChatSchema, RemoveConversationSchema } from '@visor/shared/chats/chats';
-import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats/chats';
-import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { messageIntent } from '@visor/shared/composer/mentions';
+import type { NewChatInput, RemovableRuns, RemoveConversation } from '@visor/shared/chats/chats';
+import type { ConversationSnapshot, ModelCatalog } from '@visor/shared/chats/conversation';
+import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
 import type { MentionInstance } from '@visor/shared/composer/mentions';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
 import { RequestError } from '@visor/shared/responses';
@@ -15,27 +15,39 @@ import { NEW_CHAT_ERROR } from './actions';
 import type { ChatStarter } from './actions';
 import { sideChatContext } from './side-chat';
 
-export const createChatRoutes = (app: {
+type ChatRoutesApp = {
   createChat: ChatStarter;
   snapshot: (key: string) => Promise<Pick<ConversationSnapshot, 'ticket' | 'messages'>>;
   instances: () => readonly MentionInstance[];
-}) =>
+  models: () => Promise<Pick<ModelCatalog, 'models' | 'hidden'>>;
+};
+
+const typedFields = async (
+  app: ChatRoutesApp,
+  { content, agent }: Pick<NewChatInput, 'content' | 'agent'>,
+) => {
+  if (!content.includes('@')) return {};
+
+  const { models, hidden } = await app.models();
+
+  return sentWith(
+    messageIntent(content, { instances: app.instances(), models, hidden }, agent?.thinkingLevel),
+  );
+};
+
+export const createChatRoutes = (app: ChatRoutesApp) =>
   new Hono<ApiEnv>().post(
     '/chats',
     jsonBody(NewChatSchema, { message: NEW_CHAT_ERROR, limit: MAX_IMAGE_BODY_BYTES }),
     async (c) => {
-      const { sideOf, handOffMentioned, ...input } = c.req.valid('json');
+      const { sideOf, readMentions, ...input } = c.req.valid('json');
       const context = sideOf ? sideChatContext(await app.snapshot(sideOf)) : input.context;
 
-      const handOff =
-        input.handOff ??
-        (handOffMentioned
-          ? messageIntent(input.content, { instances: app.instances(), models: [] }).handOff
-          : undefined);
+      const { agent, ...typed } = readMentions ? await typedFields(app, input) : {};
 
       return c.json(
         await app.createChat(
-          { ...input, ...(context ? { context } : {}), ...(handOff ? { handOff } : {}) },
+          { ...typed, ...input, ...(agent ? { agent } : {}), ...(context ? { context } : {}) },
           c.var.session.owner,
         ),
         201,

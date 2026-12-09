@@ -1,57 +1,78 @@
+/** @vitest-environment happy-dom */
 import { afterEach, describe, expect, test, vi } from 'bun:test';
 
-import { createHold } from './long-press';
+import { listenForLongPress } from './long-press';
+
+const cleanups: (() => void)[] = [];
 
 afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+
   vi.useRealTimers();
 });
 
 const setup = () => {
-  const held: number[] = [];
-
   vi.useFakeTimers();
 
-  const hold = createHold((touch) => held.push(touch.id));
+  const row = document.createElement('div');
+  const menus: { x: number; y: number }[] = [];
 
-  return { hold, held, fire: () => vi.advanceTimersByTime(500) };
+  row.dataset.contextMenu = '';
+  row.addEventListener('contextmenu', (event) =>
+    menus.push({ x: event.clientX, y: event.clientY }),
+  );
+  document.body.append(row);
+  cleanups.push(listenForLongPress(document), () => row.remove());
+
+  const touch = (type: string, pointerId: number, clientX = 10, clientY = 10) =>
+    row.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        pointerId,
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX,
+        clientY,
+      }),
+    );
+
+  return { touch, menus, wait: (ms: number) => vi.advanceTimersByTime(ms) };
 };
 
-describe('createHold', () => {
-  test('a touch that stays put opens the menu once', () => {
-    const { hold, held, fire } = setup();
+describe('a long press on something with a menu', () => {
+  test('a touch that stays put opens the menu once, at the finger', () => {
+    const { touch, menus, wait } = setup();
 
-    hold.down({ id: 1, x: 10, y: 10 });
-    hold.move({ id: 1, x: 14, y: 13 });
-    fire();
+    touch('pointerdown', 1);
+    touch('pointermove', 1, 14, 13);
+    wait(500);
+    wait(1000);
 
-    expect(held).toEqual([1]);
-    expect(hold.holding()).toBe(false);
+    expect(menus).toEqual([{ x: 10, y: 10 }]);
   });
 
   test('a scroll or an early lift is not a hold', () => {
-    const scrolled = setup();
+    const { touch, menus, wait } = setup();
 
-    scrolled.hold.down({ id: 1, x: 10, y: 10 });
-    scrolled.hold.move({ id: 1, x: 10, y: 40 });
-    scrolled.fire();
+    touch('pointerdown', 1);
+    touch('pointermove', 1, 10, 40);
+    wait(500);
 
-    const lifted = setup();
+    touch('pointerdown', 2);
+    touch('pointerup', 2);
+    wait(500);
 
-    lifted.hold.down({ id: 2, x: 10, y: 10 });
-    lifted.hold.end(2);
-    lifted.fire();
-
-    expect([...scrolled.held, ...lifted.held]).toEqual([]);
+    expect(menus).toEqual([]);
   });
 
   test('another finger leaves the held one alone', () => {
-    const { hold, held, fire } = setup();
+    const { touch, menus, wait } = setup();
 
-    hold.down({ id: 1, x: 10, y: 10 });
-    hold.move({ id: 2, x: 90, y: 90 });
-    hold.end(2);
-    fire();
+    touch('pointerdown', 1);
+    touch('pointermove', 2, 90, 90);
+    touch('pointerup', 2);
+    wait(500);
 
-    expect(held).toEqual([1]);
+    expect(menus).toHaveLength(1);
   });
 });

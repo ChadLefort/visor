@@ -7,6 +7,8 @@ struct WorkflowView: View {
 
   var body: some View {
     List {
+      if store.restartRequired { RestartNotice() }
+
       Section {
         Picker(
           "New work starts in",

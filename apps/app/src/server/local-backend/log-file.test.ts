@@ -6,12 +6,15 @@ import { join } from 'node:path';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { rotateBackendLog } from './log-file';
+import { keepBackendLogRotated } from './log-file';
 
 const roots: string[] = [];
 const fds: number[] = [];
+const stops: (() => void)[] = [];
 
 afterEach(async () => {
+  for (const stop of stops.splice(0)) stop();
+
   for (const fd of fds.splice(0)) closeSync(fd);
 
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
@@ -32,12 +35,18 @@ const daemonOutput = async (name = 'backend.log') => {
   return { root, fd };
 };
 
+const rotate = (root: string, options: { fd: number; limit: number }) => {
+  stops.push(keepBackendLogRotated(root, options));
+};
+
+const backup = (root: string) => Bun.file(join(root, 'backend.log.1')).exists();
+
 test('moves a full log to backend.log.1 and keeps appending to an empty one', async () => {
   const { root, fd } = await daemonOutput();
 
   writeSync(fd, 'first line\nsecond line\n');
 
-  expect(rotateBackendLog(root, { fd, limit: 10 })).toBe(true);
+  rotate(root, { fd, limit: 10 });
   expect(await readFile(join(root, 'backend.log.1'), 'utf8')).toBe('first line\nsecond line\n');
   expect((await stat(join(root, 'backend.log.1'))).mode & 0o777).toBe(0o600);
 
@@ -63,7 +72,8 @@ test('keeps every line this process writes while it rotates', async () => {
   })();
 
   await eventually(() => count >= 3, { message: 'The writer never started.' });
-  expect(rotateBackendLog(root, { fd, limit: 1024 })).toBe(true);
+  rotate(root, { fd, limit: 1024 });
+  expect(await backup(root)).toBe(true);
 
   const rotatedAt = count;
 
@@ -85,8 +95,9 @@ test('leaves a log under the limit alone', async () => {
 
   writeSync(fd, 'short\n');
 
-  expect(rotateBackendLog(root, { fd, limit: 1024 })).toBe(false);
+  rotate(root, { fd, limit: 1024 });
   expect(await readFile(join(root, 'backend.log'), 'utf8')).toBe('short\n');
+  expect(await backup(root)).toBe(false);
 });
 
 test('leaves backend.log alone when the output goes somewhere else', async () => {
@@ -94,13 +105,15 @@ test('leaves backend.log alone when the output goes somewhere else', async () =>
 
   await writeFile(join(root, 'backend.log'), 'someone else wrote this\n');
 
-  expect(rotateBackendLog(root, { fd, limit: 1 })).toBe(false);
+  rotate(root, { fd, limit: 1 });
   expect(await readFile(join(root, 'backend.log'), 'utf8')).toBe('someone else wrote this\n');
-  expect(await Bun.file(join(root, 'backend.log.1')).exists()).toBe(false);
+  expect(await backup(root)).toBe(false);
 });
 
 test('does nothing without a log file', async () => {
   const { root, fd } = await daemonOutput('journal');
 
-  expect(rotateBackendLog(root, { fd, limit: 1 })).toBe(false);
+  rotate(root, { fd, limit: 1 });
+  expect(await backup(root)).toBe(false);
+  expect(await Bun.file(join(root, 'backend.log')).exists()).toBe(false);
 });

@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { ModelOption } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/models/model-options';
 
 import { favoriteKey, filterModels } from './model-picker';
 

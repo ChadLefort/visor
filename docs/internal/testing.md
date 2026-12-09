@@ -26,9 +26,9 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 
 ### Affected tests
 
-[`tooling/test-lanes/test-lanes.ts`](../../tooling/test-lanes/test-lanes.ts) runs the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), Kotlin when `apps/frame/android/` or what its Kotlin is generated from (anything `apps/frame/android/tools/generate.ts` imports) changed, and Swift (`bun run test:swift`) when `apps/ios/`, Swift tooling (`tooling/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`), or `packages/shared/shared-fixtures.json` fixtures change (full `bun run test` and `test:ci` run it too). A Kotlin or Swift lane that this machine can't run (no JDK, Android SDK or Xcode) passes, and the run lists it as not run at the end. `test:affected` traces imports via `bun test --changed`, plus:
+[`tooling/test-lanes/test-lanes.ts`](../../tooling/test-lanes/test-lanes.ts) runs the lanes [`lanes.ts`](../../tooling/test-lanes/lanes.ts) builds: the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), Kotlin when `apps/frame/android/` or what its Kotlin is generated from (anything `apps/frame/android/tools/generate.ts` imports) changed, and Swift (`bun run test:swift`) when `apps/ios/`, Swift tooling (`tooling/ios/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`), or `packages/shared/shared-fixtures.json` fixtures change (full `bun run test` and `test:ci` run it too). `lanes.test.ts` checks the `shared-fixtures.json` list against what Swift and the Kotlin generator read. A Kotlin or Swift lane that this machine can't run (no JDK, Android SDK or Xcode) passes, and the run lists it as not run at the end. `test:affected` traces imports via `bun test --changed`, plus:
 
-- The `tooling/` tests `REPOSITORY_TESTS` lists always run; the rest, like `notices`, run when their imports change. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload or anything it imports, `test-lanes.ts`, or [`import-graph.ts`](../../tooling/test-lanes/import-graph.ts) trigger all tests.
+- The `tooling/` tests `REPOSITORY_TESTS` lists always run; the rest, like `notices`, run when their imports change. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload or anything it imports, `test-lanes.ts`, `lanes.ts`, or [`import-graph.ts`](../../tooling/test-lanes/import-graph.ts) trigger all tests.
 - Tests spawning another script must reference it as a literal path (`new URL('./daemon.ts', import.meta.url)` or `join(import.meta.dir, 'cli.ts')`) so affected tracking finds them.
 - Test files that `check:generated` or `check:budgets` run belong to `bun run check`, and the lanes leave them out.
 - Full-app build tests belong in `WHOLE_APPS`. Tests spawning servers, Vite, runtimes, or packaged apps belong in `HEAVY_TESTS` using `childHome` and `runBun` from [`bun-child.fixture.ts`](../../apps/app/src/lib/processes/bun-child.fixture.ts).
@@ -97,10 +97,10 @@ Run in-process on happy-dom (see [`FilterMenu.test.tsx`](../../apps/app/src/web/
 
 ## Browser tests
 
-[`playwright.config.ts`](../../playwright.config.ts) runs `Name.browser.ts` after a global setup builds all fixture pages once (see [`Navigation.browser.ts`](../../apps/app/src/web/vim/Navigation.browser.ts)):
+[`playwright.config.ts`](../../playwright.config.ts) runs `Name.browser.ts` after setup projects build only what the selected tests need: the fixture pages, the site or the frame (see [`Navigation.browser.ts`](../../apps/app/src/web/vim/Navigation.browser.ts)):
 
 - Import `test` and `expect` from [`@visor/testing/browser/browser.fixture`](../../packages/testing/src/browser/browser.fixture.ts) or a feature fixture, reusing existing fixture pages where possible.
-- Call `openFixture(new URL('./Thing.fixture.tsx', import.meta.url))` in that exact form so global setup discovers it. `.browser.tsx` and `*.test.*` files are ignored.
+- Call `openFixture(new URL('./Thing.fixture.tsx', import.meta.url))` in that exact form so the fixture pages' setup project discovers it. `.browser.tsx` and `*.test.*` files are ignored.
 - Register `/api/` routes via `fakeBackend` before opening the page (unmatched routes 404; network is blocked).
 - Send real input, using `typeSequence` for multi-key chords like `gg` (the keymap drops keys >800 ms apart).
 - Use web-first assertions and `expect.poll` (never sleeps, retries, or raised timeouts). Arm `scrollEnd` before scrolling, and await `animationsDone`, `document.fonts.ready`, and `sheetSettled` before measuring.
@@ -132,7 +132,7 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 
 ### iPhone snapshots
 
-- `apps/ios/VisorSnapshotTests` renders key views with pinned `swift-snapshot-testing` against PNGs in `__Snapshots__` (Home greeting/cards, Needs you rows, transcript with tool call, chat/new-chat composers, terminal composer/key bar, Rex pane peek and move overlay, linked Visors' Rex sections, Lock Screen/island Live Activities, usage sheet, chats select mode).
+- `apps/ios/VisorSnapshotTests` renders key views with pinned `swift-snapshot-testing` against PNGs in `__Snapshots__` (Home greeting/cards, Needs you rows, transcript with tool call, chat/new-chat composers, the new chat's Where sheet, terminal composer/key bar, Rex pane peek and move overlay, linked Visors' Rex sections, linked instances' backend status, Lock Screen/island Live Activities, usage sheet, model providers and their sign-in sheet with a code to paste or a device code, chats select mode, Work's Assigned tickets).
 - Uses `FixtureVisor` over `VisorKit`'s captured fixtures, debug stand-in Live Activities, and a fixed 10:00 AM test clock.
 - Run `bun run ios:snapshots` (`--update` to record). [`ios-snapshots.ts`](../../tooling/ios/ios-snapshots.ts) boots a fresh iPhone 17 on iOS 27.2 (24B8117) in dark mode (One Dark, Reduce Motion on) and deletes it afterward; running outside this script fails. Tolerance allows CIE delta E of 5 per pixel and 1 in 10,000 pixels (~300 px) beyond that for glass antialiasing.
 - Snapshot PNGs sit beside source and are excluded from the app bundle via `EXCLUDED_SOURCE_FILE_NAMES` (Xcode ignores directory exceptions and emits libpng warnings).

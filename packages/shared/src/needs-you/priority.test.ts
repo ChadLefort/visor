@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
+import type { Ticket } from '../chats/ticket';
 import type { LinkedItem } from '../link/link';
-import type { Ticket } from '../types';
 import { priorityItems, remoteItems } from './priority';
 
 it('treats linked items without a kind as staged tickets', () => {

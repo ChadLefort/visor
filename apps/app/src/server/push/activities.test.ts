@@ -1,13 +1,10 @@
 import { expect, it } from 'bun:test';
 
-import { LinkedNowSchema } from '@visor/shared/link/link';
-import {
-  AgentPaneActivitySchema,
-  LIVE_ACTIVITY_LIMITS,
-  LiveActivityContentSchema,
-} from '@visor/shared/notifications/push';
-import type { LiveActivityContent } from '@visor/shared/notifications/push';
-import { TicketSchema } from '@visor/shared/types';
+import { TicketSchema } from '@visor/shared/chats/ticket';
+import { LinkedItemSchema, LinkMemberSchema } from '@visor/shared/link/link';
+import type { LinkedNow } from '@visor/shared/link/link';
+import { LIVE_ACTIVITY_LIMITS } from '@visor/shared/notifications/push';
+import type { AgentPaneActivity, LiveActivityContent } from '@visor/shared/notifications/push';
 import * as z from 'zod/mini';
 
 import {
@@ -18,15 +15,24 @@ import {
   startMessage,
 } from './activities';
 import cases from './activities.fixtures.json';
+import { relayedContent } from './relay.fixture';
 
 const at = (date: string) => Date.parse(date);
+
+const LinkedCaseSchema = z.array(
+  z.object({
+    instance: LinkMemberSchema,
+    items: z.array(LinkedItemSchema),
+    error: z.optional(z.string()),
+  }),
+);
 
 const inputOf = (item: (typeof cases)[number]) => {
   const now = at(item.now);
   const startedAt = new Map<string, number>(Object.entries(item.startedAt));
   const conversations = item.tickets.map((ticket) => z.parse(TicketSchema, ticket));
-  const linked = z.parse(LinkedNowSchema, 'linked' in item ? item.linked : []);
-  const agents = z.parse(z.array(AgentPaneActivitySchema), 'agents' in item ? item.agents : []);
+  const linked: LinkedNow = z.parse(LinkedCaseSchema, 'linked' in item ? item.linked : []);
+  const agents = ('agents' in item ? item.agents : []) as AgentPaneActivity[];
 
   return {
     conversations,
@@ -45,13 +51,13 @@ for (const item of cases) {
 
     expect(activityContent(input) ?? null).toEqual(item.expected as LiveActivityContent | null);
 
-    if (item.expected) z.parse(LiveActivityContentSchema, item.expected);
+    if (item.expected) relayedContent(item.expected);
 
     if ('ended' in item) {
       expect(endedContent(input.previous, input.conversations, input.linked, input.agents)).toEqual(
         item.ended as LiveActivityContent,
       );
-      z.parse(LiveActivityContentSchema, item.ended);
+      relayedContent(item.ended);
     }
   });
 }
@@ -116,7 +122,7 @@ it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
   expect(content?.runs.map((run) => run.instance?.name.length)).toEqual(
     Array(LIVE_ACTIVITY_LIMITS.runs).fill(LIVE_ACTIVITY_LIMITS.instance),
   );
-  z.parse(LiveActivityContentSchema, content);
+  relayedContent(content);
 
   expect(content?.runs).toHaveLength(LIVE_ACTIVITY_LIMITS.runs);
 

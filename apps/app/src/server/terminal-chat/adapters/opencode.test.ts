@@ -376,9 +376,11 @@ describe('opencodeAdapter', () => {
         ],
       );
 
+      const launchedAfterEverySession = 'Thu Jan  1 00:00:00 2099 opencode';
+
       const matcher = createSessionMatcher({
         openFiles: async () => [dbPath],
-        processLaunch: async () => ({ startedAtMs: Date.now(), resumed: false }),
+        processLaunch: async () => launchedAfterEverySession,
       });
 
       const waiting = await matcher.resolve({

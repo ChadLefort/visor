@@ -23,11 +23,7 @@ export const SiteSchema = z.object({
 
 export type Site = z.infer<typeof SiteSchema>;
 
-export const SitesSchema = z.object({
-  sites: z.array(SiteSchema),
-  apis: z.array(z.string()),
-  origins: z.record(z.string(), WebUrlSchema),
-});
+export type SiteList = { sites: Site[]; apis: string[]; origins: Record<string, string> };
 
 export const siteId = (address: string) => {
   const url = URL.parse(address);

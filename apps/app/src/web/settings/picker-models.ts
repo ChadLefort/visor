@@ -1,9 +1,9 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { ModelVisibility } from '@visor/shared/chats/conversation';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { isOffered } from '@visor/shared/models/model-preferences';
 import type { ChosenModels } from '@visor/shared/models/model-preferences';
-import type { ModelOption } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';

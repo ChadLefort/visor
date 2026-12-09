@@ -4,10 +4,10 @@ import { afterEach, expect, it } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import { toastViews } from '@visor/ui/toasts/toast';
 
-import { startHolder } from './start-hold';
 import { todo } from './todo.fixture';
 import {
   chatTodo,
+  expectStartsFree,
   filterButton,
   glados,
   item,
@@ -16,7 +16,7 @@ import {
   optionCount,
 } from './todos-page.fixture';
 
-afterEach(() => expect(startHolder()).toBeUndefined());
+afterEach(expectStartsFree);
 
 it('a todo started as a workflow on another instance names it and opens Todos there', async () => {
   const page = await openTodos('', {

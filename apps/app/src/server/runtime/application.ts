@@ -4,13 +4,14 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
 import type { ArchivedQuery } from '@visor/shared/chats/archive';
+import type { CreateTicket } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkView } from '@visor/shared/link/link';
 import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/notifications/push';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
-import type { CreateTicket, Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { localImage } from '~/lib/http/response.server';
@@ -88,6 +89,7 @@ import { openHomeAssistant } from '~/server/home-assistant/runtime';
 import { abandonVoiceWaits } from '~/server/home-assistant/voice';
 import { createHomepageService } from '~/server/homepage/service';
 import { openImmich } from '~/server/immich/service';
+import { checkInstances } from '~/server/instances/check';
 import { createInstanceStatus } from '~/server/instances/status';
 import { createCouncilFiles } from '~/server/instructions/council-files';
 import { createInstructions } from '~/server/instructions/instructions';
@@ -111,6 +113,7 @@ import {
 import { linkedItems } from '~/server/link/items';
 import { createPairing } from '~/server/link/pairing';
 import type { LinkService } from '~/server/link/service';
+import { createBackground } from '~/server/local-backend/background';
 import { localTaskActions } from '~/server/local-tasks/runtime';
 import { createAgentMcp } from '~/server/mcp/agent-mcp';
 import { createMcpChats } from '~/server/mcp/chats';
@@ -974,11 +977,7 @@ const linkedDismissals = (late: LateServices) =>
 const linkedInstanceStatus = (
   core: ApplicationCore,
   link: ReturnType<typeof createApplicationLink>,
-) =>
-  createInstanceStatus(
-    async () => (await core.readSettings()).instances ?? [],
-    (url, init) => fetch(url, { ...init, ...link.peerTls(url) }),
-  );
+) => createInstanceStatus(async () => (await core.readSettings()).instances ?? [], link.peerFetch);
 
 const createInstanceServices = (
   core: ApplicationCore,
@@ -1003,6 +1002,7 @@ const createInstanceServices = (
     folder: profilePaths(core.config.database).root,
     settings: core.settings,
     profile: core.options.linkedProfile,
+    fetch: core.options.linkFetch,
     backendRestart: core.options.backendRestart,
     nowItems: nowItemsOf(core, {
       view: () => link.view(),
@@ -1052,7 +1052,7 @@ const sitesOf = (core: ApplicationCore, dashboard: () => Promise<Dashboard>) =>
     devServers: core.browser.devServers,
     dashboard,
     origin: core.config.origin,
-    lan: core.options.siteHost,
+    lan: () => core.options.siteHost?.(),
     serviceKinds: createServiceKinds((repo, signal) =>
       core.workspaces.listServices(repo, withAbortSignal(signal, BACKGROUND_CONTEXT)),
     ),
@@ -1280,6 +1280,24 @@ const councilFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
     projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
   });
 
+const archivedOf = (core: ApplicationCore, parts: ApplicationParts) => (query: ArchivedQuery) =>
+  readArchivedPage(
+    {
+      ...core.late,
+      workflows: async () => workflowLookup(await core.readSettings()),
+      projects: parts.projects.readProjects,
+    },
+    query,
+  );
+
+const memoryOf = (core: ApplicationCore, parts: ApplicationParts) =>
+  createMemoryActions({
+    ...core.late,
+    files: core.memory.files,
+    projects: parts.projects.readProjects,
+    review: core.memoryReview,
+  });
+
 const backupsOf = (core: ApplicationCore) =>
   createBackupService({
     home: core.options.home ?? homeDirectory(),
@@ -1336,15 +1354,7 @@ const createApplicationReads = (
     repositoryProvider: core.integrations.repositoryProvider,
     jira: createJiraFeature(core, jiraSyncSignal),
     dashboard: parts.dashboard,
-    archived: (query: ArchivedQuery) =>
-      readArchivedPage(
-        {
-          ...core.late,
-          workflows: async () => workflowLookup(await core.readSettings()),
-          projects: parts.projects.readProjects,
-        },
-        query,
-      ),
+    archived: archivedOf(core, parts),
     commits: parts.commits.counts,
     models,
     vault: core.vault,
@@ -1366,14 +1376,16 @@ const createApplicationReads = (
     council: core.council.actions,
     peerRuns: core.orchestration.peerRuns,
     instances: parts.instanceStatus,
+    checkInstances: () =>
+      checkInstances({
+        link: parts.link,
+        sharing: parts.sharing,
+        build: startupBuild,
+        fetch: core.options.linkFetch,
+      }),
     homepage: parts.homepage,
     speech: createSpeechActions(core.speech),
-    memory: createMemoryActions({
-      ...core.late,
-      files: core.memory.files,
-      projects: parts.projects.readProjects,
-      review: core.memoryReview,
-    }),
+    memory: memoryOf(core, parts),
     instructions: core.instructions,
     subagentFiles: subagentFilesOf(core, parts),
     councilFiles: councilFilesOf(core, parts),
@@ -1703,6 +1715,7 @@ export const openApplication = async (options: ApplicationOptions) => {
       errorReports: core.errorReports,
       needs,
       git,
+      background: createBackground(),
       close: () => {
         frame.close();
         parts.sharing.close();

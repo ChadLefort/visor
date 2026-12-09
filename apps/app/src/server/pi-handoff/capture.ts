@@ -1,9 +1,9 @@
 import type { Context } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
+import { isChat } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
-import { isChat } from '@visor/shared/types';
 
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 

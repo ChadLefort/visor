@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ManagedService } from '@visor/shared/cli/managed-services';
-import type { Ticket } from '@visor/shared/types';
 
-import { proxyRoutes } from '~/server/browser/dev-servers';
 import type { DevServer } from '~/server/browser/dev-servers';
+import { proxyRoutes } from '~/server/browser/proxy-routes';
 
 import { apiIds, listSites, shownServers } from './list';
 import { createServiceKinds } from './service-kinds';

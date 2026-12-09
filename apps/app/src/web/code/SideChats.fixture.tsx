@@ -6,14 +6,14 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SideChat } from '~/web/side-chats/SideChat';

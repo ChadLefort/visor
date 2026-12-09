@@ -22,6 +22,22 @@ struct ServersView: View {
         }
       }
 
+      if let notices = app.homeSources.servers?.notices, !notices.isEmpty {
+        Section {
+          ForEach(notices) { notice in
+            NavigationLink(value: Route.server(notice.system, notice.name)) {
+              Label {
+                Text(notice.text).foregroundStyle(Palette.text)
+              } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.yellow)
+                  .accessibilityHidden(true)
+              }
+            }
+          }
+        }
+        .listRowBackground(Palette.panel)
+      }
+
       ForEach(app.homeSources.servers?.systems ?? []) { system in
         NavigationLink(value: Route.server(system.id, system.name)) {
           row(system)

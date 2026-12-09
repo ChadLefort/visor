@@ -9,18 +9,10 @@ import {
   HANDLE,
   linePath,
   readNodeChanges,
-  stageLinks,
   tabStop,
   withoutLine,
 } from './stage-canvas';
-import {
-  ADD_NODE,
-  canvasHeight,
-  LANE_DROP,
-  LANE_GUTTER,
-  LANE_GUTTER_MIN,
-  stagePlaces,
-} from './stage-places';
+import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
 import { addStage, placeStages, stagesDraft, tidyStages } from './workflow-draft';
 import type { StageDraft } from './workflow-draft';
 
@@ -32,6 +24,9 @@ const back = (list: readonly StageDraft[] | undefined, id: string) =>
 
 // Wide enough for the eight default stages and Add stage on one row.
 const WIDE = 1100;
+
+const LANE_DROP = 168;
+const LANE_GUTTER = 48;
 
 it('lays the stages out on one rail in order, then Add stage, when none has a place', () => {
   const places = stagePlaces(stages(), WIDE);
@@ -297,7 +292,6 @@ it('narrows the gutters to keep the rail on one row, and never leaves Add stage 
     { x: 2 * (104 + 32) + 520, y: 0 },
     { x: 2 * (104 + 32) + 624, y: 0 },
   ]);
-  expect(LANE_GUTTER_MIN).toBeLessThan(32);
 
   // Narrower than that, the rail wraps, and Babysit goes along with Add stage.
   const wrapped = stagePlaces(forked(), 1031);
@@ -397,7 +391,9 @@ it('draws the fork: the first stage into both lanes, each in order, both into Va
     'review>publish',
     'publish>babysit',
   ]);
-  expect(stageLinks(stagesDraft(DEFAULT_WORKFLOW.stages))).toHaveLength(7);
+  expect(
+    canvasEdges(stages(), undefined, true).filter((edge) => edge.data?.kind === 'next'),
+  ).toHaveLength(7);
 });
 
 it('numbers both lanes on from the fork, and names each lane on its first stage', () => {

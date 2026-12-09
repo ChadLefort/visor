@@ -186,7 +186,7 @@ const opening = async (
 const homeOf = <T>(instances: readonly T[]) => instances[0];
 
 /** The window reaches this Mac on loopback while the others know it by its shared address, so it goes by its name. */
-export const desktopInstanceUrl = (
+const desktopInstanceUrl = (
   instances: readonly Pick<Instance, 'name' | 'url'>[],
   url: string,
   name?: string,

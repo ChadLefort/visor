@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { logSections, stepLogs } from '@visor/shared/ci/log';
 import { CI_LOG_MAX_BYTES } from '@visor/shared/ci/view';
 
-import { boundJobLog, createGithubFetch, prefixJobLog } from './rest';
+import { boundJobLog, createGithubFetch, readJobLog } from './rest';
 
 const steps = [
   { name: 'Set up job', started_at: '2026-10-21T16:00:00Z', completed_at: '2026-10-21T16:00:02Z' },
@@ -21,7 +21,17 @@ const steps = [
   },
 ];
 
-test('job log lines go under the step that was running', () => {
+const jobLog = (jobSteps: object[], log: string) =>
+  readJobLog(
+    async (path) =>
+      new Response(
+        path.endsWith('/logs') ? log : JSON.stringify({ name: 'unit', steps: jobSteps }),
+      ),
+    'owner/repo',
+    9,
+  );
+
+test('job log lines go under the step that was running', async () => {
   const log = [
     '﻿2026-10-21T16:00:00.1Z Current runner version',
     '2026-10-21T16:00:02.0Z Prepared',
@@ -32,7 +42,7 @@ test('job log lines go under the step that was running', () => {
     '',
   ].join('\n');
 
-  expect(logSections(prefixJobLog('unit', steps, log))).toEqual([
+  expect(logSections(await jobLog(steps, log))).toEqual([
     {
       step: 'Set up job',
       lines: ['2026-10-21T16:00:00.1Z Current runner version', '2026-10-21T16:00:02.0Z Prepared'],
@@ -49,7 +59,7 @@ test('job log lines go under the step that was running', () => {
   ]);
 });
 
-test('adjacent job steps with the same name each keep their own lines', () => {
+test('adjacent job steps with the same name each keep their own lines', async () => {
   const twice = [
     {
       name: 'Set up job',
@@ -68,7 +78,7 @@ test('adjacent job steps with the same name each keep their own lines', () => {
     '2026-10-21T16:00:05.0Z 3 pass',
   ].join('\n');
 
-  const { paired, extra } = stepLogs(twice, prefixJobLog('unit', twice, log));
+  const { paired, extra } = stepLogs(twice, await jobLog(twice, log));
 
   expect(paired.map(({ lines }) => lines)).toEqual([
     ['2026-10-21T16:00:00.1Z Current runner version'],
@@ -78,7 +88,7 @@ test('adjacent job steps with the same name each keep their own lines', () => {
   expect(extra).toEqual([]);
 });
 
-test('steps starting in the same second keep their own lines, and a tool group stays put', () => {
+test('steps starting in the same second keep their own lines, and a tool group stays put', async () => {
   const tied = [
     {
       name: 'Set up job',
@@ -112,7 +122,7 @@ test('steps starting in the same second keep their own lines, and a tool group s
     '2026-10-21T16:00:05.4Z Post job cleanup.',
   ].join('\n');
 
-  const { paired } = stepLogs(tied, prefixJobLog('unit', tied, log));
+  const { paired } = stepLogs(tied, await jobLog(tied, log));
 
   expect(paired.map(({ lines }) => lines)).toEqual([
     ['2026-10-21T16:00:00.1Z Current runner version'],

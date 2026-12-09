@@ -28,11 +28,14 @@ export const humanize = (name: string) => {
 type ClimateIcon = 'power' | 'flame' | 'snowflake' | 'fan' | 'droplet' | 'thermometer';
 
 const MODE_ICONS: Partial<Record<string, ClimateIcon>> = {
+  off: 'power',
   cool: 'snowflake',
   heat: 'flame',
   fan_only: 'fan',
   dry: 'droplet',
 };
+
+export const climateModeIcon = (mode: string) => MODE_ICONS[mode] ?? 'thermometer';
 
 export const halfDegrees = (value: number) => `${Math.round(value * 2) / 2}°`;
 
@@ -44,26 +47,39 @@ type FrameClimateStatus = {
 
 type Climate = Pick<FrameEntity, 'state' | 'hvacAction' | 'target'>;
 
+export const climateAction = ({ state, hvacAction }: Omit<Climate, 'target'>) => {
+  if (state === 'off' || hvacAction === 'off') return 'Off';
+
+  if (hvacAction === 'heating' || hvacAction === 'preheating') return 'Heating';
+
+  if (hvacAction === 'cooling') return 'Cooling';
+
+  return hvacAction === undefined ? humanize(state) : 'Idle';
+};
+
 export const climateStatus = ({ state, hvacAction, target }: Climate): FrameClimateStatus => {
-  const degrees = target === undefined ? undefined : halfDegrees(target);
+  const action = climateAction({ state, hvacAction });
+  const degrees = target === undefined ? '' : halfDegrees(target);
 
-  if (state === 'off' || hvacAction === 'off') return { icon: 'power', tone: 'quiet', text: 'Off' };
-
-  if (hvacAction === 'heating' || hvacAction === 'preheating') {
-    return { icon: 'flame', tone: 'heat', text: degrees ? `Heating to ${degrees}` : 'Heating' };
-  }
-
-  if (hvacAction === 'cooling') {
-    return { icon: 'snowflake', tone: 'cool', text: degrees ? `Cooling to ${degrees}` : 'Cooling' };
+  switch (action) {
+    case 'Off':
+      return { icon: 'power', tone: 'quiet', text: 'Off' };
+    case 'Heating':
+      return { icon: 'flame', tone: 'heat', text: degrees ? `Heating to ${degrees}` : 'Heating' };
+    case 'Cooling':
+      return {
+        icon: 'snowflake',
+        tone: 'cool',
+        text: degrees ? `Cooling to ${degrees}` : 'Cooling',
+      };
   }
 
   const at = degrees ? ` at ${degrees}` : '';
-  const mode = humanize(state);
 
   return {
-    icon: MODE_ICONS[state] ?? 'thermometer',
+    icon: climateModeIcon(state),
     tone: 'quiet',
-    text: hvacAction === undefined ? `${mode}${at}` : `Idle, ${mode.toLowerCase()}${at}`,
+    text: action === 'Idle' ? `Idle, ${humanize(state).toLowerCase()}${at}` : `${action}${at}`,
   };
 };
 
@@ -72,9 +88,19 @@ type Stated = Pick<FrameEntity, 'state'> & {
   unit?: string | undefined;
   brightness?: number | undefined;
   mediaTitle?: string | undefined;
+  hvacAction?: string | undefined;
+  target?: number | undefined;
 };
 
-export const stateWords = ({ kind, state, unit, brightness, mediaTitle }: Stated) => {
+export const stateWords = ({
+  kind,
+  state,
+  unit,
+  brightness,
+  mediaTitle,
+  hvacAction,
+  target,
+}: Stated) => {
   if (state === 'unavailable' || state === 'unknown') return 'Unavailable';
 
   const on = state === 'on';
@@ -88,6 +114,8 @@ export const stateWords = ({ kind, state, unit, brightness, mediaTitle }: Stated
       return on ? 'On' : 'Off';
     case 'binary_sensor':
       return on ? 'Open' : 'Closed';
+    case 'climate':
+      return climateStatus({ state, hvacAction, target }).text;
     case 'media':
       return [humanize(state), mediaTitle].filter(Boolean).join(', ');
     case 'person':
@@ -113,56 +141,67 @@ export const FRAME_HUMANIZE_CASES: readonly (readonly [name: string, shows: stri
 export const FRAME_CLIMATE_CASES: readonly {
   name: string;
   climate: { state: string; hvacAction?: string; target?: number };
+  action: string;
   shows: FrameClimateStatus;
 }[] = [
   {
     name: 'idle in cool',
     climate: { state: 'cool', hvacAction: 'idle', target: 71 },
+    action: 'Idle',
     shows: { icon: 'snowflake', tone: 'quiet', text: 'Idle, cool at 71°' },
   },
   {
     name: 'cooling',
     climate: { state: 'cool', hvacAction: 'cooling', target: 71 },
+    action: 'Cooling',
     shows: { icon: 'snowflake', tone: 'cool', text: 'Cooling to 71°' },
   },
   {
     name: 'heating',
     climate: { state: 'heat', hvacAction: 'heating', target: 71 },
+    action: 'Heating',
     shows: { icon: 'flame', tone: 'heat', text: 'Heating to 71°' },
   },
   {
     name: 'preheating, to the half degree',
     climate: { state: 'heat', hvacAction: 'preheating', target: 21.3 },
+    action: 'Heating',
     shows: { icon: 'flame', tone: 'heat', text: 'Heating to 21.5°' },
   },
   {
     name: 'heating with no target',
     climate: { state: 'heat', hvacAction: 'heating' },
+    action: 'Heating',
     shows: { icon: 'flame', tone: 'heat', text: 'Heating' },
   },
   {
     name: 'idle in heat and cool',
     climate: { state: 'heat_cool', hvacAction: 'idle', target: 71 },
+    action: 'Idle',
     shows: { icon: 'thermometer', tone: 'quiet', text: 'Idle, heat and cool at 71°' },
   },
   {
     name: 'idle drying',
     climate: { state: 'dry', hvacAction: 'idle', target: 71 },
+    action: 'Idle',
     shows: { icon: 'droplet', tone: 'quiet', text: 'Idle, dry at 71°' },
   },
   {
     name: 'a thermostat that reports no action',
     climate: { state: 'heat', target: 70 },
+    action: 'Heat',
     shows: { icon: 'flame', tone: 'quiet', text: 'Heat at 70°' },
   },
   {
     name: 'fan only, with no action or target',
     climate: { state: 'fan_only' },
+    action: 'Fan only',
     shows: { icon: 'fan', tone: 'quiet', text: 'Fan only' },
   },
   {
     name: 'off',
     climate: { state: 'off', hvacAction: 'off', target: 71 },
+    action: 'Off',
     shows: { icon: 'power', tone: 'quiet', text: 'Off' },
   },
 ];
@@ -176,6 +215,8 @@ export const FRAME_STATE_TEXT_CASES: readonly (Stated & { shows: string })[] = [
   { kind: 'cover', state: 'open', shows: 'Open' },
   { kind: 'binary_sensor', state: 'on', shows: 'Open' },
   { kind: 'media', state: 'playing', mediaTitle: 'Morning', shows: 'Playing, Morning' },
+  { kind: 'climate', state: 'heat', hvacAction: 'preheating', target: 70, shows: 'Heating to 70°' },
+  { kind: 'climate', state: 'heat_cool', shows: 'Heat and cool' },
   { kind: 'person', state: 'home', shows: 'Home' },
   { kind: 'person', state: 'not_home', shows: 'Away' },
   { kind: 'person', state: 'Work', shows: 'Work' },

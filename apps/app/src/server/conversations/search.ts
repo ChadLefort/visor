@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
-import { isChat } from '@visor/shared/types';
+import { isChat } from '@visor/shared/chats/ticket';
 
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';

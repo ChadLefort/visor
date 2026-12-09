@@ -240,7 +240,6 @@ const sharingFor = (node: Node) =>
     },
     listenBootstrap: () => ({ stop: () => undefined }),
     discoverAddress: async () => '10.0.1.20',
-    watchMs: 3_600_000,
   });
 
 const pairingFor = (node: Node) =>
@@ -445,18 +444,24 @@ test('the group syncs through the leader and each instance answers now, restart 
 test('a chat handed to another instance reports back to the one that asked', async () => {
   const { studio, mini } = nodes;
 
-  expect(await studio.link.ask(mini.url, LINK_CHAT_PATH, { task: 'Look at the build' })).toEqual({
+  const asked = {
+    prompt: 'Look at the build',
+    origin: { key: 'build-1', summary: 'Build', path: '/chat/build-1' },
+  };
+
+  const report = {
+    origin: 'build-1',
+    chat: { key: 'chat-on-mini', summary: 'Look at the build' },
+    state: 'idle:1',
+    report: 'Green',
+  };
+
+  expect(await studio.link.ask(mini.url, LINK_CHAT_PATH, asked)).toEqual({
     key: 'chat-on-Mac Mini',
   });
-  expect(
-    await mini.link.ask(studio.url, LINK_REPORT_PATH, { key: 'chat-on-Mac Mini', done: true }),
-  ).toEqual({ ok: true });
-  expect(mini.heard).toEqual([
-    { path: LINK_CHAT_PATH, from: studio.url, body: { task: 'Look at the build' } },
-  ]);
-  expect(studio.heard).toEqual([
-    { path: LINK_REPORT_PATH, from: mini.url, body: { key: 'chat-on-Mac Mini', done: true } },
-  ]);
+  expect(await mini.link.ask(studio.url, LINK_REPORT_PATH, report)).toEqual({ ok: true });
+  expect(mini.heard).toEqual([{ path: LINK_CHAT_PATH, from: studio.url, body: asked }]);
+  expect(studio.heard).toEqual([{ path: LINK_REPORT_PATH, from: mini.url, body: report }]);
 });
 
 test('reading what another instance has on now trades Needs you dismissals with it', async () => {

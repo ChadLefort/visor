@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { parsePullPrefix } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
-import { isChat } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { GitPullRequest, Hand } from 'lucide-react';

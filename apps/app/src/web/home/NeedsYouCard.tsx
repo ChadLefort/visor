@@ -1,9 +1,9 @@
+import { stageNameOf } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import type { NeedDismissalMode } from '@visor/shared/needs-you/needs-you-dismissals';
-import { stageNameOf } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { InstanceMark } from '@visor/ui/marks/InstanceMark';
 import { toast } from '@visor/ui/toasts/toast';

@@ -8,14 +8,16 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { available } from '@visor/ui/commands/registry';
 import { setKeybindings } from '@visor/ui/keys/keymap';
+import { storedState } from '@visor/ui/state/persisted.fixture';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { createRoot } from 'react-dom/client';
+import * as z from 'zod/mini';
 
 import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { useWithdrawMessage } from '~/web/runs/ticket-actions';
@@ -23,7 +25,10 @@ import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 import { QuoteProvider } from '../QuoteContext';
 import { Composer } from './Composer';
-import { stashes, useComposerDraft } from './useComposerDraft';
+import { STASH_KEY } from './stash-key';
+import { useComposerDraft } from './useComposerDraft';
+
+const StoredStashesSchema = z.optional(z.object({ drafts: z.unknown() }));
 
 // Fixture pages leave out tokens.css, so the touch target their rules read is set here.
 document.documentElement.style.setProperty('--touch-target', '44px');
@@ -154,11 +159,8 @@ Object.assign(window, {
   composerVim: {
     setKeybindings,
     commands: () => available().map((command) => command.label),
-    stored: async () => {
-      await stashes.rehydrate();
-
-      return JSON.stringify(stashes.getState().drafts);
-    },
+    stored: async () =>
+      JSON.stringify(z.parse(StoredStashesSchema, await storedState(STASH_KEY))?.drafts),
     ready: () => {
       try {
         return Boolean(editor());

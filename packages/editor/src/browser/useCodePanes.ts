@@ -1,9 +1,9 @@
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import { Columns2, ListChecks, Rows2, SquareTerminal, SwitchCamera, X } from 'lucide-react';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { connectCodeTerminal } from '../run/terminal-typing';
+import { createTerminalTyping } from '../run/terminal-typing';
 import { useRunTask } from '../run/useRunTask';
 import {
   CLOSE_PANE,
@@ -136,12 +136,15 @@ const useTerminalPort = (options: CodePanesOptions, actions: PaneActions) => {
   const { terminal, docked } = options;
   const reveal = useEffectEvent(() => actions.revealTerminal());
   const open = useEffectEvent(() => docked);
+  const [typing] = useState(createTerminalTyping);
 
   useEffect(() => {
     if (!terminal) return;
 
-    return connectCodeTerminal({ id: terminal, open: () => open(), reveal: () => reveal() });
-  }, [terminal]);
+    return typing.connect({ id: terminal, open: () => open(), reveal: () => reveal() });
+  }, [terminal, typing]);
+
+  return typing;
 };
 
 export const useCodePanes = (options: CodePanesOptions) => {
@@ -149,11 +152,11 @@ export const useCodePanes = (options: CodePanesOptions) => {
   const stored = useCodeSplit(directory);
   const split = isMobile ? undefined : stored;
   const actions = paneActions(options);
-  const runTask = useRunTask(directory, first);
+  const typing = useTerminalPort(options, actions);
+  const runTask = useRunTask(directory, first, typing.type);
   const offered = !isMobile && directory;
 
   useFollowTabs(options, split);
-  useTerminalPort(options, actions);
 
   useCommands([
     ...(offered ? paneCommands(actions, split) : []),
@@ -168,6 +171,7 @@ export const useCodePanes = (options: CodePanesOptions) => {
     focusedFile: secondHasFocus(split) ? split?.file : first,
     besideFile: otherFile(split, first),
     terminal: isMobile ? undefined : terminal,
+    typing,
     ...actions,
   };
 };

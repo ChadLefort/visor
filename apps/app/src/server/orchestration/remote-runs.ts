@@ -1,6 +1,7 @@
+import { MAX_ORIGIN_SUMMARY } from '@visor/shared/link/link';
+import type { ModelChoice } from '@visor/shared/models/model-options';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import { RequestError } from '@visor/shared/responses';
-import type { ModelChoice } from '@visor/shared/types';
 
 import { inheritedBy } from '~/server/chats/start-chat-tool';
 import { repositoryIdentity } from '~/server/git/repository-identity';
@@ -100,7 +101,7 @@ export const startRemote = async (
   return asked(peers, run, {
     action: 'start',
     ...reference(item.key, run),
-    summary: item.summary.slice(0, 300),
+    summary: item.summary.slice(0, MAX_ORIGIN_SUMMARY),
     path: itemPage(item),
     title: run.title,
     brief: run.brief ?? run.title,

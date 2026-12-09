@@ -1,5 +1,5 @@
-import { afterEach, expect, mock, test } from 'bun:test';
-import { mkdir, mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises';
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
+import { chmod, mkdir, mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -12,8 +12,14 @@ import {
 } from './repositories';
 
 const roots: string[] = [];
+const ownerCli = process.env.VISOR_CLI_PATH;
 
 afterEach(async () => {
+  mock.restore();
+
+  if (ownerCli === undefined) delete process.env.VISOR_CLI_PATH;
+  else process.env.VISOR_CLI_PATH = ownerCli;
+
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
@@ -70,13 +76,15 @@ test('asks visor about each repository once per build of it, and gives up on a s
   const cli = join(directory, 'visor');
 
   roots.push(directory);
-  await writeFile(cli, 'visor');
+  await writeFile(cli, '#!/bin/sh\n');
+  await chmod(cli, 0o755);
+  process.env.VISOR_CLI_PATH = cli;
 
   const ask = mock(async (path: string, _executable: string, _signal: AbortSignal) =>
     path === '/monorepo' ? { id: 'monorepo', generic: false } : { id: 'generic', generic: true },
   );
 
-  const providerOf = createRepositoryProvider({ find: () => cli, ask, timeout: 100 });
+  const providerOf = createRepositoryProvider(ask);
 
   expect(await providerOf('/monorepo')).toEqual({ id: 'monorepo', generic: false });
   expect(await providerOf('/monorepo')).toEqual({ id: 'monorepo', generic: false });
@@ -90,18 +98,25 @@ test('asks visor about each repository once per build of it, and gives up on a s
   const hung = mock(
     (_path: string, _executable: string, signal: AbortSignal) =>
       new Promise<never>((_resolve, reject) => {
+        signal.throwIfAborted();
         signal.addEventListener('abort', () => reject(new Error('stopped')));
       }),
   );
 
-  const slow = createRepositoryProvider({ find: () => cli, ask: hung, timeout: 100 });
+  const clock = new AbortController();
 
-  expect(await slow('/monorepo')).toBeUndefined();
+  spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal);
+
+  const slow = createRepositoryProvider(hung);
+  const answer = slow('/monorepo');
+
+  clock.abort();
+  expect(await answer).toBeUndefined();
   expect(await slow('/monorepo')).toBeUndefined();
   expect(hung).toHaveBeenCalledTimes(2);
 
-  const unbuilt = createRepositoryProvider({ find: () => join(directory, 'missing'), ask });
+  process.env.VISOR_CLI_PATH = join(directory, 'missing');
 
-  expect(await unbuilt('/monorepo')).toBeUndefined();
+  expect(await createRepositoryProvider(ask)('/monorepo')).toBeUndefined();
   expect(ask).toHaveBeenCalledTimes(3);
 });

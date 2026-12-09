@@ -2,7 +2,7 @@ import { createPromiseCache } from '~/server/cache/promises';
 import { capture } from '~/server/processes/capture';
 
 // The owner's choice: input on a Mac within this long means they're at it, whatever app is in front.
-export const DESK_IDLE_MS = 5 * 60_000;
+const DESK_IDLE_MS = 5 * 60_000;
 
 const REX_BUNDLE = 'com.superlogical.rex';
 
@@ -13,7 +13,7 @@ export type DeskLook = { active: boolean; rex: boolean };
 
 export const AWAY: DeskLook = { active: false, rex: false };
 
-export type DeskTool = (command: readonly string[]) => Promise<string | undefined>;
+type DeskTool = (command: readonly string[]) => Promise<string | undefined>;
 
 export type Desk = () => Promise<DeskLook>;
 
@@ -39,12 +39,6 @@ const look = async (run: DeskTool): Promise<DeskLook> => {
   return { active: true, rex: Boolean(rex?.includes('ASN:')) };
 };
 
-export const createDesk = (run: DeskTool, now = Date.now): Desk => {
-  const looks = createPromiseCache<undefined, DeskLook>({ ttlMs: LOOK_MS, cacheErrors: true, now });
-
-  return () => looks.read(undefined, () => look(run).catch(() => AWAY));
-};
-
 const runTool: DeskTool = async (command) => {
   const result = await capture(command, {
     env: { PATH: '/usr/bin:/bin:/usr/sbin', LC_ALL: 'C' },
@@ -56,5 +50,14 @@ const runTool: DeskTool = async (command) => {
   return result.ok ? result.stdout : undefined;
 };
 
-export const hostDesk = (platform: NodeJS.Platform = process.platform): Desk =>
-  platform === 'darwin' ? createDesk(runTool) : async () => AWAY;
+export const hostDesk = (
+  platform: NodeJS.Platform = process.platform,
+  run: DeskTool = runTool,
+  now = Date.now,
+): Desk => {
+  if (platform !== 'darwin') return async () => AWAY;
+
+  const looks = createPromiseCache<undefined, DeskLook>({ ttlMs: LOOK_MS, cacheErrors: true, now });
+
+  return () => looks.read(undefined, () => look(run).catch(() => AWAY));
+};

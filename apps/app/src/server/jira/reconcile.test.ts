@@ -1,6 +1,9 @@
 import { expect, mock, test } from 'bun:test';
 
-import { createIssueReconciler, MAX_RECONCILE, RECONCILE_TTL_MS } from './reconcile';
+import { createIssueReconciler } from './reconcile';
+
+const TTL_MS = 5 * 60_000;
+const JIRA_CLOUD_LIMIT = 50;
 
 test('remembers numeric issue IDs and returns only written IDs within the TTL window', async () => {
   let clock = 1000;
@@ -17,7 +20,7 @@ test('remembers numeric issue IDs and returns only written IDs within the TTL wi
   expect(await reconciler.ids(resolve)).toEqual([10_042, 10_043]);
   expect(resolve).not.toHaveBeenCalled();
 
-  clock = 1000 + RECONCILE_TTL_MS;
+  clock = 1000 + TTL_MS;
   expect(await reconciler.ids(resolve)).toEqual([10_043]);
 
   clock += 1000;
@@ -41,7 +44,7 @@ test('keeps a known numeric id when a later payload omits it, and skips re-fetch
 test('caps reconcileIssues at Jira Cloud’s limit, keeping the most recently written issues', async () => {
   const reconciler = createIssueReconciler();
 
-  for (let index = 1; index <= MAX_RECONCILE + 5; index += 1) {
+  for (let index = 1; index <= JIRA_CLOUD_LIMIT + 5; index += 1) {
     reconciler.remember({ id: String(index), key: `PROJ-${index}` });
     reconciler.markWritten(`PROJ-${index}`);
   }
@@ -50,7 +53,7 @@ test('caps reconcileIssues at Jira Cloud’s limit, keeping the most recently wr
 
   const ids = await reconciler.ids(async () => ({}));
 
-  expect(ids).toHaveLength(MAX_RECONCILE);
+  expect(ids).toHaveLength(JIRA_CLOUD_LIMIT);
   expect(ids[0]).toBe(7);
   expect(ids.at(-1)).toBe(1);
 });

@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
-import { needsOwnerDecision } from '../types';
-import type { TicketState } from '../types';
+import { needsOwnerDecision } from '../chats/ticket';
+import type { TicketState } from '../chats/ticket';
 import { isIsoInstant } from '../wire';
 import { ticketNoticeId } from './notices';
 
@@ -46,7 +46,7 @@ export type ConversationSnooze = {
 
 const KeySchema = z.string().check(z.minLength(1), z.maxLength(300));
 
-export const SnoozeRequestSchema = z.union([
+const SnoozeRequestSchema = z.union([
   z.object({
     key: KeySchema,
     until: z.string().check(z.refine(isIsoInstant)),

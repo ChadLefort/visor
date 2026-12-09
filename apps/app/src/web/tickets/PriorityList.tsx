@@ -1,11 +1,12 @@
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import type {
   DismissedNeed,
   NeedDismissalMode,
 } from '@visor/shared/needs-you/needs-you-dismissals';
-import { isChat } from '@visor/shared/types';
-import type { Project, Ticket } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useState } from 'react';

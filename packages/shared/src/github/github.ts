@@ -178,9 +178,7 @@ export const GithubMergeStatusSchema = z.enum([
   'unknown',
 ]);
 
-export type GithubMergeStatus = z.infer<typeof GithubMergeStatusSchema>;
-
-export const GithubStackSchema = z.object({
+const GithubStackSchema = z.object({
   number: z.number(),
   base: z.string(),
   pulls: z.array(
@@ -315,7 +313,7 @@ export const GithubPullDetailSchema = z.object({
 
 export type GithubPullDetail = z.infer<typeof GithubPullDetailSchema>;
 
-export const GithubRunSchema = z.object({
+const GithubRunSchema = z.object({
   repository: z.string(),
   id: z.number(),
   title: z.string(),
@@ -500,7 +498,7 @@ export const GithubRerunInputSchema = z.object({ mode: z.enum(['failed', 'all'])
 
 export type GithubRerunInput = z.infer<typeof GithubRerunInputSchema>;
 
-export const GITHUB_REVIEW_EVENTS = ['COMMENT', 'APPROVE', 'REQUEST_CHANGES'] as const;
+const GITHUB_REVIEW_EVENTS = ['COMMENT', 'APPROVE', 'REQUEST_CHANGES'] as const;
 
 export type GithubReviewEvent = (typeof GITHUB_REVIEW_EVENTS)[number];
 
@@ -597,7 +595,7 @@ const ActionRunSchema = objectOrEmpty({
  * One job, from `gh run view --json jobs` or the REST jobs page (`rest`). Ids, URLs and heads stay
  * unknown, for the reader to hold to what it expects.
  */
-export const parseActionJob = (value: unknown, rest: boolean) => {
+const parseActionJob = (value: unknown, rest: boolean) => {
   const job = ActionNodeSchema.parse(value);
   const steps = ActionStepsSchema.safeParse(job.steps);
 

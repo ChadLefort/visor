@@ -19,7 +19,7 @@ export type ManagedDocker = {
   workspaces: () => Promise<string[]>;
 };
 
-export class ManagedFailure extends Error {
+class ManagedFailure extends Error {
   override name = 'ManagedFailure';
 }
 

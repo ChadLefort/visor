@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 
 import * as z from 'zod/mini';
 
-import { MAX_LINKS } from '../links';
+import { MAX_LINKS } from './planning-links';
 import {
   TODO_FIELDS,
   TodoInputSchema,

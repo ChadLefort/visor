@@ -24,10 +24,7 @@ type RotationOptions = { fd?: number; limit?: number };
  * backup is opened first and written last, so the step stays short. Output that isn't that file is
  * left alone.
  */
-export const rotateBackendLog = (
-  root: string,
-  { fd = 1, limit = LIMIT_BYTES }: RotationOptions = {},
-) => {
+const rotateBackendLog = (root: string, { fd = 1, limit = LIMIT_BYTES }: RotationOptions = {}) => {
   const path = profileDirectories(root).backendLog;
   const output = fstatSync(fd);
   let log: number;
@@ -37,13 +34,13 @@ export const rotateBackendLog = (
   } catch {
     // An unreadable log cannot be verified as safe to rotate.
 
-    return false;
+    return;
   }
 
   try {
     const stat = fstatSync(log);
 
-    if (stat.dev !== output.dev || stat.ino !== output.ino || stat.size < limit) return false;
+    if (stat.dev !== output.dev || stat.ino !== output.ino || stat.size < limit) return;
 
     const backup = openSync(
       `${path}.1`,
@@ -59,22 +56,25 @@ export const rotateBackendLog = (
     } finally {
       closeSync(backup);
     }
-
-    return true;
   } finally {
     closeSync(log);
   }
 };
 
-export const keepBackendLogRotated = (root: string) => {
+export const keepBackendLogRotated = (root: string, options: RotationOptions = {}) => {
   const rotate = () => {
     try {
-      rotateBackendLog(root);
+      rotateBackendLog(root, options);
     } catch {
       // The next check tries again.
     }
   };
 
   rotate();
-  setInterval(rotate, CHECK_MS).unref();
+
+  const timer = setInterval(rotate, CHECK_MS);
+
+  timer.unref();
+
+  return () => clearInterval(timer);
 };

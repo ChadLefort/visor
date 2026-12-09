@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { FrameHomeSchema } from '@visor/shared/frame/frame';
+import { FrameStreamSchemas } from '@visor/shared/frame/frame';
 import type { FrameHomeCall } from '@visor/shared/frame/frame';
 import { FrameMediaQueueSchema } from '@visor/shared/frame/frame-devices';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -237,7 +237,7 @@ test('the snapshot holds only pinned entities, in order, mapped for the frame', 
   const { frame } = await fixture();
   const snapshot = frame.snapshot();
 
-  expect(FrameHomeSchema.safeParse(snapshot).success).toBe(true);
+  expect(FrameStreamSchemas.home.safeParse(snapshot).success).toBe(true);
   expect(snapshot.connected).toBe(true);
   expect(snapshot.entities.map(({ id }) => id)).toEqual(PINNED);
   expect(snapshot.areas).toEqual([
@@ -548,7 +548,7 @@ test("a switch's power, a scene's entities and a person's battery come with thei
     codeToArm: true,
   });
   expect(chell).toMatchObject({ kind: 'person', state: 'home', battery: 76 });
-  expect(() => FrameHomeSchema.parse(frame.snapshot())).not.toThrow();
+  expect(() => FrameStreamSchemas.home.parse(frame.snapshot())).not.toThrow();
 });
 
 test("a change to a switch's power sensor reaches subscribers", async () => {
@@ -633,7 +633,7 @@ test("a speaker carries what its view shows, and its artwork's version but never
   });
   expect(living?.mediaArt).toMatch(/^[a-z0-9]+$/);
   expect(JSON.stringify(frame.snapshot())).not.toContain('secret');
-  expect(FrameHomeSchema.safeParse(frame.snapshot()).success).toBe(true);
+  expect(FrameStreamSchemas.home.safeParse(frame.snapshot()).success).toBe(true);
 
   const kitchen = frame.snapshot().entities.find(({ id }) => id === 'media_player.kitchen');
 

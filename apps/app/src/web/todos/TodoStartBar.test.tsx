@@ -4,8 +4,8 @@ import { afterEach, expect, it } from 'bun:test';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import type { LinkView } from '@visor/shared/link/link';
 
-import { startHolder } from './start-hold';
 import {
+  expectStartsFree,
   glados,
   item,
   linkedToGlados,
@@ -15,7 +15,7 @@ import {
   titleField,
 } from './todos-page.fixture';
 
-afterEach(() => expect(startHolder()).toBeUndefined());
+afterEach(expectStartsFree);
 
 it('choices beside Start save on the todo and start nothing', async () => {
   const page = await openTodos(`?todo=${projectTodo.id}`, {

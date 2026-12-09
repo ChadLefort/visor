@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { parsePullPrefix } from '@visor/shared/github/github';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
-import type { ModelOption, Ticket } from '@visor/shared/types';
 import { runCommand } from '@visor/ui/commands/registry';
 import { copyText } from '@visor/ui/controls/useCopy';
 

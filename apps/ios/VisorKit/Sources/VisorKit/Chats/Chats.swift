@@ -96,10 +96,11 @@ public struct NewChat: Encodable, Sendable {
   public var planningSource: PlanningSource?
   public var images: [ImageAttachment]?
   public var folder: String?
-  public var mode = "folder"
+  public var mode: WorkspaceMode = .folder
+  public var worktree: String?
   public var agent: AgentSettings?
   public var sideOf: String?
-  public var handOffMentioned: Bool?
+  public var readMentions: Bool?
   public var context: String?
 
   public init(
@@ -114,6 +115,10 @@ public struct NewChat: Encodable, Sendable {
     self.agent = agent
     self.sideOf = sideOf
   }
+}
+
+public enum WorkspaceMode: String, Encodable, Sendable, CaseIterable {
+  case folder, worktree
 }
 
 public struct AgentSettings: Encodable, Sendable, Hashable {
@@ -133,6 +138,7 @@ public struct AgentSettings: Encodable, Sendable, Hashable {
 private struct OutgoingMessage: Encodable {
   let content: String
   let images: [ImageAttachment]?
+  var readMentions: Bool?
   // swiftlint:disable:next unused_declaration - the synthesized encoding reads it, which the analyzer can't see
   let requestId = UUID().uuidString
 }
@@ -188,6 +194,10 @@ extension VisorClient {
 
   public func usage() async throws -> [ProviderUsage] { try await get("/api/usage") }
 
+  // oxlint-disable-next-line visor/comments -- server-side refresh behavior
+  /// Starts a new read of every account the server hasn't asked recently, and answers before they finish.
+  public func refreshUsage() async throws -> [ProviderUsage] { try await post("/api/usage/refresh") }
+
   public static func conversationPath(_ key: String, _ action: String) -> String {
     "/api/tickets/\(escape(key))/\(action)"
   }
@@ -203,8 +213,12 @@ extension VisorClient {
     try await post("/api/chats", chat)
   }
 
-  public func sendMessage(_ text: String, images: [ImageAttachment]? = nil, to key: String) async throws {
-    try await send(Self.conversationPath(key, "messages"), OutgoingMessage(content: text, images: images))
+  public func sendMessage(
+    _ text: String, images: [ImageAttachment]? = nil, readMentions: Bool = false, to key: String
+  ) async throws {
+    try await send(
+      Self.conversationPath(key, "messages"),
+      OutgoingMessage(content: text, images: images, readMentions: readMentions ? true : nil))
   }
 
   public func earlierMessages(_ key: String, pages: Int) async throws -> (messages: [Message], more: Bool) {

@@ -55,9 +55,9 @@ object WeatherText {
 
   const val LIKELY = 50.0
 
-  fun rainHint(hours: List<ForecastHour>, now: Long, formats: Formats): String? {
+  fun rainHint(hours: List<ForecastHour>, now: Long, hourText: (Long) -> String): String? {
     val hour = nextHours(hours, now, 24).firstOrNull { (it.precipitation ?: 0.0) >= LIKELY } ?: return null
-    return if (hour.at <= now) "Rain likely now" else "Rain likely from ${formats.hour(hour.at)}"
+    return if (hour.at <= now) "Rain likely now" else "Rain likely from ${hourText(hour.at)}"
   }
 
   private val COMPASS = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
@@ -66,7 +66,7 @@ object WeatherText {
 
   fun wind(now: WeatherNow): String? {
     val speed = now.windSpeed ?: return null
-    return listOfNotNull("${speed.roundToInt()}", now.windUnit, now.windBearing?.let(::compass)).joinToString(" ")
+    return listOfNotNull("${speed.roundToInt()}", now.windUnit?.takeIf { it.isNotEmpty() }, now.windBearing?.let(::compass)).joinToString(" ")
   }
 
   fun uv(index: Double): String {

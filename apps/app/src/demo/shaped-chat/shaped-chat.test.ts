@@ -3,18 +3,21 @@ import { join } from 'node:path';
 
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import type { EntryDraft } from '@earendil-works/pi-durable';
+import { TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 
 import { settleChat } from '~/server/runtime/application.fixture';
 
 import { openDemoApp } from '../heavy-chat/demo-app.fixture';
-import { livePassDone } from '../heavy-chat/live-pass';
 import { result } from '../long-chat';
 import { generateChat } from './generate';
 import { SHAPED_CHATS } from './scenarios';
-import { readChatShape, seedShapedChats } from './seed';
-import { chatShape, markdownShape, STOP_REASONS, TOOL_CLASSES } from './shape';
+import { seedShapedChats } from './seed';
+import { chatShape, ChatShapeSchema } from './shape';
 
 const NAMES = Object.keys(SHAPED_CHATS) as (keyof typeof SHAPED_CHATS)[];
+
+const readChatShape = async (name: string) =>
+  ChatShapeSchema.parse(await Bun.file(join(import.meta.dir, `${name}.shape.json`)).json());
 
 it.each(NAMES)('tells %s the same way every time, in the shape it was given', async (name) => {
   const shape = await readChatShape(name);
@@ -76,8 +79,13 @@ const KIND_NAMES = new Set<string>([
   'li',
   'code',
   'table',
-  ...STOP_REASONS,
-  ...TOOL_CLASSES,
+  'pending',
+  'length',
+  'toolUse',
+  'aborted',
+  'deferred',
+  ...Object.keys(TOOL_CATALOG),
+  'other',
 ]);
 
 it.each(NAMES)('keeps %s as numbers and kind names only', async (name) => {
@@ -105,14 +113,29 @@ it('measures markdown blocks, joining lines that continue a paragraph, item or t
     '```',
   ].join('\n');
 
-  expect(markdownShape(text)).toEqual([
-    ['h', 2, 16, 1],
-    ['p', 23, 0],
-    ['li', 1, 3, 0],
-    ['li', 2, 12, 1],
-    ['table', 2, 2, 22],
-    ['code', 1, 12],
-  ]);
+  const entries: EntryDraft[] = [
+    { kind: 'durable.message', model: [{ role: 'user', content: text, timestamp: 1 }] },
+  ];
+
+  expect(chatShape(entries)).toEqual({
+    entries: [
+      {
+        kind: 'user',
+        blocks: [
+          {
+            text: [
+              ['h', 2, 16, 1],
+              ['p', 23, 0],
+              ['li', 1, 3, 0],
+              ['li', 2, 12, 1],
+              ['table', 2, 2, 22],
+              ['code', 1, 12],
+            ],
+          },
+        ],
+      },
+    ],
+  });
 });
 
 it('measures what the transcript shows of an export, by tool class, and leaves system entries out', () => {
@@ -191,6 +214,6 @@ it('seeds both chats into the demo, where a live pass runs without a failed tool
     messages.findIndex(({ id }) => id === before.messages.at(-1)?.id) + 1,
   );
 
-  expect(messages.at(-1)?.text).toStartWith(livePassDone(1));
+  expect(messages.at(-1)?.text).toStartWith('Live pass 1 is done.');
   expect(added.filter(({ error }) => error)).toEqual([]);
 });

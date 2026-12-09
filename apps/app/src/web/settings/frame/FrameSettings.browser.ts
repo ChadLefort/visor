@@ -61,7 +61,7 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   const saved: unknown[] = [];
   const grid = await openScreens(page, openFixture, saved, [1290, 700]);
 
-  await expect(grid.locator('.fc-dial-target')).toHaveText('70');
+  await expect(grid.locator('.fc-dial-target')).toHaveText('70°');
 
   await expect(grid.locator('.fc[data-look="climate-dial"] .fc-light-head .fc-chip')).toHaveCount(
     1,

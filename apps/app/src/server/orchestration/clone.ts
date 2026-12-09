@@ -1,6 +1,7 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { errorCode } from '@visor/shared/fs-errors';
 import { RequestError } from '@visor/shared/responses';
 
 import { checkOwnerDirectory } from '~/server/directories/owner-directories';
@@ -74,7 +75,7 @@ const freshDirectory = async (root: string, name: string) => {
     const made = await mkdir(candidate).then(
       () => true,
       (error: unknown) => {
-        if (error instanceof Error && 'code' in error && error.code === 'EEXIST') return false;
+        if (errorCode(error) === 'EEXIST') return false;
 
         throw error;
       },

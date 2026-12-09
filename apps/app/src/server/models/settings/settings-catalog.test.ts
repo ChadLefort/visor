@@ -4,11 +4,10 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
-import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
 
-import { configuredModelMetadata, readSettingsModelCatalog } from './settings-catalog';
+import { readSettingsModelCatalog } from './settings-catalog';
+import type { SettingsModelCatalog } from './settings-catalog';
 
 const directories: string[] = [];
 
@@ -19,6 +18,20 @@ afterEach(async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+const catalogWith = async (models: unknown) => {
+  const home = await mkdtemp(join(tmpdir(), 'visor-model-config-'));
+
+  directories.push(home);
+
+  const agentDir = join(home, '.pi/agent');
+
+  await mkdir(agentDir, { recursive: true });
+
+  if (models !== undefined) await writeFile(join(agentDir, 'models.json'), JSON.stringify(models));
+
+  return readSettingsModelCatalog({ agentDir });
+};
 
 it('lists known bundled and configured metadata without creating auth storage, executing commands, network, or leaking secrets', async () => {
   const home = await mkdtemp(join(tmpdir(), 'visor-model-metadata-'));
@@ -108,45 +121,42 @@ it('keeps bundled thinking capabilities under configured display overrides witho
   expect(after.models.some((model) => model.id === 'not-a-registered-fixture')).toBe(false);
 });
 
-it('changes known capabilities only from validated explicit metadata and leaves unknown custom capabilities unknown', () => {
-  const model = fauxProvider({
-    provider: 'fixture',
-    models: [{ id: 'reasoning', reasoning: true }],
-  }).getModel();
-
-  const display = configuredModelMetadata(
-    { providers: { fixture: { models: [{ id: model.id, name: 'Renamed' }] } } },
-    [model],
+it('changes known capabilities only from validated explicit metadata and leaves unknown custom capabilities unknown', async () => {
+  const known = (await catalogWith(undefined)).models.find((model) =>
+    model.thinkingLevels.includes('high'),
   );
 
-  expect(display[0]?.thinkingLevels).toEqual(getSupportedThinkingLevels(model));
+  if (!known) throw new Error('Missing bundled reasoning model fixture');
 
-  const changed = configuredModelMetadata(
-    { providers: { fixture: { modelOverrides: { [model.id]: { reasoning: false } } } } },
-    [model],
-  );
+  const find = (catalog: SettingsModelCatalog, provider = known.provider, id = known.id) =>
+    catalog.models.find((model) => model.provider === provider && model.id === id);
 
-  expect(changed[0]?.thinkingLevels).toEqual(
-    getSupportedThinkingLevels({ ...model, reasoning: false }),
-  );
-  expect(
-    configuredModelMetadata(
-      { providers: { fixture: { models: [{ id: 'unknown', reasoning: true }] } } },
-      [model],
-    )[0]?.thinkingLevels,
-  ).toEqual([]);
+  const display = await catalogWith({
+    providers: { [known.provider]: { models: [{ id: known.id, name: 'Renamed' }] } },
+  });
+
+  expect(find(display)?.thinkingLevels).toEqual(known.thinkingLevels);
+
+  const changed = await catalogWith({
+    providers: { [known.provider]: { modelOverrides: { [known.id]: { reasoning: false } } } },
+  });
+
+  expect(find(changed)?.thinkingLevels).toEqual(['off']);
+
+  const custom = await catalogWith({
+    providers: { fixture: { models: [{ id: 'unknown', reasoning: true }] } },
+  });
+
+  expect(find(custom, 'fixture', 'unknown')?.thinkingLevels).toEqual([]);
 
   for (const patch of [
     { reasoning: 'yes' },
     { thinkingLevelMap: { turbo: 'high' } },
     { thinkingLevelMap: { high: 3 } },
   ]) {
-    expect(() =>
-      configuredModelMetadata(
-        { providers: { fixture: { models: [{ id: model.id, ...patch }] } } },
-        [model],
-      ),
-    ).toThrow('capabilities are unavailable');
+    await expect(
+      catalogWith({ providers: { [known.provider]: { models: [{ id: known.id, ...patch }] } } }),
+    ).rejects.toThrow('capabilities are unavailable');
   }
 });
 
@@ -172,7 +182,7 @@ it('rejects non-regular, linked and oversized configured catalogs through the bo
   await expect(readSettingsModelCatalog(options)).rejects.toThrow('Pi credentials are unavailable');
 });
 
-it('rejects malformed configured metadata and excludes non-chat models without inventing capabilities', () => {
+it('rejects malformed configured metadata and excludes non-chat models without inventing capabilities', async () => {
   for (const input of [
     null,
     [],
@@ -180,23 +190,25 @@ it('rejects malformed configured metadata and excludes non-chat models without i
     { providers: { 'bad/provider': {} } },
     { providers: { fixture: { models: [{ id: '' }] } } },
   ]) {
-    expect(() => configuredModelMetadata(input)).toThrow('metadata is unavailable');
+    await expect(catalogWith(input)).rejects.toThrow('metadata is unavailable');
   }
 
-  expect(configuredModelMetadata(undefined)).toEqual([]);
-  expect(configuredModelMetadata({})).toEqual([]);
-  expect(
-    configuredModelMetadata({
-      providers: {
-        fixture: {
-          models: [
-            { id: 'image', type: 'image' },
-            { id: 'chat', reasoning: true },
-          ],
-        },
+  const bundled = (await catalogWith(undefined)).models;
+
+  expect((await catalogWith({})).models).toEqual(bundled);
+
+  const configured = await catalogWith({
+    providers: {
+      fixture: {
+        models: [
+          { id: 'image', type: 'image' },
+          { id: 'chat', reasoning: true },
+        ],
       },
-    }),
-  ).toEqual([
+    },
+  });
+
+  expect(configured.models.filter((model) => model.provider === 'fixture')).toEqual([
     { provider: 'fixture', id: 'chat', name: 'chat', contextWindow: null, thinkingLevels: [] },
   ]);
 });

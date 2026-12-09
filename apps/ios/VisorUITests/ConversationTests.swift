@@ -101,6 +101,31 @@ final class ConversationTests: DemoTestCase {
     XCTAssertTrue(mockup.isHittable, "The tool's picture isn't in reach")
   }
 
+  func testLeadingModelMentionSwitchesModel() async throws {
+    visit("visor://chat/\(try await startChat("Plan the chamber tour"))")
+
+    let compose = app.buttons["composer-field"]
+
+    XCTAssertTrue(compose.waitForExistence(timeout: 20))
+    XCTAssertTrue(
+      modelChip("Claude Opus 5.5").waitForExistence(timeout: 10), "The chat didn't start on the demo's model")
+    compose.tap()
+    app.typeText("@codex")
+
+    let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '@GPT-5.5 Codex'")).firstMatch
+
+    XCTAssertTrue(hittable(option), "The mention panel didn't offer GPT-5.5 Codex")
+    option.tap()
+    app.typeText("review the chamber plan")
+    app.buttons["Send"].tap()
+    XCTAssertTrue(
+      modelChip("GPT-5.5 Codex").waitForExistence(timeout: 15), "The leading model mention didn't switch the model")
+  }
+
+  private func modelChip(_ name: String) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Model \(name),")).firstMatch
+  }
+
   func testQuestionAndReplies() async throws {
     let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'By area'")).firstMatch
 
@@ -125,6 +150,52 @@ final class ConversationTests: DemoTestCase {
     app.buttons["Send answer"].firstMatch.tap()
     XCTAssertTrue(app.staticTexts["Group it by team"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["Make it shorter"].waitForExistence(timeout: 20))
+  }
+
+  func testMessagesTakeTheSidesVisorPicks() async throws {
+    struct Saved: Decodable {}
+
+    let prompt = "Which side does this sit on?"
+    let start = "Here is a first draft:"
+    let dashboard = try await URLSession.shared.data(from: try XCTUnwrap(URL(string: "\(Demo.server)/api/dashboard"))).0
+    let appearance = try XCTUnwrap(
+      (try JSONSerialization.jsonObject(with: dashboard) as? [String: Any])?["appearance"] as? [String: Any])
+    let original = try JSONSerialization.data(withJSONObject: appearance)
+    let sides = try JSONSerialization.data(withJSONObject: appearance.merging(["messageSides": true]) { $1 })
+
+    visit("visor://chat/\(try await startChat(prompt))")
+    XCTAssertTrue(waitUntil(timeout: 30) { self.lowest(prompt) != nil && self.lowest(start) != nil }, "No reply came")
+
+    let mine = try XCTUnwrap(lowest(prompt))
+    let reply = try XCTUnwrap(lowest(start))
+
+    XCTAssertTrue(
+      (0..<20).contains(mine.minX - reply.minX), "Off, the bubble didn't start where the reply does: \(mine) \(reply)")
+
+    addTeardownBlock {
+      let _: Saved = try await DemoAPI.post("/api/appearance", data: original, type: "application/json")
+    }
+
+    let _: Saved = try await DemoAPI.post("/api/appearance", data: sides, type: "application/json")
+    let right = app.windows.firstMatch.frame.maxX
+
+    XCTAssertTrue(
+      waitUntil(timeout: 15) {
+        guard let mine = self.lowest(prompt), let reply = self.lowest(start) else { return false }
+
+        return mine.minX > reply.minX + 40 && right - mine.maxX < 80
+      },
+      "On, the owner's message didn't move right: \(String(describing: self.lowest(prompt)))")
+  }
+
+  private func lowest(_ start: String) -> CGRect? {
+    let types = [XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.textView.rawValue]
+
+    return app.descendants(matching: .any)
+      .matching(
+        NSPredicate(format: "elementType IN %@ AND (label BEGINSWITH %@ OR value BEGINSWITH %@)", types, start, start)
+      )
+      .allElementsBoundByIndex.map(\.frame).filter { !$0.isEmpty }.max { $0.maxY < $1.maxY }
   }
 
   func testTranscriptFollowsRepliesItDidNotSend() async throws {

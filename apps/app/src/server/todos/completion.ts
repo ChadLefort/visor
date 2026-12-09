@@ -34,7 +34,7 @@ const nextDueAt = (todo: StoredTodo) => {
  * Every linked instance that completes `previous` makes this same todo, so sync sees only one,
  * and it's never `previous` itself or one before it, even when `previous` was moved.
  */
-export const occurrenceId = (previous: string, dueAt: string) => {
+const occurrenceId = (previous: string, dueAt: string) => {
   const hex = createHash('sha256').update(`${previous}\n${dueAt}`).digest('hex');
   const variant = ((Number.parseInt(hex[16] ?? '0', 16) & 0x3) | 0x8).toString(16);
 

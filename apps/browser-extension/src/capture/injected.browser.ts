@@ -60,7 +60,7 @@ const openInjected = async (page: Page, html: string) => {
     '**/injected/**',
   );
   await page.goto('/injected/page');
-  await page.evaluate(`import('/injected/dom.js').then(module => (0, eval)('(' + module.installDomCapture.toString() + ')')()).then(() => import('/injected/picker.js')).then(module => {
+  await page.evaluate(`import('/injected/dom.js').then(module => module.prepareDomCapture({ scripting: { executeScript: async ({ func }) => { (0, eval)('(' + func.toString() + ')')(); return [{ frameId: 0, documentId: 'page' }]; } } }, 0)).then(() => import('/injected/picker.js')).then(module => {
     window.injected = Object.fromEntries(Object.entries(module).map(([key, value]) => [key, (0, eval)('(' + value.toString() + ')')]));
   })`);
 };

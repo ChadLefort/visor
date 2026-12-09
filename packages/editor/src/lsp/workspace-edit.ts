@@ -1,5 +1,5 @@
 import type { FileEdits, TextEdit } from '../file-editor/text-edits';
-import { relativePath } from './file-editor-lsp';
+import { relativePath } from './uri';
 
 type DocumentChange = { kind?: string; textDocument?: { uri: string }; edits?: TextEdit[] };
 

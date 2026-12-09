@@ -1,7 +1,7 @@
+import { modelReference } from '@visor/shared/models/model-options';
+import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { modelReference } from '@visor/shared/types';
-import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';
@@ -16,8 +16,6 @@ import {
   Popover,
   Select,
   SelectValue,
-  SwitchButton,
-  SwitchField,
   Text,
   TextField,
 } from 'react-aria-components';
@@ -33,6 +31,7 @@ import { optionalText } from './draft';
 import type { SettingsGroupProps } from './draft';
 import { PickerModels } from './PickerModels';
 import { turnFailure, useSettingChanges } from './setting-changes';
+import { SettingSwitch } from './SettingSwitch';
 
 const chosenModel = ({ provider, model }: SettingsGroupProps['value']) =>
   provider && model ? { provider, modelId: model } : undefined;
@@ -204,20 +203,14 @@ const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, d
   const changes = useSettingChanges();
 
   return (
-    <SwitchField
-      name="fastMode"
+    <SettingSwitch
+      label="Fast mode"
+      description="Faster answers for about twice the usage, on models that have it."
+      settingId="fastMode"
       isSelected={value.fastMode === true}
       onChange={(fastMode) => changes.set('fastMode', fastMode, turnFailure(fastMode, 'fast mode'))}
       isDisabled={disabled}
-    >
-      <SwitchButton className="switch" data-setting-id="fastMode">
-        <span className="settings-switch-label">
-          <strong>Fast mode</strong>
-          <span>Faster answers for about twice the usage, on models that have it.</span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </SwitchButton>
-    </SwitchField>
+    />
   );
 };
 

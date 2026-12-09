@@ -1,4 +1,5 @@
-import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
+import type { TicketStage } from '@visor/shared/chats/ticket';
+import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 

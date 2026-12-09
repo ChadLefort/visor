@@ -3,11 +3,11 @@ import type { EditorView } from '@codemirror/view';
 import * as z from 'zod/mini';
 
 import type { PlaceRow } from '../file-editor/file-opener';
-import { relativePath } from './file-editor-lsp';
 import { NO_SERVER } from './language';
 import { stillAt } from './position';
 import { requestResult } from './session-client';
 import { placeRow } from './symbols';
+import { relativePath } from './uri';
 
 const PlaceSchema = z.object({ line: z.number(), character: z.number() });
 
@@ -60,7 +60,7 @@ const outgoingRows = (calls: z.output<typeof OutgoingCallsSchema>, directory: st
 
 const distinct = (rows: PlaceRow[]) => [...new Map(rows.map((row) => [row.id, row])).values()];
 
-export const callRows = (found: unknown[], directory: string, direction: CallDirection) =>
+const callRows = (found: unknown[], directory: string, direction: CallDirection) =>
   distinct(
     direction === 'incoming'
       ? incomingRows(IncomingCallsSchema.parse(found), directory)

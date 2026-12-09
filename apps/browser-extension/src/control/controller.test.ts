@@ -5,10 +5,10 @@ import {
   CONTROL_POLL_MS,
 } from '@visor/shared/browser/browser-extension-control';
 
+import { createWorker } from '../background/worker';
 import { screenshotFixture } from '../capture/crop.fixture';
-import { createWorker } from '../worker';
 import { nextTurn } from './broker.fixture';
-import { advance, controlFixture, until } from './worker.fixture';
+import { advance, controlFixture } from './worker.fixture';
 
 const fixtures: ReturnType<typeof controlFixture>[] = [];
 
@@ -112,7 +112,8 @@ test.each(['off', 'disconnect', 'forget', 'permission', 'reconnect'] as const)(
     else {
       f.state.granted = false;
       f.revoked.emit();
-      await until(() => f.local['visor-backend-pairing'] === undefined);
+      await nextTurn();
+      expect(f.local['visor-backend-pairing']).toBeUndefined();
     }
 
     pending.resolve();

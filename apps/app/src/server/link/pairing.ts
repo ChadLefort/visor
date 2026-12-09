@@ -72,7 +72,7 @@ type Transcript = {
  * nonce before seeing the initiator's, so a device in between can't pick a nonce to force matching
  * codes, and altering an address or authority changes the code.
  */
-export const matchingCode = (transcript: Transcript) =>
+const matchingCode = (transcript: Transcript) =>
   String(
     sha256(
       [

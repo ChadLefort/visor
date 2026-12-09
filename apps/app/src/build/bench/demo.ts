@@ -1,5 +1,4 @@
 import { homedir, userInfo } from 'node:os';
-import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 
@@ -11,7 +10,7 @@ import { freePort } from '~/lib/ports.server';
 import { backendEnvironment } from '~/server/local-backend/launch';
 
 import { movePageClock } from './browser';
-import { root } from './build';
+import { BUILD, root } from './build';
 import { ownChild } from './process';
 
 const RESERVED = new Set([BACKEND_PORT, DEMO_PORT]);
@@ -55,10 +54,10 @@ const spawnDemo = (port: number, { iosChats, realChat, sealed }: DemoOptions) =>
     [
       process.execPath,
       '--no-env-file',
-      '--preload',
-      join(import.meta.dir, 'production-preload.ts'),
       'src/dev-demo.ts',
       '--no-open',
+      '--production',
+      BUILD,
       // Intake polls would resend the dashboard during the idle measurement.
       '--no-jira',
       '--clock',

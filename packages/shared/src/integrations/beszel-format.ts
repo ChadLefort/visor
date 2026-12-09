@@ -11,7 +11,7 @@ export const formatUsage = ({ used, total }: { used: number; total: number }) =>
 
 export const formatRate = (bytes: number) => `${formatBytes(bytes)}/s`;
 
-export const formatUptime = (seconds: number) => {
+const formatUptime = (seconds: number) => {
   const [count, unit] =
     seconds >= 86_400
       ? [Math.floor(seconds / 86_400), 'day']
@@ -87,43 +87,3 @@ export const SERVER_STATUS_TEXT: Record<ServerSystem['status'], string> = {
 
 export const statusText = ({ status, uptime }: Pick<ServerSystem, 'status' | 'uptime'>) =>
   status === 'up' && uptime !== undefined ? formatUptime(uptime) : SERVER_STATUS_TEXT[status];
-
-const MIB = 1024 ** 2;
-const GIB = 1024 ** 3;
-
-// oxlint-disable-next-line visor/comments -- the Android generator emits these as JVM tests
-/** The Android frame's tests read these too, through `apps/frame/android/tools/generate.ts`. */
-export const BESZEL_FORMAT_CASES = {
-  usage: [
-    { used: 11.5 * GIB, total: 16 * GIB, text: '11.5 of 16 GB' },
-    { used: 205.4 * GIB, total: 254 * GIB, text: '205 of 254 GB' },
-    { used: 900 * GIB, total: 1900 * GIB, text: '0.9 of 1.9 TB' },
-    { used: 0.3 * GIB, total: 0.42 * GIB, text: '307 of 430 MB' },
-  ],
-  bytes: [
-    { bytes: 1000, text: '1 KB' },
-    { bytes: 0, text: '0 B' },
-  ],
-  rate: [
-    { bytes: 1.4 * MIB, text: '1.4 MB/s' },
-    { bytes: 380_000, text: '371 KB/s' },
-  ],
-  niceRate: [
-    { bytes: 1.4 * MIB, text: '2 MB/s' },
-    { bytes: 3.1 * MIB, text: '4 MB/s' },
-    { bytes: 610_000, text: '800 KB/s' },
-    { bytes: 0, text: '1 B/s' },
-  ],
-  uptime: [
-    { seconds: 41 * 86_400 + 5, text: 'Up 41 days' },
-    { seconds: 86_400, text: 'Up 1 day' },
-    { seconds: 2 * 3600, text: 'Up 2 hours' },
-    { seconds: 30, text: 'Up 1 minute' },
-  ],
-  tone: [
-    { percent: 79.9, tone: 'normal' },
-    { percent: 80, tone: 'warning' },
-    { percent: 89.9, tone: 'warning' },
-    { percent: 90, tone: 'danger' },
-  ],
-} as const;

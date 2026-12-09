@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { Query } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import {
   CI_READ_CACHE_MS,
@@ -9,7 +10,6 @@ import {
   ticketExternalLinksSchema,
 } from '@visor/shared/ci/view';
 import type { CiIdentity, CiJobsView, CiRun, CiView } from '@visor/shared/ci/view';
-import type { Ticket } from '@visor/shared/types';
 import { request } from '@visor/ui/api';
 
 export type CiTicketContext = Pick<

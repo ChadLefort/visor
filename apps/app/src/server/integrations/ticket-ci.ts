@@ -5,11 +5,11 @@ import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { chatTickets } from '@visor/shared/chats/chats';
+import { isChat } from '@visor/shared/chats/ticket';
 import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/external-links';
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
 import { parsePullUrl } from '@visor/shared/github/github';
 import { RequestError } from '@visor/shared/responses';
-import { isChat } from '@visor/shared/types';
 
 import { runBounded, runInEnvironment } from '~/server/github/commands';
 import { JiraSourceLinkDoc } from '~/server/jira/source-links';

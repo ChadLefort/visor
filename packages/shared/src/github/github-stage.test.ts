@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import type { GithubPull } from './github';
-import { pullIconStage, pullStage, pullStanding, reviewStanding } from './github-stage';
+import { pullIconStage, pullStage, pullStanding, withStanding } from './github-stage';
 
 type Facts = Pick<GithubPull, 'state' | 'draft' | 'review' | 'checks' | 'mergeable'>;
 
@@ -74,6 +74,6 @@ test('a review request is ready unless its checks fail or it conflicts, whatever
       facts({ checks: 'failed' }),
       facts({ mergeable: 'conflicting' }),
       facts({ state: 'closed' }),
-    ].map(reviewStanding),
+    ].map((pull) => withStanding(pull).reviewStanding),
   ).toEqual(['ready', 'ready', 'attention', 'attention', 'closed']);
 });

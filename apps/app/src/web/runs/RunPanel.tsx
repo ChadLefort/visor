@@ -1,7 +1,7 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { hasRepository } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { hasRepository } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { lazy, Suspense, use, useState } from 'react';
 import type { FC } from 'react';

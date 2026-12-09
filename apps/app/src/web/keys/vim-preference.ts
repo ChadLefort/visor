@@ -8,8 +8,6 @@ const api = hc<KeybindingsApp>('/api');
 
 const saveVim = (enabled: boolean) => call(api.vim.$post({ json: { enabled } }));
 
-export const setVimMode = (vim: boolean) => preferences.setState({ vim });
-
 // What the server last said the owner chose, and which toggle's save is the latest, so a save that
 // fails puts this device back on the server's choice, and only the latest one does.
 let confirmed: boolean | undefined;
@@ -23,7 +21,7 @@ let confirmedAt = 0;
 export const setVimPreference = (enabled: boolean) => {
   const toggle = ++toggles;
 
-  setVimMode(enabled);
+  preferences.setState({ vim: enabled });
   void saveVim(enabled).then(
     (saved) => {
       if (toggle < confirmedAt) return;
@@ -32,7 +30,7 @@ export const setVimPreference = (enabled: boolean) => {
       confirmedAt = toggle;
     },
     () => {
-      if (toggle === toggles && confirmed !== undefined) setVimMode(confirmed);
+      if (toggle === toggles && confirmed !== undefined) preferences.setState({ vim: confirmed });
     },
   );
 };
@@ -42,5 +40,5 @@ export const followVimPreference = (saved: boolean | undefined) => {
 
   confirmed = saved;
 
-  if (saved !== preferences.getState().vim) setVimMode(saved);
+  if (saved !== preferences.getState().vim) preferences.setState({ vim: saved });
 };

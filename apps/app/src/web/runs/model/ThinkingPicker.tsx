@@ -1,4 +1,4 @@
-import type { ThinkingLevel } from '@visor/shared/types';
+import type { ThinkingLevel } from '@visor/shared/models/model-options';
 import { Brain } from 'lucide-react';
 import type { FC } from 'react';
 

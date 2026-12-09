@@ -1,6 +1,6 @@
 import { LINKED_PARTITION } from '@visor/shared/browser/browser-partition';
 import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';
 
@@ -763,7 +763,7 @@ const shownRect = (slot?: HTMLElement) => {
 };
 
 // The pane says which tab it shows, so a stale refresh can't swap the view under it.
-export const placeDesktopBrowser = (key: string, slot?: HTMLElement, tab?: string) => {
+const placeDesktopBrowser = (key: string, slot?: HTMLElement, tab?: string) => {
   const active = tab
     ? views.get(key)?.slots.find((candidate) => candidate.tab === tab)
     : activeSlot(key);

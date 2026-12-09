@@ -39,6 +39,14 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(hittable(usage))
     usage.tap()
     XCTAssertTrue(app.navigationBars["Account limits"].waitForExistence(timeout: 5))
+
+    let refreshUsage = app.buttons["Refresh usage"]
+
+    XCTAssertTrue(hittable(refreshUsage))
+    refreshUsage.tap()
+    XCTAssertTrue(waitUntil(refreshUsage, "isEnabled == true", timeout: 15), "Refreshing usage never finished")
+    XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Anthropic'")).firstMatch.exists)
+    XCTAssertFalse(app.alerts["Something went wrong"].exists)
     app.buttons["Close"].firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Account limits"].waitForNonExistence(timeout: 5))
 

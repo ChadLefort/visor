@@ -13,9 +13,13 @@ import {
   ProjectPathSchema,
   ProjectPathsSchema,
 } from '@visor/shared/projects/projects';
-import type { EditProjectDto, ProjectMetadata } from '@visor/shared/projects/projects';
+import type {
+  EditProjectDto,
+  Project,
+  ProjectMetadata,
+  RefusedProject,
+} from '@visor/shared/projects/projects';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import type { Project, RefusedProject } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import {

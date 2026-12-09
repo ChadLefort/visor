@@ -15,7 +15,7 @@ import {
 } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 

@@ -3,10 +3,10 @@ import * as z from 'zod/mini';
 import { CronScheduleSchema, EVERY_DAY, TimeZoneSchema } from '../crons/crons';
 import { JIRA_KEY, ticketProjectKey } from '../jira/jira-panel';
 import { KeySchema } from '../link/link';
-import { ConversationKeysSchema, WebUrlsSchema } from '../links';
+import { ModelChoiceSchema } from '../models/model-options';
 import { LOCAL_TASK_ID } from '../tasks/local-tasks';
-import { ModelChoiceSchema } from '../types';
 import { WorkflowIdSchema } from '../workflow/workflow-config';
+import { ConversationKeysSchema, WebUrlsSchema } from './planning-links';
 
 export const TODO_ID = /^todo-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

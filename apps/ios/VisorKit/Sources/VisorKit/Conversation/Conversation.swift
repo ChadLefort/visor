@@ -447,8 +447,36 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   public struct Account: Decodable, Sendable, Hashable {
     public let label: String?
     public let status: String
+    public let errorCode: ErrorCode?
     public let limits: [Limit]?
     public let readings: [Reading]?
+
+    public var needsSignIn: Bool { errorCode == .signInRequired }
+  }
+
+  public enum ErrorCode: OpenEnum, Sendable, Hashable, CaseIterable {
+    case usageUnavailable, signInRequired
+    case unknown(String)
+
+    public static let allCases: [ErrorCode] = [.usageUnavailable, .signInRequired]
+
+    public init?(rawValue: String) {
+      switch rawValue {
+      case "USAGE_UNAVAILABLE": self = .usageUnavailable
+      case "SIGN_IN_REQUIRED": self = .signInRequired
+      default: return nil
+      }
+    }
+
+    public init(unknown: String) { self = .unknown(unknown) }
+
+    public var rawValue: String {
+      switch self {
+      case .usageUnavailable: "USAGE_UNAVAILABLE"
+      case .signInRequired: "SIGN_IN_REQUIRED"
+      case .unknown(let raw): raw
+      }
+    }
   }
 
   public struct Limit: Decodable, Sendable, Hashable, Identifiable {
@@ -479,4 +507,10 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   public var available: Bool { state != "unavailable" }
 
   public var answered: Bool { account?.status == "success" }
+
+  // oxlint-disable-next-line visor/comments -- server loading state semantics
+  /// A read the server started and hasn't finished, so asking again soon brings its answer.
+  public var loading: Bool { state == "loading" }
+
+  public static var loadingPoll: Duration { .milliseconds(Contract.shared.usagePoll.loadingMs) }
 }

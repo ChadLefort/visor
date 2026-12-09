@@ -1,5 +1,7 @@
 import { getLogger } from '@logtape/logtape';
 import { isArchived } from '@visor/shared/chats/archive';
+import { repliedWhereAsked } from '@visor/shared/chats/ticket';
+import type { Ticket, TicketStatus } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { fallbackNotice } from '@visor/shared/models/model-availability';
 import { conversationPage } from '@visor/shared/navigation/web-shell';
@@ -14,8 +16,6 @@ import type { CalendarNeed } from '@visor/shared/needs-you/needs-you-calendar';
 import { waitingWords } from '@visor/shared/needs-you/needs-you-words';
 import { newNotices, notificationUrl, taskNotices } from '@visor/shared/notifications/notices';
 import type { PushNotice } from '@visor/shared/notifications/push';
-import { repliedWhereAsked } from '@visor/shared/types';
-import type { Ticket, TicketStatus } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';
 import { machineTimeZone } from '~/server/time/local-day';

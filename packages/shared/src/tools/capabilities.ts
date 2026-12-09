@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { SkillCheckSchema } from '../setup';
+import { SkillCheckSchema } from '../setup/setup';
 
 export const ToolInfoSchema = z.object({
   name: z.string(),
@@ -40,6 +40,13 @@ export const McpServerInfoSchema = z.object({
 });
 
 export type McpServerInfo = z.infer<typeof McpServerInfoSchema>;
+
+export const MCP_STATUS_WORDS: Record<McpServerInfo['status'], string> = {
+  connecting: 'Connecting…',
+  connected: 'Connected',
+  error: "Couldn't connect",
+  off: 'Off',
+};
 
 export const CapabilitiesSchema = z.object({
   tools: z.array(ToolInfoSchema),

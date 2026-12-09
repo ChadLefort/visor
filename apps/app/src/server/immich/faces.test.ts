@@ -8,8 +8,8 @@ import { FramePhotosSchema } from '@visor/shared/frame/frame';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { encodePng, paint } from '~/server/images/png.fixture';
 
-import type { ImmichFace } from './client';
-import { createFaceCache, faceFocus, FACES_FILE } from './faces';
+import type { ImmichFace, ImmichPhoto } from './client';
+import { createFaceCache, FACES_FILE } from './faces';
 import { openImmich } from './service';
 
 const KEY = 'k'.repeat(43);
@@ -53,47 +53,66 @@ const face = (
 
 const LANDSCAPE = { id: asset(1), width: 4000, height: 3000 };
 
-test("one face's center is the focus, as shares of the photo", () => {
-  expect(faceFocus([face([1000, 100, 1200, 300])], LANDSCAPE)).toEqual([0.764, 0.185]);
+const SUBJECT_FOCUS: [number, number] = [0.01, 0.99];
+
+const focusOf = async (faces: ImmichFace[], photo: ImmichPhoto, orientation?: number) => {
+  const cache = createFaceCache({
+    folder: await directory(),
+    client: { faces: async () => faces, orientation: async () => orientation },
+    subject: async () => SUBJECT_FOCUS,
+  });
+
+  await cache.focus([photo]);
+  await cache.settled();
+
+  return (await cache.focus([photo])).get(photo.id);
+};
+
+test("one face's center is the focus, as shares of the photo", async () => {
+  expect(await focusOf([face([1000, 100, 1200, 300])], LANDSCAPE)).toEqual([0.764, 0.185]);
 });
 
-test('a big face counts more than a small one far behind it', () => {
+test('a big face counts more than a small one far behind it', async () => {
   // A 400 by 400 face on the left and a 40 by 40 one on the right: 100 times the area.
-  const focus = faceFocus([face([100, 300, 500, 700]), face([1300, 300, 1340, 340])], LANDSCAPE);
+  const focus = await focusOf(
+    [face([100, 300, 500, 700]), face([1300, 300, 1340, 340])],
+    LANDSCAPE,
+  );
 
   expect(focus?.[0]).toBeCloseTo((300 * 100 + 1320) / 101 / 1440, 3);
   expect(focus?.[0]).toBeLessThan(0.25);
 });
 
-test('each face is read against the size of the image it was found on', () => {
-  const onPreview = faceFocus([face([720, 540, 820, 640], 1440, 1080)], LANDSCAPE);
-  const onOriginal = faceFocus([face([2000, 1500, 2278, 1778], 4000, 3000)], LANDSCAPE);
+test('each face is read against the size of the image it was found on', async () => {
+  const onPreview = await focusOf([face([720, 540, 820, 640], 1440, 1080)], LANDSCAPE);
+  const onOriginal = await focusOf([face([2000, 1500, 2278, 1778], 4000, 3000)], LANDSCAPE);
 
   expect(onPreview).toEqual(onOriginal);
 });
 
-test('a face found before the photo was turned upright is turned with it', () => {
+test('a face found before the photo was turned upright is turned with it', async () => {
   // Stored wide, shown tall: EXIF orientation 6 turns it a quarter clockwise.
   const portrait = { id: asset(2), width: 3000, height: 4000 };
   const found = [face([300, 450, 500, 650], 4000, 3000)];
 
   // Near the top left of the stored image, so near the top right once turned clockwise.
-  expect(faceFocus(found, portrait, 6)).toEqual([0.817, 0.1]);
-  expect(faceFocus(found, portrait, 8)).toEqual([0.183, 0.9]);
+  expect(await focusOf(found, portrait, 6)).toEqual([0.817, 0.1]);
+  expect(await focusOf(found, portrait, 8)).toEqual([0.183, 0.9]);
 
-  // Turned, but no orientation says which way: better no focus than a wrong one.
-  expect(faceFocus(found, portrait)).toBeUndefined();
-  expect(faceFocus(found, portrait, 1)).toBeUndefined();
+  expect(await focusOf(found, portrait)).toEqual(SUBJECT_FOCUS);
+  expect(await focusOf(found, portrait, 1)).toEqual(SUBJECT_FOCUS);
 
   // Found on the upright preview, as Immich does: no turning needed.
-  expect(faceFocus([face([500, 200, 600, 400], 1080, 1440)], portrait, 6)).toEqual([0.509, 0.208]);
+  expect(await focusOf([face([500, 200, 600, 400], 1080, 1440)], portrait, 6)).toEqual([
+    0.509, 0.208,
+  ]);
 });
 
-test('no faces, or only empty boxes, leave the focus out', () => {
-  expect(faceFocus([], LANDSCAPE)).toBeUndefined();
-  expect(
-    faceFocus([face([500, 500, 500, 600]), face([1, 1, 2, 2], 0, 0)], LANDSCAPE),
-  ).toBeUndefined();
+test('no faces, or only empty boxes, leave the subject to set the focus', async () => {
+  expect(await focusOf([], LANDSCAPE)).toEqual(SUBJECT_FOCUS);
+  expect(await focusOf([face([500, 500, 500, 600]), face([1, 1, 2, 2], 0, 0)], LANDSCAPE)).toEqual(
+    SUBJECT_FOCUS,
+  );
 });
 
 // Answers like Immich 3.3.6: search with each photo's shown size, faces per asset, EXIF on the asset,

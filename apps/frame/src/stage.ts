@@ -20,7 +20,7 @@ export const markKiosk = () => {
   }
 };
 
-export const stageFit = (width: number, height: number) => {
+const stageFit = (width: number, height: number) => {
   const scale = Math.min(width / STAGE.width, height / STAGE.height);
 
   return {

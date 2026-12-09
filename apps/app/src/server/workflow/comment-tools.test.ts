@@ -17,10 +17,12 @@ import {
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
-import { MAX_AGENT_COMMENTS } from './code-comments';
 import { BoardDoc } from './documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
+// oxlint-disable-next-line visor/comments -- limit set by the published docs
+// The limit the code review docs promise.
+const AGENT_COMMENTS = 30;
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -213,7 +215,7 @@ test('each action needs its own fields and refuses another’s', async () => {
 });
 
 test('too many comments are refused, so a looping agent can’t flood the file', async () => {
-  const flood = Array.from({ length: MAX_AGENT_COMMENTS + 1 }, (_item, index): Call => [
+  const flood = Array.from({ length: AGENT_COMMENTS + 1 }, (_item, index): Call => [
     'comment',
     { action: 'create', path: 'src/app.ts', line: 1, text: `Number ${index}` },
   ]);
@@ -222,7 +224,7 @@ test('too many comments are refused, so a looping agent can’t flood the file',
 
   expect(said.at(-1)).toMatchObject({ error: true });
   expect(said.at(-1)?.text).toContain('the limit');
-  expect(ticket.agentComments).toHaveLength(MAX_AGENT_COMMENTS);
+  expect(ticket.agentComments).toHaveLength(AGENT_COMMENTS);
 });
 
 test('a read-only stage lets comments through and still turns down an edit', async () => {

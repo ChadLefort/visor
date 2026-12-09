@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { snippetLocation } from '@visor/editor/comments/review';
 import { addSnippet, dismissSent } from '@visor/editor/comments/snippets';
 import type { AgentCard, SentCard, ThreadReply } from '@visor/editor/host';
-import type { AgentComment } from '@visor/shared/types';
+import type { AgentComment } from '@visor/shared/chats/ticket';
 import { call } from '@visor/ui/api';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { toast } from '@visor/ui/toasts/toast';

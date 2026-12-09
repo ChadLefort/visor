@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 
 import { moveSnippetFiles } from '../comments/snippets';
 import { discardDraft, draftKey, isDraftDirty } from '../file-editor/drafts';
-import { readForEdits, saveFileEdits } from '../file-editor/file-edits';
-import type { OtherFiles } from '../file-editor/file-edits';
+import { fileAccess, prepareFileEdits, writeFileEdits } from '../file-editor/file-edits';
+import type { FileAccess, Problem } from '../file-editor/file-edits';
 import type { FileEdits } from '../file-editor/text-edits';
 import { lspServerOf } from '../lsp/language';
 import {
@@ -69,12 +69,17 @@ const importEdits = async (
 
 type MoveOutcome = {
   edits: readonly FileEdits[];
-  failed: readonly string[];
+  fileProblems: readonly Problem[];
   problems: readonly string[];
 };
 
-const moveNotice = (done: string, { edits, failed, problems }: MoveOutcome) => {
-  const issues = [...(failed.length ? [`couldn’t update ${failed.join(', ')}`] : []), ...problems];
+const moveNotice = (done: string, { edits, fileProblems, problems }: MoveOutcome) => {
+  const issues = [
+    ...fileProblems.map(({ path, detail }) =>
+      detail ? `couldn’t update ${path}: ${detail}` : `couldn’t update ${path}`,
+    ),
+    ...problems,
+  ];
 
   if (issues.length) {
     return `${done}, but ${issues.join('; ')}`;
@@ -119,7 +124,7 @@ const moveAllOrNone = async (directory: string, moves: readonly Move[]) => {
   }
 };
 
-type MoveContext = Pick<Options, 'directory' | 'paths' | 'showing'> & { others: OtherFiles };
+type MoveContext = Pick<Options, 'directory' | 'paths' | 'showing'> & { others: FileAccess };
 
 const prepareMove = async (
   { directory, paths, others }: MoveContext,
@@ -133,11 +138,11 @@ const prepareMove = async (
   }
 
   const { edits, problems } = await importEdits(directory, moves, paths);
-  const unsaved = edits.filter(({ path }) => isDraftDirty(draftKey(directory, path)));
-  const writable = edits.filter(({ path }) => !isDraftDirty(draftKey(directory, path)));
+  const unsaved = edits.filter(({ path }) => others.isDirty(path));
+  const writable = edits.filter(({ path }) => !others.isDirty(path));
 
   // Now, so anything that changes them during the move stops their edit rather than garbling it.
-  const { ready, unreadable } = await readForEdits(others, writable);
+  const { prepared, problems: unreadable } = await prepareFileEdits(others, writable);
 
   // The server may have taken a while, and typing could have started since.
   const typedSince = firstUnsaved(directory, movedFiles);
@@ -148,8 +153,11 @@ const prepareMove = async (
 
   return {
     edits,
-    ready,
-    unreadable: [...unreadable, ...unsaved.map(({ path }) => path)],
+    prepared,
+    fileProblems: [
+      ...unreadable,
+      ...unsaved.map(({ path }): Problem => ({ path, reason: 'unsaved' })),
+    ],
     problems,
   };
 };
@@ -162,7 +170,7 @@ const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
   const moved = (path: string) =>
     moves.reduce((current, { from, to }) => movedPath(current, from, to), path);
 
-  const { edits, ready, unreadable, problems } = await prepareMove(context, moves, movedFiles);
+  const { edits, prepared, fileProblems, problems } = await prepareMove(context, moves, movedFiles);
 
   await moveAllOrNone(directory, moves);
 
@@ -173,11 +181,19 @@ const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
   moveTabFiles(directory, moved);
   moveSnippetFiles(directory, moved);
 
-  const failed = [...unreadable, ...(await saveFileEdits(directory, others, ready, moved))];
+  const written = await writeFileEdits(
+    prepared.map((edit) => ({
+      ...edit,
+      change: { ...edit.change, path: moved(edit.change.path) },
+    })),
+    others,
+    fileProblems,
+  );
+
   const file = showing();
 
   return {
-    outcome: { edits, failed, problems },
+    outcome: { edits, fileProblems: written.problems, problems },
     followTo: file && movedFiles.includes(file) ? moved(file) : undefined,
   };
 };
@@ -274,10 +290,9 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
   const { directory, onOpen, onMoveFailed } = options;
   const client = useQueryClient();
 
-  const others: OtherFiles = {
-    read: (path) => client.query({ ...codeFileOptions(directory, path), staleTime: 0 }),
-    saved: (saved) => client.setQueryData(codeFileOptions(directory, saved.path).queryKey, saved),
-  };
+  const others = fileAccess(client, directory, (saved) =>
+    client.setQueryData(codeFileOptions(directory, saved.path).queryKey, saved),
+  );
 
   const land = (followTo: string | undefined) => {
     if (followTo) {

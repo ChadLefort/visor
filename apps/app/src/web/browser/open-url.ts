@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 

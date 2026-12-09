@@ -11,6 +11,8 @@ final class SettingsStore {
 
   var saved: [String: JSONValue] { read.value?.settings ?? [:] }
 
+  var restartRequired: Bool { read.value?.restartRequired == true }
+
   var gitCommitModel: ModelReference? {
     value(.gitCommitModel)?.string.flatMap(ModelReference.init(rawValue:))
   }
@@ -58,7 +60,7 @@ final class SettingsStore {
 
     for key in remove { settings[key.rawValue] = nil }
 
-    read.set(try await client.save(SettingsSnapshot(settings: settings, revision: current.revision)))
+    read.set(try await client.save(SettingsUpdate(settings: settings, revision: current.revision)))
     pending = [:]
   }
 }

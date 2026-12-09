@@ -1,12 +1,16 @@
 import SwiftUI
+import VisorKit
 
 struct TranscriptGhost: View {
+  @Environment(AppModel.self) private var app
   var label = "Loading the conversation"
 
   var body: some View {
+    let sides = app.dashboard?.messageSides ?? false
+
     GhostFillLayout(spacing: 18) {
       ForEach(0..<18, id: \.self) { index in
-        GhostTurnRow(index: index)
+        GhostTurnRow(index: index, sides: sides)
           .ghost(index, label: index == 0 ? label : nil)
       }
     }
@@ -66,6 +70,7 @@ private struct GhostTurnRow: View {
   private static let shortLines = [5, 6, 2]
 
   let index: Int
+  let sides: Bool
 
   var body: some View {
     let cycle = index / 8
@@ -91,17 +96,24 @@ private struct GhostTurnRow: View {
   }
 
   private func userBubble(lineCount: Int, seed: Int) -> some View {
-    HStack {
-      Spacer(minLength: 40)
-
-      VStack(alignment: .leading, spacing: 4) {
-        ForEach(0..<lineCount, id: \.self) { offset in
-          Text(Self.proseLine(offset: offset, count: lineCount, seed: seed)).lineLimit(1)
-        }
+    let bubble = VStack(alignment: .leading, spacing: 4) {
+      ForEach(0..<lineCount, id: \.self) { offset in
+        Text(Self.proseLine(offset: offset, count: lineCount, seed: seed)).lineLimit(1)
       }
-      .padding(.horizontal, 14)
-      .padding(.vertical, 10)
-      .background(Palette.panelLight, in: .rect(cornerRadius: 18))
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 10)
+    .background(Palette.panelLight, in: .rect(cornerRadius: 18))
+
+    return HStack(alignment: .top, spacing: sides ? nil : 12) {
+      if sides {
+        Spacer(minLength: 40)
+        bubble
+      } else {
+        Circle().fill(Palette.border).frame(width: 26, height: 26)
+        bubble
+        Spacer(minLength: 40)
+      }
     }
   }
 

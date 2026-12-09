@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import type { Page } from '@playwright/test';
+import { applyCodeEdits } from '@visor/shared/code/code';
+import type { CodeReplaceFile, CodeReplaceResult } from '@visor/shared/code/code';
 import { ChannelMessageEventSchema, MULTIPLEX_EVENTS } from '@visor/shared/streams/multiplex';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import * as z from 'zod/mini';
@@ -110,10 +112,36 @@ export const lspProject = async ({ files, listed, copilot = false }: ProjectOpti
     return Response.json(await fileAt(path));
   };
 
+  const replaceIn = async ({
+    path,
+    revision,
+    edits,
+  }: CodeReplaceFile): Promise<CodeReplaceResult> => {
+    await holdSaves.wait;
+
+    const file = await fileAt(path);
+
+    if (revision !== file.revision) {
+      return { path, ok: false, reason: 'changed', message: 'This file changed on disk.' };
+    }
+
+    await writeFile(join(directory, path), applyCodeEdits(file.text, edits));
+
+    return { path, ok: true, revision: (await fileAt(path)).revision, size: 0 };
+  };
+
+  const replaceFiles = async (request: Request) => {
+    const { files: changes } = (await request.json()) as { files: CodeReplaceFile[] };
+
+    return Response.json({ files: await Promise.all(changes.map(replaceIn)) });
+  };
+
   const handleRequest = async (request: Request) => {
     const { pathname, searchParams } = new URL(request.url);
 
     if (pathname === '/api/code/file' && request.method === 'POST') return saveFile(request);
+
+    if (pathname === '/api/code/replace') return replaceFiles(request);
 
     if (pathname.startsWith('/api/code/lsp/')) return serveLsp(request);
 

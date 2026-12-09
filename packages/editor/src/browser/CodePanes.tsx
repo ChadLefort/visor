@@ -5,7 +5,6 @@ import type { FC, ReactNode } from 'react';
 
 import { TreeResize } from '../code-view/TreeResize';
 import { useEditorHost } from '../host';
-import { terminalClosed, terminalOpened } from '../run/terminal-typing';
 import { isViewTab } from '../tabs/view-tabs';
 import type { PaneName } from '../workspace/store';
 import { changeSplit } from './code-split';
@@ -86,7 +85,7 @@ type PaneProps = {
 };
 
 const Pane: FC<PaneProps> = ({ name, panes, children }) => {
-  const { split, terminal, focusPane } = panes;
+  const { split, terminal, typing, focusPane } = panes;
   const active = (split?.focus ?? 'first') === name;
 
   return (
@@ -97,7 +96,9 @@ const Pane: FC<PaneProps> = ({ name, panes, children }) => {
       tabIndex={split ? -1 : undefined}
       onFocusCapture={() => focusPane(name)}
     >
-      <EditorPaneProvider value={{ active, split: Boolean(split), terminal: Boolean(terminal) }}>
+      <EditorPaneProvider
+        value={{ active, split: Boolean(split), terminal: terminal ? typing.type : undefined }}
+      >
         {children}
       </EditorPaneProvider>
     </div>
@@ -112,7 +113,7 @@ type SecondPaneProps = {
 
 const SecondPane: FC<SecondPaneProps> = ({ directory, panes, inCode }) => {
   const { TerminalPane } = useEditorHost();
-  const { split, terminal, secondFile, toggleTerminal } = panes;
+  const { split, terminal, typing, secondFile, toggleTerminal } = panes;
   const autoFocus = inCode && split?.focus === 'second';
 
   if (split?.terminal && terminal) {
@@ -122,8 +123,8 @@ const SecondPane: FC<SecondPaneProps> = ({ directory, panes, inCode }) => {
           id={terminal}
           directory={directory}
           takeFocus={autoFocus}
-          onOpened={terminalOpened}
-          onClosed={terminalClosed}
+          onOpened={typing.opened}
+          onClosed={typing.closed}
           onClose={toggleTerminal}
         />
       </Suspense>

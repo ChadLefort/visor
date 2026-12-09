@@ -1,4 +1,5 @@
 import type { FrameSensorDays } from '@visor/shared/frame/frame-devices';
+import { sensorScale } from '@visor/shared/frame/frame-sensor-graph';
 
 import type { GraphDomain, Point } from '../cards/graph';
 import { midnight, monthDay, shortWeekday } from '../time/format';
@@ -65,32 +66,18 @@ export const sensorStats = (
   ];
 };
 
-const STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
-
-export const sensorScale = (points: readonly Point[]) => {
-  const values = points.map(([, value]) => value);
-  const lowest = Math.min(...values);
-  const highest = Math.max(...values);
-  const pad = lowest === highest ? Math.max(Math.abs(lowest) * 0.04, 1) / 2 : 0;
-  const low = lowest - pad;
-  const high = highest + pad;
-  const step = STEPS.find((each) => (high - low) / each <= 3) ?? STEPS.at(-1) ?? 1;
-  const bottom = Math.floor(low / step) * step;
-  const top = Math.ceil(high / step) * step;
-  const lines = Math.round((top - bottom) / step) + 1;
+export const sensorDomain = (
+  points: readonly Point[],
+  range: SensorRange,
+  now: number,
+): GraphDomain & { ticks: number[] } => {
+  const end = Math.floor(now / 1000);
 
   return {
-    low: bottom,
-    high: top,
-    ticks: Array.from({ length: lines }, (_, index) => round(bottom + index * step)),
+    start: end - HOURS[range] * 3600,
+    end,
+    ...sensorScale(points.map(([, value]) => value)),
   };
-};
-
-export const sensorDomain = (points: readonly Point[], range: SensorRange, now: number) => {
-  const end = Math.floor(now / 1000);
-  const { low, high } = sensorScale(points);
-
-  return { start: end - HOURS[range] * 3600, end, low, high } satisfies GraphDomain;
 };
 
 export const plotAt = ([time, value]: Point, domain: GraphDomain) => ({

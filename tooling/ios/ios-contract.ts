@@ -9,6 +9,7 @@ import {
   MASCOT_REACH,
   READ_REACH,
 } from '@visor/brand/intro';
+import { MASCOT_GLOW } from '@visor/brand/mascot';
 import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
 import { AGENT_TONE_FALLBACK, AGENT_TONES } from '@visor/shared/agents/agent-tones';
@@ -49,16 +50,23 @@ import {
 } from '@visor/shared/calendar/calendar';
 import {
   CALENDAR_ICONS,
+  CALENDAR_SOURCES,
   PICKED_CALENDAR_COLORS,
   ROSE_RED_SHARE,
 } from '@visor/shared/calendar/calendar-sources';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
 import { CHAT_FILTERS } from '@visor/shared/chats/chat-filters';
-import { MAX_TICKET_SUMMARY } from '@visor/shared/chats/chats';
+import { MAX_TICKET_SUMMARY, NewChatSchema } from '@visor/shared/chats/chats';
 import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
+import {
+  TICKET_KINDS,
+  TicketStatusSchema,
+  WorkspaceRuntimeSchema,
+} from '@visor/shared/chats/ticket';
+import { MessageSchema } from '@visor/shared/chats/transcript';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
@@ -99,6 +107,7 @@ import {
   ErrorReportsStatusSchema,
   REPORTING_OFF_VARIABLES,
 } from '@visor/shared/error-reports/error-reports';
+import { FRAME_CONDITIONS } from '@visor/shared/frame/frame-conditions';
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
 import {
   GIT_LANE_COLORS,
@@ -151,14 +160,19 @@ import {
   DISK_WARN_PERCENT,
   ServerStatusSchema,
 } from '@visor/shared/integrations/beszel-system';
-import { MIN_HOME_ASSISTANT_TOKEN, WEATHER_WORDS } from '@visor/shared/integrations/home-assistant';
+import { MIN_HOME_ASSISTANT_TOKEN } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
+import { BACKEND_RESTART, BACKEND_RESTART_WORDS } from '@visor/shared/link/backend-restart';
 import { INSTANCE_ICONS } from '@visor/shared/link/instances';
-import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
+import { THINKING_LEVELS } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
-import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
+import {
+  ProviderUsageAccountSchema,
+  USAGE_LEVELS,
+  USAGE_LOADING_POLL_MS,
+} from '@visor/shared/models/provider-usage';
 import { DEFAULT_RAIL, DIVIDER, PLACES } from '@visor/shared/navigation/views';
 import { NEED_MARKS, NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import {
@@ -180,6 +194,7 @@ import {
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
+  LIVE_ACTIVITY_STATUSES,
   PRESENCE_EVERY_MS,
   PUSH_ENVELOPE,
   PUSH_ROUTES,
@@ -207,11 +222,23 @@ import {
   PROMPT_CACHE_LABELS,
   PROMPT_CACHES,
   SETTINGS,
+  WEB_FETCH_PROVIDER_LABELS,
+  WEB_FETCH_PROVIDERS,
+  WEB_PROVIDER_AUTOMATIC,
+  WEB_SEARCH_PROVIDER_LABELS,
+  WEB_SEARCH_PROVIDERS,
 } from '@visor/shared/settings/settings';
 import type { SettingId } from '@visor/shared/settings/settings';
+import {
+  IMAGE_LOGIN,
+  LoginMethodSchema,
+  MODEL_LOGIN_POLL_MS,
+  ModelLoginStateSchema,
+} from '@visor/shared/setup/setup';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
+import { SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import { VOICE_MARKER } from '@visor/shared/speech/speech';
 import {
   SSE_BACKOFF_FIRST_MS,
@@ -234,16 +261,11 @@ import {
 } from '@visor/shared/terminal/terminal-chat';
 import { TerminalChatInterruptSchema } from '@visor/shared/terminal/terminal-harness';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
+import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/todos/planning-links';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
+import { MCP_STATUS_WORDS, McpServerInfoSchema } from '@visor/shared/tools/capabilities';
 import { MCP_TOOL_NAME, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
-import {
-  MessageSchema,
-  THINKING_LEVELS,
-  TICKET_KINDS,
-  TicketStatusSchema,
-  WorkspaceRuntimeSchema,
-} from '@visor/shared/types';
 import {
   ADD_RUN,
   CRON_THINKING_LEVEL,
@@ -307,11 +329,20 @@ const wireValues = () => ({
   mergeOutcomes: GithubMergeResultSchema.shape.status.options,
   memoryKinds: MemorySummarySchema.shape.kind.options,
   memoryVerdicts: MEMORY_VERDICTS,
+  workspaceModes: NewChatSchema.shape.mode.options,
   gitSegmentHalves: GitSegmentSchema.shape.half.options,
   gitActions: GitActionSchema.def.options.flatMap(({ shape: { kind } }) => tagValues(kind)),
   errorReportStates: ErrorReportsStatusSchema.def.options.flatMap(({ shape: { state } }) =>
     tagValues(state),
   ),
+  loginMethods: LoginMethodSchema.options,
+  loginStatuses: ModelLoginStateSchema.shape.status.options,
+  loginPrompts: ModelLoginStateSchema.shape.prompt.def.innerType.def.options.flatMap(
+    ({ shape: { type } }) => tagValues(type),
+  ),
+  usageErrorCodes: ProviderUsageAccountSchema.shape.errorCode.def.innerType.options,
+  mcpServerStatuses: McpServerInfoSchema.shape.status.options,
+  activityStatuses: LIVE_ACTIVITY_STATUSES,
 });
 
 // A pattern as Swift's Regex reads it, its case-insensitive flag written inline.
@@ -353,6 +384,18 @@ const RANGED_SETTINGS = [
 const settingsContract = () => ({
   keys: Object.keys(SETTINGS),
   ranges: Object.fromEntries(RANGED_SETTINGS.map((id) => [id, range(SETTINGS[id].schema)])),
+});
+
+const webProviders = () => ({
+  automatic: WEB_PROVIDER_AUTOMATIC.label,
+  search: {
+    choices: WEB_SEARCH_PROVIDERS.map((id) => ({ id, label: WEB_SEARCH_PROVIDER_LABELS[id] })),
+    automatic: WEB_PROVIDER_AUTOMATIC.search,
+  },
+  fetch: {
+    choices: WEB_FETCH_PROVIDERS.map((id) => ({ id, label: WEB_FETCH_PROVIDER_LABELS[id] })),
+    automatic: WEB_PROVIDER_AUTOMATIC.fetch,
+  },
 });
 
 const introSteps = () =>
@@ -656,6 +699,34 @@ const githubContract = () => ({
 const pushEndpoints = () =>
   Object.fromEntries(Object.entries(PUSH_ROUTES).map(([name, path]) => [name, `/api${path}`]));
 
+const calendarSources = () =>
+  CALENDAR_SOURCES.map(({ id, name, hideable, writes }) => ({ id, name, hideable, writes }));
+
+const railContract = () => ({
+  views: railPlaces(),
+  defaultOrder: DEFAULT_RAIL,
+  divider: DIVIDER,
+});
+
+const mascotMotion = () => ({
+  typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
+  look: { reach: MASCOT_REACH },
+  mascotGlow: MASCOT_GLOW,
+  intro: { ms: INTRO_MS, fadeMs: INTRO_FADE_MS, steps: introSteps() },
+});
+
+const eventStream = () => ({
+  staleMs: SSE_STALE_MS,
+  backoffFirstMs: SSE_BACKOFF_FIRST_MS,
+  backoffMaxMs: SSE_BACKOFF_MAX_MS,
+});
+
+const liveActivity = () => ({
+  dismissS: LIVE_ACTIVITY_DISMISS_S,
+  limits: LIVE_ACTIVITY_LIMITS,
+  hiddenOrigins: LIVE_ACTIVITY_HIDDEN_ORIGINS,
+});
+
 const ownContract = () => ({
   instanceIcons: INSTANCE_ICONS,
   notifications: notificationsContract(),
@@ -670,6 +741,7 @@ export const iosContract = () =>
     {
       tools: tools(),
       mcpToolName: pattern(MCP_TOOL_NAME),
+      mcpStatuses: MCP_STATUS_WORDS,
       mascot: mascot(),
       providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
       media: MEDIA_EXTENSIONS,
@@ -679,6 +751,7 @@ export const iosContract = () =>
       needMarks: NEED_MARKS,
       needTones: NEEDS_YOU_TONES,
       calendarIcons: CALENDAR_ICONS,
+      calendarSources: calendarSources(),
       needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
       permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
       ...linkPatterns(),
@@ -686,45 +759,36 @@ export const iosContract = () =>
       limits: limits(),
       heartbeat: heartbeat(),
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
+      usagePoll: { loadingMs: USAGE_LOADING_POLL_MS },
       visorService: VISOR_SERVICE,
       visorTitle: VISOR_TITLE,
       siteTicketParam: SITE_TICKET_PARAM,
       siteOrigin: SITE_ORIGIN,
-      eventStream: {
-        staleMs: SSE_STALE_MS,
-        backoffFirstMs: SSE_BACKOFF_FIRST_MS,
-        backoffMaxMs: SSE_BACKOFF_MAX_MS,
-      },
+      eventStream: eventStream(),
       ...authContract(),
       loopbackHosts: LOOPBACK_HOSTS,
+      modelLogin: { imageLogin: IMAGE_LOGIN, pollMs: MODEL_LOGIN_POLL_MS },
       themes: themesContract(),
       checkStates: CHECK_STATE,
       voiceMarker: pattern(VOICE_MARKER),
-      rail: {
-        views: railPlaces(),
-        defaultOrder: DEFAULT_RAIL,
-        divider: DIVIDER,
-      },
-      weatherWords: WEATHER_WORDS,
+      rail: railContract(),
+      weatherWords: Object.fromEntries(
+        Object.entries(FRAME_CONDITIONS).map(([name, { words }]) => [name, words]),
+      ),
       search: search(),
       snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
       greetings: GREETINGS,
       homeCards: HOME_CARD_LABELS,
       home: homeContract(),
-      typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
-      look: { reach: MASCOT_REACH },
-      intro: { ms: INTRO_MS, fadeMs: INTRO_FADE_MS, steps: introSteps() },
-      liveActivity: {
-        dismissS: LIVE_ACTIVITY_DISMISS_S,
-        limits: LIVE_ACTIVITY_LIMITS,
-        hiddenOrigins: LIVE_ACTIVITY_HIDDEN_ORIGINS,
-      },
+      ...mascotMotion(),
+      liveActivity: liveActivity(),
       badgeInk: BADGE_INK,
       burdenTones: BURDEN_TONES,
       stageColors: STAGE_COLORS,
       git: git(),
       pushEndpoints: pushEndpoints(),
       presenceEveryMs: PRESENCE_EVERY_MS,
+      backendRestart: { ...BACKEND_RESTART, words: BACKEND_RESTART_WORDS },
       ...chatsContract(),
       ...serversContract(),
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
@@ -733,8 +797,10 @@ export const iosContract = () =>
       ...planningContract(),
       jiraInterval: jiraInterval(),
       settings: settingsContract(),
+      webProviders: webProviders(),
       wireValues: wireValues(),
       slashCommands: SLASH_COMMANDS,
+      skillCommand: SKILL_COMMAND,
       ...githubContract(),
       shimmer: WORKING_SHIMMER,
       thinkingFold: THINKING_FOLD,

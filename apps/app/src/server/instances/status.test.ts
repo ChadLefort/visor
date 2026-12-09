@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { awayClock, downFirst, every, expectRecovery, flapping } from '~/server/cache/away.fixture';
 
-import { createInstanceStatus, FRESH_MS } from './status';
+import { createInstanceStatus } from './status';
 
 test('an instance counts only when it answers, not when its proxy says it is down', async () => {
   const replies: Record<string, number | 'offline'> = {
@@ -101,7 +101,7 @@ test.each([
   async (_name, polls) => {
     const found = await drive(downFirst, polls);
 
-    expectRecovery(downFirst, found, { downs: 1, freshMs: FRESH_MS });
+    expectRecovery(downFirst, found, { downs: 1, freshMs: 15_000 });
     expect(found.at(-1)?.online).toBe(true);
   },
 );
@@ -109,7 +109,7 @@ test.each([
 test('an instance that comes and goes is shown as it is, and a poll never waits on it twice', async () => {
   const found = await drive(flapping, every(15_000, 360_000));
 
-  expectRecovery(flapping, found, { downs: 2, freshMs: FRESH_MS });
+  expectRecovery(flapping, found, { downs: 2, freshMs: 15_000 });
   expect(found.map(({ online }) => online)).toContain(false);
   expect(found.at(-1)?.online).toBe(true);
 });

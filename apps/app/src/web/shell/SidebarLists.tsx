@@ -8,11 +8,11 @@ import { List } from 'lucide-react';
 import { useState } from 'react';
 
 import { ArchivedList } from '~/web/archive/ArchivedList';
-import { useAutoArchive } from '~/web/archive/auto-archive';
+import { useAutoArchive } from '~/web/archive/useAutoArchive';
 import { ChatSidebarList } from '~/web/chats/ChatSidebarList';
-import { useGlobalChatSearch } from '~/web/chats/search/global-chat-search';
 import { GlobalChatResults } from '~/web/chats/search/GlobalChatResults';
 import { GlobalChatSearch } from '~/web/chats/search/GlobalChatSearch';
+import { useGlobalChatSearch } from '~/web/chats/search/useGlobalChatSearch';
 import { CronSidebarList } from '~/web/crons/CronSidebarList';
 import { GithubSidebarList } from '~/web/github/GithubSidebarList';
 import { InstanceSwitcher } from '~/web/instances/InstanceSwitcher';

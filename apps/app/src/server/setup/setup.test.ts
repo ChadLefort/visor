@@ -1,6 +1,6 @@
 import { afterEach, expect, setSystemTime, test } from 'bun:test';
 
-import type { ModelLogin } from '@visor/shared/setup';
+import type { ModelLogin } from '@visor/shared/setup/setup';
 
 import { createSetup } from './setup';
 import { createCliSkills } from './skills';

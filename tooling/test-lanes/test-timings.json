@@ -85,7 +85,7 @@
     "apps/app/src/server/auth/session-lifetime.test.ts": 112,
     "apps/app/src/web/code/lsp-features.test.ts": 108,
     "apps/app/src/web/settings/capabilities/CapabilitySettings.test.tsx": 105,
-    "tooling/statement-spacing.test.ts": 102,
+    "tooling/spacing/statement-spacing.test.ts": 102,
     "apps/app/src/server/integrations/ticket-ci.test.ts": 99,
     "apps/app/src/server/sandbox/sandbox.test.ts": 99,
     "apps/app/src/server/runtime/application.startup.test.ts": 97,

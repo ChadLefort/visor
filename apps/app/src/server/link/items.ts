@@ -1,10 +1,10 @@
+import { isChatKind, needsOwner } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkedItem, LinkedItems, LinkMember } from '@visor/shared/link/link';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
-import { isChatKind, needsOwner } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 
 import { frameReadable } from '~/server/frame/readable';
 

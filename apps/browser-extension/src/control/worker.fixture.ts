@@ -1,7 +1,7 @@
 import { vi } from 'bun:test';
 
+import { createWorker } from '../background/worker';
 import { chromeFixture } from '../testing/chrome.fixture';
-import { createWorker } from '../worker';
 import { controlBroker, controlEndpoint, nextTurn } from './broker.fixture';
 import { controlDom } from './dom';
 import type { DomRequest } from './dom';
@@ -94,14 +94,4 @@ export const controlFixture = () => {
 export const advance = async (ms: number) => {
   await nextTurn();
   vi.advanceTimersByTime(ms);
-};
-
-export const until = async (condition: () => boolean, timeout = 2000) => {
-  const end = Date.now() + timeout;
-
-  while (!condition()) {
-    if (Date.now() >= end) throw new Error('Timed out waiting for control fixture');
-
-    await Bun.sleep(5);
-  }
 };

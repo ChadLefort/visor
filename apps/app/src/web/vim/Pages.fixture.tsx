@@ -19,7 +19,7 @@ import { PullPage } from '~/web/github/PullPage';
 import { IssuePage } from '~/web/jira/IssuePage';
 import { JiraView } from '~/web/jira/JiraView';
 import { JiraSearchSchema } from '~/web/jira/search';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';

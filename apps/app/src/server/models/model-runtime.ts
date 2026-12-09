@@ -10,9 +10,9 @@ import type {
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
+import { modelReference, ThinkingLevelSchema } from '@visor/shared/models/model-options';
 import { identifier, isIdentifier } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { modelReference, ThinkingLevelSchema } from '@visor/shared/types';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

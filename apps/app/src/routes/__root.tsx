@@ -46,7 +46,7 @@ import { useToastInset } from '~/web/shared/layout/useToastInset';
 import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
 import { useDesktopFrame } from '~/web/shell/useDesktopFrame';
 import { ThemeChoice } from '~/web/themes/apply';
-import { AppKeys } from '~/web/vim/LeaderKeys';
+import { AppKeys } from '~/web/vim/AppKeys';
 import { useWindowLookSync } from '~/web/window-look/useWindowLook';
 import '~/web/assets/styles/react-aria.css';
 import '~/web/assets/styles/styles.css';

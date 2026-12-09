@@ -1,4 +1,4 @@
-import { expect, it } from 'bun:test';
+import { expect, it, spyOn } from 'bun:test';
 
 import {
   DEFAULT_WORKFLOW,
@@ -14,7 +14,6 @@ import {
   duplicateStage,
   duplicateWorkflow,
   moveStage,
-  newStageId,
   parseWorkflowDraft,
   placeAfter,
   placeStages,
@@ -34,7 +33,6 @@ import {
   workflowDraft,
   workflowFieldError,
   workflowFile,
-  workflowId,
   workflowProblem,
 } from './workflow-draft';
 import type { StageDraft } from './workflow-draft';
@@ -44,6 +42,28 @@ const ids = (stages: readonly { id: string }[]) => stages.map((stage) => stage.i
 
 const back = (stages: readonly StageDraft[], id: string) =>
   stages.find((stage) => stage.id === id)?.returnsTo;
+
+const drawing = <T>(bytes: number[], make: () => T) => {
+  const draws = spyOn(crypto, 'getRandomValues').mockImplementation(
+    <A extends ArrayBufferView | null>(array: A) => {
+      const byte = bytes.shift();
+
+      // oxlint-disable-next-line visor/comments -- guards against an endless retry loop
+      // A retry that never stops would spin here rather than fail.
+      if (byte === undefined) throw new Error('Drew more ids than the test gave bytes for.');
+
+      if (array instanceof Uint8Array) array.fill(byte);
+
+      return array;
+    },
+  );
+
+  try {
+    return make();
+  } finally {
+    draws.mockRestore();
+  }
+};
 
 it('names a field a workflow file leaves out or gets wrong, in plain words', () => {
   const [research, ...rest] = DEFAULT_WORKFLOW.stages;
@@ -136,11 +156,13 @@ it('exports the form as a file Import reads back', () => {
 });
 
 it('gives a new stage an id of its own, never one made from its name', () => {
-  const parts = ['taken000', 'k3x9q2ab'];
-  const id = newStageId(['stage-taken000'], () => parts.shift() ?? '');
+  const taken = drawing([0], () => addStage(draft().stages));
 
-  expect(id).toBe('stage-k3x9q2ab');
-  expect(newStageId([])).toMatch(/^stage-[a-z0-9]{8}$/);
+  expect(taken.id).toBe('stage-00000000');
+  expect(drawing([0, 10], () => addStage(taken.stages)).id).toBe('stage-aaaaaaaa');
+  expect(drawing([0, 10], () => duplicateStage(taken.stages, 'research')).id).toBe(
+    'stage-aaaaaaaa',
+  );
 });
 
 it('adds a stage at the end under a free name, and it saves', () => {
@@ -286,15 +308,16 @@ const withHotfix = () => {
 };
 
 it('makes a workflow id from its name and a random part, never one taken', () => {
-  const parts = ['k3f9q2ab', 'm7x1z0cd'];
+  const copied = (name: string) =>
+    duplicateWorkflow({ ...draft(), workflows: [{ ...draft().workflows[0], name }] }, 0).id;
 
-  expect(workflowId('Café  Release: v2!', [], () => 'k3f9q2ab')).toBe('cafe-release-v2-k3f9q2ab');
-  expect(workflowId('Hotfix', ['hotfix-k3f9q2ab'], () => parts.shift() ?? '')).toBe(
-    'hotfix-m7x1z0cd',
+  expect(drawing([10], () => copied('Café  Release: v2!'))).toBe('cafe-release-v2-copy-aaaaaaaa');
+  expect(drawing([0, 10], () => addWorkflow(draft(), ['new-workflow-00000000']).id)).toBe(
+    'new-workflow-aaaaaaaa',
   );
-  expect(workflowId('2025 ✨', [])).toMatch(/^workflow-[a-z0-9]{8}$/);
-  expect(workflowId('x'.repeat(60), [])).toHaveLength(40);
-  expect(workflowId('Hotfix', [])).not.toBe(workflowId('Hotfix', []));
+  expect(copied('2'.repeat(40))).toMatch(/^workflow-[a-z0-9]{8}$/);
+  expect(copied('x'.repeat(60))).toHaveLength(40);
+  expect(addWorkflow(draft()).id).not.toBe(addWorkflow(draft()).id);
 });
 
 const idShape = /^[a-z][a-z0-9-]{0,39}$/;

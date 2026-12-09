@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, spyOn, vi } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,6 +29,8 @@ const browserTools = (
 const cleanup: (() => Promise<unknown>)[] = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
+
   for (const clean of cleanup.splice(0).reverse()) {
     await clean();
   }
@@ -125,6 +127,7 @@ const chromeState = () => ({
   malformed: false,
   oversized: false,
   silent: false,
+  awaited: new Map<string, () => void>(),
   slow: { method: '', ms: 0 },
   maliciousError: '',
   navigateError: '',
@@ -339,9 +342,15 @@ const cdpMessage = (
   socket: { send: (data: string) => unknown },
   message: string,
 ) => {
-  if (state.silent) {
-    return;
-  }
+  const { id, method, params } = JSON.parse(message) as {
+    id: number;
+    method: string;
+    params: Record<string, unknown>;
+  };
+
+  state.awaited.get(method)?.();
+
+  if (state.silent) return;
 
   if (state.malformed) {
     socket.send('{not-json');
@@ -358,12 +367,6 @@ const cdpMessage = (
 
     return;
   }
-
-  const { id, method, params } = JSON.parse(message) as {
-    id: number;
-    method: string;
-    params: Record<string, unknown>;
-  };
 
   state.commands.push({ method, params });
 
@@ -382,9 +385,14 @@ const cdpMessage = (
   }
 };
 
-const QUICK_CDP_MS = 500;
+// oxlint-disable-next-line visor/comments -- Bun fake timers quirk
+// Bun's fake timers also hold Bun.sleep, so a test on the fake clock awaits the command itself instead of polling with eventually.
+const commandArrives = (state: ChromeState, method: string) =>
+  new Promise<void>((resolve) => {
+    state.awaited.set(method, resolve);
+  });
 
-const fakeChrome = ({ cdpTimeoutMs }: { cdpTimeoutMs?: number } = {}) => {
+const fakeChrome = () => {
   const state = chromeState();
   const dom = fakeDom(state);
 
@@ -427,7 +435,7 @@ const fakeChrome = ({ cdpTimeoutMs }: { cdpTimeoutMs?: number } = {}) => {
     await server.stop(true);
   });
 
-  const config: BrowserConfig = { chromeEndpoint: `http://127.0.0.1:${server.port}`, cdpTimeoutMs };
+  const config: BrowserConfig = { chromeEndpoint: `http://127.0.0.1:${server.port}` };
 
   return { state, config, tools: browserTools(config) };
 };
@@ -946,10 +954,20 @@ const boundsTests = () => {
   });
 
   it('bounds metadata timeouts and honors an already-aborted request without opening a socket', async () => {
-    const { state, tools } = fakeChrome({ cdpTimeoutMs: QUICK_CDP_MS });
+    const { state, tools } = fakeChrome();
+    const expired = new AbortController();
+    // oxlint-disable-next-line visor/comments -- Bun fake timers quirk
+    // Bun's fake timers leave AbortSignal.timeout alone.
+    const timeouts = spyOn(AbortSignal, 'timeout').mockReturnValue(expired.signal);
 
     state.metadataSilent = true;
-    await expect(invoke(tools, 'screen', { action: 'list' })).rejects.toThrow();
+
+    const listing = invoke(tools, 'screen', { action: 'list' }, new AbortController().signal);
+
+    await eventually(() => state.metadataReads, { interval: 2 });
+    expired.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+    await expect(listing).rejects.toThrow();
+    timeouts.mockRestore();
 
     const controller = new AbortController();
 
@@ -965,13 +983,12 @@ const cdpFailureTests = () => {
   const reasons = {
     malformed: 'Chrome connection closed.',
     oversized: 'The page is too large to snapshot',
-    silent: "Chrome didn't answer Page.getFrameTree in time.",
     abort: 'Browser operation cancelled.',
   };
 
-  for (const failure of ['malformed', 'oversized', 'silent', 'abort'] as const) {
+  for (const failure of ['malformed', 'oversized', 'abort'] as const) {
     it(`bounds ${failure} CDP responses and closes the socket`, async () => {
-      const { state, tools } = fakeChrome({ cdpTimeoutMs: QUICK_CDP_MS });
+      const { state, tools } = fakeChrome();
 
       if (failure === 'abort') {
         state.silent = true;
@@ -993,6 +1010,23 @@ const cdpFailureTests = () => {
       expect(state.closed).toBe(1);
     });
   }
+
+  it('bounds silent CDP responses and closes the socket', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.silent = true;
+    vi.useFakeTimers();
+
+    const asked = commandArrives(state, 'Page.getFrameTree');
+    const pending = invoke(tools, 'screen', { action: 'snapshot', screen: 'page1' });
+
+    await asked;
+    vi.advanceTimersToNextTimer();
+    await expect(pending).rejects.toThrow("Chrome didn't answer Page.getFrameTree in time.");
+    vi.useRealTimers();
+    await connectionsClosed(state);
+    expect(state.closed).toBe(1);
+  });
 
   it('says a page that could not load could not, at its address without the query', async () => {
     const { state, tools } = fakeChrome();
@@ -1142,12 +1176,20 @@ const clearFailureTests = () => {
   });
 
   it('gives a screenshot longer than other commands while Chrome draws the page', async () => {
-    const { state, tools } = fakeChrome({ cdpTimeoutMs: QUICK_CDP_MS });
+    const { state, tools } = fakeChrome();
 
-    state.slow = { method: 'Page.captureScreenshot', ms: QUICK_CDP_MS * 2 };
-    expect((await screenshot(tools)).output).toEqual([
-      { type: 'image', mimeType: 'image/png', data: PNG },
-    ]);
+    // oxlint-disable-next-line visor/comments -- CDP command timeouts are 2 s and 10 s
+    // Past the 2 s other commands get, inside the screenshot's own 10 s.
+    state.slow = { method: 'Page.captureScreenshot', ms: 5000 };
+    vi.useFakeTimers();
+
+    const drawing = commandArrives(state, state.slow.method);
+    const shot = screenshot(tools);
+
+    await drawing;
+    vi.advanceTimersByTime(state.slow.ms);
+    expect((await shot).output).toEqual([{ type: 'image', mimeType: 'image/png', data: PNG }]);
+    vi.useRealTimers();
     await connectionsClosed(state);
   });
 

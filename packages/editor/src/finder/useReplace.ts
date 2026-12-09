@@ -3,13 +3,14 @@ import type { CodeSearch } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 import { useState } from 'react';
 
-import { draftKey, isDraftDirty, useDirtyDrafts } from '../file-editor/drafts';
-import { codeFileOptions, codeKeys, codeTreeOptions, replaceInCodeFiles } from '../queries';
+import { draftKey, useDirtyDrafts } from '../file-editor/drafts';
+import { fileAccess, writeFileEdits } from '../file-editor/file-edits';
+import type { EditOutcome } from '../file-editor/file-edits';
+import { codeFileOptions, codeKeys, codeTreeOptions } from '../queries';
 import { noteOwnWrite } from '../review/baselines';
 import type { GrepMode } from './FinderParts';
 import type { GrepChoices } from './GrepFilters';
-import { applyReplace, outcomeText, undoReplace } from './replace-apply';
-import type { ReplaceAccess, ReplaceOutcome } from './replace-apply';
+import { applyReplace, outcomeText } from './replace-apply';
 import { countMatches, pickedFiles, replaceRows, toggledExclusions } from './replace-plan';
 import type { FilePick } from './replace-plan';
 
@@ -24,25 +25,20 @@ type ReplaceOptions = {
 
 const NONE: ReadonlySet<string> = new Set();
 
-const useAccess = (directory: string): ReplaceAccess => {
+const useAccess = (directory: string) => {
   const client = useQueryClient();
 
-  return {
-    read: (path) => client.query({ ...codeFileOptions(directory, path), staleTime: 0 }),
-    isDirty: (path) => isDraftDirty(draftKey(directory, path)),
-    write: (files) => replaceInCodeFiles(directory, files),
-    // As a save does, which is how an open tab with no edits takes the new text, as Visor's own.
-    saved: (file) => {
-      const { queryKey } = codeFileOptions(directory, file.path);
+  // As a save does, which is how an open tab with no edits takes the new text, as Visor's own.
+  return fileAccess(client, directory, (file) => {
+    const { queryKey } = codeFileOptions(directory, file.path);
 
-      noteOwnWrite(draftKey(directory, file.path), file);
-      void client.cancelQueries({ queryKey });
-      client.setQueryData(queryKey, file);
-    },
-  };
+    noteOwnWrite(draftKey(directory, file.path), file);
+    void client.cancelQueries({ queryKey });
+    client.setQueryData(queryKey, file);
+  });
 };
 
-type Shown = { text: string; undo?: ReplaceOutcome['undo'] };
+type Shown = { text: string; undo?: EditOutcome['undo'] };
 
 const useReplaceRun = (directory: string) => {
   const client = useQueryClient();
@@ -66,7 +62,7 @@ const useReplaceRun = (directory: string) => {
   });
 
   const undo = useMutation({
-    mutationFn: (files: NonNullable<Shown['undo']>) => undoReplace(files, access),
+    mutationFn: (files: NonNullable<Shown['undo']>) => writeFileEdits(files, access),
     onSuccess: (outcome) => setShown({ text: outcomeText('Undid', outcome) }),
     onError: (failure) => setShown((now) => now && { ...now, text: errorText(failure) }),
     onSettled: refresh,

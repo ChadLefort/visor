@@ -1,6 +1,6 @@
 import type { HeartbeatInput, HeartbeatSettings } from '@visor/shared/crons/heartbeat';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
-import type { AgentSettings } from '@visor/shared/types';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';

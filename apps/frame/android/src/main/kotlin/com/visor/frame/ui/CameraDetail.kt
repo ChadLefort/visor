@@ -8,6 +8,7 @@ import android.widget.TextView
 import com.visor.frame.Actions
 import com.visor.frame.data.CameraEvent
 import com.visor.frame.data.Store
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.logic.Formats
 
 class CameraDetail(
@@ -23,7 +24,7 @@ class CameraDetail(
   private val lastRing = Last("Last ring", "bell")
   private val lastMotion = Last("Last motion", "wind")
   private val todayList = ui.column()
-  private val todayEmpty = ui.text(17f, "muted").apply { text = "Nothing yet today" }
+  private val todayEmpty = ui.text(17f, "muted").apply { text = FrameCopy.NOTHING_YET_TODAY }
   private val fill = Setting("Fill the frame when the doorbell rings")
   private val quiet = Setting("Quiet rings for an hour")
   private var id: String? = null

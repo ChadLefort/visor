@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
-import { runBounded } from './commands';
+import { ghJson, runBounded } from './commands';
 
 const directories: string[] = [];
 
@@ -37,4 +37,22 @@ test('a command whose run was already stopped never starts', async () => {
   ).rejects.toThrow();
   expect(ran).toBe(false);
   expect(await Bun.file(join(cwd, 'started')).exists()).toBe(false);
+});
+
+test('gh is stopped once it prints more than a metadata read can hold', async () => {
+  let stopped: AbortSignal | undefined;
+
+  await expect(
+    ghJson(new NodeExecutionEnv({ cwd: tmpdir() }), ['api', 'repos/example/fixture'], {
+      cwd: tmpdir(),
+      context: BACKGROUND_CONTEXT,
+      run: async (_env, _argv, options, context) => {
+        stopped = context.abortSignal;
+        options.onOutput?.('x'.repeat(512 * 1024), context, { stream: 'stdout' });
+
+        return { ok: true, value: { exitCode: 0 } };
+      },
+    }),
+  ).rejects.toThrow('GitHub observation unavailable');
+  expect(stopped?.aborted).toBe(true);
 });

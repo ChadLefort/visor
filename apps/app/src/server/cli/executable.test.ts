@@ -6,8 +6,21 @@ import { join } from 'node:path';
 import { cliBuild, cliExecutable, cliInUse } from './executable';
 
 const directories: string[] = [];
+const original = { named: process.env.VISOR_CLI_PATH, bundled: process.env.VISOR_BUNDLED_TOOLS };
+
+const setEnv = (name: string, value: string | undefined) => {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+};
+
+const setCli = ({ named, bundled }: { named?: string; bundled?: string }) => {
+  setEnv('VISOR_CLI_PATH', named);
+  setEnv('VISOR_BUNDLED_TOOLS', bundled);
+};
 
 afterEach(async () => {
+  setCli(original);
+
   for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
   }
@@ -49,10 +62,8 @@ test('VISOR_CLI_PATH names the visor the app runs, in place of the bundled or ch
     cliExecutable({ from: '/unrelated', bundled: '/Applications/Visor.app/bin', named: own }),
   ).toBe(own);
   expect(cliExecutable({ from: '/', bundled: '', named: own })).toBe(own);
-  expect(await cliInUse({ from: '/', bundled: '', named: own })).toEqual({
-    source: 'own',
-    path: own,
-  });
+  setCli({ named: own });
+  expect(await cliInUse()).toEqual({ source: 'own', path: own });
 });
 
 test('an unusable VISOR_CLI_PATH is an error, never another visor', async () => {
@@ -75,7 +86,8 @@ test('an unusable VISOR_CLI_PATH is an error, never another visor', async () => 
 
     expect(() => cliExecutable(places)).toThrow(problem);
     expect(await cliBuild(() => cliExecutable(places))).toBe(undefined);
-    expect(await cliInUse(places)).toEqual({
+    setCli({ named, bundled: places.bundled });
+    expect(await cliInUse()).toEqual({
       source: 'own',
       path: named,
       problem: expect.stringContaining(problem),
@@ -101,22 +113,22 @@ test('the build key follows the named file, so a rebuilt visor is asked again', 
   expect(second?.build).not.toBe(first?.build);
 });
 
-test('says which visor is in use, and when the bundled or checkout one is missing', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-cli-path-'));
+test('says which visor is in use, and when the bundled one is missing', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-cli-bundled-'));
+  const tools = join(root, 'bin');
 
   directories.push(root);
-  await mkdir(join(root, 'apps', 'cli', 'dist'), { recursive: true });
-  await writeFile(join(root, 'apps', 'cli', 'package.json'), '{}');
 
-  expect(await cliInUse({ from: root, bundled: '', named: '' })).toEqual({
-    source: 'checkout',
-    problem: expect.stringContaining('bun run cli:build'),
-  });
-  expect(await cliInUse({ from: root, bundled: join(root, 'bin') })).toEqual({
+  setCli({ bundled: tools });
+  expect(await cliInUse()).toEqual({
     source: 'bundled',
     problem: expect.stringContaining('Reinstall Visor'),
   });
 
-  await writeFile(join(root, 'apps', 'cli', 'dist', 'visor'), '#!/bin/sh\n', { mode: 0o755 });
-  expect(await cliInUse({ from: root, bundled: '', named: '' })).toEqual({ source: 'checkout' });
+  await mkdir(tools);
+  await writeFile(join(tools, 'visor'), '#!/bin/sh\n', { mode: 0o755 });
+  expect(await cliInUse()).toEqual({ source: 'bundled' });
+
+  setCli({});
+  expect(await cliInUse()).toMatchObject({ source: 'checkout' });
 });

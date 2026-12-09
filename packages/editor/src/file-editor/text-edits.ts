@@ -1,5 +1,5 @@
 import type { ChangeSpec, Text } from '@codemirror/state';
-import { applyCodeEdits } from '@visor/shared/code/code';
+import type { CodeEdit } from '@visor/shared/code/code';
 
 import { findChanges, revertChange } from '../git/changes';
 
@@ -17,7 +17,7 @@ export const lineStarts = (text: string) => {
   return starts;
 };
 
-export const applyTextEdits = (text: string, edits: readonly TextEdit[]) => {
+export const codeEditsFor = (text: string, edits: readonly TextEdit[]): CodeEdit[] => {
   const starts = lineStarts(text);
 
   const offset = ({ line, character }: Place) =>
@@ -27,16 +27,13 @@ export const applyTextEdits = (text: string, edits: readonly TextEdit[]) => {
 
   // oxlint-disable-next-line visor/comments -- relies on Array.prototype.sort being stable
   // The sort is stable, so edits at one place land in the order they came.
-  return applyCodeEdits(
-    text,
-    edits
-      .map(({ range, newText }) => ({
-        from: offset(range.start),
-        to: offset(range.end),
-        text: newText.replaceAll(/\r?\n/g, ending),
-      }))
-      .toSorted((a, b) => a.from - b.from),
-  );
+  return edits
+    .map(({ range, newText }) => ({
+      from: offset(range.start),
+      to: offset(range.end),
+      text: newText.replaceAll(/\r?\n/g, ending),
+    }))
+    .toSorted((a, b) => a.from - b.from);
 };
 
 // oxlint-disable-next-line visor/comments -- findChanges diffs after against before, so changes are reverted

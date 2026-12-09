@@ -1,3 +1,4 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { FrameForecast } from '@visor/shared/frame/frame';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
@@ -8,7 +9,6 @@ import type { ViewId } from '@visor/shared/navigation/views';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import { TodoInputSchema } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
-import type { Ticket } from '@visor/shared/types';
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
@@ -190,6 +190,7 @@ export const SERVERS: ServersOverview = {
   readAt: '2026-01-01T12:00:00.000Z',
   range: '1h',
   systems: [system('atlas1', 'Atlas', 12), system('pbody1', 'P-body', 64, { containers: 3 })],
+  notices: [],
   containers: Array.from({ length: 8 }, (_, index) => ({
     name:
       ['immich', 'jellyfin', 'home-assistant', 'grafana', 'loki', 'pihole', 'swag', 'arcane'][
@@ -203,7 +204,7 @@ export const SERVERS: ServersOverview = {
   })),
 };
 
-const NO_BESZEL: ServersOverview = { connected: false, range: '1h', systems: [] };
+const NO_BESZEL: ServersOverview = { connected: false, range: '1h', systems: [], notices: [] };
 
 const hourAt = (now: number, index: number) =>
   new Date(Math.floor(now / 3_600_000 + index + 1) * 3_600_000).toISOString();

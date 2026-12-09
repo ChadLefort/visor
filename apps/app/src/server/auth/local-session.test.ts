@@ -1,4 +1,4 @@
-import { afterEach, expect, it, setSystemTime } from 'bun:test';
+import { afterEach, expect, it, vi } from 'bun:test';
 import { mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,7 +21,7 @@ import { openProfileAuthentication } from './service';
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
-  setSystemTime();
+  vi.useRealTimers();
 
   for (const close of cleanups.splice(0).reverse()) await close();
 });
@@ -52,6 +52,7 @@ for (const reason of ['expiry', 'revocation'] as const) {
     const headers = new Headers(login.headers);
 
     headers.set('host', new URL(f.origin).host);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
 
     const response = await api.fetch(
       new Request(`${f.origin}/api/events`, { headers }),
@@ -81,7 +82,7 @@ for (const reason of ['expiry', 'revocation'] as const) {
       );
     }
 
-    setSystemTime(new Date(Date.now() + HEARTBEAT_MS));
+    vi.advanceTimersByTime(HEARTBEAT_MS);
 
     let done = false;
 

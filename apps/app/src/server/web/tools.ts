@@ -81,7 +81,7 @@ const findTitle = (node: Nodes): Element | undefined => {
 
 const plainText = (html: string) => toText(fromHtml(html, { fragment: true })).trim();
 
-export const htmlText = (html: string) => {
+const htmlText = (html: string) => {
   // Parsed with scripting on, as a browser reads it, so a `<noscript>` stays out whole.
   const tree = fromParse5(parse(html));
 
@@ -166,7 +166,7 @@ const httpUrl = (value: string) => {
   return url.href;
 };
 
-export const page = (text: string, offset = 0) => {
+const page = (text: string, offset = 0) => {
   const slice = text.slice(offset, offset + PAGE_CHARACTERS);
   const rest = text.length - offset - slice.length;
 

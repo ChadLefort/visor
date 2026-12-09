@@ -100,7 +100,7 @@ const scalarText = (value: unknown) =>
  * `subscribe_entities` sends whole states under `a`, differences under `c` (`+` sets, `-` removes
  * attributes) and removed entities under `r`.
  */
-export const applyEntityEvent = (
+const applyEntityEvent = (
   entities: Map<string, LiveEntity>,
   event: Record<string, unknown>,
 ): Set<string> => {
@@ -140,7 +140,7 @@ export const applyEntityEvent = (
   return changed;
 };
 
-export const resolveAreas = (areaList: unknown, registry: Registry): Registries => {
+const resolveAreas = (areaList: unknown, registry: Registry): Registries => {
   const areas = new Map<string, string>();
   const areaIcons = new Map<string, string>();
 

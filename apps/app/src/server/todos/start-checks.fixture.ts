@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { isActiveTicket } from '@visor/shared/chats/ticket';
 import type { Todo } from '@visor/shared/todos/todo-list';
-import { isActiveTicket } from '@visor/shared/types';
 
 import type { Application } from '~/server/runtime/application';
 import { BoardDoc } from '~/server/workflow/documents';

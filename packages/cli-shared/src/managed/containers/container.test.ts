@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, mock } from 'bun:
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -10,7 +10,8 @@ import { execa } from 'execa';
 
 import type { ManagedProvider } from '../provider';
 import { saveRouting } from '../proxy/proxy';
-import { containerCommand, containerExec, containerFiles, isContainer } from './container';
+import { workspaceFiles } from '../workspace-files';
+import { containerCommand, containerExec, isContainer } from './container';
 import type { ContainerRun } from './run';
 
 const originalEnv = { ...process.env };
@@ -48,6 +49,9 @@ const provider: ManagedProvider = {
   }),
 };
 
+const savedProject = async (workspace: string) =>
+  JSON.parse(await readFile((await workspaceFiles(workspace)).container, 'utf8')).project;
+
 const fakeDocker = () =>
   mock<ContainerRun>(async (_command, args) => ({
     stdout: args[0] === 'inspect' ? '{}' : args.includes('port') ? '127.0.0.1:49152\n' : '',
@@ -66,17 +70,21 @@ describe('container managed lifecycle', () => {
     const workspace = await fixture();
     const other = await fixture();
     const run = fakeDocker();
-    const files = await containerFiles(workspace);
+    const files = await workspaceFiles(workspace);
 
-    expect(files.project).toMatch(/^visor-devcontainer-[0-9a-f]{20}$/);
-    expect((await containerFiles(other)).project).not.toBe(files.project);
     await containerCommand(provider, workspace, 'prepare', [], run);
+    await containerCommand(provider, other, 'prepare', [], fakeDocker());
+
+    const project = await savedProject(workspace);
+
+    expect(project).toMatch(/^visor-devcontainer-[0-9a-f]{20}$/);
+    expect(await savedProject(other)).not.toBe(project);
 
     const result = await containerCommand(provider, workspace, 'start', ['web'], run);
 
     expect(result).toEqual({
       services: [{ service: 'web', port: 49_152, origin: 'http://127.0.0.1:49152' }],
-      container: { project: files.project },
+      container: { project },
     });
 
     const count = run.mock.calls.length;
@@ -89,30 +97,29 @@ describe('container managed lifecycle', () => {
     expect(run.mock.calls.at(-1)?.[1]).toEqual([
       'compose',
       '--project-name',
-      files.project,
+      project,
       '--file',
       files.compose,
       'stop',
     ]);
-    expect(JSON.parse(await readFile(files.state, 'utf8')).initialized).toBe(true);
+    expect(JSON.parse(await readFile(files.container, 'utf8')).initialized).toBe(true);
     expect(await isContainer(workspace)).toBe(true);
     expect(await containerCommand(provider, workspace, 'status', [], run)).toEqual<unknown>({
       running: false,
       services: [],
-      container: { project: files.project },
+      container: { project },
     });
     expect(
       run.mock.calls.every(
         ([, args]) =>
-          args[2] === files.project ||
-          args[3] === `label=com.docker.compose.project=${files.project}`,
+          args[2] === project || args[3] === `label=com.docker.compose.project=${project}`,
       ),
     ).toBe(true);
     expect(await containerCommand(provider, workspace, 'remove', [], run)).toEqual({
       removed: true,
     });
     expect(run.mock.calls.at(-1)?.[1].slice(-3)).toEqual(['down', '--volumes', '--remove-orphans']);
-    expect(JSON.parse(await readFile(files.state, 'utf8')).initialized).toBe(false);
+    expect(JSON.parse(await readFile(files.container, 'utf8')).initialized).toBe(false);
   });
 
   it('cleans partial startup failures and leaves a retriable workspace', async () => {
@@ -137,7 +144,7 @@ describe('container managed lifecycle', () => {
     );
     expect(run.mock.calls.at(-1)?.[1]).toContain('stop');
     expect(
-      JSON.parse(await readFile((await containerFiles(workspace)).state, 'utf8')).initialized,
+      JSON.parse(await readFile((await workspaceFiles(workspace)).container, 'utf8')).initialized,
     ).toBe(false);
     await expect(containerCommand(provider, workspace, 'prepare', [], run)).resolves.toEqual({
       prepared: true,
@@ -173,10 +180,10 @@ describe('container managed lifecycle', () => {
 
 it('does not replace a host-managed workspace', async () => {
   const workspace = await fixture();
-  const files = await containerFiles(workspace);
+  const files = await workspaceFiles(workspace);
   const run = fakeDocker();
 
-  await writeFile(join(dirname(files.state), 'managed.json'), JSON.stringify({ services: [] }));
+  await writeFile(files.state, JSON.stringify({ services: [] }));
   await expect(containerCommand(provider, workspace, 'prepare', [], run)).rejects.toThrow(
     'already ran on the host',
   );
@@ -244,10 +251,10 @@ it('reuses initialized volumes on start after stop and only passes credentials t
 
   restoreEnv(originalEnv);
 
-  const files = await containerFiles(workspace);
+  const files = await workspaceFiles(workspace);
 
   expect(await readFile(files.compose, 'utf8')).not.toContain('private-test-token');
-  expect(await readFile(files.state, 'utf8')).not.toContain('private-test-token');
+  expect(await readFile(files.container, 'utf8')).not.toContain('private-test-token');
 });
 
 it("exec runs a host workspace's command in its checkout, keeping cwd and the exit code", async () => {
@@ -300,7 +307,7 @@ it('exec requires a running container and preserves cwd, argv and the command ex
 it('persists host routing through start, status, stop and restart with real fallback ports', async () => {
   const workspace = await fixture();
   const run = fakeDocker();
-  const files = await containerFiles(workspace);
+  const files = await workspaceFiles(workspace);
 
   const routedProvider: ManagedProvider = {
     ...provider,
@@ -317,6 +324,8 @@ it('persists host routing through start, status, stop and restart with real fall
   try {
     await containerCommand(routedProvider, workspace, 'prepare', [], run);
 
+    const project = await savedProject(workspace);
+
     const result = await containerCommand(
       routedProvider,
       workspace,
@@ -327,7 +336,7 @@ it('persists host routing through start, status, stop and restart with real fall
     );
 
     expect(result).toMatchObject({
-      container: { project: files.project },
+      container: { project },
       services: [
         {
           service: 'web',
@@ -367,11 +376,8 @@ it('names a stack for its URL name, keeps that name, and refuses one another wor
 
   await saveRouting(workspace, 'proj-7', '/source/site');
 
-  const files = await containerFiles(workspace);
-
-  expect(files.project).toBe('visor-devcontainer-proj-7');
   await containerCommand(provider, workspace, 'prepare', [], run);
-  expect(JSON.parse(await readFile(files.state, 'utf8')).project).toBe('visor-devcontainer-proj-7');
+  expect(await savedProject(workspace)).toBe('visor-devcontainer-proj-7');
 
   const other = await fixture();
   const taken = fakeDocker();
@@ -488,7 +494,7 @@ it.each([false, true])(
     await saveRouting(second, 'same-host');
     await containerCommand(owned, first, 'prepare', [], run);
 
-    const compose = JSON.parse(await readFile((await containerFiles(first)).compose, 'utf8'));
+    const compose = JSON.parse(await readFile((await workspaceFiles(first)).compose, 'utf8'));
 
     for (const service of Object.values<{ labels: Record<string, string> }>(compose.services)) {
       expect(service.labels['pi.workspace']).toBe(await realpath(first));
@@ -517,8 +523,8 @@ it.each([false, true])(
     const owned = ownedProvider(devcontainer);
 
     const competitor = {
-      [await realpath(first)]: (await containerFiles(second)).state,
-      [await realpath(second)]: (await containerFiles(first)).state,
+      [await realpath(first)]: (await workspaceFiles(second)).container,
+      [await realpath(second)]: (await workspaceFiles(first)).container,
     };
 
     const run = ownershipRunner((owner) =>

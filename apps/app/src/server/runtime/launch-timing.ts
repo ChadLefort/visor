@@ -4,7 +4,7 @@ import {
   describeShellProblem,
   EnvironmentChangesSchema,
   SHELL_PROBLEMS,
-} from '@visor/shared/background';
+} from '@visor/shared/background/background';
 import * as z from 'zod';
 
 import { controlSocketReadyAt } from './startup-timing';
@@ -84,7 +84,7 @@ const loginShellPhase = ({ loginShell, environment }: LaunchTiming, at: number) 
   return `login shell at ${Math.round(at)} ms${behind}${took}`;
 };
 
-export const launchSummary = (timing: LaunchTiming, readyAt?: number) => {
+const launchSummary = (timing: LaunchTiming, readyAt?: number) => {
   const ordered = timing.steps.toSorted(([, a], [, b]) => a - b);
 
   const phases = ordered.map(([name, at]) =>

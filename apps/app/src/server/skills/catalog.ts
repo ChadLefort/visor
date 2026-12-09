@@ -11,7 +11,7 @@ import { defineExtension, section } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { withSlashOnly } from '@visor/shared/skills/managed-skills';
-import { skillBlock } from '@visor/shared/skills/skill-block';
+import { parseSkillCommand, skillBlock } from '@visor/shared/skills/skill-block';
 import type { SkillInfo } from '@visor/shared/tools/capabilities';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
@@ -28,15 +28,15 @@ export const readSkills = (root: string): Skill[] => {
 };
 
 export const expandSkillCommand = (text: string, root: string) => {
-  const match = /^\/skill:(\S+)(?:\s+([\s\S]*))?$/.exec(text.trim());
-  const skill = match && readSkills(root).find((item) => item.name === match[1]);
+  const command = parseSkillCommand(text);
+  const skill = command && readSkills(root).find((item) => item.name === command.name);
 
   if (!skill) return text;
 
   return skillBlock(
     skill,
     stripFrontmatter(readFileSync(skill.filePath, 'utf8')).trim(),
-    match[2]?.trim(),
+    command.request,
   );
 };
 

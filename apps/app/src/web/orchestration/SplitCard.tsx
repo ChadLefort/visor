@@ -1,4 +1,4 @@
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Split, SplitLine } from '@visor/shared/workflow/orchestration';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -198,7 +198,7 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
   const heading = useId();
   const proposed = split.proposal?.lines ?? [];
   const draft = useSplitDraft(orchestrator.key, proposed);
-  const { lines } = draft;
+  const { edit: lines } = draft;
   const more = split.runs.length > 0;
   const used = split.runs.map((run) => run.line);
   const readiness = useLineReadiness(lines, orchestrator.repository);

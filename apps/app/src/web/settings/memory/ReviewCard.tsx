@@ -8,27 +8,19 @@ import type {
   MemoryReviewSettings,
 } from '@visor/shared/agents/memory';
 import { EVERY_DAY } from '@visor/shared/crons/crons';
-import type { AgentSettings } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useEffectEvent } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  DateInput,
-  DateSegment,
-  Form,
-  Label,
-  SwitchButton,
-  SwitchField,
-  TimeField,
-} from 'react-aria-components';
+import { Button, DateInput, DateSegment, Form, Label, TimeField } from 'react-aria-components';
 import * as z from 'zod/mini';
 
-import { VoiceModel } from '~/web/bot/VoiceModel';
+import { ModelField } from '~/web/runs/model/ModelField';
 import { DayPicker } from '~/web/shared/DayPicker';
 import { browserTimeZone } from '~/web/shared/time-zone';
 
+import { SettingSwitch } from '../SettingSwitch';
 import { useRunReview, useSaveReview } from './memory-api';
 
 type ReviewDraft = {
@@ -93,19 +85,13 @@ const ReviewForm: FC<ReviewFormProps> = ({ saved, onEditingChange }) => {
     <Form className="memory-review-form" onSubmit={onDraftSubmit(form)}>
       <form.Field name="enabled">
         {(field) => (
-          <SwitchField
+          <SettingSwitch
+            label={MEMORY_WORDS.reviewTitle}
+            description={MEMORY_WORDS.reviewAbout}
             isSelected={field.state.value}
             onChange={field.handleChange}
             isDisabled={saving}
-          >
-            <SwitchButton className="switch">
-              <span className="settings-switch-label memory-card-title">
-                <strong>{MEMORY_WORDS.reviewTitle}</strong>
-                <span>{MEMORY_WORDS.reviewAbout}</span>
-              </span>
-              <span className="switch-track" aria-hidden="true" />
-            </SwitchButton>
-          </SwitchField>
+          />
         )}
       </form.Field>
       <form.Field name="time">
@@ -137,7 +123,7 @@ const ReviewForm: FC<ReviewFormProps> = ({ saved, onEditingChange }) => {
       </form.Field>
       <form.Field name="model">
         {(field) => (
-          <VoiceModel
+          <ModelField
             value={field.state.value}
             onChange={field.handleChange}
             disabled={saving}

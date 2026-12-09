@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import { LINKED_PARTITION } from '@visor/shared/browser/browser-partition';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -9,6 +9,7 @@ import { noisyPng } from '~/server/images/png.fixture';
 
 import { createLentPanes } from './host';
 import { CAKE, MAC, STUDIO } from './link.fixture';
+import { PANE_CHECK_WAIT_MS } from './pane-check';
 import type { PaneSeen } from './pane-check';
 import { fakeLink, fakePane, fixtureResolve, REBOUND } from './pane.fixture';
 import { linkedPartition } from './partition';
@@ -16,8 +17,16 @@ import { linkedPartition } from './partition';
 const stops: (() => Promise<void> | void)[] = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
+
   for (const stop of stops.splice(0)) await stop();
 });
+
+// oxlint-disable-next-line visor/comments -- Bun's fake clock also stops Bun.sleep and AbortSignal.timeout
+// Bun's fake clock also stops Bun.sleep and AbortSignal.timeout, which opening a pane polls with,
+// so it starts only once the check's connection to the view is open. Date stays real, since the
+// polling loops measure their deadlines with it.
+const fakeCheckTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
 const SITE = 'https://example.com/form';
 
@@ -34,7 +43,6 @@ const setup = async ({ on = true } = {}) => {
     origin: MAC,
     readSettings: async () => settings,
     link: links.link,
-    checkWaitMs: 300,
     resolve: fixtureResolve,
   });
 
@@ -121,7 +129,8 @@ test("a view in the chat's own partition is admitted once, and every page operat
 test('a marked view the host never reports is left untouched, and open ends in pane-missing', async () => {
   const { pane, opened } = await setup();
 
-  pane.behaviour.report = () => {};
+  pane.behaviour.connected = fakeCheckTimers;
+  pane.behaviour.report = () => vi.advanceTimersByTime(PANE_CHECK_WAIT_MS);
 
   const { answer, view } = await opened();
 
@@ -152,11 +161,14 @@ test('a view made in any other partition is never admitted, whatever its title s
 test('only the first report for a nonce, made while the backend waits, counts', async () => {
   const late = await setup();
 
+  late.pane.behaviour.connected = fakeCheckTimers;
   late.pane.behaviour.report = (view, nonce) => {
-    setTimeout(() => late.host.seen({ nonce, view: view.view, partition: view.partition }), 600);
+    vi.advanceTimersByTime(PANE_CHECK_WAIT_MS);
+    late.host.seen({ nonce, view: view.view, partition: view.partition });
   };
 
   expect((await late.opened()).answer).toEqual({ refusal: { code: 'pane-missing' } });
+  vi.useRealTimers();
 
   const twice = await setup();
 

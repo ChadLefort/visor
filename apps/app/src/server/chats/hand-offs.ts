@@ -3,8 +3,8 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation } from '@earendil-works/pi-durable';
 import type { HandOff, HandOffInput } from '@visor/shared/chats/hand-offs';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link/link';
+import type { ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
-import type { ModelChoice } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { requireItem } from '~/server/workflow/documents';

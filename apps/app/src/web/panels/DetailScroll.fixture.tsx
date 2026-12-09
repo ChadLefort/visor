@@ -20,7 +20,7 @@ import { createRoot } from 'react-dom/client';
 
 import { PullPage } from '~/web/github/PullPage';
 import { IssuePage } from '~/web/jira/IssuePage';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { sidebarRouteDashboard } from '~/web/shell/sidebar-routes-data.fixture';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';

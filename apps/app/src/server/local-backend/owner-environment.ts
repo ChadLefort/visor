@@ -9,8 +9,8 @@ import {
   SHELL_PROBLEMS,
   SHELL_READ_MAX_BYTES,
   SHELL_READ_TIMEOUT_MS,
-} from '@visor/shared/background';
-import type { ShellProblem } from '@visor/shared/background';
+} from '@visor/shared/background/background';
+import type { ShellProblem } from '@visor/shared/background/background';
 import { accountLookupCommand, parseAccount } from '@visor/shared/profile/os-account.node';
 
 import { expandHome } from '~/server/files/paths';

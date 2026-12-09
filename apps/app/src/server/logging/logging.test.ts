@@ -1,30 +1,14 @@
-import { afterAll, expect, it } from 'bun:test';
+import { expect, it } from 'bun:test';
 
-import { configure, getLogger } from '@logtape/logtape';
+import { getLogger } from '@logtape/logtape';
 
-import { loggingConfig } from './logging';
+import { captureLogs } from './logging.fixture';
 
-const lines: string[] = [];
-const write = (...args: unknown[]) => lines.push(args.map(String).join(' '));
-const output = { debug: write, info: write, warn: write, error: write } as unknown as Console;
-
-const testLevel = process.env.VISOR_LOG_LEVEL;
-
-const capture = (level: string) => {
-  process.env.VISOR_LOG_LEVEL = level;
-
-  return configure({ ...loggingConfig(output), reset: true });
-};
-
-afterAll(() => {
-  process.env.VISOR_LOG_LEVEL = testLevel;
-
-  return configure({ ...loggingConfig(), reset: true });
-});
+const { lines, logAt } = captureLogs();
 
 it('never prints tokens, credentials or file contents', async () => {
   lines.length = 0;
-  await capture('debug');
+  await logAt('debug');
 
   const logger = getLogger(['visor', 'test']);
   const github = `ghp_${'a1B2'.repeat(9)}`;
@@ -70,7 +54,7 @@ it('never prints tokens, credentials or file contents', async () => {
 
 it('shows only the set level and above, in any case', async () => {
   lines.length = 0;
-  await capture('error');
+  await logAt('error');
 
   const logger = getLogger(['visor', 'test']);
 
@@ -81,7 +65,7 @@ it('shows only the set level and above, in any case', async () => {
   expect(lines).toEqual([expect.stringContaining('shown')]);
 
   lines.length = 0;
-  await capture('WARNING');
+  await logAt('WARNING');
   logger.info('hidden');
   logger.warning('shown');
 
@@ -90,7 +74,7 @@ it('shows only the set level and above, in any case', async () => {
 
 it('logs info and above by default, and ignores a level it does not know', async () => {
   lines.length = 0;
-  await capture('loud');
+  await logAt('loud');
 
   const logger = getLogger(['visor', 'test']);
 

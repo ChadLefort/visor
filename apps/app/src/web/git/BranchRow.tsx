@@ -1,3 +1,4 @@
+import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GitAction, GitDistance, GitStatus } from '@visor/shared/git/git';
 import { ArrowDown, ArrowUp, ChevronDown, GitBranch, GitPullRequestArrow } from 'lucide-react';
 import type { FC } from 'react';
@@ -64,7 +65,7 @@ const BranchActions: FC<BranchActionsProps> = ({ status, run }) => {
 };
 
 export const BranchRow: FC<BranchRowProps> = ({ status, run }) => {
-  const name = status.branch ?? `Detached at ${status.head?.slice(0, 7) ?? 'nothing'}`;
+  const name = status.branch ?? `Detached at ${status.head ? shortCommit(status.head) : 'nothing'}`;
 
   return (
     <DialogTrigger>

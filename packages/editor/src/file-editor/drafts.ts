@@ -2,10 +2,11 @@ import type { EditorState, StateEffect, Text } from '@codemirror/state';
 import { useEffect } from 'react';
 import { createStore, useStore } from 'zustand';
 
+import type { PreparedEdit } from './file-edits';
 import type { TextFile } from './session';
 
 export type FileUndo = {
-  others: { path: string; text: string; revision: string }[];
+  others: PreparedEdit[];
   before: Text;
   after: Text;
   wasSaved: boolean;

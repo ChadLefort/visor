@@ -64,7 +64,7 @@ export const ExtensionOriginSchema = z.string().check(
   }),
 );
 
-export const ExtensionInstanceSchema = z.strictObject({
+const ExtensionInstanceSchema = z.strictObject({
   ...InstanceSchema.shape,
   url: ExtensionOriginSchema,
   availability: z.enum(['available', 'unavailable', 'unknown']),

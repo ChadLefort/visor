@@ -1,6 +1,15 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
 import { momentText } from '@visor/shared/frame/frame-format';
 import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
+import {
+  factText,
+  factWants,
+  hoursSpan,
+  lengthText,
+  partDue,
+  partText,
+  totalText,
+} from '@visor/shared/frame/frame-vacuum-text';
 import type { ReactNode } from 'react';
 
 import { useRead } from '../data/useRead';
@@ -10,16 +19,7 @@ import { Icon } from '../ui/Icon';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { DetailHeader } from './DetailHeader';
 import { Switch } from './LightDetail';
-import {
-  factText,
-  factWants,
-  fetchVacuumUpkeep,
-  hoursSpan,
-  lengthText,
-  partDue,
-  partText,
-  totalText,
-} from './upkeep';
+import { fetchVacuumUpkeep } from './upkeep';
 import { useHeld } from './useHeld';
 import { switchCall, useHomeCall } from './useHomeCall';
 import { useThrottled } from './useThrottled';

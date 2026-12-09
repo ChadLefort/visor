@@ -6,7 +6,7 @@ import { foundFrom } from '@visor/shared/sharing/sharing-adverts';
 import type { Found } from '@visor/shared/sharing/sharing-adverts';
 
 import { capture } from '~/server/processes/capture';
-import { searchPath } from '~/server/setup/search-path';
+import { searchPath, which } from '~/server/processes/search-path';
 
 import { avahiFound, browsedNames, lookedUpPairs } from './browse';
 import { ipv6Beside } from './lan-address';
@@ -117,10 +117,10 @@ export const bonjourPublisher = (hostname: string, port: number, address: string
   stopStale: () => stopStale(`^${DNS_SD} -P Visor `),
 });
 
-const systemTools = (): MdnsTools => ({
+export const systemTools = (): MdnsTools => ({
   platform: process.platform,
   run: runForOutput,
-  which: (name) => Bun.which(name, { PATH: searchPath() }) ?? undefined,
+  which,
   stopMatching: stopStale,
 });
 
@@ -203,7 +203,7 @@ const avahi = ({ platform, run, which, stopMatching, interfaces }: MdnsTools) =>
   };
 };
 
-export const mdnsFor = (tools: MdnsTools = systemTools()) =>
+export const mdnsFor = (tools: MdnsTools) =>
   tools.platform === 'darwin' ? bonjour(tools) : avahi(tools);
 
 export type Mdns = ReturnType<typeof mdnsFor>;

@@ -17,7 +17,7 @@ import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 
 import { DatabaseAccess } from './access';
-import { runDatabaseCli } from './cli';
+import { runDatabaseCli } from './commands';
 import { embeddedMigrations, migrateDatabase, migrationsTable } from './migrate';
 import { openOwnedStore, profileHeld, withProfileLock } from './owned-store';
 import * as schema from './schema';

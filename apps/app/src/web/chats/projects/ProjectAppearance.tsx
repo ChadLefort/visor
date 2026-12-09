@@ -5,7 +5,7 @@ import {
   ProjectColorSchema,
   ProjectIconSchema,
 } from '@visor/shared/projects/projects';
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';

@@ -39,6 +39,7 @@ type ApplicationLinkInput = FeatureContext &
     | 'holdAuthority'
     | 'host'
     | 'about'
+    | 'fetch'
   > & {
     folder: string;
     settings: SettingsRepository;
@@ -168,6 +169,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     holdAuthority,
     host,
     about,
+    fetch,
   } = input;
 
   const announce = (others: LinkMember[]) => input.onLinked?.(others.length > 0);
@@ -183,6 +185,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     holdAuthority,
     host,
     about,
+    fetch,
     fields: { ...appFields(input), ...input.profile?.fields },
     own: async () => linkIdentity((await input.settings.read()).settings),
     setInstances: async (members) => {

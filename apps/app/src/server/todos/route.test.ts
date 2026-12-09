@@ -2,7 +2,6 @@ import { afterEach, expect, it } from 'bun:test';
 
 import type { Todo } from '@visor/shared/todos/todo-list';
 
-import { occurrenceId } from './completion';
 import { closeTodos, draft, fixture } from './todos.fixture';
 
 afterEach(closeTodos);
@@ -100,7 +99,7 @@ it('completes and reopens with revision checks and never starts agent work', asy
   expect(models.faux.state.callCount).toBe(0);
 });
 
-it('completing a repeating todo adds its next occurrence, named from its series', async () => {
+it('completing a repeating todo adds its next occurrence once, however often it is completed', async () => {
   const { app, request, cookie, create } = await fixture();
 
   const monthly = await create({
@@ -115,10 +114,20 @@ it('completing a repeating todo adds its next occurrence, named from its series'
   expect(completed.status).toBe(200);
   expect(await completed.json()).toMatchObject({ completedAt: expect.any(String), revision: 1 });
 
-  const nextId = occurrenceId(monthly.id, '2099-02-28T14:00:00.000Z');
-  const todos = async () => (await app.dashboard()).todos ?? [];
-  const advanced = (await todos()).find((todo) => todo.id === nextId);
+  // oxlint-disable-next-line visor/comments -- recurrence dedupe rule across instances
+  // Every instance that completes it makes the same next one, so sync sees only one.
+  expect((await request(`/api/todos/${monthly.id}/reopen`, cookie, { revision: 1 })).status).toBe(
+    200,
+  );
+  expect((await request(`/api/todos/${monthly.id}/complete`, cookie, { revision: 2 })).status).toBe(
+    200,
+  );
 
+  const todos = async () => (await app.dashboard()).todos ?? [];
+  const [advanced, ...more] = (await todos()).filter((todo) => todo.series === monthly.id);
+  const nextId = advanced?.id;
+
+  expect(more).toEqual([]);
   expect(advanced).toMatchObject({
     title: monthly.title,
     dueAt: '2099-02-28T14:00:00.000Z',
@@ -129,9 +138,9 @@ it('completing a repeating todo adds its next occurrence, named from its series'
   expect((await todos()).map((todo) => todo.id)).toEqual([nextId, monthly.id]);
 
   await request(`/api/todos/${nextId}/complete`, cookie, { revision: 0 });
-  expect((await todos()).map((todo) => todo.id)).toContain(
-    occurrenceId(nextId, '2099-03-31T13:00:00.000Z'),
-  );
+  expect((await todos()).find((todo) => todo.dueAt === '2099-03-31T13:00:00.000Z')).toMatchObject({
+    series: monthly.id,
+  });
 
   // An overdue one brings the date after it, not the first one still ahead, so every instance
   // completing it makes the same next one.
@@ -145,7 +154,6 @@ it('completing a repeating todo adds its next occurrence, named from its series'
   await request(`/api/todos/${overdue.id}/complete`, cookie, { revision: 0 });
 
   expect((await todos()).find((todo) => todo.series === overdue.id)).toMatchObject({
-    id: occurrenceId(overdue.id, '2000-01-02T09:00:00.000Z'),
     dueAt: '2000-01-02T09:00:00.000Z',
     createdAt: overdue.createdAt,
     updatedAt: overdue.createdAt,

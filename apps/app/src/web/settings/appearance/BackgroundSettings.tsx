@@ -1,12 +1,16 @@
-import { describeEnvironmentChanges, describeShellProblem } from '@visor/shared/background';
-import type { EnvironmentNotice } from '@visor/shared/background';
+import {
+  describeEnvironmentChanges,
+  describeShellProblem,
+} from '@visor/shared/background/background';
+import type { EnvironmentNotice } from '@visor/shared/background/background';
 import type { FC } from 'react';
-import { Button, SwitchButton, SwitchField } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { useBackground, useSetBackground, useSetKeepEnvironment } from '../background';
+import { SettingSwitch } from '../SettingSwitch';
 
 const noticeText = ({ changes, unread }: EnvironmentNotice) =>
   unread
@@ -17,7 +21,10 @@ const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
   const save = useSetKeepEnvironment();
 
   return (
-    <SwitchField
+    <SettingSwitch
+      label="Start with the environment from the last launch"
+      description="Starts the backend at once from a Keychain copy of your shell environment. Turn this off if your shell profile prompts for a secret, since the copy keeps it."
+      settingId="background.environment"
       isSelected={save.isPending ? save.variables : keep}
       isDisabled={save.isPending}
       onChange={(next) =>
@@ -27,18 +34,7 @@ const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
           `Couldn't turn ${next ? 'on' : 'off'} starting with the last environment`,
         )
       }
-    >
-      <SwitchButton className="switch" data-setting-id="background.environment">
-        <span className="settings-switch-label">
-          <strong>Start with the environment from the last launch</strong>
-          <span>
-            Starts the backend at once from a Keychain copy of your shell environment. Turn this off
-            if your shell profile prompts for a secret, since the copy keeps it.
-          </span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </SwitchButton>
-    </SwitchField>
+    />
   );
 };
 
@@ -72,7 +68,10 @@ export const BackgroundSettings: FC = () => {
           </Button>
         </div>
       )}
-      <SwitchField
+      <SettingSwitch
+        label="Start Visor when you log in"
+        description="Crons, Discord and your other devices can reach this computer before you open the app."
+        settingId="background.login"
         isSelected={save.isPending ? save.variables : background.data.enabled}
         isDisabled={save.isPending}
         onChange={(enabled) =>
@@ -82,17 +81,7 @@ export const BackgroundSettings: FC = () => {
             `Couldn't turn ${enabled ? 'on' : 'off'} starting at login`,
           )
         }
-      >
-        <SwitchButton className="switch" data-setting-id="background.login">
-          <span className="settings-switch-label">
-            <strong>Start Visor when you log in</strong>
-            <span>
-              Crons, Discord and your other devices can reach this computer before you open the app.
-            </span>
-          </span>
-          <span className="switch-track" aria-hidden="true" />
-        </SwitchButton>
-      </SwitchField>
+      />
       {background.data.keepEnvironment !== undefined && (
         <KeepEnvironmentSwitch keep={background.data.keepEnvironment} />
       )}

@@ -7,7 +7,7 @@ import { FROM_CHECKOUT, INSTALL_STEPS } from '../links';
 
 const SECTIONS = ['Install', 'Run from a checkout', 'How it works', 'Docs'];
 
-export const section = (readme: string, title: string) => {
+const section = (readme: string, title: string) => {
   const text = readme.replaceAll('\r\n', '\n');
 
   const body = new RegExp(`^## ${title}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm')
@@ -23,7 +23,7 @@ export const section = (readme: string, title: string) => {
   return body;
 };
 
-export const absoluteLinks = (markdown: string) =>
+const absoluteLinks = (markdown: string) =>
   markdown.replaceAll(/\]\((?!https?:|#|mailto:)([^)]+)\)/g, (_, target: string) => {
     if (target.startsWith('../../')) return `](${GITHUB}/${target.slice('../../'.length)})`;
 

@@ -1,39 +1,11 @@
 import { applyCodeEdits } from '@visor/shared/code/code';
-import type {
-  CodeEdit,
-  CodeFile,
-  CodeReplaceFile,
-  CodeReplaceResult,
-} from '@visor/shared/code/code';
-import { objectKeys } from '@visor/shared/object-keys';
+import type { CodeEdit } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 
+import { problemsText, writeFileEdits } from '../file-editor/file-edits';
+import type { EditOutcome, FileAccess, PreparedEdit, Problem } from '../file-editor/file-edits';
 import { lineStarts } from '../file-editor/text-edits';
 import type { FilePick } from './replace-plan';
-
-type Problem = { path: string; reason: keyof typeof SKIPPED | 'failed'; detail?: string };
-
-const SKIPPED = {
-  unsaved: ['has unsaved edits', 'have unsaved edits'],
-  changed: ['changed on disk', 'changed on disk'],
-  long: ['has a line too long to replace here', 'have lines too long to replace here'],
-} as const;
-
-export type ReplaceAccess = {
-  read: (path: string) => Promise<CodeFile>;
-  isDirty: (path: string) => boolean;
-  write: (files: readonly CodeReplaceFile[]) => Promise<CodeReplaceResult[]>;
-  saved: (file: Extract<CodeFile, { text: string }>) => void;
-};
-
-type Prepared = { change: CodeReplaceFile; before: string; after: string };
-
-export type ReplaceOutcome = {
-  replaced: number;
-  files: number;
-  problems: Problem[];
-  undo: Prepared[];
-};
 
 // FFF shows the first 512 bytes of a line, up to the end of a character.
 const wasCutShort = (shown: string) => new TextEncoder().encode(shown).length >= 508;
@@ -58,7 +30,7 @@ const editsFor = (text: string, { matches }: FilePick) => {
   return edits.toSorted((a, b) => a.from - b.from);
 };
 
-const prepare = async (pick: FilePick, access: ReplaceAccess): Promise<Prepared | Problem> => {
+const prepare = async (pick: FilePick, access: FileAccess): Promise<PreparedEdit | Problem> => {
   const { path } = pick;
 
   try {
@@ -80,110 +52,28 @@ const prepare = async (pick: FilePick, access: ReplaceAccess): Promise<Prepared 
   }
 };
 
-const undoEdits = ({ change: { edits }, before }: Prepared) => {
-  let shift = 0;
+const isProblem = (item: PreparedEdit | Problem): item is Problem => 'reason' in item;
 
-  return edits.map(({ from, to, text }) => {
-    const start = from + shift;
+const isPrepared = (item: PreparedEdit | Problem): item is PreparedEdit => 'change' in item;
 
-    shift += text.length - (to - from);
-
-    return { from: start, to: start + text.length, text: before.slice(from, to) };
-  });
-};
-
-const reverse = (prepared: Prepared, revision: string): Prepared => ({
-  change: { path: prepared.change.path, revision, edits: undoEdits(prepared) },
-  before: prepared.after,
-  after: prepared.before,
-});
-
-const writeAll = async (
-  prepared: readonly Prepared[],
-  access: ReplaceAccess,
-  earlier: readonly Problem[] = [],
-): Promise<ReplaceOutcome> => {
-  const unsaved = prepared.filter(({ change }) => access.isDirty(change.path));
-  const ready = prepared.filter(({ change }) => !access.isDirty(change.path));
-  const byPath = new Map(ready.map((item) => [item.change.path, item]));
-  const results = ready.length ? await access.write(ready.map(({ change }) => change)) : [];
-
-  const outcome: ReplaceOutcome = {
-    replaced: 0,
-    files: 0,
-    problems: [
-      ...earlier,
-      ...unsaved.map(({ change: { path } }) => ({ path, reason: 'unsaved' as const })),
-    ],
-    undo: [],
-  };
-
-  for (const result of results) {
-    const change = byPath.get(result.path);
-
-    if (!change) continue;
-
-    if (result.ok) {
-      outcome.replaced += change.change.edits.length;
-      outcome.files += 1;
-      outcome.undo.push(reverse(change, result.revision));
-      access.saved({
-        path: result.path,
-        size: result.size,
-        text: change.after,
-        revision: result.revision,
-      });
-    } else if (result.reason === 'changed') {
-      outcome.problems.push({ path: result.path, reason: 'changed' });
-    } else outcome.problems.push({ path: result.path, reason: 'failed', detail: result.message });
-  }
-
-  return outcome;
-};
-
-const isProblem = (item: Prepared | Problem): item is Problem => 'reason' in item;
-
-const isPrepared = (item: Prepared | Problem): item is Prepared => 'change' in item;
-
-export const applyReplace = async (picks: readonly FilePick[], access: ReplaceAccess) => {
+export const applyReplace = async (picks: readonly FilePick[], access: FileAccess) => {
   const { isDirty } = access;
   const unsaved = picks.filter(({ path }) => isDirty(path));
   const others = picks.filter(({ path }) => !isDirty(path));
   const prepared = await Promise.all(others.map((pick) => prepare(pick, access)));
 
-  return writeAll(prepared.filter(isPrepared), access, [
+  return writeFileEdits(prepared.filter(isPrepared), access, [
     ...unsaved.map(({ path }) => ({ path, reason: 'unsaved' as const })),
     ...prepared.filter(isProblem),
   ]);
 };
 
-export const undoReplace = (undo: readonly Prepared[], access: ReplaceAccess) =>
-  writeAll(undo, access);
-
-const named = (paths: readonly string[]) => paths.join(', ');
-
-const skippedText = (problems: readonly Problem[]) =>
-  objectKeys(SKIPPED).flatMap((reason) => {
-    const paths = problems.filter((item) => item.reason === reason).map(({ path }) => path);
-    const [one, several] = SKIPPED[reason];
-
-    return paths.length
-      ? [`Skipped ${named(paths)}, which ${paths.length > 1 ? several : one}.`]
-      : [];
-  });
-
 const filesText = (files: number) => (files === 1 ? '1 file' : `${files} files`);
 
-export const outcomeText = (verb: 'Replaced' | 'Undid', outcome: ReplaceOutcome) => {
+export const outcomeText = (verb: 'Replaced' | 'Undid', outcome: EditOutcome) => {
   const { replaced, files, problems } = outcome;
+  const summary = files ? `${verb} ${replaced} in ${filesText(files)}.` : 'Nothing changed.';
+  const skipped = problemsText(problems);
 
-  const failed = problems.flatMap(({ path, reason, detail }) =>
-    reason === 'failed' ? [`Couldn’t change ${path}: ${detail}`] : [],
-  );
-
-  return [
-    files ? `${verb} ${replaced} in ${filesText(files)}.` : 'Nothing changed.',
-    ...skippedText(problems),
-    ...failed,
-  ].join(' ');
+  return skipped ? `${summary} ${skipped}` : summary;
 };

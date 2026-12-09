@@ -1,12 +1,13 @@
-import { defineDoc, defineTask } from '@earendil-works/pi-durable';
+import { defineTask } from '@earendil-works/pi-durable';
 
-import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { checkOwnerDirectory } from '~/server/directories/owner-directories';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
 import { abortTask, ensureTask } from '~/server/runtime/harness';
 
 import { repositoryAddress } from './clone';
 import type { CloneRepository, createCloner } from './clone';
+import { PeerStartsDoc } from './documents';
+import type { PendingStart } from './documents';
 import { PENDING_MARK } from './linked-runs';
 import type { LinkedRunReply, LinkedRunRequest } from './linked-runs';
 import { carryBranch, plainReason } from './peer-carry';
@@ -16,23 +17,8 @@ export type Peer = { url: string; name: string };
 
 type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
 
-type PendingStart = {
-  repository: string;
-  attempt?: string;
-  task?: string;
-  failed?: string;
-  cancelled?: true;
-};
-
 const calledOff = (pending: PendingStart | undefined, attempt: string | undefined) =>
   !pending || pending.cancelled || pending.attempt !== attempt;
-
-export const PeerStartsDoc = defineDoc<{ clones: Record<string, PendingStart> }>({
-  kind: 'durable.peer-clones',
-  version: 1,
-  ...LATEST_DOC_OPTIONS,
-  initial: () => ({ clones: {} }),
-});
 
 export type CloneDependencies = PeerRunDependencies & {
   clone: CloneRepository;

@@ -1,11 +1,11 @@
 import { isAbsolute } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
-import { strictArguments } from '~/server/cli/arguments';
 import { privateFilePath } from '~/server/files/private-files';
 import { reportCommandFailure } from '~/server/logging/logging';
 
 import { readOsIdentityProvider } from '../os-identity';
+import { parseLocalOwnerArguments } from './local-owner-arguments';
 import { enrollExistingLocalOwner } from './offline-enrollment';
 import { sharedDeviceCredential } from './shared-profile';
 
@@ -18,32 +18,6 @@ bun src/server/auth/profiles/local-owner.ts --profile /absolute/profile.sqlite -
 
 Trusts this machine as the owner's device for a profile copied from another one. A TTY confirmation is mandatory. Existing accounts are never claimed. The profile is backed up before it opens. No server or browser is started. Never pass passwords or tokens as options.
 `;
-
-const OWNER_OPTIONS = {
-  profile: { type: 'string' },
-  credential: { type: 'string' },
-  backup: { type: 'string' },
-} as const;
-
-export const parseLocalOwnerArguments = (args: string[]) => {
-  if (args.length === 1 && args[0] === '--help') return null;
-
-  const { values } = strictArguments({
-    args,
-    options: OWNER_OPTIONS,
-    invalid: 'Invalid offline owner arguments.',
-  });
-
-  if (Object.values(values).some((value) => value.length > 4096)) {
-    throw new Error('Invalid offline owner arguments.');
-  }
-
-  const { profile, backup, credential } = values;
-
-  if (!profile || !backup) throw new Error('Choose an explicit profile and backup destination.');
-
-  return { profile, backup, credential };
-};
 
 const enroll = async (
   args: NonNullable<ReturnType<typeof parseLocalOwnerArguments>>,

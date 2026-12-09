@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 
+import type { Message } from '@visor/shared/chats/transcript';
 import { IMAGE_TYPES, MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { imageType } from '@visor/shared/images/local-images';
-import type { Message } from '@visor/shared/types';
 
 import { assertSafeTranscriptFile } from './safe-fs';
 

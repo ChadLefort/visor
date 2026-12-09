@@ -16,7 +16,7 @@ import { runChild } from './process';
  * the request should cost, so a busy machine doesn't trip it and a handler that reads every chat
  * or the whole transcript again does. Raise one only for work the answer needs.
  */
-export const ENDPOINT_BUDGETS: Record<string, number> = {
+const ENDPOINT_BUDGETS: Record<string, number> = {
   dashboard: 5,
   'dashboard after a change': 5,
   'dashboard full reread': 8,
@@ -39,7 +39,7 @@ export const ENDPOINT_BUDGETS: Record<string, number> = {
   settings: 3,
 };
 
-export const ENDPOINT_TIMINGS = Object.fromEntries(
+const ENDPOINT_TIMINGS = Object.fromEntries(
   Object.entries(ENDPOINT_BUDGETS).map(([name, budget]) => [
     name,
     { kind: 'endpoint' as const, budget },

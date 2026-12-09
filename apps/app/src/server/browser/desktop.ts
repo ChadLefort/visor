@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import { desktopBrowserMarker } from '@visor/shared/browser/browser-marker';
 import { DESKTOP_DEBUG_PORT } from '@visor/shared/build/desktop-runtime';
 import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
 import { LRUCache } from 'lru-cache';
@@ -7,7 +8,8 @@ import * as z from 'zod/mini';
 import { fetchPageIcon } from '~/server/images/remote-image';
 
 import { connect, debuggerUrl, endpointUrl, navigateTo, targetList } from './cdp';
-import { deliverInFrame, pageOrigin, TooLate } from './frames';
+import { deliverInFrame } from './frame-delivery';
+import { pageOrigin, TooLate } from './frames';
 import { BrowserRefusal } from './refusal';
 
 const logger = getLogger(['visor', 'browser', 'desktop']);
@@ -24,14 +26,10 @@ type Admit = (target: Target, owner: string, signal: AbortSignal) => Promise<boo
 
 type Entry = { id: string; tabs: (Tab & { targetId?: string })[]; active: string };
 
-// The desktop window renders a page titled with this marker, so the backend can find its CDP target.
-export const desktopBrowserMarker = (id: string) => `visor:${id}`;
-
 const TAB_ID = /^[0-9a-f-]{36}(?:-[0-9a-f]{8})?$/;
 
 type Registry = {
   origin: URL;
-  paneWaitMs: number;
   browsers: Map<string, Entry>;
   favicons: LRUCache<string, string>;
   admit?: Admit;
@@ -106,8 +104,8 @@ const startHistory = async (target: Target, signal: AbortSignal) => {
 
 const PANE_WAIT_MS = 15_000;
 
-const findTarget = async ({ origin, paneWaitMs }: Registry, tabId: string, signal: AbortSignal) => {
-  const deadline = Date.now() + paneWaitMs;
+const findTarget = async ({ origin }: Registry, tabId: string, signal: AbortSignal) => {
+  const deadline = Date.now() + PANE_WAIT_MS;
 
   while (Date.now() < deadline) {
     const target = (
@@ -432,11 +430,10 @@ const publicBrowser = (entry: Entry): DesktopBrowser => ({
 
 export const createDesktopBrowsers = (
   endpoint = DESKTOP_ENDPOINT,
-  { admit, paneWaitMs = PANE_WAIT_MS }: { admit?: Admit; paneWaitMs?: number } = {},
+  { admit }: { admit?: Admit } = {},
 ) => {
   const registry: Registry = {
     origin: endpointUrl(endpoint),
-    paneWaitMs,
     browsers: new Map(),
     favicons: new LRUCache({ max: MAX_FAVICONS }),
     admitted: new Map(),
@@ -448,7 +445,7 @@ export const createDesktopBrowsers = (
 
   return {
     endpoint,
-    guarded: (gate: Admit) => createDesktopBrowsers(endpoint, { admit: gate, paneWaitMs }),
+    guarded: (gate: Admit) => createDesktopBrowsers(endpoint, { admit: gate }),
     connect: () => {
       let open = true;
 

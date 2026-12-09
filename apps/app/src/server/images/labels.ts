@@ -50,7 +50,7 @@ const mendMessage = (message: Message): Message => {
  * text block, and one bad message in the history would then fail every later turn, so this also
  * mends conversations saved before the fixes.
  */
-export const mendImageMessages = (messages: readonly Message[]) => {
+const mendImageMessages = (messages: readonly Message[]) => {
   const next = messages.map(mendMessage);
 
   return next.some((message, index) => message !== messages[index]) ? next : messages;

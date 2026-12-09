@@ -12,8 +12,8 @@ import { execa } from 'execa';
 import type { ContainerRun } from '../containers/run';
 import { gitDir } from '../git-dir';
 import type { ManagedProvider } from '../provider';
-import { proxyDirectory, readRouting, saveRouting } from '../proxy/proxy';
-import { fakeTraefik } from '../proxy/traefik.fixture';
+import { readRouting, saveRouting } from '../proxy/proxy';
+import { fakeTraefik, routeDirectory } from '../proxy/traefik.fixture';
 import {
   describeWorkspace,
   foregroundPhone,
@@ -23,8 +23,9 @@ import {
   status,
   stop,
 } from './services';
-import type { ServiceSystem } from './services';
 import { prepare } from './worktree';
+
+type ServiceSystem = NonNullable<Parameters<typeof status>[1]>;
 
 const originalEnv = { ...process.env };
 
@@ -268,14 +269,14 @@ it.each(['prepare', 'start'])(
     });
     expect(await start(provider, input, fake.system)).toEqual(result);
 
-    const files = await readdir(proxyDirectory());
+    const files = await readdir(routeDirectory());
 
     expect(files).toHaveLength(1);
-    expect(await readFile(join(proxyDirectory(), files[0] ?? ''), 'utf8')).toContain(
+    expect(await readFile(join(routeDirectory(), files[0] ?? ''), 'utf8')).toContain(
       `http://host.docker.internal:${result.services[0]?.port}`,
     );
     await stop(workspace, fake.system);
-    expect(await readdir(proxyDirectory())).toEqual([]);
+    expect(await readdir(routeDirectory())).toEqual([]);
     expect(await readRouting(workspace)).toMatchObject({ host: 'proj-5011' });
     expect(await start(provider, input, fake.system)).toEqual(result);
   },
@@ -437,11 +438,11 @@ it('restarts all recorded services on their existing ports and routed origins wh
   });
   expect(await readRouting(workspace)).toMatchObject({ host: 'restart-fixture' });
 
-  const files = await readdir(proxyDirectory());
+  const files = await readdir(routeDirectory());
 
   expect(files).toHaveLength(1);
 
-  const routes = await readFile(join(proxyDirectory(), files[0] ?? ''), 'utf8');
+  const routes = await readFile(join(routeDirectory(), files[0] ?? ''), 'utf8');
 
   for (const endpoint of initial.services) {
     expect(routes).toContain(`http://host.docker.internal:${endpoint.port}`);
@@ -820,8 +821,8 @@ it('reconciles missing proxy routes when a selected service restarts', async () 
   );
 
   const unselected = processOnPort(3101);
-  const files = await readdir(proxyDirectory());
-  const routePath = join(proxyDirectory(), files[0] ?? '');
+  const files = await readdir(routeDirectory());
+  const routePath = join(routeDirectory(), files[0] ?? '');
   const routes = await readFile(routePath, 'utf8');
 
   fake.traefik.unrouted = 100;

@@ -17,12 +17,12 @@ import {
   user,
   verification,
 } from '~/server/database/schema';
-import { runBackendCli } from '~/server/local-backend/cli';
+import { runBackendCli } from '~/server/local-backend/commands';
 import * as control from '~/server/local-backend/control';
 
 import { hashKey } from './key-hash';
 import { fromThisMachine } from './local.fixture';
-import { OIDC_PROVIDER_ID, readStoredOidc, writeStoredOidc } from './oidc-store';
+import { createOidcStore, OIDC_PROVIDER_ID, writeStoredOidc } from './oidc-store';
 import { bootstrapLocalProfile } from './profiles/local-profile';
 import { runAuthRecoveryCli } from './recovery-cli';
 import { openProfileAuthentication } from './service';
@@ -254,7 +254,7 @@ it('supports unlock, clear-passkeys, disable-oidc [--unlink], reset-2fa, and res
 
   await runAuthRecoveryCli(['disable-oidc', '--root', f.root], deps);
   store = await openOwnedStore({ database: f.database });
-  expect(readStoredOidc(store)?.enabled).toBe(false);
+  expect(createOidcStore(store, f.owner.id).read()?.enabled).toBe(false);
   expect(
     store.db.select().from(session).where(eq(session.id, f.oidcSessionId)).get(),
   ).toBeUndefined();
@@ -336,7 +336,7 @@ it('requires confirmation or --yes for recover and clears 2FA, passkeys, and OID
   expect(store.db.select().from(user).get()?.twoFactorEnabled).toBe(false);
   expect(store.db.select().from(passkey).all()).toHaveLength(0);
   expect(store.db.select().from(verification).all()).toHaveLength(0);
-  expect(readStoredOidc(store)?.enabled).toBe(false);
+  expect(createOidcStore(store, f.owner.id).read()?.enabled).toBe(false);
 
   const remainingSources = store.db
     .select({ source: sessionContext.source })

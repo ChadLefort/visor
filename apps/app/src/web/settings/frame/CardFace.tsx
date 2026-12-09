@@ -2,11 +2,15 @@ import type { FrameCard, FrameEntity, FrameEntityOption } from '@visor/shared/fr
 import {
   busyRows,
   cardBox,
+  dialRange,
   hoursShown,
   nowLook,
   stepButtons,
 } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/shared/frame/frame-cards';
 import { frameCondition, sunDown } from '@visor/shared/frame/frame-conditions';
+import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/shared/frame/frame-dial';
+import { climateAction, climateStatus } from '@visor/shared/frame/frame-entity-text';
 import { dueLabel } from '@visor/shared/frame/frame-format';
 import { entityDomain } from '@visor/shared/frame/frame-layout';
 import { bulbColor, dimmable, lightSteps } from '@visor/shared/frame/frame-lights';
@@ -40,7 +44,9 @@ import type { CardLook } from './layout-editor';
 import type { FrameLive } from './use-frame-stream';
 
 export type FaceProps = {
-  card: FrameCard;
+  // oxlint-disable-next-line visor/comments -- mirrors how the wall frame sizes its cards
+  /** Carries the chips' shorter cell under a tab's area chips, as the frame sizes its cards. */
+  card: FrameCard & CardSize;
   name: string;
   option?: FrameEntityOption;
   live: FrameLive;
@@ -58,13 +64,27 @@ const words = (text: string) => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 };
 
-const climateStatus = (entity: FrameEntity | undefined) => {
-  if (entity?.state === 'off') return 'Off';
+type Thermostat = Pick<
+  FrameEntity,
+  | 'state'
+  | 'hvacAction'
+  | 'hvacModes'
+  | 'target'
+  | 'current'
+  | 'unit'
+  | 'fanMode'
+  | 'preset'
+  | 'humidity'
+>;
 
-  const action = entity?.hvacAction ? words(entity.hvacAction) : 'Idle';
-
-  return `${action}, ${(entity?.state ?? 'cool').replaceAll('_', ' ')}`;
+const SAMPLE_THERMOSTAT: Thermostat = {
+  state: 'cool',
+  hvacAction: 'idle',
+  target: 70,
+  current: 70,
 };
+
+const thermostatOf = (props: FaceProps): Thermostat => entityOf(props) ?? SAMPLE_THERMOSTAT;
 
 const MODES = [
   { mode: 'off', icon: Power },
@@ -73,57 +93,85 @@ const MODES = [
   { mode: 'fan_only', icon: Fan },
 ] as const;
 
-const stepsBeside = ({ w, h }: FrameCard) => {
-  const width = w * 80 - 16 - 38;
-  const height = h * 80 - 16 - 30 - 50 - 57 - 20;
-  const beside = Math.min(width - 2 * (57 + 10), height);
-  const below = Math.min(width, (height - 57 - 10) / 0.905);
-
-  return beside >= below;
-};
-
 const Round: FC<{ by: -1 | 1 }> = ({ by }) => (
   <span className="fc-round">{by < 0 ? <Minus size={26} /> : <Plus size={26} />}</span>
 );
 
-const Dial: FC<{ entity?: FrameEntity; card: FrameCard }> = ({ entity, card }) => {
-  const beside = stepsBeside(card);
+const DialSteps: FC = () => (
+  <span className="fc-dial-steps">
+    <Round by={-1} />
+    <Round by={1} />
+  </span>
+);
+
+const DialRing: FC<{ thermostat: Thermostat }> = ({ thermostat }) => {
+  const range = dialRange(thermostat.unit);
+  const ring = dialPaths(thermostat.target ?? range.min, range, thermostat.state);
 
   return (
-    <span className="fc-dial-wrap" data-mode={entity?.state === 'heat' ? 'heat' : 'cool'}>
-      <span className="fc-dial-row">
-        {beside && <Round by={-1} />}
-        <svg className="fc-dial" viewBox="70 20 140 140" aria-hidden="true">
-          <path d="M 99 149 A 58 58 0 1 1 181 149" className="fc-dial-track" />
-          <path d="M 140 50 A 58 58 0 0 1 181 149" className="fc-dial-fill" />
-          <circle cx="140" cy="50" r="6" className="fc-dial-knob" />
-          <text x="140" y="92" className="fc-dial-action">
-            {climateStatus(entity)}
-          </text>
-          <text x="140" y="127" className="fc-dial-target">
-            {Math.round(entity?.target ?? 70)}
-          </text>
-          <text x="140" y="143" className="fc-dial-now">
-            {degrees(entity?.current, 70)} now
-          </text>
-        </svg>
-        {beside && <Round by={1} />}
+    <svg viewBox={`0 0 ${DIAL.width} ${DIAL.height}`} aria-hidden="true">
+      <path d={ring.track} className="fc-dial-track" />
+      {ring.heat && <path d={ring.heat} className="fc-dial-lit" data-tone="heat" />}
+      {ring.cool && <path d={ring.cool} className="fc-dial-lit" />}
+      {thermostat.state !== 'off' && (
+        <circle cx={ring.knob.x} cy={ring.knob.y} r="8" className="fc-dial-knob" />
+      )}
+    </svg>
+  );
+};
+
+const DialMiddle: FC<{ thermostat: Thermostat }> = ({ thermostat }) => {
+  const shown = thermostat.state !== 'off' && thermostat.target !== undefined;
+
+  return (
+    <span className="fc-dial-middle">
+      <span className="fc-dial-action">{climateAction(thermostat)}</span>
+      <span className="fc-dial-target">
+        {shown ? thermostat.target : 'Off'}
+        {shown && <span className="fc-dial-unit">{thermostat.unit ?? '°'}</span>}
       </span>
-      {!beside && (
-        <span className="fc-dial-steps">
-          <Round by={-1} />
-          <Round by={1} />
+      {thermostat.current !== undefined && (
+        <span className="fc-dial-now">{degrees(thermostat.current, 0)} now</span>
+      )}
+    </span>
+  );
+};
+
+const Dial: FC<FaceProps> = (props) => {
+  const thermostat = thermostatOf(props);
+  const footer = dialFooter(thermostat);
+  const plan = dialPlan(props.card, 1, footer.length > 0);
+
+  return (
+    <span className="fc-dial-wrap" data-mode={thermostat.state === 'heat' ? 'heat' : 'cool'}>
+      <span className="fc-dial-area" data-steps={plan.steps}>
+        {plan.steps === 'sides' && <Round by={-1} />}
+        {/* oxlint-disable-next-line visor/comments -- mirrors the wall frame's em-sized dial */}
+        {/* As on the frame, the dial's font size is its diameter, so its parts size in `em`. */}
+        <span className="fc-dial" style={{ fontSize: `${Math.floor(plan.diameter)}px` }}>
+          <DialRing thermostat={thermostat} />
+          <DialMiddle thermostat={thermostat} />
+          {plan.steps === 'gap' && <DialSteps />}
+        </span>
+        {plan.steps === 'sides' && <Round by={1} />}
+        {plan.steps === 'below' && <DialSteps />}
+      </span>
+      <span className="fc-modes">
+        {MODES.filter(
+          ({ mode }) => !thermostat.hvacModes || thermostat.hvacModes.includes(mode),
+        ).map(({ mode, icon: Icon }) => (
+          <span key={mode} data-on={thermostat.state === mode ? '' : undefined}>
+            <Icon size={22} />
+          </span>
+        ))}
+      </span>
+      {plan.footer && (
+        <span className="fc-dial-footer">
+          {footer.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
         </span>
       )}
-      <span className="fc-modes">
-        {MODES.filter(({ mode }) => !entity?.hvacModes || entity.hvacModes.includes(mode)).map(
-          ({ mode, icon: Icon }) => (
-            <span key={mode} data-on={(entity?.state ?? 'cool') === mode ? '' : undefined}>
-              <Icon size={22} />
-            </span>
-          ),
-        )}
-      </span>
     </span>
   );
 };
@@ -275,7 +323,7 @@ const deviceState = (props: FaceProps) => {
 
   if (domain === 'light') return lightOn(props) ? 'On' : 'Off';
 
-  if (domain === 'climate') return `${climateStatus(entity)} to ${degrees(entity?.target, 70)}`;
+  if (domain === 'climate') return climateStatus(thermostatOf(props)).text;
 
   return stateText(entity ?? props.option ?? {}) ?? 'Off';
 };
@@ -468,7 +516,7 @@ const Tile: FC<FaceProps> = (props) => {
   );
 };
 
-const artWidth = (card: FrameCard, look: ReturnType<typeof nowLook>, label: string) => {
+const artWidth = (card: CardSize, look: ReturnType<typeof nowLook>, label: string) => {
   const text = look.pad + Math.max(1.65 * look.temperature, 11 * label.length) + 16;
 
   return Math.max(
@@ -633,7 +681,7 @@ const BODIES: Partial<Record<CardLook, FC<FaceProps>>> = {
       </span>
     </span>
   ),
-  'climate-dial': (props) => <Dial entity={entityOf(props)} card={props.card} />,
+  'climate-dial': (props) => <Dial {...props} />,
   list: (props) =>
     props.card.kind === 'containers' ? <Busiest {...props} /> : <Rows {...props} />,
   calendar: (props) => <CalendarPreview {...props} />,

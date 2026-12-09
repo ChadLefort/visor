@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
-import type { ModelChoice, SendOutcome } from '@visor/shared/types';
+import type { SendOutcome } from '@visor/shared/chats/transcript';
+import type { ModelChoice } from '@visor/shared/models/model-options';
 import { call } from '@visor/ui/api';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { AlertCircle } from 'lucide-react';

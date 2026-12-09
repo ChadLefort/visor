@@ -1,10 +1,10 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import { climateStatus, stateWords } from '@visor/shared/frame/frame-entity-text';
+import { stateWords } from '@visor/shared/frame/frame-entity-text';
 import { lastedText, sinceText } from '@visor/shared/frame/frame-format';
+import { vacuumStatus } from '@visor/shared/frame/frame-vacuum-text';
 
 import type { IconName } from '../ui/Icon';
 import { fanStatus } from './devices';
-import { vacuumStatus } from './vacuum';
 
 export const TOGGLES = new Set<FrameEntity['kind']>(['light', 'switch', 'fan']);
 
@@ -26,10 +26,8 @@ export const stateText = (entity: FrameEntity) => {
   switch (entity.kind) {
     case 'fan':
       return fanStatus(entity, isOn(entity));
-    case 'climate':
-      return climateStatus(entity).text;
     case 'vacuum':
-      return vacuumStatus(entity);
+      return vacuumStatus(entity.state, entity.battery);
     default:
       return stateWords(entity);
   }

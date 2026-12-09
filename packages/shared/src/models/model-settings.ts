@@ -1,4 +1,4 @@
-import type { AgentSettings, ModelOption, ThinkingLevel } from '../types';
+import type { AgentSettings, ModelOption, ThinkingLevel } from './model-options';
 
 export const settingsForModel = (
   model: ModelOption,

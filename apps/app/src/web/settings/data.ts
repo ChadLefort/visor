@@ -34,12 +34,9 @@ export const settingsProblem = (value: SettingsValues) => {
 export const settingsConflict = (error: unknown) =>
   error instanceof ApiError && (error.status === 409 || error.code === 'settings-conflict');
 
-export const getSettings = (signal?: AbortSignal) =>
-  request(settingsPath, SettingsSnapshotSchema, { signal });
-
 export const settingsOptions = queryOptions({
   queryKey: SETTINGS_KEY,
-  queryFn: ({ signal }) => getSettings(signal),
+  queryFn: ({ signal }) => request(settingsPath, SettingsSnapshotSchema, { signal }),
 });
 
 export const settingsFileOptions = queryOptions({

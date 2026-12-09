@@ -1,8 +1,8 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { overallCiState, pullsCiState } from '@visor/shared/ci/checks';
 import type { CiView } from '@visor/shared/ci/view';
 import { ticketPulls } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import type * as React from 'react';
 import { lazy, Suspense, useState } from 'react';

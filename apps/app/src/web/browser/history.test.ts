@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 
-import {
-  addressHistory,
-  browserHistory,
-  matchingVisits,
-  rememberAddress,
-  typedAddress,
-} from './history';
+import { clearPersistedStores } from '@visor/ui/state/persisted';
+
+import { addressHistory, matchingVisits, rememberAddress, typedAddress } from './history';
+import { BROWSER_HISTORY_KEY } from './history-key';
 
 const store = new Map<string, string>();
 const original = globalThis.localStorage;
@@ -21,7 +18,7 @@ beforeEach(() => {
 
 afterEach(() => {
   store.clear();
-  browserHistory.clear();
+  clearPersistedStores([BROWSER_HISTORY_KEY]);
   globalThis.localStorage = original;
 });
 

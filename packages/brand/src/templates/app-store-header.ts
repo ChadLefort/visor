@@ -18,7 +18,7 @@ export const APP_STORE_HEADER = { width: 2622, height: 1475 };
  * Apple's art safe area at 1x (1402 by 962 at x=1921, y=660 in the 2x PNG). Key artwork stays
  * inside this box so iPhone portrait crops and lower title overlays never clip it.
  */
-export const APP_STORE_HEADER_SAFE = { left: 960.5, top: 330, width: 701, height: 481 };
+const APP_STORE_HEADER_SAFE = { left: 960.5, top: 330, width: 701, height: 481 };
 
 const STYLE = `${canvasCss(APP_STORE_HEADER, ONE_DARK.bg)}
 ${DOT_GRID_CSS}

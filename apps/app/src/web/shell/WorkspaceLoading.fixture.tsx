@@ -8,7 +8,7 @@ import {
 import { createRoot } from 'react-dom/client';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
-import { markSwitched } from '~/web/pwa/launch-protocol';
+import { markSwitched } from '~/web/pwa/launch-protocol.fixture';
 
 import { WorkspaceLoading } from './WorkspaceLoading';
 

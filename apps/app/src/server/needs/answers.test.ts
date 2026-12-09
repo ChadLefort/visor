@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
-import { offeredAnswers } from './answers';
+import type { Message } from '@visor/shared/chats/transcript';
+
+import { createAnswerCache } from './answers';
+
+const offeredAnswers = (messages: readonly Message[]) =>
+  createAnswerCache(async () => messages)({ key: 'PROJ-1', updatedAt: '2026-01-01T00:00:00.000Z' });
 
 describe('offered answers', () => {
   const message = (overrides: Record<string, unknown>) => ({
@@ -10,7 +15,7 @@ describe('offered answers', () => {
     ...overrides,
   });
 
-  test('reads suggested replies and question options until the owner writes', () => {
+  test('reads suggested replies and question options until the owner writes', async () => {
     const suggest = message({
       toolName: 'ask',
       toolArguments: JSON.stringify({
@@ -32,24 +37,24 @@ describe('offered answers', () => {
 
     const offered = { ...suggest, toolPhase: 'call', toolCallId: 'offer' };
 
-    expect(offeredAnswers([offered, result('offer')])).toEqual(['Ship it', 'Wait']);
-    expect(offeredAnswers([offered, result('offer', { error: true })])).toEqual([]);
-    expect(offeredAnswers([suggest])).toEqual(['Ship it', 'Wait']);
-    expect(offeredAnswers([suggest, ask])).toEqual(['A', 'B']);
-    expect(offeredAnswers([ask, message({ role: 'user', text: 'A' })])).toEqual([]);
+    expect(await offeredAnswers([offered, result('offer')])).toEqual(['Ship it', 'Wait']);
+    expect(await offeredAnswers([offered, result('offer', { error: true })])).toEqual([]);
+    expect(await offeredAnswers([suggest])).toEqual(['Ship it', 'Wait']);
+    expect(await offeredAnswers([suggest, ask])).toEqual(['A', 'B']);
+    expect(await offeredAnswers([ask, message({ role: 'user', text: 'A' })])).toEqual([]);
     expect(
-      offeredAnswers([ask, message({ role: 'user', text: 'Done.', source: 'agent' })]),
+      await offeredAnswers([ask, message({ role: 'user', text: 'Done.', source: 'agent' })]),
     ).toEqual(['A', 'B']);
-    expect(offeredAnswers([message({ toolName: 'ask', toolArguments: '{' })])).toEqual([]);
-    expect(offeredAnswers([{ ...suggest, error: true }])).toEqual([]);
+    expect(await offeredAnswers([message({ toolName: 'ask', toolArguments: '{' })])).toEqual([]);
+    expect(await offeredAnswers([{ ...suggest, error: true }])).toEqual([]);
   });
 
-  test('offers no one-tap answer to a request to run a command', () => {
+  test('offers no one-tap answer to a request to run a command', async () => {
     const permission = message({
       toolName: 'ask',
       toolArguments: JSON.stringify({ question: 'Post it?', command: 'jira issue delete PROJ-1' }),
     });
 
-    expect(offeredAnswers([permission])).toEqual([]);
+    expect(await offeredAnswers([permission])).toEqual([]);
   });
 });

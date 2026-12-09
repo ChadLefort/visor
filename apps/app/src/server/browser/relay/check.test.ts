@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import { createPaneChecks } from './check';
 import { MAC, PARTITION } from './link.fixture';
@@ -8,14 +8,19 @@ import { fakePane } from './pane.fixture';
 const stops: (() => Promise<void> | void)[] = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
+
   for (const stop of stops.splice(0)) await stop();
 });
 
 const setup = () => {
   let seen = (_report: PaneSeen) => {};
   const pane = fakePane(MAC, (report) => seen(report));
-  const checks = createPaneChecks({ origin: MAC, waitMs: 60_000 });
+  const checks = createPaneChecks(MAC);
 
+  // oxlint-disable-next-line visor/comments -- the check's wait has no timeout
+  // The check's wait never runs out on its own, so a test that waited for a report would hang.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   seen = checks.seen;
   stops.push(pane.stop);
 
@@ -41,7 +46,7 @@ test("a target whose CDP can't be reached is refused without waiting for a repor
     debuggerUrl: new URL('ws://127.0.0.1:1/devtools/page/gone'),
   };
 
-  expect(await checks.admit(unreachable, PARTITION, AbortSignal.timeout(5000))).toBe(false);
+  expect(await checks.admit(unreachable, PARTITION, new AbortController().signal)).toBe(false);
 });
 
 test('a check given up on while waiting for the report is refused', async () => {

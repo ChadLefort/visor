@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MAX_EARLIER_PAGES } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Message } from '@visor/shared/chats/transcript';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
-import type { Message } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useState } from 'react';
 
@@ -13,13 +13,13 @@ const earlierKey = (key: string, anchor: string | undefined, pages: number) =>
 
 type Kept = { latest: Message[]; slid: Message[] };
 
-export const keepSlid = (kept: Kept, latest: Message[]): Kept => {
+const keepSlid = (kept: Kept, latest: Message[]): Kept => {
   const shown = new Set(latest.map((item) => item.id));
 
   return { latest, slid: [...kept.slid, ...kept.latest.filter((item) => !shown.has(item.id))] };
 };
 
-export const joinMessages = (lists: Message[][]) => {
+const joinMessages = (lists: Message[][]) => {
   const seen = new Set<string>();
 
   return lists

@@ -2,9 +2,9 @@
 import { expect, it } from 'bun:test';
 
 import { act, waitFor } from '@testing-library/react';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 import { restoreAfterTest, testQueryClient } from '@visor/testing/render.fixture';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';

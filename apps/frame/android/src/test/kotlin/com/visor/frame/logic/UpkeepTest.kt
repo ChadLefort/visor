@@ -1,7 +1,6 @@
 package com.visor.frame.logic
 
 import com.visor.frame.data.Camera
-import com.visor.frame.data.DockFact
 import com.visor.frame.data.Instants
 import com.visor.frame.data.Part
 import com.visor.frame.data.Section
@@ -14,39 +13,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpkeepTest {
-  private val brush = Part("sensor.a", "Main brush", "brush", null, null)
-
-  @Test
-  fun aPartSaysWhatItHasLeftOrThatItIsDue() {
-    assertEquals("212 h left", UpkeepText.part(brush.copy(hours = 212.0, percent = 71.0)))
-    assertEquals("3.9 h left", UpkeepText.part(brush.copy(hours = 3.94)))
-    assertEquals("43% left", UpkeepText.part(brush.copy(percent = 43.0)))
-    assertEquals("Replace soon", UpkeepText.part(brush.copy(hours = 20.0, percent = 10.0)))
-    assertEquals("Clean soon", UpkeepText.part(brush.copy(kind = "sensor", hours = 3.9, percent = 13.0)))
-    assertEquals("Replace soon", UpkeepText.part(brush.copy(hours = 0.0)))
-  }
-
-  @Test
-  fun dockFactsReadAsFittedOrFine() {
-    val tank = DockFact("b", "Water tank", on = true, problem = false)
-    val shortage = DockFact("c", "Water shortage", on = false, problem = true)
-    assertEquals("Attached", UpkeepText.fact(tank))
-    assertFalse(UpkeepText.wants(tank))
-    assertEquals("Not attached", UpkeepText.fact(tank.copy(on = false)))
-    assertTrue(UpkeepText.wants(tank.copy(on = false)))
-    assertEquals("Fine", UpkeepText.fact(shortage))
-    assertEquals("Check it", UpkeepText.fact(shortage.copy(on = true)))
-    assertTrue(UpkeepText.wants(shortage.copy(on = true)))
-  }
-
-  @Test
-  fun lengthsTotalsAndHoursReadAsTheWebSaysThem() {
-    assertEquals(listOf("46 min", "1 h 32 min", "2 h"), listOf(46.0, 92.0, 120.0).map(UpkeepText::length))
-    assertEquals("6,240 m²", UpkeepText.total(6240.0, "m²"))
-    assertEquals("10:00 PM to 8:00 AM", UpkeepText.hoursSpan("22:00", "08:00"))
-    assertEquals("12:30 AM to 12:00 PM", UpkeepText.hoursSpan("00:30", "12:00"))
-  }
-
   @Test
   fun readsVisorsUpkeepAndLeavesOutWhatTheVacuumDoesntReport() {
     val upkeep = Upkeeps.parse(

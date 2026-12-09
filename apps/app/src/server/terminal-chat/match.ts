@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises';
 import { contains } from '@visor/shared/profile/paths.node';
 import type { TerminalChatState } from '@visor/shared/terminal/terminal-chat';
 
-import { runBoundedCommand } from '~/server/terminals/run-bounded';
+import { lsofPaths, readProcessLaunch, readProcessLsof } from '~/server/processes/inspect';
 
 import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './adapters/types';
 import { readBoundedTail } from './safe-fs';
@@ -24,33 +24,15 @@ export type OpenFilesReader = (pid: number, rootDir: string) => Promise<string[]
 
 export type ScreenTextReader = () => Promise<string | undefined> | string | undefined;
 
-export type ProcessLaunchInfo = {
+type ProcessLaunchInfo = {
   startedAtMs: number;
   resumed: boolean;
 };
 
-export type ProcessLaunchReader = (pid: number) => Promise<ProcessLaunchInfo | undefined>;
+export type ProcessLaunchReader = (pid: number) => Promise<string | undefined>;
 
-export const parseLsofPaths = (output: string, canonicalRoot: string): string[] => {
-  const matched: string[] = [];
-
-  for (const line of output.split('\n')) {
-    if (!line.startsWith('n/')) continue;
-
-    const candidate = line.slice(1).trim();
-
-    if (candidate && contains(canonicalRoot, candidate) && candidate !== canonicalRoot) {
-      matched.push(candidate);
-    }
-  }
-
-  return matched;
-};
-
-export const readProcessLsof = (pid: number): Promise<string | undefined> =>
-  Number.isSafeInteger(pid) && pid > 0
-    ? runBoundedCommand(['lsof', '-nP', '-Fn', '-p', String(pid)])
-    : Promise.resolve(undefined);
+export const parseLsofPaths = (output: string, canonicalRoot: string): string[] =>
+  lsofPaths(output).filter((path) => contains(canonicalRoot, path) && path !== canonicalRoot);
 
 const lsofOpenFiles: OpenFilesReader = async (pid, rootDir) => {
   const canonicalRoot = await realpath(rootDir).catch(() => undefined);
@@ -62,7 +44,7 @@ const lsofOpenFiles: OpenFilesReader = async (pid, rootDir) => {
   return output ? parseLsofPaths(output, canonicalRoot) : [];
 };
 
-export const parsePsLaunchOutput = (output: string): ProcessLaunchInfo | undefined => {
+const parsePsLaunchOutput = (output: string): ProcessLaunchInfo | undefined => {
   const line = output
     .split('\n')
     .map((part) => part.trim())
@@ -83,16 +65,6 @@ export const parsePsLaunchOutput = (output: string): ProcessLaunchInfo | undefin
   const args = match[2] ?? '';
 
   return { startedAtMs, resumed: RESUME_FLAG_PATTERN.test(args) };
-};
-
-const psProcessLaunch: ProcessLaunchReader = async (pid) => {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
-
-  const output = await runBoundedCommand(['ps', '-o', 'lstart=,args=', '-p', String(pid)], {
-    env: { ...process.env, LC_ALL: 'C' },
-  });
-
-  return output ? parsePsLaunchOutput(output) : undefined;
 };
 
 export type MatchRequest = {
@@ -171,7 +143,7 @@ export const stripAnsiForMatch = (raw: string): string => {
   return screenText(tail).replaceAll(/\s+/g, ' ').trim();
 };
 
-export const extractScreenSnippets = (text: string): string[] => {
+const extractScreenSnippets = (text: string): string[] => {
   const snippets: string[] = [];
 
   for (const rawLine of text.split('\n')) {
@@ -329,7 +301,8 @@ const launchReader = (processLaunch: ProcessLaunchReader) => {
 
     if (launchCache.has(pid)) return launchCache.get(pid) ?? undefined;
 
-    const info = await processLaunch(pid).catch(() => undefined);
+    const output = await processLaunch(pid).catch(() => undefined);
+    const info = output ? parsePsLaunchOutput(output) : undefined;
 
     if (launchCache.size > 128) launchCache.clear();
 
@@ -402,7 +375,7 @@ const pickUnbound = async (
 
 export const createSessionMatcher = ({
   openFiles = lsofOpenFiles,
-  processLaunch = psProcessLaunch,
+  processLaunch = readProcessLaunch,
 }: { openFiles?: OpenFilesReader; processLaunch?: ProcessLaunchReader } = {}) => {
   const bindings = new Map<string, string>();
   const owners = new Map<string, number>();

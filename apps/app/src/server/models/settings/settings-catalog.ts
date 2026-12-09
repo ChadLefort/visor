@@ -3,9 +3,9 @@ import { join } from 'node:path';
 import type { Api, Model } from '@earendil-works/pi-ai';
 import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import { getAgentDir, ModelRuntime } from '@earendil-works/pi-coding-agent';
+import { modelReference, THINKING_LEVELS } from '@visor/shared/models/model-options';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { identifier, isIdentifier } from '@visor/shared/models/model-preferences';
-import { modelReference, THINKING_LEVELS } from '@visor/shared/types';
-import type { ModelOption } from '@visor/shared/types';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -109,7 +109,7 @@ const addConfiguredModel = (
 };
 
 // Only display metadata is read; keys, headers, commands and endpoints are never resolved.
-export const configuredModelMetadata = (
+const configuredModelMetadata = (
   input: unknown,
   known: readonly Model<Api>[] = [],
 ): ModelOption[] => {

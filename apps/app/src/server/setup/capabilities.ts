@@ -1,5 +1,5 @@
 import type { Extension } from '@earendil-works/pi-durable';
-import type { SkillChecks } from '@visor/shared/setup';
+import type { SkillChecks } from '@visor/shared/setup/setup';
 import type { Capabilities } from '@visor/shared/tools/capabilities';
 
 import type { McpServers } from '~/server/mcp/servers';

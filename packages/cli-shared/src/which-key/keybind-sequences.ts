@@ -63,7 +63,7 @@ export const leaderTree = (views: ViewTable, sections: readonly Section[]): Lead
   return tree;
 };
 
-export type SequenceBuffer = { keys: string; time: number } | null;
+export type SequenceBuffer = string | null;
 
 type WhichKeyItem = {
   key: string;
@@ -137,23 +137,16 @@ export const processKeybind = (
   tree: LeaderTree,
   key: string,
   buffer: SequenceBuffer,
-  now: number,
 ): { buffer: SequenceBuffer; match: ViewName | null } => {
-  if (isLeaderKey(key) && !buffer) {
-    return { buffer: { keys: '', time: now }, match: null };
-  }
+  if (buffer === null) return { buffer: isLeaderKey(key) ? '' : null, match: null };
 
-  if (!buffer || now - buffer.time > SEQUENCE_TIMEOUT) {
-    return { buffer: null, match: null };
-  }
-
-  const sequence = buffer.keys + key;
+  const sequence = buffer + key;
   const leaf = flattenTree(tree)[sequence];
 
   if (leaf) return { buffer: null, match: leaf.view };
 
   if (resolveLevel(tree, sequence)) {
-    return { buffer: { keys: sequence, time: buffer.time }, match: null };
+    return { buffer: sequence, match: null };
   }
 
   return { buffer: null, match: null };

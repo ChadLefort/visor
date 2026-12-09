@@ -5,18 +5,7 @@ import { MAX_INSTANCE_NAME, MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/li
 import { APP_ICON } from '@visor/shared/navigation/web-shell';
 import { storedStateScript } from '@visor/ui/state/persisted';
 
-/**
- * The offline page's copy of the app's `resumePage`, since it runs without the app. It may refuse
- * more than that, never less, which its test holds it to.
- */
-export const safePage = String.raw`value => {
-    try {
-      if (typeof value !== 'string' || value.length >= 4096 || !value.startsWith('/') || value.startsWith('//') || /[\\\p{Cc}]/u.test(value)) return '/';
-      const url = new URL(value, location.origin);
-      if (url.origin !== location.origin || !/^\/[\w/-]*$/.test(url.pathname) || /^\/(api|auth)(\/|$)/.test(url.pathname)) return '/';
-      return url.pathname + url.search;
-    } catch { return '/'; }
-  }`;
+import { safePage } from './offline-resume';
 
 const script = String.raw`(() => {
   const safePage = ${safePage};

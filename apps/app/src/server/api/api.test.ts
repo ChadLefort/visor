@@ -276,7 +276,12 @@ it('reads the servers for a known range and id, with Beszel not set up', async (
   const overview = await request('/api/servers?range=1w', cookie);
 
   expect(overview.status).toBe(200);
-  expect(await overview.json()).toEqual({ connected: false, range: '1w', systems: [] });
+  expect(await overview.json()).toEqual({
+    connected: false,
+    range: '1w',
+    systems: [],
+    notices: [],
+  });
   expect((await request('/api/servers?range=2y', cookie)).status).toBe(400);
   expect((await request('/api/servers/Not-An-Id', cookie)).status).toBe(404);
   expect((await request('/api/beszel', cookie)).status).toBe(200);

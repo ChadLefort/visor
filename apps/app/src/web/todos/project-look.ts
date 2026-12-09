@@ -1,4 +1,4 @@
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 
 import { projectStyle } from '~/web/chats/projects/project-style';
 

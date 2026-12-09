@@ -926,5 +926,3 @@ export const createDemoJira = () => {
 
   return { rest, reader };
 };
-
-export const { rest: demoJiraRest, reader: demoJiraReader } = createDemoJira();

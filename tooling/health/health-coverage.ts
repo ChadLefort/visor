@@ -2,7 +2,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { ROOT, run } from '../repo';
-import { testLanes } from '../test-lanes/test-lanes';
+import { testLanes } from '../test-lanes/lanes';
 import { checkComplexity } from './health';
 import { toIstanbul } from './lcov-istanbul';
 

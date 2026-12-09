@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { NeedDismissalInput } from '@visor/shared/needs-you/needs-you-dismissals';
 import { NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you/needs-you-rows';
 import { RequestError } from '@visor/shared/responses';
-import type { Ticket } from '@visor/shared/types';
 
 import { agentNeedKey } from './today';
 import type { Answers, NeedSource, TodayNeed } from './today';

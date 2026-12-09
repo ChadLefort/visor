@@ -2,7 +2,7 @@
 import { expect, it, vi } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { useState } from 'react';
 import type { FC } from 'react';

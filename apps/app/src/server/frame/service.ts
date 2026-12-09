@@ -1,6 +1,8 @@
 import { getLogger } from '@logtape/logtape';
 import type { CalendarView } from '@visor/shared/calendar/calendar-view';
 import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import {
   FRAME_ALBUMS_MAX,
   FRAME_LIMITS,
@@ -42,10 +44,8 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkMember } from '@visor/shared/link/link';
 import { dayOf, dayStart } from '@visor/shared/needs-you/needs-you-calendar';
 import { RequestError } from '@visor/shared/responses';
-import type { Message, Ticket } from '@visor/shared/types';
 
-import { createPromiseCache, within } from '~/server/cache/promises';
-import { aroundToday } from '~/server/calendar/sources';
+import { createPromiseCache } from '~/server/cache/promises';
 import { clip } from '~/server/chats/text';
 import type { SecretRows } from '~/server/database/secret-rows';
 import { createAnswerCache } from '~/server/needs/answers';
@@ -59,7 +59,7 @@ import type { FrameAppUpdates } from './app-update';
 import { authorityFingerprint, frameTrust } from './authorities';
 import type { FrameAuthoritiesSource } from './authorities';
 import { badgeOf } from './badge';
-import { buildFrameCalendar, frameCalendarRequest } from './calendar';
+import { buildFrameCalendar, frameCalendarRequest, todayDashboard } from './calendar';
 import type { FrameCalendarReader } from './calendar';
 import { cameraCards, createFrameCameras } from './camera';
 import type { CameraCard, FrameCameraEventsSource, FrameCameraSource } from './camera';
@@ -179,30 +179,6 @@ export type FrameDependencies = {
 const COMMIT_POLL_MS = 1000;
 const LINKED_POLL_MS = 10_000;
 const MINUTE = 60_000;
-const CALENDAR_WAIT_MS = 10_000;
-
-// oxlint-disable-next-line visor/comments -- a calendar's first read can still be going at startup
-/**
- * Right after Visor starts, a calendar's first read may still be going, and the dashboard leaves its
- * events out meanwhile. Reading the same range joins that read, so Today looks again once it's done
- * rather than show a minute of no events on the frame.
- */
-export const todayDashboard = async (
-  { dashboard, calendar }: Pick<FrameDependencies, 'dashboard' | 'calendar'>,
-  now: number,
-) => {
-  const first = await dashboard();
-
-  if (!first.upcoming?.reading || !calendar) return first;
-
-  await within(
-    calendar.read(aroundToday(now)).catch(() => undefined),
-    CALENDAR_WAIT_MS,
-    undefined,
-  );
-
-  return dashboard();
-};
 
 const ALBUM_REFRESH_MS = 15 * MINUTE;
 const NO_HOME: FrameHome = { connected: false, areas: [], entities: [] };

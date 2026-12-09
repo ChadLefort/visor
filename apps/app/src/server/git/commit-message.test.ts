@@ -3,11 +3,7 @@ import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  cleanCommitMessage,
-  COMMIT_MESSAGE_SYSTEM_PROMPT,
-  generateCommitMessage,
-} from './commit-message';
+import { COMMIT_MESSAGE_SYSTEM_PROMPT, generateCommitMessage } from './commit-message';
 import { commitIn, gitAt, makeRepo, removeRepos, setGitIdentity, writeIn } from './repo.fixture';
 import { gitIn } from './run';
 
@@ -117,13 +113,21 @@ it('truncates large staged diffs and marks the result truncated', async () => {
   expect(promptLength).toBeLessThan(26_000);
 });
 
-it('strips markdown fences and surrounding quotes from model output', () => {
-  expect(cleanCommitMessage('```\nfeat: add button\n\nAdds commit button.\n```')).toBe(
+it('strips markdown fences and surrounding quotes from model output', async () => {
+  const { path } = await makeRepo();
+
+  await writeIn(path, 'a.txt', 'hello\n');
+  gitAt(path, 'add', 'a.txt');
+
+  const cleaned = async (raw: string) =>
+    (await generateCommitMessage(gitIn(path), async () => raw)).message;
+
+  expect(await cleaned('```\nfeat: add button\n\nAdds commit button.\n```')).toBe(
     'feat: add button\n\nAdds commit button.',
   );
-  expect(cleanCommitMessage('"Fix login redirect"')).toBe('Fix login redirect');
-  expect(cleanCommitMessage("'Fix login redirect'")).toBe('Fix login redirect');
-  expect(cleanCommitMessage('```text\r\nRefactor parser\r\n```')).toBe('Refactor parser');
+  expect(await cleaned('"Fix login redirect"')).toBe('Fix login redirect');
+  expect(await cleaned("'Fix login redirect'")).toBe('Fix login redirect');
+  expect(await cleaned('```text\r\nRefactor parser\r\n```')).toBe('Refactor parser');
 });
 
 it('aborts when the signal is cancelled', async () => {

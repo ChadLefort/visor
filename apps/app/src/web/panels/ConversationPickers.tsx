@@ -1,4 +1,4 @@
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';

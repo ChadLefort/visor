@@ -19,7 +19,7 @@ type SignatureHelp = {
   activeParameter?: number;
 } | null;
 
-export const activeRange = (
+const activeRange = (
   label: string,
   parameter: Parameter | undefined,
 ): [number, number] | undefined => {

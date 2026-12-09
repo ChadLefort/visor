@@ -1,7 +1,8 @@
+// oxlint-disable-next-line visor/comments -- Android generator also reads these cases
 /**
- * The markdown both frames show, as `describeMarkdown` writes it: the web frame's tests read these,
- * and `android/tools/generate.ts` writes them as Kotlin for the native parser's JVM tests, so the
- * two parsers can't drift apart.
+ * The markdown both frames show, as `describeMarkdown` in `markdown.fixture.ts` writes it: the
+ * web frame's tests read these, and `android/tools/generate.ts` writes them as Kotlin for the
+ * native parser's JVM tests, so the two parsers can't drift apart.
  */
 export const MARKDOWN_CASES: readonly { name: string; source: string; shows: string }[] = [
   { name: 'plain text', source: 'Hello there.', shows: '<p>Hello there.</p>' },

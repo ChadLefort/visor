@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
+import { USAGE_LOADING_POLL_MS } from '@visor/shared/models/provider-usage';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -13,7 +14,7 @@ export const usageQuery = queryOptions({
   queryFn: ({ signal }) => call(models.usage.$get(undefined, { init: { signal } })),
   // The backend caches each provider for minutes, so polling only picks up finished reads.
   refetchInterval: (query) =>
-    query.state.data?.some((item) => item.state === 'loading') ? 2000 : 60_000,
+    query.state.data?.some((item) => item.state === 'loading') ? USAGE_LOADING_POLL_MS : 60_000,
 });
 
 export const refreshUsage = () => call(models.usage.refresh.$post());

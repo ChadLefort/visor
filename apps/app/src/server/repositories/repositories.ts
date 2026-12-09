@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { FoundRepository } from '@visor/shared/projects/repositories';
 import { RequestError } from '@visor/shared/responses';
 
-import { cliBuild, cliExecutable } from '~/server/cli/executable';
+import { cliBuild } from '~/server/cli/executable';
 import { managedProvider } from '~/server/workspaces/managed-cli';
 
 export const isRepository = (path: string) =>
@@ -45,19 +45,17 @@ export type RepositoryProvider = (path: string) => Promise<Provider | undefined>
 // The provider command only reads the repository, so a CLI that takes longer isn't going to answer.
 const PROVIDER_TIMEOUT = 10_000;
 
-export const createRepositoryProvider = ({
-  find = () => cliExecutable(),
-  ask = managedProvider,
-  timeout = PROVIDER_TIMEOUT,
-}: {
-  find?: () => string;
-  ask?: (path: string, executable: string, signal: AbortSignal) => Promise<Provider>;
-  timeout?: number;
-} = {}): RepositoryProvider => {
+export const createRepositoryProvider = (
+  ask: (
+    path: string,
+    executable: string,
+    signal: AbortSignal,
+  ) => Promise<Provider> = managedProvider,
+): RepositoryProvider => {
   let answers = { build: '', byPath: new Map<string, Promise<Provider | undefined>>() };
 
   return async (path) => {
-    const current = await cliBuild(find);
+    const current = await cliBuild();
 
     if (!current) return undefined;
 
@@ -68,11 +66,13 @@ export const createRepositoryProvider = ({
 
     if (known) return known;
 
-    const answer = ask(path, current.executable, AbortSignal.timeout(timeout)).catch(() => {
-      byPath.delete(path);
+    const answer = ask(path, current.executable, AbortSignal.timeout(PROVIDER_TIMEOUT)).catch(
+      () => {
+        byPath.delete(path);
 
-      return undefined;
-    });
+        return undefined;
+      },
+    );
 
     byPath.set(path, answer);
 

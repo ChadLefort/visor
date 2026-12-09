@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
 import { AgentDoc, configure, defineDoc } from '@earendil-works/pi-durable';
-import { isGeneralChat } from '@visor/shared/types';
+import { isGeneralChat } from '@visor/shared/chats/ticket';
 
 import { ChatPrunerDoc } from '~/server/chats/prune';
 import type { ChatPruner } from '~/server/chats/prune';

@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY, JIRA_ASSIGNED_KEY } from '~/web/data/query-keys';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import '~/web/assets/styles/styles.css';
@@ -18,7 +18,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 
-import { boardIssuesOptions } from '~/web/jira/queries';
+import { boardIssuesOptions, JIRA_ASSIGNED_KEY } from '~/web/jira/queries';
 import { seedAgentNeeds } from '~/web/tickets/needs-seed.fixture';
 
 import { Sidebar } from './Sidebar';

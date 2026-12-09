@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 
-import type { EditorBridge, EditorPreferences } from '@visor/shared/code/editor';
+import type { EditorPreferences } from '@visor/shared/code/editor';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createEditorHost } from './editor-host';
@@ -136,7 +136,7 @@ test('both trusted instance pages read one native preference store, only the hom
 
 type TestWindow = {
   top?: unknown;
-  visorEditor?: EditorBridge;
+  visorEditor?: Window['visorEditor'];
   __electrobunSendToHost: (message: unknown) => void;
   __durableEditorReceive?: (message: unknown) => void;
 };

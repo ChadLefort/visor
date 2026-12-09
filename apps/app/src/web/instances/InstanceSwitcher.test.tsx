@@ -13,7 +13,7 @@ import { PriorityList } from '~/web/tickets/PriorityList';
 import { SnoozedList } from '~/web/tickets/SnoozedList';
 
 import { InstanceSwitcher } from './InstanceSwitcher';
-import { desktopInstanceUrl, useInstanceAvailability } from './useInstances';
+import { switchInstance, useInstanceAvailability } from './useInstances';
 
 const LinkedLists = ({ selected }: { selected: string }) => {
   const remote = useLinkedItems();
@@ -183,18 +183,37 @@ it('keeps the switcher available without an offline banner', () => {
   expect(render(client)).toBe('');
 });
 
-it('recognizes this Mac when another instance links to it by its shared address', () => {
-  const window = [
-    { name: 'MacBook', url: mac },
-    { name: 'Tower', url: tower },
-  ];
+it('recognizes this Mac when another instance links to it by its shared address', async () => {
+  const switched: unknown[][] = [];
+  const opened: unknown[][] = [];
+
+  page.window = {
+    location: { origin: tower },
+    open: (...args: unknown[]) => opened.push(args),
+    visorDesktop: {
+      instances: [
+        { name: 'MacBook', url: mac },
+        { name: 'Tower', url: tower },
+      ],
+      switchInstance: (...args: unknown[]) => switched.push(args),
+    },
+  };
 
   const shared = 'https://visor-macbook.example.com';
 
-  expect(desktopInstanceUrl(window, tower, 'Tower')).toBe(tower);
-  expect(desktopInstanceUrl(window, shared, 'MacBook')).toBe(mac);
-  expect(desktopInstanceUrl(window, shared, 'Someone else')).toBeUndefined();
-  expect(desktopInstanceUrl(window, shared)).toBeUndefined();
+  await switchInstance(tower, '/', 'Tower');
+  await switchInstance(shared, '/', 'MacBook');
+  await switchInstance(shared, '/', 'Someone else');
+  await switchInstance(shared);
+
+  expect(switched).toEqual([
+    [tower, undefined],
+    [mac, undefined],
+  ]);
+  expect(opened).toEqual([
+    [`${shared}/`, '_blank', 'noopener'],
+    [`${shared}/`, '_blank', 'noopener'],
+  ]);
 });
 
 it('knows only the loopback instance runs on this computer', () => {

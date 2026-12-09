@@ -16,6 +16,7 @@ const remembered = createStore<Partial<Record<string, Record<string, unknown>>>>
 
 const keep = (key: string, value: Record<string, unknown>) => remembered.setState({ [key]: value });
 
+// fallow-ignore-next-line unused-export -- tests reset the private remembered store between cases; production never clears it
 export const forgetRememberedSearch = () => remembered.setState({}, true);
 
 const own = (search: Record<string, unknown>, keys: readonly string[]) =>

@@ -87,3 +87,24 @@ export const MAX_PROJECTS_AT_ONCE = 200;
 export const ProjectPathsSchema = z.strictObject({
   paths: z.array(DirectorySchema).check(z.minLength(1), z.maxLength(MAX_PROJECTS_AT_ONCE)),
 });
+
+export const ProjectSchema = z.object({
+  path: z.string(),
+  name: z.string(),
+  color: z.optional(ProjectColorSchema),
+  icon: z.optional(ProjectIconSchema),
+  iconVersion: z.optional(z.string()),
+  worktreeFolder: z.optional(z.string()),
+  workflow: z.optional(z.string()),
+  worktreeFolderRefused: z.optional(z.string()),
+});
+
+export type Project = z.infer<typeof ProjectSchema>;
+
+export const RefusedProjectSchema = z.object({
+  path: z.string(),
+  name: z.string(),
+  reason: z.string(),
+});
+
+export type RefusedProject = z.infer<typeof RefusedProjectSchema>;

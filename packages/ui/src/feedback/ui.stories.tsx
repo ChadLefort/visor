@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { TicketStatus } from '@visor/shared/types';
+import type { TicketStatus } from '@visor/shared/chats/ticket';
 import { Button } from 'react-aria-components';
 
 import { Empty, Loading, StatusIcon } from './ui';

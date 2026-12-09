@@ -1,4 +1,4 @@
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 import type { LinkChoice, LinkKind } from './link-choice';
 
@@ -39,7 +39,7 @@ const OFFERS = {
   url: (offer: LinkOffer) => offer.web,
 } satisfies Record<LinkKind, (offer: LinkOffer) => boolean | undefined>;
 
-export const linkedValue = (choice: LinkChoice) => {
+const linkedValue = (choice: LinkChoice) => {
   switch (choice.kind) {
     case 'ticket':
     case 'chat':

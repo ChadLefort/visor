@@ -210,7 +210,8 @@ struct JiraView: View {
         "Nothing here", systemImage: "rectangle.split.3x1",
         description: Text(
           narrowing.text.isEmpty && !narrowing.narrows
-            ? "The board has no issues to show." : "Nothing on the board matches."))
+            ? "The board has no issues to show. Settings, Connectors shows whether Jira is connected."
+            : "Nothing on the board matches."))
     }
   }
 

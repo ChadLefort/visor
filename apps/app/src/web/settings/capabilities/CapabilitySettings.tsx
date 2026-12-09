@@ -1,7 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { WEB_FETCH_PROVIDERS, WEB_SEARCH_PROVIDERS } from '@visor/shared/settings/settings';
+import {
+  WEB_FETCH_PROVIDER_LABELS,
+  WEB_FETCH_PROVIDERS,
+  WEB_PROVIDER_AUTOMATIC,
+  WEB_SEARCH_PROVIDER_LABELS,
+  WEB_SEARCH_PROVIDERS,
+} from '@visor/shared/settings/settings';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import type { SkillCheck } from '@visor/shared/setup';
+import type { SkillCheck } from '@visor/shared/setup/setup';
+import { MCP_STATUS_WORDS } from '@visor/shared/tools/capabilities';
 import type { Capabilities, McpServerInfo } from '@visor/shared/tools/capabilities';
 import { toolInfo } from '@visor/shared/tools/tool-catalog';
 import { errorText } from '@visor/ui/api';
@@ -26,31 +33,23 @@ import { SkillSlashOnly } from './SkillSlashOnly';
 import type { ToolTab } from './tool-tabs';
 
 const mcpStatus = (server: McpServerInfo) => {
-  switch (server.status) {
-    case 'connected':
-      return `Connected · ${server.tools} ${server.tools === 1 ? 'tool' : 'tools'}`;
-    case 'connecting':
-      return 'Connecting…';
-    case 'off':
-      return 'Off';
-    case 'error':
-      return `Couldn't connect${server.error ? `: ${server.error}` : ''}`;
+  const words = MCP_STATUS_WORDS[server.status];
+
+  if (server.status === 'connected') {
+    return `${words} · ${server.tools} ${server.tools === 1 ? 'tool' : 'tools'}`;
   }
+
+  return server.status === 'error' && server.error ? `${words}: ${server.error}` : words;
 };
 
-const KEYS = [
-  ['Brave', 'brave'],
-  ['Firecrawl', 'firecrawl'],
-] as const;
-
 const KeyStatus: FC<{ keys: Capabilities['webKeys'] | undefined }> = ({ keys }) =>
-  KEYS.map(([name, id]) => {
+  WEB_SEARCH_PROVIDERS.map((id) => {
     const found = keys && (keys[id] ? 'found' : 'missing');
 
     return (
       <Fragment key={id}>
         {' '}
-        {name} key {found ?? <InlineBone chars={7} />}.
+        {WEB_SEARCH_PROVIDER_LABELS[id]} key {found ?? <InlineBone chars={7} />}.
       </Fragment>
     );
   });
@@ -59,7 +58,7 @@ type ChoiceProps = {
   label: string;
   name: keyof Pick<SettingsValues, 'webSearchProvider' | 'webFetchProvider'>;
   value: string | undefined;
-  choices: [string, string][];
+  choices: readonly (readonly [string, string])[];
   description: ReactNode;
   disabled: boolean;
   onPick: (choice: string) => void;
@@ -85,7 +84,7 @@ const ProviderChoice: FC<ChoiceProps> = ({
   >
     <Label>{label}</Label>
     <div className="segmented">
-      {choices.map(([id, text]) => (
+      {[['auto', WEB_PROVIDER_AUTOMATIC.label] as const, ...choices].map(([id, text]) => (
         <Segment value={id} key={id}>
           {text}
         </Segment>
@@ -276,14 +275,10 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
         label="Web search"
         name="webSearchProvider"
         value={value.webSearchProvider}
-        choices={[
-          ['auto', 'Automatic'],
-          ['brave', 'Brave'],
-          ['firecrawl', 'Firecrawl'],
-        ]}
+        choices={WEB_SEARCH_PROVIDERS.map((id) => [id, WEB_SEARCH_PROVIDER_LABELS[id]] as const)}
         description={
           <>
-            Automatic uses Brave, then Firecrawl.
+            {WEB_PROVIDER_AUTOMATIC.search}
             <KeyStatus keys={capabilities?.webKeys} />
           </>
         }
@@ -300,12 +295,8 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
         label="Reading web pages"
         name="webFetchProvider"
         value={value.webFetchProvider}
-        choices={[
-          ['auto', 'Automatic'],
-          ['firecrawl', 'Firecrawl'],
-          ['direct', 'Direct'],
-        ]}
-        description="Automatic tries Firecrawl, then reads the page directly."
+        choices={WEB_FETCH_PROVIDERS.map((id) => [id, WEB_FETCH_PROVIDER_LABELS[id]] as const)}
+        description={WEB_PROVIDER_AUTOMATIC.fetch}
         disabled={disabled}
         onPick={(choice) =>
           changes.set(

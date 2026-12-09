@@ -1,6 +1,6 @@
 import type { LogRecord, Sink } from '@logtape/logtape';
 
-import type { ErrorReporter } from './reporter';
+import type { ErrorReporter } from './sentry';
 
 const templateOf = ({ rawMessage }: LogRecord) =>
   typeof rawMessage === 'string' ? rawMessage : rawMessage.join('{}');

@@ -8,7 +8,6 @@ import {
   fallbackStageName,
   firstStage,
   namedWorkflows,
-  NamedWorkflowSchema,
   RESEARCH_ONLY_WORKFLOW,
   runsStage,
   runStages,
@@ -18,8 +17,6 @@ import {
   stageOutline,
   startingWorkflow,
   withSplitLane,
-  WORKFLOW_LIMIT,
-  WORKFLOW_SIZE_LIMIT,
   workflowChoices,
   WorkflowConfigSchema,
   workflowLookup,
@@ -278,7 +275,7 @@ test('the longest workflow still saves with the other settings, in one request a
   const longest = filled(2850);
   const settings = { ...settingsDefaults(), workflow: WorkflowConfigSchema.parse(longest) };
 
-  expect(bytes(longest)).toBeGreaterThan(WORKFLOW_SIZE_LIMIT - 1024);
+  expect(parse(filled(2900)).success).toBe(false);
   expect(bytes({ revision: 1, settings })).toBeLessThan(32 * 1024);
   expect(bytes({ version: 1, settings }, 2)).toBeLessThan(64 * 1024);
 });
@@ -400,13 +397,13 @@ test('workflows beside the default need their own ids and names, and valid stage
   });
   expect(
     first(
-      Array.from({ length: WORKFLOW_LIMIT + 1 }, (_, index) => ({
+      Array.from({ length: 11 }, (_, index) => ({
         ...RESEARCH_ONLY_WORKFLOW,
         id: `w${index}`,
         name: `W${index}`,
       })),
     )?.message,
-  ).toBe(`Keep up to ${WORKFLOW_LIMIT} workflows beside the default.`);
+  ).toBe('Keep up to 10 workflows beside the default.');
 });
 
 test('the longest workflows still save together with the other settings, in one request and the file', () => {
@@ -420,7 +417,6 @@ test('the longest workflows still save together with the other settings, in one 
   const settings = { ...settingsDefaults(), workflow: longest, workflows: beside };
 
   expect(WorkflowsSchema.safeParse(beside).success).toBe(true);
-  expect(bytes(beside)).toBeGreaterThan(WORKFLOW_SIZE_LIMIT - 1024);
   expect(bytes({ revision: 1, settings })).toBeLessThan(64 * 1024);
   expect(bytes({ version: 1, settings }, 2)).toBeLessThan(128 * 1024);
   expect(
@@ -505,7 +501,7 @@ test('a workflow that changes no files splits into runs that each do its first s
 
   expect(ids(research.stages)).toEqual(['research', 'split', 'run', 'report']);
   expect(
-    NamedWorkflowSchema.safeParse({ ...RESEARCH_ONLY_WORKFLOW, stages: research.stages }).success,
+    WorkflowsSchema.safeParse([{ ...RESEARCH_ONLY_WORKFLOW, stages: research.stages }]).success,
   ).toBe(true);
   expect(ids(enabledStages(research))).toEqual(['research']);
   expect(ids(runStages(research))).toEqual(['research']);

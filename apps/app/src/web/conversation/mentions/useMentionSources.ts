@@ -1,7 +1,11 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { CouncilDefinition } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
-import { mentionInstances, resolveMention } from '@visor/shared/composer/mentions';
+import {
+  mentionConversations,
+  mentionInstances,
+  resolveMention,
+} from '@visor/shared/composer/mentions';
 import type {
   CouncilChoice,
   MentionAgentDefinition,
@@ -9,9 +13,7 @@ import type {
   MentionInstance,
   MentionSources,
 } from '@visor/shared/composer/mentions';
-import type { RemoteChat } from '@visor/shared/link/link';
-import { modelReference } from '@visor/shared/types';
-import type { ModelOption } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 import { call } from '@visor/ui/api';
@@ -40,35 +42,15 @@ const councilChoices = (councils: readonly CouncilDefinition[]): CouncilChoice[]
     ...(problem ? { problem } : {}),
   }));
 
-export const remoteChatsKey = (key: string | undefined, handOffs: number) =>
-  ['remote-chats', key, handOffs] as const;
+const REMOTE_CHATS_KEY = ['remote-chats'] as const;
 
 const remoteChatsOptions = (key: string | undefined, handOffs: number, enabled: boolean) =>
   queryOptions({
-    queryKey: remoteChatsKey(key, handOffs),
+    queryKey: [...REMOTE_CHATS_KEY, key, handOffs] as const,
     queryFn: ({ signal }) =>
       call(conversationRoutes['remote-chats'].$get(keyed(key ?? ''), { init: { signal } })),
     enabled: enabled && Boolean(key),
     staleTime: 15_000,
-  });
-
-const mentionConversations = (
-  chats: readonly RemoteChat[],
-  instances: readonly MentionInstance[],
-  models: readonly ModelOption[],
-): MentionConversation[] =>
-  chats.map(({ instance, key, summary, number, state }) => {
-    const model = models.find((item) => modelReference(item.provider, item.id) === state?.model);
-
-    return {
-      instance: instances.find((item) => item.url === instance.url) ?? instance,
-      key,
-      summary,
-      number,
-      ...(state?.model ? { model: model?.name ?? state.model } : {}),
-      ...(state ? { status: state.status === 'running' ? 'running' : 'done' } : {}),
-      ...(state?.archived ? { archived: true } : {}),
-    };
   });
 
 export const useMentionSources = (project?: string): MentionSources => {

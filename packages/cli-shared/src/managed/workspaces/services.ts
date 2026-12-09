@@ -57,7 +57,7 @@ type SpawnRequest = {
   log?: number;
 };
 
-export type ServiceSystem = {
+type ServiceSystem = {
   spawn: (request: SpawnRequest) => { pid?: number; completion: Promise<number> };
   kill: (pid: number, signal: NodeJS.Signals) => void;
   processes: typeof readProcesses;

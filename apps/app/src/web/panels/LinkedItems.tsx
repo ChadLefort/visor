@@ -1,8 +1,9 @@
 /* oxlint-disable react-doctor/only-export-components -- The link resolver sits beside the panel. */
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { repositoryCheckouts } from '@visor/shared/github/github';
 import { conversationsOf, linksOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { Project, Ticket } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { call } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls/controls';
 import { StatusIcon } from '@visor/ui/feedback/ui';

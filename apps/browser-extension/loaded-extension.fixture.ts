@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import type { BrowserContext, CDPSession, Page } from '@playwright/test';
 
-import { buildExtension } from './build';
+import { buildExtension } from './packaging/extension';
 
 // oxlint-disable-next-line visor/comments
 /**

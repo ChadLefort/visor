@@ -15,6 +15,8 @@ export const connection = jira.connection;
 export const readAssignable = (key: string, query: string, signal?: AbortSignal) =>
   call(issues[':key'].users.$get({ param: { key }, query: { q: query } }, { init: { signal } }));
 
+export const JIRA_ASSIGNED_KEY = ['jira-assigned'] as const;
+
 export const BOARD_ISSUES_KEY = ['jira', 'board'] as const;
 
 export const boardIssuesOptions = (board?: number | null) =>

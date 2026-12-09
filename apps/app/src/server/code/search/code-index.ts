@@ -171,7 +171,7 @@ const SCAN_START_MS = 2000;
 type Scanner = Pick<CodeIndex, 'scanFiles' | 'isScanning' | 'waitForScan'>;
 
 /** FFF quietly skips a scan while its other finders are busy, so this asks until one has started. */
-export const rescan = async (finder: Scanner) => {
+const rescan = async (finder: Scanner) => {
   const deadline = Date.now() + SCAN_START_MS;
 
   unwrap(finder.scanFiles());

@@ -70,7 +70,7 @@ export const pullStanding = (pull: StandingFacts): GithubPull['standing'] => {
 };
 
 // A review request is worth opening once its checks pass and it merges cleanly.
-export const reviewStanding = (pull: StandingFacts): GithubPull['reviewStanding'] => {
+const reviewStanding = (pull: StandingFacts): GithubPull['reviewStanding'] => {
   if (pull.state !== 'open') return 'closed';
 
   return pull.checks === 'failed' || pull.mergeable === 'conflicting' ? 'attention' : 'ready';

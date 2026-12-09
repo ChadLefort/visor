@@ -1,20 +1,13 @@
 import { expect, it } from 'bun:test';
 
-import {
-  chatTickets,
-  ItemLinksSchema,
-  MAX_CHAT_LINKS,
-  relinkedTickets,
-  withoutTicket,
-  withTicket,
-} from './chats';
+import { chatTickets, ItemLinksSchema, MAX_CHAT_LINKS, relinkedTickets } from './chats';
 
 const ONE = { key: 'PROJ-1' };
 const TWO = { key: 'PROJ-2', summary: 'Sub task' };
 const THREE = { key: 'PROJ-3' };
 
 it('makes the first ticket linked the primary and adds the rest beside it, each once', () => {
-  const linked = [ONE, TWO, ONE, THREE].reduce(withTicket, {});
+  const linked = relinkedTickets({}, { linkedTickets: [ONE, TWO, ONE, THREE] });
 
   expect(linked).toEqual({ linkedTicket: ONE, linkedTickets: [TWO, THREE] });
   expect(chatTickets(linked).map(({ key }) => key)).toEqual(['PROJ-1', 'PROJ-2', 'PROJ-3']);
@@ -23,9 +16,15 @@ it('makes the first ticket linked the primary and adds the rest beside it, each 
 it('promotes the next ticket when the primary comes off, and drops the list once empty', () => {
   const linked = { linkedTicket: ONE, linkedTickets: [TWO, THREE] };
 
-  expect(withoutTicket(linked, 'PROJ-1')).toEqual({ linkedTicket: TWO, linkedTickets: [THREE] });
-  expect(withoutTicket(linked, 'PROJ-2')).toEqual({ linkedTicket: ONE, linkedTickets: [THREE] });
-  expect(withoutTicket({ linkedTicket: ONE }, 'PROJ-1')).toEqual({});
+  expect(relinkedTickets(linked, { unlinkTicket: 'PROJ-1' })).toEqual({
+    linkedTicket: TWO,
+    linkedTickets: [THREE],
+  });
+  expect(relinkedTickets(linked, { unlinkTicket: 'PROJ-2' })).toEqual({
+    linkedTicket: ONE,
+    linkedTickets: [THREE],
+  });
+  expect(relinkedTickets({ linkedTicket: ONE }, { unlinkTicket: 'PROJ-1' })).toEqual({});
 });
 
 it("reads an older instance's ticket change as one to the primary alone", () => {
@@ -55,7 +54,7 @@ it('adds, takes off and renames tickets in one change, keeping where each stands
 it('stops adding tickets at the most a chat holds', () => {
   const many = Array.from({ length: MAX_CHAT_LINKS + 2 }, (_, index) => ({ key: `PROJ-${index}` }));
 
-  expect(chatTickets(many.reduce(withTicket, {}))).toHaveLength(MAX_CHAT_LINKS);
+  expect(chatTickets(relinkedTickets({}, { linkedTickets: many }))).toHaveLength(MAX_CHAT_LINKS);
 });
 
 it('accepts the old single links beside the new lists', () => {

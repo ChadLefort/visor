@@ -4,7 +4,7 @@ import { getLogger } from '@logtape/logtape';
 import { LINK_RECORDS_PATH, LINK_VERSION, LinkSyncSchema } from '@visor/shared/link/link';
 import type { LinkSync } from '@visor/shared/link/link';
 import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
-import { RequestError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { nextStamp, STAMP_SKEW_MS } from './config';
@@ -22,7 +22,7 @@ export const RECORD_BATCH = 100;
 
 export const RECORDS_BODY_BYTES = 8 * 1024 * 1024;
 
-export const RECORD_BATCH_BYTES = 3 * 1024 * 1024;
+const RECORD_BATCH_BYTES = 3 * 1024 * 1024;
 
 // The furthest from 1970 a Date reaches, so every record's time reads as one.
 const MAX_AT = 8.64e15;
@@ -190,6 +190,11 @@ const RecordsRequestSchema = z.object({
   give: z.partialRecord(z.enum(RECORD_KINDS), BatchSchema).optional(),
 });
 
+type RecordsRequest = z.infer<typeof RecordsRequestSchema>;
+
+export const parseRecordsRequest = (input: unknown) =>
+  parseRequest(RecordsRequestSchema, input, 'Send synced records this can read.');
+
 const RecordsReplySchema = z.object({
   version: z.number(),
   kinds: z.partialRecord(z.enum(RECORD_KINDS), RecordAnswerSchema),
@@ -209,24 +214,18 @@ type RecordsReply = z.infer<typeof RecordsReplySchema>;
 export const manifest = (records: SyncRecord[]) =>
   Object.fromEntries(records.map((record) => [record.id, recordStamp(record)]));
 
-const receiveRecords = async (state: LinkState, refused: Refused, input: unknown) => {
+const receiveRecords = async (state: LinkState, refused: Refused, request: RecordsRequest) => {
   const current = state.config;
 
   if (!current) return undefined;
 
-  const request = RecordsRequestSchema.safeParse(input);
-
-  if (!request.success) {
-    throw new RequestError('invalid-request', 'Send synced records this can read.');
-  }
-
-  if (request.data.version > LINK_VERSION) throw new RequestError('unavailable', NEWER_PEER);
+  if (request.version > LINK_VERSION) throw new RequestError('unavailable', NEWER_PEER);
 
   const kinds: RecordsReply['kinds'] = {};
 
   for (const { kind, store } of syncedKinds(state, current)) {
-    const given = request.data.give?.[kind];
-    const offered = request.data.offer?.[kind];
+    const given = request.give?.[kind];
+    const offered = request.offer?.[kind];
 
     if (!given && !offered) continue;
 
@@ -237,7 +236,7 @@ const receiveRecords = async (state: LinkState, refused: Refused, input: unknown
     const answer = offered
       ? answerOffer(await store.read(current.self), offered, {
           mine: refused[kind],
-          theirs: request.data.refused?.[kind],
+          theirs: request.refused?.[kind],
         })
       : { records: [], want: [] };
 
@@ -379,7 +378,7 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
       await setSwitches(choice);
       await round();
     },
-    receive: (input: unknown) => receiveRecords(state, refused, input),
+    receive: (request: RecordsRequest) => receiveRecords(state, refused, request),
     /**
      * Which synced reminders this instance holds back, since only the leader fires them, and
      * whether the leader is away, so they wait here until another instance is made lead.

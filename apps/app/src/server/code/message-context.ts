@@ -1,9 +1,9 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CodeFile } from '@visor/shared/code/code';
 import { fileContext } from '@visor/shared/code/file-context';
 import { conversationDirectory, MAX_FILE_CONTEXT_BYTES } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { RequestError } from '@visor/shared/responses';
-import type { Ticket } from '@visor/shared/types';
 
 const invalid = (message: string) => new RequestError('invalid-request', message);
 

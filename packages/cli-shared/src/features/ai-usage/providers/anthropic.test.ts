@@ -99,10 +99,12 @@ const signIn = () =>
     },
   });
 
-const answering = (body: unknown) => ({
-  fetch: mock(async () => Response.json(body)) as unknown as typeof globalThis.fetch,
+const replying = (reply: () => Response) => ({
+  fetch: mock(async () => reply()) as unknown as typeof globalThis.fetch,
   signal: AbortSignal.timeout(5000),
 });
+
+const answering = (body: unknown) => replying(() => Response.json(body));
 
 const weeklyAll = {
   kind: 'weekly_all',
@@ -186,4 +188,88 @@ it("puts extra usage's spend beside its share, in its currency, for Pi's sign-in
   );
 
   expect(unscaled?.limits[0]?.amount).toBeUndefined();
+});
+
+it('labels extra usage only while it is enabled', async () => {
+  piToken = { token: 'pi-token' };
+
+  const labels = async (enabled: boolean) =>
+    (
+      await fetchReadOnlyAnthropicUsage(
+        answering({
+          five_hour: null,
+          seven_day: { utilization: 4, resets_at: '2026-10-27T12:00:00Z' },
+          extra_usage: {
+            is_enabled: enabled,
+            utilization: 49.44,
+            used_credits: 370.81,
+            monthly_limit: 750,
+          },
+        }),
+      )
+    )?.limits.map((limit) => limit.label);
+
+  expect(await labels(true)).toEqual(['Weekly limit', 'Extra usage']);
+  expect(await labels(false)).toEqual(['Weekly limit']);
+});
+
+it('asks to sign in again when Anthropic refuses the token Pi just refreshed', async () => {
+  piToken = { token: 'pi-token' };
+
+  const result = await fetchReadOnlyAnthropicUsage(
+    replying(() => new Response(null, { status: 401 })),
+  );
+
+  expect(result).toMatchObject({ status: 'error', signInRequired: true, limits: [] });
+});
+
+it('includes retry guidance for HTTP 429', async () => {
+  piToken = { token: 'pi-token' };
+
+  const result = await fetchReadOnlyAnthropicUsage(
+    replying(() => new Response(null, { status: 429, headers: { 'retry-after': '30' } })),
+  );
+
+  expect(result).toMatchObject({
+    status: 'error',
+    errorReason: 'rate-limited',
+    retryAfterSeconds: 30,
+  });
+  expect(result?.errorMessage).toContain('Retry after 30s');
+});
+
+it('reports a usage body that is not an object as an error, not as no limits', async () => {
+  piToken = { token: 'pi-token' };
+
+  expect(await fetchReadOnlyAnthropicUsage(answering([]))).toMatchObject({
+    status: 'error',
+    limits: [],
+  });
+});
+
+it('reads an API error message and a weekly limit scoped to a model', async () => {
+  piToken = { token: 'pi-token' };
+
+  expect(
+    (await fetchReadOnlyAnthropicUsage(answering({ error: { message: 'Overloaded' } })))
+      ?.errorMessage,
+  ).toBe('Overloaded');
+
+  const scopedOnly = await fetchReadOnlyAnthropicUsage(
+    answering({
+      limits: [
+        { kind: 'weekly_scoped', percent: 20, scope: { model: { display_name: ' Fable ' } } },
+        {
+          kind: 'weekly_scoped',
+          percent: 30,
+          scope: { model: { display_name: 'X' }, surface: 'web' },
+        },
+        'odd',
+      ],
+    }),
+  );
+
+  expect(scopedOnly?.limits).toMatchObject([
+    { label: 'Fable Weekly limit', kind: 'model', model: 'Fable', percentage: 20 },
+  ]);
 });

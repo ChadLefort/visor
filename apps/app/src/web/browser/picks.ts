@@ -43,5 +43,3 @@ export const removePick = (ticketKey: string, id: string) =>
     ticketKey,
     pendingPicks(ticketKey).filter((item) => item.id !== id),
   );
-
-export const clearPicks = (ticketKey: string) => publish(ticketKey, []);

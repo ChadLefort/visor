@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-router';
 import type { AnyRootRoute } from '@tanstack/react-router';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
@@ -20,7 +20,7 @@ import { addPick, pendingPicks } from '~/web/browser/picks';
 import { Composer } from '~/web/conversation/composer/Composer';
 import { useComposerDraft } from '~/web/conversation/composer/useComposerDraft';
 import { QuoteProvider } from '~/web/conversation/QuoteContext';
-import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
@@ -28,6 +28,7 @@ import { SETTINGS_KEY } from '~/web/settings/data';
 import { extensionPick, extensionTicket as ticket } from './extension-draft.fixture';
 import { ExtensionReceiver } from './ExtensionReceiver';
 import { BrowserExtensionSettings } from './settings/BrowserExtensionSettings';
+import { EXTENSION_PAIRINGS_KEY } from './settings/hooks';
 
 // Fixture pages leave out tokens.css, so the touch target their rules read is set here.
 document.documentElement.style.setProperty('--touch-target', '44px');

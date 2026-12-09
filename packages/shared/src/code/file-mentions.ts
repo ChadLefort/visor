@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import type { Ticket } from '../types';
+import type { Ticket } from '../chats/ticket';
 
 export const MAX_FILE_MENTIONS = 10;
 export const MAX_FILE_CONTEXT_BYTES = 64 * 1024;

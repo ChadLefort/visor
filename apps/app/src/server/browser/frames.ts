@@ -1,6 +1,4 @@
-import * as z from 'zod/mini';
-
-import { connect, evaluate, FrameSchema, frameTree, isolatedWorld } from './cdp';
+import { evaluate, FrameSchema, frameTree, isolatedWorld } from './cdp';
 import type { Cdp, Frame } from './cdp';
 
 /** How long a frame has to answer, inside the 2 s a DevTools command gets. */
@@ -21,11 +19,6 @@ export type FrameSend = (
   method: Parameters<Cdp['send']>[0],
   params?: Record<string, unknown>,
 ) => Promise<unknown>;
-
-const AttachedSchema = z.object({
-  sessionId: z.string(),
-  targetInfo: z.object({ type: z.literal('iframe'), url: z.string() }),
-});
 
 const evaluatedText = async (send: FrameSend, params: Record<string, unknown>) => {
   const value = await evaluate(send, params);
@@ -89,60 +82,4 @@ export const pageOrigin = async (send: FrameSend) => {
     contextId: await isolatedWorld(send, frame.id, 'visor-page-origin'),
     returnByValue: true,
   });
-};
-
-// Chrome reports a frame's address without its fragment, which a page's own list may keep.
-const sameAddress = (one: string | undefined, other: string) =>
-  one?.split('#')[0] === other.split('#')[0];
-
-type Delivery = { found: false } | { found: true; reply: unknown };
-
-export const deliverInFrame = async (
-  page: URL,
-  url: string,
-  origin: string,
-  data: unknown,
-  { signal, until }: { signal: AbortSignal; until: number },
-): Promise<Delivery> => {
-  const cdp = await connect(page, signal);
-
-  try {
-    const attached: string[] = [];
-
-    cdp.on('Target.attachedToTarget', (params) => {
-      const target = AttachedSchema.safeParse(params);
-
-      if (target.success && sameAddress(target.data.targetInfo.url, url)) {
-        attached.push(target.data.sessionId);
-      }
-    });
-    await cdp.send('Target.setAutoAttach', {
-      autoAttach: true,
-      waitForDebuggerOnStart: false,
-      flatten: true,
-    });
-
-    const [sessionId] = attached;
-
-    if (sessionId) {
-      const send: FrameSend = (method, params) => cdp.send(method, params, sessionId);
-      const frame = await topFrame(send);
-
-      return frame
-        ? { found: true, reply: await postInFrame(send, frame, origin, data, until) }
-        : { found: false };
-    }
-
-    const { childFrames } = await frameTree(cdp.send);
-
-    const frame = childFrames
-      .map((child) => child.frame)
-      .find((child) => sameAddress(child?.url, url));
-
-    return frame
-      ? { found: true, reply: await postInFrame(cdp.send, frame, origin, data, until) }
-      : { found: false };
-  } finally {
-    cdp.close();
-  }
 };

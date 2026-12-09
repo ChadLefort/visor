@@ -1,6 +1,6 @@
-import type { VacuumPhase } from './vacuum';
+import type { FrameVacuumPhase } from '@visor/shared/frame/frame-vacuum-text';
 
-const LIGHT: Record<VacuumPhase, string> = {
+const LIGHT: Record<FrameVacuumPhase, string> = {
   cleaning: 'var(--accent)',
   docked: 'var(--accent)',
   home: 'var(--blue)',
@@ -28,7 +28,7 @@ const Brush = ({ spinning }: { spinning: boolean }) => (
   </g>
 );
 
-const Body = ({ phase, mini }: { phase: VacuumPhase; mini: boolean }) => (
+const Body = ({ phase, mini }: { phase: FrameVacuumPhase; mini: boolean }) => (
   <>
     <circle
       r={88}
@@ -65,7 +65,7 @@ const Body = ({ phase, mini }: { phase: VacuumPhase; mini: boolean }) => (
 
 const FLOOR = Array.from({ length: 13 }, (_, row) => -150 + row * 24);
 
-const Scene = ({ phase, mini }: { phase: VacuumPhase; mini: boolean }) => {
+const Scene = ({ phase, mini }: { phase: FrameVacuumPhase; mini: boolean }) => {
   const robot = (
     <>
       <Brush spinning={phase === 'cleaning'} />
@@ -152,7 +152,7 @@ export const Robot = ({
   size,
   mini = false,
 }: {
-  phase: VacuumPhase;
+  phase: FrameVacuumPhase;
   size: number;
   mini?: boolean;
 }) => (

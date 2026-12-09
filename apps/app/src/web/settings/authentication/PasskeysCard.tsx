@@ -26,7 +26,10 @@ import {
   verifyPasskeyRegistration,
 } from '~/web/auth/auth-client';
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
-import { PASSKEYS_KEY } from '~/web/data/query-keys';
+
+import { AUTHENTICATION_KEY } from './authentication';
+
+const PASSKEYS_KEY = [...AUTHENTICATION_KEY, 'passkeys'] as const;
 
 type PasskeysCardProps = {
   passwordConfigured: boolean;

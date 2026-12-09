@@ -49,33 +49,33 @@ const loadRuntime = (): ObjcRuntime => {
   };
 };
 
-let attempted = false;
-
-export const hideWritingToolsAffordance = (
+// oxlint-disable-next-line visor/comments -- WebKit applies the change once per process
+/** Hides the button the first time it's called; later windows find WebKit already changed. */
+export const writingToolsAffordanceHider = (
   runtime: () => ObjcRuntime = loadRuntime,
   platform: NodeJS.Platform = process.platform,
 ) => {
-  if (attempted || platform !== 'darwin') return false;
+  let attempted = false;
 
-  attempted = true;
+  return () => {
+    if (attempted || platform !== 'darwin') return false;
 
-  try {
-    const objc = runtime();
-    const webView = objc.findClass('WKWebView');
-    const object = objc.findClass('NSObject');
-    const original = webView && objc.findMethod(webView, 'allowsWritingToolsAffordance');
-    const donor = object && objc.findMethod(object, 'isProxy');
+    attempted = true;
 
-    if (!webView || !original || !donor) return false;
+    try {
+      const objc = runtime();
+      const webView = objc.findClass('WKWebView');
+      const object = objc.findClass('NSObject');
+      const original = webView && objc.findMethod(webView, 'allowsWritingToolsAffordance');
+      const donor = object && objc.findMethod(object, 'isProxy');
 
-    objc.replace(webView, 'allowsWritingToolsAffordance', original, donor);
+      if (!webView || !original || !donor) return false;
 
-    return true;
-  } catch {
-    return false;
-  }
-};
+      objc.replace(webView, 'allowsWritingToolsAffordance', original, donor);
 
-export const resetWritingToolsAffordance = () => {
-  attempted = false;
+      return true;
+    } catch {
+      return false;
+    }
+  };
 };

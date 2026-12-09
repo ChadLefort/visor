@@ -1,7 +1,7 @@
 import { getLogger } from '@logtape/logtape';
 import { FRAME_SYSTEMS_MAX, NO_FRAME_SERVERS } from '@visor/shared/frame/frame-servers';
 import type { FrameServers } from '@visor/shared/frame/frame-servers';
-import { BESZEL_POLL_MS, serverAlerts } from '@visor/shared/integrations/beszel';
+import { BESZEL_POLL_MS, serverAlerts, serverNotices } from '@visor/shared/integrations/beszel';
 import type {
   BeszelSettingsView,
   BeszelStatus,
@@ -367,7 +367,7 @@ const serversOverview = async (
   const error = poller.error();
 
   if (!found) {
-    return { connected: false, ...(error ? { error } : {}), range, systems: [] };
+    return { connected: false, ...(error ? { error } : {}), range, systems: [], notices: [] };
   }
 
   const cpu = await ranges.spark(range, found);
@@ -379,6 +379,7 @@ const serversOverview = async (
     ...(error ? { error } : {}),
     range,
     systems: found.systems.map((system) => ({ ...system, spark: cpu(system.id) })),
+    notices: serverNotices(found.systems),
     containers: busiest(found),
   };
 };

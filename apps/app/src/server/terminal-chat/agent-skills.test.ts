@@ -1,9 +1,17 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { readAgentSkills } from './agent-skills';
+import { requireTestHome } from '@visor/testing/isolation/isolation';
+
+import { paneComposer } from './agent-skills';
+
+const testHome = requireTestHome();
+
+afterEach(() => {
+  process.env.HOME = testHome;
+});
 
 const place = (root: string, files: Record<string, string>) => {
   for (const [path, text] of Object.entries(files)) {
@@ -40,26 +48,27 @@ const setUp = () => {
   return { home, cwd: join(repo, 'app') };
 };
 
-const typed = (skills: ReturnType<typeof readAgentSkills>) =>
-  skills.map(({ typed: text, description }) => `${text} ${description}`);
+const typed = async (program: string, cwd: string) =>
+  (await paneComposer(program, cwd, async () => true)).skills.map(
+    ({ typed: text, description }) => `${text} ${description}`,
+  );
 
-test("each agent lists the skills and commands it would load from the pane's directory, typed its own way, past its own commands", () => {
+test("each agent lists the skills and commands it would load from the pane's directory, typed its own way, past its own commands", async () => {
   const { home, cwd } = setUp();
 
-  expect(typed(readAgentSkills('claude', cwd, home))).toEqual([
+  process.env.HOME = home;
+
+  expect(await typed('claude', cwd)).toEqual([
     '/deploy Deploy the app',
     '/frontend:component Make a component',
     '/review Review the branch',
   ]);
-  expect(typed(readAgentSkills('pi', cwd, home))).toEqual([
-    '/fix Fix the failing test',
-    '/skill:pdf Read PDFs',
-  ]);
-  expect(typed(readAgentSkills('codex', cwd, home))).toEqual([
+  expect(await typed('pi', cwd)).toEqual(['/fix Fix the failing test', '/skill:pdf Read PDFs']);
+  expect(await typed('codex', cwd)).toEqual([
     '$pdf Read PDFs',
     '$review Review like the team does',
     '$rustdoc Write Rust docs',
   ]);
-  expect(typed(readAgentSkills('opencode', cwd, home))).toEqual(['/ship Ship it']);
-  expect(readAgentSkills('antigravity', cwd, home)).toEqual([]);
+  expect(await typed('opencode', cwd)).toEqual(['/ship Ship it']);
+  expect(await typed('agy', cwd)).toEqual([]);
 });

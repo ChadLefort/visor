@@ -12,7 +12,7 @@ afterEach(async () => {
 
 test("a demo's refresh reads no login shell and leaves its environment as it was", async () => {
   const refused = refuseSpawns();
-  const demo = await openDemoApi(() => ({ setup: createDemoSetup('http://127.0.0.1:9') }));
+  const demo = await openDemoApi(() => ({ setup: createDemoSetup('http://127.0.0.1:9', true) }));
   const environment = { ...process.env };
 
   cleanups.push(refused.restore, demo.close);
@@ -25,7 +25,7 @@ test("a demo's refresh reads no login shell and leaves its environment as it was
 test("a demo's permissions come from no process and no socket", async () => {
   const refused = refuseSpawns();
   const sockets = spyOn(net.Socket.prototype, 'connect');
-  const demo = await openDemoApi(() => ({ setup: createDemoSetup('http://127.0.0.1:9') }));
+  const demo = await openDemoApi(() => ({ setup: createDemoSetup('http://127.0.0.1:9', true) }));
 
   cleanups.push(refused.restore, () => sockets.mockRestore(), demo.close);
 

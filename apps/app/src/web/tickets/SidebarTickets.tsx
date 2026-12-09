@@ -11,8 +11,9 @@ import { Button } from 'react-aria-components';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { conversations } from '~/web/data/conversations';
-import { DASHBOARD_KEY, JIRA_ASSIGNED_KEY } from '~/web/data/query-keys';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';
+import { JIRA_ASSIGNED_KEY } from '~/web/jira/queries';
 import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
 import { useStartJira } from '~/web/jira/useStartJira';
 import { emptyListText } from '~/web/pins/hooks';

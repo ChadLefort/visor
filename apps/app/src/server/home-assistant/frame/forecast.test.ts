@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 
-import { FrameForecastSchema } from '@visor/shared/frame/frame';
+import { FrameStreamSchemas } from '@visor/shared/frame/frame';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { changeHeard, FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
 import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
-import { createFrameForecast, forecastDate, mapDays, mapHours } from './forecast';
+import { createFrameForecast } from './forecast';
 
 const cleanup: (() => unknown)[] = [];
 
@@ -65,7 +65,7 @@ const STATES: FakeHomeOptions['states'] = {
   'light.porch': { s: 'off', a: {} },
 };
 
-const fixture = async (options: FakeHomeOptions = {}) => {
+const fixture = async (options: FakeHomeOptions = {}, { now = NOW, zone = ZONE } = {}) => {
   const home = startFakeHome({
     states: STATES,
     forecasts: { hourly: HOURLY, daily: DAILY },
@@ -80,7 +80,7 @@ const fixture = async (options: FakeHomeOptions = {}) => {
 
   // Watched from before the forecast exists, so holding the connection on creation shows.
   const retain = spyOn(live, 'retain');
-  const forecast = createFrameForecast({ live, now: () => NOW, timeZone: () => ZONE });
+  const forecast = createFrameForecast({ live, now: () => now, timeZone: () => zone });
 
   cleanup.push(home.stop, live.close, forecast.close);
 
@@ -109,7 +109,7 @@ describe('frame forecast', () => {
 
     const snapshot = forecast.snapshot();
 
-    expect(FrameForecastSchema.safeParse(snapshot).success).toBe(true);
+    expect(FrameStreamSchemas.weather.safeParse(snapshot).success).toBe(true);
     expect(snapshot.now).toEqual({
       temperature: 44,
       unit: '°F',
@@ -250,39 +250,57 @@ describe('frame forecast', () => {
 });
 
 describe('forecast mapping', () => {
-  test("a forecast's time falls on the owner's own date", () => {
-    // 9 PM on the 12th in Chicago is already the 13th in Berlin.
-    const late = '2026-11-13T03:00:00+00:00';
+  const shown = async (
+    forecasts: FakeHomeOptions['forecasts'],
+    clock?: { now: number; zone: string },
+  ) => {
+    const { forecast } = await fixture({ forecasts }, clock);
 
-    expect(forecastDate(late, 'America/Chicago')).toBe('2026-11-12');
-    expect(forecastDate(late, 'Europe/Berlin')).toBe('2026-11-13');
-    expect(forecastDate('2026-11-14', 'America/Chicago')).toBe('2026-11-14');
-    expect(forecastDate('soon', 'America/Chicago')).toBeUndefined();
+    follow(forecast);
+    await eventually(() => forecast.snapshot().daily.length || forecast.snapshot().hourly.length);
+
+    return forecast.snapshot();
+  };
+
+  test("a forecast's time falls on the owner's own date", async () => {
+    // 9 PM on the 12th in Chicago is already the 13th in Berlin.
+    const daily = [
+      { datetime: '2026-11-13T03:00:00+00:00', temperature: 1, condition: 'sunny' },
+      { datetime: '2026-11-14', temperature: 2, condition: 'sunny' },
+      { datetime: 'soon', temperature: 3, condition: 'sunny' },
+    ];
+
+    const dates = async (zone: string) =>
+      (await shown({ daily }, { now: NOW, zone })).daily.map((day) => day.date);
+
+    expect(await dates('America/Chicago')).toEqual(['2026-11-12', '2026-11-14']);
+    expect(await dates('Europe/Berlin')).toEqual(['2026-11-13', '2026-11-14']);
   });
 
-  test('today is the owner’s today, even when it is tomorrow in UTC', () => {
+  test('today is the owner’s today, even when it is tomorrow in UTC', async () => {
     // 10:30 PM on the 12th in Chicago, 4:30 AM on the 13th in UTC.
     const now = Date.parse('2026-11-13T04:30:00Z');
 
-    const days = mapDays(
-      [
-        { datetime: '2026-11-11T06:00:00+00:00', temperature: 1, condition: 'sunny' },
-        { datetime: '2026-11-12T06:00:00+00:00', temperature: 2, condition: 'sunny' },
-        { datetime: '2026-11-13T06:00:00+00:00', temperature: 3, condition: 'sunny' },
-      ],
-      now,
-      'America/Chicago',
+    const { daily } = await shown(
+      {
+        daily: [
+          { datetime: '2026-11-11T06:00:00+00:00', temperature: 1, condition: 'sunny' },
+          { datetime: '2026-11-12T06:00:00+00:00', temperature: 2, condition: 'sunny' },
+          { datetime: '2026-11-13T06:00:00+00:00', temperature: 3, condition: 'sunny' },
+        ],
+      },
+      { now, zone: 'America/Chicago' },
     );
 
-    expect(days.map((day) => [day.date, day.high])).toEqual([
+    expect(daily.map((day) => [day.date, day.high])).toEqual([
       ['2026-11-12', 2],
       ['2026-11-13', 3],
     ]);
   });
 
-  test('skips entries it cannot show and keeps one per hour, in order', () => {
-    const hours = mapHours(
-      [
+  test('skips entries it cannot show and keeps one per hour, in order', async () => {
+    const { hourly } = await shown({
+      hourly: [
         { datetime: '2026-11-12T17:00:00Z', temperature: 3, condition: 'sunny' },
         { datetime: '2026-11-12T16:00:00Z', temperature: 2, condition: 'sunny' },
         { datetime: '2026-11-12T16:00:00Z', temperature: 9, condition: 'sunny' },
@@ -291,9 +309,8 @@ describe('forecast mapping', () => {
         { datetime: '2026-11-12T19:00:00Z', temperature: 5 },
         { datetime: '2026-11-12T14:00:00Z', temperature: 1, condition: 'sunny' },
       ],
-      NOW,
-    );
+    });
 
-    expect(hours.map((hour) => hour.temperature)).toEqual([2, 3]);
+    expect(hourly.map((hour) => hour.temperature)).toEqual([2, 3]);
   });
 });

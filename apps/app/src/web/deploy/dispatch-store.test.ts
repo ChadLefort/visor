@@ -3,7 +3,7 @@ import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import type { DeployEvent, DeployPlan, DeploySelection } from '@visor/shared/cli/deploy';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { clearDispatch, dispatchState as read, LOST, startDispatch } from './dispatch-store';
+import { clearDispatch, dispatchStore, startDispatch } from './dispatch-store';
 
 const deployStream = () => {
   const encoder = new TextEncoder();
@@ -58,6 +58,10 @@ const dispatch = {
 };
 
 const plan: DeployPlan = { dispatches: [dispatch], production: true, migrations: true };
+
+const read = () => dispatchStore.getState();
+
+const lost = expect.stringContaining('some workflows may have started');
 
 afterEach(() => {
   mock.restore();
@@ -122,7 +126,7 @@ test('a stream that breaks midway says some workflows may have started, keeping 
   stream.fail();
   await running;
 
-  expect(read().dispatching).toMatchObject({ error: LOST, results: [{ runId: 7 }] });
+  expect(read().dispatching).toMatchObject({ error: lost, results: [{ runId: 7 }] });
 });
 
 test('a stream that ends without visor’s summary says so too', async () => {
@@ -136,7 +140,7 @@ test('a stream that ends without visor’s summary says so too', async () => {
   stream.end();
   await running;
 
-  expect(read().dispatching).toMatchObject({ error: LOST, results: [{ runId: 7 }] });
+  expect(read().dispatching).toMatchObject({ error: lost, results: [{ runId: 7 }] });
 });
 
 test('a deploy refused before it streamed says why, since nothing started', async () => {

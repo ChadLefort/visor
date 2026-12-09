@@ -6,9 +6,9 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
-import type { ModelOption } from '@visor/shared/types';
 import { runCommand } from '@visor/ui/commands/registry';
 import { createRoot } from 'react-dom/client';
 

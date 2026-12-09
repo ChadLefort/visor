@@ -9,11 +9,11 @@ import {
 } from '@tanstack/react-router';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { AgentStatus, ModelCatalog } from '@visor/shared/chats/conversation';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { RunStatusline } from '~/web/runs/statusline/RunStatusline';

@@ -3,12 +3,12 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { parsePiTranscript, piAdapter } from './pi';
+import { piAdapter } from './pi';
 
 const jsonl = (...entries: object[]) =>
   `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
 
-describe('parsePiTranscript', () => {
+describe('piAdapter.parse', () => {
   test('follows active parentId leaf branch, skips dead branches, and parses model_change and tools', () => {
     const raw = jsonl(
       { type: 'session', id: 'pi-sess-1', cwd: '/work/visor' },
@@ -69,7 +69,7 @@ describe('parsePiTranscript', () => {
       },
     );
 
-    const parsed = parsePiTranscript(raw, 60);
+    const parsed = piAdapter.parse(raw, 60);
 
     expect(parsed.model).toBe('anthropic/claude-sonnet-4-5');
     expect(parsed.messages.map((m) => m.text)).not.toContain('Abandoned branch');
@@ -148,7 +148,7 @@ describe('parsePiTranscript', () => {
       },
     );
 
-    const parsed = parsePiTranscript(raw, 60);
+    const parsed = piAdapter.parse(raw, 60);
 
     expect(parsed.tools).toEqual([]);
     expect(parsed.question).toEqual({
@@ -214,7 +214,7 @@ describe('parsePiTranscript', () => {
       },
     );
 
-    expect(parsePiTranscript(raw, 60).question).toBeUndefined();
+    expect(piAdapter.parse(raw, 60).question).toBeUndefined();
   });
 
   test('preserves provider/model across assistant turns and surfaces error and aborted stopReasons', () => {
@@ -267,7 +267,7 @@ describe('parsePiTranscript', () => {
       },
     );
 
-    const parsed = parsePiTranscript(raw, 60);
+    const parsed = piAdapter.parse(raw, 60);
 
     expect(parsed.model).toBe('openai/gpt-6-astra');
     expect(parsed.messages).toEqual([
@@ -406,7 +406,7 @@ test('reads the thinking level Pi last set, from its changes and its replies', (
     { type: 'thinking_level_change', id: 't3', parentId: 't2', thinkingLevel: 'galaxy-brain' },
   );
 
-  expect(parsePiTranscript(raw, 60).thinkingLevel).toBeUndefined();
-  expect(parsePiTranscript(raw.split('\n').slice(0, 2).join('\n'), 60).thinkingLevel).toBe('low');
-  expect(parsePiTranscript(jsonl({ type: 'session', id: 's' }), 60).thinkingLevel).toBeUndefined();
+  expect(piAdapter.parse(raw, 60).thinkingLevel).toBeUndefined();
+  expect(piAdapter.parse(raw.split('\n').slice(0, 2).join('\n'), 60).thinkingLevel).toBe('low');
+  expect(piAdapter.parse(jsonl({ type: 'session', id: 's' }), 60).thinkingLevel).toBeUndefined();
 });

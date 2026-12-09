@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 
-import { scriptedScreens } from './extensions';
+import { scriptedScreens } from './scripted-screens';
 
 const tool = (name: string) =>
   defineTool({

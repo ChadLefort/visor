@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { appendFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -15,11 +15,9 @@ import { rexFixture } from '~/server/rex/bridge.fixture';
 import { createRexRoutes } from '~/server/rex/route';
 import { createAgentLauncher } from '~/server/terminals/agents';
 import { createTerminalRoutes } from '~/server/terminals/route';
-import { parseLsofCwd, parseProcessTable } from '~/server/terminals/sessions';
 import type { Terminals } from '~/server/terminals/sessions';
 
 import { encodePathSegment } from './normalize';
-import { assertSafeTranscriptFile, readBoundedTail } from './safe-fs';
 import { createTerminalChatService } from './service';
 
 const hooks = () => ({ streams: new Set<() => void>(), authorized: async () => true });
@@ -539,51 +537,5 @@ describe('terminal chat send now', () => {
     } finally {
       await rm(home, { recursive: true, force: true });
     }
-  });
-});
-
-describe('safe-fs and process table helpers', () => {
-  test('rejects symlinks and outside paths and aligns bounded tail to line boundary', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'visor-safe-fs-'));
-
-    try {
-      const root = join(dir, 'root');
-      const outside = join(dir, 'outside.jsonl');
-
-      await mkdir(root, { recursive: true });
-      await writeFile(outside, '{"a":1}\n');
-
-      const link = join(root, 'link.jsonl');
-
-      await symlink(outside, link);
-
-      await expect(assertSafeTranscriptFile(root, link)).rejects.toThrow();
-      await expect(assertSafeTranscriptFile(root, outside)).rejects.toThrow();
-
-      const big = join(root, 'big.jsonl');
-
-      await writeFile(big, '{"line":1}\n{"line":2}\n{"line":3}\n');
-
-      const tail = await readBoundedTail(big, 22);
-
-      expect(tail.truncated).toBe(true);
-      expect(tail.text).toBe('{"line":3}\n');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
-  test('parseProcessTable detects harness children including node-launched CLIs', () => {
-    const table = [
-      '  100     1 -zsh       -zsh',
-      '  101   100 node       node /opt/homebrew/bin/claude --resume',
-      '  200     1 -zsh       -zsh',
-      '  201   200 vim        vim README.md',
-    ].join('\n');
-
-    expect(parseProcessTable(table, 100)).toEqual({ pid: 101, program: 'claude' });
-    expect(parseProcessTable(table, 200)).toEqual({ pid: 201, program: 'vim' });
-    expect(parseLsofCwd('p1539\nfcwd\nn/work/project\n')).toBe('/work/project');
-    expect(parseLsofCwd('p1539\nfcwd\n')).toBeUndefined();
   });
 });

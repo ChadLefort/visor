@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { createSharingRuntime } from '~/server/sharing/sharing-runtime';
 
 import { connectBackend, startBackendControl } from './control';
+import { fixtureServices } from './control.fixture';
 
 const options = {
   address: '10.0.1.10',
@@ -45,6 +46,7 @@ const sharingFixture = async () => {
   });
 
   const control = await startBackendControl({
+    ...fixtureServices,
     root,
     database,
     origin: 'http://127.0.0.1:3141',

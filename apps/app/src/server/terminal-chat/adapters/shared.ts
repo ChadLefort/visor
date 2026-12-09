@@ -2,13 +2,14 @@ import { Database } from 'bun:sqlite';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
+import type { Message } from '@visor/shared/chats/transcript';
+import { ThinkingLevelSchema } from '@visor/shared/models/model-options';
+import type { ThinkingLevel } from '@visor/shared/models/model-options';
 import type {
   TerminalChatQuestion,
   TerminalChatQuestionSubmitMode,
 } from '@visor/shared/terminal/terminal-chat';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
-import { ThinkingLevelSchema } from '@visor/shared/types';
-import type { Message, ThinkingLevel } from '@visor/shared/types';
 import { JsonObjectSchema, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

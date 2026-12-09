@@ -3,30 +3,10 @@ import type { Completion, CompletionContext, CompletionResult } from '@codemirro
 import { LSPPlugin } from '@codemirror/lsp-client';
 
 import { completionMenu } from '../file-editor/completion-menu';
+import { describeItem } from './completion-item';
+import type { CompletionItem, Range } from './completion-item';
 import { renderDocs } from './docs';
 import { requestResult } from './session-client';
-
-type Place = { line: number; character: number };
-
-type Range = { start: Place; end: Place };
-
-type Docs = string | { kind: 'markdown' | 'plaintext'; value: string };
-
-export type CompletionItem = {
-  label: string;
-  kind?: number;
-  detail?: string;
-  labelDetails?: { description?: string };
-  documentation?: Docs;
-  filterText?: string;
-  sortText?: string;
-  insertText?: string;
-  insertTextFormat?: 1 | 2;
-  textEditText?: string;
-  textEdit?: { newText: string; range?: Range; insert?: Range };
-  additionalTextEdits?: { range: Range; newText: string }[];
-  data?: { autoImport?: unknown };
-};
 
 const KINDS: Record<number, string> = {
   1: 'text',
@@ -52,14 +32,6 @@ const resolve = async (plugin: LSPPlugin, item: CompletionItem) =>
   plugin.client.serverCapabilities?.completionProvider?.resolveProvider
     ? requestResult<CompletionItem, CompletionItem>(plugin.client, 'completionItem/resolve', item)
     : { ok: true as const, value: item };
-
-export const describeItem = ({ detail, documentation, data }: CompletionItem) => {
-  const docs = typeof documentation === 'string' ? documentation : documentation?.value;
-  // An auto-import's detail is a sentence, not a signature.
-  const heading = detail && !data?.autoImport ? `\`\`\`\n${detail}\n\`\`\`` : detail;
-
-  return [heading, docs].filter(Boolean).join('\n\n');
-};
 
 // The import arrives after the name, so what's been typed since has to be mapped across.
 const addImports = (plugin: LSPPlugin, item: CompletionItem) => {

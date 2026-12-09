@@ -281,14 +281,14 @@ export const AuthoritySchema = z
   .regex(ONE_CERTIFICATE)
   .refine(isVisorAuthority);
 
-/**
- * A server certificate for `hostname`, signed by `authority` without checking the name, which
- * `issueLeaf` does first. Tests sign past it to prove the authority's constraints hold.
- */
-export const signServerCertificate = (
+export const issueLeaf = (
   authority: KeyedCertificate,
   { publicKey, hostname, now = Date.now() }: LeafRequest,
 ) => {
+  if (!LOCAL_HOSTNAME.test(hostname)) {
+    throw new Error('A Visor certificate covers one .local name only.');
+  }
+
   const ca = new X509Certificate(authority.certificate);
   const fields = tbsFields(authority.certificate);
   const subject = fields[5]?.whole;
@@ -327,14 +327,6 @@ export const signServerCertificate = (
       ),
     ],
   });
-};
-
-export const issueLeaf = (authority: KeyedCertificate, request: LeafRequest) => {
-  if (!LOCAL_HOSTNAME.test(request.hostname)) {
-    throw new Error('A Visor certificate covers one .local name only.');
-  }
-
-  return signServerCertificate(authority, request);
 };
 
 export const publicKeyOf = (privateKey: string) =>

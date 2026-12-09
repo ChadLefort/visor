@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { commitScope } from '@visor/shared/git/diff-scopes';
-import type { DiffScope } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { PickerRouter } from '~/web/runs/model/picker-router.fixture';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';

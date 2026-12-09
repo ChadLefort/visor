@@ -1,4 +1,5 @@
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
+import type { WorkState } from '@visor/shared/todos/todo-filters';
 import { Segment } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { ComponentType, FC } from 'react';
@@ -10,7 +11,6 @@ import { FilterMenu } from '~/web/shared/filters/FilterMenu';
 import type { MenuOption } from '~/web/shared/filters/FilterMenu';
 import { SidebarSearch } from '~/web/shared/SidebarSearch';
 
-import type { WorkState } from './todo-filters';
 import { TODO_SEARCH } from './useTodoFilters';
 import type { TodoFilterControls } from './useTodoFilters';
 

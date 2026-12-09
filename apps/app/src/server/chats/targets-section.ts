@@ -1,6 +1,6 @@
 import { section } from '@earendil-works/pi-durable';
-import { modelReference } from '@visor/shared/types';
-import type { ThinkingLevel } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/models/model-options';
+import type { ThinkingLevel } from '@visor/shared/models/model-options';
 import type { RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { readOwnedItem } from '~/server/workflow/documents';

@@ -23,8 +23,6 @@ import type { FC } from 'react';
 import { ToggleButton, Toolbar } from 'react-aria-components';
 import { flushSync } from 'react-dom';
 
-import { BoardColumn, BoardColumns } from '~/web/board/BoardColumn';
-import { useCardHeights } from '~/web/board/card-heights';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { PageTabs } from '~/web/panels/PageTabs';
 import { FilterChips, FilterSelect } from '~/web/shared/filters/FilterChips';
@@ -45,7 +43,9 @@ import {
   useBoardShape,
 } from './board-shape';
 import type { BoardShape } from './board-shape';
+import { BoardColumn, BoardColumns } from './BoardColumn';
 import { BoardPicker } from './BoardPicker';
+import { useCardHeights } from './card-heights';
 import { statusChange, usePendingIssueChanges, useStatusMoves } from './issue-changes';
 import {
   BacklogCountBone,
@@ -61,7 +61,7 @@ import { searchOptions, transitionsOptions } from './queries';
 import type { JiraSearch } from './search';
 import { useBoardIssuesOptions, useBoardSubtasksOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';
-import '~/web/board/assets/board.css';
+import './assets/board.css';
 import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { Ticket } from '../types';
+import type { Ticket } from '../chats/ticket';
 import { linkedPullUrls, linkedTicketKeys, linksOf, ticketPulls } from './dashboard';
 import type { Dashboard } from './dashboard';
 

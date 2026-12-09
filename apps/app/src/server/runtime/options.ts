@@ -86,6 +86,7 @@ export type ApplicationOptions = {
   immichFetch?: typeof fetch;
   beszelFetch?: typeof fetch;
   googleFetch?: typeof fetch;
+  linkFetch?: typeof fetch;
   gws?: GwsRunner;
   lanAddress?: () => LanAddress | undefined;
   frameLan?: () => FrameLan | undefined;

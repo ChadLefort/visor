@@ -94,7 +94,7 @@ export const PICKED_CALENDAR_COLORS = [
   'rose',
 ] as const satisfies readonly CalendarColor[];
 
-export const hashedColor = (key: string): CalendarColor => {
+const hashedColor = (key: string): CalendarColor => {
   let hash = 0;
 
   for (const char of key) hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) >>> 0;
@@ -130,7 +130,7 @@ export const CALENDAR_ICONS = [
 
 export type CalendarIcon = (typeof CALENDAR_ICONS)[number];
 
-export const CalendarStyleSchema = z.strictObject({
+const CalendarStyleSchema = z.strictObject({
   color: z.optional(z.enum(CALENDAR_COLORS)),
   icon: z.optional(z.enum(CALENDAR_ICONS)),
 });
@@ -158,7 +158,7 @@ export const CalendarMarkSchema = z.object({
 
 export type CalendarMark = z.infer<typeof CalendarMarkSchema>;
 
-export const CalendarInfoSchema = z.strictObject({
+const CalendarInfoSchema = z.strictObject({
   key: z.string(),
   source: z.literal(CALENDAR_SOURCES.map((source) => source.id)),
   name: z.string(),

@@ -1,3 +1,4 @@
+import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git/git';
 import { ToggleIconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -213,7 +214,7 @@ export const ChangesTab: FC<ChangesTabProps> = ({ status, run, onOpen, onHistory
     return (
       <NoChanges onHistory={onHistory}>
         This checkout matches its last commit
-        {status.head && <span className="mono"> {status.head.slice(0, 7)}</span>}.
+        {status.head && <span className="mono"> {shortCommit(status.head)}</span>}.
       </NoChanges>
     );
   }

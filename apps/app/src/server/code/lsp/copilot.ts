@@ -6,19 +6,14 @@ import { dirname, join } from 'node:path';
 import type { CopilotServerStatus } from '@visor/shared/code/copilot';
 import { RequestError } from '@visor/shared/responses';
 
-// copilot.test.ts keeps these in step with bun.lock.
-export const COPILOT_SERVER: {
+import pin from './copilot-server.json';
+
+// oxlint-disable-next-line visor/comments -- a test elsewhere enforces the pin
+// copilot.test.ts keeps the pin in step with bun.lock.
+const COPILOT_SERVER: {
   version: string;
   integrity: Readonly<Partial<Record<string, string>>>;
-} = {
-  version: '1.578.0',
-  integrity: {
-    'darwin-arm64':
-      'sha512-geZvDBJKa6bCtqE/xPOlk2HxBAI4umEkC/Cs6z85zQtZfKkfL32K84iooMq9sg7pCRs4azq39KaOI8+g8KyqVQ==',
-    'linux-x64':
-      'sha512-e/hzYID+/utJvkjkIYd02rmnzh+u3YgpE9nMXrLaGPPtZi8SyJnTnDjhYIVchbCpxNRLbQl2velZWjOAEFapng==',
-  },
-};
+} = pin;
 
 const BINARY = 'copilot-language-server';
 

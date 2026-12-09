@@ -4,7 +4,7 @@ import { createHash, X509Certificate } from 'node:crypto';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { keyFingerprint } from './authority';
-import { createCertificates, UnreadableCertificatesError } from './certificates';
+import { createCertificates } from './certificates';
 
 test('an authority that no longer reads is never written over', async () => {
   const row = createMemorySecretRows()('sharing-tls');
@@ -12,13 +12,13 @@ test('an authority that no longer reads is never written over', async () => {
 
   await row.write(damaged);
 
-  const certificates = createCertificates(row, { restart: async () => {} });
+  const certificates = createCertificates(row, { restart: async () => {}, now: Date.now });
 
-  await expect(certificates.authority('Lab Mac')).rejects.toBeInstanceOf(
-    UnreadableCertificatesError,
+  await expect(certificates.authority('Lab Mac')).rejects.toThrow(
+    "certificates in this profile can't be read",
   );
-  await expect(certificates.server('visor-lab.local', 'Lab Mac')).rejects.toBeInstanceOf(
-    UnreadableCertificatesError,
+  await expect(certificates.server('visor-lab.local', 'Lab Mac')).rejects.toThrow(
+    "certificates in this profile can't be read",
   );
   expect(await certificates.existing()).toBeUndefined();
   expect(await row.read()).toEqual(damaged);
@@ -58,7 +58,7 @@ test("this server's certificates keep one key through renewals and renames, whic
 
 test('a profile from before the key was kept goes on with the key it serves with', async () => {
   const row = createMemorySecretRows()('sharing-tls');
-  const certificates = createCertificates(row, { restart: async () => {} });
+  const certificates = createCertificates(row, { restart: async () => {}, now: Date.now });
   const served = await certificates.server('visor-lab.local', 'Lab Mac');
   const { key: _kept, ...before } = (await row.read()) as Record<string, unknown>;
 
@@ -73,6 +73,7 @@ test('a profile from before the key was kept goes on with the key it serves with
 test('a profile with no certificates yet makes its authority once', async () => {
   const certificates = createCertificates(createMemorySecretRows()('sharing-tls'), {
     restart: async () => {},
+    now: Date.now,
   });
 
   const first = await certificates.authority('Lab Mac');

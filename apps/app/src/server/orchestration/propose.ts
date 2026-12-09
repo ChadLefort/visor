@@ -1,7 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { isChat } from '@visor/shared/chats/ticket';
+import { parseModelReference } from '@visor/shared/models/model-options';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { isChat, parseModelReference } from '@visor/shared/types';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';

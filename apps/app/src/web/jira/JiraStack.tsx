@@ -9,8 +9,7 @@ import { useState } from 'react';
 import type { FC } from 'react';
 import { DropZone, isTextDropItem, Link as AriaLink, useDragAndDrop } from 'react-aria-components';
 
-import { BoardCardList, BoardMoveControls } from '~/web/board/BoardColumn';
-
+import { BoardCardList, BoardMoveControls } from './BoardColumn';
 import { JiraStatus, JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { transitionsOptions } from './queries';

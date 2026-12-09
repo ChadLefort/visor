@@ -1,6 +1,6 @@
 import type { KeyEvent } from '@opentui/core';
 import { useKeyboard } from '@opentui/react';
-import { isWhichKeyActive } from '@visor/cli-shared/which-key/useWhichKeyLock';
+import { isWhichKeyActive } from '@visor/cli-shared/which-key/store';
 
 import { isPaneFocused, isShellKey } from '../app/focus';
 

@@ -1,8 +1,8 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { TodoFilters, WorkState } from '@visor/shared/todos/todo-filters';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { useState } from 'react';
 
-import type { TodoFilters, WorkState } from './todo-filters';
 import type { TodosSearch } from './todos-search';
 
 export const TODO_SEARCH = 'todos-search';

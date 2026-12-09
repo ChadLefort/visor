@@ -11,7 +11,8 @@ import type { MigrationMeta } from 'drizzle-orm/migrator';
 import { sqlText } from '~/build/sql-text';
 import { deviceBinding, sessionContext } from '~/server/database/schema';
 
-import { embeddedSource, runDatabaseCli } from './cli';
+import { runDatabaseCli } from './commands';
+import { embeddedSource } from './embedded-source';
 import { embeddedMigrations, migrateDatabase, migrationsTable } from './migrate';
 import journal from './migrations/meta/_journal.json';
 import { openOwnedStore } from './owned-store';

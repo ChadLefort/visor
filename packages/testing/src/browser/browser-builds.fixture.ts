@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 
 import type { BunPlugin } from 'bun';
@@ -189,12 +190,23 @@ export const buildsDirectory = () => {
 
   if (!directory) {
     throw new Error(
-      `${BUILDS_ENV} isn't set: run the browser tests through Playwright's config, whose global setup builds the fixture pages.`,
+      `${BUILDS_ENV} isn't set: run the browser tests through Playwright's config, which makes the directory its setup projects build into.`,
     );
   }
 
   return directory;
 };
+
+export const prepareBuildsDirectory = () => {
+  if (process.env[BUILDS_ENV]) return;
+
+  const directory = mkdtempSync(join(tmpdir(), 'visor-browser-builds-'));
+
+  process.env[BUILDS_ENV] = directory;
+  process.on('exit', () => rmSync(directory, { recursive: true, force: true }));
+};
+
+export const appBuild = (app: 'site' | 'frame') => join(buildsDirectory(), app);
 
 export const builtPage = (entry: string): Built => {
   manifest ??= JSON.parse(readFileSync(join(buildsDirectory(), 'manifest.json'), 'utf8')) as Record<
@@ -207,7 +219,7 @@ export const builtPage = (entry: string): Built => {
 
   if (!built) {
     throw new Error(
-      `${page} wasn't built before the run. Name it as \`new URL('./${page.split('/').at(-1)}', import.meta.url)\` in a *.browser.ts file or a *.fixture.ts helper, which is how the global setup finds the pages to build.`,
+      `${page} wasn't built before the run. Name it as \`new URL('./${page.split('/').at(-1)}', import.meta.url)\` in a *.browser.ts file or a *.fixture.ts helper, which is how the fixture pages' setup project finds the pages to build.`,
     );
   }
 

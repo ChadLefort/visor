@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
 import type { ContextSnapshot } from '@visor/shared/chats/conversation';
+import { modelReference } from '@visor/shared/models/model-options';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import {
   modelPickerCommand,
@@ -18,8 +20,6 @@ import type {
   TerminalChatSnapshot,
   TerminalMenuItem,
 } from '@visor/shared/terminal/terminal-chat';
-import { modelReference } from '@visor/shared/types';
-import type { ModelOption } from '@visor/shared/types';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';

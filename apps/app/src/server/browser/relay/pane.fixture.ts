@@ -1,4 +1,5 @@
-import { desktopBrowserMarker } from '~/server/browser/desktop';
+import { desktopBrowserMarker } from '@visor/shared/browser/browser-marker';
+
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { quietLinkParts, savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { createLinkService } from '~/server/link/service';
@@ -26,6 +27,7 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
   const behaviour = {
     report: ((view, nonce) =>
       seen({ nonce, view: view.view, partition: view.partition })) as Report,
+    connected: () => {},
     checkAnswer: { errorText: 'net::ERR_ABORTED' } as Record<string, unknown> | 'error',
     answer: 'done',
     screenshot: PNG,
@@ -84,6 +86,7 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
       );
     },
     websocket: {
+      open: () => behaviour.connected(),
       message: (socket, raw) => {
         const message = JSON.parse(String(raw));
         const view = views.find((item) => item.id === socket.data.id);

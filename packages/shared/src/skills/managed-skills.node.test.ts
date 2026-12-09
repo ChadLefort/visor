@@ -7,9 +7,7 @@ import { join } from 'node:path';
 import { mergeSkillBundles, SKILL_MANIFEST_FILE, withSlashOnly } from './managed-skills';
 import type { SkillBundle } from './managed-skills';
 import {
-  inspectSkill,
   inspectSkills,
-  parseSkillDescription,
   readSkillDirectory,
   removeSkills,
   setupSkills,
@@ -42,6 +40,14 @@ const skill = (
   },
 });
 
+const statusOf = async (directory: string, bundle: SkillBundle, home?: string) => {
+  const [status] = (await inspectSkills(directory, [bundle], { home })).skills;
+
+  if (!status) throw new Error(`No status for ${bundle.name}`);
+
+  return status;
+};
+
 test('installs, reports current, updates outdated, and removes managed skills cleanly', async () => {
   const home = await tempDir();
   const dir = join(home, '.agents', 'skills');
@@ -69,7 +75,7 @@ test('installs, reports current, updates outdated, and removes managed skills cl
 
   const v2 = [skill('alpha', '# Alpha v2\n', 'Alpha tool.', { 'references/next.md': 'v2\n' })];
 
-  expect((await inspectSkill(dir, v2[0], home)).status).toBe('outdated');
+  expect((await statusOf(dir, v2[0], home)).status).toBe('outdated');
 
   const updated = await setupSkills(dir, v2, { home });
 
@@ -120,8 +126,8 @@ test('ignores and preserves disable-model-invocation across status and updates',
 
   await writeFile(file, toggled, 'utf8');
 
-  expect((await inspectSkill(dir, v1)).status).toBe('current');
-  expect((await inspectSkill(dir, v2)).status).toBe('outdated');
+  expect((await statusOf(dir, v1)).status).toBe('current');
+  expect((await statusOf(dir, v2)).status).toBe('outdated');
 
   await setupSkills(dir, [v2]);
 
@@ -129,7 +135,7 @@ test('ignores and preserves disable-model-invocation across status and updates',
 
   expect(after).toContain('# v2');
   expect(after).toContain('disable-model-invocation: true');
-  expect((await inspectSkill(dir, v2)).status).toBe('current');
+  expect((await statusOf(dir, v2)).status).toBe('current');
 });
 
 test('compares bundle versions so an older visor never downgrades a newer install', async () => {
@@ -142,7 +148,7 @@ test('compares bundle versions so an older visor never downgrades a newer instal
   const manifest = JSON.parse(await readFile(join(dir, 'alpha', SKILL_MANIFEST_FILE), 'utf8'));
 
   expect(manifest).toMatchObject({ bundleVersion: 200 });
-  expect(await inspectSkill(dir, older)).toMatchObject({
+  expect(await statusOf(dir, older)).toMatchObject({
     status: 'current',
     installed: true,
     installedNewer: true,
@@ -154,13 +160,13 @@ test('compares bundle versions so an older visor never downgrades a newer instal
     { before: 'current', action: 'unchanged', reason: expect.stringContaining('newer visor') },
   ]);
   expect(await readFile(join(dir, 'alpha', 'SKILL.md'), 'utf8')).toContain('# newer');
-  expect((await inspectSkill(dir, newer)).status).toBe('current');
+  expect((await statusOf(dir, newer)).status).toBe('current');
 
   const forced = await setupSkills(dir, [older], { force: true });
 
   expect(forced.results).toMatchObject([{ action: 'updated' }]);
-  expect(await inspectSkill(dir, newer)).toMatchObject({ status: 'outdated' });
-  expect((await inspectSkill(dir, newer)).installedNewer).toBeUndefined();
+  expect(await statusOf(dir, newer)).toMatchObject({ status: 'outdated' });
+  expect((await statusOf(dir, newer)).installedNewer).toBeUndefined();
 });
 
 test('reads a manifest without a bundle version as older than any versioned bundle', async () => {
@@ -172,7 +178,7 @@ test('reads a manifest without a bundle version as older than any versioned bund
   const manifest = JSON.parse(await readFile(join(dir, 'alpha', SKILL_MANIFEST_FILE), 'utf8'));
 
   expect(manifest.bundleVersion).toBeUndefined();
-  expect((await inspectSkill(dir, { ...skill('alpha', '# next\n'), version: 1 })).status).toBe(
+  expect((await statusOf(dir, { ...skill('alpha', '# next\n'), version: 1 })).status).toBe(
     'outdated',
   );
 });
@@ -234,7 +240,7 @@ test('reports symlinks as linked, leaves them alone by default, and never modifi
   await symlink(checkoutSkill, join(dir, 'alpha'));
 
   const bundle = skill('alpha', '# bundled\n');
-  const inspected = await inspectSkill(dir, bundle, home);
+  const inspected = await statusOf(dir, bundle, home);
 
   expect(inspected).toMatchObject({
     status: 'linked',
@@ -273,7 +279,7 @@ test('resolves relative skill symlinks through a symlinked skills directory', as
   await symlink('../../../../dev/repo/skills/alpha', join(stowed, 'alpha'));
   await symlink(stowed, dir);
 
-  expect(await inspectSkill(dir, skill('alpha'), home)).toMatchObject({
+  expect(await statusOf(dir, skill('alpha'), home)).toMatchObject({
     status: 'linked',
     installed: true,
     linkTarget: '~/dev/repo/skills/alpha',
@@ -289,8 +295,8 @@ test('flags broken symlinks and corrupt manifests as unreadable, and supports dr
   await mkdir(join(dir, 'corrupt'), { recursive: true });
   await writeFile(join(dir, 'corrupt', SKILL_MANIFEST_FILE), '{not-json');
 
-  expect((await inspectSkill(dir, broken)).status).toBe('unreadable');
-  expect((await inspectSkill(dir, corrupt)).status).toBe('unreadable');
+  expect((await statusOf(dir, broken)).status).toBe('unreadable');
+  expect((await statusOf(dir, corrupt)).status).toBe('unreadable');
 
   const dry = await setupSkills(dir, [skill('fresh')], { dryRun: true });
 
@@ -318,10 +324,14 @@ test('reads skill directories, parses quoted and block descriptions, and merges 
 
   expect(read).toHaveLength(1);
   expect(Object.keys(read[0].files)).toEqual(['SKILL.md', 'references/doc.md']);
-  expect(parseSkillDescription(read[0].files['SKILL.md'])).toBe("It's quoted.");
-  expect(
-    parseSkillDescription('---\nname: b\ndescription: >\n  First line\n  second line.\n---\n'),
-  ).toBe('First line second line.');
+  expect((await statusOf(root, read[0])).description).toBe("It's quoted.");
+
+  const folded = {
+    name: 'b',
+    files: { 'SKILL.md': '---\nname: b\ndescription: >\n  First line\n  second line.\n---\n' },
+  };
+
+  expect((await statusOf(root, folded)).description).toBe('First line second line.');
 
   const merged = mergeSkillBundles(read, [skill('z-private')]);
 

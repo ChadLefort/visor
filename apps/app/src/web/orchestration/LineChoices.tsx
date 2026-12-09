@@ -1,5 +1,6 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { ModelChoice, ThinkingLevel } from '@visor/shared/models/model-options';
 import { settingsForModel } from '@visor/shared/models/model-settings';
-import type { ModelChoice, ThinkingLevel, Ticket } from '@visor/shared/types';
 import { SPLIT_THINKING_LEVEL } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';

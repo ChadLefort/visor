@@ -15,7 +15,7 @@ const BoardChoiceSchema = z.object({
 const RECENT = 5;
 const BACKLOGS = 20;
 
-export const boardChoice = persistedStore<z.infer<typeof BoardChoiceSchema>>({
+const boardChoice = persistedStore<z.infer<typeof BoardChoiceSchema>>({
   key: 'visor:jira:board',
   defaults: { current: null, recent: [], backlogs: [] },
   schema: z.partial(BoardChoiceSchema),

@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
+import { AgentSettingsSchema } from '../models/model-options';
 import { ClockTimeSchema } from '../time/clock-time';
-import { AgentSettingsSchema } from '../types';
 import { withError } from '../wire';
 import { TimeZoneSchema } from './crons';
 
@@ -120,6 +120,7 @@ export const HeartbeatViewSchema = z.object({
   nextAt: z.optional(z.string()),
   beats: z.array(HeartbeatBeatSchema),
   today: z.optional(z.string()),
+  status: z.string(),
 });
 
 export type HeartbeatView = z.infer<typeof HeartbeatViewSchema>;

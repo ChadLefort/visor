@@ -17,14 +17,14 @@ const NAVIGATE_MS = 20_000;
 /** A screenshot waits for Chrome to draw the page, and a snapshot for it to walk the whole tree. */
 const READ_PAGE_MS = 10_000;
 
-const commandLimit = (method: Method, timeoutMs: number) => {
+const commandLimit = (method: Method) => {
   if (method === 'Page.navigate') return NAVIGATE_MS;
 
   if (method === 'Page.captureScreenshot' || method === 'Accessibility.getFullAXTree') {
     return READ_PAGE_MS;
   }
 
-  return timeoutMs;
+  return TIMEOUT_MS;
 };
 
 const invalidResponse = () => new Error('Invalid Chrome response.');
@@ -107,13 +107,10 @@ const isRedirect = (error: unknown) =>
 export const metadata = async (
   endpoint: URL,
   signal: AbortSignal,
-  {
-    path = '/json/list',
-    timeoutMs = TIMEOUT_MS,
-  }: { path?: '/json/list' | '/json/version'; timeoutMs?: number } = {},
+  { path = '/json/list' }: { path?: '/json/list' | '/json/version' } = {},
 ): Promise<unknown> => {
   const response = await fetch(new URL(path, endpoint), {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
     redirect: 'error',
   }).catch((error: unknown) => {
     // A cancelled call and a redirect say so themselves; anything else found no browser answering.
@@ -238,18 +235,14 @@ const sendCommand = (
   id: number,
   command: { method: Method; params: Record<string, unknown>; sessionId?: string },
   fail: () => void,
-  timeoutMs: number,
 ) =>
   new Promise<unknown>((resolve, reject) => {
     // The command that ran out of time says so; any others on the connection close with it.
-    const timer = setTimeout(
-      () => {
-        pending.delete(id);
-        reject(new CommandTimedOut(command.method));
-        fail();
-      },
-      commandLimit(command.method, timeoutMs),
-    );
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new CommandTimedOut(command.method));
+      fail();
+    }, commandLimit(command.method));
 
     pending.set(id, { resolve, reject, timer });
 
@@ -286,11 +279,7 @@ const untilOpen = (
     );
   });
 
-export const connect = async (
-  url: URL,
-  signal: AbortSignal,
-  { maxBytes = MAX_BYTES, timeoutMs = TIMEOUT_MS } = {},
-) => {
+export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BYTES } = {}) => {
   signal.throwIfAborted();
 
   const socket = new WebSocket(url);
@@ -325,7 +314,7 @@ export const connect = async (
     close(cancelled);
   };
 
-  const openTimer = setTimeout(() => fail(), timeoutMs);
+  const openTimer = setTimeout(() => fail(), TIMEOUT_MS);
 
   signal.addEventListener('abort', abort, { once: true });
   socket.addEventListener('close', () => fail());
@@ -369,7 +358,6 @@ export const connect = async (
             ++nextId,
             { method, params, ...(sessionId ? { sessionId } : {}) },
             fail,
-            timeoutMs,
           ),
   };
 };
@@ -386,10 +374,10 @@ export const navigateTo = async (cdp: Cdp, url: string) => {
 
 const TargetListSchema = z.array(JsonObjectSchema);
 
-export const targetList = async (endpoint: URL, signal: AbortSignal, timeoutMs?: number) =>
+export const targetList = async (endpoint: URL, signal: AbortSignal) =>
   parseOrThrow(
     TargetListSchema,
-    await metadata(endpoint, signal, { timeoutMs }),
+    await metadata(endpoint, signal),
     () => new Error('Invalid Chrome page list.'),
   );
 

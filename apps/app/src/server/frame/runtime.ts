@@ -1,11 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ArchivedPage, ArchivedQuery } from '@visor/shared/chats/archive';
+import type { Message } from '@visor/shared/chats/transcript';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import type { FrameChat } from '@visor/shared/frame/frame';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HomeWeather } from '@visor/shared/integrations/home-assistant';
 import type { LinkView } from '@visor/shared/link/link';
-import type { Message } from '@visor/shared/types';
 
 import { readActiveTheme } from '~/server/appearance/appearance';
 import type { SecretRows } from '~/server/database/secret-rows';

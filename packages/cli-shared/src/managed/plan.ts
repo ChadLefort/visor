@@ -151,6 +151,21 @@ export const getUpgradeCommand = (cwd: string, name: string, version: string, is
   return { command: manager, args };
 };
 
+// oxlint-disable-next-line visor/comments -- package managers' outdated support
+// npm misses `catalog:` dependencies and every dependency of a bun workspace member, so bun and pnpm
+// checkouts ask their own manager. yarn 2+ has no outdated command, so yarn checkouts ask npm.
+export const getOutdatedCommand = (cwd: string) => {
+  const manager = getPackageManager(cwd);
+
+  if (manager === 'bun') return { command: manager, args: ['outdated'], manager };
+
+  if (manager === 'pnpm') {
+    return { command: manager, args: ['outdated', '--format', 'json'], manager };
+  }
+
+  return { command: 'npm', args: ['outdated', '--json'], manager };
+};
+
 export const planServices = (provider: Pick<ManagedProvider, 'services'>, requested: string[]) => {
   const ordered: string[] = [];
   const visiting = new Set<string>();

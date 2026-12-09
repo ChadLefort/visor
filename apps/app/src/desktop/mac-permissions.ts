@@ -1,4 +1,4 @@
-import { MAC_PERMISSIONS } from '@visor/shared/setup';
+import { MAC_PERMISSIONS } from '@visor/shared/setup/setup';
 import * as z from 'zod/mini';
 
 const MacPermissionActionSchema = z.discriminatedUnion('action', [

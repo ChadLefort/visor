@@ -68,6 +68,8 @@ Under Settings, Work, **Jira**:
 
 If the default board has an unmapped column, a banner offers **Map it** to jump directly to mapping.
 
+In the iPhone app, Settings, **Connectors** shows the same Jira connection (site, account and **Connected** or **Not connected**, with the reason), so an empty board can be told apart from a missing `JIRA_API_TOKEN`.
+
 ## Map the workflow
 
 **Workflow for** displays Visor's stages as lanes holding your Jira statuses. Use **Board to map** to edit another opened board without making it the default. Move statuses by dragging, using the `...` menu, tapping on a phone, or using `Tab`, `Enter` and `Esc`. Statuses from split columns display their column name.
@@ -97,8 +99,8 @@ Choose **Save changes** when done.
 
 ## Intake
 
-- **Automatic starts.** Under Settings, Workflow, **Start assigned Jira tickets automatically** starts assigned tickets in the default board's Building statuses (skipping sub-tasks and epics, which you can start manually). The switch saves after confirmation, **Check Jira every** sets the polling interval in seconds, and changing either requires a restart.
-- **Assigned list.** The sidebar's **Assigned** section lists unstarted tickets assigned to you in the default board's Building statuses after a refresh or poll.
+- **Automatic starts.** Under Settings, Workflow, **Start assigned Jira tickets automatically** starts assigned tickets in the default board's Building statuses (skipping sub-tasks and epics, which you can start manually). The switch saves after confirmation, **Check Jira every** sets the polling interval in seconds, and changing either requires a restart. The iPhone's Settings, Workflow has the same switch and interval, and shows a restart notice after you save either.
+- **Assigned list.** The sidebar's **Assigned** section lists unstarted tickets assigned to you in the default board's Building statuses after a refresh or poll. In the iPhone app, Work shows the same list under its stages on the Open filter; pull to refresh it, pick **Host** or **Dev container**, and tap **Start** to open the new ticket's chat. Tap a ticket to open its Jira page.
 - **Linked projects.** Under Settings, Jira, **Project keys Visor links**, use **Project** beside a key to link repositories. Tickets start in the first linked project. When multiple projects are linked, the agent reads the ticket and switches to the right project before creating a worktree, or you can switch manually. Keys without a linked project do not start tickets.
 - **Per-key workflow.** **Workflow** beside each key selects the [workflow](/docs/settings/settings/#workflows) its tickets follow (defaulting to **Default**), overriding any project workflow. Deleting a workflow resets its keys to Default.
 

@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { section } from '@earendil-works/pi-durable';
 import type { ConversationId, DocumentReader, PromptSection } from '@earendil-works/pi-durable';
-import { isGeneralChat } from '@visor/shared/types';
+import { isGeneralChat } from '@visor/shared/chats/ticket';
 
 import { readOwnedItem } from '~/server/workflow/documents';
 

@@ -2,9 +2,9 @@ import { useSentComments } from '@visor/editor/comments/snippets';
 import type { SentComment } from '@visor/editor/comments/snippets';
 import type { AgentCard, CommentThread, SentCard, ThreadReply } from '@visor/editor/host';
 import { changedComments, CommentChangeSchema } from '@visor/shared/chats/conversation';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
 import type { FC, ReactNode } from 'react';
 import * as z from 'zod/mini';
 
@@ -36,7 +36,7 @@ export const applyCommentChange = <Conversation extends CommentFields>(
     ? { ...conversation, ...changedComments(conversation, change, change.at) }
     : conversation;
 
-export const threadOf = (
+const threadOf = (
   source: ThreadSource | undefined,
   id: string,
   sent: readonly SentComment[],
@@ -81,7 +81,7 @@ export const resolvedStatus = ({ resolved }: CommentThread) => {
 
 type DirectoryCommentsList = { sent: SentCard[]; agent: AgentCard[] };
 
-export const directoryComments = (
+const directoryComments = (
   conversations: readonly Ticket[],
   directory: string | undefined,
   sent: readonly SentComment[],

@@ -65,7 +65,7 @@ export const stageStates = (t: number) =>
 
 const INITIAL_CAPTION: [number, string] = [at(0), 'Eight stages per ticket'];
 
-export const CAPTION_LINES: [number, string][] = [
+const CAPTION_LINES: [number, string][] = [
   INITIAL_CAPTION,
   [at(1.4), 'Manual waits for your approval'],
   [AUTO_AT, 'Or let it run on Auto'],

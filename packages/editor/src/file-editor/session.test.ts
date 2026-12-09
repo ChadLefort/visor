@@ -55,6 +55,8 @@ const openEditor = (directory: string, path: string) => {
     },
     files: {
       read: async () => ({ path, text: '', revision: 'rev-1', size: 0 }),
+      isDirty: () => false,
+      write: async () => [],
       saved: () => {},
     },
     refreshTree: async () => {},

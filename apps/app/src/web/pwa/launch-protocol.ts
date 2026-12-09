@@ -10,7 +10,3 @@ export const launchShownScript = (shown: number) =>
   `Object.defineProperty(window, ${JSON.stringify(LAUNCH_SHOWN)}, { value: ${Math.trunc(shown)} });`;
 
 export const switchedHere = () => QUIET_START in document.documentElement.dataset;
-
-export const markSwitched = () => {
-  document.documentElement.dataset[QUIET_START] = '';
-};

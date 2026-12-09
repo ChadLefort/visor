@@ -1,4 +1,4 @@
-import { modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/models/model-options';
 import type { InstanceAnswer } from '@visor/shared/workflow/orchestration';
 
 import type { Targets } from '~/server/chats/targets-section';
@@ -14,7 +14,7 @@ export type InstancesFor = (
 ) => Promise<InstanceAnswer[]>;
 
 type TargetsDependencies = {
-  link: () => Pick<LinkService, 'peers' | 'linkedNow' | 'peerTls'>;
+  link: () => Pick<LinkService, 'peers' | 'linkedNow' | 'peerFetch'>;
   modelState: Pick<ApplicationModelState, 'initialize' | 'availableModels'>;
   instancesFor: InstancesFor;
 };
@@ -51,9 +51,7 @@ const repositoryAnswers = async (
 export const createTargets = ({ link, modelState, instancesFor }: TargetsDependencies): Targets => {
   const others = async () => link().peers();
 
-  const status = createInstanceStatus(others, (url, init) =>
-    fetch(url, { ...init, ...link().peerTls(url) }),
-  );
+  const status = createInstanceStatus(others, (url, init) => link().peerFetch(url, init));
 
   return async (project) => {
     await modelState.initialize();

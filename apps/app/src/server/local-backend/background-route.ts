@@ -1,53 +1,31 @@
-import { BackgroundInputSchema, KeepEnvironmentInputSchema } from '@visor/shared/background';
-import type { BackgroundStatus } from '@visor/shared/background';
+import {
+  BackgroundInputSchema,
+  KeepEnvironmentInputSchema,
+} from '@visor/shared/background/background';
 import { Hono } from 'hono';
 
-import { readKeepEnvironment, writeKeepEnvironment } from '~/desktop/environment-setting';
 import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 
-import { forgetFromBackend } from './environment-copy';
-import { environmentNotice } from './environment-notice';
-import { createLoginAgent, daemonLaunch } from './login-agent';
+import type { Background } from './background';
 
-const loginAgent = createLoginAgent();
-
-export const refreshLoginAgent = () => loginAgent.refresh();
-
-// The profile the Mac app's launcher reads the environment switch from, beside its window's look.
-// Only the Mac app keeps a copy of the environment, so only its backend offers the switch.
-const launcherProfile = () => (process.platform === 'darwin' ? daemonLaunch()?.root : undefined);
-
-const withEnvironment = async (
-  status: Omit<BackgroundStatus, 'environment' | 'keepEnvironment'>,
-): Promise<BackgroundStatus> => {
-  const environment = environmentNotice();
-  const profile = launcherProfile();
-
-  return {
-    ...status,
-    ...(environment ? { environment } : {}),
-    ...(profile ? { keepEnvironment: await readKeepEnvironment(profile) } : {}),
-  };
-};
-
-export const createBackgroundRoutes = () =>
+export const createBackgroundRoutes = (background: Background) =>
   new Hono<ApiEnv>()
-    .get('/background', async (c) => c.json(await withEnvironment(await loginAgent.status())))
+    .get('/background', async (c) => c.json(await background.status()))
     .post(
       '/background',
       jsonBody(BackgroundInputSchema, { message: 'Say whether to run in the background.' }),
       async (c) => {
-        if (!(await loginAgent.status()).available) {
+        const status = await background.setEnabled(c.req.valid('json').enabled);
+
+        if (!status) {
           return c.json(
             { error: 'Only the desktop app’s backend can run in the background.' },
             404,
           );
         }
 
-        return c.json(
-          await withEnvironment(await loginAgent.setEnabled(c.req.valid('json').enabled)),
-        );
+        return c.json(status);
       },
     )
     .post(
@@ -56,19 +34,13 @@ export const createBackgroundRoutes = () =>
         message: 'Say whether to start with the last environment.',
       }),
       async (c) => {
-        const profile = launcherProfile();
+        const status = await background.keepEnvironment(c.req.valid('json').keep);
 
-        if (!profile) {
+        if (!status) {
           return c.json({ error: 'Only the Mac app keeps a copy of the environment.' }, 404);
         }
 
-        const { keep } = c.req.valid('json');
-
-        await writeKeepEnvironment(profile, keep);
-
-        if (!keep) await forgetFromBackend();
-
-        return c.json(await withEnvironment(await loginAgent.status()));
+        return c.json(status);
       },
     );
 

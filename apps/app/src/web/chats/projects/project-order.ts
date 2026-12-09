@@ -8,7 +8,7 @@ import {
   stepMove,
 } from '@visor/shared/projects/project-order';
 import type { ProjectMove } from '@visor/shared/projects/project-order';
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { call } from '@visor/ui/api';
 import { matchesAction } from '@visor/ui/keys/keymap';
 import { coarsePointer } from '@visor/ui/responsive/media-query';

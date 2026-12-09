@@ -11,8 +11,8 @@ import type {
   CalendarRange,
   CalendarRevision,
 } from '@visor/shared/calendar/calendar';
-import { MAX_LINKS } from '@visor/shared/links';
 import { parseRequest, RequestError } from '@visor/shared/responses';
+import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';

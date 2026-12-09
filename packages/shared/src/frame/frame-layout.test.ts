@@ -20,7 +20,6 @@ import {
   FRAME_PACK_CASES,
   packCards,
   pinnedEntities,
-  tidyCards,
   tidyLayout,
 } from './frame-layout';
 
@@ -40,6 +39,10 @@ const layout = (overrides: Partial<FrameLayout>): FrameLayout => ({
   idle: [],
   ...overrides,
 });
+
+const tidyPage = (cards: FrameCard[]) =>
+  tidyLayout(layout({ tabs: [{ id: 'home', title: 'Home', areaChips: true, pages: [{ cards }] }] }))
+    .tabs[0]?.pages[0]?.cards ?? [];
 
 describe('frame layout rules', () => {
   test('the default layout is already tidy, and its cards never overlap', () => {
@@ -116,13 +119,10 @@ describe('frame layout rules', () => {
   test('keeps brightness steps on lights only', () => {
     const steps = [5, 20, 30, 60, 100];
 
-    const cards = tidyCards(
-      [
-        { id: 'lamp', kind: 'entity', entity: 'light.lamp', steps, x: 0, y: 1, w: 3, h: 2 },
-        { id: 'fan', kind: 'entity', entity: 'fan.attic', steps, x: 3, y: 1, w: 3, h: 2 },
-      ],
-      { idle: false },
-    );
+    const cards = tidyPage([
+      { id: 'lamp', kind: 'entity', entity: 'light.lamp', steps, x: 0, y: 1, w: 3, h: 2 },
+      { id: 'fan', kind: 'entity', entity: 'fan.attic', steps, x: 3, y: 1, w: 3, h: 2 },
+    ]);
 
     expect(cards.map((card) => card.steps)).toEqual([steps, undefined]);
   });
@@ -181,27 +181,21 @@ describe('frame layout rules', () => {
   });
 
   test('keeps ring on cameras only', () => {
-    const cards = tidyCards(
-      [
-        { id: 'door', kind: 'camera', entity: 'camera.door', ring: false, x: 0, y: 1, w: 4, h: 3 },
-        { id: 'clock', kind: 'clock', ring: true, x: 4, y: 1, w: 4, h: 2 },
-      ],
-      { idle: false },
-    );
+    const cards = tidyPage([
+      { id: 'door', kind: 'camera', entity: 'camera.door', ring: false, x: 0, y: 1, w: 4, h: 3 },
+      { id: 'clock', kind: 'clock', ring: true, x: 4, y: 1, w: 4, h: 2 },
+    ]);
 
     expect(cards.map((card) => card.ring)).toEqual([false, undefined]);
   });
 
   test('a server card names its system, once a page; no other card keeps one', () => {
-    const cards = tidyCards(
-      [
-        { id: 'atlas', kind: 'server', system: 'at1as', x: 0, y: 1, w: 5, h: 4 },
-        { id: 'again', kind: 'server', system: 'at1as', x: 5, y: 1, w: 5, h: 4 },
-        { id: 'none', kind: 'server', x: 10, y: 1, w: 5, h: 4 },
-        { id: 'busy', kind: 'containers', system: 'at1as', x: 0, y: 5, w: 5, h: 4 },
-      ],
-      { idle: false },
-    );
+    const cards = tidyPage([
+      { id: 'atlas', kind: 'server', system: 'at1as', x: 0, y: 1, w: 5, h: 4 },
+      { id: 'again', kind: 'server', system: 'at1as', x: 5, y: 1, w: 5, h: 4 },
+      { id: 'none', kind: 'server', x: 10, y: 1, w: 5, h: 4 },
+      { id: 'busy', kind: 'containers', system: 'at1as', x: 0, y: 5, w: 5, h: 4 },
+    ]);
 
     expect(cards.map(({ id, system }) => [id, system])).toEqual([
       ['atlas', 'at1as'],

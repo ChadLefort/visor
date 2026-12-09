@@ -17,7 +17,7 @@ import type { CouncilFiles } from '@visor/shared/agents/council-files';
 import { loadCouncilCatalog } from '~/server/council/catalog';
 import { CO_REVIEW } from '~/server/council/co-review.fixture';
 
-import { checkCouncil, COUNCIL_TEMPLATE, createCouncilFiles } from './council-files';
+import { checkCouncil, createCouncilFiles } from './council-files';
 
 const directories: string[] = [];
 
@@ -136,7 +136,6 @@ test("a new council starts from the template, in Visor's directory for the scope
     path: join(f.visor, 'pair.md'),
     look: { description: 'Two independent reviews of the changes, checked by a third.' },
   });
-  expect(await readFile(join(f.visor, 'pair.md'), 'utf8')).toBe(COUNCIL_TEMPLATE);
   expect(await f.files.create({ project: f.project, name: 'pair' })).toMatchObject({
     path: join(f.projectVisor, 'pair.md'),
   });
@@ -187,8 +186,11 @@ test('a rename stays in its subdirectory and never lands on a name already there
   });
 });
 
-test('checks text the way the catalog reads a file', () => {
-  expect(checkCouncil('pair', COUNCIL_TEMPLATE)).toEqual({
+test('checks text the way the catalog reads a file, starting with what a new council holds', async () => {
+  const f = await fixture();
+  const template = await readFile((await f.files.create({ name: 'pair' })).path, 'utf8');
+
+  expect(checkCouncil('pair', template)).toEqual({
     look: {
       description: 'Two independent reviews of the changes, checked by a third.',
       lineup: {
@@ -205,7 +207,7 @@ test('checks text the way the catalog reads a file', () => {
   expect(checkCouncil('pair', '---\ndescription: [\n---\n')).toEqual({
     error: "Its front matter isn't valid YAML.",
   });
-  expect(checkCouncil('pair', `${COUNCIL_TEMPLATE}${'x'.repeat(64_000)}`)).toEqual({
+  expect(checkCouncil('pair', `${template}${'x'.repeat(64_000)}`)).toEqual({
     error: expect.stringContaining("It's over 64 KB"),
   });
 });

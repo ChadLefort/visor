@@ -24,6 +24,8 @@ struct ConnectorsView: View {
 
       DiscordSection()
 
+      JiraSection()
+
       Section {
         ForEach(Connector.allCases) { ConnectorStatusRow(connector: $0) }
       } footer: {
@@ -93,6 +95,37 @@ private struct DiscordSection: View {
     }
     .listRowBackground(Palette.panel)
     .task { await read.load(app.client) { try await $0.discord() } }
+  }
+}
+
+private struct JiraSection: View {
+  @Environment(AppModel.self) private var app
+  @State private var read = Resource<JiraConnection>()
+
+  var body: some View {
+    Section {
+      LabeledContent("Status") { ConnectionText(text: read.value?.text, problem: read.problem) }
+
+      if let host = read.value?.host { LabeledContent("Site", value: host) }
+
+      if let account = read.value?.account {
+        VStack(alignment: .leading, spacing: 4) {
+          LabeledContent("Account", value: account.name)
+
+          if let email = account.email { Text(email).font(.footnote).foregroundStyle(Palette.muted) }
+        }
+      }
+
+      if let error = read.value?.error ?? read.problem {
+        Text(error).font(.footnote).foregroundStyle(Palette.red)
+      }
+    } header: {
+      Text("Jira")
+    } footer: {
+      Text("The Jira board reads through this connection. Set it up with the jira CLI and JIRA_API_TOKEN on the Mac.")
+    }
+    .listRowBackground(Palette.panel)
+    .task { await read.load(app.client) { try await $0.jiraConnection() } }
   }
 }
 

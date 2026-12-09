@@ -43,6 +43,12 @@ public struct LinkView: Decodable, Sendable, Hashable {
   public var others: [LinkMember] { others(besides: selfURL) }
 
   public func others(besides shown: String?) -> [LinkMember] { members.filter { $0.url != (shown ?? selfURL) } }
+
+  public func shown(viewing: LinkMember?) -> LinkMember? {
+    guard !others.isEmpty else { return nil }
+
+    return members.first { $0.url == (viewing?.url ?? selfURL) } ?? viewing
+  }
 }
 
 public struct LinkedItem: Decodable, Sendable, Hashable, Identifiable {

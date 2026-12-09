@@ -49,7 +49,7 @@ import {
   setDraftReviewing,
 } from './drafts';
 import type { FileUndo } from './drafts';
-import type { OtherFiles } from './file-edits';
+import type { FileAccess } from './file-edits';
 import type { EditorNavigation } from './file-opener';
 import { syntaxSource } from './file-syntax';
 import type { SyntaxSeed } from './file-syntax';
@@ -143,7 +143,7 @@ export type SessionOptions = {
   agent: SessionAgent;
   native?: NativeComments;
   navigation: EditorNavigation;
-  files: OtherFiles;
+  files: FileAccess;
   refreshTree: () => Promise<unknown>;
 };
 
@@ -168,7 +168,7 @@ export type FileSession = {
   agent: SessionAgent;
   native?: NativeComments;
   navigation: EditorNavigation;
-  files: OtherFiles;
+  files: FileAccess;
   refreshTree: SessionOptions['refreshTree'];
   watching?: boolean;
   comparing?: TextFile;

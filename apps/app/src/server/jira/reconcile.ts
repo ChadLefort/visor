@@ -5,8 +5,8 @@ import * as z from 'zod/mini';
 // oxlint-disable-next-line visor/comments
 // Jira Cloud's /search/jql index is eventually consistent; reconcileIssues (capped at 50 numeric
 // issue IDs by Jira) forces read-after-write consistency for tickets Visor just edited.
-export const RECONCILE_TTL_MS = 5 * 60_000;
-export const MAX_RECONCILE = 50;
+const RECONCILE_TTL_MS = 5 * 60_000;
+const MAX_RECONCILE = 50;
 const MAX_KNOWN_IDS = 5000;
 const NUMERIC_ID = /^[1-9]\d{0,15}$/;
 

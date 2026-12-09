@@ -5,7 +5,7 @@ import { act, screen } from '@testing-library/react';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { useStore } from 'zustand';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { preferences } from '~/web/preferences/store';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

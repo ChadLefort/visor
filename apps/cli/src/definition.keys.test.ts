@@ -14,9 +14,9 @@ import { definition } from '~/definition';
 const TREE = leaderTree(definition.views, [homeSection, ...definition.sections.flat()]);
 
 const pressSequence = (keys: string) => {
-  let { buffer, match } = processKeybind(TREE, LEADER_KEY, null, 0);
+  let { buffer, match } = processKeybind(TREE, LEADER_KEY, null);
 
-  for (const key of keys) ({ buffer, match } = processKeybind(TREE, key, buffer, 0));
+  for (const key of keys) ({ buffer, match } = processKeybind(TREE, key, buffer));
 
   return match;
 };

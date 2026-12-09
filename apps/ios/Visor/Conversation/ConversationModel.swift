@@ -210,12 +210,12 @@ final class ConversationModel {
 
   // MARK: Actions
 
-  func send(_ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = []) {
+  func send(_ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = [], typed: Bool = false) {
     let content = UploadedFile.withFiles(text, files)
 
     sendRevision += 1
     perform("Couldn't send") { [key] in
-      try await $0.sendMessage(content, images: images.isEmpty ? nil : images, to: key)
+      try await $0.sendMessage(content, images: images.isEmpty ? nil : images, readMentions: typed, to: key)
     }
   }
 

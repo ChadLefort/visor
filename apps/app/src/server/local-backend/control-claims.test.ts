@@ -3,6 +3,7 @@ import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises
 import { join } from 'node:path';
 
 import { connectBackend, startBackendControl } from './control';
+import { fixtureServices } from './control.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -33,6 +34,7 @@ it('preserves the issuer expiry and refuses invalid or expired issuer claims', a
   let expiresAt = actualExpiry;
 
   const control = await startBackendControl({
+    ...fixtureServices,
     ...f,
     assertOwner: async () => {},
     issueClaim: async () => ({ claim: 'fixture-claim', expiresAt }),

@@ -116,8 +116,8 @@ const call = async <C extends ManagedCommand>(
   return answer.data;
 };
 
-export const createManagedCli = (
-  executable: string,
+export const managedCli = (
+  executable = cliExecutable(),
   { stopTimeout = STOP_TIMEOUT_MS }: { stopTimeout?: number } = {},
 ): ManagedCli => ({
   services: (sourceRepo, signal) => call(executable, 'services', { sourceRepo }, signal),
@@ -128,8 +128,6 @@ export const createManagedCli = (
   stop: (workspace, signal) => call(executable, 'stop', { workspace }, signal, stopTimeout),
   remove: (workspace, signal) => call(executable, 'remove', { workspace }, signal, stopTimeout),
 });
-
-export const managedCli = () => createManagedCli(cliExecutable());
 
 /** The provider visor picks for a repository, which visor decides rather than Visor. */
 export const managedProvider = (

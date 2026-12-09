@@ -30,6 +30,7 @@ import {
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import { leaveControls, moveInControls } from './controls';
+import { listenForKeys } from './key-order';
 import { moveThroughPane, ROW_TARGET } from './pane-rows';
 import { switchTab } from './tabs';
 
@@ -265,7 +266,9 @@ export const useVimNavigation = () => {
   // Capture runs before a widget's own type-to-select can take j, k or g.
   useEffect(() => {
     reset();
-    window.addEventListener('keydown', onKeyDown, true);
+
+    const stopKeys = listenForKeys('navigation', onKeyDown);
+
     window.addEventListener('focusin', reset);
     window.addEventListener('pointerdown', reset, true);
     window.addEventListener('blur', reset);
@@ -282,7 +285,7 @@ export const useVimNavigation = () => {
     return () => {
       unsubscribe();
       liftPane();
-      window.removeEventListener('keydown', onKeyDown, true);
+      stopKeys();
       window.removeEventListener('focusin', reset);
       window.removeEventListener('pointerdown', reset, true);
       window.removeEventListener('focusin', lift);

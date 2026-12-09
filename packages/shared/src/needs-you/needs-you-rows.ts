@@ -1,10 +1,10 @@
 import * as z from 'zod/mini';
 
 import { CalendarMarkSchema } from '../calendar/calendar-sources';
+import { TicketSchema } from '../chats/ticket';
 import type { Dashboard } from '../home/dashboard';
 import { LinkMemberSchema } from '../link/link';
 import type { LinkedNow } from '../link/link';
-import { TicketSchema } from '../types';
 import { NEED_MARKS, NeedsYouItemSchema } from './needs-you';
 import { DismissedNeedSchema, NeedDismissalInputSchema } from './needs-you-dismissals';
 import { priorityItems, remoteItems, RemoteItemSchema } from './priority';
@@ -56,7 +56,7 @@ export const NeedSourceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('linked'), item: RemoteItemSchema }),
 ]);
 
-export const NeedRowSchema = z.object({
+const NeedRowSchema = z.object({
   id: z.string(),
   kind: z.enum(NEED_ROW_KINDS),
   title: z.string(),

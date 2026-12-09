@@ -1,7 +1,7 @@
+import { CreateTicketSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/chats/ticket';
+import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
-import { CreateTicketSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/types';
-import type { WorkspaceRuntime } from '@visor/shared/types';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import * as z from 'zod';

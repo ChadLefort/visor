@@ -4,9 +4,9 @@ import { EditorPreferencesSchema, EDITORS, EditorTargetSchema } from '@visor/sha
 import type { EditorId, EditorPreferences, EditorTarget } from '@visor/shared/code/editor';
 import * as z from 'zod';
 
-import { capture } from '~/server/processes/capture';
-
 import { resolveEditorBinary } from './editor-binary';
+import { runEditorCommand } from './editor-command';
+import type { EditorCommand, EditorRunner } from './editor-command';
 
 const EDITOR_BINARIES: Record<EditorId, string[]> = {
   system: [],
@@ -41,10 +41,6 @@ export const installedEditors = async ({
   return EDITORS.filter((_, index) => available[index]).map(({ id }) => id);
 };
 
-export type EditorCommand = { binary: string; args: string[] };
-
-export type EditorRunner = (command: EditorCommand) => Promise<string>;
-
 type EditorLaunchOptions = {
   origin: string;
   home: string;
@@ -56,30 +52,6 @@ type EditorLaunchOptions = {
 };
 
 const uriPath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
-
-export const runEditorCommand: EditorRunner = async ({ binary, args }) => {
-  const executable = await resolveEditorBinary(binary);
-
-  const result = await capture([executable, ...args], {
-    timeout: 15_000,
-    maxBuffer: 1024 * 1024,
-  }).catch(() => {
-    throw new Error(`Could not launch ${binary}. Check that it is installed on this computer.`);
-  });
-
-  // Past the output limit it's stopped too, and that's a failed open rather than a slow one.
-  if (result.signal !== null && !result.overLimit) {
-    throw new Error(
-      'The editor launcher timed out. Check the editor or SSH connection and try again.',
-    );
-  }
-
-  if (!result.ok) {
-    throw new Error(`${binary} could not open the project. Check its installation and SSH setup.`);
-  }
-
-  return result.stdout;
-};
 
 const openSystem = async (target: EditorTarget, platform: NodeJS.Platform, run: EditorRunner) => {
   if (platform !== 'darwin') {

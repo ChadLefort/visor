@@ -1,8 +1,6 @@
+import { BACKEND_RESTART, bootState } from '@visor/shared/link/backend-restart';
+import type { Boot } from '@visor/shared/link/backend-restart';
 import { ApiError, errorText } from '@visor/ui/api';
-
-type Boot = { bootId: string; restarting: boolean; error?: string };
-
-const READ_EVERY_MS = 1500;
 
 /**
  * Reads a backend until it answers from a new boot, for up to `withinMs`. A read that fails is the
@@ -16,9 +14,9 @@ export const waitForNewBoot = async (
 ) => {
   let last: unknown;
 
-  for (let waited = 0; waited < withinMs; waited += READ_EVERY_MS) {
+  for (let waited = 0; waited < withinMs; waited += BACKEND_RESTART.readEveryMs) {
     await new Promise((resolve) => {
-      setTimeout(resolve, READ_EVERY_MS);
+      setTimeout(resolve, BACKEND_RESTART.readEveryMs);
     });
 
     let boot: Boot | null | undefined;
@@ -32,9 +30,11 @@ export const waitForNewBoot = async (
       continue;
     }
 
-    if (boot?.error) throw new Error(boot.error);
+    const state = bootState(boot, before);
 
-    if (boot && boot.bootId !== before && !boot.restarting) return;
+    if (state.state === 'failed') throw new Error(state.error);
+
+    if (state.state === 'back') return;
   }
 
   throw new Error(`${timeout}${last ? ` Last read: ${errorText(last)}` : ''}`);

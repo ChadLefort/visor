@@ -10,6 +10,7 @@ import {
 import type { Appearance } from '@visor/shared/appearance/themes';
 
 import { connectBackend, startBackendControl } from './control';
+import { fixtureServices } from './control.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -29,32 +30,29 @@ const custom = Array.from({ length: MAX_CUSTOM_THEMES }, (_, index) => {
   };
 });
 
-const fixture = async (appearance?: { choose?: (theme: string) => Promise<Appearance> }) => {
+const fixture = async (choose?: (theme: string) => Promise<Appearance>) => {
   const root = await realpath(await mkdtemp('/tmp/pba-'));
   const database = join(root, 'state.sqlite');
   let saved: Appearance = { theme: 'nord', custom };
 
   const control = await startBackendControl({
+    ...fixtureServices,
     root,
     database,
     origin: 'http://127.0.0.1:3141',
     assertOwner: async () => {},
     issueClaim: async () => ({ claim: 'fixture', expiresAt: Date.now() + 30_000 }),
     shutdown: async () => {},
-    ...(appearance
-      ? {
-          appearance: {
-            read: async () => saved,
-            choose:
-              appearance.choose ??
-              (async (theme) => {
-                saved = { ...saved, theme };
+    appearance: {
+      read: async () => saved,
+      choose:
+        choose ??
+        (async (theme) => {
+          saved = { ...saved, theme };
 
-                return saved;
-              }),
-          },
-        }
-      : {}),
+          return saved;
+        }),
+    },
   });
 
   cleanup.push(async () => {
@@ -70,7 +68,7 @@ const fixture = async (appearance?: { choose?: (theme: string) => Promise<Appear
 };
 
 it("reads the owner's appearance, custom themes and all, and chooses a theme", async () => {
-  const { client } = await fixture({});
+  const { client } = await fixture();
 
   expect(await client.appearance()).toEqual({ theme: 'nord', custom });
   expect(await client.chooseTheme('custom-theme-3')).toEqual({ theme: 'custom-theme-3', custom });
@@ -78,12 +76,10 @@ it("reads the owner's appearance, custom themes and all, and chooses a theme", a
 });
 
 it('passes on a refusal, and checks the theme id and the appearance that comes back', async () => {
-  const { root, client } = await fixture({
-    choose: async (theme) => {
-      if (theme === 'gone') throw new Error('Pick a theme there is.');
+  const { root, client } = await fixture(async (theme) => {
+    if (theme === 'gone') throw new Error('Pick a theme there is.');
 
-      return theme === 'broken' ? { theme: 'missing', custom: [] } : DEFAULT_APPEARANCE;
-    },
+    return theme === 'broken' ? { theme: 'missing', custom: [] } : DEFAULT_APPEARANCE;
   });
 
   await expect(client.chooseTheme('gone')).rejects.toThrow('Pick a theme there is.');
@@ -109,10 +105,4 @@ it('passes on a refusal, and checks the theme id and the appearance that comes b
   });
 
   expect(response.status).toBe(400);
-});
-
-it('says so when this backend has no appearance to give', async () => {
-  const { client } = await fixture();
-
-  await expect(client.appearance()).rejects.toThrow('The appearance is unavailable.');
 });

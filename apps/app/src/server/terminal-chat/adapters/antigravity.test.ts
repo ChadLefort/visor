@@ -8,12 +8,8 @@ import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat'
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createTerminalChatService } from '../service';
-import {
-  antigravityAdapter,
-  parseAntigravityOpenFiles,
-  parseAntigravityTranscript,
-} from './antigravity';
-import { decodeAntigravityErrorPayload } from './antigravity-errors';
+import { antigravityAdapter } from './antigravity';
+import { readAntigravityConversationErrors } from './antigravity-errors';
 
 const encodeVarint = (value: number | bigint): number[] => {
   const out: number[] = [];
@@ -67,10 +63,33 @@ const errorStepPayload = (fields: {
   return lengthField(24, lengthField(3, concatBytes(...parts)));
 };
 
+const writeErrorSteps = async (
+  agyDir: string,
+  conversationId: string,
+  steps: [idx: number, payload: Uint8Array][],
+) => {
+  await mkdir(join(agyDir, 'conversations'), { recursive: true });
+
+  const db = new Database(join(agyDir, 'conversations', `${conversationId}.db`));
+
+  db.run(
+    'CREATE TABLE steps (idx integer PRIMARY KEY, step_type integer NOT NULL DEFAULT 0, status integer NOT NULL DEFAULT 0, step_payload blob)',
+  );
+
+  for (const [idx, payload] of steps) {
+    db.run('INSERT INTO steps (idx, step_type, status, step_payload) VALUES (?, 17, 3, ?)', [
+      idx,
+      payload,
+    ]);
+  }
+
+  db.close();
+};
+
 const jsonl = (...entries: object[]) =>
   `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
 
-describe('parseAntigravityTranscript', () => {
+describe('antigravityAdapter.parse', () => {
   test('parses USER_INPUT and PLANNER_RESPONSE entries with thinking, model, and normalized tool calls', () => {
     const raw = jsonl(
       { type: 'USER_INPUT', content: 'Find the config file', cwd: '/work/visor' },
@@ -87,7 +106,7 @@ describe('parseAntigravityTranscript', () => {
       { type: 'TOOL_RESULT', tool_call_id: 'ag-1', output: 'package.json' },
     );
 
-    const parsed = parseAntigravityTranscript(raw, 60);
+    const parsed = antigravityAdapter.parse(raw, 60);
 
     expect(parsed.model).toBe('gemini-2.5-pro');
     expect(parsed.messages).toEqual([
@@ -166,7 +185,7 @@ describe('parseAntigravityTranscript', () => {
       },
     );
 
-    const parsed = parseAntigravityTranscript(raw, 60);
+    const parsed = antigravityAdapter.parse(raw, 60);
 
     expect(parsed.messages[0]).toEqual({
       id: 'agy-0',
@@ -225,7 +244,7 @@ describe('parseAntigravityTranscript', () => {
       { type: 'GENERIC', content: 'Created At: 2026-11-26T08:00:01Z\nOK' },
     );
 
-    const parsed = parseAntigravityTranscript(raw, 60);
+    const parsed = antigravityAdapter.parse(raw, 60);
 
     expect(parsed.pendingImages).toEqual([
       {
@@ -350,96 +369,121 @@ describe('antigravityAdapter.discover', () => {
 });
 
 describe('Antigravity error steps and live settings model', () => {
-  test('decodes quota and generic error protobuf payloads cleanly', () => {
-    const quota = errorStepPayload({
-      userMessage: 'Third-party quota reached. Resets in 133h.',
-      shortError: 'RESOURCE_EXHAUSTED (code 429): Third-party quota reached. Resets in 133h.',
-      errorId: 'err-uuid-397',
-    });
+  test('decodes quota and generic error steps from the conversation database', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-agy-errors-'));
 
-    expect(decodeAntigravityErrorPayload(quota)).toBe(
-      'Third-party quota reached. Resets in 133h.\nError ID: err-uuid-397',
-    );
+    try {
+      const agyDir = join(home, '.gemini', 'antigravity-cli');
 
-    const generic = errorStepPayload({
-      userMessage: 'Agent execution terminated due to error.',
-      shortError: 'NOT_FOUND (code 404): Requested entity was not found.',
-      errorId: 'err-uuid-192',
-    });
-
-    expect(decodeAntigravityErrorPayload(generic)).toBe(
-      'Agent execution terminated due to error.\nNOT_FOUND (code 404): Requested entity was not found.\nError ID: err-uuid-192',
-    );
-
-    const payloadWithWideVarints = concatBytes(
-      varintField(1, 0xff_ff_ff_ff_ff_ff_ff_ffn),
-      lengthField(
-        24,
-        concatBytes(
-          varintField(2, 1_764_200_000_000_000_000n),
-          lengthField(
-            3,
-            concatBytes(
-              varintField(5, (1n << 40n) + 7n),
-              utf8Field(1, 'Quota exhausted after long varint.'),
-              utf8Field(6, 'err-wide-64'),
+      const payloadWithWideVarints = concatBytes(
+        varintField(1, 0xff_ff_ff_ff_ff_ff_ff_ffn),
+        lengthField(
+          24,
+          concatBytes(
+            varintField(2, 1_764_200_000_000_000_000n),
+            lengthField(
+              3,
+              concatBytes(
+                varintField(5, (1n << 40n) + 7n),
+                utf8Field(1, 'Quota exhausted after long varint.'),
+                utf8Field(6, 'err-wide-64'),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(decodeAntigravityErrorPayload(payloadWithWideVarints)).toBe(
-      'Quota exhausted after long varint.\nError ID: err-wide-64',
-    );
+      await writeErrorSteps(agyDir, 'conv-errors', [
+        [
+          1,
+          errorStepPayload({
+            userMessage: 'Third-party quota reached. Resets in 133h.',
+            shortError: 'RESOURCE_EXHAUSTED (code 429): Third-party quota reached. Resets in 133h.',
+            errorId: 'err-uuid-397',
+          }),
+        ],
+        [
+          2,
+          errorStepPayload({
+            userMessage: 'Agent execution terminated due to error.',
+            shortError: 'NOT_FOUND (code 404): Requested entity was not found.',
+            errorId: 'err-uuid-192',
+          }),
+        ],
+        [3, payloadWithWideVarints],
+      ]);
+
+      expect(readAntigravityConversationErrors(agyDir, 'conv-errors')).toEqual([
+        { idx: 1, text: 'Third-party quota reached. Resets in 133h.\nError ID: err-uuid-397' },
+        {
+          idx: 2,
+          text: 'Agent execution terminated due to error.\nNOT_FOUND (code 404): Requested entity was not found.\nError ID: err-uuid-192',
+        },
+        { idx: 3, text: 'Quota exhausted after long varint.\nError ID: err-wide-64' },
+      ]);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
   });
 
-  test('interleaves DB error steps by step_index and overrides model from newer settings.json', () => {
-    const raw = jsonl(
-      { step_index: 10, type: 'USER_INPUT', content: 'First prompt' },
-      {
-        step_index: 11,
-        type: 'PLANNER_RESPONSE',
-        created_at: '2026-11-27T10:00:00Z',
-        model: 'claude-opus-5-5-high',
-        thinking: 'Checking...',
-        content: 'Working on it.',
-      },
-      { step_index: 12, type: 'USER_INPUT', content: 'Continue' },
-      { step_index: 14, type: 'USER_INPUT', content: 'Try again' },
-    );
+  test('interleaves DB error steps by step_index and overrides model from newer settings.json', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-agy-enrich-'));
 
-    const parsed = parseAntigravityTranscript(raw, 60, {
-      errors: [
-        { idx: 4, text: 'Ancient error before tail window' },
-        { idx: 13, text: 'Third-party quota reached.' },
-        { idx: 15, text: 'Still rate limited.' },
-      ],
-      settingsModel: {
-        model: 'Gemini 4 Neon (XHigh)',
-        mtimeMs: Date.parse('2026-11-27T10:05:00Z'),
-      },
-    });
+    try {
+      const agyDir = join(home, '.gemini', 'antigravity-cli');
+      const settingsPath = join(agyDir, 'settings.json');
 
-    expect(parsed.model).toBe('Gemini 4 Neon (XHigh)');
-    expect(parsed.messages).toEqual([
-      { id: 'agy-0', role: 'user', text: 'First prompt' },
-      { id: 'agy-1:thinking', role: 'assistant', text: '', thinking: 'Checking...' },
-      { id: 'agy-1:text', role: 'assistant', text: 'Working on it.' },
-      { id: 'agy-2', role: 'user', text: 'Continue' },
-      { id: 'agy-error-13', role: 'system', text: 'Third-party quota reached.', error: true },
-      { id: 'agy-3', role: 'user', text: 'Try again' },
-      { id: 'agy-error-15', role: 'system', text: 'Still rate limited.', error: true },
-    ]);
+      const raw = jsonl(
+        { step_index: 10, type: 'USER_INPUT', content: 'First prompt' },
+        {
+          step_index: 11,
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-11-27T10:00:00Z',
+          model: 'claude-opus-5-5-high',
+          thinking: 'Checking...',
+          content: 'Working on it.',
+        },
+        { step_index: 12, type: 'USER_INPUT', content: 'Continue' },
+        { step_index: 14, type: 'USER_INPUT', content: 'Try again' },
+      );
 
-    const olderSettings = parseAntigravityTranscript(raw, 60, {
-      settingsModel: {
-        model: 'Gemini 4 Neon (XHigh)',
-        mtimeMs: Date.parse('2026-11-27T09:00:00Z'),
-      },
-    });
+      await writeErrorSteps(agyDir, 'conv-1', [
+        [4, errorStepPayload({ userMessage: 'Ancient error before tail window' })],
+        [13, errorStepPayload({ userMessage: 'Third-party quota reached.' })],
+        [15, errorStepPayload({ userMessage: 'Still rate limited.' })],
+      ]);
+      await writeFile(settingsPath, JSON.stringify({ model: 'Gemini 4 Neon (XHigh)' }));
 
-    expect(olderSettings.model).toBe('claude-opus-5-5-high');
+      const enrichedWithSettingsAt = async (iso: string) => {
+        await utimes(settingsPath, new Date(iso), new Date(iso));
+
+        return antigravityAdapter.enrich?.(antigravityAdapter.parse(raw, 60), {
+          sessionId: 'conv-1',
+          raw,
+          home,
+          limit: 60,
+        });
+      };
+
+      const parsed = await enrichedWithSettingsAt('2026-11-27T10:05:00Z');
+
+      expect(parsed?.model).toBe('Gemini 4 Neon (XHigh)');
+      expect(parsed?.messages).toEqual([
+        { id: 'agy-0', role: 'user', text: 'First prompt' },
+        { id: 'agy-1:thinking', role: 'assistant', text: '', thinking: 'Checking...' },
+        { id: 'agy-1:text', role: 'assistant', text: 'Working on it.' },
+        { id: 'agy-2', role: 'user', text: 'Continue' },
+        { id: 'agy-error-13', role: 'system', text: 'Third-party quota reached.', error: true },
+        { id: 'agy-3', role: 'user', text: 'Try again' },
+        { id: 'agy-error-15', role: 'system', text: 'Still rate limited.', error: true },
+      ]);
+
+      const olderSettings = await enrichedWithSettingsAt('2026-11-27T09:00:00Z');
+
+      expect(olderSettings?.model).toBe('claude-opus-5-5-high');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
   });
 
   test('streams live DB errors and settings.json model changes without transcript.jsonl changing', async () => {
@@ -619,69 +663,5 @@ describe('Antigravity subagents', () => {
     } finally {
       await rm(home, { recursive: true, force: true });
     }
-  });
-});
-
-describe('parseAntigravityOpenFiles', () => {
-  const root = '/Users/owner/.gemini/antigravity-cli';
-
-  test('prefers the single presence lock over open subagent database and brain handles', () => {
-    const output = [
-      'p70927',
-      `n${root}/presence/parent-id.lock`,
-      `n${root}/conversations/parent-id.db`,
-      `n${root}/conversations/subagent-id.db-wal`,
-      `n${root}/brain/parent-id`,
-      `n${root}/brain/subagent-id/.system_generated`,
-    ].join('\n');
-
-    expect(parseAntigravityOpenFiles(output, root)).toBe('parent-id');
-  });
-
-  test('falls back to a unique conversation database or brain directory when no presence lock is listed', () => {
-    const dbOnly = [
-      'p68947',
-      'nno more information',
-      `n${root}/conversations/conv-1.db`,
-      `n${root}/conversations/conv-1.db-shm`,
-      `n${root}/conversation_summaries.db`,
-    ].join('\n');
-
-    const brainOnly = [
-      'p70927',
-      'nno more information',
-      `n${root}/brain/conv-2`,
-      `n${root}/brain/conv-2/.user_uploaded/img.jpg`,
-      `n${root}/brain/.DS_Store`,
-    ].join('\n');
-
-    expect(parseAntigravityOpenFiles(dbOnly, root)).toBe('conv-1');
-    expect(parseAntigravityOpenFiles(brainOnly, root)).toBe('conv-2');
-  });
-
-  test('returns null for a fresh process with no open conversation, and undefined when incomplete or ambiguous', () => {
-    const fresh = [
-      'p2606',
-      `n${root}`,
-      `n${root}/conversation_summaries.db`,
-      `n${root}/presence`,
-      `n${root}/conversations`,
-      `n${root}/brain`,
-    ].join('\n');
-
-    const masked = ['p2606', 'nno more information', `n${root}/brain`].join('\n');
-
-    const switching = [
-      'p70927',
-      `n${root}/presence/old-id.lock`,
-      `n${root}/presence/new-id.lock`,
-    ].join('\n');
-
-    const unrelated = ['p999', 'n/Users/owner/project/file.ts'].join('\n');
-
-    expect(parseAntigravityOpenFiles(fresh, root)).toBeNull();
-    expect(parseAntigravityOpenFiles(masked, root)).toBeUndefined();
-    expect(parseAntigravityOpenFiles(switching, root)).toBeUndefined();
-    expect(parseAntigravityOpenFiles(unrelated, root)).toBeUndefined();
   });
 });

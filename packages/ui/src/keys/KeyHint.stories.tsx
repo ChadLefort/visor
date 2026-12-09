@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Button } from 'react-aria-components';
 
 import { chainLook, shortcutLook } from '../vim/key-looks';
 import { WhichKey } from '../vim/WhichKey';
-import { KeyCaption, KeyHint } from './KeyHint';
+import { KeyHint } from './KeyHint';
 
 const meta = {
   title: 'Content/KeyHint',
@@ -37,15 +36,6 @@ export const ShortcutHints: Story = {
           <KeyHint action={action} />
         </div>
       ))}
-    </div>
-  ),
-};
-
-export const Caption: Story = {
-  render: () => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-      <Button className="button button-primary">Save</Button>
-      <KeyCaption action="edit.save" text="to save" />
     </div>
   ),
 };

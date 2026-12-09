@@ -43,6 +43,7 @@ import {
   TimeField,
 } from 'react-aria-components';
 
+import { ModelField, ModelFieldSkeleton } from '~/web/runs/model/ModelField';
 import { DayPicker } from '~/web/shared/DayPicker';
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
@@ -51,7 +52,6 @@ import { browserTimeZone } from '~/web/shared/time-zone';
 import { EditorSkeleton } from './EditorSkeleton';
 import { useCheckHeartbeat, useHeartbeat, useSaveHeartbeat } from './heartbeat-hooks';
 import { useKeptKey } from './useKeptKey';
-import { VoiceModel } from './VoiceModel';
 
 const SOURCES = HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] }));
 
@@ -278,7 +278,7 @@ const Watching: FC<FieldsProps> = ({ draft, form, disabled }) => (
 
 const Model: FC<FieldsProps> = ({ draft, form, disabled }) => (
   <Section>
-    <VoiceModel
+    <ModelField
       value={draft.model ?? null}
       fast={draft.fast}
       onChange={(model) => form.setFieldValue('model', model ?? undefined)}
@@ -290,22 +290,6 @@ const Model: FC<FieldsProps> = ({ draft, form, disabled }) => (
     />
   </Section>
 );
-
-const status = ({ settings, nextAt, beats }: HeartbeatView) => {
-  const last = beats[0];
-
-  const lastCheck =
-    last &&
-    `Last check ${displayTime(last.at)}: ${HEARTBEAT_OUTCOME_LABELS[last.outcome].toLowerCase()}`;
-
-  if (!settings.enabled) return lastCheck ?? 'Off';
-
-  if (heartbeatNever(settings)) return 'On, but it never checks without hours or days';
-
-  return (
-    [nextAt && `Next check ${displayTime(nextAt)}`, lastCheck].filter(Boolean).join(' · ') || 'On'
-  );
-};
 
 type StatusProps = Actions & { draft: HeartbeatSettings; saved: HeartbeatView; dirty: boolean };
 
@@ -333,7 +317,7 @@ const Status: FC<StatusProps> = ({ save, check, draft, saved, dirty }) => {
           <span className="switch-track" aria-hidden="true" />
           <span className="heartbeat-on-label">
             <strong>Message me on Discord</strong>
-            <span role="status">{check.isSuccess ? 'Checking now…' : status(saved)}</span>
+            <span role="status">{check.isSuccess ? 'Checking now…' : saved.status}</span>
           </span>
         </SwitchButton>
       </SwitchField>
@@ -558,24 +542,6 @@ const WatchSkeleton: FC = () => (
   </section>
 );
 
-const ModelSkeleton: FC = () => (
-  <section className="heartbeat-section">
-    <div className="voice-model">
-      <div className="voice-model-picker">
-        <span className="voice-model-label">Model</span>
-        <Bone height="var(--control-height)" className="bone-field" />
-      </div>
-      <span className="switch voice-fast">
-        <span className="voice-fast-label">
-          <strong>Fast mode</strong>
-          <span>Answers sooner for about twice the usage, on models that have it.</span>
-        </span>
-        <SwitchSkeleton />
-      </span>
-    </div>
-  </section>
-);
-
 const HeartbeatSkeleton: FC = () => (
   <>
     <StatusSkeleton />
@@ -583,7 +549,9 @@ const HeartbeatSkeleton: FC = () => (
       <div className="heartbeat-settings">
         <WhenSkeleton />
         <WatchSkeleton />
-        <ModelSkeleton />
+        <section className="heartbeat-section">
+          <ModelFieldSkeleton fast />
+        </section>
         <section className="heartbeat-section">
           <EditorSkeleton label="HEARTBEAT.md" lines={6} />
         </section>

@@ -22,13 +22,12 @@ const listed = createStore<{ commands: Command[] }>()(() => ({ commands: [] }));
 
 const replacedBy = ({ replaces }: Command) => [replaces ?? []].flat();
 
-export const withoutReplaced = (all: Command[]) => {
+export const available = () => {
+  const all = [...commands.values()];
   const replaced = new Set(all.flatMap(replacedBy));
 
   return all.filter(({ id }) => !replaced.has(id));
 };
-
-export const available = () => withoutReplaced([...commands.values()]);
 
 const publish = () => listed.setState({ commands: available() });
 

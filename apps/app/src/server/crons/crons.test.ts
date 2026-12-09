@@ -8,10 +8,9 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { UsageDoc } from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import { ARCHIVED_PAGE } from '@visor/shared/chats/archive';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Cron, CronInput } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { setArchived } from '~/server/archive/archive';
@@ -252,7 +251,7 @@ type CronApp = Awaited<ReturnType<typeof openCronApp>>['app'];
 // the dashboard is what archives a run that finished clean, as the page's stream does.
 const runChat = async (app: CronApp, key: string | undefined) =>
   (await app.dashboard()).chats?.find((chat) => chat.key === key) ??
-  (await app.archived({ keys: [key ?? ''], limit: ARCHIVED_PAGE })).items[0];
+  (await app.archived({ keys: [key ?? ''], limit: 1 })).items[0];
 
 const waitForChat = (
   app: CronApp,

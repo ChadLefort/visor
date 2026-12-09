@@ -1,15 +1,7 @@
-import {
-  COMMENT_LINES,
-  EXPLAIN_THIS,
-  FIND_FILES,
-  FIX_THIS,
-  GO_TO_DEFINITION,
-  SAVE_FILE,
-  SEARCH_CODE,
-} from '@visor/editor/tab-commands';
+import { ResolvedCommentSchema } from '@visor/shared/chats/ticket';
 import { CodeCommentSchema } from '@visor/shared/code/comments';
+import { DiffScopeSchema } from '@visor/shared/git/diff-scopes';
 import type { GIT_SIDES } from '@visor/shared/git/git';
-import { DiffScopeSchema, ResolvedCommentSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 // VisorKit decodes `phone-protocol.fixtures.json` to stay in step.
@@ -157,13 +149,3 @@ export type DiffMethod = 'showFile' | 'scope' | 'sendReview';
 export type GitFileMethod = 'side';
 
 export type EditorMethod = 'openTab' | 'closeTab' | 'closeOtherTabs';
-
-export const PHONE_COMMANDS = [
-  COMMENT_LINES,
-  EXPLAIN_THIS,
-  FIX_THIS,
-  GO_TO_DEFINITION,
-  FIND_FILES,
-  SEARCH_CODE,
-  SAVE_FILE,
-];

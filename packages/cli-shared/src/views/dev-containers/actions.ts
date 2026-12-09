@@ -7,9 +7,9 @@ import type {
   Stage,
   Started,
 } from '@visor/cli-shared/features/dev-containers/dev-containers';
+import { ensureBranch } from '@visor/cli-shared/features/worktrees/git';
 import type { ManagedClient } from '@visor/cli-shared/managed/client';
-
-import { runCreateBranchStep } from '../worktrees/CreateBranchStep';
+import { resultData } from '@visor/cli-shared/result';
 
 export type DevContainerAction =
   | { kind: 'start'; services: string[] }
@@ -40,17 +40,6 @@ export const stagesFor = ({ worktree, action, baseRef }: DevContainerRun): Stage
   }
 };
 
-const ensureBranch = (repo: string, branchName: string, baseRef: string) =>
-  new Promise<void>((resolve, reject) => {
-    void runCreateBranchStep({
-      repo,
-      branchName,
-      baseRef,
-      onCreated: resolve,
-      onError: (error) => reject(new Error(error)),
-    });
-  });
-
 export const performAction = async (
   managed: ManagedClient,
   { repo, worktree, action, baseRef }: DevContainerRun,
@@ -60,7 +49,7 @@ export const performAction = async (
     case 'start':
       if (baseRef) {
         onStage('branch');
-        await ensureBranch(repo, worktree.branch, baseRef);
+        resultData(await ensureBranch(repo, worktree.branch, baseRef));
       }
 
       return startContainer(managed, { repo, worktree, services: action.services }, onStage);

@@ -1,8 +1,8 @@
 import * as z from 'zod/mini';
 
 import { TimeZoneSchema } from '../crons/crons';
+import { AgentSettingsSchema } from '../models/model-options';
 import { ClockTimeSchema } from '../time/clock-time';
-import { AgentSettingsSchema } from '../types';
 import { withError } from '../wire';
 
 const BETWEEN_ENTRIES = /\n\s*\n/;

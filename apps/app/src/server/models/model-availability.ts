@@ -7,7 +7,7 @@ import type {
   ModelFallback,
   ModelMark,
 } from '@visor/shared/models/model-availability';
-import { modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/models/model-options';
 
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -165,7 +165,7 @@ export type ModelAvailabilityStore = ReturnType<typeof createModelAvailability>;
 
 const answered = new Set<AssistantMessage['stopReason']>(['stop', 'length', 'toolUse']);
 
-export const noteResponse = async (store: ModelAvailabilityStore, message: AssistantMessage) => {
+const noteResponse = async (store: ModelAvailabilityStore, message: AssistantMessage) => {
   const model = { provider: message.provider, modelId: message.model };
 
   if (answered.has(message.stopReason)) {

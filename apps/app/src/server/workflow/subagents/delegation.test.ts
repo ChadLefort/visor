@@ -13,7 +13,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 
 import { turnFinished } from '~/server/chats/turn';
-import { categoryOf } from '~/server/push/apns-alerts';
+import { alertMessage } from '~/server/push/apns-alerts';
 import { createNoticeWatch } from '~/server/push/notices';
 import type { Application } from '~/server/runtime/application';
 import {
@@ -1724,8 +1724,12 @@ test('a waiting question exposes status and question while a background subagent
   expect(askedSnapshot.ticket.question).toBe('Which branch?');
   expect(askedSnapshot.ticket.completion).toBeUndefined();
   expect(priorityItems(dashboard).waiting.map((item) => item.key)).toContain(chat.key);
-  expect(dashboardChat && categoryOf(dashboardChat)).toBe('VISOR_QUESTION');
-  expect(watch(dashboard, new Set()).map((notice) => notice.tag)).toContain(chat.key);
+
+  const notice = watch(dashboard, new Set()).find((item) => item.tag === chat.key);
+
+  expect(notice && dashboardChat && alertMessage(notice, dashboardChat).content.category).toBe(
+    'VISOR_QUESTION',
+  );
   expect(
     turnFinished({ status: askedSnapshot.ticket.status, messages: askedSnapshot.messages }),
   ).toBe(true);

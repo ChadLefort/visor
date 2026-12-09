@@ -5,10 +5,10 @@ import { MessageMentionsSchema } from '../composer/mentions';
 import { parsePullUrl, PULL_REQUEST_URL } from '../github/github';
 import { ImageAttachmentsSchema } from '../images/attachments';
 import { JIRA_KEY } from '../jira/jira-panel';
+import { AgentSettingsSchema } from '../models/model-options';
 import { isTaskKey } from '../tasks/local-tasks';
 import { PlanningSourceSchema } from '../todos/planning';
 import type { PlanningSource } from '../todos/planning';
-import { AgentSettingsSchema } from '../types';
 import { withError } from '../wire';
 import { HandOffInputSchema } from './hand-offs';
 import { MAX_MESSAGE_LENGTH } from './messages';
@@ -69,7 +69,7 @@ const ticketFields = ([primary, ...others]: LinkedTicket[]): TicketLinks => ({
   ...(others.length ? { linkedTickets: others } : {}),
 });
 
-export const withTicket = (item: TicketLinks, ticket: LinkedTicket): TicketLinks => {
+const withTicket = (item: TicketLinks, ticket: LinkedTicket): TicketLinks => {
   const tickets = chatTickets(item);
   const known = tickets.some(({ key }) => key === ticket.key);
 
@@ -84,7 +84,7 @@ export const withTicket = (item: TicketLinks, ticket: LinkedTicket): TicketLinks
   );
 };
 
-export const withoutTicket = (item: TicketLinks, key: string): TicketLinks =>
+const withoutTicket = (item: TicketLinks, key: string): TicketLinks =>
   ticketFields(chatTickets(item).filter((ticket) => ticket.key !== key));
 
 /**
@@ -113,8 +113,7 @@ export const relinkedTickets = (
   return unlinkTicket ? withoutTicket(added, unlinkTicket) : added;
 };
 
-export const ITEM_LINKS_ERROR =
-  'Link a Jira key with an optional summary of up to 300 characters, or a github.com pull request URL.';
+export const ITEM_LINKS_ERROR = `Link a Jira key with an optional summary of up to ${MAX_TICKET_SUMMARY} characters, or a github.com pull request URL.`;
 
 export const MAX_CHAT_TITLE = 120;
 
@@ -148,7 +147,12 @@ export const NewChatSchema = z
     ),
     links: z.optional(withError(ItemLinksSchema, ITEM_LINKS_ERROR)),
     handOff: z.optional(HandOffInputSchema),
-    handOffMentioned: z.optional(z.literal(true)),
+    // oxlint-disable-next-line visor/comments -- wire protocol field for clients without mention parsing
+    /**
+     * Set by a client that sends the owner's typed text without working out its mentions, for the
+     * server to read them from it.
+     */
+    readMentions: z.optional(z.literal(true)),
     mentions: z.optional(MessageMentionsSchema),
     planningSource: z.optional(PlanningSourceSchema),
     context: z.optional(ContentSchema),

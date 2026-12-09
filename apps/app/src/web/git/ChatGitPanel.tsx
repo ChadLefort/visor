@@ -1,7 +1,7 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import { useQueryClient } from '@tanstack/react-query';
+import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import type { GitFileChange, GitGraphRow } from '@visor/shared/git/git';
-import type { DiffScope } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { GitCommitHorizontal } from 'lucide-react';

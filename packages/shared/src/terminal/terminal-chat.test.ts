@@ -9,7 +9,6 @@ import {
   resumePickerCommand,
   resumeSessionCommand,
   TerminalChatSessionIdSchema,
-  TerminalChatSessionSchema,
   TerminalChatSnapshotSchema,
   TerminalChatStateSchema,
   terminalMenu,
@@ -70,13 +69,6 @@ describe('schemas', () => {
   });
 
   test('validates snapshots strictly', () => {
-    const candidate = TerminalChatSessionSchema.parse({
-      id: 'session-1',
-      title: 'Fix tests',
-      label: 'Fix tests',
-      updatedAt: '2026-11-26T00:00:00.000Z',
-    });
-
     const snapshot = TerminalChatSnapshotSchema.parse({
       harness: 'claude',
       mark: 'claude-code',
@@ -91,7 +83,14 @@ describe('schemas', () => {
       queued: [{ id: 'queued-1', text: 'and the docs', images: 0 }],
       tools: [{ id: 't1', name: 'read', arguments: '{"path":"a.ts"}', output: '' }],
       hasEarlier: false,
-      candidates: [candidate],
+      candidates: [
+        {
+          id: 'session-1',
+          title: 'Fix tests',
+          label: 'Fix tests',
+          updatedAt: '2026-11-26T00:00:00.000Z',
+        },
+      ],
       state: TerminalChatStateSchema.parse('ready'),
       revision: 1,
     });

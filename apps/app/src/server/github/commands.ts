@@ -2,11 +2,13 @@ import { realpath } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
+import { withAbortSignal } from '@earendil-works/chord/context';
 import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/env';
 import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 import { branchBelongsTo } from '@visor/shared/github/github';
 import { CHAT_ID, isTaskKey } from '@visor/shared/tasks/local-tasks';
 
+import { abortable } from '~/server/cache/promises';
 import { capture } from '~/server/processes/capture';
 import { gitCommand, gitEnvironment } from '~/server/processes/git';
 
@@ -15,7 +17,7 @@ import { boundJobLog } from './rest';
 
 const GH_ENVIRONMENT = { GH_PROMPT_DISABLED: '1', GH_PAGER: '', PAGER: '' } as const;
 
-export const COMMAND_OUTPUT_LIMIT = 16_000;
+const COMMAND_OUTPUT_LIMIT = 16_000;
 
 export const CI_READ_DEADLINE_MS = 45_000;
 
@@ -75,40 +77,18 @@ export const ghAt =
     return result.stdout;
   };
 
-export const runGh = ghAt('gh');
-
-export const withGhEnvironment = (
-  argv: readonly string[],
-  options: ShellExecOptions,
-): ShellExecOptions =>
-  argv[0] === 'gh'
-    ? {
-        ...options,
-        env: { ...options.env, ...GH_ENVIRONMENT },
-        inheritEnv: options.inheritEnv ?? true,
-      }
-    : options;
-
 export type BoundedRun = {
   cwd: string;
   context: Context;
   run?: CommandRunner;
   timeout?: number;
   environment?: Record<string, string>;
-  limit?: number;
 };
 
 export const runBounded = async (
   env: ExecutionEnv,
   argv: readonly string[],
-  {
-    cwd,
-    context,
-    run = runInEnvironment,
-    timeout = 360,
-    environment,
-    limit = COMMAND_OUTPUT_LIMIT,
-  }: BoundedRun,
+  { cwd, context, run = runInEnvironment, timeout = 360, environment }: BoundedRun,
 ) => {
   context.abortSignal?.throwIfAborted();
 
@@ -122,12 +102,12 @@ export const runBounded = async (
     onOutput: (text, _context, info) => {
       if (info.stream === 'stderr') return;
 
-      truncated ||= stdout.length + text.length > limit;
-      stdout = (stdout + text).slice(-limit);
+      truncated ||= stdout.length + text.length > COMMAND_OUTPUT_LIMIT;
+      stdout = (stdout + text).slice(-COMMAND_OUTPUT_LIMIT);
     },
   };
 
-  const result = await run(env, argv, withGhEnvironment(argv, options), context);
+  const result = await run(env, argv, options, context);
 
   context.abortSignal?.throwIfAborted();
 
@@ -136,32 +116,88 @@ export const runBounded = async (
 
 const GH_JSON_LIMIT = 256 * 1024;
 
+const ghUnavailable = (cause: unknown) =>
+  new CommandError(
+    'GitHub observation unavailable, incomplete, or unauthorized. No repair was attempted.',
+    { cause },
+  );
+
 // oxlint-disable-next-line visor/comments -- gh prints JSON on some nonzero exits and echoes request details
 /**
- * What gh prints for one GitHub repository, parsed as JSON. Exit codes in `accepted` besides 0
- * still print it, like `gh pr checks` with failing checks. The errors stay fixed, since gh's own
- * text can echo request details.
+ * What gh prints, parsed as JSON. Exit codes in `accepted` besides 0 still print it, like
+ * `gh pr checks` with failing checks. gh is stopped once it prints more than any read needs. The
+ * errors stay fixed, since gh's own text can echo request details.
  */
 export const ghJson = async (
   env: ExecutionEnv,
-  repo: string,
   args: readonly string[],
-  { accepted = [0], ...options }: BoundedRun & { accepted?: readonly number[] },
+  {
+    cwd,
+    context,
+    run = runInEnvironment,
+    timeout = 30,
+    accepted = [0],
+  }: Omit<BoundedRun, 'environment'> & { accepted?: readonly number[] },
 ): Promise<unknown> => {
-  const result = await runBounded(env, ['gh', ...args, '--repo', `github.com/${repo}`], {
-    timeout: 30,
-    limit: GH_JSON_LIMIT,
-    ...options,
-  });
+  context.abortSignal?.throwIfAborted();
 
-  if (result.exitCode === null || !accepted.includes(result.exitCode) || result.truncated) {
-    throw new CommandError(
-      'GitHub observation unavailable, incomplete, or unauthorized. No repair was attempted.',
+  const overLimit = new AbortController();
+
+  const signal = AbortSignal.any([
+    ...(context.abortSignal ? [context.abortSignal] : []),
+    overLimit.signal,
+  ]);
+
+  let stdout = '';
+  let stdoutBytes = 0;
+  let stderrBytes = 0;
+
+  const options: ShellExecOptions = {
+    cwd,
+    timeout,
+    env: GH_ENVIRONMENT,
+    inheritEnv: true,
+    onOutput: (text, _context, info) => {
+      if (signal.aborted) return;
+
+      if (info.stream === 'stderr') {
+        stderrBytes += Buffer.byteLength(text);
+      } else {
+        stdoutBytes += Buffer.byteLength(text);
+        stdout += text;
+      }
+
+      if (stdoutBytes > GH_JSON_LIMIT || stderrBytes > COMMAND_OUTPUT_LIMIT) overLimit.abort();
+    },
+  };
+
+  let exitCode: number | null;
+
+  try {
+    const result = await abortable(
+      run(env, ['gh', ...args], options, withAbortSignal(signal, context)),
+      signal,
     );
+
+    exitCode = result.ok ? result.value.exitCode : null;
+  } catch (error) {
+    context.abortSignal?.throwIfAborted();
+
+    throw ghUnavailable({ command: args.slice(0, 2), overLimit: overLimit.signal.aborted, error });
+  }
+
+  context.abortSignal?.throwIfAborted();
+
+  if (overLimit.signal.aborted || exitCode === null || !accepted.includes(exitCode)) {
+    throw ghUnavailable({
+      command: args.slice(0, 2),
+      exitCode,
+      overLimit: overLimit.signal.aborted,
+    });
   }
 
   try {
-    return JSON.parse(result.stdout) as unknown;
+    return JSON.parse(stdout) as unknown;
   } catch {
     throw new CommandError('GitHub returned invalid metadata.');
   }

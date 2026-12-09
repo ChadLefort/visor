@@ -108,46 +108,102 @@ private struct RepeatCases: Decodable {
       == [WorkflowName(id: "default", name: "Default"), WorkflowName(id: "r", name: "Research")])
 }
 
-@Test func filtersTodosAsTheWebDoes() throws {
-  let general = try todo("")
-  let ticketed = try todo(#","ticket":"AP-12""#, id: "t2")
-  let unmapped = try todo(#","ticket":"OPS-3""#, id: "t3")
-  let project = try todo(#","project":"/repos/visor""#, id: "t4")
-  let done = try todo(#","completedAt":"2026-11-02T00:00:00Z""#, id: "t5")
+@Test func filtersADoneTodoOnlyByWhatItIs() throws {
+  let ticketed = try todo(#","ticket":"AP-12""#)
+  let done = try todo(#","completedAt":"2026-11-02T00:00:00Z""#, id: "t2")
   let jira = TodoFilter.jiraProjects(["jiraProjects": .object(["AP": .array([.string("/repos/visor")])])])
-  let work = ["t1": TodoWork(state: "in-progress", key: "TEST-1")]
   var filter = TodoFilter()
 
-  filter.text = "  ap-12 "
-  #expect(filter.keeps(ticketed, work: [:], jiraProjects: jira))
-  #expect(!filter.keeps(general, work: [:], jiraProjects: jira))
-
-  filter = TodoFilter()
-  filter.general = true
-  #expect(filter.keeps(general, work: [:], jiraProjects: jira))
-  #expect(
-    !filter.keeps(ticketed, work: [:], jiraProjects: jira) && !filter.keeps(project, work: [:], jiraProjects: jira))
-
-  filter = TodoFilter()
   filter.projects = ["/repos/visor"]
-  #expect(filter.keeps(project, work: [:], jiraProjects: jira) && filter.keeps(ticketed, work: [:], jiraProjects: jira))
-  #expect(
-    !filter.keeps(general, work: [:], jiraProjects: jira) && !filter.keeps(unmapped, work: [:], jiraProjects: jira))
+  #expect(filter.keeps(ticketed, work: [:], jiraProjects: jira))
   #expect(!filter.keeps(ticketed, work: [:], jiraProjects: [:]))
-  let projects = TodoFilter.projects(
-    [general, ticketed, unmapped, project], jiraProjects: jira, name: ProjectGroups.repositoryName)
-  #expect(projects.map(\.path) == ["/repos/visor"])
-  #expect(projects.map(\.count) == [2])
-
-  let alpha = try todo(#","project":"/repos/alpha""#, id: "t6")
-  let named = TodoFilter.projects([project, alpha], jiraProjects: [:]) { $0 == "/repos/alpha" ? "Zeta" : "Visor" }
-  #expect(named.map(\.name) == ["Visor", "Zeta"])
 
   filter = TodoFilter()
   filter.state = .inProgress
-  #expect(filter.keeps(general, work: work, jiraProjects: jira))
-  #expect(!filter.keeps(general, work: [:], jiraProjects: jira))
   #expect(filter.keeps(done, work: [:], jiraProjects: jira))
+}
+
+private struct FilterCases: Decodable {
+  struct Item: Decodable {
+    let id: String
+    let title: String
+    let notes: String
+    let ticket: String?
+    let project: String?
+  }
+
+  struct Filters: Decodable {
+    let state: String?
+    let show: String?
+    let q: String?
+    let projects: [String]
+  }
+
+  struct Case: Decodable {
+    let name: String
+    let filters: Filters
+    let kept: [String]
+  }
+
+  struct Project: Decodable, Equatable {
+    let path: String
+    let name: String
+    let count: Int
+  }
+
+  let jiraProjects: [String: [String]]
+  let names: [String: String]
+  let todos: [Item]
+  let work: [String: String]
+  let cases: [Case]
+  let counts: [String: Int]
+  let projects: [Project]
+}
+
+private func ownerTodo(_ item: FilterCases.Item) throws -> OwnerTodo {
+  struct Wire: Encodable {
+    let id: String
+    let title: String
+    let notes: String
+    let ticket: String?
+    let project: String?
+    let revision = 1
+    let createdAt = "2026-11-01T00:00:00Z"
+    let updatedAt = "2026-11-01T00:00:00Z"
+  }
+
+  let wire = Wire(id: item.id, title: item.title, notes: item.notes, ticket: item.ticket, project: item.project)
+
+  return try JSONDecoder().decode(OwnerTodo.self, from: JSONEncoder().encode(wire))
+}
+
+@Test func filtersTodosLikeTypeScript() throws {
+  let cases = try sharedFixture("packages/shared/src/todos/todo-filters.fixtures.json", as: FilterCases.self)
+  let todos = try cases.todos.map(ownerTodo)
+  let work = cases.work.mapValues { TodoWork(state: $0) }
+
+  try #require(!cases.cases.isEmpty)
+
+  for item in cases.cases {
+    var filter = TodoFilter()
+
+    filter.text = item.filters.q ?? ""
+    if let state = item.filters.state { filter.state = TodoFilter.State(rawValue: state) }
+    filter.general = item.filters.show == "general"
+    filter.projects = Set(item.filters.projects)
+
+    let kept = todos.filter { filter.keeps($0, work: work, jiraProjects: cases.jiraProjects) }
+
+    #expect(kept.map(\.id) == item.kept, "\(item.name)")
+  }
+
+  for state in TodoFilter.State.allCases {
+    #expect(TodoFilter.count(state, of: todos, work: work) == cases.counts[state.rawValue], "\(state.rawValue)")
+  }
+
+  let projects = TodoFilter.projects(todos, jiraProjects: cases.jiraProjects) { cases.names[$0] ?? $0 }
+
+  #expect(projects.map { FilterCases.Project(path: $0.path, name: $0.name, count: $0.count) } == cases.projects)
 }
 
 @Test func readsTheLinkedAnswerForATodoThatMayRunElsewhere() throws {

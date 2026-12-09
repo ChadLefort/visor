@@ -51,7 +51,7 @@ type CommentSpan = {
 type ViolationKind =
   'comment' | 'bare-marker' | 'split-doc' | 'finding-note' | 'bare-complexity-ignore';
 
-export type CommentViolation = {
+type CommentViolation = {
   file: string;
   line: number;
   snippet: string;
@@ -535,11 +535,11 @@ const directiveViolations = (scope: Scope, coveredMarkers: ReadonlySet<CommentSp
       : [];
   });
 
-export const checkFileComments = async (
+const checkFileComments = async (
   file: string,
   text: string,
   addedLines: ReadonlySet<number> | null,
-  api?: API,
+  parser: () => API,
 ): Promise<CommentViolation[]> => {
   if (!isSupportedFile(file) || isGeneratedFile(text)) {
     return [];
@@ -550,16 +550,7 @@ export const checkFileComments = async (
   let emptyCatches: Array<[number, number]> = [];
 
   if (JS_EXTENSIONS.has(ext)) {
-    const owned = !api;
-    const parser = api ?? new API();
-
-    try {
-      ({ comments, emptyCatches } = await extractJsComments(parser, file, text));
-    } finally {
-      if (owned) {
-        await parser[Symbol.asyncDispose]();
-      }
-    }
+    ({ comments, emptyCatches } = await extractJsComments(parser(), file, text));
   } else {
     const language = SCANNED_LANGUAGES.get(ext);
 
@@ -587,7 +578,7 @@ export const checkFileComments = async (
 
 const ignoringPaths = (line: string) => line.replaceAll(/\S*\/\S*/g, '/');
 
-export const parseAddedLines = (diff: string): Map<string, Set<number>> => {
+const parseAddedLines = (diff: string): Map<string, Set<number>> => {
   const added = new Map<string, Array<{ line: number; trimmed: string }>>();
   const removed = new Map<string, number>();
   let current: Array<{ line: number; trimmed: string }> | undefined;
@@ -752,9 +743,9 @@ const diffTargets = (cwd: string, base?: string): Map<string, Set<number> | null
   return targets;
 };
 
-export const checkChangedComments = async (
-  cwd: string = ROOT,
-  options: { base?: string } = {},
+const checkChangedComments = async (
+  cwd: string,
+  options: { base?: string },
 ): Promise<CommentViolation[]> => {
   const targets = diffTargets(cwd, options.base);
 
@@ -762,28 +753,18 @@ export const checkChangedComments = async (
     ([file]) => isSupportedFile(file) && existsSync(join(cwd, file)),
   );
 
-  if (supported.length === 0) {
-    return [];
+  await using parsers = new AsyncDisposableStack();
+  let api: API | undefined;
+  const parser = () => (api ??= parsers.use(new API()));
+  const violations: CommentViolation[] = [];
+
+  for (const [file, lines] of supported) {
+    const text = readFileSync(join(cwd, file), 'utf8');
+
+    violations.push(...(await checkFileComments(file, text, lines, parser)));
   }
 
-  const needsJs = supported.some(([file]) => JS_EXTENSIONS.has(extname(file)));
-  const api = needsJs ? new API() : undefined;
-
-  try {
-    const violations: CommentViolation[] = [];
-
-    for (const [file, lines] of supported) {
-      const text = readFileSync(join(cwd, file), 'utf8');
-
-      violations.push(...(await checkFileComments(file, text, lines, api)));
-    }
-
-    return violations;
-  } finally {
-    if (api) {
-      await api[Symbol.asyncDispose]();
-    }
-  }
+  return violations;
 };
 
 const HINTS: Record<ViolationKind, string[]> = {
@@ -813,7 +794,7 @@ const HINTS: Record<ViolationKind, string[]> = {
   ],
 };
 
-export const formatViolations = (violations: readonly CommentViolation[]) => {
+const formatViolations = (violations: readonly CommentViolation[]) => {
   const lines = violations.map(({ file, line, snippet }) => `  ${file}:${line}  ${snippet}`);
   const kinds = [...new Set(violations.map(({ kind }) => kind))];
   const count = violations.length;

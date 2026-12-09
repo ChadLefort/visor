@@ -30,7 +30,7 @@ import { CommandPalette, openPaletteForTouch } from '~/web/commands/CommandPalet
 import { useDesktopMenu } from '~/web/commands/useDesktopMenu';
 import { ViewGate } from '~/web/dashboard/ViewGate';
 import { KeymapSync } from '~/web/keys/KeymapSync';
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { useDashboardView } from '~/web/router/workspace-state';
 import { SidebarRail } from '~/web/shell/SidebarRail';

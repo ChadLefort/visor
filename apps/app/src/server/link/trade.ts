@@ -140,6 +140,8 @@ export const parseExchange = (value: unknown) => {
   return { group, shared: parseShared(parsed.data.shared), member: parsed.data.member };
 };
 
+export type Exchange = ReturnType<typeof parseExchange>;
+
 export const save = async (state: LinkState) => {
   const row = state.config ? savedConfig(state.config) : undefined;
   const value = JSON.stringify(row) ?? '';

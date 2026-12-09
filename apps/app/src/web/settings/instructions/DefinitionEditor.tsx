@@ -2,7 +2,7 @@ import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DEFINITION_FILE_LIMIT } from '@visor/shared/agents/definition-files';
 import type { AgentColor } from '@visor/shared/agents/stage-agents';
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';

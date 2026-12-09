@@ -1,17 +1,22 @@
 /** @vitest-environment happy-dom */
-import { beforeEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
+import { clearPersistedStores } from '@visor/ui/state/persisted';
 
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { boardChoice } from './board-choice';
 import { BoardPicker } from './BoardPicker';
 import { jiraBackend } from './jira-backend.fixture';
 
-beforeEach(() => boardChoice.clear());
+const BOARD_KEY = 'visor:jira:board';
+
+type StoredChoice = { current?: number | null; recent?: number[]; backlogs?: string[] };
+
+const stored = () =>
+  (JSON.parse(localStorage.getItem(BOARD_KEY) ?? '{}') as { state?: StoredChoice }).state;
 
 const open = async (backend = jiraBackend()) => {
   const queryClient = new QueryClient({
@@ -91,12 +96,9 @@ test('picking a board opens it, follows it on this device and remembers it', asy
   await waitFor(() => expect(picker.chip().textContent).toBe('Gel Kanban'));
   expect(picker.calls).toContain('POST /api/jira/boards/3/open');
   expect(screen.queryByRole('grid', { name: 'Boards' })).toBeNull();
-  expect(boardChoice.getState()).toEqual({ current: 3, recent: [3], backlogs: [] });
-  expect(JSON.parse(localStorage.getItem('visor:jira:board') ?? '{}')).toMatchObject({
-    state: { current: 3, recent: [3] },
-  });
+  expect(stored()).toEqual({ current: 3, recent: [3], backlogs: [] });
 
-  boardChoice.clear();
+  clearPersistedStores([BOARD_KEY]);
   await waitFor(() => expect(picker.chip().textContent).toBe('TEST Sprint board'));
 });
 
@@ -111,7 +113,7 @@ test('Set as default makes the row the default without opening it', async () => 
     expect((await picker.settings.snapshot()).settings.jiraBoard.name).toBe('Core Ops'),
   );
   await waitFor(() => expect(picker.chip().textContent).toBe('Core Ops'));
-  expect(boardChoice.getState().current).toBeNull();
+  expect(stored()?.current ?? null).toBeNull();
 });
 
 test('a pick Jira refuses says why and keeps the list open', async () => {
@@ -128,7 +130,7 @@ test('a pick Jira refuses says why and keeps the list open', async () => {
   await picker.user.click(await within(list).findByText('Gel release train'));
   await screen.findByText("Visor can't map that board's columns.");
   expect(screen.getByRole('grid', { name: 'Boards' })).toBeDefined();
-  expect(boardChoice.getState().current).toBeNull();
+  expect(stored()?.current ?? null).toBeNull();
 });
 
 const listing = (

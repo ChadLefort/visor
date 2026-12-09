@@ -1,3 +1,4 @@
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import {
   boardProjects,
   boardStatuses,
@@ -5,7 +6,6 @@ import {
   orList,
 } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
-import type { CreateTicket } from '@visor/shared/types';
 
 import { JIRA_PAGE_LIMIT, jiraReadMessage } from './jira';
 import type { JiraReader, JiraTicketReader } from './jira';

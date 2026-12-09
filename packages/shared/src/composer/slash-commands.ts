@@ -1,4 +1,4 @@
-import type { ThinkingLevel } from '../types';
+import type { ThinkingLevel } from '../models/model-options';
 
 export const SLASH_COMMANDS = {
   new: { description: 'Start a new chat' },

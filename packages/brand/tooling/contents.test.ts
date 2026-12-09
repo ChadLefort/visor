@@ -1,8 +1,24 @@
-import { expect, it } from 'bun:test';
+import { afterAll, expect, it } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 
 import { mascotIconPng } from '../src/image.node';
-import { sameBytes } from './contents';
+import { sameContents } from './contents';
+import { ROOT } from './renders';
+
+const directory = mkdtempSync(join(tmpdir(), 'brand-contents-'));
+
+afterAll(() => rmSync(directory, { recursive: true, force: true }));
+
+const sameBytes = (actual: Buffer, saved: Buffer) => {
+  const path = join(directory, 'saved');
+
+  writeFileSync(path, saved);
+
+  return sameContents(relative(ROOT, path), actual);
+};
 
 const original = Buffer.from(mascotIconPng(48));
 const idatAt = original.indexOf('IDAT');
@@ -40,7 +56,8 @@ it('tells PNGs apart by a single pixel or their size', () => {
   expect(sameBytes(Buffer.from(mascotIconPng(72)), original)).toBe(false);
 });
 
-it('compares other files byte for byte', () => {
+it('compares other files byte for byte, and a missing file as different', () => {
   expect(sameBytes(Buffer.from('<svg/>'), Buffer.from('<svg/>'))).toBe(true);
   expect(sameBytes(Buffer.from('<svg/>'), Buffer.from('<svg />'))).toBe(false);
+  expect(sameContents(relative(ROOT, join(directory, 'missing')), '<svg/>')).toBe(false);
 });

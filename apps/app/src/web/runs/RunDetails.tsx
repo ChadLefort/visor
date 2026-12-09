@@ -2,17 +2,17 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { parsePullPrefix } from '@visor/shared/github/github';
-import type { Dashboard } from '@visor/shared/home/dashboard';
-import { repositoryName } from '@visor/shared/projects/project-groups';
 import {
   hasPlanningStep,
   hasStages,
   isChat,
   stageNameOf,
   supportsRepository,
-} from '@visor/shared/types';
-import type { PullRequest, Ticket } from '@visor/shared/types';
+} from '@visor/shared/chats/ticket';
+import type { PullRequest, Ticket } from '@visor/shared/chats/ticket';
+import { parsePullPrefix } from '@visor/shared/github/github';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import { CopyButton } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';

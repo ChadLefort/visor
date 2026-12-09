@@ -1,16 +1,55 @@
-import { expect, test } from 'bun:test';
+/** @vitest-environment happy-dom */
+import { afterEach, expect, test, vi } from 'bun:test';
 
-import { connectionHealth } from './connection-health';
+import { act, renderHook } from '@testing-library/react';
+
+import { reportStream, useConnectionHealth } from './connection-health';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const wait = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+
+const drop = (down: boolean) => act(() => reportStream('dashboard', down));
 
 test('a drop says nothing for its first moments, then reconnecting, then offline', () => {
-  expect(connectionHealth({ visibleSince: 0 }, 10_000)).toBe('live');
-  expect(connectionHealth({ downSince: 10_000, visibleSince: 0 }, 13_000)).toBe('live');
-  expect(connectionHealth({ downSince: 10_000, visibleSince: 0 }, 15_000)).toBe('reconnecting');
-  expect(connectionHealth({ downSince: 10_000, visibleSince: 0 }, 40_000)).toBe('offline');
+  vi.useFakeTimers({ now: 10_000 });
+
+  const { result } = renderHook(() => useConnectionHealth());
+
+  expect(result.current).toBe('live');
+  drop(true);
+  wait(3000);
+  expect(result.current).toBe('live');
+  wait(2000);
+  expect(result.current).toBe('reconnecting');
+  wait(25_000);
+  expect(result.current).toBe('offline');
+  drop(false);
+  expect(result.current).toBe('live');
 });
 
 test('coming back to the screen gives the streams a moment to reconnect first', () => {
-  expect(connectionHealth({ downSince: 1000, visibleSince: 60_000 }, 62_000)).toBe('live');
-  expect(connectionHealth({ downSince: 1000, visibleSince: 60_000 }, 65_000)).toBe('reconnecting');
-  expect(connectionHealth({ downSince: 1000, visibleSince: 60_000 }, 95_000)).toBe('offline');
+  vi.useFakeTimers({ now: 1000 });
+
+  const { result } = renderHook(() => useConnectionHealth());
+
+  drop(true);
+  wait(59_000);
+  expect(result.current).toBe('offline');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  wait(2000);
+  expect(result.current).toBe('live');
+  wait(3000);
+  expect(result.current).toBe('reconnecting');
+  wait(30_000);
+  expect(result.current).toBe('offline');
+  drop(false);
+  expect(result.current).toBe('live');
 });

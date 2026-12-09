@@ -1,22 +1,25 @@
 import { expect, test } from 'bun:test';
 
-import { createLaunchClock, launchStart } from './launch-clock';
+import { createLaunchClock } from './launch-clock';
 
 test("the launch starts when the native launcher says, if that's recent", () => {
   const now = 1_700_000_100_000;
 
-  expect(launchStart({ VISOR_LAUNCHED_AT_MS: String(now - 250) }, now)).toBe(now - 250);
-  expect(launchStart({ VISOR_LAUNCHED_AT_MS: String(now + 1) }, now)).toBe(performance.timeOrigin);
-  expect(launchStart({ VISOR_LAUNCHED_AT_MS: String(now - 3_600_000) }, now)).toBe(
-    performance.timeOrigin,
-  );
-  expect(launchStart({ VISOR_LAUNCHED_AT_MS: '12ms' }, now)).toBe(performance.timeOrigin);
-  expect(launchStart({}, now)).toBe(performance.timeOrigin);
+  const launchedAt = (env: NodeJS.ProcessEnv) =>
+    createLaunchClock(env, () => now).timing().launchedAt;
+
+  const worker = Math.round(performance.timeOrigin);
+
+  expect(launchedAt({ VISOR_LAUNCHED_AT_MS: String(now - 250) })).toBe(now - 250);
+  expect(launchedAt({ VISOR_LAUNCHED_AT_MS: String(now + 1) })).toBe(worker);
+  expect(launchedAt({ VISOR_LAUNCHED_AT_MS: String(now - 3_600_000) })).toBe(worker);
+  expect(launchedAt({ VISOR_LAUNCHED_AT_MS: '12ms' })).toBe(worker);
+  expect(launchedAt({})).toBe(worker);
 });
 
 test('each step keeps its first time since the launch started', () => {
   let now = 1000;
-  const clock = createLaunchClock(1000, () => now);
+  const clock = createLaunchClock({ VISOR_LAUNCHED_AT_MS: '1000' }, () => now);
 
   now = 1180;
   clock.mark('app code');

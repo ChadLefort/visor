@@ -38,9 +38,10 @@ const failToBind: typeof startDesktopApplication = async (_options, dependencies
   throw new Error('fixture port in use');
 };
 
-await mock.module('./application', () => ({ startDesktopApplication: failToBind }));
+const { DesktopServerEntrySchema } = await import('./application');
+
+await mock.module('./application', () => ({
+  DesktopServerEntrySchema,
+  startDesktopApplication: failToBind,
+}));
 await mock.module('./log-file', () => ({ keepBackendLogRotated: () => {} }));
-
-const { startBackendDaemon } = await import('./daemon');
-
-await startBackendDaemon(['--resources', '/fixture']);

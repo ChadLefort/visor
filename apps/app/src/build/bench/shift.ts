@@ -7,7 +7,7 @@ import * as z from 'zod/mini';
 import { benchChrome, benchContext } from './browser';
 import { measured } from './metrics';
 import type { Metric } from './metrics';
-import { SHIFT_PAGES, SIZES, VISITS } from './shift-pages';
+import { pagePath, SHIFT_PAGES, SIZES, VISITS } from './shift-pages';
 import type { Part, ShiftPage, Size, Visit } from './shift-pages';
 
 // What a page shows before its data arrives: everything but the session and settings reads, which
@@ -213,7 +213,7 @@ export const screenshotPath = (
   state: string,
 ) => join(directory, `${slug(page)}-${size}-${visit === 'return' ? 'return-' : ''}${state}.png`);
 
-export const measurePage = async (
+const measurePage = async (
   browser: Browser,
   shiftPage: ShiftPage,
   url: string,
@@ -278,7 +278,7 @@ export const measurePage = async (
   }
 };
 
-export const outOfPlace = (loading: Box | null | undefined, loaded: Box | null | undefined) => {
+const outOfPlace = (loading: Box | null | undefined, loaded: Box | null | undefined) => {
   if (!loaded) return false;
 
   if (!loading) return true;
@@ -312,8 +312,6 @@ const DashboardSchema = z.object({
   projects: z.optional(z.array(z.object({ path: z.string() }))),
 });
 
-export type DemoDashboard = z.infer<typeof DashboardSchema>;
-
 /** The demo's dashboard, for the pages whose paths hold a key it makes up as it seeds. */
 const demoDashboard = async (origin: string) => {
   const response = await fetch(`${origin}/api/dashboard`, {
@@ -324,9 +322,6 @@ const demoDashboard = async (origin: string) => {
 
   return DashboardSchema.parse(await response.json());
 };
-
-export const pagePath = (shiftPage: ShiftPage, dashboard: DemoDashboard) =>
-  typeof shiftPage.path === 'string' ? shiftPage.path : shiftPage.path(dashboard);
 
 type RunOptions = MeasureOptions & {
   pages?: readonly ShiftPage[];

@@ -11,7 +11,7 @@ export const MAX_PHOTO_BYTES = 1_000_000;
 
 const PHOTO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
-export const photoType = (bytes: Uint8Array) => {
+const photoType = (bytes: Uint8Array) => {
   const type = sniffImageType(bytes);
 
   return type && PHOTO_TYPES.has(type) ? type : undefined;

@@ -7,7 +7,7 @@ import type { PaneSeen } from '~/server/browser/relay/pane-check';
  * How long a reported nonce stays burned and a flood keeps the host quiet; it outlasts the
  * backend's wait, so no waiting check hears from a second view.
  */
-export const PANE_SEEN_KEEP_MS = PANE_CHECK_WAIT_MS + 7000;
+const PANE_SEEN_KEEP_MS = PANE_CHECK_WAIT_MS + 7000;
 
 const MAX_BURNED = 256;
 const MAX_REPORTING = 16;

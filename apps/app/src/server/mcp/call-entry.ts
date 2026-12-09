@@ -1,5 +1,5 @@
 import type { EntryRecord } from '@earendil-works/pi-durable';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import * as z from 'zod';
 
 /** A client's call and how it ended, kept in its chat for the owner; the chat's model never reads it. */

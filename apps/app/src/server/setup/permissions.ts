@@ -4,7 +4,7 @@ import { open } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 
-import type { PermissionCheck } from '@visor/shared/setup';
+import type { PermissionCheck } from '@visor/shared/setup/setup';
 import { isPrivateIPv4 } from '@visor/shared/sites/sites';
 
 import { homeDirectory } from '~/server/runtime/home';

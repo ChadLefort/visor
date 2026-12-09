@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { requireTestHome } from '@visor/testing/isolation/isolation';
+import * as z from 'zod/mini';
 
 import { connectHarness } from './connect';
+import { ENDPOINT, fakeBackend } from './connect.fixture';
 
 // oxlint-disable-next-line visor/comments -- the test preload sets HOME for Codex and Pi
 // The test preload's home, where Codex's config and Pi's agent directory are found as in production.
@@ -25,41 +27,39 @@ afterEach(async () => {
   );
 });
 
-const ENDPOINT = 'http://127.0.0.1:4310/api/mcp';
+const fixture = join(import.meta.dir, 'connect.fixture.ts');
 
-const backend = () => {
-  const clients = new Map<string, string>();
-  let made = 0;
+const ConnectedSchema = z.object({
+  connected: z.optional(z.object({ name: z.string(), where: z.string() })),
+  error: z.optional(z.string()),
+  clients: z.record(z.string(), z.string()),
+});
 
-  const run = async ([, action, name = '', ...rest]: string[]) => {
-    if (action === 'revoke') {
-      if (!clients.delete(name)) throw new Error(`No MCP client is named ${name}.`);
+const connectClaude = async (bin: string, tier?: string) => {
+  const child = Bun.spawn([process.execPath, '--no-env-file', fixture, ...(tier ? [tier] : [])], {
+    env: { HOME: directory, PATH: bin },
+    stdout: 'pipe',
+    stderr: 'inherit',
+  });
 
-      return '';
-    }
+  const [stdout] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 
-    const token = `vmcp_token-${++made}`;
+  return ConnectedSchema.parse(JSON.parse(stdout));
+};
 
-    clients.set(name, token);
+const standIn = async (script: string) => {
+  const bin = join(directory, 'bin');
 
-    return JSON.stringify({
-      client: { id: String(made), name, tier: rest[1] ?? 'act', createdAt: 1 },
-      token,
-      endpoint: ENDPOINT,
-    });
-  };
+  await mkdir(bin);
+  await writeFile(join(bin, 'claude'), `#!/bin/sh\n${script}`, { mode: 0o700 });
 
-  return { run, clients };
+  return bin;
 };
 
 it("adds Visor to Claude Code through Claude Code's own CLI, with the client's token in the header", async () => {
   const log = join(directory, 'claude.log');
-  const claude = join(directory, 'claude');
-
-  await writeFile(claude, `#!/bin/sh\nprintf '%s\\n' "$@" '--' >> '${log}'\n`, { mode: 0o700 });
-
-  const { run, clients } = backend();
-  const connected = await connectHarness('claude', 'read', { backend: run, claude });
+  const bin = await standIn(`printf '%s\\n' "$@" '--' >> '${log}'\n`);
+  const { connected, clients } = await connectClaude(bin, 'read');
 
   expect(connected).toEqual({ name: 'Claude Code', where: 'Claude Code (user scope)' });
 
@@ -76,26 +76,19 @@ it("adds Visor to Claude Code through Claude Code's own CLI, with the client's t
     'visor',
     ENDPOINT,
     '--header',
-    `Authorization: Bearer ${clients.get('Claude Code')}`,
+    `Authorization: Bearer ${clients['Claude Code']}`,
   ]);
 });
 
 it('revokes the token it made when the harness could not be given it', async () => {
-  const claude = join(directory, 'claude');
+  const failing = await connectClaude(await standIn('echo "no such scope" >&2\nexit 3\n'));
 
-  await writeFile(claude, '#!/bin/sh\necho "no such scope" >&2\nexit 3\n', { mode: 0o700 });
+  expect(failing).toEqual({ error: 'claude mcp add failed: no such scope', clients: {} });
 
-  const { run, clients } = backend();
+  const absent = await connectClaude(directory);
 
-  await expect(connectHarness('claude', undefined, { backend: run, claude })).rejects.toThrow(
-    'claude mcp add failed: no such scope',
-  );
-  expect(clients.size).toBe(0);
-
-  await expect(
-    connectHarness('claude', undefined, { backend: run, claude: join(directory, 'absent') }),
-  ).rejects.toThrow("isn't on your PATH");
-  expect(clients.size).toBe(0);
+  expect(absent.error).toContain("isn't on your PATH");
+  expect(absent.clients).toEqual({});
 });
 
 const CODEX = `model = "gpt-5"
@@ -120,7 +113,7 @@ it("writes Codex's entry beside the rest of its config, replacing the one it wro
   await mkdir(codexHome, { recursive: true });
   await writeFile(file, CODEX, { mode: 0o640 });
 
-  const { run, clients } = backend();
+  const { run, clients } = fakeBackend();
 
   await connectHarness('codex', undefined, { backend: run });
 
@@ -154,7 +147,7 @@ it("writes Codex's entry beside the rest of its config, replacing the one it wro
 });
 
 it('makes a private config for a Codex that had none, and leaves an inline entry to the owner', async () => {
-  const { run, clients } = backend();
+  const { run, clients } = fakeBackend();
 
   await connectHarness('codex', undefined, { backend: run });
 
@@ -180,7 +173,7 @@ it("adds Visor to Pi's servers, keeps the others, and writes through a link to t
   );
   await symlink(real, join(piDirectory, 'mcp.json'));
 
-  const { run, clients } = backend();
+  const { run, clients } = fakeBackend();
 
   await connectHarness('pi', 'automation', { backend: run });
 

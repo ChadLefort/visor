@@ -1,7 +1,7 @@
 import { RepositoryInputSchema } from '@visor/shared/chats/conversation';
+import { PhoneInputSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/chats/ticket';
 import { wantsImageRefs } from '@visor/shared/images/attachments';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
-import { PhoneInputSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/types';
 import { Hono } from 'hono';
 import * as z from 'zod';
 

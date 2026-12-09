@@ -61,12 +61,12 @@ export const FrameCalendarSourceInfoSchema = z.object({
 
 export type FrameCalendarSourceInfo = z.infer<typeof FrameCalendarSourceInfoSchema>;
 
-export const FrameCalendarScheduleSchema = z.object({
-  id,
-  name: text,
-  schedule: text,
-  enabled: z.boolean(),
-});
+type FrameCalendarSchedule = {
+  id: string;
+  name: string;
+  schedule: string;
+  enabled: boolean;
+};
 
 export const FrameCalendarTodoSchema = z.object({
   id,
@@ -123,24 +123,18 @@ export const FrameCalendarKindColorsSchema = z.record(kindSchema, hexColor);
 
 export type FrameCalendarKindColors = z.infer<typeof FrameCalendarKindColorsSchema>;
 
-export const FrameCalendarSchema = z.object({
-  start: CalendarDateSchema,
-  end: CalendarDateSchema,
-  timeZone: text,
-  today: CalendarDateSchema,
-  label: text,
-  anchors: z.object({ start: CalendarDateSchema, end: CalendarDateSchema }),
-  showsToday: z.boolean(),
-  kindColors: FrameCalendarKindColorsSchema,
-  calendars: z
-    .array(FrameCalendarSourceInfoSchema)
-    .check(z.maxLength(FRAME_CALENDAR_LIMITS.calendars)),
-  schedules: z
-    .array(FrameCalendarScheduleSchema)
-    .check(z.maxLength(FRAME_CALENDAR_LIMITS.schedules)),
-  items: z.array(FrameCalendarItemSchema).check(z.maxLength(FRAME_CALENDAR_LIMITS.items)),
-  errors: z.array(text).check(z.maxLength(FRAME_CALENDAR_LIMITS.errors)),
-  reading: z.optional(z.boolean()),
-});
-
-export type FrameCalendar = z.infer<typeof FrameCalendarSchema>;
+export type FrameCalendar = {
+  start: string;
+  end: string;
+  timeZone: string;
+  today: string;
+  label: string;
+  anchors: { start: string; end: string };
+  showsToday: boolean;
+  kindColors: FrameCalendarKindColors;
+  calendars: FrameCalendarSourceInfo[];
+  schedules: FrameCalendarSchedule[];
+  items: FrameCalendarItem[];
+  errors: string[];
+  reading?: boolean;
+};

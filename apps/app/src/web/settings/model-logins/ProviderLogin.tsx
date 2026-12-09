@@ -1,4 +1,4 @@
-import type { ModelLoginState } from '@visor/shared/setup';
+import type { ModelLoginState } from '@visor/shared/setup/setup';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';

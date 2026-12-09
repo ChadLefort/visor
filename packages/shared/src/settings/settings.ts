@@ -11,6 +11,7 @@ import {
   InstanceSchema,
   MAX_INSTANCES,
 } from '../link/instances';
+import { ThinkingLevelSchema } from '../models/model-options';
 import {
   identifier,
   MAX_MODEL_ID_LENGTH,
@@ -20,7 +21,6 @@ import {
 import { RailEntrySchema, ViewIdSchema, VIEWS } from '../navigation/views';
 import { BACKEND_PORT, isLoopbackHost, PortSchema, SettingsPortRangeSchema } from '../network';
 import { ownKey, pluck } from '../object-keys';
-import { ThinkingLevelSchema } from '../types';
 import { webUrl } from '../wire';
 import {
   DEFAULT_WORKFLOW,
@@ -36,6 +36,22 @@ export type WebSearchProvider = (typeof WEB_SEARCH_PROVIDERS)[number];
 export const WEB_FETCH_PROVIDERS = ['firecrawl', 'direct'] as const;
 
 export type WebFetchProvider = (typeof WEB_FETCH_PROVIDERS)[number];
+
+export const WEB_SEARCH_PROVIDER_LABELS: Record<WebSearchProvider, string> = {
+  brave: 'Brave',
+  firecrawl: 'Firecrawl',
+};
+
+export const WEB_FETCH_PROVIDER_LABELS: Record<WebFetchProvider, string> = {
+  firecrawl: 'Firecrawl',
+  direct: 'Direct',
+};
+
+export const WEB_PROVIDER_AUTOMATIC = {
+  label: 'Automatic',
+  search: 'Automatic uses Brave, then Firecrawl.',
+  fetch: 'Automatic tries Firecrawl, then reads the page directly.',
+};
 
 export const PROMPT_CACHES = ['5m', '1h'] as const;
 

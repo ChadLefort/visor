@@ -14,11 +14,12 @@ bun run extension:build
 
 - Output goes to `apps/browser-extension/dist`. Load it unpacked or reload after rebuilding; see the [user guide](https://visor.chadlefort.com/docs/connect/browser-extension/) for desktop and backend pairing requirements.
 - The build targets Bun's browser runtime with the React Compiler and fails on compiler diagnostics.
-- Popup styles come from `base.css`, `tokens.css`, and `components.css`, not the app stylesheet. `apps/browser-extension/build.ts` renders `icon-{16,32,48,128}.png` directly into `dist/` via `mascotIconPng` from `@visor/brand/image.node`.
-- `build.ts` writes the manifest's `optional_host_permissions` from `EXTENSION_LOOPBACK_HOSTS` in `@visor/shared`, the list `ExtensionOriginSchema` accepts for HTTP, so every origin pairing allows is one Chrome can grant.
+- Popup styles come from `base.css`, `tokens.css`, and `components.css`, not the app stylesheet. `apps/browser-extension/packaging/extension.ts` renders `icon-{16,32,48,128}.png` directly into `dist/` via `mascotIconPng` from `@visor/brand/image.node`.
+- `packaging/extension.ts` writes the manifest's `optional_host_permissions` from `EXTENSION_LOOPBACK_HOSTS` in `@visor/shared`, the list `ExtensionOriginSchema` accepts for HTTP, so every origin pairing allows is one Chrome can grant.
 
 ## Source layout
 
+- `src/background/` for the service worker that answers the popup and wires the features below together
 - `src/popup/` for popup UI, state, and styles
 - `src/capture/` for screenshots, cropping, and element picking
 - `src/connection/` for pairing, tab bindings, and tab authority grants/revocations
@@ -48,7 +49,7 @@ Popup, picker, and crop checks run as [browser tests](testing.md#browser-tests):
 - Set `KEEP_SCREENS=1` to attach popup layout views to the Playwright report, and `EXTENSION_FIXTURE_EVIDENCE=1` to save loaded-test windows, popups, and captures.
 - `src/popup/PairingForm.browser.ts` covers first-run pairing and stubs `chrome.permissions.request` because automation can't approve Chrome's native prompt.
 - [`worker.fixture.ts`](../../apps/browser-extension/src/control/worker.fixture.ts) and [`control-backend.fixture.ts`](../../apps/browser-extension/src/control/control-backend.fixture.ts) route through the app's real broker via [`broker.fixture.ts`](../../apps/browser-extension/src/control/broker.fixture.ts), with [`broker.test.ts`](../../apps/browser-extension/src/control/broker.test.ts) verifying contract parity. Use their `faults` option to simulate broken backends or slow networks.
-- Wait on `arrived` for incoming requests, and advance poll timers with fake timers and `advance` instead of sleeps.
+- Wait on `arrived` for incoming requests and on `nextTurn` for work a Chrome event starts, and advance poll timers with fake timers and `advance` instead of sleeps.
 
 The production-manifest test verifies host permission stays ungranted. A separate fixture pregrants loopback only so headless Chrome can run without the optional-host dialog; never add that grant to the production manifest.
 

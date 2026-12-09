@@ -1,5 +1,6 @@
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
+import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { Copy, MessageSquarePlus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject } from 'react';
@@ -40,7 +41,7 @@ const useTouchSelection = (element: RefObject<HTMLDivElement | null>) => {
   const [picked, setPicked] = useState<Picked>();
 
   useEffect(() => {
-    if (!window.matchMedia('(pointer: coarse)').matches) return;
+    if (!coarsePointer()) return;
 
     return watchSelection(() => setPicked(element.current ? pickedIn(element.current) : undefined));
   }, [element]);

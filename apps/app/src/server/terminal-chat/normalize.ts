@@ -1,5 +1,6 @@
 import { open } from 'node:fs/promises';
 
+import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import { IMAGE_TYPES, MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import {
@@ -13,7 +14,6 @@ import type {
   TerminalChatQuestionSubmitMode,
 } from '@visor/shared/terminal/terminal-chat';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
-import type { LiveTool, Message } from '@visor/shared/types';
 import {
   LooseFlagSchema,
   looseList,

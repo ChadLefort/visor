@@ -30,7 +30,7 @@ import {
   TokenCountSchema,
 } from './shared';
 import type { TranscriptParseState } from './shared';
-import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
+import type { FileTranscriptAdapter, ParsedTranscript, TranscriptEnrichContext } from './types';
 
 const piDir = (home: string) => join(home, '.pi', 'agent');
 const piRoot = (home: string) => join(piDir(home), 'sessions');
@@ -223,7 +223,7 @@ const handlePiMessage = (msg: PiMessage, id: string, state: TranscriptParseState
   }
 };
 
-export const parsePiTranscript = (raw: string, limit: number): ParsedTranscript => {
+const parsePiTranscript = (raw: string, limit: number): ParsedTranscript => {
   const state = createParseState();
   const branch = activeBranch(parseJsonLines(raw, PiEntrySchema));
 
@@ -271,7 +271,7 @@ const enrichPi = async (
   );
 };
 
-export const piAdapter: TranscriptAdapter = {
+export const piAdapter: FileTranscriptAdapter = {
   harness: 'pi',
   rootDir: piRoot,
   discover: discoverPi,

@@ -1,7 +1,7 @@
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { GUIDED_REVIEW, repositoryCheckout } from '@visor/shared/github/github';
 import type { GithubPull, GithubPullChat, GithubPullDetail } from '@visor/shared/github/github';
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 
 import { captureGit } from '~/server/processes/git';
 
@@ -34,7 +34,7 @@ const SCANNABLE =
 
 type FileStat = Pick<HotSpot, 'path' | 'additions' | 'deletions'>;
 
-export const patchStats = (patch: string) => {
+const patchStats = (patch: string) => {
   const files: FileStat[] = [];
   let current: FileStat | undefined;
   let inHunk = false;

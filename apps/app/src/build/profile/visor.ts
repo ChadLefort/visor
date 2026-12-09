@@ -8,7 +8,7 @@ import type { Platform } from '@visor/shared/profile/profile-files.node';
 import { parse } from 'plist';
 import * as z from 'zod/mini';
 
-import { SYSTEMD_SERVICE, systemdCheckout } from '../setup';
+import { SYSTEMD_SERVICE, systemdCheckout } from '../setup-service';
 import type { Stopped, VisorControl } from './files';
 
 export type Run = (

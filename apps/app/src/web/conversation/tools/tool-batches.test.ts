@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { LiveTool, Message } from '@visor/shared/types';
+import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 
 import { toolPresentation } from '../presentation';
 import {

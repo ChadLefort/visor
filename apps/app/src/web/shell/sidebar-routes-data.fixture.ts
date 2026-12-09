@@ -1,10 +1,11 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
 import { withStanding } from '@visor/shared/github/github-stage';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
-import { LinkedNowSchema } from '@visor/shared/link/link';
-import type { Ticket } from '@visor/shared/types';
+import { LinkedItemSchema } from '@visor/shared/link/link';
+import type { LinkedNow } from '@visor/shared/link/link';
 import * as z from 'zod/mini';
 
 import { manyArchivedChats } from '~/web/archive/archived-backend.fixture';
@@ -114,13 +115,10 @@ export const sidebarLinkedItems = [
   },
 ];
 
-export const sidebarLinkedNow = z.parse(
-  LinkedNowSchema,
-  sidebarLinkedItems.map(({ instance, items }) => ({
-    instance,
-    items: items.map(({ kind: _, ...item }) => item),
-  })),
-);
+export const sidebarLinkedNow: LinkedNow = sidebarLinkedItems.map(({ instance, items }) => ({
+  instance,
+  items: items.map(({ kind: _, ...item }) => z.parse(LinkedItemSchema, item)),
+}));
 
 const pull = (fields: Partial<GithubPull>): GithubPull =>
   withStanding({

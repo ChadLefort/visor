@@ -11,15 +11,15 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { screen, within } from '@testing-library/react';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { priorityItems } from '@visor/shared/needs-you/priority';
-import type { Ticket } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { DASHBOARD_KEY, JIRA_ASSIGNED_KEY } from '~/web/data/query-keys';
-import { boardIssuesOptions } from '~/web/jira/queries';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { boardIssuesOptions, JIRA_ASSIGNED_KEY } from '~/web/jira/queries';
 import { layout, setFold } from '~/web/preferences/layout';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';

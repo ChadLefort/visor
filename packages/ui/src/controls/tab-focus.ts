@@ -4,7 +4,7 @@ const TAB_FOCUS = 'data-tab-focus';
 
 // Browsers and React Aria count every focused text field as focus-visible, even one a click or an
 // opening popover focused. Text fields ring only under this mark (base.css), so after Tab alone.
-export const trackTabFocus = (root: Document) => {
+const trackTabFocus = (root: Document) => {
   const html = root.documentElement;
   let tabbing = false;
 

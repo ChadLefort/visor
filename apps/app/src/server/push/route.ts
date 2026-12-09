@@ -25,6 +25,7 @@ import { linked, signedJson, UNKNOWN_INSTANCE } from '~/server/link/middleware';
 import type { LinkedEnv } from '~/server/link/middleware';
 import { parseSubscription, UnsubscribeSchema } from '~/server/push/config';
 
+import { parsePushCleared, parseRelayedNotice, parseShownNotice } from './service';
 import type { createPushService } from './service';
 
 const NOTICE_BACKLOG = 64 * 1024;
@@ -98,17 +99,17 @@ export const createPushRelayRoutes = (
   link: Parameters<typeof linked>[0],
 ) =>
   new Hono<LinkedEnv>()
-    .post(PUSH_RELAY_PATH, signedJson(link), async (c) =>
+    .post(PUSH_RELAY_PATH, signedJson(link, parseRelayedNotice), async (c) =>
       (await app.relay(c.var.caller.url, c.req.valid('json')))
         ? c.json({ sent: true })
         : c.json(UNKNOWN_INSTANCE, 401),
     )
     .post(PUSH_DESK_PATH, linked(link), async (c) => c.json(await app.desk()))
-    .post(PUSH_CLEARED_PATH, signedJson(link), async (c) => {
+    .post(PUSH_CLEARED_PATH, signedJson(link, parsePushCleared), async (c) => {
       await app.clearedLinked(c.var.caller.url, c.req.valid('json'));
 
       return c.json({ ok: true } as const);
     })
-    .post(PUSH_DESKTOP_PATH, signedJson(link), async (c) =>
+    .post(PUSH_DESKTOP_PATH, signedJson(link, parseShownNotice), async (c) =>
       c.json(await app.showLinked(c.req.valid('json'))),
     );

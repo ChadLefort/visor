@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { ModelChoiceSchema, ThinkingLevelSchema } from '../types';
+import { ModelChoiceSchema, ThinkingLevelSchema } from '../models/model-options';
 
 export const COUNCIL_WORKER_LIMIT = 8;
 
@@ -126,7 +126,7 @@ export type MemberState = (typeof MEMBER_STATES)[number];
 
 const DiffStatSchema = z.object({ added: z.int(), removed: z.int(), files: z.int() });
 
-export const CouncilMemberSchema = z.object({
+const CouncilMemberSchema = z.object({
   agent: z.optional(z.string()),
   role: z.enum(COUNCIL_ROLES),
   number: z.int(),
@@ -198,7 +198,7 @@ export type ApplyCouncil = z.infer<typeof ApplyCouncilSchema>;
 
 const CouncilReviewSchema = z.object({ number: z.int(), text: z.string() });
 
-export const CouncilRunSchema = z.object({
+const CouncilRunSchema = z.object({
   id: z.string(),
   council: z.string(),
   request: z.string(),

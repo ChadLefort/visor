@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import type { Device, DeviceInput } from '@visor/shared/devices';
+import type { Device, DeviceInput } from '@visor/shared/devices/devices';
 
-import { createDeviceScreens, typedKeys } from './screens';
+import { createDeviceScreens } from './screens';
 
 const iphone: Device = {
   id: 'SIM-1',
@@ -103,13 +103,19 @@ it('taps, swipes a frame at a time, and refuses a device that is off or unknown'
   await expect(screens.tap('device:gone', { x: 0, y: 0 })).rejects.toThrow('No such device');
 });
 
-it("types a simulator's text key by key, with Shift where a US keyboard needs it", () => {
-  const codes = (text: string) =>
-    typedKeys(text, 'ios').flatMap((event) =>
+it("types a simulator's text key by key, with Shift where a US keyboard needs it", async () => {
+  const { screens, sent, events } = fakeDevices();
+
+  const codes = async (text: string) => {
+    sent.length = 0;
+    await screens.type('device:SIM-1', text);
+
+    return events().flatMap((event) =>
       event.type === 'key' && event.phase === 'down' ? [event.code] : [],
     );
+  };
 
-  expect(codes('aB 1!')).toEqual([
+  expect(await codes('aB 1!')).toEqual([
     'KeyA',
     'ShiftLeft',
     'KeyB',
@@ -118,7 +124,7 @@ it("types a simulator's text key by key, with Shift where a US keyboard needs it
     'ShiftLeft',
     'Digit1',
   ]);
-  expect(codes('a@b.co\n')).toEqual([
+  expect(await codes('a@b.co\n')).toEqual([
     'KeyA',
     'ShiftLeft',
     'Digit2',
@@ -128,7 +134,7 @@ it("types a simulator's text key by key, with Shift where a US keyboard needs it
     'KeyO',
     'Enter',
   ]);
-  expect(codes(String.raw`\|/?`)).toEqual([
+  expect(await codes(String.raw`\|/?`)).toEqual([
     'Backslash',
     'ShiftLeft',
     'Backslash',
@@ -136,12 +142,18 @@ it("types a simulator's text key by key, with Shift where a US keyboard needs it
     'ShiftLeft',
     'Slash',
   ]);
-  expect(typedKeys('A', 'ios').at(-1)).toMatchObject({ phase: 'up', code: 'ShiftLeft' });
-  expect(() => typedKeys('café', 'ios')).toThrow('é');
+  sent.length = 0;
+  await screens.type('device:SIM-1', 'A');
+  expect(events().at(-1)).toMatchObject({ phase: 'up', code: 'ShiftLeft' });
+  await expect(screens.type('device:SIM-1', 'café')).rejects.toThrow('é');
 });
 
-it("types an emulator's text a character at a time, whatever the character", () => {
-  const keys = typedKeys('é!\n', 'android').flatMap((event) =>
+it("types an emulator's text a character at a time, whatever the character", async () => {
+  const { screens, events } = fakeDevices();
+
+  await screens.type('device:emulator-5554', 'é!\n');
+
+  const keys = events().flatMap((event) =>
     event.type === 'key' && event.phase === 'down' ? [event.key] : [],
   );
 

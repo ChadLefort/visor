@@ -1,21 +1,39 @@
-import { expect, test } from 'bun:test';
+/** @vitest-environment happy-dom */
+import { expect, setSystemTime, test } from 'bun:test';
 
-import type { SentComment } from '@visor/editor/comments/snippets';
-import type { AgentComment, Ticket } from '@visor/shared/types';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react';
+import { markSent } from '@visor/editor/comments/snippets';
+import type { AgentComment, Ticket } from '@visor/shared/chats/ticket';
+import type { CodeComment } from '@visor/shared/code/comments';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import { createElement } from 'react';
+import type { ReactNode } from 'react';
 
-import { directoryComments, threadOf } from './comment-threads';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 
-const sent = (id: string, extra: Partial<SentComment> = {}): SentComment => ({
+import { useDirectoryComments } from './comment-threads';
+
+const DIRECTORY = '/repo';
+
+const codeComment = (id: string, extra: Partial<CodeComment> = {}): CodeComment => ({
   id,
   path: 'src/a.ts',
   line: 1,
   text: 'code',
   note: `Note ${id}`,
-  sentTo: 'Fix it',
-  sentKey: 'PROJ-1',
-  sentAt: '2026-01-01T00:00:01.000Z',
   ...extra,
 });
+
+const send = (to: string, at: string, ...comments: CodeComment[]) => {
+  setSystemTime(new Date(at));
+
+  try {
+    markSent(DIRECTORY, comments, { key: to, summary: 'Fix it' });
+  } finally {
+    setSystemTime();
+  }
+};
 
 const AGENT: AgentComment = {
   id: 'c-1',
@@ -29,19 +47,37 @@ const AGENT: AgentComment = {
 const ticket = (key: string, workspace: string, extra: Partial<Ticket> = {}) =>
   ({ key, workspace, ...extra }) as Ticket;
 
+const directoryComments = (tickets: Ticket[]) => {
+  const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+
+  client.setQueryData(DASHBOARD_KEY, { ...dashboard, tickets });
+
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client }, children);
+
+  return renderHook(() => useDirectoryComments(DIRECTORY), { wrapper }).result.current;
+};
+
 test('a thread runs in the order it was said, whoever said it', () => {
-  const source = {
+  const here = ticket('PROJ-1', DIRECTORY, {
+    agentComments: [AGENT],
     commentReplies: [
       { id: 'r1', to: 'c-1', text: 'First', at: '2026-01-01T00:00:00.000Z' },
       { id: 'r3', to: 'c-1', text: 'Third', at: '2026-01-01T00:00:02.000Z' },
       { id: 'r9', to: 'another', text: 'Not here', at: '2026-01-01T00:00:01.000Z' },
     ],
-  };
+  });
 
-  const reply = sent('r2', { replyTo: { id: 'c-1', text: 'Look here' } });
-  const { replies } = threadOf(source, 'c-1', [reply, sent('not-a-reply')]);
+  send(
+    'PROJ-1',
+    '2026-01-01T00:00:01.000Z',
+    codeComment('r2', { replyTo: { id: 'c-1', text: 'Look here' } }),
+    codeComment('not-a-reply'),
+  );
 
-  expect(replies.map(({ id, by }) => [id, by])).toEqual([
+  const [card] = directoryComments([here]).agent;
+
+  expect(card?.thread.replies.map(({ id, by }) => [id, by])).toEqual([
     ['r1', 'agent'],
     ['r2', 'owner'],
     ['r3', 'agent'],
@@ -50,27 +86,31 @@ test('a thread runs in the order it was said, whoever said it', () => {
 
 test('a sent comment is resolved only by the conversation it went to', () => {
   const resolved = (key: string, id: string) =>
-    ticket(key, '/repo', { resolvedComments: [{ id, at: '2026-01-01T00:00:00.000Z' }] });
+    ticket(key, DIRECTORY, { resolvedComments: [{ id, at: '2026-01-01T00:00:00.000Z' }] });
 
-  const { sent: cards } = directoryComments(
-    [resolved('PROJ-1', 'a'), resolved('PROJ-2', 'b')],
-    '/repo',
-    [sent('a'), sent('b'), sent('old', { sentKey: undefined })],
-  );
+  send('PROJ-1', '2026-01-01T00:00:01.000Z', codeComment('a'), codeComment('b'));
+  send('PROJ-3', '2026-01-01T00:00:01.000Z', codeComment('gone'));
+
+  const { sent: cards } = directoryComments([resolved('PROJ-1', 'a'), resolved('PROJ-2', 'b')]);
 
   expect(cards.map(({ comment, thread }) => [comment.id, Boolean(thread.resolved)])).toEqual([
     ['a', true],
     ['b', false],
-    ['old', false],
+    ['gone', false],
   ]);
 });
 
 test('the agent’s comments come from conversations in this directory, and replies stay in threads', () => {
-  const here = ticket('PROJ-1', '/repo', { agentComments: [AGENT] });
+  const here = ticket('PROJ-1', DIRECTORY, { agentComments: [AGENT] });
   const elsewhere = ticket('PROJ-2', '/other', { agentComments: [{ ...AGENT, id: 'c-2' }] });
-  const reply = sent('r', { replyTo: { id: 'c-1', text: 'Look here' } });
 
-  const { agent, sent: cards } = directoryComments([here, elsewhere], '/repo', [reply]);
+  send(
+    'PROJ-1',
+    '2026-01-01T00:00:01.000Z',
+    codeComment('r', { replyTo: { id: 'c-1', text: 'Look here' } }),
+  );
+
+  const { agent, sent: cards } = directoryComments([here, elsewhere]);
 
   expect(agent.map(({ comment }) => comment.id)).toEqual(['c-1']);
   expect(agent[0]?.conversation.key).toBe('PROJ-1');

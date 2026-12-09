@@ -10,9 +10,10 @@ import type {
   CouncilSlot,
   EditCouncil,
 } from '@visor/shared/agents/council';
+import { hasStages } from '@visor/shared/chats/ticket';
+import { modelReference } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
-import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 

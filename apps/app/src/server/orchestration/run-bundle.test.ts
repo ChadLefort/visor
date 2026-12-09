@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
 import { chmod, mkdir, mkdtemp, readdir, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-import { bundleReply, landBundle } from './run-bundle';
+import { bundleReply, fetchLanded } from './run-bundle';
 
 const cleanup: string[] = [];
 
@@ -50,6 +50,28 @@ const repositories = async () => {
   return { folder: directory, run, home, temp, head: git(run, 'rev-parse', 'PROJ-1-api') };
 };
 
+const land = ({
+  file,
+  whole = file,
+  ...landing
+}: {
+  repository: string;
+  file: string;
+  whole?: string;
+  ref: string;
+  local: string;
+}) =>
+  fetchLanded(
+    async (_url, request, dest) => {
+      await Bun.write(dest, Bun.file(request.full ? whole : file));
+
+      return true;
+    },
+    'https://visor-tower.example.test',
+    { origin: 'PROJ-1', run: 'PROJ-1-api', repository: 'github.com/acme/site' },
+    { ...landing, temp: dirname(file) },
+  );
+
 const saved = async (directory: string, reply: Response, name = 'run.bundle') => {
   const file = join(directory, name);
 
@@ -63,7 +85,7 @@ test("a run's branch travels as a bundle and lands as a new branch under the orc
   const file = await saved(directory, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
 
   expect(
-    await landBundle({
+    await land({
       repository: home,
       file,
       ref: 'refs/heads/PROJ-1-api',
@@ -73,7 +95,7 @@ test("a run's branch travels as a bundle and lands as a new branch under the orc
   expect(git(home, 'rev-parse', 'PROJ-1-proj-1-api')).toBe(head);
 
   expect(
-    await landBundle({
+    await land({
       repository: home,
       file,
       ref: 'refs/heads/PROJ-1-api',
@@ -83,7 +105,7 @@ test("a run's branch travels as a bundle and lands as a new branch under the orc
 
   git(home, 'branch', '-q', 'PROJ-1-other', 'main');
   expect(
-    await landBundle({
+    await land({
       repository: home,
       file,
       ref: 'refs/heads/PROJ-1-api',
@@ -98,10 +120,10 @@ test('a bundle with another branch, onto the default branch, or with a base miss
   const file = await saved(directory, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
 
   expect(
-    await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-web', local: 'PROJ-1-web' }),
+    await land({ repository: home, file, ref: 'refs/heads/PROJ-1-web', local: 'PROJ-1-web' }),
   ).toEqual({ refused: "The bundle holds something other than the run's branch." });
   expect(
-    await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-api', local: 'main' }),
+    await land({ repository: home, file, ref: 'refs/heads/PROJ-1-api', local: 'main' }),
   ).toMatchObject({ refused: expect.stringContaining('main') });
 
   const stranger = join(directory, 'stranger');
@@ -109,7 +131,7 @@ test('a bundle with another branch, onto the default branch, or with a base miss
   Bun.spawnSync(['mkdir', '-p', stranger]);
   git(stranger, 'init', '-q', '-b', 'main');
   expect(
-    await landBundle({
+    await land({
       repository: stranger,
       file,
       ref: 'refs/heads/PROJ-1-api',
@@ -124,9 +146,10 @@ test('a bundle with another branch, onto the default branch, or with a base miss
   );
 
   expect(
-    await landBundle({
+    await land({
       repository: stranger,
-      file: full,
+      file,
+      whole: full,
       ref: 'refs/heads/PROJ-1-api',
       local: 'PROJ-1-api',
     }),
@@ -149,7 +172,7 @@ test("a bundle never lands on the branch origin's HEAD names, even one not check
   const file = await saved(directory, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));
 
   expect(
-    await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-api', local: 'trunk' }),
+    await land({ repository: home, file, ref: 'refs/heads/PROJ-1-api', local: 'trunk' }),
   ).toEqual({ refused: "trunk is the default branch, which a run's work never lands on." });
 });
 
@@ -199,7 +222,7 @@ test("a bundle with a malformed object fails Git's checks and lands nothing", as
   const file = await saved(directory, await bundleReply(run, 'refs/heads/PROJ-1-bad', false, temp));
 
   expect(
-    await landBundle({ repository: home, file, ref: 'refs/heads/PROJ-1-bad', local: 'PROJ-1-bad' }),
+    await land({ repository: home, file, ref: 'refs/heads/PROJ-1-bad', local: 'PROJ-1-bad' }),
   ).toEqual({ refused: "The run's branch didn't pass Git's checks." });
   expect(() => git(home, 'rev-parse', '--verify', 'PROJ-1-bad')).toThrow();
 });

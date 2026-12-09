@@ -54,13 +54,9 @@ afterAll(removeHome);
 // A component test file has a DOM of its own. Its tests each start from a clean page and stores, here
 // rather than in the render fixture, since one process can run several files with the fixture
 // loaded only once.
-afterEach(async () => {
-  if (typeof document === 'undefined') return;
+let resetComponentTest = () => {};
 
-  const { resetComponentTest } = await import('../render.fixture');
-
-  resetComponentTest();
-});
+afterEach(() => resetComponentTest());
 
 afterEach(restoreStorage);
 
@@ -111,3 +107,9 @@ await mock.module('node:os', () => ({
   userInfo,
   default: { ...os.default, homedir: requireTestHome, userInfo },
 }));
+
+// oxlint-disable-next-line visor/comments -- Testing Library adds Bun hooks as it loads
+// Testing Library adds hooks of its own as it loads, which Bun refuses from inside a hook, so a DOM
+// test that doesn't import it gets the fixture here, as the file starts, and not from the hook above.
+// It loads last, so whatever it imports sees the test home and the file guard.
+if (typeof document !== 'undefined') ({ resetComponentTest } = await import('../render.fixture'));

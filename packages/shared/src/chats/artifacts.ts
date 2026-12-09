@@ -54,6 +54,16 @@ export const CLAUDE_ARTIFACT_ID_SOURCE = '[A-Za-z0-9][A-Za-z0-9_-]{0,127}';
 export const CLAUDE_ARTIFACT_PATH_SOURCE = `(?:/code)?/artifact/(${CLAUDE_ARTIFACT_ID_SOURCE})`;
 
 const CLAUDE_ARTIFACT_ID = new RegExp(`^${CLAUDE_ARTIFACT_ID_SOURCE}$`);
+const CLAUDE_ARTIFACT_PATH = new RegExp(`^${CLAUDE_ARTIFACT_PATH_SOURCE}/?$`);
+
+export const showsClaudeArtifact = (url: string, id: string) => {
+  const parsed = URL.parse(url);
+
+  return (
+    parsed?.origin === CLAUDE_ARTIFACT_ORIGIN &&
+    CLAUDE_ARTIFACT_PATH.exec(parsed.pathname)?.[1] === id
+  );
+};
 
 export const claudeArtifactUrl = (id: string, kind: 'artifact' | 'code' = 'artifact') =>
   `${CLAUDE_ARTIFACT_ORIGIN}${kind === 'code' ? '/code' : ''}/artifact/${id}`;

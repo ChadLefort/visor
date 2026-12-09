@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 
-import { largestMove, outOfPlace, pagePath, partsOutOfPlace, screenshotPath } from './shift';
-import type { PageShift } from './shift';
-import { shiftReport } from './shift-audit';
-import { SHIFT_PAGES, SIZES, VISITS } from './shift-pages';
+import { largestMove, partsOutOfPlace, screenshotPath } from './shift';
+import type { Box, PageShift } from './shift';
+import { pagePath, SHIFT_PAGES, SIZES, VISITS } from './shift-pages';
+import { shiftReport } from './shift-report';
 
 const box = (top: number, height = 40) => ({
   left: 0,
@@ -26,7 +26,13 @@ const result = (boxes: [PageShift['loading']['boxes'], PageShift['loaded']['boxe
   unsettled: false,
 });
 
-describe('outOfPlace', () => {
+const snapshot = (boxes: Record<string, Box | null>) => ({ boxes, rows: null, bones: 0, at: 0 });
+
+const outOfPlace = (loading: Box | null, loaded: Box | null) =>
+  partsOutOfPlace({ loading: snapshot({ part: loading }), loaded: snapshot({ part: loaded }) })
+    .length > 0;
+
+describe('partsOutOfPlace', () => {
   it('lets a part off by a rounding pixel stay put', () => {
     expect(outOfPlace(box(10), box(11))).toBe(false);
   });
@@ -39,7 +45,7 @@ describe('outOfPlace', () => {
 
   it("doesn't count a part the loaded page doesn't have", () => {
     expect(outOfPlace(box(10), null)).toBe(false);
-    expect(outOfPlace(undefined, undefined)).toBe(false);
+    expect(partsOutOfPlace({ loading: snapshot({}), loaded: snapshot({}) })).toEqual([]);
   });
 });
 

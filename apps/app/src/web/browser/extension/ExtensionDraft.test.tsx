@@ -4,7 +4,8 @@ import { expect, it } from 'bun:test';
 import { act, waitFor } from '@testing-library/react';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
-import { clearPicks, pendingPicks } from '~/web/browser/picks';
+import { pendingPicks } from '~/web/browser/picks';
+import { clearPicks } from '~/web/browser/picks.fixture';
 import { EXTENSION_RECEIVER_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';

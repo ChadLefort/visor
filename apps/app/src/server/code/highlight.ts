@@ -24,7 +24,7 @@ type Target = {
 
 type HighlightRuns = Pick<CodeHighlight, 'background' | 'colors' | 'lines'>;
 
-export const highlightTarget = ({ text, path = '', language, theme }: Highlighting): Target => {
+const highlightTarget = ({ text, path = '', language, theme }: Highlighting): Target => {
   const lang = highlightLanguage(path, language);
 
   const hash = new Bun.CryptoHasher('sha256')
@@ -102,7 +102,7 @@ const tokenize = async ({
   return { background, colors, lines: packed.flat() };
 };
 
-export const highlightCode = async (target: Target): Promise<CodeHighlight> => {
+const highlightCode = async (target: Target): Promise<CodeHighlight> => {
   const known = recent.get(target.etag);
 
   if (known) {

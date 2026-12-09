@@ -287,6 +287,9 @@ const execTask = ({ dependencies, store, cloneOnce, minuteMs }: ExecTaskDependen
     },
   });
 
+export const parseLinkedRunExec = (input: unknown) =>
+  parseRequest(LinkedRunExecRequestSchema, input, 'Name the command and its work.');
+
 export const createPeerExec = (
   dependencies: CloneDependencies,
   cloneOnce: CloneOnce,
@@ -343,13 +346,7 @@ export const createPeerExec = (
     task,
     working: async () =>
       Object.values(await store.read()).filter((exec) => exec.state === 'working').length,
-    execFor: async (caller: Peer, input: unknown): Promise<LinkedRunExecReply> => {
-      const request = parseRequest(
-        LinkedRunExecRequestSchema,
-        input,
-        'Name the command and its work.',
-      );
-
+    execFor: async (caller: Peer, request: LinkedRunExecRequest): Promise<LinkedRunExecReply> => {
       await store.prune();
 
       if (request.action === 'start') return start(caller, request);

@@ -8,12 +8,9 @@ import type { ViewId } from '@visor/shared/navigation/views';
 import { isItemPage, settingsPage } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod';
 
-import {
-  desktopInstancesDelivery,
-  desktopInteractionDelivery,
-  desktopLookDelivery,
-} from './interaction-preload';
-import type { DesktopBridgeTokens } from './interaction-preload';
+import { bridgeDelivery, bridgeRequest } from './host-bridge';
+import type { DesktopBridgeTokens } from './host-bridge';
+import { desktopInstancesDelivery, desktopLookDelivery } from './interaction-preload';
 import {
   DesktopNotificationSchema,
   DirectoryRequestSchema,
@@ -298,37 +295,22 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
   }
 };
 
-const BridgeRequestSchema = z.object({
-  token: z.string(),
-  kind: z.unknown(),
-  payload: z.optional(z.unknown()),
-});
+const SWITCHING_KINDS = new Set<unknown>([
+  'switch',
+  'instances-request',
+  'buttons',
+  'menu-keys',
+  'menu-views',
+  'look-request',
+  'external',
+  'clear-browser',
+  'pane-host',
+]);
 
 const allowedRequest = (input: unknown, tokens: DesktopBridgeTokens) => {
-  const parsed = BridgeRequestSchema.safeParse(input);
+  const request = bridgeRequest(input, tokens);
 
-  if (!parsed.success) return undefined;
-
-  const detail = parsed.data;
-  const home = detail.token === tokens.home;
-
-  const switching =
-    detail.token === tokens.switching &&
-    [
-      'switch',
-      'instances-request',
-      'buttons',
-      'menu-keys',
-      'menu-views',
-      'look-request',
-      'external',
-      'clear-browser',
-      'pane-host',
-    ].includes(String(detail.kind));
-
-  if (!home && !switching) return undefined;
-
-  return { kind: detail.kind, payload: detail.payload };
+  if (request && (request.home || SWITCHING_KINDS.has(request.kind))) return request;
 };
 
 const originOf = (url: unknown) => {
@@ -366,7 +348,9 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
   const view = { shown: home, home };
 
   const deliverTo = (origin: string, message: unknown) => {
-    if (options.isOwnedView()) options.execute(desktopInteractionDelivery(origin, message));
+    if (options.isOwnedView()) {
+      options.execute(bridgeDelivery('__durableDesktopReceive', origin, message));
+    }
   };
 
   const deliver = (message: unknown) => deliverTo(view.home, message);

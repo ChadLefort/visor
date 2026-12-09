@@ -1,5 +1,6 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import type { TicketState } from '@visor/shared/chats/ticket';
 import { CompletionViewSchema } from '@visor/shared/home/completion-views';
 import type { CompletionView } from '@visor/shared/home/completion-views';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
@@ -10,7 +11,6 @@ import {
 } from '@visor/shared/notifications/snooze';
 import type { ConversationSnooze, SnoozeRequest } from '@visor/shared/notifications/snooze';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import type { TicketState } from '@visor/shared/types';
 import * as z from 'zod';
 
 import { clearMissed } from '~/server/chats/surface-replies';

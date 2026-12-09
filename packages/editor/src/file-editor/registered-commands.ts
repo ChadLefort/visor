@@ -63,7 +63,7 @@ export const editorCommands = (
   ...selectionCommands(session),
   ...(mayHaveServer(session) ? languageCommands(session) : []),
   ...gitCommands(session),
-  ...(terminal ? runCommands(session) : []),
+  ...(terminal ? runCommands(session, terminal) : []),
   // From the status, since the compiler keeps this list until something it's given changes.
   ...reviewCommands(session, status),
 ];

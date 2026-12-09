@@ -1,4 +1,5 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
+import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import { readingText } from '@visor/shared/frame/frame-format';
 import { useState } from 'react';
 
@@ -18,7 +19,6 @@ import {
   sensorDomain,
   sensorLook,
   sensorMarks,
-  sensorScale,
   sensorStats,
 } from './sensor';
 import type { SensorRange } from './sensor';
@@ -52,7 +52,7 @@ const Chart = ({
 }) => {
   const domain = sensorDomain(points, range, now);
   const paths = sparkPaths(points, WIDTH, HEIGHT, domain);
-  const { ticks } = sensorScale(points);
+  const { ticks } = domain;
   const low = points.reduce((best, point) => (point[1] < best[1] ? point : best));
   const high = points.reduce((best, point) => (point[1] > best[1] ? point : best));
   const last = points.at(-1);
@@ -120,16 +120,16 @@ const ChartPanel = ({
         <Chart points={points} range={range} unit={unit} now={now} />
       ) : (
         <div className="empty detail-section sensor-chart-note">
-          {read.status === 'loading' && `Loading ${label}`}
+          {read.status === 'loading' && FRAME_COPY.loading(label)}
           {read.status === 'failed' && (
             <>
-              <span>{`Couldn't load ${label}.`}</span>
+              <span>{FRAME_COPY.loadFailed(label)}</span>
               <button type="button" className="card-action" onClick={onRetry}>
                 Try again
               </button>
             </>
           )}
-          {read.status === 'ready' && 'No readings yet'}
+          {read.status === 'ready' && FRAME_COPY.noReadings}
         </div>
       )}
     </section>

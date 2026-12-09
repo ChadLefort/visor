@@ -2,39 +2,46 @@ import { expect, test } from 'bun:test';
 
 import { formatBytes } from '../bytes';
 import {
-  BESZEL_FORMAT_CASES,
   cpuDetail,
   formatRate,
-  formatUptime,
   formatUsage,
   meterTone,
   niceBytes,
   serverFacts,
+  statusText,
   swapMeter,
 } from './beszel-format';
+import cases from './beszel-format.fixtures.json';
+import { ServerStatusSchema } from './beszel-system';
 
 test('sizes read as Beszel shows them, in the total’s unit', () => {
-  for (const { used, total, text } of BESZEL_FORMAT_CASES.usage) {
+  for (const { used, total, text } of cases.usage) {
     expect(formatUsage({ used, total })).toBe(text);
   }
 
-  for (const { bytes, text } of BESZEL_FORMAT_CASES.bytes) expect(formatBytes(bytes)).toBe(text);
+  for (const { bytes, text } of cases.bytes) expect(formatBytes(bytes)).toBe(text);
 });
 
 test('rates and uptime', () => {
-  for (const { bytes, text } of BESZEL_FORMAT_CASES.rate) expect(formatRate(bytes)).toBe(text);
+  for (const { bytes, text } of cases.rate) expect(formatRate(bytes)).toBe(text);
 
-  for (const { seconds, text } of BESZEL_FORMAT_CASES.uptime) {
-    expect(formatUptime(seconds)).toBe(text);
+  for (const { seconds, text } of cases.uptime) {
+    expect(statusText({ status: 'up', uptime: seconds })).toBe(text);
+  }
+});
+
+test('an up system reads as its uptime, and any other as its status', () => {
+  for (const { status, uptime, text } of cases.status) {
+    expect(statusText({ status: ServerStatusSchema.parse(status), uptime })).toBe(text);
   }
 });
 
 test('a meter turns yellow at 80% and red at 90%', () => {
-  for (const { percent, tone } of BESZEL_FORMAT_CASES.tone) expect(meterTone(percent)).toBe(tone);
+  for (const { percent, tone } of cases.tone) expect(meterTone(percent)).toBe(tone);
 });
 
 test('a byte axis tops out at a round number', () => {
-  for (const { bytes, text } of BESZEL_FORMAT_CASES.niceRate) {
+  for (const { bytes, text } of cases.niceRate) {
     expect(formatRate(niceBytes(bytes))).toBe(text);
   }
 });

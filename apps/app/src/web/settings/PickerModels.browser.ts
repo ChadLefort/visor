@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import type { ModelCatalog, ModelVisibility } from '@visor/shared/chats/conversation';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import type { ChosenModels } from '@visor/shared/models/model-preferences';
 import { isOffered } from '@visor/shared/models/model-preferences';
-import type { ModelOption } from '@visor/shared/types';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 

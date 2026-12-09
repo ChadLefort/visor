@@ -1,0 +1,199 @@
+import Foundation
+
+public struct ModelLoginStatus: Decodable, Sendable, Equatable {
+  public let providers: [ModelLoginProvider]
+  public let login: ModelLoginState?
+
+  public var shown: [ModelLoginProvider] { providers.filter { $0.id != ModelLoginRules.server.imageLogin } }
+  public var connected: [ModelLoginProvider] { shown.filter(\.configured) }
+  public var addable: [ModelLoginProvider] { shown.filter { !$0.configured } }
+}
+
+public struct ModelLoginProvider: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let name: String
+  public let signIn: String?
+  public let apiKey: Bool
+  public let configured: Bool
+  public let signOut: Bool?
+
+  public var method: LoginMethod { signIn == nil ? .apiKey : .oauth }
+
+  // oxlint-disable-next-line visor/comments -- Pi gives a provider that signs in elsewhere, like Claude Code, no login
+  /// Claude Code keeps its own sign-in, so Visor can neither sign in to it nor take a key for it.
+  public var canSignIn: Bool { signIn != nil || apiKey }
+}
+
+public enum LoginMethod: OpenEnum, Sendable, Hashable, CaseIterable {
+  case oauth, apiKey
+  case unknown(String)
+
+  public static let allCases: [LoginMethod] = [.oauth, .apiKey]
+
+  public init?(rawValue: String) {
+    switch rawValue {
+    case "oauth": self = .oauth
+    case "api_key": self = .apiKey
+    default: return nil
+    }
+  }
+
+  public init(unknown: String) { self = .unknown(unknown) }
+
+  public var rawValue: String {
+    switch self {
+    case .oauth: "oauth"
+    case .apiKey: "api_key"
+    case .unknown(let raw): raw
+    }
+  }
+}
+
+public struct ModelLoginState: Decodable, Sendable, Equatable {
+  public enum Status: OpenEnum, Sendable, Hashable, CaseIterable {
+    case waiting, done, failed
+    case unknown(String)
+
+    public static let allCases: [Status] = [.waiting, .done, .failed]
+
+    public init?(rawValue: String) {
+      switch rawValue {
+      case "waiting": self = .waiting
+      case "done": self = .done
+      case "failed": self = .failed
+      default: return nil
+      }
+    }
+
+    public init(unknown: String) { self = .unknown(unknown) }
+
+    public var rawValue: String {
+      switch self {
+      case .waiting: "waiting"
+      case .done: "done"
+      case .failed: "failed"
+      case .unknown(let raw): raw
+      }
+    }
+  }
+
+  public struct DeviceCode: Decodable, Sendable, Equatable {
+    public let userCode: String
+    public let verificationUri: String
+  }
+
+  // oxlint-disable-next-line visor/comments -- ASWebAuthenticationSession has no http callback and doesn't show a failed load's address
+  /// Where the owner signs in. The browser sheet can neither show nor return a failed redirect to
+  /// the Mac's loopback address, while Safari leaves it in the address bar to copy.
+  public enum Browser: Equatable, Sendable {
+    case authSession(URL)
+    case safari(URL)
+  }
+
+  public let provider: String
+  public let method: LoginMethod
+  public let status: Status
+  public let url: String?
+  public let code: DeviceCode?
+  public let message: String?
+  public let prompt: LoginPrompt?
+  public let error: String?
+
+  public var browser: Browser? {
+    if let page = Self.webPage(url) { return redirectsToTheMac ? .safari(page) : .authSession(page) }
+
+    return Self.webPage(code?.verificationUri).map(Browser.authSession)
+  }
+
+  private var redirectsToTheMac: Bool {
+    guard prompt?.kind == .manualCode, let host = Self.webPage(prompt?.placeholder)?.host() else { return false }
+
+    return Contract.shared.loopbackHosts.contains(host.lowercased())
+  }
+
+  private static func webPage(_ address: String?) -> URL? {
+    guard let address, let url = URL(string: address), let scheme = url.scheme?.lowercased(),
+      ["https", "http"].contains(scheme)
+    else { return nil }
+
+    return url
+  }
+}
+
+public struct LoginPrompt: Decodable, Sendable, Equatable {
+  public enum Kind: OpenEnum, Sendable, Hashable, CaseIterable {
+    case text, secret, manualCode, select
+    case unknown(String)
+
+    public static let allCases: [Kind] = [.text, .secret, .manualCode, .select]
+
+    public init?(rawValue: String) {
+      switch rawValue {
+      case "text": self = .text
+      case "secret": self = .secret
+      case "manual_code": self = .manualCode
+      case "select": self = .select
+      default: return nil
+      }
+    }
+
+    public init(unknown: String) { self = .unknown(unknown) }
+
+    public var rawValue: String {
+      switch self {
+      case .text: "text"
+      case .secret: "secret"
+      case .manualCode: "manual_code"
+      case .select: "select"
+      case .unknown(let raw): raw
+      }
+    }
+  }
+
+  public struct Option: Decodable, Sendable, Hashable, Identifiable {
+    public let id: String
+    public let label: String
+  }
+
+  public let kind: Kind
+  public let message: String
+  public let placeholder: String?
+  public let options: [Option]?
+
+  enum CodingKeys: String, CodingKey {
+    case kind = "type"
+    case message, placeholder, options
+  }
+}
+
+public struct ModelLoginRules: Decodable, Sendable {
+  let imageLogin: String
+  let pollMs: Int
+
+  static var server: ModelLoginRules { Contract.shared.modelLogin }
+
+  public static var poll: Duration { .milliseconds(server.pollMs) }
+
+  // oxlint-disable-next-line visor/comments -- a provider page only ever redirects to its own registered callback
+  /// The app's own scheme, which no provider's page opens, so a browser sheet given it as its
+  /// callback stays until the owner closes it.
+  public static var neverCalledBack: String { Contract.shared.appUrlScheme }
+}
+
+extension VisorClient {
+  public func modelLogins() async throws -> ModelLoginStatus { try await get("/api/setup/models") }
+
+  public func startModelLogin(_ provider: String, _ method: LoginMethod) async throws -> ModelLoginState {
+    try await post("/api/setup/models/login", ["provider": provider, "method": method.rawValue])
+  }
+
+  public func answerModelLogin(_ value: String) async throws {
+    try await send("/api/setup/models/answer", ["value": value])
+  }
+
+  public func signOutModelLogin(_ provider: String) async throws {
+    try await send("/api/setup/models/logout", ["provider": provider])
+  }
+
+  public func cancelModelLogin() async throws { try await send("/api/setup/models/cancel") }
+}

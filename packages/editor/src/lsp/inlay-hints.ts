@@ -1,13 +1,13 @@
 import { LSPPlugin } from '@codemirror/lsp-client';
 import { StateEffect, StateField } from '@codemirror/state';
-import type { Text } from '@codemirror/state';
-import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
+import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 import { subscribeTo } from '@visor/ui/state/persisted';
 
 import { editorSettings } from '../settings/store';
-import { offsetOf } from './position';
+import { hintDecorations } from './hint-decorations';
+import type { InlayHint } from './hint-decorations';
 import { requestResult } from './session-client';
 
 const hintsOn = () => editorSettings.getState().inlayHints;
@@ -17,56 +17,6 @@ export const toggleInlayHints = () => {
 
   return hintsOn();
 };
-
-/** A `kind` of 2 is a parameter's name, before its argument. */
-export type InlayHint = {
-  position: { line: number; character: number };
-  label: string | { value: string }[];
-  kind?: number;
-  paddingLeft?: boolean;
-  paddingRight?: boolean;
-};
-
-const MAX_LABEL = 60;
-
-export const hintLabel = ({ label }: Pick<InlayHint, 'label'>) => {
-  const text = typeof label === 'string' ? label : label.map(({ value }) => value).join('');
-
-  return text.length > MAX_LABEL ? `${text.slice(0, MAX_LABEL - 1)}…` : text;
-};
-
-class HintWidget extends WidgetType {
-  constructor(readonly text: string) {
-    super();
-  }
-
-  override eq(other: HintWidget) {
-    return other.text === this.text;
-  }
-
-  override toDOM() {
-    const dom = document.createElement('span');
-
-    dom.className = 'cm-inlay-hint';
-    dom.textContent = this.text;
-
-    return dom;
-  }
-}
-
-/** The server doesn't always list them in order. */
-export const hintDecorations = (doc: Text, hints: readonly InlayHint[]) =>
-  Decoration.set(
-    hints.map((hint) => {
-      const text = `${hint.paddingLeft ? ' ' : ''}${hintLabel(hint)}${hint.paddingRight ? ' ' : ''}`;
-
-      return Decoration.widget({
-        widget: new HintWidget(text),
-        side: hint.kind === 2 ? -1 : 1,
-      }).range(offsetOf(doc, hint.position));
-    }),
-    true,
-  );
 
 const setHints = StateEffect.define<DecorationSet>();
 

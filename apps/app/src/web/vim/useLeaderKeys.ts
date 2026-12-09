@@ -21,6 +21,8 @@ import { useVimPreference } from '@visor/ui/vim/preference';
 import { liftPane } from '@visor/ui/vim/regions';
 import { useEffect, useEffectEvent, useState } from 'react';
 
+import { listenForKeys } from './key-order';
+
 export const LEADER = keyActions().filter((action) => definition(action).group === 'leader');
 
 export const leaderCommand = (action: KeyAction, commands: readonly Command[]) => {
@@ -190,11 +192,13 @@ export const useLeaderKeys = () => {
     if (action && action !== 'pending') run(action, routeHistory);
   });
 
-  // Capture runs first, so Space starts a leader key before the page scrolls, and this goes before
-  // Vim navigation's, so Space g isn't read as the start of g g.
+  // oxlint-disable-next-line visor/comments -- DOM capture phase runs before default scroll handling
+  // Capture runs first, so Space starts a leader key before the page scrolls.
   useEffect(() => {
     read.reset();
-    window.addEventListener('keydown', onKeyDown, true);
+
+    const stopKeys = listenForKeys('leader', onKeyDown);
+
     window.addEventListener('pointerdown', cancel, true);
     window.addEventListener('blur', cancel);
     window.addEventListener('focusin', cancel);
@@ -203,7 +207,7 @@ export const useLeaderKeys = () => {
 
     return () => {
       unsubscribe();
-      window.removeEventListener('keydown', onKeyDown, true);
+      stopKeys();
       window.removeEventListener('pointerdown', cancel, true);
       window.removeEventListener('blur', cancel);
       window.removeEventListener('focusin', cancel);

@@ -8,7 +8,7 @@ declare global {
 }
 
 // Chrome serializes this function without its imports into the isolated world.
-export const installDomCapture = () => {
+const installDomCapture = () => {
   const bounds = (element: Element) => {
     let left = 0;
     let top = 0;

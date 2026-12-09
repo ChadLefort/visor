@@ -60,7 +60,9 @@ final class PinnedBarsTests: DemoTestCase {
     visit("visor://servers")
     XCTAssertTrue(labelled("Loading servers").waitForNonExistence(timeout: 15))
 
-    let system = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'atlas'")).firstMatch
+    let system = app.buttons.matching(
+      NSPredicate(format: "label BEGINSWITH 'atlas' AND NOT (label BEGINSWITH \"atlas's\")")
+    ).firstMatch
     let detail = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'atlas'")).firstMatch
 
     XCTAssertTrue(system.waitForExistence(timeout: 10))

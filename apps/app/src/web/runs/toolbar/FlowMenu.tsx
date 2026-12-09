@@ -1,8 +1,8 @@
 /* oxlint-disable react-doctor/only-export-components -- The move hook sits beside the menu. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { hasStages } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { hasStages } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useBottomSheetReady } from '@visor/ui/bottom-sheet/bottom-sheet-state';
 import { toast } from '@visor/ui/toasts/toast';

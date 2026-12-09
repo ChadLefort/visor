@@ -1,6 +1,6 @@
 import type { ModelMark } from '@visor/shared/models/model-availability';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
-import type { ModelOption } from '@visor/shared/types';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';

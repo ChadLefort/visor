@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import type { MentionSources } from '@visor/shared/composer/mentions';
-import type { ModelOption } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/models/model-options';
 
 import { agentBefore, mentionOptions, rankFiles } from './mention-options';
 import { mentionQuery, replaceMentionQuery } from './mention-query';

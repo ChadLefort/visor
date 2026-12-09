@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
-import { EditCouncilSchema } from '@visor/shared/agents/council';
+import { COUNCIL_STALE, EditCouncilSchema } from '@visor/shared/agents/council';
 import type { Council, CouncilProposal, EditCouncil } from '@visor/shared/agents/council';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
@@ -63,9 +63,7 @@ const backend = ({ initial = proposal, stale }: Options = {}) => {
     if (path.endsWith('/start') && stale) {
       store.council = { proposal: { ...initial, id: 'proposal-2', request: 'staged' }, runs: [] };
 
-      const error = 'The council changed meanwhile.';
-
-      return Response.json({ error, code: 'stale' }, { status: 409 });
+      return Response.json({ error: COUNCIL_STALE, code: 'stale' }, { status: 409 });
     }
 
     if (path.endsWith('/start') || path.endsWith('/dismiss')) store.council = { runs: [] };

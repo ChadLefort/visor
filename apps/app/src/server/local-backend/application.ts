@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import type { isApiPath } from '@visor/shared/navigation/web-shell';
+import * as z from 'zod/mini';
 
 import type { DesktopApplication } from '~/desktop/host';
 import { ownedOrigin } from '~/desktop/navigation';
@@ -26,12 +27,6 @@ type BackendApplication = Pick<
   'origin' | 'claimSession' | 'rejectNewRequests' | 'close'
 >;
 
-export class DesktopStartupCleanupError extends AggregateError {
-  constructor(error: unknown, failure: unknown) {
-    super([error, failure], 'Desktop startup could not close safely.', { cause: failure });
-  }
-}
-
 export type DesktopServerEntry = {
   rejectUntrustedRequest: typeof rejectUntrustedRequest;
   securityHeaders: typeof securityHeaders;
@@ -52,6 +47,31 @@ export type DesktopServerEntry = {
   enableRuntimeRestart: () => void;
   runtimeEnded: () => Promise<void>;
 };
+
+const exported = <K extends keyof DesktopServerEntry>() =>
+  z.custom<DesktopServerEntry[K]>((value) => typeof value === 'function');
+
+export const DesktopServerEntrySchema = z.looseObject({
+  rejectUntrustedRequest: exported<'rejectUntrustedRequest'>(),
+  securityHeaders: exported<'securityHeaders'>(),
+  clientAssetResponse: exported<'clientAssetResponse'>(),
+  framePageResponse: exported<'framePageResponse'>(),
+  isApiPath: exported<'isApiPath'>(),
+  default: z.custom<DesktopServerEntry['default']>(
+    (value) =>
+      typeof value === 'object' &&
+      value !== null &&
+      'fetch' in value &&
+      typeof value.fetch === 'function',
+  ),
+  startRuntime: exported<'startRuntime'>(),
+  getRuntimeConfig: exported<'getRuntimeConfig'>(),
+  bindRuntimeListener: exported<'bindRuntimeListener'>(),
+  onRuntimeClose: exported<'onRuntimeClose'>(),
+  closeRuntime: exported<'closeRuntime'>(),
+  enableRuntimeRestart: exported<'enableRuntimeRestart'>(),
+  runtimeEnded: exported<'runtimeEnded'>(),
+});
 
 type DesktopListenerOptions = {
   hostname: string;
@@ -96,7 +116,7 @@ const assertAccepting = (state: DesktopState) => {
   }
 };
 
-const listenerOptions = ({
+export const listenerOptions = ({
   entry,
   state,
   config,
@@ -220,7 +240,9 @@ const closeFailedStart = async (
       await profile?.close();
     }
   } catch (error) {
-    throw new DesktopStartupCleanupError(startError, error);
+    throw new AggregateError([startError, error], 'Desktop startup could not close safely.', {
+      cause: error,
+    });
   }
 };
 

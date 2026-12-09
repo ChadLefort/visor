@@ -1,6 +1,5 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
-import { ArchivedPageSchema } from '@visor/shared/chats/archive';
 import type { ArchivedPage } from '@visor/shared/chats/archive';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
 
@@ -29,7 +28,7 @@ const page = async ({ request }: CountedApplication, query: string): Promise<Arc
 
   expect(response.status).toBe(200);
 
-  return ArchivedPageSchema.parse(JSON.parse(response.text));
+  return JSON.parse(response.text);
 };
 
 const keysOf = (read: ArchivedPage) => read.items.map((item) => item.key);

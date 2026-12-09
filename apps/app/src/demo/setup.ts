@@ -1,3 +1,4 @@
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { PROVIDER_USAGE_LABELS as NAMES } from '@visor/shared/models/provider-usage';
 import type {
   LoginMethod,
@@ -5,8 +6,7 @@ import type {
   ModelLoginState,
   ModelProvider,
   PermissionCheck,
-} from '@visor/shared/setup';
-import type { ModelOption } from '@visor/shared/types';
+} from '@visor/shared/setup/setup';
 
 import type { SetupOptions } from '~/server/setup/setup';
 import type { ToolRunner } from '~/server/setup/tool-check';
@@ -14,6 +14,40 @@ import type { ToolRunner } from '~/server/setup/tool-check';
 import { DEMO_MODEL } from './models';
 
 const FINISH_MS = 4000;
+
+const SEEDED = ['anthropic', 'github-copilot'];
+
+// oxlint-disable-next-line visor/comments -- mirrors the steps of Pi's Anthropic OAuth in pi-ai
+// Pi's Anthropic sign-in asks how first. Its browser login can end on the redirect to the Mac by
+// itself, while a copied code has to be pasted.
+const ANTHROPIC_METHODS: ModelLoginState['prompt'] = {
+  type: 'select',
+  message: 'Select Anthropic login method:',
+  options: [
+    { id: 'browser', label: 'Browser login (default)' },
+    { id: 'copy_code', label: 'Copy code login (headless)' },
+  ],
+};
+
+const ANTHROPIC_STEPS: Record<string, { prompt: ModelLoginState['prompt']; callsBack: boolean }> = {
+  browser: {
+    callsBack: true,
+    prompt: {
+      type: 'manual_code',
+      message:
+        'Complete login in your browser, or paste the authorization code / redirect URL here:',
+      placeholder: 'http://localhost:53692/callback',
+    },
+  },
+  copy_code: {
+    callsBack: false,
+    prompt: {
+      type: 'manual_code',
+      message: 'Paste the code Anthropic shows after you sign in:',
+      placeholder: 'code#state',
+    },
+  },
+};
 
 const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
   { id: 'anthropic', name: NAMES.anthropic, signIn: 'Anthropic (Claude Pro/Max)', apiKey: true },
@@ -68,6 +102,8 @@ const waiting = (provider: string, method: LoginMethod, siteOrigin: string): Mod
     };
   }
 
+  if (provider === 'anthropic') return { ...base, prompt: ANTHROPIC_METHODS };
+
   return {
     ...base,
     url: `${siteOrigin}/sign-in`,
@@ -75,8 +111,8 @@ const waiting = (provider: string, method: LoginMethod, siteOrigin: string): Mod
   };
 };
 
-const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
-  const configured = new Set<string>();
+const createDemoModelLogin = (siteOrigin: string, fresh: boolean): ModelLogin => {
+  const configured = new Set<string>(fresh ? [] : SEEDED);
   let state: ModelLoginState | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -84,6 +120,11 @@ const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
     configured.add(provider);
 
     if (state?.provider === provider) state = { ...state, status: 'done', prompt: undefined };
+  };
+
+  const finishLater = (provider: string) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => finish(provider), FINISH_MS);
   };
 
   return {
@@ -102,12 +143,26 @@ const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
       clearTimeout(timer);
       state = waiting(provider, method, siteOrigin);
 
-      if (method === 'oauth') timer = setTimeout(() => finish(provider), FINISH_MS);
+      if (method === 'oauth' && state.prompt?.type !== 'select') finishLater(provider);
 
       return state;
     },
-    answer: () => {
-      if (state?.status === 'waiting') finish(state.provider);
+    answer: (value) => {
+      if (state?.status !== 'waiting') return;
+
+      if (state.prompt?.type !== 'select') {
+        finish(state.provider);
+
+        return;
+      }
+
+      const step = ANTHROPIC_STEPS[value];
+
+      if (!step) return;
+
+      state = { ...state, url: `${siteOrigin}/sign-in`, prompt: step.prompt };
+
+      if (step.callsBack) finishLater(state.provider);
     },
     cancel: () => {
       clearTimeout(timer);
@@ -139,8 +194,8 @@ const DEMO_PERMISSIONS: PermissionCheck[] = [
  * profile, so a refresh reads nothing. Its permissions are fixed, since checking them asks macOS and
  * knocks on the router.
  */
-export const createDemoSetup = (siteOrigin: string): SetupOptions => ({
-  modelLogin: createDemoModelLogin(siteOrigin),
+export const createDemoSetup = (siteOrigin: string, fresh: boolean): SetupOptions => ({
+  modelLogin: createDemoModelLogin(siteOrigin, fresh),
   toolRunner: demoToolRunner,
   refreshEnvironment: async () => 0,
   permissions: async () => DEMO_PERMISSIONS,

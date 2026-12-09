@@ -5,8 +5,8 @@ import {
   EXTENSION_DELIVERY_ERRORS,
 } from '@visor/shared/browser/browser-extension';
 
+import { createWorker } from '../background/worker';
 import { chromeFixture } from '../testing/chrome.fixture';
-import { createWorker } from '../worker';
 import { createAuthority } from './authority';
 import { createBackend } from './backend';
 

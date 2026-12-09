@@ -54,7 +54,7 @@ type Channel = 'pull' | 'push' | 'lint';
 // Each only replaces its own marks. Rust's server does both, with cargo's errors arriving by themselves.
 const channels = new WeakMap<Diagnostic, Channel>();
 
-export const withChannel = (
+const withChannel = (
   state: EditorState,
   channel: Channel,
   items: readonly Diagnostic[],

@@ -1,7 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { VoicePeRing } from '@visor/shared/integrations/home-assistant';
-import type { AgentSettings } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { errorText } from '@visor/ui/api';
 import { onDraftSubmit, submitDraft } from '@visor/ui/forms/form';
 import { useState } from 'react';

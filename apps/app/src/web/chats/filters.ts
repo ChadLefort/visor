@@ -1,6 +1,6 @@
 import { CHAT_FILTERS as SHARED, keepsChat } from '@visor/shared/chats/chat-filters';
 import type { ChatFilter } from '@visor/shared/chats/chat-filters';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 import type { FilterDef } from '~/web/shared/filters/filters';
 

@@ -11,7 +11,7 @@ import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
 import type { ExtensionControlAction } from '@visor/shared/browser/browser-extension-control';
 import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
-import { PopupResponseSchema } from '../popup-protocol';
+import { POPUP_OPERATIONS } from '../popup-protocol';
 import type { PopupRequest } from '../popup-protocol';
 import { controlBackend } from './control-backend.fixture';
 
@@ -28,7 +28,7 @@ const openControl = async (
   const popup = await pressAction(context, source);
 
   const send = async (request: PopupRequest) =>
-    PopupResponseSchema.parse(
+    POPUP_OPERATIONS[request.action].response.parse(
       await popup.evaluate((message) => chrome.runtime.sendMessage(message), request),
     );
 

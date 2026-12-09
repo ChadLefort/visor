@@ -207,7 +207,7 @@ const cues = (image: Rgba) => {
  * when it's spread evenly over the picture, as detail is in a landscape. Undefined when nothing
  * stands out at all.
  */
-export const subjectCenter = (image: Rgba) => {
+const subjectCenter = (image: Rgba) => {
   const { width, height } = image;
   const { difference, sharp, vivid } = cues(image);
   const score = difference.map((value, at) => 0.5 * value + 0.3 * sharp[at] + 0.2 * vivid[at]);

@@ -3,9 +3,9 @@ import { expect, test } from 'bun:test';
 import { Text } from '@codemirror/state';
 
 import { toDiagnostics } from './diagnostics';
-import { describeLocation, errorToward, relativePath } from './file-editor-lsp';
+import { describeLocation, errorToward } from './file-editor-lsp';
 import { lspLanguage, lspServerOf } from './language';
-import { fileUri } from './uri';
+import { fileUri, relativePath } from './uri';
 
 const DOC = Text.of(['one', 'two two', 'three']);
 

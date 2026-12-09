@@ -21,6 +21,7 @@ import com.visor.frame.data.Phase
 import com.visor.frame.data.Store
 import com.visor.frame.data.Todo
 import com.visor.frame.generated.CalendarKind
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.Markdown
@@ -356,8 +357,8 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   private val bar = ui.row(20f)
   private val barTitle = ui.text(18f, "text", 500)
   private val barText = ui.text(16f, "muted", lines = 2)
-  private val talk = ui.button("Talk about it", primary = true, height = 64f, size = 19f)
-  private val stop = ui.button("Stop listening", height = 64f, size = 19f)
+  private val talk = ui.button(FrameCopy.TALK_ABOUT_IT, primary = true, height = 64f, size = 19f)
+  private val stop = ui.button(FrameCopy.STOP_LISTENING, height = 64f, size = 19f)
   private val ring = ui.layer()
   private val lock = ui.icon("lock", 24f, "dim")
   private val main = Handler(Looper.getMainLooper())
@@ -492,9 +493,9 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     }
     header.title.say(current?.title ?: "Chat")
     val state = when {
-      gone -> "No longer on Today"
+      gone -> FrameCopy.CHAT_GONE
       current == null || current.running -> null
-      else -> "Waiting on you"
+      else -> FrameCopy.WAITING_ON_YOU
     }
     header.subtitle.say(listOfNotNull(current?.on?.takeIf { !gone }?.let { "On $it" }, state).joinToString(" · "))
     header.subtitle.shown(header.subtitle.text.isNotEmpty())
@@ -509,10 +510,10 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     renderBar(current != null)
     quiet.say(
       when {
-        current != null && current.messages.isEmpty() -> "No messages yet."
+        current != null && current.messages.isEmpty() -> FrameCopy.NO_MESSAGES
         current != null || gone -> null
-        failed -> "Visor didn't answer. Trying again."
-        else -> "Loading the conversation…"
+        failed -> FrameCopy.CHAT_FAILED
+        else -> FrameCopy.CHAT_LOADING
       },
     )
     quiet.shown(quiet.text.isNotEmpty())
@@ -539,20 +540,20 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     ui.surface(bar, "panel", 18f, if (satellite != null) "accent-border" else "border-subtle")
     when {
       gone -> {
-        barTitle.say("No longer on Today")
-        barText.say("This chat finished or moved on, so the frame no longer shows it.")
+        barTitle.say(FrameCopy.CHAT_GONE)
+        barText.say(FrameCopy.CHAT_GONE_DETAIL)
       }
       satellite != null -> {
-        barTitle.say("Listening on $satellite")
-        barText.say("Say your reply…")
+        barTitle.say(FrameCopy.listeningOn(satellite))
+        barText.say(FrameCopy.SAY_REPLY)
       }
       on != null -> {
-        barTitle.say("Read only here")
-        barText.say("This chat is on $on. Answer it there.")
+        barTitle.say(FrameCopy.READ_ONLY_HERE)
+        barText.say(FrameCopy.answerOn(on))
       }
       else -> {
-        barTitle.say("Read only here")
-        barText.say("Talk about it, and the Voice PE listens. What you say goes to this chat.")
+        barTitle.say(FrameCopy.READ_ONLY_HERE)
+        barText.say(FrameCopy.TALK_HINT)
       }
     }
     breathe(satellite != null)
@@ -589,7 +590,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   }
 
   private fun listeningBubble(): TextView = ui.text(19f, "accent", lines = 0).apply {
-    text = "Listening…"
+    text = FrameCopy.LISTENING
     setLineSpacing(0f, 1.5f)
     pad(ui, 18f, 14f)
     ui.bind(this) { t ->

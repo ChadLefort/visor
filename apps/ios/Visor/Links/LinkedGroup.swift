@@ -9,6 +9,7 @@ final class LinkedGroup {
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var sessions: [String: VisorClient] = [:]
   @ObservationIgnored private var poll: Task<Void, Never>?
+  let backends = BackendRestarts()
 
   func follow(_ client: VisorClient) {
     poll?.cancel()
@@ -17,6 +18,7 @@ final class LinkedGroup {
     if client.server.authority != self.client?.server.authority { sessions = [:] }
 
     self.client = client
+    backends.follow(client)
     nowRead = Resource()
     poll = Task { [weak self] in
       while !Task.isCancelled {
@@ -30,6 +32,7 @@ final class LinkedGroup {
   func forget() {
     poll?.cancel()
     client = nil
+    backends.forget()
     linkRead = Resource()
     nowRead = Resource()
     sessions = [:]

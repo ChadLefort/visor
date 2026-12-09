@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { defaultSettings } from '~/server/settings/settings';
 
 import { createCapabilitiesReader } from './capabilities';
-import { checkSkills } from './skills';
+import { bundledSkillManager } from './skills.fixture';
 
 const roots: string[] = [];
 
@@ -38,7 +38,7 @@ const read = async (bundled: string | undefined) => {
       tools: { extensions: [], mcp: { info: () => [] } },
       readSettings: async () => ({ ...defaultSettings(), skillsRoot: owner }),
     },
-    (directory) => checkSkills(directory, bundled),
+    bundledSkillManager(bundled).check,
   );
 
   return (await capabilities()).skills.map(({ name, bundled: carried }) => [name, carried]);

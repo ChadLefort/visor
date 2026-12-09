@@ -36,7 +36,7 @@ const nextSlot = (previous: XYPosition | undefined, last: number): XYPosition =>
     : { x: previous.x + SLOT, y: previous.y };
 };
 
-export const LANE_DROP = 168;
+const LANE_DROP = 168;
 
 type Slot = { id: string; column: number; low: boolean };
 
@@ -66,13 +66,13 @@ const forkSlots = (stages: readonly StageDraft[]): Slot[] => {
  * reads as one even where it's wider than its stage: the widest, Waits for Start, reaches about
  * 13px past a stage's box on either side, and this leaves twice that clear between two of them.
  */
-export const LANE_GUTTER = 48;
+const LANE_GUTTER = 48;
 
 /**
  * The least a gutter shrinks to so the rail stays on one row: the widest tags' reach on both sides
  * of it, with a pixel either side of the line.
  */
-export const LANE_GUTTER_MIN = 28;
+const LANE_GUTTER_MIN = 28;
 
 const gutters = (stages: readonly StageDraft[]) => {
   const fork = stageFork(stages);

@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
-import type { Ticket } from '@visor/shared/types';
 
 import { attentionDetail, attentionPlace, openRemote } from './attention';
 

@@ -24,7 +24,7 @@ import { setKeybindings } from '@visor/ui/keys/keymap';
 import { FileSearch } from 'lucide-react';
 import { useState } from 'react';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 

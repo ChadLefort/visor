@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { inferredIcon } from './calendar-icons';
+import { calendarMark } from './calendar-icons';
 
 test('infers an icon from whole words in a calendar name, plurals included', () => {
   expect(
@@ -23,7 +23,7 @@ test('infers an icon from whole words in a calendar name, plurals included', () 
       'Church',
       'Homework',
       'Chell',
-    ].map(inferredIcon),
+    ].map((name) => calendarMark({ key: 'pi', name }).icon),
   ).toEqual([
     'cake',
     'trash',

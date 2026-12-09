@@ -10,7 +10,7 @@ import { SESSION_KEY } from '~/web/data/query-keys';
 import { MessageItem } from './messages/MessageItem';
 import { loadYaml } from './messages/skill-presentation';
 import { toolPresentation } from './presentation';
-import { ToolActivity } from './tools/ToolActivity';
+import { ToolCallRow } from './tools/ToolActivity';
 import { ToolOutput } from './tools/ToolOutput';
 
 const renderToStaticMarkup = (node: ReactNode) => {
@@ -49,11 +49,14 @@ it('renders Markdown from both sides, keeping the line breaks people type', () =
 
 it('keeps a closed call to one line, without mounting its output or any raw arguments', () => {
   const html = renderToStaticMarkup(
-    <ToolActivity
-      name="read"
-      arguments={'{"path":"bookshop-api/SKILL.md"}'}
-      output={JSON.stringify([{ type: 'text', text: '# API Skill\n\nUseful instructions' }])}
-      state="output"
+    <ToolCallRow
+      message={{
+        id: 'read',
+        role: 'tool',
+        toolName: 'read',
+        toolArguments: '{"path":"bookshop-api/SKILL.md"}',
+        text: JSON.stringify([{ type: 'text', text: '# API Skill\n\nUseful instructions' }]),
+      }}
     />,
   );
 
@@ -61,7 +64,10 @@ it('keeps a closed call to one line, without mounting its output or any raw argu
   expect(html).not.toContain('<details open');
 
   const running = renderToStaticMarkup(
-    <ToolActivity name="write" arguments="{" output="partial live output" state="running" />,
+    <ToolCallRow
+      message={{ id: 'write', role: 'tool', toolName: 'write', toolPhase: 'call', text: '' }}
+      liveTool={{ id: 'write', name: 'write', arguments: '{', output: 'partial live output' }}
+    />,
   );
 
   expect(running).toContain('running');

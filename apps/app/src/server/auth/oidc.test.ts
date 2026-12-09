@@ -8,14 +8,14 @@ import { eq } from 'drizzle-orm';
 
 import { createApiHandler } from '~/server/api/api';
 import { createAuthRoutes } from '~/server/auth/route';
-import { account, secrets, session, user } from '~/server/database/schema';
+import { account, session, user } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { openApplication } from '~/server/runtime/application';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
-import { OIDC_PROVIDER_ID, OIDC_SECRET_KEY, writeStoredOidc } from './oidc-store';
+import { createOidcStore, OIDC_PROVIDER_ID, writeStoredOidc } from './oidc-store';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import { totpCode } from './totp.fixture';
 
@@ -286,9 +286,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     boundAt: null,
   });
   expect(JSON.stringify(savedStatus)).not.toContain(CLIENT_SECRET);
-  expect(
-    f.store.db.select().from(secrets).where(eq(secrets.name, OIDC_SECRET_KEY)).get()?.value,
-  ).toContain(CLIENT_SECRET);
+  expect(createOidcStore(f.store, f.owner.id).read()?.clientSecret).toBe(CLIENT_SECRET);
 
   expect((await (await f.send('/api/auth/methods', { method: 'GET' })).json()).oidc).toBeNull();
   expect((await f.send('/api/auth/oidc/start', { body: {} })).status).toBe(400);

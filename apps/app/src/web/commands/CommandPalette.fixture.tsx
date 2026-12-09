@@ -28,7 +28,7 @@ import { useCommands } from '@visor/ui/commands/registry';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { Button } from 'react-aria-components';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 import { VimKeys } from '~/web/vim/VimKeys.fixture';
 

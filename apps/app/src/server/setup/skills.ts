@@ -1,5 +1,5 @@
 import { offers } from '@visor/shared/cli/cli-capabilities';
-import type { SkillChecks } from '@visor/shared/setup';
+import type { SkillChecks } from '@visor/shared/setup/setup';
 import {
   SkillActionReportSchema,
   SkillStatusReportSchema,
@@ -126,7 +126,7 @@ const assertRemoveReport = (report: SkillActionReport) => {
   }
 };
 
-export const checkSkills = async (directory: string, bundled?: string): Promise<SkillChecks> => {
+const checkSkills = async (directory: string, bundled?: string): Promise<SkillChecks> => {
   const home = homeDirectory();
   const shown = abbreviateHome(directory, home);
 
@@ -157,7 +157,7 @@ const mutateBundledSkills = async (
   return toSkillChecks(report);
 };
 
-export const installSkills = (
+const installSkills = (
   directory: string,
   bundled: string | undefined,
   names: string[],
@@ -165,7 +165,7 @@ export const installSkills = (
 ): Promise<SkillChecks> =>
   mutateBundledSkills(directory, bundled, names, force, setupSkills, assertInstallReport);
 
-export const removeInstalledSkills = (
+const removeInstalledSkills = (
   directory: string,
   bundled: string | undefined,
   names: string[],

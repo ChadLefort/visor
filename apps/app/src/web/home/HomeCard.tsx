@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { ITEM_PATHS } from '@visor/shared/navigation/web-shell';
-import type { Ticket } from '@visor/shared/types';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { LucideIcon } from 'lucide-react';
 import { useId, useState } from 'react';

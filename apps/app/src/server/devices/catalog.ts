@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Device } from '@visor/shared/devices';
+import type { Device } from '@visor/shared/devices/devices';
 import { RequestError } from '@visor/shared/responses';
 
 import { captureBytes } from '~/server/processes/capture';

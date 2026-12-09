@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { readEditorConfig, resolveEditorConfig } from './editorconfig';
+import { readEditorConfig } from './editorconfig';
 
 const cleanups: string[] = [];
 
@@ -26,31 +26,29 @@ const directoryWith = async (files: Record<string, string>) => {
   return directory;
 };
 
-const ROOT = '/project';
-
-const resolve = (path: string, files: Record<string, string>) =>
-  resolveEditorConfig(
-    ROOT,
+const resolve = async (path: string, configsByDirectory: Record<string, string>) =>
+  readEditorConfig(
+    await directoryWith(
+      Object.fromEntries(
+        Object.entries(configsByDirectory).map(([dir, text]) => [join(dir, '.editorconfig'), text]),
+      ),
+    ),
     path,
-    Object.entries(files).map(([dir, text]) => ({
-      name: join(ROOT, dir, '.editorconfig'),
-      contents: Buffer.from(text),
-    })),
   );
 
-test('keys and known values are any case, comments are passed over and unset clears a value', () => {
+test('keys and known values are any case, comments are passed over and unset clears a value', async () => {
   expect(
-    resolve('a.ts', {
+    await resolve('a.ts', {
       '': '# Top\nroot = TRUE\n\n; note\n[*.ts]\nINDENT_STYLE = Space\nindent_size = 3\n',
     }),
   ).toEqual({ indentStyle: 'space', indentSize: 3, tabWidth: 3 });
-  expect(resolve('a.md', { '': '[*]\nindent_size = 2\n[*.md]\nindent_size = unset\n' })).toEqual(
-    {},
-  );
+  expect(
+    await resolve('a.md', { '': '[*]\nindent_size = 2\n[*.md]\nindent_size = unset\n' }),
+  ).toEqual({});
 });
 
-test('a comment after a value is part of it, as the spec says, so the value is dropped', () => {
-  expect(resolve('a.ts', { '': '[*]\nindent_size = 3 # why\nend_of_line = lf\n' })).toEqual({
+test('a comment after a value is part of it, as the spec says, so the value is dropped', async () => {
+  expect(await resolve('a.ts', { '': '[*]\nindent_size = 3 # why\nend_of_line = lf\n' })).toEqual({
     endOfLine: 'lf',
   });
 });
@@ -90,36 +88,38 @@ test.each([
   ['a.b', 'axb', false],
   [String.raw`a\*b`, 'a*b', true],
   [String.raw`a\*b`, 'axb', false],
-])('glob %s against %s is %p', (glob, path, matches) => {
-  expect(resolve(path, { '': `[${glob}]\nindent_style = tab\n` }).indentStyle).toBe(
+])('glob %s against %s is %p', async (glob, path, matches) => {
+  expect((await resolve(path, { '': `[${glob}]\nindent_style = tab\n` })).indentStyle).toBe(
     matches ? 'tab' : undefined,
   );
 });
 
-test('later sections win, and nearer files beat further ones', () => {
+test('later sections win, and nearer files beat further ones', async () => {
   expect(
-    resolve('src/a.ts', {
+    await resolve('src/a.ts', {
       src: '[*]\nindent_size = 4\n[*.ts]\nindent_size = 8\n',
       '': '[*]\nindent_size = 2\nindent_style = tab\nend_of_line = crlf\n',
     }),
   ).toEqual({ indentStyle: 'tab', indentSize: 8, tabWidth: 8, endOfLine: 'crlf' });
 });
 
-test('a section is relative to the directory its file is in', () => {
+test('a section is relative to the directory its file is in', async () => {
   const files = { src: '[lib/*.ts]\nindent_size = 3\n' };
 
-  expect(resolve('src/lib/a.ts', files).indentSize).toBe(3);
-  expect(resolve('lib/a.ts', files).indentSize).toBeUndefined();
+  expect((await resolve('src/lib/a.ts', files)).indentSize).toBe(3);
+  expect((await resolve('lib/a.ts', files)).indentSize).toBeUndefined();
 });
 
-test('a tab-sized indent is whatever a tab is, and values Visor can’t use are dropped', () => {
-  expect(resolve('a.ts', { '': '[*]\nindent_size = tab\ntab_width = 6\n' })).toEqual({
+test('a tab-sized indent is whatever a tab is, and values Visor can’t use are dropped', async () => {
+  expect(await resolve('a.ts', { '': '[*]\nindent_size = tab\ntab_width = 6\n' })).toEqual({
     indentSize: 6,
     tabWidth: 6,
   });
-  expect(resolve('a.ts', { '': '[*]\nindent_style = tab\n' })).toEqual({ indentStyle: 'tab' });
+  expect(await resolve('a.ts', { '': '[*]\nindent_style = tab\n' })).toEqual({
+    indentStyle: 'tab',
+  });
   expect(
-    resolve('a.ts', {
+    await resolve('a.ts', {
       '': '[*]\nindent_style = sideways\nindent_size = 99\ntab_width = none\nend_of_line = cr\n',
     }),
   ).toEqual({});

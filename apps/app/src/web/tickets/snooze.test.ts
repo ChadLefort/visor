@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 import {
@@ -7,7 +8,6 @@ import {
   conversationSnooze,
   parseSnoozeRequest,
 } from '@visor/shared/notifications/snooze';
-import type { Ticket } from '@visor/shared/types';
 
 const now = Date.parse('2026-01-01T12:00:00Z');
 const running = { ...generalTicket, status: 'running' as const };

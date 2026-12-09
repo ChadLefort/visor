@@ -2,9 +2,9 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { configure } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot, RepositoryInput } from '@visor/shared/chats/conversation';
+import { isChat, requiresRepository } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
-import { isChat, requiresRepository } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 
 import { projectDirectories } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';

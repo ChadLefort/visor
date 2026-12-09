@@ -5,7 +5,7 @@ import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import * as z from 'zod/mini';
 
 import { JiraReadFailure } from './jira';
-import { createJiraPanel, createJiraRest, JiraNotFound, JiraRefusal } from './panel';
+import { createJiraPanel, createJiraRest, JiraNotFound } from './panel';
 import type { JiraRest } from './panel';
 
 const SITE = 'https://example.atlassian.net';
@@ -181,21 +181,32 @@ test('the board’s sub-tasks come from a query of their own, each with its pare
 });
 
 test('a Jira that refuses the sub-task query has none, while other failures still fail', async () => {
-  const refusing = fake((path) => {
-    if (path === '/myself') return user('me', 'Chell');
+  const answering = (status: number) =>
+    createJiraPanel(
+      createJiraRest({
+        readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
+        token: () => 'secret',
+        fetch: Object.assign(
+          async (input: string | URL | Request) =>
+            (typeof input === 'string'
+              ? input
+              : input instanceof URL
+                ? input.href
+                : input.url
+            ).endsWith('/myself')
+              ? Response.json(user('me', 'Chell'))
+              : Response.json(
+                  { errorMessages: ['The issue type function is not available.'] },
+                  { status },
+                ),
+          { preconnect: () => {} },
+        ),
+      }),
+      async () => DEFAULT_JIRA_BOARD,
+    );
 
-    throw new JiraRefusal(['The issue type function is not available.']);
-  });
-
-  expect(await refusing.panel.subtasks()).toEqual([]);
-
-  const failing = fake((path) => {
-    if (path === '/myself') return user('me', 'Chell');
-
-    throw new Error('offline');
-  });
-
-  await expect(failing.panel.subtasks()).rejects.toThrow('Jira read failed');
+  expect(await answering(400).subtasks()).toEqual([]);
+  await expect(answering(500).subtasks()).rejects.toThrow('Jira read failed');
 });
 
 test('an issue reads its description, people and comments as Markdown', async () => {

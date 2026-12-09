@@ -7,11 +7,15 @@ import type {
   ConversationSnapshot,
   ModelCatalog,
 } from '@visor/shared/chats/conversation';
+import {
+  ModelOptionSchema,
+  modelReference,
+  ThinkingLevelSchema,
+} from '@visor/shared/models/model-options';
+import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { settingsForModel } from '@visor/shared/models/model-settings';
 import { selectModelUsage } from '@visor/shared/models/provider-usage';
-import { ModelOptionSchema, modelReference, ThinkingLevelSchema } from '@visor/shared/types';
-import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';

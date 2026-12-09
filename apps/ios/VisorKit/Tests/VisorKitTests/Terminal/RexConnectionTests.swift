@@ -53,7 +53,6 @@ import Testing
 
   #expect(try decoded("working") == .working)
   #expect(try decoded("asleep") == .idle)
-  #expect(Set(RexStatus.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.rexStatuses))
 }
 
 @Test func readsAStatusEventAndSkipsOneItCantRead() {

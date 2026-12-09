@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import type { LiveTool } from '@visor/shared/chats/transcript';
 import type { TerminalChatQuestion } from '@visor/shared/terminal/terminal-chat';
-import type { LiveTool } from '@visor/shared/types';
 
 import { stripAnsiForMatch } from './match';
 

@@ -49,7 +49,7 @@ import type { CodeIndex, Landed, OpenCodeIndex, WatchTiming } from './code-index
 import { grepRequest } from './grep-query';
 import { replaceCodeFiles } from './replace';
 
-export const OPEN_LIMIT = 6;
+const OPEN_LIMIT = 6;
 const STATUS_REFRESH_MS = 3000;
 const EMPTY_REFRESH_MS = 15_000;
 

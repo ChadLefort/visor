@@ -7,9 +7,9 @@ import * as z from 'zod/mini';
 
 import { moveClock } from '~/demo/clock';
 
-import { PAGES } from './build';
 import { measured, median } from './metrics';
 import type { Metric } from './metrics';
+import { PAGES } from './pages';
 import { ownCleanup } from './process';
 import { post, recordEvents } from './server';
 
@@ -197,6 +197,70 @@ export const openSettled = async (
     await context.close();
     throw error;
   }
+};
+
+// oxlint-disable-next-line visor/comments
+// Chrome reports no Event Timing entry for an interaction under 16 ms, its lowest threshold.
+const THRESHOLD = 16;
+
+const EventSchema = z.array(
+  z.object({
+    id: z.number(),
+    duration: z.number(),
+    processingStart: z.number(),
+    processingEnd: z.number(),
+  }),
+);
+
+export type Sample = { duration: number; processing: number };
+
+const drain = async (page: Page) => {
+  await page.evaluate(
+    'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))))',
+  );
+
+  return EventSchema.parse(await page.evaluate('window.__benchProbe.drainEvents()'));
+};
+
+const interactionCount = async (page: Page) =>
+  z.number().parse(await page.evaluate('performance.interactionCount'));
+
+const samplesOf = (events: z.infer<typeof EventSchema>, count: number) => {
+  const interactions = new Map<number, typeof events>();
+
+  for (const event of events) {
+    interactions.set(event.id, [...(interactions.get(event.id) ?? []), event]);
+  }
+
+  const samples: Sample[] = [...interactions.values()].map((entries) => ({
+    duration: Math.max(...entries.map(({ duration }) => duration)),
+    processing:
+      Math.max(...entries.map(({ processingEnd }) => processingEnd)) -
+      Math.min(...entries.map(({ processingStart }) => processingStart)),
+  }));
+
+  for (let missing = samples.length; missing < count; missing += 1) {
+    samples.push({ duration: THRESHOLD, processing: THRESHOLD });
+  }
+
+  return samples;
+};
+
+export const timed = async (page: Page, what: string, act: () => Promise<void>) => {
+  await drain(page);
+
+  const before = await interactionCount(page);
+
+  await act();
+
+  const events = await drain(page);
+  const count = (await interactionCount(page)) - before;
+
+  if (count < 1) {
+    throw new Error(`${what}: Chrome counted no interaction, so the input never landed.`);
+  }
+
+  return samplesOf(events, count);
 };
 
 const coldLoad = async (url: string) => {

@@ -23,7 +23,7 @@ const openEmphasis = (text: string, mark: string) => {
   return count(text, opener) > count(text, closer);
 };
 
-export const opensInline = (line: string) => {
+const opensInline = (line: string) => {
   if (count(line, /`+/g) % 2) return true;
 
   const plain = line.replaceAll(/(`+)[^`]*?\1/g, '');

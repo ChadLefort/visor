@@ -69,6 +69,7 @@ final class AppModel {
   private(set) var viewing: LinkMember?
   var returnedToInstance = false
   private(set) var homeName: String?
+  var shownInstance: LinkMember? { group.link?.shown(viewing: viewing) }
   @ObservationIgnored private var ownVisor: VisorClient?
   @ObservationIgnored private(set) var ownURL: String?
   @ObservationIgnored private var loading: Task<Void, Never>?

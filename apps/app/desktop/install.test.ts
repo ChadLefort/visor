@@ -22,7 +22,7 @@ import lockfile from 'proper-lockfile';
 
 import { defaultDesktopApp } from './identity';
 import { installDesktop } from './install';
-import { openDesktop } from './open';
+import { openDesktop } from './open-desktop';
 import { inspectResources } from './resources';
 import { describeRuntime } from './runtime-integrity';
 import { verifyDesktopBundle } from './staged-bundle';

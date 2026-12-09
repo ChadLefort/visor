@@ -9,10 +9,10 @@ import type {
   UserInput,
 } from '@earendil-works/pi-durable';
 import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
+import type { PullRequest, Stage, Ticket, WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { SEND_ENTRY } from '@visor/shared/composer/send-notes';
 import { RequestError } from '@visor/shared/responses';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
-import type { PullRequest, Stage, Ticket, WorkspaceRuntime } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';

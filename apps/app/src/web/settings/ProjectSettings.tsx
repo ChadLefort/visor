@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import type { Project, RefusedProject } from '@visor/shared/projects/projects';
 import { MAX_SETTING_TEXT, SettingPathSchema } from '@visor/shared/settings/settings';
-import type { Project, RefusedProject } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { hc } from 'hono/client';
@@ -15,7 +15,6 @@ import { useEditProject } from '~/web/chats/hooks';
 import { AddProject } from '~/web/chats/projects/AddProject';
 import { RemoveProject } from '~/web/chats/projects/RemoveProject';
 import { useDashboardPart } from '~/web/data/dashboard';
-import { repositoryProvidersKey } from '~/web/data/query-keys';
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { optionalText } from './draft';
@@ -99,6 +98,9 @@ const ProviderBadge: FC<{ provider?: { id: string }; pending: boolean }> = ({
     </span>
   ) : null;
 };
+
+const repositoryProvidersKey = (paths: readonly string[]) =>
+  ['repositories', 'providers', paths] as const;
 
 const useProjectProviders = (projects: readonly Project[]) => {
   const providers = useQuery({

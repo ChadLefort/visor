@@ -57,7 +57,7 @@ const weatherEntity = (live: Pick<HomeAssistantLive, 'entities'>) => {
   return undefined;
 };
 
-export const forecastDate = (datetime: unknown, timeZone: string) => {
+const forecastDate = (datetime: unknown, timeZone: string) => {
   if (typeof datetime === 'string' && DATE_ONLY.test(datetime)) return datetime;
 
   const time = timeOf(datetime);
@@ -65,7 +65,7 @@ export const forecastDate = (datetime: unknown, timeZone: string) => {
   return time === undefined ? undefined : localDay(time, timeZone);
 };
 
-export const mapHours = (raw: Record<string, unknown>[] = [], now: number): FrameForecastHour[] => {
+const mapHours = (raw: Record<string, unknown>[] = [], now: number): FrameForecastHour[] => {
   const hours = new Map<number, FrameForecastHour>();
 
   for (const entry of raw) {
@@ -92,7 +92,7 @@ export const mapHours = (raw: Record<string, unknown>[] = [], now: number): Fram
     .map(([, hour]) => hour);
 };
 
-export const mapDays = (
+const mapDays = (
   raw: Record<string, unknown>[] = [],
   now: number,
   timeZone: string,

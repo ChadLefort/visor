@@ -1,5 +1,6 @@
+import type { ChatOrigin } from '@visor/shared/chats/ticket';
 import type { SendNote } from '@visor/shared/composer/send-notes';
-import type { AgentSettings, ChatOrigin } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { Engine } from '~/server/workflow/engine';

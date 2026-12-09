@@ -1,13 +1,13 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { FRAME_HISTORY, FrameHistorySchema } from '@visor/shared/frame/frame';
+import { FRAME_HISTORY, FrameStreamSchemas } from '@visor/shared/frame/frame';
 import { FRAME_SENSOR_RANGES, FrameSensorHistorySchema } from '@visor/shared/frame/frame-devices';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
 import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
-import { createFrameHistory, halfHourly, readSensorRange } from './history';
+import { createFrameHistory, readSensorRange } from './history';
 
 const cleanup: (() => unknown)[] = [];
 
@@ -58,8 +58,8 @@ const CARDS = [
   'light.ceiling',
 ];
 
-const fixture = async (cards = [...CARDS], refreshMs = 60_000) => {
-  const home = startFakeHome(HOME);
+const fixture = async (cards = [...CARDS], refreshMs = 60_000, options = HOME) => {
+  const home = startFakeHome(options);
 
   const live = createHomeAssistantLive({
     config: async () => ({ url: home.url, token: FAKE_TOKEN }),
@@ -82,15 +82,21 @@ const fixture = async (cards = [...CARDS], refreshMs = 60_000) => {
   return { home, history, cards, heard: () => heard, asked };
 };
 
-test('half-hour means carry through quiet half hours and start at the first reading', () => {
-  const points = halfHourly(
-    [
-      [START + 2 * HALF_HOUR + 10, 10],
-      [START + 2 * HALF_HOUR + 20, 20],
-      [START + 5 * HALF_HOUR, 30],
-    ],
-    START,
-  );
+test('half-hour means carry through quiet half hours and start at the first reading', async () => {
+  const { history } = await fixture(['sensor.power', 'sensor.quiet'], 60_000, {
+    ...HOME,
+    states: { ...HOME.states, 'sensor.quiet': { s: '5', a: {} } },
+    history: {
+      'sensor.power': [
+        { s: '10', lu: START + 2 * HALF_HOUR + 10 },
+        { s: '20', lu: START + 2 * HALF_HOUR + 20 },
+        { s: '30', lu: START + 5 * HALF_HOUR },
+      ],
+    },
+  });
+
+  const day = history.snapshot();
+  const points = day['sensor.power']?.points ?? [];
 
   expect(points.slice(0, 4)).toEqual([
     [START + 2 * HALF_HOUR, 15],
@@ -99,17 +105,14 @@ test('half-hour means carry through quiet half hours and start at the first read
     [START + 5 * HALF_HOUR, 30],
   ]);
   expect(points).toHaveLength(FRAME_HISTORY.points - 2);
-  expect(halfHourly([], START)).toEqual([]);
-
-  // The state the day began in counts toward the first half hour.
-  expect(halfHourly([[START - 9000, 7]], START)[0]).toEqual([START, 7]);
+  expect(day['sensor.quiet']).toBeUndefined();
 });
 
 test('numeric sensors and thermostats get a day of points, from statistics or history', async () => {
   const { history, asked } = await fixture();
   const day = history.snapshot();
 
-  expect(FrameHistorySchema.safeParse(day).success).toBe(true);
+  expect(FrameStreamSchemas.history.safeParse(day).success).toBe(true);
   expect(Object.keys(day).sort()).toEqual(['climate.hall', 'sensor.outside', 'sensor.power']);
 
   const outside = day['sensor.outside'];

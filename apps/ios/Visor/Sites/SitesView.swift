@@ -25,8 +25,10 @@ struct SitesView: View {
     .pageTitle("Browser")
     .overlay {
       if app.sites.read.value != nil, app.sites.running.isEmpty, app.sites.stopped.isEmpty {
+        let title = app.shownInstance.map { "No sites running on \($0.name)" } ?? "No sites running"
+
         ContentUnavailableView(
-          "No sites running", systemImage: "globe",
+          title, systemImage: "globe",
           description: Text(
             "Dev servers Visor finds on its computer show here. Tap + to open any other site."))
       }

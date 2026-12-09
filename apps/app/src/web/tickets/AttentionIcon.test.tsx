@@ -2,8 +2,8 @@
 import { expect, it } from 'bun:test';
 
 import { screen } from '@testing-library/react';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 import { GridList } from 'react-aria-components';
 
 import { ChatItem } from '~/web/chats/ChatItem';

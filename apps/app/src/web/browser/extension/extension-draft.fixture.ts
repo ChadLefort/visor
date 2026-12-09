@@ -1,5 +1,5 @@
 import type { ExtensionPickSchema } from '@visor/shared/browser/browser-extension';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type * as z from 'zod/mini';
 
 export const extensionTicket: Ticket = {

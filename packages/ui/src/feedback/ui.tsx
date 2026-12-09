@@ -1,5 +1,5 @@
 import { STARTUP_MARK_SIZE } from '@visor/brand/mascot';
-import type { TicketStatus } from '@visor/shared/types';
+import type { TicketStatus } from '@visor/shared/chats/ticket';
 import { Radio } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';

@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import { lstat } from 'node:fs/promises';
 import { basename } from 'node:path';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CodeDirectory } from '@visor/shared/code/code';
-import type { Project, Ticket } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 
 type CodeItem = Pick<Ticket, 'key' | 'workspace' | 'repository' | 'branch'>;
 

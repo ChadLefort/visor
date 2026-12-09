@@ -149,7 +149,7 @@ const pairs = (indexes: readonly (number | undefined)[]) =>
     return from === undefined || to === undefined ? [] : [[from, to] as const];
   });
 
-export const stageLinks = (stages: readonly StageDraft[]) => {
+const stageLinks = (stages: readonly StageDraft[]) => {
   const fork = stageFork(stages);
 
   if (!fork) return pairs(stages.map((_, index) => index));

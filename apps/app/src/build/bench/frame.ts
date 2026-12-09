@@ -11,7 +11,7 @@ import { runChild } from './process';
  * ones the frame promises, the most it may take whatever the baseline holds. The first idle paint
  * and photo are what the owner waits for each morning, and a tap must answer within 100 ms.
  */
-export const FRAME_TIMINGS: ExpectedTimings = {
+const FRAME_TIMINGS: ExpectedTimings = {
   'first idle paint': { kind: 'frame paint', budget: 2500 },
   'first photo': { kind: 'frame paint', budget: 2500 },
   'tap to click': { kind: 'frame tap' },

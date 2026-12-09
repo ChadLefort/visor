@@ -1,13 +1,18 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { proxyDirectory } from './proxy';
+import { sharedStatePath } from '@visor/cli-shared/cli/state';
+
 import type { ProxyProbe } from './proxy';
 
 type RouteFile = { http: { routers: object; services: Record<string, object> } };
 
+// oxlint-disable-next-line visor/comments -- proxies already running mount this directory, so it can't move
+// Written out here, not imported, so a test fails if the route files move.
+export const routeDirectory = () => sharedStatePath('managed-proxy');
+
 const routeFiles = async () => {
-  const directory = proxyDirectory();
+  const directory = routeDirectory();
   const names = await readdir(directory).catch(() => []);
 
   return Promise.all(

@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
+import type { Stage } from '../chats/ticket';
 import { orList } from '../jira/jira-panel';
-import type { Stage } from '../types';
 import { enabledStages, fallbackStageName, findStage, worktreeStages } from './workflow-config';
 import type { StageLane, WorkflowConfig, WorkflowStage } from './workflow-config';
 

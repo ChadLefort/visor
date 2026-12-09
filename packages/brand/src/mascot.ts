@@ -41,6 +41,22 @@ export const toneColor = (tone: MascotTone, glow: string, glowdim?: string) => {
   return MASCOT_STEEL[tone];
 };
 
+export const MASCOT_GLOW = {
+  wide: { reach: 0.086, dark: 18, light: 10 },
+  tight: { reach: 0.023, dark: 12, light: 8 },
+};
+
+const tint = (accent: string, percent: number) =>
+  `color-mix(in srgb, ${accent} ${percent}%, transparent)`;
+
+export const mascotGlow = (size: string, accent: string) =>
+  Object.values(MASCOT_GLOW)
+    .map(
+      ({ reach, dark, light }) =>
+        `drop-shadow(0 0 calc(${size} * ${reach}) light-dark(${tint(accent, light)}, ${tint(accent, dark)}))`,
+    )
+    .join(' ');
+
 type Layer = { tone: MascotTone; d: string };
 
 const LENS: ReadonlySet<MascotTone> = new Set(['void', 'glowdim', 'glow']);

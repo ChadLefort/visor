@@ -60,7 +60,7 @@ export const GitOperationSchema = z.object({
 
 export type GitOperation = z.infer<typeof GitOperationSchema>;
 
-export const GitStatusSchema = z.object({
+const GitStatusSchema = z.object({
   branch: z.nullable(z.string()),
   head: z.nullable(z.string()),
   defaultBranch: z.nullable(z.string()),
@@ -92,7 +92,7 @@ export const GitHunkSchema = z.object({
 
 export type GitHunk = z.infer<typeof GitHunkSchema>;
 
-export const GitFileDiffSchema = z.object({
+const GitFileDiffSchema = z.object({
   path: z.string(),
   patch: z.string(),
   head: z.string(),
@@ -147,10 +147,8 @@ export const GitCommitSummarySchema = z.object({
   pills: z.array(GitPillSchema),
 });
 
-export type GitCommitSummary = z.infer<typeof GitCommitSummarySchema>;
-
 export const GIT_MAX_LANES = 50;
-export const GIT_DEFAULT_LANES = 12;
+const GIT_DEFAULT_LANES = 12;
 
 export const GitSegmentSchema = z.object({
   from: z.number(),
@@ -209,7 +207,7 @@ export const GitGraphSearchSchema = z.object({
 
 export type GitGraphSearch = z.infer<typeof GitGraphSearchSchema>;
 
-export const GitGraphPageSchema = z.object({
+const GitGraphPageSchema = z.object({
   rows: z.array(GitGraphRowSchema),
   search: z.nullable(GitGraphSearchSchema),
   lanes: z.number(),
@@ -217,8 +215,6 @@ export const GitGraphPageSchema = z.object({
   hidden: z.number(),
   cursor: z.nullable(z.string()),
 });
-
-export type GitGraphPage = z.infer<typeof GitGraphPageSchema>;
 
 export const GIT_REF_KINDS = ['branch', 'remote', 'tag'] as const;
 
@@ -244,14 +240,14 @@ export const GitRefSchema = z.object({
 
 export type GitRef = z.infer<typeof GitRefSchema>;
 
-export const GitRefsPageSchema = z.object({
+const GitRefsPageSchema = z.object({
   refs: z.array(GitRefSchema),
   cursor: z.nullable(z.string()),
 });
 
 export type GitRefsPage = z.infer<typeof GitRefsPageSchema>;
 
-export const GitAuthorsPageSchema = z.object({
+const GitAuthorsPageSchema = z.object({
   authors: z.array(GitAuthorPersonSchema),
   cursor: z.nullable(z.string()),
 });
@@ -262,7 +258,7 @@ export const GitCommitQuerySchema = z.object({ id: commitId });
 
 export const GitCommitFileQuerySchema = z.object({ id: commitId, path });
 
-export const GitCommitSchema = z.object({
+const GitCommitSchema = z.object({
   ...GitCommitSummarySchema.shape,
   body: z.string(),
   committer: GitPersonSchema,
@@ -326,7 +322,7 @@ export const GitActionSchema = z.discriminatedUnion('kind', [
 
 export type GitAction = z.infer<typeof GitActionSchema>;
 
-export const GitPreviewSchema = z.object({
+const GitPreviewSchema = z.object({
   summary: z.string(),
   refused: z.optional(z.string()),
   lost: z.array(z.string()),
@@ -349,7 +345,7 @@ export type GitActionRequest = z.infer<typeof GitActionRequestSchema>;
 
 export const GIT_REFUSALS = ['agent-running', 'confirm', 'changed', 'not-allowed'] as const;
 
-export const GitActionResultSchema = z.discriminatedUnion('outcome', [
+const GitActionResultSchema = z.discriminatedUnion('outcome', [
   z.object({
     outcome: z.literal('done'),
     message: z.string(),
@@ -396,7 +392,7 @@ export const GitAskSchema = z.discriminatedUnion('intent', [
 
 export type GitAsk = z.infer<typeof GitAskSchema>;
 
-export const GitAskResultSchema = z.object({ key: z.string() });
+const GitAskResultSchema = z.object({ key: z.string() });
 
 export const GitCommitMessageRequestSchema = z
   .object({

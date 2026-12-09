@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { GithubPull } from '@visor/shared/github/github';
 import { withStage, withStanding } from '@visor/shared/github/github-stage';
 
-import { createPullChat, patchStats } from './pull-chat';
+import { createPullChat } from './pull-chat';
 
 const pull: GithubPull = withStanding(
   withStage({
@@ -70,12 +70,10 @@ const git = (cwd: string, ...args: string[]) =>
     },
   });
 
-it('counts lines per file, even removed lines that look like headers', () => {
-  expect(patchStats(patch)).toContainEqual({
-    path: 'db/migrations/0004_users.sql',
-    additions: 1,
-    deletions: 1,
-  });
+it('counts lines per file, even removed lines that look like headers', async () => {
+  const { context } = await createPullChat(source(patch), async () => [])('owner/app', 7, false);
+
+  expect(context).toContain('db/migrations/0004_users.sql (+1 -1; migration)');
 });
 
 it('ranks migrations and public API first, then churn, then size, leaving lockfiles out', async () => {

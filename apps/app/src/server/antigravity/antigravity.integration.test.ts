@@ -15,7 +15,7 @@ import * as z from 'zod';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { categoryOf } from '~/server/push/apns-alerts';
+import { alertMessage } from '~/server/push/apns-alerts';
 import { openApplication } from '~/server/runtime/application';
 import { seedProjects } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -113,7 +113,9 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
   const { ticket } = await app.conversations.snapshot(chat.key);
 
   expect(ticket).toMatchObject({ status: 'waiting', question: 'Run ls' });
-  expect(categoryOf(ticket)).toBe('VISOR_QUESTION');
+  expect(
+    alertMessage({ title: '', body: '', path: '', tag: ticket.key }, ticket).content.category,
+  ).toBe('VISOR_QUESTION');
 
   expect((await app.needs.read(undefined)).rows).toContainEqual(
     expect.objectContaining({

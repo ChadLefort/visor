@@ -1,6 +1,8 @@
 import { descriptionFormat, richTextPlain } from '@visor/shared/calendar/rich-text';
 import type { RichTextFormat } from '@visor/shared/calendar/rich-text';
 import { isArchived } from '@visor/shared/chats/archive';
+import { isChat, needsOwner, stageNameOf } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { FRAME_LIMITS } from '@visor/shared/frame/frame';
 import type { FrameInstance, FrameNeed, FrameToday, FrameWeather } from '@visor/shared/frame/frame';
 import { conversationsOf } from '@visor/shared/home/dashboard';
@@ -20,8 +22,6 @@ import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { signature } from '@visor/shared/needs-you/signature';
 import { isSnoozed } from '@visor/shared/notifications/notices';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
-import { isChat, needsOwner, stageNameOf } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';
 import { badgeOf } from '~/server/frame/badge';
@@ -43,7 +43,7 @@ const TITLE = FRAME_LIMITS.title;
 
 const LINKED_CHAT = /^linked~([\da-z]{1,13})~(.+)$/;
 
-export const linkedChatKey = (url: string, key: string) => `linked~${signature(url)}~${key}`;
+const linkedChatKey = (url: string, key: string) => `linked~${signature(url)}~${key}`;
 
 export const isLinkedChatKey = (value: string) => LINKED_CHAT.test(value);
 

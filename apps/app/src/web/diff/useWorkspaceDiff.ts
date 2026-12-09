@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { DiffScope } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { call } from '@visor/ui/api';
 
 import { conversation, keyed } from '~/web/data/conversations';

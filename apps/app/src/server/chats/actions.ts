@@ -2,6 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import { chatTickets, MAX_CHAT_LINKS, NewChatSchema } from '@visor/shared/chats/chats';
 import type { ItemLinks, NewChatInput } from '@visor/shared/chats/chats';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
+import type { ChatOrigin, Ticket } from '@visor/shared/chats/ticket';
 import type { MentionInstance } from '@visor/shared/composer/mentions';
 import { agentMentionNote } from '@visor/shared/composer/send-notes';
 import type { SendNote } from '@visor/shared/composer/send-notes';
@@ -9,7 +10,6 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import { PlanningSourceSchema } from '@visor/shared/todos/planning';
-import type { ChatOrigin, Ticket } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { HandOffs } from '~/server/chats/hand-offs';

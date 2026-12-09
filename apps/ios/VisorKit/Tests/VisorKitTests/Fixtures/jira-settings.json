@@ -100,5 +100,6 @@
     },
     "jiraBoards": []
   },
-  "revision": 1
+  "revision": 1,
+  "restartRequired": false
 }

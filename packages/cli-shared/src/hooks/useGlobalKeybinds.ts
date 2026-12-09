@@ -1,16 +1,10 @@
 import { useInputLockStore } from '@visor/cli-shared/input-lock/store';
-import { processKeybind } from '@visor/cli-shared/which-key/keybind-sequences';
-import type { LeaderTree, SequenceBuffer } from '@visor/cli-shared/which-key/keybind-sequences';
-import { createWhichKeySession } from '@visor/cli-shared/which-key/session';
-import {
-  setWhichKeyActive,
-  setWhichKeyPrefix,
-  useWhichKeyStore,
-} from '@visor/cli-shared/which-key/useWhichKeyLock';
-import { useEffect, useRef } from 'react';
+import type { LeaderTree } from '@visor/cli-shared/which-key/keybind-sequences';
+import { selectWhichKeyPrefix, useWhichKeyStore } from '@visor/cli-shared/which-key/store';
+import { useEffect } from 'react';
 
 import { plainView } from '../app/sections';
-import type { View, ViewName } from '../app/view';
+import type { View } from '../app/view';
 
 type GlobalKeybindActions = {
   tree: LeaderTree;
@@ -18,99 +12,25 @@ type GlobalKeybindActions = {
   navigate: (view: View) => void;
 };
 
-type WhichKeySession = ReturnType<typeof createWhichKeySession>;
-
-const createGlobalKeybindSession = (
-  setWhichKeyPrefix: (prefix: string | null) => void,
-  bufferRef: React.RefObject<SequenceBuffer>,
-): WhichKeySession =>
-  createWhichKeySession({
-    onPrefixChange: setWhichKeyPrefix,
-    onActiveChange: setWhichKeyActive,
-    onHide: () => {
-      bufferRef.current = null;
-    },
-  });
-
-const runGlobalKeybindMatch = (
-  match: ViewName,
-  goHome: () => void,
-  navigate: (view: View) => void,
-) => {
-  if (match === 'main-menu') {
-    goHome();
-
-    return;
-  }
-
-  navigate(plainView(match));
-};
-
-const handleGlobalKeyPress = ({
-  tree,
-  key,
-  bufferRef,
-  session,
-  goHome,
-  navigate,
-}: GlobalKeybindActions & {
-  key: string;
-  bufferRef: React.RefObject<SequenceBuffer>;
-  session: WhichKeySession;
-}) => {
-  const result = processKeybind(tree, key, bufferRef.current, Date.now());
-
-  bufferRef.current = result.buffer;
-
-  if (result.match) {
-    session.hide();
-    runGlobalKeybindMatch(result.match, goHome, navigate);
-
-    return;
-  }
-
-  if (!result.buffer) {
-    session.hide();
-
-    return;
-  }
-
-  session.syncBuffer(result.buffer);
-};
-
 export const useGlobalKeybinds = ({ tree, goHome, navigate }: GlobalKeybindActions) => {
   const inputLocked = useInputLockStore((state) => state.locked);
-  const whichKeyPrefix = useWhichKeyStore((state) => state.prefix);
-  const bufferRef = useRef<SequenceBuffer>(null);
-  const sessionRef = useRef<WhichKeySession | null>(null);
+  const whichKeyPrefix = useWhichKeyStore(selectWhichKeyPrefix);
 
   useEffect(() => {
-    const session = createGlobalKeybindSession(setWhichKeyPrefix, bufferRef);
+    if (inputLocked) useWhichKeyStore.getState().reset();
+  }, [inputLocked]);
 
-    sessionRef.current = session;
-
-    return () => {
-      setWhichKeyActive(false);
-      setWhichKeyPrefix(null);
-      session.dispose();
-      sessionRef.current = null;
-    };
-  }, []);
+  useEffect(() => () => useWhichKeyStore.getState().reset(), []);
 
   const onKey = (key: string) => {
-    const session = sessionRef.current;
+    if (inputLocked) return;
 
-    if (inputLocked || !session) return;
+    const match = useWhichKeyStore.getState().press(tree, key);
 
-    handleGlobalKeyPress({ tree, key, bufferRef, session, goHome, navigate });
+    if (match === 'main-menu') return goHome();
+
+    if (match) navigate(plainView(match));
   };
-
-  useEffect(() => {
-    if (!inputLocked) return;
-
-    bufferRef.current = null;
-    sessionRef.current?.setInputLocked(true);
-  }, [inputLocked]);
 
   return { whichKeyPrefix, onKey };
 };

@@ -1,6 +1,6 @@
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { IMAGE_LOGIN } from '@visor/shared/setup';
-import type { ModelProvider } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
+import type { ModelProvider } from '@visor/shared/setup/setup';
 import { providerColor, ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { hasProviderMark } from '@visor/ui/marks/provider-marks';
 import type { FC } from 'react';

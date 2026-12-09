@@ -9,7 +9,6 @@ import { renderComponent, restoreAfterTest } from '@visor/testing/render.fixture
 import type { PopupRequest } from '../popup-protocol';
 import type { PairingDraft } from '../protocol';
 import { CapturePopup } from './CapturePopup';
-import { pairingStep } from './onboarding';
 
 const PAIRING = {
   id: '550e8400-e29b-41d4-a716-446655440000',
@@ -21,6 +20,7 @@ const CODE = encodeExtensionCode({ origin: PAIRING.origin, claim: 'a'.repeat(43)
 
 type Options = {
   access?: boolean;
+  checking?: boolean;
   prompt?: 'grant' | 'deny' | 'close';
   draft?: PairingDraft;
   connecting?: boolean;
@@ -67,7 +67,7 @@ const fakeChrome = (options: Options) => {
   Reflect.set(globalThis, 'chrome', {
     runtime: { sendMessage: async (command: PopupRequest) => answer(command) },
     permissions: {
-      contains: async () => access,
+      contains: () => (options.checking ? new Promise(() => {}) : Promise.resolve(access)),
       request: ({ origins }: { origins: string[] }) => {
         fixture.prompts.push(origins);
 
@@ -118,17 +118,6 @@ const primary = (popup: Popup) => popup.container.querySelector('.button-primary
 const sent = ({ fixture }: Popup, action: PopupRequest['action']) =>
   fixture.commands.filter((command) => command.action === action);
 
-test.each([
-  [{ origin: undefined, access: undefined, connecting: false }, 'code'],
-  [{ origin: PAIRING.origin, access: undefined, connecting: false }, 'checking'],
-  [{ origin: PAIRING.origin, access: false, connecting: false }, 'access'],
-  [{ origin: PAIRING.origin, access: true, connecting: false }, 'connect'],
-  [{ origin: PAIRING.origin, access: false, connecting: true }, 'connecting'],
-  [{ origin: undefined, access: undefined, connecting: true }, 'connecting'],
-] as const)('pairing step for %o is %s', (input, step) => {
-  expect(pairingStep(input)).toBe(step);
-});
-
 test('asks for the code first, then access to the backend it names', async () => {
   const popup = await open();
 
@@ -146,6 +135,15 @@ test('a code pasted with spaces around it is saved without them', async () => {
   await paste(popup, `  ${CODE} `);
   await waitFor(() => expect(primary(popup)?.textContent).toBe('Allow access to 127.0.0.1'));
   expect(sent(popup, 'save-draft')).toEqual([{ action: 'save-draft', code: CODE }]);
+});
+
+test('Connect stays disabled while Chrome checks access to the backend', async () => {
+  const popup = await open({ checking: true });
+
+  await paste(popup);
+  await popup.findByText(PAIRING.origin);
+  expect(primary(popup)?.textContent).toBe('Connect');
+  expect(primary(popup)?.hasAttribute('disabled')).toBe(true);
 });
 
 test('a malformed code is flagged and never asks Chrome for access', async () => {
@@ -207,6 +205,13 @@ test('a reopened popup shows the worker still connecting after the grant', async
 
   await waitFor(() => expect(primary(popup)?.textContent).toBe('Connecting…'));
   expect(primary(popup)?.hasAttribute('disabled')).toBe(true);
+  expect(popup.field.hasAttribute('disabled')).toBe(true);
+});
+
+test('a reopened popup shows the worker connecting before any code is typed', async () => {
+  const popup = await open({ connecting: true });
+
+  await waitFor(() => expect(primary(popup)?.textContent).toBe('Connecting…'));
   expect(popup.field.hasAttribute('disabled')).toBe(true);
 });
 

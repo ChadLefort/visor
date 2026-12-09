@@ -1,10 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness, TaskId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import type { CreateTicket, WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { ticketProjectKey } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
-import type { AgentSettings, CreateTicket, WorkspaceRuntime } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { projectDirectories } from '~/server/chats/projects';

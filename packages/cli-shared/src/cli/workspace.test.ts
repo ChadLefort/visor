@@ -9,8 +9,7 @@ const runCapture = mock();
 
 await mock.module('@visor/cli-shared/process/shell', () => ({ runCapture }));
 
-const { openQueuedWorkspace, openWorkspace, queueWorkspace } =
-  await import('@visor/cli-shared/cli/workspace');
+const { openWorkspace } = await import('@visor/cli-shared/cli/workspace');
 
 const originalEnv = { ...process.env };
 const block = 'block:01a23886-a063-70de-8cbe-33dbf48b9c91';
@@ -108,16 +107,6 @@ describe('openWorkspace', () => {
   it('writes nothing without the shell wrapper', async () => {
     delete process.env['VISOR_CD_FILE'];
     await expect(openWorkspace('/repo.worktrees/PROJ-1')).resolves.toBe('cd');
-    expect(existsSync(cdFile)).toBe(false);
-  });
-
-  it('opens a worktree the TUI queued once, after it exits', async () => {
-    queueWorkspace('/repo.worktrees/PROJ-2');
-    await openQueuedWorkspace();
-    expect(readFileSync(cdFile, 'utf8')).toBe('/repo.worktrees/PROJ-2');
-
-    rmSync(cdFile);
-    await openQueuedWorkspace();
     expect(existsSync(cdFile)).toBe(false);
   });
 });

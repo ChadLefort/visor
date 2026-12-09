@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 import { themeCache } from '@visor/ui/themes/cache';
 
-import { chosenTheme, siteTheme, siteThemeScript } from './site-theme';
+import { followSiteTheme, siteTheme, siteThemeScript } from './site-theme';
 
 memoryStorage();
 
@@ -35,10 +35,26 @@ const page = (systemDark: boolean) => {
   return { replaced, dataset: document.documentElement.dataset };
 };
 
+const drawn = (id: string, systemDark: boolean) => {
+  const ids: string[] = [];
+
+  siteTheme.setState({ id });
+  Object.assign(globalThis, {
+    matchMedia: () => ({
+      matches: systemDark,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  });
+  followSiteTheme((theme) => ids.push(theme.id))();
+
+  return ids;
+};
+
 it('draws Auto in One Dark on a dark system and GitHub Light on a light one', () => {
-  expect(chosenTheme('auto', true).id).toBe('one-dark');
-  expect(chosenTheme('auto', false).id).toBe('github-light');
-  expect(chosenTheme('dracula', false).id).toBe('dracula');
+  expect(drawn('auto', true)).toEqual(['one-dark']);
+  expect(drawn('auto', false)).toEqual(['github-light']);
+  expect(drawn('dracula', false)).toEqual(['dracula']);
 });
 
 it("paints Auto in the system's theme, not the one cached last time", () => {

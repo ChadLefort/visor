@@ -15,12 +15,12 @@ const PHOTO_BOX = { width: 1280, height: 800 } as const;
 const SIZE = `${PHOTO_BOX.width}x${PHOTO_BOX.height}`;
 const QUALITY = 80;
 const MAX_PIXELS = 64_000_000;
-export const CACHE_BYTES = 400 * 1024 * 1024;
+const CACHE_BYTES = 400 * 1024 * 1024;
 
 /** A photo's address never changes what it shows, so the frame's WebView keeps it for good. */
-export const PHOTO_CACHE_CONTROL = 'max-age=31536000, immutable';
+const PHOTO_CACHE_CONTROL = 'max-age=31536000, immutable';
 
-export const photoTag = (assetId: string) => `"${assetId}-${SIZE}-q${QUALITY}"`;
+const photoTag = (assetId: string) => `"${assetId}-${SIZE}-q${QUALITY}"`;
 
 const SUFFIX = `-${SIZE}.jpg`;
 const fileName = (assetId: string) => `${assetId}${SUFFIX}`;

@@ -17,7 +17,6 @@ import {
   dropCard,
   IDLE_SCREEN,
   moveTabs,
-  nudgeCard,
   removeTab,
   screenCards,
   withCards,
@@ -38,11 +37,18 @@ const card = (overrides: Partial<FrameCard>): FrameCard => ({
 
 describe('the grid editor', () => {
   test('moves and resizes a card by cells, inside the grid and below the header', () => {
-    expect(nudgeCard(card({}), { dy: -1 }, false)).toMatchObject({ x: 0, y: 1 });
-    expect(nudgeCard(card({}), { dy: -1 }, true)).toMatchObject({ y: 0 });
-    expect(nudgeCard(card({ x: 14 }), { dx: 5 }, false)).toMatchObject({ x: 13 });
-    expect(nudgeCard(card({ x: 13 }), { dw: 2 }, false)).toMatchObject({ x: 13, w: 3 });
-    expect(nudgeCard(card({}), { dw: -5, dh: 1 }, false)).toMatchObject({ w: 1, h: 3 });
+    const nudge = (
+      moved: FrameCard,
+      by: { dx: number; dy: number },
+      mode: 'move' | 'resize',
+      idle = false,
+    ) => dragCard([moved], moved, by, mode, { idle, center: false });
+
+    expect(nudge(card({}), { dx: 0, dy: -1 }, 'move')).toMatchObject({ x: 0, y: 1 });
+    expect(nudge(card({}), { dx: 0, dy: -1 }, 'move', true)).toMatchObject({ y: 0 });
+    expect(nudge(card({ x: 14 }), { dx: 5, dy: 0 }, 'move')).toMatchObject({ x: 13 });
+    expect(nudge(card({ x: 13 }), { dx: 2, dy: 0 }, 'resize')).toMatchObject({ x: 13, w: 3 });
+    expect(nudge(card({}), { dx: -5, dy: 1 }, 'resize')).toMatchObject({ w: 1, h: 3 });
   });
 
   test('adds a card at its size where there is room, or over the others when there is none', () => {

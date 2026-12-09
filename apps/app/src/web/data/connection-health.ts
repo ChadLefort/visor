@@ -10,10 +10,7 @@ const OFFLINE_MS = 30_000;
 
 type Clock = { downSince?: number; visibleSince: number };
 
-export const connectionHealth = (
-  { downSince, visibleSince }: Clock,
-  now: number,
-): ConnectionHealth => {
+const connectionHealth = ({ downSince, visibleSince }: Clock, now: number): ConnectionHealth => {
   if (downSince === undefined) return 'live';
 
   // Time put away doesn't count: the app was off screen, not waiting.

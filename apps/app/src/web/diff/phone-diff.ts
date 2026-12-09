@@ -1,7 +1,7 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { QueryClient } from '@tanstack/react-query';
 import { isDiffScope, scopeOptions } from '@visor/shared/git/diff-scopes';
-import type { DiffScope } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/git/diff-scopes';
 
 import { diffComposing, phoneCommentMethods, phoneThreads } from '~/web/code/phone-comments';
 import { PhoneInputs } from '~/web/code/phone-protocol';
@@ -34,7 +34,7 @@ const CHANGE: Record<FileDiffMetadata['type'], ChangedFile['change']> = {
 const scopeChoices = (scope: DiffScope) =>
   scopeOptions(scope).map((id) => ({ id, label: scopeLabels(id).full }));
 
-export const changedFile = (file: FileDiffMetadata): ChangedFile => ({
+const changedFile = (file: FileDiffMetadata): ChangedFile => ({
   path: file.name,
   from: file.prevName === file.name ? undefined : file.prevName,
   change: CHANGE[file.type],

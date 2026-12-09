@@ -29,15 +29,18 @@ import type { SecretRow } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';
 import { createAuthority } from '~/server/sharing/authority';
 
+import { parseBackendAction } from './backends';
 import { parseShared } from './config';
 import type { Field } from './config';
+import { parseFrameChatAsk } from './frame-chats';
 import { readGroup, sealGroup } from './group-document';
 import type { LinkCaller } from './group-document';
 import { quietLinkParts, receivedCall, sealedGroup, signedPost } from './link-state.fixture';
-import { createLinkService, NOW_MS } from './service';
+import { createLinkService, parseChange } from './service';
 import type { LinkService } from './service';
 import { newSigningKeys } from './signing';
 import type { SigningKeys } from './signing';
+import { parseExchange } from './trade';
 import type { FieldStore } from './trade';
 import { UNCONSTRAINED_AUTHORITY } from './unconstrained-authority.fixture';
 
@@ -125,12 +128,13 @@ const fetchFrom = (nodes: Map<string, Node>) =>
     const { caller, body } = receivedCall(node.service, input, init);
 
     const routes: Record<string, (from: LinkCaller) => unknown> = {
-      [LINK_SYNC_PATH]: (from) => node.service.receive(from, body),
-      [LINK_MEMBERSHIP_PATH]: (from) => node.service.change(from, body),
+      [LINK_SYNC_PATH]: (from) => node.service.receive(from, parseExchange(body)),
+      [LINK_MEMBERSHIP_PATH]: (from) => node.service.change(from, parseChange(body)),
       [LINK_CLAIM_PATH]: () => node.service.claim(),
       [LINK_NOW_PATH]: () => node.service.nowFor(),
-      [LINK_BACKEND_PATH]: () => node.service.backendFor(body),
-      [LINK_FRAME_CHAT_PATH]: async () => (await node.service.frameChatFor(body)).chat,
+      [LINK_BACKEND_PATH]: () => node.service.backendFor(parseBackendAction(body)),
+      [LINK_FRAME_CHAT_PATH]: async () =>
+        (await node.service.frameChatFor(parseFrameChatAsk(body))).chat,
       [PUSH_DESK_PATH]: () => node.desk ?? { active: false, visor: false },
       [PUSH_CLEARED_PATH]: () => {
         node.cleared = [...(node.cleared ?? []), body];
@@ -668,7 +672,7 @@ const expectBack = (
   expectRecovery(
     up,
     found.map(({ summary, ...poll }) => ({ ...poll, online: summary !== undefined })),
-    { downs, freshMs: NOW_MS },
+    { downs, freshMs: 10_000 },
   );
 
 test.each([
@@ -942,11 +946,10 @@ test('a group the leader did not sign is not taken, even from a member, whatever
   });
 
   for (const node of [macbook, tower]) {
-    await node.service.receive(await callerOf(imac, 'iMac'), {
-      version: LINK_VERSION,
-      group: forged.signed,
-      shared: {},
-    });
+    await node.service.receive(
+      await callerOf(imac, 'iMac'),
+      parseExchange({ version: LINK_VERSION, group: forged.signed, shared: {} }),
+    );
   }
 
   expect(macbook.service.view()).toMatchObject({ master: towerUrl });
@@ -1007,8 +1010,10 @@ test("a stamp far ahead of this clock can't hold a setting against later changes
   const ahead = { name: { value: 'Pinned', at: Number.MAX_SAFE_INTEGER } };
   const written = tower.writes;
 
-  await tower.service.receive(from, { version: LINK_VERSION, group: group.signed, shared: ahead });
-  await tower.service.receive(from, { version: LINK_VERSION, group: group.signed, shared: ahead });
+  const exchange = { version: LINK_VERSION, group: group.signed, shared: ahead };
+
+  await tower.service.receive(from, parseExchange(exchange));
+  await tower.service.receive(from, parseExchange(exchange));
   expect(tower.values.name).toBe('Pinned');
   expect(tower.writes).toBe(written + 1);
 
@@ -1046,12 +1051,15 @@ test("no member names itself the holder of the group's authority, or swaps it", 
   const { tower, macbook } = await linkedTrio();
   const { group } = await saved(tower);
 
-  await tower.service.receive(await callerOf(macbook, 'MacBook'), {
-    version: LINK_VERSION,
-    group: group.signed,
-    shared: {},
-    member: { name: 'MacBook', holding: createAuthority('Visor on MacBook').certificate },
-  });
+  await tower.service.receive(
+    await callerOf(macbook, 'MacBook'),
+    parseExchange({
+      version: LINK_VERSION,
+      group: group.signed,
+      shared: {},
+      member: { name: 'MacBook', holding: createAuthority('Visor on MacBook').certificate },
+    }),
+  );
 
   expect(tower.service.groupAuthority()).toBeUndefined();
 });

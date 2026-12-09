@@ -37,7 +37,6 @@ type Options = {
   origin: string;
   readSettings: () => Promise<Pick<SettingsValues, 'linkedBrowserPane'>>;
   link: Pick<LinkService, 'view'>;
-  checkWaitMs?: number;
   resolve?: ResolveHost;
 };
 
@@ -244,8 +243,8 @@ const turnedDown = (operation: PaneOperation, error: unknown) => {
   return refusal;
 };
 
-export const createLentPanes = ({ checkWaitMs, resolve = resolveHost, ...options }: Options) => {
-  const checks = createPaneChecks({ origin: options.origin, waitMs: checkWaitMs });
+export const createLentPanes = ({ resolve = resolveHost, ...options }: Options) => {
+  const checks = createPaneChecks(options.origin);
   const panes = createPanes(options.desktop, checks, resolve);
   const lends = async () => (await options.readSettings()).linkedBrowserPane === true;
 

@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
-import { TicketSchema } from '../types';
 import { chatTickets } from './chats';
+import type { Ticket } from './ticket';
 
 const KeySchema = z.string().check(z.minLength(1), z.maxLength(300));
 
@@ -34,7 +34,7 @@ export const removeTakesRuns = (
   Boolean(item.runs?.length) ||
   conversations.some((each) => each.runOf?.key === item.key && !isArchived(each));
 
-export const ARCHIVED_PAGE = 50;
+const ARCHIVED_PAGE = 50;
 
 const ARCHIVED_MAX = 200;
 
@@ -72,13 +72,7 @@ export const ExistQuerySchema = z.object({
   ),
 });
 
-export const ArchivedPageSchema = z.object({
-  items: z.array(TicketSchema),
-  total: z.number(),
-  next: z.optional(z.string()),
-});
-
-export type ArchivedPage = z.infer<typeof ArchivedPageSchema>;
+export type ArchivedPage = { items: Ticket[]; total: number; next?: string };
 
 type Searchable = {
   key: string;

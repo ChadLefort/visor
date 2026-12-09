@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { createLocalFixture } from './local.fixture';
-import { createOwnerPhoto, photoType } from './owner-photo';
+import { createOwnerPhoto } from './owner-photo';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -31,7 +31,10 @@ test('a photo is kept private beside the profile, and only real images are', asy
   // An SVG could carry script, and a big file has no business as an avatar.
   await expect(photo.write(new TextEncoder().encode('<svg onload="x"/>'))).rejects.toThrow();
   await expect(photo.write(new Uint8Array(1_000_001).fill(0xff))).rejects.toThrow();
-  expect(photoType(new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 '))).toBe('image/webp');
+
+  await photo.write(new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 '));
+
+  expect((await photo.read())?.type).toBe('image/webp');
 
   await photo.remove();
 

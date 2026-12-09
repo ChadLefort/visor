@@ -49,7 +49,7 @@ struct TodoFilterMenu: View {
     TodoFilter.State.allCases.filter { $0 != .finished || count($0) > 0 || filter.state == $0 }
   }
 
-  private func count(_ state: TodoFilter.State) -> Int { open.filter { work[$0.id]?.state == state.rawValue }.count }
+  private func count(_ state: TodoFilter.State) -> Int { TodoFilter.count(state, of: open, work: work) }
 
   private func labeled(_ name: String, _ count: Int) -> String { "\(name) (\(count))" }
 

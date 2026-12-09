@@ -48,7 +48,7 @@ const projectName = async (workspace: string) => {
   return `visor-devcontainer-${host ?? createHash('sha256').update(workspace).digest('hex').slice(0, 20)}`;
 };
 
-export const containerFiles = async (workspace: string) => {
+const containerFiles = async (workspace: string) => {
   const files = await workspaceFiles(workspace);
   const canonical = await realpath(workspace);
   const state = files.container;

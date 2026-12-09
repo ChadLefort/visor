@@ -37,7 +37,7 @@ Open **Edit project** from a project's menu to set its display name, theme bar c
 
 Visor defaults to the repository's favicon, preferring the root over nested directories, and falls back to the directory icon if missing, unsafe, oversized, or SVG-only. You can pick Directory, Code, Globe, Terminal, or Book instead.
 
-On the iPhone, the Chats tab follows the sidebar: Needs you first, then chats with no project, then each project in the sidebar's order with its icon, colour and chat count. A project with no chats still shows, and its **+** starts a new chat in it. Tap any section, Needs you and Snoozed included, to fold it; the phone remembers. A coloured project tints its chats, and holding its name opens a sheet to change its name, colour and icon. Hold its name and drag instead to drop it on another project, where it takes that project's place. VoiceOver offers **Move up** and **Move down** as actions on the project's name. Another Visor's section shows only when it has chats or can't be reached. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
+On the iPhone, the Chats tab follows the sidebar: Needs you first, then chats with no project, then each project in the sidebar's order with its icon, colour and chat count. A project with no chats still shows, and its **+** starts a new chat in it, in the directory or a worktree. Tap any section, Needs you and Snoozed included, to fold it; the phone remembers. A coloured project tints its chats, and holding its name opens a sheet to change its name, colour and icon. Hold its name and drag instead to drop it on another project, where it takes that project's place. VoiceOver offers **Move up** and **Move down** as actions on the project's name. Another Visor's section shows only when it has chats or can't be reached. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
 
 Appearance stays local to this instance. Renaming never renames the directory on disk or changes Git identity, chats, or pins.
 
@@ -58,6 +58,8 @@ The composer's **Where** chip picks where a project chat runs:
 - **In the directory.** Edits your checkout directly.
 - **New worktree.** Creates an isolated Git worktree so your checkout and uncommitted edits stay untouched.
 - **Existing worktree.** Resumes that worktree, linked to its branch's ticket and open pull request; see [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
+
+The iPhone's new chat offers the same choices from its **Where** chip, though picking an existing worktree there links only its ticket.
 
 Jira tickets and local tasks always use a worktree. Visor prepares it at the first mutating stage, Reproduce or Implement by default, installs dependencies, and starts dev servers on separate ports so several items can run at once.
 

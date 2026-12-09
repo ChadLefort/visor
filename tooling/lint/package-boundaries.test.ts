@@ -1,14 +1,42 @@
 import { expect, it } from 'bun:test';
 import { fileURLToPath } from 'node:url';
 
-import {
-  frameImportViolation,
-  harnessViolation,
-  packageOf,
-  packageViolations,
-  siteImportViolation,
-  workspaceImportViolation,
-} from './package-boundaries';
+import { inCheckout } from './checkout.fixture';
+import { packageOf, packageViolations } from './package-boundaries';
+
+const WORKSPACES = {
+  'apps/app': '@visor/app',
+  'apps/browser-extension': '@visor/browser-extension',
+  'apps/cli': '@visor/cli',
+  'apps/frame': '@visor/frame',
+  'packages/antigravity': '@visor/antigravity',
+  'packages/brand': '@visor/brand',
+  'packages/cli-shared': '@visor/cli-shared',
+  'packages/design-system': '@visor/design-system',
+  'packages/editor': '@visor/editor',
+  'packages/shared': '@visor/shared',
+  'packages/testing': '@visor/testing',
+  'packages/ui': '@visor/ui',
+};
+
+const declaring = (names: readonly string[]) =>
+  Object.fromEntries(names.map((name) => [name, 'workspace:*']));
+
+const manifests = {
+  ...Object.fromEntries(
+    Object.entries(WORKSPACES).map(([directory, name]) => [
+      `${directory}/package.json`,
+      JSON.stringify({ name, dependencies: declaring(Object.values(WORKSPACES)) }),
+    ]),
+  ),
+  'apps/site/package.json': JSON.stringify({
+    name: '@visor/site',
+    dependencies: declaring(['react', 'lucide-react']),
+  }),
+};
+
+const violationsOf = (file: string, specifier: string) =>
+  inCheckout({ ...manifests, [file]: `import '${specifier}';\n` }, packageViolations);
 
 it('keeps packages pointing one way, app to editor to testing to ui to brand to shared', () => {
   expect(packageViolations(fileURLToPath(new URL('../..', import.meta.url)))).toEqual([]);
@@ -39,11 +67,11 @@ it.each([
   ['packages/cli-shared/src/a.ts', '@visor/ui/controls/controls'],
   ['packages/cli-shared/src/a.ts', '@visor/cli/src/index'],
   ['apps/cli/src/a.ts', '@visor/testing/eventually.fixture'],
-])('rejects a workspace boundary crossing from %s to %s', (file, specifier) => {
-  expect(workspaceImportViolation(file, specifier)).toContain(specifier);
+])('rejects a workspace boundary crossing from %s to %s', async (file, specifier) => {
+  expect(await violationsOf(file, specifier)).not.toEqual([]);
 });
 
-it('lets apps use packages, and the CLI share the protocol and its own implementation', () => {
+it('lets apps use packages, and the CLI share the protocol and its own implementation', async () => {
   for (const [file, specifier] of [
     ['apps/cli/src/a.ts', '@visor/shared/cli/managed-protocol'],
     ['apps/cli/src/a.ts', '@visor/cli-shared/managed/cli'],
@@ -62,11 +90,9 @@ it('lets apps use packages, and the CLI share the protocol and its own implement
     ['packages/design-system/tooling/a.ts', '@visor/ui/themes/css'],
     ['apps/app/src/web/a.fixture.ts', '../../../browser-extension/build'],
   ] as const) {
-    expect(workspaceImportViolation(file, specifier)).toBeUndefined();
+    expect(await violationsOf(file, specifier)).toEqual([]);
   }
 });
-
-const siteDeclares = new Set(['react', 'lucide-react']);
 
 it.each([
   ['apps/site/src/App.tsx', '../../app/src/web/app'],
@@ -77,29 +103,23 @@ it.each([
   ['apps/site/src/docs/code-themes.ts', '@visor/editor/code-view/highlights'],
 ])(
   'keeps the site and docs off the app, the editor, the CLIs and undeclared packages: %s to %s',
-  (file, specifier) => {
-    expect(siteImportViolation(file, specifier, siteDeclares)).toStartWith(`${file} `);
+  async (file, specifier) => {
+    expect(await violationsOf(file, specifier)).not.toEqual([]);
   },
 );
 
-it('lets the site use the design system, its own files and its declared packages', () => {
-  expect(
-    siteImportViolation('apps/site/src/App.tsx', '@visor/ui/marks/MascotMark', siteDeclares),
-  ).toBeUndefined();
-  expect(siteImportViolation('apps/site/src/App.tsx', './hero/Hero', siteDeclares)).toBeUndefined();
-  expect(
-    siteImportViolation('apps/site/src/App.tsx', '@visor/brand/wordmark', siteDeclares),
-  ).toBeUndefined();
-  expect(
-    siteImportViolation('apps/site/src/App.tsx', '@visor/design-system/tokens.json', siteDeclares),
-  ).toBeUndefined();
-  expect(siteImportViolation('apps/site/src/App.tsx', 'react', siteDeclares)).toBeUndefined();
-  expect(
-    siteImportViolation('apps/site/src/pages/index.astro', 'astro:assets', siteDeclares),
-  ).toBeUndefined();
-  expect(
-    siteImportViolation('apps/site/src/docs/Head.astro', '../theme/ThemePicker', siteDeclares),
-  ).toBeUndefined();
+it('lets the site use the design system, its own files and its declared packages', async () => {
+  for (const [file, specifier] of [
+    ['apps/site/src/App.tsx', '@visor/ui/marks/MascotMark'],
+    ['apps/site/src/App.tsx', './hero/Hero'],
+    ['apps/site/src/App.tsx', '@visor/brand/wordmark'],
+    ['apps/site/src/App.tsx', '@visor/design-system/tokens.json'],
+    ['apps/site/src/App.tsx', 'react'],
+    ['apps/site/src/pages/index.astro', 'astro:assets'],
+    ['apps/site/src/docs/Head.astro', '../theme/ThemePicker'],
+  ] as const) {
+    expect(await violationsOf(file, specifier)).toEqual([]);
+  }
 });
 
 it.each([
@@ -110,13 +130,13 @@ it.each([
   ['packages/ui/src/a.tsx', '@visor/testing/memory-storage.fixture'],
   ['packages/ui/src/a.stories.tsx', '@visor/testing/render.fixture'],
   ['packages/editor/src/a.ts', '../../testing/src/browser.fixture'],
-])('keeps the test harness out of what ships: %s to %s', (file, specifier) => {
-  expect(harnessViolation(file, specifier)).toBe(
+])('keeps the test harness out of what ships: %s to %s', async (file, specifier) => {
+  expect(await violationsOf(file, specifier)).toContain(
     `${file} imports the test harness outside a test: ${specifier}`,
   );
 });
 
-it('lets tests, fixtures, test setup and test tooling use the harness, and the harness use UI', () => {
+it('lets tests, fixtures, test setup and test tooling use the harness, and the harness use UI', async () => {
   for (const [file, specifier] of [
     ['packages/ui/src/a.test.ts', '@visor/testing/memory-storage.fixture'],
     ['packages/ui/src/a.browser.ts', '@visor/testing/browser/browser.fixture'],
@@ -129,8 +149,7 @@ it('lets tests, fixtures, test setup and test tooling use the harness, and the h
     ['packages/testing/src/render.fixture.tsx', '@visor/ui/keys/keymap'],
     ['packages/testing/src/browser/browser.fixture.ts', './browser-server.fixture'],
   ] as const) {
-    expect(harnessViolation(file, specifier)).toBeUndefined();
-    expect(workspaceImportViolation(file, specifier)).toBeUndefined();
+    expect(await violationsOf(file, specifier)).toEqual([]);
   }
 });
 
@@ -140,12 +159,12 @@ it.each([
   ['apps/frame/src/data/store.ts', '@visor/testing/render.fixture'],
 ])(
   'keeps the frame on the contract, the brand and the design system: %s to %s',
-  (file, specifier) => {
-    expect(frameImportViolation(file, specifier)).toStartWith(`${file} imports `);
+  async (file, specifier) => {
+    expect(await violationsOf(file, specifier)).not.toEqual([]);
   },
 );
 
-it('lets the frame use the contract, the brand, the design system and, in tests, the harness', () => {
+it('lets the frame use the contract, the brand, the design system and, in tests, the harness', async () => {
   for (const [file, specifier] of [
     ['apps/frame/src/data/stream.ts', '@visor/shared/frame/frame'],
     ['apps/frame/src/ui/Mascot.tsx', '@visor/brand/mascot'],
@@ -154,6 +173,6 @@ it('lets the frame use the contract, the brand, the design system and, in tests,
     ['apps/frame/src/testing/frame.fixture.ts', '@visor/testing/browser/browser.fixture'],
     ['apps/frame/src/App.tsx', 'react'],
   ] as const) {
-    expect(frameImportViolation(file, specifier)).toBeUndefined();
+    expect(await violationsOf(file, specifier)).toEqual([]);
   }
 });

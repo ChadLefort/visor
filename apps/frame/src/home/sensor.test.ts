@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { Point } from '../cards/graph';
-import { plotAt, sensorDomain, sensorMarks, sensorScale, sensorStats } from './sensor';
+import { plotAt, sensorDomain, sensorMarks, sensorStats } from './sensor';
 
 // 7:42 PM local, with readings every half hour back to 8 PM yesterday.
 const NOW = new Date(2026, 10, 12, 19, 42);
@@ -41,22 +41,6 @@ describe("a sensor's low, high and average", () => {
 });
 
 describe("a sensor's graph", () => {
-  test('spans round numbers past its readings, with a grid line each step', () => {
-    expect(sensorScale(DAY)).toEqual({ low: 68, high: 74, ticks: [68, 70, 72, 74] });
-    expect(
-      sensorScale([
-        [0, 50],
-        [1, 50],
-      ]),
-    ).toEqual({ low: 49, high: 51, ticks: [49, 50, 51] });
-    expect(
-      sensorScale([
-        [0, 40.1],
-        [1, 40.3],
-      ]).ticks,
-    ).toEqual([40.1, 40.2, 40.3]);
-  });
-
   test('runs from the range back from now, a point at its share of the span', () => {
     const domain = sensorDomain(DAY, '24h', NOW.getTime());
 

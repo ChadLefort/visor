@@ -1,9 +1,9 @@
 import { relinkedTickets, ticketLink } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { parsePullUrl } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import * as z from 'zod/mini';
 

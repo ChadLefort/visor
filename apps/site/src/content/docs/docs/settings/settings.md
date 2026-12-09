@@ -31,7 +31,7 @@ To revisit first-run setup without losing existing values, open Settings, Accoun
 
 ## Appearance
 
-Settings, Appearance holds the theme, sidebar size, working pets and message sides. **Show thinking** shows the model's thinking in Visor's chats, in faint text above each reply and while it streams, on every device and linked instance. It's off until you turn it on, and `/thinking` in a chat flips it too. Providers that redact or encrypt their thinking show nothing for it. An open chat shows the change with its next update. Agent CLIs in the terminal's [chat view](/docs/using/conversations/#chat-view-for-agent-clis) show their thinking whenever they write it, whatever this switch says.
+Settings, Appearance holds the theme, sidebar size, working pets and message sides. **Messages on opposite sides** puts your messages on the right and replies on the left, like a messaging app, on every device and linked instance, the iPhone app included. Off, your messages sit in the same column as replies. **Show thinking** shows the model's thinking in Visor's chats, in faint text above each reply and while it streams, on every device and linked instance. It's off until you turn it on, and `/thinking` in a chat flips it too. Providers that redact or encrypt their thinking show nothing for it. An open chat shows the change with its next update. Agent CLIs in the terminal's [chat view](/docs/using/conversations/#chat-view-for-agent-clis) show their thinking whenever they write it, whatever this switch says.
 
 ## Sidebar
 
@@ -104,7 +104,7 @@ Settings, Jira maps each Jira project key to its repositories and workflow. See 
 
 Agents directory lives on the All projects tab of Instructions and subagents (Skills directory lives on Tools, skills and MCP). It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR`, and takes effect without restarting. Visor also reads `<profile>/agents`, `.visor/agents` and `.pi/agents`, with project definitions overriding global ones. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
-Project, directory and port range changes apply immediately to new tasks. Network, browser and Jira intake changes require a restart.
+Project, directory and port range changes apply immediately to new tasks. Network, browser and Jira intake changes require a restart. After you save one, Settings says so in the web app and the iPhone app until the backend restarts. The iPhone shows the notice without a restart button.
 
 ## Workflow
 

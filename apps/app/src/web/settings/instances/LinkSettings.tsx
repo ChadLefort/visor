@@ -1,3 +1,8 @@
+import {
+  BACKEND_RESTART_WORDS as WORDS,
+  backendNote,
+  canRestart,
+} from '@visor/shared/link/backend-restart';
 import type { LinkMember, LinkSync, LinkView } from '@visor/shared/link/link';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
@@ -8,11 +13,12 @@ import { InstanceName } from '@visor/ui/marks/InstanceMark';
 import { toast } from '@visor/ui/toasts/toast';
 import { useId, useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Button, Label, SwitchButton, SwitchField, Text, TextField } from 'react-aria-components';
+import { Button, Label, Text, TextField } from 'react-aria-components';
 
 import { CopyCode } from '~/web/shared/CopyCode';
 
 import { useRememberCounts } from '../remembered-counts';
+import { SettingSwitch } from '../SettingSwitch';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import {
   useInviteLink,
@@ -140,7 +146,7 @@ const Member: FC<MemberProps> = ({
           onPress={onRestart}
           aria-label={`Restart backend on ${member.name}`}
         >
-          Restart backend
+          {WORDS.restartOne}
         </Button>
         {!leads && (
           <Button
@@ -206,8 +212,12 @@ const RestartConfirmation: FC<RestartConfirmationProps> = ({
       onOpenChange={(open) => {
         if (!open) onCancel();
       }}
-      title={all ? 'Restart all linked backends?' : `Restart ${members?.[0]?.name ?? 'backend'}?`}
-      confirmLabel={all ? 'Restart all backends' : 'Restart backend'}
+      title={
+        all
+          ? WORDS.confirmAll
+          : WORDS.confirmOne.replace('{name}', () => members?.[0]?.name ?? 'backend')
+      }
+      confirmLabel={all ? WORDS.restartAll : WORDS.restartOne}
       pendingLabel="Restarting…"
       pending={false}
       tone="primary"
@@ -220,40 +230,10 @@ const RestartConfirmation: FC<RestartConfirmationProps> = ({
           <InstanceName key={member.url} {...member} />
         ))}
       </p>
-      <p>
-        Connected windows will briefly disconnect. Running conversations resume through Pi Durable
-        after a safe shutdown. A backend that cannot close safely will not be replaced.
-      </p>
-      {all && (
-        <p>
-          Other instances restart one at a time, then this instance last. Unreachable instances are
-          skipped and reported below. Keep this settings page open until the group finishes.
-        </p>
-      )}
+      <p>{WORDS.confirmBody}</p>
+      {all && <p>{WORDS.confirmAllNote}</p>}
     </ConfirmDialog>
   );
-};
-
-const backendNote = (
-  url: string,
-  backends: ReturnType<typeof useLinkedBackends>,
-  restart: ReturnType<typeof useRestartLinkedBackends>,
-) => {
-  const progress = restart.progress[url];
-
-  if (progress && (progress !== 'Connected' || restart.isPending)) return progress;
-
-  const backend = backends.data?.find((item) => item.url === url)?.backend;
-
-  if (backends.isError || (backends.data && !backend)) return 'Not reachable';
-
-  if (backend?.error) return backend.error;
-
-  if (backend?.restarting) return 'Restarting';
-
-  if (!backend) return 'Checking connection…';
-
-  return backend.available ? 'Connected' : 'Restart unavailable: update Visor or restart locally';
 };
 
 const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
@@ -262,19 +242,14 @@ const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
   return (
     <>
       {SYNC_SWITCHES.map((item) => (
-        <SwitchField
+        <SettingSwitch
+          label={item.label}
+          description={item.description}
+          settingId={item.id}
           key={item.key}
           isSelected={sync[item.key]}
           onChange={(on) => set(item.key, on)}
-        >
-          <SwitchButton className="switch" data-setting-id={item.id}>
-            <span className="settings-switch-label">
-              <strong>{item.label}</strong>
-              <span>{item.description}</span>
-            </span>
-            <span className="switch-track" aria-hidden="true" />
-          </SwitchButton>
-        </SwitchField>
+        />
       ))}
       <p className="settings-section-description">{SYNC_NOTE}</p>
     </>
@@ -285,6 +260,7 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
   const backends = useLinkedBackends(true);
   const restart = useRestartLinkedBackends(view.self);
   const [selected, setSelected] = useState<LinkMember[]>();
+  const read = backends.isError ? 'failed' : backends.data ? 'read' : 'loading';
 
   return (
     <>
@@ -305,8 +281,13 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
               master={view.master}
               pending={restart.isPending}
               alone={view.members.length === 1}
-              status={backendNote(member.url, backends, restart)}
-              canRestart={Boolean(backend?.available && !backend.restarting)}
+              status={backendNote({
+                progress: restart.progress[member.url],
+                pending: restart.isPending,
+                read,
+                backend,
+              })}
+              canRestart={canRestart(backend)}
               onRestart={() => setSelected([member])}
             />
           );
@@ -318,7 +299,7 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
           isDisabled={restart.isPending || !backends.data?.some((item) => item.backend?.available)}
           onPress={() => setSelected(view.members)}
         >
-          {restart.isPending ? 'Restarting backends…' : 'Restart all backends'}
+          {restart.isPending ? WORDS.restartingAll : WORDS.restartAll}
         </Button>
       </Invite>
       <SyncSwitches reported={view.sync} />

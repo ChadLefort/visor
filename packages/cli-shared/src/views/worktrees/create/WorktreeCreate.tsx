@@ -1,5 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { queueWorkspace } from '@visor/cli-shared/cli/workspace';
+import { succeed } from '@visor/cli-shared/cli/output';
+import { openWorkspace } from '@visor/cli-shared/cli/workspace';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { Header } from '@visor/cli-shared/components/Header';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
@@ -130,11 +131,17 @@ const useWorktreeCreate = ({ onBack, autoStartProfile, onChosen }: WorktreeCreat
       : update(namedStep(name, Boolean(profiles), autoStartProfile));
 
   const finish = (dir: string) => {
-    queueWorkspace(
-      dir,
-      state.profile ? definition.worktree.startCommand?.(state.profile) : undefined,
-    );
-    void exit();
+    const startCommand = state.profile
+      ? definition.worktree.startCommand?.(state.profile)
+      : undefined;
+
+    void exit({
+      run: async () => {
+        await openWorkspace(dir, startCommand);
+
+        return succeed(`Worktree created: ${dir}`);
+      },
+    });
   };
 
   useResultStepKeyboard(state.step === 'result', onBack, () => update(initialState));

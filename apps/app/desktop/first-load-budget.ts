@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite';
 
-import { firstLoadChunks, PAGES } from '../src/build/bench/build';
+import { firstLoadChunks, PAGES } from '../src/build/bench/pages';
 
 type BudgetChunk = {
   fileName: string;
@@ -112,7 +112,7 @@ const firstLoadSizes = (chunks: BudgetChunk[]) =>
     };
   });
 
-export const firstLoadSummary = (chunks: BudgetChunk[]) => [
+const firstLoadSummary = (chunks: BudgetChunk[]) => [
   ...firstLoadSizes(chunks).map(
     ({ page, codeBytes, iconBytes, budget }) =>
       `${page}: code ${codeBytes} of ${budget.code} bytes, icons ${iconBytes} of ${budget.icons} bytes`,
@@ -120,7 +120,7 @@ export const firstLoadSummary = (chunks: BudgetChunk[]) => [
   `all icon chunks: ${sum(chunks.filter(isIconChunk))} of ${ICON_CHUNKS_BUDGET} bytes`,
 ];
 
-export const firstLoadOverages = (chunks: BudgetChunk[]) => {
+const firstLoadOverages = (chunks: BudgetChunk[]) => {
   const pages = firstLoadSizes(chunks).flatMap(({ page, code, codeBytes, iconBytes, budget }) => [
     ...(codeBytes > budget.code
       ? [
@@ -144,11 +144,11 @@ export const firstLoadOverages = (chunks: BudgetChunk[]) => {
     : pages;
 };
 
-export const FILE_BUDGET = 577_000;
+const FILE_BUDGET = 577_000;
 
 type BuiltFile = { fileName: string; bytes: number };
 
-export const fileOverages = (files: BuiltFile[]) =>
+const fileOverages = (files: BuiltFile[]) =>
   files
     .filter(({ fileName, bytes }) => fileName.endsWith('.js') && bytes > FILE_BUDGET)
     .map(

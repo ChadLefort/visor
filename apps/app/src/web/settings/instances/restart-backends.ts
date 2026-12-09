@@ -1,5 +1,11 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import {
+  BACKEND_RESTART,
+  BACKEND_RESTART_WORDS as WORDS,
+  restartOrder,
+  restartSkip,
+} from '@visor/shared/link/backend-restart';
 import { ApiError, call, errorText } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -18,36 +24,34 @@ const backendOptions = (url: string) =>
     queryFn: async () =>
       (
         await call(
-          link.backends.$get({ query: { url } }, { init: { signal: AbortSignal.timeout(12_000) } }),
+          link.backends.$get(
+            { query: { url } },
+            { init: { signal: AbortSignal.timeout(BACKEND_RESTART.requestMs) } },
+          ),
         )
       ).find((item) => item.url === url)?.backend ?? null,
     retry: false,
   });
 
 const restartOne = async (client: QueryClient, url: string, progress: Progress) => {
-  progress(url, 'Checking');
+  progress(url, WORDS.checking);
 
   const before = await client.query(backendOptions(url)).catch(() => undefined);
+  const skip = restartSkip(before);
 
-  if (!before?.available) {
-    progress(url, before ? 'Skipped: restart unavailable' : 'Skipped: not reachable');
-
-    return;
-  }
-
-  if (before.restarting) {
-    progress(url, 'Skipped: already restarting');
+  if (skip || !before) {
+    progress(url, skip ?? WORDS.skippedUnreachable);
 
     return;
   }
 
-  progress(url, 'Restarting');
+  progress(url, WORDS.restarting);
 
   try {
     await call(
       link.restart.$post(
         { json: { url, bootId: before.bootId } },
-        { init: { signal: AbortSignal.timeout(12_000) } },
+        { init: { signal: AbortSignal.timeout(BACKEND_RESTART.requestMs) } },
       ),
     );
   } catch (error) {
@@ -55,16 +59,13 @@ const restartOne = async (client: QueryClient, url: string, progress: Progress) 
     if (error instanceof ApiError) throw error;
   }
 
-  progress(url, 'Reconnecting');
+  progress(url, WORDS.reconnecting);
   await waitForNewBoot(
     () => client.query({ ...backendOptions(url), staleTime: 0 }),
     before.bootId,
-    {
-      withinMs: 90_000,
-      timeout: 'Did not reconnect within 90 seconds. Check the backend on that device.',
-    },
+    { withinMs: BACKEND_RESTART.reconnectWithinMs, timeout: WORDS.timeout },
   );
-  progress(url, 'Connected');
+  progress(url, WORDS.connected);
 };
 
 export const restartLinkedBackends = async (
@@ -73,13 +74,11 @@ export const restartLinkedBackends = async (
   self: string,
   progress: Progress,
 ) => {
-  const ordered = [...new Set(urls)].sort((a, b) => Number(a === self) - Number(b === self));
-
-  for (const url of ordered) {
+  for (const url of restartOrder(urls, self)) {
     try {
       await restartOne(client, url, progress);
     } catch (error) {
-      progress(url, `Restart failed: ${errorText(error)}`);
+      progress(url, `${WORDS.failedPrefix}${errorText(error)}`);
     }
   }
 };

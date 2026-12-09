@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { runHeaderProps } from '~/web/runs/header-pane';
 import { MarkdownEditor } from '~/web/shared/markdown-editor/MarkdownEditor';
@@ -47,9 +47,8 @@ const App = () => {
   const [message, setMessage] = useState('');
   const jumps = usePaneJumps();
 
-  // As in the app, the leader keys are heard before Vim navigation's, so l in Space w l isn't a motion.
-  useLeaderKeys();
   useVimNavigation();
+  useLeaderKeys();
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '276px 1fr', height: 860 }}>

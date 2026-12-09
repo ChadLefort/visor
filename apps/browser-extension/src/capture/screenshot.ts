@@ -14,7 +14,7 @@ import type { PickerResult } from './picker-result';
 import { sameViewport } from './viewport';
 import type { Viewport } from './viewport';
 
-export const pageSnapshot = (expectedOrigin: string, titleLimit: number) => {
+const pageSnapshot = (expectedOrigin: string, titleLimit: number) => {
   if (window !== window.top || location.origin !== expectedOrigin) {
     throw new Error('The source origin changed.');
   }

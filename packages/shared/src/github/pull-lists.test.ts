@@ -2,12 +2,12 @@ import { describe, expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
-import { GithubPullSchema, GithubRunSchema } from './github';
+import { GithubPullSchema, GithubRunDetailSchema } from './github';
 import { GITHUB_LIST_FILTERS, narrowList } from './pull-lists';
 import fixtures from './pull-lists.fixtures.json';
 
 const pulls = z.array(GithubPullSchema).parse(fixtures.pulls);
-const runs = z.array(GithubRunSchema).parse(fixtures.runs);
+const runs = z.array(GithubRunDetailSchema.shape.run).parse(fixtures.runs);
 const lists = z.array(z.enum(['authored', 'history', 'review', 'runs']));
 
 describe('narrowList', () => {

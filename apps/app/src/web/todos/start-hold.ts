@@ -2,7 +2,7 @@ import { createStore, useStore } from 'zustand';
 
 const AFTER_PRESS_MS = 1000;
 
-export const SETTLE_MS = 600;
+const SETTLE_MS = 600;
 
 export const PRESS_LIMIT_MS = 30_000;
 
@@ -50,8 +50,6 @@ export const releaseStarts = () => {
   clearTimeout(settled);
   hold.setState({ holder: undefined, until: 0, settling: false });
 };
-
-export const startHolder = () => hold.getState().holder;
 
 export const useHeldByOther = (id: string) =>
   useStore(hold, (state) => state.holder !== undefined && state.holder !== id);

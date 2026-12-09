@@ -5,10 +5,9 @@ import type { LinkView } from '@visor/shared/link/link';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
-import { filters } from '~/web/router/filter-preferences';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { releaseStarts } from './start-hold';
+import { isHeld, releaseStarts } from './start-hold';
 import { todo } from './todo.fixture';
 import { todosBackend } from './todos-backend.fixture';
 import type { TodosSeed } from './todos-backend.fixture';
@@ -21,7 +20,6 @@ export const openTodos = async (search = '', seed: TodosSeed = {}, shown = SHOWN
 
   restoreAfterTest(() => {
     setSystemTime();
-    filters.setState({ lists: {} });
     releaseStarts();
   });
 
@@ -143,6 +141,15 @@ export const optionCount = async (name: string) =>
 export const filterButton = () => screen.getByRole('button', { name: /^Filter todos/ });
 
 export const later = (ms: number) => setSystemTime(new Date(Date.now() + ms));
+
+export const expectStartsFree = () => {
+  later(1100);
+
+  const held = isHeld();
+
+  setSystemTime();
+  expect(held).toBe(false);
+};
 
 export const glados = 'https://pi-glados.example.com';
 

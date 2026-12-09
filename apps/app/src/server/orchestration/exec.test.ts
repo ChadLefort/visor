@@ -7,6 +7,7 @@ import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link/link';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { EXEC_KEEP_MS } from './linked-runs';
+import type { LinkedRunBundleRequest } from './linked-runs';
 import {
   closePeers,
   context,
@@ -161,7 +162,13 @@ test('only the instance a conversation sent its work to may fetch it', async () 
   const { held, tower, work } = await blocked();
   const [ref] = execRefs(work).split('\n');
   const id = ref?.split('/').at(-1) ?? '';
-  const request = { origin: 'PROJ-1', run: id, repository: 'github.com/acme/site', exec: true };
+
+  const request: LinkedRunBundleRequest = {
+    origin: 'PROJ-1',
+    run: id,
+    repository: 'github.com/acme/site',
+    exec: true,
+  };
 
   const asked = (url: string, name: string) => tower.peerRuns.bundleFor({ url, name }, request);
 

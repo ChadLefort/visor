@@ -1,10 +1,11 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
+import type { RunState } from '@visor/shared/chats/ticket';
 import type { LinkMember } from '@visor/shared/link/link';
+import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import type { AgentSettings, ModelChoice, RunState } from '@visor/shared/types';
 import {
   runStages,
   startingWorkflow,
@@ -439,6 +440,15 @@ const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunRe
       }
     : reply;
 
+export const parseLinkedRun = (input: unknown) =>
+  parseRequest(LinkedRunRequestSchema, input, 'Name the run and what to do.');
+
+export const parseLinkedRunBundle = (input: unknown) =>
+  parseRequest(LinkedRunBundleRequestSchema, input, 'Name the run and its repository.');
+
+export const parseLinkedRepository = (input: unknown) =>
+  parseRequest(LinkedRepositoryRequestSchema, input, 'Name the repository.');
+
 export const createPeerRuns = (dependencies: CloneDependencies, execMinuteMs?: number) => {
   const cloneOnce = createCloner();
 
@@ -459,9 +469,7 @@ export const createPeerRuns = (dependencies: CloneDependencies, execMinuteMs?: n
     cloneTask: starts.task,
     execTask: exec.task,
     execFor: exec.execFor,
-    runFor: async (caller: LinkMember, input: unknown) => {
-      const request = parseRequest(LinkedRunRequestSchema, input, 'Name the run and what to do.');
-
+    runFor: async (caller: LinkMember, request: LinkedRunRequest) => {
       const reply = await (request.action === 'start'
         ? start(dependencies, starts, caller, request)
         : act(dependencies, starts, caller, request).catch((error: unknown) => {
@@ -474,17 +482,10 @@ export const createPeerRuns = (dependencies: CloneDependencies, execMinuteMs?: n
 
       return withPage(reply, request);
     },
-    bundleFor: async (caller: LinkMember, input: unknown) =>
-      bundleFor(
-        dependencies,
-        caller,
-        parseRequest(LinkedRunBundleRequestSchema, input, 'Name the run and its repository.'),
-      ),
-    repositoryFor: async (input: unknown) =>
-      repositoryAnswer(
-        dependencies,
-        parseRequest(LinkedRepositoryRequestSchema, input, 'Name the repository.').repository,
-      ),
+    bundleFor: async (caller: LinkMember, request: LinkedRunBundleRequest) =>
+      bundleFor(dependencies, caller, request),
+    repositoryFor: async ({ repository }: ReturnType<typeof parseLinkedRepository>) =>
+      repositoryAnswer(dependencies, repository),
     commands: exec.working,
   };
 };

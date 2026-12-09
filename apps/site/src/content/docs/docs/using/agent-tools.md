@@ -150,7 +150,9 @@ Agents search with `web_search` and read pages with `web_fetch`.
 - `web_fetch` uses Firecrawl's Markdown scrape when `FIRECRAWL_API_KEY` is set, falling back to direct fetch.
 - `web_fetch` reads only public pages. It refuses this computer, your local network and other private ranges, Tailscale's `100.64.0.0/10` included, whether named by address or by a name that resolves to one, and follows a redirect only to another public page. For a local dev server, agents use [Visor's browser](#visors-browser-and-devices) or a shell command such as `curl` instead.
 
-Both keys are read from your shell profile like `JIRA_API_TOKEN`, never stored by Visor, and cleared in demo mode. Settings can pin a specific provider for search or page reads.
+Both keys are read from your shell profile like `JIRA_API_TOKEN`, never stored by Visor, and cleared in demo mode.
+
+To switch providers, for example when one runs out of credits, pick **Web search** or **Reading web pages** in **Settings, Tools, skills and MCP** on the web and desktop, or in **Settings, Web search** in the iPhone app. **Automatic**, the default, follows the order above: search tries Brave, then Firecrawl, and page reads try Firecrawl, then read the page directly. A pinned provider is used alone: if its key is missing, the tool fails instead of falling back. Both show whether Visor found each key.
 
 ## Artifacts
 
@@ -217,7 +219,7 @@ Visor reads `~/.pi/agent/mcp.json`, not project `.pi/mcp.json`, and connects ena
 - `direct` declares tools directly to the model.
 - `hidden` disables the tools.
 
-`${NAME}` in `env` and `headers` expands from your shell environment. `!command` values and OAuth sign-in are not yet supported. Disabling a server in Settings disconnects it immediately.
+`${NAME}` in `env` and `headers` expands from your shell environment. `!command` values and OAuth sign-in are not yet supported. Disabling a server in Settings disconnects it immediately. On the iPhone app, **Settings, MCP servers** lists each server with its status and why it couldn't connect, and its switch turns the server off or back on for every chat at once. Adding servers stays in `~/.pi/agent/mcp.json`.
 
 ## Visor as an MCP server
 

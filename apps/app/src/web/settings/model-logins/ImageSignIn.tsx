@@ -1,5 +1,5 @@
-import { IMAGE_LOGIN } from '@visor/shared/setup';
-import type { ModelProvider } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
+import type { ModelProvider } from '@visor/shared/setup/setup';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
 import { Check } from 'lucide-react';

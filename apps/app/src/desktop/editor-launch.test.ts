@@ -4,8 +4,8 @@ import { EditorPreferencesSchema, EditorTargetSchema } from '@visor/shared/code/
 import type { EditorPreferences } from '@visor/shared/code/editor';
 import * as z from 'zod';
 
-import { launchEditor, runEditorCommand } from './editor-launch';
-import type { EditorCommand, EditorRunner } from './editor-launch';
+import type { EditorCommand, EditorRunner } from './editor-command';
+import { launchEditor } from './editor-launch';
 
 const home = 'http://127.0.0.1:3141';
 const origin = 'https://remote.example:3141';
@@ -240,9 +240,6 @@ test('launcher errors are reported instead of falling back to another editor or 
     }),
   ).rejects.toThrow('Editor unavailable');
   expect(commands).toHaveLength(1);
-  await expect(
-    runEditorCommand({ binary: '/definitely-not-installed/pi-editor', args: [] }),
-  ).rejects.toThrow('Could not launch');
 });
 
 test('untrusted preferences, SSH options, target escapes and malformed lines are rejected', () => {

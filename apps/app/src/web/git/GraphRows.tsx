@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { cssVars } from '@visor/shared/appearance/css-vars';
+import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git/git';
 import { errorText } from '@visor/ui/api';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
@@ -90,7 +91,7 @@ const useGraphPages = (
 };
 
 const shortOf = (rows: readonly GitGraphRow[], id: string) =>
-  rows.find((row) => row.id === id)?.short ?? id;
+  rows.find((row) => row.id === id)?.short ?? shortCommit(id);
 
 const rowElement = (container: HTMLElement | null, key: unknown) =>
   container?.querySelector(`.git-graph-row[data-key="${CSS.escape(String(key))}"]`) ?? null;

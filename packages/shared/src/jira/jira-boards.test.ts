@@ -4,7 +4,6 @@ import backlogs from './jira-backlog.fixtures.json';
 import {
   boardBacklog,
   boardWarnings,
-  guessStage,
   jiraLinkSuggestionsJql,
   reconcileBoard,
   savedBoard,
@@ -37,11 +36,24 @@ const read: JiraBoardRead = {
 };
 
 test('guesses a stage from the common names first, then from the Jira category', () => {
-  expect(guessStage(' Code review ')).toEqual({ stage: 'review', sure: true });
-  expect(guessStage('QA Passed', 'indeterminate')).toEqual({ stage: 'approved', sure: true });
-  expect(guessStage('Acceptance', 'indeterminate')).toEqual({ stage: 'building', sure: false });
-  expect(guessStage('Shelved', 'done')).toEqual({ stage: 'done', sure: false });
-  expect(guessStage('Mystery')).toEqual({ stage: 'new', sure: false });
+  const guess = (name: string, category?: JiraStatusCategory) => {
+    const status = { id: '1', name, ...(category ? { category } : {}) };
+
+    const { board, unsure } = reconcileBoard({
+      id: 3,
+      name: 'TEST Kanban board',
+      projectKeys: ['TEST'],
+      columns: [{ name, statuses: [status] }],
+    });
+
+    return { stage: board.stages[status.id], sure: unsure.length === 0 };
+  };
+
+  expect(guess(' Code review ')).toEqual({ stage: 'review', sure: true });
+  expect(guess('QA Passed', 'indeterminate')).toEqual({ stage: 'approved', sure: true });
+  expect(guess('Acceptance', 'indeterminate')).toEqual({ stage: 'building', sure: false });
+  expect(guess('Shelved', 'done')).toEqual({ stage: 'done', sure: false });
+  expect(guess('Mystery')).toEqual({ stage: 'new', sure: false });
 });
 
 test('a board Visor has not seen gets a guess for every status, flagging the unsure ones', () => {

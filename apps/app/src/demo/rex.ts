@@ -6,7 +6,7 @@ import { encodePathSegment } from '~/server/terminal-chat/normalize';
 
 const SESSION_ID = '5f1c0b6e-7a2d-4c39-9e41-0d8a6b3f2c19';
 
-export const DEMO_REX_CHAT_REPLY = 'The cake in test chamber 19 is cooling on GLaDOS.';
+const DEMO_REX_CHAT_REPLY = 'The cake in test chamber 19 is cooling on GLaDOS.';
 
 const transcript = (cwd: string) =>
   [

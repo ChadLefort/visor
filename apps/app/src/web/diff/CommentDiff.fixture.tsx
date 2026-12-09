@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { markSent } from '@visor/editor/comments/snippets';
+import type { AgentComment, ResolvedComment } from '@visor/shared/chats/ticket';
 import type { CodeComment } from '@visor/shared/code/comments';
-import type { AgentComment, DiffScope, ResolvedComment } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';

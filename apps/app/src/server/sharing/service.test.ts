@@ -209,7 +209,7 @@ test("a frame trusts Visor's own authority even while the owner's own files serv
     hostname: 'visor-lab-mac.local',
   };
 
-  await createCertificates(rows('sharing-tls'), { restart: async () => {} }).adopt({
+  await createCertificates(rows('sharing-tls'), { restart: async () => {}, now: Date.now }).adopt({
     authority: group.certificate,
     holder: 'https://visor-den.local:3141',
     leaf,
@@ -492,7 +492,6 @@ test('a new LAN address shares again there', async () => {
     discoverAddress: async () => address,
     exists: async () => false,
     listenBootstrap: () => ({ stop: () => undefined }),
-    watchMs: 10,
   });
 
   await service.setEnabled(true);

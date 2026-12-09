@@ -1,7 +1,7 @@
+import { hasAnswered, needsOwnerDecision } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CronRun } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { hasAnswered, needsOwnerDecision } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
 
 import { applyFilter, countFilters, includesText } from '~/web/shared/filters/filters';
 import type { FilterDef } from '~/web/shared/filters/filters';
@@ -30,10 +30,7 @@ const conversationTime = ({ chat, run }: CronConversation) => {
 export const cronRunChats = (dashboard: Dashboard | undefined) =>
   (dashboard?.crons ?? []).flatMap((cron) => cron.runs.flatMap((run) => run.chat ?? []));
 
-export const cronConversations = (
-  dashboard: Dashboard | undefined,
-  archived: readonly Ticket[] = [],
-) => {
+const cronConversations = (dashboard: Dashboard | undefined, archived: readonly Ticket[] = []) => {
   const chats = new Map([...archived, ...(dashboard?.chats ?? [])].map((chat) => [chat.key, chat]));
 
   const recorded = (dashboard?.crons ?? []).flatMap((cron) =>

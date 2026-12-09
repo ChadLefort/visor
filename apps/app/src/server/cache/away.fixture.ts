@@ -2,9 +2,11 @@ import { expect, vi } from 'bun:test';
 
 import { BRIEF_CALL_MS } from '~/server/link/peer-call';
 
-import { AWAY_RETRY_MS } from './away';
-
 const STEP_MS = 250;
+
+// oxlint-disable-next-line visor/comments -- the away watch polls every 30 s
+// A peer that's back may still read as away until the watch asks again, at most 30 s on.
+const BACK_WITHIN_MS = 30_000 + BRIEF_CALL_MS;
 
 const flush = async () => {
   for (let tick = 0; tick < 200; tick += 1) await Promise.resolve();
@@ -68,7 +70,7 @@ export const downFirst = (at: number) => at >= 40_000;
 export const flapping = (at: number) => (at >= 40_000 && at < 100_000) || at >= 170_000;
 
 const settled = (up: (at: number) => boolean, at: number, freshMs: number) => {
-  const lag = up(at) ? AWAY_RETRY_MS + BRIEF_CALL_MS : freshMs;
+  const lag = up(at) ? BACK_WITHIN_MS : freshMs;
 
   for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS) {
     if (up(past) !== up(at)) return false;

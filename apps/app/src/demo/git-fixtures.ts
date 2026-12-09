@@ -2,9 +2,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import type { TicketState } from '@visor/shared/chats/ticket';
 import { commitScope } from '@visor/shared/git/diff-scopes';
 import type { GitTarget } from '@visor/shared/git/git';
-import type { TicketState } from '@visor/shared/types';
 
 import { createAvatars } from '~/server/git/avatars';
 import { createGit } from '~/server/git/service';

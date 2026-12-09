@@ -1,7 +1,7 @@
 import type { TaskId, Tx } from '@earendil-works/pi-durable';
 import { defaultMemoryReview } from '@visor/shared/agents/memory';
 import type { MemoryReviewInput, MemoryReviewSettings } from '@visor/shared/agents/memory';
-import type { AgentSettings } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';

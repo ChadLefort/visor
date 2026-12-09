@@ -1,9 +1,10 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
+import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { isChat } from '@visor/shared/types';
-import type { DiffScope, Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { withArchiveMark } from '~/server/archive/archive';

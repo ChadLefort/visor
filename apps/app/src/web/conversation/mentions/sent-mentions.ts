@@ -1,6 +1,6 @@
+import type { SendOutcome } from '@visor/shared/chats/transcript';
 import { messageFileContext } from '@visor/shared/code/file-context';
 import { findMentions } from '@visor/shared/composer/mentions';
-import type { SendOutcome } from '@visor/shared/types';
 
 export const sentMessage = (message: string, outcome?: SendOutcome) => {
   const context = messageFileContext(message);

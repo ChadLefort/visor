@@ -1,4 +1,4 @@
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { Monitor } from 'lucide-react';

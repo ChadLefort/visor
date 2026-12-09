@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { isPrivateHost, isThisComputer, publicUrl, reachedHosts } from './local-address';
+import { isThisComputer, publicUrl, reachedHosts } from './local-address';
 
 const hostname = (address: string) => new URL(address).hostname;
+
+const resolvesPublic = async () => ['93.184.216.34'];
 
 test.each([
   'http://localhost/',
@@ -66,8 +68,8 @@ test.each([
   'http://[2001:db8::1]/',
   'http://[::a00:1]/',
   'http://[::ffff:0:a00:1]/',
-])('%s is a private address', (address) => {
-  expect(isPrivateHost(hostname(address))).toBe(true);
+])('%s is a private address, so never public', async (address) => {
+  expect(await publicUrl(address, resolvesPublic)).toBeUndefined();
 });
 
 test.each([
@@ -80,8 +82,8 @@ test.each([
   'http://198.20.0.1/',
   'http://[2606:4700::1111]/',
   'http://[64:ff9b::808:808]/',
-])('%s is a public address', (address) => {
-  expect(isPrivateHost(hostname(address))).toBe(false);
+])('%s is a public address', async (address) => {
+  expect(await publicUrl(address, resolvesPublic)).toBe(address);
 });
 
 test('a name reaches every address it resolves to, written as URL hosts', async () => {

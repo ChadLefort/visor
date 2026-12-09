@@ -1,4 +1,4 @@
-import type { Stage, Ticket, TicketStatus } from '@visor/shared/types';
+import type { Stage, Ticket, TicketStatus } from '@visor/shared/chats/ticket';
 import { TICKET_STATUS } from '@visor/ui/feedback/status-presentation';
 
 import { runsNeedYou } from '~/web/orchestration/runs';

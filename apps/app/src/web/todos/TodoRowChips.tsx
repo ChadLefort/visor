@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
+import { hasAnswered } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Cron } from '@visor/shared/crons/crons';
+import type { Project } from '@visor/shared/projects/projects';
 import { todoSeries } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
-import { hasAnswered } from '@visor/shared/types';
-import type { Project, Ticket } from '@visor/shared/types';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';

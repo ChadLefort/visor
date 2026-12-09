@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { FrameHomeSchema } from '@visor/shared/frame/frame';
+import { FrameStreamSchemas } from '@visor/shared/frame/frame';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { encodePng, paint } from '~/server/images/png.fixture';
@@ -159,7 +159,7 @@ test("a vacuum's card has its battery, suction, mapped rooms, routines and choic
   const { frame } = await fixture();
   const snapshot = frame.snapshot();
 
-  expect(FrameHomeSchema.parse(snapshot)).toEqual(snapshot);
+  expect(FrameStreamSchemas.home.parse(snapshot)).toEqual(snapshot);
   expect(snapshot.entities).toEqual([
     {
       id: VACUUM,

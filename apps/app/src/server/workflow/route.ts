@@ -13,16 +13,18 @@ import {
   TodoInputSchema,
 } from '@visor/shared/chats/conversation';
 import { HandOffRetrySchema } from '@visor/shared/chats/hand-offs';
-import { mentionInstances } from '@visor/shared/composer/mentions';
+import { agentToken, mentionInstances, sentWith } from '@visor/shared/composer/mentions';
+import type { MentionAgentDefinition } from '@visor/shared/composer/mentions';
 import { agentMentionNote } from '@visor/shared/composer/send-notes';
+import { DiffScopeSchema } from '@visor/shared/git/diff-scopes';
+import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import {
   IMAGE_REFS_HEADER,
   MAX_IMAGE_BODY_BYTES,
   wantsImageRefs,
 } from '@visor/shared/images/attachments';
+import { RequestError } from '@visor/shared/responses';
 import { ShellCommandInputSchema } from '@visor/shared/terminal/shell-command';
-import { DiffScopeSchema } from '@visor/shared/types';
-import type { DiffScope } from '@visor/shared/types';
 import { Hono } from 'hono';
 import { etag } from 'hono/etag';
 import * as z from 'zod';
@@ -43,6 +45,7 @@ import { parseFavoriteInput } from '~/server/models/settings/model-preferences';
 import { createSplitRoutes } from '~/server/orchestration/route';
 import type { Application } from '~/server/runtime/application.ts';
 import { parseCommentChange } from '~/server/workflow/code-comments';
+import { typedMentions } from '~/server/workflow/message-mentions';
 
 type Conversations = Pick<
   Application,
@@ -78,6 +81,8 @@ const agentImageParam = paramOf(
 );
 
 const ok = { ok: true } as const;
+
+const AGENT_MESSAGE_ERROR = 'Provide content and a unique requestId.';
 
 const earlierError = { error: `Ask for 1 to ${MAX_EARLIER_PAGES} pages of earlier messages.` };
 
@@ -190,16 +195,46 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
       return stream;
     });
 
+type Sent = z.infer<typeof ConversationMessageSchema>;
+
+// oxlint-disable-next-line visor/comments -- contract with clients that leave mentions to the server
+// A message from a client that leaves its mentions to the server takes the fields the web works out
+// before it sends, beside the ones it sent. One that leads with a running subagent goes to that
+// subagent alone, and then there's nothing left to send here.
+const readTyped = async (
+  app: Conversations,
+  key: string,
+  sent: Sent,
+  definitions: readonly MentionAgentDefinition[],
+): Promise<Sent | undefined> => {
+  if (!sent.readMentions || !sent.content.includes('@')) return sent;
+
+  const { text, intent, agent } = await typedMentions(app, key, sent, definitions);
+
+  if (!intent.steer) return { ...sentWith(intent, agent), ...sent };
+
+  const steer = AgentMessageSchema.safeParse({
+    content: text.slice(agentToken(intent.steer).length).trim(),
+    requestId: sent.requestId,
+  });
+
+  if (!steer.success) throw new RequestError('invalid-request', AGENT_MESSAGE_ERROR);
+
+  await app.conversations.steerAgent(key, intent.steer.id, steer.data.content, sent.requestId);
+
+  return undefined;
+};
+
 // The instances a message mentions get it once it's checked, so the note on what they started goes
 // in with it; a retry under the same request keeps the ones that started. A model it leads with
 // answers it, switched through the picker's own path, and a model this instance can't use stops it.
 // Sent while the agent works, it goes in at the next tool boundary.
-const sendMessage = async (
-  app: Conversations,
-  key: string,
-  sent: z.infer<typeof ConversationMessageSchema>,
-) => {
-  const definitions = sent.content.includes('@') ? await app.models.agentDefinitions(key) : [];
+const sendMessage = async (app: Conversations, key: string, received: Sent) => {
+  const definitions = received.content.includes('@') ? await app.models.agentDefinitions(key) : [];
+
+  const sent = await readTyped(app, key, received, definitions);
+
+  if (!sent) return;
 
   const content = await withFileContext(
     { snapshot: app.conversations.snapshot, code: app.code },
@@ -266,7 +301,7 @@ const createMessageRoutes = (app: Conversations) =>
     .post(
       `${AGENT}/messages`,
       agent,
-      taskBody(AgentMessageSchema, 'Provide content and a unique requestId.'),
+      taskBody(AgentMessageSchema, AGENT_MESSAGE_ERROR),
       async (c) => {
         const { content, requestId } = c.req.valid('json');
 

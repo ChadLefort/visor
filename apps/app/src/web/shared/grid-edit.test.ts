@@ -1,7 +1,10 @@
+/** @vitest-environment happy-dom */
 import { describe, expect, test } from 'bun:test';
 
-import { cellAt, cellDelta, cellSize, snapBox, stepBox } from './grid-edit';
-import type { GridBox, GridShape } from './grid-edit';
+import { act, renderHook } from '@testing-library/react';
+
+import { stepBox, useGridEdit } from './grid-edit';
+import type { GridBox, GridEditMode, GridShape } from './grid-edit';
 
 const FRAME: Required<GridShape> = { columns: 16, rows: 10 };
 const ENDLESS: GridShape = { columns: 12 };
@@ -26,27 +29,72 @@ const box = (overrides: Partial<GridBox> = {}): GridBox => ({
   ...overrides,
 });
 
+type GridEditOptions = Parameters<typeof useGridEdit<GridBox>>[0];
+
+const gridOf = (width: number, height: number) => {
+  const grid = document.createElement('div');
+
+  grid.getBoundingClientRect = () => new DOMRect(0, 0, width, height);
+
+  return grid;
+};
+
+const dragged = (
+  options: GridEditOptions,
+  offset: { x: number; y: number },
+  { mode = 'move', grid = gridOf(0, 0) }: { mode?: GridEditMode; grid?: HTMLDivElement } = {},
+) => {
+  const { result } = renderHook(() => useGridEdit(options));
+
+  result.current.grid.current = grid;
+  act(() => result.current.handlers.move(box(), mode, offset));
+
+  return result.current.dragged;
+};
+
+const framed = (shape: Required<GridShape>): GridEditOptions => ({
+  ...shape,
+  clamp: (card) => card,
+  onChange: () => {},
+});
+
+const measured = (
+  width: number,
+  height: number,
+  place?: GridEditOptions['place'],
+): GridEditOptions => ({
+  columns: 12,
+  measure: () => ({ width, height }),
+  clamp: clampEndless,
+  ...(place ? { place } : {}),
+  onChange: () => {},
+});
+
 describe('measuring cells', () => {
   test("divides the grid's box into its columns and rows", () => {
-    expect(cellSize({ width: 1280, height: 800 }, FRAME)).toEqual({ width: 80, height: 80 });
-    expect(cellSize({ width: 960, height: 400 }, { columns: 12, rows: 5 })).toEqual({
-      width: 80,
-      height: 80,
-    });
+    expect(dragged(framed(FRAME), { x: 160, y: 80 }, { grid: gridOf(1280, 800) })).toEqual(
+      box({ x: 4, y: 4 }),
+    );
+    expect(
+      dragged(framed({ columns: 12, rows: 10 }), { x: 80, y: 80 }, { grid: gridOf(960, 400) }),
+    ).toEqual(box({ x: 3, y: 5 }));
   });
 
   test('gives a pixel a cell while the grid has no size, so nothing divides by zero', () => {
-    expect(cellSize({ width: 0, height: 0 }, FRAME)).toEqual({ width: 1, height: 1 });
+    expect(dragged(framed(FRAME), { x: 3, y: 2 })).toEqual(box({ x: 5, y: 5 }));
   });
 
-  test('turns pixels into cells, fractions kept, at any cell size', () => {
-    expect(cellDelta({ x: 120, y: -40 }, { width: 80, height: 80 })).toEqual({ dx: 1.5, dy: -0.5 });
-    expect(cellDelta({ x: 30, y: 90 }, { width: 60, height: 45 })).toEqual({ dx: 0.5, dy: 2 });
-  });
+  test('hands a placing caller the pixels as cells, fractions kept, at any cell size', () => {
+    const asDelta = (card: GridBox, { dx, dy }: { dx: number; dy: number }) => ({
+      ...card,
+      x: dx,
+      y: dy,
+    });
 
-  test('finds the cell under a point by the cell it is inside, not the nearest line', () => {
-    expect(cellAt({ x: 79, y: 159 }, { width: 80, height: 80 })).toEqual({ x: 0, y: 1 });
-    expect(cellAt({ x: 80, y: 4000 }, { width: 80, height: 80 })).toEqual({ x: 1, y: 50 });
+    expect(dragged(measured(80, 80, asDelta), { x: 120, y: -40 })).toEqual(
+      box({ x: 1.5, y: -0.5 }),
+    );
+    expect(dragged(measured(60, 45, asDelta), { x: 30, y: 90 })).toEqual(box({ x: 0.5, y: 2 }));
   });
 });
 
@@ -91,27 +139,21 @@ describe('stepping a box by whole cells', () => {
 });
 
 describe('snapping a drag', () => {
-  const cell = { width: 60, height: 40 };
+  const cell = measured(60, 40);
 
   test('lands on the nearest whole cells the pointer moved', () => {
-    const drag = cellDelta({ x: 100, y: 59 }, cell);
+    const offset = { x: 100, y: 59 };
 
-    expect(snapBox(box(), drag, 'move', ENDLESS, clampEndless)).toEqual(box({ x: 4, y: 4 }));
-    expect(snapBox(box(), drag, 'resize', ENDLESS, clampEndless)).toEqual(box({ w: 6, h: 3 }));
+    expect(dragged(cell, offset)).toEqual(box({ x: 4, y: 4 }));
+    expect(dragged(cell, offset, { mode: 'resize' })).toEqual(box({ w: 6, h: 3 }));
   });
 
   test('stays put until the pointer is past half a cell', () => {
-    expect(
-      snapBox(box(), cellDelta({ x: 29, y: -19 }, cell), 'move', ENDLESS, clampEndless),
-    ).toEqual(box());
+    expect(dragged(cell, { x: 29, y: -19 })).toEqual(box());
   });
 
   test("goes through the caller's rules, and far down an endless grid", () => {
-    const far = cellDelta({ x: -600, y: 4000 }, cell);
-
-    expect(snapBox(box(), far, 'move', ENDLESS, clampEndless)).toEqual(box({ x: 0, y: 103 }));
-    expect(
-      snapBox(box(), cellDelta({ x: 0, y: -400 }, cell), 'move', ENDLESS, clampEndless),
-    ).toEqual(box({ y: 0 }));
+    expect(dragged(cell, { x: -600, y: 4000 })).toEqual(box({ x: 0, y: 103 }));
+    expect(dragged(cell, { x: 0, y: -400 })).toEqual(box({ y: 0 }));
   });
 });

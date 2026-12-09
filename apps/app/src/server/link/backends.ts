@@ -68,13 +68,15 @@ const restart = async (state: LinkState, { url, bootId }: { url?: string; bootId
   return response.data;
 };
 
-const receive = async (state: LinkState, input: unknown) => {
-  const { action, bootId } = parseRequest(BackendActionSchema, input, 'Choose status or restart.');
+export const parseBackendAction = (input: unknown) =>
+  parseRequest(BackendActionSchema, input, 'Choose status or restart.');
 
-  return action === 'status'
+type BackendAction = ReturnType<typeof parseBackendAction>;
+
+const receive = async (state: LinkState, { action, bootId }: BackendAction) =>
+  action === 'status'
     ? { ...own(state), ...(await state.options.about()) }
     : request(state, bootId);
-};
 
 const statusOf = async (state: LinkState, url: string) => {
   const status = BackendStatusSchema.safeParse(
@@ -97,5 +99,5 @@ export const createLinkedBackends = (state: LinkState) => ({
     ),
   restart: (input: { url?: string; bootId?: string }) => restart(state, input),
   status: (url: string) => statusOf(state, url),
-  receive: (input: unknown) => receive(state, input),
+  receive: (asked: BackendAction) => receive(state, asked),
 });

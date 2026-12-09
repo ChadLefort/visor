@@ -1,0 +1,78 @@
+import { expect, test } from 'bun:test';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import manifest from '../manifest.json';
+import extensionPackage from '../package.json';
+import { buildExtension } from './extension';
+
+test('builds a self-contained MV3 popup and worker without broad default permissions', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'pi-extension-build-'));
+
+  try {
+    await buildExtension(directory);
+
+    const files = await readdir(directory);
+    const html = await Bun.file(join(directory, 'popup.html')).text();
+    const stylesheet = /href="\.\/([^"/]+\.css)"/.exec(html)?.[1];
+    const script = /src="\.\/([^"/]+\.js)"/.exec(html)?.[1];
+
+    if (!stylesheet || !script) throw new Error('Popup assets were not emitted.');
+
+    const css = await Bun.file(join(directory, stylesheet)).text();
+    const copiedManifest = await Bun.file(join(directory, 'manifest.json')).json();
+
+    expect(files).toContain('worker.js');
+    expect(files).toContain(script);
+    expect(files).toContain(stylesheet);
+    expect(
+      files.filter((name) => /\.(gif|png|woff2)$/.test(name) && !name.startsWith('icon-')),
+    ).toEqual([]);
+    expect(css).not.toContain('Nerd Glyphs');
+    expect(css).not.toContain('.app-shell');
+
+    expect(await Bun.file(join(directory, 'THIRD-PARTY-NOTICES.md')).text()).toBe(
+      await Bun.file(join(import.meta.dir, '../THIRD-PARTY-NOTICES.md')).text(),
+    );
+
+    expect(copiedManifest).toEqual({
+      ...manifest,
+      version: extensionPackage.version,
+      optional_host_permissions: [
+        'http://localhost/*',
+        'http://127.0.0.1/*',
+        'http://[::1]/*',
+        'https://*/*',
+      ],
+    });
+    expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage']);
+    expect(copiedManifest).not.toHaveProperty('host_permissions');
+    expect(copiedManifest).not.toHaveProperty('externally_connectable');
+    expect(await Bun.file(join(directory, manifest.background.service_worker)).exists()).toBe(true);
+
+    for (const [size, file] of Object.entries(manifest.icons)) {
+      const png = new DataView(await Bun.file(join(directory, file)).arrayBuffer());
+
+      expect(png.getUint32(0)).toBe(0x89_50_4e_47);
+      expect(png.getUint32(16)).toBe(Number(size));
+      expect(png.getUint32(20)).toBe(Number(size));
+    }
+
+    expect(manifest.content_security_policy.extension_pages).not.toMatch(/unsafe|https?:/);
+    expect(html).not.toContain('src/popup.tsx');
+    expect(html).not.toMatch(/<script[^>]*>\s*[^<\s]|\son\w+=|https?:\/\//);
+
+    for (const match of css.matchAll(/url\(["']?([^\s)"']+)["']?\)/g)) {
+      const asset = match[1];
+
+      expect(asset).not.toMatch(/^(?:https?:|\/)/);
+
+      if (!asset.startsWith('data:')) {
+        expect(await Bun.file(join(directory, asset)).exists()).toBe(true);
+      }
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

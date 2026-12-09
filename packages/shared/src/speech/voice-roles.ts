@@ -1,4 +1,4 @@
-import type { Message } from '../types';
+import type { Message } from '../chats/transcript';
 import { parseVoiceMessage } from './speech';
 
 /**

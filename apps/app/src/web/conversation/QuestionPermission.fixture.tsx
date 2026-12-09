@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PERMISSION_OPTIONS } from '@visor/shared/agents/ask-question';
+import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
 import { createRoot } from 'react-dom/client';
 
 import { SESSION_KEY } from '~/web/data/query-keys';
@@ -30,7 +30,7 @@ createRoot(document.getElementById('root')!).render(
           question={{
             id: 'permission',
             question: 'File this bug in Jira?',
-            options: PERMISSION_OPTIONS,
+            options: [{ label: PERMISSION_ALLOW }, { label: PERMISSION_DECLINE }],
             command: `jira issue create -pAP -tBug -s"Curriculum page is blank after sign-in" -b"${description}"`,
           }}
         />

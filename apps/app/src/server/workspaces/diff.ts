@@ -1,14 +1,15 @@
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { isChat } from '@visor/shared/chats/ticket';
+import type { TicketState } from '@visor/shared/chats/ticket';
 import { isMissing } from '@visor/shared/fs-errors';
 import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 import { scopeCommit } from '@visor/shared/git/diff-scopes';
+import type { DiffScope, WorkspaceDiff } from '@visor/shared/git/diff-scopes';
 import { parseWorktreeList } from '@visor/shared/git/worktree-list';
 import { branchBelongsTo } from '@visor/shared/github/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
-import { isChat } from '@visor/shared/types';
-import type { DiffScope, TicketState, WorkspaceDiff } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 import { captureGit, filterOverrides } from '~/server/processes/git';
@@ -344,7 +345,7 @@ const failureReason = (error: unknown) => {
   return 'WORKSPACE is unavailable. Check that the configured checkout still exists.';
 };
 
-export const linkedWorktree = async (repository: string, key: string) => {
+const linkedWorktree = async (repository: string, key: string) => {
   if (!isTaskKey(key)) return undefined;
 
   try {

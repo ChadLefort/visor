@@ -17,6 +17,7 @@ import type { FC } from 'react';
 import * as z from 'zod/mini';
 
 import { AuthGate } from '~/web/auth/AuthGate';
+import { SaveState } from '~/web/layout-editor/SaveState';
 import { useRememberCounts } from '~/web/settings/remembered-counts';
 
 import { AddPanel } from './AddPanel';
@@ -39,13 +40,13 @@ import {
 } from './layout-editor';
 import { PickedPanel } from './PickedPanel';
 import { REMEMBERED_TABS } from './remembered-tabs';
-import { SaveState } from './SaveState';
 import { ScreensSearchSchema } from './screens-search';
 import { ScreensSkeleton } from './ScreensSkeleton';
 import { ScreenStrip } from './ScreenStrip';
 import { firstPhoto, useFrameStream } from './use-frame-stream';
 import type { FrameLive } from './use-frame-stream';
 import '~/web/settings/assets/settings.css';
+import '~/web/layout-editor/layout-editor.css';
 import './frame-settings.css';
 import './screens.css';
 

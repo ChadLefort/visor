@@ -1,4 +1,4 @@
-import { isChat } from '@visor/shared/types';
+import { isChat } from '@visor/shared/chats/ticket';
 
 import { createProjectActions } from '~/server/chats/projects';
 import { readBoardItems } from '~/server/conversations/board-items';

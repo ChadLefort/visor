@@ -1,0 +1,19 @@
+{
+  "mcpServers": [
+    {
+      "name": "turret-control",
+      "description": "Aims and calibrates the chamber turrets.",
+      "transport": "stdio",
+      "status": "error",
+      "tools": 0,
+      "error": "ENOENT: no such file or directory, posix_spawn '/private/var/folders/jn/9h72l74108s91prlrkvsv71r0000gq/T/visor-demo-3gBkxk/home/.local/bin/turret-mcp'"
+    },
+    {
+      "name": "chamber-docs",
+      "description": "Test chamber layouts and safety notes.",
+      "transport": "stdio",
+      "status": "connected",
+      "tools": 2
+    }
+  ]
+}

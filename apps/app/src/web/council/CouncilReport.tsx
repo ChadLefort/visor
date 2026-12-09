@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import { Check, Users } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';

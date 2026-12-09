@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
-import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
 import { execa } from 'execa';
 
 import { ContainerFailure, PortInUseError } from '../containers/run';
@@ -15,17 +14,15 @@ import {
   ensureProxy,
   joinProxy,
   leaveProxy,
-  proxyDirectory,
   readRouting,
   removeRoutes,
   routeCompose,
   saveRouting,
   serviceOrigin,
-  traefikRawData,
   validateHost,
   writeRoutes,
 } from './proxy';
-import { fakeTraefik } from './traefik.fixture';
+import { fakeTraefik, routeDirectory } from './traefik.fixture';
 
 const originalEnv = { ...process.env };
 
@@ -122,7 +119,7 @@ it('creates one shared proxy when two worktrees race, resumes it and never stops
       '/var/run/docker.sock:/var/run/docker.sock:ro',
       '--providers.docker.exposedbydefault=false',
       '--providers.file.watch=true',
-      `${proxyDirectory()}:/etc/traefik/dynamic:ro`,
+      `${routeDirectory()}:/etc/traefik/dynamic:ro`,
     ]),
   );
   expect(create.join(' ')).not.toContain('--providers.docker.network');
@@ -193,7 +190,7 @@ it('writes complete per-worktree routes atomically and only removes its own file
   await writeRoutes(routing, endpoints);
   await writeRoutes(other, endpoints, 'owned-container', 8080);
 
-  const path = join(proxyDirectory(), `${routing.key}.yaml`);
+  const path = join(routeDirectory(), `${routing.key}.yaml`);
   const route = JSON.parse(await readFile(path, 'utf8'));
 
   expect(Object.values(route.http.routers)).toEqual([
@@ -204,13 +201,13 @@ it('writes complete per-worktree routes atomically and only removes its own file
     },
   ]);
   expect(JSON.stringify(route)).toContain('http://host.docker.internal:49152');
-  expect(await readdir(proxyDirectory())).toEqual(
+  expect(await readdir(routeDirectory())).toEqual(
     expect.arrayContaining([`${routing.key}.yaml`, 'other.yaml']),
   );
-  expect((await readdir(proxyDirectory())).some((name) => name.endsWith('.tmp'))).toBe(false);
+  expect((await readdir(routeDirectory())).some((name) => name.endsWith('.tmp'))).toBe(false);
   await removeRoutes(root);
-  expect(await readdir(proxyDirectory())).toEqual(['other.yaml']);
-  expect(await readFile(join(proxyDirectory(), 'other.yaml'), 'utf8')).toContain(
+  expect(await readdir(routeDirectory())).toEqual(['other.yaml']);
+  expect(await readFile(join(routeDirectory(), 'other.yaml'), 'utf8')).toContain(
     'http://owned-container:8080',
   );
 });
@@ -390,29 +387,4 @@ it('reconciles an enabled route still pointing at a previous backend', async () 
 
   await awaitRoutes([{ service: 'web', port: 3000, origin: 'http://test.localhost' }], run);
   expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
-});
-
-it("reads Traefik's routes through its dashboard host and hands back any other status as it is", async () => {
-  const body = JSON.stringify({ routers: {}, services: {} });
-  let status = 200;
-
-  const server = Bun.serve({
-    hostname: '127.0.0.1',
-    port: 0,
-    fetch: (request) =>
-      new URL(request.url).pathname === '/api/rawdata' &&
-      request.headers.get('host') === PROXY_DASHBOARD_HOST
-        ? new Response(body, { status })
-        : new Response('Not found', { status: 404 }),
-  });
-
-  try {
-    expect(await traefikRawData(server.port)).toEqual({ status: 200, body });
-
-    status = 503;
-
-    expect(await traefikRawData(server.port)).toEqual({ status: 503, body });
-  } finally {
-    await server.stop(true);
-  }
 });

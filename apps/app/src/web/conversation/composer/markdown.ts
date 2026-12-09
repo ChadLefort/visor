@@ -192,7 +192,7 @@ const DECORATE: Record<string, Decorate> = {
   ListMark: listItemMark,
 };
 
-export const liveMarkdown = (state: EditorState): DecorationSet => {
+const liveMarkdown = (state: EditorState): DecorationSet => {
   const ranges: Range<Decoration>[] = [];
 
   syntaxTree(state).iterate({

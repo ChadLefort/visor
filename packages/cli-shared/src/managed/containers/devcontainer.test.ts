@@ -9,7 +9,8 @@ import { execa } from 'execa';
 import { ManagedError } from '../provider';
 import type { ManagedProvider } from '../provider';
 import { fakeTraefik } from '../proxy/traefik.fixture';
-import { containerCommand, containerExec, containerFiles } from './container';
+import { workspaceFiles } from '../workspace-files';
+import { containerCommand, containerExec } from './container';
 import type { ContainerRun } from './run';
 
 const originalEnv = { ...process.env };
@@ -34,6 +35,9 @@ const fixture = async (lockfile = 'package-lock.json') => {
 
   return workspace;
 };
+
+const savedProject = async (workspace: string) =>
+  JSON.parse(await readFile((await workspaceFiles(workspace)).container, 'utf8')).project;
 
 const fakeRunner = (configuration = {}) => {
   let running = false;
@@ -94,16 +98,16 @@ it.each([
   async (lockfile, install, manager) => {
     const workspace = await fixture(lockfile);
     const run = fakeRunner();
-    const files = await containerFiles(workspace);
+    const files = await workspaceFiles(workspace);
 
     await containerCommand(provider, workspace, 'prepare', [], run);
 
-    const config = JSON.parse(await readFile(files.config, 'utf8'));
+    const config = JSON.parse(await readFile(files.devcontainer, 'utf8'));
     const compose = JSON.parse(await readFile(files.compose, 'utf8'));
 
-    expect(files.config).toBe(join(await realpath(workspace), '.git/devcontainer.json'));
+    expect(files.devcontainer).toBe(join(await realpath(workspace), '.git/devcontainer.json'));
     expect(files.compose).toBe(join(await realpath(workspace), '.git/managed-compose.json'));
-    expect(files.state).toBe(join(await realpath(workspace), '.git/managed-container.json'));
+    expect(files.container).toBe(join(await realpath(workspace), '.git/managed-container.json'));
     expect(config.postCreateCommand).toContain(install);
     expect(compose.services.workspace.ports).toEqual(['127.0.0.1::3000']);
     expect(compose.services.workspace.image).toBe(
@@ -115,7 +119,7 @@ it.each([
 
     expect(started).toEqual({
       services: [{ service: 'astro-site', port: 49_152, origin: 'http://127.0.0.1:49152' }],
-      container: { project: files.project },
+      container: { project: await savedProject(workspace) },
     });
 
     const launches = run.mock.calls.filter(
@@ -128,8 +132,8 @@ it.each([
     expect(JSON.stringify(run.mock.calls.map(([command, args]) => [command, args]))).not.toContain(
       'private-test-token',
     );
-    expect(await readFile(files.state, 'utf8')).not.toContain('private-test-token');
-    expect(await readFile(files.config, 'utf8')).not.toContain('private-test-token');
+    expect(await readFile(files.container, 'utf8')).not.toContain('private-test-token');
+    expect(await readFile(files.devcontainer, 'utf8')).not.toContain('private-test-token');
     expect(await readFile(files.compose, 'utf8')).not.toContain('private-test-token');
     expect(await containerCommand(provider, workspace, 'start', ['astro-site'], run)).toEqual(
       started,
@@ -141,15 +145,18 @@ it.each([
 it('keeps initialized volumes on stop, restarts quickly and removes only the owned project', async () => {
   const workspace = await fixture();
   const run = fakeRunner();
-  const files = await containerFiles(workspace);
+  const files = await workspaceFiles(workspace);
 
   await containerCommand(provider, workspace, 'start', ['astro-site'], run);
+
+  const project = await savedProject(workspace);
+
   expect(await containerCommand(provider, workspace, 'stop', [], run)).toEqual({ stopped: 1 });
   expect(run.mock.calls.at(-1)?.[1].at(-1)).toBe('stop');
   expect(await containerCommand(provider, workspace, 'status', [], run)).toEqual<unknown>({
     running: false,
     services: [],
-    container: { project: files.project },
+    container: { project },
   });
   await containerCommand(provider, workspace, 'start', ['astro-site'], run);
   expect(run.mock.calls.filter(([, , options]) => options?.input)).toHaveLength(1);
@@ -157,14 +164,14 @@ it('keeps initialized volumes on stop, restarts quickly and removes only the own
   expect(run.mock.calls.at(-1)?.[1]).toEqual([
     'compose',
     '--project-name',
-    files.project,
+    project,
     '--file',
     files.compose,
     'down',
     '--volumes',
     '--remove-orphans',
   ]);
-  expect(JSON.parse(await readFile(files.state, 'utf8')).initialized).toBe(false);
+  expect(JSON.parse(await readFile(files.container, 'utf8')).initialized).toBe(false);
 });
 
 it.each(['.devcontainer/devcontainer.json', '.devcontainer.json'])(
@@ -189,9 +196,9 @@ it.each(['.devcontainer/devcontainer.json', '.devcontainer.json'])(
       await writeFile(join(workspace, config), '{ /* existing configuration */ }');
       await containerCommand(provider, workspace, 'prepare', [], run);
 
-      const files = await containerFiles(workspace);
+      const files = await workspaceFiles(workspace);
 
-      expect(JSON.parse(await readFile(files.config, 'utf8'))).toEqual({
+      expect(JSON.parse(await readFile(files.devcontainer, 'utf8'))).toEqual({
         ...configuration,
         dockerComposeFile: [join(workspace, config, '..', 'compose.yml'), files.compose],
       });
@@ -219,13 +226,13 @@ it.each(['.devcontainer/devcontainer.json', '.devcontainer.json'])(
           `pi.workspace=${await realpath(workspace)}`,
           'pi.devcontainer=true',
           '--override-config',
-          files.config,
+          files.devcontainer,
         ]),
       );
-      expect(up?.[2]?.env).toEqual({ COMPOSE_PROJECT_NAME: files.project });
+      expect(up?.[2]?.env).toEqual({ COMPOSE_PROJECT_NAME: await savedProject(workspace) });
     }
 
-    expect((await containerFiles(first)).project).not.toBe((await containerFiles(second)).project);
+    expect(await savedProject(first)).not.toBe(await savedProject(second));
   },
 );
 
@@ -272,7 +279,7 @@ it('preserves initialized state when cleanup fails so removal can be retried', a
     'Docker unavailable',
   );
   expect(
-    JSON.parse(await readFile((await containerFiles(workspace)).state, 'utf8')).initialized,
+    JSON.parse(await readFile((await workspaceFiles(workspace)).container, 'utf8')).initialized,
   ).toBe(true);
   expect(await containerCommand(provider, workspace, 'remove', [], run)).toEqual({ removed: true });
 });
@@ -293,7 +300,7 @@ it('logs malformed CLI output, shows its end and preserves data when setup fails
     (error: unknown) => (error instanceof Error ? error.message : ''),
   );
 
-  const { log } = await containerFiles(workspace);
+  const { containerLog: log } = await workspaceFiles(workspace);
 
   expect(failure).toContain('Dev container setup failed.');
   expect(failure).toContain(`Full output: ${log}`);
@@ -349,7 +356,7 @@ it.each([false, true])(
   'routes dev containers with existing config=%s and removes only their routes',
   async (existing) => {
     const workspace = await fixture();
-    const files = await containerFiles(workspace);
+    const files = await workspaceFiles(workspace);
     const run = fakeRunner({ dockerComposeFile: 'compose.yml' });
     const traefik = fakeTraefik();
 
@@ -362,6 +369,8 @@ it.each([false, true])(
     try {
       await containerCommand(provider, workspace, 'prepare', [], run);
 
+      const project = await savedProject(workspace);
+
       const result = await containerCommand(
         provider,
         workspace,
@@ -373,7 +382,7 @@ it.each([false, true])(
       );
 
       expect(result).toMatchObject({
-        container: { project: files.project },
+        container: { project },
         services: [
           {
             port: 49_152,
@@ -406,7 +415,7 @@ it.each([false, true])(
           run.mock.calls.some(
             ([, args]) =>
               args.join(' ') ===
-              `network connect --alias managed-proxy ${files.project}_default visor-managed-proxy`,
+              `network connect --alias managed-proxy ${project}_default visor-managed-proxy`,
           ),
         ).toBe(true);
         expect(routes).toHaveLength(1);
@@ -427,7 +436,7 @@ it.each([false, true])(
           run.mock.calls.some(
             ([, args]) =>
               args.join(' ') ===
-              `network connect --alias managed-proxy ${files.project}_default visor-managed-proxy`,
+              `network connect --alias managed-proxy ${project}_default visor-managed-proxy`,
           ),
         ).toBe(true);
         expect(JSON.stringify(compose)).toContain('loadbalancer.server.port');
@@ -491,8 +500,8 @@ it('uses the declared package manager in generated container installs', async ()
   );
   await containerCommand(provider, workspace, 'prepare', [], run);
 
-  const files = await containerFiles(workspace);
-  const config = JSON.parse(await readFile(files.config, 'utf8'));
+  const files = await workspaceFiles(workspace);
+  const config = JSON.parse(await readFile(files.devcontainer, 'utf8'));
 
   expect(config.postCreateCommand).toBe('corepack enable && pnpm install');
   await containerCommand(provider, workspace, 'start', ['astro-site'], run);

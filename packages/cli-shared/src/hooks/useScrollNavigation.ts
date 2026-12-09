@@ -21,7 +21,7 @@ type UseScrollNavigationResult = {
 const halfPage = (scrollbox: ScrollBoxRenderable | null) =>
   Math.max(1, Math.floor((scrollbox?.viewport.height ?? 0) / 2));
 
-export const getScrollTarget = ({
+const getScrollTarget = ({
   itemTop,
   itemBottom,
   viewportTop,

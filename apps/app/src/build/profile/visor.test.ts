@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { systemdUnit } from '../setup';
+import { systemdUnit } from '../setup-service';
 import { temporaryDirectory } from './profile.fixture';
 import { visorControl } from './visor';
 import type { Run } from './visor';

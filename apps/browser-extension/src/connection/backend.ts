@@ -27,7 +27,7 @@ import { createStorageWriter } from './storage';
 
 const STORAGE_KEY = 'visor-backend-pairing';
 
-export const UNREVOKED = `Disconnected here, but Visor couldn’t revoke access. Revoke it in ${EXTENSION_SETTINGS}.`;
+const UNREVOKED = `Disconnected here, but Visor couldn’t revoke access. Revoke it in ${EXTENSION_SETTINGS}.`;
 
 const StoredPairingSchema = z.strictObject({
   ...PairingSchema.shape,

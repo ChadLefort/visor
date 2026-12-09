@@ -9,7 +9,7 @@ import type { RefreshModelsContext } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import * as openai from '@earendil-works/pi-ai/providers/openai';
 import { AgentDoc, configure, MemoryStorage, UsageDoc } from '@earendil-works/pi-durable';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { parseAgentSettings } from '~/server/models/agent';
 import { BoardDoc } from '~/server/workflow/documents';

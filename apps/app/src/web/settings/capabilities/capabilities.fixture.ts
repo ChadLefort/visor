@@ -26,11 +26,6 @@ const skill = (name: string, tokens: number, more: Partial<Skill> = {}): Skill =
 const AGENT_DESKTOP =
   'Operate desktop applications on macOS, Windows and Linux through native accessibility trees, using the agent-desktop CLI. Use when an AI agent must see or act on a desktop GUI: click buttons, fill forms, read UI state, navigate menus, toggle checkboxes, scroll, drag, type text, press shortcuts, take screenshots, manage windows, use the clipboard, launch or close apps, read notifications.';
 
-/**
- * Every kind of row the three lists show: tools sent with every chat and loaded on demand, for every
- * chat or a scope of them, one Visor keeps on; skills Visor carries and the owner's own, one kept
- * from agents; and MCP servers connected, broken and connecting, which the demo has none of.
- */
 export const capabilitiesFixture: Capabilities = {
   tools: [
     tool('bash', 180, { description: 'Run a command. It streams output.' }),

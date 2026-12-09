@@ -51,7 +51,7 @@ const answer = (loaded: readonly string[], agent: Agent) => {
 
 const search = createToolSearchTool();
 
-export const toolSearchTool = defineTool({
+const toolSearchTool = defineTool({
   ...search,
   async execute(args, api, context) {
     const ranked = await search.execute(args, api, context);

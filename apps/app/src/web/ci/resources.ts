@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Site } from '@visor/shared/sites/sites';
-import type { Ticket } from '@visor/shared/types';
 
 import { sitesQuery } from '~/web/browser/sites';
 

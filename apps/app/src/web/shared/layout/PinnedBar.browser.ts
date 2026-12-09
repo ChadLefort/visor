@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import { expect, fakeBackend, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
+import { COARSE_POINTER } from '@visor/ui/responsive/media-query';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { openSettings } from '~/web/settings/settings-layout.fixture';
@@ -49,7 +50,7 @@ const openHome = async (page: Page, openFixture: OpenFixture) => {
   });
   await openFixture(new URL('../../chats/NewChat.fixture.tsx', import.meta.url));
   await expect(page.locator('.cm-content')).toBeAttached();
-  expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+  expect(await page.evaluate((query) => matchMedia(query).matches, COARSE_POINTER)).toBe(true);
 };
 
 test("the new chat's composer steps aside for the Todos field while the keyboard is up", async ({

@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { chatView } from '~/web/router/workspace-state';

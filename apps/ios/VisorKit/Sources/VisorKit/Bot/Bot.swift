@@ -40,8 +40,8 @@ public struct MemoryFiles: Decodable, Sendable, Hashable {
 public struct Heartbeat: Decodable, Sendable, Hashable {
   public let settings: [String: JSONValue]
   public let revision: Int
-  public let nextAt: String?
   public let beats: [Beat]?
+  public let status: String
 
   public struct Beat: Decodable, Sendable, Hashable {
     public let at: String

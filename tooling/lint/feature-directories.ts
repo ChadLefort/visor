@@ -32,7 +32,6 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'popup-protocol.ts',
     'popup.tsx',
     'protocol.ts',
-    'worker.test.ts',
     'worker.ts',
   ],
   'apps/cli/src': [
@@ -62,11 +61,12 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'app-attest.test.ts',
     'app-attest.ts',
     'credentials.ts',
-    'index.test.ts',
     'index.ts',
+    'relay.test.ts',
+    'relay.ts',
   ],
   'apps/site/src': [
-    'browser-setup.ts',
+    'browser-setup.fixture.ts',
     'content.config.ts',
     'links.ts',
     'mascot-look.test.ts',
@@ -127,24 +127,18 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'while-visible.ts',
   ],
   'packages/shared/src': [
-    'background.ts',
     'bounded-body.ts',
     'bytes.test.ts',
     'bytes.ts',
-    'devices.ts',
     'fs-errors.ts',
-    'links.ts',
     'network.test.ts',
     'network.ts',
     'object-keys.ts',
     'responses.ts',
     'search.ts',
     'secret-text.ts',
-    'setup.ts',
     'shown-text.ts',
     'site.ts',
-    'types.test.ts',
-    'types.ts',
     'wire.test.ts',
     'wire.ts',
   ],
@@ -165,24 +159,11 @@ const ROOT_FILES: Record<string, readonly string[]> = {
   tooling: [
     'agent-commands.ts',
     'bunfig.toml',
-    'checks-workflow.test.ts',
-    'css-spacing.test.ts',
-    'css-spacing.ts',
-    'frame-icons.test.ts',
     'frame-icons.ts',
-    'git-hooks.test.ts',
     'git-hooks.ts',
     'outside-visor-surface.test.ts',
-    'release-cask.test.ts',
-    'release-cask.ts',
-    'release-secrets.test.ts',
-    'release-secrets.ts',
-    'release-workflow.test.ts',
     'repo.test.ts',
     'repo.ts',
-    'statement-spacing.test.ts',
-    'statement-spacing.ts',
-    'swift.ts',
   ],
   'apps/app/src/server': ['interval.fixture.ts', 'work-count.fixture.ts'],
   'apps/app/src/lib': [
@@ -227,17 +208,14 @@ const kindDirectoryOf = (file: string) => {
   return index === -1 ? undefined : segments.slice(0, index + 1).join('/');
 };
 
-export const checkFeatureDirectories = (
-  files: readonly string[],
-  roots: Record<string, readonly string[]> = ROOT_FILES,
-) => {
+const checkFeatureDirectories = (files: readonly string[]) => {
   const present = new Set(files);
   const violations: DirectoryViolation[] = [];
   const kindDirectories = new Set<string>();
 
   for (const file of files) {
     const root = parentOf(file);
-    const allowed = roots[root] ?? (SOURCE_ROOT.test(root) ? [] : undefined);
+    const allowed = ROOT_FILES[root] ?? (SOURCE_ROOT.test(root) ? [] : undefined);
 
     if (allowed && !allowed.includes(file.slice(root.length + 1))) {
       violations.push({ kind: 'root-file', path: file });
@@ -250,7 +228,7 @@ export const checkFeatureDirectories = (
     }
   }
 
-  for (const [root, names] of Object.entries(roots)) {
+  for (const [root, names] of Object.entries(ROOT_FILES)) {
     for (const name of names) {
       if (!present.has(`${root}/${name}`)) {
         violations.push({ kind: 'stale-entry', path: `${root}/${name}` });
@@ -283,7 +261,7 @@ const HEADINGS: Record<DirectoryViolation['kind'], string> = {
   'kind-directory': 'Directories named for a kind of code instead of a feature:',
 };
 
-export const formatDirectoryViolations = (violations: readonly DirectoryViolation[]) =>
+const formatDirectoryViolations = (violations: readonly DirectoryViolation[]) =>
   (['root-file', 'stale-entry', 'kind-directory'] as const)
     .flatMap((kind) => {
       const paths = violations

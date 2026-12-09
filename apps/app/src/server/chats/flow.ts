@@ -2,8 +2,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
 import type { ItemLinks } from '@visor/shared/chats/chats';
 import type { MoveToProjectInput } from '@visor/shared/chats/conversation';
+import { isChat } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
-import { isChat } from '@visor/shared/types';
 
 import { noteOwnerLinks } from '~/server/chats/links';
 import type { ProjectActions } from '~/server/chats/projects';

@@ -36,6 +36,7 @@ import {
 
 import type { SettingsGroupProps } from '../draft';
 import { useSettingChanges } from '../setting-changes';
+import { SettingSwitch } from '../SettingSwitch';
 import { thinkingFailure } from '../show-thinking';
 import { ThemeEditor } from './ThemeEditor';
 
@@ -100,22 +101,14 @@ const ThinkingSwitch: FC<Pick<AppearanceSettingsProps, 'value' | 'disabled'>> = 
   const changes = useSettingChanges();
 
   return (
-    <SwitchField
+    <SettingSwitch
+      label="Show thinking"
+      description="Shows the model's thinking in faint text above its reply when the provider sends it. On every device and linked instance."
+      settingId="showThinking"
       isSelected={value.showThinking === true}
       isDisabled={disabled}
       onChange={(on) => changes.set('showThinking', on || undefined, thinkingFailure(on))}
-    >
-      <SwitchButton className="switch" data-setting-id="showThinking">
-        <span className="settings-switch-label">
-          <strong>Show thinking</strong>
-          <span>
-            Shows the model's thinking in faint text above its reply when the provider sends it. On
-            every device and linked instance.
-          </span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </SwitchButton>
-    </SwitchField>
+    />
   );
 };
 
@@ -123,18 +116,13 @@ const PetsSwitch: FC = () => {
   const on = useStore(preferences, (state) => state.pets);
 
   return (
-    <SwitchField isSelected={on} onChange={(pets) => preferences.setState({ pets })}>
-      <SwitchButton className="switch" data-setting-id="appearance.pets">
-        <span className="settings-switch-label">
-          <strong>Working pets</strong>
-          <span>
-            Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only
-            on this device.
-          </span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </SwitchButton>
-    </SwitchField>
+    <SettingSwitch
+      label="Working pets"
+      description="Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only on this device."
+      settingId="appearance.pets"
+      isSelected={on}
+      onChange={(pets) => preferences.setState({ pets })}
+    />
   );
 };
 

@@ -1,9 +1,10 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
+import { stageNameOf } from '@visor/shared/chats/ticket';
+import type { TicketStage } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { callLabel, mcpToolParts, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 import { editStats, failureLine } from '@visor/shared/tools/tool-summary';
-import { stageNameOf } from '@visor/shared/types';
-import type { Message, TicketStage } from '@visor/shared/types';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 

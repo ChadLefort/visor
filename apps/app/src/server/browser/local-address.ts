@@ -83,7 +83,7 @@ const isLocalhostName = (hostname: string) => {
 export const isThisComputer = (hostname: string) =>
   isLocalhostName(hostname) || inRanges(THIS_COMPUTER, ipAddress(hostname));
 
-export const isPrivateHost = (hostname: string) => {
+const isPrivateHost = (hostname: string) => {
   const address = ipAddress(hostname);
 
   return (

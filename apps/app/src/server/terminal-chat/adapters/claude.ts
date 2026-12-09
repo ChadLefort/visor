@@ -44,9 +44,9 @@ import {
 } from './shared';
 import type { TranscriptParseState } from './shared';
 import type {
+  FileTranscriptAdapter,
   ParsedTranscript,
   SubagentListing,
-  TranscriptAdapter,
   TranscriptCandidate,
   TranscriptEnrichContext,
   TranscriptSubagent,
@@ -397,11 +397,7 @@ const handleClaudeSystem = (entry: ClaudeEntry, id: string, state: TranscriptPar
   state.messages.push({ id: `${id}:error`, role: 'system', text: message, error: true });
 };
 
-export const parseClaudeTranscript = (
-  raw: string,
-  limit: number,
-  agentId?: string,
-): ParsedTranscript => {
+const parseClaudeTranscript = (raw: string, limit: number, agentId?: string): ParsedTranscript => {
   const state = createParseState();
   const entries = parseJsonLines(raw, ClaudeEntrySchema);
 
@@ -552,7 +548,7 @@ const listClaudeSubagents = async (
   };
 };
 
-export const claudeAdapter: TranscriptAdapter = {
+export const claudeAdapter: FileTranscriptAdapter = {
   harness: 'claude',
   rootDir: claudeRoot,
   discover: discoverClaude,

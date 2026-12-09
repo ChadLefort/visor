@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
+import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GitCommit, GitFileDiff, GitTarget } from '@visor/shared/git/git';
 import { errorText } from '@visor/ui/api';
 import { CopyButton, IconButton } from '@visor/ui/controls/controls';
@@ -55,7 +56,7 @@ const CommitDetails: FC<{ commit: GitCommit }> = ({ commit }) => (
       ))}
       {commit.parents.map((parent) => (
         <span key={parent} className="mono">
-          Parent {parent.slice(0, 7)}
+          Parent {shortCommit(parent)}
         </span>
       ))}
     </span>
@@ -177,7 +178,10 @@ export const CommitView: FC<CommitViewProps> = ({
   };
 
   return (
-    <section className="git-commit-view" aria-label={`Commit ${id.slice(0, 7)}`}>
+    <section
+      className="git-commit-view"
+      aria-label={`Commit ${commit.data?.short ?? shortCommit(id)}`}
+    >
       <DiffBrowser
         files={files}
         fullScreen={fullScreen}

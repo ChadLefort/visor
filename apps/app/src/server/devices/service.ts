@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import type { Device, DeviceInput, DeviceList, VideoFormat } from '@visor/shared/devices';
+import type { Device, DeviceInput, DeviceList, VideoFormat } from '@visor/shared/devices/devices';
 import * as z from 'zod/mini';
 
 import { abortable, memoPromise } from '~/server/cache/promises';

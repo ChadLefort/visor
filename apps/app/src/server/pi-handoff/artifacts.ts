@@ -12,7 +12,7 @@ import type {
   PiForkInput,
   PiForkRejection,
 } from '@visor/shared/chats/pi-handoff';
-import { isMissing } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { contains } from '@visor/shared/profile/paths.node';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
@@ -269,7 +269,7 @@ const createAttempt = async (
   try {
     await mkdir(path, { mode: 0o700 });
   } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
+    if (errorCode(error) !== 'EEXIST') throw error;
 
     return existingFork(attempt, error);
   }

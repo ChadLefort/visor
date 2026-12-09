@@ -76,6 +76,7 @@ import { createPlanningExtension } from '~/server/planning/tools';
 import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/codemode-guidance';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
+import { scriptedScreens } from '~/server/runtime/scripted-screens';
 import { toolOrderExtension } from '~/server/runtime/tool-order';
 import { toolSearchExtension } from '~/server/runtime/tool-search';
 import { enabledTools, installExtensions } from '~/server/runtime/tool-settings';
@@ -303,20 +304,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
 
   return extensions;
 };
-
-export const scriptedScreens = (extensions: readonly Extension[], codemode: boolean) =>
-  codemode
-    ? extensions.map((extension) => ({
-        ...extension,
-        tools: extension.tools?.map((tool): ToolRegistration => {
-          if (tool.name !== TOOL_NAMES.screen) return tool;
-
-          const { deferred: _deferred, ...scripted } = tool;
-
-          return scripted;
-        }),
-      }))
-    : extensions;
 
 const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
   extensions.map((extension) =>

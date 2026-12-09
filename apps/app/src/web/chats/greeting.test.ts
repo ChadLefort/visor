@@ -3,7 +3,8 @@ import { expect, it } from 'bun:test';
 
 import { renderHook } from '@testing-library/react';
 
-import { markSwitched, QUIET_START } from '~/web/pwa/launch-protocol';
+import { QUIET_START } from '~/web/pwa/launch-protocol';
+import { markSwitched } from '~/web/pwa/launch-protocol.fixture';
 
 import { useGreetingPlays } from './greeting';
 

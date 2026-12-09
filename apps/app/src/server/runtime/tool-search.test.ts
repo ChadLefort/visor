@@ -11,7 +11,7 @@ import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 import { noDeviceScreens } from '~/server/devices/screens.fixture';
 import { ItemDoc } from '~/server/workflow/documents';
 
-import { toolSearchExtension, toolSearchTool } from './tool-search';
+import { toolSearchExtension } from './tool-search';
 import { installExtensions } from './tool-settings';
 
 const tool = (name: string, description: string, deferred = true) =>
@@ -71,8 +71,12 @@ const conversation = (
   } as unknown as ToolExecutionApi;
 };
 
+const [toolSearch] = toolSearchExtension.tools ?? [];
+
 const search = async (query: string, api = conversation()): Promise<ToolExecutionResult> => {
-  const result = await toolSearchTool.execute({ query }, api, BACKGROUND_CONTEXT);
+  if (!toolSearch) throw new Error('The tool search extension offers no tool.');
+
+  const result = await toolSearch.execute({ query }, api, BACKGROUND_CONTEXT);
 
   if ('kind' in result && (result.kind === 'sleep' || result.kind === 'wait')) {
     throw new Error(`Unexpected tool park: ${result.kind}`);

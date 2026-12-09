@@ -1,10 +1,10 @@
 import { getLogger } from '@logtape/logtape';
 import { AsyncRetryer } from '@tanstack/pacer/async-retryer';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { DiscordStatus } from '@visor/shared/integrations/discord';
 import { voiceMessage } from '@visor/shared/speech/speech';
 import type { VoiceClip } from '@visor/shared/speech/speech';
-import type { Ticket } from '@visor/shared/types';
 
 import { askOnSurface, readSurfaceReplies, undelivered } from '~/server/chats/surface-replies';
 import { firstLine } from '~/server/chats/text';
@@ -330,7 +330,7 @@ const handle = async (connector: Connector, message: DiscordInbound) => {
   }
 };
 
-export const STRANGER_REPLY = "Visor only responds to the Discord account it's connected to.";
+const STRANGER_REPLY = "Visor only responds to the Discord account it's connected to.";
 const STRANGER_QUIET_MS = 60 * 60_000;
 
 const decline = async (connector: Connector, message: DiscordStranger) => {

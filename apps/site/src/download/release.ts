@@ -24,7 +24,7 @@ const PACKAGES = {
   arch: /-x86_64\.pkg\.tar\.zst$/,
 } as const;
 
-export const pickDownloads = (assets: readonly Asset[]): Downloads => {
+const pickDownloads = (assets: readonly Asset[]): Downloads => {
   const find = (pattern: RegExp) =>
     assets.find((asset) => pattern.test(asset.name))?.browser_download_url ?? LATEST_RELEASE;
 

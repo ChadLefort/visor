@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test';
 
-import { managedClient, ManagedFailure, selectProvider } from './client';
+import { managedClient, selectProvider } from './client';
 import type { ManagedRunner } from './client';
 
 const docker = { ready: async () => true, workspaces: async () => [] };
@@ -52,13 +52,10 @@ describe('managedClient', () => {
     ]);
   });
 
-  it("gives the CLI's own refusal as a ManagedFailure", async () => {
+  it("gives the CLI's own refusal as the error", async () => {
     const { client } = fixture({ ok: false, error: 'This worktree uses container mode.' });
 
-    const failure = client.stop('/w/proj-1');
-
-    await expect(failure).rejects.toBeInstanceOf(ManagedFailure);
-    await expect(failure).rejects.toThrow('This worktree uses container mode.');
+    await expect(client.stop('/w/proj-1')).rejects.toThrow('This worktree uses container mode.');
   });
 
   it('refuses an answer outside the protocol', async () => {

@@ -8,7 +8,7 @@ import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
-import { createDemoBeszel, DEMO_BESZEL } from '~/demo/beszel';
+import { createDemoBeszel } from '~/demo/beszel';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createBeszelRoutes } from '~/server/beszel/route';
 import { openBeszel } from '~/server/beszel/service';
@@ -17,6 +17,8 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { unsetConnector } from './connectors-unset.fixture';
 import { ConnectorsPanel } from './ConnectorsPanel';
+
+const { credentials } = createDemoBeszel();
 
 const beszelBackend = () => {
   const hub = createDemoBeszel();
@@ -98,8 +100,8 @@ it('Beszel connects with an API token it never shows again, and disconnects', as
   const token = beszel.getByLabelText<HTMLInputElement>('API token');
 
   await beszel.findByText('Not set up');
-  await user.type(beszel.getByRole('textbox', { name: 'Address' }), DEMO_BESZEL.url);
-  await user.type(token, DEMO_BESZEL.token);
+  await user.type(beszel.getByRole('textbox', { name: 'Address' }), credentials.url);
+  await user.type(token, credentials.token);
   await user.click(save());
 
   await beszel.findByText('Connected');
@@ -107,8 +109,8 @@ it('Beszel connects with an API token it never shows again, and disconnects', as
   expect(beszel.getByText(/^Token good until .*2100/)).toBeTruthy();
   expect(token.value).toBe('');
   expect(token.placeholder).toBe('Saved. Paste a new one to replace it.');
-  expect(backend.sent).toEqual([{ ...DEMO_BESZEL }]);
-  expect(backend.answers.join('\n')).not.toContain(DEMO_BESZEL.token);
+  expect(backend.sent).toEqual([{ ...credentials }]);
+  expect(backend.answers.join('\n')).not.toContain(credentials.token);
   expect(beszel.getByRole('link', { name: 'Servers' }).getAttribute('href')).toBe('/servers');
 
   await user.click(beszel.getByRole('button', { name: 'Disconnect' }));
@@ -123,7 +125,7 @@ it("Enter saves, and a token Beszel won't take says so in place", async () => {
   const { user } = await openConnectors(backend.handle);
   const beszel = await region('Beszel');
 
-  await user.type(beszel.getByRole('textbox', { name: 'Address' }), DEMO_BESZEL.url);
+  await user.type(beszel.getByRole('textbox', { name: 'Address' }), credentials.url);
   await user.type(beszel.getByLabelText('API token'), 'not.a-token{Enter}');
 
   await beszel.findByText("Can't reach it");

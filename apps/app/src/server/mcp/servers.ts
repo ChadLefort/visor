@@ -24,7 +24,7 @@ const MCP_EXTENSION = 'durable.mcp';
 
 type Exposure = 'codemode' | 'deferred' | 'direct' | 'hidden';
 
-export type McpServerConfig = {
+type McpServerConfig = {
   name: string;
   description?: string;
   exposure: Exposure;
@@ -179,7 +179,7 @@ export const readMcpConfig = (
   return Object.entries(servers).flatMap(([name, value]) => serverOf(name, value, own, env));
 };
 
-export const toolExposure = (server: McpServerConfig, tool: string): Exposure => {
+const toolExposure = (server: McpServerConfig, tool: string): Exposure => {
   if (server.toolExposure[tool]) return server.toolExposure[tool];
 
   for (const [pattern, value] of Object.entries(server.toolExposure)) {
@@ -195,7 +195,7 @@ export const toolExposure = (server: McpServerConfig, tool: string): Exposure =>
 };
 
 // Providers allow tool names of at most 64 characters of [A-Za-z0-9_-].
-export const mcpToolName = (server: string, tool: string) =>
+const mcpToolName = (server: string, tool: string) =>
   `mcp__${server}__${tool}`.replaceAll(/[^A-Za-z0-9_-]/g, '_').slice(0, 64);
 
 const mcpToolRegistration = (

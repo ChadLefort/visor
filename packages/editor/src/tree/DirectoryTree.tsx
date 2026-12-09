@@ -4,6 +4,7 @@ import type { CodeTreeFile } from '@visor/shared/code/code';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton } from '@visor/ui/controls/controls';
+import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { deepActiveElement, pressMotion } from '@visor/ui/vim/keys';
 import { createMotionReader } from '@visor/ui/vim/motions';
 import type { MotionKey } from '@visor/ui/vim/motions';
@@ -426,7 +427,7 @@ const dropMoves = ({ draggedPaths, target }: FileTreeDropResult) => {
 };
 
 // Touch has long press for the menu, whose Move does the same, and a drag would get in its way.
-const canDragRows = () => !window.matchMedia('(pointer: coarse)').matches;
+const canDragRows = () => !coarsePointer();
 
 // Renaming in the row and dragging, which the tree draws itself before asking the server. It
 // selects the row first, which isn't the owner choosing to open it.

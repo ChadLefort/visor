@@ -8,7 +8,6 @@ import {
   ExtensionConversationsSchema,
   ExtensionInboxSchema,
   ExtensionInstanceListSchema,
-  ExtensionInstanceSchema,
   ExtensionInstancesSchema,
   ExtensionPickSchema,
   ExtensionReceiverSchema,
@@ -123,7 +122,7 @@ test('instance discovery allows only bounded nonsecret display metadata', () => 
     availability: 'available',
   };
 
-  expect(ExtensionInstanceSchema.parse(instance)).toEqual(instance);
+  expect(ExtensionInstancesSchema.parse([instance])).toEqual([instance]);
   expect(
     ExtensionInstancesSchema.safeParse(Array.from({ length: 22 }, () => instance)).success,
   ).toBe(false);
@@ -140,7 +139,7 @@ test('instance discovery allows only bounded nonsecret display metadata', () => 
     { icon: 'https://tracker.example/icon.png' },
     { availability: 'maybe' },
   ]) {
-    expect(ExtensionInstanceSchema.safeParse({ ...instance, ...changed }).success).toBe(false);
+    expect(ExtensionInstancesSchema.safeParse([{ ...instance, ...changed }]).success).toBe(false);
   }
 
   expect(

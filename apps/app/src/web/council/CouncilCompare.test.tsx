@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
 import type { CouncilRun } from '@visor/shared/agents/council';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import { MessageItem } from '~/web/conversation/messages/MessageItem';

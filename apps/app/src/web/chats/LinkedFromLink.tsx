@@ -1,4 +1,4 @@
-import type { LinkedFrom } from '@visor/shared/types';
+import type { LinkedFrom } from '@visor/shared/chats/ticket';
 import { CornerUpLeft } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';

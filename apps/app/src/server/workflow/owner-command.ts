@@ -1,5 +1,5 @@
 import { openQuestion } from '@visor/shared/agents/ask-question';
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 
 import { capture } from '~/server/processes/capture';
 

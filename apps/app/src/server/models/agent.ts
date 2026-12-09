@@ -6,10 +6,10 @@ import { calculateContextTokens, estimateTokens } from '@earendil-works/pi-codin
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { ContextView, ConversationId, Tx } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
+import { AgentSettingsSchema } from '@visor/shared/models/model-options';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { parseRequest } from '@visor/shared/responses';
-import { AgentSettingsSchema } from '@visor/shared/types';
-import type { ModelOption } from '@visor/shared/types';
 
 import { FastDoc, supportsFast } from './fast-mode';
 import type { ProviderUsageSelection } from './usage/provider-usage';

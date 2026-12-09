@@ -1,9 +1,10 @@
 import { openQuestion, outsidePrompt } from '@visor/shared/agents/ask-question';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
-import type { Message, Ticket } from '@visor/shared/types';
 import { LRUCache } from 'lru-cache';
 
-export const offeredAnswers = (messages: readonly Message[]): string[] => {
+const offeredAnswers = (messages: readonly Message[]): string[] => {
   const question = openQuestion(messages);
 
   if (!question) return suggestedReplies(messages)?.replies ?? [];
@@ -16,7 +17,7 @@ export const offeredAnswers = (messages: readonly Message[]): string[] => {
 export const createAnswerCache = (messages: (key: string) => Promise<readonly Message[]>) => {
   const held = new LRUCache<string, { at: string; answers: Promise<string[]> }>({ max: 64 });
 
-  const read = (ticket: Ticket) => {
+  const read = (ticket: Pick<Ticket, 'key' | 'updatedAt'>) => {
     const found = held.get(ticket.key);
 
     if (found?.at === ticket.updatedAt) return found.answers;

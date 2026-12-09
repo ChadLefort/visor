@@ -7,9 +7,9 @@ import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { capture } from '~/server/processes/capture';
+import { searchPath, which } from '~/server/processes/search-path';
 import { homeDirectory } from '~/server/runtime/home';
 import { createSerial } from '~/server/runtime/serialize';
-import { searchPath, which } from '~/server/setup/search-path';
 
 import { vaultReady } from './config';
 import type { VaultConfig } from './config';

@@ -25,11 +25,10 @@
     "tooling/lint/visor-plugin.ts",
     // The Android build runs it by path to generate the mascot and the default theme.
     "apps/frame/android/tools/generate.ts",
-    // The bench preloads its production stand-in for Vite into the demo and imports every bench.
-    "apps/app/src/build/bench/production-preload.ts",
-    "apps/app/src/build/bench/production-vite.ts",
     // The bench runs its endpoint backend in a Bun process of its own, by path.
     "apps/app/src/build/bench/endpoint-backend.ts",
+    // The demo's mcp.json runs its working MCP server in a Bun process of its own, by path.
+    "apps/app/src/demo/mcp-server.ts",
     // The desktop app and `visor backend` start the daemon by path, and setup runs the local owner
     // script by path.
     "apps/app/src/server/local-backend/daemon.ts",
@@ -55,10 +54,10 @@
     "packages/testing/src/isolation/isolation-preload.ts",
     "apps/frame/shots.ts",
     "apps/frame/android/tools/fake-visor.fixture.ts",
-    // Playwright's config runs these global setups, and the first loads a page's own plugins by path.
+    // Playwright's config runs these setup projects, and the first loads a page's own plugins by path.
     "packages/testing/src/browser/browser-setup.fixture.ts",
-    "apps/site/src/browser-setup.ts",
-    "apps/frame/browser-setup.ts",
+    "apps/site/src/browser-setup.fixture.ts",
+    "apps/frame/browser-setup.fixture.ts",
     "**/*.plugins.fixture.ts",
     // Playwright's tests: Fallow's plugin reads playwright.config.ts's testDir but not its
     // testMatch, and not the end-to-end config at all.
@@ -212,14 +211,9 @@
     { "file": "packages/cli-shared/src/app/view.ts", "exports": ["View"] },
     { "file": "packages/cli-shared/src/json-file.ts", "exports": ["withJsonFileLock"] },
     {
-      "file": "packages/cli-shared/src/features/ai-usage/json-request.ts",
-      "exports": ["readJsonRequest"],
-    },
-    {
       "file": "packages/cli-shared/src/which-key/keybind-sequences.ts",
       "exports": [
         "LEADER_KEY",
-        "SEQUENCE_TIMEOUT",
         "SequenceBuffer",
         "getCompletions",
         "getGroupTitle",
@@ -315,8 +309,6 @@
     "ignore": [
       "**/*.browser.ts",
       "apps/app/e2e/**",
-      "apps/frame/browser-setup.ts",
-      "apps/site/src/browser-setup.ts",
       "packages/testing/**",
       "tooling/test-lanes/playwright-shared.ts",
     ],
@@ -340,8 +332,9 @@
     // calls, so Fallow's policy check has nothing to run.
     "policy-violation": "off",
   },
-  // System tools the build and dev scripts call by name; no package provides them. Fallow is installed globally.
-  "ignoreBinaries": ["fallow", "loginctl", "pipx", "rex", "uvx", "zig"],
+  // System tools the build and dev scripts call by name; no package provides them. Fallow is installed
+  // globally, and `visor mcp connect` runs the owner's own Claude Code.
+  "ignoreBinaries": ["claude", "fallow", "loginctl", "pipx", "rex", "uvx", "zig"],
   "ignoreDependencies": [
     // Copilot's language server ships as each platform's native binary, found by name at runtime.
     "@github/copilot-language-server-*",

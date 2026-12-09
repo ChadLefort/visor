@@ -5,12 +5,13 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 import { call, others } from './trade';
 import type { LinkState } from './trade';
 
-export const createLinkedFrameChats = (state: LinkState) => ({
-  frameChatFor: async (input: unknown) => {
-    const { key } = parseRequest(FrameChatAskSchema, input, 'Name a chat.');
+export const parseFrameChatAsk = (input: unknown) =>
+  parseRequest(FrameChatAskSchema, input, 'Name a chat.');
 
-    return { chat: await state.options.frameChat(key) };
-  },
+export const createLinkedFrameChats = (state: LinkState) => ({
+  frameChatFor: async ({ key }: ReturnType<typeof parseFrameChatAsk>) => ({
+    chat: await state.options.frameChat(key),
+  }),
   frameChatOn: async (url: string, key: string) => {
     const member =
       state.config &&

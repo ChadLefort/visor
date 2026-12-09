@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 
-import type { AgentSettings } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import type { ChatScopes } from '~/server/chats/scope';

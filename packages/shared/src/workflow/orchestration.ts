@@ -1,7 +1,9 @@
 import * as z from 'zod/mini';
 
-import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES, RunPeerSchema } from '../types';
-import type { ThinkingLevel, Ticket } from '../types';
+import { LinkedWaitingSchema, RUN_STATES, RunPeerSchema } from '../chats/ticket';
+import type { Ticket } from '../chats/ticket';
+import { ModelChoiceSchema } from '../models/model-options';
+import type { ThinkingLevel } from '../models/model-options';
 import {
   DEFAULT_WORKFLOW_ID,
   enabledStages,

@@ -1,4 +1,4 @@
-import type { PullRequest } from '@visor/shared/types';
+import type { PullRequest } from '@visor/shared/chats/ticket';
 
 import type { StoredItem } from './documents';
 

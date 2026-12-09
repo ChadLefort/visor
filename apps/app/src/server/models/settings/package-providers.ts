@@ -162,7 +162,7 @@ const loadInTime = async (agentDir: string) => {
   return providers;
 };
 
-export const loadPackageProviders = (agentDir = getAgentDir()) => {
+const loadPackageProviders = (agentDir: string) => {
   const packages = piPackages(agentDir);
   const kept = loaded.get(agentDir);
 

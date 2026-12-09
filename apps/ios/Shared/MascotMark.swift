@@ -94,9 +94,9 @@ struct StillMascot: View {
   }
 }
 
-/// The mascot's accent glow, the one glow Visor draws, as the design system's `.mascot-mark` does: two
-/// halos reaching a share of the mark's size, fainter on light themes, and none with Reduce
-/// Transparency. `halo` strengthens it.
+// oxlint-disable-next-line visor/comments -- design contract halos and Reduce Transparency
+/// The mascot's accent glow, the one glow Visor draws, from the contract's two halos: fainter on light
+/// themes, and none with Reduce Transparency. `halo` strengthens it.
 private struct MascotGlow: ViewModifier {
   let glow: Color
   let halo: Double
@@ -112,8 +112,12 @@ private struct MascotGlow: ViewModifier {
       } action: {
         size = $0
       }
-      .shadow(color: plain ? .clear : glow.opacity(min(1, (light ? 0.10 : 0.18) * halo)), radius: size * 0.086 * halo)
-      .shadow(color: plain ? .clear : glow.opacity(min(1, (light ? 0.08 : 0.12) * halo)), radius: size * 0.023 * halo)
+      .shadow(color: shade(MascotGlowRules.wide, light: light), radius: size * MascotGlowRules.wide.reach * halo)
+      .shadow(color: shade(MascotGlowRules.tight, light: light), radius: size * MascotGlowRules.tight.reach * halo)
+  }
+
+  private func shade(_ ring: MascotGlowRules.Halo, light: Bool) -> Color {
+    plain ? .clear : glow.opacity(min(1, (light ? ring.light : ring.dark) / 100 * halo))
   }
 }
 

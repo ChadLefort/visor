@@ -18,8 +18,9 @@ object Entities {
 
   fun climateAction(entity: Entity) = when {
     entity.state == "off" || entity.hvacAction == "off" -> "Off"
-    entity.hvacAction == "heating" -> "Heating"
+    entity.hvacAction == "heating" || entity.hvacAction == "preheating" -> "Heating"
     entity.hvacAction == "cooling" -> "Cooling"
+    entity.hvacAction == null -> humanize(entity.state)
     else -> "Idle"
   }
 
@@ -58,7 +59,7 @@ object Entities {
       EntityKind.LOCK, EntityKind.COVER -> humanize(state)
       EntityKind.BINARY_SENSOR -> if (isOn(state)) "Open" else "Closed"
       EntityKind.MEDIA -> listOfNotNull(humanize(state), entity.mediaTitle).joinToString(", ")
-      EntityKind.CLIMATE -> climateText(entity)
+      EntityKind.CLIMATE -> climateStatus(entity).text
       EntityKind.VACUUM -> Vacuums.status(entity, state)
       EntityKind.PERSON -> when (state) {
         "home" -> "Home"
@@ -73,16 +74,14 @@ object Entities {
 
   fun climateStatus(entity: Entity): ClimateStatus {
     val target = entity.target?.let(Formats::halfDegrees)
-    val mode = entity.state
-    if (mode == "off" || entity.hvacAction == "off") return ClimateStatus("power", "muted", "Off")
-    return when (entity.hvacAction) {
-      "heating", "preheating" -> ClimateStatus("flame", "orange", target?.let { "Heating to $it" } ?: "Heating")
-      "cooling" -> ClimateStatus("snowflake", "blue", target?.let { "Cooling to $it" } ?: "Cooling")
+    return when (val action = climateAction(entity)) {
+      "Off" -> ClimateStatus("power", "muted", "Off")
+      "Heating" -> ClimateStatus("flame", "orange", target?.let { "Heating to $it" } ?: "Heating")
+      "Cooling" -> ClimateStatus("snowflake", "blue", target?.let { "Cooling to $it" } ?: "Cooling")
       else -> {
-        val doing = humanize(mode).lowercase()
         val at = target?.let { " at $it" } ?: ""
-        val text = if (entity.hvacAction == null) "${humanize(mode)}$at" else "Idle, $doing$at"
-        ClimateStatus(modeIcon(mode), "muted", text)
+        val text = if (action == "Idle") "Idle, ${humanize(entity.state).lowercase()}$at" else "$action$at"
+        ClimateStatus(modeIcon(entity.state), "muted", text)
       }
     }
   }

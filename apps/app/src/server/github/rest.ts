@@ -75,7 +75,7 @@ const second = (time: string) => time.slice(0, 19);
  * log view groups by. Like gh, each step's first line starts with a byte-order mark, which keeps
  * adjacent steps with the same name apart.
  */
-export const prefixJobLog = (job: string, steps: Step[], log: string) => {
+const prefixJobLog = (job: string, steps: Step[], log: string) => {
   const timed = steps.filter((step) => step.started_at && step.conclusion !== 'skipped');
   let index = 0;
   let marked = -1;

@@ -1,20 +1,10 @@
 import { expect, it } from 'bun:test';
 
+import type { TodoFilters } from '@visor/shared/todos/todo-filters';
 import type { Todo } from '@visor/shared/todos/todo-list';
 
-import {
-  admit,
-  filterByWhat,
-  filterTodos,
-  groupByProject,
-  isFiltered,
-  isGeneral,
-  membership,
-  membershipKey,
-  projectOptions,
-  stateCounts,
-} from './todo-filters';
-import type { Answers, TodoFilters } from './todo-filters';
+import { admit, filterView, groupByProject, membership, membershipKey } from './todo-filters';
+import type { Answers } from './todo-filters';
 import type { TodoState } from './todo-state';
 
 type Item = Pick<Todo, 'id' | 'title' | 'notes' | 'ticket' | 'project'>;
@@ -44,69 +34,34 @@ const NONE: TodoFilters = { projects: [] };
 
 const ids = (items: readonly Item[]) => items.map((item) => item.id);
 
-const filtered = (filters: Partial<TodoFilters>) =>
-  ids(filterTodos(todos, states, { ...NONE, ...filters }));
-
 const nameOf = (path: string) => path.split('/').at(-1) ?? path;
 
-it('leaves every todo in its order with no filters', () => {
-  expect(filtered({})).toEqual(ids(todos));
-  expect(isFiltered(NONE)).toBe(false);
-  expect(isFiltered({ ...NONE, q: '  ' })).toBe(false);
-});
+const READY: Answers = { progress: 'ready', projects: true };
 
-it('narrows to one state, leaving out a todo whose progress has not been answered', () => {
-  expect(filtered({ state: 'not-started' })).toEqual(['plants', 'post']);
-  expect(filtered({ state: 'in-progress' })).toEqual(['split']);
-  expect(filtered({ state: 'needs-you' })).toEqual(['login']);
-  expect(filtered({ state: 'finished' })).toEqual(['backup']);
-  expect(isFiltered({ ...NONE, state: 'finished' })).toBe(true);
-});
-
-it("narrows to picked projects, a ticket-linked todo counting under its ticket's project", () => {
-  expect(filtered({ projects: [VISOR] })).toEqual(['split', 'login']);
-  expect(filtered({ projects: [VISOR, SITE] })).toEqual(['split', 'login', 'post']);
-});
-
-it('General shows the todos with no project and no ticket, and wins over project picks', () => {
-  expect(filtered({ show: 'general' })).toEqual(['plants', 'backup']);
-  expect(filtered({ show: 'general', projects: [VISOR] })).toEqual(['plants', 'backup']);
-  expect(isGeneral({ ticket: 'ZZ-1' })).toBe(false);
-});
-
-it('searches the title, the notes and a ticket key, whatever the case', () => {
-  expect(filtered({ q: 'LOGIN' })).toEqual(['login']);
-  expect(filtered({ q: 'fern' })).toEqual(['plants']);
-  expect(filtered({ q: 'test-5394' })).toEqual(['login']);
-  expect(filtered({ q: ' the ' })).toEqual(['split', 'login', 'plants', 'post']);
-});
-
-it('combines the filters, and the rest are what they hide', () => {
-  const both = filterTodos(todos, states, { projects: [VISOR], state: 'needs-you', q: 'loop' });
-
-  expect(ids(both)).toEqual(['login']);
-  expect(todos.length - both.length).toBe(5);
-  expect(filtered({ projects: [SITE], state: 'in-progress' })).toEqual([]);
-  expect(ids(filterByWhat(todos, states, { projects: [VISOR], state: 'finished' }))).toEqual([
-    'split',
-    'login',
-  ]);
-});
-
-it('counts each state over the todos given, an unanswered one in none', () => {
-  expect(stateCounts(todos, states)).toEqual({
-    'not-started': 2,
-    'in-progress': 1,
-    'needs-you': 1,
-    finished: 1,
+const view = (filters: TodoFilters, completed: readonly Item[] = []) =>
+  filterView({
+    open: todos,
+    completed,
+    states,
+    filters,
+    members: membership('key', todos, states, filters),
+    answers: READY,
+    byProject: false,
+    nameOf,
   });
+
+it('counts as filtered only what narrows the list', () => {
+  expect(view(NONE).filtered).toBe(false);
+  expect(view({ ...NONE, q: '  ' }).filtered).toBe(false);
+  expect(view({ ...NONE, state: 'finished' }).filtered).toBe(true);
 });
 
-it('lists only the projects todos count under, by name, with their counts', () => {
-  expect(projectOptions(todos, states, nameOf)).toEqual([
-    { id: SITE, label: 'site', count: 1 },
-    { id: VISOR, label: 'visor', count: 2 },
-  ]);
+it('narrows Completed by what a todo is, leaving the state filter out', () => {
+  const narrowed = view({ projects: [VISOR], state: 'finished' }, todos);
+
+  expect(ids(narrowed.completed)).toEqual(['split', 'login']);
+  expect(narrowed.narrowsCompleted).toBe(true);
+  expect(ids(view({ ...NONE, state: 'finished' }, todos).completed)).toEqual(ids(todos));
 });
 
 it('groups by project by name, keeping the order given, with those under none last', () => {

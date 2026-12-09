@@ -8,6 +8,9 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { withFiles } from '@visor/shared/composer/uploads';
 
 import { profilePaths } from '~/server/database/profile-paths';
+import { SplitDoc } from '~/server/orchestration/documents';
+import type { StoredRun } from '~/server/orchestration/documents';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
@@ -16,15 +19,13 @@ import {
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createUploads } from '~/server/uploads/uploads';
 
-import { runsChoice } from './remove';
-
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const chatWithFile = async () => {
+const openApp = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-browser-actions-'));
   const config = { ...loadConfig({ JIRA_WORKSPACE: root }), database: join(root, 'state.sqlite') };
 
@@ -39,23 +40,29 @@ const chatWithFile = async () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  const uploads = createUploads(profilePaths(config.database).uploads);
+  return { app, uploads: createUploads(profilePaths(config.database).uploads) };
+};
+
+const settledChat = async (app: Application, content: string) => {
+  const { key } = await app.chats.createChat({ content, mode: 'folder' }, FIXTURE_OWNER);
+  const id = await app.conversations.conversationId(key);
+
+  await (await app.harness.conversation(id, BACKGROUND_CONTEXT))?.waitForIdle(BACKGROUND_CONTEXT);
+
+  return { key, id };
+};
+
+const chatWithFile = async () => {
+  const { app, uploads } = await openApp();
 
   const file = await uploads.save({
     name: 'notes.txt',
     body: 'hi',
   });
 
-  const chat = await app.chats.createChat(
-    { content: withFiles('Read this.', [file]), mode: 'folder' },
-    FIXTURE_OWNER,
-  );
+  const { key } = await settledChat(app, withFiles('Read this.', [file]));
 
-  const id = await app.conversations.conversationId(chat.key);
-
-  await (await app.harness.conversation(id, BACKGROUND_CONTEXT))?.waitForIdle(BACKGROUND_CONTEXT);
-
-  return { app, uploads, file, key: chat.key };
+  return { app, uploads, file, key };
 };
 
 test('removing a chat removes the files its messages carried', async () => {
@@ -75,11 +82,46 @@ test('a chat whose transcript cannot be read is still removed', async () => {
   await expect(app.conversations.conversationId(key)).rejects.toThrow();
 });
 
-const here = { key: 'chat-here', title: 'Note from this Mac', live: false };
-const studio = { key: 'chat-studio', title: 'Note from Studio', live: false, instance: 'Studio' };
+const STUDIO = { url: 'https://studio.example.test', name: 'Studio' };
 
-test('finished runs are named, with their instance, and go unless the owner unticks them', () => {
-  expect(runsChoice([here, studio])).toEqual({
+const run = (title: string, fields: Partial<StoredRun> = {}): StoredRun => ({
+  key: title,
+  line: 'part',
+  title,
+  state: 'handed-back',
+  instance: STUDIO,
+  ...fields,
+});
+
+const splitChat = async () => {
+  const { app } = await openApp();
+  const { key, id } = await settledChat(app, 'Hello.');
+  const note = await settledChat(app, 'Write a note.');
+
+  const here: StoredRun = {
+    key: note.key,
+    line: 'here',
+    title: 'Note from this Mac',
+    state: 'handed-back',
+  };
+
+  const choice = async (runs: StoredRun[]) => {
+    await app.harness.commit(async (tx) => {
+      (await tx.doc(SplitDoc, id)).runs = runs;
+    }, BACKGROUND_CONTEXT);
+
+    return (await app.chats.removableRuns(key)).choice;
+  };
+
+  return { here, choice };
+};
+
+const studio = run('Note from Studio');
+
+test('finished runs are named, with their instance, and go unless the owner unticks them', async () => {
+  const { here, choice } = await splitChat();
+
+  expect(await choice([here, studio])).toEqual({
     label: 'Remove its 2 runs too',
     description:
       'Note from this Mac and Note from Studio (on Studio) leave their lists as well. Their files, worktrees and branches stay on disk.',
@@ -88,29 +130,37 @@ test('finished runs are named, with their instance, and go unless the owner unti
   });
 });
 
-test('one run reads in the singular', () => {
-  expect(runsChoice([studio])).toMatchObject({
+test('one run reads in the singular, and no runs offer nothing', async () => {
+  const { choice } = await splitChat();
+
+  expect(await choice([studio])).toMatchObject({
     label: 'Remove its run too',
     description:
       'Note from Studio (on Studio) leaves its list as well. Its files, worktree and branch stay on disk.',
   });
+  expect(await choice([])).toBeUndefined();
 });
 
-test('a run still working leaves the box off and says ticking it stops that run', () => {
-  const choice = runsChoice([{ ...here, live: true }, studio]);
+test('a run still working leaves the box off and says ticking it stops that run', async () => {
+  const { here, choice } = await splitChat();
+  const live = await choice([{ ...here, state: 'working' }, studio]);
 
-  expect(choice.ticked).toBe(false);
-  expect(choice.description).toEndWith(' 1 run is still working and stops.');
+  expect(live?.ticked).toBe(false);
+  expect(live?.description).toEndWith(' 1 run is still working and stops.');
   expect(
-    runsChoice([
-      { ...here, live: true },
-      { ...studio, live: true },
-    ]).description,
+    (
+      await choice([
+        { ...here, state: 'working' },
+        { ...studio, state: 'waiting' },
+      ])
+    )?.description,
   ).toEndWith(' 2 runs are still working and stop.');
 });
 
-test('past two runs, the rest are counted', () => {
-  const runs = ['A', 'B', 'C', 'D'].map((title) => ({ key: title, title, live: false }));
+test('past two runs, the rest are counted', async () => {
+  const { choice } = await splitChat();
 
-  expect(runsChoice(runs).description).toStartWith('A, B, and 2 more leave their lists as well.');
+  expect((await choice(['A', 'B', 'C', 'D'].map((title) => run(title))))?.description).toStartWith(
+    'A (on Studio), B (on Studio), and 2 more leave their lists as well.',
+  );
 });

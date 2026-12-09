@@ -3,12 +3,7 @@ import { lstat, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  installSigningIdentity,
-  localSigningPaths,
-  runLocalSigning,
-  unlockLocalIdentity,
-} from './local-signing';
+import { installSigningIdentity, runLocalSigning } from './local-signing';
 import type { CommandRun } from './local-signing';
 
 const HASH = 'F7758154FA66B9D6161CF4E5BA40D7D4EFEB32C2';
@@ -19,6 +14,18 @@ afterEach(async () => {
     directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
   );
 });
+
+// oxlint-disable-next-line visor/comments -- the path the published docs give
+// Where the docs tell the owner the identity lives.
+const localSigningPaths = (home: string) => {
+  const folder = join(home, 'Library/Application Support/Visor Local Signing');
+
+  return {
+    folder,
+    keychain: join(folder, 'signing.keychain-db'),
+    password: join(folder, 'keychain-password'),
+  };
+};
 
 const temporaryHome = async () => {
   const home = await mkdtemp(join(tmpdir(), 'visor-local-signing-'));
@@ -185,7 +192,7 @@ test.each([
 
   await runLocalSigning([], home, stub().run);
 
-  const failing = unlockLocalIdentity(home, stub(options).run);
+  const failing = installSigningIdentity(home, stub(options).run, () => undefined);
 
   await expect(failing).rejects.toThrow(cause);
   await expect(failing).rejects.toThrow('bun run desktop:signing remove');
@@ -200,5 +207,7 @@ test('a missing password file stops the install', async () => {
   await runLocalSigning([], home, stub().run);
   await rm(localSigningPaths(home).password);
 
-  await expect(unlockLocalIdentity(home, stub().run)).rejects.toThrow('password file is missing');
+  await expect(installSigningIdentity(home, stub().run, () => undefined)).rejects.toThrow(
+    'password file is missing',
+  );
 });

@@ -19,9 +19,9 @@ import { createEditorHost } from '../src/desktop/editor-host';
 import { installedEditors, launchEditor } from '../src/desktop/editor-launch';
 import { desktopEditorPreload } from '../src/desktop/editor-preload';
 import type { DesktopHost } from '../src/desktop/host';
+import type { DesktopBridgeTokens } from '../src/desktop/host-bridge';
 import { createDesktopInteractions } from '../src/desktop/interaction-host';
 import { desktopInteractionPreload, desktopMenuDelivery } from '../src/desktop/interaction-preload';
-import type { DesktopBridgeTokens } from '../src/desktop/interaction-preload';
 import { FRAME_BUTTONS } from '../src/desktop/interactions';
 import type { DesktopFrameButtons } from '../src/desktop/interactions';
 import { desktopMenu, HOST_ACTIONS, menuAction, menuInstance } from '../src/desktop/menu';
@@ -44,7 +44,7 @@ import type { StartupFailure } from './startup';
 import { detachWebInspector } from './web-inspector';
 import { setWindowBlur } from './window-blur';
 import { clearWindowBackground, fillWindowBackground } from './window-clear';
-import { hideWritingToolsAffordance } from './writing-tools-affordance';
+import { writingToolsAffordanceHider } from './writing-tools-affordance';
 
 export const reportDesktopStartupFailure = async (failure: StartupFailure) => {
   const { response } = await Utils.showMessageBox({
@@ -86,6 +86,7 @@ type WindowOptions = Parameters<DesktopHost['createWindow']>[0];
 
 let menuKeys: MenuKeys = {};
 let menuViews: ViewId[] | undefined;
+const hideWritingToolsAffordance = writingToolsAffordanceHider();
 
 const setVisorMenu = (instances?: WindowOptions['instances']) => {
   ApplicationMenu.setApplicationMenu(desktopMenu(instances, menuKeys, menuViews));

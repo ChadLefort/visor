@@ -61,7 +61,12 @@ test('a daemon that cannot bind reports why and exits non-zero once its runtime 
         process.execPath,
         '--no-env-file',
         '--no-install',
+        '--preload',
         fileURLToPath(new URL('./daemon.fixture.ts', import.meta.url)),
+        fileURLToPath(new URL('./daemon.ts', import.meta.url)),
+        DESKTOP_RUNTIME.ownerEnvironmentReady,
+        '--resources',
+        '/fixture',
       ],
       {
         env: { HOME: home, USERPROFILE: home, TMPDIR: home, PATH: '/usr/bin:/bin' },

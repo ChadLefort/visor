@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+import { KEY_GROUPS } from '@visor/shared/navigation/keybindings';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
@@ -115,6 +116,21 @@ const scrollKeys = (page: Page, by: number) =>
     });
   }, by);
 
+// oxlint-disable-next-line visor/comments -- sticky heading pinning depends on scroll depth
+// Lands well inside the long Vim group, so a heading pins whatever the rows above it add up to.
+const scrollIntoGroup = async (page: Page) => {
+  const [bar, heading] = await Promise.all([
+    page.locator('.settings-keyboard .settings-panel-toolbar').boundingBox(),
+    page
+      .getByRole('heading', { level: 3, name: KEY_GROUPS.navigation.label, exact: true })
+      .boundingBox(),
+  ]);
+
+  if (!bar || !heading) throw new Error('The bar or Vim heading has no box.');
+
+  await scrollKeys(page, heading.y - (bar.y + bar.height) + 200);
+};
+
 for (const [scheme, theme] of THEMES) {
   test(`the group heading a row scrolls under is the card's solid color, ${scheme}`, async ({
     page,
@@ -157,7 +173,7 @@ for (const [name, width, height] of [
     await page.setViewportSize({ width, height });
     await open(page, openFixture, DEFAULT_APPEARANCE.theme);
 
-    await scrollKeys(page, 1200);
+    await scrollIntoGroup(page);
 
     const { headingBox } = await expectFlush(page);
 

@@ -364,7 +364,7 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
 
   const readDashboard = spyOn(app, 'dashboard').mockImplementation(async () => ({
     ...dashboard,
-    jira: { ...dashboard.jira, error: `${revision++}${'é'.repeat(300_000)}` },
+    jira: { ...dashboard.jira, error: `${revision++}${'é'.repeat(600_000)}` },
   }));
 
   const response = events.dashboard(request());
@@ -378,13 +378,16 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
 
   await tick(0);
 
-  // A reader that's behind gets nothing new, even as things commit, so a slow phone isn't cut off.
-  for (let step = 0; step < 4; step++) {
+  // oxlint-disable-next-line visor/comments -- a slow phone must not be cut off
+  // A reader that's behind gets nothing new, even as things commit, and no pings past its backlog,
+  // so a slow phone isn't cut off.
+  for (let step = 0; step < 8; step++) {
     await poll();
-    await tick(750);
+    await tick(1500);
   }
 
   expect(readDashboard).toHaveBeenCalledTimes(1);
+  expect(await Promise.race([closed, Promise.resolve('open')])).toBe('open');
 
   // One that stays behind for half a minute is.
   await poll();

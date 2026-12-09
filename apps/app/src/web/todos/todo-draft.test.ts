@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { getLocalTimeZone, setLocalTimeZone } from '@internationalized/date';
-import { MAX_LINKS } from '@visor/shared/links';
+import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 
 import { dueLabel, todoDateTime, todoDueAt } from './todo-dates';
 import { todoDraft, todoDraftProblem, todoInput } from './todo-draft';

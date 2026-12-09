@@ -20,15 +20,14 @@ const lowestLevel = () => {
   return level && isLogLevel(level) ? level : 'info';
 };
 
-export const loggingConfig = (output?: Console): Config<'console' | 'reports', never> => {
-  const formatter =
-    !output && process.stdout.isTTY
-      ? getAnsiColorFormatter({ timestamp: 'time', value: 'bare' })
-      : getTextFormatter({ timestamp: 'date-time-timezone', value: 'bare' });
+const loggingConfig = (): Config<'console' | 'reports', never> => {
+  const formatter = process.stdout.isTTY
+    ? getAnsiColorFormatter({ timestamp: 'time', value: 'bare' })
+    : getTextFormatter({ timestamp: 'date-time-timezone', value: 'bare' });
 
   return {
     sinks: {
-      console: redactedConsoleSink(formatter, output),
+      console: redactedConsoleSink(formatter),
       reports: errorReportSink(errorReporter),
     },
     loggers: [

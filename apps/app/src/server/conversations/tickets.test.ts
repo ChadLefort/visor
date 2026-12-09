@@ -14,12 +14,49 @@ import {
 import type { NamedWorkflow, WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
 import { publicFailure } from '~/lib/public-error.server';
-import { itemStages, readTicket, readTickets } from '~/server/conversations/tickets';
+import { readTicket, readTickets } from '~/server/conversations/tickets';
 import { FIXTURE_OWNER } from '~/server/runtime/application.fixture';
 import { ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 const defaultOnly = () => DEFAULT_WORKFLOW;
+
+const openHarness = () =>
+  Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry: createRegistry() },
+    BACKGROUND_CONTEXT,
+  );
+
+const AT = '2026-11-07T00:00:00.000Z';
+
+const storeItem = async (harness: Harness, fields: Partial<StoredItem> & { key: string }) => {
+  const conversation = await harness.createConversation(
+    { ownership: { kind: 'ownerless' } },
+    BACKGROUND_CONTEXT,
+  );
+
+  await conversation.commit(async (tx) => {
+    (await tx.doc(ItemDoc, conversation.id)).item = {
+      source: 'local',
+      kind: 'coding',
+      stage: 'research',
+      summary: 'Fixture',
+      description: '',
+      conversationId: conversation.id,
+      mode: 'manual',
+      status: 'running',
+      results: [],
+      createdAt: AT,
+      updatedAt: AT,
+      owner: FIXTURE_OWNER,
+      sourceRepo: '/fixture/repo',
+      ...fields,
+    };
+  }, BACKGROUND_CONTEXT);
+
+  return conversation.id;
+};
 
 it('strips private ticket fields at every depth and detaches nested drafts', async () => {
   const harness = await Harness.open(
@@ -311,9 +348,8 @@ it.each([
   },
 );
 
-it('names a ticket’s stages from its plan, or before it has one, from the workflow', () => {
-  const item = (fields: Partial<StoredItem>) =>
-    ({ kind: 'coding', stage: 'research', ...fields }) as StoredItem;
+it('names a ticket’s stages from its plan, or before it has one, from the workflow', async () => {
+  const harness = await openHarness();
 
   const renamed: WorkflowConfig = {
     ...DEFAULT_WORKFLOW,
@@ -326,42 +362,46 @@ it('names a ticket’s stages from its plan, or before it has one, from the work
     ),
   };
 
-  const names = (fields: Partial<StoredItem>, workflow = renamed) =>
-    itemStages(item(fields), workflow).map((stage) => stage.name);
+  const stagesOf = async (fields: Partial<StoredItem>) => {
+    const id = await storeItem(harness, { key: 'PROJ-1', ...fields });
 
-  expect(names({})).toEqual([
-    'Research',
-    'Branch',
-    'Reproduce',
-    'Implement',
-    'Validate',
-    'Code review',
-    'Publish',
-  ]);
-  expect(
-    itemStages(
-      item({
+    return (await harness.commit((tx) => readTicket(tx, id, () => renamed), BACKGROUND_CONTEXT))
+      .stages;
+  };
+
+  const names = async (fields: Partial<StoredItem>) =>
+    (await stagesOf(fields)).map((stage) => stage.name);
+
+  try {
+    expect(await names({})).toEqual([
+      'Research',
+      'Branch',
+      'Reproduce',
+      'Implement',
+      'Validate',
+      'Code review',
+      'Publish',
+    ]);
+    expect(
+      await stagesOf({
         stagePlan: ['research', 'review', 'babysit'],
         stageOutline: ['research', 'old-step', 'review', 'babysit'],
       }),
-      renamed,
-    ),
-  ).toEqual([
-    { id: 'research', name: 'Research' },
-    { id: 'old-step', name: 'Old step' },
-    { id: 'review', name: 'Code review' },
-    { id: 'babysit', name: 'Babysit' },
-  ]);
-  expect(names({ kind: 'general' })).toEqual(['Research']);
-  expect(names({ kind: 'chat' })).toEqual([]);
+    ).toEqual([
+      { id: 'research', name: 'Research' },
+      { id: 'old-step', name: 'Old step' },
+      { id: 'review', name: 'Code review' },
+      { id: 'babysit', name: 'Babysit' },
+    ]);
+    expect(await names({ kind: 'general' })).toEqual(['Research']);
+    expect(await names({ kind: 'chat' })).toEqual([]);
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+  }
 });
 
 it('names each ticket’s stages from its own workflow, and the default’s once its own is gone', async () => {
-  const harness = await Harness.open(
-    new MemoryStorage(),
-    { models: createModels(), registry: createRegistry() },
-    BACKGROUND_CONTEXT,
-  );
+  const harness = await openHarness();
 
   try {
     const [research] = RESEARCH_ONLY_WORKFLOW.stages;
@@ -382,7 +422,6 @@ it('names each ticket’s stages from its own workflow, and the default’s once
 
     const workflowOf = workflowLookup({ workflow: DEFAULT_WORKFLOW, workflows: [spike] });
     const entries: Record<string, ConversationId> = {};
-    const at = '2026-11-07T00:00:00.000Z';
 
     // An item from before workflows had names stores none; one may name a workflow since removed.
     const items = [
@@ -391,31 +430,7 @@ it('names each ticket’s stages from its own workflow, and the default’s once
       { key: 'GONE-1', stage: 'research', workflow: 'removed' },
     ];
 
-    for (const fields of items) {
-      const conversation = await harness.createConversation(
-        { ownership: { kind: 'ownerless' } },
-        BACKGROUND_CONTEXT,
-      );
-
-      entries[fields.key] = conversation.id;
-      await conversation.commit(async (tx) => {
-        (await tx.doc(ItemDoc, conversation.id)).item = {
-          ...fields,
-          source: 'local',
-          kind: 'coding',
-          summary: 'Fixture',
-          description: '',
-          conversationId: conversation.id,
-          mode: 'manual',
-          status: 'running',
-          results: [],
-          createdAt: at,
-          updatedAt: at,
-          owner: FIXTURE_OWNER,
-          sourceRepo: '/fixture/repo',
-        };
-      }, BACKGROUND_CONTEXT);
-    }
+    for (const fields of items) entries[fields.key] = await storeItem(harness, fields);
 
     const conversationOf = (key: string) => {
       const id = entries[key];

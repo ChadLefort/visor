@@ -7,7 +7,7 @@ const KOTLIN_SOURCES = /^apps\/frame\/android\/src\/main\/.+\.kt$/;
 
 const BARE_TAKE = /\.take\(\d[\d_]*\)/;
 
-export const findBareRequestLimits = (text: string) =>
+const findBareRequestLimits = (text: string) =>
   text
     .split('\n')
     .flatMap((line, index) =>

@@ -1,4 +1,4 @@
-import type { MacPermission, PermissionCheck } from '@visor/shared/setup';
+import type { MacPermission, PermissionCheck } from '@visor/shared/setup/setup';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { CircleCheck, CircleHelp, FolderOpen, Settings } from 'lucide-react';

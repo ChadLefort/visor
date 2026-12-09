@@ -4,8 +4,10 @@ import { COUNCIL_OUTCOMES } from '../agents/council';
 import type { CouncilOutcome } from '../agents/council';
 import { HandOffSchema } from '../chats/hand-offs';
 import type { HandOff } from '../chats/hand-offs';
-import { AgentSettingsSchema, modelReference, WorkflowNoteSchema } from '../types';
-import type { AgentSettings, ModelOption, SendOutcome, WORKFLOW_OUTCOMES } from '../types';
+import { WorkflowNoteSchema } from '../chats/transcript';
+import type { SendOutcome, WORKFLOW_OUTCOMES } from '../chats/transcript';
+import { AgentSettingsSchema, modelReference } from '../models/model-options';
+import type { AgentSettings, ModelOption } from '../models/model-options';
 import {
   AgentModelSchema,
   DelegationSchema,

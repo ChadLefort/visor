@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from 'react-aria-components';
 
-import { Segmented } from '~/web/settings/frame/Segmented';
+import { Segmented } from '~/web/layout-editor/Segmented';
 
 import { presetOf } from './home-edit';
 import type { PlacedCard } from './home-edit';

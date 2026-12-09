@@ -32,9 +32,9 @@ import {
 } from './shared';
 import type { TranscriptParseState } from './shared';
 import type {
+  FileTranscriptAdapter,
   ParsedTranscript,
   SubagentListing,
-  TranscriptAdapter,
   TranscriptCandidate,
   TranscriptEnrichContext,
   TranscriptSubagent,
@@ -474,7 +474,7 @@ const handleEventMsg = (
   }
 };
 
-export const parseCodexTranscript = (raw: string, limit: number): ParsedTranscript => {
+const parseCodexTranscript = (raw: string, limit: number): ParsedTranscript => {
   const state = createParseState();
   const entries = parseJsonLines(raw, CodexEntrySchema);
 
@@ -509,7 +509,7 @@ const enrichCodex = async (
   );
 };
 
-export const codexAdapter: TranscriptAdapter = {
+export const codexAdapter: FileTranscriptAdapter = {
   harness: 'codex',
   rootDir: codexRoot,
   discover: discoverCodex,

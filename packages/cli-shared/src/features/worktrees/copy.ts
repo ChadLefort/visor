@@ -3,6 +3,7 @@ import { dirname, join, relative } from 'node:path';
 
 import { runCapture } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
+import { errorCode } from '@visor/shared/fs-errors';
 
 const localEnvFilePattern = /^\.env(?:\..+)?\.local$/;
 const specialEnvFiles = new Set(['.env', '.env.test']);
@@ -63,9 +64,7 @@ const copyRelFile = async (srcRepo: string, dstDir: string, relPath: string): Pr
 
     return { ok: true, data: undefined };
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
-      return { ok: true, data: undefined };
-    }
+    if (errorCode(error) === 'EEXIST') return { ok: true, data: undefined };
 
     return { ok: false, error: `Failed to copy ${relPath}` };
   }

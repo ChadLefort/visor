@@ -18,6 +18,7 @@ import { followFile, lookBackOnOpen, startCompare } from '../review/actions';
 import { noteOwnWrite } from '../review/baselines';
 import { useFileChanges } from '../review/useFileChanges';
 import { draftKey } from './drafts';
+import { fileAccess } from './file-edits';
 import { seedOf } from './file-syntax';
 import {
   attachSession,
@@ -79,14 +80,11 @@ const useFileSession = ({ directory, file, colors, line, theme, vim, readOnly }:
       agent: agent(client, directory),
       ...(surface ? { native: surface.comments } : {}),
       navigation,
-      files: {
-        read: (path) => client.query({ ...codeFileOptions(directory, path), staleTime: 0 }),
-        saved: (saved) => {
-          noteOwnWrite(draftKey(directory, saved.path), saved);
-          client.setQueryData(codeFileOptions(directory, saved.path).queryKey, saved);
-          void client.invalidateQueries({ queryKey: codeTreeOptions(directory).queryKey });
-        },
-      },
+      files: fileAccess(client, directory, (saved) => {
+        noteOwnWrite(draftKey(directory, saved.path), saved);
+        client.setQueryData(codeFileOptions(directory, saved.path).queryKey, saved);
+        void client.invalidateQueries({ queryKey: codeTreeOptions(directory).queryKey });
+      }),
       refreshTree: () => client.query({ ...codeTreeOptions(directory), staleTime: 0 }),
     }),
   );

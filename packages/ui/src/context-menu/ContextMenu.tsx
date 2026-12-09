@@ -17,6 +17,7 @@ import {
 
 import { useBottomSheetReady } from '../bottom-sheet/bottom-sheet-state';
 import { BottomSheet } from '../bottom-sheet/BottomSheet';
+import { coarsePointer } from '../responsive/media-query';
 import { useIsMobile } from '../responsive/useIsMobile';
 import { fallbackSections } from './fallback';
 import { listenForLongPress } from './long-press';
@@ -66,7 +67,7 @@ const menuPosition = (event: MenuEvent) => {
 
 const menuAt = (event: MenuEvent, sections: ContextMenuItem[][]): MenuState => ({
   ...menuPosition(event),
-  touch: window.matchMedia('(pointer: coarse)').matches,
+  touch: coarsePointer(),
   sections,
 });
 

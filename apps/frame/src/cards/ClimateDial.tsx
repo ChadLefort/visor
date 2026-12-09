@@ -2,7 +2,14 @@ import { FRAME_SCALES } from '@visor/shared/frame/frame';
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
 import { dialRange } from '@visor/shared/frame/frame-cards';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { climateStatus, humanize } from '@visor/shared/frame/frame-entity-text';
+import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/shared/frame/frame-dial';
+import type { DialPlan } from '@visor/shared/frame/frame-dial';
+import {
+  climateAction,
+  climateModeIcon,
+  climateStatus,
+  humanize,
+} from '@visor/shared/frame/frame-entity-text';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 
 import type { View } from '../active/view';
@@ -12,30 +19,9 @@ import { useClimateTarget } from '../home/useClimateTarget';
 import { useHomeCall } from '../home/useHomeCall';
 import { degrees } from '../today/weather';
 import { Icon } from '../ui/Icon';
-import type { IconName } from '../ui/Icon';
 import { CardIcon } from '../ui/OwnerIcon';
-import { DIAL, dialPaths, dialPlan } from './dial';
-import type { DialPlan } from './dial';
-
-const MODE_ICONS: Record<string, IconName> = {
-  off: 'power',
-  heat: 'flame',
-  cool: 'snowflake',
-  heat_cool: 'thermometer',
-  auto: 'thermometer',
-  fan_only: 'fan',
-  dry: 'droplet',
-};
 
 const MODE_TONES: Record<string, string> = { heat: 'heat', cool: 'cool' };
-
-const actionText = (entity: FrameEntity) => {
-  if (entity.state === 'off' || entity.hvacAction === 'off') return 'Off';
-
-  if (entity.hvacAction === 'heating') return 'Heating';
-
-  return entity.hvacAction === 'cooling' ? 'Cooling' : 'Idle';
-};
 
 type DialProps = { entity: FrameEntity; send: (call: FrameHomeCall) => Promise<boolean> };
 
@@ -78,7 +64,7 @@ const Middle = ({ entity, target }: { entity: FrameEntity; target: number | unde
 
   return (
     <div className="dial-middle">
-      <span className="dial-action">{actionText(entity)}</span>
+      <span className="dial-action">{climateAction(entity)}</span>
       <span className="dial-target" aria-live="polite">
         {shown ? target : 'Off'}
         {shown && <span className="dial-unit">{entity.unit ?? '°'}</span>}
@@ -128,7 +114,7 @@ const Modes = ({ entity, send }: DialProps) =>
           aria-pressed={mode === entity.state}
           onClick={() => void send({ entity: entity.id, service: 'set_hvac_mode', data: { mode } })}
         >
-          <Icon name={MODE_ICONS[mode] ?? 'thermometer'} size={26} />
+          <Icon name={climateModeIcon(mode)} size={26} />
         </button>
       ))}
     </div>
@@ -151,11 +137,7 @@ export const ClimateDial = ({
   const { send } = useHomeCall(entity);
   const status = climateStatus(entity);
 
-  const footer = [
-    entity.fanMode && `Fan ${humanize(entity.fanMode).toLowerCase()}`,
-    entity.preset && humanize(entity.preset),
-    entity.humidity !== undefined && `${Math.round(entity.humidity)}% humidity`,
-  ].filter(Boolean);
+  const footer = dialFooter(entity);
 
   const plan = dialPlan(size, scale, footer.length > 0);
 
@@ -170,7 +152,7 @@ export const ClimateDial = ({
                 : 'tile-icon'
             }
           >
-            <CardIcon owner={icon} name={MODE_ICONS[entity.state] ?? 'thermometer'} />
+            <CardIcon owner={icon} name={climateModeIcon(entity.state)} />
           </span>
         }
         name={entity.name}
@@ -181,7 +163,7 @@ export const ClimateDial = ({
       {plan.footer && (
         <div className="dial-footer">
           {footer.map((item) => (
-            <span key={String(item)}>{item}</span>
+            <span key={item}>{item}</span>
           ))}
         </div>
       )}

@@ -5,7 +5,6 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { mentionInstances, messageIntent } from '@visor/shared/composer/mentions';
 import { withSendNote } from '@visor/shared/composer/send-notes';
 import type { SendNote } from '@visor/shared/composer/send-notes';
 import { RequestError } from '@visor/shared/responses';
@@ -18,7 +17,7 @@ import { createFixtureModels, openFixtureApplication } from '~/server/runtime/ap
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { WorkspaceDoc } from '~/server/workflow/documents';
 import { createTicketRoutes } from '~/server/workflow/route';
-import { createManagedCli } from '~/server/workspaces/managed-cli';
+import { managedCli } from '~/server/workspaces/managed-cli';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -36,7 +35,7 @@ const phoneFixture = async () => {
   });
 
   const owner = await createAuthFixture(config.origin);
-  const cli = createManagedCli(executable);
+  const cli = managedCli(executable);
 
   const app = await openFixtureApplication({
     config,
@@ -184,7 +183,7 @@ test("an agent's transcript answers 304 for the ETag the page already has", asyn
   expect((await ask()).status).toBe(200);
 });
 
-test('model mentions keep their intent through the real application and shared delivery resolver', async () => {
+test('mentions the server reads from typed text keep their intent through the real application', async () => {
   const app = await openFixtureApplication({
     config: loadConfig({ JIRA_WORKSPACE: tmpdir() }),
     storage: new MemoryStorage(),
@@ -200,26 +199,22 @@ test('model mentions keep their intent through the real application and shared d
     createTicketRoutes(app, () => new Response()),
   );
 
-  const sources = {
-    instances: mentionInstances(app.link.view()),
-    models: (await app.models.modelsForTicket(chat.key)).models,
-  };
-
-  const send = async (content: string) => {
-    const { switchTo, models, agents } = messageIntent(content, sources, 'off');
-
-    return routes.request(`/api/tickets/${chat.key}/messages`, {
+  const send = async (content: string, typed = true) =>
+    routes.request(`/api/tickets/${chat.key}/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         content,
         requestId: crypto.randomUUID(),
-        agent: switchTo,
-        mentions: { models, agents },
+        ...(typed ? { readMentions: true } : {}),
       }),
     });
-  };
 
+  const before = (await app.conversations.snapshot(chat.key)).agent.thinkingLevel;
+
+  expect(before).not.toBe('high');
+  expect((await send('@fixture/fixture:high look first', false)).status).toBe(202);
+  expect((await app.conversations.snapshot(chat.key)).agent.thinkingLevel).toBe(before);
   expect((await send('@fixture/fixture:high review it')).status).toBe(202);
 
   const switched = await app.conversations.snapshot(chat.key);
@@ -350,4 +345,54 @@ Visor did this as the message was sent:
 Visor did this as the message was sent:
 - [model] @anthropic/claude-sonnet-5-5:low is Claude Sonnet 5.5 (provider anthropic, model claude-sonnet-5-5, low thinking). It's for what the owner asks it for, like subagents: pass model "anthropic/claude-sonnet-5-5:low" to hand_off.`,
   ]);
+});
+
+test('a typed message that leads with a running subagent goes to that subagent alone', async () => {
+  const calls: string[] = [];
+
+  const routes = mountRoutes(
+    '/api',
+    createTicketRoutes(
+      {
+        code: { file: async () => ({}) },
+        models: {
+          agentDefinitions: async () => [],
+          availableModels: async () => ({ models: [] }),
+          checkConversationModel: async () => {},
+        },
+        conversations: {
+          snapshot: async () => ({
+            agent: { model: { provider: 'fixture', id: 'fixture' }, thinkingLevel: 'off' },
+            agents: [{ id: '7', role: 'reviewer', status: 'running' }],
+          }),
+          steerAgent: async (key: string, id: string, content: string) =>
+            calls.push(`steer ${key} agent ${id}: ${content}`),
+          workflowMention: async () => ({}),
+          message: async (key: string, content: string) => calls.push(`send ${key}: ${content}`),
+        },
+        council: { mention: async () => ({}) },
+        link: { view: () => ({ linked: false }) },
+      } as unknown as Application,
+      () => new Response(),
+    ),
+  );
+
+  const send = (body: object) =>
+    routes.request('/api/tickets/PROJ-1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId: 'request-1', ...body }),
+    });
+
+  expect((await send({ content: '@agent:7 look again', readMentions: true })).status).toBe(202);
+  expect((await send({ content: '@agent:7 look again' })).status).toBe(202);
+
+  const empty = await send({ content: '@agent:7 ', readMentions: true });
+
+  expect(empty.status).toBe(400);
+  expect(await empty.json()).toEqual({
+    code: 'invalid-request',
+    error: 'Provide content and a unique requestId.',
+  });
+  expect(calls).toEqual(['steer PROJ-1 agent 7: look again', 'send PROJ-1: @agent:7 look again']);
 });

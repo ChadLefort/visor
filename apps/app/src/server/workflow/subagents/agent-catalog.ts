@@ -8,9 +8,13 @@ import type { AgentColor } from '@visor/shared/agents/stage-agents';
 import type { SubagentDirectory } from '@visor/shared/agents/subagent-files';
 import type { MentionAgentDefinition } from '@visor/shared/composer/mentions';
 import { isMissing } from '@visor/shared/fs-errors';
+import {
+  modelReference,
+  parseModelReference,
+  THINKING_LEVELS,
+} from '@visor/shared/models/model-options';
+import type { ThinkingLevel } from '@visor/shared/models/model-options';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { modelReference, parseModelReference, THINKING_LEVELS } from '@visor/shared/types';
-import type { ThinkingLevel } from '@visor/shared/types';
 
 import { modelOption } from '~/server/models/agent';
 import {

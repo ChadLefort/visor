@@ -1,14 +1,14 @@
 import type { HomeAssistantSettingsView } from '@visor/shared/integrations/home-assistant';
-import type { AgentSettings } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { Input } from '@visor/ui/controls/controls';
 import { HomeAssistantIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';
 import type { FC } from 'react';
 import { Button, Label, Text, TextField } from 'react-aria-components';
 
+import { ModelField } from '~/web/runs/model/ModelField';
 import { CopyCode } from '~/web/shared/CopyCode';
 
-import { VoiceModel } from '../VoiceModel';
 import type { HomeDraft } from './connectors-draft';
 import { ConnectorSection } from './ConnectorSection';
 import type { ConnectorForm } from './ConnectorSection';
@@ -75,7 +75,7 @@ const VoiceSettings: FC<VoiceSettingsProps> = ({ saved, model, fast, onChange, d
         </p>
       )}
       {/* Home Assistant waits on every answer, so its chats can run on a quicker model than the rest. */}
-      <VoiceModel
+      <ModelField
         value={model}
         fast={fast}
         onChange={(next) => onChange({ model: next })}

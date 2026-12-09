@@ -22,7 +22,6 @@ type Connection = z.infer<typeof ConnectionSchema>;
 
 type ConnectDependencies = {
   backend: (args: string[]) => Promise<string>;
-  claude?: string;
 };
 
 // A config file holds other servers' tokens too, so a new one is private and an old one keeps its mode.
@@ -55,8 +54,8 @@ const readOptional = async (path: string) => {
 
 const bearer = (token: string) => `Bearer ${token}`;
 
-const connectClaude = async ({ endpoint, token }: Connection, claude: string) => {
-  const run = (args: string[]) => execa(claude, args, { stdin: 'ignore', reject: false });
+const connectClaude = async ({ endpoint, token }: Connection) => {
+  const run = (args: string[]) => execa('claude', args, { stdin: 'ignore', reject: false });
 
   // Adding over an entry of the same name fails, and one from an earlier connect holds a dead token.
   await run(['mcp', 'remove', '--scope', 'user', AGENT_MCP_SERVER]);
@@ -160,7 +159,7 @@ const connectPi = async ({ endpoint, token }: Connection) => {
 export const connectHarness = async (
   harness: HarnessId,
   tier: string | undefined,
-  { backend, claude = 'claude' }: ConnectDependencies,
+  { backend }: ConnectDependencies,
 ) => {
   const name = HARNESSES[harness];
 
@@ -173,7 +172,7 @@ export const connectHarness = async (
   );
 
   try {
-    if (harness === 'claude') return { name, where: await connectClaude(connection, claude) };
+    if (harness === 'claude') return { name, where: await connectClaude(connection) };
 
     if (harness === 'codex') return { name, where: await connectCodex(connection) };
 

@@ -13,11 +13,14 @@ import Testing
   #expect(Contract.shared.eventStream.staleMs > 0)
   #expect(Contract.shared.eventStream.backoffFirstMs > 0)
   #expect(Contract.shared.eventStream.backoffMaxMs >= Contract.shared.eventStream.backoffFirstMs)
+  #expect(Contract.shared.usagePoll.loadingMs > 0)
   #expect(Contract.shared.terminal.chatHarnesses.contains("claude"))
   #expect(!Contract.shared.terminal.chatEvents.snapshot.isEmpty)
   #expect(!Contract.shared.imageRefs.header.isEmpty)
   #expect(!Contract.shared.imageRefs.value.isEmpty)
   #expect(!NotificationButtons.server.categories.isEmpty)
+  #expect(Contract.shared.modelLogin.pollMs > 0)
+  #expect(!Contract.shared.modelLogin.imageLogin.isEmpty)
 }
 
 @Test func onlyABranchNameTheServerTakesMovesAChatIntoAWorktree() {
@@ -52,6 +55,9 @@ import Testing
   #expect(TerminalChatState.allCases.map(\.rawValue) == Contract.shared.terminal.chatStates)
   #expect(TerminalChatQuestionSubmitMode.allCases.map(\.rawValue) == Contract.shared.terminal.chatSubmitModes)
   #expect(Set(TicketKind.allCases.map(\.rawValue)) == Set(Contract.shared.ticketKinds.keys))
+  #expect(rawValues(of: CouncilMember.Role.self, but: .other) == Set(Contract.shared.council.headings.keys))
+  #expect(rawValues(of: CouncilMember.State.self, but: .other) == Set(Contract.shared.council.states.keys))
+  #expect(Set(RexStatus.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.rexStatuses))
 }
 
 func rawValues<Value>(of _: Value.Type, but fallback: Value? = nil) -> Set<String>
@@ -69,6 +75,12 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     "memoryKinds": rawValues(of: MemorySummary.Kind.self, but: .other),
     "memoryVerdicts": rawValues(of: MemoryEntry.Verdict.self, but: .other),
     "gitSegmentHalves": rawValues(of: GitSegment.Half.self, but: .unknown),
+    "loginMethods": rawValues(of: LoginMethod.self),
+    "loginStatuses": rawValues(of: ModelLoginState.Status.self),
+    "loginPrompts": rawValues(of: LoginPrompt.Kind.self),
+    "usageErrorCodes": rawValues(of: ProviderUsage.ErrorCode.self),
+    "mcpServerStatuses": rawValues(of: McpServer.Status.self, but: .unknown),
+    "workspaceModes": rawValues(of: WorkspaceMode.self),
   ]
 
   for (name, values) in read {
@@ -81,6 +93,7 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     "ticketStatuses": { TicketStatus(rawValue: $0) != nil },
     "gitActions": { GitAction.Kind(rawValue: $0) != nil },
     "errorReportStates": { ErrorReportsStatus.State(rawValue: $0) != nil },
+    "activityStatuses": { ActivityStatus(rawValue: $0) != nil },
   ]
 
   for (name, knows) in known {
@@ -91,6 +104,7 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
 
   #expect(rawValues(of: ArtifactSummary.Kind.self, but: .other) == Set(Contract.shared.artifacts.kinds.keys))
   #expect(rawValues(of: PullReview.self, but: PullReview.none) == Set(Contract.shared.pullReviews.keys))
+  #expect(rawValues(of: McpServer.Status.self, but: .unknown) == Set(Contract.shared.mcpStatuses.keys))
 }
 
 @Test func everySettingThePhoneNamesIsOneTheServerTakes() throws {
@@ -103,6 +117,13 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
 
   #expect(!cap.allows(0))
   #expect(cap.allows(0.01))
+}
+
+@Test func eachWebProviderIsOfferedOnce() {
+  for choices in [WebProviders.search.choices, WebProviders.fetch.choices] {
+    #expect(!choices.isEmpty)
+    #expect(Set(choices.map(\.id)).count == choices.count)
+  }
 }
 
 @Test func everyThinkingLevelTheServerNamesIsOneTheAppKnows() {

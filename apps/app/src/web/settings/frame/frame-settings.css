@@ -138,23 +138,6 @@
   background: var(--teal);
 }
 
-.frame-save-state {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  color: var(--dim);
-  font-size: var(--text-sm);
-}
-
-.frame-save-state svg {
-  color: var(--teal);
-}
-
-.frame-save-state[data-tone='error'] {
-  color: var(--danger);
-}
-
 .sp-now-row {
   display: grid;
   /* The wall takes the larger share, up to 860 px; the list keeps at least 380 px. */
@@ -731,14 +714,6 @@
   color: var(--dim);
   font-size: var(--text-xl);
   font-weight: 200;
-}
-
-.sb-spacer {
-  flex: 1 1 0;
-}
-
-.frame-segmented-inline .segment {
-  padding: 4px var(--space-3);
 }
 
 /*

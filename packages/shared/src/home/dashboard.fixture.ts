@@ -1,5 +1,5 @@
+import type { Ticket } from '../chats/ticket';
 import type { LocalTask } from '../tasks/local-tasks';
-import type { Ticket } from '../types';
 import type { Dashboard } from './dashboard';
 
 export const task: LocalTask = {

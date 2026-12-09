@@ -70,6 +70,21 @@ export const SplitDoc = defineDoc<{
   initial: () => ({ runs: [], used: [] }),
 });
 
+export type PendingStart = {
+  repository: string;
+  attempt?: string;
+  task?: string;
+  failed?: string;
+  cancelled?: true;
+};
+
+export const PeerStartsDoc = defineDoc<{ clones: Record<string, PendingStart> }>({
+  kind: 'durable.peer-clones',
+  version: 1,
+  ...LATEST_DOC_OPTIONS,
+  initial: () => ({ clones: {} }),
+});
+
 export const RUN_REPORT_ENTRY = 'durable.run-report';
 
 export const originId = async (

@@ -10,13 +10,11 @@ final class SignInBrowser: NSObject, ASWebAuthenticationPresentationContextProvi
     self.anchor = anchor
   }
 
-  func authenticate(url: URL) async throws -> URL {
+  func authenticate(url: URL, callback: ASWebAuthenticationSession.Callback) async throws -> URL {
     defer { session = nil }
 
     return try await withCheckedThrowingContinuation { continuation in
-      let authSession = ASWebAuthenticationSession(
-        url: url, callback: .https(host: MobileAuthCallback.host, path: MobileAuthCallback.path)
-      ) { callbackURL, error in
+      let authSession = ASWebAuthenticationSession(url: url, callback: callback) { callbackURL, error in
         if let callbackURL {
           continuation.resume(returning: callbackURL)
         } else {

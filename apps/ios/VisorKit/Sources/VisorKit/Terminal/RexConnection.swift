@@ -118,12 +118,10 @@ public struct RexRespondResult: Decodable, Sendable, Equatable {
   public let stale: Bool?
 }
 
-public enum RexStatus: String, Decodable, Sendable, CaseIterable {
+public enum RexStatus: String, OpenEnum, Sendable, CaseIterable {
   case blocked, working, error, done, idle
 
-  public init(from decoder: any Decoder) throws {
-    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .idle
-  }
+  public init(unknown: String) { self = .idle }
 
   public var label: String? {
     switch self {

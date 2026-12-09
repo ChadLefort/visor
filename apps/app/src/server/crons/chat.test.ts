@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 
+import type { Message } from '@visor/shared/chats/transcript';
 import type { CronInput } from '@visor/shared/crons/crons';
-import type { Message } from '@visor/shared/types';
 
 import type { ChatTurn } from '~/server/chats/turn';
 import type { UnattendedAgent } from '~/server/models/unattended-model';

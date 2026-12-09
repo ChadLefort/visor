@@ -112,7 +112,11 @@ describe('getOutdatedPackages', () => {
     const cwd = join(tempDir, directory);
 
     mkdirSync(cwd);
-    capture.mockResolvedValue({ exitCode: 1, stdout: JSON.stringify(output), stderr: '' });
+    capture.mockResolvedValue({
+      exitCode: 1,
+      stdout: typeof output === 'string' ? output : JSON.stringify(output),
+      stderr: '',
+    });
 
     return getOutdatedPackages(cwd);
   };
@@ -156,6 +160,70 @@ describe('getOutdatedPackages', () => {
     });
 
     expect(outdated['is-number']?.current).toBe('6.0.0');
+  });
+
+  it('asks pnpm in a pnpm checkout and reads its report', async () => {
+    writeFileSync(join(tempDir, 'pnpm-lock.yaml'), '');
+
+    const outdated = await outdatedIn('app', {
+      'is-even': {
+        current: '0.1.2',
+        latest: '1.0.0',
+        wanted: '0.1.2',
+        isDeprecated: false,
+        dependencyType: 'dependencies',
+      },
+    });
+
+    expect(capture).toHaveBeenCalledWith('pnpm', ['outdated', '--format', 'json'], {
+      cwd: join(tempDir, 'app'),
+    });
+    expect(outdated).toEqual({ 'is-even': { current: '0.1.2', wanted: '0.1.2', latest: '1.0.0' } });
+  });
+
+  it('asks bun in a bun checkout and reads its table', async () => {
+    writeFileSync(join(tempDir, 'bun.lock'), '');
+
+    const outdated = await outdatedIn(
+      'app',
+      [
+        'bun outdated v1.4.6 (8b442ad85)',
+        '|------------------------------------------------|',
+        '| Package            | Current | Update | Latest |',
+        '|--------------------|---------|--------|--------|',
+        '| is-odd             | 2.0.0   | 2.0.0  | 3.0.1  |',
+        '|--------------------|---------|--------|--------|',
+        '| is-number (dev)    | 6.0.0   | 6.0.0  | 7.0.0  |',
+        '|--------------------|---------|--------|--------|',
+        '| kind-of (optional) | 5.0.0   | 5.0.0  | 6.0.3  |',
+        '|------------------------------------------------|',
+      ].join('\n'),
+    );
+
+    expect(capture).toHaveBeenCalledWith('bun', ['outdated'], { cwd: join(tempDir, 'app') });
+    expect(outdated).toEqual({
+      'is-odd': { current: '2.0.0', wanted: '2.0.0', latest: '3.0.1' },
+      'is-number': { current: '6.0.0', wanted: '6.0.0', latest: '7.0.0' },
+      'kind-of': { current: '5.0.0', wanted: '5.0.0', latest: '6.0.3' },
+    });
+  });
+
+  it("reads bun's colored table in a workspace member", async () => {
+    writeFileSync(join(tempDir, 'bun.lock'), '');
+
+    const outdated = await outdatedIn(
+      'app',
+      [
+        '\u001b[0m\u001b[1mbun outdated \u001b[0m\u001b[2mv1.4.6 (8b442ad85)\u001b[0m',
+        '┌───────────┬─────────┬────────┬────────┬───────────────┐',
+        '│ \u001b[1m\u001b[34mPackage\u001b[0m   │ \u001b[1m\u001b[34mCurrent\u001b[0m │ \u001b[1m\u001b[34mUpdate\u001b[0m │ \u001b[1m\u001b[34mLatest\u001b[0m │ \u001b[1m\u001b[34mWorkspace\u001b[0m     │',
+        '├───────────┼─────────┼────────┼────────┼───────────────┤',
+        '│ is-even\u001b[2m\u001b[0m   │ 0.1.2   │ \u001b[2m0.1.2\u001b[0m  │ \u001b[0m\u001b[1m\u001b[31m1.0.0\u001b[0m  │ catalog (app) │',
+        '└───────────┴─────────┴────────┴────────┴───────────────┘',
+      ].join('\n'),
+    );
+
+    expect(outdated).toEqual({ 'is-even': { current: '0.1.2', wanted: '0.1.2', latest: '1.0.0' } });
   });
 
   it('skips an entry it cannot read and keeps the rest', async () => {

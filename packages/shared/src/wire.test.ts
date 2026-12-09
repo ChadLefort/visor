@@ -3,13 +3,13 @@ import { expect, test } from 'bun:test';
 import * as z from 'zod/mini';
 
 import { CalendarInstantSchema } from './calendar/calendar';
-import { SnoozeRequestSchema } from './notifications/snooze';
+import { parseSnoozeRequest } from './notifications/snooze';
 import { isDateString, isIsoInstant, isWebOrigin, keepValid, reportOnce, webUrl } from './wire';
 
 test('canonical instants reject normalized, invalid and offset dates', () => {
   for (const value of ['2026-11-07T12:00:00.000Z', '2024-02-29T00:00:00.000Z']) {
     expect(CalendarInstantSchema.safeParse(value).success).toBe(true);
-    expect(SnoozeRequestSchema.safeParse({ key: 'PROJ-1', until: value }).success).toBe(true);
+    expect(parseSnoozeRequest({ key: 'PROJ-1', until: value }, 0)).toBeDefined();
   }
 
   for (const value of [
@@ -20,12 +20,12 @@ test('canonical instants reject normalized, invalid and offset dates', () => {
     'invalid',
   ]) {
     expect(CalendarInstantSchema.safeParse(value).success).toBe(false);
-    expect(SnoozeRequestSchema.safeParse({ key: 'PROJ-1', until: value }).success).toBe(false);
+    expect(parseSnoozeRequest({ key: 'PROJ-1', until: value }, 0)).toBeUndefined();
   }
 
   expect(
-    SnoozeRequestSchema.safeParse({ key: 'PROJ-1', until: '+010000-01-01T00:00:00.000Z' }).success,
-  ).toBe(true);
+    parseSnoozeRequest({ key: 'PROJ-1', until: '+010000-01-01T00:00:00.000Z' }, 0),
+  ).toBeDefined();
   expect(CalendarInstantSchema.safeParse('+010000-01-01T00:00:00.000Z').success).toBe(false);
 });
 

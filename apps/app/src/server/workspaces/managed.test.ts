@@ -12,8 +12,8 @@ import { createFixtureModels, openFixtureApplication } from '~/server/runtime/ap
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc, requireItem, WorkspaceDoc } from '~/server/workflow/documents';
 
-import { createWorkspaces, worktreeName } from './managed';
-import { createManagedCli, ManagedError } from './managed-cli';
+import { createWorkspaces } from './managed';
+import { managedCli, ManagedError } from './managed-cli';
 import type { ManagedCli } from './managed-cli';
 
 const directories: string[] = [];
@@ -43,27 +43,6 @@ const repository = async (name: string, parent: string) => {
 
   return path;
 };
-
-test('names worktrees after their branch and never borrows another repository’s directory', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'visor-worktrees-'));
-
-  directories.push(parent);
-
-  const root = join(parent, 'worktrees');
-  const site = await repository('site', parent);
-  const api = await repository('api', parent);
-
-  expect(await worktreeName(root, site, 'PROJ-1-fix-header')).toBe('PROJ-1-fix-header');
-
-  git(site, 'worktree', 'add', '-q', '-b', 'PROJ-1-fix-header', join(root, 'PROJ-1-fix-header'));
-
-  expect(await worktreeName(root, site, 'PROJ-1-fix-header')).toBe('PROJ-1-fix-header');
-  expect(await worktreeName(root, api, 'PROJ-1-fix-header')).toBe('PROJ-1-fix-header-2');
-
-  await mkdir(join(root, 'notes'));
-
-  expect(await worktreeName(root, site, 'notes')).toBe('notes-2');
-});
 
 const fakeCli = () => {
   const calls: string[] = [];
@@ -249,6 +228,69 @@ test("a project's own worktree directory takes the place of the default one", as
   expect(prepared.workspace).toBe(join(own, 'PROJ-3-own-folder'));
 });
 
+test('names worktrees after their branch and never borrows another repository’s directory', async () => {
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktrees-')));
+  const root = join(parent, 'worktrees');
+  const site = await repository('site', parent);
+  const api = await repository('api', parent);
+  const { cli, calls } = fakeCli();
+  const { app, config, ticket } = await openApp(parent, cli);
+
+  for (const [path, name] of [
+    [site, 'site'],
+    [api, 'api'],
+  ] as const) {
+    await app.projects.addProject({ path });
+    await app.projects.editProject({
+      path,
+      name,
+      color: 'default',
+      icon: 'auto',
+      worktreeFolder: root,
+    });
+  }
+
+  const workspaces = createWorkspaces({
+    config,
+    settings: async () => config,
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => ({
+      ...cli,
+      prepare: async (input) => {
+        const path = join(input.root, input.name);
+
+        if (!(await isDirectory(path))) {
+          git(input.sourceRepo, 'worktree', 'add', '-q', '-b', input.branch, path);
+        }
+
+        return cli.prepare(input);
+      },
+    }),
+  });
+
+  const prepare = async (key: string, sourceRepo: string, branch: string) =>
+    workspaces.prepare(
+      await ticket(key),
+      { key, sourceRepo, branch, services: [] },
+      () => {},
+      BACKGROUND_CONTEXT,
+    );
+
+  git(site, 'worktree', 'add', '-q', '-b', 'PROJ-1-fix-header', join(root, 'PROJ-1-fix-header'));
+  await mkdir(join(root, 'notes'));
+
+  await prepare('PROJ-1', site, 'PROJ-1-fix-header');
+  await prepare('PROJ-2', api, 'PROJ-1-fix-header');
+  await prepare('PROJ-3', site, 'notes');
+
+  expect(calls).toEqual([
+    'prepare PROJ-1-fix-header',
+    'prepare PROJ-1-fix-header-2',
+    'prepare notes-2',
+  ]);
+});
+
 test('Remove finishes once the worktree directory of an item with dev servers is gone', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-gone-'));
   const { cli, calls } = fakeCli();
@@ -279,6 +321,7 @@ test('closing while dev servers start waits for them, then stops them', async ()
   const { app, config, ticket } = await openApp(parent, cli);
   const launched = Promise.withResolvers<{ services: [] }>();
   const entered = Promise.withResolvers<void>();
+  const events: string[] = [];
 
   const owner = await ticket('PROJ-1', {
     sourceRepo: parent,
@@ -289,11 +332,16 @@ test('closing while dev servers start waits for them, then stops them', async ()
   const workspaces = createWorkspaces({
     config,
     settings: async () => config,
-    harness: () => app.harness,
+    harness: () => {
+      events.push('read');
+
+      return app.harness;
+    },
     root: () => app.root,
     cliFor: () => ({
       ...cli,
       start: () => {
+        events.push('start');
         entered.resolve();
 
         return launched.promise;
@@ -307,13 +355,16 @@ test('closing while dev servers start waits for them, then stops them', async ()
 
   const closing = workspaces.close();
 
-  // oxlint-disable-next-line visor/test-sleeps -- Nothing shows close waiting except time passing, so it gets a moment to go wrong.
-  await Bun.sleep(10);
-  expect(calls).toEqual([]);
-
+  events.push('released');
   launched.resolve({ services: [] });
   await Promise.all([starting, closing]);
 
+  // oxlint-disable-next-line visor/comments -- stop reads the harness before its first await
+  // Stopping reads the workspace as soon as it's asked, so a close that didn't wait reads it here.
+  expect(events.slice(events.indexOf('start'), events.indexOf('released') + 1)).toEqual([
+    'start',
+    'released',
+  ]);
   expect(calls).toEqual([`stop ${directory}`]);
 });
 
@@ -774,7 +825,7 @@ test.each([
 
     // Only the hanging one is let go early; the others answer however long they take.
     const timeout = name === 'hanging' ? { stopTimeout: 200 } : {};
-    const { app, ticket } = await openApp(parent, createManagedCli(executable, timeout));
+    const { app, ticket } = await openApp(parent, managedCli(executable, timeout));
     const directory = await repository('site', parent);
 
     await ticket('PROJ-1', { sourceRepo: directory, workspace: directory, services: ['web'] });
@@ -794,7 +845,7 @@ test.each([
 test('Remove of a container whose stack would not go names Docker Desktop', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-remove-container-'));
   const executable = await brokenVisor(parent, 'exit 1');
-  const { app, ticket } = await openApp(parent, createManagedCli(executable));
+  const { app, ticket } = await openApp(parent, managedCli(executable));
   const directory = await repository('site', parent);
 
   await ticket('PROJ-1', {

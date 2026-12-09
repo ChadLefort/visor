@@ -414,7 +414,7 @@ export const FrameAreaSchema = z.object({
   icon: z.optional(FrameIconSchema),
 });
 
-export const FrameHomeSchema = z.object({
+const FrameHomeSchema = z.object({
   connected: z.boolean(),
   areas: z.array(FrameAreaSchema),
   entities: z.array(FrameEntitySchema).check(z.maxLength(FRAME_LIMITS.pinned)),
@@ -581,7 +581,7 @@ export const FrameWeatherNowSchema = z.object({
 
 export type FrameWeatherNow = z.infer<typeof FrameWeatherNowSchema>;
 
-export const FrameForecastSchema = z.object({
+const FrameForecastSchema = z.object({
   now: z.optional(FrameWeatherNowSchema),
   hourly: z.array(FrameForecastHourSchema).check(z.maxLength(24)),
   daily: z.array(FrameForecastDaySchema).check(z.maxLength(7)),
@@ -1035,7 +1035,7 @@ export const FrameHistorySeriesSchema = z.object({
   points: z.array(z.tuple([z.number(), z.number()])).check(z.maxLength(FRAME_HISTORY.points)),
 });
 
-export const FrameHistorySchema = z.record(id, FrameHistorySeriesSchema);
+const FrameHistorySchema = z.record(id, FrameHistorySeriesSchema);
 
 export type FrameHistory = z.infer<typeof FrameHistorySchema>;
 
@@ -1101,14 +1101,12 @@ export const FrameTodoDoneSchema = z.strictObject({ done: z.boolean() });
 
 export const FrameNeedDoSchema = z.strictObject({ action: id });
 
-export const FrameSetupCreatedSchema = z.object({
-  setup: z.string(),
-  expiresAt: z.number(),
-  command: z.string(),
-  ca: z.optional(z.string()),
-});
-
-export type FrameSetupCreated = z.infer<typeof FrameSetupCreatedSchema>;
+export type FrameSetupCreated = {
+  setup: string;
+  expiresAt: number;
+  command: string;
+  ca?: string;
+};
 
 export const FRAME_PHOTO_SECONDS = { min: 5, max: 3600, default: 30 } as const;
 

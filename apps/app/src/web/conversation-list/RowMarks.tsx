@@ -1,4 +1,4 @@
-import type { Ticket, TicketStatus } from '@visor/shared/types';
+import type { Ticket, TicketStatus } from '@visor/shared/chats/ticket';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { useWorkingPet } from '@visor/ui/pets/useWorkingPet';

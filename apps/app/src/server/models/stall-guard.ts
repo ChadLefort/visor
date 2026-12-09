@@ -53,7 +53,7 @@ const watchBody = (body: ReadableStream<Uint8Array>, quietMs: number) => {
   });
 };
 
-export const stallFetch = (base: FetchFunction = fetch, quietMs = QUIET_MS): FetchFunction =>
+const stallFetch = (base: FetchFunction, quietMs: number): FetchFunction =>
   Object.assign(
     async (input: Parameters<FetchFunction>[0], init?: RequestInit) => {
       const quiet = new AbortController();
@@ -79,26 +79,26 @@ export const stallFetch = (base: FetchFunction = fetch, quietMs = QUIET_MS): Fet
     { preconnect: base.preconnect },
   );
 
-// One wrapper per fetch: adapters that keep their client while the fetch stays the same, like
-// Anthropic's with workload identity federation, keep it and its token.
-const wrappers = new WeakMap<FetchFunction, FetchFunction>();
+export const guardStalls = (models: Models, quietMs = QUIET_MS): Models => {
+  // One wrapper per fetch: adapters that keep their client while the fetch stays the same, like
+  // Anthropic's with workload identity federation, keep it and its token.
+  const wrappers = new WeakMap<FetchFunction, FetchFunction>();
 
-const guarded = (base: FetchFunction = fetch) => {
-  const known = wrappers.get(base);
+  const guarded = (base: FetchFunction = fetch) => {
+    const known = wrappers.get(base);
 
-  if (known) {
-    return known;
-  }
+    if (known) {
+      return known;
+    }
 
-  const wrapper = stallFetch(base);
+    const wrapper = stallFetch(base, quietMs);
 
-  wrappers.set(base, wrapper);
+    wrappers.set(base, wrapper);
 
-  return wrapper;
-};
+    return wrapper;
+  };
 
-export const guardStalls = (models: Models): Models =>
-  new Proxy(models, {
+  return new Proxy(models, {
     get: (target, property) =>
       property === 'streamSimple'
         ? (((model, request, options) =>
@@ -109,3 +109,4 @@ export const guardStalls = (models: Models): Models =>
             )) satisfies Models['streamSimple'])
         : (Reflect.get(target, property) as unknown),
   });
+};

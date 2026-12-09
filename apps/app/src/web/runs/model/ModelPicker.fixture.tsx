@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ModelMark } from '@visor/shared/models/model-availability';
-import type { ModelOption } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { setVimMode } from '~/web/keys/vim-preference';
+import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 import '~/web/assets/styles/styles.css';

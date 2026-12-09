@@ -3,9 +3,9 @@ import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
 import type { ArchiveRequest } from '@visor/shared/chats/archive';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';

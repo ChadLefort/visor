@@ -1,6 +1,7 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CopilotUsageSources } from '@visor/shared/models/provider-usage';
-import type { LoginMethod, ModelLoginProvider, ModelLoginStatus } from '@visor/shared/setup';
+import { MODEL_LOGIN_POLL_MS } from '@visor/shared/setup/setup';
+import type { LoginMethod, ModelLoginProvider, ModelLoginStatus } from '@visor/shared/setup/setup';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -12,22 +13,22 @@ import { USAGE_KEY } from '~/web/usage/usage-query';
 const MODEL_LOGINS_KEY = ['setup', 'models'] as const;
 const setup = hc<SetupApp>('/api').setup;
 
-export const modelLoginsOptions = queryOptions({
-  queryKey: MODEL_LOGINS_KEY,
-  queryFn: async ({ client, signal }) => {
-    const before = client.getQueryData<ModelLoginStatus>(MODEL_LOGINS_KEY)?.login;
-    const status = await call(setup.models.$get(undefined, { init: { signal } }));
+export const useModelLogins = () =>
+  useQuery({
+    queryKey: MODEL_LOGINS_KEY,
+    queryFn: async ({ client, signal }) => {
+      const before = client.getQueryData<ModelLoginStatus>(MODEL_LOGINS_KEY)?.login;
+      const status = await call(setup.models.$get(undefined, { init: { signal } }));
 
-    if (before?.status === 'waiting' && status.login?.status === 'done') {
-      void client.invalidateQueries({ queryKey: MODEL_CATALOGS_KEY });
-    }
+      if (before?.status === 'waiting' && status.login?.status === 'done') {
+        void client.invalidateQueries({ queryKey: MODEL_CATALOGS_KEY });
+      }
 
-    return status;
-  },
-  refetchInterval: (query) => (query.state.data?.login?.status === 'waiting' ? 1500 : false),
-});
-
-export const useModelLogins = () => useQuery(modelLoginsOptions);
+      return status;
+    },
+    refetchInterval: (query) =>
+      query.state.data?.login?.status === 'waiting' ? MODEL_LOGIN_POLL_MS : false,
+  });
 
 const useModelAction = <Input>(send: (input: Input) => Promise<unknown>) => {
   const client = useQueryClient();

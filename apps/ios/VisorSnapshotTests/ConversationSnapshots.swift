@@ -50,6 +50,21 @@ extension Snapshots {
     try assertLook(NewChatComposer().environment(app), named: "new-chat")
   }
 
+  @Test func newChatWhere() async throws {
+    let app = try await FixtureVisor.app()
+    let project = try #require(
+      app.dashboard?.projects?.first { $0.name == "test-chambers" }, "The fixture dashboard has no test-chambers.")
+    let worktrees = Resource<[Worktree]>()
+
+    await worktrees.load(app.client) { try await $0.worktrees(of: project.path) }
+
+    #expect(worktrees.value?.isEmpty == false, "The fixture lists no worktrees.")
+
+    try assertLook(
+      NewChatWhere(project: project, place: .newWorktree, worktrees: worktrees) { _ in }.environment(app),
+      named: "new-chat-where")
+  }
+
   // oxlint-disable-next-line visor/comments -- a drawing bug at this height
   // A transcript a little taller than its screen once drew nothing when it opened, though its rows had frames, so
   // the transcript's own list is drawn in a screen a little shorter than its rows.

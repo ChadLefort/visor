@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import * as z from 'zod/mini';
 
 import { CalendarEventEditSchema, CalendarEventSchema, relinkedEvent } from '../calendar/calendar';
-import { withChat } from '../links';
+import { withChat } from './planning-links';
 import links from './planning-links.fixtures.json';
 import { linkableTodos, linkedTodo } from './todo-list';
 

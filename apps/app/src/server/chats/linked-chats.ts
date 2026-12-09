@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { RunningTask, TaskRuntime } from '@earendil-works/pi-durable';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
+import type { LinkedWaiting, Ticket } from '@visor/shared/chats/ticket';
 import {
   LINK_CHAT_PATH,
   LinkedChatRequestSchema,
@@ -16,7 +17,6 @@ import type {
 } from '@visor/shared/link/link';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
-import type { LinkedWaiting, Ticket } from '@visor/shared/types';
 
 import { stableKey } from '~/server/chats/chat-key';
 import type { IdleChatWait } from '~/server/chats/read-turn';
@@ -28,7 +28,7 @@ import { abortTask } from '~/server/runtime/harness';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 import { linkedFromOf } from './linked-from';
-import type { LinkedFromService } from './linked-from';
+import type { LinkedChatsAsk, LinkedFromService } from './linked-from';
 import type { RemoteChats } from './remote-chats';
 import type { StartChat, StartChatOn } from './start-chat-tool';
 import { clip } from './text';
@@ -300,6 +300,16 @@ const startOnWith =
     return { ...chat.data, instance };
   };
 
+export const parseLinkedChatRequest = (input: unknown) =>
+  parseRequest(
+    LinkedChatRequestSchema,
+    input,
+    'Send a prompt and the conversation to report back to.',
+  );
+
+export const parseLinkedReport = (input: unknown) =>
+  parseRequest(LinkedReportSchema, input, 'Send the chat and its report.');
+
 const chatForWith =
   ({
     start,
@@ -307,13 +317,7 @@ const chatForWith =
     track,
     from,
   }: Pick<LinkedChatsOptions, 'start' | 'projectFor' | 'track' | 'from'>) =>
-  async (caller: LinkMember, input: unknown): Promise<LinkedChat> => {
-    const request = parseRequest(
-      LinkedChatRequestSchema,
-      input,
-      'Send a prompt and the conversation to report back to.',
-    );
-
+  async (caller: LinkMember, request: LinkedChatRequest): Promise<LinkedChat> => {
     const { continue: carried } = request;
 
     if (carried) {
@@ -367,13 +371,11 @@ export const createLinkedChats = ({
   const startOn = startOnWith(link, remote);
   const chatFor = chatForWith({ start, projectFor, track, from });
 
-  const chatsFor = async (caller: LinkMember, input: unknown) => ({
-    chats: await from.states(caller, input),
+  const chatsFor = async (caller: LinkMember, asked: LinkedChatsAsk) => ({
+    chats: await from.states(caller, asked),
   });
 
-  const reportFor = async (caller: LinkMember, input: unknown) => {
-    const report = parseRequest(LinkedReportSchema, input, 'Send the chat and its report.');
-
+  const reportFor = async (caller: LinkMember, report: LinkedReport) => {
     const round = await remote.note(caller, report);
 
     // A chat that's gone there only clears what waited on it; the conversation has nothing to read.

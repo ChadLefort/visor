@@ -1,4 +1,4 @@
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { useStore } from 'zustand';
 
 import { choose, preferences } from '~/web/preferences/store';

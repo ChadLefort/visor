@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { pickMessage } from '@visor/shared/browser/browser-pick';
 import type { RestoredMessage } from '@visor/shared/chats/conversation';
 import type { HandOffInput } from '@visor/shared/chats/hand-offs';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { conversationDirectory, FileMentionsSchema } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
@@ -11,7 +12,7 @@ import { UploadedFileSchema, withFiles } from '@visor/shared/composer/uploads';
 import type { UploadedFile } from '@visor/shared/composer/uploads';
 import { ImageAttachmentsSchema, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import type { AgentSettings, Ticket } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { call } from '@visor/ui/api';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import { useEffect, useRef, useState } from 'react';
@@ -57,10 +58,19 @@ const StashSchema = z.object({
 
 type Stash = z.infer<typeof StashSchema>;
 
+const EMPTY: Stash = { content: '', images: [], files: [], fileMentions: [] };
+
+const joined = (first: Stash, second: Stash): Stash => ({
+  content: [first.content, second.content].filter(Boolean).join('\n\n'),
+  images: [...first.images, ...second.images],
+  files: [...first.files, ...second.files],
+  fileMentions: [...first.fileMentions, ...second.fileMentions],
+});
+
 const StashesSchema = z.object({ drafts: z.record(z.string(), StashSchema) });
 
 // One parked draft per conversation, images and all, so IndexedDB rather than localStorage.
-export const stashes = persistedStore<z.infer<typeof StashesSchema>>({
+const stashes = persistedStore<z.infer<typeof StashesSchema>>({
   key: STASH_KEY,
   storage: 'indexeddb',
   defaults: { drafts: {} },
@@ -152,11 +162,17 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
   const directory = conversationDirectory(ticket);
   const summary = ticket.summary;
   const authenticated = useAuthenticated();
-  const [content, setContent] = useState('');
+  const [draft, setDraft] = useState(EMPTY);
+  const { content, images, files, fileMentions } = draft;
+
+  const setField = <K extends keyof Stash>(key: K, next: SetStateAction<Stash[K]>) =>
+    setDraft((current) => ({
+      ...current,
+      [key]: typeof next === 'function' ? next(current[key]) : next,
+    }));
+
+  const setContent = (next: SetStateAction<string>) => setField('content', next);
   const shell = useShellDraft(ticketKey, authenticated, setContent);
-  const [images, setImages] = useState<ImageAttachment[]>([]);
-  const [files, setFiles] = useState<UploadedFile[]>([]);
-  const [fileMentions, setFileMentions] = useState<FileMention[]>([]);
   const stashed = useStore(stashes, (state) => Object.hasOwn(state.drafts, ticketKey));
   const requestId = useRef<string | undefined>(undefined);
   const prepared = useRef<Awaited<ReturnType<typeof prepareSubmission>> | undefined>(undefined);
@@ -165,12 +181,7 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
 
   useComposerWrites(setContent, requestId);
 
-  const putBack = (draft: Stash) => {
-    setContent((current) => [draft.content, current].filter(Boolean).join('\n\n'));
-    setImages((current) => [...draft.images, ...current]);
-    setFiles((current) => [...draft.files, ...current]);
-    setFileMentions((current) => [...draft.fileMentions, ...current]);
-  };
+  const putBack = (stash: Stash) => setDraft((current) => joined(stash, current));
 
   const send = useMutation({
     retry: false,
@@ -209,9 +220,12 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
     }) => {
       const carried = new Set<unknown>([...sentImages, ...sentFiles, ...sentMentions]);
 
-      setImages((current) => current.filter((image) => !carried.has(image)));
-      setFiles((current) => current.filter((file) => !carried.has(file)));
-      setFileMentions((current) => current.filter((file) => !carried.has(file)));
+      setDraft((current) => ({
+        ...current,
+        images: current.images.filter((image) => !carried.has(image)),
+        files: current.files.filter((file) => !carried.has(file)),
+        fileMentions: current.fileMentions.filter((file) => !carried.has(file)),
+      }));
 
       if (quoted && quote?.quote === quoted) quote.clear();
 
@@ -240,10 +254,7 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
     if (!parked) return;
 
     stashes.setState({ drafts: others });
-    setContent((current) => [current, parked.content].filter(Boolean).join('\n\n'));
-    setImages((current) => [...current, ...parked.images]);
-    setFiles((current) => [...current, ...parked.files]);
-    setFileMentions((current) => [...current, ...parked.fileMentions]);
+    setDraft((current) => joined(current, parked));
     requestId.current = undefined;
   };
 
@@ -265,12 +276,7 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
 
     // The box empties as it sends, so anything typed meanwhile is a new draft; a failed send comes
     // back in front of it.
-    const draft = { content, images, files, fileMentions };
-
-    setContent('');
-    setImages([]);
-    setFiles([]);
-    setFileMentions([]);
+    setDraft(EMPTY);
     send.mutate(
       {
         content: text,
@@ -288,25 +294,17 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
     );
   };
 
-  const changeContent = (value: string) => {
-    setContent(value);
-    requestId.current = undefined;
-  };
+  const change =
+    <K extends keyof Stash>(key: K) =>
+    (next: SetStateAction<Stash[K]>) => {
+      setField(key, next);
+      requestId.current = undefined;
+    };
 
-  const changeImages = (next: SetStateAction<ImageAttachment[]>) => {
-    setImages(next);
-    requestId.current = undefined;
-  };
-
-  const changeFiles = (next: SetStateAction<UploadedFile[]>) => {
-    setFiles(next);
-    requestId.current = undefined;
-  };
-
-  const changeFileMentions = (next: SetStateAction<FileMention[]>) => {
-    setFileMentions(next);
-    requestId.current = undefined;
-  };
+  const changeContent = change('content');
+  const changeImages = change('images');
+  const changeFiles = change('files');
+  const changeFileMentions = change('fileMentions');
 
   const stash = () => {
     const { parked, others } = takeStash(ticketKey);
@@ -315,18 +313,16 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
     if (!parked && empty) return;
 
     stashes.setState({
-      drafts: empty ? others : { ...others, [ticketKey]: { content, images, files, fileMentions } },
+      drafts: empty ? others : { ...others, [ticketKey]: draft },
     });
-    setContent(parked?.content ?? '');
-    setImages(parked?.images ?? []);
-    setFiles(parked?.files ?? []);
-    setFileMentions(parked?.fileMentions ?? []);
+    setDraft(parked ?? EMPTY);
     requestId.current = undefined;
   };
 
   const restore = (message: RestoredMessage) => {
-    setContent((current) => [current, message.content].filter(Boolean).join('\n\n'));
-    setImages((current) => [...current, ...message.images]);
+    setDraft((current) =>
+      joined(current, { ...EMPTY, content: message.content, images: message.images }),
+    );
     requestId.current = undefined;
     quote?.focusComposer();
   };

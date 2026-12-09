@@ -1,6 +1,7 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
-import { modelReference, stageNameOf } from '@visor/shared/types';
-import type { TicketStage } from '@visor/shared/types';
+import { stageNameOf } from '@visor/shared/chats/ticket';
+import type { TicketStage } from '@visor/shared/chats/ticket';
+import { modelReference } from '@visor/shared/models/model-options';
 import { errorText } from '@visor/ui/api';
 import { Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';

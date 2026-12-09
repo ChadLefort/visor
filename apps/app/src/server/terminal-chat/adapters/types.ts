@@ -1,10 +1,11 @@
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
+import type { LiveTool, Message } from '@visor/shared/chats/transcript';
+import type { ThinkingLevel } from '@visor/shared/models/model-options';
 import type {
   TerminalChatAgentState,
   TerminalChatHarness,
   TerminalChatQuestion,
 } from '@visor/shared/terminal/terminal-chat';
-import type { LiveTool, Message, ThinkingLevel } from '@visor/shared/types';
 
 import type { PendingLocalImage } from '../images';
 

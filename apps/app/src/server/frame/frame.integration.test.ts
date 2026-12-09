@@ -18,11 +18,10 @@ import {
   FRAME_TITLE_MAX,
   FrameEventNames,
   FrameSettingsViewSchema,
-  FrameSetupCreatedSchema,
   FrameSetupSchema,
 } from '@visor/shared/frame/frame';
-import type { FrameToday } from '@visor/shared/frame/frame';
-import { FrameAuthoritiesSchema } from '@visor/shared/frame/frame-authorities';
+import type { FrameSetupCreated, FrameToday } from '@visor/shared/frame/frame';
+import type { FrameAuthorities } from '@visor/shared/frame/frame-authorities';
 import { FRAME_ICON_NAMES } from '@visor/shared/frame/frame-icon-names';
 import {
   FRAME_APK_MAX_BYTES,
@@ -41,7 +40,6 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { authorityFingerprint } from './authorities';
 import { createFrameClientRoutes } from './route';
-import { linkedChatKey } from './today';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -125,7 +123,7 @@ const newSetup = async (f: Started, owner: string) => {
 
   expect(response.status).toBe(200);
 
-  const created = FrameSetupCreatedSchema.parse(await response.json());
+  const created = (await response.json()) as FrameSetupCreated;
 
   expect(created.command).toEndWith(`--es setup ${created.setup}`);
 
@@ -276,11 +274,11 @@ describe('the frame API', () => {
     const f = await start();
     const { created, setup } = await newSetup(f, await f.signIn());
     const answer = await f.request('/api/frame/authorities');
-    const { authorities, keys } = FrameAuthoritiesSchema.parse(await answer.json());
+    const { authorities, keys } = (await answer.json()) as FrameAuthorities;
     const [authority = '', ...rest] = authorities;
 
     expect(rest).toEqual([]);
-    expect(keys).toHaveLength(1);
+    expect(keys).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/)]);
     expect(new X509Certificate(authority).ca).toBe(true);
     expect(setup.ca).toBe(authorityFingerprint(authority));
     expect(created.ca).toBe(setup.ca);
@@ -582,7 +580,7 @@ describe('the frame API', () => {
       },
     });
 
-    const key = linkedChatKey(instance.url, 'chat-11111111-1111-4111-8111-111111111111');
+    const key = 'linked~v6sxa1~chat-11111111-1111-4111-8111-111111111111';
     const path = `/api/frame/chats/${encodeURIComponent(key)}`;
     const opened = await f.request(path, { headers: { cookie } });
 

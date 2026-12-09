@@ -1,4 +1,4 @@
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 import { FolderGit2 } from 'lucide-react';
 import type { FC } from 'react';
 

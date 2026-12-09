@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import { markFor } from '@visor/shared/models/model-availability';
 import type { ModelMark } from '@visor/shared/models/model-availability';
+import { modelReference } from '@visor/shared/models/model-options';
+import type { ModelOption } from '@visor/shared/models/model-options';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
-import { modelReference } from '@visor/shared/types';
-import type { ModelOption } from '@visor/shared/types';
 import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
 import { Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';

@@ -82,9 +82,11 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let jira: JiraState?
 
   public struct JiraState: Decodable, Sendable, Hashable {
-    public struct Candidate: Decodable, Sendable, Hashable {
+    public struct Candidate: Decodable, Sendable, Hashable, Identifiable {
       public let key: String
       public let summary: String
+
+      public var id: String { key }
     }
 
     /// A Jira API token is set, so the Jira view can read issues.
@@ -100,6 +102,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public struct Appearance: Decodable, Sendable, Hashable {
     public let theme: String
     public let custom: [VisorTheme]?
+    public let messageSides: Bool?
   }
 
   public var theme: VisorTheme {
@@ -107,6 +110,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
 
     return appearance?.custom?.first { $0.id == id } ?? VisorTheme.builtIn.first { $0.id == id } ?? .oneDark
   }
+
+  public var messageSides: Bool { appearance?.messageSides == true }
 
   public init(tickets: [Ticket], chats: [Ticket]? = nil, archivedCount: Int = 0) {
     self.tickets = tickets

@@ -15,7 +15,7 @@ import type {
 import { LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import type { ErrorReporter, SpanHandle } from './reporter';
+import type { ErrorReporter, SpanHandle } from './sentry';
 
 type Run = {
   input: number;

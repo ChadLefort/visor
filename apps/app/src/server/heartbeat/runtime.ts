@@ -1,4 +1,4 @@
-import { isChat } from '@visor/shared/types';
+import { isChat } from '@visor/shared/chats/ticket';
 
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import type { CalendarSourcesReader } from '~/server/calendar/sources';

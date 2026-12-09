@@ -20,9 +20,9 @@ import type {
   MentionInstance,
   MentionSources,
 } from '@visor/shared/composer/mentions';
+import { modelReference, parseModelReference } from '@visor/shared/models/model-options';
+import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import { modelMatches } from '@visor/shared/models/model-search';
-import { modelReference, parseModelReference } from '@visor/shared/types';
-import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
 import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 
 export type MentionOption =

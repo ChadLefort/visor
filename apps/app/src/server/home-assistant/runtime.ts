@@ -1,8 +1,8 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { VOICE_PE_RING_DEFAULT } from '@visor/shared/integrations/home-assistant';
 import type { HomeAssistantUpdate } from '@visor/shared/integrations/home-assistant';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
-import type { AgentSettings } from '@visor/shared/types';
 
 import { readActiveTheme } from '~/server/appearance/appearance';
 import type { OwnerPrincipal } from '~/server/auth/principal';

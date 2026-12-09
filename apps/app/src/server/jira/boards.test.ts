@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 
-import { demoJiraRest } from '~/demo/integrations';
+import { createDemoJira } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
@@ -15,7 +15,7 @@ import type { JiraRest } from './panel';
 const SITE = 'https://jira.aperture.example';
 
 const aperture = (jiraBoard = DEMO_JIRA_BOARD) =>
-  memoryJira(demoJiraRest, { ...settingsFixture.settings, jiraBoard });
+  memoryJira(createDemoJira().rest, { ...settingsFixture.settings, jiraBoard });
 
 const pages = (respond: (path: string, api?: string, signal?: AbortSignal) => unknown) => {
   const calls: string[] = [];
@@ -212,12 +212,14 @@ test('a features read that hangs gives up in a few seconds rather than holding t
 });
 
 test('reopening a Kanban board while Jira is busy keeps the backlog it saved', async () => {
+  const demo = createDemoJira().rest;
+
   const rest: JiraRest = {
-    ...demoJiraRest,
+    ...demo,
     request: async (path, options) => {
       if (path === '/board/3/features') throw new JiraError('Too many requests');
 
-      return demoJiraRest.request(path, options);
+      return demo.request(path, options);
     },
   };
 
@@ -313,12 +315,14 @@ test('setting a default swaps it with the old one, and the built-in board just g
 test('the list is read once until a refresh, which reads every saved board again', async () => {
   const counted = { lists: 0 };
 
+  const demo = createDemoJira().rest;
+
   const rest: JiraRest = {
-    ...demoJiraRest,
+    ...demo,
     request: async (path, options) => {
       if (path.startsWith('/board?')) counted.lists += 1;
 
-      return demoJiraRest.request(path, options);
+      return demo.request(path, options);
     },
   };
 
@@ -410,12 +414,14 @@ test('making the default board the default again keeps no stale copy of it', asy
 test('a refresh reads statuses once, a few boards at a time, and names the boards it failed', async () => {
   const seen = { statuses: 0, open: 0, most: 0 };
 
+  const demo = createDemoJira().rest;
+
   const rest: JiraRest = {
-    ...demoJiraRest,
+    ...demo,
     request: async (path, options) => {
       if (path === '/status') seen.statuses += 1;
 
-      if (!path.endsWith('/configuration')) return demoJiraRest.request(path, options);
+      if (!path.endsWith('/configuration')) return demo.request(path, options);
 
       seen.open += 1;
       seen.most = Math.max(seen.most, seen.open);
@@ -424,7 +430,7 @@ test('a refresh reads statuses once, a few boards at a time, and names the board
 
       if (path.startsWith('/board/5/')) throw new JiraError('Too many requests');
 
-      return demoJiraRest.request(path, options);
+      return demo.request(path, options);
     },
   };
 

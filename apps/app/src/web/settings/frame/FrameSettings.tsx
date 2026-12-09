@@ -6,6 +6,7 @@ import { ExternalLink } from 'lucide-react';
 import type { FC } from 'react';
 import { Link } from 'react-aria-components';
 
+import { SaveState } from '~/web/layout-editor/SaveState';
 import { useRememberCounts } from '~/web/settings/remembered-counts';
 
 import { BrightnessCard } from './BrightnessCard';
@@ -15,11 +16,11 @@ import { FrameBones } from './FrameSkeleton';
 import { NightCard } from './NightCard';
 import { PhotosCard } from './PhotosCard';
 import { REMEMBERED_TABS } from './remembered-tabs';
-import { SaveState } from './SaveState';
 import { ScreensCard } from './ScreensCard';
 import { useFrameStream } from './use-frame-stream';
 import { WallNow } from './WallNow';
 import { PairFrame, WhereItShows } from './WhereItShows';
+import '~/web/layout-editor/layout-editor.css';
 import './frame-settings.css';
 
 const Cards: FC<{ view: FrameSettingsView }> = ({ view }) => {

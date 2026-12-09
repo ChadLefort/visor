@@ -1,11 +1,7 @@
 import { expect, test } from 'bun:test';
 import { runInNewContext } from 'node:vm';
 
-import {
-  createDesktopSessionDelivery,
-  desktopSessionDelivery,
-  desktopSessionPreload,
-} from './session-handoff';
+import { createDesktopSessionDelivery, desktopSessionPreload } from './session-handoff';
 
 const origin = 'http://127.0.0.1:54231';
 const claim = 'a'.repeat(64);
@@ -19,6 +15,7 @@ const page = (url = origin, topFrame = true, own = url) => {
   window.top = topFrame ? window : {};
 
   const calls: { path: string; options: RequestInit }[] = [];
+  const scripts: string[] = [];
   const reloads = { count: 0 };
 
   const context = {
@@ -40,8 +37,23 @@ const page = (url = origin, topFrame = true, own = url) => {
     },
   };
 
-  return { window, calls, reloads, run: (script: string) => runInNewContext(script, context) };
+  const run = (script: string) => {
+    scripts.push(script);
+
+    return runInNewContext(script, context);
+  };
+
+  return { window, calls, scripts, reloads, run };
 };
+
+const claimed = async () => ({ claim });
+
+const unclaimed = async (): Promise<{ claim: string }> => {
+  throw new Error('The backend is restarting.');
+};
+
+const deliver = (f: ReturnType<typeof page>, claimSession = claimed) =>
+  createDesktopSessionDelivery({ origin, claimSession, execute: f.run })(`${origin}/`);
 
 test('native preload contains no capability and HTTP redemption finishes before the session gate', async () => {
   const f = page();
@@ -58,7 +70,7 @@ test('native preload contains no capability and HTTP redemption finishes before 
   await Promise.resolve();
   expect(ready).toBe(false);
   f.window.__durableLocalLaunch!.waited = true;
-  await f.run(desktopSessionDelivery(origin, claim));
+  await deliver(f);
   await pending;
   expect(ready).toBe(true);
   expect(f.reloads.count).toBe(0);
@@ -78,14 +90,14 @@ test('a page that read its session before the window could hold it back reloads 
   const f = page();
 
   f.run(desktopSessionPreload(origin));
-  f.run(desktopSessionDelivery(origin, claim));
+  await deliver(f);
   await f.window.__durableLocalLaunch?.ready;
   expect(f.reloads.count).toBe(1);
 
   const reloaded = page();
 
   reloaded.run(desktopSessionPreload(origin));
-  reloaded.run(desktopSessionDelivery(origin));
+  await deliver(reloaded, unclaimed);
   await reloaded.window.__durableLocalLaunch?.ready;
   expect(reloaded.reloads.count).toBe(0);
 });
@@ -97,7 +109,7 @@ test.each([
   const f = page(String(url), Boolean(topFrame));
 
   f.run(desktopSessionPreload(origin));
-  await f.run(desktopSessionDelivery(origin, claim));
+  await deliver(f);
   expect(f.window.__durableLocalLaunch).toBeUndefined();
   expect(f.calls).toEqual([]);
 });
@@ -106,7 +118,7 @@ test('an opaque, sandboxed document at this address gets no session gate and no 
   const f = page(origin, true, 'null');
 
   f.run(desktopSessionPreload(origin));
-  await f.run(desktopSessionDelivery(origin, claim));
+  await deliver(f);
   expect(f.window.__durableLocalLaunch).toBeUndefined();
   expect(f.calls).toEqual([]);
 });
@@ -159,10 +171,17 @@ test('failed HTTP redemption still releases the password fallback and malformed 
   const f = page();
 
   f.run(desktopSessionPreload(origin));
-  await f.run(desktopSessionDelivery(origin));
+  await deliver(f, unclaimed);
   await f.window.__durableLocalLaunch?.ready;
   expect(f.calls).toEqual([]);
-  expect(() => desktopSessionDelivery(origin, 'secret";alert(1)')).toThrow('unavailable');
+
+  const malformed = page();
+
+  malformed.run(desktopSessionPreload(origin));
+  await deliver(malformed, async () => ({ claim: 'secret";alert(1)' }));
+  await malformed.window.__durableLocalLaunch?.ready;
+  expect(malformed.calls).toEqual([]);
+  expect(malformed.scripts.join('')).not.toContain('secret');
 });
 
 test('the window tells only its own page when its launch intro began', () => {

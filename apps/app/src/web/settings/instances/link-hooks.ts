@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BACKEND_RESTART } from '@visor/shared/link/backend-restart';
 import { LinkSyncSchema } from '@visor/shared/link/link';
 import type { LinkSync, LinkView } from '@visor/shared/link/link';
 import { call } from '@visor/ui/api';
@@ -46,7 +47,7 @@ export const useLinkedBackends = (enabled: boolean) =>
     queryKey: BACKENDS_KEY,
     queryFn: ({ signal }) => call(link.backends.$get(undefined, { init: { signal } })),
     enabled,
-    refetchInterval: 15_000,
+    refetchInterval: BACKEND_RESTART.statusEveryMs,
     retry: false,
   });
 

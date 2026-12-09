@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import type { Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { choose, preferences } from '~/web/preferences/store';
 

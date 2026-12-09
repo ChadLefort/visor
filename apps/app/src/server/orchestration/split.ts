@@ -4,9 +4,9 @@ import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { instanceRefusal } from '@visor/shared/link/instance-refusal';
+import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 import type { EditSplit, SplitLine } from '@visor/shared/workflow/orchestration';
 import { chatRunWorkflows } from '@visor/shared/workflow/orchestration';
 import {

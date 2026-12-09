@@ -1,7 +1,7 @@
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { HEARTBEAT_SOURCES } from '@visor/shared/crons/heartbeat';
 import type { HeartbeatSettings, HeartbeatSource } from '@visor/shared/crons/heartbeat';
 import type { GithubPulls } from '@visor/shared/github/github';
-import type { Ticket } from '@visor/shared/types';
 
 import { aroundToday } from '~/server/calendar/sources';
 import type { CalendarSourcesReader } from '~/server/calendar/sources';

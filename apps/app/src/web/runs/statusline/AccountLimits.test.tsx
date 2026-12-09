@@ -6,8 +6,6 @@ import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageAccount, ProviderUsageRead } from '@visor/shared/models/provider-usage';
 import { Dialog } from 'react-aria-components';
 
-import { forgetClocks } from '~/web/shared/useNow';
-
 import { AccountLimits, AccountLimitsContent } from './AccountLimits';
 import { limitsLabel } from './format';
 
@@ -68,12 +66,10 @@ const unreported: ProviderUsageAccount = {
 // Twelve minutes after the fixture's readings.
 const atTwelveMinutes = () => {
   setSystemTime(new Date('2026-10-16T12:12:30.000Z'));
-  forgetClocks();
 };
 
 afterEach(() => {
   setSystemTime();
-  forgetClocks();
 });
 
 const renderContent = (value?: ProviderUsageRead) =>
@@ -177,7 +173,6 @@ it('shows window meters, readable resets and one line saying how old stale limit
 
 it('shows no time while the readings are fresh, however long ago they were first read', () => {
   setSystemTime(new Date('2026-10-17T12:00:00.000Z'));
-  forgetClocks();
 
   const { text, meters } = content({
     ...usage,

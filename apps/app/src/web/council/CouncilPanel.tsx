@@ -8,7 +8,7 @@ import {
   STATE_WORDS,
 } from '@visor/shared/agents/council-progress';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
-import type { TicketStage } from '@visor/shared/types';
+import type { TicketStage } from '@visor/shared/chats/ticket';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { toast } from '@visor/ui/toasts/toast';

@@ -15,6 +15,7 @@ import { join } from 'node:path';
 
 import { connectBackend, startBackendControl } from './control';
 import { safeStat } from './control-files';
+import { fixtureServices } from './control.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -38,6 +39,7 @@ const fixture = async () => {
   });
 
   const input = {
+    ...fixtureServices,
     root,
     database,
     origin: `http://127.0.0.1:${http.port}`,

@@ -1,5 +1,5 @@
 import { SCAN, SCAN_MS } from '@visor/brand/intro';
-import { MASCOT_PARTS, MASCOT_VIEW_BOX, toneColor } from '@visor/brand/mascot';
+import { MASCOT_PARTS, MASCOT_VIEW_BOX, mascotGlow, toneColor } from '@visor/brand/mascot';
 import type { MascotTone } from '@visor/brand/mascot';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import { useId } from 'react';
@@ -10,9 +10,10 @@ const fill = (tone: MascotTone) => toneColor(tone, 'var(--accent)');
 const paths = (layers: readonly { tone: MascotTone; d: string }[]) =>
   layers.map(({ tone, d }) => <path key={tone} d={d} style={{ fill: fill(tone) }} />);
 
+// oxlint-disable-next-line visor/comments -- pupil clip lets CSS move it; glow lives in components.css
 /**
  * `.mascot-pupil` is clipped to the lens so CSS or `look` can move it in whole mark pixels while
- * the glass and glint stay put. Accent glow in `components.css` scales from `--mascot-size`.
+ * the glass and glint stay put. `components.css` draws the accent glow from `--mascot-glow`.
  */
 export const MascotMark = ({
   className,
@@ -34,7 +35,7 @@ export const MascotMark = ({
     <svg
       ref={ref}
       className={className ? `mascot-mark ${className}` : 'mascot-mark'}
-      style={cssVars({ '--mascot-size': `${size}px` })}
+      style={cssVars({ '--mascot-glow': mascotGlow(`${size}px`, 'var(--accent)') })}
       viewBox={MASCOT_VIEW_BOX}
       width={size}
       height={size}

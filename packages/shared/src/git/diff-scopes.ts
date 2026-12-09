@@ -1,5 +1,28 @@
-import { DIFF_SCOPE, DIFF_SCOPES } from '../types';
-import type { DiffScope, NamedDiffScope } from '../types';
+import * as z from 'zod/mini';
+
+export const DIFF_SCOPES = ['working', 'branch', 'base'] as const;
+
+export type NamedDiffScope = (typeof DIFF_SCOPES)[number];
+
+export type DiffScope = NamedDiffScope | `commit:${string}`;
+
+export const DIFF_SCOPE = new RegExp(`^(${DIFF_SCOPES.join('|')}|commit:[0-9a-f]{7,40})$`);
+
+// One pattern rather than a union of the names and a commit's, since the app's first load carries it.
+export const DiffScopeSchema = z.string().check(z.regex(DIFF_SCOPE));
+
+export type WorkspaceDiff =
+  | { available: false; scope: string; reason: string }
+  | {
+      available: true;
+      scope: string;
+      patch: string;
+      branch: string;
+      base: string;
+      baseBranch?: string;
+      untracked: string[];
+      capturedAt: string;
+    };
 
 export const commitScope = (id: string): DiffScope => `commit:${id}`;
 

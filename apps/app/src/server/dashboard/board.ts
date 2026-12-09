@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
-import type { Ticket, TicketState } from '@visor/shared/types';
+import type { Ticket, TicketState } from '@visor/shared/chats/ticket';
 import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { readArchivedTickets, readArchiveMarks } from '~/server/archive/archive';

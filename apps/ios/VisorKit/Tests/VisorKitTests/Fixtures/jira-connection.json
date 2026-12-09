@@ -1,0 +1,9 @@
+{
+  "connected": true,
+  "site": "https://jira.aperture.example",
+  "account": {
+    "name": "Chell Johnson",
+    "email": "chell@aperture.example",
+    "avatar": "https://jira.aperture.example/avatars/chell.png"
+  }
+}

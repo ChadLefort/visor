@@ -1,5 +1,12 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
 import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
+import {
+  shownVacuumOptions,
+  vacuumOptionLabel,
+  vacuumPhase,
+  vacuumStatus,
+} from '@visor/shared/frame/frame-vacuum-text';
+import type { FrameVacuumPhase } from '@visor/shared/frame/frame-vacuum-text';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -10,8 +17,6 @@ import { Robot } from './Robot';
 import { useAreaName } from './useAreaName';
 import { useHomeCall } from './useHomeCall';
 import { useVacuumMap } from './useVacuumMap';
-import { optionLabel, shownOptions, vacuumPhase, vacuumStatus } from './vacuum';
-import type { VacuumPhase } from './vacuum';
 import { RoutineButton } from './VacuumCard';
 import { VacuumMap } from './VacuumMap';
 import type { Zone } from './VacuumMap';
@@ -28,7 +33,7 @@ type Send = (
 type Target = { kind: 'rooms'; picked: readonly string[] } | { kind: 'zone'; zone?: Zone };
 
 type RoomsProps = {
-  phase: VacuumPhase;
+  phase: FrameVacuumPhase;
   rooms: NonNullable<FrameEntity['rooms']>;
   map: FrameVacuumMap | undefined;
   picked: readonly string[];
@@ -163,7 +168,7 @@ const Actions = ({
   disabled,
   send,
 }: {
-  phase: VacuumPhase;
+  phase: FrameVacuumPhase;
   target: Target;
   disabled: boolean;
   send: Send;
@@ -277,15 +282,15 @@ const VacuumScreen = ({ entity, children }: { entity: FrameEntity; children: Rea
           <div className="vacuum-settings">
             <div className="vacuum-now" aria-live="polite">
               {rooms.length > 0 && <Robot phase={phase} size={88} />}
-              <span className="vacuum-status">{vacuumStatus(entity, shown)}</span>
+              <span className="vacuum-status">{vacuumStatus(shown, entity.battery)}</span>
             </div>
             <Choices
               id="vacuum-suction"
               title="Suction"
               width={CHOICE_WIDTH}
-              options={shownOptions(entity.fanSpeeds, entity.fanSpeed)}
+              options={shownVacuumOptions(entity.fanSpeeds, entity.fanSpeed)}
               current={entity.fanSpeed}
-              labelOf={optionLabel}
+              labelOf={vacuumOptionLabel}
               onPick={(mode) => send('set_fan_speed', { mode })}
             />
             {entity.choices?.map((choice) => (
@@ -294,9 +299,9 @@ const VacuumScreen = ({ entity, children }: { entity: FrameEntity; children: Rea
                 id={`vacuum-${choice.id}`}
                 title={choice.name}
                 width={CHOICE_WIDTH}
-                options={shownOptions(choice.options, choice.option)}
+                options={shownVacuumOptions(choice.options, choice.option)}
                 current={choice.option}
-                labelOf={optionLabel}
+                labelOf={vacuumOptionLabel}
                 onPick={(mode) => send('select_option', { part: choice.id, mode })}
               />
             ))}

@@ -10,7 +10,7 @@ import { sharingTlsFiles } from '~/server/sharing/rules';
 import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
 
 import { parseBackendArguments } from './arguments';
-import { runBackendCli } from './cli';
+import { runBackendCli } from './commands';
 import * as control from './control';
 import type { BackendClient } from './control';
 import * as launch from './launch';

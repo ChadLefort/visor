@@ -7,7 +7,6 @@ import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
 import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
 import { createFrameHome } from './home';
-import { cleansOf } from './vacuum-upkeep';
 
 const cleanup: (() => unknown)[] = [];
 
@@ -248,17 +247,21 @@ test("Do Not Disturb and the voice are set on the vacuum's own switch and number
   expect(calls).toHaveLength(2);
 });
 
-test('a clean still going counts to now, and one that never cleaned is no clean', () => {
-  const at = (minutes: number) => NOW + minutes * 60_000;
+test('a clean still going counts to now, and one that never cleaned is no clean', async () => {
+  const at = (minutes: number) => seconds(NOW + minutes * 60_000);
 
-  expect(
-    cleansOf(
-      [
-        { state: 'returning', at: at(0) },
-        { state: 'docked', at: at(5) },
-        { state: 'cleaning', at: at(10) },
+  const { frame } = await fixture({
+    ...HOME,
+    history: {
+      [VACUUM]: [
+        { s: 'returning', lu: at(-25) },
+        { s: 'docked', lu: at(-20) },
+        { s: 'cleaning', lu: at(-15) },
       ],
-      at(25),
-    ),
-  ).toEqual([{ at: new Date(at(10)).toISOString(), minutes: 15 }]);
+    },
+  });
+
+  expect((await frame.upkeep(VACUUM)).cleans).toEqual([
+    { at: new Date(NOW - 15 * 60_000).toISOString(), minutes: 15 },
+  ]);
 });

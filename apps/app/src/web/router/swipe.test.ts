@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { SWIPE_DISTANCE, swipeProgress, swipeStep } from './swipe';
+import { swipeProgress, swipeStep } from './swipe';
 import type { Swipe } from './swipe';
 
 const run = (events: [number, number][], scrollsTowards = false) => {
@@ -42,8 +42,8 @@ it('leaves vertical scrolling and inner horizontal scrolling alone', () => {
 });
 
 it('fills the arrow as the swipe nears the distance', () => {
-  expect(swipeProgress(run([[-SWIPE_DISTANCE / 2, 0]]).swipe)).toBe(0.5);
-  expect(swipeProgress(run([[-SWIPE_DISTANCE * 2, 0]]).swipe)).toBe(1);
+  expect(swipeProgress(run([[-70, 0]]).swipe)).toBe(0.5);
+  expect(swipeProgress(run([[-280, 0]]).swipe)).toBe(1);
   expect(swipeProgress(run([[0, 40]]).swipe)).toBe(0);
   expect(swipeProgress(undefined)).toBe(0);
 });

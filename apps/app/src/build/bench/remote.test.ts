@@ -5,18 +5,12 @@ import { join } from 'node:path';
 
 import { measured } from './metrics';
 import type { Result } from './metrics';
-import {
-  launchScript,
-  measureOnHost,
-  phoneTransport,
-  pollScript,
-  preflightScript,
-  readPoll,
-  remoteOf,
-  runScript,
-  sshCommand,
-} from './remote';
-import type { Link, Ran, Remote } from './remote';
+import { measureOnHost } from './remote';
+import type { Remote } from './remote';
+
+type Link = NonNullable<Parameters<typeof measureOnHost>[4]>;
+
+type Ran = Awaited<ReturnType<Link['run']>>;
 
 const SHA = '0c9e8fc72aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const UDID = '00008150-000204403C78401C';
@@ -125,6 +119,7 @@ const fakeHost = async (steps: ((bench: Bench) => Promise<void>)[] = []) => {
   const env = { HOME: home, PATH: `${bin}:${process.env.PATH}` };
   const at = (name: string) => join(launchd, name);
   const pushed: string[][] = [];
+  const ssh: string[][] = [];
   const pending = [...steps];
 
   const bench: Bench = {
@@ -158,6 +153,8 @@ const fakeHost = async (steps: ((bench: Bench) => Promise<void>)[] = []) => {
         return { stdout: '', stderr: '', code: 0 };
       }
 
+      ssh.push(command);
+
       return sh(['-c', command.slice(command.indexOf('mac-m1') + 1).join(' ')], env);
     },
     wait: async () => {
@@ -169,6 +166,7 @@ const fakeHost = async (steps: ((bench: Bench) => Promise<void>)[] = []) => {
     home,
     link,
     pushed,
+    ssh,
     at,
     set: (name: string, text = '') => Bun.write(at(name), text),
     loaded: () => Bun.file(at('loaded')).exists(),
@@ -188,41 +186,53 @@ const measure = async (link: Link, remote: Remote = { host: 'mac-m1' }, sha = SH
   return { into, progress, failure };
 };
 
-it('accepts ssh host names, phone UDIDs and export names, and refuses anything a shell would read', () => {
-  expect(remoteOf({ host: 'mac-m1', device: UDID })).toEqual({ host: 'mac-m1', device: UDID });
-  expect(remoteOf({ host: 'ci@mac-m1.local' }).host).toBe('ci@mac-m1.local');
-  expect(remoteOf({ host: 'mac-m1', realChat: "ticket's chat" }).realChat).toBe("ticket's chat");
+const unreachable: Link = {
+  run: async () => ({ stdout: '', stderr: 'Connection refused', code: 255 }),
+  wait: async () => {},
+};
+
+it('accepts ssh host names and phone UDIDs, and refuses anything a shell would read', async () => {
+  expect((await measure(unreachable, { host: 'ci@mac-m1.local', device: UDID })).failure).toBe(
+    "Can't reach ci@mac-m1.local over ssh: Connection refused",
+  );
 
   for (const host of ['-oProxyCommand=sh', 'mac m1', 'mac;rm', '']) {
-    expect(() => remoteOf({ host })).toThrow("isn't an ssh host name");
+    expect((await measure(unreachable, { host })).failure).toContain("isn't an ssh host name");
   }
 
-  expect(() => remoteOf({ host: 'mac-m1', device: '$(reboot)' })).toThrow("isn't a phone's UDID");
-  expect(() => remoteOf({ host: 'mac-m1', realChat: 'a\nVISOR_RUN\ntouch INJECTED' })).toThrow(
-    'control character',
+  expect((await measure(unreachable, { host: 'mac-m1', device: '$(reboot)' })).failure).toContain(
+    "isn't a phone's UDID",
   );
+  expect(
+    (await measure(unreachable, { host: 'mac-m1', realChat: 'a\nVISOR_RUN\ntouch INJECTED' }))
+      .failure,
+  ).toContain('control character');
 });
 
-it('runs scripts on the host without prompting, as one word its login shell passes to sh', async () => {
-  const command = sshCommand('mac-m1', `printf '%s|' "it's" "$((1 + 1))"`);
+it('runs scripts on the host without prompting, and hands the job a run script sh reads as written', async () => {
+  const host = await fakeHost([
+    async (bench) => {
+      await bench.write();
+      await bench.end(0);
+    },
+  ]);
 
-  expect(command.slice(0, 5)).toEqual(['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10']);
-  expect((await sh(['-c', command.slice(command.indexOf('mac-m1') + 1).join(' ')])).stdout).toBe(
-    "it's|2|",
-  );
-});
+  const remote = { host: 'mac-m1', device: UDID, realChat: "ticket's chat" };
 
-it('writes scripts sh can parse', async () => {
-  const remote = { host: 'mac-m1', device: UDID, realChat: "ticket's" };
+  expect((await measure(host.link, remote)).failure).toBeUndefined();
 
-  for (const script of [
-    preflightScript(remote),
-    launchScript(remote, SHA),
-    runScript(remote, SHA),
-    pollScript(0),
-  ]) {
-    expect(await sh(['-n', '-c', script])).toMatchObject({ code: 0, stderr: '' });
+  for (const command of host.ssh) {
+    expect(command.slice(0, 5)).toEqual(['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10']);
   }
+
+  const run = join(host.home, 'Library/Caches/visor-bench-remote/run.sh');
+
+  expect(await sh(['-n', run])).toMatchObject({ code: 0, stderr: '' });
+  expect(await Bun.file(run).text()).toContain(`--device ${UDID}`);
+  expect(
+    (await sh(['-c', `eval "$(grep VISOR_BENCH_REAL "$0")"; printf %s "$VISOR_BENCH_REAL"`, run]))
+      .stdout,
+  ).toBe("ticket's chat");
 });
 
 it('brings the result back named for the host, printing each progress line once, then unloads the job', async () => {
@@ -325,7 +335,7 @@ it('refuses a phone that is not on a cable to the host', async () => {
   await host.set('devices', devices({ transportType: 'localNetwork' }));
 
   expect((await measure(host.link, { host: 'mac-m1', device: UDID })).failure).toContain(
-    "isn't on a cable",
+    "isn't on a cable to mac-m1 (devicectl: localNetwork)",
   );
 });
 
@@ -338,11 +348,6 @@ it("refuses a commit that isn't one", async () => {
 });
 
 it('fails on a host ssh cannot reach, and gives up on one it loses for good', async () => {
-  const unreachable: Link = {
-    run: async () => ({ stdout: '', stderr: 'Connection refused', code: 255 }),
-    wait: async () => {},
-  };
-
   expect((await measure(unreachable)).failure).toBe(
     "Can't reach mac-m1 over ssh: Connection refused",
   );
@@ -366,20 +371,36 @@ it('fails on a host ssh cannot reach, and gives up on one it loses for good', as
   expect((await measure(flaky)).failure).toBe('Lost mac-m1: timed out');
 });
 
-it('reads the job state, exit code and new log lines from a poll', () => {
-  expect(readPoll('running\n(never exited)\nbench: ios build 12.0s\n')).toEqual({
-    state: 'running',
-    exitCode: undefined,
-    log: 'bench: ios build 12.0s\n',
-  });
-  expect(readPoll('not running\n2\n')).toEqual({ state: 'not running', exitCode: 2, log: '' });
-  expect(readPoll('gone\n').state).toBe('gone');
-});
+it('reads how the host reaches the phone', async () => {
+  const finishing = () =>
+    fakeHost([
+      async (bench) => {
+        await bench.write();
+        await bench.end(0);
+      },
+    ]);
 
-it('reads how the host reaches the phone', () => {
-  expect(phoneTransport(devices({ transportType: 'wired' }), UDID.toLowerCase())).toBe('wired');
-  expect(phoneTransport(devices({ transportType: 'localNetwork' }), UDID)).toBe('localNetwork');
-  expect(phoneTransport(devices({}), UDID)).toBeUndefined();
-  expect(phoneTransport(devices({ transportType: 'wired' }, 'another'), UDID)).toBeUndefined();
-  expect(() => phoneTransport('{"result":{}}', UDID)).toThrow();
+  const wired = await finishing();
+
+  expect(
+    (await measure(wired.link, { host: 'mac-m1', device: UDID.toLowerCase() })).failure,
+  ).toBeUndefined();
+
+  const listing = async (listed: string) => {
+    const host = await finishing();
+
+    await host.set('devices', listed);
+
+    const { failure } = await measure(host.link, { host: 'mac-m1', device: UDID });
+
+    expect(host.pushed).toEqual([]);
+
+    return failure;
+  };
+
+  expect(await listing(devices({}))).toContain('(devicectl: not listed)');
+  expect(await listing(devices({ transportType: 'wired' }, 'another'))).toContain(
+    '(devicectl: not listed)',
+  );
+  expect(await listing('{"result":{}}')).toBeDefined();
 });

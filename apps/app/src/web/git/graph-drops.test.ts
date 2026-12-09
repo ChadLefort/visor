@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 
-import type { GitGraphRow } from '@visor/shared/git/git';
+import type { GitAction, GitGraphRow } from '@visor/shared/git/git';
 
 import { fixtureStatus } from './git-backend.fixture';
-import { joinCommit, pillDrops, reorderCommit, rowDrops } from './graph-drops';
+import { joinDrops, pillDrops, reorderCommit, rowDrops } from './graph-drops';
 
 const row = (id: string, own: boolean): GitGraphRow => ({
   id,
@@ -24,8 +24,8 @@ const row = (id: string, own: boolean): GitGraphRow => ({
 const rows = [row('c', true), row('b', true), row('a', true), row('main', false)];
 const status = fixtureStatus({ forkPoint: 'main' });
 
-const order = (action: ReturnType<typeof reorderCommit>) =>
-  action?.steps.map(({ commit, step }) => `${commit}:${step}`);
+const order = (action?: GitAction) =>
+  action?.kind === 'rewrite' ? action.steps.map(({ commit, step }) => `${commit}:${step}`) : [];
 
 test("dragging the newest commit below the oldest makes it the branch's first, onto the fork point", () => {
   const action = reorderCommit(rows, status, 'c', 'a', 'after');
@@ -34,11 +34,10 @@ test("dragging the newest commit below the oldest makes it the branch's first, o
   expect(order(action)).toEqual(['c:pick', 'a:pick', 'b:pick']);
 });
 
-test('dropping a commit on another squashes it into that one, whatever lies between', () => {
-  expect(order(joinCommit(rows, status, 'c', 'a', 'squash'))).toEqual([
-    'a:pick',
-    'c:squash',
-    'b:pick',
+test('dropping a commit on another squashes or fixes it into that one, whatever lies between', () => {
+  expect(joinDrops(rows, status, 'c', 'a').map(({ action }) => order(action))).toEqual([
+    ['a:pick', 'c:squash', 'b:pick'],
+    ['a:pick', 'c:fixup', 'b:pick'],
   ]);
 });
 

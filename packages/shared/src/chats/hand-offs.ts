@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import { LinkedChatSchema } from '../link/link';
-import { ModelChoiceSchema } from '../types';
+import { ModelChoiceSchema } from '../models/model-options';
 import { MAX_MESSAGE_LENGTH } from './messages';
 
 const UrlSchema = z.string().check(z.maxLength(300));

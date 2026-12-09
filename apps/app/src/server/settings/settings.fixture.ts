@@ -8,7 +8,6 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 import * as z from 'zod/mini';
 
 import type { ChosenModelRepository } from '~/server/models/settings/chosen-models';
-import { FAVORITE_LIMIT, favoritesFull } from '~/server/models/settings/favorites';
 import type { FavoriteRepository } from '~/server/models/settings/favorites';
 
 import type { SettingsRepository } from './repository';
@@ -22,9 +21,8 @@ const createMemoryFavorites = (): FavoriteRepository => {
     set: async (reference, favorite) => {
       z.parse(ModelReferenceSchema, reference);
 
-      if (!favorite) values.delete(reference);
-      else if (values.size >= FAVORITE_LIMIT && !values.has(reference)) throw favoritesFull();
-      else values.add(reference);
+      if (favorite) values.add(reference);
+      else values.delete(reference);
 
       return [...values];
     },

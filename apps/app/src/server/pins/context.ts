@@ -1,4 +1,4 @@
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 
 import { readBoardKeys } from '~/server/dashboard/board';
 import type { FeatureContext } from '~/server/runtime/feature-context';

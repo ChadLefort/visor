@@ -35,7 +35,7 @@ const ReviewBones: FC<{ heights: Heights }> = ({ heights }) => (
   <div className="settings-section memory-card" style={{ ...heightOf(heights, 2), ...wave(3) }}>
     <div className="memory-review-form">
       <span className="switch">
-        <span className="settings-switch-label memory-card-title">
+        <span className="settings-switch-label">
           <strong>{MEMORY_WORDS.reviewTitle}</strong>
           <span>{MEMORY_WORDS.reviewAbout}</span>
         </span>
@@ -137,7 +137,7 @@ export const MemorySkeleton: FC<{ open: boolean }> = ({ open }) => {
       </p>
       <div className="settings-section memory-card" style={heightOf(heights, 1)}>
         <span className="switch">
-          <span className="settings-switch-label memory-card-title">
+          <span className="settings-switch-label">
             <strong>Memory</strong>
             <span>{MEMORY_WORDS.about}</span>
           </span>

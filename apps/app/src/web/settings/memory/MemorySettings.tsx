@@ -5,12 +5,12 @@ import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
-import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { useRememberCounts } from '../remembered-counts';
 import type { SectionProps } from '../sections';
+import { SettingSwitch } from '../SettingSwitch';
 import { useMemoryOverview, useMemorySwitches } from './memory-api';
 import { groupedMemories, shapeOf } from './memory-parts';
 import { MemoryList } from './MemoryList';
@@ -36,15 +36,12 @@ type SwitchCardProps = { enabled: boolean; onChange: (enabled: boolean) => void 
 
 const MemorySwitchCard: FC<SwitchCardProps> = ({ enabled, onChange }) => (
   <div className="settings-section memory-card" data-setting-id="memory.enabled">
-    <SwitchField isSelected={enabled} onChange={onChange}>
-      <SwitchButton className="switch">
-        <span className="settings-switch-label memory-card-title">
-          <strong>Memory</strong>
-          <span>{MEMORY_WORDS.about}</span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </SwitchButton>
-    </SwitchField>
+    <SettingSwitch
+      label="Memory"
+      description={MEMORY_WORDS.about}
+      isSelected={enabled}
+      onChange={onChange}
+    />
   </div>
 );
 

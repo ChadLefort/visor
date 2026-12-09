@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { PHONE_COMMANDS, PhoneInputs, PhoneMessageSchema } from './phone-protocol';
+import * as tabCommands from '@visor/editor/tab-commands';
+
+import { PhoneInputs, PhoneMessageSchema } from './phone-protocol';
 import fixtures from './phone-protocol.fixtures.json';
 
 // VisorKit's tests decode the same file into the app's own types.
@@ -20,6 +22,6 @@ test("the app calls the page's methods with what they check for", () => {
   }
 });
 
-test('the app runs the commands the page offers it', () => {
-  expect(fixtures.commands).toEqual(PHONE_COMMANDS);
+test('every command the phone offers is one the page can run', () => {
+  expect(Object.values(tabCommands)).toEqual(expect.arrayContaining(fixtures.commands));
 });

@@ -37,3 +37,7 @@ public enum ISO8601 {
     precise.string(from: date)
   }
 }
+
+extension Date {
+  public var ago: String { formatted(.relative(presentation: .named)) }
+}

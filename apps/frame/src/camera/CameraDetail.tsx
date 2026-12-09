@@ -65,7 +65,9 @@ const Last = ({ kind, at, now }: { kind: Kind; at: string | undefined; now: numb
 const Today = ({ today, now }: { today: FrameCameraToday | undefined; now: number }) => (
   <section className="camera-today" aria-labelledby="camera-today">
     <h2 id="camera-today">Today</h2>
-    {today && !today.events.length ? <p className="camera-today-empty">Nothing yet today</p> : null}
+    {today && !today.events.length ? (
+      <p className="camera-today-empty">{FRAME_COPY.nothingYetToday}</p>
+    ) : null}
     <ul>
       {today?.events.map(({ kind, at }) => (
         <li key={`${kind}${at}`} className={kind === 'ring' ? 'is-ring' : undefined}>

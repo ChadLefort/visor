@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { VideoFormat } from '@visor/shared/devices';
+import type { VideoFormat } from '@visor/shared/devices/devices';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

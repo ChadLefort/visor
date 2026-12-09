@@ -7,6 +7,7 @@ import {
   desktopPlatform,
   MAC_APP,
 } from '@visor/shared/build/desktop-runtime';
+import { errorCode } from '@visor/shared/fs-errors';
 import lockfile from 'proper-lockfile';
 
 import { optionalStat } from '../src/server/local-backend/control-files';
@@ -45,7 +46,7 @@ const acquireLock = async (lock: string, refreshMs: number) => {
       },
     };
   } catch (error) {
-    if (error && typeof error === 'object' && 'code' in error && error.code === 'ELOCKED') {
+    if (errorCode(error) === 'ELOCKED') {
       throw new Error('Another Visor install is running.', { cause: error });
     }
 

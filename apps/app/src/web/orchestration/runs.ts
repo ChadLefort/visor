@@ -1,5 +1,5 @@
-import { isChat } from '@visor/shared/types';
-import type { Ticket, TicketStatus } from '@visor/shared/types';
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket, TicketStatus } from '@visor/shared/chats/ticket';
 import {
   onInstance,
   RUN_STATE_LABELS,

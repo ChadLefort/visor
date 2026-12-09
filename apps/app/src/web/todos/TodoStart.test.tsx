@@ -10,11 +10,12 @@ import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { planningOptions } from '~/web/planning/queries';
 
 import { PROGRESS_KEY } from './progress-cache';
-import { isHeld, SETTLE_MS, startHolder } from './start-hold';
+import { isHeld } from './start-hold';
 import {
   backlog,
   capture,
   chatTodo,
+  expectStartsFree,
   item,
   later,
   openTodos,
@@ -34,7 +35,7 @@ const startPaths = (page: TodosView) =>
 
 const freeze = () => setSystemTime(new Date());
 
-afterEach(() => expect(startHolder()).toBeUndefined());
+afterEach(expectStartsFree);
 
 it('Start names what it starts, and one press sends one Start and opens the chat', async () => {
   const page = await openTodos('', {
@@ -352,7 +353,6 @@ it('a refused Start holds the other Starts for a second, then one press sends on
   freeze();
   await page.click(first);
   await waitFor(() => expect(startPaths(page)).toEqual(['/start']));
-  await waitFor(() => expect(startHolder()).toBeUndefined());
   await waitFor(() =>
     expect(screen.getAllByRole('button', { name: 'Start chat' })).toHaveLength(2),
   );
@@ -376,7 +376,7 @@ it('a row joining above holds every Start for a moment, whatever brought it', as
   await waitFor(() => expect(isHeld()).toBe(true));
   await page.click(start);
   expect(page.requests).toEqual([]);
-  later(SETTLE_MS + 100);
+  later(700);
   await page.click(start);
   await waitFor(() => expect(startPaths(page)).toEqual(['/start']));
 });

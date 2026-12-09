@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 
 import { DEMO_CI_JOBS } from '~/demo/ci';
 import { createDemoGithub } from '~/demo/github';
-import { DEMO_GITHUB_JOBS, demoGh, demoJiraRest } from '~/demo/integrations';
+import { createDemoJira, DEMO_GITHUB_JOBS, demoGh } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createGithubPanel } from '~/server/github/panel';
@@ -19,7 +19,7 @@ const github = createGithubPanel(
   createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
 );
 
-const { view: jira, boards: jiraBoards } = memoryJira(demoJiraRest, {
+const { view: jira, boards: jiraBoards } = memoryJira(createDemoJira().rest, {
   ...settingsFixture.settings,
   jiraBoard: DEMO_JIRA_BOARD,
 });

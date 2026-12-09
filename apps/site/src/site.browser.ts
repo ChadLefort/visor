@@ -2,24 +2,18 @@ import { join, normalize } from 'node:path';
 
 import type { Page } from '@playwright/test';
 import { SITE_ORIGIN } from '@visor/shared/site';
+import { appBuild } from '@visor/testing/browser/browser-builds.fixture';
 import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
-import { SITE_BUILD_ENV } from './browser-setup';
-
+// oxlint-disable-next-line visor/comments -- the site setup project in playwright.config.ts builds it
 /**
  * The real Astro build, served as a static host would, so the islands hydrate as they ship. The
- * global setup builds it once before the run.
+ * site's setup project builds it before these tests run.
  */
 const test = base.extend<{ openSite: () => Promise<string[]> }, { site: string }>({
   site: [
     async ({}, use) => {
-      const dist = process.env[SITE_BUILD_ENV];
-
-      if (!dist) {
-        throw new Error(
-          `${SITE_BUILD_ENV} isn't set: run the site's tests through Playwright's config, whose global setup builds it.`,
-        );
-      }
+      const dist = appBuild('site');
 
       const server = Bun.serve({
         hostname: '127.0.0.1',

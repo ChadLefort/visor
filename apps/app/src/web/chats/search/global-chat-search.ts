@@ -1,13 +1,10 @@
-import { isArchived, matchesConversation } from '@visor/shared/chats/archive';
-import { conversationsOf } from '@visor/shared/home/dashboard';
-import type { Dashboard } from '@visor/shared/home/dashboard';
-import { isChat } from '@visor/shared/types';
-import type { Project, Ticket } from '@visor/shared/types';
+import { matchesConversation } from '@visor/shared/chats/archive';
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Project } from '@visor/shared/projects/projects';
 
-import { useArchivedMatches } from '~/web/archive/archive';
 import { withOrchestrators } from '~/web/orchestration/fold';
-import { useSidebarSearchState } from '~/web/router/sidebar-search-state';
-import { applyFilter, countFilters } from '~/web/shared/filters/filters';
+import { applyFilter } from '~/web/shared/filters/filters';
 import type { FilterDef } from '~/web/shared/filters/filters';
 import { TICKET_FILTERS } from '~/web/tickets/filters';
 
@@ -51,28 +48,3 @@ export const visibleConversations = (
   filter: readonly string[],
   open: readonly Ticket[],
 ) => withOrchestrators(applyFilter(GLOBAL_CONVERSATION_FILTERS, found, filter), open);
-
-export const useGlobalChatSearch = (dashboard: Dashboard | undefined) => {
-  const { query, setQuery, filter, setFilter } = useSidebarSearchState('conversations');
-
-  const items = conversationsOf(dashboard).filter((item) => !isArchived(item));
-
-  const typed = searchConversations(items, dashboard?.projects ?? [], query);
-  const matches = useArchivedMatches({ q: query }).data ?? [];
-
-  const visible = visibleConversations(typed, filter, items);
-
-  return {
-    query,
-    setQuery,
-    filter,
-    setFilter,
-    visible,
-    archived: applyFilter(GLOBAL_CONVERSATION_FILTERS, matches, filter),
-    projects: dashboard?.projects ?? [],
-    options: countFilters(GLOBAL_CONVERSATION_FILTERS, [...typed, ...matches]),
-    total: typed.length + matches.length,
-    active: Boolean(query.trim() || filter.length),
-    loading: dashboard === undefined,
-  };
-};

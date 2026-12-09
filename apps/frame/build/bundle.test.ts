@@ -3,8 +3,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { BUDGETS, buildFrame, measureBuild } from './bundle';
+import { buildFrame } from './bundle';
 import { cssViolations, jsViolations } from './compat';
+import { measureBuild } from './measure';
+
+const BUDGETS = { initialJs: 100 * 1024, initialCss: 5 * 1024 } as const;
 
 let outDir = '';
 let measured: Awaited<ReturnType<typeof measureBuild>>;

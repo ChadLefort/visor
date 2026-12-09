@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { GithubPull } from '@visor/shared/github/github';
 import { withStanding } from '@visor/shared/github/github-stage';
-import type { Ticket } from '@visor/shared/types';
 
 import { createCollector } from './collect';
 import { decide, isQuiet } from './decide';

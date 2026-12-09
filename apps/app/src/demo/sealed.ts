@@ -19,9 +19,9 @@ import type { SettingsRepository } from '~/server/settings/repository';
 import { createSpeech } from '~/server/speech/speech';
 import type { Terminals } from '~/server/terminals/sessions';
 
-export const SEALED_SCREEN = 'This demo starts no shell, so nothing typed here runs.\r\n';
+const SEALED_SCREEN = 'This demo starts no shell, so nothing typed here runs.\r\n';
 
-export const SEALED_COMMAND = 'This demo runs no commands on this Mac.';
+const SEALED_COMMAND = 'This demo runs no commands on this Mac.';
 
 const ELSEWHERE = 'This demo reaches no server but its own fixtures.';
 

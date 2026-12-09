@@ -1,5 +1,5 @@
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
-import type { AgentSettings } from '@visor/shared/types';
 
 export const checkChosenModel = (
   check: (model: AgentSettings) => Promise<AgentSettings>,

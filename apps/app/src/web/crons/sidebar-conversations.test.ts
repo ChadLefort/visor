@@ -2,24 +2,24 @@ import { expect, it } from 'bun:test';
 
 import { priorityItems } from '@visor/shared/needs-you/priority';
 
-import { cronConversations, cronSidebar } from './sidebar-conversations';
+import { cronSidebar } from './sidebar-conversations';
 import { cronFixture, cronSidebarDashboard } from './sidebar-conversations.fixture';
 
 it('joins only existing run chats and keeps real run times separate from later chat activity', () => {
-  const items = cronConversations(cronSidebarDashboard);
+  const { attention, recent } = cronSidebar(cronSidebarDashboard, '');
 
-  expect(items.map(({ chat }) => chat.key)).toEqual([
+  expect([...attention, ...recent].map(({ chat }) => chat.key)).toEqual([
+    'chat-blocked',
     'chat-active',
     'chat-project',
     'chat-answer',
-    'chat-blocked',
     'chat-old',
   ]);
-  expect(items[1]?.name).toBe('Morning briefing');
-  expect(items[1]?.run?.at).toBe('2026-05-04T09:00:00Z');
-  expect(items[1]?.chat.updatedAt).toBe('2026-05-20T12:00:00Z');
-  expect(items[0]?.run).toBeUndefined();
-  expect(items[0]?.chat.createdAt).toBe('2026-05-05T09:00:01Z');
+  expect(recent[1]?.name).toBe('Morning briefing');
+  expect(recent[1]?.run?.at).toBe('2026-05-04T09:00:00Z');
+  expect(recent[1]?.chat.updatedAt).toBe('2026-05-20T12:00:00Z');
+  expect(recent[0]?.run).toBeUndefined();
+  expect(recent[0]?.chat.createdAt).toBe('2026-05-05T09:00:01Z');
 });
 
 it('puts actual approval, blocker and failed-run conversations first, not ordinary answered chats', () => {
@@ -79,20 +79,25 @@ it('filters only these cron conversations by cron name, run time, project and ac
 });
 
 it('shows a conversation once even if run history contains duplicate links, with newest real metadata', () => {
-  const items = cronConversations({
-    ...cronSidebarDashboard,
-    crons: [
-      cronFixture,
-      {
-        ...cronFixture,
-        name: 'Newest linked name',
-        runs: [{ at: '2026-05-06T09:00:00Z', status: 'started', chat: 'chat-answer' }],
-      },
-    ],
-  });
+  const { attention, recent } = cronSidebar(
+    {
+      ...cronSidebarDashboard,
+      crons: [
+        cronFixture,
+        {
+          ...cronFixture,
+          name: 'Newest linked name',
+          runs: [{ at: '2026-05-06T09:00:00Z', status: 'started', chat: 'chat-answer' }],
+        },
+      ],
+    },
+    '',
+  );
+
+  const items = [...attention, ...recent];
 
   expect(items.filter(({ chat }) => chat.key === 'chat-answer')).toHaveLength(1);
-  expect(items[0]?.name).toBe('Newest linked name');
+  expect(recent[0]?.name).toBe('Newest linked name');
 });
 
 it('claims shared attention once while retaining cron search and contextual filter counts', () => {
@@ -162,10 +167,15 @@ it('retains failed-run attention that the shared section does not claim', () => 
 });
 
 it('retains malformed timestamps as unknown rather than inventing a run time or throwing', () => {
-  const items = cronConversations({
-    ...cronSidebarDashboard,
-    crons: [{ ...cronFixture, runs: [{ at: 'bad-time', status: 'started', chat: 'chat-answer' }] }],
-  });
+  const { recent } = cronSidebar(
+    {
+      ...cronSidebarDashboard,
+      crons: [
+        { ...cronFixture, runs: [{ at: 'bad-time', status: 'started', chat: 'chat-answer' }] },
+      ],
+    },
+    '',
+  );
 
-  expect(items.at(-1)?.run?.at).toBe('bad-time');
+  expect(recent.at(-1)?.run?.at).toBe('bad-time');
 });

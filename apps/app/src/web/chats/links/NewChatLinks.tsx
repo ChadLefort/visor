@@ -1,7 +1,7 @@
 import { pullStatusLabel } from '@visor/shared/github/github-stage';
+import type { Project } from '@visor/shared/projects/projects';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 import { linkedTodo } from '@visor/shared/todos/todo-list';
-import type { Project } from '@visor/shared/types';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';

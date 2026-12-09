@@ -219,6 +219,12 @@
     }
   },
   "mcpToolName": "^mcp__([\\w-]{1,40}?)__(.+)$",
+  "mcpStatuses": {
+    "connecting": "Connecting…",
+    "connected": "Connected",
+    "error": "Couldn't connect",
+    "off": "Off"
+  },
   "mascot": [
     {
       "tone": "g0",
@@ -5651,6 +5657,26 @@
     "receipt",
     "church"
   ],
+  "calendarSources": [
+    {
+      "id": "pi",
+      "name": "Visor",
+      "hideable": false,
+      "writes": "all"
+    },
+    {
+      "id": "home-assistant",
+      "name": "Home Assistant",
+      "hideable": true,
+      "writes": "none"
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "hideable": true,
+      "writes": "some"
+    }
+  ],
   "needActions": {
     "ids": {
       "approve": "approve",
@@ -5795,6 +5821,9 @@
       "near": 85
     }
   },
+  "usagePoll": {
+    "loadingMs": 2000
+  },
   "visorService": "_visor._tcp",
   "visorTitle": "Visor",
   "siteTicketParam": "visor-site-ticket",
@@ -5877,6 +5906,10 @@
     "::1",
     "[::1]"
   ],
+  "modelLogin": {
+    "imageLogin": "codex-images",
+    "pollMs": 1500
+  },
   "themes": [
     {
       "id": "one-dark",
@@ -6574,14 +6607,14 @@
     "clear-night": "clear",
     "partlycloudy": "partly cloudy",
     "cloudy": "cloudy",
-    "fog": "foggy",
-    "hail": "hail",
+    "rainy": "rainy",
+    "pouring": "pouring",
     "lightning": "stormy",
     "lightning-rainy": "stormy",
-    "pouring": "pouring",
-    "rainy": "rainy",
     "snowy": "snowy",
     "snowy-rainy": "sleet",
+    "hail": "hail",
+    "fog": "foggy",
     "windy": "windy",
     "windy-variant": "windy",
     "exceptional": "unusual weather"
@@ -7015,6 +7048,18 @@
   "look": {
     "reach": 3
   },
+  "mascotGlow": {
+    "wide": {
+      "reach": 0.086,
+      "dark": 18,
+      "light": 10
+    },
+    "tight": {
+      "reach": 0.023,
+      "dark": 12,
+      "light": 8
+    }
+  },
   "intro": {
     "ms": 1075,
     "fadeMs": 200,
@@ -7247,6 +7292,33 @@
     "presence": "/api/push/presence"
   },
   "presenceEveryMs": 20000,
+  "backendRestart": {
+    "requestMs": 12000,
+    "reconnectWithinMs": 90000,
+    "readEveryMs": 1500,
+    "statusEveryMs": 15000,
+    "words": {
+      "checking": "Checking",
+      "checkingConnection": "Checking connection…",
+      "connected": "Connected",
+      "notReachable": "Not reachable",
+      "restarting": "Restarting",
+      "reconnecting": "Reconnecting",
+      "unavailable": "Restart unavailable: update Visor or restart locally",
+      "skippedUnavailable": "Skipped: restart unavailable",
+      "skippedUnreachable": "Skipped: not reachable",
+      "skippedRestarting": "Skipped: already restarting",
+      "failedPrefix": "Restart failed: ",
+      "timeout": "Did not reconnect within 90 seconds. Check the backend on that device.",
+      "restartOne": "Restart backend",
+      "restartAll": "Restart all backends",
+      "restartingAll": "Restarting backends…",
+      "confirmOne": "Restart {name}?",
+      "confirmAll": "Restart all linked backends?",
+      "confirmBody": "Connected windows will briefly disconnect. Running conversations resume through Pi Durable after a safe shutdown. A backend that cannot close safely will not be replaced.",
+      "confirmAllNote": "Other instances restart one at a time, then this instance last. Unreachable instances are skipped and reported below. Keep this settings page open until the group finishes."
+    }
+  },
   "runs": {
     "labels": {
       "working": "Working",
@@ -7637,6 +7709,35 @@
       }
     }
   },
+  "webProviders": {
+    "automatic": "Automatic",
+    "search": {
+      "choices": [
+        {
+          "id": "brave",
+          "label": "Brave"
+        },
+        {
+          "id": "firecrawl",
+          "label": "Firecrawl"
+        }
+      ],
+      "automatic": "Automatic uses Brave, then Firecrawl."
+    },
+    "fetch": {
+      "choices": [
+        {
+          "id": "firecrawl",
+          "label": "Firecrawl"
+        },
+        {
+          "id": "direct",
+          "label": "Direct"
+        }
+      ],
+      "automatic": "Automatic tries Firecrawl, then reads the page directly."
+    }
+  },
   "wireValues": {
     "messageRoles": [
       "user",
@@ -7691,6 +7792,10 @@
       "repeated",
       "unknown"
     ],
+    "workspaceModes": [
+      "folder",
+      "worktree"
+    ],
     "gitSegmentHalves": [
       "top",
       "bottom"
@@ -7720,6 +7825,40 @@
       "blocked",
       "off",
       "on"
+    ],
+    "loginMethods": [
+      "oauth",
+      "api_key"
+    ],
+    "loginStatuses": [
+      "waiting",
+      "done",
+      "failed"
+    ],
+    "loginPrompts": [
+      "text",
+      "secret",
+      "manual_code",
+      "select"
+    ],
+    "usageErrorCodes": [
+      "USAGE_UNAVAILABLE",
+      "SIGN_IN_REQUIRED"
+    ],
+    "mcpServerStatuses": [
+      "connecting",
+      "connected",
+      "error",
+      "off"
+    ],
+    "activityStatuses": [
+      "running",
+      "approval",
+      "blocked",
+      "question",
+      "reply",
+      "completed",
+      "done"
     ]
   },
   "slashCommands": {
@@ -7785,6 +7924,7 @@
       "description": "Listen on Visor's replies in this conversation"
     }
   },
+  "skillCommand": "skill:",
   "reviewerStates": [
     "requested",
     "approved",

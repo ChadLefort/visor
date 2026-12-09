@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import type { Device, DeviceList } from '@visor/shared/devices';
+import type { Device, DeviceList } from '@visor/shared/devices/devices';
 
 import { unavailable } from '~/server/devices/catalog';
 import type { Devices } from '~/server/devices/service';

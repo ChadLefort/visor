@@ -1,6 +1,7 @@
+import type { TicketStatus } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import type { SuggestedReplies as Suggestions } from '@visor/shared/composer/suggested-replies';
-import type { Message, TicketStatus } from '@visor/shared/types';
 import { IconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Reply, X } from 'lucide-react';

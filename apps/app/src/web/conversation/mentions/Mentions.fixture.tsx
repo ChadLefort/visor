@@ -9,10 +9,11 @@ import {
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import { fileContext } from '@visor/shared/code/file-context';
 import { withInstanceColor } from '@visor/shared/link/instances';
 import type { LinkView, RemoteChat } from '@visor/shared/link/link';
-import type { Message, Ticket } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
@@ -32,7 +33,6 @@ import { useComposerDraft } from '../composer/useComposerDraft';
 import { MessageItem } from '../messages/MessageItem';
 import { agentDefinitionsOptions } from './agent-definitions';
 import { ConversationMentions } from './conversation-mentions';
-import { remoteChatsKey } from './useMentionSources';
 
 const MAC = 'https://pi-mac.example.test';
 const TOWER = 'https://visor-tower.example.test';
@@ -128,6 +128,8 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     });
   }
 
+  if (url.pathname.endsWith('/remote-chats')) return Response.json(remoteChats);
+
   if (url.pathname.endsWith('/agents/7/messages')) {
     document.body.dataset.steered = typeof init?.body === 'string' ? init.body : '';
 
@@ -188,8 +190,6 @@ const remoteChats: RemoteChat[] = [
     state: { status: 'completed', model: 'anthropic/claude-opus-5-5', updatedAt: '' },
   },
 ];
-
-client.setQueryData(remoteChatsKey(ticket.key, handOffs.length), remoteChats);
 
 const agents: StageAgentProgress[] = [
   {

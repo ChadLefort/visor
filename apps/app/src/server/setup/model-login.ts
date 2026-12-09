@@ -1,9 +1,10 @@
 import type { AuthEvent, AuthInteraction, AuthPrompt } from '@earendil-works/pi-ai';
 import { getAgentDir, ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
+import { ThinkingLevelSchema } from '@visor/shared/models/model-options';
 import { ProviderIdSchema } from '@visor/shared/models/model-preferences';
 import { PROVIDER_USAGE_FAMILIES, usageAccountLabel } from '@visor/shared/models/provider-usage';
-import { IMAGE_LOGIN } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import type {
   LoginMethod,
   ModelLogin,
@@ -11,8 +12,7 @@ import type {
   ModelLoginState,
   ModelLoginStatus,
   ModelProvider,
-} from '@visor/shared/setup';
-import { ThinkingLevelSchema } from '@visor/shared/types';
+} from '@visor/shared/setup/setup';
 import * as z from 'zod';
 
 import { imageProvider } from '~/server/images/auth';
@@ -22,7 +22,7 @@ import { PROVIDER_SIGN_OUTS } from '~/server/models/provider-traits';
 import { BUNDLED_PROVIDERS } from '~/server/models/settings/package-providers';
 import { homeDirectory } from '~/server/runtime/home';
 
-export type LoginRuntime = Pick<
+type LoginRuntime = Pick<
   ModelRuntime,
   'login' | 'logout' | 'getProviderAuthStatus' | 'checkAuth' | 'listCredentials' | 'getProviders'
 >;
@@ -244,7 +244,6 @@ const start = async (
 const loginStatus = async (
   models: LoginRuntime,
   offered: (stored: Set<string>) => PiProvider[],
-  defaults: () => PiDefaults,
   session: Session,
 ) => {
   // Stored sign-ins come from Pi's credentials and the auth status adds runtime keys. Without a
@@ -265,7 +264,7 @@ const loginStatus = async (
   ).flat();
 
   const readyIds = new Set(ready.map((provider) => provider.id));
-  const preferred = piDefault(defaults(), ready);
+  const preferred = piDefault(readPiDefaults(), ready);
 
   return {
     providers: listed.map((provider) => {
@@ -297,9 +296,7 @@ const freshRuntime = async () => {
 type ModelLoginOptions = {
   runtime?: () => Promise<LoginRuntime>;
   allowed?: readonly ModelLoginProvider[];
-  defaults?: () => PiDefaults;
   signedIn?: (provider: ModelLoginProvider) => void;
-  signOuts?: Readonly<Record<string, () => Promise<void>>>;
 };
 
 const offeredProviders = (
@@ -317,9 +314,7 @@ const offeredProviders = (
 export const createModelLogin = ({
   runtime = freshRuntime,
   allowed,
-  defaults = readPiDefaults,
   signedIn = () => undefined,
-  signOuts = PROVIDER_SIGN_OUTS,
 }: ModelLoginOptions = {}): ModelLogin => {
   const session: Session = {};
   const offeredIds = allowed && new Set(allowed);
@@ -328,12 +323,7 @@ export const createModelLogin = ({
     status: async () => {
       const models = await runtime();
 
-      return loginStatus(
-        models,
-        (stored) => offeredProviders(models, offeredIds, stored),
-        defaults,
-        session,
-      );
+      return loginStatus(models, (stored) => offeredProviders(models, offeredIds, stored), session);
     },
     start: async (provider, method) => {
       stop(session);
@@ -373,7 +363,7 @@ export const createModelLogin = ({
 
       await models.logout(provider);
       // What Pi doesn't hold: a provider's own login, which would otherwise outlive this sign-out.
-      await signOuts[provider]?.();
+      await PROVIDER_SIGN_OUTS[provider]?.();
     },
   };
 };

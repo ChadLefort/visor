@@ -2,8 +2,8 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
-import type { Ticket } from '@visor/shared/types';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';

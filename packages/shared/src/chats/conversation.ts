@@ -6,31 +6,28 @@ import { StageAgentProgressSchema } from '../agents/stage-agents';
 import { FileMentionsSchema } from '../code/file-mentions';
 import { MessageMentionsSchema } from '../composer/mentions';
 import { ImageAttachmentSchema, ImageAttachmentsSchema } from '../images/attachments';
-import { LinkUrlSchema } from '../links';
-import { ChosenModelsSchema, ModelPickerPreferencesSchema } from '../models/model-preferences';
-import { ProviderUsageSnapshotSchema } from '../models/provider-usage';
-import { ShellCommandSchema } from '../terminal/shell-command';
-import { ConversationTodosSchema } from '../todos/todos';
 import {
   AgentSettingsSchema,
-  AmountSchema,
-  LiveToolSchema,
-  MessageSchema,
   ModelOptionSchema,
   modelReference,
-  PendingMessageSchema,
-  SessionUsageSchema,
   ThinkingLevelSchema,
-  TicketSchema,
-} from '../types';
-import type { Ticket } from '../types';
-import { WebUrlSchema } from '../wire';
+} from '../models/model-options';
+import { ChosenModelsSchema, ModelPickerPreferencesSchema } from '../models/model-preferences';
+import { ProviderUsageSnapshotSchema } from '../models/provider-usage';
+import { SessionUsageSchema } from '../models/session-usage';
+import { ShellCommandSchema } from '../terminal/shell-command';
+import { LinkUrlSchema } from '../todos/planning-links';
+import { ConversationTodosSchema } from '../todos/todos';
+import { AmountSchema, WebUrlSchema } from '../wire';
 import { SplitSchema } from '../workflow/orchestration';
 import { WorkflowModeSchema } from '../workflow/workflow-policy';
 import { ArtifactSummarySchema, ClaudeArtifactSchema } from './artifacts';
 import { saysSomething } from './chats';
 import { HandOffInputSchema, HandOffSchema } from './hand-offs';
 import { MAX_MESSAGE_LENGTH } from './messages';
+import { TicketSchema } from './ticket';
+import type { Ticket } from './ticket';
+import { LiveToolSchema, MessageSchema, PendingMessageSchema } from './transcript';
 
 const WindowSchema = z.nullable(z.number().check(z.gt(0)));
 
@@ -53,7 +50,7 @@ export const ContextSnapshotSchema = z.object({
 
 export type ContextSnapshot = z.infer<typeof ContextSnapshotSchema>;
 
-export const AgentStatusSchema = z
+const AgentStatusSchema = z
   .object({
     ...AgentChoiceSchema.shape,
     context: ContextSnapshotSchema,
@@ -153,6 +150,12 @@ export const ConversationMessageSchema = z
     agent: z.optional(AgentSettingsSchema),
     handOff: z.optional(HandOffInputSchema),
     mentions: z.optional(MessageMentionsSchema),
+    // oxlint-disable-next-line visor/comments -- wire protocol field for clients without mention parsing
+    /**
+     * Set by a client that sends the owner's typed text without working out its mentions, for the
+     * server to read them from it.
+     */
+    readMentions: z.optional(z.literal(true)),
     requestId: RequestIdSchema,
   })
   .check(z.refine(saysSomething));

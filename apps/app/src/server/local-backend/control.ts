@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { parseAppearance } from '@visor/shared/appearance/themes';
 import type { Appearance } from '@visor/shared/appearance/themes';
 import { readBoundedJson } from '@visor/shared/bounded-body';
+import type { BoundedBodyOptions } from '@visor/shared/bounded-body';
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 import { InstanceListSchema } from '@visor/shared/link/instances';
@@ -93,49 +94,32 @@ type OwnerInput = {
   issueClaim: () => Promise<SessionClaim>;
   shutdown: () => Promise<void>;
   closed?: () => void;
-  sharing?: {
+  sharing: {
     share: (options: SharingOptions, atLaunch: boolean) => Promise<SharingStatus>;
     unshare: () => Promise<SharingStatus>;
     status: () => SharingStatus;
   };
-  appearance?: {
+  appearance: {
     read: () => Promise<Appearance>;
     choose: (theme: string) => Promise<Appearance>;
   };
-  launchTiming?: (timing: LaunchTiming) => void;
-  instances?: () => Promise<InstancesReport>;
-  instanceList?: {
+  launchTiming: (timing: LaunchTiming) => void;
+  instances: () => Promise<InstancesReport>;
+  instanceList: {
     next: (tag: string | undefined, signal: AbortSignal) => Promise<TaggedInstanceList>;
   };
   listHoldMs?: number;
-  usage?: () => Promise<ProviderUsageSnapshot[]>;
-  paneHost?: () => Promise<string | undefined>;
-  paneSeen?: (seen: PaneSeen) => void;
-  mcpClients?: {
+  usage: () => Promise<ProviderUsageSnapshot[]>;
+  paneHost: () => Promise<string | undefined>;
+  paneSeen: (seen: PaneSeen) => void;
+  mcpClients: {
     list: () => Promise<McpClient[]>;
     create: (client: Pick<McpClient, 'name' | 'tier'>) => Promise<CreatedMcpClient>;
     revoke: (name: string) => Promise<boolean>;
   };
 };
 
-type ControlAction =
-  | 'verify'
-  | 'claim'
-  | 'shutdown'
-  | 'share'
-  | 'unshare'
-  | 'sharing-status'
-  | 'appearance'
-  | 'choose-theme'
-  | 'instances'
-  | 'instance-list'
-  | 'usage'
-  | 'launch-timing'
-  | 'pane-host'
-  | 'pane-seen'
-  | 'mcp-clients'
-  | 'mcp-create'
-  | 'mcp-revoke';
+type ControlAction = keyof typeof CONTROL_ACTIONS;
 
 const random = () => randomBytes(32).toString('hex');
 
@@ -223,11 +207,9 @@ const APPEARANCE_REPLY = { ...CONTROL_BODY, limit: 65_536 };
 const INSTANCES_REPLY = { ...CONTROL_BODY, limit: 262_144 };
 
 const replyLimit = (action: ControlAction) => {
-  if (['instances', 'instance-list', 'usage', 'mcp-clients'].includes(action)) {
-    return INSTANCES_REPLY;
-  }
+  const spec: ControlActionSpec = CONTROL_ACTIONS[action];
 
-  return action === 'appearance' || action === 'choose-theme' ? APPEARANCE_REPLY : CONTROL_BODY;
+  return spec.reply ?? CONTROL_BODY;
 };
 
 // Bun ends a connection that has sent nothing for ten seconds, so a wait for the list answers first.
@@ -235,13 +217,11 @@ const LIST_HOLD_MS = 8000;
 const CALL_MS = 3000;
 
 const controlSignal = (action: ControlAction, callMs: number) => {
-  if (action === 'instances') return AbortSignal.timeout(60_000);
+  const { timeout }: ControlActionSpec = CONTROL_ACTIONS[action];
 
-  if (action === 'instance-list') return AbortSignal.timeout(LIST_HOLD_MS + callMs);
+  if (timeout === 'none') return undefined;
 
-  return ['shutdown', 'share', 'unshare'].includes(action)
-    ? undefined
-    : AbortSignal.timeout(callMs);
+  return AbortSignal.timeout(timeout === 'list' ? LIST_HOLD_MS + callMs : (timeout ?? callMs));
 };
 
 const themeId = (value: unknown) => {
@@ -549,6 +529,19 @@ type ControlState = {
 
 type ControlResponse = ReturnType<typeof identity> & { root: string; challenge: string };
 
+type ControlRequest = {
+  state: ControlState;
+  value: Record<string, unknown>;
+  response: ControlResponse;
+};
+
+type ControlActionSpec = {
+  keys?: readonly (keyof ControlExtra)[];
+  reply?: BoundedBodyOptions;
+  timeout?: 'none' | 'list' | number;
+  run: (request: ControlRequest) => Response | Promise<Response>;
+};
+
 const removePreviousBackend = async (input: OwnerInput, paths: ControlPaths) => {
   const previous = await readRecord(paths);
 
@@ -629,27 +622,15 @@ const authorized = (state: ControlState, request: Request) => {
   return state.published && auth.length === expected.length && timingSafeEqual(auth, expected);
 };
 
-const allowedRequest = (value: Record<string, unknown>, action: string) => {
-  const allowedKeys = ['version', 'instanceId', 'pid', 'database', 'origin', 'root', 'challenge'];
+const IDENTITY_KEYS = ['version', 'instanceId', 'pid', 'database', 'origin', 'root', 'challenge'];
 
-  if (action === '/share') allowedKeys.push('options', 'atLaunch');
+const allowedRequest = (value: Record<string, unknown>, spec: ControlActionSpec | undefined) => {
+  const allowedKeys = new Set<string>([...IDENTITY_KEYS, ...(spec?.keys ?? [])]);
 
-  if (action === '/choose-theme') allowedKeys.push('theme');
-
-  if (action === '/launch-timing') allowedKeys.push('launch');
-
-  if (action === '/pane-seen') allowedKeys.push('seen');
-
-  if (action === '/mcp-create') allowedKeys.push('client');
-
-  if (action === '/mcp-revoke') allowedKeys.push('name');
-
-  if (action === '/instance-list') allowedKeys.push('tag');
-
-  return Object.keys(value).every((key) => allowedKeys.includes(key));
+  return Object.keys(value).every((key) => allowedKeys.has(key));
 };
 
-const shutdownControl = async (state: ControlState, response: ControlResponse) => {
+const shutdownControl = async ({ state, response }: ControlRequest) => {
   state.draining = true;
 
   try {
@@ -677,13 +658,7 @@ const shutdownControl = async (state: ControlState, response: ControlResponse) =
 
 const TagSchema = z.string().max(64).optional();
 
-const instanceListControl = async (
-  { input, held }: ControlState,
-  value: Record<string, unknown>,
-  response: ControlResponse,
-) => {
-  if (!input.instanceList) throw new Error('The instance list is unavailable.');
-
+const instanceListControl = async ({ state: { input, held }, value, response }: ControlRequest) => {
   const tag = TagSchema.parse(value.tag);
 
   const signal = AbortSignal.any([
@@ -694,150 +669,121 @@ const instanceListControl = async (
   return Response.json({ ...response, ...(await input.instanceList.next(tag, signal)) });
 };
 
-const paneHostControl = async (input: OwnerInput, response: ControlResponse) => {
-  const address = await input.paneHost?.();
-
-  return Response.json({ ...response, ...(address ? { address } : {}) });
-};
-
-const paneSeenControl = (
-  input: OwnerInput,
-  value: Record<string, unknown>,
-  response: ControlResponse,
-) => {
-  input.paneSeen?.(PaneSeenSchema.parse(value.seen));
-
-  return Response.json(response);
-};
-
-const mcpControl = async (
-  { mcpClients }: OwnerInput,
-  action: string,
-  value: Record<string, unknown>,
-  response: ControlResponse,
-) => {
-  if (!mcpClients) throw new Error('MCP clients are unavailable.');
-
-  if (action === '/mcp-clients') {
-    return Response.json({ ...response, clients: await mcpClients.list() });
-  }
-
-  if (action === '/mcp-create') {
-    const client = CreateMcpClientSchema.safeParse(value.client);
-
-    if (!client.success) throw new Error('Name the client in 60 characters or fewer.');
-
-    return Response.json({ ...response, ...(await mcpClients.create(client.data)) });
-  }
-
-  const name = McpClientNameSchema.safeParse(value.name);
-
-  if (!name.success) throw new Error('Name the client to revoke.');
-
-  return Response.json({ ...response, revoked: await mcpClients.revoke(name.data) });
-};
-
-const claimControl = async (input: OwnerInput, response: ControlResponse) => {
+const claimControl = async ({ state, response }: ControlRequest) => {
   const claim = replyOf(
     SessionClaimSchema,
-    await input.issueClaim(),
+    await state.input.issueClaim(),
     'Invalid local session claim.',
   );
 
   return Response.json({ ...response, ...claim });
 };
 
-const sharingControl = async (
-  { sharing }: OwnerInput,
-  action: '/sharing-status' | '/share' | '/unshare',
-  value: Record<string, unknown>,
-  response: ControlResponse,
-) => {
-  if (action === '/sharing-status') {
-    return Response.json({ ...response, sharing: sharing?.status() ?? { state: 'off' } });
-  }
+const paneHostControl = async ({ state, response }: ControlRequest) => {
+  const address = await state.input.paneHost();
 
-  if (!sharing) throw new Error('LAN sharing is unavailable.');
-
-  const status =
-    action === '/share'
-      ? await sharing.share(parseSharingOptions(value.options), value.atLaunch === true)
-      : await sharing.unshare();
-
-  return Response.json({ ...response, sharing: status });
+  return Response.json({ ...response, ...(address ? { address } : {}) });
 };
 
-const appearanceControl = async (
-  { appearance }: OwnerInput,
-  action: '/appearance' | '/choose-theme',
-  value: Record<string, unknown>,
-  response: ControlResponse,
-) => {
-  if (!appearance) throw new Error('The appearance is unavailable.');
+const mcpCreateControl = async ({ state, value, response }: ControlRequest) => {
+  const client = CreateMcpClientSchema.safeParse(value.client);
 
-  return Response.json({
-    ...response,
-    appearance:
-      action === '/appearance'
-        ? await appearance.read()
-        : await appearance.choose(themeId(value.theme)),
-  });
+  if (!client.success) throw new Error('Name the client in 60 characters or fewer.');
+
+  return Response.json({ ...response, ...(await state.input.mcpClients.create(client.data)) });
 };
 
-const runControlAction = async (
-  state: ControlState,
-  action: string,
-  value: Record<string, unknown>,
-  response: ControlResponse,
-) => {
-  const { input } = state;
+const mcpRevokeControl = async ({ state, value, response }: ControlRequest) => {
+  const name = McpClientNameSchema.safeParse(value.name);
 
-  if (action === '/verify') {
-    return Response.json(response);
-  }
+  if (!name.success) throw new Error('Name the client to revoke.');
 
-  if (action === '/claim') return claimControl(input, response);
-
-  if (action === '/sharing-status' || action === '/share' || action === '/unshare') {
-    return sharingControl(input, action, value, response);
-  }
-
-  if (action === '/appearance' || action === '/choose-theme') {
-    return appearanceControl(input, action, value, response);
-  }
-
-  if (action === '/instances') {
-    if (!input.instances) throw new Error('The instances check is unavailable.');
-
-    return Response.json({ ...response, report: await input.instances() });
-  }
-
-  if (action === '/usage') {
-    if (!input.usage) throw new Error('Usage is unavailable.');
-
-    return Response.json({ ...response, usage: await input.usage() });
-  }
-
-  if (action === '/launch-timing') {
-    input.launchTiming?.(LaunchTimingSchema.parse(value.launch));
-
-    return Response.json(response);
-  }
-
-  if (action === '/instance-list') return instanceListControl(state, value, response);
-
-  if (action === '/pane-host') return paneHostControl(input, response);
-
-  if (action === '/pane-seen') return paneSeenControl(input, value, response);
-
-  if (action.startsWith('/mcp-')) return mcpControl(input, action, value, response);
-
-  if (action === '/shutdown') {
-    return shutdownControl(state, response);
-  }
-
-  return Response.json(response, { status: 404 });
+  return Response.json({ ...response, revoked: await state.input.mcpClients.revoke(name.data) });
 };
+
+const CONTROL_ACTIONS = {
+  verify: { run: ({ response }) => Response.json(response) },
+  claim: { run: claimControl },
+  shutdown: { timeout: 'none', run: shutdownControl },
+  share: {
+    keys: ['options', 'atLaunch'],
+    timeout: 'none',
+    run: async ({ state, value, response }) =>
+      Response.json({
+        ...response,
+        sharing: await state.input.sharing.share(
+          parseSharingOptions(value.options),
+          value.atLaunch === true,
+        ),
+      }),
+  },
+  unshare: {
+    timeout: 'none',
+    run: async ({ state, response }) =>
+      Response.json({ ...response, sharing: await state.input.sharing.unshare() }),
+  },
+  'sharing-status': {
+    run: ({ state, response }) =>
+      Response.json({ ...response, sharing: state.input.sharing.status() }),
+  },
+  appearance: {
+    reply: APPEARANCE_REPLY,
+    run: async ({ state, response }) =>
+      Response.json({ ...response, appearance: await state.input.appearance.read() }),
+  },
+  'choose-theme': {
+    keys: ['theme'],
+    reply: APPEARANCE_REPLY,
+    run: async ({ state, value, response }) =>
+      Response.json({
+        ...response,
+        appearance: await state.input.appearance.choose(themeId(value.theme)),
+      }),
+  },
+  instances: {
+    reply: INSTANCES_REPLY,
+    timeout: 60_000,
+    run: async ({ state, response }) =>
+      Response.json({ ...response, report: await state.input.instances() }),
+  },
+  'instance-list': {
+    keys: ['tag'],
+    reply: INSTANCES_REPLY,
+    timeout: 'list',
+    run: instanceListControl,
+  },
+  usage: {
+    reply: INSTANCES_REPLY,
+    run: async ({ state, response }) =>
+      Response.json({ ...response, usage: await state.input.usage() }),
+  },
+  'launch-timing': {
+    keys: ['launch'],
+    run: ({ state, value, response }) => {
+      state.input.launchTiming(LaunchTimingSchema.parse(value.launch));
+
+      return Response.json(response);
+    },
+  },
+  'pane-host': { run: paneHostControl },
+  'pane-seen': {
+    keys: ['seen'],
+    run: ({ state, value, response }) => {
+      state.input.paneSeen(PaneSeenSchema.parse(value.seen));
+
+      return Response.json(response);
+    },
+  },
+  'mcp-clients': {
+    reply: INSTANCES_REPLY,
+    run: async ({ state, response }) =>
+      Response.json({ ...response, clients: await state.input.mcpClients.list() }),
+  },
+  'mcp-create': { keys: ['client'], run: mcpCreateControl },
+  'mcp-revoke': { keys: ['name'], run: mcpRevokeControl },
+} satisfies Record<string, ControlActionSpec>;
+
+const ACTION_SPECS = new Map<string, ControlActionSpec>(Object.entries(CONTROL_ACTIONS));
 
 const handleControlRequest = async (state: ControlState, request: Request) => {
   if (!authorized(state, request)) {
@@ -868,9 +814,9 @@ const handleControlRequest = async (state: ControlState, request: Request) => {
   }
 
   const response = { ...identity(descriptor), root: paths.root, challenge: challenge.data };
-  const action = new URL(request.url).pathname;
+  const spec = ACTION_SPECS.get(new URL(request.url).pathname.slice(1));
 
-  if (!allowedRequest(value, action)) {
+  if (!allowedRequest(value, spec)) {
     return Response.json(response, { status: 400 });
   }
 
@@ -882,7 +828,9 @@ const handleControlRequest = async (state: ControlState, request: Request) => {
       return Response.json(response, { status: 409 });
     }
 
-    return await runControlAction(state, action, value, response);
+    if (!spec) return Response.json(response, { status: 404 });
+
+    return await spec.run({ state, value, response });
   } catch (error) {
     return Response.json(
       { ...response, ...(error instanceof Error ? { error: error.message } : {}) },

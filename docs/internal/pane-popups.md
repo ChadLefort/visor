@@ -16,7 +16,7 @@ After OAuth redirect, Firebase's auth handler scans `window.opener.frames` for t
 - **Snapshot.** On `window.open`, the opener lists its frames' URLs. The pane keeps up to 50 matching the popup's initial origin, stripping fragments (gapi changes Firebase's fragment on every load).
 - **Preload.** Because Firebase checks `frames` once without retrying, snapshots bake into the popup view's preload. Electrobun locks preloads at creation and views aren't removed, so free popup views reuse only for identical snapshots, capped at 4 frame-enabled popup views per conversation.
 - **Proxies.** Frame proxies expose `location.href` and `origin` only to same-origin pages (otherwise throwing `SecurityError`). Their `postMessage` accepts one `MessagePort` only (`DataCloneError` otherwise), answers `ack` immediately, and relays.
-- **Delivery.** Electrobun preloads and `executeJavascript` reach only main frames, so the backend uses CEF DevTools ([`frames.ts`](../../apps/app/src/server/browser/frames.ts)) to attach to the frame target (or in-process child frame), create an isolated world, and self-post `window.postMessage(data, location.origin, [port])`. Only one delivery runs in flight per popup; concurrent ones drop.
+- **Delivery.** Electrobun preloads and `executeJavascript` reach only main frames, so the backend uses CEF DevTools to attach to the frame target or in-process child frame ([`frame-delivery.ts`](../../apps/app/src/server/browser/frame-delivery.ts)), create an isolated world, and self-post `window.postMessage(data, location.origin, [port])` ([`frames.ts`](../../apps/app/src/server/browser/frames.ts)). Only one delivery runs in flight per popup; concurrent ones drop.
 - **Timeouts.** The pane budgets 2.8 s (freeing the popup before Firebase's 3 s retry) and gives the backend 2.5 s. The backend waits up to 1.5 s for the frame reply and skips posting if under 0.5 s remain to prevent duplicate delivery on retry.
 
 ## The security rule
@@ -27,7 +27,7 @@ A popup message reaches an opener frame only when all five checks pass:
 2. The frame appears in the popup's initial-origin snapshot, matches the sender's reported origin, and target origin is that origin or `*` (`views.ts`).
 3. The sender document confirms the origin via `confirmScript` (`views.ts`).
 4. Both tabs belong to the conversation browser, and the popup's isolated-world origin matches (`desktop.ts`; sandboxed pages return `"null"`).
-5. The frame target URL matches the snapshot and remains at that origin when self-posting (`frames.ts`).
+5. The frame target URL matches the snapshot (`frame-delivery.ts`) and remains at that origin when self-posting (`frames.ts`).
 
 Only plain JSON up to 55 KB of UTF-8 passes, leaving room in the 64 KB request body for the frame and origin. Chromium storage partitioning stays enabled with no extra flags.
 

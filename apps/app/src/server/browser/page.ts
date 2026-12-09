@@ -56,7 +56,6 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   /** Resolves a lent pane's addresses on the computer lending it, so no name leads back to it. */
   resolve?: ResolveHost;
   vault?: Vault;
-  cdpTimeoutMs?: number;
 };
 
 type Page = { id: string; url: string; debuggerUrl: URL };
@@ -338,11 +337,7 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
 
   if (owned?.size === 0) return [];
 
-  const list = await targetList(
-    endpoint,
-    signal ?? AbortSignal.timeout(10_000),
-    config.cdpTimeoutMs,
-  );
+  const list = await targetList(endpoint, signal ?? AbortSignal.timeout(10_000));
 
   const result: Page[] = [];
 
@@ -394,10 +389,7 @@ export const withPage = async <T>(
     );
   }
 
-  const cdp = await connect(page.debuggerUrl, signal ?? AbortSignal.timeout(10_000), {
-    maxBytes,
-    timeoutMs: config.cdpTimeoutMs,
-  });
+  const cdp = await connect(page.debuggerUrl, signal ?? AbortSignal.timeout(10_000), { maxBytes });
 
   try {
     const current = await frame(cdp);

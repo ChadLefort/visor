@@ -1,10 +1,11 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
+import { QueryClient } from '@tanstack/react-query';
 import { SettingsSnapshotSchema, SettingsValuesSchema } from '@visor/shared/settings/settings';
 import { ApiError } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
-import { getSettings, putSettings, settingsConflict } from './data';
+import { putSettings, settingsConflict, settingsOptions } from './data';
 import { settingsFixture } from './fixtures.test-utils';
 
 const { settings } = settingsFixture;
@@ -81,15 +82,16 @@ it('reads cancellable settings and saves only the full versioned PUT contract wi
     .mockResolvedValueOnce(Response.json(settingsFixture))
     .mockResolvedValueOnce(Response.json(saved));
 
-  const signal = new AbortController().signal;
+  const client = new QueryClient();
 
-  expect(await getSettings(signal)).toEqual(settingsFixture);
+  expect(await client.query(settingsOptions)).toEqual(settingsFixture);
+  client.clear();
   expect(await putSettings({ revision: 4, settings })).toEqual(saved);
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(fetch).toHaveBeenNthCalledWith(
     1,
     '/api/settings',
-    expect.objectContaining({ credentials: 'same-origin', signal }),
+    expect.objectContaining({ credentials: 'same-origin', signal: expect.any(AbortSignal) }),
   );
   expect(fetch).toHaveBeenNthCalledWith(
     2,

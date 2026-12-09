@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { isSnoozed } from '@visor/shared/notifications/notices';
 import type { SnoozeRequest } from '@visor/shared/notifications/snooze';
-import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { hc } from 'hono/client';

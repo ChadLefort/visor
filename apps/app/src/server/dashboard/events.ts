@@ -2,12 +2,12 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
+import type { Message } from '@visor/shared/chats/transcript';
 import { wantsImageRefs } from '@visor/shared/images/attachments';
 import { INSTANCES_EVENT } from '@visor/shared/link/instances';
 import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 import type { DashboardWindow } from '@visor/shared/streams/transport';
 import type { TerminalHarnessEvent } from '@visor/shared/terminal/terminal-harness';
-import type { Message } from '@visor/shared/types';
 
 import { viewStream } from '~/lib/http/view-stream.server';
 import type { ViewStreams } from '~/lib/http/view-stream.server';

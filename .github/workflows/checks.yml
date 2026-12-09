@@ -67,7 +67,7 @@ jobs:
         run: bun apps/app/desktop/prepare-devkit.ts
 
       # The same parts as `bun run check`, in its order, so a failure names its part.
-      # tooling/checks-workflow.test.ts fails when a part of `check` has no step here.
+      # tooling/check/checks-workflow.test.ts fails when a part of `check` has no step here.
       - name: Types
         run: bun run check:types
 

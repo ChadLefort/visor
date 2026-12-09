@@ -1,0 +1,113 @@
+{
+  "providers": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "signIn": "Anthropic (Claude Pro/Max)",
+      "apiKey": true,
+      "configured": true,
+      "signOut": true,
+      "defaultModel": "claude-opus-5-5"
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "signIn": "Sign in with ChatGPT",
+      "apiKey": true,
+      "configured": false
+    },
+    {
+      "id": "openai-codex",
+      "name": "Codex",
+      "signIn": "OpenAI (ChatGPT Plus/Pro)",
+      "apiKey": false,
+      "configured": false
+    },
+    {
+      "id": "github-copilot",
+      "name": "GitHub Copilot",
+      "signIn": "GitHub Copilot",
+      "apiKey": true,
+      "configured": true,
+      "signOut": true,
+      "defaultModel": "claude-opus-5-5"
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "signIn": "Sign in with Google",
+      "apiKey": true,
+      "configured": false
+    },
+    {
+      "id": "fireworks",
+      "name": "Fireworks",
+      "apiKey": true,
+      "configured": false
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "signIn": "OpenRouter",
+      "apiKey": true,
+      "configured": false
+    },
+    {
+      "id": "codex-images",
+      "name": "ChatGPT images",
+      "signIn": "Image generation",
+      "apiKey": false,
+      "configured": false
+    }
+  ],
+  "models": [
+    {
+      "provider": "anthropic",
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "contextWindow": 200000,
+      "thinkingLevels": [
+        "off",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "contextWindow": 200000,
+      "thinkingLevels": [
+        "off",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "provider": "github-copilot",
+      "id": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "contextWindow": 200000,
+      "thinkingLevels": [
+        "off",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "provider": "github-copilot",
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "contextWindow": 200000,
+      "thinkingLevels": [
+        "off",
+        "low",
+        "medium",
+        "high"
+      ]
+    }
+  ]
+}

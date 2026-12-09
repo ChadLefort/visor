@@ -1,7 +1,7 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import type { ExternalLink } from '@visor/shared/ci/external-links';
-import type { CreateTicket } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { jiraBrowseLink } from '~/server/integrations/external-links';

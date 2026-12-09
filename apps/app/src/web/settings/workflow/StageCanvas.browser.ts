@@ -9,7 +9,6 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '../fixtures.test-utils';
 import { openSettings } from '../settings-layout.fixture';
-import { LANE_GUTTER, LANE_GUTTER_MIN } from './stage-places';
 
 // The canvas needs a real page: layout, pointer drags, focus and wheel scrolling.
 
@@ -837,7 +836,7 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   const [gutter = 0] = steps;
 
   expect(steps).toEqual([gutter, 104, 104, gutter, 104, 104, 104, 104]);
-  expect(gutter).toBeGreaterThanOrEqual(104 + LANE_GUTTER_MIN);
+  expect(gutter).toBeGreaterThanOrEqual(104 + 28);
   expect(new Set(top.map((each) => Math.round(each.y)))).toEqual(new Set([Math.round(research.y)]));
   expect(await crossings(page, 'next:combine:validate')).toBe(0);
   expect(await crossings(page, 'next:research:split')).toBe(0);
@@ -951,7 +950,7 @@ for (const [lane, here, dropped] of [
       expect(at(id).x).toBeLessThan(at('validate').x);
     }
 
-    expect(Math.round(at('validate').x - ends)).toBe(104 + LANE_GUTTER);
+    expect(Math.round(at('validate').x - ends)).toBe(104 + 48);
     expect(Math.round(at('validate').y)).toBe(Math.round(at('research').y));
     expect(await overlapping(page)).toBe(false);
 

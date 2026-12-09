@@ -1,5 +1,5 @@
+import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { objectKeys } from '@visor/shared/object-keys';
-import type { WorkspaceRuntime } from '@visor/shared/types';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Container, Laptop } from 'lucide-react';

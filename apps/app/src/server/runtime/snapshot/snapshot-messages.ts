@@ -1,5 +1,13 @@
 import { CompactionEntry } from '@earendil-works/pi-durable';
 import type { EntryRecord } from '@earendil-works/pi-durable';
+import {
+  LinkedWaitingSchema,
+  RUN_STATES,
+  RunPeerSchema,
+  WorkflowContextSchema,
+} from '@visor/shared/chats/ticket';
+import { CouncilReportSchema } from '@visor/shared/chats/transcript';
+import type { Message } from '@visor/shared/chats/transcript';
 import { readSendMessage } from '@visor/shared/composer/send-notes';
 import {
   agentImagePath,
@@ -9,14 +17,6 @@ import {
 import type { ImageAttachment, MessageImage } from '@visor/shared/images/attachments';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
-import {
-  CouncilReportSchema,
-  LinkedWaitingSchema,
-  RUN_STATES,
-  RunPeerSchema,
-  WorkflowContextSchema,
-} from '@visor/shared/types';
-import type { Message } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 import { turnMessages } from '~/server/antigravity/messages';

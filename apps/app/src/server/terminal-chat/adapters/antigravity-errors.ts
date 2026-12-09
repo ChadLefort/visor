@@ -100,7 +100,7 @@ const formatAntigravityError = (userMessage: string, shortError: string, errorId
   return parts.join('\n');
 };
 
-export const decodeAntigravityErrorPayload = (payload: Uint8Array): string | undefined => {
+const decodeAntigravityErrorPayload = (payload: Uint8Array): string | undefined => {
   const errorStep = readLengthFields(payload).get(24)?.[0];
 
   if (!errorStep) return undefined;

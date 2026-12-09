@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { Message } from '@visor/shared/types';
+import type { Message } from '@visor/shared/chats/transcript';
 
 import { attachClaudeArtifacts, extractClaudeArtifacts, linkedInReplies } from './extract';
 

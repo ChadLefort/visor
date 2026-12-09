@@ -1,7 +1,7 @@
 import { X509Certificate } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { RequestError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { PEM_MAX } from '@visor/shared/sharing/certificates';
 import { isLocalHostname } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
@@ -24,6 +24,13 @@ const RequestSchema = z.object({
     .regex(/^[\w+/=]+$/),
   hostname: z.string().regex(LOCAL_HOSTNAME),
 });
+
+type CertificateRequest = z.infer<typeof RequestSchema>;
+
+const OWN_NAME = 'Ask for your own network name.';
+
+export const parseCertificateRequest = (input: unknown) =>
+  parseRequest(RequestSchema, input, OWN_NAME);
 
 const IssuedSchema = z.object({
   certificate: z.string().max(PEM_MAX),
@@ -183,11 +190,9 @@ export const createGroupCertificates = (options: GroupOptions) => {
       return certificates.issuing(hostname);
     },
     // The holder signs for other members even while serving the owner's own certificate files itself.
-    sign: async (member: string, input: unknown) => {
-      const request = RequestSchema.safeParse(input);
-
-      if (!request.success || !nameFor(options, member, request.data.hostname)) {
-        throw new RequestError('invalid-request', 'Ask for your own network name.');
+    sign: async (member: string, request: CertificateRequest) => {
+      if (!nameFor(options, member, request.hostname)) {
+        throw new RequestError('invalid-request', OWN_NAME);
       }
 
       const own = await certificates.existing();
@@ -199,10 +204,7 @@ export const createGroupCertificates = (options: GroupOptions) => {
         );
       }
 
-      return certificates.sign(
-        Buffer.from(request.data.publicKey, 'base64'),
-        request.data.hostname,
-      );
+      return certificates.sign(Buffer.from(request.publicKey, 'base64'), request.hostname);
     },
     adopt,
     rename: (hostname: string) => renameIn(options, hostname),

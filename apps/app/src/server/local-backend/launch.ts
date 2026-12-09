@@ -10,11 +10,11 @@ import { errorCode } from '@visor/shared/fs-errors';
 
 import { profileDirectories } from '~/server/database/profile-paths';
 import { privateStat } from '~/server/files/private-files';
+import { installDirectories } from '~/server/processes/search-path';
 import { appBundle, bundleEnvironment, runningBundle } from '~/server/runtime/app-bundle';
 import type { AppBundle } from '~/server/runtime/app-bundle';
 
-import { readyFlagSpawnedAt } from '../runtime/startup-timing';
-import { installDirectories } from '../setup/search-path';
+import { readyFlagSpawnedAt } from '../runtime/ready-flag';
 import { connectBackend, daemonFile } from './control';
 import type { BackendClient } from './control';
 import { loadOwnerEnvironment, resolveOwnerAccount } from './owner-environment';

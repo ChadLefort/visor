@@ -8,9 +8,9 @@ import type {
   SubagentFile,
   SubagentFiles,
 } from '@visor/shared/agents/subagent-files';
+import { modelReference } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { modelReference } from '@visor/shared/types';
 
 import { requireProject } from '~/server/repositories/repositories';
 import { agentDirectories, parseAgentDefinition } from '~/server/workflow/subagents/agent-catalog';

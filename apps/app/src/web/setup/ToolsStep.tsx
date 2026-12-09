@@ -1,4 +1,4 @@
-import type { LinkedTool, ToolCheck } from '@visor/shared/setup';
+import type { LinkedTool, ToolCheck } from '@visor/shared/setup/setup';
 import { IconButton } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { Loading } from '@visor/ui/feedback/ui';

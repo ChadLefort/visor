@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import type {
   DeleteLocalTaskInput,
   LocalTaskInput,
   StartLocalTaskInput,
 } from '@visor/shared/tasks/local-tasks';
-import type { AgentSettings } from '@visor/shared/types';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';

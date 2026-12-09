@@ -11,10 +11,11 @@ import { toast } from '@visor/ui/toasts/toast';
 import { Archive } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, SwitchButton, SwitchField } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
+import { SettingSwitch } from '../SettingSwitch';
 import {
   useAskRestart,
   useBackups,
@@ -177,22 +178,14 @@ const AutomaticBackups: FC<{ view: BackupsView; busy: boolean }> = ({ view, busy
 
   return (
     <>
-      <SwitchField
+      <SettingSwitch
+        label="Back up before each update"
+        description="Visor backs up as it first starts a new build. Backups before a data upgrade still run when this is off and stay until you delete them."
+        settingId="backups.beforeUpdates"
         isSelected={settings.beforeUpdates}
         isDisabled={busy || save.isPending}
         onChange={(beforeUpdates) => change({ beforeUpdates })}
-      >
-        <SwitchButton className="switch" data-setting-id="backups.beforeUpdates">
-          <span className="settings-switch-label">
-            <strong>Back up before each update</strong>
-            <span>
-              Visor backs up as it first starts a new build. Backups before a data upgrade still run
-              when this is off and stay until you delete them.
-            </span>
-          </span>
-          <span className="switch-track" aria-hidden="true" />
-        </SwitchButton>
-      </SwitchField>
+      />
       <UnitNumberField
         label="Keep"
         data-setting-id="backups.keep"

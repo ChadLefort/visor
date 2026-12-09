@@ -4,7 +4,7 @@ import type { FC, ReactNode } from 'react';
 import { CountBone, MenuTriggerBone } from '~/web/panels/PageSkeletons';
 
 import type { BoardShape } from './board-shape';
-import '~/web/board/assets/board.css';
+import './assets/board.css';
 import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 import './assets/skeletons.css';

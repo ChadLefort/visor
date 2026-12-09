@@ -7,12 +7,12 @@ import type { FrameTheme } from '@visor/shared/frame/frame';
 import {
   FRAME_CALENDAR_LIMITS,
   FrameCalendarParamsSchema,
-  FrameCalendarSchema,
 } from '@visor/shared/frame/frame-calendar';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import * as z from 'zod/mini';
 
-import { buildFrameCalendar, frameCalendarRequest } from './calendar';
+import { buildFrameCalendar, frameCalendarRequest, todayDashboard } from './calendar';
+import { dashboard as fixtureDashboard } from './today.fixture';
 
 const THEME: FrameTheme = {
   id: 'one-dark',
@@ -184,10 +184,14 @@ describe('buildFrameCalendar', () => {
       ] as unknown as Dashboard['crons'],
     });
 
-    const result = z.parse(
-      FrameCalendarSchema,
-      buildFrameCalendar({ request: WEEK, sources, list, dashboard, theme: THEME, clock: CLOCK }),
-    );
+    const result = buildFrameCalendar({
+      request: WEEK,
+      sources,
+      list,
+      dashboard,
+      theme: THEME,
+      clock: CLOCK,
+    });
 
     expect(result.today).toBe('2026-12-04');
     expect(result).toMatchObject({
@@ -343,10 +347,14 @@ describe('buildFrameCalendar', () => {
       ] as unknown as Dashboard['chats'],
     });
 
-    const result = z.parse(
-      FrameCalendarSchema,
-      buildFrameCalendar({ request: month, sources, list, dashboard, theme: THEME, clock }),
-    );
+    const result = buildFrameCalendar({
+      request: month,
+      sources,
+      list,
+      dashboard,
+      theme: THEME,
+      clock,
+    });
 
     expect(result.items).toHaveLength(FRAME_CALENDAR_LIMITS.items);
     expect(result.items.slice(-5).map((item) => item.title)).toEqual([
@@ -390,17 +398,14 @@ describe('buildFrameCalendar', () => {
       ] as unknown as Dashboard['crons'],
     });
 
-    const result = z.parse(
-      FrameCalendarSchema,
-      buildFrameCalendar({
-        request: WEEK,
-        sources: { events, home: [] },
-        list: { newEvents: 'pi', errors: [], calendars: [] },
-        dashboard,
-        theme: THEME,
-        clock: CLOCK,
-      }),
-    );
+    const result = buildFrameCalendar({
+      request: WEEK,
+      sources: { events, home: [] },
+      list: { newEvents: 'pi', errors: [], calendars: [] },
+      dashboard,
+      theme: THEME,
+      clock: CLOCK,
+    });
 
     expect(result.items).toHaveLength(FRAME_CALENDAR_LIMITS.items);
     expect(result.items.every((item) => item.kind === 'event')).toBe(true);
@@ -408,17 +413,14 @@ describe('buildFrameCalendar', () => {
 
   it('answers a month from its six weeks and a later agenda without today', () => {
     const answer = (view: 'month' | 'agenda', day: string) =>
-      z.parse(
-        FrameCalendarSchema,
-        buildFrameCalendar({
-          request: frameCalendarRequest(view, day, 'UTC'),
-          sources: { events: [], home: [] },
-          list: { newEvents: 'pi', errors: [], calendars: [] },
-          dashboard: baseDashboard(),
-          theme: THEME,
-          clock: CLOCK,
-        }),
-      );
+      buildFrameCalendar({
+        request: frameCalendarRequest(view, day, 'UTC'),
+        sources: { events: [], home: [] },
+        list: { newEvents: 'pi', errors: [], calendars: [] },
+        dashboard: baseDashboard(),
+        theme: THEME,
+        clock: CLOCK,
+      });
 
     expect(answer('month', '2026-12-19')).toMatchObject({
       start: '2026-11-30',
@@ -443,4 +445,55 @@ describe('buildFrameCalendar', () => {
     expect(valid({ view: 'year', day: '2026-12-04' })).toBe(false);
     expect(valid({ view: 'month', day: '2026-02-30' })).toBe(false);
   });
+});
+
+const upcoming = { events: [], home: [] };
+
+it("Today looks again once a calendar's first read is done", async () => {
+  const answers = [
+    fixtureDashboard({ upcoming: { ...upcoming, reading: true } }),
+    fixtureDashboard({ upcoming }),
+  ];
+
+  const ranges: unknown[] = [];
+
+  const settled = await todayDashboard(
+    {
+      dashboard: async () => answers.shift() ?? fixtureDashboard(),
+      calendar: {
+        read: async (range) => {
+          ranges.push(range);
+
+          return { events: [], home: [] };
+        },
+        calendars: async () => ({ calendars: [], newEvents: 'pi', errors: [] }),
+      },
+    },
+    Date.parse('2026-11-12T15:00:00Z'),
+  );
+
+  expect(settled.upcoming).toEqual(upcoming);
+  expect(ranges).toHaveLength(1);
+});
+
+it('a dashboard whose calendars answered is used at once', async () => {
+  let reads = 0;
+
+  const settled = await todayDashboard(
+    {
+      dashboard: async () => fixtureDashboard({ upcoming }),
+      calendar: {
+        read: async () => {
+          reads++;
+
+          return { events: [], home: [] };
+        },
+        calendars: async () => ({ calendars: [], newEvents: 'pi', errors: [] }),
+      },
+    },
+    Date.now(),
+  );
+
+  expect(settled.upcoming).toEqual(upcoming);
+  expect(reads).toBe(0);
 });

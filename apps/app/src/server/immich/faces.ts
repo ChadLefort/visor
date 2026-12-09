@@ -13,7 +13,7 @@ import type { ImmichClient, ImmichFace, ImmichPhoto } from './client';
 
 const logger = getLogger(['visor', 'immich', 'faces']);
 
-export type Focus = [x: number, y: number];
+type Focus = [x: number, y: number];
 
 export const FACES_FILE = 'faces.json';
 
@@ -57,7 +57,7 @@ const turned = (face: ImmichFace, photo: ImmichPhoto) => {
 const needsOrientation = (faces: ImmichFace[], photo: ImmichPhoto) =>
   faces.some((face) => turned(face, photo));
 
-export const faceFocus = (
+const faceFocus = (
   faces: ImmichFace[],
   photo: ImmichPhoto,
   orientation?: number,

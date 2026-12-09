@@ -62,6 +62,8 @@ The **Where** chip above a new chat's composer sets its working directory:
 - **In a project.** Pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or an existing worktree showing branch, last activity, linked Jira ticket, and open PR. Chats in existing worktrees stay under the project in the sidebar.
 - **Outside projects.** Pick **No directory**, a recent directory, or **Choose directory...**, which opens a native directory dialog in the desktop app or path autocomplete in a browser. The chat works there without adding it as a project, and non-Git directories edit directly without worktree options.
 
+On the iPhone, a new chat in a project shows a **Where** chip beside the project's chip. Tap it to pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or one of the project's existing worktrees, listed with its branch, when it was last used and its Jira ticket. Picking an existing worktree links its ticket.
+
 Visor validates chosen directories before starting. The directory must exist and be readable, and cannot be your home directory, a parent of home or Visor data, a system directory like `/usr`, `/etc`, or `/System`, `~/Library`, or a hidden home directory like `~/.ssh` or `~/.config`. Symlinks are resolved before checking. Only you can pick a chat's directory; remote instances can only clone into the [clone directory](/docs/using/orchestration/#the-clone-directory) you configured.
 
 ### Link a chat to tickets, pull requests, todos and events
@@ -127,6 +129,8 @@ Single-line fields such as **What needs doing?**, filters, search, and Settings 
 Type `@` in the composer, including a chat's first message, to insert chips for linked instances, models, subagents, workflows, councils, or files. Use arrows to browse, Enter or Tab to pick, Shift+Enter for newlines, and Esc to dismiss. Moving the caret onto a chip reveals its raw syntax for editing.
 
 Sent messages keep raw syntax such as `@studio` for an instance, `@studio:2` for a remote chat, `@anthropic/claude-opus-5-5:high` for a model and thinking level, `@agent:7` for an existing subagent, `@workflow:research-only`, `@council:co-review`, and `@src/app.ts`. Visor appends an internal note describing what each mention triggered. Plain-text requests also work via [`hand_off`](/docs/using/agent-tools/#chats-on-other-instances).
+
+On the iPhone, `@` in a conversation's composer or a new chat's first message offers linked instances and their chats, models, subagent definitions and files. The phone inserts the raw syntax, and it takes effect the same way: a leading model switches the conversation's model, instance and remote chat mentions hand off, and a leading `@agent:7` steers that subagent. Typed mentions the menu doesn't offer, like `@workflow:` and `@council:`, work too. Text you didn't type in the composer, like Siri requests and notification replies, never switches the model, hands off or steers a subagent.
 
 #### Models
 

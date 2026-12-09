@@ -3,9 +3,9 @@ import { stat } from 'node:fs/promises';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { isChat, isGeneralChat, isSettledChat } from '@visor/shared/chats/ticket';
 import { isMissing } from '@visor/shared/fs-errors';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { isChat, isGeneralChat, isSettledChat } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { readActiveSnoozes } from '~/server/notices/cleared';
@@ -71,18 +71,14 @@ const removeUnchanged = async (
 ) => {
   // Read once more, in case one was linked, snoozed or pinned meanwhile.
   const kept = await readKept(dependencies, now);
-  const removed: string[] = [];
 
   for (const chat of candidates) {
     if (kept(chat) || !(await unchanged(chat))) continue;
 
-    await dependencies.remove(chat.key).then(
-      () => removed.push(chat.key),
-      () => logger.warning('Pruning could not remove chat {key}.', { key: chat.key }),
-    );
+    await dependencies.remove(chat.key).catch(() => {
+      logger.warning('Pruning could not remove chat {key}.', { key: chat.key });
+    });
   }
-
-  return removed;
 };
 
 const expiredBy = (settings: SettingsValues, now: number) => (chat: StoredItem) => {
@@ -111,7 +107,7 @@ const chatChecks = (
   },
 });
 
-export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date.now()) => {
+const pruneChats = async (dependencies: ChatPruneDependencies, now: number) => {
   const { harness, root, context } = dependencies;
   const expired = expiredBy(await dependencies.readSettings(), now);
   const board = (await harness().snapshot(BoardDoc, root().id, context))?.tickets ?? {};
@@ -147,7 +143,7 @@ export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date
     return now?.updatedAt === chat.updatedAt && !now.remoteWaiting && (await settled(chat.key));
   };
 
-  return candidates.length ? removeUnchanged(dependencies, candidates, now, unchanged) : [];
+  if (candidates.length) await removeUnchanged(dependencies, candidates, now, unchanged);
 };
 
 export const ChatPrunerDoc = defineDoc<{ task?: string }>({

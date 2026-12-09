@@ -3,7 +3,7 @@ import { matchesConversation } from '@visor/shared/chats/archive';
 import type { ArchivedPage, ArchivedQuery } from '@visor/shared/chats/archive';
 import { chatTickets } from '@visor/shared/chats/chats';
 import { withCompletionView } from '@visor/shared/home/completion-views';
-import type { Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/projects/projects';
 
 import { readArchiveMarks } from '~/server/archive/archive';
 import { readSurfaceReplies, withSurfaceReply } from '~/server/chats/surface-replies';

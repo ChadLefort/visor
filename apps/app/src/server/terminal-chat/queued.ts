@@ -1,5 +1,5 @@
+import type { Message } from '@visor/shared/chats/transcript';
 import type { TerminalChatQueued, TerminalChatSent } from '@visor/shared/terminal/terminal-chat';
-import type { Message } from '@visor/shared/types';
 
 type QueuedPane = {
   listeners: Set<() => void>;

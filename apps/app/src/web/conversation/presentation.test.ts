@@ -1,9 +1,9 @@
 import { expect, it } from 'bun:test';
 
 import { openQuestion } from '@visor/shared/agents/ask-question';
+import type { Message } from '@visor/shared/chats/transcript';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import { toolKind } from '@visor/shared/tools/tool-catalog';
-import type { Message } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
 import { kickoffPrompt, stageInstructions, workflowContext } from '~/server/workflow/transitions';

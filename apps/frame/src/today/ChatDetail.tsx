@@ -162,8 +162,8 @@ const Messages = ({
       {chat.messages.map((message) => (
         <MessageRow key={message.id} message={message} onLink={onLink} />
       ))}
-      {!chat.messages.length && <li className="chat-quiet">No messages yet.</li>}
-      {listening && <li className="chat-owner is-listening">Listening…</li>}
+      {!chat.messages.length && <li className="chat-quiet">{FRAME_COPY.noMessages}</li>}
+      {listening && <li className="chat-owner is-listening">{FRAME_COPY.listening}</li>}
     </ol>
   );
 };
@@ -181,19 +181,19 @@ const TalkBar = ({
         <Mascot size={40} />
       </span>
       <div className="chat-bar-text">
-        <strong>Listening on {satellite}</strong>
-        <span>Say your reply…</span>
+        <strong>{FRAME_COPY.listeningOn(satellite)}</strong>
+        <span>{FRAME_COPY.sayReply}</span>
       </div>
       <button type="button" className="button chat-bar-button" onClick={stop}>
-        Stop listening
+        {FRAME_COPY.stopListening}
       </button>
     </div>
   ) : (
     <div className="chat-bar">
       <Icon name="lock" size={24} />
       <div className="chat-bar-text">
-        <strong>Read only here</strong>
-        <span>Talk about it, and the Voice PE listens. What you say goes to this chat.</span>
+        <strong>{FRAME_COPY.readOnlyHere}</strong>
+        <span>{FRAME_COPY.talkHint}</span>
       </div>
       <button
         type="button"
@@ -202,7 +202,7 @@ const TalkBar = ({
         onClick={listen}
       >
         <Icon name="mic" size={24} />
-        Talk about it
+        {FRAME_COPY.talkAboutIt}
       </button>
     </div>
   );
@@ -217,11 +217,7 @@ const ChatFoot = ({
   talk: ReturnType<typeof useListen>;
 }) => {
   if (gone) {
-    return (
-      <p className="chat-bar chat-gone">
-        This chat finished or moved on, so the frame no longer shows it.
-      </p>
-    );
+    return <p className="chat-bar chat-gone">{FRAME_COPY.chatGoneDetail}</p>;
   }
 
   // Voice answers only this Visor's chats, so one on a linked instance is only read here.
@@ -230,8 +226,8 @@ const ChatFoot = ({
       <div className="chat-bar">
         <Icon name="lock" size={24} />
         <div className="chat-bar-text">
-          <strong>Read only here</strong>
-          <span>This chat is on {chat.on}. Answer it there.</span>
+          <strong>{FRAME_COPY.readOnlyHere}</strong>
+          <span>{FRAME_COPY.answerOn(chat.on)}</span>
         </div>
       </div>
     );
@@ -251,7 +247,10 @@ const ChatHeader = ({
   back: string;
   onBack: () => void;
 }) => {
-  const state = gone ? 'No longer on Today' : chat && (chat.running ? undefined : 'Waiting on you');
+  const state = gone
+    ? FRAME_COPY.chatGone
+    : chat && (chat.running ? undefined : FRAME_COPY.waitingOnYou);
+
   const subtitle = [chat?.on && !gone && `On ${chat.on}`, state].filter(Boolean).join(' · ');
 
   return (
@@ -299,9 +298,7 @@ export const ChatDetail = ({
           />
         ) : (
           !gone && (
-            <p className="chat-quiet">
-              {failed ? "Visor didn't answer. Trying again." : 'Loading the conversation…'}
-            </p>
+            <p className="chat-quiet">{failed ? FRAME_COPY.chatFailed : FRAME_COPY.chatLoading}</p>
           )
         )}
         <ChatFoot chat={chat} gone={gone} talk={talk} />

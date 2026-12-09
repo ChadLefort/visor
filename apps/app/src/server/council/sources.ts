@@ -3,8 +3,8 @@ import { AgentDoc } from '@earendil-works/pi-durable';
 import type { AgentState, ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { CouncilLineup, CouncilSlot } from '@visor/shared/agents/council';
+import { modelReference } from '@visor/shared/models/model-options';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { modelReference } from '@visor/shared/types';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { definitionScope } from '~/server/workflow/definition-catalog';

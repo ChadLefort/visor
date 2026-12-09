@@ -1,6 +1,6 @@
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
-import { demoJiraRest } from '~/demo/integrations';
+import { createDemoJira } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createPanelRoutes } from '~/server/integrations/panel-http.fixture';
@@ -16,7 +16,7 @@ type Panels = Parameters<typeof createPanelRoutes>[0]['panels'];
  */
 export const jiraBackend = (
   overrides: Partial<SettingsValues> = {},
-  rest: JiraRest = demoJiraRest,
+  rest: JiraRest = createDemoJira().rest,
 ) => {
   const { view, boards, settings } = memoryJira(rest, {
     ...settingsFixture.settings,

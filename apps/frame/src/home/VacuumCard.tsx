@@ -1,5 +1,7 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { vacuumPhase, vacuumStatus } from '@visor/shared/frame/frame-vacuum-text';
+import type { FrameVacuumPhase } from '@visor/shared/frame/frame-vacuum-text';
 
 import { runHomeCall } from '../data/actions';
 import { CardIcon, OwnerIcon } from '../ui/OwnerIcon';
@@ -8,8 +10,6 @@ import { Robot } from './Robot';
 import { Action, CardHead, SquareButton } from './SmallCards';
 import type { SmallProps } from './SmallCards';
 import { useHomeCall } from './useHomeCall';
-import { vacuumPhase, vacuumStatus } from './vacuum';
-import type { VacuumPhase } from './vacuum';
 
 export const RoutineButton = ({
   entity,
@@ -39,7 +39,7 @@ export const RoutineButton = ({
   </button>
 );
 
-const iconClass = (phase: VacuumPhase) => {
+const iconClass = (phase: FrameVacuumPhase) => {
   if (phase === 'needs') return 'tile-icon is-warning';
 
   return phase === 'cleaning' || phase === 'home' ? 'tile-icon is-accent' : 'tile-icon';
@@ -54,7 +54,7 @@ const Controls = ({
   narrow,
 }: {
   entity: FrameEntity;
-  phase: VacuumPhase;
+  phase: FrameVacuumPhase;
   call: Call;
   narrow: boolean;
 }) => {
@@ -83,7 +83,7 @@ const Controls = ({
   );
 };
 
-const offersRoutines = (entity: FrameEntity, phase: VacuumPhase) =>
+const offersRoutines = (entity: FrameEntity, phase: FrameVacuumPhase) =>
   phase !== 'cleaning' &&
   phase !== 'home' &&
   phase !== 'paused' &&
@@ -105,7 +105,7 @@ const Row = ({
   iconOnly,
 }: {
   entity: FrameEntity;
-  phase: VacuumPhase;
+  phase: FrameVacuumPhase;
   call: Call;
   iconOnly: boolean;
 }) => {
@@ -163,7 +163,7 @@ export const VacuumCard = ({
           </span>
         }
         name={entity.name}
-        status={vacuumStatus(entity, shown, width >= 4)}
+        status={vacuumStatus(shown, width >= 4 ? entity.battery : undefined)}
         warning={phase === 'needs'}
         onDetail={() => onView({ tab, detail: { kind: 'vacuum', id: entity.id } })}
       />

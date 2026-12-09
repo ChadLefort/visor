@@ -1,9 +1,9 @@
 import { lazy, Suspense, useId } from 'react';
 import type { FC } from 'react';
 
-import { CardLibrary } from './CardLibrary';
 import { CardSettings } from './CardSettings';
 import { withBox } from './home-edit';
+import { HomeCardLibrary } from './HomeCardLibrary';
 import type { Editor } from './HomeEditor';
 
 // Home's cards and the drag code load in a chunk of their own: reached from this page directly,
@@ -44,7 +44,7 @@ export const DesktopEditor: FC<{ editor: Editor }> = ({ editor }) => {
     <div className="se-body">
       <aside className="se-panel se-add-panel" aria-label="Cards">
         <h2 className="hb-heading">Cards</h2>
-        <CardLibrary missing={editor.sources.missing} onAdd={(kind) => edits.add(kind)} />
+        <HomeCardLibrary missing={editor.sources.missing} onAdd={(kind) => edits.add(kind)} />
       </aside>
       <main className="se-center hb-center" aria-label="Home">
         {dashboard && (

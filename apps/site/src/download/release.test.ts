@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 
 import { LATEST_RELEASE } from '../links';
-import { pickDownloads } from './release';
+import { downloadsFor } from './release.fixture';
 
 const asset = (name: string) => ({ name, browser_download_url: `https://example.test/${name}` });
 
-test('picks the file for each package, never a checksum', () => {
+test('picks the file for each package, never a checksum', async () => {
   const assets = [
     'Visor-0.3.0.dmg.sha256',
     'Visor-0.3.0.dmg',
@@ -14,7 +14,7 @@ test('picks the file for each package, never a checksum', () => {
     'visor-desktop-0.3.0-1-x86_64.pkg.tar.zst',
   ].map(asset);
 
-  expect(pickDownloads(assets)).toEqual({
+  expect(await downloadsFor(assets)).toEqual({
     mac: 'https://example.test/Visor-0.3.0.dmg',
     deb: 'https://example.test/visor-desktop_0.3.0_amd64.deb',
     rpm: 'https://example.test/visor-desktop-0.3.0-1.x86_64.rpm',
@@ -22,6 +22,6 @@ test('picks the file for each package, never a checksum', () => {
   });
 });
 
-test('a package the release lacks falls back to the release page', () => {
-  expect(pickDownloads([asset('Visor-1.0.0.dmg')]).deb).toBe(LATEST_RELEASE);
+test('a package the release lacks falls back to the release page', async () => {
+  expect((await downloadsFor([asset('Visor-1.0.0.dmg')])).deb).toBe(LATEST_RELEASE);
 });

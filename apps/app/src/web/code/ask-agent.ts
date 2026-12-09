@@ -1,8 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 
 import { conversation as conversationRoutes, keyed } from '~/web/data/conversations';

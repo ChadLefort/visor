@@ -18,8 +18,14 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
       } else if url.path() == "/api/rex/sessions" {
         answer(200, type: "application/json", Self.rexSessions)
         client?.urlProtocolDidFinishLoading(self)
+      } else if url.path() == "/api/repositories/worktrees" {
+        answer(200, type: "application/json", Self.worktrees())
+        client?.urlProtocolDidFinishLoading(self)
       } else if url.path() == "/api/models/available" {
         answer(200, type: "application/json", try Self.fixture("models.json"))
+        client?.urlProtocolDidFinishLoading(self)
+      } else if url.path() == "/api/setup/models" {
+        answer(200, type: "application/json", try Self.fixture("model-logins.json"))
         client?.urlProtocolDidFinishLoading(self)
       } else if url.path().hasPrefix("/api/tickets/"), url.path().hasSuffix("/context-burden") {
         answer(200, type: "application/json", try Self.fixture("context-burden.json"))
@@ -90,9 +96,23 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
         "rect":[0.5,0,0.5,1],"floating":false}]}]}]}
     """#.utf8)
 
-  private static func fixture(_ name: String) throws -> Data {
+  static func fixture(_ name: String) throws -> Data {
     try Data(
       contentsOf: try #require(Bundle(for: FixtureVisor.self).url(forResource: "Fixtures/\(name)", withExtension: nil)))
+  }
+
+  // oxlint-disable-next-line visor/comments -- relative dates format against the real clock
+  // Used two hours before now, so the sheet reads the same relative time on any day the snapshots run.
+  private static func worktrees() -> Data {
+    let used = ISO8601.string(.now.addingTimeInterval(-2 * 60 * 60))
+
+    return Data(
+      #"""
+      [{"path":"/tmp/visor-demo/home/development/test-chambers.worktrees/TEST-431-add-greeting-banner",
+        "branch":"TEST-431-add-greeting-banner","ticket":"TEST-431","usedAt":"\#(used)"},
+       {"path":"/tmp/visor-demo/home/development/test-chambers.worktrees/spike-chamber-sounds",
+        "branch":"spike-chamber-sounds"}]
+      """#.utf8)
   }
 
   @MainActor private static weak var activeApp: AppModel?

@@ -1,8 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
-import { isChat } from '@visor/shared/types';
-import type { Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { FeatureContext } from '~/server/runtime/feature-context';

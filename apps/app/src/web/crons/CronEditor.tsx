@@ -33,10 +33,10 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { VoiceModel } from '~/web/bot/VoiceModel';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { useInstalledTools } from '~/web/data/installed-tools';
 import { RepositoryPicker } from '~/web/repositories/RepositoryPicker';
+import { ModelField } from '~/web/runs/model/ModelField';
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 import { browserTimeZone } from '~/web/shared/time-zone';
@@ -294,7 +294,7 @@ const CronModel: FC<CronDraftProps> = ({ draft: { form, pending } }) => {
   const fast = useSelector(form.store, (state) => state.values.fast);
 
   return (
-    <VoiceModel
+    <ModelField
       value={model ?? null}
       fast={fast}
       onChange={(next) => form.setFieldValue('model', next ?? undefined)}

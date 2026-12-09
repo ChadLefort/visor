@@ -7,8 +7,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { changeHeard, FAKE_TOKEN, startFakeHome } from './fake-home.fixture';
 import type { FakeState } from './fake-home.fixture';
 import { createHomeAssistantLive } from './live';
-import { parseRegistry } from './registry';
-import { createVoicePeSync, findVoicePeRings, voicePePalette } from './voice-pe';
+import { createVoicePeSync } from './voice-pe';
 
 const cleanup: (() => unknown)[] = [];
 
@@ -104,6 +103,9 @@ type FixtureOptions = {
   firmware?: boolean;
   failing?: string[];
   states?: Record<string, FakeState>;
+  entities?: Record<string, unknown>[];
+  devices?: Record<string, unknown>[];
+  tokens?: Record<string, string>;
 };
 
 // Home Assistant reports color and brightness only while a light is on.
@@ -123,8 +125,11 @@ const fixture = async ({
   firmware = false,
   failing = [],
   states = HOME.states,
+  entities = HOME.entities,
+  devices = HOME.devices,
+  tokens = ONE_DARK,
 }: FixtureOptions = {}) => {
-  const home = startFakeHome({ ...HOME, states });
+  const home = startFakeHome({ entities, devices, states });
 
   const live = createHomeAssistantLive({
     config: async () => ({ url: home.url, token: FAKE_TOKEN }),
@@ -132,10 +137,10 @@ const fixture = async ({
     backoff: { first: 50, max: 50 },
   });
 
-  const state = { ring, tokens: ONE_DARK as Record<string, string> };
+  const state = { ring, tokens };
   const themeListeners = new Set<() => void>();
   const calls: Call[] = [];
-  const counts = { retained: 0 };
+  const counts = { retained: 0, tokens: 0 };
   const starts: Call[][] = [];
 
   const open = () =>
@@ -170,7 +175,11 @@ const fixture = async ({
         },
       },
       ring: async () => state.ring,
-      tokens: async () => state.tokens,
+      tokens: async () => {
+        counts.tokens++;
+
+        return state.tokens;
+      },
       watchTheme: (changed) => {
         themeListeners.add(changed);
 
@@ -242,19 +251,15 @@ const PURPLE: [number, number, number] = [122, 51, 215];
 
 const themedOff = (id: string, color = TEAL) => [turnOn(id, color), turnOff(id)];
 
-test('only LED Ring lights on Voice PEs and ESPHome voice satellites count as rings', () => {
-  expect(findVoicePeRings(parseRegistry(HOME.entities, HOME.devices))).toEqual(RINGS);
-  expect(
-    findVoicePeRings(
-      parseRegistry(
-        HOME.entities.map((entity) => ({ ...entity, disabled_by: 'user' })),
-        HOME.devices,
-      ),
-    ),
-  ).toEqual([]);
+test('a disabled LED Ring light is never themed', async () => {
+  const { sync, syncAfter } = await fixture({
+    entities: HOME.entities.map((entity) => ({ ...entity, disabled_by: 'user' })),
+  });
+
+  expect(await syncAfter(() => sync.refresh())).toEqual([]);
 });
 
-test('an ESPHome LED strip named LED Ring is never a ring, wherever it is', () => {
+test('an ESPHome LED strip named LED Ring is never a ring, wherever it is', async () => {
   const strip = {
     entity_id: 'light.porch_led_ring',
     device_id: 'dev-porch',
@@ -262,28 +267,42 @@ test('an ESPHome LED strip named LED Ring is never a ring, wherever it is', () =
     original_name: 'LED Ring',
   };
 
-  expect(
-    findVoicePeRings(
-      parseRegistry([strip], [{ id: 'dev-porch', manufacturer: 'Espressif', model: 'esp32dev' }]),
-    ),
-  ).toEqual([]);
-  expect(
-    findVoicePeRings(
-      parseRegistry(
-        [
-          strip,
-          { entity_id: 'assist_satellite.hall', device_id: 'dev-other', platform: 'esphome' },
-          { entity_id: 'assist_satellite.porch', device_id: 'dev-porch', platform: 'wyoming' },
-        ],
-        [{ id: 'dev-porch' }, { id: 'dev-other' }],
-      ),
-    ),
-  ).toEqual([]);
+  const homes = [
+    {
+      entities: [strip],
+      devices: [{ id: 'dev-porch', manufacturer: 'Espressif', model: 'esp32dev' }],
+    },
+    {
+      entities: [
+        strip,
+        { entity_id: 'assist_satellite.hall', device_id: 'dev-other', platform: 'esphome' },
+        { entity_id: 'assist_satellite.porch', device_id: 'dev-porch', platform: 'wyoming' },
+      ],
+      devices: [{ id: 'dev-porch' }, { id: 'dev-other' }],
+    },
+  ];
+
+  for (const registry of homes) {
+    const { sync, syncAfter } = await fixture({
+      ...registry,
+      states: { 'light.porch_led_ring': { s: 'off', a: {} } },
+    });
+
+    expect(await syncAfter(() => sync.refresh())).toEqual([]);
+  }
 });
 
-test('an accent that is not plain hex leaves the rings alone', () => {
-  expect(voicePePalette({ ...ONE_DARK, accent: 'rgba(78, 201, 176, 0.5)' })).toBeUndefined();
-  expect(voicePePalette(ONE_DARK)?.accent).toEqual(TEAL);
+test('an accent that is not plain hex leaves the rings alone', async () => {
+  const { sync, counts, changeTheme, syncAfter } = await fixture({
+    tokens: { ...ONE_DARK, accent: 'rgba(122, 51, 215, 0.5)' },
+  });
+
+  await sync.refresh();
+  await eventually(() => counts.tokens > 0, { message: 'The theme was never read.' });
+
+  expect(await syncAfter(() => changeTheme(ONE_DARK))).toEqual(
+    RINGS.flatMap((id) => themedOff(id)),
+  );
 });
 
 test('when Home Assistant connects, each ring takes the accent, then turns off for idle', async () => {

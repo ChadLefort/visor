@@ -20,11 +20,7 @@ type TabChange = { action: 'add' | 'select' | 'close'; tab: string };
 export const changeDesktopTab = (key: string, change: TabChange) =>
   call(conversation['browser-tab'].$post({ ...keyed(key), json: change }));
 
-export const sendFrameMessage = async (
-  key: string,
-  message: BrowserFrameInput,
-  signal: AbortSignal,
-) =>
+const sendFrameMessage = async (key: string, message: BrowserFrameInput, signal: AbortSignal) =>
   (
     await call(
       conversation['browser-frame'].$post({ ...keyed(key), json: message }, { init: { signal } }),

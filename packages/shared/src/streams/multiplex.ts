@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { editorApiPath } from '../code/paths';
+import { isAppPage } from '../navigation/app-page';
 import { PUSH_ROUTES } from '../notifications/push';
 import { dashboardEventsPath } from './transport';
 
@@ -63,14 +64,11 @@ const PATTERN_STREAM_PATHS = [
   /^\/api\/terminals\/[^/]+\/chat\/events$/,
 ];
 
-const UNSAFE_PATH = /[\\\r\n\0#]/;
 const ENCODED_SEPARATOR = /%2f|%5c/i;
 const DUMMY_ORIGIN = 'http://local.invalid';
 
 export const isMultiplexedStreamPath = (path: string): boolean => {
-  if (!path.startsWith('/') || path.startsWith('//') || UNSAFE_PATH.test(path)) {
-    return false;
-  }
+  if (!isAppPage(path) || path.includes('#')) return false;
 
   const rawPathname = path.split('?', 1)[0] ?? '';
 

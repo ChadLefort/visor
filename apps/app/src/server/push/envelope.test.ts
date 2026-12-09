@@ -2,19 +2,18 @@ import { expect, it } from 'bun:test';
 
 import {
   APNS_ENVELOPE_MAX,
-  ApnsAlertContentSchema,
   ApnsRelayRequestSchema,
   LIVE_ACTIVITY_LIMITS,
-  LiveActivityContentSchema,
   PUSH_ENVELOPE,
   PUSH_RUN_MAC,
 } from '@visor/shared/notifications/push';
+import type { ApnsAlertContent } from '@visor/shared/notifications/push';
 import vectors from '@visor/shared/notifications/push-envelope.fixtures.json';
-import * as z from 'zod/mini';
 
 import { startMessage } from './activities';
-import { createPushKey, runMac, sealAlert, signRuns } from './envelope';
+import { createPushKey, sealAlert, signRuns } from './envelope';
 import { envelopeKey, openEnvelope } from './envelope.fixture';
+import { relayedContent } from './relay.fixture';
 
 // The iPhone app's `PushEnvelope` tests open the same cases.
 const encKey = Buffer.from(vectors.encKey, 'base64url');
@@ -25,13 +24,12 @@ it('derives the key and reads the additional data the shared cases were sealed w
 
   for (const { enc, plaintext } of vectors.cases) {
     expect(openEnvelope(enc, encKey)).toEqual(plaintext);
-    expect(ApnsAlertContentSchema.safeParse(plaintext).success).toBe(true);
   }
 });
 
 it('seals each case so the phone opens what was sealed, with a new nonce each time', () => {
   for (const { plaintext } of vectors.cases) {
-    const content = z.parse(ApnsAlertContentSchema, plaintext);
+    const content = plaintext as ApnsAlertContent;
     const sealed = sealAlert(content, vectors.pushKey);
 
     expect(openEnvelope(sealed, encKey)).toEqual(plaintext);
@@ -44,7 +42,7 @@ it('opens only under the key it was sealed for, and not once changed', () => {
 
   if (!one) throw new Error('No case');
 
-  const content = z.parse(ApnsAlertContentSchema, one.plaintext);
+  const content = one.plaintext as ApnsAlertContent;
   const sealed = Buffer.from(sealAlert(content, vectors.pushKey), 'base64url');
 
   expect(() => openEnvelope(sealed.toString('base64url'), envelopeKey(createPushKey()))).toThrow();
@@ -57,7 +55,7 @@ it('gives up the end of a long body so the sealed alert still fits the relay', (
   // JSON writes each bell as six bytes.
   const content = { title: '漢'.repeat(200), body: '\u0007'.repeat(500), path: '/chat/c', exp: 1 };
   const sealed = sealAlert(content, vectors.pushKey);
-  const opened = z.parse(ApnsAlertContentSchema, openEnvelope(sealed, encKey));
+  const opened = openEnvelope(sealed, encKey) as ApnsAlertContent;
 
   expect(sealed.length).toBeLessThanOrEqual(APNS_ENVELOPE_MAX);
   expect(sealed.length).toBeGreaterThan(APNS_ENVELOPE_MAX - 16);
@@ -71,19 +69,19 @@ it('signs each shared run case as the phone checks it, and no run changed after'
   expect(vectors.runMac).toMatchObject({ info: PUSH_RUN_MAC.info, bytes: PUSH_RUN_MAC.bytes });
 
   for (const { run, mac } of vectors.runMac.cases) {
-    const content = z.parse(LiveActivityContentSchema, {
-      runs: [run],
-      running: 1,
-      needs: 0,
-      detail: '',
-    });
+    const content = relayedContent({ runs: [run], running: 1, needs: 0, detail: '' });
 
-    expect(signRuns(content, vectors.pushKey).runs.map((signed) => signed.mac)).toEqual([mac]);
+    const macOf = (signed: typeof content, pushKey: string) =>
+      signRuns(signed, pushKey).runs[0]?.mac;
 
-    for (const parsed of content.runs) {
-      expect(runMac({ ...parsed, title: `${run.title}.` }, vectors.pushKey)).not.toBe(mac);
-      expect(runMac(parsed, createPushKey())).not.toBe(mac);
-    }
+    expect(macOf(content, vectors.pushKey)).toBe(mac);
+    expect(
+      macOf(
+        { ...content, runs: content.runs.map((parsed) => ({ ...parsed, title: `${run.title}.` })) },
+        vectors.pushKey,
+      ),
+    ).not.toBe(mac);
+    expect(macOf(content, createPushKey())).not.toBe(mac);
   }
 });
 

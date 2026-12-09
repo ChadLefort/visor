@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
-import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/env';
+import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import { getLogger } from '@logtape/logtape';
 import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/external-links';
 import { CI_READ_CACHE_MS } from '@visor/shared/ci/view';
@@ -17,12 +17,7 @@ import * as z from 'zod/mini';
 
 import { abortable } from '~/server/cache/promises';
 import { readActionJobs, readActionRun } from '~/server/github/actions';
-import {
-  CI_READ_DEADLINE_MS,
-  cleanJobLog,
-  COMMAND_OUTPUT_LIMIT,
-  withGhEnvironment,
-} from '~/server/github/commands';
+import { CI_READ_DEADLINE_MS, cleanJobLog, ghJson } from '~/server/github/commands';
 import type { CommandRunner } from '~/server/github/commands';
 
 import { createCiReadCache } from './ci-read-cache';
@@ -126,8 +121,6 @@ const scopeKey = (scope: CiScope) =>
     ...scope.binding,
   });
 
-const MAX_METADATA_BYTES = 256 * 1024;
-
 // A log can run to 8 MiB, so the cache keeps about 64 MiB of text, not just 64 logs.
 const LOG_CACHE_BUDGET = {
   maxSize: 64 * 1024 * 1024,
@@ -157,7 +150,7 @@ const createRun =
     lifetime.signal.throwIfAborted();
     context.abortSignal?.throwIfAborted();
 
-    const pending = dependencies.run(env, argv, withGhEnvironment(argv, options), context);
+    const pending = dependencies.run(env, argv, options, context);
 
     activeCommands.add(pending);
     pending.then(
@@ -233,94 +226,17 @@ const sameScope = async (service: CiService, scope: CiScope, context: Context) =
   }
 };
 
-type CommandOutput = { output: Buffer; stderrBytes: number; truncated: boolean };
-
-const collectOutput =
-  (
-    collected: CommandOutput,
-    signal: AbortSignal,
-    outputLimit: AbortController,
-  ): NonNullable<ShellExecOptions['onOutput']> =>
-  (chunk, _context, info) => {
-    if (signal.aborted) return;
-
-    const bytes = Buffer.from(chunk);
-
-    if (info.stream === 'stderr') {
-      collected.stderrBytes += bytes.length;
-
-      if (collected.stderrBytes > COMMAND_OUTPUT_LIMIT) outputLimit.abort();
-
-      return;
-    }
-
-    collected.output = Buffer.concat([collected.output, bytes]);
-
-    if (collected.output.length <= MAX_METADATA_BYTES) return;
-
-    collected.truncated = true;
-    outputLimit.abort();
-  };
-
-const command = async (service: CiService, scope: CiScope, args: string[], context: Context) => {
-  context.abortSignal?.throwIfAborted();
-
-  const collected: CommandOutput = { output: Buffer.alloc(0), stderrBytes: 0, truncated: false };
-  const outputLimit = new AbortController();
-
-  const signal = AbortSignal.any([
-    ...(context.abortSignal ? [context.abortSignal] : []),
-    outputLimit.signal,
-  ]);
-
-  const commandContext = withAbortSignal(signal, context);
-  let succeeded: boolean;
-
-  try {
-    const result = await abortable(
-      service.run(
-        scope.env,
-        ['gh', ...args],
-        {
-          cwd: scope.binding.workspace,
-          timeout: 10,
-          onOutput: collectOutput(collected, signal, outputLimit),
-        },
-        commandContext,
-      ),
-      signal,
-    );
-
-    succeeded = result.ok && result.value.exitCode === 0;
-  } catch (error) {
+const json = (service: CiService, scope: CiScope, args: string[], context: Context) =>
+  ghJson(scope.env, args, {
+    cwd: scope.binding.workspace,
+    context,
+    run: service.run,
+    timeout: 10,
+  }).catch((error: unknown) => {
     context.abortSignal?.throwIfAborted();
 
     throw invalid(error);
-  }
-
-  context.abortSignal?.throwIfAborted();
-
-  if (!succeeded || collected.truncated || collected.stderrBytes > COMMAND_OUTPUT_LIMIT) {
-    throw invalid({ argv: args.slice(0, 2), succeeded, truncated: collected.truncated });
-  }
-
-  return { text: new TextDecoder().decode(collected.output) };
-};
-
-const json = async (
-  service: CiService,
-  scope: CiScope,
-  args: string[],
-  context: Context,
-): Promise<unknown> => {
-  const output = await command(service, scope, args, context);
-
-  try {
-    return JSON.parse(output.text) as unknown;
-  } catch {
-    throw invalid('gh printed something other than JSON.');
-  }
-};
+  });
 
 const repoArgs = (scope: CiScope) => ['--repo', `github.com/${scope.binding.repo}`];
 

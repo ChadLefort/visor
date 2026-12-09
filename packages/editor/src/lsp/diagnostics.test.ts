@@ -1,11 +1,13 @@
 import { expect, test } from 'bun:test';
 
-import { forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
+import { forEachDiagnostic } from '@codemirror/lint';
 import type { Diagnostic } from '@codemirror/lint';
 import { LSPClient } from '@codemirror/lsp-client';
 import { EditorState, Text } from '@codemirror/state';
+import type { TransactionSpec } from '@codemirror/state';
+import type { EditorView } from '@codemirror/view';
 
-import { pushDiagnostics, pushedDiagnostics, toDiagnostics, withChannel } from './diagnostics';
+import { pushDiagnostics, pushedDiagnostics, setChannel, toDiagnostics } from './diagnostics';
 import { fileEditsOf } from './workspace-edit';
 
 const at = (line: number, character: number) => ({ line, character });
@@ -40,8 +42,18 @@ const mark = (from: number, to: number, text: string): Diagnostic => ({
   message: text,
 });
 
-const apply = (state: EditorState, channel: 'pull' | 'push' | 'lint', items: Diagnostic[]) =>
-  state.update(setDiagnostics(state, withChannel(state, channel, items))).state;
+const apply = (state: EditorState, channel: 'pull' | 'push' | 'lint', items: Diagnostic[]) => {
+  const view = {
+    state,
+    dispatch: (spec: TransactionSpec) => {
+      view.state = view.state.update(spec).state;
+    },
+  };
+
+  setChannel(view as unknown as EditorView, channel, items);
+
+  return view.state;
+};
 
 test('each channel replaces only its own marks, and the rest stay where edits moved them', () => {
   let state = EditorState.create({ doc: 'const a = 1;\nconst b = 2;\n' });

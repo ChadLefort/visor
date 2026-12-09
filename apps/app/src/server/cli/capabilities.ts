@@ -4,8 +4,6 @@ import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import { cliBuild } from '~/server/cli/executable';
 import { capture } from '~/server/processes/capture';
 
-export type CapabilitiesProbe = (executable: string) => Promise<unknown>;
-
 const MISSING: CliCapabilities = { status: 'missing' };
 
 // The probe only prints a line, so a CLI that takes longer, like an older one that doesn't know it,
@@ -13,32 +11,28 @@ const MISSING: CliCapabilities = { status: 'missing' };
 const PROBE_TIMEOUT = 5000;
 const PROBE_LIMIT = 64 * 1024;
 
-export const capabilitiesProbe =
-  (timeout: number): CapabilitiesProbe =>
-  async (executable) => {
-    const { ok, stdout, signal, overLimit } = await capture([executable, 'capabilities'], {
-      timeout,
-      maxBuffer: PROBE_LIMIT,
-      stderr: 'ignore',
-    });
+const probe = async (executable: string) => {
+  const { ok, stdout, signal, overLimit } = await capture([executable, 'capabilities'], {
+    timeout: PROBE_TIMEOUT,
+    maxBuffer: PROBE_LIMIT,
+    stderr: 'ignore',
+  });
 
-    // Stopped by the timeout, or by anything else, says nothing about what this build offers.
-    if (signal !== null && !overLimit) throw new Error(`visor capabilities stopped by ${signal}.`);
+  // Stopped by the timeout, or by anything else, says nothing about what this build offers.
+  if (signal !== null && !overLimit) throw new Error(`visor capabilities stopped by ${signal}.`);
 
-    if (!ok) return undefined;
+  if (!ok) return undefined;
 
-    try {
-      return JSON.parse(stdout.trim().split('\n').at(-1) ?? '') as unknown;
-    } catch {
-      // An older CLI answers an unknown command with text, which reads as having no probe.
+  try {
+    return JSON.parse(stdout.trim().split('\n').at(-1) ?? '') as unknown;
+  } catch {
+    // An older CLI answers an unknown command with text, which reads as having no probe.
 
-      return undefined;
-    }
-  };
+    return undefined;
+  }
+};
 
-export const createCliCapabilities = (
-  run: CapabilitiesProbe = capabilitiesProbe(PROBE_TIMEOUT),
-) => {
+export const createCliCapabilities = () => {
   let cached: { build: string; answer: Promise<CliCapabilities> } | undefined;
 
   return async (): Promise<CliCapabilities> => {
@@ -51,7 +45,7 @@ export const createCliCapabilities = (
     if (cached?.build !== build) {
       const entry = {
         build,
-        answer: run(executable).then(readCliCapabilities, () => {
+        answer: probe(executable).then(readCliCapabilities, () => {
           // Forgotten, so the next read asks again rather than hiding deploys until a restart.
           if (cached === entry) cached = undefined;
 

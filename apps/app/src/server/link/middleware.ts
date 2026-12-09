@@ -48,16 +48,17 @@ export const linked = (link: Link, limit?: number) =>
     await next();
   });
 
-export const signedJson = (
+export const signedJson = <T extends object>(
   link: Link,
+  parse: (input: Record<string, unknown>) => T,
   limit?: number,
-): MiddlewareHandler<LinkedEnv, string, { out: { json: Record<string, unknown> } }> =>
+): MiddlewareHandler<LinkedEnv, string, { out: { json: T } }> =>
   defineMiddleware<LinkedEnv>(async (c, next) => {
     const body = await signedBody(c, link, limit);
 
     if (!body) return c.json(UNKNOWN_INSTANCE, 401);
 
-    c.req.addValidatedData('json', parseBody(body));
+    c.req.addValidatedData('json', parse(parseBody(body)));
 
     await next();
   });

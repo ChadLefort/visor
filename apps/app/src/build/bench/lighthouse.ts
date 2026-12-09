@@ -2,16 +2,20 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { objectKeys } from '@visor/shared/object-keys';
 import { chromeExecutable } from '@visor/testing/browser/chrome';
 import { DEMO_NOW } from '@visor/testing/demo/demo-clock';
 import type { Config } from 'lighthouse';
 import { chromium } from 'playwright';
-import * as z from 'zod/mini';
 
 import { moveClock } from '~/demo/clock';
 
-import { measured, median } from './metrics';
+import {
+  CATEGORIES,
+  failingAudits,
+  lighthouseMetrics,
+  LighthouseResultSchema,
+} from './lighthouse-result';
+import type { LighthouseResult } from './lighthouse-result';
 import type { Metric } from './metrics';
 import { ownCleanup } from './process';
 
@@ -35,47 +39,7 @@ const PHONE_ON_WIFI: Config = {
   settings: { throttling: { rttMs: 5, throughputKbps: 100_000, cpuSlowdownMultiplier: 2 } },
 };
 
-const CATEGORIES = {
-  performance: 'performance',
-  accessibility: 'accessibility',
-  'best-practices': 'best practices',
-} as const;
-
-const TIMINGS = {
-  'first-contentful-paint': ['lighthouse timing', 'fcp'],
-  'largest-contentful-paint': ['lighthouse timing', 'lcp'],
-  'speed-index': ['lighthouse timing', 'speed index'],
-  interactive: ['lighthouse timing', 'tti'],
-  'total-blocking-time': ['lighthouse blocking', 'tbt'],
-  'cumulative-layout-shift': ['shift', 'cls'],
-} as const;
-
 const RUNS = 3;
-
-const CategorySchema = z.object({
-  score: z.nullable(z.number()),
-  auditRefs: z.array(z.object({ id: z.string(), weight: z.number() })),
-});
-
-const LighthouseResultSchema = z.object({
-  finalDisplayedUrl: z.string(),
-  runtimeError: z.optional(z.object({ code: z.string(), message: z.string() })),
-  categories: z.object({
-    performance: CategorySchema,
-    accessibility: CategorySchema,
-    'best-practices': CategorySchema,
-  }),
-  audits: z.record(
-    z.string(),
-    z.object({
-      title: z.string(),
-      score: z.nullable(z.number()),
-      numericValue: z.optional(z.number()),
-    }),
-  ),
-});
-
-export type LighthouseResult = z.infer<typeof LighthouseResultSchema>;
 
 const auditedPath = (result: LighthouseResult, label: string, url: string) => {
   if (result.runtimeError) {
@@ -90,56 +54,6 @@ const auditedPath = (result: LighthouseResult, label: string, url: string) => {
     throw new Error(`Lighthouse audited ${pathname} instead of ${url} for ${label}.`);
   }
 };
-
-export const lighthouseMetrics = (label: string, results: LighthouseResult[]): Metric[] => {
-  const categoryScore = (category: keyof typeof CATEGORIES) =>
-    median(
-      results.map(({ categories }) => {
-        const { score } = categories[category];
-
-        if (score === null) throw new Error(`Lighthouse gave ${label} no ${category} score.`);
-
-        return score;
-      }),
-    );
-
-  const auditValue = (id: keyof typeof TIMINGS) =>
-    median(
-      results.map(({ audits }) => {
-        const value = audits[id]?.numericValue;
-
-        if (value === undefined) throw new Error(`Lighthouse gave ${label} no ${id}.`);
-
-        return value;
-      }),
-    );
-
-  return [
-    ...objectKeys(CATEGORIES).map((category) =>
-      measured(
-        'lighthouse score',
-        `lighthouse: ${label} ${CATEGORIES[category]}`,
-        categoryScore(category),
-      ),
-    ),
-    ...objectKeys(TIMINGS).map((id) => {
-      const [kind, name] = TIMINGS[id];
-
-      return measured(kind, `lighthouse: ${label} ${name}`, auditValue(id));
-    }),
-  ];
-};
-
-export const failingAudits = ({ categories, audits }: LighthouseResult) =>
-  [categories.accessibility, categories['best-practices']].flatMap(({ auditRefs }) =>
-    auditRefs.flatMap(({ id, weight }) => {
-      const audit = audits[id];
-
-      return audit !== undefined && audit.score !== null && audit.score < 1 && weight > 0
-        ? [`${id} (${audit.title})`]
-        : [];
-    }),
-  );
 
 const debuggingChrome = async () => {
   const profile = await mkdtemp(join(tmpdir(), 'visor-bench-lighthouse-'));

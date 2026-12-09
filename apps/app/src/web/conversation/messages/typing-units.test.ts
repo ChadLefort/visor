@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { opensInline, typingUnits } from './typing-units';
+import { typingUnits } from './typing-units';
 import type { Progress } from './typing-units';
 import fixtures from './typing.fixtures.json';
 
@@ -79,15 +79,27 @@ it('types a last plain word once the reply rests, and whatever is left once it e
   expect(typed('Done.\n\n', 'ended')).toEqual(['|Done.\n', '\n']);
 });
 
-it('knows when a line ends inside inline syntax', () => {
-  expect(opensInline('a `code')).toBe(true);
-  expect(opensInline('a `code` b')).toBe(false);
-  expect(opensInline('an *emphasis')).toBe(true);
-  expect(opensInline('an *emphasis* and 5 * 3')).toBe(false);
-  expect(opensInline('snake_case')).toBe(false);
-  expect(opensInline('[link](http://a')).toBe(true);
-  expect(opensInline('[link](http://a) and [1]')).toBe(false);
-  expect(opensInline('~~gone')).toBe(true);
+it('waits while a line is inside inline syntax, and types on once it closes', () => {
+  expect(typed('a `code and more ')).toEqual(['|a ']);
+  expect(typed('An *emphasis and more ')).toEqual(['|An ']);
+  expect(typed('An *emphasis* and 5 * 3 now ')).toEqual([
+    '|An ',
+    '*emphasis* ',
+    '|and ',
+    '|5 ',
+    '* |3 ',
+    '|now ',
+  ]);
+  expect(typed('A snake_case name ')).toEqual(['|A ', 'snake_case ', '|name ']);
+  expect(typed('A ~~gone word ')).toEqual(['|A ']);
+  expect(typed('See [link](http://a and more ')).toEqual(['|See ']);
+  expect(typed('See [link](http://a) and [1] now ')).toEqual([
+    '|See ',
+    '[link](http://a) ',
+    '|and ',
+    '[1] ',
+    '|now ',
+  ]);
 });
 
 // The phone's port reads the same cases, so the two split a reply alike.

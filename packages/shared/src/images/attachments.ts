@@ -39,7 +39,7 @@ export type ImageAttachment = z.infer<typeof ImageAttachmentSchema>;
 
 export const ImageAttachmentsSchema = z.array(ImageAttachmentSchema).check(z.maxLength(MAX_IMAGES));
 
-export const ImageReferenceSchema = z.strictObject({
+const ImageReferenceSchema = z.strictObject({
   mimeType: z.enum(IMAGE_TYPES),
   url: z.string().check(z.regex(TICKET_IMAGE_PATH)),
   width: z.int().check(z.gt(0)),
@@ -48,7 +48,7 @@ export const ImageReferenceSchema = z.strictObject({
 
 export type ImageReference = z.infer<typeof ImageReferenceSchema>;
 
-export const MessageImageSchema = z.union([ImageAttachmentSchema, ImageReferenceSchema]);
+const MessageImageSchema = z.union([ImageAttachmentSchema, ImageReferenceSchema]);
 
 export type MessageImage = z.infer<typeof MessageImageSchema>;
 

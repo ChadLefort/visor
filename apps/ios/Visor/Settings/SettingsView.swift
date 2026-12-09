@@ -5,6 +5,7 @@ struct SettingsView: View {
   @Environment(AppModel.self) private var app
   @State private var store = SettingsStore()
   @State private var voices = Resource<[SpeechVoice]>()
+  @State private var logins = ModelLogins()
   @State private var query = ""
 
   var body: some View {
@@ -28,33 +29,18 @@ struct SettingsView: View {
       }
 
       if let link = app.group.link, link.linked {
-        let members = link.members.filter { shows("Linked instances", $0.name) }
+        let rows = link.members.filter { shows(Self.linkedTerms + [$0.name]) }
 
-        if !members.isEmpty {
-          Section("Linked instances") {
-            ForEach(members) { instance in
-              let here = instance.url == (app.viewing?.url ?? link.selfURL)
+        if !rows.isEmpty {
+          let backends = app.group.backends
 
-              Button {
-                Task { await app.switchTo(instance) }
-              } label: {
-                HStack(spacing: 12) {
-                  InstanceBadge(instance: instance, size: 30)
-
-                  VStack(alignment: .leading, spacing: 1) {
-                    Text(instance.name).foregroundStyle(Palette.text)
-                    Text(URL(string: instance.url)?.host() ?? instance.url).font(.caption).foregroundStyle(Palette.dim)
-                  }
-
-                  Spacer()
-
-                  if here { Text("Showing").font(.footnote).foregroundStyle(Palette.accent) }
-                }
-              }
-              .disabled(here)
-            }
-          }
-          .listRowBackground(Palette.panel)
+          LinkedInstancesSection(
+            group: link.members, rows: rows, shown: app.viewing?.url ?? link.selfURL,
+            notes: backends.notes(for: link.members), restartable: backends.restartable(link.members),
+            pending: backends.pending, anyAvailable: backends.anyAvailable,
+            open: { instance in Task { await app.switchTo(instance) } },
+            restart: { backends.restart($0, last: link.selfURL) }
+          )
         }
       }
 
@@ -67,6 +53,8 @@ struct SettingsView: View {
         .listRowBackground(Palette.panel)
       }
 
+      if store.restartRequired { RestartNotice() }
+
       section("AI", ai)
       section("Work", work)
       section("Visor", visor)
@@ -77,11 +65,15 @@ struct SettingsView: View {
     .pageTitle("Settings")
     .searchInBar("Search settings", text: $query)
     .overlay { if nothingFound { ContentUnavailableView.search(text: query) } }
+    .task(id: app.group.link?.linked == true) {
+      if app.group.link?.linked == true { await app.group.backends.watch() }
+    }
     .task {
       async let settings: Void = store.load(app.client)
       async let speech: Void = voices.load(app.client) { try await $0.voices() }
+      async let providers: Void = logins.load(app)
 
-      _ = await (settings, speech)
+      _ = await (settings, speech, providers)
     }
     .alert(
       "Couldn't save",
@@ -110,6 +102,12 @@ struct SettingsView: View {
     return app.catalog.models.first { $0.provider == provider && $0.id == id } ?? app.catalog.defaultModel
   }
 
+  private var mcpServersOff: String {
+    let off = store.value(.disabledMcpServers)?.array?.count ?? 0
+
+    return off == 0 ? "" : "\(off) off"
+  }
+
   private var thisIPhone: [SettingsRow] {
     [
       SettingsRow(
@@ -119,7 +117,7 @@ struct SettingsView: View {
         ActionButtonView()
       },
       SettingsRow(
-        "Notifications", "bell", value: "Approvals, blockers", terms: ["Reminders", "Devices"]
+        "Notifications", "bell", value: "Approvals, blockers", terms: ["iPhone notifications", "Reminders", "Devices"]
       ) { NotificationsView(store: store) },
       SettingsRow(
         "Voice", "mic", value: voiceSummary,
@@ -142,7 +140,24 @@ struct SettingsView: View {
         terms: ["New chats start on", "Thinking", "Fast mode", "Prompt cache", "Commit messages"]
       ) {
         ModelsView(store: store)
-      }
+      },
+      SettingsRow(
+        "Model providers", "person.badge.key", value: logins.status.value.map { "\($0.connected.count)" } ?? "",
+        terms: ["Sign in", "Sign out", "Reconnect", "API key", "Providers"]
+      ) {
+        ModelProvidersView(logins: logins)
+      },
+      SettingsRow(
+        "Web search", "globe", value: WebProviders.search.label(store.value(.webSearchProvider)?.string),
+        terms: ["Reading web pages"] + (WebProviders.search.choices + WebProviders.fetch.choices).map(\.label)
+      ) {
+        WebSearchView(store: store)
+      },
+      SettingsRow(
+        "MCP servers", "server.rack", value: mcpServersOff, terms: ["Tools", "mcp.json", "Turn off"]
+      ) {
+        McpServersView(store: store)
+      },
     ]
   }
 
@@ -171,6 +186,11 @@ struct SettingsView: View {
       },
       SettingsRow("Navigation", "dock.rectangle") { NavigationSettingsView() },
       SettingsRow(
+        "Calendars", "calendar", terms: ["New events go to", "Hidden calendars", "Google", "Home Assistant"]
+      ) {
+        CalendarsView(store: store)
+      },
+      SettingsRow(
         "Error reports", "ladybug", terms: ["Sentry", "crash", "privacy", "DO_NOT_TRACK"]
       ) {
         ErrorReportsView(store: store)
@@ -184,7 +204,7 @@ struct SettingsView: View {
         CronsView()
       },
       SettingsRow(
-        "Connectors", "powerplug", terms: ["Home Assistant", "Home channel", "Beszel"]
+        "Connectors", "powerplug", terms: ["Home Assistant", "Home channel", "Beszel", "Jira"]
       ) {
         ConnectorsView()
       },
@@ -201,12 +221,13 @@ struct SettingsView: View {
   }
 
   private static let privacyPolicy = VisorSite.page("/privacy/")
+  private static let linkedTerms = ["Linked instances", "Restart backend", "Backends"]
 
   private var nothingFound: Bool {
     let instances = app.group.link.map { $0.linked ? $0.members.map(\.name) : [] } ?? []
     let sections = [("This iPhone", thisIPhone), ("AI", ai), ("Work", work), ("Visor", visor), ("About", about)]
 
-    return !shows("Account") && !instances.contains { shows("Linked instances", $0) }
+    return !shows("Account") && !instances.contains { shows(Self.linkedTerms + [$0]) }
       && !sections.contains { title, rows in shows(title) || rows.contains { shows([$0.title] + $0.terms) } }
   }
 
@@ -333,6 +354,15 @@ struct ActionButtonView: View {
         Text(detail).font(.footnote).foregroundStyle(Palette.muted)
       }
     }
+  }
+}
+
+struct RestartNotice: View {
+  var body: some View {
+    Section {
+      Text("Restart Visor's backend to apply saved changes.").font(.footnote).foregroundStyle(Palette.muted)
+    }
+    .listRowBackground(Palette.panel)
   }
 }
 

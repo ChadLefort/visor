@@ -132,7 +132,7 @@ const application = () =>
 
 const homeToken = (options: Record<string, unknown>) => {
   const preload = String(options.preload);
-  const token = /home \? "([a-f0-9]{64})"/.exec(preload)?.[1];
+  const token = /isHome \? "([a-f0-9]{64})"/.exec(preload)?.[1];
 
   if (!token) throw new Error('The preload carries no bridge token.');
 
