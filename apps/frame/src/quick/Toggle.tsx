@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 
-import * as look from './look';
-
 export const Toggle = ({
   on,
   label,
@@ -11,7 +9,7 @@ export const Toggle = ({
   label: ReactNode;
   onToggle: () => void;
 }) => (
-  <button type="button" role="switch" aria-checked={on} style={look.TOGGLE} onClick={onToggle}>
+  <button type="button" role="switch" aria-checked={on} className="quick-toggle" onClick={onToggle}>
     <span className={on ? 'switch is-on' : 'switch'} aria-hidden="true">
       <span className="switch-thumb" />
     </span>

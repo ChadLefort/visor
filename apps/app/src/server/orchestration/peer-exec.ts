@@ -4,7 +4,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { RunningTask, TaskId, TaskRuntime } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { captureGit } from '~/server/processes/git';
@@ -117,7 +117,7 @@ const land = async (
 
   const refused = unworkable(landing);
 
-  if (refused) throw new WorkflowControlError('invalid-request', refused);
+  if (refused) throw new RequestError('invalid-request', refused);
 
   return { project, folder: join(dependencies.temp, `visor-exec-${request.exec}`) };
 };
@@ -130,7 +130,7 @@ const checkOut = async ({ project, folder: directory }: Placed, request: StartEx
     .finally(() => dropBranch(project, request));
 
   if (added.code !== 0) {
-    throw new WorkflowControlError('unavailable', "Git couldn't check the work out here.");
+    throw new RequestError('unavailable', "Git couldn't check the work out here.");
   }
 };
 

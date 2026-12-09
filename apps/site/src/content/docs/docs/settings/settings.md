@@ -104,7 +104,7 @@ Settings, Jira maps each Jira project key to its repositories and workflow. See 
 
 Agents directory lives on the All projects tab of Instructions and subagents (Skills directory lives on Tools, skills and MCP). It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR`, and takes effect without restarting. Visor also reads `<profile>/agents`, `.visor/agents` and `.pi/agents`, with project definitions overriding global ones. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
-Project and directory changes apply immediately to new tasks. Network, browser and Jira intake changes require a restart.
+Project, directory and port range changes apply immediately to new tasks. Network, browser and Jira intake changes require a restart.
 
 ## Workflow
 

@@ -72,7 +72,7 @@ const CapabilityRow: FC<RowProps> = ({ item, disabled, inline, onToggle }) => (
                   if (event.key !== ' ') event.continuePropagation();
                 }}
               >
-                <SwitchButton className="switch capability-row-switch" data-setting-field>
+                <SwitchButton className="switch capability-row-switch">
                   <span className="switch-track" aria-hidden="true" />
                 </SwitchButton>
               </SwitchField>

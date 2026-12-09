@@ -5,18 +5,19 @@ import { parse } from 'plist';
 import { launchAgent, parseSetupArguments, systemdUnit } from './setup';
 
 it('reads service, hostname and skip flags, and rejects anything else', () => {
-  expect(parseSetupArguments([])).toEqual({
-    service: false,
-    start: true,
-    voice: true,
-    hostname: 'visor.local',
-  });
+  expect(parseSetupArguments([])).toEqual({ service: false, start: true, voice: true });
   expect(
     parseSetupArguments(['--service', '--hostname', 'visor-tower.local', '--no-start']),
   ).toEqual({ service: true, start: false, voice: true, hostname: 'visor-tower.local' });
   expect(parseSetupArguments(['--no-voice', '--help'])).toBe('help');
 
-  for (const args of [['--hostname', 'tower'], ['--hostname'], ['--share']]) {
+  for (const args of [
+    ['--hostname', 'tower'],
+    ['--hostname', 'tower.local'],
+    ['--hostname', 'visor.local'],
+    ['--hostname'],
+    ['--share'],
+  ]) {
     expect(() => parseSetupArguments(args)).toThrow('Use --help');
   }
 });
@@ -45,7 +46,7 @@ it('starts, shares and stops the backend from the checkout with the Bun running 
 it('keeps the detached backend alive under launchd and escapes paths', () => {
   const plist = launchAgent(
     '/Users/me/R&D/visor',
-    'visor.local',
+    undefined,
     '/Users/me/log',
     '/Users/me/B&B/.bun/bin/bun',
   );
@@ -55,7 +56,7 @@ it('keeps the detached backend alive under launchd and escapes paths', () => {
     ProgramArguments: [
       '/bin/sh',
       '-c',
-      '"$0" src/server/local-backend/cli.ts start && "$0" src/server/local-backend/cli.ts share --hostname visor.local',
+      '"$0" src/server/local-backend/cli.ts start && "$0" src/server/local-backend/cli.ts share',
       '/Users/me/B&B/.bun/bin/bun',
     ],
     WorkingDirectory: '/Users/me/R&D/visor',

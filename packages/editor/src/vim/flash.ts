@@ -7,6 +7,7 @@ import type { CodeMirror } from '@replit/codemirror-vim';
 
 import { flashTargets } from './flash-targets';
 import type { FlashTarget } from './flash-targets';
+import { ownVimKey } from './own-keys';
 
 type VimMotion = Parameters<typeof Vim.defineMotion>[1];
 
@@ -15,8 +16,8 @@ type Flash = { pattern: string; targets: readonly FlashTarget[] };
 // oxlint-disable-next-line visor/comments
 // Vim reads the keys after `s` as `<character>` commands behind a key nothing types, as surround
 // does, so they stay in Vim's pipeline and Space isn't taken for the leader.
-const FLASH_READ = String.fromCharCode(0xe3_00);
-const FLASH_CANCEL = String.fromCharCode(0xe3_01);
+const FLASH_READ = ownVimKey('flash read');
+const FLASH_CANCEL = ownVimKey('flash cancel');
 
 // oxlint-disable-next-line visor/comments
 // An effect holding undefined is dropped, so no flash is null.

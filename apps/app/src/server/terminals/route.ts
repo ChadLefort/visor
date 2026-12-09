@@ -21,7 +21,7 @@ import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownDirectory } from '~/server/code/directories';
 import { homeDirectory } from '~/server/runtime/home';
 import { paneComposer } from '~/server/terminal-chat/agent-skills';
-import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
+import { parseChatStreamQuery } from '~/server/terminal-chat/service';
 import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
 import type { AgentLauncher } from '~/server/terminals/agents';
 import type { Terminals } from '~/server/terminals/sessions';
@@ -171,8 +171,8 @@ export const createTerminalRoutes = (
   directories: TerminalDirectories,
   terminals: Terminals,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
-  terminalChat: TerminalChatService = createTerminalChatService(),
-  known: KnownDirectory = async () => false,
+  terminalChat: TerminalChatService,
+  known: KnownDirectory,
 ) =>
   new Hono<ApiEnv>()
     .basePath('/terminals')

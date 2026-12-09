@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 
-import { decodeExtensionCode, encodeExtensionCode } from '@visor/shared/browser/browser-extension';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { encodeExtensionCode, parseExtensionCode } from '@visor/shared/browser/browser-extension';
+import { RequestError } from '@visor/shared/responses';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import type { SecretRow } from '~/server/database/secret-rows';
@@ -34,8 +34,8 @@ const fixture = () => {
 const redeemNew = async (pairings: ReturnType<typeof createExtensionPairings>) =>
   pairings.redeem((await pairings.create()).code, EXTENSION);
 
-const invalid = { code: 'invalid-request', name: 'WorkflowControlError' };
-const unavailable = { code: 'unavailable', name: 'WorkflowControlError' };
+const invalid = { code: 'invalid-request', name: 'RequestError' };
+const unavailable = { code: 'unavailable', name: 'RequestError' };
 
 const validState = () => ({
   version: 1,
@@ -56,7 +56,7 @@ describe('extension pairings', () => {
   test('issues high entropy codes and tokens, lists metadata, and persists only hashes', async () => {
     const { pairings, row, now } = fixture();
     const created = await pairings.create();
-    const decoded = decodeExtensionCode(created.code);
+    const decoded = parseExtensionCode(created.code);
 
     expect(decoded).toEqual({
       origin: ORIGIN,
@@ -143,7 +143,7 @@ describe('extension pairings', () => {
   test('binds codes to the backend origin and rejects malformed codes', async () => {
     const { pairings } = fixture();
     const { code } = await pairings.create();
-    const decoded = decodeExtensionCode(code);
+    const decoded = parseExtensionCode(code);
 
     if (!decoded) throw new Error('Expected a pairing code');
 
@@ -364,7 +364,7 @@ describe('extension pairings', () => {
     const row = createMemorySecretRows()('browser-extension');
     const pairings = createExtensionPairings(row, origin);
 
-    await expect(pairings.create()).rejects.toThrow(WorkflowControlError);
+    await expect(pairings.create()).rejects.toThrow(RequestError);
     await expect(pairings.create()).rejects.toThrow('HTTPS Visor origin or HTTP on loopback');
     await expect(pairings.redeem('invalid', EXTENSION)).rejects.toThrow('PUBLIC_ORIGIN');
     expect(await pairings.authorize('a'.repeat(43), EXTENSION)).toBeUndefined();

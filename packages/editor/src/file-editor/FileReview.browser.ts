@@ -176,6 +176,31 @@ test('your own save keeps showing the agent’s changes as they were, and not yo
   expect(await marked(page).allTextContents()).not.toContain('mine');
 });
 
+test('a save that joins two changes shows them as one, so Accept takes what it shows', async ({
+  page,
+  openReview,
+}) => {
+  const disk = await openReview();
+
+  disk.agentWrites(AGENT);
+  await expect(bar(page)).toContainText('2 changes');
+
+  await typeSequence(page, 'ggjjdd');
+  await command(page, ':w');
+  await expect(status(page)).toContainText('Saved');
+  await expect.poll(() => page.evaluate('window.changesHeard()')).toBe(2);
+  await backendCaughtUp(page);
+
+  await expect(bar(page)).toContainText('1 change');
+  await expect(actions(page)).toHaveCount(1);
+  await button(page, 'Accept').click();
+  await expect(bar(page)).toHaveCount(0);
+
+  disk.agentWrites((disk.text() ?? '').replace('first', 'FIRST'));
+  await expect(bar(page)).toContainText('1 change');
+  await expect(olds(page)).toHaveText(['const first = 1;']);
+});
+
 test('with your own edits, a reject writes what’s saved and leaves your typing unsaved', async ({
   page,
   openReview,

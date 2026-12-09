@@ -9,7 +9,7 @@ import type { TodayDetailKind, View } from '../active/view';
 import { doNeed, setTodoDone } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
-import { dayNameText, spanText, timeText, untilText } from '../time/format';
+import { dayNameText, lastedText, spanText, timeText, untilText } from '../time/format';
 import { Glyph } from '../ui/Glyph';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
@@ -406,7 +406,7 @@ export const NextUp = ({
         {next && start !== undefined && (
           <span className="next-pill">
             <Icon name="clock" size={16} />
-            {start > minute ? `In ${untilText(start - minute).slice(3)}` : 'On now'}
+            {start > minute ? `In ${lastedText(start - minute)}` : 'On now'}
           </span>
         )}
       </div>
@@ -515,7 +515,7 @@ const nextRun = (next: string | undefined, minute: number, today: boolean) => {
   const at = Date.parse(next);
 
   if (at > minute && at - minute < HOUR) {
-    return { text: `In ${untilText(at - minute).slice(3)}`, soon: true };
+    return { text: `In ${lastedText(at - minute)}`, soon: true };
   }
 
   return {

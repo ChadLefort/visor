@@ -42,8 +42,8 @@ type SwitchCardProps = { enabled: boolean; onChange: (enabled: boolean) => void 
 const MemorySwitchCard: FC<SwitchCardProps> = ({ enabled, onChange }) => (
   <div className="settings-section memory-card" data-setting-id="memory.enabled">
     <SwitchField isSelected={enabled} onChange={onChange}>
-      <SwitchButton className="switch" data-setting-field>
-        <span className="settings-switch-label memory-card-title" data-setting-label>
+      <SwitchButton className="switch">
+        <span className="settings-switch-label memory-card-title">
           <strong>Memory</strong>
           <span>{MEMORY_ABOUT}</span>
         </span>

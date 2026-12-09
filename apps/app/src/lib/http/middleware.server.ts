@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import { sValidator } from '@hono/standard-validator';
 import { getLogger } from '@logtape/logtape';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { routePath } from 'hono/route';
@@ -152,7 +152,7 @@ export const noQuery = (message: string) =>
 export const queryOf = <S extends z.core.$ZodType>(schema: S) =>
   sValidator('query', schema, (result) => {
     if (!result.success) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'invalid-request',
         result.error[0]?.message ?? 'Provide a valid request.',
       );

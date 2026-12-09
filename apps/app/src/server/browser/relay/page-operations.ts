@@ -16,15 +16,6 @@ import { sizedScreenshot } from '~/server/images/screenshot';
 import { PANE_IMAGE_CHARS, PANE_SNAPSHOT_CHARS, SCREENSHOT_TYPES } from './pane-relay';
 import type { PaneRequest, PaneResponse } from './pane-relay';
 
-const textOf = ({ output }: { output: { text: string }[] }) =>
-  output.map((item) => item.text).join('\n');
-
-const outcomeOf = (result: { output: { text: string }[] }) => {
-  const outcome: unknown = JSON.parse(textOf(result));
-
-  return typeof outcome === 'string' ? outcome : textOf(result);
-};
-
 export const listPages = async (
   scope: Scope,
   _input: PaneRequest<'list'>,
@@ -49,14 +40,12 @@ export const snapshotScreen = async (
   { screen, interactive, within, changes }: PaneRequest<'snapshot'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'snapshot'>> => {
-  const text = textOf(
-    await withPage(
-      scope.config,
-      screen,
-      signal,
-      (cdp, current) => snapshotPage(scope, screen, cdp, current, { interactive, within, changes }),
-      SNAPSHOT_BYTES,
-    ),
+  const text = await withPage(
+    scope.config,
+    screen,
+    signal,
+    (cdp, current) => snapshotPage(scope, screen, cdp, current, { interactive, within, changes }),
+    SNAPSHOT_BYTES,
   );
 
   if (text.length > PANE_SNAPSHOT_CHARS) throw replyTooLarge();
@@ -92,7 +81,7 @@ export const clickScreen = async (
   { screen, node }: PaneRequest<'click'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'click'>> => ({
-  text: outcomeOf(await mutate(scope, screen, node, 'click', '', signal)),
+  text: await mutate(scope, screen, node, 'click', '', signal),
 });
 
 export const typeScreen = async (
@@ -100,5 +89,5 @@ export const typeScreen = async (
   { screen, node, text }: PaneRequest<'type'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'type'>> => ({
-  text: outcomeOf(await mutate(scope, screen, node, 'fill', text, signal)),
+  text: await mutate(scope, screen, node, 'fill', text, signal),
 });

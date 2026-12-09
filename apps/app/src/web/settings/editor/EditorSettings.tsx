@@ -27,8 +27,8 @@ const InAppEditorSwitch: FC = () => {
 
   return (
     <SwitchField isSelected={enabled} onChange={(inApp) => editorSettings.setState({ inApp })}>
-      <SwitchButton className="switch" data-setting-id="editor.enabled" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="editor.enabled">
+        <span className="settings-switch-label">
           <strong>Edit files in Visor</strong>
           <span>
             Edit files in the Code view instead of your installed editor. When it's off, you can
@@ -49,8 +49,8 @@ const FormatOnSaveSwitch: FC = () => {
       isSelected={enabled}
       onChange={(formatOnSave) => editorSettings.setState({ formatOnSave })}
     >
-      <SwitchButton className="switch" data-setting-id="editor.formatOnSave" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="editor.formatOnSave">
+        <span className="settings-switch-label">
           <strong>Format on save</strong>
           <span>
             Saving runs Bun's formatter with the project's own settings, and skips projects that
@@ -68,8 +68,8 @@ const CopilotSwitch: FC = () => {
 
   return (
     <SwitchField isSelected={enabled} onChange={(copilot) => editorSettings.setState({ copilot })}>
-      <SwitchButton className="switch" data-setting-id="editor.copilot" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="editor.copilot">
+        <span className="settings-switch-label">
           <strong>Copilot suggestions</strong>
           <span>
             Inline suggestions from this machine's Copilot sign-in. Copilot sends what you type to
@@ -215,7 +215,6 @@ const EditorChoice: FC<EditorChoiceProps> = ({ value, installed, saving, onChang
         if (z.validate(EditorIdSchema, id)) onChange(id);
       }}
       isDisabled={saving}
-      data-setting-field
     >
       <Label>Preferred editor</Label>
       <div className="segmented">
@@ -244,7 +243,6 @@ const EditorHostFields: FC<EditorHostFieldsProps> = ({ origin, mapping, saving, 
       value={mapping?.ssh ?? ''}
       onChange={(ssh) => onChange({ ssh })}
       isDisabled={saving}
-      data-setting-field
     >
       <Label>SSH host for {origin}</Label>
       <Input placeholder="my-ssh-alias" />

@@ -38,6 +38,13 @@ const offline = managedClient({
   docker: { ready: async () => false, workspaces: async () => [] },
 });
 
+const unanswered: AppearanceClient = {
+  read: async () => undefined,
+  choose: async () => {
+    throw new Error('Visor backend is not running.');
+  },
+};
+
 const toHex = (color: RGBA) =>
   `#${color
     .toInts()
@@ -45,7 +52,7 @@ const toHex = (color: RGBA) =>
     .map((value) => value.toString(16).padStart(2, '0'))
     .join('')}`;
 
-const openPicker = async (appearance?: AppearanceClient, shown = definition) => {
+const openPicker = async (appearance: AppearanceClient, shown = definition) => {
   let setup!: Awaited<ReturnType<typeof testRender>>;
 
   // The shell reads the owner's appearance as it mounts; the read lands inside this act.
@@ -162,7 +169,7 @@ test('a new theme recolours a mounted view in place, without unmounting it or ru
     views: { ...sharedViews, 'ai-usage': { render: () => <Working /> } },
   };
 
-  const { frame, colorOf } = await openPicker(undefined, working);
+  const { frame, colorOf } = await openPicker(unanswered, working);
 
   expect(await frame()).toContain('Working');
   expect(toHex(colorOf('Working') as RGBA)).toBe(cliColors(BUILT_IN_THEMES[0]).primary);

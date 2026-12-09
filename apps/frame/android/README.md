@@ -155,7 +155,7 @@ Install the emulator image with `sdkmanager emulator platform-tools "system-imag
 
 ### Performance budgets
 
-After `./gradlew assembleRelease`, `tools/budgets.sh` measures APK size, cold start to first photo, steady PSS, idle frames/CPU, crossfade and tab-switch frame percentiles (UI and render threads), and screen open timings logged as `Shown <tab or detail> first|again: click, build, bind, layout, draw, total` under `VisorFrame`. The emulator uses SwiftShader by default; pass `EMULATOR_GPU=host tools/emulator.sh start` after `tools/emulator.sh stop` to use Metal.
+After `./gradlew assembleRelease`, `tools/budgets.sh` measures APK size (budget 8 MB), cold start to first photo (1.5 s), and steady PSS (60 MB), and exits non-zero when one is over or unmeasured. It also reports idle frames and CPU, crossfade and tab-switch frame percentiles (UI and render threads), and screen open timings logged as `Shown <tab or detail> first|again: click, build, bind, layout, draw, total` under `VisorFrame`. The emulator uses SwiftShader by default; pass `EMULATOR_GPU=host tools/emulator.sh start` after `tools/emulator.sh stop` to use Metal.
 
 ## Credits
 

@@ -4,7 +4,7 @@ import {
   LINK_BACKEND_PATH,
 } from '@visor/shared/link/link';
 import type { BackendStatus, LinkedBackend } from '@visor/shared/link/link';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { call } from './trade';
 import type { LinkState } from './trade';
@@ -14,14 +14,14 @@ const own = (state: LinkState) => state.options.backendRestart?.status() ?? unav
 
 const request = (state: LinkState, bootId: string | undefined) => {
   if (!state.options.backendRestart || !own(state).available) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       'Restart is unavailable on this instance. Update Visor or restart it locally.',
     );
   }
 
   if (own(state).bootId !== bootId) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       'This backend has changed. Refresh before restarting it.',
     );
@@ -48,11 +48,11 @@ const restart = async (state: LinkState, { url, bootId }: { url?: string; bootId
   const config = state.config;
 
   if (!config || !config.group.members.some((member) => member.url === url)) {
-    throw new WorkflowControlError('invalid-request', 'Choose a linked instance.');
+    throw new RequestError('invalid-request', 'Choose a linked instance.');
   }
 
   if (typeof bootId !== 'string' || !bootId || bootId.length > 100) {
-    throw new WorkflowControlError('invalid-request', 'Check this backend before restarting it.');
+    throw new RequestError('invalid-request', 'Check this backend before restarting it.');
   }
 
   if (url === config.self) return request(state, bootId);
@@ -62,7 +62,7 @@ const restart = async (state: LinkState, { url, bootId }: { url?: string; bootId
   );
 
   if (!response.success) {
-    throw new WorkflowControlError('unavailable', 'This instance did not confirm its restart.');
+    throw new RequestError('unavailable', 'This instance did not confirm its restart.');
   }
 
   return response.data;
@@ -72,7 +72,7 @@ const receive = async (state: LinkState, input: unknown) => {
   const { action, bootId } = parseRequest(BackendActionSchema, input, 'Choose status or restart.');
 
   return action === 'status'
-    ? { ...own(state), ...(await state.options.about?.()) }
+    ? { ...own(state), ...(await state.options.about()) }
     : request(state, bootId);
 };
 
@@ -82,7 +82,7 @@ const statusOf = async (state: LinkState, url: string) => {
   );
 
   if (!status.success) {
-    throw new WorkflowControlError('unavailable', "It sent a status this instance can't read.");
+    throw new RequestError('unavailable', "It sent a status this instance can't read.");
   }
 
   return status.data;

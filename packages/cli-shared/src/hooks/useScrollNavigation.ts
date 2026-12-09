@@ -1,20 +1,14 @@
 import type { BoxRenderable, ScrollBoxRenderable } from '@opentui/core';
 import { useCallback, useEffect, useRef } from 'react';
 
-const CHROME_OVERHEAD = 8;
-const MIN_HEIGHT = 10;
-
 type UseScrollNavigationOptions = {
   total: number;
   focusIndex: number;
   setFocusIndex: (updater: (i: number) => number) => void;
-  chromeOverhead?: number;
-  minHeight?: number;
 };
 
 type UseScrollNavigationResult = {
   scrollboxRef: React.RefObject<ScrollBoxRenderable | null>;
-  listHeight: number;
   focusNext: () => void;
   focusPrev: () => void;
   pageDown: () => void;
@@ -24,8 +18,8 @@ type UseScrollNavigationResult = {
   setItemRef: (index: number, el: BoxRenderable | null) => void;
 };
 
-const getListHeight = (chromeOverhead: number, minHeight: number) =>
-  Math.max(minHeight, (process.stdout.rows || 40) - chromeOverhead);
+const halfPage = (scrollbox: ScrollBoxRenderable | null) =>
+  Math.max(1, Math.floor((scrollbox?.viewport.height ?? 0) / 2));
 
 export const getScrollTarget = ({
   itemTop,
@@ -85,13 +79,9 @@ export const useScrollNavigation = ({
   total,
   focusIndex,
   setFocusIndex,
-  chromeOverhead = CHROME_OVERHEAD,
-  minHeight = MIN_HEIGHT,
 }: UseScrollNavigationOptions): UseScrollNavigationResult => {
   const scrollboxRef = useRef<ScrollBoxRenderable>(null);
   const itemRefs = useRef<(BoxRenderable | null)[]>([]);
-  const listHeight = getListHeight(chromeOverhead, minHeight);
-  const pageSize = Math.floor(listHeight / 2);
 
   const setItemRef = useCallback((index: number, el: BoxRenderable | null) => {
     itemRefs.current[index] = el;
@@ -103,14 +93,19 @@ export const useScrollNavigation = ({
 
   return {
     scrollboxRef,
-    listHeight,
     focusNext: () =>
       updateFocusedIndex(total, setFocusIndex, (index) => Math.min(index + 1, total - 1)),
     focusPrev: () => updateFocusedIndex(total, setFocusIndex, (index) => Math.max(index - 1, 0)),
-    pageDown: () =>
-      updateFocusedIndex(total, setFocusIndex, (index) => Math.min(index + pageSize, total - 1)),
-    pageUp: () =>
-      updateFocusedIndex(total, setFocusIndex, (index) => Math.max(index - pageSize, 0)),
+    pageDown: () => {
+      const step = halfPage(scrollboxRef.current);
+
+      updateFocusedIndex(total, setFocusIndex, (index) => Math.min(index + step, total - 1));
+    },
+    pageUp: () => {
+      const step = halfPage(scrollboxRef.current);
+
+      updateFocusedIndex(total, setFocusIndex, (index) => Math.max(index - step, 0));
+    },
     jumpToStart: () => updateFocusedIndex(total, setFocusIndex, () => 0),
     jumpToEnd: () => updateFocusedIndex(total, setFocusIndex, () => total - 1),
     setItemRef,

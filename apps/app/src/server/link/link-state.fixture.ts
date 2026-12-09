@@ -6,7 +6,18 @@ import { sealGroup } from './group-document';
 import type { LinkService } from './service';
 import { createNonces, newSigningKeys, signedHeaders } from './signing';
 import type { SigningKeys } from './signing';
-import type { LinkState } from './trade';
+import type { LinkOptions, LinkState } from './trade';
+
+export const quietLinkParts = {
+  authority: async () => undefined,
+  holdAuthority: async () => undefined,
+  host: async () => undefined,
+  nowItems: async () => ({ items: [] }),
+  heardNow: () => {},
+  frameChat: async () => undefined,
+  records: {},
+  about: async () => ({}),
+} satisfies Partial<LinkOptions>;
 
 export const LOCAL = 'https://local.example';
 export const REMOTE = 'https://remote.example';
@@ -106,6 +117,7 @@ export const linkedState = (
     rejected: new Map(),
     serial: createSerial(),
     options: {
+      ...quietLinkParts,
       row: createMemorySecretRows()('link'),
       fields: {},
       own: async () => ({ name: 'Local' }),

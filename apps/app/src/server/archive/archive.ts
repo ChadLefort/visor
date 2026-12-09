@@ -3,7 +3,7 @@ import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import { ArchiveRequestSchema, AutoArchiveRequestSchema } from '@visor/shared/chats/archive';
 import type { ArchiveRequest, AutoArchiveRequest } from '@visor/shared/chats/archive';
 import { ticketNoticeId } from '@visor/shared/notifications/notices';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { needsOwnerDecision, waitsOnOwner } from '@visor/shared/types';
 import type { TicketState } from '@visor/shared/types';
 
@@ -170,7 +170,7 @@ export const setArchived = async (
   return conversation.commit(async (tx) => {
     const id = ticketId(await tx.doc(BoardDoc, conversation.id), key);
 
-    if (!id) throw new WorkflowControlError('stale', 'Conversation not found.');
+    if (!id) throw new RequestError('stale', 'Conversation not found.');
 
     const doc = await readDoc(tx, conversation.id);
 

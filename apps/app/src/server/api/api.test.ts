@@ -10,7 +10,7 @@ import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -332,7 +332,7 @@ const ticketActionTests = () => {
 const jiraStartActionTests = () => {
   it.each([
     [new ManagedError('Setup files must stay inside the repository: ../x'), 409],
-    [new WorkflowControlError('unavailable', 'The configured model is unavailable.'), 503],
+    [new RequestError('unavailable', 'The configured model is unavailable.'), 503],
   ] as const)('reports %s when an assigned ticket cannot start', async (error, status) => {
     const { app, request, login } = await start();
     const cookie = await login();

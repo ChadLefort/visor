@@ -61,9 +61,7 @@ const DefaultModel: FC<DefaultModelProps> = ({ value, onChange, disabled, catalo
 
   return (
     <div className="settings-model-default" data-setting-id="models.default">
-      <span className="settings-model-label" data-setting-label>
-        Default model
-      </span>
+      <span className="settings-model-label">Default model</span>
       <ModelPicker
         context="defaults"
         models={catalog.data?.models ?? []}
@@ -131,7 +129,6 @@ export const ThinkingSelect: FC<ThinkingSelectProps> = ({
       value={value.thinkingLevel ?? 'pi'}
       onChange={changeThinking}
       isDisabled={disabled}
-      data-setting-field
     >
       <Label>Thinking</Label>
       <Button className="select-trigger">
@@ -178,7 +175,6 @@ const CustomModelIds: FC<SettingsGroupProps> = ({ value, onChange, disabled }) =
         onChange={(provider) => onChange({ provider: optionalText(provider) })}
         isDisabled={disabled}
         maxLength={100}
-        data-setting-field
       >
         <Label>Provider ID</Label>
         <Input />
@@ -192,7 +188,6 @@ const CustomModelIds: FC<SettingsGroupProps> = ({ value, onChange, disabled }) =
         onChange={(model) => onChange({ model: optionalText(model) })}
         isDisabled={disabled}
         maxLength={200}
-        data-setting-field
       >
         <Label>Model ID</Label>
         <Input />
@@ -212,8 +207,8 @@ const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, d
       onChange={(fastMode) => changes.set('fastMode', fastMode, turnFailure(fastMode, 'fast mode'))}
       isDisabled={disabled}
     >
-      <SwitchButton className="switch" data-setting-id="fastMode" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="fastMode">
+        <span className="settings-switch-label">
           <strong>Fast mode</strong>
           <span>Faster answers for about twice the usage, on models that have it.</span>
         </span>

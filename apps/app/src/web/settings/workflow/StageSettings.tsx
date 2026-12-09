@@ -275,8 +275,8 @@ const PullRequestsAndJira: FC<PullRequestsAndJiraProps> = ({ form, board, disabl
             onChange={field.handleChange}
             isDisabled={disabled}
           >
-            <SwitchButton className="switch" data-setting-id="stages.draft" data-setting-field>
-              <span className="settings-switch-label" data-setting-label>
+            <SwitchButton className="switch" data-setting-id="stages.draft">
+              <span className="settings-switch-label">
                 <strong>Open pull requests as drafts</strong>
                 <span>You mark them ready for review.</span>
               </span>

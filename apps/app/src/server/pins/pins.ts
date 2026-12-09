@@ -1,6 +1,6 @@
 import { PinInputSchema, samePin } from '@visor/shared/home/pins';
 import type { Pin, PinInput } from '@visor/shared/home/pins';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -37,7 +37,7 @@ export const setPin = async (options: PinOptions, { pin, pinned }: PinInput) => 
   const pinnable = await options.pinnable();
 
   if (pinned && !present(pin, pinnable)) {
-    throw new WorkflowControlError('stale', 'That chat, ticket or project is gone.');
+    throw new RequestError('stale', 'That chat, ticket or project is gone.');
   }
 
   await pinsDoc.write(options, (doc) => {

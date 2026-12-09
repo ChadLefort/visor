@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { Context } from '@earendil-works/chord/context';
 import { GoogleEventInputSchema } from '@visor/shared/calendar/calendar-sources';
 import type { GoogleEventInput } from '@visor/shared/calendar/calendar-sources';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { googleEventId } from '~/server/google/calendar';
@@ -24,7 +24,7 @@ export const createGoogleEvents = ({ sources, client, reminders }: GoogleEventsO
     const calendar = await sources.writableGoogle(fields.calendar);
 
     if (!calendar) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'invalid-request',
         'Choose a Google calendar Visor can add events to.',
       );

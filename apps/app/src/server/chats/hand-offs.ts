@@ -3,7 +3,7 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation } from '@earendil-works/pi-durable';
 import type { HandOff, HandOffInput } from '@visor/shared/chats/hand-offs';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link/link';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { ModelChoice } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
@@ -190,7 +190,7 @@ export const createHandOffs = (options: HandOffsOptions) => {
       const { origin, items } = await read(key);
       const found = items[id];
 
-      if (!found) throw new WorkflowControlError('invalid-request', 'That hand-off is gone.');
+      if (!found) throw new RequestError('invalid-request', 'That hand-off is gone.');
 
       if (found.status === 'started') return shown([found])[0];
 

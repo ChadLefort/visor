@@ -249,7 +249,7 @@ type BoundedMultiplexSink = MultiplexSink & {
   close: () => void;
 };
 
-export type MultiplexStreamOptions = {
+type MultiplexStreamOptions = {
   backlog?: number;
   channelBacklog?: number;
 };
@@ -524,7 +524,7 @@ const admitChannels = (
   return rejected;
 };
 
-export const createMultiplexHub = (maxSessions = MAX_MULTIPLEX_SESSIONS) => {
+export const createMultiplexHub = () => {
   const sessions = new Map<string, MultiplexSession>();
 
   const ownedSession = (id: string, owner: string) => {
@@ -551,7 +551,7 @@ export const createMultiplexHub = (maxSessions = MAX_MULTIPLEX_SESSIONS) => {
 
   return {
     openSession: (owner: string, sink: MultiplexSink) => {
-      if (sessions.size >= maxSessions) {
+      if (sessions.size >= MAX_MULTIPLEX_SESSIONS) {
         return undefined;
       }
 

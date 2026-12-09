@@ -58,8 +58,8 @@ it('prepares a fresh exact-origin native profile before any binding with integra
 
   try {
     expect(profile.configuration).toMatchObject({
-      origin: 'http://127.0.0.1:4310',
-      port: 4310,
+      origin: 'http://127.0.0.1:3141',
+      port: 3141,
       jiraEnabled: false,
     });
     expect(profile.auth.owner.username).toBe('fixture.osowner');
@@ -178,8 +178,8 @@ it('prepares one exact persisted origin without binding and supports explicit re
   const profile = await prepareLocalProfile({ database: f.database, device: f.device });
 
   try {
-    expect(profile.configuration.origin).toBe('http://127.0.0.1:4310');
-    expect(profile.configuration.port).toBe(4310);
+    expect(profile.configuration.origin).toBe('http://127.0.0.1:3141');
+    expect(profile.configuration.port).toBe(3141);
     expect((await profile.auth.metadata()).localTrust).toBe('enabled');
   } finally {
     await profile.close();

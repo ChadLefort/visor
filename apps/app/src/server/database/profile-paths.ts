@@ -23,6 +23,7 @@ export const profileDirectories = (root: string) => ({
   ownerPhoto: join(root, 'owner-photo'),
   pushPasses: join(root, 'push-passes'),
   gitAvatars: join(root, 'git-avatars'),
+  backendLog: join(root, 'backend.log'),
 });
 
 export const profilePaths = (database: string) => profileDirectories(dirname(database));

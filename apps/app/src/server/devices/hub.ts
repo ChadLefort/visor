@@ -3,7 +3,6 @@ import { dirname, join } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import * as z from 'zod/mini';
 
-import { freePort } from '~/lib/ports.server';
 import { killWithGrace } from '~/lib/processes/process-termination.server';
 
 const logger = getLogger(['visor', 'devices', 'hub']);
@@ -14,8 +13,10 @@ const READY_TIMEOUT = 30_000;
 const KILL_GRACE = 3000;
 const IDLE_STOP = 60_000;
 
-// The hub's startup link carries its session token; the token itself never reaches a log.
-const TOKEN = /\?token=([A-Za-z0-9._~-]+)/;
+// oxlint-disable-next-line visor/comments -- expo-device-hub prints its port and token in a startup link
+// The hub's startup link carries the port it bound and its session token; the token itself never
+// reaches a log.
+const READY = /\/\/localhost:(\d+)\/\?token=([A-Za-z0-9._~-]+)/;
 
 const hubPackage = () => Bun.resolveSync('expo-device-hub/package.json', import.meta.dir);
 
@@ -33,7 +34,7 @@ export const hubVersion = async () => {
   }
 };
 
-const readToken = async (stdout: ReadableStream<Uint8Array>, signal: AbortSignal) => {
+const readReady = async (stdout: ReadableStream<Uint8Array>, signal: AbortSignal) => {
   const reader = stdout.getReader();
   const decoder = new TextDecoder();
   let text = '';
@@ -43,16 +44,16 @@ const readToken = async (stdout: ReadableStream<Uint8Array>, signal: AbortSignal
   for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
     text += decoder.decode(chunk.value, { stream: true });
 
-    const token = TOKEN.exec(text)?.[1];
+    const [, port, token] = READY.exec(text) ?? [];
 
-    if (token) {
+    if (port && token) {
       void (async () => {
         while (!(await reader.read().catch(() => ({ done: true }))).done) {
           // The hub prints its own diagnostics, which nobody reads; the pipe mustn't fill.
         }
       })();
 
-      return token;
+      return { port: Number(port), token };
     }
   }
 
@@ -73,10 +74,8 @@ const launchHub = async ({
   args,
   env,
 }: Required<Pick<HubOptions, 'command' | 'args' | 'env'>>): Promise<Running> => {
-  const port = freePort();
-
   const child = Bun.spawn(
-    [...command(), '--host', '127.0.0.1', '--port', String(port), '--require-token', ...args()],
+    [...command(), '--host', '127.0.0.1', '--port', '0', '--require-token', ...args()],
     { env: env(), stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' },
   );
 
@@ -88,7 +87,7 @@ const launchHub = async ({
   void child.exited.then(() => process.off('exit', orphaned));
 
   try {
-    const token = await readToken(child.stdout, timeout);
+    const { port, token } = await readReady(child.stdout, timeout);
 
     return { hub: { origin: `http://127.0.0.1:${port}`, token }, process: child };
   } catch (error) {

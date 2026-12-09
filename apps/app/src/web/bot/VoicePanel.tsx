@@ -61,7 +61,6 @@ const VoicePicker: FC<VoicePickerProps> = ({ voices, value, onChange, disabled }
       if (chosen) onChange(chosen.id);
     }}
     isDisabled={disabled}
-    data-setting-field
   >
     <Label>Visor speaks as</Label>
     <Button className="select-trigger">
@@ -123,7 +122,7 @@ const VoiceCard: FC<{ status: SpeechStatus }> = ({ status }) => {
 };
 
 const ListenLabel: FC = () => (
-  <span className="voice-fast-label" data-setting-label>
+  <span className="voice-fast-label">
     <strong>Listen on Visor's replies</strong>
     <span>
       In every conversation, replies get a Listen button and a voice message gets a spoken reply.{' '}
@@ -145,7 +144,7 @@ const ListenSetting: FC<{ status: SpeechStatus }> = ({ status }) => {
         }
         isDisabled={!status.speaking}
       >
-        <SwitchButton className="switch voice-fast" data-setting-field>
+        <SwitchButton className="switch voice-fast">
           <ListenLabel />
           <span className="switch-track" aria-hidden="true" />
         </SwitchButton>

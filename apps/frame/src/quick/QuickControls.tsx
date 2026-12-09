@@ -4,9 +4,10 @@ import { useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { agoText } from '../time/format';
 import { Icon } from '../ui/Icon';
-import * as look from './look';
 import { PhotoChoices } from './PhotoChoices';
 import { Screen } from './Screen';
+
+import './quick.css';
 
 const MINUTE = 60_000;
 
@@ -29,11 +30,11 @@ const FrameInfo = () => {
     ago === undefined ? undefined : ago < MINUTE ? 'Updated just now' : `Updated ${agoText(ago)}`;
 
   return (
-    <div style={look.INFO} role="group" aria-label="This frame">
-      <span style={look.dot(live)} aria-hidden="true" />
-      <span style={look.INFO_WORDS}>
+    <div className="quick-info" role="group" aria-label="This frame">
+      <span className={live ? 'quick-dot is-live' : 'quick-dot'} aria-hidden="true" />
+      <span className="quick-info-words">
         {status}
-        <span style={look.NOTE}>{['Web version', heard].filter(Boolean).join(' · ')}</span>
+        <span className="quick-note">{['Web version', heard].filter(Boolean).join(' · ')}</span>
       </span>
       {/* Reloading the page connects again, with whatever Visor serves now. */}
       <button type="button" className="button" onClick={() => location.reload()}>
@@ -62,10 +63,16 @@ export const QuickControls = ({
 
   return (
     <>
-      <button type="button" style={look.SCRIM} aria-hidden="true" tabIndex={-1} onClick={onClose} />
-      <dialog open aria-labelledby={titleId} style={look.SHEET}>
-        <div style={look.SHEET_HEAD}>
-          <h2 id={titleId} style={look.SHEET_TITLE}>
+      <button
+        type="button"
+        className="quick-scrim"
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={onClose}
+      />
+      <dialog open aria-labelledby={titleId} className="quick-sheet">
+        <div className="quick-head">
+          <h2 id={titleId} className="quick-title">
             Quick controls
           </h2>
           <button
@@ -78,10 +85,10 @@ export const QuickControls = ({
             <Icon name="close" />
           </button>
         </div>
-        <div style={look.COLUMNS}>
+        <div className="quick-columns">
           <Screen onNightNow={onNightNow} />
-          <div style={look.COLUMN}>
-            <h3 style={look.HEADING}>Photos</h3>
+          <div className="quick-column">
+            <h3 className="quick-heading">Photos</h3>
             <PhotoChoices />
             <FrameInfo />
           </div>

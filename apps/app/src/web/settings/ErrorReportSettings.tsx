@@ -63,8 +63,8 @@ export const ErrorReportSettings: FC<Pick<SettingsGroupProps, 'value' | 'disable
         }
         isDisabled={disabled || !available}
       >
-        <SwitchButton className="switch" data-setting-id="errorReports" data-setting-field>
-          <span className="settings-switch-label" data-setting-label>
+        <SwitchButton className="switch" data-setting-id="errorReports">
+          <span className="settings-switch-label">
             <strong>Send error reports</strong>
             <span>{switchNote(status)}</span>
           </span>

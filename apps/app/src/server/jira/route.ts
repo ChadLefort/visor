@@ -5,7 +5,7 @@ import {
   JiraDescriptionInputSchema,
   JiraTransitionInputSchema,
 } from '@visor/shared/jira/jira-panel';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -27,7 +27,7 @@ const connection = async ({ jira }: Panels, signal: AbortSignal) => {
   try {
     return await jira().connection(signal);
   } catch (error) {
-    if (!(error instanceof WorkflowControlError)) throw error;
+    if (!(error instanceof RequestError)) throw error;
 
     return { connected: false, error: error.message };
   }
@@ -45,7 +45,7 @@ const image = async (read: () => Promise<{ body: ArrayBuffer; type: string }>) =
       headers: { 'Content-Type': type, 'Cache-Control': 'private, max-age=86400' },
     });
   } catch (error) {
-    if (error instanceof WorkflowControlError) throw error;
+    if (error instanceof RequestError) throw error;
 
     return new Response(null, { status: 404 });
   }
@@ -81,7 +81,7 @@ export const createJiraRoutes = (
       const query = c.req.valid('query').q.trim();
 
       if (!query || query.length > 100 || /\p{Cc}/u.test(query)) {
-        throw new WorkflowControlError('invalid-request', 'Search for up to 100 characters.');
+        throw new RequestError('invalid-request', 'Search for up to 100 characters.');
       }
 
       return c.json(await boards.search(query, c.req.raw.signal));

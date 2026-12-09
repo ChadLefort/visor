@@ -561,16 +561,8 @@ const popupFrames = (ticket: TicketViews, frames: OpenerFrame[]) => {
   return free || popups < MAX_POPUP_VIEWS ? frames : [];
 };
 
-type BrowserTabs = { id: string; tabs: { id: string; url: string }[]; active: string };
-
-const browserTabs = (browser: NonNullable<Ticket['browser']>): BrowserTabs => ({
-  id: browser.id,
-  tabs: browser.tabs ?? [{ id: browser.id, url: browser.url }],
-  active: browser.active ?? browser.id,
-});
-
 // A closed browser keeps its profile, so the next one in these views is still signed in.
-const free = (key: string, ticket: TicketViews, browser: BrowserTabs | undefined) => {
+const free = (key: string, ticket: TicketViews, browser: Ticket['browser']) => {
   const ids = new Set(browser?.tabs.map((tab) => tab.id) ?? []);
 
   for (const slot of ticket.slots) {
@@ -621,7 +613,7 @@ export const syncDesktopBrowsers = (
       const profile = viewProfile(ticket, directories, elsewhere);
 
       return ticket.browser && profile
-        ? [[ticket.key, { ...browserTabs(ticket.browser), profile }] as const]
+        ? [[ticket.key, { ...ticket.browser, profile }] as const]
         : [];
     }),
   );

@@ -19,7 +19,6 @@ export const seedAgentNeeds = (client: QueryClient, dashboard: Dashboard) => {
   const answer: Needs = {
     rows: priorityItems(dashboard).waiting.map(agentRow),
     dismissed: [],
-    stale: [],
     loading: false,
     revision: needsRevision(dashboard, [], Date.now()),
   };

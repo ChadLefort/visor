@@ -23,7 +23,6 @@ import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { SidebarSearchSlot } from '~/web/shared/sidebar-search-slot';
 import { sidebarItems } from '~/web/tickets/filters';
 import { useLinkedItems, useLinkedSplits } from '~/web/tickets/linked-items';
-import { usePruneDismissals } from '~/web/tickets/need-dismissals';
 import { itemNeed, useNeeds } from '~/web/tickets/needs-you';
 import { PriorityList } from '~/web/tickets/PriorityList';
 import { TicketsPanel } from '~/web/tickets/SidebarTickets';
@@ -103,12 +102,11 @@ const SidebarTopRow = ({ slot }: { slot: (element: HTMLElement | null) => void }
 export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) => {
   const needs = useNeeds();
   const remote = useLinkedItems();
-  const { attentionKeys, handoffs, dismissed, stale, dismiss } = needs;
+  const { attentionKeys, handoffs, dismissed, dismiss } = needs;
   const last = useNeedsShape();
   const settled = Boolean(props.dashboard) && !needs.loading;
 
   useAutoArchive();
-  usePruneDismissals(stale);
   useRememberNeeds(
     settled
       ? {

@@ -1,5 +1,4 @@
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
 
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import { getLogger } from '@logtape/logtape';
@@ -11,14 +10,12 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkView } from '@visor/shared/link/link';
 import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/notifications/push';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
-import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
 import type { CreateTicket, Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { localImage } from '~/lib/http/response.server';
 import { createAntigravity } from '~/server/antigravity/antigravity';
 import { chatReadOnly } from '~/server/antigravity/limits';
-import { removeOwnEntry } from '~/server/antigravity/own-config';
 import { createArchive } from '~/server/archive/archive';
 import { readArchivedPage } from '~/server/archive/page';
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -63,7 +60,7 @@ import { createCouncils } from '~/server/council/runtime';
 import { createScheduledChats } from '~/server/crons/runtime';
 import { readBoardKeys } from '~/server/dashboard/board';
 import { createDashboardReader } from '~/server/dashboard/view';
-import { profilePaths, sharedProfilePaths } from '~/server/database/profile-paths';
+import { profilePaths } from '~/server/database/profile-paths';
 import { createDeviceScreens } from '~/server/devices/screens';
 import type { DeviceScreens } from '~/server/devices/screens';
 import { createDevices } from '~/server/devices/service';
@@ -362,9 +359,7 @@ const createStartedChats = (
     modelState,
     readSettings,
     startChat: scheduled.startChat,
-    pollMs: options.runPollMs,
-    moveWaitMs: options.moveWaitMs,
-    execMinuteMs: options.execMinuteMs,
+    timings: options.orchestrationTimings,
     ...(options.owner ? { owner: options.owner } : {}),
     directoryRules: ownerDirectoryRules(options),
     clone: options.cloneRepository ?? cloneRepository,
@@ -540,7 +535,7 @@ const createOwnerShell = (
     late.harness,
     prepareShellExecution({
       ...sandbox,
-      prepareWorkspace: prepareWorkspaceExecution(options.workspaceExecutable),
+      prepareWorkspace: prepareWorkspaceExecution,
     }),
   );
 
@@ -555,19 +550,6 @@ const createAgentServices = (
   readSettings: ReadSettings,
 ) => {
   const mcpTokens = createMcpTokens(mcpClients);
-
-  // Only the app's own profile has a say in Antigravity's config; a backend of a worktree or a
-  // test has a profile of its own.
-  if (resolve(config.database) === sharedProfilePaths().database) {
-    void removeOwnEntry(
-      join(homeDirectory(), '.gemini/config/mcp_config.json'),
-      `http://127.0.0.1:${config.port}${AGENT_MCP_PATH}`,
-    ).catch((error: unknown) => {
-      logger.warning("Visor's old entry in Antigravity's MCP config couldn't be removed: {error}", {
-        error,
-      });
-    });
-  }
 
   const antigravity = createAntigravity({
     url: `http://127.0.0.1:${config.port}`,
@@ -635,7 +617,6 @@ const prepareServices = async (
         ...sandbox,
         config,
         readSettings,
-        workspaceExecutable: options.workspaceExecutable,
         shellTask,
         sendNow,
         fast,

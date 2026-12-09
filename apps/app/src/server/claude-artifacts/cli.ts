@@ -78,19 +78,8 @@ const STAGED_NAMES: Record<ClaudeArtifactKind, string> = {
 
 const LOCAL_FILE_TOOLS = new Set(['Read', 'Write']);
 
-const envEntry = (env: Record<string, string>, name: string, platform = process.platform) => {
-  if (env[name] !== undefined) return env[name];
-
-  if (platform !== 'win32') return undefined;
-
-  const key = Object.keys(env).find((candidate) => candidate.toUpperCase() === name.toUpperCase());
-
-  return key ? env[key] : undefined;
-};
-
 export const claudeArtifactEnvironment = (
   envInput: Record<string, string | undefined>,
-  platform = process.platform,
 ): Record<string, string> => {
   const env: Record<string, string> = {};
 
@@ -99,15 +88,10 @@ export const claudeArtifactEnvironment = (
 
     // oxlint-disable-next-line visor/comments
     // Claude Code prefers ANTHROPIC_API_KEY over the owner's claude.ai OAuth sign-in when set.
-    const isApiKey =
-      platform === 'win32'
-        ? key.toUpperCase() === 'ANTHROPIC_API_KEY'
-        : key === 'ANTHROPIC_API_KEY';
-
-    if (!isApiKey) env[key] = value;
+    if (key !== 'ANTHROPIC_API_KEY') env[key] = value;
   }
 
-  const configDir = envEntry(env, 'PI_CLAUDE_CODE_CONFIG_DIR', platform);
+  const configDir = env.PI_CLAUDE_CODE_CONFIG_DIR;
 
   if (configDir) env.CLAUDE_CONFIG_DIR = configDir;
 
@@ -120,13 +104,8 @@ export const claudeArtifactEnvironment = (
 
 // oxlint-disable-next-line visor/comments
 // Claude Code permission rules use `//path` for filesystem-root paths and `./path` relative to cwd.
-const scopedFileRules = (
-  tool: 'Read' | 'Write',
-  filename: string,
-  stagedPath: string,
-  platform = process.platform,
-) =>
-  platform !== 'win32' && stagedPath.startsWith('/')
+const scopedFileRules = (tool: 'Read' | 'Write', filename: string, stagedPath: string) =>
+  stagedPath.startsWith('/')
     ? [`${tool}(./${filename})`, `${tool}(/${stagedPath})`]
     : [`${tool}(./${filename})`];
 
@@ -135,21 +114,19 @@ export const buildClaudeArtifactArgs = ({
   stagedPath,
   hasContent,
   hasInstructions,
-  platform = process.platform,
 }: {
   filename: string;
   stagedPath: string;
   hasContent: boolean;
   hasInstructions: boolean;
-  platform?: NodeJS.Platform;
 }): string[] => {
   const verbatim = hasContent && !hasInstructions;
   const tools = verbatim ? 'Artifact,Read' : 'Artifact,Read,Write';
 
   const allowed = [
     'Artifact',
-    ...scopedFileRules('Read', filename, stagedPath, platform),
-    ...(verbatim ? [] : scopedFileRules('Write', filename, stagedPath, platform)),
+    ...scopedFileRules('Read', filename, stagedPath),
+    ...(verbatim ? [] : scopedFileRules('Write', filename, stagedPath)),
   ];
 
   return [

@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { AgentTranscript } from '@visor/shared/agents/stage-agents';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
@@ -12,7 +12,7 @@ import { AgentsDoc, publicAgent } from './documents';
 import { followUpSubagent } from './follow-up';
 
 const missing = () =>
-  new WorkflowControlError('invalid-request', 'That subagent is not part of this ticket.');
+  new RequestError('invalid-request', 'That subagent is not part of this ticket.');
 
 export const createSubagents = (options: {
   harness: Harness;
@@ -88,7 +88,7 @@ export const createSubagents = (options: {
         onCouncil: (running) =>
           running
             ? undefined
-            : new WorkflowControlError(
+            : new RequestError(
                 'stale',
                 'This council member has finished or was stopped. Message the primary agent instead.',
               ),

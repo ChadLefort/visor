@@ -152,7 +152,6 @@ const SetupVerification: FC<SetupVerificationProps> = ({ setup, onCancel, onVeri
             autoComplete="one-time-code"
             maxLength={TOTP_CODE_LENGTH}
             isRequired
-            data-setting-field
           >
             <Label>Confirmation code</Label>
             <Input placeholder="000000" />

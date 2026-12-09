@@ -140,6 +140,14 @@ test('asks for the code first, then access to the backend it names', async () =>
   expect(popup.getByText(PAIRING.origin)).toBeTruthy();
 });
 
+test('a code pasted with spaces around it is saved without them', async () => {
+  const popup = await open();
+
+  await paste(popup, `  ${CODE} `);
+  await waitFor(() => expect(primary(popup)?.textContent).toBe('Allow access to 127.0.0.1'));
+  expect(sent(popup, 'save-draft')).toEqual([{ action: 'save-draft', code: CODE }]);
+});
+
 test('a malformed code is flagged and never asks Chrome for access', async () => {
   const popup = await open({ prompt: 'grant' });
 

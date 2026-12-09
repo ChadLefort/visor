@@ -286,7 +286,7 @@ it('handles switch clauses, loops, try blocks and CRLF without adding repeated b
   expect(await space(after)).toBe(after);
 });
 
-it('checks and writes only allowlisted source files, skipping generated output and symlinks', async () => {
+it('checks and writes the source files Git lists, skipping ignored and generated files and symlinks', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-statement-spacing-'));
   const before = 'const value = 1;\nwork(value);\n';
 
@@ -294,37 +294,31 @@ it('checks and writes only allowlisted source files, skipping generated output a
     const included = [
       'apps/app/src/feature.ts',
       'apps/app/src/build/tool.ts',
-      'apps/app/desktop/main.ts',
-      'packages/ui/src/control.ts',
-      'packages/cli-shared/src/view.tsx',
-      'apps/cli/src/program.ts',
-      'apps/browser-extension/src/popup.tsx',
-      'apps/frame/src/App.tsx',
-      'apps/frame/build/tokens.ts',
       'apps/app/e2e/home.e2e.ts',
-      'tooling/lint/lint.ts',
       'apps/app/vite.config.ts',
+      'apps/site/src/page.ts',
+      'apps/push-relay/src/index.ts',
+      'packages/cli-shared/src/view.tsx',
+      'packages/shared/src/build/build-version.ts',
       'playwright.config.ts',
+      'scripts/external.ts',
       'apps/app/src/web/feature.css',
       'apps/site/src/site.css',
     ];
 
     const excluded = [
       'apps/app/src/routeTree.gen.ts',
-      'apps/app/src/node_modules/package.ts',
-      'apps/app/src/vendor/copy.ts',
-      'apps/app/src/feature/build/output.ts',
-      'apps/app/src/.output/server.ts',
       'apps/app/src/component.gen.tsx',
+      'apps/app/node_modules/package/index.ts',
       'apps/app/dist/output.ts',
       'apps/browser-extension/dist/worker.js',
-      'apps/frame/dist/assets/index.js',
       'apps/app/e2e/.build/server/server.ts',
-      'apps/site/src/page.ts',
       '.data/private.ts',
-      'scripts/external.ts',
       '.env',
     ];
+
+    Bun.spawnSync(['git', 'init', '--quiet'], { cwd: root, env: process.env });
+    await writeFile(join(root, '.gitignore'), 'node_modules/\ndist/\n.build/\n.data/\n');
 
     for (const path of [...included, ...excluded]) {
       await mkdir(join(root, path, '..'), { recursive: true });
@@ -363,20 +357,7 @@ it('spaces staged files and stages them again, but leaves one with unstaged chan
   const unspaced = 'const a = 1;\nif (a) console.log(a);\n';
 
   try {
-    for (const directory of [
-      'apps/app/src',
-      'apps/app/desktop',
-      'apps/app/e2e',
-      'apps/cli',
-      'apps/browser-extension',
-      'apps/frame',
-      'packages',
-      'tooling',
-      'apps/site',
-    ]) {
-      await mkdir(join(root, directory), { recursive: true });
-    }
-
+    await mkdir(join(root, 'apps/app/src'), { recursive: true });
     git('init', '--quiet');
     await writeFile(join(root, 'apps/app/src/whole.ts'), unspaced);
     await writeFile(join(root, 'apps/app/src/partial.ts'), unspaced);

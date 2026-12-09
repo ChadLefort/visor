@@ -5,6 +5,7 @@ import type { LinkView } from '@visor/shared/link/link';
 import type { Message } from '@visor/shared/types';
 
 import type { Panels } from '~/server/integrations/panel-http';
+import type { DismissalSync } from '~/server/notices/dismissal-sync';
 import { machineTimeZone } from '~/server/time/local-day';
 import type { TodoActions } from '~/server/todos/actions';
 
@@ -19,6 +20,7 @@ export type NeedsApplication = {
   conversations: { snapshot: (key: string) => Promise<{ messages: readonly Message[] }> };
   todos: Pick<TodoActions, 'findTodos'>;
   calendar: { listCalendars: () => Promise<CalendarList> };
+  notices: { dismissals: Pick<DismissalSync, 'change'> };
 };
 
 export const openNeeds = (app: NeedsApplication, ghInstalled: () => boolean) =>
@@ -39,4 +41,5 @@ export const openNeeds = (app: NeedsApplication, ghInstalled: () => boolean) =>
 
       return view.linked ? view.self : undefined;
     },
+    prune: async (keys) => app.notices.dismissals.change({ remove: keys }),
   });

@@ -87,7 +87,6 @@ const Choice = <T extends number>({
       if (chosen !== undefined) onChange(chosen);
     }}
     isDisabled={disabled}
-    data-setting-field
   >
     <Label>{label}</Label>
     <Button className="select-trigger">
@@ -265,7 +264,7 @@ const Watching: FC<FieldsProps> = ({ draft, form, disabled }) => (
           }
           isDisabled={disabled}
         >
-          <SwitchButton className="switch heartbeat-source" data-setting-field>
+          <SwitchButton className="switch heartbeat-source">
             <span>{label}</span>
             <span className="switch-track" aria-hidden="true" />
           </SwitchButton>
@@ -330,9 +329,9 @@ const Status: FC<StatusProps> = ({ save, check, draft, saved, dirty }) => {
         }
         isDisabled={busy}
       >
-        <SwitchButton className="switch heartbeat-on" data-setting-field>
+        <SwitchButton className="switch heartbeat-on">
           <span className="switch-track" aria-hidden="true" />
-          <span className="heartbeat-on-label" data-setting-label>
+          <span className="heartbeat-on-label">
             <strong>Message me on Discord</strong>
             <span role="status">{check.isSuccess ? 'Checking now…' : status(saved)}</span>
           </span>

@@ -171,7 +171,7 @@ const setupOidcApi = async () => {
 
   cleanups.push(f.close);
 
-  const config = loadConfig({});
+  const config = loadConfig({ PUBLIC_ORIGIN: f.origin });
 
   const app = await openApplication({
     config,

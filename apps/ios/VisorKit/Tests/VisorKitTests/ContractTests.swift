@@ -47,6 +47,10 @@ import Testing
   #expect(TwoFactorMethod.allCases.map(\.rawValue) == Contract.shared.twoFactorMethods)
   #expect(OidcPreset.allCases.map(\.rawValue) == Contract.shared.oidcPresetIds)
   #expect(TerminalChatAgentState.allCases.map(\.rawValue) == Contract.shared.terminal.chatAgentStates)
+  #expect(TerminalChatInterrupt.allCases.map(\.rawValue) == Contract.shared.terminal.chatInterrupts)
+  #expect(Set(TerminalChatKey.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.chatKeys))
+  #expect(TerminalChatState.allCases.map(\.rawValue) == Contract.shared.terminal.chatStates)
+  #expect(TerminalChatQuestionSubmitMode.allCases.map(\.rawValue) == Contract.shared.terminal.chatSubmitModes)
   #expect(Set(TicketKind.allCases.map(\.rawValue)) == Set(Contract.shared.ticketKinds.keys))
 }
 

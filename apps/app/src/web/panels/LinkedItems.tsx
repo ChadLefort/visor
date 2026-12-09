@@ -1,5 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- The link resolver sits beside the panel. */
 import { chatTickets } from '@visor/shared/chats/chats';
+import { repositoryCheckouts } from '@visor/shared/github/github';
 import { conversationsOf, ticketPulls } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Project, Ticket } from '@visor/shared/types';
@@ -112,16 +113,10 @@ const LinkedList: FC<LinkedListProps> = ({ items, target, onSelect, onRemove }) 
   </ul>
 );
 
-// A pull request's chat starts in the project with the same repository name, unless two
-// projects share it and the owner has to say which. An issue's chat can start in any project.
-export const chatProjects = (dashboard: Dashboard | undefined, target: LinkTarget) => {
+const chatProjects = (dashboard: Dashboard | undefined, target: LinkTarget) => {
   const projects = dashboard?.projects ?? [];
 
-  if (target.kind === 'ticket') return projects;
-
-  const name = target.repository.split('/')[1];
-
-  return projects.filter((item) => item.name === name);
+  return target.kind === 'ticket' ? projects : repositoryCheckouts(projects, target.repository);
 };
 
 // Started without a project, a chat is the plain kind. Only an issue offers both.

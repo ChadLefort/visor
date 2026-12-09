@@ -1,4 +1,4 @@
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
 
 export const checkChosenModel = (
@@ -6,7 +6,7 @@ export const checkChosenModel = (
   model: AgentSettings,
 ) =>
   check(model).catch((error: unknown) => {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       error instanceof Error ? error.message : 'Choose an available model.',
     );

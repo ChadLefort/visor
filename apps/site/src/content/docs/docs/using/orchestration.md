@@ -176,7 +176,7 @@ Visor clones into a subdirectory named for the repository, appending `-2` on col
 
 Choosing **Continue as chat** on staged work, or deleting an orchestrator while keeping its runs, releases every run to stand alone. Active runs stop, and all released runs enter Needs you and notify normally; unreachable remote instances cannot be released.
 
-Deleting an orchestrator prompts **Remove its N runs too**, checked by default only when all runs have finished. When checked, it deletes runs locally and on reachable remote instances while leaving worktrees and branches on disk. Multi-row bulk delete always leaves runs behind.
+Deleting an orchestrator prompts **Remove its N runs too**, checked by default only when all runs have finished. When checked, it deletes runs locally and on reachable remote instances while leaving worktrees and branches on disk. Removing several rows at once takes each orchestrator's runs only when all of them have finished; otherwise its runs stay as conversations of their own.
 
 Turning Orchestrator off leaves in-progress splits intact. Active splits finish Run and Combine, pending splits can still start, and the agent can still message, stop, and move existing runs, but cannot propose new staged splits.
 

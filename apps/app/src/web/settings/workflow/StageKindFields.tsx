@@ -72,7 +72,6 @@ const HandsBackAfter: FC<HandsBackProps> = (props) => {
         isDisabled={disabled}
         isInvalid={Boolean(error)}
         data-setting-id="stages.handsBackAfter"
-        data-setting-field
       >
         <Label>A run hands back after</Label>
         <Button className="select-trigger">
@@ -115,7 +114,6 @@ export const StageKindFields: FC<KindFieldsProps> = (props) => {
         }
         isDisabled={disabled}
         isInvalid={Boolean(error)}
-        data-setting-field
       >
         <Label>What this stage does</Label>
         <div className="segmented">

@@ -110,7 +110,7 @@ export const getPackageBinaryCommand = (cwd: string, binary: string, args: strin
   }
 
   if (manager === 'npm') {
-    return { command: 'npx', args: [binary, ...args], manager };
+    return { command: 'npx', args: ['--no-install', binary, ...args], manager };
   }
 
   return { command: manager, args: ['exec', binary, ...args], manager };

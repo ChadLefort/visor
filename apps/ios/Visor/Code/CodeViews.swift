@@ -161,7 +161,7 @@ enum OpenDirectories {
   }
 
   private static let limit = 30
-  private static let keptKey = "codeOpenFolders"
+  private static let keptKey = AccountDefaults.key("codeOpenFolders")
 
   private static var kept: [Kept] {
     UserDefaults.standard.data(forKey: Self.keptKey)

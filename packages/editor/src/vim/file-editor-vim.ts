@@ -113,7 +113,7 @@ const runAfterKey = (id: string) => (cm: CodeMirror) => afterKey(cm, () => runCo
 export const quitPane = () => runCommand(CLOSE_PANE) || runCommand(CLOSE_TAB);
 
 const defineBindings = () => {
-  for (const [keys, , action, contexts = ['normal']] of EDITOR_BINDINGS) {
+  for (const [keys, , , action, contexts = ['normal']] of EDITOR_BINDINGS) {
     if (!action) continue;
 
     const command = typeof action === 'object' && !('operator' in action) ? action : undefined;
@@ -250,8 +250,11 @@ const defineFileEditorKeys = () => {
   defineFileCommands();
   defineJumpKeys();
   defineEditingKeys();
-  defineViewKeys({ viewOf, say: (view, text) => handlers.get(view)?.say(text) });
-  defineSurroundKeys((view, text) => handlers.get(view)?.say(text));
+
+  const say = (view: EditorView, text: string) => handlers.get(view)?.say(text);
+
+  defineViewKeys(say);
+  defineSurroundKeys(say);
 };
 
 export const leaveVisual = (view: EditorView) => {

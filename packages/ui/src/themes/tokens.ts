@@ -1,7 +1,7 @@
 import { channels, mixHex } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
 
-import { themeCss } from './css';
+import { themeDeclarations } from './css';
 
 type Rule = { prelude: string; body?: string; text: string };
 
@@ -79,17 +79,10 @@ const operand = (text: string) => {
 
 export type ThemeVariables = { theme: Theme; variables: Map<string, string> };
 
-export const themeVariables = (theme: Theme, defaults: Map<string, string>): ThemeVariables => {
-  const [, body = ''] = /^:root\{(.*)\}$/.exec(themeCss(theme)) ?? [];
-
-  return {
-    theme,
-    variables: new Map([
-      ...defaults,
-      ...cssVariables(new Map(cssDeclarations(body).map(cssProperty))),
-    ]),
-  };
-};
+export const themeVariables = (theme: Theme, defaults: Map<string, string>): ThemeVariables => ({
+  theme,
+  variables: new Map([...defaults, ...cssVariables(new Map(themeDeclarations(theme)))]),
+});
 
 export const rawToken = ({ variables }: ThemeVariables, name: string) => {
   const value = variables.get(name);

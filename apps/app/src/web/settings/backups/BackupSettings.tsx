@@ -182,8 +182,8 @@ const AutomaticBackups: FC<{ view: BackupsView; busy: boolean }> = ({ view, busy
         isDisabled={busy || save.isPending}
         onChange={(beforeUpdates) => change({ beforeUpdates })}
       >
-        <SwitchButton className="switch" data-setting-field data-setting-id="backups.beforeUpdates">
-          <span className="settings-switch-label" data-setting-label>
+        <SwitchButton className="switch" data-setting-id="backups.beforeUpdates">
+          <span className="settings-switch-label">
             <strong>Back up before each update</strong>
             <span>
               Visor backs up as it first starts a new build. Backups before a data upgrade still run
@@ -206,7 +206,6 @@ const AutomaticBackups: FC<{ view: BackupsView; busy: boolean }> = ({ view, busy
         step={1}
         unit={{ one: 'automatic backup', other: 'automatic backups' }}
         steppers
-        data-setting-field
       />
     </>
   );

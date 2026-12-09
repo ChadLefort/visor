@@ -9,7 +9,7 @@ import './assets/command-palette.css';
 
 const TOUCH_OPEN = 'visor:palette-touch';
 
-export const openCommandPalette = () => window.dispatchEvent(new Event(TOUCH_OPEN));
+export const openPaletteForTouch = () => window.dispatchEvent(new Event(TOUCH_OPEN));
 
 const useShortcuts = (
   open: boolean,

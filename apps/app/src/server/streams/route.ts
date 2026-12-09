@@ -1,4 +1,4 @@
-import { MAX_MULTIPLEX_SESSIONS, MULTIPLEX_EVENTS } from '@visor/shared/streams/multiplex';
+import { MULTIPLEX_EVENTS } from '@visor/shared/streams/multiplex';
 import {
   createMultiplexHub,
   createMultiplexStream,
@@ -6,7 +6,6 @@ import {
   StreamOpenBatchSchema,
   StreamSessionParamSchema,
 } from '@visor/shared/streams/multiplex-hub';
-import type { MultiplexStreamOptions } from '@visor/shared/streams/multiplex-hub';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
@@ -23,16 +22,11 @@ const ownerOf = (c: Context<ApiEnv>) => `${c.var.session.owner.id}\0${c.var.sess
 
 type DispatchStream = (request: Request, address: string) => Promise<Response>;
 
-type StreamRouteOptions = MultiplexStreamOptions & {
-  maxSessions?: number;
-};
-
 export const createStreamRoutes = (
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   dispatch: DispatchStream,
-  options: StreamRouteOptions = {},
 ) => {
-  const hub = createMultiplexHub(options.maxSessions ?? MAX_MULTIPLEX_SESSIONS);
+  const hub = createMultiplexHub();
   const sessionParam = paramOf(StreamSessionParamSchema);
 
   return new Hono<ApiEnv>()
@@ -42,7 +36,7 @@ export const createStreamRoutes = (
       let full = false;
       let dispose = () => {};
 
-      const stream = createMultiplexStream(options, (sink) => {
+      const stream = createMultiplexStream({}, (sink) => {
         const owned = ownStream(
           c.req.raw,
           hooks(c),

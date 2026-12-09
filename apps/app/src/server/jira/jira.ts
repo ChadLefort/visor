@@ -4,7 +4,7 @@ import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { isMissing } from '@visor/shared/fs-errors';
 import { JIRA_KEY, jiraInProgressJql } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { CreateTicket } from '@visor/shared/types';
 import { lenient, LooseFlagSchema, LooseTextSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
@@ -246,7 +246,7 @@ const pollJira = async (
   const previous = await runtime.snapshot(JiraDoc, runtime.conversationId, context);
 
   if (issues.length >= JIRA_PAGE_LIMIT) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       'Jira result reached the CLI page limit; narrow the query before enabling intake.',
     );
@@ -285,7 +285,7 @@ const nextPoll = (runtime: WatchRuntime, intervalMs: number) => {
 // Messages written for the owner, like a missing repository setting, are shown as they are, and a
 // failed read says what it can. Anything else may carry CLI output, so it stays generic.
 const pollFailure = (error: unknown) => {
-  if (error instanceof WorkflowControlError) return error.message;
+  if (error instanceof RequestError) return error.message;
 
   if (error instanceof JiraReadFailure) return jiraReadMessage(error);
 

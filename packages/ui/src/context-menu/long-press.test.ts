@@ -1,23 +1,19 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test, vi } from 'bun:test';
 
 import { createHold } from './long-press';
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const setup = () => {
-  const timers: (() => void)[] = [];
   const held: number[] = [];
 
-  const hold = createHold(
-    (touch) => held.push(touch.id),
-    (run) => {
-      const timer = timers.push(run) - 1;
+  vi.useFakeTimers();
 
-      return () => {
-        timers[timer] = () => {};
-      };
-    },
-  );
+  const hold = createHold((touch) => held.push(touch.id));
 
-  return { hold, held, fire: () => timers.at(-1)?.() };
+  return { hold, held, fire: () => vi.advanceTimersByTime(500) };
 };
 
 describe('createHold', () => {

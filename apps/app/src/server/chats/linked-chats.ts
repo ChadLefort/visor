@@ -14,7 +14,7 @@ import type {
   LinkedReport,
   LinkMember,
 } from '@visor/shared/link/link';
-import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import type { LinkedWaiting, Ticket } from '@visor/shared/types';
 
@@ -270,7 +270,7 @@ const startOnWith =
     const instance = link().other(name);
 
     if (!instance) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'invalid-request',
         `${name} isn't a linked instance. Link it in Settings, Instances first.`,
       );
@@ -281,7 +281,7 @@ const startOnWith =
     );
 
     if (!chat.success) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'unavailable',
         `${instance.name} didn't ${request.continue ? 'carry on' : 'start'} the chat.`,
       );

@@ -3,7 +3,7 @@ import type { Conversation, Harness, TaskId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { ticketProjectKey } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { AgentSettings, CreateTicket, WorkspaceRuntime } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -48,7 +48,7 @@ export const createTicketAdmission =
   ) => {
     const { engine, harness, root, readSettings } = dependencies;
 
-    if (!owner) throw new WorkflowControlError('invalid-request', 'Sign in to start a ticket.');
+    if (!owner) throw new RequestError('invalid-request', 'Sign in to start a ticket.');
 
     const settings = await readSettings();
 

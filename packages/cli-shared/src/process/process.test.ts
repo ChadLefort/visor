@@ -21,7 +21,7 @@ describe('parseLsofOutput', () => {
 node      12346 user   23u  IPv4 0x1235  0t0  TCP *:4200 (LISTEN)
 vite      12347 user   24u  IPv4 0x1236  0t0  TCP *:5173 (LISTEN)`;
 
-    const result = parseLsofOutput(output);
+    const result = parseLsofOutput(output, ['node', 'vite']);
 
     expect(result).toHaveLength(3);
     expect(result[0].port).toBe(3000);
@@ -45,21 +45,21 @@ vite      12347 user   24u  IPv4 0x1236  0t0  TCP *:5173 (LISTEN)`;
     const output = `node      12345 user   22u  IPv4 0x1234  0t0  TCP *:3000 (ESTABLISHED)
 node      12346 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)`;
 
-    const result = parseLsofOutput(output);
+    const result = parseLsofOutput(output, ['node']);
 
     expect(result).toHaveLength(1);
     expect(result[0].port).toBe(3001);
   });
 
   it('handles empty output', () => {
-    expect(parseLsofOutput('')).toEqual([]);
+    expect(parseLsofOutput('', ['node'])).toEqual([]);
   });
 
   it('deduplicates by port', () => {
     const output = `node      12345 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)
 node      12345 user   23u  IPv4 0x1235  0t0  TCP *:3000 (LISTEN)`;
 
-    const result = parseLsofOutput(output);
+    const result = parseLsofOutput(output, ['node']);
 
     expect(result).toHaveLength(1);
   });
@@ -96,13 +96,13 @@ describe('filterByPortRange', () => {
 
 describe('getRunningProcesses', () => {
   it('returns empty array when lsof fails', async () => {
-    expect(await getRunningProcesses(undefined, answering({ lsof: { exitCode: 1 } }))).toEqual([]);
+    expect(await getRunningProcesses(['node'], answering({ lsof: { exitCode: 1 } }))).toEqual([]);
   });
 
   it('reports lsof execution errors', async () => {
     await expect(
       getRunningProcesses(
-        undefined,
+        ['node'],
         answering({ lsof: { exitCode: 127, stderr: 'lsof: command not found' } }),
       ),
     ).rejects.toThrow('Unable to inspect running processes: lsof: command not found');
@@ -118,7 +118,7 @@ describe('getRunningProcesses', () => {
       ps: { stdout: '1001 node server.js' },
     });
 
-    expect((await getRunningProcesses(undefined, run)).map(({ port }) => port)).toEqual([3000]);
+    expect((await getRunningProcesses(['node'], run)).map(({ port }) => port)).toEqual([3000]);
   });
 
   it('filters out excluded processes like Chrome and Electron', async () => {
@@ -133,7 +133,7 @@ node      1002 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)`,
       },
     });
 
-    expect(await getRunningProcesses(undefined, run)).toEqual([
+    expect(await getRunningProcesses(['node'], run)).toEqual([
       { port: 3000, pid: 1001, process: 'node', detail: '(vite dev server)' },
     ]);
   });
@@ -182,7 +182,7 @@ bun       1003 user   24u  IPv4 0x1236  0t0  TCP 127.0.0.1:3142 (LISTEN)`,
       ps: { stdout: `5001 ${command}` },
     });
 
-    expect((await getRunningProcesses(undefined, run)).map((found) => found.detail)).toEqual([
+    expect((await getRunningProcesses(['node'], run)).map((found) => found.detail)).toEqual([
       detail,
     ]);
   });

@@ -1,4 +1,4 @@
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { captureGit, captureGitRecords, filterOverrides } from '~/server/processes/git';
 
@@ -26,10 +26,10 @@ export const gitIn = (checkout: string) => {
 
   const failed = (result: GitResult) => {
     if (result.overLimit) {
-      return new WorkflowControlError('unavailable', 'Git answered with more than Visor reads.');
+      return new RequestError('unavailable', 'Git answered with more than Visor reads.');
     }
 
-    return new WorkflowControlError(
+    return new RequestError(
       'unavailable',
       result.signal ? 'Git could not answer in time.' : `Git could not answer: ${gitWords(result)}`,
     );

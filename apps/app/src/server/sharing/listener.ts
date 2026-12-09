@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises';
 
 import { getLogger } from '@logtape/logtape';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { discoverLanAddress } from './lan-address';
 import { certificateHostname, sharingTlsFiles } from './rules';
@@ -65,7 +65,7 @@ export const createListener = (options: ListenerOptions) => {
       const control = options.control;
 
       if (!control) {
-        throw new WorkflowControlError(
+        throw new RequestError(
           'invalid-request',
           "Sharing needs the Visor backend. This server can't share.",
         );
@@ -85,7 +85,7 @@ export const createListener = (options: ListenerOptions) => {
         problem = error instanceof Error ? error.message : 'Sharing could not start.';
         logger.warning('LAN sharing could not start: {problem}', { problem });
 
-        throw new WorkflowControlError('unavailable', problem);
+        throw new RequestError('unavailable', problem);
       }
     },
     restart: async () => {

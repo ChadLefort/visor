@@ -14,7 +14,6 @@ import type { NeedsService } from './service';
 const answer = (revision = '0'): Needs => ({
   rows: [],
   dismissed: [],
-  stale: [],
   loading: false,
   revision,
 });

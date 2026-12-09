@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
 import { TimeZoneSchema } from '@visor/shared/crons/crons';
 import type { GithubPulls } from '@visor/shared/github/github';
@@ -36,6 +37,7 @@ export type NeedsDependencies = {
   messages: (key: string) => Promise<readonly Message[]>;
   timeZone: () => string;
   self: () => string | undefined;
+  prune: (keys: string[]) => Promise<unknown>;
   now?: () => number;
   waitMs?: number;
 };
@@ -109,6 +111,28 @@ const sharedRead = <T>(
     forget: () => {
       forgotten = true;
     },
+  };
+};
+
+const logger = getLogger(['visor', 'needs']);
+
+const pruneStale = (prune: NeedsDependencies['prune']) => {
+  const going = new Set<string>();
+
+  return (stale: string[]) => {
+    const fresh = stale.filter((key) => !going.has(key));
+
+    if (!fresh.length) return;
+
+    for (const key of fresh) going.add(key);
+
+    void prune(fresh)
+      .catch((error: unknown) => {
+        logger.warn('Stale Needs you dismissals could not be removed: {error}', { error });
+      })
+      .finally(() => {
+        for (const key of fresh) going.delete(key);
+      });
   };
 };
 
@@ -205,6 +229,7 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
   const reads = { pulls: pulls.read, issues: issues.read };
 
   const answers = createAnswerCache(dependencies.messages);
+  const prune = pruneStale(dependencies.prune);
 
   const offered = async (sources: NeedEntry[]) => {
     const asking = sources.flatMap((source) =>
@@ -252,6 +277,15 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
         loaded ? lookUp(dependencies.todos, unlistedDismissedTodos(dashboard)) : undefined,
       ]);
 
+      const { dismissed, stale } = needDismissals({
+        ...input,
+        loaded,
+        self: dependencies.self(),
+        ...(todos ? { todos } : {}),
+      });
+
+      prune(stale);
+
       return {
         rows: sources.map((source) =>
           needRow(
@@ -261,12 +295,7 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
             calendars,
           ),
         ),
-        ...needDismissals({
-          ...input,
-          loaded,
-          self: dependencies.self(),
-          ...(todos ? { todos } : {}),
-        }),
+        dismissed,
         loading:
           peers.loading || prs.loading || tickets.loading || dashboard.upcoming?.reading === true,
         revision: needsRevision(dashboard, input.linked, clock.now),

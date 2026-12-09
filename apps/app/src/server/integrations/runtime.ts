@@ -2,7 +2,7 @@ import { CLI_CAPABILITIES, offers } from '@visor/shared/cli/cli-capabilities';
 import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import { savedBoard } from '@visor/shared/jira/jira-boards';
 import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { Project } from '@visor/shared/types';
 
 import { createCliCapabilities } from '~/server/cli/capabilities';
@@ -113,7 +113,7 @@ export const createPanels = (
 ) => {
   const jira = () => {
     if (!jiraView) {
-      throw new WorkflowControlError('unavailable', 'Set JIRA_API_TOKEN to use the Jira view.');
+      throw new RequestError('unavailable', 'Set JIRA_API_TOKEN to use the Jira view.');
     }
 
     return jiraView;

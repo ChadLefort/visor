@@ -1,20 +1,22 @@
 import { expect, test } from 'bun:test';
 
+import { applicationFixture } from '../src/desktop/application.fixture';
 import type { DesktopApplication, DesktopHost } from '../src/desktop/host';
 import { BackendStartupRefusalError } from '../src/server/local-backend/startup-error';
 import { startDesktop } from './startup';
 import type { StartupFailure } from './startup';
 
-const fixtureApplication = (calls: string[]): DesktopApplication => ({
-  origin: 'http://127.0.0.1:4310',
-  claimSession: async () => ({ claim: 'fixture-private-claim' }),
-  rejectNewRequests: () => {
-    calls.push('gate');
-  },
-  close: async () => {
-    calls.push('close');
-  },
-});
+const fixtureApplication = (calls: string[]) =>
+  applicationFixture({
+    origin: 'http://127.0.0.1:4310',
+    claimSession: async () => ({ claim: 'fixture-private-claim' }),
+    rejectNewRequests: () => {
+      calls.push('gate');
+    },
+    close: async () => {
+      calls.push('close');
+    },
+  });
 
 const fixtureHost = (calls: string[]): DesktopHost => ({
   createWindow: () => {

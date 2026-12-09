@@ -297,6 +297,23 @@ test("a local.json that doesn't read keeps this machine's last settings and name
   ).rejects.toThrow(`${local} line 4`);
 });
 
+test("a deleted local.json comes back with this machine's last settings, not the defaults", async () => {
+  const f = await fixture();
+  const repository = await f.open();
+  const saved = await repository.read();
+
+  const good = await repository.update({
+    revision: saved.revision,
+    settings: { ...saved.settings, port: 4377 },
+  });
+
+  await unlink(join(f.root, 'local.json'));
+
+  expect(await repository.read()).toEqual(good);
+  expect((await f.json('local.json')).settings.port).toBe(4377);
+  expect((await repository.file()).problem).toBeUndefined();
+});
+
 test('a config.json gone for a moment, as while it is stowed, keeps the last settings and writes nothing', async () => {
   const f = await fixture();
   const repository = await f.open();

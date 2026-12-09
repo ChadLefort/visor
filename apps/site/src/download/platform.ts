@@ -8,9 +8,13 @@ export const detectPlatform = (userAgent: string, platform = ''): Platform => {
   const system = `${platform} ${userAgent}`;
 
   if (/iPhone|iPad|Android/i.test(system)) return 'other';
+
   if (/Mac/i.test(system)) return 'mac';
+
   if (!/Linux|X11/i.test(system)) return 'other';
+
   if (/Fedora|Red Hat/i.test(system)) return 'rpm';
+
   if (/Arch|Manjaro|EndeavourOS/i.test(system)) return 'arch';
 
   return 'deb';

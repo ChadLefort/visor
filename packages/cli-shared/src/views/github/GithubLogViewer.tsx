@@ -65,14 +65,7 @@ export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewe
   const { allLines, lines } = useGithubLogLines(data, filter);
   const filterStatus = getFilterStatus(filter, lines.length, allLines.length);
 
-  useGithubLogViewerKeyboard({
-    searching,
-    filter,
-    onBack,
-    setFilter,
-    setSearching,
-    setShowLineNumbers,
-  });
+  useGithubLogViewerKeyboard({ searching, setSearching, setShowLineNumbers });
 
   if (loading) return <PaneLoader label={`Loading logs for ${jobName}...`} />;
 

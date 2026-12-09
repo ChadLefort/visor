@@ -1,5 +1,5 @@
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
-import { GUIDED_REVIEW } from '@visor/shared/github/github';
+import { GUIDED_REVIEW, repositoryCheckout } from '@visor/shared/github/github';
 import type { GithubPull, GithubPullChat, GithubPullDetail } from '@visor/shared/github/github';
 import type { Project } from '@visor/shared/types';
 
@@ -113,13 +113,6 @@ const readChurn = async (directory: string | undefined, paths: string[], signal?
   return counts;
 };
 
-const checkout = async (projects: () => Promise<Project[]>, repository: string) => {
-  const name = repository.split('/')[1];
-  const [project, ...others] = (await projects()).filter((item) => item.name === name);
-
-  return others.length ? undefined : project?.path;
-};
-
 const diffHref = ({ repository, number }: GithubPull, path: string) =>
   `/github/${repository}/pull/${number}?tab=files&file=${encodeURIComponent(path)}`;
 
@@ -190,7 +183,7 @@ export const createPullChat =
     const [detail, { patch }, directory] = await Promise.all([
       github.readPull(repository, number, signal),
       github.readPullDiff(repository, number, signal),
-      checkout(projects, repository),
+      projects().then((list) => repositoryCheckout(list, repository)),
     ]);
 
     const files = patchStats(patch);

@@ -1,171 +1,121 @@
 import { useQuery } from '@tanstack/react-query';
+import { Confirm } from '@visor/cli-shared/components/Confirm';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
+import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
-import { getInstalledPackages, getOutdatedPackages } from '@visor/cli-shared/features/packages/api';
+import { SuccessMessage } from '@visor/cli-shared/components/SuccessMessage';
+import { Summary } from '@visor/cli-shared/components/Summary';
+import {
+  getGitHubReleases,
+  getInstalledPackages,
+  getNewerVersions,
+  getOutdatedPackages,
+  getPackageMetadata,
+  upgradePackage,
+} from '@visor/cli-shared/features/packages/api';
+import type { GitHubRelease, PackageMetadata } from '@visor/cli-shared/features/packages/api';
+import { usePatchState } from '@visor/cli-shared/hooks/usePatchState';
+import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 
-import { usePackageUpgradeController } from './controller';
-import { PackageUpgradeConfirmView, PackageUpgradeDetailView } from './detail-views';
-import { PackageSelectStep, PackageUpgradeVersionView } from './select-views';
-import { PackageUpgradeLoadingDetail, PackageUpgradeResult } from './shared-views';
-import type { PackageUpgradeState, PackageWithStatus, Step } from './types';
+import { ReleaseViewer } from '../ReleaseViewer';
+import { PackageSelect, VersionSelect } from './select-views';
+import type { PackageWithStatus } from './select-views';
 
-type PackageUpgradeProps = {
-  onBack: () => void;
+type Step =
+  | 'select-package'
+  | 'loading-detail'
+  | 'package-detail'
+  | 'select-version'
+  | 'confirm'
+  | 'running'
+  | 'result';
+
+type State = {
+  step: Step;
+  pkg: PackageWithStatus | null;
+  detail: { metadata: PackageMetadata; releases: GitHubRelease[]; newerVersions: string[] } | null;
+  version: string;
+  result: { ok: boolean; message: string };
+};
+
+const initialState: State = {
+  step: 'select-package',
+  pkg: null,
+  detail: null,
+  version: '',
+  result: { ok: true, message: '' },
 };
 
 const fetchPackagesWithStatus = async (): Promise<PackageWithStatus[]> => {
   const packages = getInstalledPackages();
   const outdated = await getOutdatedPackages();
 
-  return packages.map((pkg) => ({
-    ...pkg,
-    outdated: outdated[pkg.name],
-  }));
+  return packages.map((pkg) => ({ ...pkg, outdated: outdated[pkg.name] }));
 };
 
-const renderPackageSelectionListStep = ({
-  packages,
-  step,
-  state,
+const Finished = ({
+  message,
+  ok,
   onBack,
-  loadPackageDetail,
 }: {
-  packages: PackageWithStatus[];
-  step: Step;
-  state: PackageUpgradeState;
+  message: string;
+  ok: boolean;
   onBack: () => void;
-  loadPackageDetail: (pkg: PackageWithStatus) => Promise<void>;
 }) => {
-  if (step === 'select-package') {
-    return (
-      <PackageSelectStep
-        packages={packages}
-        onBack={onBack}
-        onSelectPackage={(pkg) => void loadPackageDetail(pkg)}
-      />
-    );
-  }
-
-  if (step === 'loading-detail') {
-    return <PackageUpgradeLoadingDetail packageName={state.selectedPkg?.name} />;
-  }
-};
-
-const renderPackageDetailStep = ({
-  step,
-  state,
-  setStep,
-  selectVersion,
-}: {
-  step: Step;
-  state: PackageUpgradeState;
-  setStep: (step: Step) => void;
-  selectVersion: (version: string) => void;
-}) => {
-  if (step === 'package-detail') {
-    return (
-      <PackageUpgradeDetailView
-        state={state}
-        onContinue={() => setStep('select-version')}
-        onBack={() => setStep('select-package')}
-      />
-    );
-  }
-
-  if (step === 'select-version') {
-    return (
-      <PackageUpgradeVersionView
-        state={state}
-        onBack={() => setStep('package-detail')}
-        onSelectVersion={selectVersion}
-      />
-    );
-  }
-};
-
-const renderPackageUpgradeFinalStep = ({
-  step,
-  state,
-  onBack,
-  setStep,
-  runUpgrade,
-}: {
-  step: Step;
-  state: PackageUpgradeState;
-  onBack: () => void;
-  setStep: (step: Step) => void;
-  runUpgrade: () => Promise<void>;
-}) => {
-  if (step === 'confirm') {
-    return (
-      <PackageUpgradeConfirmView
-        state={state}
-        onCancel={() => setStep('select-version')}
-        onConfirm={() => void runUpgrade()}
-      />
-    );
-  }
-
-  if (step === 'running') {
-    return (
-      <PaneLoader label={`Installing ${state.selectedPkg?.name}@${state.selectedVersion}...`} />
-    );
-  }
-
-  return <PackageUpgradeResult state={state} onBack={onBack} />;
-};
-
-const PackageUpgradeContent = ({
-  packages,
-  step,
-  state,
-  onBack,
-  setStep,
-  loadPackageDetail,
-  runUpgrade,
-  selectVersion,
-}: {
-  packages: PackageWithStatus[];
-  step: Step;
-  state: PackageUpgradeState;
-  onBack: () => void;
-  setStep: (step: Step) => void;
-  loadPackageDetail: (pkg: PackageWithStatus) => Promise<void>;
-  runUpgrade: () => Promise<void>;
-  selectVersion: (version: string) => void;
-}) => {
-  const selectionListStep = renderPackageSelectionListStep({
-    packages,
-    step,
-    state,
-    onBack,
-    loadPackageDetail,
+  useViewKeyboard((event) => {
+    if (event.eventType === 'press') onBack();
   });
 
-  if (selectionListStep) return selectionListStep;
-
-  const detailStep = renderPackageDetailStep({ step, state, setStep, selectVersion });
-
-  if (detailStep) return detailStep;
-
-  return renderPackageUpgradeFinalStep({
-    step,
-    state,
-    onBack,
-    setStep,
-    runUpgrade,
-  });
+  return (
+    <box flexDirection="column" gap={1}>
+      {ok ? <SuccessMessage message={message} /> : <ErrorMessage message={message} />}
+      <KeyHint hints={[{ key: 'any key', label: 'Back' }]} />
+    </box>
+  );
 };
 
-export const PackageUpgrade = ({ onBack }: PackageUpgradeProps) => {
+const usePackageUpgrade = () => {
+  const [state, update] = usePatchState(initialState);
+
+  const loadDetail = async (pkg: PackageWithStatus) => {
+    update({ pkg, detail: null, step: 'loading-detail' });
+
+    const newerVersions = getNewerVersions(pkg.name, pkg.current);
+    const metadata = await getPackageMetadata(pkg.name);
+    const releases = metadata.githubRepo ? await getGitHubReleases(metadata.githubRepo) : [];
+
+    update({
+      detail: { metadata, releases, newerVersions: await newerVersions },
+      step: 'package-detail',
+    });
+  };
+
+  const upgrade = async (pkg: PackageWithStatus, version: string) => {
+    update({ step: 'running' });
+
+    const { ok, output } = await upgradePackage(pkg.name, version, pkg.type === 'devDep');
+
+    update({
+      step: 'result',
+      result: {
+        ok,
+        message: ok ? `${pkg.name} upgraded to ${version}` : `Upgrade failed: ${output}`,
+      },
+    });
+  };
+
+  return { state, update, loadDetail, upgrade };
+};
+
+export const PackageUpgrade = ({ onBack }: { onBack: () => void }) => {
   const {
     data: packages,
     isFetching: loading,
     error,
   } = useQuery({ queryKey: ['package-updates'], queryFn: fetchPackagesWithStatus });
 
-  const { step, state, setStep, loadPackageDetail, runUpgrade, selectVersion } =
-    usePackageUpgradeController();
+  const { state, update, loadDetail, upgrade } = usePackageUpgrade();
+  const { pkg, detail, version } = state;
 
   if (loading) return <PaneLoader label="Checking for package updates..." />;
 
@@ -175,16 +125,72 @@ export const PackageUpgrade = ({ onBack }: PackageUpgradeProps) => {
 
   if (!packages) return <ErrorMessage message="No packages found" onBack={onBack} />;
 
-  return (
-    <PackageUpgradeContent
-      packages={packages}
-      step={step}
-      state={state}
-      onBack={onBack}
-      setStep={setStep}
-      loadPackageDetail={loadPackageDetail}
-      runUpgrade={runUpgrade}
-      selectVersion={selectVersion}
-    />
-  );
+  if (state.step === 'select-package' || !pkg) {
+    return (
+      <PackageSelect
+        packages={packages}
+        onBack={onBack}
+        onSelect={(selected) => void loadDetail(selected)}
+      />
+    );
+  }
+
+  if (state.step === 'loading-detail' || !detail) {
+    return <PaneLoader label={`Fetching details for ${pkg.name}...`} />;
+  }
+
+  switch (state.step) {
+    case 'package-detail':
+      return (
+        <ReleaseViewer
+          packageName={pkg.name}
+          currentVersion={pkg.current}
+          metadata={detail.metadata}
+          releases={detail.releases}
+          onContinue={() => update({ step: 'select-version' })}
+          onBack={() => update({ step: 'select-package' })}
+        />
+      );
+    case 'select-version':
+      if (detail.newerVersions.length === 0) {
+        return (
+          <Finished
+            message={`${pkg.name}@${pkg.current} is already up to date`}
+            ok={true}
+            onBack={() => update({ step: 'package-detail' })}
+          />
+        );
+      }
+
+      return (
+        <VersionSelect
+          pkg={pkg}
+          versions={detail.newerVersions}
+          onBack={() => update({ step: 'package-detail' })}
+          onSelect={(selected) => update({ version: selected, step: 'confirm' })}
+        />
+      );
+    case 'confirm':
+      return (
+        <box flexDirection="column" gap={1}>
+          <Summary
+            items={[
+              { label: 'Package', value: pkg.name },
+              { label: 'Current', value: pkg.current },
+              { label: 'Upgrade to', value: version },
+              { label: 'Type', value: pkg.type === 'devDep' ? 'devDependency' : 'dependency' },
+            ]}
+          />
+          <Confirm
+            message="Proceed with upgrade?"
+            onConfirm={() => void upgrade(pkg, version)}
+            onCancel={() => update({ step: 'select-version' })}
+          />
+        </box>
+      );
+    case 'running':
+      return <PaneLoader label={`Installing ${pkg.name}@${version}...`} />;
+    case 'result':
+      return <Finished message={state.result.message} ok={state.result.ok} onBack={onBack} />;
+  }
 };

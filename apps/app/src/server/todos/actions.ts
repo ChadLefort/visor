@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { MAX_LINKS } from '@visor/shared/links';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { recentTodo } from '@visor/shared/todos/todo-list';
 import type { TodoInput, TodoPage } from '@visor/shared/todos/todo-list';
 import type {
@@ -267,7 +267,7 @@ const moveTodo = async (
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
   const { beforeId } = input;
 
-  if (beforeId === id) throw new WorkflowControlError('invalid-request', 'Choose another todo.');
+  if (beforeId === id) throw new RequestError('invalid-request', 'Choose another todo.');
 
   return options.root().commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, options.root().id);
@@ -308,7 +308,7 @@ export const linkTodoConversation = async (
   if (keys.includes(key)) return;
 
   if (keys.length >= MAX_LINKS) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       `This todo already has ${MAX_LINKS} conversation links. Remove a link before adding another.`,
     );

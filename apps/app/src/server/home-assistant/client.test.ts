@@ -1,6 +1,8 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
+
+import { serveExternal, stopExternalServers } from '~/server/connectors/external-server.fixture';
 
 import { createHomeAssistantClient } from './client';
 
@@ -24,6 +26,8 @@ const endless = () => {
 
   return { body, pulled: () => pulled, cancelled: () => cancelled };
 };
+
+afterEach(stopExternalServers);
 
 const clientOver = (answer: () => Response) =>
   createHomeAssistantClient(async () => HOME, (async () => answer()) as unknown as typeof fetch);
@@ -57,25 +61,27 @@ test('a picture under its limit comes back whole, with its type', async () => {
   expect(await client.image('image.vacuum_map')).toEqual(new Uint8Array([1, 2, 3]));
 });
 
-test('an answer too big or not JSON is refused, and an error says what Home Assistant said', async () => {
+test('an answer too big, not JSON or refused is an error, and stops streaming', async () => {
   const states = endless();
 
   await expect(clientOver(() => new Response(states.body)).states()).rejects.toThrow(
-    "Home Assistant's answer to /api/states is too big.",
+    'Home Assistant answered something unexpected.',
   );
   await eventually(states.cancelled, { message: 'The states kept streaming.' });
 
-  await expect(clientOver(() => new Response('<html>')).states()).rejects.toThrow("isn't JSON");
+  await expect(clientOver(() => new Response('<html>')).states()).rejects.toThrow(
+    'Home Assistant answered something unexpected.',
+  );
 
   await expect(
-    clientOver(() => new Response('Entity not found.', { status: 404 })).state('light.gone'),
-  ).rejects.toThrow('Home Assistant answered 404: Entity not found.');
+    clientOver(() => new Response('Unauthorized', { status: 401 })).states(),
+  ).rejects.toThrow('Home Assistant rejected the access token.');
 
   const page = endless();
 
   await expect(
     clientOver(() => new Response(page.body, { status: 500 })).state('light.gone'),
-  ).rejects.toThrow(/^Home Assistant answered 500: $/);
+  ).rejects.toThrow('Home Assistant answered 500.');
   await eventually(page.cancelled, { message: 'The error page kept streaming.' });
 });
 
@@ -111,4 +117,50 @@ test('an entity Home Assistant reports in an odd shape is left out, not the whol
   const client = clientOver(() => Response.json([light, { entity_id: 'sensor.broken', state: 3 }]));
 
   expect(await client.states()).toEqual([light]);
+});
+
+test('a home at a loopback address is read like any other', async () => {
+  const light = { entity_id: 'light.kitchen', state: 'on', attributes: {} };
+  const home = serveExternal(() => Response.json([light]));
+  const client = createHomeAssistantClient(async () => ({ ...HOME, url: home.url.origin }));
+
+  expect(await client.states()).toEqual([light]);
+});
+
+test('a redirect is refused, so the token never reaches where it points', async () => {
+  const reached: string[] = [];
+
+  const trap = serveExternal((request) => {
+    reached.push(`${request.method} ${new URL(request.url).pathname}`);
+
+    return Response.json([]);
+  });
+
+  let status = 302;
+
+  const home = serveExternal(
+    (request) =>
+      new Response(null, {
+        status,
+        headers: { location: `${trap.url.origin}${new URL(request.url).pathname}` },
+      }),
+  );
+
+  const client = createHomeAssistantClient(async () => ({ ...HOME, url: home.url.origin }));
+
+  const reads: [number, () => Promise<unknown>][] = [
+    [302, () => client.states()],
+    [301, () => client.info({ fresh: true })],
+    [307, () => client.callService('light', 'turn_on', { entity_id: 'light.kitchen' })],
+    [308, () => client.mediaArt('media_player.living')],
+    [303, () => client.image('image.vacuum_map')],
+  ];
+
+  for (const [answer, read] of reads) {
+    status = answer;
+
+    await expect(read()).rejects.toThrow('Home Assistant redirected Visor elsewhere.');
+  }
+
+  expect(reached).toEqual([]);
 });

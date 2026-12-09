@@ -194,9 +194,6 @@ class LogicTest {
     assertEquals("Idle, heat at 70°, 68° now", Entities.climateText(heat.copy(hvacAction = "idle")))
     assertEquals("Off, 68° now", Entities.climateText(heat.copy(state = "off")))
     assertEquals("Heating to 21.5°", Entities.climateText(heat.copy(current = null, target = 21.5)))
-    assertEquals("1 light on", Entities.lightsOnText(listOf(entity(EntityKind.LIGHT, "on"), entity(EntityKind.LIGHT, "off"))))
-    assertEquals("Heat and cool", Entities.modeLabel("heat_cool"))
-    assertEquals("Fan only", Entities.modeLabel("fan_only"))
   }
 
   @Test

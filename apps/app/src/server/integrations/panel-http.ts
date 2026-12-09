@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { ErrorHandler } from 'hono';
 import * as z from 'zod';
 
@@ -39,7 +39,7 @@ export const ok = { ok: true } as const;
 export const panelFailure =
   (fallback: string): ErrorHandler<ApiEnv> =>
   (error, c) => {
-    if (error instanceof WorkflowControlError) return failure(error, c);
+    if (error instanceof RequestError) return failure(error, c);
 
     if (error instanceof GithubError || error instanceof JiraError) {
       if (error.cause) {

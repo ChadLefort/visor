@@ -16,11 +16,13 @@ const LABEL: Record<Platform, string> = {
 };
 
 const noSubscription = () => () => {};
+
 const browserPlatform = () =>
   detectPlatform(
     navigator.userAgent,
     (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform,
   );
+
 // The static page doesn't know the visitor's system, so it starts with the plain button.
 const unknownPlatform = (): Platform => 'other';
 

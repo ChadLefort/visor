@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { requireTestHome } from '@visor/testing/isolation/isolation';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createTerminalChatService } from '~/server/terminal-chat/service';
 
 import { createTerminalRoutes } from './route';
 import type { Terminals } from './sessions';
@@ -22,7 +23,7 @@ const composerOf = async (cwd: string, program = 'zsh') => {
       {} as Parameters<typeof createTerminalRoutes>[0],
       terminals,
       () => ({ streams: new Set(), authorized: async () => true }),
-      undefined,
+      createTerminalChatService(),
       async (directory) => directory === '/work/visor',
     ),
   );

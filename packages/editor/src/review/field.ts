@@ -5,6 +5,7 @@ import type { DecorationSet } from '@codemirror/view';
 
 import { revertChange } from '../git/changes';
 import type { GitChange } from '../git/changes';
+import { reviewChanges } from './changes';
 import type { ReviewChange } from './changes';
 
 export type ReviewRegion = {
@@ -144,11 +145,14 @@ export const reviewLines = (state: EditorState) =>
   }));
 
 export const ownSaveEffect = (state: EditorState) => {
-  const { regions, mode } = reviewOf(state);
+  const { regions, mode, by } = reviewOf(state);
 
   if (!regions.length || mode === 'compare') return setReview.of({ changes: [] });
 
-  return setBaseline.of(state.changes(revertedChanges(state.doc, regions)).apply(state.doc));
+  const baseline = state.changes(revertedChanges(state.doc, regions)).apply(state.doc);
+  const changes = reviewChanges(linesOf(baseline), linesOf(state.doc));
+
+  return setReview.of({ baseline: changes.length ? baseline : undefined, by, changes });
 };
 
 export const baselineOf = (state: EditorState, saved: Text) => reviewOf(state).baseline ?? saved;

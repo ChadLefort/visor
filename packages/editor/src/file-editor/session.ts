@@ -537,6 +537,19 @@ const saveFileAs = async (session: FileSession, path: string, { stay, forced }: 
 const newLinesAreCrlf = (text: string, config: CodeEditorConfig | undefined) =>
   usesCrlf(text) || (!/[\r\n]/.test(text) && config?.endOfLine === 'crlf');
 
+export const takeDiskVersion = (
+  session: FileSession,
+  file: TextFile,
+  saved = documentOf(file.text),
+) => {
+  for (const pane of bothPanes(session)) {
+    pane.saved = saved;
+    pane.revision = file.revision;
+    pane.crlf = newLinesAreCrlf(file.text, pane.editorConfig);
+    pane.mixedEndings = hasMixedEndings(file.text);
+  }
+};
+
 const nextReview = (
   session: FileSession,
   view: EditorView,
@@ -571,13 +584,9 @@ export const reloadFile = (session: FileSession, file: TextFile, running?: strin
     ]),
   );
 
-  for (const pane of panes) {
-    pane.saved = saved;
-    pane.revision = file.revision;
-    pane.crlf = newLinesAreCrlf(file.text, pane.editorConfig);
-    pane.mixedEndings = hasMixedEndings(file.text);
-    pane.replacing = true;
-  }
+  takeDiskVersion(session, file, saved);
+
+  for (const pane of panes) pane.replacing = true;
 
   // Only the lines that differ, so the cursor stays put when an agent changes the file. Then undo
   // starts over: `u` would bring back what someone else's change replaced, and the revision has

@@ -20,7 +20,6 @@ export const DayPicker: FC<DayPickerProps> = ({ days, onChange, isDisabled, isRe
     isDisabled={isDisabled}
     isRequired={isRequired}
     isInvalid={isRequired && !days.length}
-    data-setting-field
   >
     <Label>Days</Label>
     <div className="day-picker">

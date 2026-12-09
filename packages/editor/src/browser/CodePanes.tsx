@@ -1,5 +1,5 @@
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
+import { useKeyLabel } from '@visor/ui/keys/keymap';
 import { Suspense, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 
@@ -36,10 +36,8 @@ const CodeFileView: FC<CodeFileViewProps> = ({
   autoFocus,
   remember,
 }) => {
-  useKeybindings();
-
   const { git } = useEditorHost();
-  const find = keyLabel('app.find-files');
+  const find = useKeyLabel('app.find-files');
 
   if (file && isViewTab(file)) {
     return (

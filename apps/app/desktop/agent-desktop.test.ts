@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
+import { join } from 'node:path';
 
 import { stageAgentDesktop } from './agent-desktop';
+import { AGENT_DESKTOP } from './agent-desktop-pin';
 
 test('rejects an unpinned archive before writing or executing anything', async () => {
   const download = async () => new Response('not the pinned release');
@@ -94,4 +96,10 @@ test('transient failures can recover and still verify the archive before extract
   ).rejects.toThrow('checksum mismatch');
   expect(calls).toBe(3);
   expect(delays).toEqual([2000, 4000]);
+});
+
+test('the bundled skill documents the release that ships', async () => {
+  const skill = await Bun.file(join(import.meta.dir, 'skills/agent-desktop/SKILL.md')).text();
+
+  expect(skill).toContain(`/tree/v${AGENT_DESKTOP.version}/skills/agent-desktop`);
 });

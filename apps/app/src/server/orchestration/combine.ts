@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { canCombine, SPLIT_TITLE_LIMIT } from '@visor/shared/workflow/orchestration';
 import type { CombineRuns, SplitLine } from '@visor/shared/workflow/orchestration';
 import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow/workflow-config';
@@ -20,7 +20,7 @@ const combineId = (runs: readonly StoredRun[]) =>
     .digest('hex')
     .slice(0, 12)}`;
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 const COMBINE_INSTRUCTIONS =
   withSplitLane(DEFAULT_WORKFLOW.stages).find(

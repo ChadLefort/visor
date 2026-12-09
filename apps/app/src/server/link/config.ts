@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod';
 
@@ -138,7 +138,7 @@ export const parseInviteCode = (code: string | undefined) => {
     // Falls through to the error below.
   }
 
-  throw new WorkflowControlError(
+  throw new RequestError(
     'invalid-request',
     'Paste the code the other instance showed under Settings, Linked instances.',
   );

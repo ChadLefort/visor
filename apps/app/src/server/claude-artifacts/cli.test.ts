@@ -99,25 +99,18 @@ const waitForFile = (dir: string, target: string) => {
 describe('claudeArtifactEnvironment', () => {
   test('enables CLAUDE_CODE_ARTIFACT, strips ANTHROPIC_API_KEY, and maps PI_CLAUDE_CODE_CONFIG_DIR', () => {
     expect(
-      claudeArtifactEnvironment(
-        {
-          PATH: '/usr/bin',
-          ANTHROPIC_API_KEY: 'sk-ant-secret',
-          PI_CLAUDE_CODE_CONFIG_DIR: '/custom/claude',
-          UNUSED: undefined,
-        },
-        'darwin',
-      ),
+      claudeArtifactEnvironment({
+        PATH: '/usr/bin',
+        ANTHROPIC_API_KEY: 'sk-ant-secret',
+        PI_CLAUDE_CODE_CONFIG_DIR: '/custom/claude',
+        UNUSED: undefined,
+      }),
     ).toEqual({
       PATH: '/usr/bin',
       PI_CLAUDE_CODE_CONFIG_DIR: '/custom/claude',
       CLAUDE_CONFIG_DIR: '/custom/claude',
       CLAUDE_CODE_ARTIFACT: '1',
     });
-
-    expect(
-      claudeArtifactEnvironment({ anthropic_api_key: 'sk-ant-win', Path: 'C:\\bin' }, 'win32'),
-    ).toEqual({ Path: 'C:\\bin', CLAUDE_CODE_ARTIFACT: '1' });
   });
 });
 
@@ -128,7 +121,6 @@ describe('buildClaudeArtifactArgs', () => {
       stagedPath: '/private/tmp/visor-1/artifact.html',
       hasContent: true,
       hasInstructions: false,
-      platform: 'darwin',
     });
 
     expect(args).toContain('--model');
@@ -150,7 +142,6 @@ describe('buildClaudeArtifactArgs', () => {
       stagedPath: '/private/tmp/visor-2/artifact.md',
       hasContent: false,
       hasInstructions: true,
-      platform: 'linux',
     });
 
     expect(args).not.toContain('--model');

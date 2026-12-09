@@ -7,7 +7,6 @@ import type { isApiPath } from '@visor/shared/navigation/web-shell';
 
 import type { DesktopApplication } from '~/desktop/host';
 import { ownedOrigin } from '~/desktop/navigation';
-import type { prepareDesktopProfile } from '~/desktop/profile';
 import { createTrustedClaim } from '~/desktop/protocol';
 import type { clientAssetResponse } from '~/lib/http/client-assets.server';
 import type { securityHeaders } from '~/lib/http/response.server';
@@ -19,6 +18,13 @@ import { markStartup } from '~/server/runtime/startup-timing';
 const logger = getLogger(['visor', 'backend']);
 
 type DesktopStartOptions = { resourcesPath: string; profilePath: string };
+
+// oxlint-disable-next-line visor/comments -- the desktop window uses a separate client module
+// The daemon's side only: the desktop window reaches this backend through `desktop/client.ts`.
+type BackendApplication = Pick<
+  DesktopApplication,
+  'origin' | 'claimSession' | 'rejectNewRequests' | 'close'
+>;
 
 export class DesktopStartupCleanupError extends AggregateError {
   constructor(error: unknown, failure: unknown) {
@@ -60,7 +66,10 @@ type DesktopListenerOptions = {
 };
 
 type DesktopDependencies = {
-  prepareProfile: typeof prepareDesktopProfile;
+  prepareProfile: (input: {
+    profilePath: string;
+    onCompromised: () => void;
+  }) => Promise<PreparedLocalProfile>;
   loadServer: (path: string) => Promise<DesktopServerEntry>;
   listen: (options: DesktopListenerOptions) => { stop: (force: boolean) => void | Promise<void> };
 };
@@ -168,7 +177,7 @@ const createApplication = (
   state: DesktopState,
   origin: string,
   rejectNewRequests: () => void,
-): DesktopApplication => {
+): BackendApplication => {
   let closing: Promise<void> | undefined;
 
   return {
@@ -249,7 +258,7 @@ const prepareProfile = (
 export const startDesktopApplication = async (
   options: DesktopStartOptions,
   dependencies: DesktopDependencies,
-): Promise<DesktopApplication> => {
+): Promise<BackendApplication> => {
   if (!isAbsolute(options.resourcesPath) || !isAbsolute(options.profilePath)) {
     throw new Error('Desktop requires explicit absolute resource and private profile paths.');
   }

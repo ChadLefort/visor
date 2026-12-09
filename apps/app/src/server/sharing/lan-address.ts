@@ -37,7 +37,7 @@ const macAddress = async (run: typeof runCommand) => {
   const { interface: name } = await readMacDefaultRoute(run);
 
   if (!name || !/^[a-zA-Z][a-zA-Z0-9]{0,31}$/.test(name)) {
-    throw new Error('Cannot identify the active default-route interface. Use share --address IP.');
+    throw new Error('Cannot identify the active default-route interface.');
   }
 
   return run('/usr/sbin/ipconfig', ['getifaddr', name]);
@@ -65,17 +65,13 @@ export const discoverLanAddress = async (
   const read = ADDRESSES[dependencies.platform ?? process.platform];
 
   if (!read) {
-    throw new Error(
-      'Automatic LAN address discovery requires macOS or Linux. Use share --address IP.',
-    );
+    throw new Error('Automatic LAN address discovery requires macOS or Linux.');
   }
 
   const address = (await read(dependencies.run ?? runCommand)).trim();
 
   if (!isLanAddress(address)) {
-    throw new Error(
-      'The active default-route interface has no usable IPv4 address. Use share --address IP.',
-    );
+    throw new Error('The active default-route interface has no usable IPv4 address.');
   }
 
   return address;

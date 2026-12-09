@@ -1,5 +1,6 @@
 import { capture } from '~/server/processes/capture';
 import { captureGit } from '~/server/processes/git';
+import { defaultBranch } from '~/server/workspaces/git-policy';
 
 import type { RerunTarget } from './command-analysis';
 
@@ -48,14 +49,4 @@ export const gitCheckedOut: CheckedOutBranch = (dir) =>
 export type RemoteDefaultBranch = (dir: string) => Promise<string | undefined>;
 
 export const gitDefaultBranch: RemoteDefaultBranch = async (dir) =>
-  (
-    await output([
-      'git',
-      '-C',
-      dir,
-      'symbolic-ref',
-      '--quiet',
-      '--short',
-      'refs/remotes/origin/HEAD',
-    ])
-  )?.replace(/^origin\//, '');
+  (await defaultBranch(dir))?.name;

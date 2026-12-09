@@ -6,11 +6,10 @@ import {
   CronEditSchema,
   CronEnabledSchema,
   CronInputSchema,
-  CronPreviewSchema,
   CronSchema,
 } from '@visor/shared/crons/crons';
 import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons/crons';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -48,7 +47,7 @@ export const publicCron = (cron: StoredCron) => {
   const parsed = z.safeParse(PublicCronSchema, plainCron(cron));
 
   if (!parsed.success) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       "This cron's saved settings no longer fit, so Visor can't show or run it. Delete it and add it again.",
     );
@@ -92,16 +91,13 @@ export const parseCronEdit = (input: unknown): CronEdit => {
 
 export const parseEnabled = (input: unknown) => parseRequest(CronEnabledSchema, input);
 
-export const parseCronPreview = (input: unknown) =>
-  parseRequest(CronPreviewSchema, input, 'Provide a schedule and a time zone.');
-
 export const requireCron = (cron: StoredCron | undefined, revision?: number) => {
   if (!cron) {
-    throw new WorkflowControlError('stale', 'This cron no longer exists.');
+    throw new RequestError('stale', 'This cron no longer exists.');
   }
 
   if (revision !== undefined && cron.revision !== revision) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'stale',
       'This cron changed since you opened it. Reopen it and try again.',
     );

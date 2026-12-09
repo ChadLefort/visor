@@ -10,7 +10,6 @@ type Answers = Partial<Record<string, (args: string[]) => Partial<ExecResult>>>;
 
 const healthy: Answers = {
   node: () => ({ stdout: 'v20.0.0' }),
-  which: ([tool]) => ({ stdout: `/usr/bin/${tool}` }),
   git: () => ({ stdout: '## main' }),
   pg_isready: () => ({}),
 };
@@ -66,20 +65,6 @@ it('lists Node, the tools, Git, the database and the dependencies, in that order
 it.each<[string, Answers, { status: 'ok' | 'warn' | 'error'; detail?: string }]>([
   ['Node.js', { node: () => ({ stdout: 'v20.11.0' }) }, { status: 'ok', detail: 'v20.11.0' }],
   ['Node.js', { node: () => ({ exitCode: 1 }) }, { status: 'error', detail: 'not found' }],
-  ['op', {}, { status: 'ok' }],
-  [
-    'jq',
-    { which: ([tool]) => (tool === 'jq' ? { exitCode: 1 } : {}) },
-    { status: 'warn', detail: 'not installed' },
-  ],
-  [
-    'nx',
-    {
-      which: ([tool]) => (tool === 'nx' ? { exitCode: 1 } : {}),
-      npx: ([tool]) => (tool === 'nx' ? { stdout: '19.0.0' } : { exitCode: 1 }),
-    },
-    { status: 'ok', detail: 'available via npx' },
-  ],
   [
     'Git',
     {
@@ -101,6 +86,42 @@ it.each<[string, Answers, { status: 'ok' | 'warn' | 'error'; detail?: string }]>
   ],
 ])('%s reads %j as %j', async (label, answers, expected) => {
   expect(await check(label, answers)).toEqual({ label, ...expected });
+});
+
+it('finds tools on PATH and in node_modules/.bin up the tree without running them', async () => {
+  const workspace = join(cwd, 'packages', 'app');
+  const bin = join(cwd, 'bin');
+  const commands: string[] = [];
+
+  const executable = (path: string) => {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, '#!/bin/sh\n', { mode: 0o755 });
+  };
+
+  executable(join(bin, 'op'));
+  executable(join(cwd, 'node_modules', '.bin', 'nx'));
+  executable(join(workspace, 'node_modules', '.bin', 'jq'));
+
+  const checks = await runAllDiagnostics(
+    { tools: ['op', 'nx', 'jq', 'visor-missing-tool'] },
+    {
+      cwd: workspace,
+      path: bin,
+      run: async (command) => {
+        commands.push(command);
+
+        return { exitCode: 0, stdout: 'v20.0.0', stderr: '' };
+      },
+    },
+  );
+
+  expect(checks.slice(1, 5)).toEqual([
+    { label: 'op', status: 'ok' },
+    { label: 'nx', status: 'ok' },
+    { label: 'jq', status: 'ok' },
+    { label: 'visor-missing-tool', status: 'warn', detail: 'not installed' },
+  ]);
+  expect(commands.toSorted()).toEqual(['git', 'node']);
 });
 
 it('warns when no supported lockfile exists', async () => {

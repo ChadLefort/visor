@@ -11,6 +11,7 @@
     "./demo/demo-output": "./src/demo/demo-output.ts",
     "./eventually.fixture": "./src/eventually.fixture.ts",
     "./isolation/isolation": "./src/isolation/isolation.ts",
+    "./isolation/test-preload.fixture": "./src/isolation/test-preload.fixture.ts",
     "./memory-storage.fixture": "./src/memory-storage.fixture.ts",
     "./render.fixture": "./src/render.fixture.tsx"
   },

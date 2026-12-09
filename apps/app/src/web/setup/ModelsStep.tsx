@@ -42,9 +42,7 @@ const DefaultModel: FC<DefaultModelProps> = ({
       <h2 id="setup-default-model">New tasks start on</h2>
       <div className="settings-model-controls">
         <div className="settings-model-default">
-          <span className="settings-model-label" data-setting-label>
-            Default model
-          </span>
+          <span className="settings-model-label">Default model</span>
           <ModelPicker
             context="defaults"
             models={models}

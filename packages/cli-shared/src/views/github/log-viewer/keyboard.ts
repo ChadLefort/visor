@@ -1,55 +1,28 @@
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
-import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
 import type { Dispatch, SetStateAction } from 'react';
 
 type GithubLogKeyboardOptions = {
   searching: boolean;
-  filter: string;
-  onBack: () => void;
-  setFilter: (value: string) => void;
   setSearching: (value: boolean) => void;
   setShowLineNumbers: Dispatch<SetStateAction<boolean>>;
 };
 
-const handleSearchKey = (key: string, setSearching: (value: boolean) => void) => {
-  if (key !== 'escape') return false;
-
-  setSearching(false);
-
-  return true;
-};
-
-const handleNormalKey = (key: string, options: GithubLogKeyboardOptions) => {
-  const normalActions: Record<string, () => void> = {
-    '/': () => options.setSearching(true),
-    n: () => options.setShowLineNumbers((value) => !value),
-  };
-
-  const action = normalActions[key];
-
-  if (action) {
-    action();
-
-    return;
-  }
-
-  if (!isBackKey(key)) return;
-
-  if (options.filter) {
-    options.setFilter('');
-
-    return;
-  }
-
-  options.onBack();
-};
-
-export const useGithubLogViewerKeyboard = (options: GithubLogKeyboardOptions) => {
+export const useGithubLogViewerKeyboard = ({
+  searching,
+  setSearching,
+  setShowLineNumbers,
+}: GithubLogKeyboardOptions) => {
   useViewKeyboard((event) => {
     if (event.eventType !== 'press') return;
 
-    if (options.searching && handleSearchKey(event.name, options.setSearching)) return;
+    if (searching) {
+      if (event.name === 'escape') setSearching(false);
 
-    if (!options.searching) handleNormalKey(event.name, options);
+      return;
+    }
+
+    if (event.name === '/') setSearching(true);
+
+    if (event.name === 'n') setShowLineNumbers((value) => !value);
   });
 };

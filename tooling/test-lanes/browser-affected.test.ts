@@ -2,9 +2,11 @@ import { afterEach, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { affectedBrowserTests, affectedOptions, runsEveryBrowserTest } from './browser-affected';
 
+const checkout = fileURLToPath(new URL('../..', import.meta.url));
 const directories: string[] = [];
 
 afterEach(async () => {
@@ -88,16 +90,23 @@ it("reads the base first, main unless named, and passes Playwright's flags on", 
 
 it('names the changed files every browser test depends on without importing them', () => {
   expect(
-    runsEveryBrowserTest([
+    runsEveryBrowserTest(checkout, [
       'bun.lock',
       'apps/app/tsconfig.json',
-      'playwright.config.ts',
-      'tooling/test-lanes/playwright-shared.ts',
-      'packages/testing/src/browser/browser-builds.fixture.ts',
+      'tooling/test-lanes/browser-affected.ts',
     ]),
-  ).toHaveLength(5);
+  ).toHaveLength(3);
+  expect(runsEveryBrowserTest(checkout, ['playwright.config.ts'])).toEqual([
+    'playwright.config.ts',
+  ]);
+  expect(runsEveryBrowserTest(checkout, ['tooling/test-lanes/playwright-shared.ts'])).toEqual([
+    'playwright.config.ts',
+  ]);
   expect(
-    runsEveryBrowserTest([
+    runsEveryBrowserTest(checkout, ['packages/testing/src/browser/browser-builds.fixture.ts']),
+  ).toEqual(['packages/testing/src/browser/browser-setup.fixture.ts']);
+  expect(
+    runsEveryBrowserTest(checkout, [
       'tooling/test-lanes/test-lanes.ts',
       'package.json',
       'playwright.e2e.config.ts',

@@ -159,20 +159,27 @@ it('runs only what a change reaches in every lane, and the repository tests what
 
 it('names the changed files every test depends on without importing them', () => {
   expect(
-    runsEverything([
+    runsEverything(root, [
       'bun.lock',
       'bunfig.toml',
       'apps/app/bunfig.toml',
       'tsconfig.json',
       'apps/app/tsconfig.app.json',
       'tooling/test-lanes/test-lanes.ts',
-      'apps/app/src/test-setup.ts',
-      'packages/testing/src/isolation/isolation.ts',
     ]),
-  ).toHaveLength(8);
+  ).toHaveLength(6);
+
+  for (const preloaded of [
+    'apps/app/src/test-setup.ts',
+    'packages/testing/src/isolation/test-preload.fixture.ts',
+    'packages/testing/src/isolation/isolation.ts',
+    'apps/app/src/server/logging/logging.ts',
+  ]) {
+    expect(runsEverything(root, [preloaded])).toEqual(['apps/app/src/test-setup.ts']);
+  }
 
   expect(
-    runsEverything([
+    runsEverything(root, [
       'apps/app/src/server/crons/chat.ts',
       'packages/testing/src/isolation/isolation.test.ts',
       'tooling/test-lanes/test-lanes.test.ts',

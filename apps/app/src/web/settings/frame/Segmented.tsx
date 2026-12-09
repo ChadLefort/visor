@@ -33,7 +33,6 @@ export const Segmented = <T extends string>({
       if (option) onChange(option.id);
     }}
     isDisabled={disabled}
-    data-setting-field
   >
     {!inline && <Label>{label}</Label>}
     <div className="segmented">

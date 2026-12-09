@@ -1,4 +1,5 @@
 import {
+  EXTENSION_CODE_MAX,
   EXTENSION_LIMITS,
   ExtensionConversationSchema,
   ExtensionOriginSchema,
@@ -6,6 +7,11 @@ import {
 import * as z from 'zod/mini';
 
 export const MessageSchema = z.string().check(z.maxLength(EXTENSION_LIMITS.title));
+
+export const shownMessage = (text: string) => text.slice(0, EXTENSION_LIMITS.title);
+
+export const failureMessage = (error: unknown, fallback: string) =>
+  shownMessage(error instanceof Error ? error.message : fallback);
 
 export const conversationTitle = (title: string | undefined) => title || 'Untitled conversation';
 
@@ -37,7 +43,7 @@ export const PairingSchema = z.strictObject({
 });
 
 export const PairingDraftSchema = z.strictObject({
-  code: z.string().check(z.maxLength(8192)),
+  code: z.string().check(z.maxLength(EXTENSION_CODE_MAX)),
   error: z.nullable(MessageSchema),
 });
 

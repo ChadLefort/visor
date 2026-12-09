@@ -8,7 +8,12 @@ import * as z from 'zod/mini';
 import { failure } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 
-import { CALENDAR_OWNER, calendarDraft, openCalendarFixture } from './calendar.fixture';
+import {
+  CALENDAR_OWNER,
+  calendarDraft,
+  calendarSourceDefaults,
+  openCalendarFixture,
+} from './calendar.fixture';
 import { createCalendarRoutes } from './route';
 import { createCalendarSources } from './sources';
 
@@ -42,6 +47,7 @@ const fixture = async () => {
           },
           listCalendars: async () => ({ calendars: [], newEvents: 'pi', errors: [] }),
           listCalendarSources: createCalendarSources({
+            ...calendarSourceDefaults,
             events: actions.listCalendarEvents,
             home: {
               configured: async () => false,

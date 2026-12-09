@@ -3,13 +3,14 @@ import { useNavigate } from '@tanstack/react-router';
 import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { parsePullPrefix } from '@visor/shared/github/github';
+import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import type { ModelOption, Ticket } from '@visor/shared/types';
+import { runCommand } from '@visor/ui/commands/registry';
 import { copyText } from '@visor/ui/controls/useCopy';
 
 import { jiraKeyOf } from '~/web/ci/link-targets';
 import { ticketLinksOptions } from '~/web/ci/queries';
 import { useOpenCode } from '~/web/code/hooks';
-import { openCommandPalette } from '~/web/commands/CommandPalette';
 import { snapshotKey } from '~/web/data/query-keys';
 import { useAgentPicks, useModelCatalog } from '~/web/runs/model/queries';
 
@@ -62,6 +63,8 @@ export const useCommandTargets = (ticket: Ticket, agent: AgentStatus) => {
     },
     openCode: directory ? () => openCode(directory) : undefined,
     ...links,
-    resume: openCommandPalette,
+    resume: () => {
+      runCommand(SHELL_COMMANDS.palette.id);
+    },
   };
 };

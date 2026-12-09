@@ -7,7 +7,7 @@ import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime'
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { build } from 'plist';
 
-import { sharedProfilePaths } from '~/server/database/profile-paths';
+import { profileDirectories, sharedProfilePaths } from '~/server/database/profile-paths';
 
 import { capture } from '../processes/capture';
 import { appBundle } from '../runtime/app-bundle';
@@ -76,7 +76,7 @@ export const loginAgentPlist = (
   runner = launch.executable,
 ) => {
   const { script, root, resources } = launch;
-  const log = join(root, 'backend.log');
+  const log = profileDirectories(root).backendLog;
   const program = [runner, '--no-env-file', script, '--root', root, '--resources', resources];
 
   // Interactive runs it with no more limits than an app: the backend answers the window, browsers
@@ -113,7 +113,7 @@ const unitWord = (text: string) => unitQuoted(text).replaceAll('$', () => '$$');
 
 export const loginServiceUnit = (launch: DaemonLaunch, environment: Record<string, string>) => {
   const { executable, script, root, resources } = launch;
-  const log = unitValue(join(root, 'backend.log'));
+  const log = unitValue(profileDirectories(root).backendLog);
   const command = [executable, '--no-env-file', script, '--root', root, '--resources', resources];
 
   return `[Unit]

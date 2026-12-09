@@ -1,10 +1,13 @@
-import { EDITOR_BINDINGS } from './bindings';
+import type { EditorLookGroup } from '@visor/ui/vim/key-looks';
 
-export type EditorKey = { keys: string; label: string; visual?: boolean };
+import { EDITOR_BINDINGS } from './bindings';
+import { ownVimKey } from './own-keys';
+
+export type EditorKey = { keys: string; label: string; look?: EditorLookGroup; visual?: boolean };
 
 /** The keys added to Vim's own in the file editor. They aren't in the keymap, since Vim reads them. */
 export const EDITOR_KEYS: readonly EditorKey[] = EDITOR_BINDINGS.map(
-  ([keys, label, , , visual]) => ({
+  ([keys, label, look, , , visual]) => ({
     keys: keys
       .replaceAll(
         /<([CA])-([^>]+)>/g,
@@ -13,15 +16,16 @@ export const EDITOR_KEYS: readonly EditorKey[] = EDITOR_BINDINGS.map(
       )
       .replace('<BS>', 'Backspace'),
     label,
+    look,
     visual,
   }),
 );
 
 const VIM_KEYS: readonly EditorKey[] = [
-  { keys: 'gg', label: 'Top of the file', visual: true },
-  { keys: 'gv', label: 'Last selection', visual: true },
-  { keys: 'gu', label: 'Lowercase', visual: true },
-  { keys: 'gU', label: 'Uppercase', visual: true },
+  { keys: 'gg', label: 'Top of the file', look: 'motions', visual: true },
+  { keys: 'gv', label: 'Last selection', look: 'motions', visual: true },
+  { keys: 'gu', label: 'Lowercase', look: 'text', visual: true },
+  { keys: 'gU', label: 'Uppercase', look: 'text', visual: true },
 ];
 
 export const COMPLETION_KEYS: readonly EditorKey[] = [
@@ -87,8 +91,8 @@ const AROUND_OR_INSIDE: readonly EditorKey[] = [
   { keys: 'i', label: 'Inside a text object' },
 ];
 
-export const SURROUND_READ = '';
-export const SURROUND_READ_TAG = '';
+export const SURROUND_READ = ownVimKey('surround read');
+export const SURROUND_READ_TAG = ownVimKey('surround read tag');
 
 const SURROUND_CHARACTERS: readonly EditorKey[] = [
   { keys: ')', label: 'Parentheses' },
@@ -143,5 +147,5 @@ export const nextEditorKeys = ({
         key.keys.startsWith(keys) &&
         (state === 'normal' || key.visual),
     )
-    .map((key) => ({ keys: key.keys.slice(keys.length), label: key.label }));
+    .map((key) => ({ keys: key.keys.slice(keys.length), label: key.label, look: key.look }));
 };

@@ -32,27 +32,29 @@ import { MenuKeysSchema, MenuViewsSchema } from './menu';
 import type { MenuKeys } from './menu';
 import { classifyNavigation } from './navigation';
 
+// oxlint-disable-next-line visor/comments -- platform: no system notifications, macPermission macOS only
+// Notifications are missing when the system has none to give, and macPermission off macOS.
 type NativeInteractionAdapter = {
   notify?: (notification: { id: string; title: string; body: string }) => void;
-  activate: () => void;
   requestPermission?: () => Promise<DesktopNotificationPermission>;
   notificationPermission?: () => Promise<DesktopNotificationPermission>;
-  macPermission?: (action: MacPermissionAction) => Promise<void>;
   dismiss?: (id: string) => void;
-  open?: (url: string) => void;
-  openExternal?: (url: string) => void;
-  unbridged?: (instance: DesktopInstance) => void;
-  placeButtons?: (spot: DesktopFrameButtons) => void;
-  setMenuKeys?: (keys: MenuKeys) => void;
-  setMenuViews?: (views: ViewId[]) => void;
-  restartBackend?: (now: boolean) => void;
-  stopBackend?: () => void;
-  windowLook?: () => WindowLook;
-  setWindowLook?: (look: WindowLook) => void;
-  setLaunchColors?: (colors: LaunchColors) => void;
-  clearBrowser?: (partition: string) => void;
-  chooseFolder?: () => Promise<string | undefined>;
-  paneHost?: () => Promise<string | undefined>;
+  macPermission?: (action: MacPermissionAction) => Promise<void>;
+  activate: () => void;
+  open: (url: string) => void;
+  openExternal: (url: string) => void;
+  unbridged: (instance: DesktopInstance) => void;
+  placeButtons: (spot: DesktopFrameButtons) => void;
+  setMenuKeys: (keys: MenuKeys) => void;
+  setMenuViews: (views: ViewId[]) => void;
+  restartBackend: (now: boolean) => void;
+  stopBackend: () => void;
+  windowLook: () => WindowLook;
+  setWindowLook: (look: WindowLook) => void;
+  setLaunchColors: (colors: LaunchColors) => void;
+  clearBrowser: (partition: string) => void;
+  chooseFolder: () => Promise<string | undefined>;
+  paneHost: () => Promise<string | undefined>;
 };
 
 type InteractionOptions = {
@@ -61,8 +63,8 @@ type InteractionOptions = {
   adapter: NativeInteractionAdapter;
   execute: (script: string) => void;
   isOwnedView: () => boolean;
-  instances?: () => readonly DesktopInstance[];
-  bridges?: (origin: string) => boolean;
+  instances: () => readonly DesktopInstance[];
+  bridges: (origin: string) => boolean;
 };
 
 type InteractionContext = {
@@ -96,12 +98,12 @@ const openInstance = (
 
   // Its page would load with no bridge, so no switcher back and no room for the window's buttons.
   if (!bridges(url)) {
-    adapter.unbridged?.(instance);
+    adapter.unbridged(instance);
 
     return;
   }
 
-  adapter.open?.(`${url}${page}`);
+  adapter.open(`${url}${page}`);
   view.shown = url;
 };
 
@@ -124,7 +126,7 @@ const applyLook = (
   deliverLook: InteractionContext['deliverLook'],
   payload: unknown,
 ) => {
-  if (!z.validate(WindowLookSchema, payload) || !adapter.setWindowLook) return;
+  if (!z.validate(WindowLookSchema, payload)) return;
 
   const look = { opacity: payload.opacity, blur: payload.blur };
 
@@ -194,7 +196,8 @@ const chooseDirectory = (
 ) => {
   if (!z.validate(DirectoryRequestSchema, payload)) return;
 
-  void (adapter.chooseFolder?.() ?? Promise.resolve(undefined))
+  void adapter
+    .chooseFolder()
     .catch(() => undefined)
     .then((path) => deliver({ kind: 'choose-folder', id: payload.id, ...(path ? { path } : {}) }));
 };
@@ -209,7 +212,8 @@ const answerPaneHost = (
 
   if (origin === view.home || !instances().some((instance) => instance.url === origin)) return;
 
-  void (adapter.paneHost?.() ?? Promise.resolve(undefined))
+  void adapter
+    .paneHost()
     .catch(() => undefined)
     .then((address) =>
       deliverTo(origin, { kind: 'pane-host', id, ...(address ? { address } : {}) }),
@@ -237,23 +241,23 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
 
       return;
     case 'buttons':
-      if (z.validate(FrameButtonsSchema, payload)) adapter.placeButtons?.(payload);
+      if (z.validate(FrameButtonsSchema, payload)) adapter.placeButtons(payload);
 
       return;
     case 'menu-keys':
-      if (z.validate(MenuKeysSchema, payload)) adapter.setMenuKeys?.(payload);
+      if (z.validate(MenuKeysSchema, payload)) adapter.setMenuKeys(payload);
 
       return;
     case 'menu-views':
-      if (z.validate(MenuViewsSchema, payload)) adapter.setMenuViews?.(payload);
+      if (z.validate(MenuViewsSchema, payload)) adapter.setMenuViews(payload);
 
       return;
     case 'clear-browser':
-      if (z.validate(BrowserPartitionSchema, payload)) adapter.clearBrowser?.(payload);
+      if (z.validate(BrowserPartitionSchema, payload)) adapter.clearBrowser(payload);
 
       return;
     case 'look-request':
-      if (adapter.windowLook) deliverLook(adapter.windowLook());
+      deliverLook(adapter.windowLook());
 
       return;
     case 'look':
@@ -262,16 +266,16 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
       return;
     case 'launch-colors':
       if (z.validate(LaunchColorsSchema, payload)) {
-        adapter.setLaunchColors?.({ background: payload.background, accent: payload.accent });
+        adapter.setLaunchColors({ background: payload.background, accent: payload.accent });
       }
 
       return;
     case 'restart':
-      adapter.restartBackend?.(payload === 'now');
+      adapter.restartBackend(payload === 'now');
 
       return;
     case 'stop':
-      adapter.stopBackend?.();
+      adapter.stopBackend();
 
       return;
     case 'mac-permission':
@@ -289,7 +293,7 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
     case 'external':
       // Only plain http(s) links to other sites, whatever the page sends.
       if (classifyNavigation(payload, view.home) === 'external') {
-        adapter.openExternal?.(String(payload));
+        adapter.openExternal(String(payload));
       }
   }
 };
@@ -356,12 +360,10 @@ const createNoticeReports = (
 };
 
 export const createDesktopInteractions = (options: InteractionOptions) => {
-  const { adapter } = options;
+  const { adapter, instances, bridges } = options;
   const tickets = new Map<string, DesktopNavigationTarget>();
   const home = new URL(options.origin).origin;
   const view = { shown: home, home };
-  const instances = options.instances ?? (() => []);
-  const bridges = options.bridges ?? (() => true);
 
   const deliverTo = (origin: string, message: unknown) => {
     if (options.isOwnedView()) options.execute(desktopInteractionDelivery(origin, message));
@@ -412,7 +414,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
         return;
       }
 
-      if (view.shown !== view.home && adapter.open) {
+      if (view.shown !== view.home) {
         reports.add(id);
         adapter.open(homePage(view.home, target));
         view.shown = view.home;
@@ -441,7 +443,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
       const left =
         view.shown !== home && !instances().some((instance) => instance.url === view.shown);
 
-      if (!left || !adapter.open) return;
+      if (!left) return;
 
       adapter.open(`${home}/`);
       view.shown = home;

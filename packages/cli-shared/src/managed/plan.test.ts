@@ -121,7 +121,10 @@ describe('package manager detection', () => {
 
   it.each([
     ['bun.lock', { command: 'bunx', args: ['--no-install', 'nx', 'reset'], manager: 'bun' }],
-    ['package-lock.json', { command: 'npx', args: ['nx', 'reset'], manager: 'npm' }],
+    [
+      'package-lock.json',
+      { command: 'npx', args: ['--no-install', 'nx', 'reset'], manager: 'npm' },
+    ],
     ['pnpm-lock.yaml', { command: 'pnpm', args: ['exec', 'nx', 'reset'], manager: 'pnpm' }],
     ['yarn.lock', { command: 'yarn', args: ['exec', 'nx', 'reset'], manager: 'yarn' }],
   ] as const)('uses the %s package binary runner', (lockfile, expected) => {

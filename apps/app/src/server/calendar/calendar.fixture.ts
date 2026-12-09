@@ -1,10 +1,12 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
 import type { CalendarEvent, CalendarEventInput } from '@visor/shared/calendar/calendar';
 
 import { createCalendarActions } from './actions';
 import { createExternalReminders } from './external-reminders';
+import type { createCalendarSources } from './sources';
 
 export const CALENDAR_OWNER = {
   id: 'calendar-owner',
@@ -27,6 +29,21 @@ export const fixtureEvents = (): CalendarEvent[] => [
     updatedAt: '2026-03-01T12:00:00.000Z',
   },
 ];
+
+export const calendarSourceDefaults: Omit<
+  Parameters<typeof createCalendarSources>[0],
+  'events' | 'home'
+> = {
+  google: {
+    configured: async () => false,
+    client: { calendars: async () => [], events: async () => [] },
+  },
+  reminders: async () => ({}),
+  reminder: async () => DEFAULT_REMINDER,
+  hidden: async () => [],
+  newEvents: async () => undefined,
+  styles: async () => undefined,
+};
 
 export const openCalendarFixture = async () => {
   const context = BACKGROUND_CONTEXT;

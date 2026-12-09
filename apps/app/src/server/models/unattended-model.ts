@@ -1,7 +1,7 @@
 import { fallbackNote, markFor, missingReason } from '@visor/shared/models/model-availability';
 import type { ModelFallback, ModelMark } from '@visor/shared/models/model-availability';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
 
 import { modelOption } from './agent';
@@ -67,7 +67,7 @@ export const requireRunnable = async (
   const checked = await check(state, Object.values((await availability.read()).marks), model);
 
   if (!checked.ok) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       `${named(state, model).name} is unavailable: ${checked.reason}. Pick another model.`,
     );
@@ -84,7 +84,7 @@ const checkDefault = async (
   // Only a default that's missing or unset counts; a credential store that can't be read now fails
   // the run as it is, without marking anything.
   const settings = await state.initialAgentSettings().catch((error: unknown) => {
-    if (error instanceof WorkflowControlError) return undefined;
+    if (error instanceof RequestError && error.code === 'unavailable') return undefined;
 
     throw error;
   });
@@ -142,7 +142,7 @@ const runOnDefault = async ({
   if (!model) {
     if (unavailable) await availability.fellBack({ ...source, ...unavailable, since });
 
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       unavailable
         ? `Didn't run: ${unavailable.model.name} is unavailable (${unavailable.reason}), and no default model is set. Pick another model, or a default in Settings, Models.`
@@ -154,7 +154,7 @@ const runOnDefault = async ({
 
   await availability.fellBack({ ...source, ...(unavailable ?? blocked), since });
 
-  throw new WorkflowControlError('unavailable', stopped(unavailable, blocked));
+  throw new RequestError('unavailable', stopped(unavailable, blocked));
 };
 
 export const createUnattendedAgent =

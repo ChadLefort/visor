@@ -62,7 +62,7 @@ it('builds for production under a test runner, with no development JSX or paths 
   expect(process.env.NODE_ENV).toBe('test');
 });
 
-it("keeps the initial JS and the CSS within the frame's budgets", () => {
+it("keeps the initial JS and CSS within the frame's budgets", () => {
   expect(measured.initialJs).toBeLessThanOrEqual(BUDGETS.initialJs);
-  expect(measured.css).toBeLessThanOrEqual(BUDGETS.css);
+  expect(measured.initialCss).toBeLessThanOrEqual(BUDGETS.initialCss);
 });

@@ -53,9 +53,7 @@ test('scripts run with their arguments and .env, and a slow one is stopped', asy
     stderr: '',
     timedOut: false,
   });
-  expect((await createScripts({ folder: directory, timeoutMs: 200 }).run('slow.sh')).timedOut).toBe(
-    true,
-  );
+  expect((await scripts.run('slow.sh', { timeoutMs: 200 })).timedOut).toBe(true);
   await expect(scripts.run('lib/helper.ts')).rejects.toThrow("There's no script");
 });
 
@@ -84,10 +82,10 @@ test('.env reads like a shell profile: export, comments, quotes and multi-line v
 
 test('a script that ignores SIGTERM is killed, and an aborted call never starts one', async () => {
   const { folder: directory } = await scriptsDirectory();
-  const scripts = createScripts({ folder: directory, timeoutMs: 100, killGraceMs: 100 });
+  const scripts = createScripts({ folder: directory, killGraceMs: 100 });
   const started = Date.now();
 
-  expect((await scripts.run('stubborn.sh')).timedOut).toBe(true);
+  expect((await scripts.run('stubborn.sh', { timeoutMs: 100 })).timedOut).toBe(true);
   expect(Date.now() - started).toBeLessThan(3000);
   await expect(scripts.run('greet.ts', { signal: AbortSignal.abort() })).rejects.toThrow();
 
@@ -263,13 +261,9 @@ test('a run can use a longer or shorter limit without changing the default', asy
 
   await writeFile(join(directory, 'brief.sh'), 'sleep 0.2\necho finished\n');
 
-  const scripts = createScripts({ folder: directory, timeoutMs: 100, killGraceMs: 50 });
+  const scripts = createScripts({ folder: directory, killGraceMs: 50 });
 
+  expect((await scripts.run('brief.sh', { timeoutMs: 20 })).timedOut).toBe(true);
   expect((await scripts.run('brief.sh', { timeoutMs: 1000 })).stdout).toBe('finished\n');
-  expect((await scripts.run('brief.sh')).timedOut).toBe(true);
-
-  const longerDefault = createScripts({ folder: directory, timeoutMs: 1000, killGraceMs: 50 });
-
-  expect((await longerDefault.run('brief.sh', { timeoutMs: 20 })).timedOut).toBe(true);
-  expect((await longerDefault.run('brief.sh')).timedOut).toBe(false);
+  expect((await scripts.run('brief.sh')).timedOut).toBe(false);
 });

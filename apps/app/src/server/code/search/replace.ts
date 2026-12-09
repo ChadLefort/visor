@@ -1,6 +1,6 @@
 import { applyCodeEdits } from '@visor/shared/code/code';
 import type { CodeFile, CodeReplaceFile, CodeReplaceResult } from '@visor/shared/code/code';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import type { CodeFileSave } from '../files/files';
 
@@ -38,7 +38,7 @@ const replaceOne = async (
 };
 
 const failure = (path: string, error: unknown) => {
-  if (!(error instanceof WorkflowControlError)) {
+  if (!(error instanceof RequestError)) {
     return refused(path, 'failed', 'Visor couldn’t save it.');
   }
 

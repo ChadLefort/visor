@@ -70,8 +70,8 @@ const NotificationsFooter: FC<NotificationsFooterProps> = ({ enabled, error, tog
         void toggle();
       }}
     >
-      <SwitchButton className="switch" data-setting-field>
-        <span className="notifications-switch-label" data-setting-label>
+      <SwitchButton className="switch">
+        <span className="notifications-switch-label">
           <strong>System alerts</strong>
           <span>Show alerts while Visor is in the background.</span>
         </span>

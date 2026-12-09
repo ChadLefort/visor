@@ -1,5 +1,7 @@
+// oxlint-disable-next-line visor/comments -- mimics the real expo-device-hub's startup link and attach timing
 // A stand-in expo-device-hub: answers the routes Visor uses for one simulator, records every request
-// and input in the `--record` file, and prints its token in a startup link as the real hub does.
+// and input in the `--record` file, and prints the port it bound and its token in a startup link as
+// the real hub does.
 // With `--hold-start`, an attach runs until `/__attached` arrives, as a booting simulator's does.
 import { renameSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';

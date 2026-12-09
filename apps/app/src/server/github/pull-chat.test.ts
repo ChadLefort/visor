@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -79,9 +79,11 @@ it('counts lines per file, even removed lines that look like headers', () => {
 });
 
 it('ranks migrations and public API first, then churn, then size, leaving lockfiles out', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'pull-review-'));
+  const root = await mkdtemp(join(tmpdir(), 'pull-review-'));
+  const directory = join(root, 'app');
 
   try {
+    await mkdir(directory);
     git(directory, 'init', '-q');
 
     for (const round of [1, 2, 3]) {
@@ -93,7 +95,7 @@ it('ranks migrations and public API first, then churn, then size, leaving lockfi
     // oxlint-disable-next-line visor/comments
     // The checkout is a plain directory here, so the busy file's path matches at its root.
     const chat = createPullChat(source(patch.replaceAll('src/busy.ts', 'busy.ts')), async () => [
-      { path: directory, name: 'app', color: 'default', icon: 'auto' },
+      { path: directory, name: 'Storefront', color: 'default', icon: 'auto' },
     ]);
 
     const { context, folder: chosen } = await chat('owner/app', 7, false);
@@ -111,7 +113,7 @@ it('ranks migrations and public API first, then churn, then size, leaving lockfi
     expect(context).not.toContain('cut short');
     expect(chosen).toBe(directory);
   } finally {
-    await rm(directory, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
   }
 });
 

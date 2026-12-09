@@ -40,7 +40,6 @@ export const TimeZoneField: FC<TimeZoneFieldProps> = ({ value, onChange, isDisab
       defaultFilter={contains}
       isDisabled={isDisabled}
       menuTrigger="focus"
-      data-setting-field
     >
       <Label>Time zone</Label>
       <Group className="combo-group">

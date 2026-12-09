@@ -1,8 +1,8 @@
-import { decodeExtensionCode, EXTENSION_LIMITS } from '@visor/shared/browser/browser-extension';
+import { parseExtensionCode } from '@visor/shared/browser/browser-extension';
 
 import { logFailure } from '../log';
 import { permissionPattern } from '../origins';
-import { PairingDraftSchema } from '../protocol';
+import { failureMessage, PairingDraftSchema } from '../protocol';
 import type { PairingDraft } from '../protocol';
 import type { Backend } from './backend';
 import { createStorageWriter } from './storage';
@@ -10,11 +10,6 @@ import { createStorageWriter } from './storage';
 const DRAFT_KEY = 'visor-pairing-draft';
 
 type Pairing = Awaited<ReturnType<Backend['pair']>>;
-
-const failureMessage = (error: unknown) =>
-  error instanceof Error
-    ? error.message.slice(0, EXTENSION_LIMITS.title)
-    : 'Pairing failed. Generate a new connection code and try again.';
 
 /**
  * The connection code the popup is typing, kept in session storage because Chrome's host access
@@ -69,7 +64,13 @@ export const createPairingDraft = (
 
       return pairing;
     } catch (error) {
-      await settle(code, { code, error: failureMessage(error) });
+      await settle(code, {
+        code,
+        error: failureMessage(
+          error,
+          'Pairing failed. Generate a new connection code and try again.',
+        ),
+      });
       throw error;
     }
   };
@@ -93,13 +94,7 @@ export const createPairingDraft = (
 
     if (!draft || draft.error || connecting || (await backend.current())) return;
 
-    const origin = (() => {
-      try {
-        return decodeExtensionCode(draft.code).origin;
-      } catch {
-        return null;
-      }
-    })();
+    const origin = parseExtensionCode(draft.code)?.origin;
 
     if (!origin || !(await api.permissions.contains({ origins: [permissionPattern(origin)] }))) {
       return;

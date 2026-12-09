@@ -22,8 +22,8 @@ export const VoicePeRingSettings: FC<VoicePeRingSettingsProps> = ({
       isDisabled={disabled}
       onChange={(enabled) => onChange({ ...value, enabled })}
     >
-      <SwitchButton className="switch" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch">
+        <span className="settings-switch-label">
           <strong>Match the theme</strong>
           <span>
             Each Home Assistant Voice PE lights its ring in your theme's accent when it hears you.
@@ -40,7 +40,6 @@ export const VoicePeRingSettings: FC<VoicePeRingSettingsProps> = ({
       onChange={(idle) => {
         if (idle === 'off' || idle === 'glow') onChange({ ...value, idle });
       }}
-      data-setting-field
     >
       <Label>While idle</Label>
       <div className="segmented">
@@ -60,7 +59,6 @@ export const VoicePeRingSettings: FC<VoicePeRingSettingsProps> = ({
       }}
       isDisabled={disabled || !value.enabled}
       description="The glow and the voice animations both use it."
-      data-setting-field
     />
     <p className="bot-muted">
       Visor's firmware for the Voice PE also moves the ring like Visor and shows errors in your

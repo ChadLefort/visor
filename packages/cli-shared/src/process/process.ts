@@ -59,10 +59,7 @@ const EXCLUDED_PROCESSES = [
   new RegExp(`/${DESKTOP_RUNTIME.daemon.replaceAll('.', String.raw`\.`)}(?:\\s|$)`),
 ];
 
-export const parseLsofOutput = (
-  output: string,
-  matchers: string[] = ['vite', 'nest', String.raw`^node\s`],
-): RunningProcess[] => {
+export const parseLsofOutput = (output: string, matchers: string[]): RunningProcess[] => {
   const lines = output.split('\n').filter(Boolean);
   const processes: RunningProcess[] = [];
   const seenPorts = new Set<number>();
@@ -143,7 +140,7 @@ const enrichProcesses = (processes: RunningProcess[], commandsByPid: Map<number,
 };
 
 export const getRunningProcesses = async (
-  matchers?: string[],
+  matchers: string[],
   run = runCapture,
 ): Promise<RunningProcess[]> => {
   const result = await run('lsof', ['-i', '-P', '-n']);

@@ -111,7 +111,6 @@ type ExtensionDependencies = {
   sendNow: Pick<SendNow, 'extension'>;
   connectedTabs: () => ConnectedTabControl;
   deviceScreens: () => DeviceScreens;
-  workspaceExecutable?: string;
   config: Config;
   rules: readonly SandboxRule[];
   sandbox: Sandbox | null;
@@ -187,7 +186,6 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
         dependencies.readSettings,
         dependencies.projectDirectories,
         readWorkflows(dependencies.readSettings),
-        dependencies.workspaceExecutable,
       ),
       createCommentTool(dependencies.codeFinders, dependencies.rules),
       ...dependencies.orchestration.tools,
@@ -244,7 +242,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createSandboxedCodingTools({
       rules,
       sandbox: dependencies.sandbox,
-      prepareWorkspace: prepareWorkspaceExecution(dependencies.workspaceExecutable),
+      prepareWorkspace: prepareWorkspaceExecution,
       onFileUse: createDirectoryInstructionsNote(places),
     }),
     defineExtension({ name: 'owner-shell', tasks: [dependencies.shellTask] }),

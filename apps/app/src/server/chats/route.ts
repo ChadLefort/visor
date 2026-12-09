@@ -4,7 +4,7 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { messageIntent } from '@visor/shared/composer/mentions';
 import type { MentionInstance } from '@visor/shared/composer/mentions';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 
 import { jsonBody } from '~/lib/http/middleware.server';
@@ -58,7 +58,7 @@ export const createChatRemovalRoutes = (app: {
       const body = RemoveConversationSchema.safeParse(await c.req.json().catch(() => ({})));
 
       if (!body.success) {
-        throw new WorkflowControlError('invalid-request', 'Say whether its runs go too.');
+        throw new RequestError('invalid-request', 'Say whether its runs go too.');
       }
 
       const stayed = await app.remove(c.req.param('key'), body.data);

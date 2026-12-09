@@ -42,7 +42,6 @@ const CloneDirectory: FC<SettingsGroupProps> = ({ value, onChange, disabled }) =
         ? null
         : 'Give the directory as a full path.'
     }
-    data-setting-field
   >
     <Label>Clone directory</Label>
     <Input />

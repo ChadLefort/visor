@@ -38,7 +38,7 @@ import {
   PushDesktopAnswerSchema,
 } from '@visor/shared/notifications/push';
 import type { PushCleared, ShownNotice } from '@visor/shared/notifications/push';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { hashKey } from '~/server/auth/key-hash';
@@ -110,7 +110,7 @@ const INVITE_MS = 10 * 60_000;
 
 const linked = (state: LinkState) => {
   if (!state.config) {
-    throw new WorkflowControlError('invalid-request', 'This instance isn’t linked yet.');
+    throw new RequestError('invalid-request', 'This instance isn’t linked yet.');
   }
 
   return state.config;
@@ -130,7 +130,7 @@ const view = ({ config }: LinkState): LinkView =>
 const httpsAddress = (address: string | undefined, message: string) => {
   const self = linkOrigin(address);
 
-  if (!self) throw new WorkflowControlError('invalid-request', message);
+  if (!self) throw new RequestError('invalid-request', message);
 
   return self;
 };
@@ -195,7 +195,7 @@ const askLeader = async (state: LinkState, current: LinkConfig, change: Change) 
   const answer = await call(state, current.group.master, LINK_MEMBERSHIP_PATH, change).catch(
     (error: unknown) => {
       throw error instanceof RequestError && error.code === 'unavailable'
-        ? new WorkflowControlError('unavailable', LEADER_AWAY)
+        ? new RequestError('unavailable', LEADER_AWAY)
         : error;
     },
   );
@@ -247,7 +247,7 @@ const lead = async (state: LinkState, current: LinkConfig, change: Change, asker
     const joining = parseJoining(change.member);
 
     if (!joining || joining.url === current.self) {
-      throw new WorkflowControlError('invalid-request', 'Send the joining instance’s address.');
+      throw new RequestError('invalid-request', 'Send the joining instance’s address.');
     }
 
     return setGroup(state, current, sealGroup(current.signing, added(group, joining)));
@@ -256,7 +256,7 @@ const lead = async (state: LinkState, current: LinkConfig, change: Change, asker
   const target = group.members.find((item) => item.url === change.url);
 
   if (!target) {
-    throw new WorkflowControlError('invalid-request', 'Choose one of the linked instances.');
+    throw new RequestError('invalid-request', 'Choose one of the linked instances.');
   }
 
   if (change.change === 'lead') {
@@ -267,7 +267,7 @@ const lead = async (state: LinkState, current: LinkConfig, change: Change, asker
     return;
   }
 
-  if (target.url === current.self) throw new WorkflowControlError('invalid-request', NOT_LEADER);
+  if (target.url === current.self) throw new RequestError('invalid-request', NOT_LEADER);
 
   await setGroup(
     state,
@@ -296,13 +296,13 @@ const fromMember = <T>(
 const changeAsked = (state: LinkState, caller: LinkCaller, input: unknown) =>
   fromMember(state, caller, async (current) => {
     if (!leads(current)) {
-      throw new WorkflowControlError('invalid-request', 'This instance doesn’t lead the group.');
+      throw new RequestError('invalid-request', 'This instance doesn’t lead the group.');
     }
 
     const asked = ChangeSchema.safeParse(input);
 
     if (!asked.success) {
-      throw new WorkflowControlError('invalid-request', 'Send a change to the group.');
+      throw new RequestError('invalid-request', 'Send a change to the group.');
     }
 
     await notice(state, current);
@@ -345,7 +345,7 @@ const accept = (state: LinkState, input: unknown) =>
 
     // Checked first, so a bad address doesn't use up the invite.
     if (current && (!joining || joining.url === current.self)) {
-      throw new WorkflowControlError('invalid-request', 'Send the joining instance’s address.');
+      throw new RequestError('invalid-request', 'Send the joining instance’s address.');
     }
 
     if (!current || !joining || !takeInvite(current, token, state.now())) {
@@ -368,7 +368,7 @@ const join = (
 ) =>
   state.serial(async () => {
     if (state.config) {
-      throw new WorkflowControlError('invalid-request', 'Leave the current group first.');
+      throw new RequestError('invalid-request', 'Leave the current group first.');
     }
 
     const self = httpsAddress(address, 'Open this instance at its HTTPS address to link it.');
@@ -390,7 +390,7 @@ const join = (
       !signedByItsLeader(remote.group) ||
       !remote.group.members.some((item) => item.url === self && item.key === signing.publicKey)
     ) {
-      throw new WorkflowControlError('unavailable', 'The group it sent didn’t check out.');
+      throw new RequestError('unavailable', 'The group it sent didn’t check out.');
     }
 
     const set = Object.fromEntries(
@@ -439,7 +439,7 @@ const member = (state: LinkState, url: string | undefined) => {
   const found = linked(state).group.members.find((item) => item.url === url);
 
   if (!found) {
-    throw new WorkflowControlError('invalid-request', 'Choose one of the linked instances.');
+    throw new RequestError('invalid-request', 'Choose one of the linked instances.');
   }
 
   return found;
@@ -468,7 +468,7 @@ const remove = async (state: LinkState, url: string | undefined) => {
 
     if (removed === current.group.master) {
       if (current.group.members.length > 1) {
-        throw new WorkflowControlError('invalid-request', NOT_LEADER);
+        throw new RequestError('invalid-request', NOT_LEADER);
       }
 
       await unlink(state);
@@ -499,13 +499,13 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
   const { self } = linked(state);
 
   if (target.url === self) {
-    throw new WorkflowControlError('invalid-request', 'Choose one of the other linked instances.');
+    throw new RequestError('invalid-request', 'Choose one of the other linked instances.');
   }
 
   const value = LinkClaimSchema.safeParse(await call(state, target.url, LINK_CLAIM_PATH, {}));
 
   if (!value.success) {
-    throw new WorkflowControlError('unavailable', `${target.name} didn't sign you in.`);
+    throw new RequestError('unavailable', `${target.name} didn't sign you in.`);
   }
 
   const page = landing(next);
@@ -523,7 +523,7 @@ const askNow = async (state: LinkState, instance: Instance) => {
   const now = LinkedItemsSchema.safeParse(answer);
   const shared = SharedNeedsSchema.safeParse(answer).data;
 
-  state.options.heardNow?.(instance.url, answer);
+  state.options.heardNow(instance.url, answer);
 
   return now.success
     ? {
@@ -841,7 +841,7 @@ export const createLinkService = (options: LinkOptions) => {
     heldReminders: records.held,
     claim: () => (options.issueClaim ? { claim: options.issueClaim() } : undefined),
     signIn: ({ url, next }: { url?: string; next?: string }) => signIn(state, url, next),
-    nowFor: async () => (options.nowItems ? await options.nowItems() : undefined),
+    nowFor: options.nowItems,
     ...createLinkedFrameChats(state),
     linkedNow: onNow.read,
     linkedDesks: cachedDesks(state),

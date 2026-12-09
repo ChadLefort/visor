@@ -3,12 +3,12 @@ import { homedir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { shortNameOf } from '@visor/shared/sharing/network-names';
 import { $ } from 'bun';
 import { build } from 'plist';
 
 import { sharedProfilePaths } from '../server/database/profile-paths';
 import { searchPath } from '../server/setup/search-path';
-import { DEFAULT_HOSTNAME, LOCAL_HOSTNAME } from '../server/sharing/rules';
 
 const REPO = resolve(import.meta.dir, '../../../..');
 const APP = join(REPO, 'apps/app');
@@ -18,24 +18,25 @@ const LAUNCH_AGENT = 'dev.visor.backend';
 
 export const setupHelp = `Sets up Visor on this Mac or Linux machine. Safe to run again.
 
-Usage: bun run setup [--service] [--hostname NAME.local] [--no-start] [--no-voice]
+Usage: bun run setup [--service] [--hostname visor-NAME.local] [--no-start] [--no-voice]
 
   --service    Run the backend in the background: a systemd user service on Linux, a
                LaunchAgent on macOS. It shares over LAN HTTPS for a reverse proxy or phones.
-  --hostname   The .local name sharing answers to, like visor-server.local (default:
-               the network name in Settings, Instances). Visor issues its certificate.
+  --hostname   The .local name sharing answers to, like visor-server.local. The service sets
+               it each time it starts (default: the network name in Settings, Instances).
+               Visor issues its certificate.
   --no-start   Install the service without starting it.
   --no-voice   Skip ffmpeg, Piper and whisper.cpp.
 `;
 
-export type SetupOptions = { service: boolean; start: boolean; voice: boolean; hostname: string };
+export type SetupOptions = { service: boolean; start: boolean; voice: boolean; hostname?: string };
 
 const SETUP_FLAGS = {
   help: { type: 'boolean', default: false },
   service: { type: 'boolean', default: false },
   'no-start': { type: 'boolean', default: false },
   'no-voice': { type: 'boolean', default: false },
-  hostname: { type: 'string', default: DEFAULT_HOSTNAME },
+  hostname: { type: 'string' },
 } as const;
 
 const readSetupFlags = (args: string[]) => {
@@ -53,19 +54,24 @@ export const parseSetupArguments = (args: string[]): SetupOptions | 'help' => {
 
   if (flags.help) return 'help';
 
-  if (!LOCAL_HOSTNAME.test(flags.hostname)) {
-    throw new Error(`--hostname takes a .local name, not ${flags.hostname}. Use --help.`);
+  const { hostname } = flags;
+
+  if (hostname !== undefined && !shortNameOf(hostname)) {
+    throw new Error(`--hostname takes a visor-NAME.local name, not ${hostname}. Use --help.`);
   }
 
   return {
     service: flags.service,
     start: !flags['no-start'],
     voice: !flags['no-voice'],
-    hostname: flags.hostname,
+    ...(hostname ? { hostname } : {}),
   };
 };
 
-export const systemdUnit = (repo: string, hostname: string, bun: string) => `[Unit]
+const shareArguments = (hostname: string | undefined) =>
+  hostname ? `share --hostname ${hostname}` : 'share';
+
+export const systemdUnit = (repo: string, hostname: string | undefined, bun: string) => `[Unit]
 Description=Visor backend
 
 [Service]
@@ -75,7 +81,7 @@ RemainAfterExit=yes
 WorkingDirectory=${repo}
 ExecStart="${bun}" ${CLI} start
 # LAN HTTPS for a reverse proxy or phones; the backend keeps running if this fails.
-ExecStart=-"${bun}" ${CLI} share --hostname ${hostname}
+ExecStart=-"${bun}" ${CLI} ${shareArguments(hostname)}
 ExecStop="${bun}" ${CLI} stop
 TimeoutStartSec=180
 TimeoutStopSec=120
@@ -85,13 +91,13 @@ WantedBy=default.target
 `;
 
 // launchd keeps a job's processes only while it runs, so the detached backend needs AbandonProcessGroup.
-export const launchAgent = (repo: string, hostname: string, log: string, bun: string) =>
+export const launchAgent = (repo: string, hostname: string | undefined, log: string, bun: string) =>
   build({
     Label: LAUNCH_AGENT,
     ProgramArguments: [
       '/bin/sh',
       '-c',
-      `"$0" ${CLI} start && "$0" ${CLI} share --hostname ${hostname}`,
+      `"$0" ${CLI} start && "$0" ${CLI} ${shareArguments(hostname)}`,
       bun,
     ],
     WorkingDirectory: repo,

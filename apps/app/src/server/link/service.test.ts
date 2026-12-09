@@ -19,7 +19,7 @@ import {
   PUSH_DESKTOP_PATH,
 } from '@visor/shared/notifications/push';
 import type { PushDesk } from '@visor/shared/notifications/push';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { AWAY_RETRY_MS } from '~/server/cache/away';
@@ -32,7 +32,7 @@ import { parseShared } from './config';
 import type { Field } from './config';
 import { readGroup, sealGroup } from './group-document';
 import type { LinkCaller } from './group-document';
-import { receivedCall, sealedGroup, signedPost } from './link-state.fixture';
+import { quietLinkParts, receivedCall, sealedGroup, signedPost } from './link-state.fixture';
 import { BRIEF_CALL_MS } from './peer-call';
 import { createLinkService } from './service';
 import type { LinkService } from './service';
@@ -129,7 +129,7 @@ const fetchFrom = (nodes: Map<string, Node>) =>
       [LINK_CLAIM_PATH]: () => node.service.claim(),
       [LINK_NOW_PATH]: () => node.service.nowFor(),
       [LINK_BACKEND_PATH]: () => node.service.backendFor(body),
-      [LINK_FRAME_CHAT_PATH]: async () => (await node.service.frameChatFor(body))?.chat,
+      [LINK_FRAME_CHAT_PATH]: async () => (await node.service.frameChatFor(body)).chat,
       [PUSH_DESK_PATH]: () => node.desk ?? { active: false, visor: false },
       [PUSH_CLEARED_PATH]: () => {
         node.cleared = [...(node.cleared ?? []), body];
@@ -181,7 +181,7 @@ const network = () => {
         if (node.invalid?.has(field)) {
           node.rejections += 1;
 
-          throw new WorkflowControlError('invalid-request', 'Not a value this takes.');
+          throw new RequestError('invalid-request', 'Not a value this takes.');
         }
 
         node.writes += 1;
@@ -193,6 +193,7 @@ const network = () => {
 
     const service = fakeInterval(
       createLinkService({
+        ...quietLinkParts,
         row: node.row,
         host: async () => node.host,
         fields: {

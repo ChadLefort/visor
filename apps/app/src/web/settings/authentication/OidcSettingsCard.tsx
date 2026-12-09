@@ -355,7 +355,6 @@ const OidcIssuerField: FC<OidcIssuerFieldProps> = ({
           isRequired
           isDisabled={disabled}
           isInvalid={Boolean(shownError)}
-          data-setting-field
         >
           <Label>Issuer URL</Label>
           <Input noPasswordManager placeholder={placeholder} />
@@ -418,7 +417,6 @@ const OidcProviderFields: FC<OidcProviderFieldsProps> = ({
               isRequired
               isDisabled={disabled}
               isInvalid={Boolean(shownError)}
-              data-setting-field
             >
               <Label>Display name</Label>
               <Input noPasswordManager />
@@ -529,7 +527,6 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
             isRequired
             isDisabled={disabled}
             isInvalid={Boolean(shownError)}
-            data-setting-field
           >
             <Label>Client ID</Label>
             <Input noPasswordManager />
@@ -550,7 +547,6 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
             onBlur={field.handleBlur}
             isDisabled={disabled}
             isInvalid={Boolean(shownError)}
-            data-setting-field
           >
             <Label>Scopes</Label>
             <Input noPasswordManager />

@@ -2,7 +2,12 @@ import { afterEach, expect, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 
-import { CALENDAR_OWNER, calendarDraft, openCalendarFixture } from './calendar.fixture';
+import {
+  CALENDAR_OWNER,
+  calendarDraft,
+  calendarSourceDefaults,
+  openCalendarFixture,
+} from './calendar.fixture';
 import { createExternalReminders, ExternalRemindersDoc } from './external-reminders';
 import { createCalendarSources } from './sources';
 
@@ -52,6 +57,7 @@ test('Home Assistant reminders are the owner’s, join the calendar read, and ol
   expect(await externalReminders.read()).toEqual({ [id]: '30m', 'calendar.family|old|1': '1h' });
 
   const sources = createCalendarSources({
+    ...calendarSourceDefaults,
     events: async () => [],
     home: {
       configured: async () => true,

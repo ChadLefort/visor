@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { decodeExtensionCode } from '@visor/shared/browser/browser-extension';
+import { parseExtensionCode } from '@visor/shared/browser/browser-extension';
 import { useState } from 'react';
 
 import { logFailure } from '../log';
@@ -10,14 +10,6 @@ import { ACCESS_QUERY, DRAFT_QUERY, errorMessage, PAIRING_QUERY, request } from 
 export type DraftStatus = { draft: PairingDraft | null; connecting: boolean };
 
 export type PairingStep = 'code' | 'checking' | 'access' | 'connect' | 'connecting';
-
-const connectionOrigin = (code: string) => {
-  try {
-    return decodeExtensionCode(code.trim()).origin;
-  } catch {
-    return undefined;
-  }
-};
 
 export const pairingStep = ({
   origin,
@@ -54,7 +46,7 @@ export const usePairingDraft = () =>
 export const usePairingSteps = (value: string, status: DraftStatus) => {
   const client = useQueryClient();
   const code = value.trim();
-  const origin = connectionOrigin(code);
+  const origin = parseExtensionCode(code)?.origin;
   const accessKey = [...ACCESS_QUERY, origin];
   const [denied, setDenied] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -83,13 +75,15 @@ export const usePairingSteps = (value: string, status: DraftStatus) => {
   });
 
   const save = (next: string) => {
+    const typed = next.trim();
+
     setDenied(null);
     pairing.reset();
     client.setQueryData<DraftStatus>(DRAFT_QUERY, {
-      draft: next ? { code: next, error: null } : null,
+      draft: typed ? { code: typed, error: null } : null,
       connecting: status.connecting,
     });
-    void request({ action: 'save-draft', code: next }).catch(
+    void request({ action: 'save-draft', code: typed }).catch(
       logFailure('could not save the connection code'),
     );
   };
@@ -121,7 +115,7 @@ export const usePairingSteps = (value: string, status: DraftStatus) => {
     connecting: asking || pairing.isPending || status.connecting,
   });
 
-  const draftError = status.draft?.code === value ? status.draft.error : null;
+  const draftError = status.draft?.code === code ? status.draft.error : null;
 
   const error =
     denied ??

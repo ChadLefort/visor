@@ -33,7 +33,7 @@ for (const reason of ['expiry', 'revocation'] as const) {
 
     cleanups.push(f.close);
 
-    const config = loadConfig({});
+    const config = loadConfig({ PUBLIC_ORIGIN: f.origin });
 
     const app = await openApplication({
       config,
@@ -136,7 +136,7 @@ it("answers this machine's sign-in on this machine only", async () => {
 
   cleanups.push(f.close);
 
-  const config = loadConfig({});
+  const config = loadConfig({ PUBLIC_ORIGIN: f.origin });
 
   const app = await openApplication({
     config,

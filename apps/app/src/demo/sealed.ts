@@ -7,7 +7,7 @@ import type {
   ShellExecResult,
 } from '@earendil-works/pi-durable/env';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { createDesktopBrowsers, DESKTOP_ENDPOINT } from '~/server/browser/desktop';
@@ -151,7 +151,7 @@ export const sealedSettings = (settings: SettingsRepository): SettingsRepository
     const next = input.settings;
 
     if (HELD.some((key) => JSON.stringify(next[key]) !== JSON.stringify(current[key]))) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'invalid-request',
         "This demo keeps its own directories, browser and instances, so those settings don't change.",
       );

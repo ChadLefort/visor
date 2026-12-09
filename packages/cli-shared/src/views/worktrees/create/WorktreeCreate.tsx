@@ -7,6 +7,7 @@ import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
 import { rebuildAfterInstall } from '@visor/cli-shared/features/env-tools/fresh';
 import { getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
 import { useExit } from '@visor/cli-shared/hooks/useExit';
+import { usePatchState } from '@visor/cli-shared/hooks/usePatchState';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { CreateBranchStep } from '@visor/cli-shared/views/worktrees/CreateBranchStep';
@@ -14,7 +15,6 @@ import { CreateWorktreeStep } from '@visor/cli-shared/views/worktrees/CreateWork
 import { LoadRefs } from '@visor/cli-shared/views/worktrees/LoadRefs';
 import { NameInput } from '@visor/cli-shared/views/worktrees/NameInput';
 import { useResultStepKeyboard } from '@visor/cli-shared/views/worktrees/useResultStepKeyboard';
-import { useReducer } from 'react';
 
 import { WorktreeBaseSourceSelect, WorktreeRefSelect, WorktreeSourceSelect } from './source';
 import type { WorktreeScope } from './source';
@@ -120,10 +120,7 @@ const useWorktreeCreate = ({ onBack, autoStartProfile, onChosen }: WorktreeCreat
   const { repo, worktreesRoot } = getWorktreePaths(config);
   const profiles = definition.worktree.profiles?.(config);
 
-  const [state, update] = useReducer(
-    (current: State, patch: Partial<State>) => ({ ...current, ...patch }),
-    initialState,
-  );
+  const [state, update] = usePatchState(initialState);
 
   const fail = (error: string) => update({ error, step: 'result' });
 

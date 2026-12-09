@@ -20,7 +20,6 @@ import {
   CI_READ_DEADLINE_MS,
   cleanJobLog,
   COMMAND_OUTPUT_LIMIT,
-  runInEnvironment,
   withGhEnvironment,
 } from '~/server/github/commands';
 import type { CommandRunner } from '~/server/github/commands';
@@ -46,7 +45,7 @@ export type CiScope = {
 
 export type CiViewDependencies = {
   resolveScope: (ticketId: string, context: Context, pull?: string) => Promise<CiScope | undefined>;
-  run?: CommandRunner;
+  run: CommandRunner;
   readJobLog: (repository: string, job: number, signal: AbortSignal) => Promise<string>;
   cacheMs?: number;
   deadlineMs?: number;
@@ -156,12 +155,7 @@ const createRun =
     lifetime.signal.throwIfAborted();
     context.abortSignal?.throwIfAborted();
 
-    const pending = (dependencies.run ?? runInEnvironment)(
-      env,
-      argv,
-      withGhEnvironment(argv, options),
-      context,
-    );
+    const pending = dependencies.run(env, argv, withGhEnvironment(argv, options), context);
 
     activeCommands.add(pending);
     pending.then(
@@ -171,19 +165,6 @@ const createRun =
 
     return pending;
   };
-
-const assertBounds = (cacheMs: number, deadlineMs: number) => {
-  if (
-    !Number.isFinite(cacheMs) ||
-    cacheMs < 1000 ||
-    cacheMs > 60_000 ||
-    !Number.isFinite(deadlineMs) ||
-    deadlineMs <= 0 ||
-    deadlineMs > 120_000
-  ) {
-    throw new Error('CI reads require bounded caching and total deadlines.');
-  }
-};
 
 const resolveOwned = async (
   service: CiService,
@@ -787,8 +768,6 @@ export const createCiViewService = (dependencies: CiViewDependencies) => {
   const cacheMs = dependencies.cacheMs ?? 15_000;
   const deadlineMs = dependencies.deadlineMs ?? CI_READ_DEADLINE_MS;
   let closing: Promise<void> | undefined;
-
-  assertBounds(cacheMs, deadlineMs);
 
   const service: CiService = {
     dependencies,

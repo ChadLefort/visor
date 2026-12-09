@@ -1,4 +1,4 @@
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import {
   laterStages,
   opensPullRequest,
@@ -16,7 +16,7 @@ import type { StoredRun } from './documents';
 import { changeRun, requireRun, sendToRun } from './runs';
 import type { SplitDependencies } from './split';
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 // Only a chat's run on a workflow here that handed back carries on, or one whose Carry on to the
 // same stage stopped partway, which a retry finishes.
@@ -61,7 +61,7 @@ const resume = async (
     if (resumed && item.status === 'running') return;
 
     if (item.status !== 'completed') {
-      throw new WorkflowControlError('stale', 'It is working again.');
+      throw new RequestError('stale', 'It is working again.');
     }
 
     moveItemToStage(item, next, new Date().toISOString(), plan);
@@ -91,7 +91,7 @@ export const carryOnRun = async (
   const { conversation, run } = await requireRun(dependencies, key, name);
   const refused = carryOnRefusal(run, stage);
 
-  if (refused) throw new WorkflowControlError('stale', refused);
+  if (refused) throw new RequestError('stale', refused);
 
   const workflow = workflowLookup(await dependencies.readSettings())(run.workflow);
 

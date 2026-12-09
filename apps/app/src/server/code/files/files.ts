@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { CodeFile, CodeFileSaveRequest } from '@visor/shared/code/code';
 import { codeImageType } from '@visor/shared/images/local-images';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import type { Handle } from '~/server/files/access';
 
@@ -20,7 +20,7 @@ import {
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 export const readCodeFile = async (directory: string, path: string): Promise<CodeFile> => {
   using handle = await openCodeFile(directory, path);
@@ -93,7 +93,7 @@ const checkSave = async (file: Handle, save: CodeFileSave) => {
   }
 
   if (save.revision !== undefined && save.revision !== revisionOf(current)) {
-    throw new WorkflowControlError('stale', 'This file changed on disk since you opened it.');
+    throw new RequestError('stale', 'This file changed on disk since you opened it.');
   }
 
   return { info, current };

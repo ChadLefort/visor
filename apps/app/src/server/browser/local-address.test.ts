@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { isPrivateHost, isThisComputer, reachedHosts } from './local-address';
+import { isPrivateHost, isThisComputer, publicUrl, reachedHosts } from './local-address';
 
 const hostname = (address: string) => new URL(address).hostname;
 
@@ -34,6 +34,7 @@ test.each([
   'http://[::ffff:8.8.8.8]/',
   'http://[::2]/',
   'http://localhost.example.com/',
+  'http://100.100.1.1/',
 ])('%s is another host', (address) => {
   expect(isThisComputer(hostname(address))).toBe(false);
 });
@@ -47,6 +48,24 @@ test.each([
   'http://[fe80::1]/',
   'http://[::ffff:192.168.0.1]/',
   'http://localhost/',
+  'http://172.31.255.255/',
+  'http://100.64.0.1/',
+  'http://100.100.1.1/',
+  'http://100.127.255.255/',
+  'http://[::ffff:100.100.1.1]/',
+  'http://0.1.2.3/',
+  'http://198.18.0.1/',
+  'http://198.19.255.255/',
+  'http://224.0.0.251/',
+  'http://255.255.255.255/',
+  'http://[64:ff9b::a00:1]/',
+  'http://[64:ff9b::1]/',
+  'http://[fdff::1]/',
+  'http://[febf::1]/',
+  'http://[fec0::1]/',
+  'http://[2001:db8::1]/',
+  'http://[::a00:1]/',
+  'http://[::ffff:0:a00:1]/',
 ])('%s is a private address', (address) => {
   expect(isPrivateHost(hostname(address))).toBe(true);
 });
@@ -55,7 +74,12 @@ test.each([
   'https://example.com/',
   'http://8.8.8.8/',
   'http://172.32.0.1/',
-  'http://[2001:db8::1]/',
+  'http://100.63.255.255/',
+  'http://100.128.0.1/',
+  'http://198.17.255.255/',
+  'http://198.20.0.1/',
+  'http://[2606:4700::1111]/',
+  'http://[64:ff9b::808:808]/',
 ])('%s is a public address', (address) => {
   expect(isPrivateHost(hostname(address))).toBe(false);
 });
@@ -76,4 +100,25 @@ test('a name reaches every address it resolves to, written as URL hosts', async 
       throw new Error('ENOTFOUND');
     }),
   ).toEqual(['gone.example']);
+});
+
+test('a URL is public only when its name resolves, and only to public addresses', async () => {
+  const resolve = async (hostname: string) =>
+    ({
+      'public.example': ['93.184.216.34', '2606:4700::1111'],
+      'mixed.example': ['93.184.216.34', '10.0.0.1'],
+      'link.example': ['fe80::1%en0'],
+    })[hostname] ?? [];
+
+  expect(await publicUrl('https://public.example/', resolve)).toBe('https://public.example/');
+  expect(await publicUrl('http://8.8.8.8/', resolve)).toBe('http://8.8.8.8/');
+
+  for (const url of [
+    'https://mixed.example/',
+    'https://link.example/',
+    'https://unresolved.example/',
+    'ftp://public.example/',
+  ]) {
+    expect(await publicUrl(url, resolve)).toBeUndefined();
+  }
 });

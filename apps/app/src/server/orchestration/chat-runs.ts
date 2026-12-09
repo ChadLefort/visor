@@ -1,4 +1,4 @@
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import {
   defaultStopsAfter,
   opensPullRequest,
@@ -24,7 +24,7 @@ export const stopsAfterOf = (
   if (!project) return stages[0]?.id;
 
   if (line.stopsAfter && !stages.some((stage) => stage.id === line.stopsAfter)) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       `"${line.title}" can't stop after ${line.stopsAfter}: its workflow's stages are ${stages.map((stage) => stage.id).join(', ')}.`,
     );

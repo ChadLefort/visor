@@ -1,16 +1,9 @@
 import { unlink, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import {
-  CouncilCheckSchema,
-  CouncilCreateSchema,
-  CouncilRemoveSchema,
-  CouncilRenameSchema,
-  CouncilSaveSchema,
-} from '@visor/shared/agents/council-files';
 import type { CouncilCheck, CouncilFile, CouncilFiles } from '@visor/shared/agents/council-files';
 import type { SubagentDirectory } from '@visor/shared/agents/subagent-files';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { councilDirectories, councilOf, findCouncils, parsePrompt } from '~/server/council/catalog';
 import type { CouncilDirectories, CouncilDirectory, FoundCouncil } from '~/server/council/catalog';
@@ -29,20 +22,7 @@ import {
 } from './definition-files';
 import { linkTarget } from './instructions';
 
-const REQUEST_ERROR = 'Name a council, its directory and its text, up to 64 KB.';
-
-export const parseCouncilSave = (input: unknown) =>
-  parseRequest(CouncilSaveSchema, input, REQUEST_ERROR);
-
-export const parseCouncilCreate = (input: unknown) => parseRequest(CouncilCreateSchema, input);
-
-export const parseCouncilRename = (input: unknown) => parseRequest(CouncilRenameSchema, input);
-
-export const parseCouncilRemove = (input: unknown) =>
-  parseRequest(CouncilRemoveSchema, input, REQUEST_ERROR);
-
-export const parseCouncilCheck = (input: unknown) =>
-  parseRequest(CouncilCheckSchema, input, REQUEST_ERROR);
+export const COUNCIL_REQUEST_ERROR = 'Name a council, its directory and its text, up to 64 KB.';
 
 const KEEP_BEST_OF_N = 'Keep the bestOfN block, or this stops being a council.';
 
@@ -143,7 +123,7 @@ export const createCouncilFiles = ({ folders: directories, projects }: CouncilFi
       (it) => it.scope === scope && it.source === kind,
     );
 
-    if (!found) throw new RequestError('invalid-request', REQUEST_ERROR);
+    if (!found) throw new RequestError('invalid-request', COUNCIL_REQUEST_ERROR);
 
     return found;
   };

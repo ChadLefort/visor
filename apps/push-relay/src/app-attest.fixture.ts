@@ -41,6 +41,7 @@ type Attest = {
 
 const ca = async (name: string, issuer?: { certificate: X509Certificate; key: CryptoKey }) => {
   const pair = await keys('P-384');
+
   const common = {
     ...valid,
     signingAlgorithm: { name: 'ECDSA', hash: 'SHA-384' },

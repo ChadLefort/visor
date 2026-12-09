@@ -9,7 +9,7 @@ import {
   CodeSaveSchema,
 } from '@visor/shared/code/code';
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -23,7 +23,7 @@ import type { createCodeView } from './view';
 
 type Code = ReturnType<typeof createCodeView>;
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 const paramError = (name: string, limit: number) =>
   `Provide one ${name} of up to ${limit} characters.`;

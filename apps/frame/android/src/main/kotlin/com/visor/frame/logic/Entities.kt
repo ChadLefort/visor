@@ -12,7 +12,6 @@ import kotlin.math.roundToInt
 data class White(val kelvin: Int, val label: String, val color: Int)
 
 object Entities {
-  val TOGGLES = setOf(EntityKind.LIGHT, EntityKind.SWITCH, EntityKind.FAN)
   val WHITES = FrameCardRules.WHITES
 
   fun isOn(state: String) = state == "on"
@@ -154,15 +153,6 @@ object Entities {
   fun lockCall(entity: Entity): HomeCall? =
     if (entity.kind == EntityKind.LOCK) HomeCall(entity.id, if (entity.state == "locked") "unlock" else "lock") else null
 
-  fun lightsOnText(entities: List<Entity>): String {
-    val count = entities.count { it.kind == EntityKind.LIGHT && isOn(it.state) }
-    return when (count) {
-      0 -> "All lights off"
-      1 -> "1 light on"
-      else -> "$count lights on"
-    }
-  }
-
   fun lastedSince(entity: Entity, state: String, now: Long, formats: Formats): String? {
     val at = entity.since ?: return null
     if (state == "unavailable" || state == "unknown") return null
@@ -186,8 +176,6 @@ object Entities {
   fun hasSheet(entity: Entity) = if (entity.kind == EntityKind.COVER) entity.sensitive else entity.kind in SHEETS
 
   private const val HOUR_MS = 3_600_000L
-
-  fun modeLabel(mode: String) = humanize(mode)
 
   fun climateStep(entity: Entity) = if (entity.unit == "°C") 0.5 else 1.0
 }

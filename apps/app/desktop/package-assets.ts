@@ -747,13 +747,6 @@ const bundlePackage = async (context: BundleContext, imported: string[], scripts
               loaded.has(parent) && packageOf(fromModules(parent)) === packageOf(fromModules(path)),
           ),
       )
-      .map(
-        (item) => (
-          /^(openai|@anthropic-ai\/sdk)\/index/.test(item.path) &&
-            console.error('VIA', item.path, item.parents.join(',')),
-          item
-        ),
-      )
       .map(({ path }) => path);
 
   for (;;) {

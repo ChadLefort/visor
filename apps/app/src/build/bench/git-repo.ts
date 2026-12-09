@@ -1,10 +1,12 @@
 import { mkdir, readdir } from 'node:fs/promises';
 
-import { readGraph } from '~/server/git/graph';
+import { createGraphReader } from '~/server/git/graph';
 import { writeHistory } from '~/server/git/history.fixture';
 import { readRefs, refsPage } from '~/server/git/refs';
 import { gitIn } from '~/server/git/run';
 import { readStatus } from '~/server/git/status';
+
+const readGraph = createGraphReader();
 
 const SHAPE = { commits: 100_000, lines: 80, branches: 2000, tags: 200, mergeEvery: 7 };
 

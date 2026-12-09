@@ -11,7 +11,7 @@ import type {
   CodeTreeFile,
 } from '@visor/shared/code/code';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { LRUCache } from 'lru-cache';
 
 import { directoryIdentity } from '../directories';
@@ -125,7 +125,7 @@ const openIndex = async (
   const basePath = await realpath(directory).catch((error: unknown) => {
     const code = isMissing(error) || errorCode(error) === 'ENOTDIR' ? 'not-found' : 'unavailable';
 
-    throw new WorkflowControlError(code, `${directory} no longer exists.`);
+    throw new RequestError(code, `${directory} no longer exists.`);
   });
 
   const identity = await directoryIdentity(basePath);
@@ -361,54 +361,13 @@ const requireListed = async (entry: Indexed, directory: string, path: string) =>
     if (isListed(entry, path)) return;
   }
 
-  throw new WorkflowControlError(
+  throw new RequestError(
     'invalid-request',
     'That file is not in this directory, or Git ignores it.',
   );
 };
 
-const readListed = async (entry: Indexed, directory: string, path: string) => {
-  await requireListed(entry, directory, path);
-
-  return readCodeFile(directory, path);
-};
-
-const imageListed = async (entry: Indexed, directory: string, path: string) => {
-  await requireListed(entry, directory, path);
-
-  return readCodeImage(directory, path);
-};
-
-const headOfListed = async (entry: Indexed, directory: string, path: string) => {
-  await requireListed(entry, directory, path);
-
-  return readHeadText(directory, path);
-};
-
-const blameListed = async (entry: Indexed, directory: string, path: string, line: number) => {
-  await requireListed(entry, directory, path);
-
-  return blameHeadLine(directory, path, line);
-};
-
-const largeListed = async (entry: Indexed, directory: string, path: string) => {
-  await requireListed(entry, directory, path);
-
-  return readLargeCodeFile(directory, path);
-};
-
 type ProjectTools = { lint: typeof lintCodeText; format: typeof formatCodeText };
-
-const lintListed = async (
-  entry: Indexed,
-  directory: string,
-  { path, text }: { path: string; text: string },
-  lint: ProjectTools['lint'],
-) => {
-  await requireListed(entry, directory, path);
-
-  return lint(directory, path, text);
-};
 
 const saveListed = async (
   entry: Indexed,
@@ -427,15 +386,12 @@ const holdsListed = (entry: Indexed, path: string) =>
   listing(entry).some((file) => isOrHolds(file.path, path));
 
 const requireEntry = async (entry: Indexed, path: string) => {
-  if (listing(entry).some((file) => isOrHolds(file.path, path))) return;
+  if (holdsListed(entry, path)) return;
 
   // Looked at again now rather than trusted from earlier, since what it says lets a move go ahead.
   if ((await emptyDirectories(entry, true)).some((directory) => isOrHolds(directory, path))) return;
 
-  throw new WorkflowControlError(
-    'invalid-request',
-    'That is not in this directory, or Git ignores it.',
-  );
+  throw new RequestError('invalid-request', 'That is not in this directory, or Git ignores it.');
 };
 
 const reindexed = async (entry: Indexed, landed?: Landed) => {
@@ -454,7 +410,11 @@ const replaceListed = async (
   format: ProjectTools['format'],
 ) => {
   const results = await replaceCodeFiles(files, {
-    read: (path) => readListed(entry, directory, path),
+    read: async (path) => {
+      await requireListed(entry, directory, path);
+
+      return readCodeFile(directory, path);
+    },
     save: (save) => saveListed(entry, directory, save, format),
   });
 
@@ -509,6 +469,16 @@ export const createCodeFinders = ({
     return indexDirectory(indexes, directory, options);
   };
 
+  const whenListed =
+    <A extends unknown[], R>(
+      operation: (directory: string, path: string, ...args: A) => Promise<R>,
+    ) =>
+    async (directory: string, path: string, ...args: A) => {
+      await requireListed(await index(directory), directory, path);
+
+      return operation(directory, path, ...args);
+    };
+
   const finders = {
     finder: async (directory: string) => (await index(directory)).finder,
     tree: async (directory: string): Promise<CodeTree> => codeTree(await index(directory), now),
@@ -521,19 +491,13 @@ export const createCodeFinders = ({
       pageSize: number,
       options: CodeGrepOptions = {},
     ) => grepLines(await index(directory), query, mode, pageSize, options),
-    read: async (directory: string, path: string) =>
-      readListed(await index(directory), directory, path),
-    image: async (directory: string, path: string) =>
-      imageListed(await index(directory), directory, path),
-    large: async (directory: string, path: string) =>
-      largeListed(await index(directory), directory, path),
-    head: async (directory: string, path: string) =>
-      headOfListed(await index(directory), directory, path),
-    blame: async (directory: string, path: string, line: number) =>
-      blameListed(await index(directory), directory, path, line),
+    read: whenListed(readCodeFile),
+    image: whenListed(readCodeImage),
+    large: whenListed(readLargeCodeFile),
+    head: whenListed(readHeadText),
+    blame: whenListed(blameHeadLine),
     listed: async (directory: string, path: string) => isListed(await index(directory), path),
-    lint: async (directory: string, path: string, text: string) =>
-      lintListed(await index(directory), directory, { path, text }, tools.lint),
+    lint: whenListed((directory, path, text: string) => tools.lint(directory, path, text)),
     save: async (directory: string, save: CodeFileSave) =>
       saveListed(await index(directory), directory, save, tools.format),
     replace: async (directory: string, files: readonly CodeReplaceFile[]) =>

@@ -4,7 +4,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats/chats';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { Message } from '@visor/shared/types';
 
 import { generatedImagesDirectory } from '~/server/images/directory';
@@ -134,7 +134,7 @@ const refuseChangedRuns = (seen: readonly string[] | undefined, going: readonly 
       going.map((run) => run.key),
     )
   ) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'stale',
       'Its runs changed since you looked. Look again, then press Remove.',
     );

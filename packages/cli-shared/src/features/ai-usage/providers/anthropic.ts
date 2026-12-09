@@ -188,7 +188,9 @@ const extractScopedBuckets = (limits: unknown[]) =>
 const sortAnthropicBuckets = (buckets: AnthropicBucket[]) =>
   buckets.toSorted((left, right) => left.order - right.order || left.key.localeCompare(right.key));
 
-const failedAnthropicResponse = (response: Response): ProviderResult => {
+type AnthropicUsage = ProviderResult & { unauthorized?: true };
+
+const failedAnthropicResponse = (response: Response): AnthropicUsage => {
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get('retry-after'));
     const retryAfterSeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 0;
@@ -204,7 +206,9 @@ const failedAnthropicResponse = (response: Response): ProviderResult => {
     };
   }
 
-  if (response.status === 401) return createAnthropicError('OAuth token expired or invalid');
+  if (response.status === 401) {
+    return { ...createAnthropicError('OAuth token expired or invalid'), unauthorized: true };
+  }
 
   if (response.status === 403) return createAnthropicError('Token is missing required usage scope');
 
@@ -225,7 +229,7 @@ const anthropicGet = (token: string, path: string, options: UsageRequestOptions)
 export const fetchAnthropicUsage = async (
   token: string,
   options: UsageRequestOptions = {},
-): Promise<ProviderResult> => {
+): Promise<AnthropicUsage> => {
   try {
     const response = await anthropicGet(token, 'usage', options);
 
@@ -276,8 +280,6 @@ export const fetchAnthropicUsage = async (
   }
 };
 
-const INVALID_OAUTH_TOKEN_ERROR = 'OAuth token expired or invalid';
-
 const anthropicAccountName = async (token: string, options: UsageRequestOptions = {}) => {
   try {
     const response = await anthropicGet(token, 'profile', options);
@@ -325,7 +327,7 @@ const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<Provider
   ]);
 
   // Pi had just refreshed the token, so a refusal means the sign-in itself is gone.
-  if (result.errorMessage === INVALID_OAUTH_TOKEN_ERROR) return piSignInRequired();
+  if (result.unauthorized) return piSignInRequired();
 
   return accountName ? { ...result, accountName } : result;
 };
@@ -355,7 +357,7 @@ const fetchClaudeCodeFileUsage = async (
 
   const result = await fetchAnthropicUsage(current.accessToken, options);
 
-  if (refreshFirst || result.errorMessage !== INVALID_OAUTH_TOKEN_ERROR) return result;
+  if (refreshFirst || !result.unauthorized) return result;
 
   const refreshed = await refreshClaudeCodeLogin(current.accessToken, options);
 

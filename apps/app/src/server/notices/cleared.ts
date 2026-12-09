@@ -9,7 +9,7 @@ import {
   parseSnoozeRequest,
 } from '@visor/shared/notifications/snooze';
 import type { ConversationSnooze, SnoozeRequest } from '@visor/shared/notifications/snooze';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { TicketState } from '@visor/shared/types';
 import * as z from 'zod';
 
@@ -59,7 +59,7 @@ export const markCompletionViewed = async (
     const board = await tx.doc(BoardDoc, conversation.id);
     const id = ticketId(board, view.key);
 
-    if (!id) throw new WorkflowControlError('stale', 'Conversation not found.');
+    if (!id) throw new RequestError('stale', 'Conversation not found.');
 
     const ticket = await readTicketState(tx, id);
     const doc = await tx.doc(ClearedNoticesDoc, conversation.id);
@@ -84,10 +84,7 @@ export const parseSnooze = (input: unknown) => {
   const request = parseSnoozeRequest(input);
 
   if (!request) {
-    throw new WorkflowControlError(
-      'invalid-request',
-      'Choose a conversation and a future snooze time.',
-    );
+    throw new RequestError('invalid-request', 'Choose a conversation and a future snooze time.');
   }
 
   return request;
@@ -103,7 +100,7 @@ export const snoozeConversation = async (
     const board = await tx.doc(BoardDoc, conversation.id);
     const id = ticketId(board, request.key);
 
-    if (!id) throw new WorkflowControlError('stale', 'Conversation not found.');
+    if (!id) throw new RequestError('stale', 'Conversation not found.');
 
     const ticket = await readTicketState(tx, id);
     const doc = await tx.doc(ClearedNoticesDoc, conversation.id);
@@ -118,7 +115,7 @@ export const snoozeConversation = async (
     const seconds = (Date.parse(request.until) - now) / 1000;
 
     if (seconds <= 0) {
-      throw new WorkflowControlError('invalid-request', 'Choose a future snooze time.');
+      throw new RequestError('invalid-request', 'Choose a future snooze time.');
     }
 
     const snooze = conversationSnooze(ticket, seconds, now);

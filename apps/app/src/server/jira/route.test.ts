@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { demoJiraRest } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
@@ -98,7 +98,7 @@ test('a board id that is no number is refused', async () => {
 test('the connection says what to set when there is no API token', async () => {
   const panels = {
     jira: () => {
-      throw new WorkflowControlError('unavailable', 'Set JIRA_API_TOKEN to use the Jira view.');
+      throw new RequestError('unavailable', 'Set JIRA_API_TOKEN to use the Jira view.');
     },
     jiraBoards: {},
   } as unknown as Parameters<typeof createPanelRoutes>[0]['panels'];

@@ -67,7 +67,7 @@ export const createLinkedServerRoutes = (
     .post(LINK_RECORDS_PATH, linked(app.link, RECORDS_BODY_BYTES), async (c) =>
       known(c, await app.link.records(await readBody(c.req.raw, RECORDS_BODY_BYTES))),
     )
-    .post(LINK_NOW_PATH, linked(app.link), async (c) => known(c, await app.link.nowFor()))
+    .post(LINK_NOW_PATH, linked(app.link), async (c) => c.json(await app.link.nowFor()))
     .post(LINK_BACKEND_PATH, linked(app.link), async (c) =>
       c.json(await app.link.backendFor(await readBody(c.req.raw))),
     )
@@ -80,8 +80,6 @@ export const createLinkedServerRoutes = (
     )
     .post(LINK_FRAME_CHAT_PATH, linked(app.link), async (c) => {
       const answer = await app.link.frameChatFor(await readBody(c.req.raw));
-
-      if (!answer) return c.json(UNKNOWN_INSTANCE, 401);
 
       return answer.chat ? c.json(answer.chat) : c.json({ error: 'That chat isn’t shown.' }, 404);
     })

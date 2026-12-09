@@ -21,42 +21,21 @@ import {
   sidebarHandoffPulls,
   sidebarLinkedItems,
   sidebarRouteDashboard,
-  staleDismissal,
 } from '~/web/shell/sidebar-routes-data.fixture';
 import { holdDockedSidebar } from '~/web/shell/workspace-elements';
 import { needsLanded, renderWebComponent } from '~/web/testing/render.fixture';
 import { answerNeeds, cachedNeedsSources } from '~/web/tickets/needs-backend.fixture';
-import { todo } from '~/web/todos/todo.fixture';
 
 type Options = {
   archived?: boolean;
   manyArchived?: number;
   moreFails?: () => boolean;
   calendar?: boolean;
-  stale?: boolean;
   dismissFails?: boolean;
   twinTodos?: boolean;
   undoFails?: boolean;
   /** Reads of the dashboard never answer, so only a write's own answer can change the page. */
   holdReads?: boolean;
-  mutedTodo?: 'done' | 'deleted';
-};
-
-export const mutedTodo = {
-  ...todo,
-  id: 'todo-99999999-9999-4999-8999-999999999999',
-  completedAt: '2026-01-02T00:00:00.000Z',
-};
-
-const todoMute = {
-  key: `mute:todo:${mutedTodo.id}`,
-  mode: 'mute' as const,
-  subject: `todo:${mutedTodo.id}`,
-  kind: 'todo',
-  label: 'Todo',
-  title: mutedTodo.title,
-  action: 'Due',
-  at: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
 };
 
 const calendar = ({ twinTodos }: Options) => {
@@ -110,10 +89,7 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
   });
 
   const snoozeRequests: unknown[] = [];
-  let dismissals: Record<string, unknown>[] = [
-    ...(options.stale ? [staleDismissal] : []),
-    ...(options.mutedTodo ? [todoMute] : []),
-  ];
+  let dismissals: Record<string, unknown>[] = [];
   const dismissalRequests: { add?: { key: string }[]; remove?: string[] }[] = [];
 
   const queryClient = new QueryClient({
@@ -170,16 +146,9 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
       );
     }
 
-    if (path === '/api/todos/lookup') {
-      return Response.json({ items: options.mutedTodo === 'done' ? [mutedTodo] : [] });
-    }
-
     if (options.holdReads && path === '/api/dashboard') return new Promise<Response>(() => {});
 
-    const needs = await answerNeeds(request, () => ({
-      ...cachedNeedsSources(queryClient),
-      todos: options.mutedTodo === 'done' ? [mutedTodo] : [],
-    }));
+    const needs = await answerNeeds(request, () => cachedNeedsSources(queryClient));
 
     if (needs) return needs;
 
@@ -203,14 +172,6 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
         ...sidebarRouteDashboard,
         archivedCount: archivedChats.length,
         ...(options.calendar ? calendar(options) : {}),
-        ...(options.stale || options.mutedTodo
-          ? {
-              needDismissals: [
-                ...(options.stale ? [staleDismissal] : []),
-                ...(options.mutedTodo ? [todoMute] : []),
-              ],
-            }
-          : {}),
       },
     },
   );

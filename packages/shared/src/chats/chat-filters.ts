@@ -1,16 +1,16 @@
-import type { Ticket } from '../types';
+import type { ChatOrigin, Ticket } from '../types';
 
 export type ChatFilter = {
   id: string;
   label: string;
   group: 'Status' | 'Source' | 'Linked';
   match: 'running' | 'origin' | 'linked';
-  origin?: string;
+  origin?: ChatOrigin;
 };
 
 type ChatFacts = Pick<Ticket, 'status' | 'origin' | 'linkedTicket' | 'pullRequest'>;
 
-const origin = (id: string, label: string): ChatFilter => ({
+const origin = (id: ChatOrigin, label: string): ChatFilter => ({
   id,
   label,
   group: 'Source',

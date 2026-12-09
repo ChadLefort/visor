@@ -245,22 +245,6 @@ export const getGitHubReleases = async (
   }
 };
 
-// OSC 8 lets supporting terminals render a clickable label.
-export const ansiLink = (text: string, url: string): string => {
-  return `\u001b]8;;${url}\u0007${text}\u001b]8;;\u0007`;
-};
-
-export const stripMarkdown = (text: string): string => {
-  return text
-    .replaceAll(/^#{1,6}\s+/gm, '')
-    .replaceAll(/\*\*(.+?)\*\*/g, '$1')
-    .replaceAll(/\*(.+?)\*/g, '$1')
-    .replaceAll(/`(.+?)`/g, '$1')
-    .replaceAll(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
-    .replaceAll(/^>\s?/gm, '  ')
-    .replaceAll('\r\n', '\n');
-};
-
 export const upgradePackage = async (
   name: string,
   version: string,

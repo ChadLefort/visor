@@ -16,7 +16,7 @@ import type {
   MemoryReviewView,
   MemorySwitch,
 } from '@visor/shared/agents/memory';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { Project } from '@visor/shared/types';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
@@ -43,7 +43,7 @@ type MemoryActionOptions = FeatureContext & {
 const logger = getLogger(['visor', 'memory', 'actions']);
 
 const invalid = (error: unknown, fallback: string) =>
-  new WorkflowControlError('invalid-request', error instanceof Error ? error.message : fallback);
+  new RequestError('invalid-request', error instanceof Error ? error.message : fallback);
 
 const defaultReview = () => defaultMemoryReview(machineTimeZone());
 
@@ -151,7 +151,7 @@ const changedEntries = (
   const at = entries.indexOf(joinEntries([entry]));
 
   if (at === -1) {
-    throw new WorkflowControlError('stale', 'That entry changed since this page read it.');
+    throw new RequestError('stale', 'That entry changed since this page read it.');
   }
 
   return next && !entries.some((other, index) => other === next && index !== at)
@@ -183,7 +183,7 @@ const keepEntry = (state: MemoryState, { id, entry }: MemoryKeep) => {
     : undefined;
 
   if (!stored) {
-    throw new WorkflowControlError('stale', 'That entry changed since it was reviewed.');
+    throw new RequestError('stale', 'That entry changed since it was reviewed.');
   }
 
   stored.kept = true;
@@ -195,7 +195,7 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
 
   const known = async (id: string) => {
     if (!(await memoriesFor(options)).some((memory) => memory.id === id)) {
-      throw new WorkflowControlError('invalid-request', 'Choose one of your memories.');
+      throw new RequestError('invalid-request', 'Choose one of your memories.');
     }
   };
 
@@ -222,7 +222,7 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
       const saved = await files
         .update(id, (text) => joinEntries(changedEntries(entriesOf(text), entryChange)))
         .catch((error: unknown) => {
-          if (error instanceof WorkflowControlError) {
+          if (error instanceof RequestError) {
             throw error;
           }
 

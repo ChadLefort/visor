@@ -3,9 +3,9 @@ import type { CSSProperties, ReactNode } from 'react';
 import { parseMarkdown } from './markdown';
 import type { Align, Block, Inline } from './markdown';
 
-// A reply's looks are inline, in `em` so they follow the reply's size at the owner's scale: the
-// frame's stylesheets are at their budget. The native frame draws the same sizes in
-// `ui/MarkdownView.kt`.
+// oxlint-disable-next-line visor/comments -- native frame mirrors these sizes in Kotlin
+// A reply's looks are inline, in `em` so they follow the reply's size at the owner's scale. The
+// native frame draws the same sizes in `ui/MarkdownView.kt`.
 
 const GAP = '0.8em';
 

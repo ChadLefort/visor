@@ -21,24 +21,25 @@ import {
   xcodebuildArgs,
   xcodeEnv,
 } from './ios/xcode';
-import { git, ROOT } from './repo';
+import { git, ROOT, stagedFiles } from './repo';
 
 const env = xcodeEnv();
 
-const xcrun = (args: string[]) =>
-  Bun.spawnSync(['xcrun', ...args], { cwd: ROOT, env, stdout: 'pipe', stderr: 'pipe' });
+const xcrun = (args: string[], stdin?: string) =>
+  Bun.spawnSync(['xcrun', ...args], {
+    cwd: ROOT,
+    env,
+    stdin: stdin === undefined ? 'ignore' : Buffer.from(stdin),
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
 
 const available = () =>
   process.platform === 'darwin' && xcrun(['--find', 'swift-format']).exitCode === 0;
 
-const staged = () =>
-  (git(ROOT, ['diff', '--cached', '--name-only', '--diff-filter=ACMR']) ?? '')
-    .split('\n')
-    .filter(
-      (file) =>
-        file.endsWith('.swift') &&
-        IOS_SWIFT_DIRECTORIES.some((directory) => file.startsWith(`${directory}/`)),
-    );
+const isIosSwift = (file: string) =>
+  file.endsWith('.swift') &&
+  IOS_SWIFT_DIRECTORIES.some((directory) => file.startsWith(`${directory}/`));
 
 const run = (args: string[]) => {
   const ran = Bun.spawnSync(args, { cwd: ROOT, env, stdout: 'inherit', stderr: 'inherit' });
@@ -46,27 +47,53 @@ const run = (args: string[]) => {
   return ran.exitCode ?? 1;
 };
 
+const needsFormatting = (file: string, source: string) => {
+  const formatted = xcrun(['swift-format', 'format', '--assume-filename', file], source);
+
+  return formatted.exitCode !== 0 || formatted.stdout.toString() !== source;
+};
+
+const stagedSource = (file: string) => {
+  const source = git(ROOT, ['show', `:${file}`]);
+
+  if (source === undefined) throw new Error(`Git could not read the staged ${file}.`);
+
+  return source;
+};
+
+const formatStaged = () => {
+  const { whole, partial } = stagedFiles(ROOT, isIosSwift);
+  const blocked = partial.filter((file) => needsFormatting(file, stagedSource(file)));
+
+  for (const file of blocked) {
+    console.error(
+      `${file} needs formatting but has unstaged changes; formatting it would commit them.`,
+    );
+  }
+
+  const code = whole.length
+    ? run(['xcrun', 'swift-format', 'format', '--in-place', '--parallel', ...whole])
+    : 0;
+
+  if (whole.length && code === 0) git(ROOT, ['add', '--', ...whole]);
+
+  return code || (blocked.length ? 2 : 0);
+};
+
 const format = async (mode: string | undefined) => {
-  const files = mode === '--staged' ? staged() : await swiftFiles();
+  if (mode === '--staged') return formatStaged();
+
+  const files = await swiftFiles();
 
   if (!files.length) return 0;
 
   if (mode !== '--check') {
-    const code = run(['xcrun', 'swift-format', 'format', '--in-place', '--parallel', ...files]);
-
-    if (mode === '--staged' && code === 0) git(ROOT, ['add', '--', ...files]);
-
-    return code;
+    return run(['xcrun', 'swift-format', 'format', '--in-place', '--parallel', ...files]);
   }
 
-  const unformatted = files.filter((file) => {
-    const formatted = xcrun(['swift-format', 'format', file]);
-
-    return (
-      formatted.exitCode !== 0 ||
-      formatted.stdout.toString() !== readFileSync(`${ROOT}/${file}`, 'utf8')
-    );
-  });
+  const unformatted = files.filter((file) =>
+    needsFormatting(file, readFileSync(`${ROOT}/${file}`, 'utf8')),
+  );
 
   for (const file of unformatted) console.log(relative(ROOT, `${ROOT}/${file}`));
 

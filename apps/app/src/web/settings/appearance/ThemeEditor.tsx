@@ -41,15 +41,13 @@ const PaletteColor: FC<PaletteColorProps> = ({ label, value, onChange }) => (
     <DialogTrigger>
       <Button className="theme-color" aria-label={`${label}: ${value}`}>
         <ColorSwatch className="theme-color-swatch" />
-        <span className="theme-color-label" data-setting-label>
-          {label}
-        </span>
+        <span className="theme-color-label">{label}</span>
         <span className="theme-color-value">{value}</span>
       </Button>
       <Popover className="popover settings-color-popover" placement="bottom start">
         <Dialog className="settings-color-dialog" aria-label={label}>
           <ColorChannels />
-          <ColorField className="field field-mono" data-setting-field>
+          <ColorField className="field field-mono">
             <Label>Hex</Label>
             <Input />
           </ColorField>
@@ -68,7 +66,6 @@ const ThemeFields: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
       value={draft.name}
       onChange={(name) => onChange({ ...draft, name })}
       maxLength={MAX_THEME_NAME}
-      data-setting-field
     >
       <Label>Name</Label>
       <Input />
@@ -77,7 +74,6 @@ const ThemeFields: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
       className="field"
       value={draft.scheme}
       onChange={(scheme) => onChange({ ...draft, scheme: scheme === 'light' ? 'light' : 'dark' })}
-      data-setting-field
     >
       <Label>Kind</Label>
       <div className="segmented">
@@ -98,7 +94,6 @@ const SyntaxChoice: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
 
       if (syntax) onChange({ ...draft, syntax });
     }}
-    data-setting-field
   >
     <Label>Code colors</Label>
     <Button className="select-trigger">

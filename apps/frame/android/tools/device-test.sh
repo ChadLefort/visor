@@ -4,17 +4,10 @@
 # Extra arguments go to Gradle, like -Pandroid.testInstrumentationRunnerArguments.class=com.visor.frame.FrameTest#showsTheWeather
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
-export PATH="$ANDROID_HOME/platform-tools:$PATH"
-# The frame's emulator only, never a device on USB: adb and Gradle's connected tests both follow
-# ANDROID_SERIAL, so nothing installs anywhere else.
-export ANDROID_SERIAL=emulator-5584
+source tools/on-emulator.sh
 
-tools/emulator.sh start
-[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || { echo "$ANDROID_SERIAL isn't an emulator" >&2; exit 1; }
-log="$(mktemp -t visor-frame-fake)"
-bun tools/fake-visor.fixture.ts 5180 5181 >"$log" 2>&1 &
-fake=$!
+emulator_up
+fake_visor_up
 # Windows open and close at once, so a screenshot never catches the app sliding in over the
 # launcher, which no view of the app can see; the app's own animations still run. Put back after.
 scales=(window_animation_scale transition_animation_scale)
@@ -33,7 +26,6 @@ restore() {
   done
 }
 trap restore EXIT
-until grep -q "Fake Visor on" "$log"; do sleep 0.2; done
 adb reverse tcp:5180 tcp:5180 >/dev/null
 adb reverse tcp:5181 tcp:5181 >/dev/null
 # The contact sheets (ContactSheetTest) outlive the app's uninstall in shared storage; pulled even

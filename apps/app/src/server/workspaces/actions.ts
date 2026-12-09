@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { configure } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot, RepositoryInput } from '@visor/shared/chats/conversation';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { isChat, requiresRepository } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
 
@@ -38,16 +38,13 @@ const setWorkspaceRuntime = async (
     const { item } = await tx.doc(ItemDoc, conversation.id);
 
     if (!item || !isChat(item)) {
-      throw new WorkflowControlError(
-        'invalid-request',
-        'Only chats can change their workspace runtime.',
-      );
+      throw new RequestError('invalid-request', 'Only chats can change their workspace runtime.');
     }
 
     const workspace = await tx.doc(WorkspaceDoc, conversation.id);
 
     if (item.workspace || workspace.workspace) {
-      throw new WorkflowControlError('stale', 'The worktree runtime is already fixed.');
+      throw new RequestError('stale', 'The worktree runtime is already fixed.');
     }
 
     item.workspaceRuntime = mode;
@@ -72,11 +69,11 @@ const setRepository = async (
     const { item } = await tx.doc(ItemDoc, conversation.id);
 
     if (!item || !requiresRepository(item)) {
-      throw new WorkflowControlError('invalid-request', 'Only coding tasks use a repository.');
+      throw new RequestError('invalid-request', 'Only coding tasks use a repository.');
     }
 
     if (item.workspace) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'stale',
         'The worktree already exists, so the repository can no longer change.',
       );

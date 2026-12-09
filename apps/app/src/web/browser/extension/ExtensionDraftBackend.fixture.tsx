@@ -41,6 +41,7 @@ const createBackend = (origin: string) =>
       doneTodos: 0,
       capabilities: { chrome: false },
     }),
+    instanceStatus: async () => ({}),
     link: {
       view: () => ({ linked: false }),
       current: () => false,

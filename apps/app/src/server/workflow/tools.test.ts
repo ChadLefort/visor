@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -138,7 +138,6 @@ const prepareIn = (services: string[]) => {
     async () => loadConfig({}),
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
-    '/visor',
   );
 
   return {
@@ -464,6 +463,17 @@ test.each([
 
   await Bun.write(join(root, 'package.json'), JSON.stringify({ name: 'site' }));
 
+  const executable = join(root, 'bin', 'visor');
+  const named = process.env.VISOR_CLI_PATH;
+
+  await Bun.write(executable, '#!/bin/sh\n');
+  await chmod(executable, 0o755);
+  cleanup.push(async () => {
+    if (named === undefined) delete process.env.VISOR_CLI_PATH;
+    else process.env.VISOR_CLI_PATH = named;
+  });
+  process.env.VISOR_CLI_PATH = executable;
+
   const cli: ManagedCli = {
     services: async () => [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],
     prepare: async ({ root: parent, name, branch, mode }) => {
@@ -545,7 +555,6 @@ test.each([
     storage: new MemoryStorage(),
     modelOptions: options,
     managedCli: () => cli,
-    workspaceExecutable: join(root, 'bin', 'visor'),
   });
 
   cleanup.push(() => app.close());
@@ -584,16 +593,13 @@ test.each([
   );
   expect(results[0]).toContain("only this workspace's managed services");
   expect(results[0]).toContain('checkout-built or bundled, not PATH');
-  expect(results[0]).toContain(
-    `shown as JSON, not shell syntax): ${JSON.stringify(join(root, 'bin', 'visor'))}`,
-  );
+  expect(results[0]).toContain(`shown as JSON, not shell syntax): ${JSON.stringify(executable)}`);
   expect(results[0]).not.toContain('<cli>');
   expect(results[0]).toContain('Call `prepare_workspace` once for setup');
   expect(results[0]).toContain('can stop and start services and reassign their ports');
   expect(results[0]).toContain(
     "Never kill arbitrary ports or touch another workspace's services unless the owner asks you to",
   );
-  expect(results[0]).toContain('does not automatically load `.env.worktree.local`');
   expect(results[0]).not.toContain('call `prepare_workspace` again');
   expect(results[0]).not.toContain('Do not start them by hand');
 

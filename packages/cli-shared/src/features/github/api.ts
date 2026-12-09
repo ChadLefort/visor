@@ -387,13 +387,3 @@ export const approvePR = async (prNumber: number, repo: string): Promise<Result>
 
   return { ok: true, data: undefined };
 };
-
-export const openRunInBrowser = async (url: string): Promise<Result> => {
-  const result = await runCapture('open', [url]);
-
-  if (result.exitCode !== 0) {
-    return { ok: false, error: 'Failed to open in browser' };
-  }
-
-  return { ok: true, data: undefined };
-};

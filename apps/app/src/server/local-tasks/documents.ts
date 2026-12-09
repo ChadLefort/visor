@@ -1,5 +1,5 @@
 import { defineDoc } from '@earendil-works/pi-durable';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { LocalTaskRevisionSchema } from '@visor/shared/tasks/local-tasks';
 import type { LocalTask } from '@visor/shared/tasks/local-tasks';
 
@@ -21,10 +21,10 @@ export const parseLocalRevision = (input: unknown) =>
   parseRequest(LocalTaskRevisionSchema, input, 'Provide the current task revision.');
 
 export const requireLocalRevision = (task: StoredLocalTask | undefined, revision: number) => {
-  if (!task) throw new WorkflowControlError('invalid-request', 'Local task not found.');
+  if (!task) throw new RequestError('invalid-request', 'Local task not found.');
 
   if (task.revision !== revision) {
-    throw new WorkflowControlError('stale', 'The task changed. Refresh before trying again.');
+    throw new RequestError('stale', 'The task changed. Refresh before trying again.');
   }
 
   return task;

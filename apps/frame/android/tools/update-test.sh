@@ -8,13 +8,10 @@
 # uninstalled and Unknown sources as it was.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
-export PATH="$ANDROID_HOME/platform-tools:$PATH"
-export ANDROID_SERIAL=emulator-5584
+source tools/on-emulator.sh
 CONTROL=http://127.0.0.1:5181
 
-tools/emulator.sh start
-[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || { echo "$ANDROID_SERIAL isn't an emulator" >&2; exit 1; }
+emulator_up
 
 out=build/update-test
 rm -rf "$out"
@@ -24,9 +21,7 @@ for code in 2 1; do
   cp build/outputs/apk/debug/*-debug.apk "$out/v$code.apk"
 done
 
-log="$(mktemp -t visor-frame-fake)"
-bun tools/fake-visor.fixture.ts 5180 5181 >"$log" 2>&1 &
-fake=$!
+fake_visor_up
 sources="$(adb shell settings get secure install_non_market_apps | tr -d '\r')"
 restore() {
   kill $fake 2>/dev/null || true
@@ -34,17 +29,8 @@ restore() {
   adb uninstall com.visor.frame >/dev/null 2>&1 || true
 }
 trap restore EXIT
-until grep -q "Fake Visor on" "$log"; do sleep 0.2; done
 adb reverse tcp:5180 tcp:5180 >/dev/null
 
-# Waits up to $1 seconds for the command after it to succeed.
-until_true() {
-  local end=$((SECONDS + $1)); shift
-  until "$@"; do
-    [ $SECONDS -lt $end ] || return 1
-    sleep 1
-  done
-}
 build() { curl -s "$CONTROL/app" | bun -e 'console.log((await Bun.stdin.json()).build ?? "")'; }
 focused() { adb shell dumpsys activity activities | grep -m1 -E 'mFocusedActivity|mResumedActivity' | tr -d '\r'; }
 

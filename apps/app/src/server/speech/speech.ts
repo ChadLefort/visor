@@ -3,7 +3,6 @@ import { existsSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { DEFAULT_VOICE } from '@visor/shared/speech/speech';
 import type { SpeechStatus, VoiceClip, VoiceId } from '@visor/shared/speech/speech';
 
 import { encode, toWav, wavShape } from './audio';
@@ -154,7 +153,7 @@ const toolFinder = (given: Partial<Tools> | undefined) => {
 
 type SpeechOptions = {
   folder: string;
-  chosenVoice?: () => Promise<VoiceId>;
+  chosenVoice: () => Promise<VoiceId>;
   tools?: Partial<Tools>;
   fetch?: typeof fetch;
   voiceSources?: Partial<Record<VoiceId, VoiceSource>>;
@@ -201,7 +200,7 @@ const createStatusCache = (directory: string, tools: () => Partial<Tools>) => {
 };
 
 export const createSpeech = (options: SpeechOptions) => {
-  const { folder: directory, chosenVoice = async () => DEFAULT_VOICE } = options;
+  const { folder: directory, chosenVoice } = options;
   const tools = toolFinder(options.tools);
   const clips = createClips(join(directory, 'clips'));
   const whisperModel = join(directory, WHISPER_MODEL);

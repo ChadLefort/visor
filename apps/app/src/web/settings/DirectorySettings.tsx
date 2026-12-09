@@ -14,7 +14,6 @@ export const SkillsRootField: FC<SettingsGroupProps> = ({ value, onChange, disab
     isRequired
     isDisabled={disabled}
     maxLength={4096}
-    data-setting-field
   >
     <Label>Skills directory</Label>
     <Input />
@@ -36,7 +35,6 @@ export const AgentsRootField: FC<AgentsRootProps> = ({ value, onChange, disabled
     isRequired
     isDisabled={disabled}
     maxLength={4096}
-    data-setting-field
   >
     <Label>Agents directory</Label>
     <Input />

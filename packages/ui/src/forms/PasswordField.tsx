@@ -11,17 +11,10 @@ type PasswordInputProps = Omit<InputProps, 'type'> & {
   ref?: Ref<HTMLInputElement>;
   isDisabled?: boolean;
   isInvalid?: boolean;
-  showLabel?: string;
   noPasswordManager?: boolean;
 };
 
-export const PasswordInput: FC<PasswordInputProps> = ({
-  ref,
-  isDisabled,
-  isInvalid,
-  showLabel = 'Show password',
-  ...props
-}) => {
+export const PasswordInput: FC<PasswordInputProps> = ({ ref, isDisabled, isInvalid, ...props }) => {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -29,7 +22,7 @@ export const PasswordInput: FC<PasswordInputProps> = ({
       <Input ref={ref} {...props} type={visible ? 'text' : 'password'} />
       <ToggleIconButton
         className="password-toggle"
-        label={showLabel}
+        label="Show password"
         isSelected={visible}
         isDisabled={isDisabled}
         onChange={setVisible}
@@ -86,7 +79,6 @@ type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'children'> & {
   inputRef?: Ref<HTMLInputElement>;
   showStrength?: boolean;
   disallow?: readonly string[];
-  showLabel?: string;
   noPasswordManager?: boolean;
 };
 
@@ -98,7 +90,6 @@ export const PasswordField: FC<PasswordFieldProps> = ({
   inputRef,
   showStrength = false,
   disallow,
-  showLabel,
   noPasswordManager,
   className,
   value,
@@ -129,7 +120,6 @@ export const PasswordField: FC<PasswordFieldProps> = ({
       placeholder={placeholder}
       isDisabled={isDisabled}
       isInvalid={isInvalid}
-      showLabel={showLabel}
       noPasswordManager={noPasswordManager}
     />
     {showStrength && Boolean(value) && (

@@ -13,7 +13,6 @@ import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 import { BellOff, EyeOff } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 
 import type { NoticesApp } from '~/server/notices/route';
 import { updateDashboard } from '~/web/data/update-dashboard';
@@ -97,38 +96,6 @@ export const useDismissNeed = () => {
   };
 
   return { dismiss };
-};
-
-// Long enough for every source to have answered after a load or a refetch.
-const PRUNE_DELAY_MS = 2000;
-const MAX_REMOVALS = 1000;
-
-export const usePruneDismissals = (stale: readonly string[]) => {
-  const { mutate } = useWriteDismissals();
-  const sent = useRef(new Set<string>());
-  const keys = stale.join('\n');
-
-  useEffect(() => {
-    if (!keys) return;
-
-    const timer = setTimeout(() => {
-      const fresh = keys
-        .split('\n')
-        .filter((key) => !sent.current.has(key))
-        .slice(0, MAX_REMOVALS);
-
-      if (!fresh.length) return;
-
-      for (const key of fresh) sent.current.add(key);
-
-      mutate(
-        { remove: fresh },
-        { onSettled: () => fresh.forEach((key) => sent.current.delete(key)) },
-      );
-    }, PRUNE_DELAY_MS);
-
-    return () => clearTimeout(timer);
-  }, [keys, mutate]);
 };
 
 export const needMenu = (

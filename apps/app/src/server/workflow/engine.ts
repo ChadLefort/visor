@@ -14,7 +14,7 @@ import {
 } from '@visor/shared/composer/send-notes';
 import type { SendNote } from '@visor/shared/composer/send-notes';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import {
   acceptsFeedback,
   hasStages,
@@ -529,10 +529,7 @@ const admit = async (
   }
 
   if (requiresRepository(input) && !input.sourceRepo) {
-    throw new WorkflowControlError(
-      'unavailable',
-      'Choose a project before starting a coding task.',
-    );
+    throw new RequestError('unavailable', 'Choose a project before starting a coding task.');
   }
 
   const first = input.plan?.[0] ?? firstStage(workflow).id;
@@ -733,11 +730,11 @@ const approve = async (options: EngineOptions, key: string, shown?: string) => {
   const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
 
   if (item?.status !== 'approval') {
-    throw new WorkflowControlError('stale', 'This ticket is not waiting for approval.');
+    throw new RequestError('stale', 'This ticket is not waiting for approval.');
   }
 
   if (shown !== undefined && shown !== item.stage) {
-    throw new WorkflowControlError('stale', 'This ticket has moved on to another stage.');
+    throw new RequestError('stale', 'This ticket has moved on to another stage.');
   }
 
   const { stage } = item;
@@ -829,7 +826,7 @@ const withdraw = async (
     const item = inbox.items[index];
 
     if (!item || !isOwnerMessage(item)) {
-      throw new WorkflowControlError('stale', 'Visor has already read that message.');
+      throw new RequestError('stale', 'Visor has already read that message.');
     }
 
     await releaseHoldTo(tx, stored, { withdrawn: [item.id] });
@@ -932,7 +929,7 @@ const moveToProject = async (options: EngineOptions, key: string, directory: str
     const item = await requireItem(tx, conversation.id);
 
     if (!isChat(item) || item.sourceRepo) {
-      throw new WorkflowControlError('stale', 'Only a chat outside a project can move into one.');
+      throw new RequestError('stale', 'Only a chat outside a project can move into one.');
     }
 
     item.sourceRepo = directory;
@@ -953,7 +950,7 @@ const finish = async (options: EngineOptions, key: string) => {
   const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
 
   if (!item || !hasStages(item) || item.status === 'completed') {
-    throw new WorkflowControlError('stale', 'This work has no stages left to finish.');
+    throw new RequestError('stale', 'This work has no stages left to finish.');
   }
 
   await conversation.abort(options.context, { background: true });
@@ -963,7 +960,7 @@ const finish = async (options: EngineOptions, key: string) => {
 
   return update(options, conversation, (current) => {
     if (!hasStages(current) || current.status === 'completed') {
-      throw new WorkflowControlError('stale', 'This work has no stages left to finish.');
+      throw new RequestError('stale', 'This work has no stages left to finish.');
     }
 
     delete current.runsWaiting;
@@ -987,7 +984,7 @@ const continueAsChat = async (
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
-    if (isChat(item)) throw new WorkflowControlError('stale', 'This is already a chat.');
+    if (isChat(item)) throw new RequestError('stale', 'This is already a chat.');
 
     await leave(tx);
     delete item.lane;
@@ -1075,11 +1072,11 @@ const stageChatItem = (
     const item = await requireItem(tx, conversation.id);
 
     if (!isChat(item)) {
-      throw new WorkflowControlError('stale', 'This chat has already started its stages.');
+      throw new RequestError('stale', 'This chat has already started its stages.');
     }
 
     if (item.sourceRepo !== task.repository) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'invalid-request',
         "Set the card's repository to the chat's before starting it.",
       );
@@ -1159,7 +1156,7 @@ const rename = async (options: EngineOptions, key: string, title: string) => {
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
-    if (!isChat(item)) throw new WorkflowControlError('stale', 'Only a chat can be renamed.');
+    if (!isChat(item)) throw new RequestError('stale', 'Only a chat can be renamed.');
 
     item.summary = title;
 

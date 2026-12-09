@@ -132,7 +132,6 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
             });
           }
         }}
-        data-setting-field
       >
         <Label>Default board</Label>
         <Button className="select-trigger">
@@ -264,7 +263,6 @@ const MappedBoard: FC<MappedBoardProps> = ({ value, mapped, onPick }) => {
       data-setting-id="jira.mappedBoard"
       value={mapped === value.jiraBoard ? DEFAULT_KEY : String(mapped.id)}
       onChange={(key) => onPick(key === DEFAULT_KEY ? null : Number(key))}
-      data-setting-field
     >
       <Label>Board to map</Label>
       <Button className="select-trigger">

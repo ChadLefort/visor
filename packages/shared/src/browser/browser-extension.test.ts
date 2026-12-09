@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 
 import {
   capturePageUrl,
-  decodeExtensionCode,
   encodeExtensionCode,
   ExtensionCaptureSchema,
   ExtensionClientOriginSchema,
@@ -14,6 +13,7 @@ import {
   ExtensionPickSchema,
   ExtensionReceiverSchema,
   MAX_EXTENSION_IMAGE,
+  parseExtensionCode,
 } from './browser-extension';
 import type { ExtensionInstance } from './browser-extension';
 
@@ -194,7 +194,7 @@ test('pairing codes contain only a versioned exact origin and high entropy claim
   const code = encodeExtensionCode(input);
 
   expect(code).toMatch(/^visor-extension:[A-Za-z0-9_-]+$/);
-  expect(decodeExtensionCode(code)).toEqual(input);
+  expect(parseExtensionCode(code)).toEqual(input);
 
   for (const value of [
     code + '\n',
@@ -203,7 +203,7 @@ test('pairing codes contain only a versioned exact origin and high entropy claim
     'visor-extension:' + 'x'.repeat(8193),
     'visor-extension:e30',
   ]) {
-    expect(() => decodeExtensionCode(value)).toThrow();
+    expect(parseExtensionCode(value)).toBeUndefined();
   }
 
   for (const changed of [

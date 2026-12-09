@@ -1,5 +1,5 @@
 import type { BrowserTabInput } from '@visor/shared/chats/conversation';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { PaneRefusedError } from '~/server/link/pane';
 
@@ -17,7 +17,7 @@ const OWN_REFRESH_MS = 2000;
 const paneRefused = (error: unknown): never => {
   if (!(error instanceof PaneMissing || error instanceof PaneRefusedError)) throw error;
 
-  throw new WorkflowControlError('unavailable', ownerMessage(error.refusal));
+  throw new RequestError('unavailable', ownerMessage(error.refusal));
 };
 
 export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
@@ -45,7 +45,7 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
       }
 
       if (!own.available()) {
-        throw new WorkflowControlError('unavailable', 'The browser pane needs the desktop app.');
+        throw new RequestError('unavailable', 'The browser pane needs the desktop app.');
       }
 
       await own.open(conversation, url, AbortSignal.timeout(OWN_OPEN_MS));

@@ -57,8 +57,7 @@ export const openInDesktopBrowser = ({
     );
   }
 
-  const tabs = browser.tabs ?? [{ id: browser.id, url: browser.url, title: '' }];
-  const active = browser.active ?? browser.id;
+  const { tabs, active } = browser;
   const existing = tabs.find((tab) => tab.url === url || sameTab(tab.url));
 
   if (existing) {

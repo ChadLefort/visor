@@ -32,7 +32,7 @@ import { setVimMode } from '~/web/keys/vim-preference';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 import { VimKeys } from '~/web/vim/VimKeys.fixture';
 
-import { CommandPalette, openCommandPalette } from './CommandPalette';
+import { CommandPalette, openPaletteForTouch } from './CommandPalette';
 
 export const setCommandPaletteKeys = () => {
   setVimMode(true);
@@ -136,7 +136,7 @@ export const CommandPaletteFixture = () => {
 
   return (
     <main>
-      <Button className="button" onPress={openCommandPalette}>
+      <Button className="button" onPress={openPaletteForTouch}>
         Open palette
       </Button>
       <output>{location.pathname + location.searchStr}</output>

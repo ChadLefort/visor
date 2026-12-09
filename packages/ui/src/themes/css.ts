@@ -31,19 +31,31 @@ const VARIABLES: Record<PaletteKey, string> = {
   string: 'string',
 };
 
-const SHADOWS: Record<Scheme, string> = {
-  dark: '--shadow-raised:0 1px 2px #0005;--shadow-popover:0 8px 24px #0006',
-  light: '--shadow-raised:0 1px 2px #0000001a;--shadow-popover:0 8px 24px #00000024',
+const SHADOWS: Record<Scheme, [string, string][]> = {
+  dark: [
+    ['--shadow-raised', '0 1px 2px #0005'],
+    ['--shadow-popover', '0 8px 24px #0006'],
+  ],
+  light: [
+    ['--shadow-raised', '0 1px 2px #0000001a'],
+    ['--shadow-popover', '0 8px 24px #00000024'],
+  ],
 };
 
-export const themeCss = (theme: Theme) => {
+export const themeDeclarations = (theme: Theme): [string, string][] => {
   const palette = readablePalette(theme);
-  const colors = PALETTE_KEYS.map((key) => `--${VARIABLES[key]}:${palette[key]}`).join(';');
   const terminal = terminalPalette(theme, palette);
 
-  const terminalColors = TERMINAL_KEYS.map(
-    (key) => `${terminalVariable(key)}:${terminal[key]}`,
-  ).join(';');
-
-  return `:root{${colors};${terminalColors};--on-accent:${onAccent(palette)};color-scheme:${theme.scheme};${SHADOWS[theme.scheme]}}`;
+  return [
+    ...PALETTE_KEYS.map((key): [string, string] => [`--${VARIABLES[key]}`, palette[key]]),
+    ...TERMINAL_KEYS.map((key): [string, string] => [terminalVariable(key), terminal[key]]),
+    ['--on-accent', onAccent(palette)],
+    ['color-scheme', theme.scheme],
+    ...SHADOWS[theme.scheme],
+  ];
 };
+
+export const themeCss = (theme: Theme) =>
+  `:root{${themeDeclarations(theme)
+    .map(([name, value]) => `${name}:${value}`)
+    .join(';')}}`;

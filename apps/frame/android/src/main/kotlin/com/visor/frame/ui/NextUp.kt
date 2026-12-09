@@ -127,7 +127,7 @@ class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) 
     (empty.tag as View).shown(upcoming == null)
     pill.shown(upcoming != null)
     if (upcoming != null) {
-      pill.say(if (upcoming.start > now) "In ${Formats.until(upcoming.start - now).removePrefix("in ")}" else "On now")
+      pill.say(if (upcoming.start > now) "In ${Formats.lasted(upcoming.start - now)}" else "On now")
       title.say(upcoming.title)
       time.say(listOfNotNull(deps.formats.span(upcoming.start, upcoming.end), upcoming.calendar).joinToString(" · "))
       val muted = ui.tokens["muted"]

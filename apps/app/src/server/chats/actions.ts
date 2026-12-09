@@ -5,7 +5,7 @@ import type { HandOff } from '@visor/shared/chats/hand-offs';
 import type { MentionInstance } from '@visor/shared/composer/mentions';
 import { agentMentionNote } from '@visor/shared/composer/send-notes';
 import type { SendNote } from '@visor/shared/composer/send-notes';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import { PlanningSourceSchema } from '@visor/shared/todos/planning';
@@ -79,7 +79,7 @@ const planningLink = (
   const source = parseRequest(PlanningSourceSchema, input);
 
   if (!options.linkAdmittedChat || limits.sandboxed) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       'Linked planning context is unavailable for this chat.',
     );
@@ -90,13 +90,13 @@ const planningLink = (
 
 type Place = { sourceRepo?: string; workspace?: string; branch?: string; plainFolder?: true };
 
-const refuseDirectory = () => new WorkflowControlError('invalid-request', PROJECT_ERROR);
+const refuseDirectory = () => new RequestError('invalid-request', PROJECT_ERROR);
 
 const existingWorktree = async (directory: string, path: string) => {
   const worktree = (await listWorktrees(directory)).find((item) => item.path === path);
 
   if (!worktree) {
-    throw new WorkflowControlError('invalid-request', "Choose one of the project's worktrees.");
+    throw new RequestError('invalid-request', "Choose one of the project's worktrees.");
   }
 
   return { sourceRepo: directory, workspace: worktree.path, branch: worktree.branch };
@@ -296,7 +296,7 @@ export const createChatStarter =
     limits: ChatLimits = {},
     key = newChatKey(),
   ) => {
-    if (!owner) throw new WorkflowControlError('invalid-request', 'Sign in to start a chat.');
+    if (!owner) throw new RequestError('invalid-request', 'Sign in to start a chat.');
 
     const planning = planningLink(options, planningSource, owner, limits);
     const content = raw.trim();

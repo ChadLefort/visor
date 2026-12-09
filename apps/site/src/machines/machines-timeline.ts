@@ -10,6 +10,7 @@ export const LOOP = 10;
 
 export const pulseAt = (t: number) => {
   if (t >= SENT_AT && t < SENT_AT + TRAVEL) return (t - SENT_AT) / TRAVEL;
+
   if (t >= DONE_AT && t < DONE_AT + TRAVEL) return 1 - (t - DONE_AT) / TRAVEL;
 
   return undefined;

@@ -149,19 +149,6 @@ const listedNeed = (
 export const handoffsOf = (all: Need[]) =>
   all.flatMap((need) => (need.kind === 'need' ? [need.need] : []));
 
-const dismissalsOf = (cached: Cached, needs: Needs | undefined, now: number) => {
-  const stale = (needs?.stale ?? []).filter((key) =>
-    (cached.dismissals ?? []).some((dismissal) => dismissal.key === key),
-  );
-
-  return {
-    dismissed: activeDismissals(cached.dismissals, now)
-      .filter(({ key }) => !stale.includes(key))
-      .map(dismissedNeed),
-    stale,
-  };
-};
-
 /** Everything Needs you shows, for the sidebar, Home and the top bar alike; dismissed rows are in `dismissed`, not `all`. */
 export const useNeeds = () => {
   const now = useNow();
@@ -182,7 +169,7 @@ export const useNeeds = () => {
     all,
     // No rows isn't all clear while an answer is still coming.
     loading: linkedRead.isLoading || (read.isError ? !parts : !answer || answer.loading),
-    ...dismissalsOf(cached, answer, now),
+    dismissed: activeDismissals(cached.dismissals, now).map(dismissedNeed),
     dismiss,
   };
 };

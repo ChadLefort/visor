@@ -2,7 +2,7 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { basename, join, posix, sep } from 'node:path';
 
 import type { CodeEditorConfig } from '@visor/shared/code/code';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { parseFromFilesSync } from 'editorconfig';
 import type { ECFile } from 'editorconfig';
 
@@ -64,7 +64,7 @@ const directoriesUp = (path: string) => {
 
 export const readEditorConfig = async (directory: string, path: string) => {
   if (!isCodePath(path)) {
-    throw new WorkflowControlError('invalid-request', 'Choose a file inside this directory.');
+    throw new RequestError('invalid-request', 'Choose a file inside this directory.');
   }
 
   const root = await realpath(directory);

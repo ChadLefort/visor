@@ -42,6 +42,12 @@ const setup = await testRender(
     config={defaultConfig}
     initialView={script.view}
     managed={offline}
+    appearance={{
+      read: async () => undefined,
+      choose: async () => {
+        throw new Error('This fixture saves no theme.');
+      },
+    }}
     onExit={async () => {}}
   />,
   { width: script.width, height: script.height },

@@ -24,7 +24,6 @@ const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
           'change whose repositories show',
         )
       }
-      data-setting-field
     >
       <Label>Repositories</Label>
       <div className="segmented">

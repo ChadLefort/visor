@@ -31,7 +31,7 @@ export type AppShellProps = {
   onExit: ExitFn;
   splash?: boolean;
   managed: ManagedClient;
-  appearance?: AppearanceClient;
+  appearance: AppearanceClient;
 };
 
 const renderWith = <Name extends ViewName>(

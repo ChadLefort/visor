@@ -7,7 +7,8 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+
+import { profileDirectories } from '~/server/database/profile-paths';
 
 const LIMIT_BYTES = 10 * 1024 * 1024;
 const CHECK_MS = 10 * 60 * 1000;
@@ -27,7 +28,7 @@ export const rotateBackendLog = (
   root: string,
   { fd = 1, limit = LIMIT_BYTES }: RotationOptions = {},
 ) => {
-  const path = join(root, 'backend.log');
+  const path = profileDirectories(root).backendLog;
   const output = fstatSync(fd);
   let log: number;
 

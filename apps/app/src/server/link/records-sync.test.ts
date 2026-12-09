@@ -13,7 +13,7 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';
 
 import type { LinkCaller } from './group-document';
-import { receivedCall } from './link-state.fixture';
+import { quietLinkParts, receivedCall } from './link-state.fixture';
 import type { RecordKind, RecordStore, SyncRecord } from './record-store';
 import { isNewerRecord } from './records';
 import { createLinkService } from './service';
@@ -88,6 +88,7 @@ const group = () => {
 
     const service = fakeInterval(
       createLinkService({
+        ...quietLinkParts,
         row: createMemorySecretRows()('link'),
         fields: {},
         own: async () => ({ name }),

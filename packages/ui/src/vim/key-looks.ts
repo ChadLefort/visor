@@ -71,18 +71,20 @@ const GROUPS: Record<KeyGroup, KeyLook> = {
 
 export const groupLook = (group: KeyGroup) => GROUPS[group];
 
-const EDITOR_LOOKS: readonly (readonly [RegExp, KeyLook])[] = [
-  [/tab/i, look(File, 'blue')],
-  [/error|problem/i, look(TriangleAlert, 'yellow')],
-  [/comment|message/i, look(MessageSquarePlus, 'teal')],
-  [/definition|implementation|type|reference|symbol/i, look(Compass, 'purple')],
-  [/change/i, look(Diff, 'orange')],
-  [/jump|top of|selection/i, look(ArrowRightLeft, 'green')],
-  [/fold|lowercase|uppercase|show/i, look(ListChecks, 'cyan')],
-];
+const EDITOR_LOOKS = {
+  tabs: look(File, 'blue'),
+  problems: look(TriangleAlert, 'yellow'),
+  messages: look(MessageSquarePlus, 'teal'),
+  symbols: look(Compass, 'purple'),
+  changes: look(Diff, 'orange'),
+  motions: look(ArrowRightLeft, 'green'),
+  text: look(ListChecks, 'cyan'),
+} satisfies Record<string, KeyLook>;
 
-export const editorKeyLook = (label: string) =>
-  EDITOR_LOOKS.find(([words]) => words.test(label))?.[1];
+export type EditorLookGroup = keyof typeof EDITOR_LOOKS;
+
+export const editorKeyLook = (group: EditorLookGroup | undefined) =>
+  group ? EDITOR_LOOKS[group] : undefined;
 
 const SHORTCUTS: Record<string, KeyLook> = {
   'app.find-files': look(FileSearch, 'blue'),

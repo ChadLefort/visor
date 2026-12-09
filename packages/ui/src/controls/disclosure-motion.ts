@@ -265,7 +265,7 @@ export const slideSideColumn = (grid: Element | null, hide: boolean, apply: () =
   if (hide) {
     const release = holdWidth(grid.lastElementChild, side);
 
-    resize(grid, 'gridTemplateColumns', `${main}px ${side}px`, `${main + side}px 0px`, () => {
+    resize(grid, `${main}px ${side}px`, `${main + side}px 0px`, () => {
       apply();
       release();
     });
@@ -281,7 +281,7 @@ export const slideSideColumn = (grid: Element | null, hide: boolean, apply: () =
 
     const release = holdWidth(grid.lastElementChild, added);
 
-    resize(grid, 'gridTemplateColumns', `${shown + added}px 0px`, `${shown}px ${added}px`, release);
+    resize(grid, `${shown + added}px 0px`, `${shown}px ${added}px`, release);
   });
 };
 
@@ -328,7 +328,7 @@ export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () 
   if (hide) {
     const release = holdFirstPane(grid, open);
 
-    resize(grid, 'gridTemplateColumns', openedColumns(open), foldedColumns(open), () => {
+    resize(grid, openedColumns(open), foldedColumns(open), () => {
       apply();
       release();
     });
@@ -344,7 +344,7 @@ export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () 
 
   const release = holdFirstPane(grid, shown);
 
-  resize(grid, 'gridTemplateColumns', foldedColumns(shown), openedColumns(shown), release);
+  resize(grid, foldedColumns(shown), openedColumns(shown), release);
 };
 
 export const slidePanel = (find: () => Element | null, hide: boolean, apply: () => void) => {
@@ -420,20 +420,14 @@ export const heldElement = () => {
   return { hold, held: () => held };
 };
 
-const resize = (
-  element: HTMLElement,
-  property: 'width' | 'gridTemplateColumns',
-  from: string,
-  to: string,
-  done?: () => void,
-) => {
+const resize = (element: HTMLElement, from: string, to: string, done?: () => void) => {
   if (prefersReducedMotion() || from === to) {
     done?.();
 
     return;
   }
 
-  run(element, [{ [property]: from }, { [property]: to }], done);
+  run(element, [{ gridTemplateColumns: from }, { gridTemplateColumns: to }], done);
 };
 
 export const animateDetails = () => {

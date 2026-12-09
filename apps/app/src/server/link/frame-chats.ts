@@ -7,13 +7,9 @@ import type { LinkState } from './trade';
 
 export const createLinkedFrameChats = (state: LinkState) => ({
   frameChatFor: async (input: unknown) => {
-    const { frameChat } = state.options;
-
-    if (!frameChat) return undefined;
-
     const { key } = parseRequest(FrameChatAskSchema, input, 'Name a chat.');
 
-    return { chat: await frameChat(key) };
+    return { chat: await state.options.frameChat(key) };
   },
   frameChatOn: async (url: string, key: string) => {
     const member =

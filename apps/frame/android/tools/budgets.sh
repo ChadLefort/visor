@@ -1,25 +1,29 @@
 #!/usr/bin/env bash
 # Measures the native frame's budgets on the emulator (tools/emulator.sh) with the release APK,
-# against the fake Visor. Run from apps/frame/android after ./gradlew assembleRelease.
-#   steady PSS under 60 MB, no frames and about 0 CPU while idle between photo swaps, cold start to
-#   first photo under 1.5 s, crossfade and tab switch without janky frames, APK under 8 MB.
+# against the fake Visor, and fails when one is over. Run from apps/frame/android after
+# ./gradlew assembleRelease. Also aimed for but only reported: no frames and about 0 CPU while idle
+# between photo swaps (the idle clock draws once a minute), and crossfades and tab switches without
+# janky frames, which the emulator's software GPU can't promise.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
-export PATH="$ANDROID_HOME/platform-tools:$PATH"
-# The frame's emulator only, never a device on USB: adb and Gradle's connected tests both follow
-# ANDROID_SERIAL, so nothing installs anywhere else.
-export ANDROID_SERIAL=emulator-5584
+source tools/on-emulator.sh
 APP=com.visor.frame
 APK=build/visor-frame.apk
 
-tools/emulator.sh start >/dev/null
-[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || { echo "$ANDROID_SERIAL isn't an emulator" >&2; exit 1; }
-log="$(mktemp -t visor-frame-fake)"
-bun tools/fake-visor.fixture.ts 5180 5181 >"$log" 2>&1 &
-fake=$!
+APK_BUDGET_BYTES=$((8 * 1024 * 1024))
+COLD_START_BUDGET_MS=1500
+PSS_BUDGET_KB=$((60 * 1024))
+failed=0
+# Marks the run failed at its end, so everything after is still measured.
+over() {
+  echo "Over budget: $1" >&2
+  failed=1
+}
+within() { [ "$2" -le "$3" ] || over "$1 is $2, budget $3"; }
+
+emulator_up >/dev/null
+fake_visor_up
 trap 'kill $fake 2>/dev/null || true' EXIT
-until grep -q "Fake Visor on" "$log"; do sleep 0.2; done
 # The emulator's dumpsys meminfo reports no PSS, so it's summed from smaps, which needs adb root.
 # adbd restarts as root, so before the reverse ports.
 adb root >/dev/null 2>&1 || true
@@ -27,10 +31,13 @@ adb wait-for-device
 adb reverse tcp:5180 tcp:5180 >/dev/null
 adb reverse tcp:5181 tcp:5181 >/dev/null
 push() { curl -s -XPOST "localhost:5181/$1" -d "$2" >/dev/null; }
+first_photo() { adb logcat -d -s VisorFrame:I | grep -q "First photo"; }
 
 adb uninstall "$APP" >/dev/null 2>&1 || true
 adb install -r "$APK" >/dev/null
-echo "APK: $(stat -f%z "$APK" 2>/dev/null || stat -c%s "$APK") bytes"
+apk=$(stat -f%z "$APK" 2>/dev/null || stat -c%s "$APK")
+echo "APK: $apk bytes"
+within "APK bytes" "$apk" "$APK_BUDGET_BYTES"
 
 setup=$(printf '{"v":2,"url":"http://127.0.0.1:5180","fingerprint":"%s","code":"fixture-setup-code-0001"}' \
   "$(printf '0%.0s' $(seq 64))" | base64 | tr '+/' '-_' | tr -d '=\n')
@@ -42,26 +49,38 @@ adb shell am force-stop "$APP"
 sleep 2
 adb logcat -c
 adb shell am start -W -n "$APP/.MainActivity" | grep -E "TotalTime" || true
-for _ in $(seq 50); do adb logcat -d -s VisorFrame:I | grep -q "First photo" && break; sleep 0.2; done
+until_true 10 first_photo || true
 # Android 6's logcat has no epoch format, so the times of day are subtracted.
-adb logcat -d -v time | awk '
+cold=$(adb logcat -d -v time | awk '
   function ms(t, p) { split(t, p, /[:.]/); return ((p[1] * 60 + p[2]) * 60 + p[3]) * 1000 + p[4] }
   /Start proc .*com.visor.frame/ && !start { start = ms($2) }
   /First photo on screen/ && !photo { photo = ms($2) }
-  END { if (start && photo) printf "Cold start to first photo: %d ms\n", photo - start; else print "Cold start: not measured" }'
+  END { if (start && photo) print photo - start }')
+if [ -n "$cold" ]; then
+  echo "Cold start to first photo: $cold ms"
+  within "Cold start ms" "$cold" "$COLD_START_BUDGET_MS"
+else
+  echo "Cold start: not measured"
+  over "cold start not measured"
+fi
 
 # Idle: a long photo time, then 30 s between swaps with nothing touched.
 push push '{"name":"photos","data":{"album":"Family","seconds":120,"photos":[{"id":"one"},{"id":"two"}]}}'
 sleep 6
 pid=$(adb shell ps | tr -d '\r' | awk -v app="$APP" '$NF == app { print $2 }')
-pss() { adb shell cat "/proc/$pid/smaps" | awk '/^Pss:/ { kb += $2 } END { printf "%.1f MB", kb / 1024 }'; }
+pss_kb() { adb shell cat "/proc/$pid/smaps" | awk '/^Pss:/ { kb += $2 } END { print kb + 0 }'; }
+mb() { awk -v kb="$1" 'BEGIN { printf "%.1f MB", kb / 1024 }'; }
 ticks() { adb shell cat "/proc/$pid/stat" | awk '{ print $14 + $15 }'; }
 adb shell dumpsys gfxinfo "$APP" reset >/dev/null
 before=$(ticks)
 sleep 30
 after=$(ticks)
-echo "Idle 30 s: $(adb shell dumpsys gfxinfo "$APP" | grep -m1 'Total frames rendered' | tr -d '\r'), CPU $(((after - before) * 10)) ms of 30000 ms"
-echo "Steady PSS: $(pss)"
+idle_frames=$(adb shell dumpsys gfxinfo "$APP" | tr -d '\r' | awk -F': *' '/Total frames rendered/ && !found++ { print $2 }')
+echo "Idle 30 s: $idle_frames frames rendered, CPU $(((after - before) * 10)) ms of 30000 ms"
+steady=$(pss_kb)
+echo "Steady PSS: $(mb "$steady")"
+# Nothing summed means smaps couldn't be read, without adb root or the app's pid.
+if [ "$steady" -gt 0 ]; then within "Steady PSS KB" "$steady" "$PSS_BUDGET_KB"; else over "steady PSS not measured"; fi
 
 # Each window's frames: how many, how many janky, the percentiles, and where the time went. From
 # framestats: the UI thread (vsync to the sync with the render thread: input, animation, layout,
@@ -94,47 +113,64 @@ frames() {
 push push '{"name":"photos","data":{"album":"Family","seconds":5,"photos":[{"id":"one"},{"id":"two"},{"id":"three"}]}}'
 fades() { adb logcat -d -s VisorFrame:D | grep -c "Crossfade done" || true; }
 seen=$(fades)
-until [ "$(fades)" -gt "$seen" ]; do sleep 0.1; done
+faded() { [ "$(fades)" -gt "$seen" ]; }
+until_true 30 faded || { echo "No crossfade in 30 s" >&2; exit 1; }
 adb shell dumpsys gfxinfo "$APP" reset >/dev/null
 seen=$(fades)
 sleep 6.6
 echo "Crossfades in the window: $(($(fades) - seen))"
 frames "Crossfade"
 
-# Tab switches on the dashboard: Home, Weather, Today, twice.
-adb shell input tap 640 300
-sleep 3
+# Finds what says $1 in the accessibility tree and gives its center.
+center() {
+  local box
+  box=$(adb shell uiautomator dump /sdcard/visor-ui.xml >/dev/null &&
+    adb shell cat /sdcard/visor-ui.xml | tr '>' '\n' | grep -F "content-desc=\"$1\"" | head -1 |
+    sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+  [ -n "$box" ] || {
+    echo "Nothing on screen says \"$1\"" >&2
+    return 1
+  }
+  set -- $box
+  echo "$((($1 + $3) / 2)) $((($2 + $4) / 2))"
+}
+tapDescribed() {
+  local at
+  at=$(center "$1")
+  adb shell input tap $at
+  sleep 1.5
+}
+TABS=(Home Weather Today)
+
+# Tab switches on the dashboard, each tab twice. The tabs are found before the window opens, so
+# reading the screen stays out of its frames.
+tapDescribed "Show today"
+sleep 1.5
+taps=()
+for tab in "${TABS[@]}"; do
+  at=$(center "$tab")
+  taps+=("$at")
+done
 adb shell dumpsys gfxinfo "$APP" reset >/dev/null
-for x in 691 791 599 691 791 599; do adb shell input tap "$x" 48; sleep 1; done
+for at in "${taps[@]}" "${taps[@]}"; do
+  adb shell input tap $at
+  sleep 1
+done
 frames "Tab switches"
-echo "PSS after the dashboard: $(pss)"
+echo "PSS after the dashboard: $(mb "$(pss_kb)")"
 
 # Tapped shows, timed by the app's own log ("Shown <screen> first|again: click, build, bind, layout,
 # draw, total"): from a cold start, 3 s after the first photo, wake, each tab, an event's card over
 # Today and a chat's screen, back to the photos, then all of it again.
-described() {
-  adb shell uiautomator dump /sdcard/visor-ui.xml >/dev/null
-  adb shell cat /sdcard/visor-ui.xml | tr '>' '\n' | grep -F "content-desc=\"$1\"" | head -1 |
-    sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/'
-}
-tapDescribed() {
-  local box
-  box=$(described "$1")
-  [ -n "$box" ] || { echo "Nothing on screen says \"$1\"" >&2; return 1; }
-  set -- $box
-  adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
-  sleep 1.5
-}
 adb shell am force-stop "$APP"
 sleep 2
 adb logcat -c
 adb shell am start -n "$APP/.MainActivity" >/dev/null
-for _ in $(seq 50); do adb logcat -d -s VisorFrame:I | grep -q "First photo" && break; sleep 0.2; done
+until_true 10 first_photo || true
 sleep 3
 for _ in 1 2; do
-  adb shell input tap 640 300
-  sleep 1.5
-  for x in 691 791 599; do adb shell input tap "$x" 48; sleep 1.5; done
+  tapDescribed "Show today"
+  for tab in "${TABS[@]}"; do tapDescribed "$tab"; done
   tapDescribed "Dentist"
   tapDescribed "Close"
   tapDescribed "Porch lights at sunset"
@@ -142,3 +178,4 @@ for _ in 1 2; do
   tapDescribed "Back to photos"
 done
 adb logcat -d -s VisorFrame:I | grep -o "Shown .*" || echo "Tapped shows: none logged"
+exit $failed

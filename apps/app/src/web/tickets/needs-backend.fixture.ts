@@ -5,7 +5,6 @@ import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { LinkedNow } from '@visor/shared/link/link';
 import { NEEDS_EVENT } from '@visor/shared/needs-you/needs-you-rows';
-import type { Todo } from '@visor/shared/todos/todo-list';
 
 import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 import { needsDependencies } from '~/server/needs/needs.fixture';
@@ -22,11 +21,10 @@ export type NeedsSources = {
   pulls?: GithubPulls;
   issues?: JiraIssue[];
   board?: JiraBoard;
-  todos?: Pick<Todo, 'id'>[];
 };
 
 const readNeeds = (
-  { dashboard, linked, pulls, issues, board, todos }: NeedsSources,
+  { dashboard, linked, pulls, issues, board }: NeedsSources,
   timeZone: string | null,
 ) => {
   const needs = createNeeds(
@@ -36,7 +34,6 @@ const readNeeds = (
       ...(pulls ? { pulls: async () => pulls } : {}),
       ...(issues ? { issues: async () => issues } : {}),
       ...(board ? { board: async () => board } : {}),
-      ...(todos ? { todos: async () => todos } : {}),
     }),
   );
 

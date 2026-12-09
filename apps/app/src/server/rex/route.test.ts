@@ -14,7 +14,17 @@ import { createRexRoutes } from './route';
 const hooks = () => ({ streams: new Set<() => void>(), authorized: async () => true });
 
 const routes = (socket: string | undefined) =>
-  mountRoutes('/api', createRexRoutes(createRexBridge(socket), hooks, agents));
+  mountRoutes(
+    '/api',
+    createRexRoutes(
+      createRexBridge(socket),
+      hooks,
+      agents,
+      createTerminalChatService(),
+      async () => false,
+      () => [],
+    ),
+  );
 
 const agents = createAgentLauncher({
   projects: async () => ['/work/visor'],
@@ -384,7 +394,14 @@ test("answers the agents working in Rex panes as their Live Activity rows, for t
 
   const response = await mountRoutes(
     '/api',
-    createRexRoutes(createRexBridge(undefined), hooks, agents, undefined, undefined, () => [row]),
+    createRexRoutes(
+      createRexBridge(undefined),
+      hooks,
+      agents,
+      createTerminalChatService(),
+      async () => false,
+      () => [row],
+    ),
   ).request('/api/rex/activity');
 
   expect(await response.json()).toEqual([row]);

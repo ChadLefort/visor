@@ -1,6 +1,5 @@
 import {
   captureOrigin,
-  EXTENSION_LIMITS,
   EXTENSION_PICK_LIMITS,
   EXTENSION_PICKER_MS,
 } from '@visor/shared/browser/browser-extension';
@@ -22,6 +21,7 @@ import { createControl } from './control/controller';
 import { logFailure } from './log';
 import { PopupRequestSchema } from './popup-protocol';
 import type { PopupAction, PopupCommand, PopupRequest, PopupResponse } from './popup-protocol';
+import { failureMessage } from './protocol';
 
 const isPopupSender = (
   sender: chrome.runtime.MessageSender,
@@ -32,9 +32,7 @@ const isPopupSender = (
   sender.url === runtime.getURL(manifest.action.default_popup);
 
 const errorMessage = (error: unknown) =>
-  error instanceof Error
-    ? error.message.slice(0, EXTENSION_LIMITS.title)
-    : 'The capture failed. Reconnect and try again.';
+  failureMessage(error, 'The capture failed. Reconnect and try again.');
 
 type CaptureParts = {
   api: typeof chrome;
@@ -217,7 +215,7 @@ const popupHandlers = (
       return { ok: true, pairing: null };
     },
     instances: async () => ({ ok: true, instances: await backend.instances() }),
-    discover: async ({ origin }) => ({ ok: true, ...(await connections.discover(origin)) }),
+    discover: async ({ origin }) => ({ ok: true, ...(await backend.discover(origin)) }),
     status: ({ tabId }) => withState(tabId),
     'set-control': async ({ tabId, enabled }) => {
       await control.set(tabId, enabled);

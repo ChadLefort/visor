@@ -11,6 +11,7 @@ import type { Message } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createDesktopBrowsers } from '~/server/browser/desktop';
+import { makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
 import { snoozeConversation } from '~/server/notices/cleared';
 import { setPin } from '~/server/pins/pins';
 import { createPlanningContext } from '~/server/planning/context';
@@ -108,15 +109,12 @@ const prune = (
   app: Application,
   options: {
     asking?: string[];
-    dirty?: boolean;
     bot?: number;
     project?: number;
     beforeRead?: (key: string) => Promise<void>;
   } = {},
-) => {
-  const { dirty } = options;
-
-  return pruneChats(
+) =>
+  pruneChats(
     {
       harness: () => app.harness,
       root: () => app.root,
@@ -138,7 +136,6 @@ const prune = (
       remove: async (key) => {
         await app.chats.remove(key);
       },
-      ...(dirty === undefined ? {} : { uncommitted: async () => dirty }),
       retained: createPlanningContext({
         harness: () => app.harness,
         root: () => app.root,
@@ -148,7 +145,6 @@ const prune = (
     },
     NOW,
   );
-};
 
 test('bot chats go after two days and project chats after thirty, by their last message', async () => {
   const app = await openApp();
@@ -172,10 +168,16 @@ test('bot chats go after two days and project chats after thirty, by their last 
 test('a chat waiting on an answer, or with uncommitted work, stays; 0 keeps everything', async () => {
   const app = await openApp();
   const asking = await chat(app, 5);
-  const inWorktree = await chat(app, 60, { sourceRepo: '/projects/site', workspace: '/wt/x' });
+  const { path: worktree } = await makeRepo();
 
-  expect(await prune(app, { asking: [asking], dirty: true })).toEqual([]);
+  cleanup.push(removeRepos);
+  await writeIn(worktree, 'notes.md', 'Draft.\n');
+
+  const inWorktree = await chat(app, 60, { sourceRepo: '/projects/site', workspace: worktree });
+
+  expect(await prune(app, { asking: [asking] })).toEqual([]);
   expect(await prune(app, { bot: 0, project: 0 })).toEqual([]);
+  await rm(join(worktree, 'notes.md'));
   expect((await prune(app)).sort((a, b) => a.localeCompare(b))).toEqual(
     [asking, inWorktree].sort((a, b) => a.localeCompare(b)),
   );
@@ -256,6 +258,7 @@ test('a chat that fails to go holds back no other', async () => {
 
         await app.chats.remove(key);
       },
+      retained: async () => new Set(),
       context: BACKGROUND_CONTEXT,
     },
     NOW,
@@ -286,6 +289,7 @@ test('a failed pass is logged and the pruner still sleeps until the next hour', 
       throw new Error('Unused.');
     },
     remove: async () => {},
+    retained: async () => new Set(),
     context: BACKGROUND_CONTEXT,
   });
 

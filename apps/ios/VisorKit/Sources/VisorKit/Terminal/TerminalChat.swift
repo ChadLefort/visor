@@ -1,8 +1,10 @@
 import Foundation
 
-public enum TerminalChatInterrupt: String, Decodable, Sendable, Equatable, CaseIterable {
+public enum TerminalChatInterrupt: String, OpenEnum, Sendable, Equatable, CaseIterable {
   case escape
   case ctrlC = "ctrl-c"
+
+  public init(unknown: String) { self = .escape }
 
   public var key: TerminalChatKey {
     switch self {
@@ -17,8 +19,10 @@ public enum TerminalChatKey: String, Codable, Sendable, Equatable, CaseIterable 
   case ctrlC = "ctrl-c"
 }
 
-public enum TerminalChatState: String, Decodable, Sendable, Equatable, CaseIterable {
+public enum TerminalChatState: String, OpenEnum, Sendable, Equatable, CaseIterable {
   case ready, waiting, unsupported, ambiguous
+
+  public init(unknown: String) { self = .unsupported }
 }
 
 public struct TerminalChatSession: Identifiable, Hashable, Decodable, Sendable {

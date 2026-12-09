@@ -1,7 +1,7 @@
 import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import type { Harness } from '@earendil-works/pi-durable';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { PaneRefusedError } from '~/server/link/pane';
 import type { Engine } from '~/server/workflow/engine';
@@ -166,7 +166,7 @@ test("the owner hears to turn the setting on when that computer's pane is off", 
 
   const failure = actions.openBrowser('chat');
 
-  await expect(failure).rejects.toBeInstanceOf(WorkflowControlError);
+  await expect(failure).rejects.toBeInstanceOf(RequestError);
   await expect(failure).rejects.toThrow(
     "The other computer doesn't let linked instances use its browser pane yet. Turn that on in its Settings, Browser.",
   );
@@ -186,7 +186,7 @@ test("the owner hears a pane that never appeared, or failed, in Visor's words", 
 
     const failure = actions.openBrowser('chat');
 
-    await expect(failure).rejects.toBeInstanceOf(WorkflowControlError);
+    await expect(failure).rejects.toBeInstanceOf(RequestError);
     await expect(failure).rejects.toThrow(message);
   }
 });

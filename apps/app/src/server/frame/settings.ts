@@ -19,12 +19,12 @@ import type {
 } from '@visor/shared/frame/frame';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { pinnedEntities, tabCards, tidyLayout } from '@visor/shared/frame/frame-layout';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 import * as mini from 'zod/mini';
 
 import type { SecretRow } from '~/server/database/secret-rows';
-import { serialize } from '~/server/runtime/serialize';
+import { createSerial } from '~/server/runtime/serialize';
 
 export type FrameSettings = {
   photoSeconds: number;
@@ -56,8 +56,7 @@ const StoredSchema = z.strictObject({
   layout: z.unknown().optional(),
 });
 
-const unreadable = () =>
-  new WorkflowControlError('unavailable', 'Frame settings could not be read.');
+const unreadable = () => new RequestError('unavailable', 'Frame settings could not be read.');
 
 const part = <S extends mini.ZodMiniType>(schema: S, value: unknown) => {
   if (value === undefined) return undefined;
@@ -129,7 +128,7 @@ const withCameraRing = (layout: FrameLayout, camera: string, ring: boolean): Fra
  */
 export const createFrameSettings = (row: SecretRow) => {
   let cached: FrameSettings | undefined;
-  const key = `frame-settings:${crypto.randomUUID()}`;
+  const serial = createSerial();
   const listeners = new Set<() => void>();
 
   const read = async (): Promise<FrameSettings> => {
@@ -143,7 +142,7 @@ export const createFrameSettings = (row: SecretRow) => {
   };
 
   const change = (update: (current: FrameSettings) => FrameSettingsUpdate) =>
-    serialize(key, async () => {
+    serial(async () => {
       const current = await read();
       const next = applyFrameSettings(current, update(current));
 

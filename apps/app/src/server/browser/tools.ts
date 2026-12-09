@@ -183,7 +183,7 @@ const snapshotScreen = async (
     return relayedText(relay, 'snapshot', page, signal);
   }
 
-  return withPage(
+  const text = await withPage(
     scope.config,
     pageOf(screen),
     signal,
@@ -191,6 +191,8 @@ const snapshotScreen = async (
       snapshotPage(scope, pageOf(screen), cdp, current, { interactive, within, changes }),
     SNAPSHOT_BYTES,
   ).catch(tooLarge(SNAPSHOT_TOO_LARGE));
+
+  return textOutput(text);
 };
 
 const pageScreenshot = async ({ config }: Scope, screen: string, signal?: AbortSignal) => {
@@ -295,7 +297,10 @@ const clickScreen = async (
     return relayedText(relay, 'click', { screen: pageOf(screen), node: pageNode(node) }, signal);
   }
 
-  return mutate(scope, pageOf(screen), pageNode(node), 'click', '', signal);
+  return output(
+    scope.privateValues,
+    await mutate(scope, pageOf(screen), pageNode(node), 'click', '', signal),
+  );
 };
 
 const typeScreen = async (
@@ -317,7 +322,10 @@ const typeScreen = async (
     return relayedText(relay, 'type', page, signal);
   }
 
-  return mutate(scope, pageOf(screen), pageNode(node), 'fill', text, signal);
+  return output(
+    scope.privateValues,
+    await mutate(scope, pageOf(screen), pageNode(node), 'fill', text, signal),
+  );
 };
 
 const runAction = (

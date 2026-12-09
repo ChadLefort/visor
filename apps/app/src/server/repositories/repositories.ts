@@ -2,7 +2,7 @@ import { access, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { FoundRepository } from '@visor/shared/projects/repositories';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { cliBuild, cliExecutable } from '~/server/cli/executable';
 import { managedProvider } from '~/server/workspaces/managed-cli';
@@ -86,7 +86,7 @@ export const repositoryProviders = (paths: readonly string[], providerOf: Reposi
 export const PROJECT_ERROR = 'Choose one of your projects.';
 
 export const requireProject = (projects: readonly string[], path: string) => {
-  if (!projects.includes(path)) throw new WorkflowControlError('invalid-request', PROJECT_ERROR);
+  if (!projects.includes(path)) throw new RequestError('invalid-request', PROJECT_ERROR);
 
   return path;
 };

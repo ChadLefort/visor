@@ -8,7 +8,7 @@ import type {
   GithubReviewerChange,
   GithubReviewInput,
 } from '@visor/shared/github/github';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createGithubPanel } from '~/server/github/panel';
@@ -222,7 +222,7 @@ test.each(['ready', 'draft', 'close', 'reopen'] as const)(
     }
 
     expect(ready).toHaveBeenCalledTimes(1);
-    ready.mockRejectedValueOnce(new WorkflowControlError('stale', 'No longer an open draft.'));
+    ready.mockRejectedValueOnce(new RequestError('stale', 'No longer an open draft.'));
     expect((await routes.fetch(post(path, {}))).status).toBe(409);
     ready.mockRejectedValueOnce(new GithubError('GitHub did not accept that.'));
 
@@ -264,7 +264,7 @@ test('workflow re-runs validate failed or all mode and preserve GitHub failures'
   }
 
   expect(f.rerunRun).toHaveBeenCalledTimes(2);
-  f.rerunRun.mockRejectedValueOnce(new WorkflowControlError('stale', 'Workflow is running.'));
+  f.rerunRun.mockRejectedValueOnce(new RequestError('stale', 'Workflow is running.'));
   expect((await f.routes.fetch(post(path, { mode: 'all' }))).status).toBe(409);
 });
 

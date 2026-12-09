@@ -82,7 +82,6 @@ const ProviderChoice: FC<ChoiceProps> = ({
     orientation="horizontal"
     isDisabled={disabled}
     onChange={onPick}
-    data-setting-field
   >
     <Label>{label}</Label>
     <div className="segmented">

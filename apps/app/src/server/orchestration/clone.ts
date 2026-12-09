@@ -1,7 +1,7 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { checkOwnerDirectory } from '~/server/directories/owner-directories';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
@@ -39,7 +39,7 @@ export const repositoryAddress = (identity: string): RepositoryAddress | undefin
 const ran = async (command: string[], env: Record<string, string>) => {
   const { code } = await capture(command, { env, timeout: 15 * 60_000, stderr: 'ignore' });
 
-  if (code !== 0) throw new WorkflowControlError('unavailable', "Git couldn't clone it.");
+  if (code !== 0) throw new RequestError('unavailable', "Git couldn't clone it.");
 };
 
 /**
@@ -94,7 +94,7 @@ type CloneInto = {
   addProject: (path: string) => Promise<unknown>;
 };
 
-const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
+const refuse = (message: string) => new RequestError('invalid-request', message);
 
 const cloneInto = async ({
   identity,

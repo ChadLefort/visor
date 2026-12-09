@@ -181,7 +181,7 @@ test('only control operations accept a typed pre-dispatch refusal', async () => 
       action: { type: 'click', node: 'current' },
     }),
   ).rejects.toMatchObject({
-    name: 'WorkflowControlError',
+    name: 'RequestError',
     message: 'Connected tab access was refused. Choose an approved tab.',
   });
   await expect(extensionRequest(f.state, REMOTE, LINK_EXTENSION_CONVERSATIONS, {})).rejects.toThrow(

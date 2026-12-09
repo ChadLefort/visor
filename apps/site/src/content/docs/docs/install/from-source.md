@@ -49,7 +49,7 @@ It installs dependencies, builds the app and CLI, creates `~/.config/visor`, and
 | Option            | What it does                                                        |
 | ----------------- | ------------------------------------------------------------------- |
 | `--service`       | Installs Visor as a service that starts at boot and shares over LAN |
-| `--hostname NAME` | The name the service shares under, like `visor.local`               |
+| `--hostname NAME` | The name the service shares under, like `visor-server.local`        |
 | `--no-start`      | Installs the service without starting it                            |
 | `--no-voice`      | Skips the voice tools                                               |
 

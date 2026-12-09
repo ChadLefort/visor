@@ -5,7 +5,7 @@ import { act, waitFor } from '@testing-library/react';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import { keysFor } from '@visor/ui/keys/keymap';
 
-import { openCommandPalette } from '~/web/commands/CommandPalette';
+import { openPaletteForTouch } from '~/web/commands/CommandPalette';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';
@@ -57,7 +57,7 @@ const turnOff = async (settings: Settings, feature: string) => {
 const paletteOptions = async ({ element, user }: Settings) => {
   await waitFor(() => element('.workspace-views'));
   act(() => {
-    openCommandPalette();
+    openPaletteForTouch();
   });
   await waitFor(() => element('.command-palette-list [role="option"]'));
 

@@ -4,7 +4,7 @@ import { chmod, mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import type { CopilotServerStatus } from '@visor/shared/code/copilot';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 // copilot.test.ts keeps these in step with bun.lock.
 export const COPILOT_SERVER = {
@@ -152,7 +152,7 @@ export const createCopilotServer = ({
 
   const remove = async () => {
     if (installing) {
-      throw new WorkflowControlError('unavailable', 'Wait for the download to finish.');
+      throw new RequestError('unavailable', 'Wait for the download to finish.');
     }
 
     failed = undefined;

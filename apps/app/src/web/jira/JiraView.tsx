@@ -31,7 +31,7 @@ import { linkedTicketKeys } from '~/web/panels/LinkedItems';
 import { PageTabs } from '~/web/panels/PageTabs';
 import { FilterChips, FilterSelect } from '~/web/shared/filters/FilterChips';
 import { ClearFilters } from '~/web/shared/filters/FilterMenu';
-import { valueOptions } from '~/web/shared/filters/filters';
+import { showsSelect, valueOptions } from '~/web/shared/filters/filters';
 import { PageSearch } from '~/web/shared/filters/PageSearch';
 import { useTypedFilter } from '~/web/shared/filters/useTypedFilter';
 import { useWindowLayout } from '~/web/shared/layout/useWindowLayout';
@@ -237,7 +237,7 @@ const loadedShape = (lanes: BoardConfig, board: BoardState): BoardShape | undefi
       ]),
     ),
     people: board.people.map(({ person }) => chipName(person)),
-    types: board.types.length > 1 || board.type.length > 0,
+    types: showsSelect(board.types, board.type),
     backlog: board.backlog?.count ?? 0,
   };
 

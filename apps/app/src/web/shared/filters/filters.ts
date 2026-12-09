@@ -33,6 +33,23 @@ export const applyFilter = <T, Id extends string>(
   );
 };
 
+export const shownChips = <Id extends string>(
+  options: readonly FilterOption<Id>[],
+  total: number,
+  value: readonly string[],
+) => {
+  const chosen = new Set(value);
+
+  const shown = options.filter(
+    (option) => chosen.has(option.id) || (option.count > 0 && option.count < total),
+  );
+
+  return shown.length || value.length ? shown : undefined;
+};
+
+export const showsSelect = (options: readonly unknown[], value: readonly string[]) =>
+  options.length > 1 || value.length > 0;
+
 export const valueOptions = <T>(items: readonly T[], value: (item: T) => string) => {
   const counts = new Map<string, number>();
 

@@ -47,7 +47,7 @@ const ViewRow: FC<ViewRowProps> = ({ id, on, disabled, onToggle }) => {
           isDisabled={disabled}
           onChange={onToggle}
         >
-          <SwitchButton className="switch" data-setting-field>
+          <SwitchButton className="switch">
             <span className="switch-track" aria-hidden="true" />
           </SwitchButton>
         </SwitchField>

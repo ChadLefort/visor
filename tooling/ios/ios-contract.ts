@@ -196,8 +196,12 @@ import {
   TERMINAL_CHAT_EVENTS,
   TERMINAL_CHAT_LIMITS,
   TerminalChatAgentStateSchema,
+  TerminalChatKeySchema,
+  TerminalChatQuestionSubmitModeSchema,
+  TerminalChatStateSchema,
   terminalMenu,
 } from '@visor/shared/terminal/terminal-chat';
+import { TerminalChatInterruptSchema } from '@visor/shared/terminal/terminal-harness';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
@@ -425,6 +429,10 @@ const terminalContract = () => ({
   chatLimits: TERMINAL_CHAT_LIMITS,
   chatEvents: TERMINAL_CHAT_EVENTS,
   chatAgentStates: TerminalChatAgentStateSchema.options,
+  chatInterrupts: TerminalChatInterruptSchema.options,
+  chatKeys: TerminalChatKeySchema.options,
+  chatStates: TerminalChatStateSchema.options,
+  chatSubmitModes: TerminalChatQuestionSubmitModeSchema.options,
   fromPalette: terminalFromPalette(),
 });
 

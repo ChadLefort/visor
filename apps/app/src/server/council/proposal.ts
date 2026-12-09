@@ -10,7 +10,7 @@ import type {
   CouncilSlot,
   EditCouncil,
 } from '@visor/shared/agents/council';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
@@ -45,7 +45,7 @@ import { removeRunWorktrees } from './worktrees';
 
 export type StageProposal = { id: string; stage: string };
 
-const stale = () => new WorkflowControlError('stale', COUNCIL_STALE);
+const stale = () => new RequestError('stale', COUNCIL_STALE);
 
 // A plain copy of a lineup, also of one read in a commit, whose document objects can't be cloned.
 const lineupCopy = (lineup: CouncilLineup) => CouncilLineupSchema.parse(lineup);
@@ -279,11 +279,11 @@ const refuseStart = (
   const [problem] = [...proposal.problems, ...problems];
 
   if (problem) {
-    throw new WorkflowControlError('invalid-request', `Fix the card first: ${problem.problem}`);
+    throw new RequestError('invalid-request', `Fix the card first: ${problem.problem}`);
   }
 
   if (sent.lineup.mode === 'changes' && refusal) {
-    throw new WorkflowControlError('invalid-request', refusal);
+    throw new RequestError('invalid-request', refusal);
   }
 };
 
@@ -314,7 +314,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
     const working = await workingCouncil(tx, conversation.id);
 
     if (working) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'invalid-request',
         `The ${working.council} council is still working. Start this one once it finishes.`,
       );
@@ -349,10 +349,7 @@ export const stopCouncil = async (
   const run = doc && findRun(doc.runs, runId);
 
   if (!run) {
-    throw new WorkflowControlError(
-      'invalid-request',
-      'That council run is not part of this conversation.',
-    );
+    throw new RequestError('invalid-request', 'That council run is not part of this conversation.');
   }
 
   const task = coordinatorTask(run);
@@ -383,7 +380,7 @@ export const stopCouncilMember = async (
   const run = doc && findRun(doc.runs, runId);
 
   if (!run || !isWorking(run)) {
-    throw new WorkflowControlError('invalid-request', 'That council is not working.');
+    throw new RequestError('invalid-request', 'That council is not working.');
   }
 
   const index = run.members.findIndex(
@@ -393,14 +390,14 @@ export const stopCouncilMember = async (
   const member = run.members[index];
 
   if (!member) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       `The ${run.council} council has no ${title}. Its members: ${run.members.map(memberTitle).join(', ')}.`,
     );
   }
 
   if (member.state !== 'running' && member.state !== 'waiting') {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       `${memberTitle(member)} isn't working: it's ${member.state}.`,
     );

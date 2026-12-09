@@ -1,6 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
 import { fromAbsolute, toCalendarDate } from '@internationalized/date';
-import { DEFAULT_REMINDER } from '@visor/shared/calendar/calendar';
 import type { CalendarEvent, CalendarRange, Reminder } from '@visor/shared/calendar/calendar';
 import { calendarHidden, calendarKey } from '@visor/shared/calendar/calendar-sources';
 import type {
@@ -28,7 +27,6 @@ const CACHED_READS = 12;
 // The dashboard waits this long on a range's first read before showing Visor's events alone.
 const FIRST_READ_MS = 2000;
 
-const NO_REMINDERS: Record<string, Reminder> = {};
 const NOTHING_HIDDEN: readonly string[] = [];
 
 // The owner's own reminders, on events from another calendar they can't change there.
@@ -49,12 +47,12 @@ type CalendarSourcesOptions = {
     context?: Context,
   ) => Promise<CalendarEvent[]>;
   home: HomeCalendars;
-  google?: GoogleSource;
-  reminders?: (owner?: OwnerPrincipal, context?: Context) => Promise<Record<string, Reminder>>;
-  reminder?: () => Promise<Reminder>;
-  hidden?: () => Promise<readonly string[]>;
-  newEvents?: () => Promise<string | undefined>;
-  styles?: () => Promise<Record<string, CalendarStyle> | undefined>;
+  google: GoogleSource;
+  reminders: (owner?: OwnerPrincipal, context?: Context) => Promise<Record<string, Reminder>>;
+  reminder: () => Promise<Reminder>;
+  hidden: () => Promise<readonly string[]>;
+  newEvents: () => Promise<string | undefined>;
+  styles: () => Promise<Record<string, CalendarStyle> | undefined>;
   now?: () => number;
   firstReadMs?: number;
 };
@@ -126,7 +124,7 @@ const googleRead = async (
   remember: Remember,
   range: CalendarRange,
 ): Promise<GoogleRead & Reading> => {
-  if (!google || !(await google.configured())) return { google: [] };
+  if (!(await google.configured())) return { google: [] };
 
   return remember(
     cache.google,
@@ -157,8 +155,8 @@ const collect = async (
     options.events(read.range, read.owner, read.context),
     homeRead(options, cache, remember, read.range),
     googleRead(options, cache, remember, read.range),
-    options.reminders?.(read.owner, read.context) ?? NO_REMINDERS,
-    options.reminder?.() ?? DEFAULT_REMINDER,
+    options.reminders(read.owner, read.context),
+    options.reminder(),
   ]);
 
   const hidden = new Set(read.hidden);
@@ -208,7 +206,7 @@ const listGoogle = async (
   { google }: CalendarSourcesOptions,
   cache: ReadCache,
 ): Promise<Listed> => {
-  if (!google || !(await google.configured())) return { calendars: [] };
+  if (!(await google.configured())) return { calendars: [] };
 
   try {
     return {
@@ -230,9 +228,9 @@ const listCalendars = async (
   cache: ReadCache,
 ): Promise<CalendarList> => {
   const [hidden, chosen, styles, home, google] = await Promise.all([
-    options.hidden?.() ?? NOTHING_HIDDEN,
-    options.newEvents?.(),
-    options.styles?.(),
+    options.hidden(),
+    options.newEvents(),
+    options.styles(),
     listHome(options, cache),
     listGoogle(options, cache),
   ]);
@@ -284,20 +282,19 @@ export const createCalendarSources = (options: CalendarSourcesOptions) => {
         range,
         owner,
         context,
-        hidden: (await options.hidden?.()) ?? NOTHING_HIDDEN,
+        hidden: await options.hidden(),
       }),
     glance: async (range: CalendarRange) =>
       collect(options, cache, glancing, {
         range,
-        hidden: (await options.hidden?.()) ?? NOTHING_HIDDEN,
+        hidden: await options.hidden(),
       }),
     readAll: (range: CalendarRange) =>
       collect(options, cache, waiting, { range, hidden: NOTHING_HIDDEN }),
-    external: async () =>
-      (await options.home.configured()) || Boolean(await options.google?.configured()),
+    external: async () => (await options.home.configured()) || (await options.google.configured()),
     calendars: () => listCalendars(options, cache),
     writableGoogle: async (id: string) => {
-      if (!options.google || !(await options.google.configured())) return undefined;
+      if (!(await options.google.configured())) return undefined;
 
       return (await googleCalendars(options.google, cache)).find(
         (calendar) => calendar.id === id && calendar.writable,

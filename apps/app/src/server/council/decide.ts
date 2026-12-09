@@ -2,7 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Task } from '@earendil-works/pi-durable';
 import { APPLY_SLOT } from '@visor/shared/agents/council';
 import type { ApplyCouncil } from '@visor/shared/agents/council';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
@@ -156,7 +156,7 @@ export const land = async (
   return runtime.commit(async () => FINISHING, context);
 };
 
-const refused = (message: string) => new WorkflowControlError('invalid-request', message);
+const refused = (message: string) => new RequestError('invalid-request', message);
 
 // A pick lands only on a run that waits for one, and only a worker that changed something.
 const pickedRun = (run: StoredCouncilRun | undefined, pick: ApplyCouncil) => {

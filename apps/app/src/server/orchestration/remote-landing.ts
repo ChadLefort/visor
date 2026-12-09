@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { captureGit } from '~/server/processes/git';
 import { ItemDoc } from '~/server/workflow/documents';
@@ -136,7 +136,7 @@ export const landRemote = async (
       : refusedLook(look, landing.refused);
   } catch (error) {
     // The other instance refused it, as one too large to take, rather than being slow or away.
-    if (error instanceof WorkflowControlError && error.code === 'invalid-request') {
+    if (error instanceof RequestError && error.code === 'invalid-request') {
       return refusedLook(look, error.message);
     }
 

@@ -64,8 +64,8 @@ test('stops redirect loops and cancels redirected bodies', async () => {
   );
 
   expect(await fetchGithubImage(SOURCE, signal(), run)).toBeUndefined();
-  expect(run).toHaveBeenCalledTimes(4);
-  expect(cancelled).toBe(4);
+  expect(run).toHaveBeenCalledTimes(6);
+  expect(cancelled).toBe(6);
 });
 
 test('rejects private, expired, non-raster and failed responses without leaking details', async () => {

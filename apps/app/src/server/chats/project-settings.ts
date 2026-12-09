@@ -1,4 +1,4 @@
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
 const linkedPaths = (settings: SettingsValues) =>
@@ -20,10 +20,7 @@ export const checkProjectSettings =
     const known = await projects();
 
     if (added.some((path) => !known.includes(path))) {
-      throw new WorkflowControlError(
-        'invalid-request',
-        'Link only your projects to Jira project keys.',
-      );
+      throw new RequestError('invalid-request', 'Link only your projects to Jira project keys.');
     }
 
     return next;

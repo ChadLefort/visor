@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { WorkflowControlError } from '../responses';
+import { RequestError } from '../responses';
 import { isWebOrigin, WebUrlSchema } from '../wire';
 import {
   EXTENSION_LINK_PATH,
@@ -16,7 +16,7 @@ export const MAX_CONTROL_IMAGE = 2_000_000;
 
 export const ExtensionControlFailureSchema = z.strictObject({ code: z.literal('controlRefused') });
 
-export class ExtensionControlRefusedError extends WorkflowControlError {
+export class ExtensionControlRefusedError extends RequestError {
   constructor(message: string) {
     super('unavailable', message);
   }

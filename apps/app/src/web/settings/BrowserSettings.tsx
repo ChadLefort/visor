@@ -38,8 +38,8 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
       }
       isDisabled={disabled}
     >
-      <SwitchButton className="switch" data-setting-id="linkedBrowserPane" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="linkedBrowserPane">
+        <span className="settings-switch-label">
           <strong>{lendPaneLabel()}</strong>
           <span>{LINKED_PANE_ABOUT}</span>
         </span>
@@ -64,7 +64,6 @@ export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
       onChange={(chromeEndpoint) => onChange({ chromeEndpoint: optionalText(chromeEndpoint) })}
       isDisabled={disabled}
       maxLength={4096}
-      data-setting-field
     >
       <ChromeLabel />
       <Input />

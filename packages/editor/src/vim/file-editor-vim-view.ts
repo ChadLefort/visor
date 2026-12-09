@@ -7,11 +7,9 @@ import { closeAllFolds, closeFold, lineAfterMove, rowOf } from '../file-editor/f
 import { filePath, setWrapIn, wrapsIn } from '../file-editor/per-language';
 import { setViewPreference, viewPreference } from '../file-editor/view-preferences';
 import type { ViewPreference } from '../file-editor/view-preferences';
+import { viewOf } from './setup';
 
-type VimConnection = {
-  viewOf: (cm: CodeMirror) => EditorView;
-  say: (view: EditorView, text: string) => void;
-};
+type Say = (view: EditorView, text: string) => void;
 
 const FOLD_ACTIONS = {
   toggle: { run: toggleFold, nothing: 'Nothing to fold here' },
@@ -21,7 +19,7 @@ const FOLD_ACTIONS = {
   closeAll: { run: closeAllFolds, nothing: 'Nothing to fold here' },
 };
 
-const defineFoldKeys = ({ viewOf, say }: VimConnection) => {
+const defineFoldKeys = (say: Say) => {
   for (const [action, { run, nothing }] of Object.entries(FOLD_ACTIONS)) {
     Vim.defineAction(`fold-${action}`, (cm: CodeMirror) => {
       const view = viewOf(cm);
@@ -45,7 +43,7 @@ const preferenceOption = (preference: ViewPreference) => (value?: unknown) => {
   return viewPreference(preference);
 };
 
-const wrapOption = (viewOf: VimConnection['viewOf']) => (value?: unknown, cm?: CodeMirror) => {
+const wrapOption = (value?: unknown, cm?: CodeMirror) => {
   const path = cm ? viewOf(cm).state.facet(filePath) : '';
 
   if (typeof value === 'boolean') setWrapIn(path, value);
@@ -53,8 +51,8 @@ const wrapOption = (viewOf: VimConnection['viewOf']) => (value?: unknown, cm?: C
   return wrapsIn(path);
 };
 
-const defineSetOptions = (viewOf: VimConnection['viewOf']) => {
-  Vim.defineOption('wrap', undefined, 'boolean', [], wrapOption(viewOf));
+const defineSetOptions = () => {
+  Vim.defineOption('wrap', undefined, 'boolean', [], wrapOption);
   Vim.defineOption(
     'relativenumber',
     undefined,
@@ -71,7 +69,7 @@ const defineSetOptions = (viewOf: VimConnection['viewOf']) => {
   });
 };
 
-export const defineViewKeys = (connection: VimConnection) => {
-  defineFoldKeys(connection);
-  defineSetOptions(connection.viewOf);
+export const defineViewKeys = (say: Say) => {
+  defineFoldKeys(say);
+  defineSetOptions();
 };

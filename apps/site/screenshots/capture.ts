@@ -223,6 +223,7 @@ const settle = async (origin: string) => {
 
     const dashboard = DashboardSchema.parse(await response.json());
     const items = [...dashboard.tickets, ...(dashboard.chats ?? [])];
+
     const state = JSON.stringify(
       items.map(({ key, status, updatedAt }) => [key, status, updatedAt]),
     );
@@ -410,6 +411,7 @@ const takePopup = async (browser: Browser) => {
 };
 
 const only = new Set(process.argv.slice(2));
+
 const wanted = [...SHOTS, ...FRAME_SHOTS, ...SITE_SHOTS].filter(
   ({ name }) => only.size === 0 || only.has(name),
 );

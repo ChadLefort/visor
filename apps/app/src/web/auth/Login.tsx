@@ -26,7 +26,7 @@ import {
 } from 'react-aria-components';
 
 import '@visor/ui/controls/assets/checkbox.css';
-import { AUTH_METHODS_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { AUTH_METHODS_KEY } from '~/web/data/query-keys';
 import { eyeOf, readAlong } from '~/web/shared/mascot-eye';
 import { TypedText } from '~/web/shared/TypedText';
 
@@ -82,14 +82,9 @@ const useSupportsWebAuthn = () =>
   useSyncExternalStore(noopSubscribe, webAuthnAvailable, serverWebAuthn);
 
 const useAlternativeSignIn = (rememberMe: boolean, onSession: (session: Session) => void) => {
-  const client = useQueryClient();
-
   const passkeyLogin = useMutation({
     mutationFn: async () => verifyPasskeyAuthentication(await assertPasskey(), rememberMe),
-    onSuccess: (session) => {
-      client.setQueryData(SESSION_KEY, session);
-      onSession(session);
-    },
+    onSuccess: (session) => onSession(session),
   });
 
   const oidcLogin = useMutation({
@@ -122,20 +117,10 @@ const usePasswordLogin = (
   onSession: (session: Session) => void,
   onBeforeSubmit: () => void,
 ) => {
-  const client = useQueryClient();
-
+  // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- onSession hands the session to replaceSession, which resets the cache.
   const login = useMutation({
     mutationFn: ({ username, password }: Credentials) => signIn(username, password, rememberMe),
-    onSuccess: (result) => {
-      if (isTwoFactorChallenge(result)) {
-        onChallenge(result);
-
-        return;
-      }
-
-      client.setQueryData(SESSION_KEY, result);
-      onSession(result);
-    },
+    onSuccess: (result) => (isTwoFactorChallenge(result) ? onChallenge(result) : onSession(result)),
   });
 
   const form = useForm({

@@ -3,12 +3,11 @@ import { userInfo } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
-import { BACKEND_PORT } from '@visor/shared/network';
 
 import { hashKey } from '~/server/auth/key-hash';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { privateFilePath, privateStat } from '~/server/files/private-files';
-import { defaultSettings } from '~/server/settings/settings';
+import { parseSettings } from '~/server/settings/settings';
 
 import type { LocalIdentity } from '../local-device';
 import { readOsIdentityProvider } from '../os-identity';
@@ -78,12 +77,7 @@ export const prepareSharedProfile = async (
         platform.identity ?? (async () => (await (identity ??= readOsIdentityProvider()))()),
     },
     freshOwner: (platform.owner ?? osOwner)(),
-    initialSettings: {
-      ...defaultSettings(),
-      port: input.port ?? BACKEND_PORT,
-      origin: `http://127.0.0.1:${input.port ?? BACKEND_PORT}`,
-      setupComplete: false,
-    },
+    initialSettings: parseSettings({ port: input.port, setupComplete: false }),
     onCompromised: input.onCompromised,
     onLocalRevoked: input.onLocalRevoked,
     allowUpgrade: input.allowUpgrade,

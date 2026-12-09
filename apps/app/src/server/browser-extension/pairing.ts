@@ -1,14 +1,14 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
 import {
-  decodeExtensionCode,
   encodeExtensionCode,
   EXTENSION_LIMITS,
   ExtensionCapabilitySchema,
   ExtensionClientOriginSchema,
   ExtensionOriginSchema,
+  parseExtensionCode,
 } from '@visor/shared/browser/browser-extension';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { hashKey } from '~/server/auth/key-hash';
@@ -23,7 +23,7 @@ import {
   spendCode,
 } from '~/server/auth/pairing-codes';
 import type { SecretRow } from '~/server/database/secret-rows';
-import { serialize } from '~/server/runtime/serialize';
+import { createSerial } from '~/server/runtime/serialize';
 
 const CODE_TTL = 5 * 60_000;
 
@@ -57,16 +57,7 @@ const StateSchema = z
 
 type State = z.infer<typeof StateSchema>;
 
-const unavailable = () =>
-  new WorkflowControlError('unavailable', 'Extension pairing is unavailable.');
-
-const decodedCode = (code: string) => {
-  try {
-    return decodeExtensionCode(code);
-  } catch {
-    return undefined;
-  }
-};
+const unavailable = () => new RequestError('unavailable', 'Extension pairing is unavailable.');
 
 const makeRoom = (pairings: State['pairings']) => {
   if (pairings.length < EXTENSION_LIMITS.pairings) return;
@@ -92,7 +83,7 @@ const createRedemption = ({
   const attempts = createPairingAttempts({
     now,
     invalid: () =>
-      new WorkflowControlError('invalid-request', 'The connection code is invalid or expired.'),
+      new RequestError('invalid-request', 'The connection code is invalid or expired.'),
     limited: unavailable,
   });
 
@@ -103,11 +94,9 @@ const createRedemption = ({
 
     attempts.check(time);
 
-    if (!z.safeParse(ExtensionClientOriginSchema, extensionOrigin).success || code.length > 8192) {
-      return invalidCode();
-    }
+    if (!z.safeParse(ExtensionClientOriginSchema, extensionOrigin).success) return invalidCode();
 
-    const decoded = decodedCode(code);
+    const decoded = parseExtensionCode(code);
 
     if (!decoded || decoded.origin !== origin) return invalidCode();
 
@@ -140,15 +129,14 @@ export const createExtensionPairings = (row: SecretRow, origin: string, now = Da
 
   const requireSecureOrigin = () => {
     if (!secureOrigin) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'invalid-request',
         'Browser extension pairing requires an HTTPS Visor origin or HTTP on loopback. Configure PUBLIC_ORIGIN with a secure address before pairing.',
       );
     }
   };
 
-  const key = `extension-pairings:${randomUUID()}`;
-  const serial = <T>(operation: () => Promise<T>) => serialize(key, operation);
+  const serial = createSerial();
   const stored = pairingRow(row, unavailable);
 
   const read = async (): Promise<State> => {

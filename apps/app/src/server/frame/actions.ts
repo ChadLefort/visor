@@ -5,9 +5,10 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { NeedDismissalInput } from '@visor/shared/needs-you/needs-you-dismissals';
 import { NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you/needs-you-rows';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { Ticket } from '@visor/shared/types';
 
+import { agentNeedKey } from './today';
 import type { Answers, NeedSource, TodayNeed } from './today';
 
 export type FrameOperations = {
@@ -28,8 +29,7 @@ type ActionContext = {
   timeZone: () => string;
 };
 
-const stale = () =>
-  new WorkflowControlError('stale', 'This changed on Visor. The frame shows the latest.');
+const stale = () => new RequestError('stale', 'This changed on Visor. The frame shows the latest.');
 
 const notFound = (what: string) => new RequestError('not-found', `${what} isn't on Visor.`);
 
@@ -95,7 +95,7 @@ const runAction = async (
 // The conversation an agent need is about, when it asked a question, so only its messages are
 // read; a todo, event or approval reads none.
 const askingConversation = (dashboard: Dashboard, id: string) => {
-  const key = id.startsWith('agent:') ? id.slice('agent:'.length, id.lastIndexOf(':')) : undefined;
+  const key = agentNeedKey(id);
 
   return conversationsOf(dashboard).find((ticket) => ticket.key === key && ticket.question);
 };
@@ -114,7 +114,7 @@ export const createFrameActions = (context: ActionContext) => ({
     if (!found) throw stale();
 
     if (!found.need.actions.some((offered) => offered.id === action)) {
-      throw new WorkflowControlError('invalid-request', 'This need does not offer that action.');
+      throw new RequestError('invalid-request', 'This need does not offer that action.');
     }
 
     await runAction(context, dashboard, found.source, action);

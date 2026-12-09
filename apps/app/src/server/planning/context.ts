@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { withAbortSignal } from '@earendil-works/chord/context';
 import type { CronContext } from '@visor/shared/crons/crons';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { planningEvent } from '@visor/shared/todos/planning';
 import type { LinkedPlanning } from '@visor/shared/todos/planning';
 
@@ -40,7 +40,7 @@ const readConversation = async (
   const item = id ? (await reader.snapshot(ItemDoc, id, context))?.item : undefined;
 
   if (!item || item.owner.id !== owner.id) {
-    throw new WorkflowControlError('invalid-request', 'Linked conversation is unavailable.');
+    throw new RequestError('invalid-request', 'Linked conversation is unavailable.');
   }
 
   return item;
@@ -124,7 +124,7 @@ const referencedSources = (
     const todo = linked(id);
 
     if (!todo || todo.owner.id !== owner.id || todo.completedAt) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'invalid-request',
         'A linked todo was completed, removed, or is unavailable.',
       );
@@ -137,10 +137,7 @@ const referencedSources = (
     const event = Object.hasOwn(stored.events, id) ? stored.events[id] : undefined;
 
     if (!event || event.owner.id !== owner.id) {
-      throw new WorkflowControlError(
-        'invalid-request',
-        'A linked event was removed or is unavailable.',
-      );
+      throw new RequestError('invalid-request', 'A linked event was removed or is unavailable.');
     }
 
     return eventContext(event);
@@ -179,7 +176,7 @@ const resolveCronContext = async (
 
     return { status: 'ready', text: serializeContext({ ...sources, conversations }) };
   } catch (error) {
-    if (error instanceof WorkflowControlError) return { status: 'skip', reason: error.message };
+    if (error instanceof RequestError) return { status: 'skip', reason: error.message };
 
     throw error;
   }

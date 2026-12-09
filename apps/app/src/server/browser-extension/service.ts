@@ -8,7 +8,7 @@ import {
 } from '@visor/shared/browser/browser-extension';
 import type { ExtensionCapture, ExtensionDelivery } from '@visor/shared/browser/browser-extension';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import type { SecretRow } from '~/server/database/secret-rows';
@@ -24,7 +24,7 @@ type ExtensionOptions = {
   row: SecretRow;
   settings: () => Promise<SettingsValues>;
   dashboard: () => Promise<Dashboard>;
-  instanceStatus?: () => Promise<Record<string, boolean>>;
+  instanceStatus: () => Promise<Record<string, boolean>>;
   link: Pick<LinkService, 'view' | 'current' | 'extensionRequest'>;
 };
 
@@ -35,7 +35,7 @@ type ExtensionState = {
 };
 
 const unavailable = () =>
-  new WorkflowControlError(
+  new RequestError(
     'unavailable',
     'The pairing, linked instance, or destination changed. Reconnect and try again.',
   );
@@ -99,10 +99,7 @@ const instances = async (state: ExtensionState, authorized: () => Promise<boolea
 
   await assertAllowed(state, options.origin, authorized);
 
-  const [settings, status] = await Promise.all([
-    options.settings(),
-    options.instanceStatus?.() ?? Promise.resolve<Record<string, boolean>>({}),
-  ]);
+  const [settings, status] = await Promise.all([options.settings(), options.instanceStatus()]);
 
   await assertAllowed(state, options.origin, authorized);
 
@@ -167,7 +164,7 @@ const capture = async (
   }
 
   if (state.relays.size >= EXTENSION_LIMITS.pendingCaptures) {
-    throw new WorkflowControlError('unavailable', 'Too many captures are waiting.');
+    throw new RequestError('unavailable', 'Too many captures are waiting.');
   }
 
   const authorization = crypto.randomUUID();

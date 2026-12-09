@@ -1,4 +1,4 @@
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { VoiceId } from '@visor/shared/speech/speech';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -16,7 +16,7 @@ const LISTEN_LIMIT = 4000;
 
 // Missing tools and models are the owner's to set up, so they read as unavailable, not as a bug.
 const unavailable = (error: unknown): never => {
-  throw new WorkflowControlError(
+  throw new RequestError(
     'unavailable',
     error instanceof Error ? error.message : 'Speech is not set up.',
   );
@@ -36,7 +36,7 @@ export const createSpeechActions = (speech: Speech) => ({
     const audio = Buffer.from(data, 'base64');
 
     if (!audio.length || audio.length > MAX_RECORDING_BYTES) {
-      throw new WorkflowControlError('invalid-request', 'Send a recording up to 8 MB.');
+      throw new RequestError('invalid-request', 'Send a recording up to 8 MB.');
     }
 
     return speech.hear(audio).catch((error: unknown) => unavailable(error));
@@ -44,14 +44,14 @@ export const createSpeechActions = (speech: Speech) => ({
   speak: async ({ text, voice }: { text: string; voice?: VoiceId }) => {
     const spoken = speakable(text, LISTEN_LIMIT);
 
-    if (!spoken) throw new WorkflowControlError('invalid-request', 'Send some text to read aloud.');
+    if (!spoken) throw new RequestError('invalid-request', 'Send some text to read aloud.');
 
     return speech.speakClip(spoken, voice).catch((error: unknown) => unavailable(error));
   },
   clip: async (id: string) => {
     const clip = await speech.clip(id);
 
-    if (!clip) throw new WorkflowControlError('invalid-request', 'That voice clip is gone.');
+    if (!clip) throw new RequestError('invalid-request', 'That voice clip is gone.');
 
     return clip;
   },

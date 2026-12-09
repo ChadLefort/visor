@@ -9,7 +9,7 @@ import type {
 } from '@earendil-works/pi-durable';
 import { SEND_ENTRY, SendEntrySchema } from '@visor/shared/composer/send-notes';
 import type { SendEntryData } from '@visor/shared/composer/send-notes';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
 
@@ -87,7 +87,7 @@ const waitForDelivery = async (harness: Harness, task: TaskId, context: Context)
   const settled = await harness.waitForTask(task, context);
 
   if (settled.state.outcome.status !== 'completed') {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       'The interruption did not finish. Check the conversation before sending again.',
     );
@@ -118,7 +118,7 @@ const sendNow = async (
     const last = messages.at(-1);
 
     if (!first || !last || messages.length !== selected.size) {
-      throw new WorkflowControlError('stale', 'Visor has already read that message.');
+      throw new RequestError('stale', 'Visor has already read that message.');
     }
 
     const requestId = `send-now:${first.id}:${last.id}`;

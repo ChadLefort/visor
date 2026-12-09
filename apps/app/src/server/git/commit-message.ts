@@ -1,7 +1,7 @@
 import { getLogger } from '@logtape/logtape';
 import { MAX_COMMIT_MESSAGE_LENGTH } from '@visor/shared/git/git';
 import type { GitCommitMessage, GitCommitMessageRequest } from '@visor/shared/git/git';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { PATCH } from './diffs';
 import { READ_TIMEOUT_MS, readFilterOverrides } from './run';
@@ -92,7 +92,7 @@ const readStagedPatch = async (
     return { diff: await readPerFilePatches(git, overrides, paths), truncated: true };
   }
 
-  throw new WorkflowControlError('unavailable', 'Git could not read the staged diff.');
+  throw new RequestError('unavailable', 'Git could not read the staged diff.');
 };
 
 const buildPrompt = ({
@@ -159,7 +159,7 @@ export const generateCommitMessage = async (
   const status = await readStatus(git, []);
 
   if (!status.staged.length) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       'Stage at least one change before generating a commit message.',
     );
@@ -201,7 +201,7 @@ export const generateCommitMessage = async (
   const message = cleanCommitMessage(raw);
 
   if (!message) {
-    throw new WorkflowControlError('unavailable', 'The model returned an empty commit message.');
+    throw new RequestError('unavailable', 'The model returned an empty commit message.');
   }
 
   logger.debug('Generated commit message (truncated: {truncated})', {

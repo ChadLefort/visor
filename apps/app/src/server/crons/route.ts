@@ -1,13 +1,20 @@
-import { CRON_ID } from '@visor/shared/crons/crons';
+import { CRON_ID, CronPreviewSchema } from '@visor/shared/crons/crons';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { anyBody, noQuery, paramOf, parsedBody, stillSignedIn } from '~/lib/http/middleware.server';
+import {
+  anyBody,
+  jsonBody,
+  noQuery,
+  paramOf,
+  parsedBody,
+  stillSignedIn,
+} from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
 import type { CronActions } from './actions';
-import { parseCronEdit, parseCronInput, parseCronPreview, parseEnabled } from './documents';
+import { parseCronEdit, parseCronInput, parseEnabled } from './documents';
 
 type Crons = Pick<
   CronActions,
@@ -25,8 +32,11 @@ export const createCronRoutes = (app: Crons) =>
     .post('/', parsedBody(parseCronInput), signedIn, async (c) =>
       c.json(await app.createCron(c.req.valid('json'), c.var.session.owner), 201),
     )
-    .post('/preview', parsedBody(parseCronPreview), signedIn, (c) =>
-      c.json(app.previewCron(c.req.valid('json'))),
+    .post(
+      '/preview',
+      jsonBody(CronPreviewSchema, { message: 'Provide a schedule and a time zone.' }),
+      signedIn,
+      (c) => c.json(app.previewCron(c.req.valid('json'))),
     )
     .post('/:id/edit', cron, parsedBody(parseCronEdit), signedIn, async (c) =>
       c.json(await app.editCron(c.req.valid('param').id, c.req.valid('json'))),

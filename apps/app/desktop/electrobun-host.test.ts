@@ -2,6 +2,7 @@ import { beforeEach, expect, mock, test } from 'bun:test';
 
 import { linkedSignInPage } from '@visor/shared/link/link';
 
+import { applicationFixture } from '../src/desktop/application.fixture';
 import type { DesktopApplication } from '../src/desktop/host';
 
 type FakeView = {
@@ -126,12 +127,8 @@ const savers = {
   saveEditorPreferences: async () => {},
 };
 
-const application = (): DesktopApplication => ({
-  origin,
-  claimSession: async () => ({ claim: 'a'.repeat(64) }),
-  rejectNewRequests: () => {},
-  close: async () => {},
-});
+const application = () =>
+  applicationFixture({ origin, claimSession: async () => ({ claim: 'a'.repeat(64) }) });
 
 const homeToken = (options: Record<string, unknown>) => {
   const preload = String(options.preload);

@@ -74,7 +74,7 @@ const CalendarGroup: FC<CalendarGroupProps> = ({
             isDisabled={disabled}
             onChange={(on) => show(source.id, `${source.name} calendars`, on)}
           >
-            <SwitchButton className="switch" data-setting-field>
+            <SwitchButton className="switch">
               <span className="switch-track" aria-hidden="true" />
             </SwitchButton>
           </SwitchField>
@@ -96,8 +96,8 @@ const CalendarGroup: FC<CalendarGroupProps> = ({
               isDisabled={disabled || sourceOff}
               onChange={(on) => show(calendar.key, `the ${calendar.name} calendar`, on)}
             >
-              <SwitchButton className="switch" data-setting-field>
-                <span className="settings-switch-label" data-setting-label>
+              <SwitchButton className="switch">
+                <span className="settings-switch-label">
                   <strong>{calendar.name}</strong>
                   {source.writes === 'some' && (
                     <span>{calendar.writable ? 'Visor can add events' : 'Read-only'}</span>
@@ -136,7 +136,6 @@ const NewEventsField: FC<NewEventsFieldProps> = ({ calendars, value, onChange, d
       onChange={(key) =>
         onChange({ newEventCalendar: key === 'pi' || key === null ? undefined : String(key) })
       }
-      data-setting-field
     >
       <Label>New events go to</Label>
       <Button className="select-trigger">

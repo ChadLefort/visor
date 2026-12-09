@@ -1,13 +1,6 @@
 import { unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import {
-  SubagentCheckSchema,
-  SubagentCreateSchema,
-  SubagentRemoveSchema,
-  SubagentRenameSchema,
-  SubagentSaveSchema,
-} from '@visor/shared/agents/subagent-files';
 import type {
   SubagentCheck,
   SubagentDirectory,
@@ -15,7 +8,7 @@ import type {
   SubagentFile,
   SubagentFiles,
 } from '@visor/shared/agents/subagent-files';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { modelReference } from '@visor/shared/types';
 
@@ -35,20 +28,7 @@ import {
 } from './definition-files';
 import { linkTarget } from './instructions';
 
-const REQUEST_ERROR = 'Name a subagent, its directory and its text, up to 64 KB.';
-
-export const parseSubagentSave = (input: unknown) =>
-  parseRequest(SubagentSaveSchema, input, REQUEST_ERROR);
-
-export const parseSubagentCreate = (input: unknown) => parseRequest(SubagentCreateSchema, input);
-
-export const parseSubagentRename = (input: unknown) => parseRequest(SubagentRenameSchema, input);
-
-export const parseSubagentRemove = (input: unknown) =>
-  parseRequest(SubagentRemoveSchema, input, REQUEST_ERROR);
-
-export const parseSubagentCheck = (input: unknown) =>
-  parseRequest(SubagentCheckSchema, input, REQUEST_ERROR);
+export const SUBAGENT_REQUEST_ERROR = 'Name a subagent, its directory and its text, up to 64 KB.';
 
 export const checkSubagent = (name: string, text: string): SubagentCheck =>
   checkSize(text, () => {
@@ -119,7 +99,7 @@ export const createSubagentFiles = ({ settings, profileAgents, projects }: Subag
       (it) => it.scope === scope && it.folder === directory,
     );
 
-    if (!found) throw new RequestError('invalid-request', REQUEST_ERROR);
+    if (!found) throw new RequestError('invalid-request', SUBAGENT_REQUEST_ERROR);
 
     return { folder: found, path: join(found.path, `${name}.md`) };
   };

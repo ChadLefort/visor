@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-import { apkBytes, ApkError, apkFile, readApk } from './apk';
+import { ApkError, apkFile, readApk } from './apk';
+import type { ApkSource } from './apk';
 
 /*
  * The fixtures are real APKs, each a manifest and nothing else, written by Android's own tools
@@ -17,6 +18,17 @@ import { apkBytes, ApkError, apkFile, readApk } from './apk';
  */
 const FIXTURES = join(import.meta.dir, 'apk-fixtures');
 const SIGNER = '430f70e2730376c12640cc5db50c0e199fde7f728f9a35214f17b0a8d722050b';
+
+const apkBytes = (bytes: Uint8Array): ApkSource => ({
+  size: bytes.byteLength,
+  read: async (offset, length) => {
+    if (offset < 0 || offset + length > bytes.byteLength) {
+      throw new ApkError('The APK is cut short.');
+    }
+
+    return bytes.subarray(offset, offset + length);
+  },
+});
 
 const bytesOf = async (name: string) =>
   new Uint8Array(await Bun.file(join(FIXTURES, name)).arrayBuffer());

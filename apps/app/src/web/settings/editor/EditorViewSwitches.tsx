@@ -10,8 +10,8 @@ const ViewSwitch: FC<ViewSwitchProps> = ({ label, preference }) => (
     isSelected={useViewPreference(preference)}
     onChange={(on) => setViewPreference(preference, on)}
   >
-    <SwitchButton className="switch" data-setting-id={`editor.${preference}`} data-setting-field>
-      <span className="settings-switch-label" data-setting-label>
+    <SwitchButton className="switch" data-setting-id={`editor.${preference}`}>
+      <span className="settings-switch-label">
         <strong>{label}</strong>
       </span>
       <span className="switch-track" aria-hidden="true" />

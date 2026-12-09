@@ -281,8 +281,8 @@ test('an ESPHome LED strip named LED Ring is never a ring, wherever it is', () =
   ).toEqual([]);
 });
 
-test('a theme color that is not plain hex leaves the rings alone', () => {
-  expect(voicePePalette({ ...ONE_DARK, danger: 'rgba(255, 0, 0, 0.5)' })).toBeUndefined();
+test('an accent that is not plain hex leaves the rings alone', () => {
+  expect(voicePePalette({ ...ONE_DARK, accent: 'rgba(78, 201, 176, 0.5)' })).toBeUndefined();
   expect(voicePePalette(ONE_DARK)?.accent).toEqual(TEAL);
 });
 
@@ -337,7 +337,7 @@ test('the idle glow leaves the rings on, and a ring already glowing is left alon
   ]);
 });
 
-test("Visor's firmware also gets the whole palette through its action", async () => {
+test("Visor's firmware also gets the accent and danger colors through its action", async () => {
   const { sync, calls } = await fixture({ firmware: true });
 
   await sync.refresh();
@@ -346,13 +346,21 @@ test("Visor's firmware also gets the whole palette through its action", async ()
   expect(calls[0]).toEqual({
     domain: 'esphome',
     service: 'kitchen_voice_set_visor_palette',
-    data: {
-      accent: TEAL,
-      warning: [220, 220, 170],
-      danger: [255, 142, 135],
-      info: [86, 156, 214],
-    },
+    data: { accent: TEAL, danger: [255, 142, 135], warning: [], info: [] },
   });
+});
+
+test('a danger color that is not plain hex still themes the rings, without the firmware action', async () => {
+  const { sync, calls, changeTheme, syncAfter, heardAll } = await fixture({ firmware: true });
+
+  await sync.refresh();
+  await eventually(() => calls.length === 7);
+  await heardAll();
+  calls.length = 0;
+
+  const sent = await syncAfter(() => changeTheme({ ...LIGHT, danger: 'rgba(189, 14, 51, 0.5)' }));
+
+  expect(sent).toEqual(RINGS.flatMap((id) => themedOff(id, PURPLE)));
 });
 
 test('a ring Home Assistant refuses holds no other ring back and is retried slowly', async () => {

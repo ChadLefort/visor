@@ -40,15 +40,19 @@ export const CHECK_TESTS = [scripts['check:generated'], scripts['check:budgets']
   .flatMap((script = '') => script.split(/\s+/))
   .filter((word) => /\.test\.tsx?$/.test(word));
 
-const BunfigSchema = z.object({ test: z.object({ pathIgnorePatterns: z.array(z.string()) }) });
+const BunfigSchema = z.object({
+  test: z.object({ preload: z.array(z.string()), pathIgnorePatterns: z.array(z.string()) }),
+});
+
+const BUNFIG = BunfigSchema.parse(
+  Bun.TOML.parse(readFileSync(new URL('../../bunfig.toml', import.meta.url), 'utf8')),
+);
 
 /**
  * What bunfig.toml keeps out of every run, like other agents' checkouts. An ignore pattern on the
  * command line replaces these rather than adding to them, so the main lane passes them again.
  */
-export const BUNFIG_IGNORED = BunfigSchema.parse(
-  Bun.TOML.parse(readFileSync(new URL('../../bunfig.toml', import.meta.url), 'utf8')),
-).test.pathIgnorePatterns;
+export const BUNFIG_IGNORED = BUNFIG.test.pathIgnorePatterns;
 
 const HEAVY_PARALLEL = 2;
 const TEST_DIRECTORIES = ['apps', 'packages', 'tooling'];
@@ -129,12 +133,9 @@ export const testLanes = (
  * and what the preload loads before each file. `--changed` follows imports alone, so a change to
  * one of these runs everything.
  */
-const RUNS_EVERYTHING = [
-  ...UNIMPORTED,
-  /^tooling\/test-lanes\/test-lanes\.ts$/,
-  /^apps\/app\/src\/test-setup\.ts$/,
-  /^packages\/testing\/src\/isolation\/isolation(-preload)?\.ts$/,
-];
+const RUNS_EVERYTHING = [...UNIMPORTED, /^tooling\/test-lanes\/test-lanes\.ts$/];
+
+const PRELOADS = BUNFIG.test.preload.map((preload) => preload.replace(/^\.\//, ''));
 
 const KOTLIN = /^apps\/frame\/(android\/|build\/kotlin-tests\.ts$)/;
 
@@ -166,8 +167,10 @@ export const swiftLane = (files: readonly string[]): Lane[] =>
     ? [{ name: 'swift', args: [], script: 'test:swift' }]
     : [];
 
-export const runsEverything = (files: readonly string[]) =>
-  files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file)));
+export const runsEverything = (root: string, files: readonly string[]) => [
+  ...files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file))),
+  ...PRELOADS.filter(changeReach(root, files).reaches),
+];
 
 // oxlint-disable-next-line visor/comments
 /**
@@ -333,7 +336,7 @@ const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOption
     process.exit(2);
   }
 
-  const everything = runsEverything(files);
+  const everything = runsEverything(cwd, files);
 
   if (everything.length) {
     console.log(`Every test depends on ${everything.join(', ')}, so all of them run.`);

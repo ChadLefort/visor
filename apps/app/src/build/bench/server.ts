@@ -245,7 +245,7 @@ export const measureIdle = async (origin: string): Promise<Metric[]> => {
   };
 
   // Each stream opens with a full snapshot, which isn't idle traffic.
-  await Bun.sleep(2000);
+  await Promise.all(Object.values(streams).map((stream) => stream.quiet(0)));
 
   for (const stream of Object.values(streams)) stream.reset();
 

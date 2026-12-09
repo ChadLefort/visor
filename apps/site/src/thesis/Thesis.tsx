@@ -53,6 +53,7 @@ const VIEWS = [
     alt: "The ticket's conversation, where Visor reports the review and the next step",
   },
 ];
+
 const CENTRE = { x: 50, y: 38 };
 const GLANCE = 1.1;
 

@@ -6,6 +6,7 @@ import type { RefObject } from 'react';
 
 import type { SpeechApp } from '~/server/speech/route';
 import { blobBase64 } from '~/web/shared/blob-base64';
+import { inDesktopApp } from '~/web/shared/desktop-bridge';
 
 const speech = hc<SpeechApp>('/api').speech;
 
@@ -58,8 +59,18 @@ const useReleaseOnLeave = (recorder: RefObject<MediaRecorder | undefined>) => {
   return left;
 };
 
-const MICROPHONE =
-  'Visor can’t use the microphone. Allow it in System Settings, Privacy & Security, Microphone.';
+// oxlint-disable-next-line visor/comments -- browsers offer getUserMedia only in secure contexts
+// The desktop app asks macOS for the microphone. A browser asks for each site, and offers it only
+// on https or localhost.
+const microphoneError = () => {
+  if (inDesktopApp()) {
+    return 'Visor can’t use the microphone. Allow it in System Settings, Privacy & Security, Microphone.';
+  }
+
+  return window.isSecureContext
+    ? 'Visor can’t use the microphone. Allow it for this site in your browser’s settings.'
+    : 'Visor can’t use the microphone here. Browsers offer it only on https or localhost.';
+};
 
 const sendHeard = async (chunks: Blob[], type: string, send: (content: string) => void) => {
   try {
@@ -107,7 +118,7 @@ export const useVoiceInput = (send: (content: string) => void) => {
     starting.current = false;
 
     if (!stream) {
-      setError(MICROPHONE);
+      setError(microphoneError());
 
       return;
     }

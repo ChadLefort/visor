@@ -53,8 +53,8 @@ const SystemAlertsSwitch: FC = () => {
         }}
         isDisabled={pending}
       >
-        <SwitchButton className="switch" data-setting-id="push.system" data-setting-field>
-          <span className="settings-switch-label" data-setting-label>
+        <SwitchButton className="switch" data-setting-id="push.system">
+          <span className="settings-switch-label">
             <strong>System alerts</strong>
             <span>Show alerts on this device while Visor is in the background.</span>
           </span>
@@ -81,8 +81,8 @@ const IphoneNotificationsSwitch: FC<{
       onChange={(enabled) => toggle.mutate(enabled)}
       isDisabled={loading || toggle.isPending || !relayAvailable || forwarded}
     >
-      <SwitchButton className="switch" data-setting-id="push.apns" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="push.apns">
+        <span className="settings-switch-label">
           <strong>iPhone notifications</strong>
           <span>{iphoneDescription(data)}</span>
         </span>

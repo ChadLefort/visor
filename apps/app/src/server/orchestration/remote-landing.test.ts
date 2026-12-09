@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -108,11 +108,11 @@ test('a branch too large to take fails the hand-back; one slow to come keeps try
   const { home, head, temp } = await repositories();
 
   const tooLarge = async () => {
-    throw new WorkflowControlError('invalid-request', 'The reply was too large to take.');
+    throw new RequestError('invalid-request', 'The reply was too large to take.');
   };
 
   const away = async () => {
-    throw new WorkflowControlError('unavailable', "The reply didn't arrive whole.");
+    throw new RequestError('unavailable', "The reply didn't arrive whole.");
   };
 
   expect(await landRemote(landing(home, temp, tooLarge), INPUT, look(head))).toMatchObject({

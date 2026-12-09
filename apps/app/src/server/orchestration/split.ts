@@ -4,7 +4,7 @@ import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { instanceRefusal } from '@visor/shared/link/instance-refusal';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 import type { EditSplit, SplitLine } from '@visor/shared/workflow/orchestration';
@@ -60,7 +60,7 @@ export type SplitDependencies = FeatureContext & {
 
 const logger = getLogger(['visor', 'orchestration']);
 
-const stale = (message: string) => new WorkflowControlError('stale', message);
+const stale = (message: string) => new RequestError('stale', message);
 
 const orchestratorOf = async (dependencies: SplitDependencies, key: string) => {
   const conversation = await dependencies.engine().conversationFor(key);
@@ -238,7 +238,7 @@ const refuseUnready = async (
   const reasons = await Promise.all(lines.map((line) => unready(dependencies, item, line)));
   const reason = reasons.find(Boolean);
 
-  if (reason) throw new WorkflowControlError('invalid-request', reason);
+  if (reason) throw new RequestError('invalid-request', reason);
 };
 
 const lineIdsOf = (lines: readonly SplitLine[]) => lines.map((line) => line.id).join('\n');

@@ -22,7 +22,7 @@ Check **Bot**, **Voice** to verify setup. Hearing and speaking are checked indep
 
 ## Allow the microphone
 
-The desktop app requests macOS microphone permission on your first recording. If denied, enable Visor under System Settings, Privacy & Security, Microphone and try again.
+The desktop app requests macOS microphone permission on your first recording. If denied, enable Visor under System Settings, Privacy & Security, Microphone and try again. In a browser, allow the microphone in the site's settings. Browsers offer it only on https or localhost.
 
 ## Turn on spoken replies
 
@@ -42,6 +42,8 @@ Anyone able to talk or type to that assistant gets an ordinary, unsandboxed Viso
 Each day's requests share one chat preloaded with Home Assistant, todos, calendar and the request timestamp. When Visor asks a follow-up question, the assistant keeps listening without needing the wake word again. Voice chats never start a Live Activity. A reply that comes too late to be spoken, or never reaches the assistant, notifies you for typed Assist requests but stays quiet for requests spoken to a voice satellite or the iPhone. For faster replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
 
 Use **New setup code** to rotate the key or **Turn off voice** to remove it.
+
+The setup code pins Visor's current certificate. When Visor renews it (about once a year), its `.local` name changes, or it joins or leaves an [instance group](/docs/settings/instances/#link-instances), the assistant says Visor's certificate changed. Make a new setup code and paste it under the Visor integration's **Reconfigure** in Home Assistant.
 
 ## Theme a Voice PE's light ring
 

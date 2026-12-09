@@ -94,12 +94,14 @@ const sendRemote = async (commands: ReturnType<typeof remoteCommands>) => {
   // macOS tar would otherwise add its `._` resource files.
   const env = { ...process.env, COPYFILE_DISABLE: '1' };
   const pack = Bun.spawn(commands.pack, { stdout: 'pipe', stderr: 'inherit', env });
+
   const unpack = Bun.spawn(commands.unpack, {
     stdin: pack.stdout,
     stdout: 'inherit',
     stderr: 'inherit',
     env,
   });
+
   const [packed, unpacked] = await Promise.all([pack.exited, unpack.exited]);
 
   if (packed !== 0) throw new Error(`tar failed to pack the integration. ${FAILED}`);

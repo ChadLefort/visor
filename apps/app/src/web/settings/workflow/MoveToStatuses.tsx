@@ -70,7 +70,7 @@ export const MoveToStatuses: FC<MoveToStatusesProps> = ({ form, board, disabled 
       aria-labelledby={headingId}
       aria-describedby={hintId}
     >
-      <span className="field-label" id={headingId} data-setting-label>
+      <span className="field-label" id={headingId}>
         Statuses tickets can move to
       </span>
       <p className="field-description" id={hintId}>

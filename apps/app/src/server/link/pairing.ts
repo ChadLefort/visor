@@ -13,7 +13,7 @@ import type {
   PairingStartSchema,
   PairingView,
 } from '@visor/shared/link/link';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import { isOwnAddress } from '@visor/shared/sharing/sharing';
 import { LRUCache } from 'lru-cache';
@@ -160,7 +160,7 @@ type PairingState = {
   allowNotice: () => boolean;
 };
 
-const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
+const refuse = (message: string) => new RequestError('invalid-request', message);
 
 const older = (name: string) => `${name} runs an older Visor. Update it to link with it.`;
 

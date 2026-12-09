@@ -1,8 +1,8 @@
 import { ticketProjectKey } from '@visor/shared/jira/jira-panel';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
-export class NoTicketProject extends WorkflowControlError {
+export class NoTicketProject extends RequestError {
   constructor(projectKey: string) {
     super(
       'unavailable',

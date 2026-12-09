@@ -1,11 +1,11 @@
 import { getLogger } from '@logtape/logtape';
 import { GIT_LANE_COLORS, GIT_SEARCH_MATCHES } from '@visor/shared/git/git';
 import type { GitGraphQuery, GitGraphSearch } from '@visor/shared/git/git';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { defaultBranch } from '~/server/workspaces/git-policy';
 
-import { createCommitGraph, defaultCommitGraph } from './commit-graph';
+import { createCommitGraph } from './commit-graph';
 import type { CommitGraph } from './commit-graph';
 import { emptyLanes, layOut } from './layout';
 import type { LaneState } from './layout';
@@ -27,7 +27,7 @@ type Settings = Omit<GitGraphQuery, 'cursor'>;
 type Cursor = { key: string; settings: Settings; offset: number; state: LaneState };
 
 const restart = () =>
-  new WorkflowControlError('stale', 'The history moved since this page. Load the graph again.');
+  new RequestError('stale', 'The history moved since this page. Load the graph again.');
 
 const named = (refs: RefMap, names: readonly string[]) =>
   names.map((name) => {
@@ -36,7 +36,7 @@ const named = (refs: RefMap, names: readonly string[]) =>
     const found = refs.refs.find((ref) => ref.name === name || ref.ref === name);
 
     if (!found) {
-      throw new WorkflowControlError('invalid-request', `There's no branch called ${name}.`);
+      throw new RequestError('invalid-request', `There's no branch called ${name}.`);
     }
 
     return { ref: found.ref, target: found.target };
@@ -297,5 +297,3 @@ export const createGraphReader = (commitGraph: CommitGraph = createCommitGraph()
     };
   };
 };
-
-export const readGraph = createGraphReader(defaultCommitGraph);

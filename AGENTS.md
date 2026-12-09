@@ -34,7 +34,7 @@ Visor is a local development agent built on Pi Durable and Bun. The repo covers 
 
 Build so no cleanup pass is needed later. For each piece, ask whether it changes together with what it depends on.
 
-- **One owner per rule or value.** Server, web, iOS and Android Frame never keep separate copies. Either the server sends the answer, or `packages/shared` owns it and `tooling/ios/ios-contract.ts` (iOS) or `apps/frame/android/tools/generate.ts` (Android) carries it across platforms. Shared client rules keep a fixture listed in `packages/shared/shared-fixtures.json` that each suite reads.
+- **One owner per rule or value.** Server, web, iOS and Android Frame never keep separate copies. Either the server sends the answer, or `packages/shared` owns it and `tooling/ios/ios-contract.ts` (iOS) or `apps/frame/android/tools/generate.ts` (Android) carries it across platforms. Shared client rules keep a fixture listed in `packages/shared/shared-fixtures.json` that each suite reads. Before writing a limit, path, enum list, timeout or rule in a client, search `packages/shared` and the server for it and use that owner.
 - **No hidden links.** Modules never read globals, saved defaults or files set by another module, and callers never rely on call order. Keep a feature's pieces together.
 - **No needless links.** Callers do not reach into internals, and stable code does not import volatile code. General functions take no parameter only one caller understands.
 - **No surplus.** No pass-through wrappers, no options for things that never vary, and delete what you replace.

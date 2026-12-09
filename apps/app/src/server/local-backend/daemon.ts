@@ -222,17 +222,13 @@ const startLoadedDaemon = async (
 };
 
 const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEntry) => void) => {
-  if (args.length === 1 && args[0] === '--help') {
+  const options = parseDaemonArguments(args);
+
+  if (options.help) {
     console.log(
       'Usage: shared-backend [--root ABSOLUTE_PATH] [--resources ABSOLUTE_PATH] [--port PORT]\nDefaults: ~/.config/visor, application resources and port 3141 for a new profile. No execution permissions are granted by these options.',
     );
 
-    return;
-  }
-
-  const options = parseDaemonArguments(args);
-
-  if (options.help) {
     return;
   }
 

@@ -249,7 +249,7 @@ test('a Stop while the work is still on its way leaves no branch of it there', a
 }, 60_000);
 
 test('a command that runs out of its minutes is stopped and says so', async () => {
-  const { held, tower } = await blocked({ execMinuteMs: 20 });
+  const { held, tower } = await blocked({ timings: { execMinuteMs: 20 } });
 
   await reportOn(tower, 'It ran out of its 30 minutes and was stopped.');
 

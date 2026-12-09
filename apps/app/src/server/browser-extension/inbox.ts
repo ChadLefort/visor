@@ -10,9 +10,9 @@ import type {
   ExtensionDelivery,
   ExtensionReceiver,
 } from '@visor/shared/browser/browser-extension';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
-const unavailable = (message: string) => new WorkflowControlError('unavailable', message);
+const unavailable = (message: string) => new RequestError('unavailable', message);
 
 type Receiver = ExtensionReceiver & {
   sessionId: string;
@@ -29,7 +29,7 @@ type Pending = {
   receiver: Receiver;
   authorized: () => Promise<boolean>;
   promise: Promise<{ id: string; delivered: true }>;
-  finish: (error?: WorkflowControlError) => void;
+  finish: (error?: RequestError) => void;
 };
 
 type Inbox = {
@@ -252,7 +252,7 @@ const deliver = async (
   const previous = state.pending.get(capture.id);
 
   if ((receipt && receipt.hash !== hash) || (previous && previous.hash !== hash)) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'stale',
       'A capture ID cannot be reused with different content or a different destination.',
     );

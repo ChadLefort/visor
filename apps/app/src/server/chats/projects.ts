@@ -14,7 +14,7 @@ import {
   ProjectPathsSchema,
 } from '@visor/shared/projects/projects';
 import type { EditProjectDto, ProjectMetadata } from '@visor/shared/projects/projects';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { Project, RefusedProject } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
@@ -128,7 +128,7 @@ export const parseMoveProject = (input: unknown) =>
 export const parseEditProject = (input: unknown) =>
   parseRequest(EditProjectSchema, input, 'Choose a display name, bar color and icon.');
 
-const refused = (message: string) => new WorkflowControlError('invalid-request', message);
+const refused = (message: string) => new RequestError('invalid-request', message);
 
 const offeredRepositories = async (directory: string, rules: DirectoryRules) => {
   const real = await realDirectory(directory, rules);
@@ -278,7 +278,7 @@ const placeProject = async (options: ProjectOptions, move: ProjectMove) => {
     const order = usableProjects(projects, pinned).map((project) => project.path);
 
     if (!order.includes(move.path) || !order.includes(move.target)) {
-      throw new WorkflowControlError('stale', 'This project is no longer available.');
+      throw new RequestError('stale', 'This project is no longer available.');
     }
 
     const next = moveProject(order, pinned, move);
@@ -304,7 +304,7 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
     const { projects } = await tx.doc(ProjectsDoc, options.root().id);
     const project = Object.hasOwn(projects, input.path) ? projects[input.path] : undefined;
 
-    if (!project) throw new WorkflowControlError('stale', 'This project is no longer available.');
+    if (!project) throw new RequestError('stale', 'This project is no longer available.');
 
     project.name = input.name.trim();
     project.color = input.color;

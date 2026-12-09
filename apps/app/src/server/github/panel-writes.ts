@@ -7,7 +7,7 @@ import type {
   GithubReviewerChange,
   GithubReviewInput,
 } from '@visor/shared/github/github';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type * as z from 'zod/mini';
 
 import type { GhCommand } from './commands';
@@ -67,7 +67,7 @@ export const ready = async (
   const pull = data.repository.pullRequest;
 
   if (pull.viewerCanUpdate !== true || pull.state !== 'OPEN' || pull.isDraft !== !draft) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'stale',
       draft
         ? 'Only an editable open non-draft pull request can be converted to draft. Refresh the pull request.'
@@ -154,7 +154,7 @@ export const changeThread = async (
     owner.toLowerCase() !== repository.toLowerCase() ||
     !allowed(node)
   ) {
-    throw new WorkflowControlError('stale', `${refusal} Refresh the pull request.`);
+    throw new RequestError('stale', `${refusal} Refresh the pull request.`);
   }
 
   await write(command, [
@@ -328,7 +328,7 @@ export const rerunRun = async (
   { mode }: GithubRerunInput,
 ) => {
   if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new WorkflowControlError('invalid-request', 'Choose a valid workflow run.');
+    throw new RequestError('invalid-request', 'Choose a valid workflow run.');
   }
 
   const { run, jobs } = await readRun(command, repository, id);
@@ -337,7 +337,7 @@ export const rerunRun = async (
     run.state === 'running' ||
     (mode === 'failed' && run.state !== 'failed' && !jobs.some((job) => job.state === 'failed'))
   ) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'stale',
       'Refresh checks before re-running this workflow. It must be finished and have failed jobs for a failed-job re-run.',
     );

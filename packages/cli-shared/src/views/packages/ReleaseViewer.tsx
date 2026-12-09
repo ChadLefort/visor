@@ -1,11 +1,10 @@
-import { execFile } from 'node:child_process';
-
 import { TextAttributes } from '@opentui/core';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import type { GitHubRelease, PackageMetadata } from '@visor/cli-shared/features/packages/api';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { useVimScroll } from '@visor/cli-shared/hooks/useVimScroll';
+import { runCapture } from '@visor/cli-shared/process/shell';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { useMarkdownSyntaxStyle } from '@visor/cli-shared/theme/markdown';
@@ -32,9 +31,15 @@ const releaseViewerHints = [
   { key: 'h', label: 'Back' },
 ];
 
-const openPackageInBrowser = (npmUrl: string, toast: ReturnType<typeof useToast>['toast']) => {
-  execFile('open', [npmUrl]);
-  toast('Opened in browser', 'info');
+const openPackageInBrowser = async (
+  npmUrl: string,
+  toast: ReturnType<typeof useToast>['toast'],
+) => {
+  const opener = process.platform === 'darwin' ? 'open' : 'xdg-open';
+  const { exitCode } = await runCapture(opener, [npmUrl]);
+
+  if (exitCode === 0) toast('Opened in browser', 'info');
+  else toast(`Could not open ${npmUrl}`, 'error');
 };
 
 const useReleaseViewerKeyboard = ({
@@ -55,7 +60,7 @@ const useReleaseViewerKeyboard = ({
 
     if (action === 'continue') return onContinue();
 
-    if (action === 'open') return openPackageInBrowser(npmUrl, toast);
+    if (action === 'open') return void openPackageInBrowser(npmUrl, toast);
 
     if (action === 'back') onBack();
   });

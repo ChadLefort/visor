@@ -18,7 +18,14 @@ const chat = (key: string, browsing: boolean): Ticket => ({
   kind: 'chat',
   key,
   conversationId: `conversation-${key}`,
-  ...(browsing ? { browser: { id: `browser-${key}`, url: 'https://example.test/' } } : {}),
+  ...(browsing && {
+    browser: {
+      id: `browser-${key}`,
+      url: 'https://example.test/',
+      tabs: [{ id: `browser-${key}`, url: 'https://example.test/', title: '' }],
+      active: `browser-${key}`,
+    },
+  }),
 });
 
 const BROWSING = 'chat-11111111-1111-4111-8111-111111111111';

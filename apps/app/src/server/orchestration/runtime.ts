@@ -44,6 +44,8 @@ import { createRunTool } from './tools';
 
 const context = BACKGROUND_CONTEXT;
 
+export type OrchestrationTimings = { pollMs?: number; moveWaitMs?: number; execMinuteMs?: number };
+
 type OrchestrationOptions = {
   late: FeatureContext & {
     engine: () => Engine;
@@ -54,9 +56,7 @@ type OrchestrationOptions = {
   modelState: ApplicationModelState;
   readSettings: ReadSettings;
   startChat: StartChat;
-  pollMs?: number;
-  moveWaitMs?: number;
-  execMinuteMs?: number;
+  timings?: OrchestrationTimings;
   directoryRules: () => DirectoryRules;
   clone: CloneRepository;
   temp: string;
@@ -120,7 +120,7 @@ const createWatcher = (
   options: OrchestrationOptions,
   finish: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>,
 ) => {
-  const { late, readSettings, pollMs } = options;
+  const { late, readSettings, timings } = options;
   const peers = peersOf(late.link);
 
   return createRunReportTask({
@@ -144,7 +144,8 @@ const createWatcher = (
     waitForIdle: idleChatWait(late),
     conversationFor: (key) => late.engine().conversationFor(key),
     readWorkflows: async () => workflowLookup(await readSettings()),
-    ...(pollMs === undefined ? {} : { pollMs, idlePollMs: pollMs }),
+    pollMs: timings?.pollMs,
+    idlePollMs: timings?.pollMs,
   });
 };
 
@@ -167,7 +168,7 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
       addProject: (path) => projects.addProject({ path }),
       ...(owner ? { owner } : {}),
     },
-    options.execMinuteMs,
+    options.timings?.execMinuteMs,
   );
 };
 
@@ -220,14 +221,14 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     ...dependencies,
     self: selfOf(late.link),
     landing: landingOf(options),
-    ...(options.moveWaitMs === undefined ? {} : { moveWaitMs: options.moveWaitMs }),
+    moveWaitMs: options.timings?.moveWaitMs,
   };
 
   const peerRuns = createReceiver(options, dependencies);
 
   const execWatchTask = createExecWatchTask({
     peers: dependencies.peers,
-    ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
+    pollMs: options.timings?.pollMs,
   });
 
   const exec = { peers: dependencies.peers, temp: options.temp, task: execWatchTask };

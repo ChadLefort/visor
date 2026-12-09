@@ -2,7 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
 import type { AgentChoice } from '@visor/shared/chats/conversation';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { modelReference } from '@visor/shared/types';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 
@@ -67,7 +67,7 @@ export const chosenAgentSettings = async (
   const levels = model ? modelOption(model).thinkingLevels : [];
 
   if (!model || (thinkingLevel && !levels.includes(thinkingLevel))) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       model
         ? `${model.name} can't think at ${thinkingLevel} on this instance.`

@@ -10,15 +10,19 @@ import { changeReach, UNIMPORTED } from './import-graph';
 
 const BUILT_APPS = [/^apps\/site\//, /^apps\/frame\//];
 
-const RUNS_EVERYTHING = [
-  ...UNIMPORTED,
-  /^playwright\.config\.ts$/,
-  /^tooling\/test-lanes\/(browser-affected|playwright-shared)\.ts$/,
-  /^packages\/testing\/src\/(browser\/browser-setup\.fixture|browser\/browser-builds\.fixture|isolation\/isolation|isolation\/isolation-preload)\.ts$/,
+const RUNS_EVERYTHING = [...UNIMPORTED, /^tooling\/test-lanes\/browser-affected\.ts$/];
+
+// oxlint-disable-next-line visor/comments -- Playwright's config names its globalSetup by path
+// Playwright loads these before any test, and the config names the setup by path, not by import.
+const LOADED_FIRST = [
+  'playwright.config.ts',
+  'packages/testing/src/browser/browser-setup.fixture.ts',
 ];
 
-export const runsEveryBrowserTest = (files: readonly string[]) =>
-  files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file)));
+export const runsEveryBrowserTest = (root: string, files: readonly string[]) => [
+  ...files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file))),
+  ...LOADED_FIRST.filter(changeReach(root, files).reaches),
+];
 
 export const affectedBrowserTests = (
   root: string,
@@ -62,7 +66,7 @@ if (import.meta.main) {
     process.exit(2);
   }
 
-  const everything = runsEveryBrowserTest(changed);
+  const everything = runsEveryBrowserTest(ROOT, changed);
 
   if (everything.length) {
     console.log(`Every browser test depends on ${everything.join(', ')}, so all of them run.`);

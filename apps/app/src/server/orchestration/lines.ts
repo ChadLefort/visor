@@ -1,4 +1,4 @@
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { ModelChoice } from '@visor/shared/types';
 import { lineIdFor, SplitLinesSchema } from '@visor/shared/workflow/orchestration';
@@ -19,7 +19,7 @@ export type LineChecks = {
   repository?: string;
 };
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 // A line for another instance names one, and a repository that instance can find by its origin
 // remote. Its workflow and model are that instance's to know.

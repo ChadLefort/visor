@@ -147,7 +147,6 @@ export const HomeAssistantConnector: FC<HomeAssistantConnectorProps> = ({
       value={value.url}
       onChange={(url) => onChange({ url })}
       isDisabled={disabled}
-      data-setting-field
     >
       <Label>Address</Label>
       <Input placeholder="http://homeassistant.local:8123" inputMode="url" />

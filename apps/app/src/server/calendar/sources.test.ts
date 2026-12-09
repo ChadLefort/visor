@@ -4,7 +4,7 @@ import type { CalendarEvent } from '@visor/shared/calendar/calendar';
 
 import { homeCalendar } from '~/server/heartbeat/collect';
 
-import { fixtureEvents } from './calendar.fixture';
+import { calendarSourceDefaults, fixtureEvents } from './calendar.fixture';
 import { aroundToday, createCalendarSources } from './sources';
 
 const range = { start: '2026-03-08', end: '2026-03-09', timeZone: 'UTC' };
@@ -46,6 +46,7 @@ const sourcesWith = (
   let now = Date.parse('2026-03-08T12:00:00.000Z');
 
   const sources = createCalendarSources({
+    ...calendarSourceDefaults,
     events: async () => events,
     home,
     now: () => now,
@@ -140,6 +141,7 @@ test('a glance shows what Home Assistant last said and never waits long on it', 
   let now = Date.parse('2026-03-08T12:00:00.000Z');
 
   const sources = createCalendarSources({
+    ...calendarSourceDefaults,
     events: async () => pi,
     home: {
       configured: async () => true,
@@ -230,7 +232,7 @@ test('the heartbeat hears only Home Assistant’s timed events in its stretch, a
   });
 
   const calendar = homeCalendar(
-    createCalendarSources({ events: async () => fixtureEvents(), home }),
+    createCalendarSources({ ...calendarSourceDefaults, events: async () => fixtureEvents(), home }),
   );
 
   expect(await calendar(new Date(now), new Date(now + 35 * 60_000))).toEqual([
@@ -243,6 +245,7 @@ test('the heartbeat hears only Home Assistant’s timed events in its stretch, a
 
   const failing = homeCalendar(
     createCalendarSources({
+      ...calendarSourceDefaults,
       events: async () => [],
       home: {
         ...home,

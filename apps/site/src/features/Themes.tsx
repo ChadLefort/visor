@@ -18,11 +18,13 @@ const SHOTS: Record<(typeof THEME_SHOTS)[number], typeof oneDark> = {
   dracula,
   'catppuccin-latte': catppuccin,
 };
+
 const THEMES = THEME_SHOTS.map((id) => ({
   id,
   src: SHOTS[id],
   name: BUILT_IN_THEMES.find((theme) => theme.id === id)?.name ?? id,
 }));
+
 const HOLD = 2.6;
 
 export const Themes = () => {

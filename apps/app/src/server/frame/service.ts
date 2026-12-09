@@ -41,7 +41,7 @@ import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame/fram
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkMember } from '@visor/shared/link/link';
 import { dayOf, dayStart } from '@visor/shared/needs-you/needs-you-calendar';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { Message, Ticket } from '@visor/shared/types';
 
 import { createPromiseCache, within } from '~/server/cache/promises';
@@ -150,11 +150,11 @@ export type FrameDependencies = {
   dashboard: () => Promise<Dashboard>;
   commits: () => number;
   weather: () => Promise<FrameWeather | null>;
-  linked?: () => Promise<LinkedNeedsNow>;
-  linkedChat?: (url: string, key: string) => Promise<FrameChat | undefined>;
-  archived?: (keys: string[]) => Promise<readonly Ticket[]>;
+  linked: () => Promise<LinkedNeedsNow>;
+  linkedChat: (url: string, key: string) => Promise<FrameChat | undefined>;
+  archived: (keys: string[]) => Promise<readonly Ticket[]>;
   messages: (key: string) => Promise<readonly Message[]>;
-  instances?: () => readonly LinkMember[];
+  instances: () => readonly LinkMember[];
   operations: FrameOperations;
   listen?: (chat: string) => Promise<FrameListening>;
   unlisten?: (chat: string) => void;
@@ -173,8 +173,7 @@ export type FrameDependencies = {
   calendar?: FrameCalendarReader;
   theme: { read: () => Promise<FrameTheme>; watch: (changed: () => void) => () => void };
   timeZone: () => string;
-  now?: () => number;
-  appDirectory?: string;
+  appDirectory: string;
 };
 
 const COMMIT_POLL_MS = 1000;
@@ -288,8 +287,6 @@ const createLinkedReader = (linked: FrameDependencies['linked']) => {
   return {
     latest: () => latest,
     refresh: async () => {
-      if (!linked) return false;
-
       latest = await linked().then(
         (now) => now.filter(({ error }) => !error),
         () => latest,
@@ -320,6 +317,13 @@ const needsOf = (parts: Parts, dashboard: Dashboard, linked: LinkedNeedsNow) => 
   });
 };
 
+// A todo may link a chat or ticket that's since been archived, still named by its title.
+const archivedLinks = async ({ archived }: FrameDependencies, dashboard: Dashboard) => {
+  const unlisted = unlistedTodoLinks(dashboard).slice(0, ARCHIVED_KEYS_MAX);
+
+  return unlisted.length ? archived(unlisted).catch(() => []) : [];
+};
+
 const todaySource = (parts: Parts): FrameSources['today'] => ({
   read: async () => {
     const [dashboard, weather] = await Promise.all([
@@ -328,12 +332,6 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
     ]);
 
     const linked = parts.linked.latest();
-    const unlisted = unlistedTodoLinks(dashboard).slice(0, ARCHIVED_KEYS_MAX);
-
-    // A todo may link a chat or ticket that's since been archived, still named by its title.
-    const archived = unlisted.length
-      ? await (parts.dependencies.archived?.(unlisted) ?? Promise.resolve([])).catch(() => [])
-      : [];
 
     return buildToday(
       dashboard,
@@ -341,7 +339,7 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
       await needsOf(parts, dashboard, linked),
       clockOf(parts),
       linked,
-      archived,
+      await archivedLinks(parts.dependencies, dashboard),
     );
   },
   watch: (changed) => {
@@ -525,7 +523,7 @@ const settingsView = async (
   };
 };
 
-const unavailable = (message: string) => new WorkflowControlError('unavailable', message);
+const unavailable = (message: string) => new RequestError('unavailable', message);
 
 const ownerActions = (
   parts: Parts,
@@ -674,14 +672,14 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
   };
 
   const linkedChat = async (key: string) => {
-    const now = await (dependencies.linked?.() ?? Promise.resolve([]));
+    const now = await dependencies.linked();
 
     const found = linkedChatOf(
       key,
       now.map(({ instance }) => instance),
     );
 
-    const chat = found && (await dependencies.linkedChat?.(found.instance.url, found.key));
+    const chat = found && (await dependencies.linkedChat(found.instance.url, found.key));
 
     if (!found || !chat) throw new RequestError('not-found', 'That chat isn’t on the frame.');
 
@@ -731,11 +729,7 @@ const calendarActions = (dependencies: FrameDependencies, now: () => number) => 
       dependencies.theme.read(),
     ]);
 
-    const unlisted = unlistedTodoLinks(dashboard).slice(0, ARCHIVED_KEYS_MAX);
-
-    const archived = unlisted.length
-      ? await (dependencies.archived?.(unlisted) ?? Promise.resolve([])).catch(() => [])
-      : [];
+    const archived = await archivedLinks(dependencies, dashboard);
 
     return buildFrameCalendar({ request, sources, list, dashboard, archived, theme, clock });
   },
@@ -784,7 +778,7 @@ const createDeviceServices = (
   const presence = createFramePresence();
 
   const appUpdates = createFrameAppUpdates(
-    dependencies.appDirectory ? createFrameAppFile(dependencies.appDirectory) : undefined,
+    createFrameAppFile(dependencies.appDirectory),
     presence,
     now,
   );
@@ -797,9 +791,9 @@ const createDeviceServices = (
 };
 
 export const createFrame = (dependencies: FrameDependencies) => {
-  const now = dependencies.now ?? Date.now;
+  const now = Date.now;
   const parts = createFrameParts(dependencies, now);
-  const pairings = createFramePairings(dependencies.secrets('frame'), now);
+  const pairings = createFramePairings(dependencies.secrets('frame'));
   const hub = createFrameHub(createSources(parts), { now });
 
   const { cameras, presence, appUpdates } = createDeviceServices(

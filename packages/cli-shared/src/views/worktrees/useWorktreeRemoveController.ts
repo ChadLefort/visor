@@ -1,8 +1,25 @@
 import { deleteBranch, removeWorktree } from '@visor/cli-shared/features/worktrees/git';
 import type { Worktree } from '@visor/cli-shared/features/worktrees/git';
+import { usePatchState } from '@visor/cli-shared/hooks/usePatchState';
 
-import { useWorktreeRemoveStore } from './remove/store';
 import { useResultStepKeyboard } from './useResultStepKeyboard';
+
+type WorktreeRemoveStep =
+  | 'select'
+  | 'check-changes'
+  | 'confirm-force'
+  | 'confirm-remove'
+  | 'removing'
+  | 'confirm-delete-branch'
+  | 'result';
+
+const initialState = {
+  step: 'select' as WorktreeRemoveStep,
+  selectedIdx: -1,
+  forceRemove: false,
+  result: [] as string[],
+  error: '',
+};
 
 type UseWorktreeRemoveControllerOptions = {
   repo: string;
@@ -27,25 +44,12 @@ export const useWorktreeRemoveController = ({
   refresh,
   onBack,
 }: UseWorktreeRemoveControllerOptions) => {
-  const {
-    step,
-    selectedIdx,
-    forceRemove,
-    result,
-    error,
-    setStep,
-    setSelectedIdx,
-    setForceRemove,
-    setResult,
-    appendResult,
-    setError,
-    reset,
-  } = useWorktreeRemoveStore();
+  const [{ step, selectedIdx, forceRemove, result, error }, update] = usePatchState(initialState);
 
   const selected = worktrees[selectedIdx];
 
   const resetFlow = () => {
-    reset();
+    update(initialState);
     refresh();
   };
 
@@ -56,39 +60,35 @@ export const useWorktreeRemoveController = ({
     selected,
     result,
     error,
-    selectWorktree: (index: number) => {
-      setSelectedIdx(index);
-      setStep('check-changes');
-    },
-    showCleanState: () => setStep('confirm-remove'),
-    showDirtyState: () => setStep('confirm-force'),
-    confirmForceRemove: () => {
-      setForceRemove(true);
-      setStep('confirm-remove');
-    },
+    selectWorktree: (index: number) => update({ selectedIdx: index, step: 'check-changes' }),
+    showCleanState: () => update({ step: 'confirm-remove' }),
+    showDirtyState: () => update({ step: 'confirm-force' }),
+    confirmForceRemove: () => update({ forceRemove: true, step: 'confirm-remove' }),
     confirmRemove: async () => {
       if (!selected) return;
 
-      setStep('removing');
+      update({ step: 'removing' });
 
       const response = await removeWorktree(repo, selected.path, forceRemove);
 
       if (!response.ok) {
-        setError(response.error || 'Failed to remove worktree');
-        setStep('result');
+        update({ error: response.error || 'Failed to remove worktree', step: 'result' });
 
         return;
       }
 
-      setResult([`Removed worktree: ${selected.name}`]);
-      setStep(selected.branch !== '(detached)' ? 'confirm-delete-branch' : 'result');
+      update({
+        result: [`Removed worktree: ${selected.name}`],
+        step: selected.branch !== '(detached)' ? 'confirm-delete-branch' : 'result',
+      });
     },
     confirmDeleteBranch: async () => {
       if (!selected) return;
 
-      appendResult(await getDeleteBranchMessage(repo, selected.branch));
-      setStep('result');
+      const message = await getDeleteBranchMessage(repo, selected.branch);
+
+      update((current) => ({ result: [...current.result, message], step: 'result' }));
     },
-    finishWithoutDeletingBranch: () => setStep('result'),
+    finishWithoutDeletingBranch: () => update({ step: 'result' }),
   };
 };

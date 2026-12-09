@@ -5,6 +5,7 @@ import { getCM, Vim } from '@replit/codemirror-vim';
 import type { CodeMirror } from '@replit/codemirror-vim';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 
+import { ownVimKey } from './own-keys';
 import { configureVim, connectVimEditor, viewOf, vimEditing, vimHistory } from './setup';
 import type { VimEditorMode } from './setup';
 
@@ -18,8 +19,6 @@ const hosts = new WeakMap<EditorView, FieldVimHost>();
 
 // Vim's keys are global, but these belong to one box, and the file editor keeps Enter and Ctrl-D as
 // Vim has them. So each goes in under a character nothing types, which only that box presses.
-const FIRST_KEY = 0xe2_00;
-
 const ownKeys = new Map<string, string>();
 
 const ownKey = (name: string) => {
@@ -27,8 +26,8 @@ const ownKey = (name: string) => {
 
   if (known) return known;
 
-  const key = String.fromCharCode(FIRST_KEY + ownKeys.size);
   const action = `field ${name}`;
+  const key = ownVimKey(action);
 
   ownKeys.set(name, key);
   Vim.defineAction(action, (cm: CodeMirror) => hosts.get(viewOf(cm))?.keys[name]?.());

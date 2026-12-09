@@ -97,6 +97,7 @@ const markUpPick = async (page: Page, demo: Demo) => {
     async ({ picks, ticketKey, pick }) => {
       // oxlint-disable-next-line react-doctor/no-dynamic-import-path -- Runs in the demo's page, not a bundle.
       const picked: unknown = await import(picks);
+
       const addPick: unknown =
         typeof picked === 'object' && picked !== null ? Reflect.get(picked, 'addPick') : undefined;
 

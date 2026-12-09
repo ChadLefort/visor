@@ -447,14 +447,3 @@ export const apkFile = (path: string): ApkSource => {
       new Uint8Array(await file.slice(offset, offset + length).arrayBuffer()),
   };
 };
-
-export const apkBytes = (bytes: Uint8Array): ApkSource => ({
-  size: bytes.byteLength,
-  read: async (offset, length) => {
-    if (offset < 0 || offset + length > bytes.byteLength) {
-      throw new ApkError('The APK is cut short.');
-    }
-
-    return bytes.subarray(offset, offset + length);
-  },
-});

@@ -43,7 +43,6 @@ export const DatePickerField = <T extends DateValue>({
     isDisabled={isDisabled}
     isRequired={isRequired}
     isInvalid={Boolean(error)}
-    data-setting-field
   >
     <Label>{label}</Label>
     <Group className="date-group">

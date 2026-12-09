@@ -27,7 +27,7 @@ Breathing and pulse keyframes match the frame's mascot halo; the thinking arc tr
 
 Additional firmware changes:
 
-- Adds `set_visor_palette` accepting `[r, g, b]` arrays (0 to 255) for `accent`, `warning`, `danger`, and `info`, persisted in globals (defaulting to One Dark; `warning` and `info` are reserved for future effects).
+- Adds `set_visor_palette` accepting `[r, g, b]` arrays (0 to 255) for `accent`, `warning`, `danger`, and `info`, persisted in globals (defaulting to One Dark). No effect reads `warning` or `info`, so Visor sends them empty, which keeps a channel's stored color, and themes the firmware only when `accent` and `danger` are plain hex.
 - Fixes two substitutions across all themes (`visor_muted_color` at `#ff0800` and `visor_speaking_color` at `#286558`).
 - Sets the ESPHome project to `Nabu Casa.Home Assistant Voice PE` at version `26.9.0-visor.2` so Home Assistant and Visor recognize the device.
 - Pins the `voice_kit` external component to release `26.9.0` instead of upstream `dev`.

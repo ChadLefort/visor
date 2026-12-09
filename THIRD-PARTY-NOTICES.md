@@ -75,7 +75,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **Chromium Embedded Framework 156.0.7**: Chromium's credits (hundreds of licences, some LGPL and MPL) aren't in the app; CEF builds them into chrome://credits, but the app doesn't carry them as a file.
 - **Electrobun 2.0.8**: Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.
 - **Nerd Fonts glyphs font**: The file describes the glyph sources but holds no MIT, Apache 2.0 or CC BY 4.0 text; CC BY 4.0 (Codicons) needs attribution with a link to the licence.
-- **agent-desktop 0.10.1**: agent-desktop's release archive carries only its binaries: the Rust crates compiled into it aren't listed.
+- **agent-desktop 1.1.0**: agent-desktop's release archive carries only its binaries: the Rust crates compiled into it aren't listed.
 - **client-only 0.0.1**: the package ships no licence text.
 - **data-uri-to-buffer 4.0.1**: the package ships no licence text.
 - **drizzle-orm 0.45.4**: the package ships no licence text.

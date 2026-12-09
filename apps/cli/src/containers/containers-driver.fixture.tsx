@@ -137,6 +137,12 @@ const setup = await testRender(
     config={{ ...defaultConfig, worktree: { repo: script.repo, root: script.root } }}
     initialView={{ name: 'dev-container' }}
     onExit={async () => {}}
+    appearance={{
+      read: async () => undefined,
+      choose: async () => {
+        throw new Error('This fixture saves no theme.');
+      },
+    }}
     managed={managedClient({
       select: async () => genericProvider,
       run,

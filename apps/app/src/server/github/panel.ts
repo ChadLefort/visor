@@ -11,7 +11,7 @@ import type {
   GithubThreadReply,
 } from '@visor/shared/github/github';
 import { githubImageUrl } from '@visor/shared/images/github-images';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { GithubRepositories } from '@visor/shared/settings/settings';
 import { LRUCache } from 'lru-cache';
 
@@ -270,7 +270,7 @@ export const createGithubPanel = (
       const term = query.trim();
 
       if (!term || term.length > 200 || /\p{Cc}/u.test(term)) {
-        throw new WorkflowControlError('invalid-request', 'Search for up to 200 characters.');
+        throw new RequestError('invalid-request', 'Search for up to 200 characters.');
       }
 
       const [account, current] = await Promise.all([accounts(), scope()]);

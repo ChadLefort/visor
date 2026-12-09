@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test';
 import { AGENT_TERMINAL } from '@visor/shared/terminal/terminals';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createTerminalChatService } from '~/server/terminal-chat/service';
 
 import { createAgentLauncher } from './agents';
 import { createTerminalRoutes } from './route';
@@ -42,6 +43,8 @@ const app = (terminals: Terminals) =>
       },
       terminals,
       () => ({ streams: new Set(), authorized: async () => true }),
+      createTerminalChatService(),
+      async () => false,
     ),
   );
 

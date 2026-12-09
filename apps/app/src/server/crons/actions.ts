@@ -5,7 +5,7 @@ import { getLogger } from '@logtape/logtape';
 import { nextRun, nextRuns, UPCOMING_RUNS } from '@visor/shared/crons/cron-schedule';
 import { CronInputSchema } from '@visor/shared/crons/crons';
 import type { CronEdit, CronEnabled, CronInput, CronPreview } from '@visor/shared/crons/crons';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
 import { ownerOf } from '~/server/auth/owner';
@@ -51,14 +51,14 @@ const requireSandboxCron = (
   if (!caller?.sandboxed) return;
 
   if (hasCronContext(cron.context)) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       'Sandboxed conversations cannot manage or run crons with linked private context.',
     );
   }
 
   if (!cron.sandboxed) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       'Sandboxed conversations cannot enable or run an unsandboxed cron.',
     );
@@ -85,7 +85,7 @@ const schedule = async (options: CronActionOptions, tx: Tx, cron: StoredCron) =>
 
   const next = nextRun(cron.schedule, cron.timeZone, new Date(options.now()));
 
-  if (!next) throw new WorkflowControlError('invalid-request', 'Pick a time in the future.');
+  if (!next) throw new RequestError('invalid-request', 'Pick a time in the future.');
 
   cron.task = await startBackgroundTask(tx, options.task, {
     id: cron.id,
@@ -210,7 +210,7 @@ const runCron = async (options: CronActionOptions, id: string, caller?: CronCall
   // the pause switch and the spend cap hold it like any other.
   const held = caller?.unattended ? await options.gate?.(`the ${name} cron`) : undefined;
 
-  if (held) throw new WorkflowControlError('unavailable', held);
+  if (held) throw new RequestError('unavailable', held);
 
   const at = new Date(options.now()).toISOString();
   const { chat, day, follow } = await runChat(cron, at, newChatKey(), options.chatState);
@@ -234,7 +234,7 @@ const deleteCron = async (options: CronActionOptions, id: string, caller?: CronC
 
     // What a sandboxed conversation couldn't have made or run, it can't take away either.
     if (caller?.sandboxed && (!cron.sandboxed || hasCronContext(cron.context))) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'invalid-request',
         'Sandboxed conversations can delete only sandboxed crons without linked private context.',
       );

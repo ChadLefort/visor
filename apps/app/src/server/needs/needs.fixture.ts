@@ -65,5 +65,6 @@ export const needsDependencies = (
   messages: async () => [],
   timeZone: () => 'UTC',
   self: () => undefined,
+  prune: async () => {},
   ...overrides,
 });

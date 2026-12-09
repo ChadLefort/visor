@@ -35,11 +35,11 @@ type FileEditorProps = {
 };
 
 const whichKeys = ({ pendingKeys }: FileEditorStatus) =>
-  (pendingKeys ? nextEditorKeys(pendingKeys) : []).map(({ keys, label }) => ({
+  (pendingKeys ? nextEditorKeys(pendingKeys) : []).map(({ keys, label, look }) => ({
     id: keys,
     key: keys,
     label,
-    look: editorKeyLook(label),
+    look: editorKeyLook(look),
   }));
 
 type FileEditorBodyProps = Pick<ReturnType<typeof useFileEditor>, 'host' | 'session'> & {

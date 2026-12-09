@@ -61,6 +61,7 @@ export type LineState = 'proposed' | 'working' | 'done' | 'back';
 
 export const lineStateAt = (line: Line, t: number): LineState => {
   if (t < START_AT) return 'proposed';
+
   if (t >= backAt(line)) return 'back';
 
   return t >= doneAt(line) ? 'done' : 'working';
@@ -68,6 +69,7 @@ export const lineStateAt = (line: Line, t: number): LineState => {
 
 export const pulseAt = (line: Line, t: number) => {
   if (!line.wire) return undefined;
+
   if (t >= START_AT && t < START_AT + TRAVEL) return (t - START_AT) / TRAVEL;
 
   const done = doneAt(line);
@@ -83,7 +85,9 @@ export type Stage = (typeof STAGES)[number];
 
 export const stageAt = (t: number): Stage => {
   if (t >= REVIEW_AT) return 'Review';
+
   if (t >= VALIDATE_AT) return 'Validate';
+
   if (t >= COMBINE_AT) return 'Combine';
 
   return t >= START_AT ? 'Run' : 'Split';

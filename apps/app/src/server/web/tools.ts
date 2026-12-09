@@ -13,6 +13,9 @@ import { toMarkdown } from 'mdast-util-to-markdown';
 import { parse } from 'parse5';
 import * as z from 'zod';
 
+import { publicRequests, publicUrl, resolveHost } from '~/server/browser/local-address';
+import type { ResolveHost } from '~/server/browser/local-address';
+import { fetchVetted } from '~/server/images/remote-image';
 import { textOutput } from '~/server/tools/text-output';
 
 type WebPreferences = {
@@ -25,12 +28,16 @@ type WebOptions = {
   env?: () => NodeJS.ProcessEnv;
   preferences?: () => Promise<WebPreferences>;
   fetch?: typeof fetch;
+  resolve?: ResolveHost;
 };
 
 type SearchResult = { title: string; url: string; description: string };
 
 const PAGE_CHARACTERS = 20_000;
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
+
+const NOT_PUBLIC =
+  'web_fetch reads only public pages, and this address is on this computer, the local network or another private range, or its name does not resolve. For a local dev server, use the screen tool or curl.';
 
 const NO_SEARCH_KEY =
   'Web search needs BRAVE_SEARCH_API_KEY or FIRECRAWL_API_KEY in the shell profile. Restart the backend after setting one.';
@@ -171,12 +178,16 @@ export const page = (text: string, offset = 0) => {
     : slice;
 };
 
-type Send = (url: string, init: RequestInit, signal?: AbortSignal) => Promise<Response>;
+type Send = (url: string, init: BunFetchRequestInit, signal?: AbortSignal) => Promise<Response>;
+
+const within = (signal?: AbortSignal) =>
+  AbortSignal.any([AbortSignal.timeout(45_000), ...(signal ? [signal] : [])]);
 
 type WebClient = {
   env: () => NodeJS.ProcessEnv;
   preferences: () => Promise<WebPreferences>;
   send: Send;
+  resolve: ResolveHost;
 };
 
 const braveSearch = async (
@@ -276,12 +287,50 @@ const scrape = async (send: Send, url: string, firecrawl: string, signal?: Abort
   return { title: string(metadata.title), text: markdown, source: 'Firecrawl' };
 };
 
-const direct = async (send: Send, url: string, signal?: AbortSignal) => {
-  const response = await send(
+const hop = async ({ send, resolve }: WebClient, url: string, signal?: AbortSignal) => {
+  let failure: Error | undefined;
+
+  for (const { url: address, headers, tls } of await publicRequests(url, resolve)) {
+    try {
+      return await send(
+        address,
+        {
+          redirect: 'manual',
+          headers: {
+            ...headers,
+            Accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9',
+          },
+          tls,
+        },
+        signal,
+      );
+    } catch (error) {
+      failure = error instanceof Error ? error : new Error(String(error), { cause: error });
+    }
+  }
+
+  if (failure) throw failure;
+
+  return undefined;
+};
+
+// oxlint-disable-next-line visor/comments -- fetch follows redirects to private hosts
+// Runs outside the sandbox, so every hop is vetted, or a page could redirect to this computer's
+// DevTools or the LAN.
+const direct = async (client: WebClient, url: string, signal?: AbortSignal) => {
+  const deadline = within(signal);
+
+  const response = await fetchVetted(
     url,
-    { headers: { Accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9' } },
-    signal,
+    (next) => next,
+    (next) => hop(client, next, deadline),
   );
+
+  if (!response) {
+    throw new Error(
+      'The page redirected to a private address or too many times, which web_fetch does not follow.',
+    );
+  }
 
   if (!response.ok) throw failed(new URL(url).host, response);
 
@@ -307,20 +356,20 @@ const read = async (client: WebClient, url: string, signal?: AbortSignal) => {
 
   switch ((await client.preferences()).webFetchProvider) {
     case 'direct':
-      return direct(client.send, url, signal);
+      return direct(client, url, signal);
     case 'firecrawl':
       if (!firecrawl) throw missingKey('FIRECRAWL_API_KEY', 'Firecrawl');
 
       return scrape(client.send, url, firecrawl, signal);
     default:
-      if (!firecrawl) return direct(client.send, url, signal);
+      if (!firecrawl) return direct(client, url, signal);
 
       try {
         return await scrape(client.send, url, firecrawl, signal);
       } catch (error) {
         if (signal?.aborted) throw error;
 
-        return direct(client.send, url, signal).catch(() => {
+        return direct(client, url, signal).catch(() => {
           throw error;
         });
       }
@@ -357,7 +406,7 @@ const webFetchTool = (client: WebClient) =>
   defineTool({
     ...toolRegistration('web_fetch'),
     description:
-      'Read a web page as Markdown or text. Long pages come in parts; pass the offset the reply gives to read on.',
+      'Read a public web page as Markdown or text. Long pages come in parts; pass the offset the reply gives to read on.',
     parameters: obj({
       url: str({ minLength: 1, maxLength: 2000 }),
       offset: opt(int({ minimum: 0 })),
@@ -365,6 +414,9 @@ const webFetchTool = (client: WebClient) =>
     replay: 'safe',
     execute: async (args, _api, context) => {
       const url = httpUrl(args.url);
+
+      if (!(await publicUrl(url, client.resolve))) throw new Error(NOT_PUBLIC);
+
       const fetched = await read(client, url, context.abortSignal);
 
       const heading = [fetched.title && `# ${fetched.title}`, `Source: ${url} (${fetched.source})`]
@@ -381,11 +433,14 @@ export const createWebTools = (options: WebOptions = {}) => {
   const client: WebClient = {
     env: options.env ?? (() => process.env),
     preferences: options.preferences ?? (async (): Promise<WebPreferences> => ({})),
+    resolve: options.resolve ?? resolveHost,
+    // oxlint-disable-next-line visor/comments -- fetch forwards headers on redirect
+    // A redirect would carry a search key's header to wherever it points.
     send: (url, init, signal) =>
       request(url, {
+        redirect: 'error',
         ...init,
-        redirect: 'follow',
-        signal: AbortSignal.any([AbortSignal.timeout(45_000), ...(signal ? [signal] : [])]),
+        signal: within(signal),
       }),
   };
 

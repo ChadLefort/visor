@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
 import type { LinkMember } from '@visor/shared/link/link';
-import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { isGoing } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todos/todo-start';
@@ -27,21 +27,21 @@ export type TodoPeers = {
   catchUp: (record: SyncRecord) => Promise<void>;
 };
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 // One press, the same on every retry of it: named from the todo and the version pressed.
 const attemptOf = (todo: Todo) =>
   createHash('sha256').update(`${todo.id} ${todo.updatedAt}`).digest('hex').slice(0, 32);
 
 const unanswered = (name: string) =>
-  new WorkflowControlError('unavailable', `${name} doesn't answer. Try again once it's back.`);
+  new RequestError('unavailable', `${name} doesn't answer. Try again once it's back.`);
 
 const call = async (peers: TodoPeers, url: string, name: string, request: LinkedTodoRequest) => {
   try {
     return await peers.ask(url, request);
   } catch (error) {
     // A refusal is an answer, so a request turned away means one too old to know the path.
-    if (error instanceof WorkflowControlError && error.code === 'invalid-request') {
+    if (error instanceof RequestError && error.code === 'invalid-request') {
       throw invalid(`${name} needs updating before it can start todos.`);
     }
 
@@ -98,7 +98,7 @@ const lookOn = async (peers: TodoPeers, url: string, ids: readonly string[], how
 
     return { url, progress };
   } catch (error) {
-    const old = error instanceof WorkflowControlError && error.code === 'invalid-request';
+    const old = error instanceof RequestError && error.code === 'invalid-request';
 
     return old ? { url, old: true as const } : { url };
   }
@@ -259,7 +259,7 @@ export const createLooks = (
       answers.clear();
 
       if (work?.state === 'unknown') {
-        throw new WorkflowControlError(
+        throw new RequestError(
           'unavailable',
           `${peers?.other(work.on)?.name ?? work.on} doesn't answer, and it may still be working on this.`,
         );
@@ -380,7 +380,7 @@ export const startThere = async (
     answer = await call(peers, target, name, await startRequest(peers, todo));
   } catch (error) {
     // A request turned away started nothing; an answer lost on the way may have, as one taken did.
-    const turnedAway = error instanceof WorkflowControlError && error.code === 'invalid-request';
+    const turnedAway = error instanceof RequestError && error.code === 'invalid-request';
 
     if (settle(!turnedAway) && added && turnedAway) await note(false);
 

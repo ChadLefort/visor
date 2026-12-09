@@ -22,7 +22,7 @@ import { PageTabs } from '~/web/panels/PageTabs';
 import { FilterChips, FilteredEmpty, FilterSelect } from '~/web/shared/filters/FilterChips';
 import { ClearFilters, FilterMenu } from '~/web/shared/filters/FilterMenu';
 import type { MenuOption } from '~/web/shared/filters/FilterMenu';
-import { includesText } from '~/web/shared/filters/filters';
+import { includesText, shownChips, showsSelect } from '~/web/shared/filters/filters';
 import type { FilterDef, FilterOption } from '~/web/shared/filters/filters';
 import { PageSearch } from '~/web/shared/filters/PageSearch';
 import { useTypedFilter } from '~/web/shared/filters/useTypedFilter';
@@ -42,6 +42,18 @@ import { COUNTED_TABS, GITHUB_TABS } from './tabs';
 import type { GithubTab } from './tabs';
 import '~/web/panels/assets/panels.css';
 import './assets/github.css';
+
+const LIST_FILTERS = ['show', 'repo', 'workflow', 'label'] as const;
+
+const NO_LIST_FILTERS = Object.fromEntries(LIST_FILTERS.map((key) => [key, undefined]));
+
+const filtersList = (search: GithubSearch) => LIST_FILTERS.some((key) => search[key]);
+
+const leaveList = <S extends object>(previous: S) => ({
+  ...previous,
+  ...NO_LIST_FILTERS,
+  tab: undefined,
+});
 
 const byRepository = <T extends { repository: string }>(items: T[]) => {
   const groups = new Map<string, T[]>();
@@ -77,10 +89,7 @@ const PullRowLink: FC<{ pull: GithubPull }> = ({ pull }) => {
       {...{ [VIM.item]: true }}
       to="/github/$owner/$repo/pull/$number"
       params={{ owner, repo, number: String(pull.number) }}
-      search={({ show: _show, repo: _repo, workflow: _workflow, label: _label, ...previous }) => ({
-        ...previous,
-        tab: undefined,
-      })}
+      search={leaveList}
     >
       <PullStateIcon pull={pull} />
       <span className="page-row-main">
@@ -130,16 +139,7 @@ const RunRow: FC<{ run: GithubRun }> = ({ run }) => {
         {...{ [VIM.item]: true }}
         to="/github/$owner/$repo/actions/runs/$id"
         params={{ owner, repo, id: String(run.id) }}
-        search={({
-          show: _show,
-          repo: _repo,
-          workflow: _workflow,
-          label: _label,
-          ...previous
-        }) => ({
-          ...previous,
-          tab: undefined,
-        })}
+        search={leaveList}
       >
         <CiStatusIcon state={run.state} size={18} />
         <span className="page-row-main">
@@ -502,19 +502,13 @@ const shownFilters = ({
   narrowed,
   stateOptions,
 }: Omit<GithubFiltersProps, 'onChange' | 'reading'>): FilterSlot[] => {
-  const chips = narrowed.chips.filter(
-    (option) => option.count > 0 && option.count < narrowed.total,
-  );
-
-  const choosable = (options: FilterOption[], value: GithubSearch['repo']) =>
-    options.length > 1 || listOf(value).length > 0;
+  const chips = shownChips(narrowed.chips, narrowed.total, known(search.show, narrowed.chips));
 
   const shown: Record<FilterSlot, boolean> = {
-    state:
-      Boolean(stateOptions) || chips.length > 0 || known(search.show, narrowed.chips).length > 0,
-    repo: choosable(narrowed.repositories, search.repo),
-    label: tab !== 'actions' && choosable(narrowed.labels, search.label),
-    workflow: tab === 'actions' && choosable(narrowed.workflows, search.workflow),
+    state: Boolean(stateOptions) || chips !== undefined,
+    repo: showsSelect(narrowed.repositories, listOf(search.repo)),
+    label: tab !== 'actions' && showsSelect(narrowed.labels, listOf(search.label)),
+    workflow: tab === 'actions' && showsSelect(narrowed.workflows, listOf(search.workflow)),
   };
 
   return (['state', 'repo', 'label', 'workflow'] as const).filter((slot) => shown[slot]);
@@ -535,17 +529,8 @@ const GithubFilters: FC<GithubFiltersProps> = ({ reading, ...props }) => {
         ),
       )}
       <ClearFilters
-        active={Boolean(
-          props.search.show || props.search.repo || props.search.workflow || props.search.label,
-        )}
-        onClear={() =>
-          props.onChange({
-            show: undefined,
-            repo: undefined,
-            workflow: undefined,
-            label: undefined,
-          })
-        }
+        active={filtersList(props.search)}
+        onClear={() => props.onChange(NO_LIST_FILTERS)}
       />
     </div>
   );
@@ -744,7 +729,7 @@ export const GithubView: FC = () => {
   const shown: GithubTab = tab === 'deploy' && deploys === false ? 'mine' : tab;
   const lists = useGithubLists(shown, filter, search);
   const { query, counts } = lists;
-  const filtered = Boolean(filter || search.show || search.repo || search.workflow || search.label);
+  const filtered = Boolean(filter) || filtersList(search);
   const shape = isListTab(shown) ? (remembered.lists[shown] ?? FIRST_SHAPES[shown]) : undefined;
 
   const narrowing = {

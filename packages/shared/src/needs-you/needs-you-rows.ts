@@ -79,7 +79,6 @@ export type NeedRow = z.infer<typeof NeedRowSchema>;
 export const NeedsSchema = z.object({
   rows: z.array(NeedRowSchema),
   dismissed: z.array(DismissedNeedSchema),
-  stale: z.array(z.string()),
   loading: z.boolean(),
   revision: z.string(),
 });

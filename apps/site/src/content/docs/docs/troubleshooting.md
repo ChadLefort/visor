@@ -109,6 +109,8 @@ If GitHub is missing from the rail, Visor can't find `gh`. Install it and click 
 | Visor can't post in that Discord channel.                                                    | Grant the bot permission to send messages and create threads in that channel.         |
 | Visor can't hear yet: set up speech under Bot, Voice.                                        | Install ffmpeg and whisper.cpp and add `whisper.bin` ([voice](/docs/connect/voice/)). |
 | Visor can't use the microphone. Allow it in System Settings, Privacy & Security, Microphone. | Enable Visor in Microphone settings and retry.                                        |
+| Visor can't use the microphone. Allow it for this site in your browser's settings.           | Allow the microphone in the browser's site settings and retry.                        |
+| Visor can't use the microphone here. Browsers offer it only on https or localhost.           | Open Visor over https or on localhost.                                                |
 
 ## Chrome extension
 

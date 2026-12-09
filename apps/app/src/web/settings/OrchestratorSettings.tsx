@@ -21,8 +21,8 @@ export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabl
         }
         isDisabled={disabled}
       >
-        <SwitchButton className="switch" data-setting-id="orchestrator" data-setting-field>
-          <span className="settings-switch-label" data-setting-label>
+        <SwitchButton className="switch" data-setting-id="orchestrator">
+          <span className="settings-switch-label">
             <strong>Orchestrator</strong>
             <span>
               Lets tickets and local tasks split into runs through a split lane. Any chat can start

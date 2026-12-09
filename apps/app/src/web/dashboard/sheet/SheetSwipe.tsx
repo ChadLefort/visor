@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
-import { openCommandPalette } from '~/web/commands/CommandPalette';
+import { openPaletteForTouch } from '~/web/commands/CommandPalette';
 import { overSideScroller } from '~/web/shared/layout/side-scroller';
 import '~/web/commands/assets/command-palette.css';
 
@@ -149,7 +149,7 @@ const openFromPull = (bar: HTMLDivElement, dy: number) => {
   root.setProperty('--palette-from-y', `${frame.y}px`);
   root.setProperty('--palette-from-scale', String(frame.scale));
   root.setProperty('--palette-from-opacity', String(frame.opacity));
-  openCommandPalette();
+  openPaletteForTouch();
 
   // The bar stays until the palette shows, which React Aria may hold back a few frames.
   let frames = 0;

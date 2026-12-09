@@ -54,7 +54,6 @@ const SettingChoice: FC<ChoiceProps> = ({ label, first, second, value, onChange 
     onChange={(key) => {
       if (isChoice(key)) onChange(VALUES[key]);
     }}
-    data-setting-field
   >
     <Label>{label}</Label>
     <Button className="select-trigger">
@@ -99,7 +98,6 @@ const LanguageRow: FC<RowProps> = ({ name, setting }) => (
 
         change(name, { width: IndentWidthSchema.safeParse(width).data });
       }}
-      data-setting-field
     >
       <Label>Indent width</Label>
       <Input inputMode="numeric" placeholder="Default" />
@@ -147,7 +145,6 @@ const AddLanguage: FC<{ taken: readonly string[] }> = ({ taken }) => {
       onChange={(name) => {
         if (typeof name === 'string') change(name, {});
       }}
-      data-setting-field
     >
       <Button className="select-trigger">
         <SelectValue />

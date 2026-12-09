@@ -37,7 +37,6 @@ export const TokenField: FC<TokenFieldProps> = ({
     onChange={(token) => onChange({ token })}
     isDisabled={disabled || value.removeToken}
     autoComplete="off"
-    data-setting-field
   >
     <Label>{label}</Label>
     <div className="token-input">

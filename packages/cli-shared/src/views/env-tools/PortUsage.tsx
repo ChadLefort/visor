@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useAppConfig } from '@visor/cli-shared/app/context';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
@@ -20,11 +21,16 @@ const usePortUsageKeyboard = (onBack: (() => void) | undefined) => {
 };
 
 export const PortUsage = ({ onBack }: PortUsageProps) => {
+  const matchers = useAppConfig().process_matchers;
+
   const {
     data: processes = [],
     isFetching: loading,
     error,
-  } = useQuery({ queryKey: ['running-processes'], queryFn: () => getRunningProcesses() });
+  } = useQuery({
+    queryKey: ['running-processes', matchers],
+    queryFn: () => getRunningProcesses(matchers),
+  });
 
   usePortUsageKeyboard(onBack);
 

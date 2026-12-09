@@ -4,7 +4,7 @@ import type {
   FrameUpdatePush,
   FrameUpdateReport,
 } from '@visor/shared/frame/frame-update';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { securityHeaders } from '~/lib/http/response.server';
 
@@ -21,13 +21,13 @@ const pushOf = (app: FrameApp, reinstall: boolean): FrameUpdatePush => ({
 });
 
 export const createFrameAppUpdates = (
-  file: FrameAppFile | undefined,
+  file: FrameAppFile,
   presence: FramePresence,
   now: () => number,
 ) => {
   const updates = createFrameUpdates(now);
 
-  const held = async () => (await file?.held()) ?? undefined;
+  const held = () => file.held();
 
   return {
     updates,
@@ -36,34 +36,25 @@ export const createFrameAppUpdates = (
       body: ReadableStream<Uint8Array> | null,
       signal: AbortSignal,
       authorized: () => Promise<boolean>,
-    ) => {
-      if (!file) {
-        throw new WorkflowControlError(
-          'unavailable',
-          'Visor has no profile directory for the frame app.',
-        );
-      }
-
-      return file.save(body, signal, authorized);
-    },
+    ) => file.save(body, signal, authorized),
     send: async (device: string, reinstall: boolean) => {
       const app = await held();
       const frame = presence.of(device);
       const refusal = frameUpdateRefusal(frame, app, reinstall);
 
-      if (refusal || !app) throw new WorkflowControlError('invalid-request', refusal ?? 'No APK.');
+      if (refusal || !app) throw new RequestError('invalid-request', refusal ?? 'No APK.');
 
       // The same version goes only as a reinstall, which the frame checks again.
       const push = pushOf(app, app.versionCode === frame.build);
 
       if (!updates.send(device, push, frame.build)) {
-        throw new WorkflowControlError('unavailable', 'The frame is offline.');
+        throw new RequestError('unavailable', 'The frame is offline.');
       }
 
       return updates.of(device);
     },
     apk: async () => {
-      if (!file || !(await held())) {
+      if (!(await held())) {
         throw new RequestError('not-found', 'Visor holds no frame app.');
       }
 

@@ -31,7 +31,7 @@ import { ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownDirectory } from '~/server/code/directories';
 import { paneComposer } from '~/server/terminal-chat/agent-skills';
-import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
+import { parseChatStreamQuery } from '~/server/terminal-chat/service';
 import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
 import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
 
@@ -378,9 +378,9 @@ export const createRexRoutes = (
   rex: RexBridge,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   agents: AgentLauncher,
-  terminalChat: TerminalChatService = createTerminalChatService(),
-  known: KnownDirectory = async () => false,
-  agentPanes: () => AgentPaneActivity[] | undefined = () => [],
+  terminalChat: TerminalChatService,
+  known: KnownDirectory,
+  agentPanes: () => AgentPaneActivity[] | undefined,
 ) =>
   new Hono<ApiEnv>()
     .basePath('/rex')

@@ -132,7 +132,6 @@ const supervise = async (
 export const createScripts = (options: {
   folder: string;
   env?: () => Promise<Record<string, string>>;
-  timeoutMs?: number;
   killGraceMs?: number;
 }) => {
   const { folder: directory } = options;
@@ -162,12 +161,7 @@ export const createScripts = (options: {
 
   const run = async (
     name: string,
-    {
-      args = [],
-      signal,
-      env = {},
-      timeoutMs = options.timeoutMs ?? TIMEOUT_MS,
-    }: ScriptRunOptions = {},
+    { args = [], signal, env = {}, timeoutMs = TIMEOUT_MS }: ScriptRunOptions = {},
   ): Promise<ScriptResult> => {
     if (!(await list()).includes(name)) throw new Error(`There's no script called ${name}.`);
 

@@ -4,7 +4,7 @@ import { basename, join, parse, sep } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import type { CodeFile } from '@visor/shared/code/code';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { openDirectory, readAccess } from '~/server/files/access';
 import type { Handle } from '~/server/files/access';
@@ -16,7 +16,7 @@ import { oneAtATime, revisionOf } from './revision';
 
 const logger = getLogger(['visor', 'code', 'files']);
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 const PROBLEMS: Record<string, string> = {
   EEXIST: 'Something with that name is already there.',

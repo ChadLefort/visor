@@ -41,15 +41,6 @@ export const ErrorSchema = z.object({
   code: z.optional(z.enum(objectKeys(ERROR_STATUS))),
 });
 
-type ControlCode = 'invalid-request' | 'not-found' | 'stale' | 'unavailable';
-
-export class WorkflowControlError extends RequestError {
-  constructor(code: ControlCode, message: string) {
-    super(code, message);
-    this.name = 'WorkflowControlError';
-  }
-}
-
 export const parseRequest = <S extends z.core.$ZodType>(
   schema: S,
   value: unknown,
@@ -59,7 +50,7 @@ export const parseRequest = <S extends z.core.$ZodType>(
 
   if (result.success) return result.data;
 
-  throw new WorkflowControlError(
+  throw new RequestError(
     'invalid-request',
     result.error.issues[0]?.message ?? 'Provide a valid request.',
   );

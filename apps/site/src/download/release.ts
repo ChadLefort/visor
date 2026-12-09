@@ -44,11 +44,13 @@ export const latestDownloads = async (token = process.env.GITHUB_TOKEN): Promise
   if (!token) return pickDownloads([]);
 
   const api = GITHUB.replace('https://github.com/', 'https://api.github.com/repos/');
+
   const response = await fetch(`${api}/releases/latest`, {
     headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
   });
 
   if (response.status === 404) return pickDownloads([]);
+
   if (!response.ok) throw new Error(`Couldn't look up the latest release: ${response.status}`);
 
   const release = ReleaseSchema.parse(await response.json());

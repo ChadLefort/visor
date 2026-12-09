@@ -1,4 +1,4 @@
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { repositoryIdentity } from '~/server/git/repository-identity';
@@ -36,7 +36,7 @@ export const askInstance = async (
       canClone: reply.data.canClone,
     };
   } catch (error) {
-    const refused = error instanceof WorkflowControlError && error.code === 'invalid-request';
+    const refused = error instanceof RequestError && error.code === 'invalid-request';
 
     return { ...base, online: refused, repository: 'unknown' };
   }
@@ -75,7 +75,7 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
 
   const answer = async (project: string): Promise<RunInstances> => {
     if (!(await projects()).includes(project)) {
-      throw new WorkflowControlError('invalid-request', `${project} isn't one of your projects.`);
+      throw new RequestError('invalid-request', `${project} isn't one of your projects.`);
     }
 
     const members = others();

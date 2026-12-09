@@ -98,7 +98,7 @@ const ColorControls: FC = () => (
       ))}
     </ColorSwatchPicker>
     <ColorChannels />
-    <ColorField className="field field-mono" data-setting-field>
+    <ColorField className="field field-mono">
       <Label>Hex</Label>
       <Input noPasswordManager />
     </ColorField>
@@ -117,7 +117,7 @@ export const InstanceBadgePicker: FC<InstanceBadgePickerProps> = ({
   const whose = name || 'this instance';
 
   return (
-    <div className="field settings-instance-color" data-setting-field>
+    <div className="field settings-instance-color">
       <span className="react-aria-Label" aria-hidden="true">
         Badge
       </span>

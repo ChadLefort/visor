@@ -4,7 +4,7 @@ How the `visor` CLI builds, advertises capabilities, and talks to Visor. For use
 
 ## Capabilities
 
-This repo builds one `visor` binary from `apps/cli/src/index.ts` with shared commands and the generic managed provider. Its id is `default`, storing config and history in `~/.config/visor/default/`. External CLIs built on [`@visor/cli-shared`](../../packages/cli-shared/README.md#building-your-own-visor) can add commands, providers, deploys, and capabilities, and run via [`VISOR_CLI_PATH`](#using-your-own-visor).
+This repo builds one `visor` binary from `apps/cli/src/index.ts` with shared commands and the generic managed provider. Its id is `default`, storing its config in `~/.config/visor/default/`. External CLIs built on [`@visor/cli-shared`](../../packages/cli-shared/README.md#building-your-own-visor) can add commands, providers, deploys, and capabilities, and run via [`VISOR_CLI_PATH`](#using-your-own-visor).
 
 The app queries `visor capabilities` instead of checking which CLI is installed, gating features on what the CLI advertises (`packages/shared/src/cli/cli-capabilities.ts`):
 

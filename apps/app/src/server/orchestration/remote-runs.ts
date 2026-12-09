@@ -1,5 +1,5 @@
 import { itemPage } from '@visor/shared/navigation/web-shell';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { ModelChoice } from '@visor/shared/types';
 
 import { inheritedBy } from '~/server/chats/start-chat-tool';
@@ -58,7 +58,7 @@ const asked = async (
       : { kind: 'answered', ...reply.data };
   } catch (error) {
     // A peer refuses a path it doesn't know the way it refuses a bad key: it predates runs.
-    if (error instanceof WorkflowControlError && error.code === 'invalid-request') {
+    if (error instanceof RequestError && error.code === 'invalid-request') {
       return {
         kind: 'refused',
         reason: `${name} turned the run away. It may need updating to run parts of a split.`,

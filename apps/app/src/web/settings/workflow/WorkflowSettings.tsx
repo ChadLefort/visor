@@ -29,8 +29,8 @@ const JiraIntakeSwitch: FC<SwitchProps> = ({ value, disabled }) => {
         onChange={(on) => (on ? setAsking(true) : turn(false))}
         isDisabled={disabled}
       >
-        <SwitchButton className="switch" data-setting-id="jiraEnabled" data-setting-field>
-          <span className="settings-switch-label" data-setting-label>
+        <SwitchButton className="switch" data-setting-id="jiraEnabled">
+          <span className="settings-switch-label">
             <strong>{JIRA_INTAKE}</strong>
             <span>
               New tickets assigned to you in {statuses} start on their own, except sub-tasks and
@@ -99,7 +99,6 @@ export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disa
           maxValue={86_400}
           step={1}
           formatOptions={{ useGrouping: false }}
-          data-setting-field
         />
       )}
       <PauseSwitch value={value} disabled={disabled} />
@@ -125,8 +124,8 @@ const PauseSwitch: FC<SwitchProps> = ({ value, disabled }) => {
       }
       isDisabled={disabled}
     >
-      <SwitchButton className="switch" data-setting-id="automaticRunsPaused" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="automaticRunsPaused">
+        <span className="settings-switch-label">
           <strong>Pause automatic runs</strong>
           <span>Scheduled crons and heartbeat checks skip. Run now and Check now still work.</span>
         </span>
@@ -151,7 +150,6 @@ const SpendCapField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) =>
     maxValue={10_000}
     step={0.01}
     formatOptions={{ style: 'currency', currency: 'USD' }}
-    data-setting-field
   />
 );
 
@@ -178,7 +176,6 @@ const RetentionField: FC<RetentionFieldProps> = ({ name, label, description, ...
     maxValue={3650}
     step={1}
     formatOptions={{ useGrouping: false }}
-    data-setting-field
     steppers
   />
 );
@@ -213,7 +210,6 @@ export const DefaultModeField: FC<SettingsGroupProps> = ({ value, onChange, disa
         onChange({ workflowDefaultMode });
       }
     }}
-    data-setting-field
   >
     <Label>Default mode for new tasks</Label>
     <div className="segmented">

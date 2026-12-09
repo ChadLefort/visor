@@ -28,6 +28,7 @@ import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import type { CloneRepository } from './clone';
 import { PeerStartsDoc } from './peer-starts';
+import type { OrchestrationTimings } from './runtime';
 
 export const context = BACKGROUND_CONTEXT;
 export const TOWER = 'https://visor-tower.example.test';
@@ -212,10 +213,9 @@ export const towerSigned = (path: string, body: string) =>
 
 type Extra = {
   cloneRepository?: CloneRepository;
-  moveWaitMs?: number;
   now?: () => number;
   storage?: MemoryStorage;
-  execMinuteMs?: number;
+  timings?: OrchestrationTimings;
 };
 
 export const peers = new Map<string, (request: Request) => Promise<Response> | Response>();
@@ -256,7 +256,7 @@ const openInstance = async (
   self: string,
   change: Partial<SettingsValues>,
   agent: (transcript: Transcript) => unknown,
-  extra: Extra = {},
+  { timings, ...extra }: Extra = {},
 ) => {
   const local = await createLocalFixture();
 
@@ -288,7 +288,7 @@ const openInstance = async (
       link: LINKS.row(self),
     }),
     jiraReader: async () => [],
-    runPollMs: 50,
+    orchestrationTimings: { pollMs: 50, ...timings },
     transferDirectory: local.root,
     ...extra,
   });

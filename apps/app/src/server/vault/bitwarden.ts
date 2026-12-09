@@ -82,8 +82,6 @@ const NEVER = 5;
 
 const SYNC_AFTER = 60_000;
 
-class VaultLocked extends Error {}
-
 // Bitwarden keeps addresses as typed, so `github.com` gets a scheme before it's read.
 const host = (uri: unknown) => {
   const text = typeof uri === 'string' ? uri.trim() : '';
@@ -171,11 +169,9 @@ export const createVault = ({ config, folder: directory, binary }: VaultOptions)
       timeout: 60_000,
     });
 
-    if (code === 0) return stdout;
+    if (code !== 0) throw new Error(message(stderr));
 
-    if (/locked|session|not logged in/i.test(stderr)) throw new VaultLocked(message(stderr));
-
-    throw new Error(message(stderr));
+    return stdout;
   };
 
   // One call at a time: the CLI keeps its state in one data folder.
@@ -232,7 +228,7 @@ export const createVault = ({ config, folder: directory, binary }: VaultOptions)
       try {
         return await work();
       } catch (error) {
-        if (!(error instanceof VaultLocked)) throw error;
+        if (parse(await bw(['status']), StatusSchema).status === 'unlocked') throw error;
 
         await unlock();
 

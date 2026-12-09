@@ -9,6 +9,40 @@ const origin = 'http://127.0.0.1:54231';
 const token = 'isolated-window-token';
 const tokens = { home: token, switching: 'other-instance-token' };
 
+type Options = Parameters<typeof createDesktopInteractions>[0];
+
+const interactions = ({
+  adapter,
+  ...options
+}: Partial<Omit<Options, 'adapter'>> & { adapter?: Partial<Options['adapter']> }) =>
+  createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    instances: () => [],
+    bridges: () => true,
+    ...options,
+    adapter: {
+      activate: () => {},
+      open: () => {},
+      openExternal: () => {},
+      unbridged: () => {},
+      placeButtons: () => {},
+      setMenuKeys: () => {},
+      setMenuViews: () => {},
+      restartBackend: () => {},
+      stopBackend: () => {},
+      windowLook: () => ({ opacity: 1, blur: 0 }),
+      setWindowLook: () => {},
+      setLaunchColors: () => {},
+      clearBrowser: () => {},
+      chooseFolder: async () => undefined,
+      paneHost: async () => undefined,
+      ...adapter,
+    },
+  });
+
 const askedForInstances = (messages: unknown[], sender = token) =>
   expect(messages.splice(0)).toEqual([
     { token: sender, kind: 'instances-request', payload: undefined },
@@ -27,13 +61,10 @@ test('macOS permission actions and status checks stay on the trusted local page'
   let reads = 0;
   let owned = true;
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
+  const host = interactions({
     isOwnedView: () => owned,
     execute: (script) => scripts.push(script),
     adapter: {
-      activate: () => {},
       macPermission: async (action) => {
         calls.push(action);
       },
@@ -126,10 +157,7 @@ const fixture = () => {
   const scripts: string[] = [];
   let activations = 0;
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
+  const host = interactions({
     execute: (script) => scripts.push(script),
     adapter: {
       notify: (item) => notified.push(item.id),
@@ -319,13 +347,9 @@ test('another instance gets the bridge to switch back, but no notifications', as
 test('the host opens only listed instances', () => {
   const opened: string[] = [];
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
+  const host = interactions({
     instances: () => [{ name: 'Tower', url: 'https://visor-tower.example.com' }],
-    adapter: { activate: () => {}, open: (url) => opened.push(url) },
+    adapter: { open: (url) => opened.push(url) },
   });
 
   for (const payload of ['https://evil.invalid', 'https://visor-tower.example.com', 42]) {
@@ -372,13 +396,9 @@ test('a Settings page goes along with only the setting it opens at, and nothing 
   const opened: string[] = [];
   const tower = 'https://visor-tower.example.com';
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
+  const host = interactions({
     instances: () => [{ name: 'Tower', url: tower }],
-    adapter: { activate: () => {}, open: (url) => opened.push(url) },
+    adapter: { open: (url) => opened.push(url) },
   });
 
   const opens = (page: string) => {
@@ -413,12 +433,8 @@ test('a Settings page goes along with only the setting it opens at, and nothing 
 test("only this Mac's page keeps launch colors, and only plain hex ones", () => {
   const kept: unknown[] = [];
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
-    adapter: { activate: () => {}, setLaunchColors: (colors) => kept.push(colors) },
+  const host = interactions({
+    adapter: { setLaunchColors: (colors) => kept.push(colors) },
   });
 
   const colors = { background: '#f4f5f8', accent: '#7c3aed' };
@@ -451,16 +467,12 @@ test('a linked instance’s notification clicked opens its page there, a reminde
   const opened: string[] = [];
   const tower = 'https://visor-tower.example.com';
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
+  const host = interactions({
     instances: () => [
       { name: 'This Mac', url: origin },
       { name: 'Tower', url: tower },
     ],
-    adapter: { activate: () => {}, notify: () => {}, open: (url) => opened.push(url) },
+    adapter: { notify: () => {}, open: (url) => opened.push(url) },
   });
 
   const reminder = '/calendar?date=2026-11-07&home=calendar.work%7Cstandup%7C1';
@@ -486,16 +498,13 @@ test('a notice swept away or clicked while another instance is shown reaches the
   const scripts: string[] = [];
   const tower = 'https://visor-tower.example.com';
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
+  const host = interactions({
     execute: (script) => scripts.push(script),
     instances: () => [
       { name: 'This Mac', url: origin },
       { name: 'Tower', url: tower },
     ],
-    adapter: { activate: () => {}, notify: () => {}, open: (url) => opened.push(url) },
+    adapter: { notify: () => {}, open: (url) => opened.push(url) },
   });
 
   for (const id of ['a', 'b', 'c']) {
@@ -521,17 +530,13 @@ test('a notification clicked while another instance is shown comes home to its p
   const scripts: string[] = [];
   const tower = 'https://visor-tower.example.com';
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
+  const host = interactions({
     execute: (script) => scripts.push(script),
     instances: () => [
       { name: 'This Mac', url: origin },
       { name: 'Tower', url: tower },
     ],
     adapter: {
-      activate: () => {},
       notify: () => {},
       open: (url) => opened.push(url),
     },
@@ -588,12 +593,8 @@ test("the bridge removes Electrobun's history overrides, which drop changes made
 test("any listed instance's page can move the window's buttons, only to known spots", () => {
   const placed: string[] = [];
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
-    adapter: { activate: () => {}, placeButtons: (spot) => placed.push(spot) },
+  const host = interactions({
+    adapter: { placeButtons: (spot) => placed.push(spot) },
   });
 
   host.receive({ token, kind: 'buttons', payload: 'rail' });
@@ -606,12 +607,8 @@ test("any listed instance's page can move the window's buttons, only to known sp
 test("any listed instance's page can clear its browser panes, and only their partitions", () => {
   const cleared: string[] = [];
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
-    adapter: { activate: () => {}, clearBrowser: (partition) => cleared.push(partition) },
+  const host = interactions({
+    adapter: { clearBrowser: (partition) => cleared.push(partition) },
   });
 
   host.receive({ token, kind: 'clear-browser', payload: 'persist:visor-proj-123' });
@@ -625,12 +622,8 @@ test("any listed instance's page can clear its browser panes, and only their par
 test("any listed instance's page can set the menus' keys, only to keys menus can take", () => {
   const set: unknown[] = [];
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
-    adapter: { activate: () => {}, setMenuKeys: (keys) => set.push(keys) },
+  const host = interactions({
+    adapter: { setMenuKeys: (keys) => set.push(keys) },
   });
 
   host.receive({ token, kind: 'menu-keys', payload: { 'mac.new-chat': 'Mod+Shift+n' } });
@@ -644,12 +637,8 @@ test("any listed instance's page can set the menus' keys, only to keys menus can
 test("any listed instance's page sets the Go menu's views, only to views Visor has", () => {
   const set: unknown[] = [];
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
-    adapter: { activate: () => {}, setMenuViews: (views) => set.push(views) },
+  const host = interactions({
+    adapter: { setMenuViews: (views) => set.push(views) },
   });
 
   host.receive({ token, kind: 'menu-views', payload: ['chat', 'conversation'] });
@@ -664,13 +653,9 @@ test("any listed instance's page learns the window's look, and only this Mac's p
   const looks: unknown[] = [];
   let current = { opacity: 1, blur: 0 };
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
+  const host = interactions({
     execute: (script) => scripts.push(script),
     adapter: {
-      activate: () => {},
       windowLook: () => current,
       setWindowLook: (look) => {
         current = look;
@@ -777,13 +762,8 @@ test("only this Mac's page can ask to restart or stop its backend", () => {
   const restarts: boolean[] = [];
   let stops = 0;
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
+  const host = interactions({
     adapter: {
-      activate: () => {},
       restartBackend: (now) => {
         restarts.push(now);
       },
@@ -866,12 +846,8 @@ test('links to other sites go to the host, from a click or window.open, and Viso
 test('the host opens only http(s) links to other sites, for any listed instance but not a forged sender', () => {
   const opened: string[] = [];
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
-    adapter: { activate: () => {}, openExternal: (url) => opened.push(url) },
+  const host = interactions({
+    adapter: { openExternal: (url) => opened.push(url) },
   });
 
   host.receive({ token, kind: 'external', payload: 'https://paperless.test/documents/21' });
@@ -896,13 +872,9 @@ test("the system's directory dialog answers only this Mac's page, each request w
   const picks = ['/Users/owner/homelab', undefined];
   let opened = 0;
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
+  const host = interactions({
     execute: (script) => scripts.push(script),
     adapter: {
-      activate: () => {},
       chooseFolder: async () => {
         opened += 1;
 
@@ -941,14 +913,10 @@ test("this Mac's place in the link reaches only the instance page that asked for
     clearTimeout: () => {},
   });
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
+  const host = interactions({
     execute: (script) => runInContext(script, page),
     instances: () => [{ name: 'Tower', url: tower }],
     adapter: {
-      activate: () => {},
       paneHost: async () => {
         asked.push('asked');
 
@@ -1028,12 +996,9 @@ test("this Mac's answers reach only a page still at this Mac's origin", async ()
 
   const page = createContext({ window, location, self: location });
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
+  const host = interactions({
     execute: (script) => runInContext(script, page),
-    adapter: { activate: () => {}, requestPermission: async () => 'granted' },
+    adapter: { requestPermission: async () => 'granted' },
   });
 
   host.receive({ token, kind: 'permission' });
@@ -1065,13 +1030,10 @@ test("the page follows the instances the host lists now, and the host's own list
     self: { origin },
   });
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
+  const host = interactions({
     execute: (script) => runInContext(script, page),
     instances: () => listed,
-    adapter: { activate: () => {}, open: (url) => opened.push(url) },
+    adapter: { open: (url) => opened.push(url) },
   });
 
   window.top = window;
@@ -1127,15 +1089,10 @@ test("a switch to an instance the window's preload doesn't bridge tells the owne
   const opened: string[] = [];
   const unbridged: unknown[] = [];
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
+  const host = interactions({
     instances: () => [{ name: 'This Mac', url: origin }, tower, joined],
     bridges: (url) => url !== joined.url,
     adapter: {
-      activate: () => {},
       open: (url) => opened.push(url),
       unbridged: (instance) => unbridged.push(instance),
     },
@@ -1154,13 +1111,9 @@ test('the window comes home from an instance it reached by navigating, not only 
   let listed = [{ name: 'This Mac', url: origin }, tower];
   const opened: string[] = [];
 
-  const host = createDesktopInteractions({
-    origin,
-    tokens,
-    isOwnedView: () => true,
-    execute: () => {},
+  const host = interactions({
     instances: () => listed,
-    adapter: { activate: () => {}, open: (url) => opened.push(url) },
+    adapter: { open: (url) => opened.push(url) },
   });
 
   host.navigated(`${tower.url}/chat/abc`);

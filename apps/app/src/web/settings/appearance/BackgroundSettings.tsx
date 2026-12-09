@@ -28,8 +28,8 @@ const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
         )
       }
     >
-      <SwitchButton className="switch" data-setting-field data-setting-id="background.environment">
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="background.environment">
+        <span className="settings-switch-label">
           <strong>Start with the environment from the last launch</strong>
           <span>
             Starts the backend at once from a Keychain copy of your shell environment. Turn this off
@@ -83,8 +83,8 @@ export const BackgroundSettings: FC = () => {
           )
         }
       >
-        <SwitchButton className="switch" data-setting-field data-setting-id="background.login">
-          <span className="settings-switch-label" data-setting-label>
+        <SwitchButton className="switch" data-setting-id="background.login">
+          <span className="settings-switch-label">
             <strong>Start Visor when you log in</strong>
             <span>
               Crons, Discord and your other devices can reach this computer before you open the app.

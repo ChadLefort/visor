@@ -35,7 +35,6 @@ export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> =
           );
         }
       }}
-      data-setting-field
     >
       <Label>Keep conversations cached for</Label>
       <div className="segmented">

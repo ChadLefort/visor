@@ -1,7 +1,7 @@
 import { FileFinder } from '@ff-labs/fff-bun';
 import type { Result, WatchBatchCallback, WatchEvent, WatchUnsubscribe } from '@ff-labs/fff-bun';
 import { getLogger } from '@logtape/logtape';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 const logger = getLogger(['visor', 'code', 'watch']);
 
@@ -28,7 +28,7 @@ export type CodeIndex = Pick<
 export type OpenCodeIndex = (basePath: string) => CodeIndex;
 
 export const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: string }) => {
-  if (!result.ok) throw new WorkflowControlError('unavailable', result.error);
+  if (!result.ok) throw new RequestError('unavailable', result.error);
 
   return result.value;
 };
@@ -38,7 +38,7 @@ export type WatchTiming = { retry: number; tries: number };
 export const WATCH_TIMING: WatchTiming = { retry: WATCH_RETRY_MS, tries: WATCH_TRIES };
 
 export const watchUnavailable = () =>
-  new WorkflowControlError('unavailable', 'Visor could not watch this directory for changes.');
+  new RequestError('unavailable', 'Visor could not watch this directory for changes.');
 
 export class WatchStopped extends Error {
   constructor() {

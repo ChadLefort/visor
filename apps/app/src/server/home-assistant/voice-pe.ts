@@ -19,7 +19,9 @@ const PALETTE_ACTION = '_set_visor_palette';
 
 type Rgb = [number, number, number];
 
-type VoicePePalette = Record<'accent' | 'warning' | 'danger' | 'info', Rgb>;
+// oxlint-disable-next-line visor/comments -- Visor firmware pulses danger on error
+/** Every ring takes the accent; Visor's firmware also pulses the danger color on an error. */
+type VoicePePalette = { accent: Rgb; danger: Rgb | undefined };
 
 const isVoicePe = (device: RegistryDevice) =>
   device.manufacturer === MANUFACTURER && (device.model ?? '').startsWith(MODEL);
@@ -71,12 +73,15 @@ const rgb = (hex: string | undefined): Rgb | undefined => {
 
 export const voicePePalette = (tokens: Record<string, string>): VoicePePalette | undefined => {
   const accent = rgb(tokens.accent);
-  const warning = rgb(tokens.warning);
-  const danger = rgb(tokens.danger);
-  const info = rgb(tokens.info);
 
-  return accent && warning && danger && info ? { accent, warning, danger, info } : undefined;
+  return accent && { accent, danger: rgb(tokens.danger) };
 };
+
+// oxlint-disable-next-line visor/comments -- firmware action still requires warning and info
+// Firmware 26.9.0-visor.2's action still takes warning and info, which no effect reads. It keeps a
+// channel's color when that channel isn't three numbers.
+const firmwareData = ({ accent, danger }: VoicePePalette) =>
+  danger && { accent, danger, warning: [], info: [] };
 
 const reachable = (entity: LiveEntity | undefined) =>
   entity !== undefined && entity.state !== 'unavailable' && entity.state !== 'unknown';
@@ -289,6 +294,25 @@ const createRingWatch = (live: VoicePeSyncOptions['live']) => {
   };
 };
 
+const firmwareTargets = (
+  actions: string[],
+  ledger: ReturnType<typeof createLedger>,
+  palette: VoicePePalette,
+): Target[] => {
+  const data = firmwareData(palette);
+
+  if (!data) return [];
+
+  const key = JSON.stringify(data);
+
+  return actions.map((service) => ({
+    id: service,
+    key,
+    calls: () =>
+      ledger.applied.get(service) === key ? [] : [{ domain: 'esphome', service, data }],
+  }));
+};
+
 const planTargets = async (
   options: VoicePeSyncOptions,
   ledger: ReturnType<typeof createLedger>,
@@ -296,17 +320,8 @@ const planTargets = async (
   wanted: Wanted,
 ): Promise<Target[]> => {
   const key = colorKey(wanted);
-  const palette = JSON.stringify(wanted.palette);
   const actions = findPaletteActions(await options.client.services());
-
-  const firmware = actions.map((service) => ({
-    id: service,
-    key: palette,
-    calls: () =>
-      ledger.applied.get(service) === palette
-        ? []
-        : [{ domain: 'esphome', service, data: { ...wanted.palette } }],
-  }));
+  const firmware = firmwareTargets(actions, ledger, wanted.palette);
 
   const lights = watch.reachable().flatMap((id) => {
     const entity = options.live.entities().get(id);

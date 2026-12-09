@@ -1,20 +1,19 @@
 import { IconButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
+import { useKeyLabel } from '@visor/ui/keys/keymap';
 import { Save } from 'lucide-react';
 import type { FC } from 'react';
 
 import type { EditorSave } from './editor-save';
 
-const saveName = (save: EditorSave) => {
+const saveName = (save: EditorSave, key: string | undefined) => {
   const name = save.pending ? 'Saving' : 'Save';
-  const key = keyLabel('editor.save');
 
   return key ? `${name} (${key})` : name;
 };
 
 export const FocusSave: FC<{ save: EditorSave }> = ({ save }) => {
-  useKeybindings();
+  const key = useKeyLabel('editor.save');
 
   return (
     <>
@@ -23,7 +22,7 @@ export const FocusSave: FC<{ save: EditorSave }> = ({ save }) => {
       </span>
       <IconButton
         className="markdown-editor-save"
-        label={saveName(save)}
+        label={saveName(save, key)}
         isDisabled={!save.canSave}
         onPress={save.run}
       >

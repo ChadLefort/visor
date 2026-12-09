@@ -1,4 +1,4 @@
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
 import { PaneRefusalSchema } from '~/server/browser/relay/pane-refusal';
@@ -28,7 +28,7 @@ const REFUSAL_BYTES = 1024;
 const ANSWER_MARGIN_MS = 3000;
 
 const unreadable = () =>
-  new WorkflowControlError(
+  new RequestError(
     'unavailable',
     'Visor couldn’t read the reply from the computer with the browser pane.',
   );
@@ -55,7 +55,7 @@ export const paneRequest = async <O extends PaneOperation>(
       unanswered: () => {
         signal?.throwIfAborted();
 
-        return new WorkflowControlError(
+        return new RequestError(
           'unavailable',
           'The computer with the browser pane isn’t answering. Check that its Visor is running.',
         );

@@ -6,7 +6,7 @@ import {
   CalendarRevisionSchema,
 } from '@visor/shared/calendar/calendar';
 import type { CalendarEvent } from '@visor/shared/calendar/calendar';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
@@ -40,11 +40,11 @@ export const requireCalendarEvent = (
   revision?: number,
 ) => {
   if (!event || event.owner.id !== owner.id) {
-    throw new WorkflowControlError('invalid-request', 'Calendar event not found.');
+    throw new RequestError('invalid-request', 'Calendar event not found.');
   }
 
   if (revision !== undefined && event.revision !== revision) {
-    throw new WorkflowControlError('stale', 'The event changed. Refresh before trying again.');
+    throw new RequestError('stale', 'The event changed. Refresh before trying again.');
   }
 
   return event;

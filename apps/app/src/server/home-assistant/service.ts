@@ -9,7 +9,7 @@ import type {
   HomeAssistantUpdate,
   VoiceSetup,
 } from '@visor/shared/integrations/home-assistant';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
 
 import { bearerMatches } from '~/server/auth/key-hash';
@@ -105,7 +105,7 @@ const createVoiceSetup = async (options: ServiceOptions): Promise<VoiceSetup> =>
   const lan = options.address();
 
   if (!lan) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       'Turn on Share on this network first, so Home Assistant can reach Visor.',
     );

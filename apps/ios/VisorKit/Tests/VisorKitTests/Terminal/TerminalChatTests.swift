@@ -40,6 +40,13 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
   return try JSONDecoder().decode(TerminalChatSnapshot.self, from: json)
 }
 
+@Test func readsAnInterruptOrStateItDoesNotKnow() throws {
+  let chat = try snapshot(["interrupt": "ctrl-d", "state": "paused"])
+
+  #expect(chat.interrupt == .escape)
+  #expect(chat.state == .unsupported)
+}
+
 @Test func readsWhatWaitsForTheAgent() throws {
   let chat = try snapshot([
     "queued": [["id": "queued-1", "text": "Deploy too", "images": 0], ["id": "queued-2", "text": "", "images": 2]]

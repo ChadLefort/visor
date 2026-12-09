@@ -176,7 +176,6 @@ const StageName: FC<StagePartProps> = ({ form, at, index, disabled }) => {
           onChange={control.handleChange}
           isDisabled={disabled}
           isInvalid={Boolean(error)}
-          data-setting-field
         >
           <Label>Name</Label>
           <Input className="stage-form-name" data-sheet-autofocus="false" />
@@ -199,7 +198,7 @@ const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   const errorId = useId();
 
   return (
-    <div className="field" data-setting-id="stages.commands" data-setting-field>
+    <div className="field" data-setting-id="stages.commands">
       <form.Field name={name}>
         {(control) => (
           <LazyCodeField
@@ -236,7 +235,7 @@ const StageInstructions: FC<StagePartProps> = ({ form, at, index, disabled }) =>
   const save = use(WorkflowSaveContext);
 
   return (
-    <div className="stage-form-instructions" data-setting-field>
+    <div className="stage-form-instructions">
       <form.Field name={name}>
         {(control) => (
           <LazyMarkdownEditor
@@ -289,8 +288,8 @@ const StageRules: FC<StagePartProps> = ({ form, setStages, at, index, disabled }
             isDisabled={disabled}
             onChange={(on) => setStages(setStageRule(stages, stage.id, rule, on))}
           >
-            <SwitchButton className="switch" data-setting-field>
-              <span className="settings-switch-label" data-setting-label>
+            <SwitchButton className="switch">
+              <span className="settings-switch-label">
                 <strong>{label}</strong>
                 <span>{hint}</span>
               </span>

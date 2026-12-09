@@ -8,7 +8,7 @@ import type {
 
 import type { GoogleCalendar } from '~/server/google/calendar';
 
-import { fixtureEvents, openCalendarFixture } from './calendar.fixture';
+import { calendarSourceDefaults, fixtureEvents, openCalendarFixture } from './calendar.fixture';
 import { createGoogleEvents } from './google-events';
 import { createCalendarSources } from './sources';
 
@@ -68,6 +68,7 @@ const sourcesWith = (
   settings: { hidden?: string[]; newEvents?: string; styles?: Record<string, CalendarStyle> } = {},
 ) =>
   createCalendarSources({
+    ...calendarSourceDefaults,
     events: async () => fixtureEvents(),
     home: noHome,
     google: google.source,

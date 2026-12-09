@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { parseSettingsUpdate } from '~/server/settings/repository';
 import { parseSettings } from '~/server/settings/settings';
@@ -39,18 +39,13 @@ test('settings validation and revision errors keep their public status and messa
 });
 
 test('missing tickets, control failures and managed failures keep their public statuses', () => {
-  expect(publicFailure(new RequestError('not-found', 'Ticket not found.'))).toEqual({
-    status: 404,
-    code: 'not-found',
-    error: 'Ticket not found.',
-  });
-
   for (const [code, status] of [
+    ['not-found', 404],
     ['invalid-request', 400],
     ['stale', 409],
     ['unavailable', 503],
   ] as const) {
-    expect(publicFailure(new WorkflowControlError(code, 'Owner can act on this'))).toEqual({
+    expect(publicFailure(new RequestError(code, 'Owner can act on this'))).toEqual({
       status,
       code,
       error: 'Owner can act on this',

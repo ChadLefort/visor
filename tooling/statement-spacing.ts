@@ -1,11 +1,11 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { lstat, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 import * as ts from 'typescript/ast';
 import { API } from 'typescript/async';
 
 import { addRuleSpacing } from './css-spacing';
-import { git, ROOT } from './repo';
+import { git, ROOT, stagedFiles } from './repo';
 
 const parse = async (api: API, text: string, fileName: string) => {
   await using retained = await api.createSourceFile(fileName, text);
@@ -145,16 +145,6 @@ export const addStatementSpacing = async (api: API, text: string, fileName = 'so
   return result;
 };
 
-const excludedDirectories = new Set([
-  'node_modules',
-  'dist',
-  'build',
-  '.build',
-  'vendor',
-  '.data',
-  '.output',
-]);
-
 const isStylesheet = (name: string) => name.endsWith('.css');
 
 const isSource = (name: string) =>
@@ -163,51 +153,30 @@ const isSource = (name: string) =>
 const spaceText = (api: API, text: string, fileName: string) =>
   isStylesheet(fileName) ? addRuleSpacing(text) : addStatementSpacing(api, text, fileName);
 
-const SPACED_DIRECTORIES = [
-  'apps/app/src',
-  'apps/app/desktop',
-  'apps/app/e2e',
-  'apps/cli',
-  'apps/browser-extension',
-  'apps/frame',
-  'packages',
-  'tooling',
-];
+const gitOutput = (root: string, args: string[]) => {
+  const output = git(root, args);
 
-const TOOLING_DIRECTORIES = ['apps/app/src/build', 'apps/frame/build'];
+  if (output === undefined) throw new Error(`git ${args.join(' ')} failed`);
 
-const STYLESHEET_DIRECTORIES = ['apps/site'];
+  return output;
+};
 
 export const collectSpacingFiles = async (root: string) => {
-  const files: string[] = [];
+  const files = gitOutput(root, ['ls-files', '--cached', '--others', '--exclude-standard', '-z'])
+    .split('\0')
+    .filter(isSource)
+    .map((file) => join(root, file));
 
-  const visit = async (directory: string, wanted = isSource) => {
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      const path = join(directory, entry.name);
+  const regular = await Promise.all(
+    files.map((file) =>
+      lstat(file).then(
+        (stats) => stats.isFile(),
+        () => false,
+      ),
+    ),
+  );
 
-      if (
-        entry.isDirectory() &&
-        (!excludedDirectories.has(entry.name) ||
-          TOOLING_DIRECTORIES.some((tooling) => path === join(root, tooling)))
-      ) {
-        await visit(path, wanted);
-      } else if (entry.isFile() && wanted(entry.name)) {
-        files.push(path);
-      }
-    }
-  };
-
-  for (const directory of SPACED_DIRECTORIES) await visit(join(root, directory));
-
-  for (const directory of STYLESHEET_DIRECTORIES) await visit(join(root, directory), isStylesheet);
-
-  for (const directory of ['.', 'apps/app']) {
-    for (const entry of await readdir(join(root, directory), { withFileTypes: true })) {
-      if (entry.isFile() && isSource(entry.name)) files.push(join(root, directory, entry.name));
-    }
-  }
-
-  return files.sort();
+  return files.filter((_, index) => regular[index]).sort();
 };
 
 const spaceFile = async (api: API, file: string, mode: '--check' | '--write') => {
@@ -247,16 +216,6 @@ export const runStatementSpacing = async (
   return files.filter((_, index) => spaced[index]).map((file) => relative(root, file));
 };
 
-const gitOutput = (root: string, args: string[]) => {
-  const output = git(root, args);
-
-  if (output === undefined) throw new Error(`git ${args.join(' ')} failed`);
-
-  return output;
-};
-
-const paths = (output: string) => output.split('\0').filter(Boolean);
-
 /**
  * Spaces only what's about to be committed, like `bun fmt --staged`: each staged file in scope is
  * fixed and staged again. One that also has unstaged changes is checked as staged and not written,
@@ -264,34 +223,30 @@ const paths = (output: string) => output.split('\0').filter(Boolean);
  */
 export const runStagedSpacing = async (root: string, excluded: string[] = []) => {
   const inScope = new Set((await collectSpacingFiles(root)).map((file) => relative(root, file)));
-  const unstaged = new Set(paths(gitOutput(root, ['diff', '--name-only', '-z'])));
   const fixed: string[] = [];
   const blocked: string[] = [];
 
-  const staged = paths(
-    gitOutput(root, ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z']),
-  ).filter((path) => inScope.has(path) && !excluded.includes(path));
+  const { whole, partial } = stagedFiles(
+    root,
+    (path) => inScope.has(path) && !excluded.includes(path),
+  );
 
   await using api = new API({ cwd: root });
 
-  for (const path of staged) {
-    const partial = unstaged.has(path);
-
-    const before = partial
-      ? gitOutput(root, ['show', `:${path}`])
-      : await readFile(join(root, path), 'utf8');
-
+  for (const path of whole) {
+    const before = await readFile(join(root, path), 'utf8');
     const after = await spaceText(api, before, join(root, path));
 
     if (before === after) continue;
 
-    if (partial) {
-      blocked.push(path);
-      continue;
-    }
-
     await writeFile(join(root, path), after);
     fixed.push(path);
+  }
+
+  for (const path of partial) {
+    const before = gitOutput(root, ['show', `:${path}`]);
+
+    if ((await spaceText(api, before, join(root, path))) !== before) blocked.push(path);
   }
 
   if (fixed.length > 0) gitOutput(root, ['add', '--', ...fixed]);

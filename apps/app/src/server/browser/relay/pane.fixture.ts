@@ -1,6 +1,6 @@
 import { desktopBrowserMarker } from '~/server/browser/desktop';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
+import { quietLinkParts, savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { createLinkService } from '~/server/link/service';
 
 import { CAKE, MAC, PNG, STUDIO } from './link.fixture';
@@ -143,6 +143,7 @@ export const fakeLink = async () => {
   );
 
   const link = createLinkService({
+    ...quietLinkParts,
     row: createMemorySecretRows({ link: links.row(MAC) })('link'),
     fields: {},
     own: async () => ({ name: new URL(MAC).hostname }),

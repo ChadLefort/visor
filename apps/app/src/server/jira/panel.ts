@@ -16,7 +16,7 @@ import type {
   JiraIssueDetail,
   JiraTransition,
 } from '@visor/shared/jira/jira-panel';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { SUGGESTED } from '@visor/shared/search';
 import type { CreateTicket } from '@visor/shared/types';
 import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
@@ -182,7 +182,7 @@ const avatar = async (
   const target = URL.canParse(url) ? new URL(url) : undefined;
 
   if (!target || target.protocol !== 'https:' || !avatarHost(target.host, server)) {
-    throw new WorkflowControlError('invalid-request', 'That avatar address isn’t allowed.');
+    throw new RequestError('invalid-request', 'That avatar address isn’t allowed.');
   }
 
   const response = await run(target, {
@@ -213,7 +213,7 @@ const attachment = async (
   signal?: AbortSignal,
 ) => {
   if (!JIRA_ATTACHMENT_ID.test(id)) {
-    throw new WorkflowControlError('invalid-request', 'That attachment isn’t one Jira names.');
+    throw new RequestError('invalid-request', 'That attachment isn’t one Jira names.');
   }
 
   const { server, authorization } = await connection(options, signal);
@@ -289,7 +289,7 @@ const read = async <T>(load: () => Promise<T>) => {
   try {
     return await load();
   } catch (error) {
-    if (error instanceof WorkflowControlError) throw error;
+    if (error instanceof RequestError) throw error;
 
     throw new JiraError(JIRA_READ_FAILED);
   }
@@ -482,10 +482,7 @@ const searchIssues = (panel: PanelContext, query: string, signal?: AbortSignal) 
   const term = query.trim();
 
   if (!term || term.length > 200 || /\p{Cc}/u.test(term)) {
-    throw new WorkflowControlError(
-      'invalid-request',
-      'Search for a key or up to 200 characters of text.',
-    );
+    throw new RequestError('invalid-request', 'Search for a key or up to 200 characters of text.');
   }
 
   return read(async () => {
@@ -561,16 +558,16 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
   );
 
   if (!descriptionEditable(current)) {
-    throw new WorkflowControlError('stale', "Jira doesn't let you edit this description.");
+    throw new RequestError('stale', "Jira doesn't let you edit this description.");
   }
 
   const { description, images } = issueDescription(current);
   const edit = descriptionEdit(description, images);
 
-  if ('locked' in edit) throw new WorkflowControlError('stale', edit.locked);
+  if ('locked' in edit) throw new RequestError('stale', edit.locked);
 
   if (edit.markdown !== base.trim()) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'stale',
       'The description changed in Jira since you started editing. Copy your text, then refresh to see theirs.',
     );

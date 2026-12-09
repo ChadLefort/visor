@@ -1,7 +1,9 @@
 import { getLogger } from '@logtape/logtape';
-import { BoundedBodyError, readBounded, readBoundedJson } from '@visor/shared/bounded-body';
+import { RequestError } from '@visor/shared/responses';
 import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
+
+import { requestExternal, unexpectedAnswer } from '~/server/connectors/external-request';
 
 import type { HomeAssistantConfig } from './config';
 
@@ -50,90 +52,50 @@ const ServiceDomainSchema = z.object({
 
 // A whole home's states run to a few megabytes; artwork and vacuum maps are well under theirs.
 const JSON_BYTES = 32 * 1024 * 1024;
-const ERROR_BYTES = 64 * 1024;
 const ART_BYTES = 4 * 1024 * 1024;
 const MAP_BYTES = 8 * 1024 * 1024;
-const DEFAULT_TIMEOUT_MS = 20_000;
 const INFO_TTL_MS = 5 * 60_000;
 
 const NOT_CONNECTED = 'Home Assistant is not connected. Set it up under Bot, Connectors.';
 
+const refused = (status: number) =>
+  status === 401
+    ? new RequestError('unavailable', 'Home Assistant rejected the access token.')
+    : undefined;
+
+type Send = { method?: string; body?: string; signal?: AbortSignal | undefined };
+
 const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: typeof fetch) => {
-  const call = async <S extends z.core.$ZodType>(
-    path: string,
-    schema: S,
-    init: RequestInit = {},
-    timeout = DEFAULT_TIMEOUT_MS,
-  ) => {
+  const request = async (path: string, { method, body, signal }: Send = {}) => {
     const { url, token } = await config();
 
     if (!url || !token) throw new Error(NOT_CONNECTED);
 
-    const response = await fetchImpl(`${url}${path}`, {
-      ...init,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(timeout),
-    });
-
-    if (response.status === 401) throw new Error('Home Assistant rejected the access token.');
-
-    if (!response.ok) {
-      const detail = await readBounded(response.body, { limit: ERROR_BYTES }).then(
-        (bytes) => new TextDecoder().decode(bytes).slice(0, 200),
-        () => '',
-      );
-
-      throw new Error(`Home Assistant answered ${response.status}: ${detail}`);
-    }
-
-    const answer = await readBoundedJson(response.body, { limit: JSON_BYTES }).catch(
-      (error: unknown) => {
-        throw new Error(
-          error instanceof BoundedBodyError && error.reason === 'too-large'
-            ? `Home Assistant's answer to ${path} is too big.`
-            : `Home Assistant's answer to ${path} isn't JSON.`,
-        );
+    return requestExternal(fetchImpl, {
+      service: 'Home Assistant',
+      url: `${url}${path}`,
+      ...(method ? { method } : {}),
+      ...(body === undefined ? {} : { body }),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
-    );
-
-    return parseOrThrow(
-      schema,
-      answer,
-      () => new Error(`Home Assistant's answer to ${path} isn't what Visor expects.`),
-    );
+      signal,
+      refused,
+    });
   };
 
-  const picture = async (path: string, entityId: string, limit: number, signal?: AbortSignal) => {
-    const { url, token } = await config();
-
-    if (!url || !token) throw new Error(NOT_CONNECTED);
-
-    const both = signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(DEFAULT_TIMEOUT_MS)])
-      : AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
-
-    const response = await fetchImpl(`${url}${path}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: both,
-    });
-
-    if (!response.ok) {
-      await response.body?.cancel().catch(() => {});
-
-      throw new Error(`Home Assistant answered ${response.status} for ${entityId}.`);
-    }
-
-    const bytes = await readBounded(response.body, { limit, signal: both }).catch(
-      (error: unknown) => {
-        throw error instanceof BoundedBodyError && error.reason === 'too-large'
-          ? new Error(`The picture for ${entityId} is too big.`)
-          : error;
-      },
+  const call = async <S extends z.core.$ZodType>(path: string, schema: S, send?: Send) =>
+    parseOrThrow(schema, await (await request(path, send)).json(JSON_BYTES), () =>
+      unexpectedAnswer('Home Assistant'),
     );
 
+  const picture = async (path: string, entityId: string, limit: number, signal?: AbortSignal) => {
+    const answer = await request(path, { signal });
+
     return {
-      bytes,
-      type: response.headers.get('content-type') ?? 'application/octet-stream',
+      bytes: await answer.bytes(limit, () => new Error(`The picture for ${entityId} is too big.`)),
+      type: answer.type ?? 'application/octet-stream',
     };
   };
 
@@ -193,7 +155,9 @@ export const createHomeAssistantClient = (
       return Boolean(url && token);
     },
     // The Connectors page waits on this, so a home that's down fails fast.
-    info: cachedHomeInfo(config, () => call('/api/config', HomeInfoSchema, {}, 5000)),
+    info: cachedHomeInfo(config, () =>
+      call('/api/config', HomeInfoSchema, { signal: AbortSignal.timeout(5000) }),
+    ),
     states: async () => entityStates(await call('/api/states', z.array(z.unknown()))),
     state: (entityId: string) =>
       call(`/api/states/${encodeURIComponent(entityId)}`, EntityStateSchema),

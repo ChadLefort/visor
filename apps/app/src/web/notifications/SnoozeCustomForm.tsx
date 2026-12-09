@@ -57,7 +57,6 @@ export const SnoozeCustomForm: FC<SnoozeCustomFormProps> = (props) => {
             isInvalid={invalid}
             isDisabled={isPending}
             autoFocus
-            data-setting-field
           >
             <Label>Date and time</Label>
             <Input ref={input} className="input" type="datetime-local" />

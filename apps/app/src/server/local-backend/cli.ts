@@ -31,7 +31,7 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
        backend-cli appearance [--theme ID] [--root PATH] [--resources PATH]
        backend-cli instances [--root PATH] [--resources PATH]
        backend-cli usage [--root PATH] [--resources PATH]
-       backend-cli mcp token create NAME [--tier read|act|automation] [--json]
+       backend-cli mcp token create NAME [--tier ${MCP_TIERS.join('|')}] [--json]
        backend-cli mcp token list [--json]
        backend-cli mcp token revoke NAME
        backend-cli mcp status [--json]
@@ -123,9 +123,7 @@ export const shareBackend = async (
       const reason = error instanceof Error ? error.message.trim() : '';
 
       throw new BackendCliError(
-        reason.includes('share --address')
-          ? reason
-          : `Cannot discover the active LAN IPv4 address${reason ? ` (${reason})` : ''}. Use share --address IP.`,
+        `Cannot discover the active LAN IPv4 address.${reason ? ` ${reason}` : ''} Use share --address IP.`,
       );
     }
   }

@@ -13,7 +13,7 @@ import {
 } from '../link/instances';
 import { identifier, ModelReferenceSchema } from '../models/model-preferences';
 import { RailEntrySchema, ViewIdSchema, VIEWS } from '../navigation/views';
-import { isLoopbackHost, PortSchema, SettingsPortRangeSchema } from '../network';
+import { BACKEND_PORT, isLoopbackHost, PortSchema, SettingsPortRangeSchema } from '../network';
 import { ownKey, pluck } from '../object-keys';
 import { ThinkingLevelSchema } from '../types';
 import { webUrl } from '../wire';
@@ -113,10 +113,10 @@ export const SETTINGS = {
     default: '127.0.0.1',
     restart: 'required',
   },
-  port: { schema: PortSchema, default: 4310, restart: 'required' },
+  port: { schema: PortSchema, default: BACKEND_PORT, restart: 'required' },
   origin: {
     schema: TextSchema.check(z.refine(webOrigin())),
-    default: 'http://127.0.0.1:4310',
+    default: `http://127.0.0.1:${BACKEND_PORT}`,
     restart: 'required',
   },
   /**
@@ -137,7 +137,7 @@ export const SETTINGS = {
     schema: z.optional(z.record(JiraProjectKeySchema, WorkflowIdSchema)),
     restart: 'live',
   },
-  skillsRoot: { schema: PathSchema, restart: 'required' },
+  skillsRoot: { schema: PathSchema, restart: 'live' },
   /**
    * Where this instance may clone a repository it hasn't got, for a run another linked instance
    * starts here. Unset, it clones nothing. Only this instance's owner sets it; it isn't shared.
@@ -197,7 +197,7 @@ export const SETTINGS = {
   managedPortRange: {
     schema: z.optional(SettingsPortRangeSchema),
     default: { min: 45_000, max: 45_999 },
-    restart: 'required',
+    restart: 'live',
   },
   /** Tools the agent is not offered. Required workflow tools stay on. */
   disabledTools: { schema: z.optional(NamesSchema), restart: 'live' },
@@ -224,7 +224,7 @@ export const SETTINGS = {
   managedSetupFiles: {
     schema: z.optional(uniqueList(z.enum(SETUP_FILES), SETUP_FILES.length)),
     default: [],
-    restart: 'required',
+    restart: 'live',
   },
   /** How long before an event Visor reminds the owner, unless the event says; unset is 15 minutes. */
   eventReminder: { schema: z.optional(ReminderSchema), restart: 'live' },

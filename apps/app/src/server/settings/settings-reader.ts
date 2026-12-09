@@ -235,7 +235,7 @@ const readFiles = async (place: SettingsPlace, previous: Loaded | undefined): Pr
     const contents = parseConfig(text);
 
     if (!local) {
-      local = splitSettings(defaultSettings()).local;
+      local = splitSettings(saved ? lastGood(saved, undefined).settings : defaultSettings()).local;
       await writeLocalFile(root, uid, local);
     }
 

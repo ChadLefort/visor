@@ -21,7 +21,6 @@ export const AutosaveChoice: FC = () => (
     onChange={(mode) => {
       if (isMode(mode)) editorSettings.setState({ autosave: mode });
     }}
-    data-setting-field
     data-setting-id="editor.autosave"
   >
     <Label>Autosave</Label>

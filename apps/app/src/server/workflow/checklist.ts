@@ -2,7 +2,7 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { arr, obj, str } from '@earendil-works/pi-schema';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
@@ -23,7 +23,7 @@ const ownerTodoNumber = (todos: Checklist) =>
 
 export const addOwnerTodo = (todos: Checklist, subject: string) => {
   if (todos.items.length >= CHECKLIST_LIMIT) {
-    throw new WorkflowControlError('invalid-request', 'The todo list is full.');
+    throw new RequestError('invalid-request', 'The todo list is full.');
   }
 
   const next = ownerTodoNumber(todos) + 1;

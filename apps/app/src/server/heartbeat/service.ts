@@ -1,5 +1,5 @@
 import type { HeartbeatInput, HeartbeatSettings } from '@visor/shared/crons/heartbeat';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
 
 import { ownerOf } from '~/server/auth/owner';
@@ -63,7 +63,7 @@ const check = async (options: HeartbeatServiceOptions) => {
     const state = await tx.doc(HeartbeatDoc, root.id);
 
     if (!state.settings) {
-      throw new WorkflowControlError('invalid-request', 'Save the heartbeat settings first.');
+      throw new RequestError('invalid-request', 'Save the heartbeat settings first.');
     }
 
     state.revision++;

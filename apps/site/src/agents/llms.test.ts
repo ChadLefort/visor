@@ -32,9 +32,11 @@ test('llms-full.txt carries the README’s install, run and how-it-works section
   const text = llmsFull(await readme());
 
   expect(text.startsWith('# Visor\n\n> ')).toBe(true);
+
   for (const heading of ['## Install', '## Run from a checkout', '## How it works', '## Docs']) {
     expect(text).toContain(heading);
   }
+
   expect(text).not.toContain('](docs/');
   expect(text).not.toContain('](../../');
 });

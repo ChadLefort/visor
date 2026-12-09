@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import { BUILT_IN_THEMES, contrast, mixHex, PALETTE_KEYS } from '@visor/shared/appearance/themes';
@@ -74,7 +74,33 @@ const misses = (
     return ratio < 4.5 ? [label(palette.theme.name, ratio)] : [];
   });
 
+const AVATAR_CSS = 'apps/app/src/web/assets/styles/styles.css';
+
+const MIX = /^color-mix\(in srgb, (.+)\)$/;
+const TINT = /^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, (?:transparent|var\(--([\w-]+)\))\)$/;
+
+const named = (css: string) => css.replaceAll(/var\(--([\w-]+)\)/g, '$1');
+
+const tint = (css: string) => {
+  const [, color, percent, ground] = TINT.exec(css) ?? [];
+
+  if (!color || !percent) throw new Error(`Can't read the tint ${css}`);
+
+  return { color, percent, share: Number(percent) / 100, ground };
+};
+
+const avatarTile = () => {
+  const rule = rules(read(AVATAR_CSS)).find(({ prelude }) => prelude === '.user-avatar');
+  const tile = tint(new Map(declarations(rule?.body ?? '').map(property)).get('background') ?? '');
+
+  if (!tile.ground) throw new Error(`No opaque .user-avatar tile in ${AVATAR_CSS}`);
+
+  return { ...tile, ground: tile.ground };
+};
+
 const measuredNotes = (palettes: Palette[]): Record<string, string> => {
+  const tile = avatarTile();
+
   const muted = misses(
     palettes,
     (palette) => [drawn(palette, 'muted'), drawn(palette, 'panel-light')],
@@ -84,8 +110,8 @@ const measuredNotes = (palettes: Palette[]): Record<string, string> => {
   const avatar = misses(
     palettes,
     (palette) => [
-      drawn(palette, 'purple'),
-      mixHex(drawn(palette, 'panel-solid'), drawn(palette, 'purple'), 0.18),
+      drawn(palette, tile.color),
+      mixHex(drawn(palette, tile.ground), drawn(palette, tile.color), tile.share),
     ],
     (name, ratio) => `${name} ${ratio}`,
   );
@@ -93,27 +119,31 @@ const measuredNotes = (palettes: Palette[]): Record<string, string> => {
   const danger = (ground: string, label: string) => {
     const names = misses(
       palettes,
-      (palette) => [
-        drawn(palette, 'red'),
-        mixHex(drawn(palette, ground), drawn(palette, 'red'), 0.08),
-      ],
+      (palette) => {
+        const soft = tint(raw(palette, 'danger-soft'));
+
+        return [
+          drawn(palette, soft.color),
+          mixHex(drawn(palette, ground), drawn(palette, soft.color), soft.share),
+        ];
+      },
       (name, ratio) => `${name} (${ratio})`,
     );
 
     return names.length ? [`${list(names)} over ${label}`] : [];
   };
 
-  const tint = [...danger('panel-solid', 'panel'), ...danger('bg-solid', 'bg')];
+  const soft = [...danger('panel-solid', 'panel'), ...danger('bg-solid', 'bg')];
 
   return {
     muted: muted.length
       ? `, except ${list(muted)}: a source pair below AA, kept as the theme defines it.`
       : '.',
     purple: avatar.length
-      ? ` On the owner avatar tile (purple 18% over panel-solid) the initials miss 4.5:1 in ${list(avatar)}: a source pair kept as is; the avatar is aria-hidden beside the owner's name.`
+      ? ` On the owner avatar tile (${tile.color} ${tile.percent}% over ${tile.ground}) the initials miss 4.5:1 in ${list(avatar)}: a source pair kept as is; the avatar is aria-hidden beside the owner's name.`
       : '',
-    'danger-soft': tint.length
-      ? ` danger on this tint misses 4.5:1 in ${tint.join(', and in ')}: a source pair kept as is.`
+    'danger-soft': soft.length
+      ? ` danger on this tint misses 4.5:1 in ${soft.join(', and in ')}: a source pair kept as is.`
       : '',
   };
 };
@@ -142,7 +172,21 @@ const perTheme = (palettes: Palette[], value: (palette: Palette) => string) => {
     : Object.fromEntries(values);
 };
 
-const colorTokens = (palettes: Palette[]) => {
+const mixNote = (css: string) => {
+  const mix = MIX.exec(css)?.[1];
+
+  if (!mix) return '';
+
+  if (mix.endsWith(', transparent')) {
+    const { color, percent } = tint(css);
+
+    return ` ${color} at ${percent}%.`;
+  }
+
+  return ` color-mix(in srgb, ${named(mix)}), resolved per theme.`;
+};
+
+const colorTokens = (palettes: Palette[], declared: Map<string, string>) => {
   const measured = measuredNotes(palettes);
 
   return Object.entries(COLOR_NOTES).map(([name, note]) => {
@@ -152,7 +196,7 @@ const colorTokens = (palettes: Palette[]) => {
     return {
       name,
       value,
-      usage: `${note.replace('{alias}', alias)}${measured[name] ?? ''}${nudgedNote(palettes, name)}`,
+      usage: `${note.replace('{alias}', alias)}${mixNote(declared.get(name) ?? '')}${measured[name] ?? ''}${nudgedNote(palettes, name)}`,
     };
   });
 };
@@ -233,7 +277,7 @@ const tokens = (themes: Palette[]) => {
     },
     color: {
       themes: themes.map(({ theme }) => ({ id: theme.id, name: theme.name })),
-      tokens: colorTokens(themes),
+      tokens: colorTokens(themes, scales),
     },
     type: typography(base, scales),
     spacing: { tokens: scale(scales, SPACE_NOTES) },
@@ -250,22 +294,11 @@ const tokens = (themes: Palette[]) => {
   };
 };
 
-export const designSystem = () => {
-  const themes = palettes();
-  const json = tokens(themes);
+export const designSystem = () => `${JSON.stringify(tokens(palettes()), null, 2)}\n`;
 
-  return new Map([['tokens.json', `${JSON.stringify(json, null, 2)}\n`]]);
-};
-
-export const DESIGN_SYSTEM = join(ROOT, OUTPUT);
+export const TOKENS_JSON = join(ROOT, OUTPUT, 'tokens.json');
 
 if (import.meta.main) {
-  for (const [path, text] of designSystem()) {
-    const file = join(DESIGN_SYSTEM, path);
-
-    await mkdir(dirname(file), { recursive: true });
-    await writeFile(file, text);
-  }
-
-  console.log(`Wrote ${OUTPUT}/`);
+  await writeFile(TOKENS_JSON, designSystem());
+  console.log(`Wrote ${OUTPUT}/tokens.json`);
 }

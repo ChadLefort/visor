@@ -14,7 +14,6 @@ import {
   sidebarRouteDashboard,
   sidebarRouteIssues,
   sidebarRoutesData,
-  staleDismissal,
 } from './sidebar-routes-data.fixture';
 
 const TITLE = /^\/api\/tickets\/([^/]+)\/title$/;
@@ -43,7 +42,7 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     moreFails: () => params.has('moreFails'),
   });
 
-  let dismissals: Record<string, unknown>[] = params.has('stale') ? [staleDismissal] : [];
+  let dismissals: Record<string, unknown>[] = [];
   const dismissalRequests: { add?: { key: string }[]; remove?: string[] }[] = [];
   const projectMoves: ProjectMove[] = [];
 

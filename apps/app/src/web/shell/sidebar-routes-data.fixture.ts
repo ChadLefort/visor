@@ -187,17 +187,6 @@ export const sidebarRouteIssues = (params: URLSearchParams) =>
     ? sidebarHandoffIssues
     : [issue({ key: 'PROJ-1', summary: 'Assigned Jira fixture', status: 'In Progress' })];
 
-export const staleDismissal = {
-  key: 'dismiss:pull:example/storefront#99:failing:gone',
-  mode: 'dismiss' as const,
-  subject: 'pull:example/storefront#99',
-  kind: 'pull',
-  label: 'storefront#99',
-  title: 'A closed fix',
-  action: 'Fix checks',
-  at: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
-};
-
 export const expectedRows = [
   'Approve implementation',
   'Resolve blocker',
@@ -354,6 +343,5 @@ export const sidebarRoutesData = (params: URLSearchParams) => {
     ...(params.has('working') ? { projects: sidebarWorkingProjects.projects } : {}),
     ...(crowded ? { projects: sidebarCrowded.projects, pins: sidebarCrowded.pins } : {}),
     ...(params.has('calendar') ? sidebarCalendar(Date.now()) : {}),
-    ...(params.has('stale') ? { needDismissals: [staleDismissal] } : {}),
   };
 };

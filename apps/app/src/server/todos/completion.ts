@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { nextRun } from '@visor/shared/crons/cron-schedule';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { TombstonesDoc } from '~/server/planning/tombstones';
 
@@ -16,14 +16,14 @@ const nextDueAt = (todo: StoredTodo) => {
   if (!todo.repeat) return undefined;
 
   if (!todo.dueAt || !todo.timeZone || todo.repeat.kind === 'once') {
-    throw new WorkflowControlError('invalid-request', 'Repeat needs a due date and time zone.');
+    throw new RequestError('invalid-request', 'Repeat needs a due date and time zone.');
   }
 
   const anchor = new Date(todo.dueAt);
   const next = nextRun(todo.repeat, todo.timeZone, anchor, anchor);
 
   if (!next || !Number.isFinite(next.getTime())) {
-    throw new WorkflowControlError('invalid-request', 'The next due date could not be calculated.');
+    throw new RequestError('invalid-request', 'The next due date could not be calculated.');
   }
 
   return next.toISOString();

@@ -33,7 +33,7 @@ const out = (value) => { save(); process.stdout.write(typeof value === 'string' 
 const fail = (message) => { save(); process.stderr.write(message); process.exit(1); };
 const unlocked = () => process.env.BW_SESSION === 'session-' + state.unlocks;
 switch (args.join(' ')) {
-  case 'status': out({ serverUrl: state.server, status: state.status, userEmail: state.status === 'unauthenticated' ? null : 'agent@example.com' });
+  case 'status': out({ serverUrl: state.server, status: state.status === 'unlocked' && !unlocked() ? 'locked' : state.status, userEmail: state.status === 'unauthenticated' ? null : 'agent@example.com' });
   case 'logout': state.status = 'unauthenticated'; out('');
   case 'login --apikey': state.status = 'locked'; out('');
   case 'unlock --raw --passwordenv VISOR_VAULT_PASSWORD':
@@ -123,7 +123,23 @@ const setup = async (config: VaultConfig = {}) => {
       calls: { args: string[]; session: string | null; clientId: string | null; stdin: string }[];
     };
 
-  return { vault, state, change: (next: VaultConfig) => (current = { ...current, ...next }) };
+  // oxlint-disable-next-line visor/comments -- bw ends prior sessions on a new unlock
+  // Another unlock of the same vault, as the owner's own bw would make, ends Visor's session.
+  const lapse = async () => {
+    const saved = JSON.parse(await readFile(join(directory, 'state.json'), 'utf8'));
+
+    await writeFile(
+      join(directory, 'state.json'),
+      JSON.stringify({ ...saved, unlocks: saved.unlocks + 1 }),
+    );
+  };
+
+  return {
+    vault,
+    state,
+    lapse,
+    change: (next: VaultConfig) => (current = { ...current, ...next }),
+  };
 };
 
 test('signs in with the API key, unlocks and lists only web logins, without passwords or odd items', async () => {
@@ -172,6 +188,16 @@ test('unlocks again when the session lapses', async () => {
   expect((await state()).calls.filter((call) => call.args[0] === 'unlock')).toHaveLength(
     before + 1,
   );
+});
+
+test('unlocks again when bw says the session it was using has locked', async () => {
+  const { vault, state, lapse } = await setup();
+
+  await vault.logins();
+  await lapse();
+
+  expect(await vault.secret(GITHUB, 'password')).toBe('hunter2');
+  expect((await state()).calls.filter((call) => call.args[0] === 'unlock')).toHaveLength(2);
 });
 
 test('saves a generated login to the shared collection, sending it on stdin', async () => {

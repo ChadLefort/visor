@@ -36,8 +36,8 @@ const ReminderSwitch: FC<ReminderSwitchProps> = ({ name, label, description, val
       }
       isDisabled={disabled}
     >
-      <SwitchButton className="switch" data-setting-id={name} data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id={name}>
+        <span className="settings-switch-label">
           <strong>{label}</strong>
           <span>{description}</span>
         </span>
@@ -59,7 +59,6 @@ const DefaultReminderField: FC<SettingsGroupProps> = ({ value, onChange, disable
 
       if (eventReminder) onChange({ eventReminder });
     }}
-    data-setting-field
   >
     <Label>Default event reminder</Label>
     <Button className="select-trigger">

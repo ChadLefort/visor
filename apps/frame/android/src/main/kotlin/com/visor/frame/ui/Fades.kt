@@ -12,13 +12,6 @@ object Fades {
   const val DETAIL_MS = 180L
   const val RISE = 12f
 
-  // oxlint-disable-next-line visor/comments -- an unexplained lost tap
-  /**
-   * Whether a detail screen fades in rising as it opens, and the tab fades back in as it closes.
-   * Off until a lost tap after it is understood.
-   */
-  const val DETAIL_FADE = false
-
   const val WAKE_MS = 180L
   const val IDLE_MS = 500L
   const val IDLE_WAIT_MS = 2500L

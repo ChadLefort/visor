@@ -148,6 +148,7 @@ Agents search with `web_search` and read pages with `web_fetch`.
 
 - `web_search` uses Brave when `BRAVE_SEARCH_API_KEY` is set, otherwise Firecrawl with `FIRECRAWL_API_KEY`.
 - `web_fetch` uses Firecrawl's Markdown scrape when `FIRECRAWL_API_KEY` is set, falling back to direct fetch.
+- `web_fetch` reads only public pages. It refuses this computer, your local network and other private ranges, Tailscale's `100.64.0.0/10` included, whether named by address or by a name that resolves to one, and follows a redirect only to another public page. For a local dev server, agents use [Visor's browser](#visors-browser-and-devices) or a shell command such as `curl` instead.
 
 Both keys are read from your shell profile like `JIRA_API_TOKEN`, never stored by Visor, and cleared in demo mode. Settings can pin a specific provider for search or page reads.
 
@@ -287,7 +288,7 @@ Visor reads that same file for [its own MCP servers](#mcp-servers) and leaves ou
 
 From another machine, use Visor's shared address in place of `http://127.0.0.1:<port>`. The token is the only credential, so send it over HTTPS only.
 
-Antigravity needs no setup: Visor hands each of its chats' servers the endpoint and a token when the server starts. Visor no longer writes a `visor` entry into `~/.gemini/config/mcp_config.json`, and removes the one earlier versions wrote.
+Antigravity needs no setup: Visor hands each of its chats' servers the endpoint and a token when the server starts. Visor writes nothing to `~/.gemini/config/mcp_config.json`.
 
 ### Keep tokens safe
 

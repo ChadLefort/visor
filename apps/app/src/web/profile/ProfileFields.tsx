@@ -101,7 +101,6 @@ const NameField: FC<{ saveButton: boolean }> = ({ saveButton }) => {
             isReadOnly={pending}
             maxLength={100}
             isRequired
-            data-setting-field
             data-setting-id="profile.name"
           >
             <Label>Name</Label>

@@ -1,6 +1,6 @@
 import { hostname as machineName } from 'node:os';
 
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import {
   localLabel,
   networkHostname,
@@ -30,10 +30,7 @@ export const createNameCheck = (
 
   return async (short: string): Promise<NameCheck> => {
     if (!SHORT_NAME.test(short)) {
-      throw new WorkflowControlError(
-        'invalid-request',
-        'Use lower case letters, numbers and dashes.',
-      );
+      throw new RequestError('invalid-request', 'Use lower case letters, numbers and dashes.');
     }
 
     if (!(await taken(short))) return { available: true };

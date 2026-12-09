@@ -7,7 +7,7 @@ import type {
   ModelFavorites,
   ProviderModelsChoice,
 } from '@visor/shared/models/model-preferences';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { modelReference } from '@visor/shared/types';
 
 import { readTicketState } from '~/server/conversations/tickets';
@@ -98,13 +98,13 @@ const saveFavorite = async (
   wording: FavoriteWording,
 ): Promise<ModelFavorites> => {
   if (input.favorite && !known) {
-    throw new WorkflowControlError('invalid-request', wording.notListed);
+    throw new RequestError('invalid-request', wording.notListed);
   }
 
   const reference = modelReference(input.provider, input.modelId);
 
   if (!input.favorite && !known && !(await repository.read()).includes(reference)) {
-    throw new WorkflowControlError('invalid-request', wording.unknown);
+    throw new RequestError('invalid-request', wording.unknown);
   }
 
   return { favorites: await repository.set(reference, input.favorite) };

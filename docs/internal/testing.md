@@ -19,7 +19,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 | `bun run e2e`, `e2e:visual`     | End-to-end and visual regression tests                                                            |
 | `bun run test:timings`          | Refreshes `tooling/test-lanes/test-timings.json` (orders slow files first and balances CI shards) |
 
-- Always run from the repo root or a workspace package dir so `bunfig.toml` preloads `apps/app/src/test-setup.ts` (giving each file a temp home). Elsewhere, tests hit your real home.
+- Always run from the repo root, `tooling/` or a workspace package dir so `bunfig.toml` preloads the test guard, [`test-preload.ts`](../../packages/testing/src/isolation/test-preload.fixture.ts) (giving each file a temp home; the root and `apps/app` load it through `apps/app/src/test-setup.ts`, which adds the app's logging). Elsewhere, tests hit your real home. A new workspace needs a `bunfig.toml` of its own, which `test-preload.test.ts` checks.
 - Plain multi-file `bun test` requires `--isolate`. React Aria checks DOM presence once at import, so a non-DOM file breaks later component tests, and only the first file receives the 30 s default timeout. Never set custom timeouts.
 - Run the full suite only before releases or when requested.
 - Local runs use 4 workers (6 flaked on shared fixtures/timers on a 12-core Mac; CI uses 1). If a test flakes under parallelism, fix its timing or shared state rather than lowering workers.
@@ -28,7 +28,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 
 [`tooling/test-lanes/test-lanes.ts`](../../tooling/test-lanes/test-lanes.ts) runs the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), Kotlin when `apps/frame/android/` or what its Kotlin is generated from (anything `apps/frame/android/tools/generate.ts` imports) changed, and Swift (`bun run test:swift`) when `apps/ios/`, Swift tooling (`tooling/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`), or `packages/shared/shared-fixtures.json` fixtures change (full `bun run test` and `test:ci` run it too). A Kotlin or Swift lane that this machine can't run (no JDK, Android SDK or Xcode) passes, and the run lists it as not run at the end. `test:affected` traces imports via `bun test --changed`, plus:
 
-- The `tooling/` tests `REPOSITORY_TESTS` lists always run; the rest, like `notices`, run when their imports change. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload, `test-lanes.ts`, or [`import-graph.ts`](../../tooling/test-lanes/import-graph.ts) trigger all tests.
+- The `tooling/` tests `REPOSITORY_TESTS` lists always run; the rest, like `notices`, run when their imports change. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload or anything it imports, `test-lanes.ts`, or [`import-graph.ts`](../../tooling/test-lanes/import-graph.ts) trigger all tests.
 - Tests spawning another script must reference it as a literal path (`new URL('./daemon.ts', import.meta.url)` or `join(import.meta.dir, 'cli.ts')`) so affected tracking finds them.
 - Test files that `check:generated` or `check:budgets` run belong to `bun run check`, and the lanes leave them out.
 - Full-app build tests belong in `WHOLE_APPS`. Tests spawning servers, Vite, runtimes, or packaged apps belong in `HEAVY_TESTS` using `childHome` and `runBun` from [`bun-child.fixture.ts`](../../apps/app/src/lib/processes/bun-child.fixture.ts).

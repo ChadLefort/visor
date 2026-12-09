@@ -26,7 +26,7 @@ import { createRoot } from 'react-dom/client';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import type { DesktopMenuAction } from '~/desktop/menu';
-import { CommandPalette, openCommandPalette } from '~/web/commands/CommandPalette';
+import { CommandPalette, openPaletteForTouch } from '~/web/commands/CommandPalette';
 import { useDesktopMenu } from '~/web/commands/useDesktopMenu';
 import { ViewGate } from '~/web/dashboard/ViewGate';
 import { KeymapSync } from '~/web/keys/KeymapSync';
@@ -237,7 +237,7 @@ if (element) {
     keysFor,
     visorDesktop: bridge,
     router,
-    openCommandPalette,
+    openPaletteForTouch,
   });
 
   createRoot(element).render(

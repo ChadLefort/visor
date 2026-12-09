@@ -1,7 +1,7 @@
 import { X509Certificate } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { PEM_MAX } from '@visor/shared/sharing/certificates';
 import { isLocalHostname } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
@@ -106,7 +106,7 @@ const signedBy = async (
   holder: string,
   hostname: string,
 ) => {
-  if (!ask) throw new WorkflowControlError('unavailable', "This instance can't reach the holder.");
+  if (!ask) throw new RequestError('unavailable', "This instance can't reach the holder.");
 
   const privateKey = await certificates.serverKey();
   const expected = authority()?.certificate;
@@ -125,7 +125,7 @@ const signedBy = async (
     (expected !== undefined && issued.authority !== expected) ||
     !new X509Certificate(issued.certificate).checkIssued(new X509Certificate(issued.authority))
   ) {
-    throw new WorkflowControlError('unavailable', "The group's certificate didn't check out.");
+    throw new RequestError('unavailable', "The group's certificate didn't check out.");
   }
 
   return {
@@ -148,7 +148,7 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
 // The holder only signs a name the group has heard, and signing first keeps the authority the same.
 const renameIn = async (options: GroupOptions, hostname: string) => {
   if (await awaitingOwner(options)) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       "Compare and take the group's new certificates first, then change the name.",
     );
@@ -164,7 +164,7 @@ const renameIn = async (options: GroupOptions, hostname: string) => {
   } catch (error) {
     logger.warning('The group did not sign {hostname}: {error}', { hostname, error });
 
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       `The linked group couldn't sign a certificate for ${hostname} yet, so this instance keeps its current name. Try again in a minute.`,
     );
@@ -189,13 +189,13 @@ export const createGroupCertificates = (options: GroupOptions) => {
       const request = RequestSchema.safeParse(input);
 
       if (!request.success || !nameFor(options, member, request.data.hostname)) {
-        throw new WorkflowControlError('invalid-request', 'Ask for your own network name.');
+        throw new RequestError('invalid-request', 'Ask for your own network name.');
       }
 
       const own = await certificates.existing();
 
       if (!own || own.certificate !== options.authority()?.certificate) {
-        throw new WorkflowControlError(
+        throw new RequestError(
           'invalid-request',
           "This instance doesn't hold the group's authority.",
         );

@@ -1,21 +1,22 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { commitGraphSettled, startCommitGraph } from './commit-graph';
-import { readGraph } from './graph';
+import { createCommitGraph } from './commit-graph';
+import { createGraphReader } from './graph';
 import { makeRepo, removeRepos, setGitIdentity } from './repo.fixture';
 import { gitIn } from './run';
 
 setGitIdentity();
 
-// The graph's own reads start writes in the background, which a test here must not run into.
-beforeEach(commitGraphSettled);
+const commitGraph = createCommitGraph();
 
+// oxlint-disable-next-line visor/comments -- git graph reads trigger background writes
+// The graph's own reads start writes in the background, which the next test must not run into.
 afterEach(async () => {
-  await commitGraphSettled();
+  await commitGraph.settled();
   await removeRepos();
 });
 
@@ -28,22 +29,22 @@ test('a repository with no commit-graph gets one written, at most once a day', a
   const git = gitIn(path);
   const now = Date.now();
 
-  await startCommitGraph(git, now);
+  await commitGraph.start(git, now);
   expect(await graphFile(path).exists()).toBe(true);
-  expect(await startCommitGraph(git, now)).toBeUndefined();
+  expect(await commitGraph.start(git, now)).toBeUndefined();
 
   await rm(join(path, '.git/objects/info/commit-graph'));
-  expect(await startCommitGraph(git, now + DAY_MS / 2)).toBeUndefined();
+  expect(await commitGraph.start(git, now + DAY_MS / 2)).toBeUndefined();
   expect(await graphFile(path).exists()).toBe(false);
 
-  await startCommitGraph(git, now + DAY_MS);
+  await commitGraph.start(git, now + DAY_MS);
   expect(await graphFile(path).exists()).toBe(true);
 });
 
 test('only one commit-graph is written at a time', async () => {
   const [one, two] = await Promise.all([makeRepo(), makeRepo()]);
 
-  await Promise.all([startCommitGraph(gitIn(one.path)), startCommitGraph(gitIn(two.path))]);
+  await Promise.all([commitGraph.start(gitIn(one.path)), commitGraph.start(gitIn(two.path))]);
 
   const written = await Promise.all([graphFile(one.path).exists(), graphFile(two.path).exists()]);
 
@@ -53,7 +54,7 @@ test('only one commit-graph is written at a time', async () => {
 test("the graph's first page starts the write and answers without waiting for it", async () => {
   const { path } = await makeRepo();
 
-  const page = await readGraph(gitIn(path), {
+  const page = await createGraphReader(commitGraph)(gitIn(path), {
     scope: 'all',
     lanes: 12,
     remotes: true,

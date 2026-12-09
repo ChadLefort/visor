@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { messageFiles, UPLOAD_ID } from '@visor/shared/composer/uploads';
 import type { TerminalUploads, UploadedFile } from '@visor/shared/composer/uploads';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 type Upload = { name: string; body: BodyInit | null; terminal?: boolean };
 
@@ -37,7 +37,7 @@ export const createUploads = (directory: string) => {
       if (!size) {
         await rm(dirname(path), { recursive: true, force: true });
 
-        throw new WorkflowControlError('invalid-request', 'That file is empty.');
+        throw new RequestError('invalid-request', 'That file is empty.');
       }
 
       return { id, name: basename(path), size, path };

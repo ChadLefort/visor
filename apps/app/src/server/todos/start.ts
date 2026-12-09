@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Tx } from '@earendil-works/pi-durable';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { isGoing, MAX_STARTS, preferredWork } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoProgress, TodoWork } from '@visor/shared/todos/todo-list';
 import type { TodoStartInput } from '@visor/shared/todos/todo-requests';
@@ -70,7 +70,7 @@ type Press = Run & { todo: Todo; start: TaskStart };
 
 const OWNER_REQUIRED = 'Sign in to manage todos.';
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 const stamp = (options: TodoStartOptions) => new Date(options.now?.() ?? Date.now()).toISOString();
 
@@ -355,7 +355,7 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
     return ticket.key;
   } catch (error) {
     if (error instanceof JiraIntakeError) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         error.status === 503 ? 'unavailable' : 'invalid-request',
         error.message,
       );
@@ -377,7 +377,7 @@ const addTodoTask = (
     const stored = await storedTodo(options, tx, todo.id, owner);
 
     if (stored.revision !== press.revision || stored.workflow) {
-      throw new WorkflowControlError('stale', 'The todo changed. Refresh before trying again.');
+      throw new RequestError('stale', 'The todo changed. Refresh before trying again.');
     }
 
     const task = await addLocalTask(
@@ -453,7 +453,7 @@ const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Ru
     const stored = await storedTodo(options, tx, todo.id, run.owner);
 
     if (stored.revision !== run.revision) {
-      throw new WorkflowControlError('stale', 'The todo changed. Refresh before trying again.');
+      throw new RequestError('stale', 'The todo changed. Refresh before trying again.');
     }
 
     delete stored.workflow;

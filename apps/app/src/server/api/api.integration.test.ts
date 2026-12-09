@@ -962,7 +962,7 @@ const ownerIdentityTests = () => {
       ...value,
       passkeysAvailable: false,
       passkeyOrigins: [],
-      publicOrigin: 'http://127.0.0.1:4310',
+      publicOrigin: 'http://127.0.0.1:3141',
     });
   });
 
@@ -1288,7 +1288,7 @@ const settingsTests = () => {
       activeRevision: 1,
       restartRequired: true,
     });
-    expect(config.port).toBe(4310);
+    expect(config.port).toBe(3141);
     expect(
       (await request('/api/settings', { method: 'PUT', headers, body: JSON.stringify(value) }))
         .status,

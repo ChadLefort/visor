@@ -3,12 +3,12 @@
 
 import { readBounded } from '@visor/shared/bounded-body';
 
-import { isPrivateHost, reachedHosts, resolveHost } from '~/server/browser/local-address';
+import { publicUrl, resolveHost } from '~/server/browser/local-address';
 
 const MAX_BYTES = 262_144;
 const FETCH_MS = 3000;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
-const MAX_REDIRECTS = 3;
+const MAX_REDIRECTS = 5;
 
 export type RemoteImage = { bytes: ArrayBuffer; type: string };
 
@@ -98,11 +98,11 @@ export const fetchPageIcon = async (
   const vet = async (url: string) => {
     const target = URL.parse(url);
 
-    if (!target || !['http:', 'https:'].includes(target.protocol)) return undefined;
+    if (target && ['http:', 'https:'].includes(target.protocol) && target.origin === own) {
+      return url;
+    }
 
-    if (target.origin === own) return url;
-
-    return (await reachedHosts(target.hostname, resolve)).some(isPrivateHost) ? undefined : url;
+    return publicUrl(url, resolve);
   };
 
   const response = await fetchVetted(icon, vet, (url) =>

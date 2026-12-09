@@ -1,7 +1,7 @@
 import { CommentChangeSchema } from '@visor/shared/chats/conversation';
 import type { CommentChange } from '@visor/shared/chats/conversation';
 import { commentIdsIn } from '@visor/shared/code/comment-ids';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import type { StoredItem } from './documents';
 
@@ -107,7 +107,7 @@ const forget = (item: StoredItem, id: string) => {
 };
 
 export const changeAgentComment = (item: StoredItem, change: CommentChange, at: string) => {
-  if (!isAgents(item, change.id)) throw new WorkflowControlError('stale', 'That comment is gone.');
+  if (!isAgents(item, change.id)) throw new RequestError('stale', 'That comment is gone.');
 
   if (change.action === 'dismiss') forget(item, change.id);
   else resolveComment(item, change.id, undefined, at);

@@ -8,7 +8,7 @@ import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, defineExtension, Harness } from '@earendil-works/pi-durable';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { defaultMemoryReview } from '@visor/shared/agents/memory';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { MemoryDoc } from '~/server/memory/documents';
@@ -143,9 +143,9 @@ test('saving needs the owner and a model Visor can run', async () => {
   const signedOut = await opened({ signedIn: false });
 
   await expect(signedOut.service.save(defaultMemoryReview('UTC'))).rejects.toBeInstanceOf(
-    WorkflowControlError,
+    RequestError,
   );
-  await expect(signedOut.service.run()).rejects.toBeInstanceOf(WorkflowControlError);
+  await expect(signedOut.service.run()).rejects.toBeInstanceOf(RequestError);
 
   const badModel = await opened({ badModel: true });
 

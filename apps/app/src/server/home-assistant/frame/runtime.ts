@@ -1,6 +1,6 @@
 import type { FrameListening } from '@visor/shared/frame/frame';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { machineTimeZone } from '~/server/time/local-day';
 
@@ -31,7 +31,7 @@ const createFrameListen = (live: HomeAssistantLive, client: HomeAssistantClient,
     const satellite = idleSatellite(live);
 
     if (!satellite) {
-      throw new WorkflowControlError('unavailable', 'No voice satellite is free to listen.');
+      throw new RequestError('unavailable', 'No voice satellite is free to listen.');
     }
 
     unlisten(chat);
@@ -45,7 +45,7 @@ const createFrameListen = (live: HomeAssistantLive, client: HomeAssistantClient,
     } catch {
       unlisten(chat);
 
-      throw new WorkflowControlError('unavailable', `${satellite.name} couldn't start listening.`);
+      throw new RequestError('unavailable', `${satellite.name} couldn't start listening.`);
     }
 
     return { satellite: satellite.name };

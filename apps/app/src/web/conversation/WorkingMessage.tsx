@@ -1,5 +1,6 @@
 import { WORKING_SHIMMER } from '@visor/shared/appearance/working-shimmer';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { prefersReducedMotion } from '@visor/ui/controls/disclosure-motion';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -30,6 +31,27 @@ const elapsedText = (seconds: number) =>
 // them; the backend's debug log tells them apart.
 const workingLabel = (activity: Working) => (activity.retryAt ? 'retrying' : 'thinking');
 
+const { periodMs, staggerMs, peak, rise, fall } = WORKING_SHIMMER;
+
+// oxlint-disable-next-line visor/comments -- React reattaches a ref callback whose identity changes
+// React reattaches a ref callback whose identity changes, so this one lives out here and the
+// render each second doesn't restart the letters' animations.
+const shimmer = (overlay: HTMLSpanElement | null) => {
+  if (!overlay || prefersReducedMotion()) return;
+
+  for (const [index, letter] of [...overlay.children].entries()) {
+    letter.animate(
+      [
+        { opacity: 0 },
+        { opacity: peak, offset: rise },
+        { opacity: 0, offset: fall },
+        { opacity: 0 },
+      ],
+      { duration: periodMs, delay: index * staggerMs, iterations: Infinity },
+    );
+  }
+};
+
 type WorkingMessageProps = {
   activity: Working;
   assistant?: { name: string; avatar: ReactNode };
@@ -50,14 +72,9 @@ export const WorkingMessage = ({ activity, assistant }: WorkingMessageProps) => 
           <span className="working-label">
             {label}
             {!activity.retryAt && (
-              <span className="working-shimmer" aria-hidden="true" key={label}>
+              <span className="working-shimmer" aria-hidden="true" key={label} ref={shimmer}>
                 {Array.from(label).map((letter, index) => (
-                  <span
-                    key={`${index}-${letter}`}
-                    style={{ animationDelay: `${index * WORKING_SHIMMER.staggerMs}ms` }}
-                  >
-                    {letter}
-                  </span>
+                  <span key={`${index}-${letter}`}>{letter}</span>
                 ))}
               </span>
             )}

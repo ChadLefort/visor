@@ -1,3 +1,4 @@
+import { cssVars } from '@visor/shared/appearance/css-vars';
 import { FRAME_BRIGHTNESS_DEFAULT, FRAME_BRIGHTNESS_RANGE } from '@visor/shared/frame/frame';
 import type { FrameBrightness } from '@visor/shared/frame/frame';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
@@ -7,7 +8,6 @@ import type { PointerEvent } from 'react';
 import { store, useFrame } from '../data/store';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { changeBrightness } from './api';
-import * as look from './look';
 import { Toggle } from './Toggle';
 
 const { day: DAY_RANGE, night: NIGHT_RANGE } = FRAME_BRIGHTNESS_RANGE;
@@ -42,7 +42,8 @@ const Slider = ({
 
   return (
     <div
-      style={look.track(disabled)}
+      className={disabled ? 'quick-track is-disabled' : 'quick-track'}
+      style={cssVars({ '--share': share })}
       onPointerDown={(event) => {
         if (disabled) return;
 
@@ -55,8 +56,8 @@ const Slider = ({
       onPointerUp={onRelease}
       onPointerCancel={onRelease}
     >
-      <span style={look.fill(share, disabled)} />
-      <span style={look.thumb(share, disabled)} />
+      <span className="quick-fill" />
+      <span className="quick-thumb" />
       <input
         type="range"
         className="level-input"
@@ -87,8 +88,8 @@ const NightBrightness = ({ brightness }: { brightness: FrameBrightness }) => {
 
   return (
     <>
-      <div style={look.LABEL_ROW}>
-        <span style={look.LABEL}>At night</span>
+      <div className="quick-label-row">
+        <span className="quick-label">At night</span>
         <span>{`${shown}%`}</span>
       </div>
       <Slider
@@ -119,9 +120,9 @@ const Brightness = () => {
 
   return (
     <>
-      <div style={look.LABEL_ROW}>
-        <span style={look.LABEL}>Brightness</span>
-        <span style={own ? look.MUTED : undefined}>{own ? 'Frame’s own' : `${day}%`}</span>
+      <div className="quick-label-row">
+        <span className="quick-label">Brightness</span>
+        <span className={own ? 'quick-muted' : undefined}>{own ? 'Frame’s own' : `${day}%`}</span>
       </div>
       <Slider
         label="Brightness"
@@ -161,13 +162,13 @@ const BigButton = ({
   <button
     type="button"
     aria-pressed={pressed}
-    style={look.bigButton(pressed === true)}
+    className={pressed === true ? 'quick-big-button is-on' : 'quick-big-button'}
     onClick={onPress}
   >
     <OwnerIcon name={icon} size={28} />
-    <span style={look.BIG_WORDS}>
+    <span className="quick-big-words">
       {title}
-      <span style={look.NOTE}>{note}</span>
+      <span className="quick-note">{note}</span>
     </span>
   </button>
 );
@@ -176,10 +177,10 @@ export const Screen = ({ onNightNow }: { onNightNow: () => void }) => {
   const awake = useFrame('awake');
 
   return (
-    <div style={look.COLUMN}>
-      <h3 style={look.HEADING}>Screen</h3>
+    <div className="quick-column">
+      <h3 className="quick-heading">Screen</h3>
       <Brightness />
-      <div style={look.BIG_BUTTONS}>
+      <div className="quick-big-buttons">
         <BigButton
           icon="eye"
           title={awake ? 'Staying awake' : 'Stay awake'}

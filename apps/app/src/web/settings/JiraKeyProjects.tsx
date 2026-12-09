@@ -60,7 +60,6 @@ const KeyWorkflow: FC<KeyWorkflowProps> = ({ projectKey, choices, picked, disabl
     }}
     isDisabled={disabled}
     data-setting-id="jiraWorkflows"
-    data-setting-field
   >
     <span className="jira-key-workflow-label" aria-hidden="true">
       Workflow

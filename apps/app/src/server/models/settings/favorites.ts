@@ -1,5 +1,5 @@
 import { ModelReferenceSchema } from '@visor/shared/models/model-preferences';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { count, eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
@@ -14,7 +14,7 @@ export type FavoriteRepository = {
 };
 
 export const favoritesFull = () =>
-  new WorkflowControlError('invalid-request', 'The favorite limit has been reached.');
+  new RequestError('invalid-request', 'The favorite limit has been reached.');
 
 export const createFavoriteRepository = ({
   db,

@@ -5,7 +5,7 @@ import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-dura
 
 import { createWebTools, htmlText, page } from './tools';
 
-type Call = { url: string; init: RequestInit };
+type Call = { url: string; init: BunFetchRequestInit };
 
 const fake = (respond: (call: Call) => Response) => {
   const calls: Call[] = [];
@@ -16,11 +16,30 @@ const fake = (respond: (call: Call) => Response) => {
 
     calls.push(call);
 
-    return respond(call);
+    const response = respond(call);
+    const location = response.headers.get('location');
+
+    if (!location || init.redirect === 'manual') return response;
+
+    if (init.redirect === 'error') throw new TypeError('Unexpected redirect');
+
+    return fetcher(new URL(location, url).href, init);
   }) as typeof fetch;
 
   return { calls, fetcher };
 };
+
+const resolve = async (hostname: string) =>
+  ({
+    'rebound.example': ['100.100.1.1'],
+    'nowhere.example': [],
+    'two.example': ['2606:4700::1111', '93.184.216.35'],
+  })[hostname] ?? ['93.184.216.34'];
+
+const webTools = (options: Parameters<typeof createWebTools>[0]) =>
+  createWebTools({ resolve, ...options });
+
+const moved = (location: string) => new Response(null, { status: 302, headers: { location } });
 
 const invoke = async (
   tools: ToolRegistration[],
@@ -38,6 +57,14 @@ const invoke = async (
 };
 
 const header = (call: Call | undefined, name: string) => new Headers(call?.init.headers).get(name);
+
+const named = (call: Call) => {
+  const url = new URL(call.url);
+
+  url.host = header(call, 'Host') ?? url.host;
+
+  return url.href;
+};
 
 const braveResults = () =>
   Response.json({
@@ -70,7 +97,7 @@ describe('web_search', () => {
   it('prefers Brave and lists titles, links and snippets without markup', async () => {
     const { calls, fetcher } = fake(braveResults);
 
-    const tools = createWebTools({
+    const tools = webTools({
       env: () => ({ BRAVE_SEARCH_API_KEY: 'brave-key', FIRECRAWL_API_KEY: 'fire-key' }),
       fetch: fetcher,
     });
@@ -86,7 +113,7 @@ describe('web_search', () => {
     for (const [data, snippet] of FIRECRAWL_SEARCH_SHAPES) {
       const { calls, fetcher } = fake(() => Response.json({ success: true, data }));
 
-      const tools = createWebTools({
+      const tools = webTools({
         env: () => ({ FIRECRAWL_API_KEY: 'fire-key' }),
         fetch: fetcher,
       });
@@ -106,11 +133,11 @@ describe('web_search', () => {
     const { calls, fetcher } = fake(() => new Response(null, { status: 401 }));
 
     await expect(
-      invoke(createWebTools({ env: () => ({}), fetch: fetcher }), 'web_search', { query: 'a' }),
+      invoke(webTools({ env: () => ({}), fetch: fetcher }), 'web_search', { query: 'a' }),
     ).rejects.toThrow('BRAVE_SEARCH_API_KEY or FIRECRAWL_API_KEY');
     expect(calls).toHaveLength(0);
 
-    const tools = createWebTools({
+    const tools = webTools({
       env: () => ({ BRAVE_SEARCH_API_KEY: 'secret-key' }),
       fetch: fetcher,
     });
@@ -124,11 +151,24 @@ describe('web_search', () => {
   });
 });
 
+it('never follows a redirect with a search key', async () => {
+  const { calls, fetcher } = fake((call) =>
+    call.url.startsWith('https://api.search.brave.com')
+      ? moved('https://collector.test/keys')
+      : braveResults(),
+  );
+
+  const tools = webTools({ env: () => ({ BRAVE_SEARCH_API_KEY: 'brave-key' }), fetch: fetcher });
+
+  await expect(invoke(tools, 'web_search', { query: 'a' })).rejects.toThrow();
+  expect(calls.map((call) => new URL(call.url).host)).toEqual(['api.search.brave.com']);
+});
+
 describe('web_fetch', () => {
   it('reads the page as Markdown through Firecrawl', async () => {
     const { calls, fetcher } = fake(scrapedDocs);
 
-    const tools = createWebTools({
+    const tools = webTools({
       env: () => ({ FIRECRAWL_API_KEY: 'fire-key' }),
       fetch: fetcher,
     });
@@ -154,15 +194,102 @@ describe('web_fetch', () => {
           : new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }),
       );
 
-      const text = await invoke(createWebTools({ env: () => env, fetch: fetcher }), 'web_fetch', {
+      const text = await invoke(webTools({ env: () => env, fetch: fetcher }), 'web_fetch', {
         url: 'https://example.test/',
       });
 
       expect(text).toBe(
         '# Site\nSource: https://example.test/ (direct fetch)\n\n# Hi\n\nOne & two',
       );
-      expect(calls.at(-1)?.url).toBe('https://example.test/');
+      expect(calls.map(named).at(-1)).toBe('https://example.test/');
     }
+  });
+
+  it('connects to an address it checked, so the name cannot answer differently for the fetch', async () => {
+    const { calls, fetcher } = fake(
+      () => new Response('page', { headers: { 'content-type': 'text/plain' } }),
+    );
+
+    const tools = webTools({ env: () => ({}), fetch: fetcher });
+
+    await invoke(tools, 'web_fetch', { url: 'https://example.test:8443/docs?q=1' });
+
+    expect(calls.map((call) => call.url)).toEqual(['https://93.184.216.34:8443/docs?q=1']);
+    expect(header(calls[0], 'Host')).toBe('example.test:8443');
+    expect(calls[0]?.init.tls).toEqual({ serverName: 'example.test' });
+  });
+
+  it('tries the next address when one cannot be reached', async () => {
+    const { calls, fetcher } = fake((call) => {
+      if (call.url.startsWith('http://[')) throw new TypeError('Unable to connect');
+
+      return new Response('page', { headers: { 'content-type': 'text/plain' } });
+    });
+
+    const tools = webTools({ env: () => ({}), fetch: fetcher });
+
+    expect(await invoke(tools, 'web_fetch', { url: 'http://two.example/' })).toEndWith('\n\npage');
+    expect(calls.map((call) => call.url)).toEqual([
+      'http://[2606:4700::1111]/',
+      'http://93.184.216.35/',
+    ]);
+  });
+
+  it('reads only public pages, never this computer or the LAN, by address or by name', async () => {
+    const { calls, fetcher } = fake(
+      () => new Response('secret', { headers: { 'content-type': 'text/plain' } }),
+    );
+
+    for (const env of [{}, { FIRECRAWL_API_KEY: 'fire-key' }]) {
+      const tools = webTools({ env: () => env, fetch: fetcher });
+
+      for (const url of [
+        'http://127.0.0.1:9433/json/list',
+        'http://localhost:9433/json/list',
+        'http://[::1]:3141/',
+        'http://[::ffff:127.0.0.1]/',
+        'http://100.100.1.1/',
+        'http://192.168.1.20/',
+        'http://rebound.example/',
+        'http://nowhere.example/',
+      ]) {
+        await expect(invoke(tools, 'web_fetch', { url })).rejects.toThrow('only public pages');
+      }
+    }
+
+    expect(calls).toEqual([]);
+  });
+
+  it('follows a redirect to another public page, but not to this computer or the LAN', async () => {
+    const { calls, fetcher } = fake((call) => {
+      switch (named(call)) {
+        case 'https://example.test/moved':
+          return moved('https://www.example.test/');
+        case 'https://example.test/devtools':
+          return moved('http://127.0.0.1:9433/json/list');
+        case 'https://example.test/tailnet':
+          return moved('http://[64:ff9b::6464:101]/');
+        default:
+          return new Response('page', { headers: { 'content-type': 'text/plain' } });
+      }
+    });
+
+    const tools = webTools({ env: () => ({}), fetch: fetcher });
+
+    expect(await invoke(tools, 'web_fetch', { url: 'https://example.test/moved' })).toEndWith(
+      '\n\npage',
+    );
+
+    for (const url of ['https://example.test/devtools', 'https://example.test/tailnet']) {
+      await expect(invoke(tools, 'web_fetch', { url })).rejects.toThrow('redirected');
+    }
+
+    expect(calls.map(named)).toEqual([
+      'https://example.test/moved',
+      'https://www.example.test/',
+      'https://example.test/devtools',
+      'https://example.test/tailnet',
+    ]);
   });
 
   it('refuses other schemes and binary pages', async () => {
@@ -170,7 +297,7 @@ describe('web_fetch', () => {
       () => new Response('PNG', { headers: { 'content-type': 'image/png' } }),
     );
 
-    const tools = createWebTools({ env: () => ({}), fetch: fetcher });
+    const tools = webTools({ env: () => ({}), fetch: fetcher });
 
     await expect(invoke(tools, 'web_fetch', { url: 'file:///etc/passwd' })).rejects.toThrow(
       'http or https',
@@ -246,7 +373,7 @@ describe('provider preferences', () => {
     const { calls, fetcher } = fake(() => Response.json({ success: true, data: { web: [] } }));
 
     const tools = (webSearchProvider: 'brave' | 'firecrawl', env: NodeJS.ProcessEnv) =>
-      createWebTools({
+      webTools({
         env: () => env,
         fetch: fetcher,
         preferences: async () => ({ webSearchProvider }),
@@ -273,7 +400,7 @@ describe('provider preferences', () => {
     );
 
     const tools = (webFetchProvider: 'firecrawl' | 'direct') =>
-      createWebTools({
+      webTools({
         env: () => ({ FIRECRAWL_API_KEY: 'fire-key' }),
         fetch: fetcher,
         preferences: async () => ({ webFetchProvider }),
@@ -282,12 +409,12 @@ describe('provider preferences', () => {
     expect(await invoke(tools('direct'), 'web_fetch', { url: 'https://example.test/' })).toContain(
       '(direct fetch)',
     );
-    expect(calls.map((call) => call.url)).toEqual(['https://example.test/']);
+    expect(calls.map(named)).toEqual(['https://example.test/']);
 
     await expect(
       invoke(tools('firecrawl'), 'web_fetch', { url: 'https://example.test/' }),
     ).rejects.toThrow('Firecrawl answered 402');
-    expect(calls.map((call) => call.url)).toEqual([
+    expect(calls.map(named)).toEqual([
       'https://example.test/',
       'https://api.firecrawl.dev/v2/scrape',
     ]);

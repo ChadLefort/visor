@@ -1,6 +1,5 @@
 import {
   ApnsActivitySchema,
-  ApnsActivityStartSchema,
   ApnsRegisterSchema,
   ApnsToggleSchema,
   ApnsUnregisterSchema,
@@ -74,7 +73,7 @@ export const createPushRoutes = (
 
       return c.json({ ok: true } as const);
     })
-    .post(PUSH_ROUTES.activityStart, jsonBody(ApnsActivityStartSchema), async (c) => {
+    .post(PUSH_ROUTES.activityStart, jsonBody(ApnsActivitySchema), async (c) => {
       await push.registerActivityStart(c.req.valid('json'));
 
       return c.json({ ok: true } as const);

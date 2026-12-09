@@ -2,13 +2,13 @@ import { lstat, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { canonicalPath, pinDirectory } from '~/server/files/access';
 import { safeEnvironment } from '~/server/processes/environment';
 import { gitCommand } from '~/server/processes/git';
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 export const isCodePath = (path: unknown): path is string =>
   typeof path === 'string' &&

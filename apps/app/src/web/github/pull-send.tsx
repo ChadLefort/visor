@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { snippetMessage } from '@visor/editor/comments/review';
 import type { CodeComment } from '@visor/shared/code/comments';
+import { repositoryCheckout } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { toast } from '@visor/ui/toasts/toast';
@@ -11,7 +12,7 @@ import { postToConversation } from '~/web/code/ask-agent';
 import { SendTarget } from '~/web/code/ConversationPicker';
 import { useDashboard } from '~/web/data/dashboard';
 import type { DiffSendNow } from '~/web/diff/DiffBrowser';
-import { chatProjects, useLinkedConversations } from '~/web/panels/LinkedItems';
+import { useLinkedConversations } from '~/web/panels/LinkedItems';
 import { NEW_SIDE_CHAT, openSideChat, startSideChat } from '~/web/side-chats/side-chat';
 
 type Pull = Pick<GithubPull, 'repository' | 'url'>;
@@ -25,12 +26,6 @@ const pullComment = (url: string, comment: CodeComment) =>
     .filter(Boolean)
     .join('\n\n');
 
-const pullDirectory = (dashboard: Dashboard | undefined, { repository, url }: Pull) => {
-  const [project, ...others] = chatProjects(dashboard, { kind: 'pull', url, repository });
-
-  return project && !others.length ? { folder: project.path } : {};
-};
-
 export const sendPullComment = async (
   client: QueryClient,
   dashboard: Dashboard | undefined,
@@ -39,6 +34,7 @@ export const sendPullComment = async (
   comment: CodeComment,
 ) => {
   const content = pullComment(url, comment);
+  const folder = repositoryCheckout(dashboard?.projects ?? [], repository);
 
   if (to !== NEW_SIDE_CHAT) {
     await postToConversation(client, to, content);
@@ -51,7 +47,7 @@ export const sendPullComment = async (
     content,
     images: [],
     mode: 'folder',
-    ...pullDirectory(dashboard, { repository, url }),
+    ...(folder ? { folder } : {}),
     links: { pullRequest: url },
   });
 };

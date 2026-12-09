@@ -1,6 +1,6 @@
 import { hunkAsPatch } from '@visor/shared/git/git';
 import type { GitFileChange, GitFileDiff, GitHunk } from '@visor/shared/git/git';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { pillsByCommit, readRefs } from './refs';
 import { READ_TIMEOUT_MS, readFilterOverrides } from './run';
@@ -65,7 +65,7 @@ const readFilePatch = async (git: Git, path: string, side: 'staged' | 'unstaged'
     // oxlint-disable-next-line visor/comments
     // --no-index exits 1 when the files differ and 0 when an untracked file is empty.
     if (result.code !== 0 && result.code !== 1) {
-      throw new WorkflowControlError('unavailable', "Git couldn't read that file.");
+      throw new RequestError('unavailable', "Git couldn't read that file.");
     }
 
     return result.stdout;
@@ -179,7 +179,7 @@ export const readCommitFile = async (git: Git, id: string, path: string) => {
   const file = commit.files.find((each) => each.path === path);
 
   if (!file) {
-    throw new WorkflowControlError('invalid-request', 'That commit does not change that file.');
+    throw new RequestError('invalid-request', 'That commit does not change that file.');
   }
 
   const base = await baseOf(git, commit.parents);

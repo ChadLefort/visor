@@ -5552,6 +5552,29 @@
       "running",
       "done"
     ],
+    "chatInterrupts": [
+      "escape",
+      "ctrl-c"
+    ],
+    "chatKeys": [
+      "enter",
+      "escape",
+      "ctrl-c",
+      "down",
+      "space",
+      "tab"
+    ],
+    "chatStates": [
+      "ready",
+      "waiting",
+      "unsupported",
+      "ambiguous"
+    ],
+    "chatSubmitModes": [
+      "tui-menu",
+      "tui-form",
+      "prompt"
+    ],
     "fromPalette": {
       "background": "panel",
       "foreground": "text",

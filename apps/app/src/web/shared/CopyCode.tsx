@@ -11,7 +11,7 @@ export const CopyCode: FC<CopyCodeProps> = ({ label, code, description }) => {
   const { copied, copy } = useCopy();
 
   return (
-    <TextField className="field field-mono" value={code} isReadOnly data-setting-field>
+    <TextField className="field field-mono" value={code} isReadOnly>
       <Label>{label}</Label>
       <div className="copy-code">
         <Input noPasswordManager />

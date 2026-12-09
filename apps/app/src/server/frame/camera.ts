@@ -11,7 +11,7 @@ import type {
   FrameRing,
 } from '@visor/shared/frame/frame-camera';
 import { tabCards } from '@visor/shared/frame/frame-layout';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 const logger = getLogger(['visor', 'frame', 'camera']);
 
@@ -218,7 +218,7 @@ export const createFrameCameras = ({
 
   const check = async (entity: string) => {
     if (!source) {
-      throw new WorkflowControlError('unavailable', 'Connect Home Assistant first.');
+      throw new RequestError('unavailable', 'Connect Home Assistant first.');
     }
 
     if (!(await allowed(entity))) {

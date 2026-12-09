@@ -360,6 +360,23 @@ export const splitRepository = (repository: string) => {
   return rest.length ? { owner: '', name: '' } : { owner, name };
 };
 
+// oxlint-disable-next-line visor/comments -- the owner can rename a project, but not its checkout
+// By folder, since a project's name is the owner's to change.
+export const repositoryCheckouts = <P extends { path: string }>(
+  projects: readonly P[],
+  repository: string,
+) => {
+  const { name } = splitRepository(repository);
+
+  return projects.filter(({ path }) => name && path.split('/').at(-1) === name);
+};
+
+export const repositoryCheckout = (projects: readonly { path: string }[], repository: string) => {
+  const [project, ...others] = repositoryCheckouts(projects, repository);
+
+  return others.length ? undefined : project?.path;
+};
+
 const writing = (limit: number, required: boolean) => {
   const error = `Write ${required ? 'up to' : 'at most'} ${limit} characters.`;
 

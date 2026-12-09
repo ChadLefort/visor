@@ -77,7 +77,6 @@ export const StageCouncil: FC<StageCouncilProps> = ({ form, setStages, at, index
         isDisabled={disabled}
         isInvalid={Boolean(error)}
         data-setting-id="stages.council"
-        data-setting-field
       >
         <Label>Council</Label>
         <Button className="select-trigger">

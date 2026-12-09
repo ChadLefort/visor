@@ -28,11 +28,11 @@ const logger = getLogger(['visor', 'desktop']);
 export type DesktopApplication = DesktopLifetime & {
   origin: string;
   claimSession: () => Promise<{ claim: string }>;
-  stopBackend?: () => Promise<void>;
-  reportLaunch?: (timing: LaunchTiming) => Promise<void>;
-  paneHost?: () => Promise<string | undefined>;
-  paneSeen?: (seen: PaneSeen) => Promise<void>;
-  followInstances?: (changed: (list: InstanceList) => void) => void;
+  stopBackend: () => Promise<void>;
+  reportLaunch: (timing: LaunchTiming) => Promise<void>;
+  paneHost: () => Promise<string | undefined>;
+  paneSeen: (seen: PaneSeen) => Promise<void>;
+  followInstances: (changed: (list: InstanceList) => void) => void;
 };
 
 export type DesktopWindowSetup = {
@@ -143,7 +143,7 @@ const bindDesktopLifetime = (
   host.onStopBackend?.(async (restart) => {
     const application = current();
 
-    if (stoppingBackend || !application?.stopBackend) {
+    if (stoppingBackend || !application) {
       return;
     }
 
@@ -185,10 +185,8 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
 };
 
 const paneBridge = (application: Promise<DesktopApplication>) => ({
-  paneHost: async () => (await application).paneHost?.(),
-  paneSeen: async (seen: PaneSeen) => {
-    await (await application).paneSeen?.(seen);
-  },
+  paneHost: async () => (await application).paneHost(),
+  paneSeen: async (seen: PaneSeen) => (await application).paneSeen(seen),
 });
 
 export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
@@ -225,7 +223,7 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
 
   void launch.application.then(
     (application) =>
-      application.followInstances?.((list) =>
+      application.followInstances((list) =>
         window.setInstances(desktopInstances(origin, list.instances, list)),
       ),
     () => {},

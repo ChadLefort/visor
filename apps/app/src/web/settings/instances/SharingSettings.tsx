@@ -127,7 +127,6 @@ const OwnCertificateName: FC<{ view: SharingView }> = ({ view }) => (
       value={view.hostname}
       isDisabled
       data-setting-id="instances.networkName"
-      data-setting-field
     >
       <Label>Network name</Label>
       <div className="settings-share-name">
@@ -156,7 +155,6 @@ const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
         isDisabled={props.disabled || Boolean(view.nameLocked)}
         autoComplete="off"
         data-setting-id="instances.networkName"
-        data-setting-field
       >
         <div className="settings-control-help">
           <Label>Network name</Label>
@@ -270,7 +268,6 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
               isDisabled={props.disabled}
               autoComplete="off"
               data-setting-id="instances.ownAddress"
-              data-setting-field
             >
               <Label>Address</Label>
               <Input placeholder="https://visor.home.lan" />

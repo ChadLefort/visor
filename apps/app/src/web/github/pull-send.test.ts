@@ -20,7 +20,7 @@ const comment = {
 const dashboard = (projects: string[]) =>
   ({
     tickets: [],
-    projects: projects.map((path) => ({ path, name: path.split('/').at(-1) })),
+    projects: projects.map((path) => ({ path, name: 'Storefront' })),
   }) as unknown as Dashboard;
 
 const sending = async (to: string, projects: string[]) => {

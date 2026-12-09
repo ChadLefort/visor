@@ -17,7 +17,6 @@ import {
 import type {
   AgentPaneActivity,
   ApnsActivity,
-  ApnsActivityStart,
   ApnsBackgroundContent,
   ApnsEnvironment,
   ApnsRegister,
@@ -1037,7 +1036,7 @@ const registerActivity = (state: PushState, input: ApnsActivity) =>
     activities: replacing(state.config.activities, phoneTokenOf(state, input)),
   });
 
-const registerActivityStart = (state: PushState, input: ApnsActivityStart) =>
+const registerActivityStart = (state: PushState, input: ApnsActivity) =>
   readAgain(state, {
     ...state.config,
     activityStarts: replacing(state.config.activityStarts, phoneTokenOf(state, input)),
@@ -1158,7 +1157,7 @@ export const createPushService = (options: PushOptions) => {
     registerPhone: (input: ApnsRegister) => registerPhone(state, input),
     unregisterPhone: (token: string) => unregisterPhone(state, token),
     registerActivity: (input: ApnsActivity) => registerActivity(state, input),
-    registerActivityStart: (input: ApnsActivityStart) => registerActivityStart(state, input),
+    registerActivityStart: (input: ApnsActivity) => registerActivityStart(state, input),
     setApnsEnabled: (enabled: boolean) => setApnsEnabled(state, enabled),
     ...pagesAndMacs(state),
     announce: (notice: PushNotice) => notify(state, notice),

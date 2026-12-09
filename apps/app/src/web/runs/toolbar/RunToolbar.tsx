@@ -9,7 +9,7 @@ import { useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject } from 'react';
 import { MenuItem, MenuTrigger, Separator, Text } from 'react-aria-components';
 
-import { openCommandPalette } from '~/web/commands/CommandPalette';
+import { openPaletteForTouch } from '~/web/commands/CommandPalette';
 
 import { useTicketAction } from '../ticket-actions';
 import { FlowActionsMenu, FlowMenuItems, FlowProjectsMenu, useFlowMove } from './FlowMenu';
@@ -200,7 +200,7 @@ type OverflowMenuItemsProps = Omit<OverflowActionsProps, 'overflowRef'> & {
 // A phone's conversation heading stands in for the top bar, so search lives here.
 const SearchMenuItem = () => (
   <>
-    <MenuItem id="palette" textValue="Search" onAction={openCommandPalette}>
+    <MenuItem id="palette" textValue="Search" onAction={openPaletteForTouch}>
       <Search size={16} aria-hidden="true" />
       <Text slot="label">Search</Text>
     </MenuItem>

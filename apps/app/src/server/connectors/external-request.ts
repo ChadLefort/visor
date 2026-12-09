@@ -60,6 +60,7 @@ export const requestExternal = async (
   const read = { deadline: TIMEOUT_MS, signal: both };
 
   return {
+    type: response.headers.get('content-type'),
     json: (limit: number) =>
       readBoundedJson(response.body, { ...read, limit }).catch(() => {
         throw unexpectedAnswer(service);

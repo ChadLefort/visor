@@ -13,7 +13,7 @@ import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shar
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { readTaskCheckout, runBounded, runInEnvironment } from '~/server/github/commands';
+import { readTaskCheckout, runBounded } from '~/server/github/commands';
 import type { Checkout, CommandRunner } from '~/server/github/commands';
 
 export type PrBinding = {
@@ -265,7 +265,7 @@ export const captureRemotePullRequest = async (
   env: ExecutionEnv,
   input: PrInput,
   context: Context,
-  run: CommandRunner = runInEnvironment,
+  run: CommandRunner,
 ): Promise<PrSnapshot> => {
   validatePrRequest(input.repo, input.pr, input.expectedHead);
 
@@ -291,7 +291,7 @@ export const capturePullRequest = async (
   env: ExecutionEnv,
   input: PrInput,
   context: Context,
-  run: CommandRunner = runInEnvironment,
+  run: CommandRunner,
 ): Promise<PrSnapshot> => {
   validatePrRequest(input.repo, input.pr, input.expectedHead);
 

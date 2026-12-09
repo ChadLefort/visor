@@ -56,8 +56,6 @@ export const ThemePicker = ({ onBack }: { onBack: () => void }) => {
 
     if (!theme || saving || id === chosen.id) return;
 
-    if (!client) return toast('Visor is not running, so there is no theme to change.', 'error');
-
     setSaving(true);
     void client
       .choose(id)

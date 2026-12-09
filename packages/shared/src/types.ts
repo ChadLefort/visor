@@ -255,8 +255,8 @@ export const TicketSchema = z.object({
     z.object({
       id: z.string(),
       url: z.string(),
-      tabs: z.optional(z.array(BrowserTabSchema)),
-      active: z.optional(z.string()),
+      tabs: z.array(BrowserTabSchema),
+      active: z.string(),
       /** The pane's profile, set only for a pane on another computer, which made its name. */
       partition: z.optional(BrowserPartitionSchema),
       host: z.optional(z.object({ name: z.string() })),

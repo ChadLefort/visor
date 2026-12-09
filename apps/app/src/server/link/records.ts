@@ -4,7 +4,7 @@ import { getLogger } from '@logtape/logtape';
 import { LINK_RECORDS_PATH, LINK_VERSION, LinkSyncSchema } from '@visor/shared/link/link';
 import type { LinkSync } from '@visor/shared/link/link';
 import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { STAMP_SKEW_MS } from './config';
@@ -147,7 +147,7 @@ const syncedKinds = (state: LinkState, config: LinkConfig) => {
   const on: Record<RecordKind, boolean> = { todos: sync.todos, events: sync.calendar };
 
   return RECORD_KINDS.flatMap((kind) => {
-    const store = state.options.records?.[kind];
+    const store = state.options.records[kind];
 
     return on[kind] && store ? [{ kind, store }] : [];
   });
@@ -209,10 +209,10 @@ const receiveRecords = async (state: LinkState, refused: Refused, input: unknown
   const request = RecordsRequestSchema.safeParse(input);
 
   if (!request.success) {
-    throw new WorkflowControlError('invalid-request', 'Send synced records this can read.');
+    throw new RequestError('invalid-request', 'Send synced records this can read.');
   }
 
-  if (request.data.version > LINK_VERSION) throw new WorkflowControlError('unavailable', NEWER);
+  if (request.data.version > LINK_VERSION) throw new RequestError('unavailable', NEWER);
 
   const kinds: RecordsReply['kinds'] = {};
 
@@ -349,7 +349,7 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
       const current = state.config;
 
       if (!current) {
-        throw new WorkflowControlError('invalid-request', 'This instance isn’t linked yet.');
+        throw new RequestError('invalid-request', 'This instance isn’t linked yet.');
       }
 
       const value = { ...linkSync(current) };

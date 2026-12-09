@@ -423,6 +423,13 @@ test('a conversation that isn’t sandboxed is plain Pi, even with no sandbox on
 
 const sandbox = findSandbox() ?? null;
 
+test.if(process.platform === 'darwin')(
+  'macOS finds seatbelt, so the sandbox tests below never skip there',
+  () => {
+    expect(sandbox?.kind).toBe('seatbelt');
+  },
+);
+
 test.skipIf(!sandbox)(
   "a sandboxed command gets the shell's plain variables but none of the backend's secrets",
   async () => {

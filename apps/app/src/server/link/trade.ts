@@ -7,7 +7,7 @@ import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bo
 import type { FrameChat } from '@visor/shared/frame/frame';
 import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
 import type { LinkedItems, LinkMember } from '@visor/shared/link/link';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { isLocalHostname } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
 
@@ -49,17 +49,17 @@ export type LinkOptions = {
   row: SecretRow;
   fields: Partial<Record<Field, FieldStore>>;
   own: () => Promise<Omit<LinkMember, 'url'>>;
-  authority?: () => Promise<string | undefined>;
-  holdAuthority?: () => Promise<string | undefined>;
-  host?: () => Promise<string | undefined>;
+  authority: () => Promise<string | undefined>;
+  holdAuthority: () => Promise<string | undefined>;
+  host: () => Promise<string | undefined>;
   setInstances: (members: LinkMember[]) => Promise<void>;
   issueClaim?: () => string;
-  nowItems?: () => Promise<LinkedItems & SharedNeeds>;
-  heardNow?: (url: string, answer: unknown) => void;
-  frameChat?: (key: string) => Promise<FrameChat | undefined>;
-  records?: Partial<Record<RecordKind, RecordStore>>;
+  nowItems: () => Promise<LinkedItems & SharedNeeds>;
+  heardNow: (url: string, answer: unknown) => void;
+  frameChat: (key: string) => Promise<FrameChat | undefined>;
+  records: Partial<Record<RecordKind, RecordStore>>;
   backendRestart?: BackendRestart;
-  about?: () => Promise<{ build?: string; sharing?: string }>;
+  about: () => Promise<{ build?: string; sharing?: string }>;
   fetch?: typeof fetch;
   now?: () => number;
 };
@@ -121,17 +121,17 @@ export const parseExchange = (value: unknown) => {
   const group = parsed.success ? readGroup(parsed.data.group) : undefined;
 
   if (!parsed.success || !group) {
-    throw new WorkflowControlError('invalid-request', 'Send the linked group and shared settings.');
+    throw new RequestError('invalid-request', 'Send the linked group and shared settings.');
   }
 
   if (parsed.data.version !== undefined && parsed.data.version > LINK_VERSION) {
-    throw new WorkflowControlError('unavailable', 'A linked instance is newer. Update this one.');
+    throw new RequestError('unavailable', 'A linked instance is newer. Update this one.');
   }
 
   // An older one reads the shared settings another way, the password among them, so nothing is
   // traded with it until it's updated.
   if ((parsed.data.version ?? 0) < LINK_VERSION) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       'A linked instance runs an older Visor. Update it to keep them in step.',
     );
@@ -232,7 +232,7 @@ const unknownRequest = (url: string, status: number, error: string | undefined) 
   ((status === 404 || status === 403) &&
     (error === undefined || error === 'Endpoint not found.')) ||
   (status === 401 && error === SIGN_IN_ERROR)
-    ? new WorkflowControlError(
+    ? new RequestError(
         'invalid-request',
         `${new URL(url).host} doesn't know this request, so it may run an older Visor. Update it.`,
       )
@@ -283,7 +283,7 @@ export const call = async (
 
   throw (
     unknownRequest(url, response.status, error) ??
-    new WorkflowControlError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value))
+    new RequestError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value))
   );
 };
 
@@ -310,12 +310,12 @@ const holding = async (state: LinkState, current: LinkConfig) => {
   const holder = groupAuthority(current.group)?.holder;
 
   return holder === current.self || (!holder && leads(current))
-    ? state.options.holdAuthority?.()
+    ? state.options.holdAuthority()
     : undefined;
 };
 
 const registeredHost = async (state: LinkState, self: string) =>
-  isLocalHostname(new URL(self).hostname) ? undefined : state.options.host?.();
+  isLocalHostname(new URL(self).hostname) ? undefined : state.options.host();
 
 export const describe = async (
   state: LinkState,
@@ -324,7 +324,7 @@ export const describe = async (
 ): Promise<Descriptor> =>
   DescriptorSchema.parse({
     ...(await state.options.own()),
-    ca: await state.options.authority?.(),
+    ca: await state.options.authority(),
     host: await registeredHost(state, self),
     holding: current && (await holding(state, current)),
   });
@@ -515,7 +515,7 @@ const saveReply = async (
     await Promise.resolve(sink.end()).catch(() => undefined);
     await rm(part, { force: true });
 
-    throw new WorkflowControlError(
+    throw new RequestError(
       error instanceof BoundedBodyError && error.reason === 'too-large'
         ? 'invalid-request'
         : 'unavailable',
@@ -551,7 +551,7 @@ export const callToFile = async (
     // anything else, may clear up, so the caller tries again.
     throw (
       unknownRequest(url, response.status, error) ??
-      new WorkflowControlError(
+      new RequestError(
         FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
         error ?? `${new URL(url).host} didn't send it.`,
       )

@@ -223,7 +223,7 @@ export const createTicketCiReaders = (dependencies: TicketCiDependencies) => {
 
   const ci = createCiViewService({
     resolveScope: (key, context, pull) => resolveScope(readers, key, context, pull),
-    run: dependencies.run,
+    run: readers.run,
     readJobLog: dependencies.readJobLog,
   });
 

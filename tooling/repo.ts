@@ -12,6 +12,30 @@ export const git = (cwd: string, args: string[]) => {
 
 const lines = (output: string | undefined) => output?.split('\n').filter(Boolean);
 
+const paths = (output: string | undefined) => {
+  if (output === undefined) throw new Error('Git could not list the staged files.');
+
+  return output.split('\0').filter(Boolean);
+};
+
+// oxlint-disable-next-line visor/comments -- git add stages a whole file, not the staged part
+/**
+ * The staged files `wanted` keeps, split by whether they also have unstaged changes. A fixer that
+ * stages its fix again must leave the `partial` ones alone, or it would commit the rest.
+ */
+export const stagedFiles = (cwd: string, wanted: (file: string) => boolean) => {
+  const unstaged = new Set(paths(git(cwd, ['diff', '--name-only', '-z'])));
+
+  const staged = paths(
+    git(cwd, ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z']),
+  ).filter(wanted);
+
+  return {
+    whole: staged.filter((file) => !unstaged.has(file)),
+    partial: staged.filter((file) => unstaged.has(file)),
+  };
+};
+
 /** What differs from `base` in the checkout, uncommitted and new files too, as `--changed` reads it. */
 export const changedFiles = (cwd: string, base: string) => {
   const tracked = lines(git(cwd, ['diff', '--name-only', base, '--']));

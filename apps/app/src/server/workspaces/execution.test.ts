@@ -46,6 +46,14 @@ const fixture = async () => {
   );
   await chmod(binary, 0o755);
 
+  const named = process.env.VISOR_CLI_PATH;
+
+  cleanup.push(async () => {
+    if (named === undefined) delete process.env.VISOR_CLI_PATH;
+    else process.env.VISOR_CLI_PATH = named;
+  });
+  process.env.VISOR_CLI_PATH = binary;
+
   return { root, workspace, binary, record };
 };
 
@@ -75,7 +83,7 @@ const apiFor = (workspace: string, cwd: string, mode: 'host' | 'container' = 'co
 };
 
 test('bash streams managed exec output, preserves its exit code and quotes JSON argv and relative cwd', async () => {
-  const { root, workspace, binary, record } = await fixture();
+  const { root, workspace, record } = await fixture();
   const alias = join(root, 'alias');
 
   await symlink(workspace, alias);
@@ -86,7 +94,7 @@ test('bash streams managed exec output, preserves its exit code and quotes JSON 
   const tool = createSandboxedCodingTools({
     rules: [],
     sandbox: null,
-    prepareWorkspace: prepareWorkspaceExecution(binary),
+    prepareWorkspace: prepareWorkspaceExecution,
   }).tools!.find((tool) => tool.name === 'bash')!;
 
   const result = await tool.execute({ command } as never, api, BACKGROUND_CONTEXT);
@@ -104,7 +112,6 @@ test('bash streams managed exec output, preserves its exit code and quotes JSON 
 
 test('host tools stay on the host, mixed scripts require separate calls, and other commands use saved mode', async () => {
   const { root, workspace, binary } = await fixture();
-  const prepare = prepareWorkspaceExecution(binary);
   const { api } = apiFor(workspace, workspace);
 
   const execution = (command: string, cwd = workspace): BashExecution => ({
@@ -125,7 +132,7 @@ test('host tools stay on the host, mixed scripts require separate calls, and oth
   ]) {
     const input = execution(command);
 
-    await prepare(input, api, BACKGROUND_CONTEXT);
+    await prepareWorkspaceExecution(input, api, BACKGROUND_CONTEXT);
     expect(input.command).toBe(command);
   }
 
@@ -140,16 +147,20 @@ test('host tools stay on the host, mixed scripts require separate calls, and oth
     "sh -lc 'git status'",
     "sh -lc 'git status && bun test'",
   ]) {
-    await expect(prepare(execution(command), api, BACKGROUND_CONTEXT)).rejects.toThrow(
-      'separate shell calls',
-    );
+    await expect(
+      prepareWorkspaceExecution(execution(command), api, BACKGROUND_CONTEXT),
+    ).rejects.toThrow('separate shell calls');
   }
 
   const host = execution('bun test');
   const outside = execution('bun test', root);
 
-  await prepare(host, apiFor(workspace, workspace, 'host').api, BACKGROUND_CONTEXT);
-  await prepare(outside, api, BACKGROUND_CONTEXT);
+  await prepareWorkspaceExecution(
+    host,
+    apiFor(workspace, workspace, 'host').api,
+    BACKGROUND_CONTEXT,
+  );
+  await prepareWorkspaceExecution(outside, api, BACKGROUND_CONTEXT);
   expect(host.command).toBe('bun test');
   expect(outside.command).toBe('bun test');
 
@@ -158,23 +169,22 @@ test('host tools stay on the host, mixed scripts require separate calls, and oth
   const claimed = execution('bun test');
   const lint = execution('visor api lint');
 
-  await prepare(claimed, api, BACKGROUND_CONTEXT);
-  await prepare(lint, api, BACKGROUND_CONTEXT);
+  await prepareWorkspaceExecution(claimed, api, BACKGROUND_CONTEXT);
+  await prepareWorkspaceExecution(lint, api, BACKGROUND_CONTEXT);
   expect(claimed.command).toContain(`${singleQuote(binary)} managed exec`);
   expect(lint.command).toContain(`${singleQuote(binary)} managed exec`);
 });
 
 test('a missing claimed workspace leaves host commands unwrapped after failed preparation', async () => {
-  const { root, workspace, binary, record } = await fixture();
+  const { root, workspace, record } = await fixture();
   const { api } = apiFor(workspace, root);
-  const prepare = prepareWorkspaceExecution(binary);
 
   await rm(workspace, { recursive: true });
 
   for (const command of ['git status', 'printf host']) {
     const execution: BashExecution = { command, cwd: root, env: {}, inheritEnv: true };
 
-    await prepare(execution, api, BACKGROUND_CONTEXT);
+    await prepareWorkspaceExecution(execution, api, BACKGROUND_CONTEXT);
     expect(execution.command).toBe(command);
   }
 
@@ -184,7 +194,7 @@ test('a missing claimed workspace leaves host commands unwrapped after failed pr
 test.each([true, false])(
   'container shell supports bash and falls back to sh (bash available: %s)',
   async (bash) => {
-    const { root, workspace, binary, record } = await fixture();
+    const { root, workspace, record } = await fixture();
     const { api } = apiFor(workspace, workspace);
     const shells = join(root, 'shells');
 
@@ -200,7 +210,7 @@ test.each([true, false])(
     const tool = createSandboxedCodingTools({
       rules: [],
       sandbox: null,
-      prepareWorkspace: prepareWorkspaceExecution(binary),
+      prepareWorkspace: prepareWorkspaceExecution,
     }).tools!.find((tool) => tool.name === 'bash')!;
 
     await tool.execute({ command } as never, api, BACKGROUND_CONTEXT);
@@ -220,7 +230,7 @@ test.each([true, false])(
 );
 
 test('the real workflow guard sees the original command before bash routes a container workspace', async () => {
-  const { root, workspace, binary, record } = await fixture();
+  const { root, workspace, record } = await fixture();
   const { options, faux } = createFixtureModels();
 
   const app = await openFixtureApplication({
@@ -231,7 +241,6 @@ test('the real workflow guard sees the original command before bash routes a con
     },
     storage: new MemoryStorage(),
     modelOptions: options,
-    workspaceExecutable: binary,
   });
 
   cleanup.push(() => app.close());
@@ -298,7 +307,7 @@ test('a stopped container reports exec exit 2 without falling back to the host',
   const tool = createSandboxedCodingTools({
     rules: [],
     sandbox: null,
-    prepareWorkspace: prepareWorkspaceExecution(binary),
+    prepareWorkspace: prepareWorkspaceExecution,
   }).tools!.find((tool) => tool.name === 'bash')!;
 
   const result = await tool.execute(
@@ -323,7 +332,7 @@ test('cancelling bash cancels the managed exec invocation through its existing e
   const tool = createSandboxedCodingTools({
     rules: [],
     sandbox: null,
-    prepareWorkspace: prepareWorkspaceExecution(binary),
+    prepareWorkspace: prepareWorkspaceExecution,
   }).tools!.find((tool) => tool.name === 'bash')!;
 
   const running = tool
@@ -341,19 +350,11 @@ test('cancelling bash cancels the managed exec invocation through its existing e
 
 test("the owner's own visor, whatever its file is called, runs managed commands on the host", async () => {
   const { workspace, binary } = await fixture();
-  const named = process.env.VISOR_CLI_PATH;
   const { api } = apiFor(workspace, workspace);
-
-  cleanup.push(async () => {
-    if (named === undefined) delete process.env.VISOR_CLI_PATH;
-    else process.env.VISOR_CLI_PATH = named;
-  });
-  process.env.VISOR_CLI_PATH = binary;
-
   const command = `${singleQuote(binary)} managed status`;
   const execution: BashExecution = { command, cwd: workspace, env: {}, inheritEnv: true };
 
-  await prepareWorkspaceExecution()(execution, api, BACKGROUND_CONTEXT);
+  await prepareWorkspaceExecution(execution, api, BACKGROUND_CONTEXT);
 
   expect(execution.command).toBe(command);
 });

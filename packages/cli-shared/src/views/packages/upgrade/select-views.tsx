@@ -1,20 +1,44 @@
+import { usePaneFocused } from '@visor/cli-shared/app/focus';
 import { FuzzySelect } from '@visor/cli-shared/components/FuzzySelect';
 import { Header } from '@visor/cli-shared/components/Header';
+import { SuccessMessage } from '@visor/cli-shared/components/SuccessMessage';
+import { getVersionBumpLabel } from '@visor/cli-shared/features/packages/api';
+import type { InstalledPackage, OutdatedInfo } from '@visor/cli-shared/features/packages/api';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-import { PackageSelectItemLabel } from './item-label';
-import type { PackageWithStatus } from './types';
-import { PackageUpgradeVersionView } from './version-view';
+export type PackageWithStatus = InstalledPackage & {
+  outdated?: OutdatedInfo;
+};
 
-export const PackageSelectStep = ({
+const PackageLabel = ({ pkg, isFocused }: { pkg: PackageWithStatus; isFocused: boolean }) => {
+  const hex = useHex();
+
+  const active = usePaneFocused();
+  const latest = pkg.outdated?.latest;
+  const tone = (color: string) => (isFocused && active ? hex.primary : color);
+
+  return (
+    <box flexDirection="row" gap={2}>
+      <text fg={tone(latest ? hex.warn : hex.success)}>
+        {latest ? icons.upgrade : icons.success}
+      </text>
+      <text fg={tone(hex.text)}>{pkg.name}</text>
+      <text fg={tone(hex.muted)}>{pkg.current}</text>
+      {latest ? <text fg={tone(hex.secondary)}>{icons.arrow}</text> : null}
+      {latest ? <text fg={tone(hex.success)}>{latest}</text> : null}
+    </box>
+  );
+};
+
+export const PackageSelect = ({
   packages,
   onBack,
-  onSelectPackage,
+  onSelect,
 }: {
   packages: PackageWithStatus[];
   onBack: () => void;
-  onSelectPackage: (pkg: PackageWithStatus) => void;
+  onSelect: (pkg: PackageWithStatus) => void;
 }) => {
   const hex = useHex();
 
@@ -23,14 +47,7 @@ export const PackageSelectStep = ({
       ? `${pkg.name}@${pkg.current} ${pkg.outdated.latest}`
       : `${pkg.name}@${pkg.current}`,
     value: pkg.name,
-    renderLabel: (isFocused: boolean) => (
-      <PackageSelectItemLabel
-        packageName={pkg.name}
-        currentVersion={pkg.current}
-        latestVersion={pkg.outdated?.latest}
-        isFocused={isFocused}
-      />
-    ),
+    renderLabel: (isFocused: boolean) => <PackageLabel pkg={pkg} isFocused={isFocused} />,
   }));
 
   return (
@@ -45,11 +62,43 @@ export const PackageSelectStep = ({
         onSelect={(value) => {
           const pkg = packages.find((entry) => entry.name === value);
 
-          if (pkg) onSelectPackage(pkg);
+          if (pkg) onSelect(pkg);
         }}
       />
     </box>
   );
 };
 
-export { PackageUpgradeVersionView };
+const bumpIcon = (bump: string) => {
+  if (bump === 'major') return icons.bolt;
+
+  if (bump === 'minor') return icons.upgrade;
+
+  return icons.success;
+};
+
+export const VersionSelect = ({
+  pkg,
+  versions,
+  onBack,
+  onSelect,
+}: {
+  pkg: PackageWithStatus;
+  versions: string[];
+  onBack: () => void;
+  onSelect: (version: string) => void;
+}) => {
+  const items = versions.map((version) => {
+    const bump = getVersionBumpLabel(pkg.current, version);
+
+    return { label: `${version}  (${bump})`, value: version, icon: bumpIcon(bump) };
+  });
+
+  return (
+    <box flexDirection="column" gap={1} flexGrow={1}>
+      <SuccessMessage message={`Selected: ${pkg.name}@${pkg.current}`} />
+      <Header icon={null} title="Select target version:" />
+      <FuzzySelect onBack={onBack} items={items} onSelect={onSelect} />
+    </box>
+  );
+};

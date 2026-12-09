@@ -56,7 +56,6 @@ export const DiscordConnector: FC<DiscordConnectorProps> = ({
       value={value.channel}
       onChange={(channel) => onChange({ channel })}
       isDisabled={disabled}
-      data-setting-field
     >
       <Label>Home channel (optional)</Label>
       <Input />

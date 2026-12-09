@@ -99,8 +99,8 @@ const ReviewForm: FC<ReviewFormProps> = ({ saved, onEditingChange }) => {
             onChange={field.handleChange}
             isDisabled={saving}
           >
-            <SwitchButton className="switch" data-setting-field>
-              <span className="settings-switch-label memory-card-title" data-setting-label>
+            <SwitchButton className="switch">
+              <span className="settings-switch-label memory-card-title">
                 <strong>{REVIEW_TITLE}</strong>
                 <span>{REVIEW_ABOUT}</span>
               </span>

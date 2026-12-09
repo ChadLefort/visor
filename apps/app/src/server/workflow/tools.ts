@@ -242,7 +242,6 @@ const workspaceReport = (
           'Restart preserves the managed environment, recorded ports and URLs; stop/start may assign new ports. Omit `services` to restart all recorded services, or include only the recorded IDs to restart. Restart never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`.',
           MANAGED_RESTART_GUIDANCE,
         ]),
-    'Ordinary `visor api dev` does not automatically load `.env.worktree.local`; use managed recovery.',
     ...prepared.notes,
     'Your working directory is now the worktree.',
   ].join('\n');
@@ -282,11 +281,7 @@ const recordWorkspace = async (
   await configure(tx, id, { cwd: prepared.workspace });
 };
 
-const prepareWorkspaceTool = (
-  workspaces: () => Workspaces,
-  readWorkflows: ReadWorkflows,
-  executable?: string,
-) =>
+const prepareWorkspaceTool = (workspaces: () => Workspaces, readWorkflows: ReadWorkflows) =>
   defineTool({
     ...toolRegistration('prepare_workspace'),
     description:
@@ -347,7 +342,7 @@ const prepareWorkspaceTool = (
         output: [
           {
             type: 'text',
-            text: workspaceReport(prepared, executable ?? cliExecutable(), services),
+            text: workspaceReport(prepared, cliExecutable(), services),
           },
         ],
       };
@@ -404,10 +399,9 @@ export const createWorkspaceTools = (
   readSettings: ReadSettings,
   projectDirectories: () => Promise<string[]>,
   readWorkflows: ReadWorkflows,
-  executable?: string,
 ) =>
   [
-    prepareWorkspaceTool(workspaces, readWorkflows, executable),
+    prepareWorkspaceTool(workspaces, readWorkflows),
     chooseProjectTool(readSettings, projectDirectories),
   ] as const;
 

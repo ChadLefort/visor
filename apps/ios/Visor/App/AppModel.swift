@@ -16,7 +16,7 @@ final class AppModel {
   }()
 
   private static let log = Logger(subsystem: "visor", category: "session")
-  private static let shownInstanceKey = "shownInstance"
+  private static let shownInstanceKey = AccountDefaults.key("shownInstance")
 
   let live = LiveDashboard()
   let group = LinkedGroup()
@@ -598,7 +598,7 @@ extension AppModel {
     AppGroup.save(.empty)
     Task { await Surfaces.badge(count: 0) }
     viewing = nil
-    UserDefaults.standard.removeObject(forKey: Self.shownInstanceKey)
+    AccountDefaults.forget()
     ownVisor = nil
     ownURL = nil
     homeName = nil

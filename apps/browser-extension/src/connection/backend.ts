@@ -1,12 +1,12 @@
 import { BoundedBodyError, readBoundedJson } from '@visor/shared/bounded-body';
 import {
-  decodeExtensionCode,
   EXTENSION_CLIENT_STATUS,
   EXTENSION_DELIVERY_ERRORS,
   EXTENSION_REQUEST_MS,
   EXTENSION_RESPONSE_BYTES,
   EXTENSION_SETTINGS,
   ExtensionCapabilitySchema,
+  parseExtensionCode,
 } from '@visor/shared/browser/browser-extension';
 import type { ExtensionPickSchema } from '@visor/shared/browser/browser-extension';
 import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser/browser-extension-client';
@@ -261,13 +261,9 @@ export const createBackend = (
   };
 
   const pair = async (code: string) => {
-    const decoded = (() => {
-      try {
-        return decodeExtensionCode(code);
-      } catch {
-        throw new Error(`Paste a valid connection code from ${EXTENSION_SETTINGS}.`);
-      }
-    })();
+    const decoded = parseExtensionCode(code);
+
+    if (!decoded) throw new Error(`Paste a valid connection code from ${EXTENSION_SETTINGS}.`);
 
     const cleared = clear();
     const lease = authority.pairing();

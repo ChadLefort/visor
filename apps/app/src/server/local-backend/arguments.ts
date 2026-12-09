@@ -7,6 +7,7 @@ import {
   McpClientNameSchema,
   McpTierSchema,
 } from '@visor/shared/tools/agent-mcp';
+import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
 
 import { parseSharingOverrides } from '~/server/sharing/sharing-runtime';
 import type { SharingOptions } from '~/server/sharing/sharing-runtime';
@@ -60,8 +61,7 @@ const MCP_OPTIONS = {
   json: { type: 'boolean' },
 } as const;
 
-const MCP_USAGE =
-  'Expected mcp token create NAME [--tier read|act|automation] [--json], mcp token list [--json], mcp token revoke NAME, or mcp status [--json]. Use --help for accepted arguments.';
+const MCP_USAGE = `Expected mcp token create NAME [--tier ${MCP_TIERS.join('|')}] [--json], mcp token list [--json], mcp token revoke NAME, or mcp status [--json]. Use --help for accepted arguments.`;
 
 const mcpArguments = (rest: string[]) => {
   const { values, positionals } = strictArguments({

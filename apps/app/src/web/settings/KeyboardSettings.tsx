@@ -212,9 +212,7 @@ const KeyRow: FC<KeyRowProps> = (props) => {
 
   return (
     <li className="keybind-row" {...{ [VIM.item]: true }} tabIndex={-1}>
-      <span className="keybind-label" data-setting-label>
-        {label}
-      </span>
+      <span className="keybind-label">{label}</span>
       <div className="keybind-keys">
         {keys.map((key, index) => (
           // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A key keeps its place when changed, so focus stays on it.

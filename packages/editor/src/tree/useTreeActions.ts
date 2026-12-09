@@ -67,22 +67,24 @@ const importEdits = async (
   return fileMoveEdits(directory, asked);
 };
 
-const moveSummary = (
-  edits: readonly FileEdits[],
-  failed: readonly string[],
-  problems: readonly string[],
-) => {
+type MoveOutcome = {
+  edits: readonly FileEdits[];
+  failed: readonly string[];
+  problems: readonly string[];
+};
+
+const moveNotice = (done: string, { edits, failed, problems }: MoveOutcome) => {
   const issues = [...(failed.length ? [`couldn’t update ${failed.join(', ')}`] : []), ...problems];
 
   if (issues.length) {
-    return `Moved, but ${issues.join('; ')}`;
+    return `${done}, but ${issues.join('; ')}`;
   }
 
   if (!edits.length) {
-    return 'Moved';
+    return done;
   }
 
-  return `Moved, and updated ${edits.length === 1 ? '1 file' : `${edits.length} files`}`;
+  return `${done}, and updated ${edits.length === 1 ? '1 file' : `${edits.length} files`}`;
 };
 
 const itemCount = (count: number) => (count === 1 ? '1 item' : `${count} items`);
@@ -175,7 +177,7 @@ const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
   const file = showing();
 
   return {
-    summary: moveSummary(edits, failed, problems),
+    outcome: { edits, failed, problems },
     followTo: file && movedFiles.includes(file) ? moved(file) : undefined,
   };
 };
@@ -305,18 +307,18 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
 
   const undo = useTreeMutation(directory, {
     mutationFn: (moves: readonly Move[]) => moveEntries({ ...options, others }, backwards(moves)),
-    onSuccess: ({ summary, followTo }) => {
-      setNotice({ text: summary.replace('Moved', 'Moved back') });
+    onSuccess: ({ outcome, followTo }) => {
+      setNotice({ text: moveNotice('Moved back', outcome) });
       land(followTo);
     },
     onError: moveFailed,
   });
 
   const afterMove = (
-    { summary, followTo }: Awaited<ReturnType<typeof moveEntries>>,
+    { outcome, followTo }: Awaited<ReturnType<typeof moveEntries>>,
     moves: readonly Move[],
   ) => {
-    setNotice({ text: summary, undo: () => undo.mutate(moves) });
+    setNotice({ text: moveNotice('Moved', outcome), undo: () => undo.mutate(moves) });
     land(followTo);
   };
 

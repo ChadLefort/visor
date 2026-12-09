@@ -2,7 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import { ExternalReminderSchema } from '@visor/shared/calendar/calendar';
 import type { ExternalReminder, Reminder } from '@visor/shared/calendar/calendar';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -62,7 +62,7 @@ const setReminder = async (
     const { reminders } = await tx.doc(ExternalRemindersDoc, options.root().id);
 
     if (reminders[id] && reminders[id].owner.id !== principal.id) {
-      throw new WorkflowControlError('invalid-request', 'Calendar event not found.');
+      throw new RequestError('invalid-request', 'Calendar event not found.');
     }
 
     for (const [key, stored] of Object.entries(reminders)) {

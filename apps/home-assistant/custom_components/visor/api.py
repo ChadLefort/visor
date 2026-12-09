@@ -31,6 +31,10 @@ class CannotConnect(Exception):
     """Visor didn't answer."""
 
 
+class CertificateChanged(CannotConnect):
+    """Visor serves a certificate other than the one its setup code pinned."""
+
+
 @dataclass(frozen=True)
 class Visor:
     """Where Visor is, the key it gave Home Assistant and its certificate."""
@@ -86,6 +90,8 @@ class Visor:
                     raise CannotConnect(f"Visor answered {response.status}")
 
                 return await response.json()
+        except aiohttp.ServerFingerprintMismatch as error:
+            raise CertificateChanged(str(error)) from error
         except (aiohttp.ClientError, TimeoutError) as error:
             raise CannotConnect(str(error)) from error
 

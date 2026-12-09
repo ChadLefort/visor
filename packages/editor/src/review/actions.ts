@@ -5,7 +5,6 @@ import { ApiError, errorText } from '@visor/ui/api';
 import { runCommand } from '@visor/ui/commands/registry';
 
 import { readDraft } from '../file-editor/drafts';
-import { hasMixedEndings, usesCrlf } from '../file-editor/line-endings';
 import {
   documentOf,
   fileRemoved,
@@ -13,6 +12,7 @@ import {
   reloadFile,
   revisionToSaveOver,
   showingSession,
+  takeDiskVersion,
 } from '../file-editor/session';
 import type { FileSession, TextFile } from '../file-editor/session';
 import { fromDisk } from '../file-editor/setup';
@@ -47,16 +47,14 @@ const diskChanges = (session: FileSession, view: EditorView) => {
 
 const finishCompare = (session: FileSession, view: EditorView, disk: TextFile) => {
   session.comparing = undefined;
-  session.saved = documentOf(disk.text);
-  session.revision = disk.revision;
-  session.crlf = usesCrlf(disk.text);
-  session.mixedEndings = hasMixedEndings(disk.text);
+  takeDiskVersion(session, disk);
   view.dispatch({ effects: setReview.of({ changes: [] }) });
   remember(session, view);
   refreshHead(view);
 
   const dirty = !view.state.doc.eq(session.saved);
 
+  session.twin?.publish({ changedOnDisk: false, dirty });
   session.publish({
     changedOnDisk: false,
     dirty,
@@ -204,8 +202,7 @@ const landOnEdits = (
     return now && sameLines(doc, regionChange(doc, now), before) ? [now] : [];
   });
 
-  session.saved = documentOf(written.text);
-  session.revision = written.revision;
+  takeDiskVersion(session, written);
   view.dispatch({
     changes: revertedChanges(doc, clear),
     effects: dropRegions.of(regions.map(({ id }) => id)),
@@ -224,11 +221,10 @@ const landRejected = (session: FileSession, rejecting: Rejecting, written: TextF
       reloadFile(current, written, reviewOf(current.view.state).by);
     } else landOnEdits(current, current.view, rejecting, written);
 
-    current.publish({
-      saving: false,
-      dirty: !current.view.state.doc.eq(current.saved),
-      message: 'Rejected',
-    });
+    const dirty = !current.view.state.doc.eq(current.saved);
+
+    current.twin?.publish({ dirty });
+    current.publish({ saving: false, dirty, message: 'Rejected' });
   }
 
   if (current !== session) session.publish({ saving: false });

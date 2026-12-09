@@ -233,7 +233,6 @@ const PasskeyAddForm: FC<PasskeyAddFormProps> = ({ disabled, pending, onAdd }) =
             onChange={field.handleChange}
             maxLength={PASSKEY_NAME_MAX_LENGTH}
             isDisabled={disabled}
-            data-setting-field
           >
             <Label>Passkey name (optional)</Label>
             <Input noPasswordManager placeholder="MacBook Touch ID" />

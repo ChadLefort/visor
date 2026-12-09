@@ -9,8 +9,6 @@ import type { BackendClient } from '../src/server/local-backend/control';
 import { ensureBackend } from '../src/server/local-backend/launch';
 import type { BackendLaunchOptions } from '../src/server/local-backend/launch';
 
-export type DesktopBackendClient = DesktopApplication & { stopBackend: () => Promise<void> };
-
 const claimBackend = (backend: BackendClient, current: () => Promise<BackendClient | undefined>) =>
   backend.claimSession().catch(async (error: unknown) => {
     const answering = await current();
@@ -58,7 +56,7 @@ export const startDesktopClient = async (
     return connectBackend({ root });
   },
   waitToRetry: () => Promise<unknown> = () => Bun.sleep(LIST_RETRY_MS),
-): Promise<DesktopBackendClient> => {
+): Promise<DesktopApplication> => {
   const backend = await connect(options);
   let attached = true;
 

@@ -17,6 +17,7 @@ import { fakeInterval } from '~/server/interval.fixture';
 import { linkForSharing, pairingSelf } from '~/server/link/application-link';
 import type { LinkCaller } from '~/server/link/group-document';
 import { createLinkedServerRoutes } from '~/server/link/keyed-route';
+import { quietLinkParts } from '~/server/link/link-state.fixture';
 import { createPairing } from '~/server/link/pairing';
 import { createLinkService } from '~/server/link/service';
 import { memoryDismissals } from '~/server/notices/dismissal-store.fixture';
@@ -176,6 +177,7 @@ const lanControl = (node: Node): SharingControl => {
 const linkFor = (node: Node) =>
   fakeInterval(
     createLinkService({
+      ...quietLinkParts,
       row: createMemorySecretRows()('link'),
       fields: {
         name: {

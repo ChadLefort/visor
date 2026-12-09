@@ -14,6 +14,7 @@ import type { Authority, Lease } from '../connection/authority';
 import type { Backend } from '../connection/backend';
 import type { ConnectionEntry, createConnections } from '../connection/bindings';
 import { logFailure } from '../log';
+import { shownMessage } from '../protocol';
 import type { ControlState } from '../protocol';
 import { clearControlObservation, controlDom } from './dom';
 import type { DomResult } from './dom';
@@ -318,7 +319,9 @@ export const createControl = (
     revoke(grant.entry.binding.tabId);
     errors.set(
       grant.entry.binding.tabId,
-      `Agent control stopped. Inspect the page before enabling it again. ${error instanceof Error ? error.message.slice(0, 200) : 'Unknown error'}`,
+      shownMessage(
+        `Agent control stopped. Inspect the page before enabling it again. ${error instanceof Error ? error.message : 'Unknown error'}`,
+      ),
     );
   };
 

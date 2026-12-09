@@ -84,13 +84,18 @@ const linkedOf = (linked: LinkedNow, now: number): Linked[] => {
 
 type View = ReturnType<typeof needViews>[number];
 
+const AGENT_NEED = 'agent:';
+
+export const agentNeedKey = (id: string) =>
+  id.startsWith(AGENT_NEED) ? id.slice(AGENT_NEED.length, id.lastIndexOf(':')) : undefined;
+
 const frameNeed = ({ entry, offered, view }: View, members: readonly LinkMember[]): TodayNeed => {
   if (entry.kind === 'item') {
     const ticket = entry.item;
 
     return {
       need: {
-        id: `agent:${ticket.key}:${signature(`${ticket.updatedAt}\n${ticket.status}\n${offered.join('\n')}`)}`,
+        id: `${AGENT_NEED}${ticket.key}:${signature(`${ticket.updatedAt}\n${ticket.status}\n${offered.join('\n')}`)}`,
         ...view,
         ...(frameReadable(ticket) ? { chat: ticket.key } : {}),
       },

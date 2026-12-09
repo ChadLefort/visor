@@ -9,7 +9,7 @@ type App = {
   definition: AppDefinition;
   config: CliConfig;
   managed: ManagedClient;
-  appearance?: AppearanceClient;
+  appearance: AppearanceClient;
 };
 
 const AppContext = createContext<App | null>(null);

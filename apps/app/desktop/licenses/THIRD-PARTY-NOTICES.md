@@ -291,8 +291,8 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | accepts (copied whole) | 2.0.0 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | agent-base (copied whole) | 7.1.4 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
 | agent-base (copied whole) | 9.0.0 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
-| agent-desktop (darwin-arm64 only) | 0.10.1 | Apache-2.0 | vercel-labs/agent-desktop contributors |
-| agent-desktop skill | skill | Apache-2.0 |  contributors |
+| agent-desktop (darwin-arm64 only) | 1.1.0 | Apache-2.0 | vercel-labs/agent-desktop contributors |
+| agent-desktop skill | skill | Apache-2.0 | https://github.com/vercel-labs/agent-desktop/tree/v1.1.0/skills/agent-desktop contributors |
 | ajv (copied whole) | 8.20.0 | MIT | Copyright (c) 2015-2021 Evgeny Poberezkin |
 | ajv-formats (copied whole) | 3.0.1 | MIT | Copyright (c) 2020 Evgeny Poberezkin |
 | asn1.js | 5.4.1 | MIT | Copyright (c) 2017 Fedor Indutny |
@@ -687,12 +687,12 @@ These state a licence but ship no text of it, so none is reproduced here: @aws-s
 ## Notes
 
 - agent-desktop: The binary from https://github.com/vercel-labs/agent-desktop releases, in the app’s bin directory.
-- agent-desktop skill: From , changed for Visor as its SKILL.md says.
+- agent-desktop skill: From https://github.com/vercel-labs/agent-desktop/tree/v1.1.0/skills/agent-desktop, changed for Visor as its SKILL.md says.
 - Brand marks: packages/ui/src/marks/BrandIcons.tsx: Simple Icons paths (CC0-1.0), the Immich flower from immich-app/immich and the Beszel mark (MIT). The marks remain their owners’ trademarks.
 - Bun: The Bun that builds the release, 1.4.4 or later. It statically links JavaScriptCore and WebKit (LGPL-2) and tinycc (LGPL-2.1), and the libraries its licence lists.
 - Chromium Embedded Framework: The inline browser pane, bundled by Electrobun. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which Electrobun leaves out.
 - Electrobun: The launcher, libNativeWrapper, libElectrobunCore, libasar, process helpers, bspatch, zig-zstd, main.js and the preload scripts.
-- gh-stack skill: From , changed for Visor as its SKILL.md says.
+- gh-stack skill: From https://github.com/github/gh-stack, changed for Visor as its SKILL.md says.
 - Lobe Icons provider marks: packages/ui/src/marks/BrandIcons.tsx: the Fireworks, Vercel and opencode marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.
 - Working pets: packages/ui/src/pets/assets: animated Clawd (Anthropic), Codex (OpenAI) and Copilot (GitHub) characters. Clawd and Copilot are pixel art drawn for Visor. The Codex pet is OpenAI’s own Codex companion art, from the sprite sheet the Codex app downloads.
 
@@ -3504,7 +3504,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @google/genai 3.6.1, @opentelemetry/api 1.10.0, @opentelemetry/api 1.9.1, agent-desktop 0.10.1, agent-desktop skill skill, gaxios 7.3.1, gcp-metadata 8.1.2, google-auth-library 10.9.1, google-logging-utils 1.1.3, long 5.3.2
+### @google/genai 3.6.1, @opentelemetry/api 1.10.0, @opentelemetry/api 1.9.1, agent-desktop 1.1.0, agent-desktop skill skill, gaxios 7.3.1, gcp-metadata 8.1.2, google-auth-library 10.9.1, google-logging-utils 1.1.3, long 5.3.2
 
 LICENSE:
 

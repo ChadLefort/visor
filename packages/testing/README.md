@@ -11,7 +11,7 @@ bun test packages/testing/
 bun run test:browser packages/testing/
 ```
 
-Tests import files directly by path, such as `@visor/testing/browser/browser.fixture` or `@visor/testing/render.fixture`. The Playwright config runs `browser-setup.fixture.ts` once per run, and the app's test setup resets component test state after each test.
+Tests import files directly by path, such as `@visor/testing/browser/browser.fixture` or `@visor/testing/render.fixture`. The Playwright config runs `browser-setup.fixture.ts` once per run, and the test preload (`src/isolation/test-preload.fixture.ts`), which every workspace's `bunfig.toml` loads, resets component test state after each test.
 
 ## Where it fits
 

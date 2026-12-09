@@ -8,6 +8,7 @@ import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
 
+import { profileDirectories } from '~/server/database/profile-paths';
 import { privateStat } from '~/server/files/private-files';
 import { appBundle, bundleEnvironment, runningBundle } from '~/server/runtime/app-bundle';
 import type { AppBundle } from '~/server/runtime/app-bundle';
@@ -228,7 +229,7 @@ const launchWithPrivateLog = async (
   dependencies: LaunchDependencies,
 ) => {
   const log = await open(
-    join(root, 'backend.log'),
+    profileDirectories(root).backendLog,
     constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW,
     0o600,
   );

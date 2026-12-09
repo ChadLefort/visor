@@ -37,10 +37,11 @@ Choose **Remove** under the access token, then **Save changes**. **Keep** cancel
 
 ## When it fails
 
-| Problem               | What to do                                                          |
-| --------------------- | ------------------------------------------------------------------- |
-| Token rejected        | Create a new long-lived access token and paste it.                  |
-| No answer             | Confirm the address opens from the machine running Visor's backend. |
-| Invalid address/token | Enter a full web URL and a token of at least 20 characters.         |
+| Problem                                   | What to do                                                          |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| Token rejected                            | Create a new long-lived access token and paste it.                  |
+| No answer                                 | Confirm the address opens from the machine running Visor's backend. |
+| Home Assistant redirected Visor elsewhere | Enter the final URL Home Assistant redirects to, including `https`. |
+| Invalid address/token                     | Enter a full web URL and a token of at least 20 characters.         |
 
 When unreachable, the card shows **Can't reach it** and the header shows **Can't reach Home Assistant**.

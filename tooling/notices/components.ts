@@ -184,18 +184,28 @@ export const fonts = (root: string, only?: string[]) =>
       });
     });
 
-const frontMatter = (source: string, key: string) =>
-  new RegExp(`^${key}:\\s*(.+)$`, 'm').exec(source.split(/^---$/m)[1] ?? '')?.[1]?.trim();
+const SkillFrontMatterSchema = z.object({
+  license: z.optional(z.string()),
+  metadata: z.optional(
+    z.object({ source: z.optional(z.string()), 'github-repo': z.optional(z.string()) }),
+  ),
+});
+
+const frontMatter = (source: string) =>
+  SkillFrontMatterSchema.parse(Bun.YAML.parse(source.split(/^---$/m)[1] ?? ''));
 
 const skills = (root: string) =>
   release.skills.flatMap((name) => {
     const directory = `apps/app/desktop/skills/${name}`;
     const source = readFileSync(join(root, directory, 'SKILL.md'), 'utf8');
-    const license = frontMatter(source, 'license');
+    const { license, metadata } = frontMatter(source);
 
     if (!license) return [];
 
-    const origin = frontMatter(source, 'source') ?? frontMatter(source, 'github-repo') ?? '';
+    const origin = metadata?.source ?? metadata?.['github-repo'];
+
+    if (!origin) throw new Error(`${directory}/SKILL.md has a licence but no metadata source.`);
+
     const copyright = copyrightLines([text(root, `${directory}/LICENSE`)]);
 
     return [

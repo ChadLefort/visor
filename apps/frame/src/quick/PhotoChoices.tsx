@@ -13,7 +13,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import { store, useFrame } from '../data/store';
 import { choosePhotos, photoChoices } from './api';
-import * as look from './look';
 import { Toggle } from './Toggle';
 
 const counted = new Intl.NumberFormat();
@@ -46,7 +45,7 @@ const Sources = ({
   ];
 
   return (
-    <div role="radiogroup" aria-label="Show photos from" style={look.SOURCES}>
+    <div role="radiogroup" aria-label="Show photos from" className="quick-sources">
       {sources.map(({ key, name, note, source }) => {
         const on = same(choices.source, source);
 
@@ -56,13 +55,13 @@ const Sources = ({
             type="button"
             role="radio"
             aria-checked={on}
-            style={look.source(on)}
+            className={on ? 'quick-source is-on' : 'quick-source'}
             onClick={() => {
               if (!on) onChoose({ source });
             }}
           >
-            <span style={look.SOURCE_NAME}>{name}</span>
-            <span style={look.SOURCE_NOTE}>{note}</span>
+            <span className="quick-source-name">{name}</span>
+            <span className="quick-source-note">{note}</span>
           </button>
         );
       })}
@@ -77,7 +76,7 @@ const Order = ({
   order: FramePhotoOrder;
   onChoose: (choice: FramePhotoChoice) => void;
 }) => (
-  <div role="radiogroup" aria-label="Order" className="segments">
+  <div role="radiogroup" aria-label="Order" className="segments quick-order">
     {FRAME_PHOTO_ORDERS.map(({ id, label }) => (
       <button
         key={id}
@@ -85,7 +84,6 @@ const Order = ({
         role="radio"
         aria-checked={order === id}
         className={order === id ? 'segment is-on' : 'segment'}
-        style={look.ORDER}
         onClick={() => {
           if (order !== id) onChoose({ order: id });
         }}
@@ -100,7 +98,7 @@ const Pause = () => {
   const paused = useFrame('paused') === true;
 
   return (
-    <span style={look.PAUSE}>
+    <span className="quick-pause">
       <Toggle on={paused} label="Pause slideshow" onToggle={() => store.set('paused', !paused)} />
     </span>
   );
@@ -166,15 +164,17 @@ const SourceList = ({
   onChoose: (choice: FramePhotoChoice) => void;
 }) => {
   if (choices === 'failed') {
-    return <p style={look.MESSAGE}>Couldn’t reach Visor for the albums. Try again in a moment.</p>;
+    return (
+      <p className="quick-message">Couldn’t reach Visor for the albums. Try again in a moment.</p>
+    );
   }
 
-  if (!choices) return <div style={look.SOURCES} />;
+  if (!choices) return <div className="quick-sources" />;
 
   return choices.connected ? (
     <Sources choices={choices} onChoose={onChoose} />
   ) : (
-    <p style={look.MESSAGE}>Connect Immich in Visor’s Connectors to choose its photos here.</p>
+    <p className="quick-message">Connect Immich in Visor’s Connectors to choose its photos here.</p>
   );
 };
 
@@ -184,7 +184,7 @@ export const PhotoChoices = () => {
   return (
     <>
       <SourceList choices={choices} onChoose={choose} />
-      <div style={look.PHOTO_ROW}>
+      <div className="quick-photo-row">
         {typeof choices === 'object' && choices.connected && (
           <Order order={choices.order} onChoose={choose} />
         )}

@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { SearchField } from 'react-aria-components';
 
 import { FilterMenu } from './FilterMenu';
+import { shownChips, showsSelect } from './filters';
 import type { FilterOption } from './filters';
 import { useFilterShortcut } from './useFilterShortcut';
 
@@ -26,13 +27,9 @@ export const FilterChips = <Id extends string>({
   iconOnly,
   clearable,
 }: FilterChipsProps<Id>) => {
-  const chosen = new Set(value);
+  const shown = shownChips(options, total, value);
 
-  const shown = options.filter(
-    (option) => chosen.has(option.id) || (option.count > 0 && option.count < total),
-  );
-
-  if (!shown.length && !value.length) return null;
+  if (!shown) return null;
 
   return (
     <FilterMenu
@@ -63,7 +60,7 @@ export const FilterSelect = ({
   onChange,
   clearable,
 }: FilterSelectProps) => {
-  if (options.length < 2 && !value.length) return null;
+  if (!showsSelect(options, value)) return null;
 
   return (
     <FilterMenu

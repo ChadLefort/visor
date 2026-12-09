@@ -80,6 +80,7 @@ const centre = async (page: Page, id: string) => {
 
 const factoryFrame = (page: Page) =>
   page.locator('#factory .pipeline').evaluate((e) => e.outerHTML);
+
 const needsFrame = (page: Page) => page.locator('#needs').evaluate((e) => e.outerHTML);
 
 test('loads without script errors and hydrates the hero at once', async ({ page, openSite }) => {

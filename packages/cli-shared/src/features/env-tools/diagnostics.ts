@@ -1,5 +1,5 @@
 import { existsSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 
 import { readPackageJson } from '@visor/cli-shared/managed/package-json';
 import { getPackageManager, getPackageManagerLockfile } from '@visor/cli-shared/managed/plan';
@@ -39,19 +39,20 @@ const checkNodeVersion = async (run: Run, cwd: string): Promise<DiagnosticCheck>
   return getNodeVersionStatus(result.stdout.trim(), readPackageJson(cwd)?.engines?.node);
 };
 
-const checkGlobalTool = async (run: Run, tool: string): Promise<DiagnosticCheck> => {
-  const result = await run('which', [tool]);
+const projectBinDirectories = (cwd: string) => {
+  const directories: string[] = [];
 
-  if (result.exitCode === 0) return { label: tool, status: 'ok' };
+  for (let directory = resolve(cwd); ; directory = dirname(directory)) {
+    directories.push(join(directory, 'node_modules', '.bin'));
 
-  const npxResult = await run('npx', [tool, '--version']);
-
-  if (npxResult.exitCode === 0) {
-    return { label: tool, status: 'ok', detail: 'available via npx' };
+    if (dirname(directory) === directory) return directories;
   }
-
-  return { label: tool, status: 'warn', detail: 'not installed' };
 };
+
+const checkTool = (tool: string, cwd: string, path: string): DiagnosticCheck =>
+  Bun.which(tool, { PATH: [...projectBinDirectories(cwd), path].join(delimiter) })
+    ? { label: tool, status: 'ok' }
+    : { label: tool, status: 'warn', detail: 'not installed' };
 
 const getBranchMatch = (branchLine: string) =>
   branchLine.match(/^## (.+?)(?:\.\.\.|$)/)?.[1] ?? 'unknown';
@@ -168,13 +169,18 @@ const checkDependencyFreshness = async (cwd: string): Promise<DiagnosticCheck> =
 
 export const runAllDiagnostics = async (
   requirements?: NonNullable<ManagedProvider['maintenance']>['diagnostics'],
-  { run = runCapture, cwd = process.cwd() }: { run?: Run; cwd?: string } = {},
+  {
+    run = runCapture,
+    cwd = process.cwd(),
+    path = process.env.PATH ?? '',
+  }: { run?: Run; cwd?: string; path?: string } = {},
 ): Promise<DiagnosticCheck[]> => {
-  const [node, git, deps, tools, database] = await Promise.all([
+  const tools = (requirements?.tools ?? []).map((tool) => checkTool(tool, cwd, path));
+
+  const [node, git, deps, database] = await Promise.all([
     checkNodeVersion(run, cwd),
     checkGitStatus(run, cwd),
     checkDependencyFreshness(cwd),
-    Promise.all((requirements?.tools ?? []).map((tool) => checkGlobalTool(run, tool))),
     requirements?.databaseHost ? checkDatabase(run, requirements.databaseHost) : undefined,
   ]);
 

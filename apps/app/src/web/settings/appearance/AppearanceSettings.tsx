@@ -105,8 +105,8 @@ const ThinkingSwitch: FC<Pick<AppearanceSettingsProps, 'value' | 'disabled'>> = 
       isDisabled={disabled}
       onChange={(on) => changes.set('showThinking', on || undefined, thinkingFailure(on))}
     >
-      <SwitchButton className="switch" data-setting-id="showThinking" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="showThinking">
+        <span className="settings-switch-label">
           <strong>Show thinking</strong>
           <span>
             Shows the model's thinking in faint text above its reply when the provider sends it. On
@@ -124,8 +124,8 @@ const PetsSwitch: FC = () => {
 
   return (
     <SwitchField isSelected={on} onChange={(pets) => preferences.setState({ pets })}>
-      <SwitchButton className="switch" data-setting-id="appearance.pets" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="appearance.pets">
+        <span className="settings-switch-label">
           <strong>Working pets</strong>
           <span>
             Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only
@@ -155,8 +155,8 @@ const SidesSwitch: FC = () => {
         )
       }
     >
-      <SwitchButton className="switch" data-setting-id="appearance.sides" data-setting-field>
-        <span className="settings-switch-label" data-setting-label>
+      <SwitchButton className="switch" data-setting-id="appearance.sides">
+        <span className="settings-switch-label">
           <strong>Messages on opposite sides</strong>
           <span>
             Your messages sit on the right and replies on the left, like a messaging app. On every
@@ -195,7 +195,6 @@ const CardSize: FC = () => {
             "Couldn't change the sidebar size",
           )
         }
-        data-setting-field
       >
         <Label>Sidebar</Label>
         <div className="segmented">

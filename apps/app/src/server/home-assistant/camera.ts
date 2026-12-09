@@ -8,7 +8,7 @@ import type {
   FrameCameraConfig,
   FrameCameraEvent,
 } from '@visor/shared/frame/frame-camera';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantLive } from './live';
@@ -26,7 +26,7 @@ export type HomeCameraOffer = {
   close: () => void;
 };
 
-const unavailable = (message: string) => new WorkflowControlError('unavailable', message);
+const unavailable = (message: string) => new RequestError('unavailable', message);
 
 const clip = (value: string) => value.slice(0, MESSAGE_LENGTH);
 

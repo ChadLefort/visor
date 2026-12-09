@@ -263,7 +263,7 @@ const openSplitApp = async (
     },
     storage: new MemoryStorage(),
     modelOptions: options,
-    runPollMs: 100,
+    orchestrationTimings: { pollMs: 100 },
   });
 
   cleanup.push(async () => {

@@ -46,7 +46,6 @@ export const HubConnector: FC<HubConnectorProps> = (props) => {
         value={value.url}
         onChange={(url) => onChange({ url })}
         isDisabled={disabled || value.remove}
-        data-setting-field
       >
         <Label>Address</Label>
         <Input placeholder={props.placeholder} inputMode="url" />

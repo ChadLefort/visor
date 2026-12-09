@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { BrowserFrameInput, BrowserTabInput } from '@visor/shared/chats/conversation';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { disposeChromeContext } from '~/server/browser/context';
 import type { DesktopBrowsers } from '~/server/browser/desktop';
@@ -47,7 +47,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
   const idOf = async (key: string) => String((await engine.conversationFor(key)).id);
 
   const ownOnly = (id: string, what: string) => {
-    if (panes.elsewhere(id)) throw new WorkflowControlError('unavailable', what);
+    if (panes.elsewhere(id)) throw new RequestError('unavailable', what);
   };
 
   const stopBrowser = async (key: string) => {
@@ -87,7 +87,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
       const url = await desktopBrowsers.debuggerUrl(id, signal, tab);
 
       if (!url) {
-        throw new WorkflowControlError(
+        throw new RequestError(
           'unavailable',
           tab && desktopBrowsers.get(id)
             ? 'That browser tab is not ready yet. Try again.'

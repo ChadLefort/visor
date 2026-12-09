@@ -79,8 +79,6 @@ object Motion {
     return (0.45 + 0.55 * EASE_OUT.at(progress)).toFloat()
   }
 
-  fun wordsDone(count: Int) = 200 + count * 280L + 180
-
   private fun keyframes(frames: FloatArray, progress: Float): Float {
     var i = 0
     while (i + 2 < frames.size && frames[i + 2] <= progress) i += 2

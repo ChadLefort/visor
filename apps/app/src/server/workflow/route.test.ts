@@ -8,7 +8,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { mentionInstances, messageIntent } from '@visor/shared/composer/mentions';
 import { withSendNote } from '@visor/shared/composer/send-notes';
 import type { SendNote } from '@visor/shared/composer/send-notes';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createApiHandler } from '~/server/api/api';
@@ -269,7 +269,7 @@ test('a leading model switches the conversation first; one in passing is only na
           },
           checkConversationModel: async () => {
             if (refusedModel) {
-              throw new WorkflowControlError(
+              throw new RequestError(
                 'unavailable',
                 'GPT-6 Luna is unavailable: OpenAI refused it (subscription). Pick another model.',
               );

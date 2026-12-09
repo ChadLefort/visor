@@ -156,7 +156,14 @@ describe('Rex & Terminals terminal chat routes', () => {
 
       const app = mountRoutes(
         '/api',
-        createRexRoutes(createRexBridge(rex.socket), hooks, agents, chatService),
+        createRexRoutes(
+          createRexBridge(rex.socket),
+          hooks,
+          agents,
+          chatService,
+          async () => false,
+          () => [],
+        ),
       );
 
       const sessionsRes = await app.request('/api/rex/sessions');
@@ -256,6 +263,8 @@ describe('Rex & Terminals terminal chat routes', () => {
           hooks,
           agents,
           createTerminalChatService({ home: () => home, openFiles: async () => [], pollMs: 80 }),
+          async () => false,
+          () => [],
         ),
       );
 
@@ -336,6 +345,8 @@ describe('Rex & Terminals terminal chat routes', () => {
           hooks,
           agents,
           createTerminalChatService({ home: () => home, openFiles: async () => [], pollMs: 80 }),
+          async () => false,
+          () => [],
         ),
       );
 
@@ -438,6 +449,7 @@ describe('Rex & Terminals terminal chat routes', () => {
           terminals,
           hooks,
           chatService,
+          async () => false,
         ),
       );
 
@@ -500,6 +512,7 @@ describe('terminal chat send now', () => {
           terminals,
           hooks,
           createTerminalChatService({ home: () => home, openFiles: async () => [], pollMs: 80 }),
+          async () => false,
         ),
       );
 

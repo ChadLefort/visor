@@ -17,7 +17,6 @@ export { isApiPath } from '@visor/shared/navigation/web-shell';
 export { clientAssetResponse } from '~/lib/http/client-assets.server';
 export { framePageResponse } from '~/server/frame/page';
 export { securityHeaders } from '~/lib/http/response.server';
-export { prepareDesktopProfile } from '~/desktop/profile';
 
 export {
   closeRuntime,
@@ -73,9 +72,7 @@ const respond = async (request: Request, options: EntryOptions) => {
 
   const nonce = randomBytes(18).toString('base64');
 
-  const response = await withNonce(nonce, () =>
-    handler.fetch(request, { ...options, context: { ...options?.context, nonce } }),
-  );
+  const response = await withNonce(nonce, () => handler.fetch(request, options));
 
   const headers = pageHeaders(
     response.headers,

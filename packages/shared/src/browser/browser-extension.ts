@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import { instanceOrigin, InstanceSchema, MAX_INSTANCES } from '../link/instances';
-import { WorkflowControlError } from '../responses';
+import { RequestError } from '../responses';
 import { webUrl } from '../wire';
 import { BrowserPickSchema, MAX_PICK_HTML, PickedElementSchema } from './browser-pick';
 
@@ -150,25 +150,34 @@ export const encodeExtensionCode = (value: { origin: string; claim: string }) =>
     .replaceAll('/', '_')
     .replace(/=+$/, '')}`;
 
-export const decodeExtensionCode = (code: string) => {
-  if (code.length > 8192 || !/^visor-extension:[A-Za-z0-9_-]+$(?![\s\S])/.test(code)) {
-    throw new Error('Paste a valid connection code from Visor.');
+export const EXTENSION_CODE_MAX = 8192;
+
+export const parseExtensionCode = (code: string) => {
+  if (
+    code.length > EXTENSION_CODE_MAX ||
+    !/^visor-extension:[A-Za-z0-9_-]+$(?![\s\S])/.test(code)
+  ) {
+    return undefined;
   }
 
-  const { origin, claim } = ExtensionCodeSchema.parse(
-    JSON.parse(
-      atob(code.slice('visor-extension:'.length).replaceAll('-', '+').replaceAll('_', '/')),
-    ),
-  );
+  try {
+    const { origin, claim } = ExtensionCodeSchema.parse(
+      JSON.parse(
+        atob(code.slice('visor-extension:'.length).replaceAll('-', '+').replaceAll('_', '/')),
+      ),
+    );
 
-  return { origin, claim };
+    return { origin, claim };
+  } catch {
+    return undefined;
+  }
 };
 
 export const ExtensionEmptySchema = z.strictObject({});
 export const ExtensionPairingCreateSchema = z.strictObject({ approve: z.literal(true) });
 
 export const ExtensionRedeemSchema = z.strictObject({
-  code: z.string().check(z.minLength(1), z.maxLength(8192)),
+  code: z.string().check(z.minLength(1), z.maxLength(EXTENSION_CODE_MAX)),
 });
 
 export const ExtensionCapabilitySchema = z.strictObject({
@@ -238,7 +247,7 @@ export const ExtensionDeliveryFailureSchema = z.pipe(
   ]),
 );
 
-export class ExtensionDeliveryError extends WorkflowControlError {
+export class ExtensionDeliveryError extends RequestError {
   constructor(readonly deliveryCode: keyof typeof EXTENSION_DELIVERY_ERRORS) {
     super(
       deliveryCode === 'full' ? 'stale' : 'unavailable',

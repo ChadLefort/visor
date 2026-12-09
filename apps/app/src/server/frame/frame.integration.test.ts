@@ -30,7 +30,7 @@ import {
   FRAME_SIGNER_HEADER,
   FRAME_UPDATE_EVENT,
 } from '@visor/shared/frame/frame-update';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createApiHandler } from '~/server/api/api';
@@ -599,7 +599,7 @@ describe('the frame API', () => {
     expect(asked).toEqual([`${instance.url} chat-11111111-1111-4111-8111-111111111111`]);
 
     answer = async () => {
-      throw new WorkflowControlError('unavailable', 'lab.example.test isn’t answering.');
+      throw new RequestError('unavailable', 'lab.example.test isn’t answering.');
     };
     expect((await f.request(path, { headers: { cookie } })).status).toBe(503);
     expect(

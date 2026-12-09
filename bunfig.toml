@@ -333,7 +333,6 @@ files = [
   "apps/browser-extension/src/connection/bindings.ts",
   "apps/browser-extension/src/control/controller.ts",
   "apps/browser-extension/src/control/dom.ts",
-  "apps/browser-extension/src/worker.ts",
   "packages/cli-shared/src/views/dev-containers/useDevContainers.ts",
   "packages/cli-shared/src/views/worktrees/create/WorktreeCreate.tsx",
   "apps/app/desktop/electrobun-host.ts",

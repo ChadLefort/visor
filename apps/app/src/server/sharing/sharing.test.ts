@@ -31,7 +31,7 @@ import { Hono } from 'hono';
 import { createExtensionLinkedRoutes } from '~/server/browser-extension/linked-route';
 import { createBrowserExtension } from '~/server/browser-extension/service';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
+import { quietLinkParts, savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { createLinkService } from '~/server/link/service';
 import { createMcpRoute } from '~/server/mcp/route';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
@@ -898,6 +898,7 @@ const linkedBackendService = () => {
   ]);
 
   const service = createLinkService({
+    ...quietLinkParts,
     row: createMemorySecretRows({ link: links.row(self) })('link'),
     fields: {},
     own: async () => ({ name: 'Tower' }),
@@ -1004,6 +1005,7 @@ it('lists remote conversations through LAN sharing with real linked authenticati
     row: createMemorySecretRows()('browser-extension'),
     settings: async () => settingsFixture.settings,
     dashboard: async () => ({ ...dashboard, tickets: [generalTicket], chats: [] }),
+    instanceStatus: async () => ({}),
     link: service,
   });
 

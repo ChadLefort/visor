@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
 import type { ItemLinks } from '@visor/shared/chats/chats';
 import type { MoveToProjectInput } from '@visor/shared/chats/conversation';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { isChat } from '@visor/shared/types';
 
 import { noteOwnerLinks } from '~/server/chats/links';
@@ -23,7 +23,7 @@ export const createFlowActions = (
 ) => ({
   moveToProject: async (key: string, { folder: directory }: MoveToProjectInput) => {
     if (!(await projects.readProjects()).some((project) => project.path === directory)) {
-      throw new WorkflowControlError('invalid-request', 'Choose one of your projects.');
+      throw new RequestError('invalid-request', 'Choose one of your projects.');
     }
 
     return engine.moveToProject(key, directory);

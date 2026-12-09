@@ -58,7 +58,6 @@ const PortField: FC<PortFieldProps> = ({
     maxValue={MAX_PORT}
     step={1}
     formatOptions={{ useGrouping: false }}
-    data-setting-field
   />
 );
 

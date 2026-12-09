@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { GithubPulls } from '@visor/shared/github/github';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import { NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
 
 import { NOW, ticket, todo } from '~/server/frame/today.fixture';
@@ -21,6 +22,33 @@ const deferred = <T>() => {
   });
 
   return { promise, resolve, reject };
+};
+
+const goneTodoMute: NeedDismissal = {
+  key: 'mute:todo:todo-gone',
+  mode: 'mute',
+  subject: 'todo:todo-gone',
+  kind: 'todo',
+  label: 'Due',
+  title: 'Renew the passport',
+  action: 'Due',
+  at: '2026-11-01T00:00:00.000Z',
+};
+
+const readPruning = async (overrides: Partial<NeedsDependencies>) => {
+  const removed: string[] = [];
+
+  const answer = await createNeeds(
+    needsDependencies({
+      now: () => NOW,
+      prune: async (keys) => {
+        removed.push(...keys);
+      },
+      ...overrides,
+    }),
+  ).read();
+
+  return { answer, removed };
 };
 
 test('reads GitHub and Jira once for many requests, and keeps every answer to the contract', async () => {
@@ -180,8 +208,9 @@ test("words dates in the client's time zone, or the server's when it names none 
   expect(await due('Mars/Olympus_Mons')).toBe('11:00 AM');
 });
 
-test('reads the answers a question offers, and looks up dismissed todos the dashboard lacks', async () => {
+test('reads the answers a question offers, and removes the mute of a todo that is gone', async () => {
   const looked: string[][] = [];
+  const removed: string[] = [];
 
   const asking = ticket({
     key: 'chat-q',
@@ -195,18 +224,7 @@ test('reads the answers a question offers, and looks up dismissed todos the dash
       dashboard: async () =>
         jiraDashboard({
           chats: [asking],
-          needDismissals: [
-            {
-              key: 'mute:todo:todo-gone',
-              mode: 'mute',
-              subject: 'todo:todo-gone',
-              kind: 'todo',
-              label: 'Due',
-              title: 'Renew the passport',
-              action: 'Due',
-              at: '2026-11-01T00:00:00.000Z',
-            },
-          ],
+          needDismissals: [goneTodoMute],
         }),
       messages: async () => [
         {
@@ -232,6 +250,9 @@ test('reads the answers a question offers, and looks up dismissed todos the dash
 
         return [];
       },
+      prune: async (keys) => {
+        removed.push(...keys);
+      },
       now: () => NOW,
     }),
   );
@@ -243,8 +264,37 @@ test('reads the answers a question offers, and looks up dismissed todos the dash
     ['snooze', undefined],
   ]);
   expect(looked).toEqual([['todo-gone']]);
-  expect(answer.stale).toEqual(['mute:todo:todo-gone']);
+  expect(removed).toEqual([goneTodoMute.key]);
   expect(answer.dismissed).toEqual([]);
+});
+
+test('removes a stale dismissal once while its removal is on the way, and again after it fails', async () => {
+  const removals: ReturnType<typeof deferred<unknown>>[] = [];
+  const sent: string[][] = [];
+
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () => jiraDashboard({ needDismissals: [goneTodoMute] }),
+      prune: (keys) => {
+        const removal = deferred<unknown>();
+
+        sent.push(keys);
+        removals.push(removal);
+
+        return removal.promise;
+      },
+      now: () => NOW,
+    }),
+  );
+
+  await needs.read();
+  await needs.read();
+  expect(sent).toEqual([[goneTodoMute.key]]);
+
+  removals[0]?.reject(new Error('The store is away.'));
+  await removals[0]?.promise.catch(() => {});
+  await needs.read();
+  expect(sent).toEqual([[goneTodoMute.key], [goneTodoMute.key]]);
 });
 
 test('answers with the last read at once while a newer one is on its way', async () => {
@@ -374,53 +424,47 @@ describe("linked instances' Needs you", () => {
     expect(shared?.complete).toBe(false);
   });
 
-  test("a peer that's away lists nothing, and holds back calling its dismissals stale", async () => {
+  test("a peer that's away lists nothing, and holds back removing its dismissals as stale", async () => {
     const dismissal = {
       ...needDismissal(moveToTest, 'dismiss', { now: NOW, timeZone: 'UTC' }),
       at: '2026-11-01T00:00:00.000Z',
     };
 
     const read = (linked: Awaited<ReturnType<NeedsDependencies['linked']>>) =>
-      createNeeds(
-        needsDependencies({
-          dashboard: async () => jiraDashboard({ needDismissals: [dismissal] }),
-          linked: async () => linked,
-          now: () => NOW,
-        }),
-      ).read();
+      readPruning({
+        dashboard: async () => jiraDashboard({ needDismissals: [dismissal] }),
+        linked: async () => linked,
+      });
 
     const away = await read([{ instance: STUDIO, items: [], error: "Studio isn't answering." }]);
 
-    expect(away.rows).toEqual([]);
-    expect(away.stale).toEqual([]);
-    expect(away.dismissed.map(({ key }) => key)).toEqual([dismissal.key]);
+    expect(away.answer.rows).toEqual([]);
+    expect(away.removed).toEqual([]);
+    expect(away.answer.dismissed.map(({ key }) => key)).toEqual([dismissal.key]);
 
-    expect((await read([{ instance: STUDIO, items: [], needs: [] }])).stale).toEqual([]);
+    expect((await read([{ instance: STUDIO, items: [], needs: [] }])).removed).toEqual([]);
 
     expect(
       (
         await read([
           { instance: STUDIO, items: [], needs: [], hiding: [dismissal.key], complete: true },
         ])
-      ).stale,
+      ).removed,
     ).toEqual([]);
 
     expect(
       (
-        await createNeeds(
-          needsDependencies({
-            dashboard: async () =>
-              jiraDashboard({ needDismissals: [{ ...dismissal, instance: STUDIO.url }] }),
-            linked: async () => [{ instance: STUDIO, items: [], needs: [], complete: true }],
-            self: () => 'https://visor-lab.local',
-            now: () => NOW,
-          }),
-        ).read()
-      ).stale,
+        await readPruning({
+          dashboard: async () =>
+            jiraDashboard({ needDismissals: [{ ...dismissal, instance: STUDIO.url }] }),
+          linked: async () => [{ instance: STUDIO, items: [], needs: [], complete: true }],
+          self: () => 'https://visor-lab.local',
+        })
+      ).removed,
     ).toEqual([]);
 
     expect(
-      (await read([{ instance: STUDIO, items: [], needs: [], complete: true }])).stale,
+      (await read([{ instance: STUDIO, items: [], needs: [], complete: true }])).removed,
     ).toEqual([dismissal.key]);
   });
 });

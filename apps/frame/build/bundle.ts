@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { build } from 'vite';
 
-export const BUDGETS = { initialJs: 100 * 1024, css: 15 * 1024 } as const;
+export const BUDGETS = { initialJs: 100 * 1024, initialCss: 5 * 1024 } as const;
 
 const gzipSize = async (path: string) =>
   Bun.gzipSync(new Uint8Array(await Bun.file(path).arrayBuffer()), { level: 9 }).length;
@@ -37,9 +37,9 @@ export const buildFrame = async (outDir: string) => {
 export const measureBuild = async (outDir: string) => {
   const html = await Bun.file(join(outDir, 'index.html')).text();
 
-  const initial = [...html.matchAll(/(?:src|href)="\/frame\/(assets\/[^"]+\.js)"/g)].flatMap(
-    ([, path]) => (path ? [path] : []),
-  );
+  const initial = [
+    ...html.matchAll(/(?:src|href)="\/frame\/(assets\/[^"]+\.(?:js|css))"/g),
+  ].flatMap(([, path]) => (path ? [path] : []));
 
   const assets = (await readdir(join(outDir, 'assets'))).map((name) => `assets/${name}`);
 
@@ -53,11 +53,14 @@ export const measureBuild = async (outDir: string) => {
   const scripts = assets.filter((path) => path.endsWith('.js'));
   const styles = assets.filter((path) => path.endsWith('.css'));
 
+  const lazy = (paths: readonly string[]) => paths.filter((path) => !initial.includes(path));
+
   return {
     initial,
-    initialJs: sum(initial),
-    lazyJs: sum(scripts.filter((path) => !initial.includes(path))),
-    css: sum(styles),
+    initialJs: sum(scripts.filter((path) => initial.includes(path))),
+    lazyJs: sum(lazy(scripts)),
+    initialCss: sum(styles.filter((path) => initial.includes(path))),
+    lazyCss: sum(lazy(styles)),
     scripts,
     styles,
     sized,
@@ -76,6 +79,6 @@ if (import.meta.main) {
   }
 
   console.log(
-    `Initial JS ${(measured.initialJs / 1024).toFixed(1)} KB, lazy JS ${(measured.lazyJs / 1024).toFixed(1)} KB, CSS ${(measured.css / 1024).toFixed(1)} KB, all gzip`,
+    `Initial JS ${(measured.initialJs / 1024).toFixed(1)} KB, lazy JS ${(measured.lazyJs / 1024).toFixed(1)} KB, initial CSS ${(measured.initialCss / 1024).toFixed(1)} KB, lazy CSS ${(measured.lazyCss / 1024).toFixed(1)} KB, all gzip`,
   );
 }

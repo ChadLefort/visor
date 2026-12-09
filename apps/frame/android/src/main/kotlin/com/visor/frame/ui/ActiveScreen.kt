@@ -374,8 +374,6 @@ class ActiveScreen(
   private var camerasDue = false
   private val camerasTurn = Runnable { placeCameras() }
   private var tabOnScreen: TabScreen? = null
-  private val detailViews = mutableListOf<View>()
-  private var detailOnScreen: View? = null
 
   var screen = Screen()
     private set
@@ -389,7 +387,6 @@ class ActiveScreen(
     column.addView(header, ui.linear(ui.match(), ui.px(800 / Grid.ROWS)))
     column.addView(body, ui.linear(ui.match(), 0, 1f))
     for (detail in listOf(light, climate, vacuum, upkeep, camera, cover, lock, fan, sensor, media) + today.screens) {
-      detailViews += detail.view
       body.addView(detail.view, ui.frame(ui.match(), ui.match()))
     }
     view.addView(column, ui.frame(ui.match(), ui.match()))
@@ -522,7 +519,6 @@ class ActiveScreen(
     segments.choose(tab)
     val shownTab = if (!full) screenFor(tab) else null
     val before = tabOnScreen
-    if (Fades.DETAIL_FADE) for (detail in detailViews) settle(detail)
     for ((id, tabScreen) in screens) {
       settle(tabScreen.view)
       tabScreen.view.visibility = if (id == tab && !full) View.VISIBLE else View.INVISIBLE
@@ -558,9 +554,8 @@ class ActiveScreen(
       }
     }
     val fades = view.isShown && Fades.on(ui.context)
-    if (before != null && shownTab != null && before !== shownTab && fades) fadeIn(shownTab.view, Fades.TAB_MS)
+    if (before != null && shownTab != null && before !== shownTab && fades) fadeIn(shownTab.view)
     tabOnScreen = shownTab
-    fadeDetail(if (full) detailViews.firstOrNull { it.visibility == View.VISIBLE } else null, shownTab, fades)
     times?.built()
     val card = cardOver(next.detail?.kind)
     if (card != null) {
@@ -577,22 +572,11 @@ class ActiveScreen(
   private fun settle(screen: View) {
     screen.animate().cancel()
     screen.alpha = 1f
-    screen.translationY = 0f
   }
 
-  private fun fadeIn(screen: View, ms: Long, rise: Boolean = false) {
-    if (ms == 0L) return
+  private fun fadeIn(screen: View) {
     screen.alpha = 0f
-    screen.translationY = if (rise) ui.pxf(Fades.RISE) else 0f
-    screen.animate().alpha(1f).translationY(0f).setDuration(ms).onLayer(screen).start()
-  }
-
-  private fun fadeDetail(detail: View?, tab: TabScreen?, fades: Boolean) {
-    if (!Fades.DETAIL_FADE) return
-    val before = detailOnScreen
-    detailOnScreen = detail
-    if (!fades || detail === before) return
-    if (detail != null) fadeIn(detail, Fades.DETAIL_MS, rise = true) else if (tab != null) fadeIn(tab.view, Fades.DETAIL_MS)
+    screen.animate().alpha(1f).setDuration(Fades.TAB_MS).onLayer(screen).start()
   }
 
   fun visible(shown: Boolean) {
@@ -639,8 +623,6 @@ class ActiveScreen(
     TodayScreens.isModal(kind) -> today.modal
     else -> null
   }
-
-  fun currentTab(): TabScreen? = screen.tab?.let { screens[it] }?.takeIf { !fullDetail() }
 
   private fun fullDetail() = screen.detail != null && !overTab(screen.detail?.kind)
 

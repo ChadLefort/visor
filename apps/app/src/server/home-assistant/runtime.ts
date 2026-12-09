@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { VOICE_PE_RING_DEFAULT } from '@visor/shared/integrations/home-assistant';
 import type { HomeAssistantUpdate } from '@visor/shared/integrations/home-assistant';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
 
 import { readActiveTheme } from '~/server/appearance/appearance';
@@ -45,7 +45,7 @@ const createVoiceAgent =
 const startVoiceChat =
   (engine: Engine, voiceAgent: VoiceAgent, owner?: OwnerPrincipal) =>
   async (key: string, { text, asides }: HeardRequest, day: string) => {
-    if (!owner) throw new WorkflowControlError('unavailable', 'Sign in to Visor first.');
+    if (!owner) throw new RequestError('unavailable', 'Sign in to Visor first.');
 
     const { agent, note } = await voiceAgent();
 

@@ -39,45 +39,47 @@ const runsOnHost = (command: string, managed: ReadonlySet<string>) => {
 };
 
 // Bash's prepare runs inside execute, after ToolTask's beforeTool guard has allowed the original.
-export const prepareWorkspaceExecution =
-  (executable?: string) =>
-  async (execution: BashExecution, api: ShellPreparationApi, context: Context) => {
-    const owner = await readOwner(api, api.conversationId, context);
-    const workspace = await api.snapshot(WorkspaceDoc, owner, context);
+export const prepareWorkspaceExecution = async (
+  execution: BashExecution,
+  api: ShellPreparationApi,
+  context: Context,
+) => {
+  const owner = await readOwner(api, api.conversationId, context);
+  const workspace = await api.snapshot(WorkspaceDoc, owner, context);
 
-    if (workspace?.mode !== 'container' || !workspace.workspace || !workspace.sourceRepo) return;
+  if (workspace?.mode !== 'container' || !workspace.workspace || !workspace.sourceRepo) return;
 
-    const root = await realpath(workspace.workspace).catch((error: unknown) => {
-      if (isMissing(error)) return undefined;
+  const root = await realpath(workspace.workspace).catch((error: unknown) => {
+    if (isMissing(error)) return undefined;
 
-      throw error;
-    });
+    throw error;
+  });
 
-    if (!root) return;
+  if (!root) return;
 
-    const directory = await realpath(execution.cwd);
-    const cwd = relative(root, directory);
+  const directory = await realpath(execution.cwd);
+  const cwd = relative(root, directory);
 
-    if (cwd === '..' || cwd.startsWith('../') || isAbsolute(cwd)) return;
+  if (cwd === '..' || cwd.startsWith('../') || isAbsolute(cwd)) return;
 
-    // The owner's own visor can have any name, and its managed commands run on the host too.
-    const pid = executable ?? cliExecutable();
+  // The owner's own visor can have any name, and its managed commands run on the host too.
+  const pid = cliExecutable();
 
-    if (runsOnHost(execution.command, new Set(['visor', pid]))) return;
+  if (runsOnHost(execution.command, new Set(['visor', pid]))) return;
 
-    const input = JSON.stringify(
-      ManagedRequests.exec.parse({
-        workspace: workspace.workspace,
-        argv: [
-          'sh',
-          '-c',
-          'if command -v bash >/dev/null 2>&1; then exec bash -lc "$1"; else exec sh -lc "$1"; fi',
-          'pi',
-          execution.command,
-        ],
-        cwd: cwd || '.',
-      }),
-    );
+  const input = JSON.stringify(
+    ManagedRequests.exec.parse({
+      workspace: workspace.workspace,
+      argv: [
+        'sh',
+        '-c',
+        'if command -v bash >/dev/null 2>&1; then exec bash -lc "$1"; else exec sh -lc "$1"; fi',
+        'pi',
+        execution.command,
+      ],
+      cwd: cwd || '.',
+    }),
+  );
 
-    execution.command = `printf '%s' ${singleQuote(input)} | exec ${singleQuote(pid)} managed exec`;
-  };
+  execution.command = `printf '%s' ${singleQuote(input)} | exec ${singleQuote(pid)} managed exec`;
+};

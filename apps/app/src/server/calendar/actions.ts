@@ -12,7 +12,7 @@ import type {
   CalendarRevision,
 } from '@visor/shared/calendar/calendar';
 import { MAX_LINKS } from '@visor/shared/links';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -46,7 +46,7 @@ const OWNER_REQUIRED = 'Sign in to manage calendar events.';
 
 const requireEventId = (id: string) => {
   if (!CALENDAR_EVENT_ID.test(id)) {
-    throw new WorkflowControlError('invalid-request', 'Calendar event not found.');
+    throw new RequestError('invalid-request', 'Calendar event not found.');
   }
 };
 
@@ -211,14 +211,14 @@ export const linkEventConversation = async (
   if (keys.includes(key)) return;
 
   if (keys.length >= MAX_LINKS) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'invalid-request',
       `This event already has ${MAX_LINKS} conversation links. Remove a link before adding another.`,
     );
   }
 
   if (event.revision >= Number.MAX_SAFE_INTEGER) {
-    throw new WorkflowControlError('unavailable', 'The event revision limit has been reached.');
+    throw new RequestError('unavailable', 'The event revision limit has been reached.');
   }
 
   event.links = { ...event.links, conversationKeys: [...keys, key] };

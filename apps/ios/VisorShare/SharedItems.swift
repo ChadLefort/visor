@@ -53,7 +53,9 @@ struct SharedItems {
           let text = await object(provider, String.self)
         {
           shared.content.add(text: text)
-        } else if shared.files.count < limits.files {
+        } else if shared.files.count >= limits.files {
+          shared.skipped.append("Only \(limits.files) files go with a chat.")
+        } else {
           switch await file(provider, into: directory) {
           case .success(let file): shared.files.append(file)
           case .failure(let problem): shared.skipped.append(problem.message)

@@ -534,7 +534,7 @@ const CalledSchema = z.object({
 });
 
 export const mutate = async (
-  { config, privateValues, observations }: Scope,
+  { config, observations }: Scope,
   pageId: string,
   node: string,
   action: Action,
@@ -580,7 +580,7 @@ export const mutate = async (
 
     if (answer !== 'done') throw refusal(answer);
 
-    return output(privateValues, MUTATION_RESULTS[action]);
+    return MUTATION_RESULTS[action];
   });
 
 const hiddenContent = (tree: AxNode[]) => {
@@ -720,16 +720,9 @@ export const snapshotPage = async (
   page.lines = lines;
   page.view = view;
 
-  return {
-    output: [
-      {
-        type: 'text' as const,
-        text: scrub(
-          snapshotText(`page ${pageId} ${scrub(safeUrl(latest.url))}`, lines, truncated, previous),
-        ),
-      },
-    ],
-  };
+  return scrub(
+    snapshotText(`page ${pageId} ${scrub(safeUrl(latest.url))}`, lines, truncated, previous),
+  );
 };
 
 // True once the document has loaded and drawn a frame since. A hidden page draws none, so the

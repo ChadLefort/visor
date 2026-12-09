@@ -78,7 +78,6 @@ const Join: FC<{ address: string }> = ({ address }) => {
           onChange={setCode}
           isDisabled={join.isPending}
           autoComplete="off"
-          data-setting-field
         >
           <Label>Invite code</Label>
           <Input placeholder="From the instance that leads" />
@@ -268,8 +267,8 @@ const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
           isSelected={sync[item.key]}
           onChange={(on) => set(item.key, on)}
         >
-          <SwitchButton className="switch" data-setting-id={item.id} data-setting-field>
-            <span className="settings-switch-label" data-setting-label>
+          <SwitchButton className="switch" data-setting-id={item.id}>
+            <span className="settings-switch-label">
               <strong>{item.label}</strong>
               <span>{item.description}</span>
             </span>
@@ -348,7 +347,6 @@ const Unlinked: FC = () => {
         value={address}
         onChange={setAddress}
         autoComplete="off"
-        data-setting-field
       >
         <Label>This instance&apos;s address</Label>
         <Input placeholder="https://pi-mac.example.com" />

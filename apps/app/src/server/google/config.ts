@@ -1,6 +1,5 @@
-import { GoogleUpdateSchema } from '@visor/shared/integrations/google';
 import type { GoogleUpdate } from '@visor/shared/integrations/google';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { connectorStore } from '~/server/connectors/secrets';
@@ -52,18 +51,15 @@ const parseJson = (value: string) => {
   }
 };
 
-const UPDATE_ERROR =
+export const GOOGLE_UPDATE_ERROR =
   'Paste what `gws auth export --unmasked` prints for the agent’s Google account: it has a client ID, client secret and refresh token.';
-
-export const parseGoogleUpdate = (input: unknown) =>
-  parseRequest(GoogleUpdateSchema, input, UPDATE_ERROR);
 
 export const applyGoogleUpdate = (input: GoogleUpdate): GoogleCredentials | undefined => {
   if ('remove' in input) return undefined;
 
   const credentials = PastedGoogleSchema.safeParse(parseJson(input.credentials));
 
-  if (!credentials.success) throw new WorkflowControlError('invalid-request', UPDATE_ERROR);
+  if (!credentials.success) throw new RequestError('invalid-request', GOOGLE_UPDATE_ERROR);
 
   return credentials.data;
 };

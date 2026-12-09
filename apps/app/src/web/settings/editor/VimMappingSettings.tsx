@@ -2,7 +2,7 @@ import { checkVimMapping, VIM_MAPPING_MODES } from '@visor/shared/code/vim-mappi
 import type { VimMapping, VimMappingMode } from '@visor/shared/code/vim-mappings';
 import { definition, parseKeybindings } from '@visor/shared/navigation/keybindings';
 import { IconButton, Input } from '@visor/ui/controls/controls';
-import { keyLabel } from '@visor/ui/keys/keymap';
+import { keyLabel, useKeymap } from '@visor/ui/keys/keymap';
 import { leaderKeysTaken } from '@visor/ui/keys/vim-leader';
 import { ChevronDown, X } from 'lucide-react';
 import { useState } from 'react';
@@ -44,7 +44,7 @@ type RowProps = { mapping: VimMapping; onRemove: () => void };
 
 const MappingRow: FC<RowProps> = ({ mapping, onRemove }) => {
   const checked = checkVimMapping(mapping);
-  const taken = takeover(mapping);
+  const taken = useKeymap(() => takeover(mapping));
 
   return (
     <li className="settings-vim-mapping">
@@ -125,7 +125,6 @@ const ModeSelect: FC<ModeSelectProps> = ({ mode, onChange }) => (
     onChange={(key) => {
       if (isMode(key)) onChange(key);
     }}
-    data-setting-field
   >
     <Label>Mode</Label>
     <Button className="select-trigger">
@@ -160,11 +159,11 @@ const AddMapping: FC<AddProps> = (props) => {
     <>
       <div className="settings-vim-mapping-form">
         <ModeSelect mode={mode} onChange={setMode} />
-        <TextField className="field" value={from} onChange={setFrom} data-setting-field>
+        <TextField className="field" value={from} onChange={setFrom}>
           <Label>Keys</Label>
           <Input noPasswordManager vim={false} placeholder="jk" onKeyDown={onKeyDown} />
         </TextField>
-        <TextField className="field" value={to} onChange={setTo} data-setting-field>
+        <TextField className="field" value={to} onChange={setTo}>
           <Label>Do</Label>
           <Input noPasswordManager vim={false} placeholder="<Esc>" onKeyDown={onKeyDown} />
         </TextField>

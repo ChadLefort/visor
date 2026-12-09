@@ -1,7 +1,7 @@
 import { createModels } from '@earendil-works/pi-ai/models';
 import { getLogger } from '@logtape/logtape';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { modelReference } from '@visor/shared/types';
 import type { AgentSettings } from '@visor/shared/types';
@@ -67,7 +67,7 @@ const resolveInitialAgentSettings = async (
   const { provider, modelId } = await startingModel(loaded, saved, availableModels);
 
   if (!provider || !modelId) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       'Configure an available live Pi model before starting a task.',
     );
@@ -76,11 +76,11 @@ const resolveInitialAgentSettings = async (
   const registered = models.getModel(provider, modelId);
 
   if (!registered) {
-    throw new WorkflowControlError('unavailable', 'The configured model is not registered.');
+    throw new RequestError('unavailable', 'The configured model is not registered.');
   }
 
   if (!(await availableModels(provider)).some((model) => model.id === modelId)) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       'The configured model is unavailable. Configure its credentials in Pi.',
     );
@@ -121,7 +121,7 @@ const reloadModels = async (
   );
 
   if (!runtimeLoaded(loaded)) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       loaded.configurationError ?? 'Unable to read global Pi model defaults.',
     );

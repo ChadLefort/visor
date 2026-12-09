@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 
+import { applicationFixture } from '../src/desktop/application.fixture';
 import type { DesktopApplication, DesktopHost } from '../src/desktop/host';
 import type { BackendLaunchOptions } from '../src/server/local-backend/launch';
 
@@ -34,14 +35,11 @@ export const startDesktopClient = async (
   await access(resolve(options.resourcesPath, 'client/assets/fixture.js'));
   console.log(JSON.stringify(options));
 
-  return {
-    origin: 'http://127.0.0.1:3141',
+  return applicationFixture({
     claimSession: async () => {
       throw new Error('Fixture must not claim a session.');
     },
-    rejectNewRequests: () => {},
-    close: async () => {},
-  };
+  });
 };
 
 export const createElectrobunHost = (): DesktopHost => ({

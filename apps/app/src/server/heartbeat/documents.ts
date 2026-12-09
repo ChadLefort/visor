@@ -13,7 +13,7 @@ import type {
   HeartbeatSettings,
   HeartbeatView,
 } from '@visor/shared/crons/heartbeat';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -73,7 +73,7 @@ export const publicHeartbeat = (state: HeartbeatState | undefined, now: number):
       ...(today ? { today } : {}),
     },
     () =>
-      new WorkflowControlError(
+      new RequestError(
         'unavailable',
         "The heartbeat's saved settings no longer fit, so Visor can't show them.",
       ),

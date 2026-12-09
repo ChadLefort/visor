@@ -10,7 +10,7 @@ import type {
   NeedDismissalInput,
   NeedDismissalsRequest,
 } from '@visor/shared/needs-you/needs-you-dismissals';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import type { SyncRecord } from '~/server/link/record-store';
@@ -326,10 +326,7 @@ export const createDismissalSync = (
       const request = DismissalTradeSchema.safeParse(input);
 
       if (!request.success) {
-        throw new WorkflowControlError(
-          'invalid-request',
-          'Send Needs you dismissals this can read.',
-        );
+        throw new RequestError('invalid-request', 'Send Needs you dismissals this can read.');
       }
 
       if (request.data.give?.length) spread(await keep(request.data.give));

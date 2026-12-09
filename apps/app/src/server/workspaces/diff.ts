@@ -1,6 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { isMissing } from '@visor/shared/fs-errors';
 import { scopeCommit } from '@visor/shared/git/diff-scopes';
 import { parseWorktreeList } from '@visor/shared/git/worktree-list';
 import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github/github';
@@ -11,13 +12,15 @@ import * as z from 'zod/mini';
 
 import { captureGit, filterOverrides } from '~/server/processes/git';
 
+import { defaultBranch } from './git-policy';
+
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 
 type Git = (args: string[]) => Promise<string>;
 
 type Checkout = { branch: string; head: string } | { unavailable: string };
 
-type Comparison = { main?: string; base: string } | { unavailable: string };
+type Comparison = { main?: { ref: string; id: string }; base: string } | { unavailable: string };
 
 // Its message is written for the owner, so the diff view shows it as it is.
 class GitReadError extends Error {}
@@ -115,21 +118,30 @@ const StackCatalogSchema = z.object({
   ),
 });
 
-const stackBase = async (git: Git, branch: string) => {
+// oxlint-disable-next-line visor/comments -- gh-stack storage location and CLI cost
+// gh-stack keeps its stacks in this file. `gh stack view --json` would also look up each branch's PR.
+const readStacks = async (git: Git) => {
+  const common = (await git(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
+
   try {
-    const common = (await git(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
-    const catalog = StackCatalogSchema.parse(await Bun.file(join(common, 'gh-stack')).json());
+    return StackCatalogSchema.parse(await Bun.file(join(common, 'gh-stack')).json()).stacks ?? [];
+  } catch (error) {
+    if (isMissing(error)) return [];
 
-    for (const stack of catalog.stacks ?? []) {
-      const names = (stack.branches ?? []).map((entry) => entry.branch);
-      const index = names.indexOf(branch);
+    throw new GitReadError("gh-stack's stack file doesn't read, so the base branch isn't known.", {
+      cause: error,
+    });
+  }
+};
 
-      if (index === 0) return stack.trunk?.branch;
+const stackBase = async (git: Git, branch: string) => {
+  for (const stack of await readStacks(git)) {
+    const names = (stack.branches ?? []).map((entry) => entry.branch);
+    const index = names.indexOf(branch);
 
-      if (index > 0) return names[index - 1];
-    }
-  } catch {
-    // No stack here.
+    if (index === 0) return stack.trunk?.branch;
+
+    if (index > 0) return names[index - 1];
   }
 
   return undefined;
@@ -170,23 +182,41 @@ const branchRef = async (git: Git, name: string) => {
   return undefined;
 };
 
+const NO_MAIN =
+  'Branch comparison requires a local or fetched default branch. No fetch is performed.';
+
 const isAncestor = (git: Git, commit: string, of: string) =>
   git(['merge-base', '--is-ancestor', commit, of]).then(
     () => true,
     () => false,
   );
 
-// Against main, the newest merge base among main as recorded when the worktree was made, local
-// main and origin's: a rebase onto a newer main moves past the recorded commit, and a local main
-// left behind origin's would pull in the commits it missed. No fetch is performed.
-const mainComparison = async (git: Git, recorded?: string): Promise<Comparison> => {
+// oxlint-disable-next-line visor/comments -- git rebase and stale local refs
+// Against main, the newest merge base among the default branch as recorded when the worktree was
+// made, its local branch and origin's: a rebase onto a newer main moves past the recorded commit,
+// and a local main left behind origin's would pull in the commits it missed. No fetch is performed.
+const mainComparison = async (
+  git: Git,
+  workspace: string,
+  recorded?: string,
+): Promise<Comparison> => {
+  const name = (await defaultBranch(workspace))?.name;
+
+  if (!name) return { unavailable: NO_MAIN };
+
+  const ref = `refs/heads/${name}`;
+
   const main = (
-    await git(['rev-parse', '--verify', '--quiet', 'refs/heads/main^{commit}']).catch(
-      () => /* A repository need not have a local main branch. */ '',
+    await git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).catch(
+      // oxlint-disable-next-line visor/comments -- git repos may lack a local default branch
+      // A repository need not have a local default branch.
+      () => '',
     )
   ).trim();
 
-  const refs = [recorded, main, 'refs/remotes/origin/main'].filter((ref): ref is string => !!ref);
+  const refs = [recorded, main, `refs/remotes/origin/${name}`].filter(
+    (ref): ref is string => !!ref,
+  );
 
   const bases = await Promise.all(
     refs.map(async (ref) =>
@@ -204,14 +234,9 @@ const mainComparison = async (git: Git, recorded?: string): Promise<Comparison> 
     if (OBJECT_ID.test(base) && (!newest || (await isAncestor(git, newest, base)))) newest = base;
   }
 
-  if (!newest) {
-    return {
-      unavailable:
-        'Branch comparison requires a local or fetched main branch. No fetch is performed.',
-    };
-  }
+  if (!newest) return { unavailable: NO_MAIN };
 
-  return { ...(OBJECT_ID.test(main) ? { main } : {}), base: newest };
+  return { ...(OBJECT_ID.test(main) ? { main: { ref, id: main } } : {}), base: newest };
 };
 
 // Against a commit, that commit itself as this checkout has it, not where it meets HEAD.
@@ -233,7 +258,7 @@ const branchComparison = async (
   git: Git,
   scope: DiffScope,
   head: string,
-  { target, recorded }: { target?: string; recorded?: string },
+  { workspace, target, recorded }: { workspace: string; target?: string; recorded?: string },
 ): Promise<Comparison> => {
   if (scope === 'working') return { base: head };
 
@@ -241,7 +266,7 @@ const branchComparison = async (
 
   if (commit) return commitComparison(git, commit);
 
-  if (!target) return mainComparison(git, recorded);
+  if (!target) return mainComparison(git, workspace, recorded);
 
   const base = (await git(['merge-base', 'HEAD', target])).trim();
 
@@ -275,12 +300,17 @@ const readChanges = async (git: Git, scope: DiffScope, base: string) => {
 
 // Read only once the changes are captured, so a checkout that moved during capture shows up.
 // One rev-parse: HEAD's commit, main's when the diff compared against it, then HEAD's full name.
-const checkoutChanged = async (git: Git, branch: string, head: string, main?: string) => {
+const checkoutChanged = async (
+  git: Git,
+  branch: string,
+  head: string,
+  main?: { ref: string; id: string },
+) => {
   const lines = (
     await git([
       'rev-parse',
       'HEAD^{commit}',
-      ...(main ? ['refs/heads/main^{commit}'] : []),
+      ...(main ? [`${main.ref}^{commit}`] : []),
       '--symbolic-full-name',
       'HEAD',
     ])
@@ -288,7 +318,7 @@ const checkoutChanged = async (git: Git, branch: string, head: string, main?: st
 
   const [finalHead, finalMain, ref] = main ? lines : [lines[0], undefined, lines[1]];
 
-  return branch !== branchOf(ref) || head !== finalHead || main !== finalMain;
+  return branch !== branchOf(ref) || head !== finalHead || main?.id !== finalMain;
 };
 
 type BaseTarget = { name: string; ref: string } | { unavailable: string };
@@ -370,6 +400,7 @@ export const readWorkspaceDiff = async (
     if (target && 'unavailable' in target) return unavailable(target.unavailable);
 
     const comparison = await branchComparison(git, scope, head, {
+      workspace,
       target: target?.ref,
       recorded: baseCommit,
     });

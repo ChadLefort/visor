@@ -4,7 +4,6 @@ import * as z from 'zod/mini';
 
 import { cancelPicker } from '../capture/picker';
 import { logFailure } from '../log';
-import { visorOrigin } from '../origins';
 import { BindingSchema, conversationTitle } from '../protocol';
 import type { Binding } from '../protocol';
 import type { Authority } from './authority';
@@ -38,10 +37,7 @@ const { palette } = resolveTheme(DEFAULT_APPEARANCE);
 export const createConnections = (
   api: Pick<typeof chrome, 'storage' | 'tabs' | 'scripting' | 'action'>,
   authority: Authority,
-  backend: Pick<
-    Backend,
-    'assertPairing' | 'pairingAuthority' | 'discover' | 'destination' | 'current'
-  >,
+  backend: Pick<Backend, 'assertPairing' | 'pairingAuthority' | 'destination' | 'current'>,
 ) => {
   const entries = new Map<number, StoredEntry>();
   const initial = authority.pairing();
@@ -223,8 +219,6 @@ export const createConnections = (
     assertAuthority();
   };
 
-  const discover = async (origin: string) => backend.discover(visorOrigin(origin));
-
   const context = (binding: Binding) =>
     backend.destination(binding.origin, binding.key, binding.pairingId);
 
@@ -239,8 +233,6 @@ export const createConnections = (
     if (!pairing) throw new Error('Connect the extension to Visor first.');
 
     const assertPairing = backend.pairingAuthority(pairing.id);
-
-    visorOrigin(origin);
 
     const source = await api.tabs.get(tabId);
 
@@ -323,7 +315,6 @@ export const createConnections = (
     context,
     assertCurrent,
     authority: entryAuthority,
-    discover,
     connect,
     changed,
     stopPicker: async (entry: ConnectionEntry) => {

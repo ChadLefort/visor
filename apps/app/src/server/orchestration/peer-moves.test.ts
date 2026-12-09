@@ -3,7 +3,7 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link/link';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 
@@ -843,7 +843,7 @@ const fixableMac = async (directory: string, home: string) => {
   const clone: CloneRepository = async (_address, target) => {
     state.tries += 1;
 
-    if (!state.fixed) throw new WorkflowControlError('unavailable', "Git couldn't clone it.");
+    if (!state.fixed) throw new RequestError('unavailable', "Git couldn't clone it.");
 
     git(directory, 'clone', '-q', home, target);
     git(target, 'remote', 'set-url', 'origin', 'git@github.com:acme/site.git');
@@ -974,7 +974,7 @@ test('a move Mac never answers says it waits, then gives up and stops the new ru
 
   await openMac(there);
 
-  const tower = await openTower(home, HERE, { moveWaitMs: 1500 });
+  const tower = await openTower(home, HERE, { timings: { moveWaitMs: 1500 } });
 
   await waitingRun(tower);
 

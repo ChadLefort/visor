@@ -16,6 +16,7 @@ const browser = {
   id: 'tab',
   url: 'https://example.test/',
   tabs: [{ id: 'tab', url: 'https://example.test/', title: 'Example' }],
+  active: 'tab',
 };
 
 type PaneProps = { host?: NonNullable<Ticket['browser']>['host'] };

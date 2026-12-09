@@ -27,7 +27,6 @@ export const GeneralSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
         isRequired
         isDisabled={disabled}
         maxLength={253}
-        data-setting-field
       >
         <Label>Listen address</Label>
         <Input />
@@ -45,7 +44,6 @@ export const GeneralSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
         maxValue={MAX_PORT}
         step={1}
         formatOptions={{ useGrouping: false }}
-        data-setting-field
       />
       <TextField
         className="field settings-field-wide"
@@ -56,7 +54,6 @@ export const GeneralSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
         isRequired
         isDisabled={disabled}
         maxLength={4096}
-        data-setting-field
       >
         <Label>Browser address</Label>
         <Input />

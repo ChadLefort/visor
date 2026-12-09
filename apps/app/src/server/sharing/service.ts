@@ -3,7 +3,7 @@ import { hostname as machineName } from 'node:os';
 import { getLogger } from '@logtape/logtape';
 import type { FrameAuthorities } from '@visor/shared/frame/frame-authorities';
 import { instanceColor } from '@visor/shared/link/instances';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import {
   isLocalHostname,
@@ -67,7 +67,7 @@ const warn = (what: string) => (error: unknown) => {
   logger.warning('{what} failed: {error}', { what, error });
 };
 
-const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
+const refuse = (message: string) => new RequestError('invalid-request', message);
 
 const createParts = (options: SharingServiceOptions) => {
   const tools = options.tools;

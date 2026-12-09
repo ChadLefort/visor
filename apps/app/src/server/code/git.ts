@@ -1,5 +1,5 @@
 import type { CodeBlame, CodeHead } from '@visor/shared/code/code';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { MAX_FILE_BYTES, MAX_FILE_SIZE } from '~/server/code/files/revision';
 import { captureBytes } from '~/server/processes/capture';
@@ -33,7 +33,7 @@ const runGit = async (
   return { failed: result?.signal === null ? 'answered' : 'busy' };
 };
 
-const gitBusy = () => new WorkflowControlError('unavailable', 'Git could not answer in time.');
+const gitBusy = () => new RequestError('unavailable', 'Git could not answer in time.');
 
 const OVER_LIMIT = `This file was over ${MAX_FILE_SIZE} in HEAD, so it is not compared.`;
 
@@ -76,7 +76,7 @@ const parseBlame = (output: string): CodeBlame => {
   const seconds = Number(field('author-time'));
 
   if (!commit || !Number.isFinite(seconds)) {
-    throw new WorkflowControlError('unavailable', 'Git returned an unexpected blame.');
+    throw new RequestError('unavailable', 'Git returned an unexpected blame.');
   }
 
   return {
@@ -90,9 +90,9 @@ const parseBlame = (output: string): CodeBlame => {
 const blameFailure = (failed: GitFailure, line: number) => {
   switch (failed) {
     case 'over-limit':
-      return new WorkflowControlError('invalid-request', OVER_LIMIT);
+      return new RequestError('invalid-request', OVER_LIMIT);
     case 'answered':
-      return new WorkflowControlError('invalid-request', `HEAD has no line ${line} of this file.`);
+      return new RequestError('invalid-request', `HEAD has no line ${line} of this file.`);
     case 'busy':
       return gitBusy();
   }
@@ -110,7 +110,7 @@ export const blameHeadLine = async (
   if ('failed' in size) throw blameFailure(size.failed, line);
 
   if (Number(decode(size.stdout)) > MAX_FILE_BYTES) {
-    throw new WorkflowControlError('invalid-request', OVER_LIMIT);
+    throw new RequestError('invalid-request', OVER_LIMIT);
   }
 
   const blame = await runGit(directory, [

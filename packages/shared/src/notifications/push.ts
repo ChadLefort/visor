@@ -412,10 +412,6 @@ export const ApnsActivitySchema = z.strictObject({
 
 export type ApnsActivity = z.infer<typeof ApnsActivitySchema>;
 
-export const ApnsActivityStartSchema = ApnsActivitySchema;
-
-export type ApnsActivityStart = ApnsActivity;
-
 export const ApnsToggleSchema = z.strictObject({
   enabled: z.boolean(),
 });

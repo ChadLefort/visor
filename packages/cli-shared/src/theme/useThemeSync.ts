@@ -72,7 +72,7 @@ export const throttledReads = <Timer>(
   return { request, stop };
 };
 
-export const useThemeSync = (client?: AppearanceClient) => {
+export const useThemeSync = (client: AppearanceClient) => {
   const { panel } = useHex();
   const renderer = useRenderer();
 
@@ -81,8 +81,6 @@ export const useThemeSync = (client?: AppearanceClient) => {
   }, [renderer, panel]);
 
   useEffect(() => {
-    if (!client) return;
-
     const reads = throttledReads(() => refreshAppearance(client), REFRESH_MS, realClock);
 
     reads.request();

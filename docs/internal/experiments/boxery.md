@@ -57,7 +57,7 @@ Skip repo syncing for normal GUI tasks. Code stays in the host worktree where Vi
 - **Lima, UTM, OrbStack, Incus directly.** Mature, but Visor would have to build Boxery's tooling.
 - **Firecracker, E2B, Docker Sandboxes.** Isolation without a desktop, or heavy self-hosting.
 
-`agent-desktop` 1.2.0 (2026-11-05) adds Linux builds (Visor bundles 0.10.1), so it could drive a Linux VM desktop later.
+`agent-desktop` 1.2.0 (2026-11-05) adds Linux builds (Visor bundles 1.1.0), so it could drive a Linux VM desktop later.
 
 ## Recommendation
 

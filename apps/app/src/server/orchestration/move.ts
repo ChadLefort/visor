@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { cantCloneWords } from '@visor/shared/link/instance-refusal';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { captureGit } from '~/server/processes/git';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
@@ -26,7 +26,7 @@ export type MoveDependencies = SplitDependencies & {
   landing: LandingDependencies;
 };
 
-const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
+const refuse = (message: string) => new RequestError('invalid-request', message);
 
 const orchestrator = async (dependencies: MoveDependencies, key: string) => {
   const conversation = await dependencies.engine().conversationFor(key);
@@ -58,7 +58,7 @@ const checkTarget = async (
   repository: string,
 ) => {
   const reply = await dependencies.peers.repository(url, repository).catch((error: unknown) => {
-    if (error instanceof WorkflowControlError && error.code === 'invalid-request') {
+    if (error instanceof RequestError && error.code === 'invalid-request') {
       throw refuse(`${name} needs updating before it can take a run.`);
     }
 

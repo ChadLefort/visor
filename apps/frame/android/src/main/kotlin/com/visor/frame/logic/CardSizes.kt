@@ -1,14 +1,11 @@
 package com.visor.frame.logic
 
-import com.visor.frame.data.Instants
 import com.visor.frame.data.Series
 import com.visor.frame.generated.FrameCardRules
 import com.visor.frame.generated.FrameLayoutContract
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -172,17 +169,6 @@ object SensorText {
     val high = points.maxOf { it.second }
     val period = if (points.first().first >= formats.dayStart(now)) "today" else "in 24 hours"
     return "${value(low, series.unit)} to ${value(high, series.unit)} $period"
-  }
-
-  fun trend(series: Series, current: Double, now: Long, formats: Formats): String? {
-    val points = series.points
-    if (points.isEmpty()) return null
-    val then = points.lastOrNull { it.first <= now - 6 * Instants.HOUR } ?: points.first()
-    val change = current - then.second
-    val span = max(points.maxOf { it.second } - points.minOf { it.second }, 0.001)
-    if (abs(change) < max(span / 20, 0.05)) return "Steady"
-    val unitless = value(abs(change), series.unit)
-    return "${if (change > 0) "Up" else "Down"} $unitless since ${formats.hour(then.first)}"
   }
 
   /**

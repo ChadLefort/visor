@@ -66,8 +66,3 @@ export const createCommitGraph = () => {
 };
 
 export type CommitGraph = ReturnType<typeof createCommitGraph>;
-
-export const defaultCommitGraph = createCommitGraph();
-
-export const startCommitGraph = defaultCommitGraph.start;
-export const commitGraphSettled = defaultCommitGraph.settled;

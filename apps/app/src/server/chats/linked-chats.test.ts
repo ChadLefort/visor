@@ -24,7 +24,7 @@ import {
   LINK_REPORT_PATH,
 } from '@visor/shared/link/link';
 import { PUSH_DESKTOP_PATH } from '@visor/shared/notifications/push';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { toolOutputText } from '@visor/shared/tools/tool-output';
@@ -1062,7 +1062,7 @@ test("a linked report keeps waiting through a chat it can't read yet, and ends o
   chat.read = () => {
     throw new RequestError('not-found', 'Ticket not found.');
   };
-  chat.refuse = new WorkflowControlError('unavailable', 'Mac is asleep.');
+  chat.refuse = new RequestError('unavailable', 'Mac is asleep.');
   await step(HOUR);
   chat.refuse = undefined;
   await step(HOUR);
@@ -1085,7 +1085,7 @@ test('a linked report retries an asleep instance past a day, and stops once it r
   const { chat, reports, step, outcome } = await watchReports();
 
   chat.read = () => answered('second');
-  chat.refuse = new WorkflowControlError('unavailable', 'Mac is asleep.');
+  chat.refuse = new RequestError('unavailable', 'Mac is asleep.');
   await step(HOUR);
   await step(2 * 24 * HOUR);
   await step(HOUR);
@@ -1095,7 +1095,7 @@ test('a linked report retries an asleep instance past a day, and stops once it r
   expect(reports).toEqual(['first', 'second']);
 
   chat.read = () => answered('third');
-  chat.refuse = new WorkflowControlError('invalid-request', 'Unknown linked instance.');
+  chat.refuse = new RequestError('invalid-request', 'Unknown linked instance.');
   await step(HOUR);
   expect(await outcome()).toEqual({ status: 'completed', result: 'rejected' });
 });

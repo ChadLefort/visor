@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Conversation, TaskId, Tx } from '@earendil-works/pi-durable';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { hasStages } from '@visor/shared/types';
 import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
 
@@ -18,7 +18,7 @@ import { watchInput } from './split';
 import type { SplitDependencies } from './split';
 
 const notARun = (name: string, runs: readonly StoredRun[]) =>
-  new WorkflowControlError(
+  new RequestError(
     'invalid-request',
     runs.length
       ? `This conversation has no run called ${name}. Its runs: ${runs.map((run) => `"${run.title}" (${run.key})`).join(', ')}.`
@@ -171,7 +171,7 @@ const sendThere = async (
     : undefined;
 
   if (answer && answer.kind !== 'answered') {
-    throw new WorkflowControlError(
+    throw new RequestError(
       answer.kind === 'away' ? 'unavailable' : 'invalid-request',
       answer.reason,
     );
@@ -193,12 +193,12 @@ export const messageRun = async (
   const { conversation, run } = await requireRun(dependencies, key, name);
 
   if (run.state === 'failed') {
-    throw new WorkflowControlError('stale', `"${run.title}" never started.`);
+    throw new RequestError('stale', `"${run.title}" never started.`);
   }
 
   // Stopped is the owner's call: only their own message in its conversation brings it back.
   if (run.state === 'stopped') {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'stale',
       `"${run.title}" was stopped. Only the owner can bring it back, by writing to it in its own conversation.`,
     );

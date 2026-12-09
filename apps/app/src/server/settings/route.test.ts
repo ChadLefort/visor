@@ -63,7 +63,7 @@ it('saves a partial settings request with defaults and keeps new input validatio
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({
     revision: 2,
-    settings: { workflowDefaultMode: 'auto', port: 4310 },
+    settings: { workflowDefaultMode: 'auto', port: 3141 },
   });
   expect((await repository.read()).settings.workflowDefaultMode).toBe('auto');
 

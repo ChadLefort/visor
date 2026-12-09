@@ -272,7 +272,7 @@ const showPane = async (app: Application, pane: Pane, key: string) => {
     message: "Cake's board never showed the pane.",
   });
 
-  return pane.mount(browser.active ?? browser.id, browser.partition ?? null);
+  return pane.mount(browser.active, browser.partition ?? null);
 };
 
 test("Cake's chat drives the Mac's pane with its own tools, until the Mac removes Cake", async () => {

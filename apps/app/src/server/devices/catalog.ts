@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Device } from '@visor/shared/devices';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { captureBytes } from '~/server/processes/capture';
 
@@ -23,7 +23,7 @@ const LIST_TIMEOUT = 30_000;
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
-export const unavailable = (message: string) => new WorkflowControlError('unavailable', message);
+export const unavailable = (message: string) => new RequestError('unavailable', message);
 
 type Tool = (command: string[]) => ReturnType<DeviceRunner>;
 

@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { LINK_SYNC_PATH } from '@visor/shared/link/link';
 import { isApiPath } from '@visor/shared/navigation/web-shell';
 
-import { prepareDesktopProfile } from '~/desktop/profile';
 import { clientAssetResponse } from '~/lib/http/client-assets.server';
 import { securityHeaders } from '~/lib/http/response.server';
 import { hashKey } from '~/server/auth/key-hash';
 import type { PreparedLocalProfile } from '~/server/auth/profiles/prepared-profile';
+import { prepareSharedProfile } from '~/server/auth/profiles/shared-profile';
 import { rejectUntrustedRequest } from '~/server/auth/request-policy';
 import { openOwnedStore } from '~/server/database/owned-store';
 import { framePageResponse } from '~/server/frame/page';
@@ -73,14 +73,17 @@ const fixtureEntry = (state: FixtureState): DesktopServerEntry => ({
 });
 
 const fixturePrepareProfile =
-  (state: FixtureState): typeof prepareDesktopProfile =>
-  async (input) => {
+  (state: FixtureState): Parameters<typeof startDesktopApplication>[1]['prepareProfile'] =>
+  async ({ profilePath, onCompromised }) => {
     state.calls.push('profile');
 
-    const profile = await prepareDesktopProfile(input, {
-      owner: () => ({ username: 'fixture.owner', name: 'Fixture Owner' }),
-      identity: async () => ({ uid: process.getuid?.() ?? 0, device: hashKey('fixture Mac') }),
-    });
+    const profile = await prepareSharedProfile(
+      { root: profilePath, onCompromised },
+      {
+        owner: () => ({ username: 'fixture.owner', name: 'Fixture Owner' }),
+        identity: async () => ({ uid: process.getuid?.() ?? 0, device: hashKey('fixture Mac') }),
+      },
+    );
 
     state.profile = profile;
     cleanups.push(profile.close);
@@ -132,7 +135,7 @@ const startServingAssets = async (f: Fixture) => {
     loadServer: async () => f.entry,
     listen: (options) => {
       expect(f.calls).toEqual(['hook', 'profile', 'runtime', 'bind']);
-      expect(options).toMatchObject({ hostname: '127.0.0.1', port: 4312 });
+      expect(options).toMatchObject({ hostname: '127.0.0.1', port: 3141 });
       fetch = (request) => options.fetch(request, { requestIP: () => ({ address: '127.0.0.1' }) });
 
       return {

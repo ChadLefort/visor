@@ -1,6 +1,6 @@
 import { readBoundedJson } from '@visor/shared/bounded-body';
 import { errorCode } from '@visor/shared/fs-errors';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { certificateError } from './tls-errors';
@@ -15,7 +15,7 @@ export const unreachable = (url: string, error: unknown) => {
   const host = new URL(url).host;
   const code = certificateError(error);
 
-  return new WorkflowControlError(
+  return new RequestError(
     'unavailable',
     code
       ? `${host}'s certificate isn't one this instance trusts (${code}). Run the same Visor on both, or link its .local address by code.`

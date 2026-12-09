@@ -6,7 +6,7 @@ import type {
   ExtensionLinkedRequest,
   ExtensionLinkedResponse,
 } from '@visor/shared/browser/browser-extension-linked';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -26,7 +26,7 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
 ): Promise<ExtensionLinkedResponse<O>> => {
   const contract = EXTENSION_LINK_OPERATIONS[path];
 
-  if (!contract) throw new WorkflowControlError('invalid-request', 'Unknown extension operation.');
+  if (!contract) throw new RequestError('invalid-request', 'Unknown extension operation.');
 
   const { response, read } = await memberCall(
     state,
@@ -39,9 +39,9 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
       responseLimit: contract.responseLimit,
       refusalLimit: 4096,
       unreadable: () =>
-        new WorkflowControlError('unavailable', 'The linked Visor sent a reply it couldn’t read.'),
+        new RequestError('unavailable', 'The linked Visor sent a reply it couldn’t read.'),
       unanswered: () =>
-        new WorkflowControlError(
+        new RequestError(
           'unavailable',
           'The linked Visor is not answering. Open its desktop window and try again.',
         ),
@@ -71,7 +71,7 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
       );
     }
 
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       'The linked Visor could not complete the extension request. Open its desktop window and try again.',
     );

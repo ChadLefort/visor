@@ -1,4 +1,4 @@
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import type { OwnedStore } from '~/server/database/owned-store';
@@ -44,7 +44,7 @@ export const linkedProfileFields = ({
     read: async () => principal.name,
     write: async (value: unknown) => {
       if (typeof value !== 'string') {
-        throw new WorkflowControlError('invalid-request', 'A linked name has to be text.');
+        throw new RequestError('invalid-request', 'A linked name has to be text.');
       }
 
       await rename(value);
@@ -60,7 +60,7 @@ export const linkedProfileFields = ({
       if (value === null) await photo.remove();
       else if (typeof value === 'string') await photo.write(Buffer.from(value, 'base64'));
       else {
-        throw new WorkflowControlError('invalid-request', 'A linked photo has to be base64 text.');
+        throw new RequestError('invalid-request', 'A linked photo has to be base64 text.');
       }
     },
   },
@@ -73,7 +73,7 @@ export const linkedProfileFields = ({
       const password = LinkedPasswordSchema.safeParse(value);
 
       if (!password.success) {
-        throw new WorkflowControlError('invalid-request', 'A linked password has to be a hash.');
+        throw new RequestError('invalid-request', 'A linked password has to be a hash.');
       }
 
       const { hash, changed } = password.data;

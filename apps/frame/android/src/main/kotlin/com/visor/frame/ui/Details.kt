@@ -468,7 +468,7 @@ class ChoiceSection(
   private val ui: Ui,
   title: String,
   private val panelWidth: Float = 440f,
-  private val label: (String) -> String = Entities::modeLabel,
+  private val label: (String) -> String = Entities::humanize,
   private val onPick: (String) -> Unit,
 ) {
   val view: LinearLayout = ui.section(title)

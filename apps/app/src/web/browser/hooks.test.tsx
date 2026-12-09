@@ -153,7 +153,15 @@ const PaneSync = () => {
 it("draws a pane on another instance's page, in the partition its board names, once this computer lends it", async () => {
   const partition = 'persist:visor-linked-0123456789abcdef-fedcba9876543210';
   const key = 'chat-22222222-2222-4222-8222-222222222222';
-  const browser = { id: 'tab', url: 'https://example.test/', partition, host: { name: 'Mac' } };
+
+  const browser = {
+    id: 'tab',
+    url: 'https://example.test/',
+    tabs: [{ id: 'tab', url: 'https://example.test/', title: '' }],
+    active: 'tab',
+    partition,
+    host: { name: 'Mac' },
+  };
 
   await renderWebComponent(<PaneSync />, {
     dashboard: { ...dashboard, chats: [{ ...chat, key, browser }] },

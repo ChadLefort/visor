@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
+import { applicationFixture } from './application.fixture';
 import { attachDesktopHost } from './host';
 import type { DesktopApplication, DesktopHost } from './host';
 import { createDesktopLifecycle } from './lifecycle';
@@ -257,16 +258,16 @@ const fakeSetup = {
   saveEditorPreferences: async () => {},
 };
 
-const fakeApplication = (calls: string[]) => ({
-  origin: 'http://127.0.0.1:54231',
-  claimSession: async () => ({ claim: 'fixture' }),
-  rejectNewRequests: () => {
-    calls.push('reject');
-  },
-  close: async () => {
-    calls.push('close', 'release');
-  },
-});
+const fakeApplication = (calls: string[]) =>
+  applicationFixture({
+    origin: 'http://127.0.0.1:54231',
+    rejectNewRequests: () => {
+      calls.push('reject');
+    },
+    close: async () => {
+      calls.push('close', 'release');
+    },
+  });
 
 test('fake host supports native Escape, fullscreen menu and cancelled quit', async () => {
   const calls: string[] = [];
@@ -410,7 +411,7 @@ test('a quit before the backend answers detaches the application once it does', 
   expect(calls).toEqual(['quit', 'reject']);
 });
 
-test("the window's pane calls wait for the backend, and an application without them has no address", async () => {
+test("the window's pane calls wait for the backend", async () => {
   const seen = { nonce: 'a'.repeat(32), view: 3, partition: null };
   const reports: unknown[] = [];
   const windows: Parameters<DesktopHost['createWindow']>[0][] = [];
@@ -452,8 +453,4 @@ test("the window's pane calls wait for the backend, and an application without t
   expect(await address).toBe('https://visor-mac.example');
   await reported;
   expect(reports).toEqual([seen]);
-
-  attachDesktopHost({ setup: fakeSetup, application: Promise.resolve(fakeApplication([])) }, host);
-  expect(await windows[1]?.paneHost()).toBeUndefined();
-  expect(await windows[1]?.paneSeen(seen)).toBeUndefined();
 });

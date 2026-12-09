@@ -1,6 +1,6 @@
 import type { TextContent } from '@earendil-works/pi-ai';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import type { CommitMessageComplete } from '~/server/git/commit-message';
 import type { ReadSettings } from '~/server/settings/repository';
@@ -30,7 +30,7 @@ export const createCommitMessageCompleter =
     const chosen = await pickModel(modelState, readSettings, model);
 
     if (!chosen) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'unavailable',
         'Configure an available model before generating a commit message.',
       );
@@ -39,7 +39,7 @@ export const createCommitMessageCompleter =
     const registered = modelState.models.getModel(chosen.provider, chosen.modelId);
 
     if (!registered) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'unavailable',
         'The selected model is not registered. Pick another model.',
       );
@@ -48,7 +48,7 @@ export const createCommitMessageCompleter =
     const available = await modelState.availableModels(chosen.provider);
 
     if (!available.some((item) => item.id === chosen.modelId)) {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'unavailable',
         'The selected model is unavailable. Pick another model or check its credentials.',
       );
@@ -68,7 +68,7 @@ export const createCommitMessageCompleter =
     }
 
     if (reply.stopReason === 'error') {
-      throw new WorkflowControlError(
+      throw new RequestError(
         'unavailable',
         reply.errorMessage || 'The model could not generate a commit message.',
       );

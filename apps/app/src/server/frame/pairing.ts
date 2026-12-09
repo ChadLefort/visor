@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 
 import { FRAME_LIMITS, FRAME_SETUP_VERSION } from '@visor/shared/frame/frame';
 import type { FrameDevice, FrameSetup, FrameSetupCreated } from '@visor/shared/frame/frame';
-import { RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import * as z from 'zod';
 
@@ -18,7 +18,7 @@ import {
   spendCode,
 } from '~/server/auth/pairing-codes';
 import type { SecretRow } from '~/server/database/secret-rows';
-import { serialize } from '~/server/runtime/serialize';
+import { createSerial } from '~/server/runtime/serialize';
 
 export type FrameLan = { url: string; fingerprint: string };
 
@@ -48,10 +48,10 @@ const StateSchema = z.strictObject({
 
 type State = z.infer<typeof StateSchema>;
 
-const unavailable = () => new WorkflowControlError('unavailable', 'Frame pairing is unavailable.');
+const unavailable = () => new RequestError('unavailable', 'Frame pairing is unavailable.');
 
 const invalidCode = () =>
-  new WorkflowControlError('invalid-request', 'This setup code is invalid, used or expired.');
+  new RequestError('invalid-request', 'This setup code is invalid, used or expired.');
 
 const encodeFrameSetup = (setup: FrameSetup) =>
   Buffer.from(JSON.stringify(setup)).toString('base64url');
@@ -177,7 +177,7 @@ const redeemCode = async (
   if (!codes) return attempts.refuse();
 
   if (state.devices.length >= FRAME_LIMITS.devices) {
-    throw new WorkflowControlError(
+    throw new RequestError(
       'unavailable',
       `Visor pairs up to ${FRAME_LIMITS.devices} frames. Revoke one in Settings, Frame first.`,
     );
@@ -221,7 +221,6 @@ const markSeen = async ({ read, write }: Store, id: string, now: () => number) =
 };
 
 export const createFramePairings = (row: SecretRow, now = Date.now) => {
-  const key = `frame-pairings:${randomUUID()}`;
   const revoked = new Set<(id: string) => void>();
 
   const attempts = createPairingAttempts({
@@ -231,7 +230,7 @@ export const createFramePairings = (row: SecretRow, now = Date.now) => {
       new RequestError('unavailable', 'Too many setup attempts. Try again in a minute.'),
   });
 
-  const serial = <T>(operation: () => Promise<T>) => serialize(key, operation);
+  const serial = createSerial();
 
   const store = createStore(row);
   const { read, write } = store;

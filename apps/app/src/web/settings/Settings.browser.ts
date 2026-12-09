@@ -310,7 +310,7 @@ test('Sidebar reorders the rail, edits dividers, and turns a feature off everywh
   expect(rail.startsWith('Bot Chats Usage')).toBe(true);
   expect(rail).not.toContain('Calendar');
 
-  await page.evaluate('openCommandPalette()');
+  await page.evaluate('openPaletteForTouch()');
 
   const options = page.locator('.command-palette-list [role="option"]');
 

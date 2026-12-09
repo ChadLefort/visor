@@ -95,7 +95,10 @@ export const fillCredential = async (
   const pageId = pageOf(screen);
   const value = await credential(scope, key);
 
-  return mutate(scope, pageId, node, 'credential', value, signal);
+  return output(
+    scope.privateValues,
+    await mutate(scope, pageId, node, 'credential', value, signal),
+  );
 };
 
 const vaultOf = ({ config }: Scope) => {
@@ -172,7 +175,10 @@ const fillLogin = async (scope: Scope, args: Args, signal: AbortSignal | undefin
   if (field !== 'username') remember(scope.privateValues, value);
 
   try {
-    return await mutate(scope, page, node, `login-${field}`, value, signal, login.sites);
+    return output(
+      scope.privateValues,
+      await mutate(scope, page, node, `login-${field}`, value, signal, login.sites),
+    );
   } catch (error) {
     if (error instanceof Refused) throw error;
 

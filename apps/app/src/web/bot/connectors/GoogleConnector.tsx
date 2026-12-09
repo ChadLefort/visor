@@ -44,7 +44,6 @@ export const GoogleConnector: FC<GoogleConnectorProps> = ({
       onChange={(credentials) => onChange({ credentials })}
       isDisabled={disabled || value.remove}
       autoComplete="off"
-      data-setting-field
     >
       <Label>Login</Label>
       <TextArea rows={4} placeholder={placeholder(saved.credentialsSet, value.remove)} />

@@ -1,6 +1,6 @@
 import { CodeLspMessageSchema } from '@visor/shared/code/code';
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -22,7 +22,7 @@ const MAX_MESSAGE_BYTES = 6 * 1024 * 1024;
 
 const MAX_BACKLOG_BYTES = 8 * 1024 * 1024;
 
-const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
+const invalid = (message: string) => new RequestError('invalid-request', message);
 
 type StreamContext = {
   sessions: LspSessions;

@@ -41,7 +41,6 @@ const VoiceThinking: FC<VoiceThinkingProps> = ({ value, levels, onChange, disabl
       if (level) onChange(level);
     }}
     isDisabled={disabled}
-    data-setting-field
   >
     <Label>Thinking</Label>
     <Button className="select-trigger">
@@ -74,8 +73,8 @@ const VoiceFast: FC<VoiceFastProps> = ({ isSelected, onChange, without, disabled
     onChange={onChange}
     isDisabled={disabled || Boolean(without)}
   >
-    <SwitchButton className="switch voice-fast" data-setting-field>
-      <span className="voice-fast-label" data-setting-label>
+    <SwitchButton className="switch voice-fast">
+      <span className="voice-fast-label">
         <strong>Fast mode</strong>
         <span>
           {without
@@ -123,9 +122,7 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
   placeholder = 'Use default model',
 }) => (
   <div className="voice-model-picker">
-    <span className="voice-model-label" data-setting-label>
-      Model
-    </span>
+    <span className="voice-model-label">Model</span>
     <ModelPicker
       context="defaults"
       purpose={purpose}

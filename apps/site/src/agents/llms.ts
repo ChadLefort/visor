@@ -9,6 +9,7 @@ const SECTIONS = ['Install', 'Run from a checkout', 'How it works', 'Docs'];
 
 export const section = (readme: string, title: string) => {
   const text = readme.replaceAll('\r\n', '\n');
+
   const body = new RegExp(`^## ${title}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm')
     .exec(text)?.[1]
     ?.trim();

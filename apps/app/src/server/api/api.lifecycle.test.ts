@@ -19,8 +19,8 @@ afterEach(async () => {
 });
 
 const start = async () => {
-  const fixture = await createAuthFixture();
   const config = loadConfig({});
+  const fixture = await createAuthFixture(config.origin);
   const settings = await createSettingsRepository(fixture.store);
 
   const app = await openApplication({

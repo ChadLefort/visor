@@ -51,7 +51,6 @@ const AnswerForm: FC<{ prompt: NonNullable<ModelLoginState['prompt']> }> = ({ pr
 
           if (!answer.isPending) send();
         }}
-        data-setting-field
       >
         <Label>{prompt.message}</Label>
         {prompt.type === 'secret' ? (

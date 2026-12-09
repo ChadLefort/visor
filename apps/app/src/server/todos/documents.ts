@@ -1,6 +1,6 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { TodoInputSchema, TodoSchema, todoSeries } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import {
@@ -164,11 +164,11 @@ export const requireTodo = (
   revision?: number,
 ) => {
   if (!todo || todo.owner.id !== owner.id) {
-    throw new WorkflowControlError('invalid-request', 'Todo not found.');
+    throw new RequestError('invalid-request', 'Todo not found.');
   }
 
   if (revision !== undefined && todo.revision !== revision) {
-    throw new WorkflowControlError('stale', 'The todo changed. Refresh before trying again.');
+    throw new RequestError('stale', 'The todo changed. Refresh before trying again.');
   }
 
   return todo;
@@ -176,7 +176,7 @@ export const requireTodo = (
 
 export const bumpRevision = (todo: StoredTodo, now: string) => {
   if (todo.revision >= Number.MAX_SAFE_INTEGER) {
-    throw new WorkflowControlError('unavailable', 'The todo revision limit has been reached.');
+    throw new RequestError('unavailable', 'The todo revision limit has been reached.');
   }
 
   todo.revision++;

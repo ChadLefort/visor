@@ -9,19 +9,11 @@ const SLOP_PX = 10;
 
 type Touch = { id: number; x: number; y: number };
 
-type Schedule = (run: () => void, ms: number) => () => void;
-
-const scheduleTimeout: Schedule = (run, ms) => {
-  const timer = setTimeout(run, ms);
-
-  return () => clearTimeout(timer);
-};
-
-export const createHold = (onHold: (touch: Touch) => void, schedule = scheduleTimeout) => {
-  let held: { touch: Touch; stop: () => void } | undefined;
+export const createHold = (onHold: (touch: Touch) => void) => {
+  let held: { touch: Touch; timer: ReturnType<typeof setTimeout> } | undefined;
 
   const cancel = () => {
-    held?.stop();
+    if (held) clearTimeout(held.timer);
 
     held = undefined;
   };
@@ -31,7 +23,7 @@ export const createHold = (onHold: (touch: Touch) => void, schedule = scheduleTi
       cancel();
       held = {
         touch,
-        stop: schedule(() => {
+        timer: setTimeout(() => {
           held = undefined;
           onHold(touch);
         }, HOLD_MS),

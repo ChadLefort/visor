@@ -27,8 +27,7 @@ export const useBrowserTabs = (ticketKey: string, browser: Browser) => {
   const [added, setAdded] = useState<string[]>([]);
   const [error, setError] = useState<unknown>();
   const pageFailure = usePageTabFailure(ticketKey);
-  const known = browser.tabs ?? [{ id: browser.id, url: browser.url, title: '' }];
-  const serverActive = browser.active ?? browser.id;
+  const { tabs: known, active: serverActive } = browser;
 
   const tabs: BrowserTab[] = [
     ...known,

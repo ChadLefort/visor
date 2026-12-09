@@ -72,8 +72,6 @@ class CardSizesTest {
     assertEquals("61.8%", SensorText.value(61.8, "%"))
     assertEquals("12 kWh", SensorText.value(12.0, "kWh"))
     assertEquals("70.7° to 71.7° today", SensorText.range(series, now, formats))
-    assertEquals("Up 1° since 6 AM", SensorText.trend(series, 71.7, now, formats))
-    assertEquals("Steady", SensorText.trend(Series("%", series.points.map { it.first to 60.0 }), 60.0, now, formats))
     val plot = SensorText.plot(series, 100f, 40f)
     assertEquals(0f, plot.first().first, 0.001f)
     assertEquals(100f, plot.last().first, 0.001f)

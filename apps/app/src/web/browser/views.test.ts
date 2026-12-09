@@ -48,9 +48,16 @@ const gone = (...keys: string[]) => ({
   keys: new Set(keys),
 });
 
+const oneTab = (url = 'https://example.test/') => ({
+  id: 'tab',
+  url,
+  tabs: [{ id: 'tab', url, title: '' }],
+  active: 'tab',
+});
+
 const open = () => {
   const key = `${generalTicket.key}-${++tickets}`;
-  const ticket = { ...generalTicket, key, browser: { id: 'tab', url: 'https://example.test/' } };
+  const ticket = { ...generalTicket, key, browser: oneTab() };
   const closed: string[] = [];
   const frames: BrowserFrameInput[] = [];
   const popups: string[] = [];
@@ -99,7 +106,7 @@ it("keeps a ticket's profile when its browser closes, and clears it once the tic
   const key = `${generalTicket.key}-${++tickets}`;
   const { handlers } = open();
   const closed = { ...generalTicket, kind: 'chat' as const, key, workspace: '/work/project' };
-  const shown = { ...closed, browser: { id: 'tab', url: 'https://example.test/' } };
+  const shown = { ...closed, browser: oneTab() };
   const profile = `persist:visor-${key.toLowerCase()}`;
 
   syncDesktopBrowsers([shown], [], handlers, [], gone(), false);
@@ -126,7 +133,7 @@ it("clears a chat's own profile only once the board says it's gone, never on the
   const key = `${generalTicket.key}-${++tickets}`;
   const { handlers } = open();
   const chat = { ...generalTicket, kind: 'chat' as const, key, workspace: '/work/project' };
-  const shown = { ...chat, browser: { id: 'tab', url: 'https://example.test/' } };
+  const shown = { ...chat, browser: oneTab() };
   const profile = `persist:visor-${key.toLowerCase()}`;
 
   const asked = Date.now() - 1;
@@ -194,7 +201,7 @@ it('gives general chats one profile between them, which outlasts every chat', ()
     ...generalTicket,
     kind: 'chat' as const,
     key: `${generalTicket.key}-${name}-${++tickets}`,
-    browser: { id: 'tab', url: 'https://example.test/' },
+    browser: oneTab(),
   }));
 
   syncDesktopBrowsers(chats, [], handlers, [], gone(), false);
@@ -216,7 +223,7 @@ it("shares one profile across a project's tickets and chats, cleared once the pr
   const { handlers } = open();
   const project = `/work/site-${++tickets}`;
   const profile = projectProfile(project);
-  const browser = { id: 'tab', url: 'https://example.test/' };
+  const browser = oneTab();
   const ticket = { ...generalTicket, key: `PROJ-${++tickets}`, repository: project, browser };
 
   const chat = {
@@ -251,7 +258,7 @@ it("signs out of a browser by clearing its profile and reloading the project's p
 
   const { handlers } = open();
   const project = `/work/app-${++tickets}`;
-  const browser = { id: 'tab', url: 'https://example.test/' };
+  const browser = oneTab();
 
   const [first, second] = [1, 2].map(() => ({
     ...generalTicket,
@@ -559,7 +566,7 @@ it("draws another instance's pane in the partition its board names, and nothing 
   Object.assign(window, { visorDesktop: { clearBrowser: (name: string) => cleared.push(name) } });
 
   const { handlers } = open();
-  const browser = { id: 'tab', url: 'https://example.test/' };
+  const browser = oneTab();
 
   const linked = {
     ...generalTicket,
@@ -605,7 +612,7 @@ it('makes no view at home for a chat whose pane is on another computer, whatever
   Object.assign(window, { visorDesktop: homeBridge([]) });
 
   const { handlers } = open();
-  const browser = { id: 'tab', url: 'https://example.test/' };
+  const browser = oneTab();
 
   const elsewhere = {
     ...generalTicket,
@@ -629,7 +636,7 @@ it('gives no view at home to a key whose own profile would pass for a linked one
 
   const { handlers } = open();
   const key = 'linked-0123456789abcdef-fedcba9876543210';
-  const ticket = { ...generalTicket, key, browser: { id: 'tab', url: '' } };
+  const ticket = { ...generalTicket, key, browser: oneTab('') };
 
   syncDesktopBrowsers([ticket], [], handlers, [], gone(), false);
 

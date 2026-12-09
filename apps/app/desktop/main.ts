@@ -141,7 +141,7 @@ const started = await startDesktop({
   onPageLoaded: (application) => {
     clock.mark('page loaded');
     void environmentSettled
-      .then(() => application.reportLaunch?.(clock.timing()))
+      .then(() => application.reportLaunch(clock.timing()))
       .catch(() => {
         console.error('Visor could not hand its launch times to the backend.');
       });

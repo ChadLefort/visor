@@ -26,7 +26,6 @@ const OwnInstance: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
       onChange={(instanceName) => onChange({ instanceName })}
       isDisabled={disabled}
       maxLength={40}
-      data-setting-field
     >
       <Label>This instance's name</Label>
       <Input placeholder="Tower" />
@@ -59,7 +58,6 @@ const InstanceRow: FC<InstanceRowProps> = ({ instance, onChange, onRemove, disab
       onChange={(name) => onChange({ name })}
       isDisabled={disabled}
       maxLength={40}
-      data-setting-field
     >
       <Label>Name</Label>
       <Input />
@@ -71,7 +69,6 @@ const InstanceRow: FC<InstanceRowProps> = ({ instance, onChange, onRemove, disab
       onChange={(url) => onChange({ url })}
       isDisabled={disabled}
       maxLength={2048}
-      data-setting-field
     >
       <Label>Address</Label>
       <Input placeholder="https://pi.example.com" />

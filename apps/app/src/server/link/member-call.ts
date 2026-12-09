@@ -1,5 +1,5 @@
 import { readBoundedJson } from '@visor/shared/bounded-body';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { unreachable } from './peer-call';
 import { certificateError } from './tls-errors';
@@ -17,7 +17,7 @@ type MemberCall = {
   unanswered: () => Error;
 };
 
-const changed = () => new WorkflowControlError('unavailable', 'The linked instance changed.');
+const changed = () => new RequestError('unavailable', 'The linked instance changed.');
 
 export const memberCall = async (
   state: LinkState,
@@ -29,7 +29,7 @@ export const memberCall = async (
   const member = config?.group.members.find((item) => item.url === url && item.url !== config.self);
 
   if (!config || !member) {
-    throw new WorkflowControlError('invalid-request', 'Choose a currently linked instance.');
+    throw new RequestError('invalid-request', 'Choose a currently linked instance.');
   }
 
   const current = () =>

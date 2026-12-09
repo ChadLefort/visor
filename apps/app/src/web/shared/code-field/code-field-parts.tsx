@@ -31,7 +31,7 @@ export const CodeFieldLabel: FC<CodeFieldLabelProps> = ({
   children,
 }) => (
   <div className="code-field-bar">
-    <Label className="field-label" id={labelId} data-setting-label>
+    <Label className="field-label" id={labelId}>
       {label}
     </Label>
     <span className="code-field-language" id={languageId}>

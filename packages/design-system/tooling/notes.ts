@@ -1,4 +1,6 @@
-// `{alias}` placeholders are resolved by the design-system generator.
+// oxlint-disable-next-line visor/comments -- generator elsewhere fills in color-mix notes
+// The design-system generator resolves `{alias}` placeholders and adds what each color-mix token
+// mixes, read from tokens.css.
 
 const STAGES = {
   'stage-new': 'New work, not started.',
@@ -31,32 +33,28 @@ export const COLOR_NOTES: Record<string, string> = {
   'panel-dark': 'Inset wells inside a panel, such as the unchecked checkbox box.',
   'panel-light':
     'Raised panels: badges, counts, switch tracks, the selected segment and the selected sidebar row. Text, muted read on it in every theme here.',
-  'surface-hover':
-    'Hover fill for buttons, icon buttons, menu rows and list rows. color-mix(in srgb, panel-solid, text 3%) in tokens.css, resolved per theme.',
-  'surface-active':
-    'Pressed fill for buttons. color-mix(in srgb, panel-solid, text 8%), resolved per theme.',
+  'surface-hover': 'Hover fill for buttons, icon buttons, menu rows and list rows.',
+  'surface-active': 'Pressed fill for buttons.',
   'pinned-bar':
-    'Bars that stay put while the page scrolls under them (top bar, PR tabs), with pinned-blur behind. color-mix(in srgb, sidebar-solid 40%, bg), resolved per theme.',
+    'Bars that stay put while the page scrolls under them (top bar, PR tabs), with pinned-blur behind.',
   'overlay-tint':
-    'The faint tint behind every overlay (palette, dialogs) under overlay-blur. Drawers have none. bg-solid at 12%.',
+    'The faint tint behind every overlay (palette, dialogs) under overlay-blur. Drawers have none.',
   border:
     'Default 1px border on buttons, fields, popovers, dialogs, tooltips and filter chips. Decorative: it sits under 3:1 against bg in the dark themes, so a field also carries its label and its bg fill.',
   'border-subtle':
     'Faint dividers: card borders, the sidebar rail edge, form-modal header and footer rules, menu group separators.',
-  'border-strong':
-    'Stronger lines: radio rings, kbd keys, scrollbar thumbs, hovered filter chips. color-mix(in srgb, border, text 10%), resolved per theme.',
+  'border-strong': 'Stronger lines: radio rings, kbd keys, scrollbar thumbs, hovered filter chips.',
   text: 'Primary text and icons on bg, sidebar, panel, panel-dark, panel-light and surface-hover. At least 4.5:1 on each in every theme.',
   muted:
     'Secondary text: section headings, quiet buttons, descriptions, badge text, disclosure summaries. Reads at 4.5:1 on bg, sidebar, panel, panel-dark and panel-light',
   dim: 'Faint text: icon-button glyphs at rest, placeholders, ticket keys, empty property chips, disabled menu rows. Reads at 4.5:1 on bg, sidebar, panel and panel-dark; check it before using it on panel-light.',
   accent:
     'The next action: primary button fill, selected switch, checked checkbox, selected menu text, the current nav item, Vim insert mode. Teal in One Dark; each theme sets its own. As text it reads on bg, sidebar, panel and panel-dark.',
-  'accent-hover':
-    'Primary button hover and text-button hover. color-mix(in srgb, accent, text 25%), resolved per theme.',
+  'accent-hover': 'Primary button hover and text-button hover.',
   'accent-soft':
-    'Tint behind accent text: the selected nav item, selected filter chip, selected radio row, accent badge, pressed icon button. accent at 10%.',
+    'Tint behind accent text: the selected nav item, selected filter chip, selected radio row, accent badge, pressed icon button.',
   'accent-border':
-    'Border for accent-soft items: the selected sidebar row, selected filter chip, the Vim insert badge. accent at 35%.',
+    'Border for accent-soft items: the selected sidebar row, selected filter chip, the Vim insert badge.',
   'on-accent':
     'Text and icons on an accent fill (primary button label, checked box, switch knob, selected date). Whichever of bg-solid, text and white reads best on accent, as onAccent() picks it.',
   teal: 'Visor\'s own hue: running spinners, running and completed status icons, the selected ticket key, kbd keys in which-key. Use teal, not green, for "running". Text on bg, sidebar, panel, panel-dark.',
@@ -73,15 +71,15 @@ export const COLOR_NOTES: Record<string, string> = {
   string: 'Strings and inline code. Text on bg, sidebar, panel, panel-dark.',
   danger:
     'Blockers, errors, invalid fields and destructive buttons and menu items. Alias of {alias}.',
-  'danger-soft': 'Tint behind danger text: the danger button and danger badge. red at 8%.',
-  'danger-border': 'Border of the danger button. red at 35%.',
+  'danger-soft': 'Tint behind danger text: the danger button and danger badge.',
+  'danger-border': 'Border of the danger button.',
   warning:
     'Approval and waiting: approval prompts, Needs-you marks, overdue property chips, the visual-mode ring. Alias of {alias}.',
-  'warning-soft': 'Tint behind warning text: warning badges and warning notices. yellow at 8%.',
-  'warning-border': 'Border of warning notices. yellow at 30%.',
+  'warning-soft': 'Tint behind warning text: warning badges and warning notices.',
+  'warning-border': 'Border of warning notices.',
   info: 'The focus ring color and Vim normal mode. Alias of {alias}.',
-  'info-soft': 'Tint behind info text. blue at 10%.',
-  'info-border': 'Border of the Vim normal and command badges. blue at 35%.',
+  'info-soft': 'Tint behind info text.',
+  'info-border': 'Border of the Vim normal and command badges.',
   ...Object.fromEntries(
     Object.entries(STAGES).map(([name, use]) => [
       name,

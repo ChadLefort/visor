@@ -28,8 +28,7 @@ export type ChatPruneDependencies = FeatureContext & {
   readSettings: () => Promise<SettingsValues>;
   readTurn: (chat: string) => Promise<ChatTurn>;
   remove: (chat: string) => Promise<void>;
-  uncommitted?: (directory: string) => Promise<boolean>;
-  retained?: () => Promise<ReadonlySet<string>>;
+  retained: () => Promise<ReadonlySet<string>>;
 };
 
 const gone = (directory: string) =>
@@ -55,12 +54,12 @@ const readKept = async (dependencies: ChatPruneDependencies, now: number) => {
   const [pinned, snoozed, linked] = await Promise.all([
     readPinnedKeys(dependencies),
     readActiveSnoozes(dependencies, now),
-    dependencies.retained?.(),
+    dependencies.retained(),
   ]);
 
   return (chat: StoredItem) =>
     pinned.has(chat.key) ||
-    Boolean(linked?.has(chat.key)) ||
+    linked.has(chat.key) ||
     snoozed({ ...chat, conversationId: String(chat.conversationId) });
 };
 
@@ -115,7 +114,6 @@ const chatChecks = (
 export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date.now()) => {
   const { harness, root, context } = dependencies;
   const expired = expiredBy(await dependencies.readSettings(), now);
-  const uncommitted = dependencies.uncommitted ?? uncommittedChanges;
   const board = (await harness().snapshot(BoardDoc, root().id, context))?.tickets ?? {};
   const kept = await readKept(dependencies, now);
   const { item, settled } = chatChecks(dependencies, board);
@@ -139,7 +137,7 @@ export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date
       continue;
     }
 
-    if (!chat.workspace || !(await uncommitted(chat.workspace))) candidates.push(chat);
+    if (!chat.workspace || !(await uncommittedChanges(chat.workspace))) candidates.push(chat);
   }
 
   // Checked again just before, since a message may have come in meanwhile, like a Discord DM.

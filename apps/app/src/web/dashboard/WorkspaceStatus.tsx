@@ -8,7 +8,7 @@ import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
 import type { useSignOut } from '~/web/auth/useSignOut';
-import { openCommandPalette } from '~/web/commands/CommandPalette';
+import { openPaletteForTouch } from '~/web/commands/CommandPalette';
 import { useConnectionHealth } from '~/web/data/connection-health';
 import type { ConnectionHealth } from '~/web/data/connection-health';
 import type { useEventStream } from '~/web/data/event-stream';
@@ -83,7 +83,7 @@ export const WorkspaceActions: FC<WorkspaceActionsProps> = ({
       <IconButton
         label="Command palette"
         className="mobile-palette-trigger"
-        onPress={openCommandPalette}
+        onPress={openPaletteForTouch}
       >
         <Search size={18} />
       </IconButton>

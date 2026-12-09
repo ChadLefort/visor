@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, intent
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import CannotConnect, InvalidKey, Visor
+from .api import CannotConnect, CertificateChanged, InvalidKey, Visor
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,6 +61,8 @@ class VisorAgent(conversation.ConversationEntity):
             )
         except InvalidKey:
             speech = "Visor doesn't know this Home Assistant anymore. Make a new setup code."
+        except CertificateChanged:
+            speech = "Visor's certificate changed. Make a new setup code."
         except CannotConnect as error:
             _LOGGER.warning("Visor didn't answer: %s", error)
             speech = "Visor isn't answering right now."

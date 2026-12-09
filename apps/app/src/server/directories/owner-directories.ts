@@ -4,7 +4,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 
 import { contains } from '@visor/shared/profile/paths.node';
 import type { DirectorySuggestion } from '@visor/shared/projects/directories';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { abbreviateHome, expandHome } from '~/server/files/paths';
 
@@ -35,7 +35,7 @@ const SYSTEM_DIRECTORIES = [
 
 export type DirectoryRules = { home: string; profile: string; within?: string | undefined };
 
-const refused = (message: string) => new WorkflowControlError('invalid-request', message);
+const refused = (message: string) => new RequestError('invalid-request', message);
 
 const outsideOf = (within: string) => `This Visor works only in directories inside ${within}.`;
 

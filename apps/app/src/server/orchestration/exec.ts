@@ -11,7 +11,7 @@ import type {
   TaskRuntime,
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { json } from '~/lib/http/response.server';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
@@ -110,7 +110,7 @@ const takeWork = async (worktree: string, temp: string) => {
   try {
     const commit = await commitWork(worktree, join(directory, 'index'));
 
-    if (!commit) throw new WorkflowControlError('unavailable', UNTAKEN);
+    if (!commit) throw new RequestError('unavailable', UNTAKEN);
 
     return commit;
   } finally {
@@ -201,7 +201,7 @@ const asked = async (
       ? reply.data
       : { refused: `${name} answered in a way this instance can't read.` };
   } catch (error) {
-    if (error instanceof WorkflowControlError && error.code === 'invalid-request') {
+    if (error instanceof RequestError && error.code === 'invalid-request') {
       return { refused: `${name} turned it away. It may need updating to run commands.` };
     }
 

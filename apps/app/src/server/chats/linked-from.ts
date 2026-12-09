@@ -10,7 +10,7 @@ import type {
   LinkedChatState,
   LinkMember,
 } from '@visor/shared/link/link';
-import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { modelReference } from '@visor/shared/types';
 import type {
   AgentSettings,
@@ -69,7 +69,7 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
         const item = await requireItem(tx, conversation.id);
 
         if (!startedBy(item, caller, request.origin.key)) {
-          throw new WorkflowControlError(
+          throw new RequestError(
             'invalid-request',
             "That chat wasn't started from this conversation.",
           );

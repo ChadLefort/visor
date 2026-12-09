@@ -25,11 +25,10 @@ export type ConnectionHandlers = Required<
 const IDLE_MS = 5 * 60_000;
 
 type Options = {
-  idleMs?: number;
   onClosed?: (chat: string, closed: LiveSession) => void;
 };
 
-export const createLiveSessions = ({ idleMs = IDLE_MS, onClosed }: Options = {}) => {
+export const createLiveSessions = ({ onClosed }: Options = {}) => {
   const idle = new Map<string, { live: LiveSession; timer: ReturnType<typeof setTimeout> }>();
   const active = new Map<string, LiveSession>();
   const closings = { all: 0, chats: new Map<string, number>() };
@@ -100,7 +99,7 @@ export const createLiveSessions = ({ idleMs = IDLE_MS, onClosed }: Options = {})
         void shutIdle(chat).catch((error: unknown) => {
           logger.warning('Idle Antigravity session could not close: {error}', { error });
         });
-      }, idleMs);
+      }, IDLE_MS);
 
       timer.unref();
       idle.set(chat, { live, timer });

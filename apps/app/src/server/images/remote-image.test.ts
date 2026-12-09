@@ -94,6 +94,7 @@ test("a page can't name an icon on this computer or the LAN, by address or by na
     'http://127.0.0.1:3141/api/dashboard',
     'http://192.168.1.20/',
     'http://rebound.example/icon.png',
+    'http://unresolved.example/icon.png',
     'file:///etc/hosts',
   ]) {
     expect(await fetchPageIcon(icon, 'https://site.example/', signal(), resolve)).toBeUndefined();

@@ -198,3 +198,9 @@ export const keyLabel = (action: KeyAction) => {
 
   return first ? keyLabelOf(first, mac) : undefined;
 };
+
+// oxlint-disable-next-line visor/comments -- useSyncExternalStore needs a stable snapshot
+// The read reruns whenever the keymap changes, so it must return a primitive or a stable value.
+export const useKeymap = <T>(read: () => T) => useStore(keymap, read);
+
+export const useKeyLabel = (action: KeyAction) => useKeymap(() => keyLabel(action));
