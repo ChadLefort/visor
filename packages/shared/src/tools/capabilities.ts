@@ -41,6 +41,8 @@ export const McpServerInfoSchema = z.object({
 
 export type McpServerInfo = z.infer<typeof McpServerInfoSchema>;
 
+export const MCP_CONNECTING_POLL_MS = 2000;
+
 export const MCP_STATUS_WORDS: Record<McpServerInfo['status'], string> = {
   connecting: 'Connecting…',
   connected: 'Connected',

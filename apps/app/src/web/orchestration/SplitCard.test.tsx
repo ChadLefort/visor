@@ -136,6 +136,29 @@ it('saves an edit, then Start sends the lines the owner sees', async () => {
   }
 });
 
+it('starts without saving again once the edit has saved on its own', async () => {
+  const fake = backend();
+  const { user, queryClient } = await render(fake);
+
+  await user.type(firstTitle(), ' now');
+  await waitFor(() => {
+    expect(fake.sent).toHaveLength(1);
+    expect(queryClient.isMutating()).toBe(0);
+  });
+  await user.click(screen.getByRole('button', { name: 'Start 2 conversations' }));
+
+  await waitFor(() =>
+    expect(fake.sent.map(({ path }) => path)).toEqual([
+      '/api/tickets/chat-loader/split',
+      '/api/tickets/chat-loader/split/start',
+    ]),
+  );
+  expect(titles(fake.sent[1]?.lines)).toEqual([
+    'Split the loader into modules now',
+    'Update the loader tests',
+  ]);
+});
+
 it('adds a part with a title and a brief, and never removes the last one', async () => {
   const fake = backend({ initial: split(line('modules', 'Split the loader')) });
   const { user } = await render(fake);

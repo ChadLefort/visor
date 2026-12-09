@@ -2,7 +2,7 @@ import { NewChatSchema, RemoveConversationSchema } from '@visor/shared/chats/cha
 import type { NewChatInput, RemovableRuns, RemoveConversation } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot, ModelCatalog } from '@visor/shared/chats/conversation';
 import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
-import type { MentionInstance } from '@visor/shared/composer/mentions';
+import type { MentionAgentDefinition, MentionInstance } from '@visor/shared/composer/mentions';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
 import { RequestError } from '@visor/shared/responses';
 import { Hono } from 'hono';
@@ -20,18 +20,44 @@ type ChatRoutesApp = {
   snapshot: (key: string) => Promise<Pick<ConversationSnapshot, 'ticket' | 'messages'>>;
   instances: () => readonly MentionInstance[];
   models: () => Promise<Pick<ModelCatalog, 'models' | 'hidden'>>;
+  projects: () => Promise<readonly string[]>;
+  definitions: (project?: string) => Promise<readonly MentionAgentDefinition[]>;
 };
+
+// oxlint-disable-next-line visor/comments -- mirrors where the web's new chat reads subagents
+// A project's own subagents count beside the global ones, as in the web's new chat; any other
+// folder has the global ones alone.
+const projectDefinitions = async (app: ChatRoutesApp, folder?: string) =>
+  app.definitions(folder && (await app.projects()).includes(folder) ? folder : undefined);
 
 const typedFields = async (
   app: ChatRoutesApp,
-  { content, agent }: Pick<NewChatInput, 'content' | 'agent'>,
+  {
+    content,
+    agent,
+    folder,
+    fileMentions,
+  }: Pick<NewChatInput, 'content' | 'agent' | 'folder' | 'fileMentions'>,
 ) => {
   if (!content.includes('@')) return {};
 
-  const { models, hidden } = await app.models();
+  const [{ models, hidden }, definitions] = await Promise.all([
+    app.models(),
+    projectDefinitions(app, folder),
+  ]);
 
   return sentWith(
-    messageIntent(content, { instances: app.instances(), models, hidden }, agent?.thinkingLevel),
+    messageIntent(
+      content,
+      {
+        instances: app.instances(),
+        models,
+        hidden,
+        definitions,
+        files: fileMentions?.map(({ path }) => path),
+      },
+      agent?.thinkingLevel,
+    ),
   );
 };
 

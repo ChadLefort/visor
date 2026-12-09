@@ -481,7 +481,7 @@
 
 .heartbeat-beat {
   display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 10rem minmax(0, 1fr) auto;
   gap: var(--space-4);
   align-items: baseline;
   padding-block: var(--space-3);

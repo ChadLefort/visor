@@ -15,7 +15,8 @@ type Sources = Pick<Application, 'conversations' | 'models' | 'remoteChats' | 'l
 /**
  * What the mentions in a message the owner typed ask for, read as the web composer reads them
  * before it sends: from the words below any quote, against the models the pickers offer, linked
- * instances and their chats, and the subagents at work here.
+ * instances and their chats, and the subagents at work here. The chats are the ones kept here, so a
+ * send never waits on an instance that's asleep.
  */
 export const typedMentions = async (
   app: Sources,
@@ -23,13 +24,14 @@ export const typedMentions = async (
   { content, fileMentions }: { content: string; fileMentions?: readonly FileMention[] },
   definitions: readonly MentionAgentDefinition[],
 ) => {
-  const text = unquoted(content).trim();
+  const words = unquoted(content);
+  const text = words.trim();
   const instances = mentionInstances(app.link.view());
 
   const [snapshot, { models, hidden }, chats] = await Promise.all([
     app.conversations.snapshot(key),
     app.models.availableModels(),
-    instances.length ? app.remoteChats.list(key) : [],
+    instances.length ? app.remoteChats.recorded(key) : [],
   ]);
 
   const intent = messageIntent(
@@ -46,5 +48,10 @@ export const typedMentions = async (
     snapshot.agent.thinkingLevel,
   );
 
-  return { text, intent, agent: snapshot.agent };
+  return {
+    quote: content.slice(0, content.length - words.length),
+    text,
+    intent,
+    agent: snapshot.agent,
+  };
 };

@@ -84,6 +84,8 @@ const ok = { ok: true } as const;
 
 const AGENT_MESSAGE_ERROR = 'Provide content and a unique requestId.';
 
+const STEER_IMAGES_ERROR = 'A subagent takes text alone. Send the images without its mention.';
+
 const earlierError = { error: `Ask for 1 to ${MAX_EARLIER_PAGES} pages of earlier messages.` };
 
 const EarlierQuerySchema = z.object({
@@ -200,7 +202,7 @@ type Sent = z.infer<typeof ConversationMessageSchema>;
 // oxlint-disable-next-line visor/comments -- contract with clients that leave mentions to the server
 // A message from a client that leaves its mentions to the server takes the fields the web works out
 // before it sends, beside the ones it sent. One that leads with a running subagent goes to that
-// subagent alone, and then there's nothing left to send here.
+// subagent alone, with any quote above it, and then there's nothing left to send here.
 const readTyped = async (
   app: Conversations,
   key: string,
@@ -209,9 +211,11 @@ const readTyped = async (
 ): Promise<Sent | undefined> => {
   if (!sent.readMentions || !sent.content.includes('@')) return sent;
 
-  const { text, intent, agent } = await typedMentions(app, key, sent, definitions);
+  const { quote, text, intent, agent } = await typedMentions(app, key, sent, definitions);
 
   if (!intent.steer) return { ...sentWith(intent, agent), ...sent };
+
+  if (sent.images?.length) throw new RequestError('invalid-request', STEER_IMAGES_ERROR);
 
   const steer = AgentMessageSchema.safeParse({
     content: text.slice(agentToken(intent.steer).length).trim(),
@@ -220,7 +224,12 @@ const readTyped = async (
 
   if (!steer.success) throw new RequestError('invalid-request', AGENT_MESSAGE_ERROR);
 
-  await app.conversations.steerAgent(key, intent.steer.id, steer.data.content, sent.requestId);
+  await app.conversations.steerAgent(
+    key,
+    intent.steer.id,
+    `${quote}${steer.data.content}`,
+    sent.requestId,
+  );
 
   return undefined;
 };

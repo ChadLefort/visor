@@ -1,15 +1,11 @@
-import { jiraImages } from '@visor/shared/jira/jira-attachments';
-import { JIRA_KEY, JiraStatusCategorySchema } from '@visor/shared/jira/jira-panel';
-import type {
-  JiraComment,
-  JiraIssue,
-  JiraIssueDetail,
-  JiraPerson,
-} from '@visor/shared/jira/jira-panel';
-import { adfMarkdown } from '@visor/shared/jira/ticket-description';
-import type { AdfMarkdownOptions } from '@visor/shared/jira/ticket-description';
-import { lenient, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
+
+import { lenient, looseList, LooseTextSchema } from '../wire';
+import { jiraImages } from './jira-attachments';
+import { JIRA_KEY, JiraStatusCategorySchema } from './jira-panel';
+import type { JiraComment, JiraIssue, JiraIssueDetail, JiraPerson } from './jira-panel';
+import { adfMarkdown } from './ticket-description';
+import type { AdfMarkdownOptions } from './ticket-description';
 
 const NamedSchema = lenient({ name: LooseTextSchema });
 

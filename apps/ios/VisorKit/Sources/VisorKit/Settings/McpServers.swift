@@ -16,6 +16,8 @@ public struct McpServer: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { name }
 
+  public static var connectingPoll: Duration { .milliseconds(Contract.shared.mcpConnectingPollMs) }
+
   public var summary: String {
     let words = Contract.shared.mcpStatuses[status.rawValue] ?? ""
 

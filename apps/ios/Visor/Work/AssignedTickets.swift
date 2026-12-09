@@ -7,6 +7,7 @@ import VisorKit
 struct AssignedTickets: View {
   let candidates: [Dashboard.JiraState.Candidate]
   let assigned: Resource<[Dashboard.JiraState.Candidate]>
+  let empty: String?
 
   var body: some View {
     HStack {
@@ -22,9 +23,8 @@ struct AssignedTickets: View {
 
     if let problem = assigned.problem {
       Text(problem).font(.footnote).foregroundStyle(Palette.red).padding(.horizontal, 16).padding(.top, 8)
-    } else if assigned.value != nil, candidates.isEmpty {
-      Text("No unstarted tickets assigned to you in Building. Move one there in Jira, then pull to refresh.")
-        .cardFooter()
+    } else if assigned.value != nil, candidates.isEmpty, let empty {
+      Text(empty).cardFooter()
     }
 
     if !candidates.isEmpty {

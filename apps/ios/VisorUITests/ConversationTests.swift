@@ -153,15 +153,13 @@ final class ConversationTests: DemoTestCase {
   }
 
   func testMessagesTakeTheSidesVisorPicks() async throws {
-    struct Saved: Decodable {}
+    struct Listed: Decodable, Sendable { let appearance: JSONValue }
 
     let prompt = "Which side does this sit on?"
     let start = "Here is a first draft:"
-    let dashboard = try await URLSession.shared.data(from: try XCTUnwrap(URL(string: "\(Demo.server)/api/dashboard"))).0
-    let appearance = try XCTUnwrap(
-      (try JSONSerialization.jsonObject(with: dashboard) as? [String: Any])?["appearance"] as? [String: Any])
-    let original = try JSONSerialization.data(withJSONObject: appearance)
-    let sides = try JSONSerialization.data(withJSONObject: appearance.merging(["messageSides": true]) { $1 })
+    let listed: Listed = try await DemoAPI.get("/api/dashboard")
+    let appearance = try XCTUnwrap(listed.appearance.object, "The dashboard has no appearance")
+    let before = appearance["messageSides"]?.bool ?? false
 
     visit("visor://chat/\(try await startChat(prompt))")
     XCTAssertTrue(waitUntil(timeout: 30) { self.bubble() != nil && self.lowest(start) != nil }, "No reply came")
@@ -178,10 +176,15 @@ final class ConversationTests: DemoTestCase {
       "Off, the owner's message didn't sit on the reply's side: \(mine) \(reply)")
 
     addTeardownBlock {
-      let _: Saved = try await DemoAPI.post("/api/appearance", data: original, type: "application/json")
+      let restored: Dashboard.Appearance = try await DemoAPI.post("/api/appearance", JSONValue.object(appearance))
+
+      XCTAssertEqual(restored.messageSides ?? false, before)
     }
 
-    let _: Saved = try await DemoAPI.post("/api/appearance", data: sides, type: "application/json")
+    let saved: Dashboard.Appearance = try await DemoAPI.post(
+      "/api/appearance", JSONValue.object(appearance.merging(["messageSides": .bool(true)]) { $1 }))
+
+    XCTAssertEqual(saved.messageSides, true)
 
     XCTAssertTrue(
       waitUntil(timeout: 15) {

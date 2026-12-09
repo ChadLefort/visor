@@ -139,8 +139,15 @@ it('collapses a day of frequent runs into one row with its times and label, and 
 it('shows only runs still to come, and none for a cron that is off', () => {
   const daily = { ...cron, nextRunAt: '2030-04-13T09:00:00.000Z' };
 
-  expect(planned({ crons: [daily] }, '2030-04-13', '2030-04-15').map((item) => item.at)).toEqual([
-    '2030-04-14T09:00:00.000Z',
+  expect(planned({ crons: [daily] }, '2030-04-13', '2030-04-15')).toEqual([
+    {
+      id: `${cron.id}:2030-04-14T09:00:00.000Z`,
+      kind: 'run',
+      title: cron.name,
+      day: '2030-04-14',
+      at: '2030-04-14T09:00:00.000Z',
+      cron: cron.id,
+    },
   ]);
   expect(planned({ crons: [{ ...daily, enabled: false }] }, '2030-04-13', '2030-04-15')).toEqual(
     [],

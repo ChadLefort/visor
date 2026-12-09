@@ -19,6 +19,17 @@ import { relayedContent } from './relay.fixture';
 
 const at = (date: string) => Date.parse(date);
 
+const AgentsSchema: z.ZodMiniType<AgentPaneActivity[]> = z.array(
+  z.strictObject({
+    key: z.string(),
+    title: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.title)),
+    stage: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.stage)),
+    status: z.enum(['running', 'blocked']),
+    detail: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.detail)),
+    since: z.iso.datetime(),
+  }),
+);
+
 const LinkedCaseSchema = z.array(
   z.object({
     instance: LinkMemberSchema,
@@ -32,7 +43,7 @@ const inputOf = (item: (typeof cases)[number]) => {
   const startedAt = new Map<string, number>(Object.entries(item.startedAt));
   const conversations = item.tickets.map((ticket) => z.parse(TicketSchema, ticket));
   const linked: LinkedNow = z.parse(LinkedCaseSchema, 'linked' in item ? item.linked : []);
-  const agents = ('agents' in item ? item.agents : []) as AgentPaneActivity[];
+  const agents = z.parse(AgentsSchema, 'agents' in item ? item.agents : []);
 
   return {
     conversations,

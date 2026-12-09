@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { parseJiraIssue, parseJiraIssueDetail } from './issues';
+import { parseJiraIssue, parseJiraIssueDetail } from './jira-issues';
 
 test("an issue's page keeps its reporter, filing date and each subtask's type and category", () => {
   const detail = parseJiraIssueDetail({

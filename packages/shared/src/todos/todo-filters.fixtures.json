@@ -154,10 +154,10 @@
     {
       "name": "the search is trimmed",
       "filters": {
-        "q": " the ",
+        "q": "  test-5394 ",
         "projects": []
       },
-      "kept": ["split", "login", "plants", "post", "away"]
+      "kept": ["login"]
     },
     {
       "name": "the filters narrow each other",

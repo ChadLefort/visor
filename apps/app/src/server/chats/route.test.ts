@@ -19,6 +19,12 @@ const parent = ticket({
   repository: '/project-a',
 });
 
+const opus = {
+  provider: 'anthropic',
+  modelId: 'claude-opus-5-5',
+  thinkingLevel: 'high' as const,
+};
+
 const long = `It retries the upload ${'three times. '.repeat(200)}`;
 
 const messages: Message[] = [
@@ -84,6 +90,9 @@ const started = async (body: object) => {
             },
           ],
         }),
+        projects: async () => ['/project-a'],
+        definitions: async (project) =>
+          project ? [{ name: 'reviewer', description: 'Reviews changes', source: 'project' }] : [],
       }),
     );
 
@@ -130,12 +139,6 @@ it('hands off to an instance the text mentions when the client asks', async () =
 });
 
 it('starts on the model a typed message leads with, naming the others it mentions', async () => {
-  const opus = {
-    provider: 'anthropic',
-    modelId: 'claude-opus-5-5',
-    thinkingLevel: 'high' as const,
-  };
-
   const content = '@anthropic/claude-sonnet-5-5 review the deploy, then ask @openai/gpt-6 about it';
   const typed = await started({ content, agent: opus, readMentions: true });
   const pasted = await started({ content, agent: opus });
@@ -151,6 +154,20 @@ it('starts on the model a typed message leads with, naming the others it mention
   });
   expect(pasted.chats[0]?.agent).toEqual(opus);
   expect(pasted.chats[0]).not.toHaveProperty('mentions');
+});
+
+it("runs a project's subagent on the model typed beside it, keeping the chat's own", async () => {
+  const content = '@anthropic/claude-sonnet-5-5 @reviewer audit the auth flow';
+  const body = { content, agent: opus, readMentions: true };
+  const project = await started({ ...body, folder: '/project-a' });
+  const elsewhere = await started({ ...body, folder: '/home/owner/lab' });
+
+  expect(project.chats[0]?.agent).toEqual(opus);
+  expect(project.chats[0]?.mentions).toEqual({
+    models: [{ provider: 'anthropic', modelId: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' }],
+    agents: [],
+  });
+  expect(elsewhere.chats[0]?.agent).toEqual({ ...opus, modelId: 'claude-sonnet-5-5' });
 });
 
 it("leaves a mention in text the owner didn't type as a prompt alone", async () => {

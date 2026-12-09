@@ -436,6 +436,9 @@ test('a request whose from.url was rewritten yields a different code on each sid
   expect(studio.calls.joined).toHaveLength(0);
 });
 
+const swappedInAnswer = (key: string, value: string) => (body: unknown) =>
+  body && typeof body === 'object' && key in body ? { ...body, [key]: value } : body;
+
 test.each([
   [
     'adds a holder',
@@ -443,22 +446,20 @@ test.each([
       rewrite: (step: Record<string, unknown>) =>
         step.step === 'request' ? { ...step, holder: 'https://mallory.example.com' } : step,
     },
+    ROW,
   ],
+  ["swaps the responder's nonce", { tamper: swappedInAnswer('nonce', 'c'.repeat(32)) }, ROW],
   [
-    "swaps the responder's nonce",
-    {
-      tamper: (body: unknown) =>
-        body && typeof body === 'object' && 'nonce' in body
-          ? { ...body, nonce: 'c'.repeat(32) }
-          : body,
-    },
+    "advertises its own authority and swaps it into the responder's answer",
+    { tamper: swappedInAnswer('ca', otherCa) },
+    { ...ROW, ca: plainFingerprint(certificateFingerprint(otherCa)) },
   ],
-])("a device in between that %s can't make the code match", async (_name, change) => {
+])("a device in between that %s can't make the code match", async (_name, change, row) => {
   const { lab, studio, toStudio } = pair();
 
   Object.assign(toStudio, change);
 
-  const started = await lab.pairing.start(ROW);
+  const started = await lab.pairing.start(row);
 
   expect(studio.pairing.view().incoming[0]?.code).not.toBe(started.outgoing?.code);
 });

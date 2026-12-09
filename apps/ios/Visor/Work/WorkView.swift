@@ -7,6 +7,7 @@ struct WorkView: View {
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
   @State private var assigned = Resource<[Dashboard.JiraState.Candidate]>()
+  @State private var boards = Resource<JiraBoards>()
 
   enum Filter: String, CaseIterable {
     case open = "Open"
@@ -53,7 +54,9 @@ struct WorkView: View {
       }
 
       if showsAssigned {
-        AssignedTickets(candidates: app.dashboard?.jira?.candidates ?? [], assigned: assigned)
+        AssignedTickets(
+          candidates: app.dashboard?.jira?.candidates ?? [], assigned: assigned,
+          empty: boards.value?.defaultBoard?.assignedEmpty)
       }
     }
     .pageTitle("Work")
@@ -84,7 +87,10 @@ struct WorkView: View {
   private func loadAssigned() async {
     guard app.dashboard?.jira?.panel == true else { return }
 
+    async let board: Void = boards.load(app.client) { try await $0.jiraBoards() }
+
     await assigned.load(app.client) { try await $0.assignedJira() }
+    await board
   }
 
   private func row(_ ticket: Ticket) -> some View {

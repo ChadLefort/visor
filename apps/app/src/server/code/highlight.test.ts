@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { seedOf } from '@visor/editor/file-editor/file-syntax';
 import type { CodeFile } from '@visor/shared/code/code';
-import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import { CodeHighlightSchema, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import type { CodeHighlight } from '@visor/shared/code/highlight';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
@@ -26,7 +26,8 @@ const post = (body: unknown, headers: Record<string, string> = {}) =>
     body: JSON.stringify(body),
   });
 
-const highlighted = async (body: unknown) => (await (await post(body)).json()) as CodeHighlight;
+const highlighted = async (body: unknown) =>
+  CodeHighlightSchema.parse(await (await post(body)).json());
 
 const runsOver = (text: string, highlight: CodeHighlight) => {
   const { lines } = seedOf(highlight);
@@ -46,7 +47,7 @@ const runsOver = (text: string, highlight: CodeHighlight) => {
 
 test("colors a file's lines by its path, in the owner's theme, as compact runs", async () => {
   const response = await post({ text: SOURCE, path: 'src/cart/saved.ts' });
-  const highlight = (await response.json()) as CodeHighlight;
+  const highlight = CodeHighlightSchema.parse(await response.json());
   const runs = runsOver(SOURCE, highlight);
 
   expect(response.status).toBe(200);

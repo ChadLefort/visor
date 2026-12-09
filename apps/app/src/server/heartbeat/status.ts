@@ -1,9 +1,9 @@
 import { HEARTBEAT_OUTCOME_LABELS, heartbeatNever } from '@visor/shared/crons/heartbeat';
-import type { HeartbeatView } from '@visor/shared/crons/heartbeat';
+import type { HeartbeatBeat, HeartbeatView } from '@visor/shared/crons/heartbeat';
 
 import { whenSaid } from '~/server/time/when-said';
 
-type StatusOf = Pick<HeartbeatView, 'settings' | 'nextAt' | 'beats'>;
+type StatusOf = Pick<HeartbeatView, 'settings' | 'nextAt'> & { beats: HeartbeatBeat[] };
 
 export const heartbeatStatus = ({ settings, nextAt, beats }: StatusOf, now: Date) => {
   const last = beats[0];
@@ -22,3 +22,10 @@ export const heartbeatStatus = ({ settings, nextAt, beats }: StatusOf, now: Date
       .join(' · ') || 'On'
   );
 };
+
+export const beatsSaid = (beats: HeartbeatBeat[], now: Date, timeZone: string) =>
+  beats.map((beat) => {
+    const when = whenSaid(beat.at, now, timeZone);
+
+    return { ...beat, when: when.charAt(0).toUpperCase() + when.slice(1) };
+  });

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { boardStatuses, orList } from '@visor/shared/jira/jira-panel';
+import { assignedEmptyText, boardStatuses, orList } from '@visor/shared/jira/jira-panel';
 import { call, errorText } from '@visor/ui/api';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -128,11 +128,6 @@ type JiraCandidatesProps = Pick<SidebarTickets, 'assigned' | 'candidates' | 'rea
   onNavigate?: () => void;
 };
 
-const emptyText = (building: string) =>
-  building
-    ? `No unstarted tickets assigned to you in ${building}. Move one there in Jira, then refresh.`
-    : 'No Jira status maps to Building, so no ticket can start. Map one in Settings, Jira.';
-
 const JiraCandidates = ({
   assigned,
   candidates,
@@ -142,7 +137,8 @@ const JiraCandidates = ({
 }: JiraCandidatesProps) => {
   const { collapsed, listId, onToggle } = useSectionFold('assignedCollapsed');
   // Intake reads the default board's building lanes, whichever board this device has open.
-  const building = orList(boardStatuses(useDefaultJiraBoard(), 'building'));
+  const board = useDefaultJiraBoard();
+  const building = orList(boardStatuses(board, 'building'));
 
   return (
     <section className="jira-candidates" aria-label={`Assigned Jira tickets in ${building}`}>
@@ -164,7 +160,7 @@ const JiraCandidates = ({
         {read && !assigned.error && candidates.length === 0 && (
           <p className="notice jira-candidates-empty" role="status">
             <Info size={15} aria-hidden="true" />
-            {emptyText(building)}
+            {assignedEmptyText(board)}
           </p>
         )}
         {candidates.map((candidate) => (

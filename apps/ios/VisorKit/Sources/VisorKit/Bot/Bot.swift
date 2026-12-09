@@ -45,6 +45,7 @@ public struct Heartbeat: Decodable, Sendable, Hashable {
 
   public struct Beat: Decodable, Sendable, Hashable {
     public let at: String
+    public let when: String
     public let outcome: String
     public let noticed: [String]?
     public let chat: String?

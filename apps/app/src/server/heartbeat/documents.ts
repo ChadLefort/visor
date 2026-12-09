@@ -21,7 +21,7 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { localDay, machineTimeZone } from '~/server/time/local-day';
 
 import type { Signal } from './signals';
-import { heartbeatStatus } from './status';
+import { beatsSaid, heartbeatStatus } from './status';
 
 const KEPT_BEATS = 12;
 
@@ -72,9 +72,15 @@ export const publicHeartbeat = (state: HeartbeatState | undefined, now: number):
     ...(today ? { today } : {}),
   };
 
+  const at = new Date(now);
+
   return parseOrThrow(
     HeartbeatViewSchema,
-    { ...view, status: heartbeatStatus(view, new Date(now)) },
+    {
+      ...view,
+      beats: beatsSaid(beats, at, settings.timeZone),
+      status: heartbeatStatus(view, at),
+    },
     () =>
       new RequestError(
         'unavailable',

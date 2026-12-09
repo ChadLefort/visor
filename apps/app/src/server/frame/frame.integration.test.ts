@@ -21,7 +21,6 @@ import {
   FrameSetupSchema,
 } from '@visor/shared/frame/frame';
 import type { FrameSetupCreated, FrameToday } from '@visor/shared/frame/frame';
-import type { FrameAuthorities } from '@visor/shared/frame/frame-authorities';
 import { FRAME_ICON_NAMES } from '@visor/shared/frame/frame-icon-names';
 import {
   FRAME_APK_MAX_BYTES,
@@ -30,6 +29,7 @@ import {
   FRAME_UPDATE_EVENT,
 } from '@visor/shared/frame/frame-update';
 import { RequestError } from '@visor/shared/responses';
+import { PEM_MAX } from '@visor/shared/sharing/certificates';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createApiHandler } from '~/server/api/api';
@@ -123,13 +123,20 @@ const newSetup = async (f: Started, owner: string) => {
 
   expect(response.status).toBe(200);
 
-  const created = (await response.json()) as FrameSetupCreated;
-
-  expect(created.command).toEndWith(`--es setup ${created.setup}`);
+  const created: FrameSetupCreated = await response.json();
 
   const setup = FrameSetupSchema.parse(
     JSON.parse(Buffer.from(created.setup, 'base64url').toString()),
   );
+
+  expect(created).toEqual({
+    setup: expect.stringMatching(/^[\w-]+$/),
+    expiresAt: expect.any(Number),
+    command: expect.stringMatching(
+      new RegExp(`^adb shell am start -n \\S+ --es setup ${created.setup}$`),
+    ),
+    ca: setup.ca,
+  });
 
   return { created, setup };
 };
@@ -272,16 +279,17 @@ describe('the frame API', () => {
 
   test('the setup code names the certificate authority, which any frame may fetch', async () => {
     const f = await start();
-    const { created, setup } = await newSetup(f, await f.signIn());
+    const { setup } = await newSetup(f, await f.signIn());
     const answer = await f.request('/api/frame/authorities');
-    const { authorities, keys } = (await answer.json()) as FrameAuthorities;
+    const { authorities, keys } = await f.app.frame.authorities();
     const [authority = '', ...rest] = authorities;
 
+    expect(await answer.json()).toEqual({ authorities, keys });
     expect(rest).toEqual([]);
+    expect(authority.length).toBeLessThanOrEqual(PEM_MAX);
     expect(keys).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/)]);
     expect(new X509Certificate(authority).ca).toBe(true);
     expect(setup.ca).toBe(authorityFingerprint(authority));
-    expect(created.ca).toBe(setup.ca);
   });
 
   test('Settings sees whether a native frame trusts the authority or one certificate', async () => {

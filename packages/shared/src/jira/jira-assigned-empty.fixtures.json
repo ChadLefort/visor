@@ -1,0 +1,116 @@
+[
+  {
+    "name": "names the one Building status",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [
+        {
+          "name": "To Do",
+          "statuses": [
+            {
+              "id": "10",
+              "name": "To Do"
+            }
+          ]
+        },
+        {
+          "name": "Developing",
+          "statuses": [
+            {
+              "id": "20",
+              "name": "In Progress"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "10": "new",
+        "20": "building"
+      }
+    },
+    "expected": "No unstarted tickets assigned to you in In Progress. Move one there in Jira, then refresh."
+  },
+  {
+    "name": "lists every Building status in board order",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [
+        {
+          "name": "Developing",
+          "statuses": [
+            {
+              "id": "20",
+              "name": "In Progress"
+            },
+            {
+              "id": "21",
+              "name": "Developing"
+            }
+          ]
+        },
+        {
+          "name": "Blocked",
+          "statuses": [
+            {
+              "id": "22",
+              "name": "Blocked"
+            }
+          ]
+        },
+        {
+          "name": "Review",
+          "statuses": [
+            {
+              "id": "30",
+              "name": "Code Review"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "20": "building",
+        "21": "building",
+        "22": "building",
+        "30": "review"
+      }
+    },
+    "expected": "No unstarted tickets assigned to you in In Progress, Developing, or Blocked. Move one there in Jira, then refresh."
+  },
+  {
+    "name": "says to map a status when none is Building",
+    "board": {
+      "id": 1,
+      "name": "Sprint",
+      "projectKeys": ["TEST"],
+      "columns": [
+        {
+          "name": "To Do",
+          "statuses": [
+            {
+              "id": "10",
+              "name": "To Do"
+            }
+          ]
+        },
+        {
+          "name": "Developing",
+          "statuses": [
+            {
+              "id": "20",
+              "name": "In Progress"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "10": "new",
+        "20": "ignore"
+      }
+    },
+    "expected": "No Jira status maps to Building, so no ticket can start. Map one in Settings, Jira."
+  }
+]

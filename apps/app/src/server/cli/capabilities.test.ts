@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -12,6 +12,8 @@ const directories: string[] = [];
 const named = process.env.VISOR_CLI_PATH;
 
 afterEach(async () => {
+  vi.useRealTimers();
+
   if (named === undefined) delete process.env.VISOR_CLI_PATH;
   else process.env.VISOR_CLI_PATH = named;
 
@@ -77,6 +79,23 @@ test('an older CLI with no probe offers nothing', async () => {
 
   useCli(await fakeCli(`echo 'Usage: visor <command>'`));
   expect(await createCliCapabilities()()).toEqual({ status: 'missing' });
+});
+
+test('a CLI that hangs is stopped at the probe timeout and asked again', async () => {
+  const hangs = join(await scratch(), 'hangs');
+
+  useCli(await fakeCli(`if [ -e '${hangs}' ]; then exec sleep 600; fi\n${answer(['deploy'])}`));
+
+  const read = createCliCapabilities();
+
+  await writeFile(hangs, '');
+  // oxlint-disable-next-line visor/comments -- Bun fake timers in nextTimerAsync mode fire the next timer each loop turn
+  // Each turn of the event loop runs the next fake timer, so the probe's timeout comes due at once.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }).setTimerTickMode('nextTimerAsync');
+  expect(await read()).toEqual({ status: 'missing' });
+  vi.useRealTimers();
+  await rm(hangs);
+  expect(await read()).toMatchObject({ status: 'ready', capabilities: ['deploy'] });
 });
 
 test('a probe that is stopped is asked again, not remembered as missing', async () => {

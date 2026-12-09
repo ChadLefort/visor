@@ -4,7 +4,6 @@ import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
 import { FRAME_SYSTEMS_MAX, FrameServersSchema } from '@visor/shared/frame/frame-servers';
 import { serverNeeds } from '@visor/shared/integrations/beszel';
-import type { ServersOverview } from '@visor/shared/integrations/beszel';
 import {
   DISK_FULL_PERCENT,
   SERVER_TEXT_MAX,
@@ -120,8 +119,9 @@ test('the overview has the busiest containers across every system, as the frame 
   const { beszel } = await connected();
   const api = new Hono<ApiEnv>().basePath('/api').route('/', createBeszelRoutes(beszel));
   const response = await api.request('/api/servers?range=1h');
-  const overview: ServersOverview = await response.json();
+  const overview = await beszel.overview('1h');
 
+  expect(await response.json()).toEqual(overview);
   expect(overview.containers).toEqual(beszel.frame.snapshot().containers);
   expect(overview.containers).toHaveLength(8);
   expect(overview.containers?.[0]).toMatchObject({
@@ -135,8 +135,7 @@ test('the overview has the busiest containers across every system, as the frame 
 
 test('the overview warns of a disk at 80% or more, worded for every client', async () => {
   const { hub, beszel } = await connected();
-  const api = new Hono<ApiEnv>().basePath('/api').route('/', createBeszelRoutes(beszel));
-  const overview: ServersOverview = await (await api.request('/api/servers?range=1h')).json();
+  const overview = await beszel.overview('1h');
 
   expect(overview.notices).toEqual([
     {

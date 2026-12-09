@@ -118,7 +118,7 @@ export const HeartbeatViewSchema = z.object({
   settings: HeartbeatSettingsSchema,
   revision: z.number(),
   nextAt: z.optional(z.string()),
-  beats: z.array(HeartbeatBeatSchema),
+  beats: z.array(z.extend(HeartbeatBeatSchema, { when: z.string() })),
   today: z.optional(z.string()),
   status: z.string(),
 });

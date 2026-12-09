@@ -32,11 +32,16 @@ export const useProposalDraft = <Edit extends object, Answer>({
 
   const send = async (next: Edit) => {
     const saved = savedOf(await save.mutateAsync(next));
+    const savedBasis = saved && signature(saved);
 
     // oxlint-disable-next-line visor/comments -- server trims text
-    // The server keeps text trimmed, so the card goes on showing what the owner typed, now over
-    // the saved proposal.
-    setDraft((current) => current && saved && { edit: current.edit, basis: signature(saved) });
+    // The server keeps text trimmed, so a draft the save changed goes on showing what the owner
+    // typed, now over the saved proposal. One saved as it stands is done, so Start skips the save.
+    setDraft((current) =>
+      current && savedBasis && savedBasis !== signature(current.edit)
+        ? { edit: current.edit, basis: savedBasis }
+        : undefined,
+    );
   };
 
   const debouncer = useDebouncer((next: Edit) => void send(next).catch(() => {}), {

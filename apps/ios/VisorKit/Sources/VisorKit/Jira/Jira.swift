@@ -145,6 +145,11 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     public let stage: String?
   }
 
+  struct AssignedEmpty: Decodable, Sendable {
+    let some: String
+    let none: String
+  }
+
   public let id: Int?
   public let name: String
   public let projectKeys: [String]
@@ -201,6 +206,16 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
 
   public func boardStage(status: String, statusId: String?) -> String? {
     lanes.first { holds($0, status: status, statusId: statusId) }?.stage
+  }
+
+  public var assignedEmpty: String {
+    let building = lanes.filter { $0.stage == "building" }.map(\.name)
+    let words = Contract.shared.assignedEmpty
+
+    guard !building.isEmpty else { return words.none }
+
+    return words.some.replacingOccurrences(
+      of: "{building}", with: building.formatted(.list(type: .or).locale(Locale(identifier: "en_US"))))
   }
 
   public func isStartable(

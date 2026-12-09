@@ -51,7 +51,7 @@ const fakeControl = () => {
 };
 
 const fixture = ({
-  answers = {},
+  answers = new Map<string, string[]>(),
   ownFiles = false,
   linked = false,
   linkedAddress = undefined as string | undefined,
@@ -78,7 +78,7 @@ const fixture = ({
 
       const host = command.at(-1) ?? '';
 
-      return (answers[host] ?? [])
+      return (answers.get(host) ?? [])
         .map((address) => `12:00:00.000  Add  40000002  6  ${host}.  ${address}  120`)
         .join('\n');
     },
@@ -222,7 +222,10 @@ test("a frame trusts Visor's own authority even while the owner's own files serv
 
 test('a name another device answers for is taken, and the next free one is offered', async () => {
   const { service } = fixture({
-    answers: { 'visor-lab.local': ['10.0.1.30'], 'visor-lab-2.local': ['10.0.1.31'] },
+    answers: new Map([
+      ['visor-lab.local', ['10.0.1.30']],
+      ['visor-lab-2.local', ['10.0.1.31']],
+    ]),
   });
 
   expect(await service.checkName('lab')).toEqual({ available: false, suggestion: 'lab-3' });
@@ -232,7 +235,7 @@ test('a name another device answers for is taken, and the next free one is offer
 });
 
 test("this machine's own answer doesn't make its name taken", async () => {
-  const { service } = fixture({ answers: { 'visor-lab.local': ['10.0.1.20'] } });
+  const { service } = fixture({ answers: new Map([['visor-lab.local', ['10.0.1.20']]]) });
 
   await service.setEnabled(true);
 

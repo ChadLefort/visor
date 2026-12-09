@@ -1,3 +1,4 @@
+import VisorKit
 import XCTest
 
 // oxlint-disable-next-line visor/comments -- XCUITest can't drive ASWebAuthenticationSession or Safari, which run out of process
@@ -96,7 +97,7 @@ final class ModelLoginsTests: DemoTestCase {
 }
 
 private enum DemoLogins {
-  private struct Answered: Decodable {}
+  private struct Answered: Decodable, Sendable { let ok: Bool }
 
   private struct Login: Encodable {
     let provider: String
@@ -104,15 +105,26 @@ private enum DemoLogins {
   }
 
   static func signIn(_ provider: String) async throws {
-    let _: Answered = try await DemoAPI.post("/api/setup/models/login", Login(provider: provider, method: "oauth"))
-    let _: Answered = try await DemoAPI.post("/api/setup/models/answer", ["value": "fixture-code"])
+    let started: ModelLoginState = try await DemoAPI.post(
+      "/api/setup/models/login", Login(provider: provider, method: "oauth"))
+
+    XCTAssertEqual(started.provider, provider)
+    XCTAssertEqual(started.status, .waiting)
+
+    let answered: Answered = try await DemoAPI.post("/api/setup/models/answer", ["value": "fixture-code"])
+
+    XCTAssertTrue(answered.ok)
   }
 
   static func signOut(_ provider: String) async throws {
-    let _: Answered = try await DemoAPI.post("/api/setup/models/logout", ["provider": provider])
+    let answered: Answered = try await DemoAPI.post("/api/setup/models/logout", ["provider": provider])
+
+    XCTAssertTrue(answered.ok)
   }
 
   static func cancel() async throws {
-    let _: Answered = try await DemoAPI.post("/api/setup/models/cancel", [String: String]())
+    let answered: Answered = try await DemoAPI.post("/api/setup/models/cancel", [String: String]())
+
+    XCTAssertTrue(answered.ok)
   }
 }

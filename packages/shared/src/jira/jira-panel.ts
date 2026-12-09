@@ -121,6 +121,19 @@ export const boardProjects = ({ projectKeys }: JiraBoard) => orList(projectKeys)
 export const boardStatuses = (board: JiraBoard, stage: JiraStage) =>
   boardLanes(board).flatMap((lane) => (lane.stage === stage ? [lane.name] : []));
 
+export const ASSIGNED_EMPTY = {
+  some: 'No unstarted tickets assigned to you in {building}. Move one there in Jira, then refresh.',
+  none: 'No Jira status maps to Building, so no ticket can start. Map one in Settings, Jira.',
+} as const;
+
+export const assignedEmptyText = (board: JiraBoard) => {
+  const building = boardStatuses(board, 'building');
+
+  return building.length
+    ? ASSIGNED_EMPTY.some.replace('{building}', () => orList(building))
+    : ASSIGNED_EMPTY.none;
+};
+
 const quoted = (names: string[]) => names.map((name) => `"${name}"`).join(', ');
 
 const statusTerms = (board: JiraBoard, lanes: JiraLane[]) =>

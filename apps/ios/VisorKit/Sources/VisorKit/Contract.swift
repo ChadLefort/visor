@@ -5,6 +5,7 @@ struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
   let mcpToolName: String
   let mcpStatuses: [String: String]
+  let mcpConnectingPollMs: Int
   let mascot: [MascotLayer]
   let themes: [VisorTheme]
   let providerMarks: [ProviderMarkRule]
@@ -26,6 +27,7 @@ struct Contract: Decodable, Sendable {
   let imagePaths: ImagePaths
   let githubImages: [String: String]
   let jiraStages: JiraStages
+  let assignedEmpty: JiraBoard.AssignedEmpty
   let limits: ServerLimits
   let heartbeat: HeartbeatLimits
   let levels: Levels

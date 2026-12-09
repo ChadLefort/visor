@@ -58,6 +58,7 @@ Besides `visor status` and `visor ports`, these only read:
 visor timeline                # the last 20 commands with duration and exit code
 visor capabilities            # what this build offers Visor, as one line of JSON
 visor licenses                # licenses of the third-party code visor carries
+visor proxy status            # the shared .localhost proxy's state, dashboard and routed hosts (--json)
 visor skill status            # bundled skill status in ~/.agents/skills (--project, --dir, --json)
 visor skill show <name>       # print a bundled skill's SKILL.md (or a relative file, or --files)
 visor completions             # the zsh completion script
@@ -70,6 +71,8 @@ These change state. Run them only when the owner asks:
 visor kill 3000               # kill the dev server on one port
 visor kill all                # kill every dev server visor can see
 visor fresh                   # delete node_modules and build output, reset Nx if used, reinstall
+visor proxy start             # create and start the shared .localhost proxy
+visor proxy stop              # stop it; every worktree loses its .localhost names until it starts
 visor skill setup [names...]  # install or update bundled skills in .agents/skills (--dry-run, --force)
 visor skill remove [names...] # remove Visor-installed skills from .agents/skills (--dry-run, --force)
 ```

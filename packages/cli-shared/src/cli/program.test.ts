@@ -50,7 +50,17 @@ it('registers shared command groups and nested worktree help', async () => {
 
   expect(main.code).toBe(0);
 
-  for (const command of ['menu', 'wt', 'kill', 'ports', 'status', 'skill', 'config', 'timeline']) {
+  for (const command of [
+    'menu',
+    'wt',
+    'kill',
+    'ports',
+    'status',
+    'skill',
+    'proxy',
+    'config',
+    'timeline',
+  ]) {
     expect(main.stdout).toContain(command);
   }
 

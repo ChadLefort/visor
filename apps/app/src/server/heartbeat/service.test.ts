@@ -104,7 +104,7 @@ test('a stored beat that no longer fits is left out, and settings that no longer
     state.beats = [bad, good];
   }, BACKGROUND_CONTEXT);
 
-  expect((await app.heartbeat.view()).beats).toEqual([good]);
+  expect((await app.heartbeat.view()).beats).toEqual([{ ...good, when: expect.any(String) }]);
 
   await app.harness.commit(async (tx) => {
     Reflect.set((await tx.doc(HeartbeatDoc, app.root.id)).settings ?? {}, 'everyMinutes', 7);

@@ -15,13 +15,9 @@ On the owner's iPhone, six fast flicks back through the demo's 300-turn chat tak
 
 The phone is for keeping work moving while away from the desk: unblocking, checking status and quick switches. Setup and long configuration stay on the web. Web paths are under `apps/app/src/web` and iPhone paths under `apps/ios/Visor`. `tooling/ios/settings-parity.test.ts` classifies each web settings section as an iPhone screen, `'web'` (left on the web on purpose) or `'to-add'` (the To add list), and fails when a new section isn't classified.
 
-### Wrong today
-
-- **New chats always use the main checkout.** `Home/NewChatComposer.swift` can't pick a worktree, so phone chats edit the checkout directly. Server ready: `NewChatSchema` mode `worktree`, `GET /api/repositories/worktrees`. S.
-
 ### To add
 
-- Assigned Jira tickets on Work, with Start. Server ready: `GET /api/jira/assigned`, `POST /api/jira/:key/start`. S.
+Nothing right now. A web settings section classified `'to-add'` in the parity test is listed here.
 
 Left on the web on purpose: workflow stages, Jira column mapping, subagents and councils, AGENTS.md, the theme editor, keyboard and editor settings, image generation, GitHub repositories, the browser and its extension, two-factor, passkeys, OIDC and password changes, linking and pairing instances, adding projects, backups, deploys, Frame settings, which the frame and the desktop app already cover, and the This computer sections (Mac app window, background, macOS permissions and simulators), which only apply to the Mac.
 

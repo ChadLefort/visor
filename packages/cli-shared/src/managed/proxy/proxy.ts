@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, realpath, rm } from 'node:fs/promises';
+import { mkdir, readdir, readFile, realpath, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -217,6 +217,18 @@ const withProxyLock = async <T>(action: () => Promise<T>) => {
   }
 };
 
+const proxyState = async (run: ContainerRun) =>
+  (
+    await run('docker', [
+      'ps',
+      '--all',
+      '--filter',
+      `name=^/${PROXY_NAME}$`,
+      '--format',
+      '{{.State}}',
+    ])
+  ).stdout.trim();
+
 export const ensureProxy = (run: ContainerRun = runContainer) =>
   withProxyLock(async () => {
     const directory = proxyDirectory();
@@ -232,21 +244,64 @@ export const ensureProxy = (run: ContainerRun = runContainer) =>
 
     if (!network.stdout.trim()) await run('docker', ['network', 'create', PROXY_NAME]);
 
-    const container = await run('docker', [
-      'ps',
-      '--all',
-      '--filter',
-      `name=^/${PROXY_NAME}$`,
-      '--format',
-      '{{.State}}',
-    ]);
+    const state = await proxyState(run);
 
-    if (container.stdout.trim() !== 'running') {
-      if (!container.stdout.trim()) await createProxy(directory, run);
+    if (state !== 'running') {
+      if (!state) await createProxy(directory, run);
 
       await startProxy(run);
     }
   });
+
+export const stopProxy = (run: ContainerRun = runContainer) =>
+  withProxyLock(async () => {
+    if ((await proxyState(run)) !== 'running') return false;
+
+    await run('docker', ['stop', PROXY_NAME]);
+
+    return true;
+  });
+
+const RouteFileSchema = z.object({
+  http: z.object({ routers: z.record(z.string(), z.object({ rule: z.string() })) }),
+});
+
+const routedHosts = async () => {
+  const directory = proxyDirectory();
+
+  const names = await readdir(directory).catch((error: unknown) => {
+    if (isMissing(error)) return [];
+
+    throw error;
+  });
+
+  const hosts = await Promise.all(
+    names
+      .filter((name) => name.endsWith('.yaml'))
+      .map(async (name) => {
+        const parsed = z.safeParse(
+          RouteFileSchema,
+          JSON.parse(await readFile(join(directory, name), 'utf8')),
+        );
+
+        return parsed.success
+          ? Object.values(parsed.data.http.routers).flatMap(
+              ({ rule }) => /^Host\(`([^`]+)`\)$/.exec(rule)?.[1] ?? [],
+            )
+          : [];
+      }),
+  );
+
+  return hosts.flat().sort();
+};
+
+export const PROXY_DASHBOARD = `http://${PROXY_DASHBOARD_HOST}/dashboard/`;
+
+export const proxyStatus = async (run: ContainerRun = runContainer) => ({
+  state: (await proxyState(run)) || 'missing',
+  dashboard: PROXY_DASHBOARD,
+  hosts: await routedHosts(),
+});
 
 export const removeRoutes = async (workspace: string) => {
   const routing = await readRouting(workspace);

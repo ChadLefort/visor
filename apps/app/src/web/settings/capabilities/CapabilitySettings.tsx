@@ -8,7 +8,7 @@ import {
 } from '@visor/shared/settings/settings';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { SkillCheck } from '@visor/shared/setup/setup';
-import { MCP_STATUS_WORDS } from '@visor/shared/tools/capabilities';
+import { MCP_CONNECTING_POLL_MS, MCP_STATUS_WORDS } from '@visor/shared/tools/capabilities';
 import type { Capabilities, McpServerInfo } from '@visor/shared/tools/capabilities';
 import { toolInfo } from '@visor/shared/tools/tool-catalog';
 import { errorText } from '@visor/ui/api';
@@ -427,7 +427,9 @@ export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
   const capabilities = useQuery({
     ...capabilitiesOptions,
     refetchInterval: (query) =>
-      query.state.data?.mcpServers.some((server) => server.status === 'connecting') ? 2000 : false,
+      query.state.data?.mcpServers.some((server) => server.status === 'connecting')
+        ? MCP_CONNECTING_POLL_MS
+        : false,
   });
 
   const { data } = capabilities;

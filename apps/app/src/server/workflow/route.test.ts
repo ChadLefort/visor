@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { quotedMessage } from '@visor/shared/composer/quote';
 import { withSendNote } from '@visor/shared/composer/send-notes';
 import type { SendNote } from '@visor/shared/composer/send-notes';
 import { RequestError } from '@visor/shared/responses';
@@ -387,6 +388,13 @@ test('a typed message that leads with a running subagent goes to that subagent a
   expect((await send({ content: '@agent:7 look again', readMentions: true })).status).toBe(202);
   expect((await send({ content: '@agent:7 look again' })).status).toBe(202);
 
+  const quoted = await send({
+    content: quotedMessage('The deploy failed.', '@agent:7 look at this error'),
+    readMentions: true,
+  });
+
+  expect(quoted.status).toBe(202);
+
   const empty = await send({ content: '@agent:7 ', readMentions: true });
 
   expect(empty.status).toBe(400);
@@ -394,5 +402,21 @@ test('a typed message that leads with a running subagent goes to that subagent a
     code: 'invalid-request',
     error: 'Provide content and a unique requestId.',
   });
-  expect(calls).toEqual(['steer PROJ-1 agent 7: look again', 'send PROJ-1: @agent:7 look again']);
+
+  const pictured = await send({
+    content: '@agent:7 look at this error',
+    images: [{ mimeType: 'image/png', data: 'iVBORw0KGgo=' }],
+    readMentions: true,
+  });
+
+  expect(pictured.status).toBe(400);
+  expect(await pictured.json()).toEqual({
+    code: 'invalid-request',
+    error: 'A subagent takes text alone. Send the images without its mention.',
+  });
+  expect(calls).toEqual([
+    'steer PROJ-1 agent 7: look again',
+    'send PROJ-1: @agent:7 look again',
+    'steer PROJ-1 agent 7: > The deploy failed.\n\nlook at this error',
+  ]);
 });

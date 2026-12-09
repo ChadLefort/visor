@@ -29,7 +29,7 @@ struct NotificationsView: View {
         unavailable(
           "Visor's Cloudflare Worker relay only sends to iPhones that pass Apple's App Attest check, and this one can't. Simulators and some older iPhones lack it."
         )
-      } else {
+      } else if push.value?.apnsSwitch != .noRelay {
         SwipeCard(inset: 16) {
           LabeledContent(
             "Notifications", value: status == .authorized ? "On" : status == .denied ? "Off" : "Not asked yet"

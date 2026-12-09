@@ -163,7 +163,7 @@ import {
 import { MIN_HOME_ASSISTANT_TOKEN } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
-import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
+import { ASSIGNED_EMPTY, JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import { BACKEND_RESTART, BACKEND_RESTART_WORDS } from '@visor/shared/link/backend-restart';
 import { INSTANCE_ICONS } from '@visor/shared/link/instances';
 import { THINKING_LEVELS } from '@visor/shared/models/model-options';
@@ -263,7 +263,11 @@ import { TerminalChatInterruptSchema } from '@visor/shared/terminal/terminal-har
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
 import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/todos/planning-links';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
-import { MCP_STATUS_WORDS, McpServerInfoSchema } from '@visor/shared/tools/capabilities';
+import {
+  MCP_CONNECTING_POLL_MS,
+  MCP_STATUS_WORDS,
+  McpServerInfoSchema,
+} from '@visor/shared/tools/capabilities';
 import { MCP_TOOL_NAME, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import {
@@ -742,6 +746,7 @@ export const iosContract = () =>
       tools: tools(),
       mcpToolName: pattern(MCP_TOOL_NAME),
       mcpStatuses: MCP_STATUS_WORDS,
+      mcpConnectingPollMs: MCP_CONNECTING_POLL_MS,
       mascot: mascot(),
       providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
       media: MEDIA_EXTENSIONS,
@@ -756,6 +761,7 @@ export const iosContract = () =>
       permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
       ...linkPatterns(),
       jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
+      assignedEmpty: ASSIGNED_EMPTY,
       limits: limits(),
       heartbeat: heartbeat(),
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },

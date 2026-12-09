@@ -28,8 +28,15 @@ struct McpServersView: View {
     .listScreen()
     .pageTitle("MCP servers")
     .task { await load() }
+    .task(id: connecting) {
+      guard connecting else { return }
+
+      await servers.poll(app.client, every: McpServer.connectingPoll, while: connecting) { try await $0.mcpServers() }
+    }
     .refreshable { await load() }
   }
+
+  private var connecting: Bool { servers.value?.contains { $0.status == .connecting } == true }
 
   private var disabled: [String] { store.value(.disabledMcpServers)?.array?.compactMap(\.string) ?? [] }
 

@@ -14,14 +14,12 @@ import {
   MAX_HEARTBEAT_WINDOWS,
 } from '@visor/shared/crons/heartbeat';
 import type {
-  HeartbeatBeat,
   HeartbeatSettings,
   HeartbeatView,
   HeartbeatWindow,
 } from '@visor/shared/crons/heartbeat';
 import { errorText } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls/controls';
-import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
@@ -446,7 +444,7 @@ const Noticed: FC<{ items: string[] }> = ({ items }) => {
   );
 };
 
-const RecentChecks: FC<{ beats: HeartbeatBeat[] }> = ({ beats }) => {
+const RecentChecks: FC<Pick<HeartbeatView, 'beats'>> = ({ beats }) => {
   if (!beats.length) return null;
 
   return (
@@ -455,7 +453,7 @@ const RecentChecks: FC<{ beats: HeartbeatBeat[] }> = ({ beats }) => {
       <ul>
         {beats.map((beat) => (
           <li key={beat.at} className="heartbeat-beat" data-outcome={beat.outcome}>
-            <time dateTime={beat.at}>{displayTime(beat.at)}</time>
+            <time dateTime={beat.at}>{beat.when}</time>
             <div className="heartbeat-beat-body">
               <strong>{HEARTBEAT_OUTCOME_LABELS[beat.outcome]}</strong>
               {beat.error && <span className="heartbeat-beat-error">{beat.error}</span>}

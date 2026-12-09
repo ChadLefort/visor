@@ -197,6 +197,8 @@ const conversationRoutes = (app: Application, events: Events) =>
         snapshot: app.conversations.snapshot,
         instances: () => mentionInstances(app.link.view()),
         models: app.models.availableModels,
+        projects: async () => (await app.projects.readProjects()).map(({ path }) => path),
+        definitions: (project) => app.models.agentDefinitions(undefined, project),
       }),
     )
     .route('/', createTicketAdmissionRoutes(app.jira))

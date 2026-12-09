@@ -28,10 +28,12 @@ grep -E '${SKIPPED}|${NEAR_FLOOR}' "$log" || true
 `;
 
 const HOOKS = {
-  'pre-commit': gate(`"$bun" tooling/spacing/statement-spacing.ts --staged
+  'pre-commit':
+    gate(`# Every worktree shares these hooks, so each step runs a package script that the committing
+# branch resolves to its own paths, and a branch without that script skips the step.
+"$bun" run --silent --if-present format:spacing:staged
 "$bun" fmt --staged
-# Other worktrees share these hooks, and a branch from before the iPhone app has no Swift checks.
-if [ -f tooling/ios/swift.ts ]; then "$bun" tooling/ios/swift.ts format --staged; fi
+"$bun" run --silent --if-present swift:format --staged
 # The check builds and tests no Kotlin, so a change to the frame's Android app says what to run.
 if git diff --cached --name-only | grep -q '^apps/frame/android/'; then
   echo "The frame's Android app changed: bun run check doesn't build it. Run bun run frame:test:kotlin, which needs a JDK and the Android SDK."

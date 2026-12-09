@@ -1,7 +1,9 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import type { ArchivedPage } from '@visor/shared/chats/archive';
+import { TicketSchema } from '@visor/shared/chats/ticket';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
+import * as z from 'zod/mini';
 
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { openCountedApplication, seedChats } from '~/server/work-count.fixture';
@@ -23,12 +25,18 @@ const open = async () => {
   return counted;
 };
 
-const page = async ({ request }: CountedApplication, query: string): Promise<ArchivedPage> => {
+const ArchivedPageSchema: z.ZodMiniType<ArchivedPage> = z.strictObject({
+  items: z.array(TicketSchema),
+  total: z.int(),
+  next: z.optional(z.string()),
+});
+
+const page = async ({ request }: CountedApplication, query: string) => {
   const response = await request('GET', `/api/conversations/archived?${query}`);
 
   expect(response.status).toBe(200);
 
-  return JSON.parse(response.text);
+  return z.parse(ArchivedPageSchema, JSON.parse(response.text));
 };
 
 const keysOf = (read: ArchivedPage) => read.items.map((item) => item.key);

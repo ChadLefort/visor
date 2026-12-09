@@ -138,6 +138,40 @@ const goneWith =
   ({ url, key }: RemoteChatRecord) =>
     !other(url) || answers.get(url)?.every((state) => state.key !== key) === true;
 
+const statesOf = async (
+  options: Pick<RemoteChatsOptions, 'ask'>,
+  key: string,
+  chats: readonly RemoteChatRecord[],
+): Promise<States> => {
+  const urls = [...new Set(chats.map((chat) => chat.url))];
+
+  return new Map(
+    await Promise.all(
+      urls.map(
+        async (url) =>
+          [
+            url,
+            await statesOn(
+              options,
+              url,
+              key,
+              chats.filter((chat) => chat.url === url).map((chat) => chat.key),
+            ),
+          ] as const,
+      ),
+    ),
+  );
+};
+
+const listedWith =
+  ({ other }: Pick<RemoteChatsOptions, 'other'>) =>
+  ({ url, name, key, summary, number }: ReturnType<typeof numbered>[number]) => ({
+    instance: { url, name: other(url)?.name ?? name },
+    key,
+    summary,
+    number,
+  });
+
 export const createRemoteChats = (options: RemoteChatsOptions) => {
   const { conversationFor, context } = options;
 
@@ -167,27 +201,6 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
     }, context);
   };
 
-  const statesOf = async (key: string, chats: readonly RemoteChatRecord[]): Promise<States> => {
-    const urls = [...new Set(chats.map((chat) => chat.url))];
-
-    return new Map(
-      await Promise.all(
-        urls.map(
-          async (url) =>
-            [
-              url,
-              await statesOn(
-                options,
-                url,
-                key,
-                chats.filter((chat) => chat.url === url).map((chat) => chat.key),
-              ),
-            ] as const,
-        ),
-      ),
-    );
-  };
-
   return {
     record: async (
       key: string,
@@ -207,10 +220,13 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
     note: (caller: LinkMember, report: LinkedReport) =>
       changeChats(report.origin, (chats) => noteReport(chats, caller, report, Date.now())),
     find: async (key: string, chat: string) => (await read(key)).find((item) => item.key === chat),
+    recorded: async (key: string): Promise<RemoteChat[]> =>
+      (await read(key)).map(listedWith(options)),
     list: async (key: string): Promise<RemoteChat[]> => {
       const chats = await read(key);
-      const answers = await statesOf(key, chats);
+      const answers = await statesOf(options, key, chats);
       const gone = goneWith(options, answers);
+      const listed = listedWith(options);
 
       if (chats.some((chat) => chat.waiting && gone(chat))) {
         await changeChats(key, (kept) => {
@@ -219,19 +235,17 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
       }
 
       return chats
-        .flatMap(({ url, name, key: chat, summary, number }): RemoteChat[] => {
-          const states = answers.get(url);
-          const found = states?.find((item) => item.key === chat);
+        .flatMap((chat): RemoteChat[] => {
+          const states = answers.get(chat.url);
+          const found = states?.find((item) => item.key === chat.key);
 
           if (states && !found) return [];
 
-          const instance = { url, name: options.other(url)?.name ?? name };
+          if (!found) return [listed(chat)];
 
-          if (!found) return [{ instance, key: chat, summary, number }];
+          const { key: _key, summary, ...state } = found;
 
-          const { key: _key, summary: now, ...state } = found;
-
-          return [{ instance, key: chat, summary: now, number, state }];
+          return [{ ...listed(chat), summary, state }];
         })
         .reverse()
         .sort((first, second) =>

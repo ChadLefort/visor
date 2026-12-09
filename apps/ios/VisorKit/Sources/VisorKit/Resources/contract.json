@@ -225,6 +225,7 @@
     "error": "Couldn't connect",
     "off": "Off"
   },
+  "mcpConnectingPollMs": 2000,
   "mascot": [
     {
       "tone": "g0",
@@ -5742,6 +5743,10 @@
       "done": "done"
     }
   },
+  "assignedEmpty": {
+    "some": "No unstarted tickets assigned to you in {building}. Move one there in Jira, then refresh.",
+    "none": "No Jira status maps to Building, so no ticket can start. Map one in Settings, Jira."
+  },
   "limits": {
     "todoTitle": 300,
     "todoNotes": 30000,
@@ -5899,7 +5904,7 @@
     "profilePhoto": "/api/profile/photo",
     "session": "/api/session"
   },
-  "serverApiLevel": 3,
+  "serverApiLevel": 4,
   "loopbackHosts": [
     "localhost",
     "127.0.0.1",

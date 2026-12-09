@@ -61,6 +61,32 @@ if [ "$1 $2" = "run check" ]; then
 fi
 `;
 
+test('every package script the hooks run exists, so no worktree skips a step by mistake', async () => {
+  const root = await repository();
+
+  try {
+    await installGitHooks(root);
+
+    const { scripts } = await Bun.file(join(import.meta.dir, '../../package.json')).json();
+
+    const hooks = await Promise.all(
+      ['pre-commit', 'pre-merge-commit'].map((name) =>
+        Bun.file(join(root, '.git/hooks', name)).text(),
+      ),
+    );
+
+    const named = hooks.flatMap((hook) =>
+      [...hook.matchAll(/"\$bun" run (?:--\S+ )*(\S+)/g)].map((match) => match[1]),
+    );
+
+    expect(named).toContain('format:spacing:staged');
+    expect(named).toContain('swift:format');
+    expect(named.filter((name) => !(name in scripts))).toEqual([]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('a commit and a merge commit both run the whole check, and a failing check stops either', async () => {
   const root = await repository();
   const bin = await mkdtemp(join(tmpdir(), 'pi-git-hooks-bin-'));

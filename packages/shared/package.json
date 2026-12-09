@@ -166,6 +166,7 @@
     "./jira/board-filter": "./src/jira/board-filter.ts",
     "./jira/jira-attachments": "./src/jira/jira-attachments.ts",
     "./jira/jira-boards": "./src/jira/jira-boards.ts",
+    "./jira/jira-issues": "./src/jira/jira-issues.ts",
     "./jira/jira-panel": "./src/jira/jira-panel.ts",
     "./jira/jira-panel.fixture": "./src/jira/jira-panel.fixture.ts",
     "./jira/jira-reachable": "./src/jira/jira-reachable.ts",

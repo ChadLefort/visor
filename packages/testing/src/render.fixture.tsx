@@ -4,7 +4,7 @@ import type { Mock } from 'bun:test';
 import { resetLocalTimeZone, setLocalTimeZone } from '@internationalized/date';
 import { User } from '@react-aria/test-utils';
 import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, configure, render } from '@testing-library/react';
+import { act, cleanup, configure, render } from '@testing-library/react/pure';
 import userEvent from '@testing-library/user-event';
 import { setDesktopKeys, setKeybindings } from '@visor/ui/keys/keymap';
 import { resetPersistedStores } from '@visor/ui/state/persisted';
@@ -23,6 +23,11 @@ export type RenderOptions = {
 
 // Raise Testing Library's 1 s default for waitFor/findBy so busy parallel runs don't flake.
 configure({ asyncUtilTimeout: 5000 });
+
+// oxlint-disable-next-line visor/comments -- React reads this global to know act() is in use
+// The `pure` build adds no hooks, so the preload can load this from inside one; React still needs to
+// know renders run inside act(), which the main build would have set up.
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 export const testQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });

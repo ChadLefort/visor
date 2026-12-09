@@ -14,11 +14,13 @@ import {
   ensureProxy,
   joinProxy,
   leaveProxy,
+  proxyStatus,
   readRouting,
   removeRoutes,
   routeCompose,
   saveRouting,
   serviceOrigin,
+  stopProxy,
   validateHost,
   writeRoutes,
 } from './proxy';
@@ -145,6 +147,43 @@ it('creates one shared proxy when two worktrees race, resumes it and never stops
   await ensureProxy(run);
   expect(run.mock.calls.filter(([, args]) => args[0] === 'start')).toHaveLength(2);
   expect(run.mock.calls.some(([, args]) => args[0] === 'stop')).toBe(false);
+});
+
+it('stops only a running proxy and reports its state, dashboard and routed hosts', async () => {
+  let state = '';
+
+  const run = mock<ContainerRun>(async (_command, args) => {
+    if (args[0] === 'stop') state = 'exited';
+
+    return { stdout: args[0] === 'ps' ? state : '', exitCode: 0 };
+  });
+
+  expect(await proxyStatus(run)).toEqual({
+    state: 'missing',
+    dashboard: 'http://proxy.visor.localhost/dashboard/',
+    hosts: [],
+  });
+  expect(await stopProxy(run)).toBe(false);
+
+  const routing = await saveRouting(root, 'proj-5011');
+
+  if (!routing) throw new Error('Missing routing');
+
+  await writeRoutes(routing, [
+    {
+      service: 'web-api',
+      port: 49_152,
+      origin: serviceOrigin(bookshop, routing, 'web-api', 49_152),
+    },
+  ]);
+  state = 'running';
+
+  expect(await stopProxy(run)).toBe(true);
+  expect(run).toHaveBeenCalledWith('docker', ['stop', 'visor-managed-proxy']);
+  expect(await proxyStatus(run)).toMatchObject({
+    state: 'exited',
+    hosts: ['proj-5011.api.example.localhost'],
+  });
 });
 
 it('publishes port 80 on every interface on Kiri, which cannot bind it to loopback alone', async () => {

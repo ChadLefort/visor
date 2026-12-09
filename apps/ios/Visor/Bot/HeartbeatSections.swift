@@ -184,7 +184,7 @@ struct HeartbeatChecksSection: View {
             HStack {
               Text(HeartbeatOutcome.text(beat.outcome)).font(.body.weight(.medium))
               Spacer()
-              Text(BotTime.text(beat.at)).font(.footnote).foregroundStyle(Palette.dim)
+              Text(beat.when).font(.footnote).foregroundStyle(Palette.dim)
             }
 
             if let error = beat.error { Text(error).font(.footnote).foregroundStyle(Palette.red) }

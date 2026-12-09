@@ -3,7 +3,9 @@ import { expect, test } from 'bun:test';
 import * as z from 'zod/mini';
 
 import { isTicketKey } from '../tasks/local-tasks';
+import assignedEmptyCases from './jira-assigned-empty.fixtures.json';
 import {
+  assignedEmptyText,
   boardColumns,
   boardStage,
   boardStatusNames,
@@ -222,3 +224,11 @@ test.each(z.array(StartableCaseSchema).parse(startableCases))(
     expect(isStartableJiraIssue(board, issue)).toBe(expected);
   },
 );
+
+test.each(
+  z
+    .array(z.object({ name: z.string(), board: JiraBoardSchema, expected: z.string() }))
+    .parse(assignedEmptyCases),
+)('assigned empty text: $name', ({ board, expected }) => {
+  expect(assignedEmptyText(board)).toBe(expected);
+});

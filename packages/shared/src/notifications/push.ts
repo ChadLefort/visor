@@ -131,7 +131,7 @@ export const APNS_CATEGORIES = {
 
 export type ApnsCategory = keyof typeof APNS_CATEGORIES;
 
-export const ApnsCategorySchema = z.enum(objectKeys(APNS_CATEGORIES));
+const ApnsCategorySchema = z.enum(objectKeys(APNS_CATEGORIES));
 
 export const PushNoticeSchema = z.strictObject({
   title: z.string().check(z.maxLength(200)),

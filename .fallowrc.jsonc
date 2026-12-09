@@ -136,7 +136,15 @@
       "file": "packages/cli-shared/src/features/ai-usage/config.ts",
       "exports": ["AI_USAGE_DEFAULTS"],
     },
+    {
+      "file": "packages/cli-shared/src/features/ai-usage/json-request.ts",
+      "exports": ["readJsonRequest"],
+    },
     { "file": "packages/cli-shared/src/features/ai-usage/json.ts", "exports": ["queryUsageJson"] },
+    {
+      "file": "packages/shared/src/jira/jira-issues.ts",
+      "exports": ["parseJiraIssue", "parseJiraIssueDetail"],
+    },
     {
       "file": "packages/cli-shared/src/features/ai-usage/results.ts",
       "exports": ["STATIC_USAGE_PROVIDERS"],

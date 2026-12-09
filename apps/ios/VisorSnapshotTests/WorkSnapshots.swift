@@ -20,8 +20,10 @@ extension Snapshots {
     assigned.set(candidates)
 
     try assertLook(
-      NavigationStack { CardList { AssignedTickets(candidates: candidates, assigned: assigned) }.pageTitle("Work") }
-        .environment(app),
+      NavigationStack {
+        CardList { AssignedTickets(candidates: candidates, assigned: assigned, empty: nil) }.pageTitle("Work")
+      }
+      .environment(app),
       named: "assigned")
   }
 }

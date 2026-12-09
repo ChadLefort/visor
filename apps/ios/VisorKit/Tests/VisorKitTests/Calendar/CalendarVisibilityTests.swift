@@ -24,7 +24,9 @@ private func list(_ json: String = listed) throws -> CalendarList {
   #expect(groups.map(\.source.id) == ["pi", "home-assistant", "google"])
   #expect(groups.last?.calendars.map(\.key) == ["google:agent", "google:owner"])
 
-  let visorOnly = try list(#"{"calendars":[{"key":"pi","name":"Visor","source":"pi","writable":true}]}"#)
+  let visorOnly = try list(
+    #"{"calendars":[{"key":"pi","name":"Visor","source":"pi","writable":true,"hidden":false}],"newEvents":"pi","errors":[]}"#
+  )
 
   #expect(visorOnly.groups.map(\.source.id) == ["pi"])
 }

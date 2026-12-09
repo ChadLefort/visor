@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import { defaultHeartbeat } from '@visor/shared/crons/heartbeat';
 import type { HeartbeatBeat } from '@visor/shared/crons/heartbeat';
 
-import { heartbeatStatus } from './status';
+import { beatsSaid, heartbeatStatus } from './status';
 
 const NOW = new Date('2026-11-16T14:30:00-05:00');
 
@@ -37,4 +37,13 @@ it('keeps the last check once it is off, and says when it is on but never checks
   expect(heartbeatStatus({ settings: { ...settings, windows: [] }, beats: [] }, NOW)).toBe(
     'On, but it never checks without hours or days',
   );
+});
+
+it('says each beat in its zone, as the status does', () => {
+  const zone = settings.timeZone;
+
+  expect(beatsSaid([sent, { at: at(14, 9), outcome: 'quiet' }], NOW, zone)).toEqual([
+    { ...sent, when: 'Today at 14:00' },
+    { at: at(14, 9), outcome: 'quiet', when: 'On Nov 14 at 09:00' },
+  ]);
 });
