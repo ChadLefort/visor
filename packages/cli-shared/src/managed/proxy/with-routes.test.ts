@@ -1,20 +1,23 @@
 import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
+import { readProcessOwner } from '@visor/cli-shared/process/process-owner';
 import { execa } from 'execa';
 
 import { PortInUseError } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
-import { saveRouting } from './proxy';
+import { readRouting, routeFile } from './proxy';
 import { fakeTraefik, routeDirectory } from './traefik.fixture';
 import { withRoutes } from './with-routes';
 
 const originalEnv = { ...process.env };
 
 const provider = { hosts: { domain: 'shop', services: { 'web-api': 'api', 'web-client': 'app' } } };
+
+const self = { pid: 4242, started: 'fixture-started' };
 
 let root: string;
 
@@ -24,13 +27,7 @@ const runningProxy = () =>
     exitCode: 0,
   }));
 
-const routeFileOf = async () => {
-  const key = JSON.parse(await readFile(join(root, '.git', 'managed-routing.json'), 'utf8')) as {
-    key: string;
-  };
-
-  return join(routeDirectory(), `${key.key}.yaml`);
-};
+const routes = () => readdir(routeDirectory()).catch(() => []);
 
 const contents = (path: string) => readFile(path, 'utf8').catch(() => undefined);
 
@@ -45,107 +42,148 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const serve = <T>(run: ContainerRun, action: Parameters<typeof withRoutes<T>>[1]) =>
+const serve = <T>(
+  run: ContainerRun,
+  action: Parameters<typeof withRoutes<T>>[1],
+  {
+    workspace = root,
+    ports = { 'web-api': 8080, 'web-client': 3000 },
+  }: { workspace?: string; ports?: Record<string, number> } = {},
+) =>
   withRoutes(
-    {
-      workspace: root,
-      provider,
-      ports: { 'web-api': 8080, 'web-client': 3000 },
-      run,
-      probe: fakeTraefik().probe,
-    },
+    { workspace, provider, ports, run, probe: fakeTraefik().probe, owner: async () => self },
     action,
   );
 
-it('serves nothing in a workspace without saved routing, and never asks Docker', async () => {
+it('serves nothing outside a Git worktree, and never asks Docker', async () => {
   const run = runningProxy();
 
-  expect(await serve(run, async (routes) => routes)).toEqual({ state: 'unrouted' });
-  await saveRouting(root, undefined, '/sources/shop');
-  expect(await serve(run, async (routes) => routes)).toEqual({ state: 'unrouted' });
+  expect(await serve(run, async (lent) => lent, { workspace: tmpdir() })).toEqual({
+    state: 'unrouted',
+  });
   expect(run).not.toHaveBeenCalled();
 });
 
-it('serves the saved names on the given ports while the action runs, then removes the file it added', async () => {
-  await saveRouting(root, 'proj-7');
+it('names the worktree from a subdirectory, serves it while the action runs, then removes its routes', async () => {
+  const subdirectory = join(root, 'apps', 'web');
 
-  const path = await routeFileOf();
+  await mkdir(subdirectory, { recursive: true });
 
-  const during = await serve(runningProxy(), async (routes) => ({
-    routes,
-    file: await contents(path),
-  }));
+  const during = await serve(runningProxy(), async (lent) => ({ lent, files: await routes() }), {
+    workspace: subdirectory,
+  });
 
-  expect(during.routes).toEqual({
+  const routing = await readRouting(root);
+
+  expect(routing).toMatchObject({ host: 'main', automatic: true });
+  expect(during.lent).toEqual({
     state: 'served',
     endpoints: [
-      { service: 'web-api', port: 8080, origin: 'http://proj-7.api.shop.localhost' },
-      { service: 'web-client', port: 3000, origin: 'http://proj-7.app.shop.localhost' },
+      { service: 'web-api', port: 8080, origin: 'http://main.api.shop.localhost' },
+      { service: 'web-client', port: 3000, origin: 'http://main.app.shop.localhost' },
     ],
   });
-  expect(during.file).toContain('proj-7.app.shop.localhost');
-  expect(during.file).toContain('http://host.docker.internal:3000');
-  expect(await contents(path)).toBeUndefined();
+  expect(during.files.toSorted((left, right) => left.localeCompare(right))).toEqual([
+    `${routing?.key}.web-api.yaml`,
+    `${routing?.key}.web-client.yaml`,
+  ]);
+  expect(await routes()).toEqual([]);
 });
 
-it('puts back the routes the workspace had, even when the action fails or is interrupted', async () => {
-  await saveRouting(root, 'proj-7');
-
-  const path = await routeFileOf();
-
-  await mkdir(routeDirectory(), { recursive: true });
-  await writeFile(path, '{"before":true}');
-
+it('removes its routes when the action fails, and outlives Ctrl-C while it runs', async () => {
   const listening = process.listenerCount('SIGINT');
 
   await expect(
     serve(runningProxy(), async () => {
       // oxlint-disable-next-line visor/comments -- a terminal sends Ctrl-C to the whole foreground process group
-      // The terminal's Ctrl-C reaches this process too, which has to outlive it to put the routes back.
+      // The terminal's Ctrl-C reaches this process too, which has to outlive it to remove the routes.
       expect(process.listenerCount('SIGINT')).toBe(listening + 1);
       throw new Error('dev server crashed');
     }),
   ).rejects.toThrow('dev server crashed');
-  expect(await contents(path)).toBe('{"before":true}');
+  expect(await routes()).toEqual([]);
   expect(process.listenerCount('SIGINT')).toBe(listening);
 });
 
-it('leaves routes another start wrote during the run', async () => {
-  await saveRouting(root, 'proj-7');
+it('keeps routes for services other runs in the worktree serve', async () => {
+  const live = await readProcessOwner(process.pid);
 
-  const path = await routeFileOf();
+  await withRoutes(
+    {
+      workspace: root,
+      provider,
+      ports: { 'web-api': 8080 },
+      run: runningProxy(),
+      probe: fakeTraefik().probe,
+      owner: async () => live,
+    },
+    async () => {
+      const second = await serve(runningProxy(), async (lent) => lent, {
+        ports: { 'web-api': 9090, 'web-client': 3000 },
+      });
 
-  await serve(runningProxy(), async () => {
-    await writeFile(path, '{"managed":true}');
-  });
+      const key = (await readRouting(root))?.key;
 
-  expect(await contents(path)).toBe('{"managed":true}');
+      expect(second).toEqual({
+        state: 'served',
+        endpoints: [
+          { service: 'web-client', port: 3000, origin: 'http://main.app.shop.localhost' },
+        ],
+      });
+      expect(await contents(routeFile(key ?? '', 'web-api'))).toContain(':8080');
+    },
+  );
+
+  expect(await routes()).toEqual([]);
+});
+
+it("serves only the services the worktree's managed stack does not", async () => {
+  const server = Bun.serve({ port: 0, fetch: () => new Response('managed') });
+  const owner = await readProcessOwner(process.pid);
+
+  await writeFile(
+    join(root, '.git', 'managed.json'),
+    JSON.stringify({
+      services: [
+        {
+          service: 'web-api',
+          port: server.port,
+          origin: 'http://main.api.shop.localhost',
+          ...owner,
+        },
+      ],
+    }),
+  );
+
+  try {
+    expect(await serve(runningProxy(), async (lent) => lent)).toEqual({
+      state: 'served',
+      endpoints: [{ service: 'web-client', port: 3000, origin: 'http://main.app.shop.localhost' }],
+    });
+  } finally {
+    await server.stop(true);
+  }
 });
 
 it("leaves a dev container's names to it", async () => {
-  await saveRouting(root, 'proj-7');
   await writeFile(join(root, '.git', 'managed-container.json'), '{}');
 
   const run = runningProxy();
 
-  expect(await serve(run, async (routes) => routes)).toEqual({ state: 'managed' });
+  expect(await serve(run, async (lent) => lent)).toEqual({ state: 'elsewhere' });
   expect(run).not.toHaveBeenCalled();
 });
 
 it('still runs the action when the proxy cannot start, and says why', async () => {
-  await saveRouting(root, 'proj-7');
-
   const run = mock<ContainerRun>(async (_command, args) => {
     if (args[0] === 'start') throw new PortInUseError();
 
     return { stdout: '', exitCode: 0 };
   });
 
-  const routes = await serve(run, async (lent) => lent);
-
-  expect(routes).toEqual({
+  expect(await serve(run, async (lent) => lent)).toEqual({
     state: 'failed',
     error: expect.stringContaining('Port 80 is already in use'),
   });
-  expect(await contents(await routeFileOf())).toBeUndefined();
+  expect(await routes()).toEqual([]);
 });

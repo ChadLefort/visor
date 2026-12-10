@@ -7,7 +7,7 @@ import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/
 import { getLogger } from '@logtape/logtape';
 import type { Ticket, TicketService, WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import type { ManagedEndpoint, ManagedService } from '@visor/shared/cli/managed-services';
-import { workspaceHost } from '@visor/shared/cli/managed-workspace';
+import { ticketHost } from '@visor/shared/cli/managed-workspace';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { worktreeDirectoryOf } from '~/server/chats/projects';
@@ -160,15 +160,12 @@ const startServices = async (state: ManagedState, owner: ConversationId, context
 
   const cli = cliFor(options, doc.sourceRepo);
   const mode = doc.mode ?? 'host';
-  const item = (await options.harness().snapshot(ItemDoc, owner, context))?.item;
-  // The CLI refuses a different name later, so a ticket linked after preparing doesn't rename it.
-  const host = doc.host ?? workspaceHost(item, doc.branch ?? item?.branch ?? 'workspace');
   const ports = mode === 'host' ? { portRange: (await options.settings()).managedPortRange } : {};
 
   state.started.add(owner);
 
   const result = await cli.start(
-    { workspace: doc.workspace, services: doc.services ?? [], mode, host, ...ports },
+    { workspace: doc.workspace, services: doc.services ?? [], mode, ...ports },
     context.abortSignal,
   );
 
@@ -316,13 +313,10 @@ const prepareInput = async (
         ? (existing.mode ?? 'host')
         : (item.workspaceRuntime ?? 'host');
 
-    const host = existing.host ?? workspaceHost(item, request.branch);
-
     Object.assign(existing, {
       sourceRepo: request.sourceRepo,
       workspace: join(root, name),
       mode,
-      host,
       services: request.services,
     });
 
@@ -332,7 +326,7 @@ const prepareInput = async (
       name,
       branch: request.branch,
       setupFiles: settings.managedSetupFiles ?? [],
-      host,
+      host: ticketHost(item),
       mode,
     };
   }, context);

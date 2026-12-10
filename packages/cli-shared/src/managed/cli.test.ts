@@ -135,7 +135,7 @@ it('routes remove to container cleanup or host stop and returns the removal resu
     ok: true,
     result: { removed: true },
   });
-  expect(stop).toHaveBeenCalledWith('/worktrees/ticket');
+  expect(stop).toHaveBeenCalledWith('/worktrees/ticket', undefined);
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
   await reply(provider, 'remove', { workspace: '/worktrees/ticket' });
   expect(containerCommand).toHaveBeenCalledWith(provider, '/worktrees/ticket', 'remove');
@@ -381,18 +381,13 @@ it('checks the prepared branch as well as the source before any container comman
   expect(containerCommand).not.toHaveBeenCalled();
 });
 
-it('requires a host for a new container of a provider with hosts before creating its worktree', async () => {
-  const hosted: ManagedProvider = {
-    ...provider,
-    name: 'bookshop',
-    hosts: { domain: 'example', services: {} },
-    container: () => ({}) as never,
-  };
-
-  expect(await reply(hosted, 'prepare', { ...input, mode: 'container' })).toEqual(
-    refused('requires a host'),
-  );
-  expect(prepare).not.toHaveBeenCalled();
+it("stops only the given services of a host worktree, and a dev container's whole stack", async () => {
+  await reply(provider, 'stop', { workspace: '/worktrees/ticket', services: ['web'] });
+  expect(stop).toHaveBeenCalledWith('/worktrees/ticket', ['web']);
+  (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
+  expect(
+    await reply(provider, 'stop', { workspace: '/worktrees/ticket', services: ['web'] }),
+  ).toEqual(refused('A dev container stops as a whole'));
   expect(containerCommand).not.toHaveBeenCalled();
 });
 

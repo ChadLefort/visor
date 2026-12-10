@@ -6,6 +6,7 @@ import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
+import { errorMessage } from '@visor/cli-shared/error-message';
 import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/json-file';
 import { isListening, isPortFree, READY_TIMEOUT_MS } from '@visor/cli-shared/managed/ports';
 import {
@@ -33,7 +34,6 @@ import type { Launch, ManagedProvider } from '../provider';
 import {
   awaitRoutes,
   ensureProxy,
-  hasRouting,
   readRouting,
   removeRoutes,
   saveRouting,
@@ -41,7 +41,7 @@ import {
   traefikProbe,
   writeRoutes,
 } from '../proxy/proxy';
-import type { ProxyProbe } from '../proxy/proxy';
+import type { ProxyProbe, Routing } from '../proxy/proxy';
 import { workspaceFiles } from '../workspace-files';
 import type { WorkspaceFiles } from '../workspace-files';
 
@@ -147,13 +147,12 @@ const readState = async (files: WorkspaceFiles): Promise<State | undefined> =>
   );
 
 export const describeWorkspace = async (workspace: string) => {
-  if (await isContainer(workspace)) return { mode: 'container' as const, managed: true };
+  if (await isContainer(workspace)) return { mode: 'container' as const };
 
   const recorded = await exists((await workspaceFiles(workspace)).state);
-  const managed = recorded || (await hasRouting(workspace));
   const host = recorded || (await hasPackages(workspace));
 
-  return { mode: host ? ('host' as const) : ('new' as const), managed };
+  return { mode: host ? ('host' as const) : ('new' as const) };
 };
 
 const withWorkspaceLock = async <T>(
@@ -169,9 +168,6 @@ const withWorkspaceLock = async <T>(
 };
 
 const saveState = (files: WorkspaceFiles, state: State) => writeJsonFile(files.state, state);
-
-const allReady = async (system: ServiceSystem, services: Recorded[]) =>
-  (await Promise.all(services.map((service) => serving(system, service)))).every(Boolean);
 
 // A port remains free until its server listens, so concurrent CLIs need shared reservations.
 const reservationsPath = () => sharedStatePath('managed-ports.json');
@@ -249,12 +245,13 @@ const statusOf = async (system: ServiceSystem, files: WorkspaceFiles) => {
     .filter((_, index) => checks[index])
     .map((record) => phoneEndpoint(system, record));
 
-  const running = Boolean(state?.services.length && (await allReady(system, state.services)));
+  const services = state?.services ?? [];
+  const serves = await Promise.all(services.map((record) => serving(system, record)));
 
   return {
-    running,
+    running: services.length > 0 && serves.every(Boolean),
     ...(phone.length ? { phone } : {}),
-    services: running ? (state?.services ?? []).map(endpointOf) : [],
+    services: services.filter((_, index) => serves[index]).map(endpointOf),
   };
 };
 
@@ -325,15 +322,47 @@ const stopWorkspace = async (system: ServiceSystem, workspace: string, files: Wo
   const services = [...(state?.services ?? []), ...(state?.phone ?? [])];
 
   await stopProcesses(system, services);
-  await removeRoutes(workspace);
+  await removeRoutes(
+    workspace,
+    services.map(({ service }) => service),
+  );
   await rm(files.state, { force: true });
   await reserve(system, workspace, async () => undefined).catch(() => undefined);
 
   return { stopped: services.length };
 };
 
-export const stop = (workspace: string, system = localSystem) =>
-  withWorkspaceLock(workspace, (files) => stopWorkspace(system, workspace, files));
+const stopSome = async (
+  system: ServiceSystem,
+  workspace: string,
+  files: WorkspaceFiles,
+  services: string[],
+) => {
+  const state = await readState(files);
+  const stopping = state?.services.filter(({ service }) => services.includes(service)) ?? [];
+
+  if (!state || stopping.length === state.services.length) {
+    return stopWorkspace(system, workspace, files);
+  }
+
+  await stopProcesses(system, stopping);
+  await removeRoutes(
+    workspace,
+    stopping.map(({ service }) => service),
+  );
+  state.services = state.services.filter((record) => !stopping.includes(record));
+  saveState(files, state);
+  await reserveState(system, workspace, state);
+
+  return { stopped: stopping.length };
+};
+
+export const stop = (workspace: string, services?: string[], system = localSystem) =>
+  withWorkspaceLock(workspace, (files) =>
+    services
+      ? stopSome(system, workspace, files, services)
+      : stopWorkspace(system, workspace, files),
+  );
 
 const spawnService = (
   system: ServiceSystem,
@@ -424,6 +453,122 @@ const waitForServices = async (system: ServiceSystem, files: WorkspaceFiles, sta
   }
 };
 
+// oxlint-disable-next-line visor/comments -- a provider bakes its dependencies' origins into a service's launch env
+// A missing service the kept ones depend on gets new origins, so those go too and start again with it.
+const keepable = (provider: ManagedProvider, kept: Recorded[], missing: Set<string>) => {
+  let keep = kept;
+
+  for (let changed = true; changed;) {
+    const before = keep.length;
+
+    keep = keep.filter(
+      ({ service }) =>
+        !provider.services
+          .find(({ id }) => id === service)
+          ?.dependencies.some((dependency) => missing.has(dependency)),
+    );
+
+    for (const { service } of kept) {
+      if (!keep.some((record) => record.service === service)) missing.add(service);
+    }
+
+    changed = keep.length !== before;
+  }
+
+  return keep;
+};
+
+const planStart = async (
+  system: ServiceSystem,
+  provider: ManagedProvider,
+  routing: Routing | undefined,
+  services: string[],
+  state: State,
+) => {
+  const checks = await Promise.all(state.services.map((record) => serving(system, record)));
+
+  const running = state.services.filter(
+    (record, index) =>
+      checks[index] &&
+      services.includes(record.service) &&
+      record.origin === serviceOrigin(provider, routing, record.service, record.port),
+  );
+
+  const missing = new Set(services.filter((id) => !running.some(({ service }) => service === id)));
+
+  const keep = keepable(provider, running, missing);
+
+  return {
+    keep,
+    drop: state.services.filter((record) => !keep.includes(record)),
+    missing: services.filter((id) => missing.has(id)),
+  };
+};
+
+const servesNames = async (system: ServiceSystem, state: State) =>
+  (
+    await Promise.all(
+      state.services.map(
+        async (record) =>
+          record.origin !== localOrigin(record.port) && (await serving(system, record)),
+      ),
+    )
+  ).some(Boolean);
+
+const proxied = async (system: ServiceSystem, routing: Routing) => {
+  try {
+    await ensureProxy(system.run);
+
+    return { routing };
+  } catch (error) {
+    return { failure: errorMessage(error) };
+  }
+};
+
+const launchMissing = async (
+  system: ServiceSystem,
+  provider: ManagedProvider,
+  input: ManagedRequest<'start'>,
+  files: WorkspaceFiles,
+  routing: Routing | undefined,
+  state: State,
+  missing: string[],
+) => {
+  const range = input.portRange ?? { min: 3000, max: 3999 };
+  const self = await system.owner(process.pid);
+  const kept = [...state.services, ...(state.phone ?? [])];
+  let added: Endpoint[] = [];
+
+  await reserve(system, input.workspace, async (reserved) => {
+    for (const { port } of kept) reserved.add(port);
+
+    added = (await allocate(system, missing, range, reserved)).map((endpoint) => ({
+      ...endpoint,
+      origin: serviceOrigin(provider, routing, endpoint.service, endpoint.port),
+    }));
+
+    return {
+      workspace: input.workspace,
+      ports: [...kept, ...added].map(({ port }) => port),
+      owners: [...kept.map(ownerOf), self],
+    };
+  });
+
+  const endpoints = [...state.services.map(endpointOf), ...added];
+
+  const launches = (await provider.launches(input.workspace, endpoints)).filter(({ service }) =>
+    missing.includes(service),
+  );
+
+  await launchServices(system, input.workspace, files, added, launches, state);
+  await reserveState(system, input.workspace, state);
+  await waitForServices(system, files, {
+    services: state.services.filter(({ service }) => missing.includes(service)),
+  });
+
+  return endpoints;
+};
+
 const startWorkspace = async (
   system: ServiceSystem,
   provider: ManagedProvider,
@@ -431,68 +576,76 @@ const startWorkspace = async (
   files: WorkspaceFiles,
 ) => {
   const services = planServices(provider, input.services);
-  const routing = await saveRouting(input.workspace, input.host);
 
-  if (routing) await ensureProxy(system.run);
+  const { routing, failure } = await proxied(
+    system,
+    await saveRouting(input.workspace, input.host),
+  );
 
-  const current = await statusOf(system, files);
+  const state = (await readState(files)) ?? { services: [] };
 
-  if (
-    current.running &&
-    current.services.length === services.length &&
-    services.every((id) =>
-      current.services.some(
-        (service) =>
-          service.service === id &&
-          service.origin === serviceOrigin(provider, routing, id, service.port),
-      ),
-    )
-  ) {
-    if (routing) {
-      await awaitRoutes(await writeRoutes(routing, current.services), system.run, system.proxy);
-    }
-
-    return { services: current.services };
+  if (failure && (await servesNames(system, state))) {
+    throw new ManagedError(
+      `The proxy can't start, so the running services keep their names and nothing changed: ${failure}`,
+    );
   }
 
-  await stopWorkspace(system, input.workspace, files);
+  const notes = failure ? [`No .localhost names, so the services use their ports: ${failure}`] : [];
 
-  try {
-    const range = input.portRange ?? { min: 3000, max: 3999 };
-    let endpoints: Endpoint[] = [];
+  const { keep, drop, missing } = await planStart(system, provider, routing, services, state);
 
-    const self = await system.owner(process.pid);
+  const result = (endpoints: Endpoint[]) => ({
+    services: endpoints,
+    ...(notes.length ? { notes } : {}),
+  });
 
-    await reserve(system, input.workspace, async (reserved) => {
-      endpoints = (await allocate(system, services, range, reserved)).map((endpoint) => ({
-        ...endpoint,
-        origin: serviceOrigin(provider, routing, endpoint.service, endpoint.port),
-      }));
-
-      return {
-        workspace: input.workspace,
-        ports: endpoints.map(({ port }) => port),
-        owners: [self],
-      };
-    });
-
-    const launches = await provider.launches(input.workspace, endpoints);
-    const state = await launchServices(system, input.workspace, files, endpoints, launches);
-
-    await reserve(system, input.workspace, async () => ({
-      workspace: input.workspace,
-      ports: endpoints.map(({ port }) => port),
-      owners: state.services.map(ownerOf),
-    }));
-    await waitForServices(system, files, state);
-
+  if (!missing.length && !drop.length) {
     if (routing) {
-      await awaitRoutes(await writeRoutes(routing, endpoints), system.run, system.proxy);
+      await awaitRoutes(await writeRoutes(routing, state.services), system.run, system.proxy);
     }
 
-    return { services: endpoints };
-  } catch (error) {
+    return result(state.services.map(endpointOf));
+  }
+
+  if (!keep.length) {
     await stopWorkspace(system, input.workspace, files);
+    state.services = [];
+    state.phone = [];
+  } else {
+    // oxlint-disable-next-line visor/comments -- a phone server proxies to the API ports it started with
+    // Phone servers call the APIs, so they go with any service that stops or starts again.
+    const phones = drop.length ? (state.phone ?? []) : [];
+
+    await stopProcesses(system, [...drop, ...phones]);
+    await removeRoutes(
+      input.workspace,
+      drop.map(({ service }) => service),
+    );
+    state.services = [...keep];
+    state.phone = (state.phone ?? []).filter((record) => !phones.includes(record));
+    saveState(files, state);
+  }
+
+  try {
+    const endpoints = await launchMissing(system, provider, input, files, routing, state, missing);
+
+    if (routing) await awaitRoutes(await writeRoutes(routing, endpoints), system.run, system.proxy);
+
+    return result(endpoints);
+  } catch (error) {
+    if (keep.length) {
+      await stopProcesses(
+        system,
+        state.services.filter(({ service }) => missing.includes(service)),
+      );
+      await removeRoutes(input.workspace, missing);
+      state.services = [...keep];
+      saveState(files, state);
+      await reserveState(system, input.workspace, state);
+    } else {
+      await stopWorkspace(system, input.workspace, files);
+    }
+
     throw error;
   }
 };

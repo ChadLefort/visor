@@ -9,7 +9,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { execa } from 'execa';
 
 import type { ManagedProvider } from '../provider';
-import { saveRouting } from '../proxy/proxy';
+import { readRouting, saveRouting } from '../proxy/proxy';
 import { workspaceFiles } from '../workspace-files';
 import { containerCommand, containerExec, isContainer } from './container';
 import type { ContainerRun } from './run';
@@ -42,11 +42,23 @@ const provider: ManagedProvider = {
   services: [{ id: 'web', kind: 'client', dependencies: [], setupFiles: [] }],
   launches: () => [],
   container: () => ({
-    compose: { services: {} },
+    compose: { services: { workspace: {} } },
     ports: { web: 3000 },
     initialize: ['true'],
     launches: () => [{ service: 'web', command: 'node', args: ['server.js'] }],
   }),
+};
+
+const proxyCall = (args: string[]) =>
+  args[0] === 'info' || args.some((arg) => arg.includes('visor-managed-proxy'));
+
+const sameNameAs = async (workspace: string, host: string) => {
+  const routing = await saveRouting(workspace, host, '/source/site');
+  const path = (await workspaceFiles(workspace)).routing;
+
+  await writeFile(path, JSON.stringify({ ...JSON.parse(await readFile(path, 'utf8')), host }));
+
+  return { ...routing, host };
 };
 
 const savedProject = async (workspace: string) =>
@@ -83,7 +95,13 @@ describe('container managed lifecycle', () => {
     const result = await containerCommand(provider, workspace, 'start', ['web'], run);
 
     expect(result).toEqual({
-      services: [{ service: 'web', port: 49_152, origin: 'http://127.0.0.1:49152' }],
+      services: [
+        {
+          service: 'web',
+          port: 49_152,
+          origin: expect.stringMatching(/^http:\/\/main\.web\.managed-container-\w+\.localhost$/),
+        },
+      ],
       container: { project },
     });
 
@@ -91,7 +109,9 @@ describe('container managed lifecycle', () => {
 
     expect(await containerCommand(provider, workspace, 'start', ['web'], run)).toEqual(result);
     expect(
-      run.mock.calls.slice(count).every(([, args]) => args.includes('exec') || args[0] === 'ps'),
+      run.mock.calls
+        .slice(count)
+        .every(([, args]) => args.includes('exec') || args[0] === 'ps' || proxyCall(args)),
     ).toBe(true);
     expect(await containerCommand(provider, workspace, 'stop', [], run)).toEqual({ stopped: 1 });
     expect(run.mock.calls.at(-1)?.[1]).toEqual([
@@ -112,7 +132,9 @@ describe('container managed lifecycle', () => {
     expect(
       run.mock.calls.every(
         ([, args]) =>
-          args[2] === project || args[3] === `label=com.docker.compose.project=${project}`,
+          args[2] === project ||
+          args[3] === `label=com.docker.compose.project=${project}` ||
+          proxyCall(args),
       ),
     ).toBe(true);
     expect(await containerCommand(provider, workspace, 'remove', [], run)).toEqual({
@@ -211,7 +233,7 @@ it('reuses initialized volumes on start after stop and only passes credentials t
   const installing: ManagedProvider = {
     ...provider,
     container: () => ({
-      compose: { services: {} },
+      compose: { services: { workspace: {} } },
       ports: { web: 3000 },
       install: ['npm', 'ci'],
       initialize: ['seed'],
@@ -222,7 +244,13 @@ it('reuses initialized volumes on start after stop and only passes credentials t
 
   run.mockImplementation(async (command, args) => ({
     stdout:
-      command === 'gh' ? 'private-test-token' : args.includes('port') ? '127.0.0.1:49152' : '',
+      command === 'gh'
+        ? 'private-test-token'
+        : args.includes('port')
+          ? '127.0.0.1:49152'
+          : args[0] === 'inspect'
+            ? '{}'
+            : '',
     exitCode: 0,
   }));
   await containerCommand(installing, workspace, 'prepare', [], run);
@@ -377,7 +405,7 @@ it('names a stack for its URL name, keeps that name, and refuses one another wor
   await saveRouting(workspace, 'proj-7', '/source/site');
 
   await containerCommand(provider, workspace, 'prepare', [], run);
-  expect(await savedProject(workspace)).toBe('visor-devcontainer-proj-7');
+  expect(await savedProject(workspace)).toBe('visor-devcontainer-site-proj-7');
 
   const other = await fixture();
   const taken = fakeDocker();
@@ -388,7 +416,7 @@ it('names a stack for its URL name, keeps that name, and refuses one another wor
   }));
   await saveRouting(other, 'proj-7', '/source/site');
   await expect(containerCommand(provider, other, 'prepare', [], taken)).rejects.toThrow(
-    'Another worktree already runs visor-devcontainer-proj-7',
+    'Another worktree already runs visor-devcontainer-site-proj-7',
   );
 });
 
@@ -398,7 +426,7 @@ it("returns the plan's notes with a started stack, for the agent", async () => {
   const noted: ManagedProvider = {
     ...provider,
     container: () => ({
-      compose: { services: {} },
+      compose: { services: { workspace: {} } },
       ports: { web: 3000 },
       initialize: ['seed'],
       notes: ['Sign in with `password`.'],
@@ -411,24 +439,52 @@ it("returns the plan's notes with a started stack, for the agent", async () => {
   });
 });
 
-it.each(['prepare', 'start'] as const)(
-  'requires a host for %s before Docker, when its provider has hosts',
-  async (command) => {
-    const workspace = await fixture();
-    const run = fakeDocker();
+it('starts a stack on its ports with a note when the proxy cannot start, unless its names are fixed', async () => {
+  const workspace = await fixture();
+  const run = fakeDocker();
 
-    await expect(
-      containerCommand(
-        { ...provider, name: 'bookshop', hosts: { domain: 'example', services: {} } },
-        workspace,
-        command,
-        [],
-        run,
-      ),
-    ).rejects.toThrow('requires a host');
-    expect(run).not.toHaveBeenCalled();
-  },
-);
+  run.mockImplementation(async (_command, args) => {
+    if (args[0] === 'start' && args[1] === 'visor-managed-proxy') {
+      throw new Error('port 80 is taken');
+    }
+
+    return {
+      stdout: args[0] === 'inspect' ? '{}' : args.includes('port') ? '127.0.0.1:49152\n' : '',
+      exitCode: 0,
+    };
+  });
+
+  expect(await containerCommand(provider, workspace, 'start', ['web'], run)).toMatchObject({
+    services: [{ service: 'web', port: 49_152, origin: 'http://127.0.0.1:49152' }],
+    notes: [expect.stringContaining('port 80 is taken')],
+  });
+
+  const other = await fixture();
+
+  await expect(
+    containerCommand(
+      { ...provider, hosts: { domain: 'example', services: {} } },
+      other,
+      'start',
+      ['web'],
+      run,
+    ),
+  ).rejects.toThrow('port 80 is taken');
+});
+
+it('names the worktree it prepares, so a provider with fixed names needs no host', async () => {
+  const workspace = await fixture();
+
+  await containerCommand(
+    { ...provider, name: 'bookshop', hosts: { domain: 'example', services: {} } },
+    workspace,
+    'prepare',
+    [],
+    fakeDocker(),
+  );
+
+  expect(await readRouting(workspace)).toMatchObject({ host: 'main', automatic: true });
+});
 
 const ownershipRunner = (whileUp: (owner: string) => Promise<unknown> = async () => undefined) => {
   let owner = '';
@@ -490,8 +546,8 @@ it.each([false, true])(
     const run = ownershipRunner();
     const owned = ownedProvider(devcontainer);
 
-    await saveRouting(first, 'same-host');
-    await saveRouting(second, 'same-host');
+    await saveRouting(first, 'same-host', '/source/site');
+    await sameNameAs(second, 'same-host');
     await containerCommand(owned, first, 'prepare', [], run);
 
     const compose = JSON.parse(await readFile((await workspaceFiles(first)).compose, 'utf8'));
@@ -509,7 +565,7 @@ it.each([false, true])(
         command === 'exec'
           ? containerExec(owned, first, ['true'], '.', run)
           : containerCommand(owned, first, command, [], run),
-      ).rejects.toThrow('Another worktree already runs visor-devcontainer-same-host');
+      ).rejects.toThrow('Another worktree already runs visor-devcontainer-site-same-host');
       expect(run.mock.calls.every(([, args]) => args[0] === 'ps')).toBe(true);
     }
   },
@@ -531,8 +587,8 @@ it.each([false, true])(
       eventually(() => existsSync(`${competitor[owner]}.lock`)),
     );
 
-    await saveRouting(first, 'same-host');
-    await saveRouting(second, 'same-host');
+    await saveRouting(first, 'same-host', '/source/site');
+    await sameNameAs(second, 'same-host');
 
     const results = await Promise.allSettled([
       containerCommand(owned, first, 'prepare', [], run),
@@ -577,7 +633,7 @@ it('supplies dependencies to container launches before requested services', asyn
       { id: 'api', kind: 'api', dependencies: [], setupFiles: [] },
     ],
     container: () => ({
-      compose: { services: {} },
+      compose: { services: { workspace: {} } },
       ports: { web: 3000, api: 3001 },
       initialize: ['true'],
       launches,

@@ -1,30 +1,32 @@
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFileSync, rmSync } from 'node:fs';
 
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { readProcessOwner } from '@visor/cli-shared/process/process-owner';
+import type { ProcessOwner } from '@visor/cli-shared/process/process-owner';
 import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-services';
 import { isMissing } from '@visor/shared/fs-errors';
+import { execa } from 'execa';
 
 import { isContainer } from '../containers/container';
 import { runContainer } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
-import { findGitDir } from '../git-dir';
 import type { ManagedProvider } from '../provider';
 import { status } from '../workspaces/services';
 import {
   awaitRoutes,
   ensureProxy,
-  readRouting,
+  parseRouteFile,
   routeFile,
+  saveRouting,
   serviceOrigin,
   traefikProbe,
   writeRoutes,
 } from './proxy';
-import type { ProxyProbe } from './proxy';
+import type { ProxyProbe, Routing } from './proxy';
 
 type LentRoutes =
   | { state: 'unrouted' }
-  | { state: 'managed' }
+  | { state: 'elsewhere' }
   | { state: 'failed'; error: string }
   | { state: 'served'; endpoints: Endpoint[] };
 
@@ -34,40 +36,47 @@ type RouteOptions = {
   ports: Record<string, number>;
   run?: ContainerRun;
   probe?: ProxyProbe;
+  owner?: () => Promise<ProcessOwner>;
 };
 
-const readContents = async (path: string): Promise<string | undefined> => {
-  try {
-    return await readFile(path, 'utf8');
-  } catch (error) {
-    if (!isMissing(error)) throw error;
+const worktreeRoot = async (directory: string) => {
+  const result = await execa('git', ['rev-parse', '--show-toplevel'], {
+    cwd: directory,
+    reject: false,
+  });
 
-    return undefined;
+  return (result.exitCode === 0 && result.stdout.trim()) || undefined;
+};
+
+const ownedBy = (path: string, owner: ProcessOwner) => {
+  try {
+    const recorded = parseRouteFile(readFileSync(path, 'utf8')).owner;
+
+    return recorded?.pid === owner.pid && recorded.started === owner.started;
+  } catch (error) {
+    if (isMissing(error)) return false;
+
+    throw error;
   }
 };
 
-const restorer = (path: string, previous: string | undefined, written: string) => () => {
-  let current: string | undefined;
+// oxlint-disable-next-line visor/comments -- signal handlers can't wait for a promise before the process exits
+// Synchronous, so it can run from a signal handler, and it leaves a route another run has since taken.
+const releaser = (routing: Routing, services: string[], owner: ProcessOwner) => () => {
+  for (const service of services) {
+    const path = routeFile(routing.key, service);
 
-  try {
-    current = readFileSync(path, 'utf8');
-  } catch (error) {
-    if (!isMissing(error)) throw error;
+    if (ownedBy(path, owner)) rmSync(path, { force: true });
   }
-
-  if (current !== written) return;
-
-  if (previous === undefined) rmSync(path, { force: true });
-  else writeFileSync(path, previous);
 };
 
-const holdSignals = (restore: () => void) => {
+const holdSignals = (release: () => void) => {
   // oxlint-disable-next-line visor/comments -- the terminal sends Ctrl-C to the whole foreground process group
   // The foreground command gets Ctrl-C too and ends the action, so this process only waits for it.
   const interrupt = () => {};
 
   const terminate = (signal: NodeJS.Signals) => {
-    restore();
+    release();
     process.exit(signal === 'SIGHUP' ? 129 : 143);
   };
 
@@ -82,48 +91,72 @@ const holdSignals = (restore: () => void) => {
   };
 };
 
-const ownedByManaged = async (workspace: string) =>
-  (await isContainer(workspace)) || (await status(workspace)).running;
+const unmanagedPorts = async (workspace: string, ports: Record<string, number>) => {
+  const managed = new Set((await status(workspace)).services.map(({ service }) => service));
+
+  return Object.entries(ports).filter(([service]) => !managed.has(service));
+};
 
 export const withRoutes = async <T>(
-  { workspace, provider, ports, run = runContainer, probe = traefikProbe }: RouteOptions,
+  {
+    workspace,
+    provider,
+    ports,
+    run = runContainer,
+    probe = traefikProbe,
+    owner = () => readProcessOwner(process.pid),
+  }: RouteOptions,
   action: (routes: LentRoutes) => Promise<T>,
 ): Promise<T> => {
-  const routing = (await findGitDir(workspace)) ? await readRouting(workspace) : undefined;
+  const root = await worktreeRoot(workspace);
 
-  if (!routing || !Object.keys(ports).length) return action({ state: 'unrouted' });
+  if (!root || !Object.keys(ports).length) return action({ state: 'unrouted' });
 
-  if (await ownedByManaged(workspace)) return action({ state: 'managed' });
+  if (await isContainer(root)) return action({ state: 'elsewhere' });
 
-  const path = routeFile(routing.key);
-  const previous = await readContents(path);
-  let restore = () => {};
+  const unmanaged = await unmanagedPorts(root, ports);
 
-  const endpoints = Object.entries(ports).map(([service, port]) => ({
+  if (!unmanaged.length) return action({ state: 'elsewhere' });
+
+  const routing = await saveRouting(root);
+
+  const endpoints = unmanaged.map(([service, port]) => ({
     service,
     port,
     origin: serviceOrigin(provider, routing, service, port),
   }));
 
+  const self = await owner();
+
+  const release = releaser(
+    routing,
+    endpoints.map(({ service }) => service),
+    self,
+  );
+
+  let served: Endpoint[];
+
   try {
     await ensureProxy(run);
 
-    const desired = await writeRoutes(routing, endpoints);
+    const desired = await writeRoutes(routing, endpoints, { owner: self });
 
-    restore = restorer(path, previous, readFileSync(path, 'utf8'));
+    served = endpoints.filter(({ origin }) => desired.hostnames.includes(new URL(origin).hostname));
     await awaitRoutes(desired, run, probe);
   } catch (error) {
-    restore();
+    release();
 
     return action({ state: 'failed', error: errorMessage(error) });
   }
 
-  const release = holdSignals(restore);
+  if (!served.length) return action({ state: 'elsewhere' });
+
+  const releaseSignals = holdSignals(release);
 
   try {
-    return await action({ state: 'served', endpoints });
+    return await action({ state: 'served', endpoints: served });
   } finally {
+    releaseSignals();
     release();
-    restore();
   }
 };

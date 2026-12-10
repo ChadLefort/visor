@@ -6,8 +6,6 @@ import { DEVCONTAINER_CONFIGS } from '@visor/cli-shared/managed/containers/devco
 import { exists } from '@visor/cli-shared/managed/files';
 import { describeWorkspace } from '@visor/cli-shared/managed/workspaces/services';
 import type { ManagedResult } from '@visor/shared/cli/managed-protocol';
-import { workspaceHost } from '@visor/shared/cli/managed-workspace';
-import { JIRA_KEY_PREFIX } from '@visor/shared/jira/jira-panel';
 
 import { listWorktrees } from '../worktrees/git';
 import type { Worktree } from '../worktrees/git';
@@ -73,10 +71,6 @@ export const startContainer = async (
         name: basename(worktree.path),
         branch: worktree.branch,
         mode: 'container',
-        // Visor names a ticket's worktree by its key, which its branch starts with.
-        host:
-          JIRA_KEY_PREFIX.exec(worktree.branch)?.[0].toLowerCase() ??
-          workspaceHost(undefined, worktree.branch),
       })
     ).workspace;
   }

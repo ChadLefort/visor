@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { execa } from 'execa';
@@ -15,7 +15,6 @@ import {
   joinProxy,
   leaveProxy,
   proxyStatus,
-  readRouting,
   removeRoutes,
   routeCompose,
   saveRouting,
@@ -79,16 +78,94 @@ it('validates the exact host label before saving and preserves the first value',
     expect(() => validateHost(value)).not.toThrow();
   }
 
-  await saveRouting(root, undefined, '/sources/My_Repo!');
-  expect(await readRouting(root)).toBeUndefined();
+  expect(await saveRouting(root, undefined, '/sources/My_Repo!')).toMatchObject({
+    host: 'main',
+    automatic: true,
+  });
 
   const routing = await saveRouting(root, 'proj-5011');
 
   expect(routing).toMatchObject({ host: 'proj-5011', repo: 'my-repo' });
+  expect(routing.automatic).toBeUndefined();
   expect(await saveRouting(root)).toEqual(routing);
   await expect(saveRouting(root, 'proj-5012')).rejects.toThrow('already uses host');
   expect(serviceOrigin({}, routing, 'web', 49_000)).toBe('http://proj-5011.web.my-repo.localhost');
   expect(serviceOrigin({}, undefined, 'web', 49_000)).toBe('http://127.0.0.1:49000');
+});
+
+it("names each worktree by its branch's ticket key or name, unique in the repository", async () => {
+  await execa('git', [
+    '-C',
+    root,
+    '-c',
+    'user.name=Fixture',
+    '-c',
+    'user.email=fixture@example.com',
+    'commit',
+    '--allow-empty',
+    '-m',
+    'initial',
+  ]);
+
+  const worktree = async (name: string, ...args: string[]) => {
+    const path = join(root, '.worktrees', name);
+
+    await execa('git', ['-C', root, 'worktree', 'add', ...args, path]);
+
+    return (await saveRouting(path)).host;
+  };
+
+  expect(await worktree('first', '-b', 'PROJ-12-fix-login')).toBe('proj-12');
+  expect(await worktree('second', '-b', 'PROJ-12-follow-up')).toBe('proj-12-2');
+  expect(await worktree('third', '-b', 'Feature/Search_Box')).toBe('feature-search-box');
+  expect(await worktree('Detached-Head', '--detach')).toBe('detached-head');
+  expect((await saveRouting(root)).host).toBe('main');
+});
+
+it('names worktrees apart even when they name themselves at once, and treats a given host as a preference', async () => {
+  await execa('git', [
+    '-C',
+    root,
+    '-c',
+    'user.name=Fixture',
+    '-c',
+    'user.email=fixture@example.com',
+    'commit',
+    '--allow-empty',
+    '-m',
+    'initial',
+  ]);
+
+  const paths = await Promise.all(
+    ['a', 'b', 'c', 'd'].map(async (suffix) => {
+      const path = join(root, '.worktrees', suffix);
+
+      await execa('git', ['-C', root, 'worktree', 'add', '-b', `PROJ-1-${suffix}`, path]);
+
+      return path;
+    }),
+  );
+
+  const named = await Promise.all(paths.map((path) => saveRouting(path)));
+
+  expect(new Set(named.map(({ host }) => host)).size).toBe(4);
+
+  const given = join(root, '.worktrees', 'given');
+
+  await execa('git', ['-C', root, 'worktree', 'add', '-b', 'other', given]);
+  expect(await saveRouting(given, 'proj-1')).toMatchObject({ host: 'proj-1-5' });
+  expect(await saveRouting(given, 'proj-1')).toMatchObject({ host: 'proj-1-5' });
+  expect((await saveRouting(paths[0] ?? '', named[0]?.host)).automatic).toBeUndefined();
+  await expect(saveRouting(paths[0] ?? '', 'proj-9')).rejects.toThrow('already uses host');
+});
+
+it("gives a clone's checkout a suffix when another clone of the repository has its name", async () => {
+  const clone = join(root, 'elsewhere', basename(root));
+
+  await execa('git', ['init', '-b', 'main', clone]);
+
+  expect((await saveRouting(root)).host).toBe('main');
+  expect((await saveRouting(clone)).host).toBe('main-2');
 });
 
 it('creates one shared proxy when two worktrees race, resumes it and never stops it', async () => {
@@ -214,7 +291,44 @@ it('explains port 80 collisions without leaking Docker output', async () => {
   await expect(ensureProxy(run)).rejects.toThrow(/Port 80.*Traefik.*lsof/);
 });
 
-it('writes complete per-worktree routes atomically and only removes its own file', async () => {
+it("splits a worktree's single route file so changing one service keeps the others' routes", async () => {
+  const routing = await saveRouting(root, 'proj-5011');
+  const single = join(routeDirectory(), `${routing.key}.yaml`);
+  const id = (service: string) => `${routing.key}-${service}`;
+
+  const route = (service: string, port: number) => ({
+    routers: { [id(service)]: { rule: `Host(\`proj-5011.${service}.shop.localhost\`)` } },
+    services: { [id(service)]: { loadBalancer: { servers: [{ url: `http://host:${port}` }] } } },
+  });
+
+  const both = { http: { routers: {}, services: {} } };
+
+  for (const part of [route('web-api', 8080), route('web-client', 3000), route('admin', 3002)]) {
+    Object.assign(both.http.routers, part.routers);
+    Object.assign(both.http.services, part.services);
+  }
+
+  await mkdir(routeDirectory(), { recursive: true });
+  await writeFile(single, `# worktree ${root}\n${JSON.stringify(both)}\n`);
+  await writeRoutes(routing, [
+    { service: 'web-api', port: 9090, origin: 'http://proj-5011.web-api.shop.localhost' },
+  ]);
+  await removeRoutes(root, ['admin']);
+
+  const names = (await readdir(routeDirectory())).toSorted((left, right) =>
+    left.localeCompare(right),
+  );
+
+  expect(names).toEqual([`${routing.key}.web-api.yaml`, `${routing.key}.web-client.yaml`]);
+
+  const client = await readFile(join(routeDirectory(), names[1] ?? ''), 'utf8');
+
+  expect(client.split('\n')[0]).toBe(`# worktree ${root}`);
+  expect(client).toContain('http://host:3000');
+  expect(await readFile(join(routeDirectory(), names[0] ?? ''), 'utf8')).toContain(':9090');
+});
+
+it("writes a route file per service, replacing the worktree's single file, and only removes its own", async () => {
   const routing = await saveRouting(root, 'proj-5011');
 
   if (!routing) throw new Error('Missing routing');
@@ -229,10 +343,12 @@ it('writes complete per-worktree routes atomically and only removes its own file
     },
   ];
 
+  await mkdir(routeDirectory(), { recursive: true });
+  await writeFile(join(routeDirectory(), `${routing.key}.yaml`), '{"single file":true}');
   await writeRoutes(routing, endpoints);
-  await writeRoutes(other, endpoints, 'owned-container', 8080);
+  await writeRoutes(other, endpoints, { target: 'owned-container', port: 8080 });
 
-  const path = join(routeDirectory(), `${routing.key}.yaml`);
+  const path = join(routeDirectory(), `${routing.key}.web-api.yaml`);
   const text = await readFile(path, 'utf8');
   const route = JSON.parse(withoutComments(text));
 
@@ -246,13 +362,13 @@ it('writes complete per-worktree routes atomically and only removes its own file
     },
   ]);
   expect(JSON.stringify(route)).toContain('http://host.docker.internal:49152');
-  expect(await readdir(routeDirectory())).toEqual(
-    expect.arrayContaining([`${routing.key}.yaml`, 'other.yaml']),
-  );
-  expect((await readdir(routeDirectory())).some((name) => name.endsWith('.tmp'))).toBe(false);
+  expect((await readdir(routeDirectory())).sort()).toEqual([
+    `${routing.key}.web-api.yaml`,
+    'other.web-api.yaml',
+  ]);
   await removeRoutes(root);
-  expect(await readdir(routeDirectory())).toEqual(['other.yaml']);
-  expect(await readFile(join(routeDirectory(), 'other.yaml'), 'utf8')).toContain(
+  expect(await readdir(routeDirectory())).toEqual(['other.web-api.yaml']);
+  expect(await readFile(join(routeDirectory(), 'other.web-api.yaml'), 'utf8')).toContain(
     'http://owned-container:8080',
   );
 });

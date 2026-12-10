@@ -120,7 +120,6 @@ const OldWorkspaceSpecSchema = z.object({
 
 export const WorkspaceDoc = defineDoc<{
   mode?: WorkspaceRuntime;
-  host?: string;
   sourceRepo?: string;
   workspace?: string;
   branch?: string;

@@ -118,7 +118,15 @@ it.each([
     const started = await containerCommand(provider, workspace, 'start', ['astro-site'], run);
 
     expect(started).toEqual({
-      services: [{ service: 'astro-site', port: 49_152, origin: 'http://127.0.0.1:49152' }],
+      services: [
+        {
+          service: 'astro-site',
+          port: 49_152,
+          origin: expect.stringMatching(
+            /^http:\/\/main\.astro-site\.managed-devcontainer-\w+\.localhost$/,
+          ),
+        },
+      ],
       container: { project: await savedProject(workspace) },
     });
 

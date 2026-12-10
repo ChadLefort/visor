@@ -516,12 +516,10 @@ const routeExistingContainer = async ({
 
   const { stdout } = await run('docker', ['inspect', '--format', '{{.Name}}', state.containerId]);
 
-  const desired = await writeRoutes(
-    routing,
-    state.services,
-    stdout.trim().replace(/^\//, ''),
-    state.port,
-  );
+  const desired = await writeRoutes(routing, state.services, {
+    target: stdout.trim().replace(/^\//, ''),
+    port: state.port,
+  });
 
   await awaitRoutes(desired, run, probe);
 };

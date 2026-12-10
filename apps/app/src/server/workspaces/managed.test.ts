@@ -462,7 +462,7 @@ test.each(['host', 'container'] as const)(
 
     for (const input of starts) {
       expect(input.mode).toBe(mode);
-      expect(input.host).toBe('proj-1');
+      expect(Object.hasOwn(input, 'host')).toBe(false);
       expect(Object.hasOwn(input, 'portRange')).toBe(mode === 'host');
     }
 
@@ -490,9 +490,7 @@ test('a prepared container with no services starts and stops on shutdown', async
     project: 'bookshop-proj-1',
   });
   expect((await app.conversations.snapshot('PROJ-1')).ticket.services).toBeUndefined();
-  expect(starts).toEqual([
-    { workspace: directory, mode: 'container', services: [], host: 'proj-1' },
-  ]);
+  expect(starts).toEqual([{ workspace: directory, mode: 'container', services: [] }]);
   await workspaces.close();
   expect(calls).toEqual([`stop ${directory}`]);
 });
@@ -648,7 +646,7 @@ test.each([false, true])(
 );
 
 test.each([undefined, 'PROJ-9'])(
-  'prepare and restart send the host for local work linked to %s',
+  'prepare sends the ticket key of local work linked to %s, and starts leave the name to the CLI',
   async (key) => {
     const { app, owner, prepare, requests, starts } = await modeFixture('container');
 
@@ -662,15 +660,13 @@ test.each([undefined, 'PROJ-9'])(
     await prepare();
     await prepare();
 
-    const host = key?.toLowerCase() ?? 'change';
-
-    expect(requests[0]?.host).toBe(host);
-    expect(starts.map((input) => input.host)).toEqual([host, host]);
+    expect(requests[0]?.host).toBe(key?.toLowerCase());
+    expect(starts.map((input) => input.host)).toEqual([undefined, undefined]);
   },
 );
 
-test('a ticket linked after preparing keeps the name the worktree started with', async () => {
-  const { app, owner, prepare, starts } = await modeFixture('container');
+test('a ticket linked after preparing sends no new name, so the worktree keeps its own', async () => {
+  const { app, owner, prepare, requests, starts } = await modeFixture('container');
 
   await app.harness.commit(async (tx) => {
     (await requireItem(tx, owner)).key = 'task-fixture';
@@ -681,7 +677,8 @@ test('a ticket linked after preparing keeps the name the worktree started with',
   }, BACKGROUND_CONTEXT);
   await prepare();
 
-  expect(starts.map((input) => input.host)).toEqual(['change', 'change']);
+  expect(requests).toHaveLength(1);
+  expect(starts.map((input) => input.host)).toEqual([undefined, undefined]);
 });
 
 test('an unfinished claim in another runtime is removed before preparing in the new one', async () => {

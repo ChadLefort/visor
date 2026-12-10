@@ -209,7 +209,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  if (workspace) await stop(workspace, fake.system);
+  if (workspace) await stop(workspace, undefined, fake.system);
 
   mock.restore();
   restoreEnv(originalEnv);
@@ -217,21 +217,22 @@ afterEach(async () => {
 });
 
 it('distinguishes an unprepared workspace, installed host and recorded host', async () => {
-  expect(await describeWorkspace(root)).toEqual({ mode: 'new', managed: false });
-
-  await mkdir(join(root, 'node_modules', 'fixture'), { recursive: true });
-  expect(await describeWorkspace(root)).toEqual({ mode: 'host', managed: false });
+  expect(await describeWorkspace(root)).toEqual({ mode: 'new' });
 
   await writeFile(join(await gitDir(root), 'managed.json'), JSON.stringify({ services: [] }));
-  expect(await describeWorkspace(root)).toEqual({ mode: 'host', managed: true });
+  expect(await describeWorkspace(root)).toEqual({ mode: 'host' });
+  await rm(join(await gitDir(root), 'managed.json'));
+
+  await mkdir(join(root, 'node_modules', 'fixture'), { recursive: true });
+  expect(await describeWorkspace(root)).toEqual({ mode: 'host' });
 });
 
-it('keeps routing-only preparation eligible for either runtime', async () => {
+it('keeps a named worktree eligible for either runtime', async () => {
   await saveRouting(root, undefined, root);
-  expect(await describeWorkspace(root)).toEqual({ mode: 'new', managed: true });
+  expect(await describeWorkspace(root)).toEqual({ mode: 'new' });
 
   await writeFile(join(await gitDir(root), 'managed-container.json'), '{}');
-  expect(await describeWorkspace(root)).toEqual({ mode: 'container', managed: true });
+  expect(await describeWorkspace(root)).toEqual({ mode: 'container' });
 });
 
 it.each(['prepare', 'start'])(
@@ -275,26 +276,144 @@ it.each(['prepare', 'start'])(
     expect(await readFile(join(routeDirectory(), files[0] ?? ''), 'utf8')).toContain(
       `http://host.docker.internal:${result.services[0]?.port}`,
     );
-    await stop(workspace, fake.system);
+    await stop(workspace, undefined, fake.system);
     expect(await readdir(routeDirectory())).toEqual([]);
     expect(await readRouting(workspace)).toMatchObject({ host: 'proj-5011' });
     expect(await start(provider, input, fake.system)).toEqual(result);
   },
 );
 
-it('keeps no-host launches on loopback without invoking Docker', async () => {
+it('names the worktree on its first start, and uses ports with a note while Docker is down', async () => {
   workspace = root;
 
-  const { run } = fake;
+  const input = { workspace, services: ['web-api'], portRange: { min: 43_201, max: 43_300 } };
 
-  const result = await start(
-    provider,
-    { workspace, services: ['web-api'], portRange: { min: 43_201, max: 43_300 } },
-    fake.system,
+  fake.run.mockImplementation(async () => {
+    throw new Error('Cannot connect to the Docker daemon');
+  });
+
+  const offline = await start(provider, input, fake.system);
+
+  expect(offline.services[0]?.origin).toBe(`http://127.0.0.1:${offline.services[0]?.port}`);
+  expect(offline.notes).toEqual([
+    'No .localhost names, so the services use their ports: Cannot connect to the Docker daemon',
+  ]);
+  expect(await readRouting(workspace)).toMatchObject({ host: 'main', automatic: true });
+
+  fake.run.mockImplementation(async () => ({ stdout: 'running', exitCode: 0 }));
+
+  const online = await start(provider, input, fake.system);
+
+  expect(online).toEqual({
+    services: [{ service: 'web-api', port: 43_201, origin: 'http://main.api.example.localhost' }],
+  });
+});
+
+it('leaves a stack serving its names alone while the proxy is down', async () => {
+  workspace = root;
+
+  const input = { workspace, services: ['web-api'], portRange: { min: 43_201, max: 43_300 } };
+  const named = await start(provider, input, fake.system);
+
+  fake.launched.length = 0;
+  fake.run.mockImplementation(async () => {
+    throw new Error('Cannot connect to the Docker daemon');
+  });
+
+  await expect(
+    start(provider, { ...input, services: ['web-client'] }, fake.system),
+  ).rejects.toThrow('Cannot connect to the Docker daemon');
+  expect(fake.launched).toEqual([]);
+  expect((await status(workspace, fake.system)).services).toEqual(named.services);
+});
+
+it('starts only what a new selection adds and stops only what it leaves out', async () => {
+  workspace = root;
+
+  const input = { workspace, host: 'proj-5011', portRange: { min: 43_201, max: 43_300 } };
+  const first = await start(provider, { ...input, services: ['web-client'] }, fake.system);
+  const kept = first.services.map(({ port }) => processOnPort(port));
+
+  fake.launched.length = 0;
+
+  const grown = await start(provider, { ...input, services: ['store-client'] }, fake.system);
+
+  expect(grown.services.map(({ service }) => service).sort()).toEqual([
+    'store-api',
+    'store-client',
+    'web-api',
+  ]);
+  expect(fake.launched.map(({ args }) => args[0])).toHaveLength(2);
+  expect(fake.signals.map(([pid]) => -pid)).toEqual([kept[1]]);
+  expect(fake.running.has(kept[0] ?? 0)).toBe(true);
+
+  const routes = await readdir(routeDirectory());
+
+  expect(routes.toSorted((left, right) => left.localeCompare(right))).toEqual(
+    ['store-api', 'store-client', 'web-api'].map(
+      (service) => `${(routes[0] ?? '').split('.')[0]}.${service}.yaml`,
+    ),
   );
 
-  expect(result.services[0]?.origin).toBe(`http://127.0.0.1:${result.services[0]?.port}`);
-  expect(run).not.toHaveBeenCalled();
+  expect(await stop(workspace, ['store-client'], fake.system)).toEqual({ stopped: 1 });
+  expect((await status(workspace, fake.system)).services.map(({ service }) => service)).toEqual([
+    'web-api',
+    'store-api',
+  ]);
+  expect(await readdir(routeDirectory())).toHaveLength(2);
+
+  const terminal = join(routeDirectory(), `${(await readRouting(workspace))?.key}.admin.yaml`);
+
+  await writeFile(terminal, '# owner {"pid":1,"started":"a terminal run"}\n{}');
+  expect(await stop(workspace, ['admin'], fake.system)).toEqual({ stopped: 0 });
+  expect(await readFile(terminal, 'utf8')).toContain('a terminal run');
+});
+
+it('stops phone servers when a partial start stops a service, and keeps them when it only adds', async () => {
+  workspace = root;
+
+  const input = { workspace, portRange: { min: 43_201, max: 43_300 } };
+
+  await start(provider, { ...input, services: ['web-api'] }, fake.system);
+
+  const mobile = await phone(provider, { workspace, service: 'web-client' }, fake.system);
+
+  await start(provider, { ...input, services: ['web-client'] }, fake.system);
+  expect((await status(workspace, fake.system)).phone).toEqual([mobile]);
+  await start(provider, { ...input, services: ['web-api'] }, fake.system);
+  expect((await status(workspace, fake.system)).phone).toBeUndefined();
+});
+
+it('drops the services a partial start could not start from its records and leases', async () => {
+  workspace = root;
+
+  const input = { workspace, portRange: { min: 43_201, max: 43_300 } };
+
+  await start(provider, { ...input, services: ['web-api'] }, fake.system);
+  fake.fail = true;
+  await expect(
+    start(provider, { ...input, services: ['web-client'] }, fake.system),
+  ).rejects.toThrow();
+  fake.fail = false;
+
+  const recorded = JSON.parse(await readFile(join(workspace, '.git/managed.json'), 'utf8'));
+
+  expect(recorded.services.map(({ service }: { service: string }) => service)).toEqual(['web-api']);
+});
+
+it('starts a kept client again when an API it calls has to start again', async () => {
+  workspace = root;
+
+  const input = { workspace, services: ['web-client'], portRange: { min: 43_201, max: 43_300 } };
+  const first = await start(provider, input, fake.system);
+  const [api, client] = first.services.map(({ port }) => processOnPort(port));
+
+  fake.running.delete(api ?? 0);
+  fake.launched.length = 0;
+  await start(provider, input, fake.system);
+
+  expect(fake.launched).toHaveLength(2);
+  expect(fake.running.has(client ?? 0)).toBe(false);
 });
 
 const listenOnceAllStarted = (count: number) => {
@@ -391,7 +510,7 @@ it('restarts only exact selected IDs with every endpoint available to the provid
       services: otherInitial.services,
     });
   } finally {
-    await stop(other, fake.system);
+    await stop(other, undefined, fake.system);
   }
 });
 
@@ -440,9 +559,11 @@ it('restarts all recorded services on their existing ports and routed origins wh
 
   const files = await readdir(routeDirectory());
 
-  expect(files).toHaveLength(1);
+  expect(files).toHaveLength(initial.services.length);
 
-  const routes = await readFile(join(routeDirectory(), files[0] ?? ''), 'utf8');
+  const routes = (
+    await Promise.all(files.map((name) => readFile(join(routeDirectory(), name), 'utf8')))
+  ).join('\n');
 
   for (const endpoint of initial.services) {
     expect(routes).toContain(`http://host.docker.internal:${endpoint.port}`);
@@ -695,7 +816,7 @@ it.each(['service', 'phone'] as const)(
         services: acquired.services,
       });
     } finally {
-      await stop(other, fake.system);
+      await stop(other, undefined, fake.system);
     }
   },
 );
@@ -952,7 +1073,7 @@ it('reserves distinct phone ports across worktrees even before their ports bind'
 
     expect(new Set(ports).size).toBe(4);
   } finally {
-    await stop(other, fake.system);
+    await stop(other, undefined, fake.system);
   }
 });
 
@@ -979,7 +1100,7 @@ it('stops phone process groups and releases all reservations', async () => {
   await startApi(workspace);
   await phone(provider, { workspace, service: 'web-client' }, fake.system);
 
-  expect(await stop(workspace, fake.system)).toEqual({ stopped: 2 });
+  expect(await stop(workspace, undefined, fake.system)).toEqual({ stopped: 2 });
   expect(fake.running.size).toBe(0);
   expect(await status(workspace, fake.system)).toEqual({ running: false, services: [] });
   expect(
@@ -1062,7 +1183,7 @@ it('stop leaves a group alone once its recorded leader has exited, since its ID 
     return other;
   });
 
-  await stop(workspace, fake.system);
+  await stop(workspace, undefined, fake.system);
   expect(await status(workspace, fake.system)).toEqual({ running: false, services: [] });
   expect(fake.signals).toEqual([]);
 
@@ -1096,7 +1217,7 @@ it('waits for owned children after their service supervisor exits', async () => 
     fake.running.delete(child);
   };
 
-  await stop(workspace, fake.system);
+  await stop(workspace, undefined, fake.system);
   expect(whileWaiting).toEqual([{ supervisor: false, services: 1 }]);
   expect(fake.signals).toEqual([[-supervisor, 'SIGTERM']]);
   await expect(readFile(join(workspace, '.git', 'managed.json'), 'utf8')).rejects.toThrow();
@@ -1141,12 +1262,12 @@ it('gives worktrees starting together different ports before either listens, and
 
     expect(ports[0]).not.toBe(ports[1]);
 
-    await stop(workspace, fake.system);
+    await stop(workspace, undefined, fake.system);
     expect(await reservations()).toEqual([
       expect.objectContaining({ workspace: other, ports: [ports[1]] }),
     ]);
   } finally {
-    await stop(other, fake.system);
+    await stop(other, undefined, fake.system);
   }
 });
 

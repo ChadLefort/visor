@@ -2,19 +2,22 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { runningServices } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import {
   loadProxy,
+  removeStale,
   restartProxy,
   startWorktree,
 } from '@visor/cli-shared/features/proxy/proxy-routes';
 import type {
-  OrphanRoutes,
   ProxyOverview,
   RoutedWorktree,
+  ServiceRoute,
+  StaleRoutes,
 } from '@visor/cli-shared/features/proxy/proxy-routes';
 import { getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
 import { usePatchState } from '@visor/cli-shared/hooks/usePatchState';
-import { ensureProxy, removeRouteFile, stopProxy } from '@visor/cli-shared/managed/proxy/proxy';
+import { ensureProxy, stopProxy } from '@visor/cli-shared/managed/proxy/proxy';
 import { openInBrowser } from '@visor/cli-shared/process/shell';
 import { useEffect, useEffectEvent } from 'react';
 
@@ -26,13 +29,15 @@ type ProxyStep =
   | 'busy'
   | 'confirm-stop'
   | 'worktree'
+  | 'service'
   | 'confirm-orphan';
 
 const initialState = {
   step: 'loading' as ProxyStep,
   overview: undefined as ProxyOverview | undefined,
   selected: '',
-  orphan: undefined as OrphanRoutes | undefined,
+  service: '',
+  orphan: undefined as StaleRoutes | undefined,
   busy: '',
   flash: '',
   error: '',
@@ -59,8 +64,8 @@ const useProxyState = () => {
         ran: {
           ...current.ran,
           ...Object.fromEntries(
-            overview.worktrees.flatMap(({ path, services }) =>
-              services.length ? [[path, services]] : [],
+            overview.worktrees.flatMap(({ path, running }) =>
+              running.length ? [[path, running]] : [],
             ),
           ),
         },
@@ -99,44 +104,19 @@ const useProxyState = () => {
     void client.invalidateQueries({ queryKey: ['home', 'worktrees'] });
   };
 
-  return { managed, repo, state, update, load, perform };
+  return { managed, repo, worktreesRoot, state, update, load, perform };
 };
 
-export const useProxy = ({ onBack }: { onBack: () => void }) => {
-  const { managed, repo, state, update, load, perform } = useProxyState();
-  const { toast } = useToast();
+type ProxyState = ReturnType<typeof useProxyState>;
 
-  const open = async (url: string) => {
-    if (await openInBrowser(url)) toast('Opened in browser', 'info');
-    else toast(`Could not open ${url}`, 'error');
-  };
-
+const proxyActions = ({
+  managed,
+  update,
+  perform,
+}: Pick<ProxyState, 'managed' | 'update' | 'perform'>) => {
   const run = managed.docker.run;
 
-  const selected = state.overview?.worktrees.find(({ path }) => path === state.selected);
-
-  const startSelected = (worktree: RoutedWorktree) =>
-    perform(
-      `Starting ${worktree.name}...`,
-      async () =>
-        startWorktree(
-          managed,
-          repo,
-          worktree,
-          state.ran[worktree.path] ?? (await managed.services(repo)).map(({ id }) => id),
-        ),
-      `Started ${worktree.name}.`,
-      'worktree',
-    );
-
   return {
-    state,
-    repo,
-    selected,
-    load,
-    onBack,
-    open: (url: string) => void open(url),
-    toOverview: () => update({ step: 'overview', flash: '', error: '' }),
     startProxy: () =>
       void perform('Starting the proxy...', () => ensureProxy(run), 'Proxy running.'),
     confirmStopProxy: () => update({ step: 'confirm-stop' }),
@@ -148,6 +128,52 @@ export const useProxy = ({ onBack }: { onBack: () => void }) => {
       ),
     restartProxy: () =>
       void perform('Restarting the proxy...', () => restartProxy(managed), 'Proxy restarted.'),
+  };
+};
+
+const worktreeActions = (
+  { managed, repo, state, update, perform }: Omit<ProxyState, 'load' | 'worktreesRoot'>,
+  selected: RoutedWorktree | undefined,
+  selectedService: ServiceRoute | undefined,
+) => {
+  const startSelected = (worktree: RoutedWorktree) =>
+    perform(
+      `Starting ${worktree.name}...`,
+      async () => {
+        const terminal = new Set(
+          worktree.services.flatMap(({ service, server }) =>
+            server === 'terminal' ? [service] : [],
+          ),
+        );
+
+        const wanted = (
+          state.ran[worktree.path] ?? (await managed.services(repo)).map(({ id }) => id)
+        ).filter((service) => !terminal.has(service));
+
+        if (!wanted.length) throw new Error('Terminal runs serve all of its services.');
+
+        await startWorktree(managed, repo, worktree, wanted);
+      },
+      `Started ${worktree.name}.`,
+      'worktree',
+    );
+
+  const changeService = (worktree: RoutedWorktree, service: string, start: boolean) =>
+    perform(
+      `${start ? 'Starting' : 'Stopping'} ${service}...`,
+      () =>
+        start
+          ? managed
+              .status(worktree.path)
+              .then((status) =>
+                startWorktree(managed, repo, worktree, [...runningServices(status), service]),
+              )
+          : managed.stop(worktree.path, [service]),
+      `${start ? 'Started' : 'Stopped'} ${service}.`,
+      'service',
+    );
+
+  return {
     chooseWorktree: (path: string) =>
       update({ step: 'worktree', selected: path, flash: '', error: '' }),
     startWorktree: () => {
@@ -163,14 +189,52 @@ export const useProxy = ({ onBack }: { onBack: () => void }) => {
         'worktree',
       );
     },
-    chooseOrphan: (orphan: OrphanRoutes) =>
+    chooseService: (path: string, service: string) =>
+      update({ step: 'service', selected: path, service, flash: '', error: '' }),
+    startService: () => {
+      if (selected && selectedService) void changeService(selected, selectedService.service, true);
+    },
+    stopService: () => {
+      if (selected && selectedService) void changeService(selected, selectedService.service, false);
+    },
+  };
+};
+
+export const useProxy = ({ onBack }: { onBack: () => void }) => {
+  const { managed, repo, worktreesRoot, state, update, load, perform } = useProxyState();
+  const { toast } = useToast();
+
+  const open = async (url: string) => {
+    if (await openInBrowser(url)) toast('Opened in browser', 'info');
+    else toast(`Could not open ${url}`, 'error');
+  };
+
+  const selected = state.overview?.worktrees.find(({ path }) => path === state.selected);
+  const selectedService = selected?.services.find(({ service }) => service === state.service);
+
+  return {
+    state,
+    repo,
+    selected,
+    selectedService,
+    load,
+    onBack,
+    open: (url: string) => void open(url),
+    toOverview: () => update({ step: 'overview', flash: '', error: '' }),
+    ...proxyActions({ managed, update, perform }),
+    ...worktreeActions({ managed, repo, state, update, perform }, selected, selectedService),
+    chooseOrphan: (orphan: StaleRoutes) =>
       update({ step: 'confirm-orphan', orphan, flash: '', error: '' }),
     removeOrphan: () => {
       if (!state.orphan) return;
 
-      const { key } = state.orphan;
+      const shown = state.orphan;
 
-      void perform('Removing the routes...', () => removeRouteFile(key), 'Removed the routes.');
+      void perform(
+        'Removing the routes...',
+        () => removeStale(managed, repo, worktreesRoot, shown),
+        'Removed the routes.',
+      );
     },
   };
 };

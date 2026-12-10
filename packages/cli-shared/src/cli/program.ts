@@ -83,7 +83,7 @@ const createWorktree = async <Config extends CliConfig>(
     profile ? definition.worktree.startCommand?.(profile) : undefined,
   );
 
-  return succeed(`Worktree created: ${result.targetPath}`);
+  return succeed(`Worktree created: ${result.targetPath}, named ${result.host}`);
 };
 
 const removeWorktreeCommand = <Config extends CliConfig>(context: CommandContext<Config>) =>

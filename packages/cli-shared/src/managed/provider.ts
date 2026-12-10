@@ -60,8 +60,3 @@ export const PROXY_HOST = 'managed-proxy';
 export class ManagedError extends Error {
   override name = 'ManagedError';
 }
-
-export const hostRequired = (provider: ManagedProvider) =>
-  new ManagedError(
-    `${provider.name} container prepare/start requires a host for its fixed service names.`,
-  );

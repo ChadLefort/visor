@@ -203,7 +203,7 @@
     },
     {
       "file": "packages/cli-shared/src/managed/workspaces/services.ts",
-      "exports": ["describeWorkspace", "foregroundPhone"],
+      "exports": ["describeWorkspace", "foregroundPhone", "status"],
     },
     {
       "file": "packages/cli-shared/src/query-client.ts",

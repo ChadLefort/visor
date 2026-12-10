@@ -29,6 +29,9 @@ await mock.module('@visor/cli-shared/managed/plan', () => ({
   getInstallCommand: () => ({ command: 'fixture-install', args: ['install'] }),
 }));
 await mock.module('./copy', () => ({ copySetupFiles: copy }));
+await mock.module('@visor/cli-shared/managed/proxy/proxy', () => ({
+  saveRouting: async () => ({ host: 'feature' }),
+}));
 
 const { executeWorktreeCreate } = await import('./git');
 
@@ -65,7 +68,7 @@ it('copies setup files, installs, and runs the post-install step in the created 
   const { result, phases } = await create();
   const target = join(root, 'feature');
 
-  expect(result).toEqual({ success: true, targetPath: target });
+  expect(result).toEqual({ success: true, targetPath: target, host: 'feature' });
   expect(phases).toEqual(['validating', 'creating', 'copying', 'installing']);
   expect(copy).toHaveBeenCalledWith(join(root, 'source'), target);
   expect(capture).toHaveBeenLastCalledWith('fixture-install', ['install'], { cwd: target });

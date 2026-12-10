@@ -15,6 +15,7 @@ import { PortInUseError } from '@visor/cli-shared/managed/containers/run';
 import type { ContainerRun } from '@visor/cli-shared/managed/containers/run';
 import { saveRouting, writeRoutes } from '@visor/cli-shared/managed/proxy/proxy';
 import { routeDirectory } from '@visor/cli-shared/managed/proxy/traefik.fixture';
+import { readProcessOwner } from '@visor/cli-shared/process/process-owner';
 import type { ManagedEndpoint } from '@visor/shared/cli/managed-services';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { execa } from 'execa';
@@ -22,7 +23,7 @@ import { act } from 'react';
 import { z } from 'zod';
 
 const WAIT_MS = 10_000;
-const MAX_FOCUS_MOVES = 20;
+const MAX_FOCUS_MOVES = 40;
 
 const originalEnv = { ...process.env };
 
@@ -78,7 +79,7 @@ const buildRepository = async (directory: string, routed: boolean) => {
   await git(repo, 'add', '.');
   await git(repo, 'commit', '--quiet', '-m', 'init');
 
-  for (const name of ['hosted', 'box', 'plain']) {
+  for (const name of ['hosted', 'box', 'plain', 'side']) {
     await git(repo, 'worktree', 'add', '--quiet', '-b', name, join(root, name));
   }
 
@@ -90,7 +91,30 @@ const buildRepository = async (directory: string, routed: boolean) => {
 
     await saveRouting(join(root, 'box'), 'ap-2');
 
-    if (hosted) await writeRoutes(hosted, [endpoint('ap-1', 'api', 3001)]);
+    await writeRoutes(hosted, [endpoint('ap-1', 'api', 3001)]);
+
+    const side = await saveRouting(join(root, 'side'), 'ap-3');
+
+    await writeRoutes(side, [endpoint('ap-3', 'app', 3300)], {
+      owner: await readProcessOwner(process.pid),
+    });
+    await writeRoutes(hosted, [endpoint('ap-1', 'app', 3101)], {
+      owner: { pid: 4_194_304, started: 'a run that ended' },
+    });
+
+    await writeFile(
+      join(routeDirectory(), `${hosted.key}.yaml`),
+      JSON.stringify({
+        http: {
+          routers: { [`${hosted.key}-api`]: { rule: 'Host(`ap-1.api.shop.localhost`)' } },
+          services: {},
+        },
+      }),
+    );
+
+    const plain = await saveRouting(join(root, 'plain'), 'ap-4');
+
+    await writeRoutes(plain, [endpoint('ap-4', 'api', 3400)]);
 
     await writeRoutes(
       { key: 'f'.repeat(20), host: 'gone', repo: 'shop', workspace: join(root, 'deleted') },
@@ -148,6 +172,8 @@ const openProxy = async ({
           })),
         };
       case 'status': {
+        if (workspace.endsWith('plain')) return { ok: false, error: 'status failed' };
+
         const services = running.get(workspace) ?? [];
 
         return { ok: true, result: { running: services.length > 0, services } };
@@ -269,28 +295,40 @@ test("says when Docker isn't running and asks Docker nothing else", async () => 
   expect(view.dockerCalls).toEqual([]);
 });
 
-test("lists the proxy, each routed worktree's hosts and status, and routes no worktree claims", async () => {
+test("lists each worktree's name and services, what serves them, and routes nothing serves", async () => {
   const view = await openProxy();
   const frame = await view.waitFor('Orphaned routes');
 
   expect(frame).toMatch(/Proxy\s+running/);
   expect(frame).toContain('Dashboard http://proxy.visor.localhost/dashboard/');
-  expect(frame).toMatch(/hosted\s+running\s+host/);
-  expect(frame).toContain('http://ap-1.api.shop.localhost');
-  expect(frame).toMatch(/box\s+stopped\s+dev container/);
+  expect(frame).toMatch(/hosted\s+ap-1\s+running\s+host/);
+  expect(frame).toMatch(/http:\/\/ap-1\.api\.shop\.localhost\s+api\s+managed/);
+  expect(frame).toMatch(/http:\/\/ap-1\.app\.shop\.localhost\s+app\s+stopped/);
+  expect(frame).toMatch(/box\s+ap-2\s+stopped\s+dev container/);
+  expect(frame).toMatch(/http:\/\/ap-3\.app\.shop\.localhost\s+app\s+terminal run/);
+  expect(frame).toMatch(/shop\s+no name yet\s+stopped\s+host/);
+  expect(frame).toMatch(/plain\s+ap-4\s+status unknown/);
+
+  const lines = frame.split('\n');
+  const stale = lines.findIndex((line) => line.includes('Stale routes from hosted'));
+
+  expect(lines[stale + 1]).toContain('http://ap-1.app.shop.localhost');
+  expect(lines[stale + 2]).toContain('Orphaned routes from deleted');
+  expect(frame).not.toContain('routes from plain');
+  expect(frame).toContain('Orphaned routes from deleted');
   expect(frame).toContain('http://gone.api.shop.localhost');
   expect(frame).toContain("Another repository's worktree:");
   expect(frame).toContain('http://ap-9.api.shop.localhost');
-  expect(frame).not.toContain('plain');
   expect(frame).not.toContain('No worktree routes yet');
 });
 
-test('says when no worktree has routes yet', async () => {
+test('lists worktrees no run has named yet, before the proxy exists', async () => {
   const view = await openProxy({ routed: false, proxy: '' });
-  const frame = await view.waitFor('No worktree routes yet');
+  const frame = await view.waitFor('Start the proxy');
 
   expect(frame).toMatch(/Proxy\s+not created/);
-  expect(frame).toContain('Start the proxy');
+  expect(frame).toMatch(/hosted\s+no name yet/);
+  expect(frame).toMatch(/side\s+no name yet\s+stopped\s+host\s+\S+\s+api\s+stopped/);
 });
 
 test('asks before stopping the proxy, since every worktree loses its names', async () => {
@@ -327,7 +365,7 @@ test('stops a host worktree and starts the services it ran again', async () => {
   await view.choose('Start its services');
   await view.waitFor('Started hosted.');
 
-  expect(view.requests('stop')).toEqual([{ workspace: hosted }]);
+  expect(view.requests('stop')).toEqual([{ workspace: hosted, services: undefined }]);
   expect(view.requests('start')).toEqual([{ workspace: hosted, services: ['api'], mode: 'host' }]);
 });
 
@@ -353,6 +391,36 @@ test('removes routes no worktree claims after asking', async () => {
   const frame = await view.waitFor('Removed the routes.');
 
   expect(frame).not.toContain('Orphaned routes');
-  expect(await readdir(routeDirectory())).not.toContain(`${'f'.repeat(20)}.yaml`);
-  expect(await readdir(routeDirectory())).toContain(`${'e'.repeat(20)}.yaml`);
+  expect(await readdir(routeDirectory())).not.toContain(`${'f'.repeat(20)}.api.yaml`);
+  expect(await readdir(routeDirectory())).toContain(`${'e'.repeat(20)}.api.yaml`);
+});
+
+test('starts and stops one service of a host worktree, keeping the rest', async () => {
+  const view = await openProxy();
+  const hosted = join(view.root, 'hosted');
+
+  await view.choose('http://ap-1.app.shop.localhost');
+  await view.choose('Start it');
+  await view.waitFor('Started app.');
+  await view.choose('Back');
+  await view.choose('http://ap-1.api.shop.localhost');
+  await view.choose('Stop it');
+  await view.waitFor('Stopped api.');
+
+  expect(view.requests('start')).toEqual([
+    { workspace: hosted, services: ['api', 'app'], mode: 'host' },
+  ]);
+  expect(view.requests('stop')).toEqual([{ workspace: hosted, services: ['api'] }]);
+});
+
+test('sends a service a terminal run serves back to that terminal', async () => {
+  const view = await openProxy();
+
+  await view.choose('http://ap-3.app.shop.localhost');
+
+  const frame = prose(await view.waitFor('A terminal run serves it'));
+
+  expect(frame).toContain(`(process ${process.pid}). Stop it there.`);
+  expect(frame).toContain('Open it');
+  expect(frame.split('Stop it')).toHaveLength(2);
 });

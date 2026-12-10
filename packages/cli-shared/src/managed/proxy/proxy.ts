@@ -1,16 +1,21 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, realpath, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '@visor/cli-shared/json-file';
+import { ownsProcess, ProcessOwnerSchema } from '@visor/cli-shared/process/process-owner';
+import type { ProcessOwner } from '@visor/cli-shared/process/process-owner';
 import {
   PROXY_DASHBOARD_HOST,
   PROXY_ROUTE_KEY_LENGTH,
   proxyRouteName,
+  proxyRouteService,
 } from '@visor/shared/cli/managed-services';
 import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-services';
+import { branchHost } from '@visor/shared/cli/managed-workspace';
 import { writeFileAtomicSync } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 import { JsonObjectSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
@@ -27,7 +32,13 @@ import { workspaceFiles } from '../workspace-files';
 import { traefikRawData } from './traefik-raw-data';
 import type { RawData } from './traefik-raw-data';
 
-export type Routing = { host: string; repo: string; key: string; workspace: string };
+export type Routing = {
+  host: string;
+  repo: string;
+  key: string;
+  workspace: string;
+  automatic?: boolean;
+};
 
 export const validateHost = (host: unknown) => {
   if (
@@ -49,7 +60,10 @@ const dnsLabel = (value: string) =>
 
 const SavedRoutingSchema = z.object({ repo: z.string(), key: z.string() });
 
-const RoutingSchema = z.extend(SavedRoutingSchema, { host: z.string().check(z.minLength(1)) });
+const RoutingSchema = z.extend(SavedRoutingSchema, {
+  host: z.string().check(z.minLength(1)),
+  automatic: z.optional(z.boolean()),
+});
 
 const routingFile = async (workspace: string) => (await workspaceFiles(workspace)).routing;
 
@@ -65,62 +79,136 @@ export const readRouting = async (workspace: string): Promise<Routing | undefine
   return routing && { ...routing, workspace };
 };
 
-export const hasRouting = async (workspace: string) => {
-  try {
-    const contents: unknown = JSON.parse(await readFile(await routingFile(workspace), 'utf8'));
+const git = async (cwd: string, args: string[]) =>
+  (await execa('git', args, { cwd })).stdout.trim();
 
-    return z.safeParse(SavedRoutingSchema, contents).success;
-  } catch (error) {
-    if (isMissing(error)) return false;
+const canonical = (path: string) => realpath(path).catch(() => path);
 
-    throw error;
+const NamesSchema = z.object({
+  names: z.array(z.object({ workspace: z.string(), repo: z.string(), host: z.string() })),
+});
+
+const namesFile = () => sharedStatePath('managed-names.json');
+
+const readNames = async () =>
+  z.safeParse(NamesSchema, JSON.parse(await readFile(namesFile(), 'utf8').catch(() => '{}'))).data
+    ?.names ?? [];
+
+// oxlint-disable-next-line visor/comments -- clones of one repository share its directory name, and providers' fixed names share a domain
+// Names are kept machine-wide too, so another clone's worktrees, which `git worktree list` doesn't show, count.
+const takenHosts = async (workspace: string, repo: string) => {
+  const self = await canonical(workspace);
+
+  const siblings = (await git(workspace, ['worktree', 'list', '--porcelain']))
+    .split('\n')
+    .flatMap((line) => (line.startsWith('worktree ') ? [line.slice('worktree '.length)] : []));
+
+  const routings = await Promise.all(
+    siblings.map(async (path) =>
+      (await canonical(path)) === self ? undefined : readRouting(path).catch(() => undefined),
+    ),
+  );
+
+  const clones = (await readNames()).filter(
+    (name) => name.repo === repo && name.workspace !== self && existsSync(name.workspace),
+  );
+
+  return new Set([
+    ...routings.flatMap((routing) => (routing ? [routing.host] : [])),
+    ...clones.map(({ host }) => host),
+  ]);
+};
+
+const recordName = async (workspace: string, repo: string, host: string) => {
+  const names = (await readNames()).filter(
+    (name) => name.workspace !== workspace && existsSync(name.workspace),
+  );
+
+  writeJsonFile(namesFile(), { names: [...names, { workspace, repo, host }] });
+};
+
+const freeHost = (base: string, taken: Set<string>) => {
+  for (let suffix = 1; ; suffix++) {
+    const host = suffix === 1 ? base : `${base.slice(0, 62 - String(suffix).length)}-${suffix}`;
+
+    if (!taken.has(host)) return host;
   }
 };
 
-export const saveRouting = async (workspace: string, host?: string, sourceRepo?: string) => {
+const defaultBase = async (workspace: string, common: string) => {
+  const [directory, branch] = await Promise.all([
+    git(workspace, ['rev-parse', '--absolute-git-dir']),
+    execa('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], {
+      cwd: workspace,
+      reject: false,
+    }).then(({ stdout }) => stdout.trim()),
+  ]);
+
+  return directory === common ? 'main' : branchHost(branch || basename(workspace));
+};
+
+export const saveRouting = async (
+  workspace: string,
+  host?: string,
+  sourceRepo?: string,
+): Promise<Routing> => {
   validateHost(host);
 
-  if (host === undefined && sourceRepo === undefined) return readRouting(workspace);
+  const asked = (name: string) => name === host || new RegExp(`^${host}-\\d+$`).test(name);
 
-  const path = await routingFile(workspace);
+  const settled = (existing: Routing | undefined) => {
+    if (!existing || host === undefined) return existing;
 
-  const release = await lockfile.lock(path, {
+    if (!existing.automatic && asked(existing.host)) return existing;
+
+    if (existing.automatic) return undefined;
+
+    throw new ManagedError(`This workspace already uses host ${existing.host}.`);
+  };
+
+  const saved = settled(await readRouting(workspace));
+
+  if (saved) return saved;
+
+  const common = await git(workspace, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+
+  // oxlint-disable-next-line visor/comments -- two visors or terminals can name worktrees at the same moment
+  // One lock for every naming on this machine, so two worktrees naming themselves at once can't take the same name.
+  await mkdir(dirname(namesFile()), { recursive: true });
+
+  const release = await lockfile.lock(namesFile(), {
     realpath: false,
-    retries: { retries: 20, minTimeout: 20 },
+    retries: { retries: 50, minTimeout: 20 },
   });
 
   try {
-    const existing = await readRouting(workspace);
+    const existing = settled(await readRouting(workspace));
 
-    if (existing) {
-      if (host !== undefined && existing.host !== host) {
-        throw new ManagedError(`This workspace already uses host ${existing.host}.`);
-      }
+    if (existing) return existing;
 
-      return existing;
-    }
+    const path = await routingFile(workspace);
+    const previous: unknown = JSON.parse(await readFile(path, 'utf8').catch(() => '{}'));
+    const savedRepo = z.safeParse(z.pick(SavedRoutingSchema, { repo: true }), previous).data?.repo;
 
-    const saved: unknown = JSON.parse(await readFile(path, 'utf8').catch(() => '{}'));
-    const savedRepo = z.safeParse(z.pick(SavedRoutingSchema, { repo: true }), saved).data?.repo;
-
-    const common = (
-      await execa('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
-        cwd: workspace,
-      })
-    ).stdout.trim();
+    const repo = savedRepo ?? dnsLabel(basename(sourceRepo ?? dirname(common)));
 
     const routing = {
-      host,
-      repo: savedRepo ?? dnsLabel(basename(sourceRepo ?? dirname(common))),
+      host: freeHost(
+        host ?? (await defaultBase(workspace, common)),
+        await takenHosts(workspace, repo),
+      ),
+      repo,
       key: createHash('sha256')
         .update(await realpath(workspace))
         .digest('hex')
         .slice(0, PROXY_ROUTE_KEY_LENGTH),
+      ...(host === undefined ? { automatic: true } : {}),
     };
 
     writeJsonFile(path, routing);
+    await recordName(await canonical(workspace), repo, routing.host);
 
-    return host ? { ...routing, host, workspace } : undefined;
+    return { ...routing, workspace };
   } finally {
     await release();
   }
@@ -270,45 +358,58 @@ const RouteFileSchema = z.object({
 });
 
 const WORKTREE_COMMENT = '# worktree ';
+const OWNER_COMMENT = '# owner ';
 
-export const routeFile = (key: string) => join(proxyDirectory(), `${key}.yaml`);
+// oxlint-disable-next-line visor/comments -- the worktree and each of its services can be served by different processes
+// One file per service, so a run that serves one service never rewrites or removes another's route.
+export const routeFile = (key: string, service: string) =>
+  join(proxyDirectory(), `${key}.${service}.yaml`);
+
+const listRouteFiles = async () =>
+  (
+    await readdir(proxyDirectory()).catch((error: unknown) => {
+      if (isMissing(error)) return [];
+
+      throw error;
+    })
+  ).filter((name) => name.endsWith('.yaml'));
+
+export const parseRouteFile = (text: string) => {
+  const lines = text.split('\n');
+
+  const comment = (prefix: string) =>
+    lines.find((line) => line.startsWith(prefix))?.slice(prefix.length);
+
+  const parsed = z.safeParse(
+    RouteFileSchema,
+    JSON.parse(lines.filter((line) => !line.startsWith('#')).join('\n')),
+  );
+
+  const owner = comment(OWNER_COMMENT);
+
+  return {
+    hosts: parsed.success
+      ? Object.values(parsed.data.http.routers).flatMap(
+          ({ rule }) => /^Host\(`([^`]+)`\)$/.exec(rule)?.[1] ?? [],
+        )
+      : [],
+    workspace: comment(WORKTREE_COMMENT),
+    owner: owner ? ProcessOwnerSchema.safeParse(JSON.parse(owner)).data : undefined,
+  };
+};
 
 export const readRouteFiles = async () => {
   const directory = proxyDirectory();
 
-  const names = await readdir(directory).catch((error: unknown) => {
-    if (isMissing(error)) return [];
-
-    throw error;
-  });
-
   const files = await Promise.all(
-    names
-      .filter((name) => name.endsWith('.yaml'))
-      .map(async (name) => {
-        const lines = (await readFile(join(directory, name), 'utf8')).split('\n');
-        const comment = lines.find((line) => line.startsWith(WORKTREE_COMMENT));
-
-        const parsed = z.safeParse(
-          RouteFileSchema,
-          JSON.parse(lines.filter((line) => !line.startsWith('#')).join('\n')),
-        );
-
-        const hosts = parsed.success
-          ? Object.values(parsed.data.http.routers).flatMap(
-              ({ rule }) => /^Host\(`([^`]+)`\)$/.exec(rule)?.[1] ?? [],
-            )
-          : [];
-
-        return {
-          key: name.slice(0, -'.yaml'.length),
-          hosts: hosts.sort(),
-          workspace: comment?.slice(WORKTREE_COMMENT.length),
-        };
-      }),
+    (await listRouteFiles()).map(async (name) => ({
+      name,
+      key: name.slice(0, name.indexOf('.')),
+      ...parseRouteFile(await readFile(join(directory, name), 'utf8')),
+    })),
   );
 
-  return files.sort((left, right) => left.key.localeCompare(right.key));
+  return files.sort((left, right) => left.name.localeCompare(right.name));
 };
 
 export const PROXY_DASHBOARD = `http://${PROXY_DASHBOARD_HOST}/dashboard/`;
@@ -319,48 +420,144 @@ export const proxyStatus = async (run: ContainerRun = runContainer) => ({
   hosts: (await readRouteFiles()).flatMap(({ hosts }) => hosts).sort(),
 });
 
-export const removeRouteFile = (key: string) => rm(routeFile(key), { force: true });
+export const removeRouteFiles = (names: string[]) =>
+  Promise.all(names.map((name) => rm(join(proxyDirectory(), name), { force: true })));
 
-export const removeRoutes = async (workspace: string) => {
+const SingleFileSchema = z.object({
+  http: z.object({
+    routers: z.record(z.string(), JsonObjectSchema),
+    services: z.record(z.string(), JsonObjectSchema),
+  }),
+});
+
+// oxlint-disable-next-line visor/comments -- earlier versions wrote all of a worktree's routers to one file, which running stacks still serve
+// Traefik disables a router two files define, and a change to one service must keep the others' routes, so the
+// worktree's single file becomes a file per service first.
+const splitSingleFile = async (key: string) => {
+  const path = join(proxyDirectory(), `${key}.yaml`);
+
+  const text = await readFile(path, 'utf8').catch((error: unknown) => {
+    if (!isMissing(error)) throw error;
+  });
+
+  if (text === undefined) return;
+
+  const lines = text.split('\n');
+  const comments = lines.filter((line) => line.startsWith('#'));
+
+  const parsed = z.safeParse(
+    SingleFileSchema,
+    JSON.parse(lines.filter((line) => !line.startsWith('#')).join('\n')),
+  );
+
+  for (const [id, router] of Object.entries(parsed.data?.http.routers ?? {})) {
+    const service = proxyRouteService(id);
+    const upstream = parsed.data?.http.services[id];
+
+    if (!service || !upstream) continue;
+
+    writeFileAtomicSync(
+      routeFile(key, service),
+      [
+        ...comments,
+        JSON.stringify(
+          { http: { routers: { [id]: router }, services: { [id]: upstream } } },
+          null,
+          2,
+        ),
+        '',
+      ].join('\n'),
+      0o600,
+    );
+  }
+
+  await rm(path, { force: true });
+};
+
+const liveOwner = async (path: string) => {
+  const text = await readFile(path, 'utf8').catch((error: unknown) => {
+    if (!isMissing(error)) throw error;
+  });
+
+  const owner = text === undefined ? undefined : parseRouteFile(text).owner;
+
+  return owner && (await ownsProcess(owner)) ? owner : undefined;
+};
+
+export const removeRoutes = async (workspace: string, services?: string[]) => {
   const routing = await readRouting(workspace);
 
-  if (routing) await removeRouteFile(routing.key);
+  if (!routing) return;
+
+  await splitSingleFile(routing.key);
+
+  const names = (await listRouteFiles()).filter(
+    (name) =>
+      name.startsWith(`${routing.key}.`) &&
+      (!services || services.some((service) => name === `${routing.key}.${service}.yaml`)),
+  );
+
+  const held = await Promise.all(names.map((name) => liveOwner(join(proxyDirectory(), name))));
+
+  await removeRouteFiles(names.filter((_, index) => !held[index]));
 };
 
 export const writeRoutes = async (
   routing: Routing,
   endpoints: Endpoint[],
-  target = 'host.docker.internal',
-  port?: number,
+  {
+    target = 'host.docker.internal',
+    port,
+    owner,
+  }: { target?: string; port?: number; owner?: ProcessOwner } = {},
 ) => {
   const routers: Record<string, { rule: string; entryPoints: string[]; service: string }> = {};
   const services: Record<string, { loadBalancer: { servers: { url: string }[] } }> = {};
   const hostnames: string[] = [];
 
+  await mkdir(proxyDirectory(), { recursive: true });
+  await splitSingleFile(routing.key);
+
   for (const endpoint of endpoints) {
     const id = proxyRouteName(routing.key, endpoint.service);
     const { hostname } = new URL(endpoint.origin);
+    const holder = await liveOwner(routeFile(routing.key, endpoint.service));
 
-    hostnames.push(hostname);
-    routers[id] = {
-      rule: `Host(\`${hostname}\`)`,
-      entryPoints: ['web'],
-      service: id,
-    };
-    services[id] = {
+    if (
+      !hostname.endsWith('.localhost') ||
+      (holder && !(owner && holder.pid === owner.pid && holder.started === owner.started))
+    ) {
+      continue;
+    }
+
+    const router = { rule: `Host(\`${hostname}\`)`, entryPoints: ['web'], service: id };
+
+    const service = {
       loadBalancer: { servers: [{ url: `http://${target}:${port ?? endpoint.port}` }] },
     };
+
+    hostnames.push(hostname);
+    routers[id] = router;
+    services[id] = service;
+
+    // oxlint-disable-next-line visor/comments -- Traefik's file provider parses YAML, which allows comments
+    // JSON is valid YAML, and the comments name the worktree, since the file name is only a hash of its path, and the
+    // process serving it when that isn't managed services.
+    writeFileAtomicSync(
+      routeFile(routing.key, endpoint.service),
+      [
+        `${WORKTREE_COMMENT}${routing.workspace}`,
+        ...(owner ? [`${OWNER_COMMENT}${JSON.stringify(owner)}`] : []),
+        JSON.stringify(
+          { http: { routers: { [id]: router }, services: { [id]: service } } },
+          null,
+          2,
+        ),
+        '',
+      ].join('\n'),
+      0o600,
+    );
   }
-
-  await mkdir(proxyDirectory(), { recursive: true });
-
-  // oxlint-disable-next-line visor/comments -- Traefik's file provider parses YAML, which allows comments
-  // JSON is valid YAML, and the comment names the worktree, since the file name is only a hash of its path.
-  writeFileAtomicSync(
-    routeFile(routing.key),
-    `${WORKTREE_COMMENT}${routing.workspace}\n${JSON.stringify({ http: { routers, services } }, null, 2)}\n`,
-    0o600,
-  );
 
   return { routers, services, hostnames };
 };

@@ -3,7 +3,9 @@ import { existsSync } from 'node:fs';
 import { lstat, mkdir, readdir, rmdir, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
+import { errorMessage } from '@visor/cli-shared/error-message';
 import { getInstallCommand } from '@visor/cli-shared/managed/plan';
+import { saveRouting } from '@visor/cli-shared/managed/proxy/proxy';
 import { runCapture } from '@visor/cli-shared/process/shell';
 import type { ExecResult } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
@@ -292,7 +294,7 @@ type WorktreeCreateOptions = {
 
 export const executeWorktreeCreate = async (
   options: WorktreeCreateOptions,
-): Promise<{ success: boolean; error?: string; targetPath?: string }> => {
+): Promise<{ success: boolean; error?: string; targetPath?: string; host?: string }> => {
   const { repo, worktreesRoot, name, selectedRef, scope, onPhase } = options;
 
   onPhase?.('validating');
@@ -338,6 +340,12 @@ const setupCreatedWorktree = async (
     return getPartialCreateFailure(copyResult.error || 'Failed to copy setup files', target);
   }
 
+  const routing = await saveRouting(target).catch((error: unknown) => errorMessage(error));
+
+  if (typeof routing === 'string') {
+    return getPartialCreateFailure(`Couldn't name the worktree: ${routing}`, target);
+  }
+
   if (hasPackageJson(target)) {
     onPhase?.('installing');
 
@@ -357,5 +365,5 @@ const setupCreatedWorktree = async (
     }
   }
 
-  return { success: true, targetPath: target };
+  return { success: true, targetPath: target, host: routing.host };
 };

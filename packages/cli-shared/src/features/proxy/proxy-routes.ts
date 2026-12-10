@@ -1,3 +1,5 @@
+import { basename } from 'node:path';
+
 import { errorMessage } from '@visor/cli-shared/error-message';
 import {
   listDevWorktrees,
@@ -12,16 +14,43 @@ import {
   proxyStatus,
   readRouteFiles,
   readRouting,
+  removeRouteFiles,
+  serviceOrigin,
   stopProxy,
 } from '@visor/cli-shared/managed/proxy/proxy';
-import { runningWorkspaces } from '@visor/cli-shared/managed/workspaces/services';
+import type { Routing } from '@visor/cli-shared/managed/proxy/proxy';
+import {
+  describeWorkspace,
+  runningWorkspaces,
+} from '@visor/cli-shared/managed/workspaces/services';
+import { ownsProcess } from '@visor/cli-shared/process/process-owner';
+import { runCapture } from '@visor/cli-shared/process/shell';
+import type { ManagedEndpoint } from '@visor/shared/cli/managed-services';
 
-export type RoutedWorktree = DevWorktree & { key: string; hosts: string[]; services: string[] };
+type RouteFile = Awaited<ReturnType<typeof readRouteFiles>>[number];
 
-export type OrphanRoutes = { key: string; hosts: string[]; workspace?: string };
+export type ServiceRoute = {
+  service: string;
+  host?: string;
+  server?: 'managed' | 'terminal';
+  pid?: number;
+};
 
-const routingKey = async (workspace: string) =>
-  (await readRouting(workspace).catch(() => undefined))?.key;
+export type RoutedWorktree = DevWorktree & {
+  host?: string;
+  services: ServiceRoute[];
+  running: string[];
+};
+
+export type StaleRoutes = {
+  key: string;
+  hosts: string[];
+  workspace?: string;
+  files: string[];
+  reason: 'stale' | 'gone' | 'unknown';
+};
+
+const fileService = (file: RouteFile) => file.name.slice(file.key.length + 1, -'.yaml'.length);
 
 const withStatus = async (managed: ManagedClient, worktree: DevWorktree) => {
   if (worktree.status || worktree.error) return worktree;
@@ -32,13 +61,6 @@ const withStatus = async (managed: ManagedClient, worktree: DevWorktree) => {
   );
 };
 
-const servedHosts = (worktree: DevWorktree) =>
-  worktree.status?.running
-    ? worktree.status.services
-        .map(({ origin }) => new URL(origin).hostname)
-        .filter((hostname) => hostname.endsWith('.localhost'))
-    : [];
-
 // oxlint-disable-next-line visor/comments -- every visor and repository on this machine writes to the one route directory
 // Route files are shared by every repository's worktrees, so live ones elsewhere aren't orphans.
 const keysInUseElsewhere = async (managed: ManagedClient) => {
@@ -47,55 +69,171 @@ const keysInUseElsewhere = async (managed: ManagedClient) => {
     ...(await managed.docker.workspaces()),
   ];
 
-  return (await Promise.all(workspaces.map(routingKey))).filter(Boolean);
+  const routings = await Promise.all(
+    workspaces.map((workspace) => readRouting(workspace).catch(() => undefined)),
+  );
+
+  return routings.flatMap((routing) => (routing ? [routing.key] : []));
 };
 
-export const loadProxy = async (managed: ManagedClient, repo: string, worktreesRoot: string) => {
-  const [status, files, worktrees, elsewhere] = await Promise.all([
-    proxyStatus(managed.docker.run),
-    readRouteFiles(),
-    listDevWorktrees(managed, repo, worktreesRoot),
-    keysInUseElsewhere(managed),
-  ]);
+const serviceRoutes = (
+  catalog: string[],
+  hosts: Awaited<ReturnType<ManagedClient['hosts']>>,
+  routing: Routing | undefined,
+  served: ManagedEndpoint[],
+  files: RouteFile[],
+): ServiceRoute[] =>
+  catalog.map((service) => {
+    const file = files.find((item) => fileService(item) === service && item.owner);
+    const endpoint = served.find((item) => item.service === service);
 
-  const hostsByKey = new Map(files.map(({ key, hosts }) => [key, hosts]));
+    if (endpoint) return { service, host: new URL(endpoint.origin).host, server: 'managed' };
 
-  const routed = await Promise.all(
-    worktrees.map(async (worktree): Promise<RoutedWorktree[]> => {
-      const key = await routingKey(worktree.path);
+    return {
+      service,
+      host: routing && new URL(serviceOrigin({ hosts }, routing, service, 0)).hostname,
+      ...(file?.owner ? { server: 'terminal' as const, pid: file.owner.pid } : {}),
+    };
+  });
 
-      if (!key) return [];
+const loadWorktree = async (
+  managed: ManagedClient,
+  worktree: DevWorktree,
+  catalog: string[],
+  hosts: Awaited<ReturnType<ManagedClient['hosts']>>,
+  files: RouteFile[],
+) => {
+  const routing = await readRouting(worktree.path).catch(() => undefined);
+  const current = await withStatus(managed, worktree);
+  const running = runningServices(current.status);
+  const own = routing ? files.filter(({ key }) => key === routing.key) : [];
 
-      const current = await withStatus(managed, worktree);
-      const hosts = new Set([...(hostsByKey.get(key) ?? []), ...servedHosts(current)]);
+  // oxlint-disable-next-line visor/comments -- managed stacks write their route files without an owner, unlike terminal runs
+  // A file with no owner is the managed stack's, so it's stale once the stack serves none of it. A worktree
+  // whose status is unknown keeps its routes, as does an older single file while any service runs.
+  const stale = current.error
+    ? []
+    : own.filter(
+        (file) =>
+          !file.owner &&
+          (fileService(file) ? !running.includes(fileService(file)) : !running.length),
+      );
 
-      return [
-        { ...current, key, hosts: [...hosts].sort(), services: runningServices(current.status) },
-      ];
+  return {
+    worktree: {
+      ...current,
+      host: routing?.host,
+      running,
+      services: serviceRoutes(catalog, hosts, routing, current.status?.services ?? [], own),
+    },
+    key: routing?.key,
+    stale,
+  };
+};
+
+const groupStale = (
+  files: RouteFile[],
+  reason: (workspace: string | undefined) => Promise<StaleRoutes['reason']>,
+) =>
+  Promise.all(
+    [...new Set(files.map(({ key }) => key))].map(async (key): Promise<StaleRoutes> => {
+      const group = files.filter((file) => file.key === key);
+      const workspace = group.find((file) => file.workspace)?.workspace;
+
+      return {
+        key,
+        hosts: group.flatMap(({ hosts }) => hosts).sort(),
+        workspace,
+        files: group.map(({ name }) => name),
+        reason: await reason(workspace),
+      };
     }),
   );
 
-  const claimed = new Set([...routed.flat().map(({ key }) => key), ...elsewhere]);
+const exists = async (workspace: string | undefined) =>
+  workspace !== undefined && (await findGitDir(workspace)) !== undefined;
 
-  const unclaimed = await Promise.all(
-    files
-      .filter(({ key }) => !claimed.has(key))
-      .map(async (file) => ({
-        ...file,
-        live: file.workspace !== undefined && (await findGitDir(file.workspace)) !== undefined,
-      })),
+const mainCheckout = async (repo: string): Promise<DevWorktree> => {
+  const branch = await runCapture('git', [
+    '-C',
+    repo,
+    'symbolic-ref',
+    '--quiet',
+    '--short',
+    'HEAD',
+  ]);
+
+  const { mode } = await describeWorkspace(repo).catch(() => ({ mode: 'new' as const }));
+
+  return { name: basename(repo), path: repo, branch: branch.stdout.trim() || '(detached)', mode };
+};
+
+export const loadProxy = async (managed: ManagedClient, repo: string, worktreesRoot: string) => {
+  const [status, all, worktrees, elsewhere, catalog, hosts] = await Promise.all([
+    proxyStatus(managed.docker.run),
+    readRouteFiles(),
+    Promise.all([mainCheckout(repo), listDevWorktrees(managed, repo, worktreesRoot)]).then(
+      ([main, linked]) => [main, ...linked],
+    ),
+    keysInUseElsewhere(managed),
+    managed.services(repo).then((services) => services.map(({ id }) => id)),
+    managed.hosts(repo),
+  ]);
+
+  const alive = await Promise.all(all.map(async ({ owner }) => !owner || ownsProcess(owner)));
+  const files = all.filter((_, index) => alive[index]);
+  const ended = all.filter((_, index) => !alive[index]);
+
+  const loaded = await Promise.all(
+    worktrees.map((worktree) => loadWorktree(managed, worktree, catalog, hosts, files)),
+  );
+
+  const claimed = new Set([...loaded.flatMap(({ key }) => (key ? [key] : [])), ...elsewhere]);
+  const unclaimed = files.filter(({ key }) => !claimed.has(key));
+  const live = await Promise.all(unclaimed.map(({ workspace }) => exists(workspace)));
+
+  const stale = await groupStale(
+    [
+      ...ended,
+      ...loaded.flatMap((item) => item.stale),
+      ...unclaimed.filter((_, index) => !live[index]),
+    ],
+    async (workspace) => ((await exists(workspace)) ? 'stale' : workspace ? 'gone' : 'unknown'),
   );
 
   return {
     state: status.state,
     dashboard: status.dashboard,
-    worktrees: routed.flat(),
-    others: unclaimed.filter(({ live }) => live),
-    orphans: unclaimed.filter(({ live }) => !live),
+    worktrees: loaded.map(({ worktree }) => worktree),
+    others: await groupStale(
+      unclaimed.filter((_, index) => live[index]),
+      async () => 'stale',
+    ),
+    stale,
   };
 };
 
 export type ProxyOverview = Awaited<ReturnType<typeof loadProxy>>;
+
+export const staleLabel = ({ reason, workspace, key }: StaleRoutes) =>
+  reason === 'unknown'
+    ? `Routes from an unknown worktree ${key.slice(0, 8)}`
+    : `${reason === 'gone' ? 'Orphaned' : 'Stale'} routes from ${basename(workspace ?? key)}`;
+
+// oxlint-disable-next-line visor/comments -- another run can write a route file of the same name after the overview loads
+/** Removes what is still stale in a group the overview showed, since a run may have taken its names since. */
+export const removeStale = async (
+  managed: ManagedClient,
+  repo: string,
+  worktreesRoot: string,
+  shown: StaleRoutes,
+) => {
+  const current = (await loadProxy(managed, repo, worktreesRoot)).stale.find(
+    ({ key }) => key === shown.key,
+  );
+
+  await removeRouteFiles(current?.files.filter((name) => shown.files.includes(name)) ?? []);
+};
 
 export const restartProxy = async (managed: ManagedClient) => {
   await stopProxy(managed.docker.run);

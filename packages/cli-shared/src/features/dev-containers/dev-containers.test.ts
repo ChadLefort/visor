@@ -82,7 +82,7 @@ describe('startContainer', () => {
     mode,
   });
 
-  it('prepares a worktree in container mode first, named by its ticket as Visor names it, then starts it', async () => {
+  it('prepares a worktree in container mode first, leaving its name to the CLI, then starts it', async () => {
     const { calls, managed } = fixture({
       prepare: { workspace: '/w/PROJ-7-box', branch: 'PROJ-7-box', baseCommit: 'abc123' },
       start: {
@@ -110,7 +110,6 @@ describe('startContainer', () => {
           name: 'PROJ-7-box',
           branch: 'PROJ-7-box',
           mode: 'container',
-          host: 'proj-7',
           setupFiles: [],
         },
       ],

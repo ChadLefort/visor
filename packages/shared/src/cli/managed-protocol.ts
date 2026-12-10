@@ -50,7 +50,9 @@ export const ManagedRequests = {
   }),
   doctor: z.object({ sourceRepo: absolute }),
   phone: z.extend(workspace, { service: z.string() }),
-  stop: workspace,
+  stop: z.extend(workspace, {
+    services: z.optional(z.array(z.string()).check(z.minLength(1))),
+  }),
   remove: workspace,
   status: workspace,
   exec: z.extend(workspace, {

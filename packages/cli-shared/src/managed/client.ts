@@ -132,10 +132,12 @@ export const managedClient = ({
     }
   },
   services: (sourceRepo: string) => call(run, 'services', { sourceRepo }, ManagedResults.services),
+  hosts: async (repo: string) => (await select(repo)).hosts,
   prepare: (input: Request<'prepare'>) => call(run, 'prepare', input, ManagedResults.prepare),
   start: (input: Request<'start'>) => call(run, 'start', input, ManagedResults.start),
   status: (workspace: string) => call(run, 'status', { workspace }, ManagedResults.status),
-  stop: (workspace: string) => call(run, 'stop', { workspace }, ManagedResults.stop),
+  stop: (workspace: string, services?: string[]) =>
+    call(run, 'stop', { workspace, services }, ManagedResults.stop),
   remove: (workspace: string) => call(run, 'remove', { workspace }, ManagedResults.remove),
 });
 

@@ -11,7 +11,7 @@ A failure prints `{"ok":false,"error":"..."}` and exits 1. Every path must be ab
 | `status`   | `{workspace}`                       | `{running, services, phone?, container?}` |
 | `restart`  | `{workspace, services?}`            | `{services}`, only the restarted ones     |
 | `start`    | `{workspace, services, portRange?}` | `{services, container?, notes?}`          |
-| `stop`     | `{workspace}`                       | `{stopped}`, how many it stopped          |
+| `stop`     | `{workspace, services?}`            | `{stopped}`, how many it stopped          |
 | `services` | `{sourceRepo}`                      | `[{id, kind, dependencies, setupFiles}]`  |
 | `provider` | `{sourceRepo}`                      | `{id, generic}`                           |
 | `doctor`   | `{sourceRepo}`                      | `{ok, problems}`                          |
@@ -30,9 +30,10 @@ Each entry in a result's `services` is `{service, port, origin}`. Open `origin`,
 
 - Start adds each service's dependencies and replaces the running set, so list every service you still need.
 - When the running set already matches, start returns its endpoints and changes nothing.
-- Otherwise start stops everything and picks free ports, 3000-3999 unless you pass `portRange` as `{min, max}`. It waits up to three minutes for each port to listen. If a service exits first, start stops the rest and returns the end of its log.
+- Otherwise start keeps the services that still run and are still in the set, stops the others, and starts the missing ones on free ports, 3000-3999 unless you pass `portRange` as `{min, max}`. A kept service that depends on one starting again restarts with it. It waits up to three minutes for each port to listen. If a service exits first, start stops what it started and returns the end of its log.
+- The first start names the worktree, and origins are its `.localhost` names. While Docker isn't running, host services use their ports and `notes` says why.
 - In a dev container workspace, Docker assigns the ports. Don't pass `portRange`.
-- Stop ends every managed service and phone server in the workspace and drops their records.
+- Stop ends every managed service and phone server in the workspace and drops their records. In a host workspace, `services` stops only those.
 
 ### Read-only checks
 

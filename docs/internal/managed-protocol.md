@@ -18,7 +18,7 @@ All paths are absolute POSIX paths, running on macOS and Linux. Full field defin
 | `restart`  | `{workspace, services?}`                                      | Restarted services (host only)                                   |
 | `phone`    | `{workspace, service}`                                        | `{service, port, urls}`                                          |
 | `status`   | `{workspace}`                                                 | `{running, services, phone?, container?}`                        |
-| `stop`     | `{workspace}`                                                 | `{stopped}`                                                      |
+| `stop`     | `{workspace, services?}`                                      | `{stopped}`; `services` stops only those (host only)             |
 | `remove`   | `{workspace}`                                                 | `{removed: true}`                                                |
 | `exec`     | `{workspace, argv, cwd?}`                                     | Raw output and child exit code                                   |
 
@@ -31,7 +31,7 @@ Per-worktree state lives in the worktree Git dir (`git rev-parse --absolute-git-
 
 - `managed.json` for services, ports, and phone servers
 - `managed-<service>.log` and `managed-phone-<service>.log`
-- `managed-routing.json` for saved host and source repo name
+- `managed-routing.json` for the worktree's name, whether visor picked it, and the source repo name
 - `managed-container.json` for the Compose project
 - `managed-compose.json` and the generic provider's fallback `devcontainer.json`
 - `managed-container.log` for failed infra/install output (secrets stripped)
@@ -67,14 +67,16 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 
 ## Named worktree URLs
 
-- `prepare` and `start` accept a DNS label `host` (like a lowercased ticket key). The first saved host is immutable across stop and remove; adding one to running containers requires stop then start.
-- With a host, origins are `http://<host>.<service>.<repo>.localhost` (using the source directory name); without one, `http://127.0.0.1:<port>` with no proxy. Providers declaring `hosts` use `http://<host>.<name>.<domain>.localhost` and require a host for containers.
+- Every worktree gets a name the first time something needs one: `wt create`, `prepare`, `start`, or a CLI's terminal run through `withRoutes`. The repository's own checkout is `main`; a linked worktree takes the Jira key its branch starts with, else the branch as a DNS label (`branchHost`), with `-2`, `-3` added when another worktree of the repository, or of another clone with the same directory name, has it. Names are kept machine-wide in `managed-names.json` under one lock, so two worktrees naming themselves at once stay apart.
+- `prepare` and `start` accept a DNS label `host`, which Visor's app sends only for an item's ticket key (`ticketHost`). It's a preference: another worktree's name gets a suffix, and it replaces a name visor picked. A host a caller gave stays across stop and remove; changing it on running containers requires stop then start.
+- Origins are `http://<host>.<service>.<repo>.localhost` (using the source directory name), or `http://<host>.<name>.<domain>.localhost` for providers declaring `hosts`. When a start can't reach the proxy (Docker down, port 80 taken), its services use `http://127.0.0.1:<port>` and `notes` says why, except that a host stack already serving its names refuses and changes nothing, and a container of a provider with `hosts` fails.
 - Container `start` and `status` always return `container: {project}`.
 - Provider launches expose named origins in env vars while keeping `*_PORT` set to the real port.
 
 ### Shared proxy
 
-- One Docker container, `visor-managed-proxy` (`traefik:v3.7.15`), starts under a machine-wide lock whenever a start specifies `host`. Managed stop and remove never stop it or its network.
+- One Docker container, `visor-managed-proxy` (`traefik:v3.7.15`), starts under a machine-wide lock with the first start that routes. Managed stop and remove never stop it or its network.
+- Route files are `managed-proxy/<key>.<service>.yaml`, one per service; an older single `<key>.yaml` is split on the first change. Comments record the worktree and, for a terminal run, the process serving it. A name a live terminal run serves stays with that run: managed stacks and later runs skip it, and only that run removes it. The proxy view offers to remove files whose process ended or whose stack stopped serving them, checking again before it deletes.
 - Docker context selection picks the engine already holding the proxy (running before stopped), else the current reachable context, else any reachable context. `DOCKER_CONTEXT` or `DOCKER_HOST` overrides this. All managed Docker and Dev Containers commands use the chosen context so stacks share the proxy network.
 - Binds `127.0.0.1:80`, except on Kiri where rootless engines publish `80:80` on all interfaces.
 - Dashboard sits at `http://proxy.visor.localhost/dashboard/` (no TLS; three-label worktree hosts cannot collide).
@@ -85,7 +87,7 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 
 - `prepare` with `mode: "container"` locks the mode across stops and removals; `start` can assert it but never change it.
 - Requires Docker Desktop with Compose, Node 20+ for `generic`, pinned `@devcontainers/cli` beside Visor's CLI (never `npx` or global), and `bash`, `setsid`, and `base64` in the image. Start from a clean worktree without host `node_modules`.
-- Each worktree gets Compose project `visor-devcontainer-<host or hash>`, labeling every container `pi.workspace=<worktree path>`. Commands refuse projects with foreign or unlabelled containers, and a shared lock serializes mutations.
+- Each worktree gets Compose project `visor-devcontainer-<repo>-<host>` (a hash before it has a name), labeling every container `pi.workspace=<worktree path>`. Commands refuse projects with foreign or unlabelled containers, and a shared lock serializes mutations.
 - Providers can define a `ContainerPlan` (`packages/cli-shared/src/managed/provider.ts`) with `check` (for `prepare` and `doctor`), `restore`, `refresh`, and `notes`.
 - Docker assigns ports on `127.0.0.1`. Changing the active service set requires `stop` first.
 

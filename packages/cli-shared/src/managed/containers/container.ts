@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 
+import { errorMessage } from '@visor/cli-shared/error-message';
 import { HELD_LOCK, writeJsonFile } from '@visor/cli-shared/json-file';
 import { listeningScript, READY_TIMEOUT_MS } from '@visor/cli-shared/managed/ports';
 import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-services';
@@ -13,7 +14,7 @@ import { z } from 'zod';
 
 import { exists } from '../files';
 import { planServices } from '../plan';
-import { hostRequired, ManagedError } from '../provider';
+import { ManagedError } from '../provider';
 import type { ContainerPlan, ManagedProvider } from '../provider';
 import {
   ensureProxy,
@@ -43,9 +44,9 @@ const stateSchema = z.object({
 // Each worktree is its own Compose project, since one project's `down` removes all its containers.
 // The shared prefix lists them together in Docker Desktop instead.
 const projectName = async (workspace: string) => {
-  const host = (await readRouting(workspace))?.host;
+  const routing = await readRouting(workspace);
 
-  return `visor-devcontainer-${host ?? createHash('sha256').update(workspace).digest('hex').slice(0, 20)}`;
+  return `visor-devcontainer-${routing ? `${routing.repo}-${routing.host}` : createHash('sha256').update(workspace).digest('hex').slice(0, 20)}`;
 };
 
 const containerFiles = async (workspace: string) => {
@@ -310,13 +311,30 @@ const prepareOrStart = async (
   command: 'prepare' | 'start',
   requested: string[],
 ) => {
-  const { state, files, provider, routing } = context;
+  const { state, files, provider } = context;
   const container = { project: files.project };
   const services = planServices(provider, requested);
+  const notes: string[] = [];
 
   if (command === 'start') await assertProjectOwner(files.project, files.workspace, context.run);
 
-  if (command === 'start' && routing) await ensureProxy(context.run);
+  if (command === 'start' && context.routing) {
+    const failure = await ensureProxy(context.run).then(
+      () => undefined,
+      (error: unknown) => errorMessage(error),
+    );
+
+    // oxlint-disable-next-line visor/comments -- providers with hosts configure their services by those names, like DESSA's Firebase emulators
+    // A provider's fixed names are its services' config, so its stack can't run without them.
+    if (failure && provider.hosts) throw new ManagedError(failure);
+
+    if (failure) {
+      context.routing = undefined;
+      notes.push(`No .localhost names, so the services use their ports: ${failure}`);
+    }
+  }
+
+  const { routing } = context;
 
   if (command === 'start' && state.services.length) {
     if (
@@ -350,7 +368,9 @@ const prepareOrStart = async (
 
   if (command === 'prepare') return { prepared: true };
 
-  return launchServices(context, services);
+  const started = await launchServices(context, services);
+
+  return notes.length ? { ...started, notes: [...(started.notes ?? []), ...notes] } : started;
 };
 
 const runCommand = async (
@@ -371,21 +391,14 @@ const runCommand = async (
   });
 };
 
-const commandRouting = async (
-  provider: ManagedProvider,
+const commandRouting = (
   workspace: string,
   command: 'prepare' | 'start' | 'status' | 'stop' | 'remove',
   host?: string,
-) => {
-  const routing =
-    command === 'start' ? await saveRouting(workspace, host) : await readRouting(workspace);
-
-  if (provider.hosts && (command === 'prepare' || command === 'start') && !routing) {
-    throw hostRequired(provider);
-  }
-
-  return routing;
-};
+) =>
+  command === 'prepare' || command === 'start'
+    ? saveRouting(workspace, host)
+    : readRouting(workspace);
 
 const lockedCommand = async (
   provider: ManagedProvider,
@@ -407,7 +420,7 @@ const lockedCommand = async (
   let releaseProject: (() => Promise<void>) | undefined;
 
   try {
-    const routing = await commandRouting(provider, workspace, command, host);
+    const routing = await commandRouting(workspace, command, host);
 
     releaseProject = await lockProject(files.project);
 

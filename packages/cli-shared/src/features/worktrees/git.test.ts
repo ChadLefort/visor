@@ -49,11 +49,16 @@ it.each([
 });
 
 it('creates worktrees on a new branch from a base or on a branch that exists, and lists only those', async () => {
-  expect(await create('fresh')).toEqual({ success: true, targetPath: join(trees, 'fresh') });
+  expect(await create('fresh')).toEqual({
+    success: true,
+    targetPath: join(trees, 'fresh'),
+    host: 'fresh',
+  });
   expect(await ensureBranch(repo, 'feature-1.0', 'main')).toEqual({ ok: true, data: undefined });
   expect(await create('feature-1.0')).toEqual({
     success: true,
     targetPath: join(trees, 'feature-1.0'),
+    host: 'feature-1-0',
   });
   await git(repo, 'worktree', 'add', '-q', '--detach', join(trees, 'loose'));
 

@@ -9,9 +9,9 @@ import * as z from 'zod/mini';
 import { errorMessage } from '../error-message';
 import { containerCommand, containerExec, isContainer } from './containers/container';
 import { findGitDir } from './git-dir';
-import { hostRequired, ManagedError } from './provider';
+import { ManagedError } from './provider';
 import type { ManagedProvider } from './provider';
-import { readRouting, validateHost } from './proxy/proxy';
+import { validateHost } from './proxy/proxy';
 import { phone, restart, start, status, stop } from './workspaces/services';
 import { prepare } from './workspaces/worktree';
 
@@ -48,15 +48,6 @@ const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
     throw new ManagedError(
       `${provider.name} does not support container workspaces. Prepare a host worktree instead.`,
     );
-  }
-
-  if (
-    parsed.mode === 'container' &&
-    provider.hosts &&
-    !parsed.host &&
-    !(await readRouting(target).catch(() => undefined))
-  ) {
-    throw hostRequired(provider);
   }
 
   // A repo change that breaks the plan stops here, by name, rather than as a container failure.
@@ -128,17 +119,22 @@ const stopWorkspace = async (
   input: unknown,
 ) => {
   const path = COMMANDS[command].parse(input).workspace;
+  const services = command === 'stop' ? COMMANDS.stop.parse(input).services : undefined;
 
   // oxlint-disable-next-line visor/comments
   // Managed state lives in the worktree's Git directory, so a directory that's gone, or isn't a worktree
   // any more, has no services or containers visor could find.
   if (!(await findGitDir(path))) return IDLE[command];
 
-  if (await isContainer(path)) return containerCommand(provider, path, command);
+  if (await isContainer(path)) {
+    if (services) throw new ManagedError('A dev container stops as a whole; omit services.');
+
+    return containerCommand(provider, path, command);
+  }
 
   if (command === 'status') return status(path);
 
-  const result = await stop(path);
+  const result = await stop(path, services);
 
   return command === 'remove' ? { removed: true } : result;
 };

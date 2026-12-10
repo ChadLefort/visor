@@ -107,7 +107,6 @@ describe('Dev containers', () => {
           name: 'fresh',
           branch: 'fresh',
           mode: 'container',
-          host: 'fresh',
           setupFiles: [],
         },
       ]);
@@ -273,7 +272,6 @@ describe('Dev containers', () => {
           name: 'PROJ-9-header',
           branch: 'PROJ-9-header',
           mode: 'container',
-          host: 'proj-9',
           setupFiles: [],
         },
       ]);

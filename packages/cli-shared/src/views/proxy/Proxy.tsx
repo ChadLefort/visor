@@ -8,7 +8,13 @@ import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
 import type { SelectMenuItem } from '@visor/cli-shared/components/SelectMenu';
 import { SuccessMessage } from '@visor/cli-shared/components/SuccessMessage';
-import type { ProxyOverview, RoutedWorktree } from '@visor/cli-shared/features/proxy/proxy-routes';
+import { staleLabel } from '@visor/cli-shared/features/proxy/proxy-routes';
+import type {
+  ProxyOverview,
+  RoutedWorktree,
+  ServiceRoute,
+  StaleRoutes,
+} from '@visor/cli-shared/features/proxy/proxy-routes';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
@@ -86,7 +92,7 @@ const Outcome = ({ controller }: StepProps) => {
 const worktreeStatus = (hex: CliColors, worktree: RoutedWorktree) => {
   if (worktree.error) return { label: 'status unknown', color: hex.error };
 
-  return worktree.status?.running
+  return worktree.running.length
     ? { label: 'running', color: hex.primary }
     : { label: 'stopped', color: hex.muted };
 };
@@ -103,6 +109,7 @@ const WorktreeRow = ({ worktree, focused }: { worktree: RoutedWorktree; focused:
       <span fg={lit ? hex.primary : hex.text} attributes={TextAttributes.BOLD}>
         {worktree.name}
       </span>
+      <span fg={hex.blue}>{`  ${worktree.host ?? 'no name yet'}`}</span>
       <span fg={status.color}>{`  ${status.label}`}</span>
       <span fg={hex.muted}>{`  ${worktree.mode === 'container' ? 'dev container' : 'host'}`}</span>
     </text>
@@ -118,6 +125,36 @@ const hostRows = (hex: CliColors, controller: ProxyController, owner: string, ho
     icon: icons.globe,
     iconColor: hex.blue,
     choose: () => controller.open(`http://${host}`),
+  }));
+
+const SERVERS = { managed: 'managed', terminal: 'terminal run' } as const;
+
+const ServiceRow = ({ route, focused }: { route: ServiceRoute; focused: boolean }) => {
+  const hex = useHex();
+
+  const active = usePaneFocused();
+
+  return (
+    <text wrapMode="none" truncate>
+      <span fg={focused && active ? hex.primary : hex.blue}>
+        {route.host ? `  http://${route.host}` : `  ${route.service}`}
+      </span>
+      {route.host && <span fg={hex.muted}>{`  ${route.service}`}</span>}
+      <span fg={route.server ? hex.success : hex.muted}>
+        {`  ${route.server ? SERVERS[route.server] : 'stopped'}`}
+      </span>
+    </text>
+  );
+};
+
+const serviceRows = (hex: CliColors, controller: ProxyController, worktree: RoutedWorktree) =>
+  worktree.services.map((route): Row => ({
+    label: route.host ?? route.service,
+    value: `${worktree.path}:${route.service}`,
+    icon: route.server ? icons.globe : icons.stop,
+    iconColor: route.server ? hex.blue : hex.muted,
+    renderLabel: (focused: boolean) => <ServiceRow route={route} focused={focused} />,
+    choose: () => controller.chooseService(worktree.path, route.service),
   }));
 
 const proxyRows = (hex: CliColors, controller: ProxyController, overview: ProxyOverview): Row[] => [
@@ -166,7 +203,7 @@ const routeRows = (hex: CliColors, controller: ProxyController, overview: ProxyO
       renderLabel: (focused: boolean) => <WorktreeRow worktree={worktree} focused={focused} />,
       choose: () => controller.chooseWorktree(worktree.path),
     },
-    ...hostRows(hex, controller, worktree.path, worktree.hosts),
+    ...serviceRows(hex, controller, worktree),
   ]),
   ...overview.others.flatMap((other): Row[] => [
     {
@@ -178,17 +215,15 @@ const routeRows = (hex: CliColors, controller: ProxyController, overview: ProxyO
     },
     ...hostRows(hex, controller, `other:${other.key}`, other.hosts),
   ]),
-  ...overview.orphans.flatMap((orphan): Row[] => [
+  ...overview.stale.flatMap((stale): Row[] => [
     {
-      label: orphan.workspace
-        ? `Orphaned routes from ${basename(orphan.workspace)}`
-        : `Routes from an unknown worktree ${orphan.key.slice(0, 8)}`,
-      value: `orphan:${orphan.key}`,
+      label: staleLabel(stale),
+      value: `stale:${stale.key}`,
       icon: icons.warning,
       iconColor: hex.warn,
-      choose: () => controller.chooseOrphan(orphan),
+      choose: () => controller.chooseOrphan(stale),
     },
-    ...hostRows(hex, controller, `orphan:${orphan.key}`, orphan.hosts),
+    ...hostRows(hex, controller, `stale:${stale.key}`, stale.hosts),
   ]),
 ];
 
@@ -256,6 +291,14 @@ const ConfirmStop = ({ controller }: StepProps) => {
   );
 };
 
+const STALE_REASONS: Record<StaleRoutes['reason'], (stale: StaleRoutes, repo: string) => string> = {
+  stale: ({ workspace }) =>
+    `Nothing serves these names any more: the run or stack in ${workspace} that wrote them has stopped.`,
+  gone: ({ workspace }) => `${workspace} is gone, so nothing uses these routes.`,
+  unknown: (_, repo) =>
+    `No worktree of ${basename(repo)} uses these routes, and they don't say which worktree wrote them. A removed worktree may have left them, or another repository's worktree that hasn't started since may use them.`,
+};
+
 const ConfirmOrphan = ({ controller }: StepProps) => {
   const hex = useHex();
 
@@ -265,9 +308,7 @@ const ConfirmOrphan = ({ controller }: StepProps) => {
   return (
     <Screen hints={CONFIRM_KEYS}>
       <text fg={hex.secondary}>
-        {orphan?.workspace
-          ? `${orphan.workspace} is gone, so nothing uses these routes.`
-          : `No worktree of ${basename(controller.repo)} uses these routes, and they don't say which worktree wrote them. A removed worktree may have left them, or another repository's worktree that hasn't started since may use them.`}
+        {orphan ? STALE_REASONS[orphan.reason](orphan, controller.repo) : ''}
       </text>
       {hosts.length > 0 && (
         <text fg={hex.blue}>{hosts.map((host) => `http://${host}`).join('\n')}</text>
@@ -285,7 +326,7 @@ const ConfirmOrphan = ({ controller }: StepProps) => {
 const Worktree = ({ controller, worktree }: StepProps & { worktree: RoutedWorktree }) => {
   const hex = useHex();
 
-  const running = worktree.status?.running === true;
+  const running = worktree.running.length > 0;
 
   return (
     <Screen hints={MENU_KEYS}>
@@ -295,6 +336,7 @@ const Worktree = ({ controller, worktree }: StepProps & { worktree: RoutedWorktr
         </text>
         <text fg={hex.muted}>
           {[
+            worktree.host ?? 'no name yet',
             running ? 'Running' : 'Stopped',
             worktree.mode === 'container' ? 'dev container' : 'host',
             worktree.branch,
@@ -303,8 +345,15 @@ const Worktree = ({ controller, worktree }: StepProps & { worktree: RoutedWorktr
       </box>
       <Outcome controller={controller} />
       {worktree.error && <text fg={hex.error}>{`${icons.error} ${worktree.error}`}</text>}
-      {worktree.hosts.length > 0 && (
-        <text fg={hex.blue}>{worktree.hosts.map((host) => `http://${host}`).join('\n')}</text>
+      {worktree.services.length > 0 && (
+        <text fg={hex.blue}>
+          {worktree.services
+            .map(
+              (route) =>
+                `${route.host ? `http://${route.host}` : route.service}  ${route.server ? SERVERS[route.server] : 'stopped'}`,
+            )
+            .join('\n')}
+        </text>
       )}
       <SelectMenu
         onBack={controller.toOverview}
@@ -329,9 +378,72 @@ const Worktree = ({ controller, worktree }: StepProps & { worktree: RoutedWorktr
   );
 };
 
+const serviceNote = (worktree: RoutedWorktree, route: ServiceRoute) => {
+  if (route.server === 'terminal') {
+    return `A terminal run serves it (process ${route.pid}). Stop it there.`;
+  }
+
+  if (worktree.mode === 'container') {
+    return 'A dev container starts and stops as a whole, so choose the worktree to start or stop it.';
+  }
+
+  return route.host ? undefined : 'Starting it names the worktree.';
+};
+
+const serviceActions = (hex: CliColors, worktree: RoutedWorktree, route: ServiceRoute) => [
+  ...(route.server && route.host
+    ? [{ label: 'Open it', value: 'open', icon: icons.globe, iconColor: hex.blue }]
+    : []),
+  ...(worktree.mode === 'container' || route.server === 'terminal'
+    ? []
+    : route.server
+      ? [{ label: 'Stop it', value: 'stop', icon: icons.stop, iconColor: hex.warn }]
+      : [{ label: 'Start it', value: 'start', icon: icons.rocket, iconColor: hex.success }]),
+  { label: 'Back', value: 'back', icon: icons.back, iconColor: hex.muted },
+];
+
+const Service = ({
+  controller,
+  worktree,
+  route,
+}: StepProps & { worktree: RoutedWorktree; route: ServiceRoute }) => {
+  const hex = useHex();
+
+  const note = serviceNote(worktree, route);
+
+  return (
+    <Screen hints={MENU_KEYS}>
+      <box flexDirection="column">
+        <text fg={hex.text} attributes={TextAttributes.BOLD}>
+          {`${icons.globe}  ${route.host ? `http://${route.host}` : route.service}`}
+        </text>
+        <text fg={hex.muted}>
+          {[
+            route.service,
+            worktree.name,
+            route.server ? `served by ${SERVERS[route.server]}` : 'stopped',
+          ].join(' · ')}
+        </text>
+      </box>
+      <Outcome controller={controller} />
+      {note && <text fg={hex.secondary}>{note}</text>}
+      <SelectMenu
+        onBack={controller.toOverview}
+        onSelect={(value) => {
+          if (value === 'open') controller.open(`http://${route.host}`);
+          else if (value === 'start') controller.startService();
+          else if (value === 'stop') controller.stopService();
+          else controller.toOverview();
+        }}
+        items={serviceActions(hex, worktree, route)}
+      />
+    </Screen>
+  );
+};
+
 export const Proxy = ({ onBack }: { onBack: () => void }) => {
   const controller = useProxy({ onBack });
-  const { state, selected } = controller;
+  const { state, selected, selectedService } = controller;
 
   switch (state.step) {
     case 'loading':
@@ -355,6 +467,10 @@ export const Proxy = ({ onBack }: { onBack: () => void }) => {
     default:
       if (state.step === 'worktree' && selected) {
         return <Worktree controller={controller} worktree={selected} />;
+      }
+
+      if (state.step === 'service' && selected && selectedService) {
+        return <Service controller={controller} worktree={selected} route={selectedService} />;
       }
 
       return state.overview ? <Overview controller={controller} overview={state.overview} /> : null;
