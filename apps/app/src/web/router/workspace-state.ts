@@ -150,10 +150,24 @@ export const useFollowItem = (key: string | undefined, moved: ItemView | undefin
 export const useWorkspaceSearch = (): DashboardSearch => useSearch({ strict: false });
 
 // Phones focus the conversation by default; the search only records a choice that differs.
-export const useZenMode = () => {
+export const useZenMode = (key: string | undefined) => {
   const { zen } = useWorkspaceSearch();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  // oxlint-disable-next-line visor/comments -- mid-navigation the router has the next path but the open page's params
+  // Read against the open page, so a chat on its way in keeps focus.
+  const open = useOpenView();
+  const left = zen === true && !key && carriesItem(open) && open !== 'conversation';
+
+  useEffect(() => {
+    if (!left) return;
+
+    void navigate({
+      to: '.',
+      search: (previous) => ({ ...previous, zen: undefined }),
+      replace: true,
+    });
+  }, [left, navigate]);
 
   const setZen = (enabled: boolean) => {
     const go = () =>
@@ -171,7 +185,7 @@ export const useZenMode = () => {
     else shrinkBack(workspaceMain, go);
   };
 
-  return [zen ?? isMobile, setZen] as const;
+  return [!left && (zen ?? isMobile), setZen] as const;
 };
 
 export const useTerminalLayout = () => {

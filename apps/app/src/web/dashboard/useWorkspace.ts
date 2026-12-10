@@ -100,7 +100,6 @@ export const useWorkspace = () => {
 
   const [requestedKey, select] = useSelectedTicket();
   const [view, setView] = useDashboardView();
-  const [focus, setZen] = useZenMode();
 
   useInvalidateOnChange(dashboard.data?.archivedCount, ARCHIVED_KEY);
   useInvalidateOnChange(dashboard.data?.doneTodos, TODOS_KEY);
@@ -126,6 +125,9 @@ export const useWorkspace = () => {
 
   const selected = chatView ? chatKey : (requestedKey ?? dashboard.data?.tickets[0]?.key ?? '');
   const panel = Boolean(viewById(view).panel);
+
+  const [focus, setZen] = useZenMode(requestedKey);
+
   const zen = focus && !panel;
 
   const paused = useHostPaused();

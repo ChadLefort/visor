@@ -133,6 +133,10 @@ it('selects conversation and focus views', async () => {
   expect(focus).toContain('aria-label="Tickets"');
   expect(focus).not.toContain('class="conversation-panel"');
 
+  const home = await renderApp('/chat?zen=true');
+
+  expect(home).not.toContain('app-shell zen-mode');
+
   const unknown = await renderApp('/development/MISSING-1?zen=true');
 
   expect(unknown).toContain('Opening MISSING-1');
