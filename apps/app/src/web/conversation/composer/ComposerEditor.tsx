@@ -14,6 +14,7 @@ import { showPinnedBar } from '~/web/shared/layout/pinned-bar';
 import { useTextEditor } from '~/web/shared/useTextEditor';
 
 import { mentionChips } from '../mentions/mention-chips';
+import { dictatedReveal, insertDictated } from './dictated-reveal';
 import { composerMarkdown } from './markdown';
 
 export type ComposerField = {
@@ -22,6 +23,7 @@ export type ComposerField = {
   readonly selectionEnd: number;
   setSelectionRange: (start: number, end: number) => void;
   focus: () => void;
+  dictate: (heard: string) => void;
 };
 
 const fieldFor = (view: () => EditorView | null): ComposerField => ({
@@ -50,6 +52,11 @@ const fieldFor = (view: () => EditorView | null): ComposerField => ({
 
     showPinnedBar(editor.dom);
     editor.focus();
+  },
+  dictate: (heard) => {
+    const editor = view();
+
+    if (editor) insertDictated(editor, heard);
   },
 });
 
@@ -188,7 +195,11 @@ export const ComposerEditor: FC<ComposerEditorProps> = (props) => {
     maxLength: props.maxLength,
     attributes: attributesFor(label, menu),
     keyBindings: composerKeys,
-    extensions: [settings.language.of(composerMarkdown()), settings.mentions.of([])],
+    extensions: [
+      settings.language.of(composerMarkdown()),
+      settings.mentions.of([]),
+      dictatedReveal,
+    ],
     onChange: props.onChange,
     onKeyDown: props.onKeyDown,
     onPaste: (event) => {

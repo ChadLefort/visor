@@ -128,8 +128,8 @@ export const sealedOverrides = ({
   desk: async () => AWAY,
   bitwarden: '',
   councilInstall: async () => true,
-  speech: (chosenVoice) =>
-    createSpeech({ folder: profilePaths(database).voice, chosenVoice, tools: {} }),
+  speech: (choices) =>
+    createSpeech({ folder: profilePaths(database).voice, ...choices, tools: {} }),
   discordGateway: () => sealedDiscord,
   apnsRelayUrl: '',
   desktopBrowsers: createDesktopBrowsers(DESKTOP_ENDPOINT, { admit: async () => false }),

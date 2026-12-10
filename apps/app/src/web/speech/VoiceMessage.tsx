@@ -48,13 +48,13 @@ export const VoiceMessage: FC<{ clip: string; words: string }> = ({ clip, words 
   </div>
 );
 
-export const SpokenReply: FC<{ text: string }> = ({ text }) => {
+export const SpokenReply: FC<{ text: string; autoPlay?: boolean }> = ({ text, autoPlay }) => {
   const spoken = useSpokenClip(text);
 
   if (spoken.error) return <p className="voice-transcript">{errorText(spoken.error)}</p>;
 
   return spoken.data ? (
-    <VoicePlayer clip={spoken.data} label="Visor’s reply" />
+    <VoicePlayer clip={spoken.data} label="Visor’s reply" autoPlay={autoPlay} />
   ) : (
     <VoicePlaceholder label="Visor is getting ready to speak" />
   );

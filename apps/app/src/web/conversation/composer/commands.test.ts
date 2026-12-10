@@ -168,7 +168,7 @@ it('offers /voice only once this machine can speak, and says what it will do', (
   const ignore = () => {};
   const toggled: string[] = [];
 
-  const commandsWith = (voice?: { on: boolean; toggle: () => void }) =>
+  const commandsWith = (voice?: { conversation: boolean; toggle: () => void }) =>
     composerCommands(
       { kind: 'chat', status: 'waiting' } as Ticket,
       { model: { thinkingLevels: [...model.thinkingLevels] }, thinkingLevel: 'low' } as AgentStatus,
@@ -193,11 +193,13 @@ it('offers /voice only once this machine can speak, and says what it will do', (
     ).find((command) => command.name === 'voice');
 
   expect(commandsWith()).toBeUndefined();
-  expect(commandsWith({ on: true, toggle: ignore })?.description).toStartWith('Hide Listen');
+  expect(commandsWith({ conversation: true, toggle: ignore })?.description).toStartWith(
+    'End voice mode',
+  );
 
-  const off = commandsWith({ on: false, toggle: () => toggled.push('voice') });
+  const off = commandsWith({ conversation: false, toggle: () => toggled.push('voice') });
 
-  expect(off?.description).toStartWith('Show Listen');
+  expect(off?.description).toStartWith('Start voice mode');
   off?.run('');
   expect(toggled).toEqual(['voice']);
 });

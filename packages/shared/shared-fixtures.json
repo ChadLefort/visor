@@ -61,6 +61,7 @@
   "packages/shared/src/sharing/sharing-adverts.fixtures.json",
   "packages/shared/src/sites/site-rules.fixtures.json",
   "packages/shared/src/sites/sites.fixtures.json",
+  "packages/shared/src/speech/dictation.fixtures.json",
   "packages/shared/src/speech/voice-roles.fixtures.json",
   "packages/shared/src/streams/snapshot-patch.fixtures.json",
   "packages/shared/src/terminal/terminal-chat-commands.fixtures.json",

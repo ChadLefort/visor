@@ -145,24 +145,3 @@
     animation: none;
   }
 }
-
-.composer-record[data-state='recording'] {
-  color: var(--danger);
-  animation: voice-recording 1s ease-in-out infinite alternate;
-}
-
-@keyframes voice-recording {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0.55;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .composer-record[data-state='recording'] {
-    animation: none;
-  }
-}

@@ -31,7 +31,7 @@ type CommandActions = {
   thinkingShown: { on: boolean; set: (on: boolean) => void };
   newChat?: () => void;
   toggleVim?: () => void;
-  voice?: { on: boolean; toggle: () => void };
+  voice?: { conversation: boolean; toggle: () => void };
   runSkill: (name: string, request: string) => void;
   models: ModelOption[];
   setModel: (model: ModelOption) => void;
@@ -190,9 +190,12 @@ const vimCommand = (toggleVim: () => void): SlashCommand => ({
   run: toggleVim,
 });
 
-const voiceCommand = ({ on, toggle }: NonNullable<CommandActions['voice']>): SlashCommand => ({
+const voiceCommand = ({
+  conversation,
+  toggle,
+}: NonNullable<CommandActions['voice']>): SlashCommand => ({
   name: 'voice',
-  description: `${on ? 'Hide' : 'Show'} ${SLASH_COMMANDS.voice.description}`,
+  description: `${conversation ? 'End' : 'Start'} voice mode: talk with Visor and hear its replies`,
   run: toggle,
 });
 

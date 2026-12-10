@@ -9,8 +9,10 @@ public struct VoiceTurn: Sendable, Hashable {
   public let patience: TimeInterval
   public let check: Duration
 
-  public static let conversation = VoiceTurn(pause: 1.3, patience: 10, check: .milliseconds(150))
-  public static let question = VoiceTurn(pause: 1.3, patience: 8, check: .milliseconds(150))
+  public static let conversation = VoiceTurn(
+    pause: Contract.shared.dictation.turn.pauseSeconds, patience: 10, check: .milliseconds(150))
+  public static let question = VoiceTurn(
+    pause: Contract.shared.dictation.turn.pauseSeconds, patience: 8, check: .milliseconds(150))
 
   public func outcome(heard: String, sinceWords: TimeInterval, listening: TimeInterval) -> Outcome {
     if !heard.isEmpty { return sinceWords > pause ? .said : .waiting }
@@ -52,12 +54,12 @@ public struct VoiceTurn: Sendable, Hashable {
 }
 
 public enum VoiceLevels {
-  public static let count = 13
+  public static var count: Int { Contract.shared.dictation.bars }
   public static let resting: [Float] = Array(repeating: 0.1, count: count)
   public static let thinking: [Float] = Array(repeating: 0.05, count: count)
 
   public static func pushing(_ level: Float, onto levels: [Float]) -> [Float] {
-    Array(levels.dropFirst()) + [max(0.08, level)]
+    Array(levels.dropFirst()) + [max(Contract.shared.dictation.levelFloor, level)]
   }
 
   public static func pulse(_ bars: [Float], at: TimeInterval) -> [Float] {

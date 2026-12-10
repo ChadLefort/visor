@@ -31,13 +31,13 @@ public struct SpeechActivity: Sendable {
   private static let steadyHold: TimeInterval = 0.5
 
   public init(
-    pause: TimeInterval = 1.3,
+    pause: TimeInterval? = nil,
     patience: TimeInterval = 8,
-    maxDuration: TimeInterval = 25
+    maxDuration: TimeInterval? = nil
   ) {
-    self.pause = pause
+    self.pause = pause ?? Contract.shared.dictation.turn.pauseSeconds
     self.patience = patience
-    self.maxDuration = maxDuration
+    self.maxDuration = maxDuration ?? Contract.shared.dictation.turn.maxSeconds
   }
 
   private var threshold: Float {

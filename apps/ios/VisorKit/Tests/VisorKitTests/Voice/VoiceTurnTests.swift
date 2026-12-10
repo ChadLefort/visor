@@ -16,11 +16,41 @@ import Testing
   #expect(VoiceTurn.conversation.outcome(heard: "hi", sinceWords: 0.2, listening: 60) == .waiting)
 }
 
-@Test func dictatedWordsJoinWhatWasTyped() {
-  #expect(VoiceTurn.typing("run the tests", after: "") == "run the tests")
-  #expect(VoiceTurn.typing("run the tests", after: "Please") == "Please run the tests")
-  #expect(VoiceTurn.typing("run the tests", after: "Please ") == "Please run the tests")
-  #expect(VoiceTurn.typing("run the tests", after: "Notes:\n") == "Notes:\nrun the tests")
+private struct DictationFixtures: Decodable {
+  struct Join: Decodable {
+    let name: String
+    let typed: String
+    let heard: String
+    let joined: String
+  }
+
+  struct Resolve: Decodable {
+    let name: String
+    let preferred: String
+    let installed: [String]
+    let model: String?
+  }
+
+  let joins: [Join]
+  let resolves: [Resolve]
+}
+
+private func dictationFixtures() throws -> DictationFixtures {
+  try sharedFixture("packages/shared/src/speech/dictation.fixtures.json")
+}
+
+@Test func dictatedWordsJoinWhatWasTyped() throws {
+  for item in try dictationFixtures().joins {
+    #expect(VoiceTurn.typing(item.heard, after: item.typed) == item.joined, "\(item.name)")
+  }
+}
+
+@Test func dictationUsesAnInstalledModel() throws {
+  for item in try dictationFixtures().resolves {
+    let model = WhisperModel.resolve(preferred: item.preferred, installed: Set(item.installed))
+
+    #expect(model?.id == item.model, "\(item.name)")
+  }
 }
 
 @Test func theMicsLevelPushesOutTheOldest() {

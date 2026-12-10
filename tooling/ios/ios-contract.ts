@@ -239,6 +239,7 @@ import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
 import { SKILL_COMMAND } from '@visor/shared/skills/skill-block';
+import { DICTATION } from '@visor/shared/speech/dictation';
 import { VOICE_MARKER } from '@visor/shared/speech/speech';
 import {
   SSE_BACKOFF_FIRST_MS,
@@ -777,6 +778,7 @@ export const iosContract = () =>
       themes: themesContract(),
       checkStates: CHECK_STATE,
       voiceMarker: pattern(VOICE_MARKER),
+      dictation: DICTATION,
       rail: railContract(),
       weatherWords: Object.fromEntries(
         Object.entries(FRAME_CONDITIONS).map(([name, { words }]) => [name, words]),

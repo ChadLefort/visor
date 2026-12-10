@@ -180,6 +180,7 @@ import { createServiceKinds } from '~/server/sites/service-kinds';
 import { createSites } from '~/server/sites/sites';
 import { setSkillSlashOnly } from '~/server/skills/catalog';
 import { createSpeechActions } from '~/server/speech/actions';
+import { readDictation } from '~/server/speech/chosen-dictation';
 import { readVoice } from '~/server/speech/chosen-voice';
 import { createSpeech } from '~/server/speech/speech';
 import { createTerminalChatService } from '~/server/terminal-chat/service';
@@ -285,11 +286,14 @@ const createLocalServices = (options: ApplicationOptions, store: FeatureContext)
     google,
   );
 
-  const chosenVoice = () => readVoice(store);
+  const choices = {
+    chosenVoice: () => readVoice(store),
+    chosenDictation: () => readDictation(store),
+  };
 
   const speech =
-    options.speech?.(chosenVoice) ??
-    createSpeech({ folder: profilePaths(config.database).voice, chosenVoice });
+    options.speech?.(choices) ??
+    createSpeech({ folder: profilePaths(config.database).voice, ...choices });
 
   const immich = openImmich({
     row: secrets('immich'),

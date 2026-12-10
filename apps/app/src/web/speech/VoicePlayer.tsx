@@ -5,19 +5,16 @@ import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';
 import { Button, Slider, SliderThumb, SliderTrack } from 'react-aria-components';
-import { createStore } from 'zustand';
 
 import type { SpeechApp } from '~/server/speech/route';
 
+import { nowPlaying, stoppedTalking } from './playback';
 import './assets/voice.css';
 
 const API = '/api';
 const clips = hc<SpeechApp>(API).speech.clips[':id'];
 
 const BARS = 48;
-
-/** The clip playing, which another pauses as it starts, so two never talk over each other. */
-const nowPlaying = createStore<{ audio?: HTMLAudioElement }>()(() => ({}));
 
 const barsOf = (waveform: string) => {
   const steps = Array.from(atob(waveform), (char) => char.charCodeAt(0));
@@ -80,7 +77,10 @@ const usePlaying = (audio: RefObject<HTMLAudioElement | null>) => {
     nowPlaying.setState({ audio: audio.current ?? undefined });
     void audio.current
       ?.play()
-      .then(() => setPlaying(true))
+      .then(() => {
+        setPlaying(true);
+        nowPlaying.setState({ talking: true });
+      })
       .catch(() => {});
   };
 
@@ -96,7 +96,16 @@ const usePlayback = () => {
   const { playing, setPlaying, pause, play, startOnce } = usePlaying(audio);
   const [position, setPosition] = usePlayhead(audio, playing);
 
-  useEffect(() => () => audio.current?.pause(), [audio]);
+  // oxlint-disable-next-line visor/comments -- React drops the element's listeners on unmount, so its pause never reports
+  // A player leaving mid-reply says it stopped, or voice mode would never listen again.
+  useEffect(() => {
+    const element = audio.current;
+
+    return () => {
+      element?.pause();
+      stoppedTalking(element);
+    };
+  }, [audio]);
 
   const controls = {
     playing,
@@ -108,10 +117,14 @@ const usePlayback = () => {
 
       setPosition(seconds);
     },
-    paused: () => setPlaying(false),
+    paused: () => {
+      setPlaying(false);
+      stoppedTalking(audio.current);
+    },
     ended: () => {
       setPlaying(false);
       setPosition(0);
+      stoppedTalking(audio.current);
     },
   };
 

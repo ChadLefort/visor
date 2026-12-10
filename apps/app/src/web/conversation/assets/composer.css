@@ -801,3 +801,25 @@
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--border-subtle);
 }
+
+.composer[data-dictating] .composer-editor {
+  display: none;
+}
+
+.dictated-word {
+  display: inline-block;
+  animation: dictated-word 210ms var(--ease-out) var(--word-delay, 0ms) both;
+}
+
+@keyframes dictated-word {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dictated-word {
+    animation: fade-in var(--motion) var(--ease-out) both;
+  }
+}

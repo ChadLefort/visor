@@ -68,6 +68,7 @@ import { useConversationScroll } from './useConversationScroll';
 import { EARLIER_PLACEHOLDER, useEarlierScroll } from './useEarlierScroll';
 import type { Earlier } from './useEarlierScroll';
 import { useHidingHeading } from './useHidingHeading';
+import { useReadAloud } from './useReadAloud';
 import { WorkingMessage } from './WorkingMessage';
 import './assets/layout.css';
 import './assets/messages.css';
@@ -435,9 +436,10 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
   const isNew = useNewMessages(activity);
   const replies = useLiveReplies(activity, partial);
 
-  const voice = voiceOn
-    ? voiceRoles(activity, snapshot.ticket.status !== 'running' && !partial)
-    : undefined;
+  const settled = snapshot.ticket.status !== 'running' && !partial;
+  const voice = voiceOn ? voiceRoles(activity, settled) : undefined;
+  const reply = useReadAloud(activity, settled);
+  const speaking = voiceOn ? reply : undefined;
 
   const running = snapshot.ticket.status === 'running';
   const anchors = new Set(outline.map((item) => item.index));
@@ -469,7 +471,7 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
                 ticketKey={snapshot.ticket.key}
                 stages={snapshot.ticket.stages}
                 message={item.message}
-                voice={voice?.get(item.message.id)}
+                voice={item.message.id === speaking ? 'speak' : voice?.get(item.message.id)}
                 liveTool={item.liveTool}
               />
             </LiveReplyMessage>

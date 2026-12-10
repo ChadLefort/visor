@@ -29,9 +29,6 @@ import { useMenuKeys } from '~/web/conversation/useMenuKeys';
 import { useRoomAbove } from '~/web/conversation/useRoomAbove';
 import { setVimPreference } from '~/web/keys/vim-preference';
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
-import { useSpeechReady } from '~/web/speech/hooks';
-import { RecordButton } from '~/web/speech/RecordButton';
-import { useVoiceInput } from '~/web/speech/useVoiceInput';
 import { FOCUS_COMPOSER } from '~/web/vim/command-ids';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
@@ -43,15 +40,19 @@ import type { ScrollAction } from '../scroll-keys';
 import { ComposerChipsContext } from './composer-chips';
 import type { ComposerPicker } from './composer-pickers';
 import { ComposerAttachments } from './ComposerAttachments';
+import { ComposerDictation } from './ComposerDictation';
 import { ComposerEditor } from './ComposerEditor';
 import type { ComposerField } from './ComposerEditor';
 import { ComposerMore } from './ComposerMore';
+import { DictateButton } from './DictateButton';
 import { markScrollEdges } from './scroll-edges';
 import { parseCommand, typedCommand } from './slash-commands';
 import type { SlashCommand } from './slash-commands';
 import { toolbarKey } from './toolbar-keys';
 import { useComposerAttachments } from './useComposerAttachments';
 import type { ComposerFiles, ComposerImages } from './useComposerAttachments';
+import { useComposerDictation } from './useComposerDictation';
+import type { ComposerDictation as Dictating, VoiceModeSwitch } from './useComposerDictation';
 import { useComposerVim } from './useComposerVim';
 import '../assets/composer.css';
 
@@ -65,6 +66,7 @@ type ShellMode = {
 
 type ComposerFormProps = {
   shell?: ShellMode;
+  voiceMode?: VoiceModeSwitch;
   onStopShell?: () => void;
   content: string;
   onChange: (content: string) => void;
@@ -286,8 +288,6 @@ const shellKey = (
 
 type ComposerState = ReturnType<typeof useComposerForm>;
 
-type Voice = ReturnType<typeof useVoiceInput>;
-
 const hasDraft = (props: ComposerFormProps, quoted: boolean) =>
   Boolean(
     props.content ||
@@ -297,13 +297,13 @@ const hasDraft = (props: ComposerFormProps, quoted: boolean) =>
     quoted,
   );
 
-const isBusy = (props: ComposerFormProps, composer: ComposerState, voice: Voice) =>
+const isBusy = (props: ComposerFormProps, composer: ComposerState, dictating: Dictating) =>
   Boolean(
     composer.shell?.mode ||
     composer.attachment.uploading.length ||
     composer.attachment.error ||
-    voice.state !== 'idle' ||
-    voice.error ||
+    dictating.active ||
+    dictating.error ||
     props.error ||
     props.pending ||
     props.sendLabel,
@@ -385,13 +385,13 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
   const field = quote?.composer ?? props.field ?? ownField;
   const composer = useComposerForm(props, form, field);
   const { attachment } = composer;
-  const hearing = useSpeechReady()?.hearing;
-  const voice = useVoiceInput((content) => props.onVoice?.(content));
+  const { onVoice, voiceMode } = props;
+  const dictating = useComposerDictation({ field, onVoice, voiceMode });
   const { open, close, ...opening } = useComposerOpen();
-  const { compact, layout } = useCompactLayout(props, open || isBusy(props, composer, voice));
+  const { compact, layout } = useCompactLayout(props, open || isBusy(props, composer, dictating));
 
   const jump = usePaneJump({ leader: 'leader.go-composer', icon: TextCursorInput });
-  const parts = { props, composer, field, voice, onVoice: hearing ? props.onVoice : undefined };
+  const parts = { props, composer, field, dictating };
 
   return (
     <Form
@@ -409,7 +409,7 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
     >
       {Boolean(error) && <ErrorNotice>{errorText(error)}</ErrorNotice>}
       {attachment.error && <ErrorNotice>{attachment.error}</ErrorNotice>}
-      {voice.error && <ErrorNotice>{voice.error}</ErrorNotice>}
+      {dictating.error && <ErrorNotice>{dictating.error}</ErrorNotice>}
       <ComposerBox {...parts} compact={compact} />
     </Form>
   );
@@ -419,8 +419,7 @@ type ComposerParts = {
   props: ComposerFormProps;
   composer: ComposerState;
   field: RefObject<ComposerField | null>;
-  voice: Voice;
-  onVoice?: (content: string) => void;
+  dictating: Dictating;
 };
 
 const boxProps = ({ composer, field }: ComposerParts) => ({
@@ -434,11 +433,11 @@ const boxProps = ({ composer, field }: ComposerParts) => ({
 });
 
 const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
-  const { props, composer, field, voice, onVoice, compact } = parts;
+  const { props, composer, field, dictating, compact } = parts;
   const { attachment, shell } = composer;
 
   return (
-    <div className="composer" {...boxProps(parts)}>
+    <div className="composer" {...boxProps(parts)} data-dictating={dictating.active || undefined}>
       <SlashMenu menu={composer.menu} />
       <MentionMenu menu={composer.mentions} />
       <div className="composer-pill">
@@ -457,14 +456,15 @@ const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
         )}
         <div className="composer-row">
           {compact && <CompactMore {...parts} />}
+          {dictating.active && <ComposerDictation dictating={dictating} />}
           <ComposerInput {...props} composer={composer} field={field} />
           {compact && <ComposerChips {...parts} />}
-          {compact && !shell?.mode && onVoice && <RecordButton voice={voice} />}
+          {compact && !shell?.mode && dictating.available && (
+            <DictateButton dictating={dictating} />
+          )}
           {compact && <SendOrStop {...props} composer={composer} />}
         </div>
-        {!compact && (
-          <ComposerToolbar {...props} onVoice={onVoice} composer={composer} voice={voice} />
-        )}
+        {!compact && <ComposerToolbar {...props} composer={composer} dictating={dictating} />}
       </div>
     </div>
   );
@@ -659,8 +659,7 @@ type ComposerToolbarProps = Pick<
   | 'sendLabel'
   | 'working'
   | 'children'
-  | 'onVoice'
-> & { composer: ComposerState; voice: ReturnType<typeof useVoiceInput> };
+> & { composer: ComposerState; dictating: Dictating };
 
 const ComposerToolbar = ({
   content,
@@ -673,8 +672,7 @@ const ComposerToolbar = ({
   working,
   children,
   composer,
-  onVoice,
-  voice,
+  dictating,
 }: ComposerToolbarProps) => (
   <div className="composer-toolbar" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
     {!composer.shell?.mode && (
@@ -683,7 +681,7 @@ const ComposerToolbar = ({
     {children}
     <ShellModeControls shell={composer.shell} />
     <VimToggle enabled={composer.vimEnabled} vim={composer.vim} />
-    {!composer.shell?.mode && onVoice && <RecordButton voice={voice} />}
+    {!composer.shell?.mode && dictating.available && <DictateButton dictating={dictating} />}
     <SendOrStop
       {...{ content, images, files, picked, pending, sendDisabled, sendLabel, working, composer }}
     />

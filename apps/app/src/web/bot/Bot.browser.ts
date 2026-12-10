@@ -70,6 +70,7 @@ const speech = (missing: string[]): SpeechStatus => ({
       installed: false,
     },
   ],
+  dictation: { model: 'base.en', installed: [], installing: [], state: 'unavailable' },
   missing,
 });
 
@@ -176,12 +177,12 @@ const TABS: TabCase[] = [
   { tab: 'Crons', route: '/bot', rows: '.cron-card', count: 6 },
   { tab: 'Heartbeat', route: '/bot/heartbeat', rows: '.heartbeat-section', count: 4 },
   { tab: 'Persona', route: '/bot/persona', rows: '.markdown-editor', count: 1 },
-  { tab: 'Voice', route: '/bot/voice', rows: '.voice-option', count: 2 },
+  { tab: 'Voice', route: '/bot/voice', rows: '.voice-option', count: 3 },
   {
     tab: 'Voice, missing speech',
     route: '/bot/voice',
     rows: '.voice-option',
-    count: 2,
+    count: 3,
     options: { missing: ['whisper.bin'] },
   },
 ];

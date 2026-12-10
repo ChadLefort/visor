@@ -1,0 +1,70 @@
+{
+  "joins": [
+    {
+      "name": "into an empty composer",
+      "typed": "",
+      "heard": "run the tests",
+      "joined": "run the tests"
+    },
+    {
+      "name": "after a word, with a space",
+      "typed": "Please",
+      "heard": "run the tests",
+      "joined": "Please run the tests"
+    },
+    {
+      "name": "after a space",
+      "typed": "Please ",
+      "heard": "run the tests",
+      "joined": "Please run the tests"
+    },
+    {
+      "name": "on a new line",
+      "typed": "Notes:\n",
+      "heard": "run the tests",
+      "joined": "Notes:\nrun the tests"
+    }
+  ],
+  "resolves": [
+    {
+      "name": "nothing installed",
+      "preferred": "base.en",
+      "installed": [],
+      "model": null
+    },
+    {
+      "name": "the chosen one when it is here",
+      "preferred": "base.en",
+      "installed": ["base.en", "tiny.en"],
+      "model": "base.en"
+    },
+    {
+      "name": "another installed one while the chosen downloads",
+      "preferred": "small.en",
+      "installed": ["tiny.en"],
+      "model": "tiny.en"
+    }
+  ],
+  "cleans": [
+    {
+      "name": "only a marker",
+      "raw": " [BLANK_AUDIO] ",
+      "clean": ""
+    },
+    {
+      "name": "markers between words",
+      "raw": "  Hello world.  [Music]  How are you? (cough) ",
+      "clean": "Hello world. How are you?"
+    },
+    {
+      "name": "plain speech",
+      "raw": "This is a test.",
+      "clean": "This is a test."
+    },
+    {
+      "name": "a sound alone",
+      "raw": " (machine whirring)",
+      "clean": ""
+    }
+  ]
+}

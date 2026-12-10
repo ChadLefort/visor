@@ -1,12 +1,6 @@
 import Testing
 import VisorKit
 
-@Test func resolvesPreferredOrFirstInstalledWhisperModel() {
-  #expect(WhisperModel.resolve(preferred: "base.en", installed: []) == nil)
-  #expect(WhisperModel.resolve(preferred: "base.en", installed: ["base.en", "tiny.en"])?.id == "base.en")
-  #expect(WhisperModel.resolve(preferred: "small.en", installed: ["tiny.en", "base"])?.id == "tiny.en")
-}
-
 @Test func whisperModelsAreEnglishOnlyAndDownloadable() {
   #expect(WhisperModel.language == "en")
 

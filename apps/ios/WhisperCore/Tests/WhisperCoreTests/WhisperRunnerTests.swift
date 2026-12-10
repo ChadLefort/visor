@@ -1,10 +1,24 @@
+import Foundation
 import Testing
 import WhisperCore
 
-@Test func cleansWhisperNonSpeechMarkers() {
-  #expect(WhisperRunner.clean(" [BLANK_AUDIO] ") == "")
-  #expect(WhisperRunner.clean("  Hello world.  [Music]  How are you? (cough) ") == "Hello world. How are you?")
-  #expect(WhisperRunner.clean("This is a test.") == "This is a test.")
+private struct CleanFixtures: Decodable {
+  struct Case: Decodable {
+    let name: String
+    let raw: String
+    let clean: String
+  }
+
+  let cleans: [Case]
+}
+
+@Test func cleansWhisperNonSpeechMarkers() throws {
+  let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../..").standardized
+  let data = try Data(contentsOf: root.appending(path: "packages/shared/src/speech/dictation.fixtures.json"))
+
+  for item in try JSONDecoder().decode(CleanFixtures.self, from: data).cleans {
+    #expect(WhisperRunner.clean(item.raw) == item.clean, "\(item.name)")
+  }
 }
 
 @Test func resolvesNilLanguageToAutoDetect() {

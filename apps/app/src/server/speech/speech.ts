@@ -4,6 +4,14 @@ import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
+import {
+  cleanTranscript,
+  DICTATION,
+  dictationModel,
+  dictationModelUrl,
+  resolveDictationModel,
+} from '@visor/shared/speech/dictation';
+import type { DictationModelId, DictationStatus } from '@visor/shared/speech/dictation';
 import type { SpeechStatus, VoiceClip, VoiceId } from '@visor/shared/speech/speech';
 
 import { encode, toWav, wavShape } from './audio';
@@ -35,7 +43,13 @@ const speakingTools = ({ ffmpeg, piper }: Partial<Tools>) => {
 
 const voiceModel = (directory: string, voice: Voice) => join(directory, `${voice.model}.onnx`);
 
-type MachineSpeech = Omit<SpeechStatus, 'voice'>;
+type MachineSpeech = Omit<SpeechStatus, 'voice' | 'dictation'> & {
+  dictationModels: DictationModelId[];
+  dictationTools: boolean;
+};
+
+const dictationFile = (directory: string, id: DictationModelId) =>
+  join(directory, 'dictation', dictationModel(id).filename);
 
 const machineSpeech = (directory: string, found: Partial<Tools>): MachineSpeech => {
   const whisperModel = join(directory, WHISPER_MODEL);
@@ -50,6 +64,10 @@ const machineSpeech = (directory: string, found: Partial<Tools>): MachineSpeech 
   return {
     folder: directory,
     hearing: Boolean(found.ffmpeg && found.whisper && existsSync(whisperModel)),
+    dictationModels: DICTATION.models.flatMap(({ id }) =>
+      existsSync(dictationFile(directory, id)) ? [id] : [],
+    ),
+    dictationTools: Boolean(found.ffmpeg && found.whisper),
     speaking: Boolean(found.ffmpeg && found.piper),
     voices: Object.values(VOICES).map((voice) => ({
       id: voice.id,
@@ -64,7 +82,7 @@ const machineSpeech = (directory: string, found: Partial<Tools>): MachineSpeech 
 
 const fetchFile = async (download: typeof fetch, file: VoiceSource['model'], path: string) => {
   const name = file.url.split('/').at(-1);
-  const response = await download(file.url, { signal: AbortSignal.timeout(300_000) });
+  const response = await download(file.url, { signal: AbortSignal.timeout(900_000) });
 
   if (!response.ok) throw new Error(`Couldn't download ${name}.`);
 
@@ -113,6 +131,22 @@ const transcribe = async (
   };
 };
 
+const dictate = async (
+  found: Pick<Tools, 'ffmpeg' | 'whisper'>,
+  model: string,
+  dir: string,
+  audio: Uint8Array,
+) => {
+  const wav = join(dir, 'speech.wav');
+
+  await Bun.write(join(dir, 'input'), audio);
+  await toWav(found.ffmpeg, join(dir, 'input'), wav);
+
+  return cleanTranscript(
+    await run([found.whisper, '-m', model, '-f', wav, '-nt', '-np', '-l', 'en']),
+  );
+};
+
 const synthesize = (
   found: Pick<Tools, 'ffmpeg' | 'piper'>,
   model: string,
@@ -150,6 +184,7 @@ const toolFinder = (given: Partial<Tools> | undefined) => {
 type SpeechOptions = {
   folder: string;
   chosenVoice: () => Promise<VoiceId>;
+  chosenDictation: () => Promise<DictationModelId>;
   tools?: Partial<Tools>;
   fetch?: typeof fetch;
   voiceSources?: Partial<Record<VoiceId, VoiceSource>>;
@@ -177,6 +212,47 @@ const createVoiceInstaller = (
   };
 };
 
+// oxlint-disable-next-line visor/comments -- a model can take minutes to download, longer than a proxied request lives
+// Downloads run in the background, since a model can take minutes; one model downloads once.
+const createDictationInstaller = (directory: string, download: typeof fetch, done: () => void) => {
+  const installing = new Map<DictationModelId, Promise<void>>();
+
+  const install = (id: DictationModelId) => {
+    const path = dictationFile(directory, id);
+    const model = dictationModel(id);
+
+    const pending =
+      installing.get(id) ??
+      (async () => {
+        if (existsSync(path)) return;
+
+        await mkdir(dirname(path), { recursive: true });
+        await fetchFile(download, { url: dictationModelUrl(model), sha256: model.sha256 }, path);
+      })().finally(() => {
+        installing.delete(id);
+        done();
+      });
+
+    installing.set(id, pending);
+
+    return pending;
+  };
+
+  return { install, installing: () => [...installing.keys()] };
+};
+
+const dictationState = (
+  tools: boolean,
+  installed: DictationModelId[],
+  installing: DictationModelId[],
+): DictationStatus['state'] => {
+  if (!tools) return 'unavailable';
+
+  if (installed.length) return 'ready';
+
+  return installing.length ? 'downloading' : 'download';
+};
+
 const createStatusCache = (directory: string, tools: () => Partial<Tools>) => {
   let checked: { status: MachineSpeech; at: number } | undefined;
 
@@ -196,12 +272,28 @@ const createStatusCache = (directory: string, tools: () => Partial<Tools>) => {
 };
 
 export const createSpeech = (options: SpeechOptions) => {
-  const { folder: directory, chosenVoice } = options;
+  const { folder: directory, chosenVoice, chosenDictation } = options;
   const tools = toolFinder(options.tools);
   const clips = createClips(join(directory, 'clips'));
   const whisperModel = join(directory, WHISPER_MODEL);
   const statusCache = createStatusCache(directory, tools);
   const install = createVoiceInstaller(directory, options.fetch ?? fetch, options.voiceSources);
+
+  const dictation = createDictationInstaller(directory, options.fetch ?? fetch, () =>
+    statusCache.invalidate(),
+  );
+
+  const dictationStatus = async (): Promise<DictationStatus> => {
+    const { dictationModels, dictationTools } = statusCache.recent();
+    const installing = dictation.installing();
+
+    return {
+      model: await chosenDictation(),
+      installed: dictationModels,
+      installing,
+      state: dictationState(dictationTools, dictationModels, installing),
+    };
+  };
 
   const hear = (audio: Uint8Array, signal?: AbortSignal) =>
     scratch(async (dir) => {
@@ -233,13 +325,41 @@ export const createSpeech = (options: SpeechOptions) => {
     return clips.save({ id, seconds, waveform }, audio);
   };
 
+  const listenFor = (audio: Uint8Array) =>
+    scratch(async (dir) => {
+      const found = hearingTools(tools());
+
+      const using = resolveDictationModel(
+        await chosenDictation(),
+        statusCache.check().dictationModels,
+      );
+
+      if (!using) throw notSetUp('dictate');
+
+      return { text: await dictate(found, dictationFile(directory, using.id), dir, audio) };
+    });
+
   return {
-    status: async (): Promise<SpeechStatus> => ({
-      ...statusCache.check(),
-      voice: await chosenVoice(),
-    }),
+    status: async (): Promise<SpeechStatus> => {
+      const { folder, hearing, speaking, voices, missing } = statusCache.check();
+
+      return {
+        folder,
+        hearing,
+        speaking,
+        voices,
+        missing,
+        voice: await chosenVoice(),
+        dictation: await dictationStatus(),
+      };
+    },
+    dictationStatus,
     recentStatus: statusCache.recent,
     hear,
+    dictate: listenFor,
+    installDictation: (id: DictationModelId) => {
+      dictation.install(id).catch(() => undefined);
+    },
     speak,
     speakClip,
     clip: clips.read,

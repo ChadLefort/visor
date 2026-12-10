@@ -1,3 +1,5 @@
+import { DICTATION } from '@visor/shared/speech/dictation';
+import type { DictationModelId } from '@visor/shared/speech/dictation';
 import type { SpeechStatus, VoiceId, VoiceInfo } from '@visor/shared/speech/speech';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -20,6 +22,8 @@ import {
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { useRememberedHeights, useRememberHeights } from '~/web/shared/remembered-heights';
 import {
+  useDownloadDictation,
+  useSaveDictation,
   useSaveListen,
   useSaveVoice,
   useSpeech,
@@ -121,12 +125,79 @@ const VoiceCard: FC<{ status: SpeechStatus }> = ({ status }) => {
   );
 };
 
+const modelState = (status: SpeechStatus, id: DictationModelId) => {
+  if (status.dictation.installed.includes(id)) return 'downloaded';
+
+  return status.dictation.installing.includes(id) ? 'downloading' : 'missing';
+};
+
+const MODEL_STATES = {
+  downloaded: 'Downloaded',
+  downloading: 'Downloading…',
+  missing: 'Downloads the first time you dictate',
+} as const;
+
+const DictationCard: FC<{ status: SpeechStatus }> = ({ status }) => {
+  const save = useSaveDictation();
+  const download = useDownloadDictation();
+  const chosen = save.isPending ? save.variables : status.dictation.model;
+  const model = DICTATION.models.find((option) => option.id === chosen);
+  const unavailable = status.dictation.state === 'unavailable';
+
+  if (!model) return null;
+
+  return (
+    <div className="bot-card voice-option">
+      <div className="voice-about">
+        <Select
+          className="field voice-picker"
+          value={model.id}
+          onChange={(key) => {
+            const picked = DICTATION.models.find((option) => option.id === key);
+
+            if (picked) mutateWithRetry(save.mutate, picked.id, "Couldn't change the model");
+          }}
+          isDisabled={unavailable}
+        >
+          <Label>Dictation model</Label>
+          <Button className="select-trigger">
+            <SelectValue />
+            <ChevronDown size={16} aria-hidden="true" />
+          </Button>
+          <Popover className="popover">
+            <ListBox>
+              {DICTATION.models.map((option) => (
+                <ListBoxItem key={option.id} id={option.id} textValue={option.name}>
+                  {option.name} · {option.sizeLabel}
+                </ListBoxItem>
+              ))}
+            </ListBox>
+          </Popover>
+        </Select>
+        <span>{model.detail}</span>
+        <span className="voice-download">{MODEL_STATES[modelState(status, model.id)]}</span>
+        {download.error && <ErrorNotice>{errorText(download.error)}</ErrorNotice>}
+      </div>
+      {modelState(status, model.id) === 'missing' && (
+        <Button
+          className="voice-listen"
+          onPress={() => download.mutate(model.id)}
+          isDisabled={unavailable || download.isPending}
+        >
+          Download {model.sizeLabel}
+        </Button>
+      )}
+    </div>
+  );
+};
+
 const ListenLabel: FC = () => (
   <span className="voice-fast-label">
     <strong>Listen on Visor's replies</strong>
     <span>
       In every conversation, replies get a Listen button and a voice message gets a spoken reply.{' '}
-      <code>/voice</code> changes it for one conversation.
+      <code>/voice</code> puts one conversation in voice mode: it listens, sends when you pause and
+      reads each reply aloud.
     </span>
   </span>
 );
@@ -196,6 +267,17 @@ const VoiceSkeleton: FC = () => {
         <Bone width={78} height={23} className="bone-box" />
       </div>
       <div className="bot-card voice-option" aria-hidden="true" data-skeleton>
+        <div className="voice-about">
+          <div className="field voice-picker">
+            <span className="field-label">Dictation model</span>
+            <Bone height="var(--control-height)" className="bone-field" />
+          </div>
+          <Bone width="40%" />
+          <Bone width="56%" className="voice-download" />
+        </div>
+        <Bone width={118} height={23} className="bone-box" />
+      </div>
+      <div className="bot-card voice-option" aria-hidden="true" data-skeleton>
         <span className="switch voice-fast">
           <ListenLabel />
           <Bone width={36} height={20} />
@@ -231,8 +313,8 @@ export const VoicePanel: FC = () => {
         <div>
           <h2 id="voice-title">Voice</h2>
           <p>
-            Send Visor a voice message from any conversation or on Discord. On Discord, Visor
-            answers a voice message out loud; in the app it writes back unless Listen is on.
+            Dictate into any message with the mic or the dictation key, or send Visor a voice
+            message on Discord, where it answers out loud.
           </p>
         </div>
       </header>
@@ -242,6 +324,7 @@ export const VoicePanel: FC = () => {
       {speech.data && (
         <>
           <VoiceCard status={speech.data} />
+          <DictationCard status={speech.data} />
           <ListenSetting status={speech.data} />
           <SpeechSetup status={speech.data} />
         </>

@@ -9,15 +9,16 @@ description: Write messages, run shell commands, mention models and instances, a
 
 Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings, Keyboard**.
 
-| Key | Action                                                             |
-| --- | ------------------------------------------------------------------ |
-| ⌘P  | Open the command palette for chats, tickets, projects, and actions |
-| ⌘E  | Toggle sidebar                                                     |
-| ⌘D  | Toggle run details                                                 |
-| ⌘F  | Focus conversation, or the page filter on GitHub, Jira, and Crons  |
-| ⌘B  | Toggle the desktop browser                                         |
-| ⌘G  | Toggle the Git panel                                               |
-| ⌘T  | Toggle terminal in the desktop app, or Ctrl+` in browsers          |
+| Key   | Action                                                                                             |
+| ----- | -------------------------------------------------------------------------------------------------- |
+| ⌘P    | Open the command palette for chats, tickets, projects, and actions                                 |
+| ⌘E    | Toggle sidebar                                                                                     |
+| ⌘D    | Toggle run details                                                                                 |
+| ⌘F    | Focus conversation, which a page without one leaves, or the page filter on GitHub, Jira, and Crons |
+| ⌘B    | Toggle the desktop browser                                                                         |
+| ⌘G    | Toggle the Git panel                                                                               |
+| ⌘T    | Toggle terminal in the desktop app, or Ctrl+` in browsers                                          |
+| ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode               |
 
 ### Vim navigation
 

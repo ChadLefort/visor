@@ -29,22 +29,27 @@ const unavailable = (error: unknown): never => {
 export const speechReadiness = async (speech: Speech, store: FeatureContext) => {
   const { hearing, speaking } = speech.recentStatus();
 
-  const [listen, voice] = await Promise.all([readListen(store), readVoice(store)]);
+  const [listen, voice, dictation] = await Promise.all([
+    readListen(store),
+    readVoice(store),
+    speech.dictationStatus(),
+  ]);
 
-  return { hearing, speaking, listen, voice };
+  return { hearing, speaking, dictation: dictation.state, listen, voice };
 };
 
 export const createSpeechActions = (speech: Speech) => ({
   status: speech.status,
-  transcribe: async ({ data }: { data: string }) => {
+  dictate: async ({ data }: { data: string }) => {
     const audio = Buffer.from(data, 'base64');
 
     if (!audio.length || audio.length > MAX_RECORDING_BYTES) {
       throw new RequestError('invalid-request', RECORDING_TOO_LARGE);
     }
 
-    return speech.hear(audio).catch((error: unknown) => unavailable(error));
+    return speech.dictate(audio).catch((error: unknown) => unavailable(error));
   },
+  installDictation: speech.installDictation,
   speak: async ({ text, voice }: { text: string; voice?: VoiceId }) => {
     const spoken = speakable(text, LISTEN_LIMIT);
 

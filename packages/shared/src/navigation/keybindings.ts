@@ -71,6 +71,11 @@ const APP_ACTIONS = {
   'app.details': { group: 'app', label: 'Toggle run details', keys: ['Mod+d'], page: 'runs' },
   'app.browser': { group: 'app', label: 'Toggle browser', keys: ['Mod+b'], page: 'runs' },
   'app.diff': { group: 'app', label: 'Toggle Git', keys: ['Mod+g'], page: 'runs' },
+  'app.dictate': {
+    group: 'app',
+    label: 'Dictate, or mute voice mode',
+    keys: ['Mod+Ctrl+Alt+Shift+d'],
+  },
 } as const;
 
 type ShortcutAction = keyof typeof APP_ACTIONS;

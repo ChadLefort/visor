@@ -12,6 +12,7 @@ import { ModelAvailabilitySchema } from '../models/model-availability';
 import { NeedDismissalSchema } from '../needs-you/needs-you-dismissals';
 import { ProjectSchema, RefusedProjectSchema } from '../projects/projects';
 import type { SettingsValues } from '../settings/settings';
+import { DictationStateSchema } from '../speech/dictation';
 import { VoiceIdSchema } from '../speech/speech';
 import { LocalTaskSchema } from '../tasks/local-tasks';
 import { TodoSchema } from '../todos/todo-list';
@@ -74,6 +75,7 @@ export const DashboardSchema = z.object({
     z.object({
       hearing: z.boolean(),
       speaking: z.boolean(),
+      dictation: DictationStateSchema,
       listen: z.boolean(),
       voice: VoiceIdSchema,
     }),

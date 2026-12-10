@@ -10,13 +10,16 @@ import {
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { AgentStatus, ModelCatalog } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { runShortcut } from '@visor/ui/commands/registry';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { choose } from '~/web/preferences/store';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { RunStatusline } from '~/web/runs/statusline/RunStatusline';
+import { nowPlaying } from '~/web/speech/playback';
 
 import { ConversationMentions } from '../mentions/conversation-mentions';
 import { QuoteProvider } from '../QuoteContext';
@@ -31,11 +34,24 @@ import '@visor/ui/assets/styles/components.css';
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
 client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
+
+const params = new URLSearchParams(location.search);
+
 client.setQueryData(DASHBOARD_KEY, {
   tickets: [],
   jira: { enabled: false, baseline: false },
   capabilities: { chrome: false },
-  speech: { hearing: false, speaking: false, listen: false, voice: 'glados' },
+  speech: {
+    hearing: false,
+    speaking: params.has('voice'),
+    dictation: params.get('dictation') ?? 'unavailable',
+    listen: false,
+    voice: 'glados',
+  },
+});
+
+window.addEventListener('keydown', (event) => {
+  if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
 });
 
 const ticket: Ticket = {
@@ -68,9 +84,9 @@ const agent: AgentStatus = {
   quota: { reason: 'Fixture' },
 };
 
-const params = new URLSearchParams(location.search);
-
 setVimMode(params.get('vim') !== 'off');
+
+if (params.has('voice')) choose('voices', ticket.key, true);
 
 // `?model=unavailable` signs the conversation's provider out, so its model can't run.
 const catalog: ModelCatalog = {
@@ -84,6 +100,7 @@ const catalog: ModelCatalog = {
 client.setQueryData(modelCatalogKey(ticket.key), catalog);
 
 Object.assign(window, {
+  visorTalking: (talking: boolean) => nowPlaying.setState({ talking }),
   composerText: () => {
     const element = document.querySelector<HTMLElement>('.composer .cm-editor');
 

@@ -26,7 +26,7 @@ The desktop app requests macOS microphone permission on your first recording. If
 
 ## Turn on spoken replies
 
-Under Bot, Voice, enable **Listen on Visor's replies** to add a Listen button to replies and speak responses to voice messages (`/voice` toggles this per chat). Pick a voice under **Visor speaks as** with **Preview**. Voices download on first use.
+Under Bot, Voice, enable **Listen on Visor's replies** to read new replies aloud and add a Listen button to the rest (`/voice` puts one chat in voice mode). Pick the Whisper model dictation uses under **Dictation model**; it downloads the first time you dictate. Pick a voice under **Visor speaks as** with **Preview**. Voices download on first use.
 
 ## Connect Home Assistant voice
 

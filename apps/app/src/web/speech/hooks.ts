@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { DictationModelId } from '@visor/shared/speech/dictation';
 import type { SpeechStatus, VoiceId } from '@visor/shared/speech/speech';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -18,11 +19,40 @@ const voiceClipKey = (id: string) => ['voice-clip', id] as const;
 const spokenKey = (speaker: VoiceId | undefined, text: string) =>
   ['spoken', speaker, text] as const;
 
+const DOWNLOAD_POLL_MS = 2000;
+
 export const useSpeech = () =>
   useQuery({
     queryKey: SPEECH_KEY,
     queryFn: ({ signal }) => call(speech.$get(undefined, { init: { signal } })),
+    refetchInterval: (query) =>
+      query.state.data?.dictation.installing.length ? DOWNLOAD_POLL_MS : false,
   });
+
+export const useSaveDictation = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (model: DictationModelId) => call(speech.dictation.$post({ json: { model } })),
+    onSuccess: ({ model }) =>
+      client.setQueryData<SpeechStatus>(
+        SPEECH_KEY,
+        (status) => status && { ...status, dictation: { ...status.dictation, model } },
+      ),
+    onSettled: () => refreshDashboard(client),
+  });
+};
+
+export const useDownloadDictation = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (model: DictationModelId) =>
+      call(speech.dictation.install.$post({ json: { model } })),
+    onSuccess: (status) => client.setQueryData(SPEECH_KEY, status),
+    onSettled: () => refreshDashboard(client),
+  });
+};
 
 export const useSaveListen = () => {
   const client = useQueryClient();

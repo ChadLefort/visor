@@ -47,11 +47,11 @@ export const openFixtureApplication = async ({
     settings: createMemorySettings(input.config),
     secrets: createMemorySecretRows(),
     // No tools, so tests never run this machine's Whisper or Piper or download a voice.
-    speech: (chosenVoice) =>
+    speech: (choices) =>
       createSpeech({
         folder: join(dirname(input.config.database), 'voice'),
         tools: {},
-        chosenVoice,
+        ...choices,
       }),
     // FFF's indexes with a stand-in watcher, so no test holds a native one.
     codeFinders: { open: fakeCodeIndexes().open },

@@ -15,6 +15,7 @@ import {
 import type { createSpeechActions } from '~/server/speech/actions';
 import { parseListen, saveListen } from '~/server/speech/listen';
 
+import { parseDictationChoice, saveDictation } from './chosen-dictation';
 import { parseVoiceChoice, saveVoice } from './chosen-voice';
 
 // oxlint-disable-next-line visor/comments -- base64 size overhead
@@ -37,13 +38,21 @@ export const createSpeechRoutes = (
       c.json({ voice: await saveVoice(store, c.req.valid('json')) }),
     )
     .post(
-      '/transcribe',
+      '/dictate',
       jsonBody(RecordingSchema, {
         message: RECORDING_TOO_LARGE,
         limit: RECORDING_BODY_BYTES,
       }),
-      async (c) => c.json(await app.transcribe(c.req.valid('json'))),
+      async (c) => c.json(await app.dictate(c.req.valid('json'))),
     )
+    .post('/dictation', parsedBody(parseDictationChoice), async (c) =>
+      c.json({ model: await saveDictation(store, c.req.valid('json')) }),
+    )
+    .post('/dictation/install', parsedBody(parseDictationChoice), async (c) => {
+      app.installDictation(c.req.valid('json').model);
+
+      return c.json(await app.status());
+    })
     .post('/speak', jsonBody(SpokenSchema, { message: NOTHING_TO_SPEAK }), async (c) =>
       c.json(await app.speak(c.req.valid('json'))),
     )

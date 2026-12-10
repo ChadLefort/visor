@@ -232,6 +232,7 @@
     "./skills/managed-skills": "./src/skills/managed-skills.ts",
     "./skills/managed-skills.node": "./src/skills/managed-skills.node.ts",
     "./skills/skill-block": "./src/skills/skill-block.ts",
+    "./speech/dictation": "./src/speech/dictation.ts",
     "./speech/speech": "./src/speech/speech.ts",
     "./speech/voice-roles": "./src/speech/voice-roles.ts",
     "./streams/lines": "./src/streams/lines.ts",

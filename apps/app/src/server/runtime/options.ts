@@ -1,6 +1,7 @@
 import type { Storage } from '@earendil-works/pi-durable';
 import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
+import type { DictationModelId } from '@visor/shared/speech/dictation';
 import type { VoiceId } from '@visor/shared/speech/speech';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -92,7 +93,10 @@ export type ApplicationOptions = {
   frameLan?: () => FrameLan | undefined;
   sharing?: SharingControl;
   mdnsTools?: MdnsTools;
-  speech?: (chosenVoice: () => Promise<VoiceId>) => Speech;
+  speech?: (choices: {
+    chosenVoice: () => Promise<VoiceId>;
+    chosenDictation: () => Promise<DictationModelId>;
+  }) => Speech;
   setup?: SetupOptions;
   terminals?: Terminals;
   chatShell?: (cwd: string) => ExecutionEnv;

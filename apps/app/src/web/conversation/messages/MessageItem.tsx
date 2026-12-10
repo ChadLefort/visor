@@ -128,7 +128,7 @@ const StageContext = ({ context }: StageContextProps) => (
   </article>
 );
 
-type ReplyVoice = 'reply' | 'listen';
+type ReplyVoice = 'reply' | 'speak' | 'listen';
 
 type AssistantIdentity = { name: string; avatar: ReactNode };
 
@@ -163,7 +163,9 @@ const ChatMessage = ({ message, voice, ticketKey, assistant }: ChatMessageProps)
           <strong>{user ? (owner ?? 'You') : (assistant?.name ?? 'Visor')}</strong>
           {voice === 'listen' && !listening && <ListenButton onPress={() => setListening(true)} />}
         </div>
-        {(voice === 'reply' || listening) && <SpokenReply text={message.text} />}
+        {(voice === 'reply' || voice === 'speak' || listening) && (
+          <SpokenReply text={message.text} autoPlay={voice === 'speak'} />
+        )}
         <div className={`message-text ${message.error ? 'text-error' : ''}`}>
           {message.shell ? (
             <ShellCommandEntry command={message.shell} ticketKey={ticketKey} />

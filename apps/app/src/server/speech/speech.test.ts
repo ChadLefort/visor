@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { VoiceId } from '@visor/shared/speech/speech';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { wavShape } from './audio';
 import { createSpeech } from './speech';
@@ -70,7 +71,7 @@ const script = async (path: string, body: string) => {
 };
 
 // Stand-ins for ffmpeg, whisper-cli and piper that log their arguments and copy audio through.
-const fakeSpeech = async (voiceSources = VOICE_SOURCES) => {
+const fakeSpeech = async (voiceSources = VOICE_SOURCES, download?: typeof fetch) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-speech-test-'));
   const directory = join(root, 'voice');
   const log = join(root, 'calls.log');
@@ -100,14 +101,17 @@ const fakeSpeech = async (voiceSources = VOICE_SOURCES) => {
   const speech = createSpeech({
     folder: directory,
     chosenVoice: async () => chosen,
+    chosenDictation: async () => 'base.en',
     tools,
-    fetch: (async (url: string | URL | Request) => {
-      const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+    fetch:
+      download ??
+      ((async (url: string | URL | Request) => {
+        const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
 
-      downloads.push(href);
+        downloads.push(href);
 
-      return new Response(href.endsWith('.json') ? CONFIG : MODEL);
-    }) as typeof fetch,
+        return new Response(href.endsWith('.json') ? CONFIG : MODEL);
+      }) as typeof fetch),
     voiceSources,
   });
 
@@ -281,4 +285,61 @@ test('every voice downloads from a pinned source with a pinned checksum', () => 
       expect(file.sha256).toMatch(/^[a-f0-9]{64}$/);
     }
   }
+});
+
+test('dictation downloads its model in the background and throws away one that fails its checksum', async () => {
+  const gate = Promise.withResolvers<void>();
+  const asked: string[] = [];
+
+  const { speech, folder } = await fakeSpeech(VOICE_SOURCES, (async (
+    url: string | URL | Request,
+  ) => {
+    asked.push(typeof url === 'string' ? url : url instanceof URL ? url.href : url.url);
+    await gate.promise;
+
+    return new Response('not the model');
+  }) as typeof fetch);
+
+  expect((await speech.dictationStatus()).state).toBe('download');
+
+  speech.installDictation('base.en');
+  speech.installDictation('base.en');
+  expect(await speech.dictationStatus()).toMatchObject({
+    state: 'downloading',
+    installing: ['base.en'],
+  });
+
+  gate.resolve();
+  await eventually(async () => (await speech.dictationStatus()).installing.length === 0);
+
+  expect(asked).toEqual([
+    'https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.en.bin',
+  ]);
+  expect(await speech.dictationStatus()).toMatchObject({ state: 'download', installing: [] });
+  expect(existsSync(join(folder, 'dictation', 'ggml-base.en.bin'))).toBe(false);
+});
+
+test('dictation hears with any installed model and keeps no recording', async () => {
+  const { speech, folder, log } = await fakeSpeech();
+
+  await expect(speech.dictate(tone())).rejects.toThrow('set up speech');
+
+  await mkdir(join(folder, 'dictation'));
+  await writeFile(join(folder, 'dictation', 'ggml-tiny.en.bin'), 'model');
+
+  expect(await speech.dictate(tone())).toEqual({ text: 'Is it raining out front?' });
+  expect(await speech.dictationStatus()).toMatchObject({ state: 'ready', installed: ['tiny.en'] });
+  expect(await readFile(log, 'utf8')).toContain(join(folder, 'dictation', 'ggml-tiny.en.bin'));
+  expect(existsSync(join(folder, 'clips'))).toBe(false);
+});
+
+test("dictation is unavailable without Whisper's tools", async () => {
+  const speech = createSpeech({
+    folder: await mkdtemp(join(tmpdir(), 'visor-speech-test-')),
+    chosenVoice: async () => 'glados',
+    chosenDictation: async () => 'base.en',
+    tools: {},
+  });
+
+  expect((await speech.dictationStatus()).state).toBe('unavailable');
 });

@@ -1,24 +1,30 @@
 ---
 title: Voice
-description: Record voice messages, hear Visor reply and pick its voice.
+description: Dictate messages, talk with Visor in voice mode, hear its replies and pick its voice.
 ---
 
-## Record and listen
+## Dictate
 
 Voice runs locally via ffmpeg, Whisper for transcription, and Piper for speech, storing data in `~/.config/visor/voice`. See [Set up voice](/docs/connect/voice/) to install them.
 
-Use the composer mic in any chat, ticket, or subagent. The desktop app requests macOS microphone access on first use, and Visor sends the message once Whisper transcribes it. Discord voice messages use the same transcription and receive voice replies.
+Press the composer mic, or ⌃⌥⇧⌘D anywhere in the app, to dictate into the message box, as on iPhone. The bar shows the mic's level while you talk; press the key again or the check to finish, or Esc or the cross to cancel. Your words fade in after whatever you'd typed, ready to edit and send. The desktop app requests macOS microphone access on first use. Rebind the key in **Settings, Keyboard**.
 
-Recordings save in `voice/clips` with their length and waveform; Visor reads the transcript Whisper made when you sent it.
+Dictation uses its own light Whisper model, the iPhone's list: Tiny (75 MB), Base (142 MB, the default) or Small (466 MB). Pick one under Bot, Voice, **Dictation model**. The first dictation downloads it in the background from a pinned whisper.cpp commit and checks its SHA-256; until then, any model already downloaded stands in. Dictation keeps no recording.
+
+Discord voice messages use `whisper.bin`, receive voice replies, and save in `voice/clips` with their length and waveform.
+
+## Voice mode
+
+`/voice` in a chat turns on voice mode for it. The message box becomes the dictation bar and keeps listening: pause for a moment after you speak and Visor sends what you said, reads its reply aloud, then listens again. It stops listening while it talks, so it never hears itself. Press ⌃⌥⇧⌘D or the mic in the bar to mute and unmute; the cross, or `/voice` again, ends voice mode. A chat you come back to in voice mode opens muted, so the mic only opens when you ask.
 
 ### Enable spoken replies in the app
 
 Spoken replies start off. Once Piper is installed:
 
 - Bot, Voice, **Listen on Visor's replies** enables spoken replies globally.
-- `/voice` in a composer toggles the current chat for this browser or iPhone, overriding the global switch.
+- `/voice` in a composer turns voice mode on for the current chat in this browser, and off again, which also silences that chat's replies. On iPhone it toggles spoken replies for the chat.
 
-When enabled, replies to voice messages speak automatically and text replies offer **Listen**. On iPhone, **Listen** also sits beside **Comment** when you select text in a reply. Speech caches once per voice and wording beside recordings.
+When enabled, the newest reply that arrives while a chat is open reads itself aloud, as do replies to voice messages, and the rest offer **Listen**. On iPhone, **Listen** also sits beside **Comment** when you select text in a reply. Speech caches once per voice and wording beside recordings.
 
 In projectless chats, agents can load `voice_note` via `tool_search` to send spoken clips like briefings, playing below the reply in Visor or as a follow-up voice message on Discord.
 

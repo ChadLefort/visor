@@ -174,15 +174,25 @@ const fakeStatus = {
   missing: [],
 };
 
+const fakeDictation = {
+  model: 'base.en' as const,
+  installed: [],
+  installing: [],
+  state: 'unavailable' as const,
+};
+
 const fakeSpeech: Speech = {
-  status: async () => fakeStatus,
-  recentStatus: () => fakeStatus,
+  status: async () => ({ ...fakeStatus, dictation: fakeDictation }),
+  recentStatus: () => ({ ...fakeStatus, dictationModels: [], dictationTools: false }),
   hear: async () => ({
     text: 'Is it wet out front?',
     clip: { id: CLIP, seconds: 3, waveform: '' },
   }),
   speak: async () => ({ audio: new Uint8Array(4), seconds: 2, waveform: '' }),
   speakClip: async () => ({ id: CLIP, seconds: 2, waveform: '' }),
+  dictate: async () => ({ text: '' }),
+  dictationStatus: async () => fakeDictation,
+  installDictation: () => undefined,
   clip: async () => undefined,
   clipAudio: () => undefined,
 };

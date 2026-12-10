@@ -299,6 +299,7 @@ const useComposer = (props: ComposerProps) => {
 
 export const Composer = (props: ComposerProps) => {
   const { ticket, onScroll, children, runningShell } = props;
+  const voice = useConversationVoice(ticket);
 
   const {
     stopShell,
@@ -351,6 +352,7 @@ export const Composer = (props: ComposerProps) => {
         onVoice={(content) =>
           draft.send.mutate({ content, requestId: crypto.randomUUID(), images: [] })
         }
+        voiceMode={voice && { on: voice.conversation, end: voice.toggle }}
         working={working}
         onStash={draft.stash}
         onStopShell={runningShell ? () => stopShell.mutate(runningShell.requestId) : undefined}

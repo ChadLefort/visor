@@ -54,6 +54,7 @@ struct Contract: Decodable, Sendable {
   let modelLogin: ModelLoginRules
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String
+  let dictation: DictationRules
   let rail: RailContract
   let weatherWords: [String: String]
   let search: SearchRules

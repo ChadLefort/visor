@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { DictationStatusSchema } from './dictation';
+
 export const VoiceIdSchema = z.enum(['glados', 'hal']);
 
 export type VoiceId = z.infer<typeof VoiceIdSchema>;
@@ -23,6 +25,7 @@ export const SpeechStatusSchema = z.object({
   speaking: z.boolean(),
   voice: VoiceIdSchema,
   voices: z.array(VoiceInfoSchema),
+  dictation: DictationStatusSchema,
   missing: z.array(z.string()),
 });
 
