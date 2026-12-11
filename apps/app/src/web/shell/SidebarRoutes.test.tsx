@@ -57,13 +57,13 @@ const openSidebar = async (query = '') => {
     {
       dashboard: null,
       queryClient: sidebarRoutesClient(new URLSearchParams(query)),
-      route: '/development',
+      route: '/work',
       routes: (root) => sidebarRoutesTree(root),
       handleRequest: backend.handleRequest,
     },
   );
 
-  await waitFor(() => expect(path()).toBe('/development'));
+  await waitFor(() => expect(path()).toBe('/work'));
 
   const navigate = async (label: string, to: string) => {
     await view.user.click(one(`.desktop-ticket-sidebar .workspace-nav[aria-label="${label}"]`));
@@ -143,7 +143,7 @@ const assertSearchIsolation = async (sidebar: Sidebar) => {
     expect(one('.sidebar-route-content').textContent).toContain('No matching tickets'),
   );
   expect(attention()).toMatchObject({ rows: expectedRows, headings: 1, hidden: false });
-  await sidebar.navigate('Development', '/development');
+  await sidebar.navigate('Work', '/work');
   expect(one<HTMLInputElement>('input[type=search]').value).toBe('no matching fixture');
   expect(one('.conversation-filter-trigger').getAttribute('aria-label')).toBe(
     'Filter conversations: Done',
@@ -156,8 +156,8 @@ const current = () => all(`${NEEDS_YOU} [aria-current="page"]`);
 const assertItemNavigation = async (sidebar: Sidebar) => {
   for (const [summary, to] of [
     ['Standup', '/chat/chat-finished'],
-    ['Project response', '/projects/chat-project'],
-    ['Approve implementation', '/development/local-approval'],
+    ['Project response', '/work/chat-project'],
+    ['Approve implementation', '/work/local-approval'],
   ] as const) {
     await sidebar.navigate('Jira', '/jira');
 

@@ -277,13 +277,13 @@
       "unit": "B"
     },
     {
-      "name": "bundle: /development/$key js",
+      "name": "bundle: /work/$key js",
       "kind": "bundle",
       "value": 2105441,
       "unit": "B"
     },
     {
-      "name": "bundle: /development/$key css",
+      "name": "bundle: /work/$key css",
       "kind": "bundle",
       "value": 212236,
       "unit": "B"
@@ -491,13 +491,13 @@
       "unit": "ms"
     },
     {
-      "name": "render: /development/$key first byte",
+      "name": "render: /work/$key first byte",
       "kind": "render",
       "value": 1.2968125000043074,
       "unit": "ms"
     },
     {
-      "name": "render: /development/$key html",
+      "name": "render: /work/$key html",
       "kind": "render",
       "value": 1.4925005000040983,
       "unit": "ms"
@@ -569,31 +569,31 @@
       "unit": "B"
     },
     {
-      "name": "load: /development/$key lcp",
+      "name": "load: /work/$key lcp",
       "kind": "lcp",
       "value": 364,
       "unit": "ms"
     },
     {
-      "name": "load: /development/$key script",
+      "name": "load: /work/$key script",
       "kind": "script",
       "value": 234.684,
       "unit": "ms"
     },
     {
-      "name": "load: /development/$key blocking time",
+      "name": "load: /work/$key blocking time",
       "kind": "blocking",
       "value": 79,
       "unit": "ms"
     },
     {
-      "name": "load: /development/$key dom nodes",
+      "name": "load: /work/$key dom nodes",
       "kind": "dom nodes",
       "value": 2369,
       "unit": "count"
     },
     {
-      "name": "load: /development/$key js heap",
+      "name": "load: /work/$key js heap",
       "kind": "heap",
       "value": 19921112,
       "unit": "B"

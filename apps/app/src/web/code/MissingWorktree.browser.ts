@@ -107,7 +107,7 @@ test('moves from a removed worktree to the main checkout with a toast and replac
   expect(await routeLocation(page)).toEqual({ search: { folder: MAIN }, historyLength: 2 });
 
   await page.evaluate(() => (window as unknown as { goBack: () => void }).goBack());
-  await expect(page.getByRole('heading', { name: 'Development' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Work' })).toBeVisible();
 
   const requestsBeforeReopen = treeRequests.filter((directory) => directory === WORKTREE).length;
 
@@ -131,10 +131,8 @@ test('reopening Code stays on the main checkout even when it opens with no file'
 
   await expect(page.getByRole('button', { name: /^Directory: Bookshop/ })).toBeVisible();
 
-  await page.evaluate(() =>
-    (window as unknown as { openDevelopment: () => Promise<void> }).openDevelopment(),
-  );
-  await expect(page.getByRole('heading', { name: 'Development' })).toBeVisible();
+  await page.evaluate(() => (window as unknown as { openWork: () => Promise<void> }).openWork());
+  await expect(page.getByRole('heading', { name: 'Work' })).toBeVisible();
 
   const deadHits = treeRequests.filter((directory) => directory === WORKTREE).length;
 

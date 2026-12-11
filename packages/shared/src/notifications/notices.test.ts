@@ -68,7 +68,7 @@ describe('task notices', () => {
     expect(newNotices(seen, first)).toHaveLength(1);
     expect(newNotices(seen, first)).toHaveLength(0);
     expect(newNotices(seen, later)).toHaveLength(1);
-    expect(notificationUrl({ ticket: 'PROJ-1' })).toBe('/development/PROJ-1');
+    expect(notificationUrl({ ticket: 'PROJ-1' })).toBe('/work/PROJ-1');
   });
 
   test('a cleared notice stays hidden until its ticket needs the owner again', () => {
@@ -150,7 +150,7 @@ describe('split notices', () => {
 });
 
 test('a notice opens only a page of its own Visor, and never a Rex pane', () => {
-  for (const path of ['/chat/chat-1', '/development/PROJ-1', '/calendar?date=2026-11-07', '/bot']) {
+  for (const path of ['/chat/chat-1', '/work/PROJ-1', '/calendar?date=2026-11-07', '/bot']) {
     expect(isNoticePath(path)).toBe(true);
   }
 

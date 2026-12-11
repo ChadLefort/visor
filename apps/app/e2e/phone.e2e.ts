@@ -3,7 +3,7 @@ import { expect, test, visit } from './demo.fixture';
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
 test('a phone shows a ticket without the sidebar or sideways scrolling', async ({ page }) => {
-  await visit(page, '/development/TEST-429');
+  await visit(page, '/work/TEST-429');
 
   await expect(
     page.getByRole('heading', { level: 2, name: /^Update the footer year/ }),

@@ -217,6 +217,8 @@ import {
   SEARCH_WAIT,
   SUGGESTED,
 } from '@visor/shared/search';
+import { projectSection } from '@visor/shared/sections/sections';
+import type { SectionId } from '@visor/shared/sections/sections';
 import {
   DEFAULT_PROMPT_CACHE,
   PROMPT_CACHE_LABELS,
@@ -690,6 +692,11 @@ const ticketKinds = () =>
 const chatsContract = () => ({
   runs: runWords(),
   chatFilters: Object.values(CHAT_FILTERS),
+  sections: {
+    chats: 'chats' satisfies SectionId,
+    unsorted: 'unsorted' satisfies SectionId,
+    projectPrefix: projectSection(''),
+  },
   council: councilWords(),
   ticketKinds: ticketKinds(),
 });

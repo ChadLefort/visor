@@ -11,8 +11,9 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { ViewId } from '@visor/shared/navigation/views';
-import { carriesItem, ITEM_PATHS } from '@visor/shared/navigation/web-shell';
+import { carriesItem, ITEM_PATHS, sectionView } from '@visor/shared/navigation/web-shell';
 import type { ItemView } from '@visor/shared/navigation/web-shell';
+import { sectionOf } from '@visor/shared/sections/sections';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { growOver, shrinkBack } from '@visor/ui/controls/disclosure-motion';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -20,6 +21,7 @@ import { useEffect } from 'react';
 
 import { cachedConversation } from '~/web/archive/archive';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { sectionHolding } from '~/web/sections/sections';
 import { dockedSidebar, workspaceMain } from '~/web/shell/workspace-elements';
 
 import { DashboardSearchSchema, viewFromPath, viewPath } from './search';
@@ -37,20 +39,27 @@ export const isChatKey = (
   return item ? isChat(item) : CHAT_ID.test(key);
 };
 
-export const chatView = (
+export const itemView = (
   dashboard: Dashboard | undefined,
-  ticket: string,
+  key: string,
   view?: ViewId,
   known?: Pick<Ticket, 'kind' | 'repository'>,
 ): ItemView => {
-  if (!isChatKey(dashboard, ticket, known)) return 'conversation';
+  const section = sectionHolding(dashboard, key) ?? (known && sectionOf(known));
 
-  const chat = dashboard?.chats?.find((item) => item.key === ticket) ?? known;
+  if (section) return sectionView(section);
 
-  if (chat) return chat.repository ? 'projects' : 'chat';
-
-  return view === 'projects' ? 'projects' : 'chat';
+  return CHAT_ID.test(key) && view !== 'work' ? 'chat' : 'work';
 };
+
+export const workLanding = (
+  dashboard: Dashboard | undefined,
+  view: ViewId,
+  project: string | undefined,
+) =>
+  view === 'work' && !project
+    ? { key: dashboard?.tickets[0]?.key, pending: !dashboard }
+    : { key: undefined, pending: false };
 
 /**
  * Where a listed conversation lives now when the view it's open in doesn't hold it, like a chat that
@@ -68,7 +77,7 @@ export const movedItemView = (
 
   if (!item || !carriesItem(view)) return undefined;
 
-  const home = chatView(dashboard, item.key, view, item);
+  const home = itemView(dashboard, item.key, view, item);
 
   return home === view ? undefined : home;
 };
@@ -97,11 +106,12 @@ export const useDashboardView = () => {
   return [view, setView] as const;
 };
 
+// oxlint-disable-next-line visor/comments -- mid-navigation the router has the next path but the open page's params
 /**
  * The view of the page the router shows, from the same matches its params come from. While it
  * opens the next page, the location already has the next path but the params are still the open
  * page's, so a key goes with this view and never with the next one's: a chat's key read under
- * Development looks like a chat that moved.
+ * Work looks like a chat that moved.
  */
 export const useOpenView = () =>
   viewFromPath(
@@ -122,7 +132,7 @@ export const useSelectedTicket = () => {
     const dashboard = client.getQueryData<Dashboard>(DASHBOARD_KEY);
 
     void navigate({
-      to: ITEM_PATHS[chatView(dashboard, ticket, view, cachedConversation(client, ticket))],
+      to: ITEM_PATHS[itemView(dashboard, ticket, view, cachedConversation(client, ticket))],
       params: { key: ticket },
       search: layoutOnly,
     });
@@ -150,14 +160,14 @@ export const useFollowItem = (key: string | undefined, moved: ItemView | undefin
 export const useWorkspaceSearch = (): DashboardSearch => useSearch({ strict: false });
 
 // Phones focus the conversation by default; the search only records a choice that differs.
-export const useZenMode = (key: string | undefined) => {
+export const useZenMode = (key: string | undefined, pending: boolean) => {
   const { zen } = useWorkspaceSearch();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   // oxlint-disable-next-line visor/comments -- mid-navigation the router has the next path but the open page's params
   // Read against the open page, so a chat on its way in keeps focus.
   const open = useOpenView();
-  const left = zen === true && !key && carriesItem(open) && open !== 'conversation';
+  const left = zen === true && !pending && !key && carriesItem(open);
 
   useEffect(() => {
     if (!left) return;

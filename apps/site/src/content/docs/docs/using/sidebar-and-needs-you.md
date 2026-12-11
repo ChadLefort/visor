@@ -1,6 +1,6 @@
 ---
 title: Sidebar and Needs you
-description: Home, Needs you, handoffs, pinning, snoozing, archiving, search and layout.
+description: Home, Needs you, the Chats and Work views, handoffs, pinning, snoozing, archiving, arranging rows, search and layout.
 ---
 
 ## Home
@@ -43,9 +43,31 @@ Desktop shows a 60px icon rail beside a collapsible work list. Code, expanded di
 3. Model fallbacks and [Beszel](/docs/connect/beszel/) server alerts for down servers or disks over 90% full.
 4. [Jira handoffs, your PRs and review requests](#handoffs-prs-and-reviews).
 
-Any non-agent row can be [dismissed](#dismiss-a-row). Below Needs you sit Working, Pinned, Recent chats, Projects or Tickets and Assigned, and Snoozed. Conversations appear in one list only, except project chats in Needs you or Working also remain visible under their project. Folded projects count running chats beside their name.
+Any non-agent row can be [dismissed](#dismiss-a-row).
 
 In Jira, **My tickets** lists active board tickets not already in Needs you; searching or filtering includes Needs you and completed tickets. In GitHub, PRs and review requests group by repository and similarly exclude Needs you items unless filtered or open.
+
+### Chats and Work
+
+The rail has two views for conversations. Tickets, and chats in a project or a chosen directory, belong to **Work**. Chats with no directory belong to **Chats**.
+
+- **Chats** (⌘1, `/chat`) lists chats started with **No directory**. Below Needs you it shows Working, Pinned, **Chats**, Snoozed and Archived.
+- **Work** (⌘3, `/work`) lists tickets and every chat in a repository or directory. Below Needs you it shows Working, Pinned and **Unsorted**, then the **Projects** heading with **Add a project**, one section per project, **Assigned** Jira tickets, Snoozed and Archived.
+
+Needs you, Working, Pinned, Snoozed and Archived look the same in both views. A row shows in one place only. While a chat or ticket sits in Needs you, Working, Pinned or Snoozed, it leaves its section, and it comes back to its old spot afterwards.
+
+Unsorted holds tickets with no repository, such as a todo started as a [projectless local task](/docs/using/projects-and-worktrees/#work-in-the-directory-or-a-worktree), and only shows when it has some. Each project's section holds its tickets and chats in one list, under a header with the project's icon and color, a **+** for a new chat in it, and its menu. Ticket rows show their stage, and a folded project counts what's running beside its name. A chat in a directory that isn't a project gets a section of its own while it has rows, with no menu.
+
+Opening Work with nothing selected opens the newest ticket. With no tickets at all it shows a card per project with its chats and tickets, plus **Add a project**.
+
+### Chats and Work on the iPhone
+
+The iPhone app has the same two tabs:
+
+- **Chats** shows Needs you, Pinned, Chats and Snoozed, then a section for each linked Visor, then Archived. Snoozed here holds only chats with no project, and Work's Snoozed holds the rest. Another Visor's section shows only when it has chats or can't be reached. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
+- **Work** shows Pinned, Unsorted, each project, Assigned and Snoozed. The **Open**, **Needs you**, **Working** and **Done** picker at the top filters the rows inside every section. Empty projects show only under Open.
+
+Tap any section's header to fold it; the phone remembers. [Projects on the iPhone](/docs/using/projects-and-worktrees/#project-appearance) covers the project headers.
 
 ### Handoffs, PRs and reviews
 
@@ -114,13 +136,13 @@ Runs never appear in Needs you or notify on their own. Instead, the orchestrator
 
 ### Pin, remove or snooze
 
-Use a row's right-click menu or a project's menu to pin, remove, or snooze items. Pinned chats stay above the main list while keeping Needs you, Working, or Snoozed placement, and are exempt from automatic cleanup. Pinned projects sort first, in the [order you give them](/docs/using/projects-and-worktrees/#project-order).
+Use a row's right-click menu or a project's menu to pin, remove, or snooze items. Pinned shows the same chats, tickets and projects in Chats and Work, and automatic cleanup skips them. While a pinned row needs you, is working or is snoozed, it shows in that section instead. Pinned projects also come first among Work's projects. You can [drag a row into Pinned](#pinned) too.
 
 **Snooze** hides a chat or ticket for 1 hour, 4 hours, next workday at 9:00 AM skipping weekends, next week on Monday at 9:00 AM, or a custom time. Snoozed items move into a collapsible Snoozed section with **Unsnooze**. Snoozing does not pause agents, change stages, or mark replies read. New blockers or approvals wake snoozed items early. Snoozes belong to the owning instance.
 
 ### Rename a chat
 
-Right-click a chat, long-press on phone, open **More -> Rename**, or run **Rename chat** from the command palette with ⌘P or Space `:`. Names trim to 120 characters and update across the sidebar, search, header, and linked instances without changing sort order. Jira tickets and local tasks keep their source titles. Rename linked chats on their owning instance.
+Right-click a chat, long-press on phone, open **More -> Rename**, or run **Rename chat** from the command palette with ⌘P or Space `:`. Names trim to 120 characters and update across the sidebar, search, header, and linked instances without moving the chat in its list. Jira tickets and local tasks keep their source titles. Rename linked chats on their owning instance.
 
 ### Archive
 
@@ -135,6 +157,36 @@ Visor auto-archives finished work once per trigger, skipping pinned items, activ
 Visor checks Jira tickets and pull requests from an open browser or desktop window, with the Jira view on for tickets and the GitHub view on for pull requests (see [Settings, Sidebar](/docs/settings/settings/#sidebar)). Until such a window opens, those chats stay where they are.
 
 Archiving does not delete chats; [chat cleanup](/docs/settings/settings/#chat-cleanup) handles retention normally.
+
+## Arrange the sidebar
+
+Chats and tickets stay where you put them. New activity never reshuffles a list. You can arrange rows inside Pinned, Chats, Unsorted and each project:
+
+- **Drag.** Drop a row on another row in the same section.
+- **Keys.** Focus a row and press Alt+Up or Alt+Down. Settings, Keyboard can change them.
+- **Menu.** A row's right-click menu has **Move up** and **Move down**.
+
+A row can't move to another section, except into Pinned. Rows in Needs you, Working, Snoozed and Archived, and runs folded under their orchestrator, don't move.
+
+Rows you haven't placed sit at the top of their section, the most recently started first, so a new chat or ticket shows up at the top. Moving a row saves the whole section's order. The order lives on the backend, so the browser, the desktop app and the iPhone all show the same one.
+
+### Pinned
+
+Drag a chat or ticket from any section into Pinned to pin it. Drop it on a pinned row to pin it just above that row, or on the Pinned heading to pin it first. When nothing is pinned yet, a Pinned drop zone appears while you drag.
+
+Pinned chats and tickets move within Pinned with the same drag, keys and menu items, and a pinned project drags within Pinned too. Nothing drags out of Pinned. Use **Unpin** in the row's menu instead.
+
+### Projects
+
+Drag a project's name in Work onto another project to put it in that project's place, or focus the name and press Alt+Up or Alt+Down. The project's menu has **Move up** and **Move down** too.
+
+Pinned projects always come first, so you move a pinned project among the pinned ones and the rest among the rest. A project you add later goes after the ones you moved. Each linked Visor keeps its own projects' order, and directories that aren't projects follow your projects and can't be moved.
+
+### On the iPhone
+
+Touch and hold a row, then drag it within its section or into Pinned, in both the Chats and Work tabs. The row's long-press menu has **Move up** and **Move down**, and VoiceOver offers them as actions. Needs you, Snoozed and Archived rows don't move.
+
+In Work, hold a project's name and drag it onto another project, where it takes that project's place. VoiceOver offers **Move up** and **Move down** as actions on the project's name.
 
 ## Search conversations
 

@@ -1,4 +1,5 @@
 import { DirectoryPicker } from '@visor/editor/testing/tree/DirectoryPicker.tsx';
+import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { useState } from 'react';
 
 import { ArtifactViewer } from '~/web/artifacts/ArtifactViewer';
@@ -95,8 +96,7 @@ export const NavigationMenuExamples = ({ mode }: NavigationMenuExamplesProps) =>
   if (mode === 'projects') {
     return (
       <ProjectList
-        projects={[{ name: 'Site', path: '/repos/site' }]}
-        chats={[]}
+        dashboard={{ ...dashboard, projects: [{ name: 'Site', path: '/repos/site' }] }}
         selected=""
         onSelect={() => {}}
       />

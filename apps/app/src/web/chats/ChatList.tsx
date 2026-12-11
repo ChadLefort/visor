@@ -14,7 +14,7 @@ import { useStartNewChat } from './hooks';
 
 type ChatListProps = {
   chats: Ticket[];
-  pinned?: number;
+  hidden: number;
   selected: string;
   onSelect: (key: string) => void;
 };
@@ -32,7 +32,7 @@ const ChatsHeading: FC<ChatsHeadingProps> = ({ count, collapsed, listId, onToggl
   return (
     <div className="ticket-heading" data-list-heading>
       <SectionToggle
-        label="Recent"
+        label="Chats"
         count={count}
         collapsed={collapsed}
         controls={listId}
@@ -54,17 +54,13 @@ const ChatsHeading: FC<ChatsHeadingProps> = ({ count, collapsed, listId, onToggl
   );
 };
 
-export const ChatList: FC<ChatListProps> = ({ chats, pinned = 0, selected, onSelect }) => {
-  const general = chats
-    .filter((chat) => !chat.repository)
-    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-
+export const ChatList: FC<ChatListProps> = ({ chats, hidden, selected, onSelect }) => {
   const { collapsed, listId, onToggle } = useSectionFold('chatsCollapsed');
 
   return (
     <>
       <ChatsHeading
-        count={general.length}
+        count={chats.length}
         collapsed={collapsed}
         listId={listId}
         onToggle={onToggle}
@@ -74,9 +70,9 @@ export const ChatList: FC<ChatListProps> = ({ chats, pinned = 0, selected, onSel
           className="ticket-list"
           aria-label="Chats"
           selected={selected}
-          renderEmptyState={() => <p className="sidebar-empty">{emptyListText('chats', pinned)}</p>}
+          renderEmptyState={() => <p className="sidebar-empty">{emptyListText('chats', hidden)}</p>}
         >
-          {general.map((chat) => (
+          {chats.map((chat) => (
             <ChatItem
               key={chat.key}
               chat={chat}

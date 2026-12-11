@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { encodeExtensionCode } from '@visor/shared/browser/browser-extension';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
+import { viewById } from '@visor/shared/navigation/views';
+import { conversationPage } from '@visor/shared/navigation/web-shell';
 import { chromeExecutable } from '@visor/testing/browser/chrome';
 import { DEMO_NOW } from '@visor/testing/demo/demo-clock';
 import { DEMO_IDLE, demoBannerPattern } from '@visor/testing/demo/demo-output';
@@ -148,7 +150,7 @@ const SHOTS: Shot[] = [
   {
     name: 'new-chat',
     demo: 'seeded',
-    path: () => '/projects',
+    path: () => viewById('work').path,
     prepare: async (page) => {
       await page.getByRole('button', { name: 'New chat' }).first().click();
       await visible(page, 'In the directory');
@@ -157,13 +159,13 @@ const SHOTS: Shot[] = [
   {
     name: 'conversation',
     demo: 'seeded',
-    path: () => '/development/TEST-428',
+    path: () => conversationPage('work', 'TEST-428'),
     prepare: (page) => page.getByRole('button', { name: 'Start Publish' }).waitFor(),
   },
   {
     name: 'projects',
     demo: 'seeded',
-    path: () => '/projects',
+    path: () => viewById('work').path,
     prepare: (page) => visible(page, 'test-chambers'),
   },
   {

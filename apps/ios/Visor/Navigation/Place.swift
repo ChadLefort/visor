@@ -77,7 +77,7 @@ enum Place: String, CaseIterable, Codable, Identifiable {
   /// and Browser are the phone's own entries in the rail.
   var view: String? {
     switch self {
-    case .work: "conversation"
+    case .work: "work"
     case .chats: "chat"
     case .todos: "todos"
     case .calendar: "calendar"

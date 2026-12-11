@@ -5,8 +5,6 @@ import { act, waitFor } from '@testing-library/react';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import { keysFor } from '@visor/ui/keys/keymap';
 
-import { openPaletteForTouch } from '~/web/commands/CommandPalette';
-
 import { settingsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';
 
@@ -52,23 +50,6 @@ const turnOff = async (settings: Settings, feature: string) => {
     await waitFor(() => settings.element(`[aria-label="Show ${feature}"]`)),
   );
   expect(document.querySelector('.settings-save')).toBeNull();
-};
-
-const paletteOptions = async ({ element, user }: Settings) => {
-  await waitFor(() => element('.workspace-views'));
-  act(() => {
-    openPaletteForTouch();
-  });
-  await waitFor(() => element('.command-palette-list [role="option"]'));
-
-  const options = [...document.querySelectorAll('.command-palette-list [role="option"]')]
-    .map((option) => option.textContent)
-    .join('|');
-
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(document.querySelector('.command-palette-list')).toBeNull());
-
-  return options;
 };
 
 it('Settings opens its first section, and the nav moves between pages', async () => {
@@ -134,24 +115,6 @@ it('a section opened directly keeps the owner’s keys, and the Mac menus follow
   await turnOff(settings, 'Bot');
   await waitFor(() => expect(settings.menu.views.at(-1)).not.toContain('bot'));
   expect(settings.menu.views.at(-1)).toContain('code');
-});
-
-it('Projects off takes project chats and new chats in a project out of the palette', async () => {
-  const settings = await open('/chat');
-  const before = await paletteOptions(settings);
-
-  expect(before).toContain('Project conversation');
-  expect(before).toContain('New chat in Visor project');
-
-  act(() => settings.router.history.push('/settings/sidebar'));
-  await turnOff(settings, 'Projects');
-  act(() => settings.router.history.push('/chat'));
-
-  const after = await paletteOptions(settings);
-
-  expect(after).toContain('Plain conversation');
-  expect(after).not.toContain('Project conversation');
-  expect(after).not.toContain('New chat in Visor project');
 });
 
 it('a theme edit left with Discard and leave drops its preview and no longer holds Settings back', async () => {

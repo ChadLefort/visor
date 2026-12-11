@@ -10,7 +10,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { dashboard, generalTicket, withSections } from '@visor/shared/home/dashboard.fixture';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
@@ -29,17 +29,16 @@ const chat: Ticket = {
 
 const render = async (chats = [chat]) => {
   const client = new QueryClient();
+  const data = withSections({ ...dashboard, projects: [project], chats });
 
-  client.setQueryData(DASHBOARD_KEY, dashboard);
+  client.setQueryData(DASHBOARD_KEY, data);
 
   const root = createRootRoute({ component: Outlet });
 
   const index = createRoute({
     getParentRoute: () => root,
     path: '/',
-    component: () => (
-      <ProjectList projects={[project]} chats={chats} selected="" onSelect={() => {}} />
-    ),
+    component: () => <ProjectList dashboard={data} selected="" onSelect={() => {}} />,
   });
 
   const router = createRouter({

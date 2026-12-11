@@ -284,7 +284,7 @@ for (const project of [false, true]) {
     await page.openDetails();
     await page.agent();
     await page.choose(project ? 'Fixture project' : 'General chat');
-    await waitFor(() => expect(location()).toStartWith(project ? '/projects?' : '/chat?'));
+    await waitFor(() => expect(location()).toStartWith(project ? '/work?' : '/chat?'));
     expect(search('link')).toBe(fixtureEvent.id);
     expect(search('project')).toBe(project ? '/fixture/project' : null);
     expect(page.chats).toEqual([]);

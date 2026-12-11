@@ -1,7 +1,10 @@
+import type { Ticket } from '../chats/ticket';
+import { sectionOf } from '../sections/sections';
+import type { SectionId } from '../sections/sections';
+
 export const ITEM_PATHS = {
   chat: '/chat/$key',
-  projects: '/projects/$key',
-  conversation: '/development/$key',
+  work: '/work/$key',
 } as const;
 
 export type ItemView = keyof typeof ITEM_PATHS;
@@ -9,11 +12,11 @@ export type ItemView = keyof typeof ITEM_PATHS;
 export const conversationPage = (view: ItemView, key: string) =>
   ITEM_PATHS[view].replace('$key', encodeURIComponent(key));
 
-export const itemPage = (item: { key: string; kind?: string; repository?: string }) =>
-  conversationPage(
-    item.kind !== 'chat' ? 'conversation' : item.repository ? 'projects' : 'chat',
-    item.key,
-  );
+export const sectionView = (id: SectionId): ItemView => (id === 'chats' ? 'chat' : 'work');
+
+export const itemPage = (
+  item: Pick<Ticket, 'key'> & Partial<Pick<Ticket, 'kind' | 'repository'>>,
+) => conversationPage(sectionView(sectionOf(item)), item.key);
 
 export const carriesItem = (view: string): view is ItemView => Object.hasOwn(ITEM_PATHS, view);
 
@@ -40,7 +43,7 @@ export const settingsPage = (page: string) => {
   return setting !== null && SETTING_ID.test(setting) ? `${path}?setting=${setting}` : path;
 };
 
-export const NOTIFICATION_ITEM_PATTERN = `^(${[ITEM_PATHS.conversation, ITEM_PATHS.chat]
+export const NOTIFICATION_ITEM_PATTERN = `^(${[ITEM_PATHS.work, ITEM_PATHS.chat]
   .map((path) => path.slice(0, path.indexOf('/$key')))
   .join('|')})/([^/]+)$`;
 

@@ -53,7 +53,7 @@ const waitForPicked = (count: number) => waitFor(() => expect(picked()).toHaveLe
 
 const pickWithModifiers = async (sidebar: Sidebar) => {
   await click(sidebar, 'Approve implementation');
-  await waitFor(() => expect(sidebar.path()).toBe('/development/local-approval'));
+  await waitFor(() => expect(sidebar.path()).toBe('/work/local-approval'));
   expect(picked()).toEqual([]);
 
   await click(sidebar, 'Resolve blocker', TOGGLE);
@@ -66,7 +66,7 @@ const pickWithModifiers = async (sidebar: Sidebar) => {
     'Waiting for direction',
     'Standup',
   ]);
-  expect(sidebar.path()).toBe('/development/local-approval');
+  expect(sidebar.path()).toBe('/work/local-approval');
 };
 
 const bulkMenu = async (sidebar: Sidebar) => {

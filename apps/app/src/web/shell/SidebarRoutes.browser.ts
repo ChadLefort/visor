@@ -25,10 +25,9 @@ const assertRoutes = async (page: Page) => {
     ['Todos', '/todos'],
     ['Calendar', '/calendar'],
     ['Bot', '/bot'],
-    ['Projects', '/projects'],
+    ['Work', '/work'],
     ['GitHub', '/github'],
     ['Usage', '/usage'],
-    ['Development', '/development'],
   ]) {
     await navigate(page, label, path);
     expect(await attention(page)).toEqual(expandedAttention);
@@ -64,7 +63,7 @@ const assertCollapse = async (page: Page) => {
   }
 
   await page.reload();
-  await expect(page.locator('output')).toHaveText('/development');
+  await expect(page.locator('output')).toHaveText('/work');
   await expect(page.locator(NEEDS_YOU)).toHaveJSProperty('hidden', true);
   expect(await attention(page)).toEqual(collapsed);
 };
@@ -100,17 +99,17 @@ const assertNarrowAttention = async (page: Page) => {
   });
   await page.locator('.side-sheet-overlay .sidebar-priority button').first().click();
   await expect(page.locator(`.side-sheet-overlay ${NEEDS_YOU}`)).toHaveCSS('display', 'none');
-  await navigate(page, 'Development', '/development');
+  await navigate(page, 'Work', '/work');
   expect(await attention(page)).toMatchObject({ hidden: true, expanded: 'false', display: 'none' });
 };
 
 const assertEmptyNavigation = async (page: Page) => {
   await page.goto('/?empty');
-  await expect(page.locator('output')).toHaveText('/development');
+  await expect(page.locator('output')).toHaveText('/work');
 
   for (const [label, path] of [
     ['Jira', '/jira'],
-    ['Development', '/development'],
+    ['Work', '/work'],
     ['Chats', '/chat'],
   ]) {
     await navigate(page, label, path);
@@ -211,7 +210,7 @@ test.describe('on a phone', () => {
       openSidebar,
     }) => {
       await openSidebar('?crowded', { width, height: 1600 });
-      await navigate(page, 'Projects', '/projects');
+      await navigate(page, 'Work', '/work');
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
       const archived = sidebarRoot(page).locator('.ticket-heading-toggle', { hasText: 'Archived' });
@@ -223,8 +222,8 @@ test.describe('on a phone', () => {
 
       const measured = await crowdedLayout(page);
 
-      expect(measured).toMatchObject({ sideways: 0, page: 0, outside: [], projects: 6 });
-      expect(measured.buttons).toHaveLength(11);
+      expect(measured).toMatchObject({ sideways: 0, page: 0, outside: [], projects: 5 });
+      expect(measured.buttons).toHaveLength(10);
 
       for (const button of measured.buttons) {
         expect(button).toMatchObject({ inside: true });

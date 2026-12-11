@@ -9,8 +9,8 @@ description: Add repositories from anywhere as projects, and choose whether work
 
 A project is a Git repository registered with Visor. Chats, Jira tickets, and local tasks only work inside registered projects.
 
-1. Open **Projects** in the sidebar rail or **Settings, Projects**.
-2. Click **Add a project**, then **Choose a repository**.
+1. Open **Work** in the sidebar rail or **Settings, Projects**.
+2. Click **Add a project** (the **+** beside Projects in Work's sidebar), then **Choose a repository**.
 3. Pick a directory in the Mac app dialog, or type a path like `~/homelab` with home-directory suggestions, then press Enter.
 
 Visor rejects missing paths and non-Git directories. New projects work right away without restarting.
@@ -25,11 +25,9 @@ Choose **Add a project**, then **Add repositories from a directory** to scan dir
 
 Each batch adds up to 200 projects; repeat for more. Visor does not watch that directory afterward, so repos cloned later must be added manually.
 
-## Project order
+## Projects in Work
 
-Drag a project's name in the sidebar onto another project to put it in that project's place, or focus the name and press Alt+Up or Alt+Down (Settings, Keyboard can change them). The project's menu has **Move up** and **Move down** too. Visor keeps the order, so the sidebar and the iPhone's Chats tab show the same one.
-
-Pinned projects always come first, so you move a pinned project among the pinned ones and the rest among the rest. A project you add later goes after the ones you moved. Each linked Visor keeps its own projects' order, and directories that aren't projects follow your projects.
+Each project is a section in [Work](/docs/using/sidebar-and-needs-you/#chats-and-work) holding its tickets and chats in one list. A project with nothing in it still shows, so its **+** can start the first chat. To change the order of projects, or of the rows inside one, see [Arrange the sidebar](/docs/using/sidebar-and-needs-you/#arrange-the-sidebar).
 
 ## Project appearance
 
@@ -37,7 +35,7 @@ Open **Edit project** from a project's menu to set its display name, theme bar c
 
 Visor defaults to the repository's favicon, preferring the root over nested directories, and falls back to the directory icon if missing, unsafe, oversized, or SVG-only. You can pick Directory, Code, Globe, Terminal, or Book instead.
 
-On the iPhone, the Chats tab follows the sidebar: Needs you first, then chats with no project, then each project in the sidebar's order with its icon, colour and chat count. A project with no chats still shows, and its **+** starts a new chat in it, in the directory or a worktree. Tap any section, Needs you and Snoozed included, to fold it; the phone remembers. A coloured project tints its chats, and holding its name opens a sheet to change its name, colour and icon. Hold its name and drag instead to drop it on another project, where it takes that project's place. VoiceOver offers **Move up** and **Move down** as actions on the project's name. Another Visor's section shows only when it has chats or can't be reached. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
+On the iPhone, each project is a section in the Work tab, in the same order as the sidebar, with its icon, colour and count. Its **+** starts a new chat in it, in the directory or a worktree. A coloured project tints its rows, and holding its name opens a sheet to change its name, colour and icon. Holding it and dragging moves the project instead ([arrange the sidebar](/docs/using/sidebar-and-needs-you/#on-the-iphone)).
 
 Appearance stays local to this instance. Renaming never renames the directory on disk or changes Git identity, chats, or pins.
 

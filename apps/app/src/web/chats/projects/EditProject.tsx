@@ -44,7 +44,7 @@ const useSaveProject = (path: string) => {
   const navigate = useNavigate();
 
   const close = () => {
-    void navigate({ to: '/projects', search: { project: path } });
+    void navigate({ to: '/work', search: { project: path } });
   };
 
   const save = useMutation({

@@ -3,6 +3,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { ViewId } from '@visor/shared/navigation/views';
+import { sectionView } from '@visor/shared/navigation/web-shell';
 
 type Listed = {
   key?: string;
@@ -21,18 +22,14 @@ export const runsUnder = (items: readonly Listed[], shown: ReadonlySet<string>) 
     ),
   );
 
-const OWN_LISTS: Partial<Record<ViewId, (dashboard: Dashboard) => readonly Ticket[]>> = {
-  chat: (dashboard) => (dashboard.chats ?? []).filter((chat) => !chat.repository),
-  projects: (dashboard) => (dashboard.chats ?? []).filter((chat) => chat.repository),
-  conversation: (dashboard) => dashboard.tickets,
-};
-
 export const sidebarRows = (dashboard: Dashboard, view: ViewId | undefined, shown: string[]) => {
-  const own = (view && OWN_LISTS[view]?.(dashboard)) ?? [];
+  const own = new Set(
+    (dashboard.sections ?? []).flatMap(({ id, keys }) => (sectionView(id) === view ? keys : [])),
+  );
 
   return new Set(
-    [...conversationsOf(dashboard).filter((item) => shown.includes(item.key)), ...own]
-      .filter((item) => !isArchived(item))
+    conversationsOf(dashboard)
+      .filter((item) => (shown.includes(item.key) || own.has(item.key)) && !isArchived(item))
       .map((item) => item.key),
   );
 };
@@ -96,15 +93,10 @@ export const projectSplits = <T extends LinkedOrchestratorRow>(
     return run?.repository ? [{ row, repository: run.repository }] : [];
   });
 
-export const chatsWithoutRuns = (dashboard: Dashboard | undefined) => {
-  const chats = dashboard?.chats ?? [];
+export const foldedRuns = (dashboard: Dashboard) => {
+  const items = conversationsOf(dashboard);
 
-  const folded = runsUnder(
-    chats,
-    new Set(chats.filter((chat) => !isArchived(chat)).map((chat) => chat.key)),
-  );
-
-  return chats.filter((chat) => !folded.has(chat.key));
+  return runsUnder(items, new Set(items.filter((item) => !isArchived(item)).map(({ key }) => key)));
 };
 
 export const runsOf = (dashboard: Dashboard, key: string): Ticket[] =>

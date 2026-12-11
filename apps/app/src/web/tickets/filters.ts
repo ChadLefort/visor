@@ -67,18 +67,10 @@ export const sidebarItems = (
     (pin) => pin.kind === 'project' || (listed.has(pin.key) && !claimed.has(pin.key)),
   );
 
-  // Projects lists each project's chats whatever their status, so Needs you and Working, which
-  // show the same in every view, don't take theirs out of it.
-  const shared =
-    view === 'projects'
-      ? new Set([...priority.waiting, ...priority.working].map((item) => item.key))
-      : new Set<string>();
-
-  const excluded = new Set(
-    [...claimed, ...pins.flatMap((pin) => (pin.kind === 'item' ? [pin.key] : []))].filter(
-      (key) => !shared.has(key),
-    ),
-  );
+  const excluded = new Set([
+    ...claimed,
+    ...pins.flatMap((pin) => (pin.kind === 'item' ? [pin.key] : [])),
+  ]);
 
   return { priority, pins, excluded };
 };

@@ -152,10 +152,8 @@ export const commandPaletteRoutes = (root: AnyRootRoute) =>
   [
     '/chat',
     '/chat/$key',
-    '/projects',
-    '/projects/$key',
-    '/development',
-    '/development/$key',
+    '/work',
+    '/work/$key',
     '/jira/$key',
     '/github/$owner/$repo/pull/$number',
     '/settings',

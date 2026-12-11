@@ -1,0 +1,218 @@
+{
+  "places": [
+    {
+      "name": "a project pin moves before an item pin",
+      "pins": [
+        {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        {
+          "kind": "item",
+          "key": "PROJ-1"
+        },
+        {
+          "kind": "project",
+          "path": "/work/visor"
+        }
+      ],
+      "place": {
+        "pin": {
+          "kind": "project",
+          "path": "/work/visor"
+        },
+        "target": {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        "place": "before"
+      },
+      "result": [
+        {
+          "kind": "project",
+          "path": "/work/visor"
+        },
+        {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        {
+          "kind": "item",
+          "key": "PROJ-1"
+        }
+      ]
+    },
+    {
+      "name": "an item pin moves after another",
+      "pins": [
+        {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        {
+          "kind": "item",
+          "key": "PROJ-1"
+        },
+        {
+          "kind": "project",
+          "path": "/work/visor"
+        }
+      ],
+      "place": {
+        "pin": {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        "target": {
+          "kind": "item",
+          "key": "PROJ-1"
+        },
+        "place": "after"
+      },
+      "result": [
+        {
+          "kind": "item",
+          "key": "PROJ-1"
+        },
+        {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        {
+          "kind": "project",
+          "path": "/work/visor"
+        }
+      ]
+    },
+    {
+      "name": "something not pinned yet is pinned where it was placed",
+      "pins": [
+        {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        {
+          "kind": "project",
+          "path": "/work/visor"
+        }
+      ],
+      "place": {
+        "pin": {
+          "kind": "item",
+          "key": "PROJ-1"
+        },
+        "target": {
+          "kind": "project",
+          "path": "/work/visor"
+        },
+        "place": "before"
+      },
+      "result": [
+        {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        {
+          "kind": "item",
+          "key": "PROJ-1"
+        },
+        {
+          "kind": "project",
+          "path": "/work/visor"
+        }
+      ]
+    },
+    {
+      "name": "a newly pinned item lands beside its target and project pins keep their places",
+      "pins": [
+        {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        {
+          "kind": "project",
+          "path": "/work/visor"
+        },
+        {
+          "kind": "item",
+          "key": "PROJ-1"
+        }
+      ],
+      "place": {
+        "pin": {
+          "kind": "item",
+          "key": "chat-2"
+        },
+        "target": {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        "place": "after"
+      },
+      "result": [
+        {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        {
+          "kind": "item",
+          "key": "chat-2"
+        },
+        {
+          "kind": "project",
+          "path": "/work/visor"
+        },
+        {
+          "kind": "item",
+          "key": "PROJ-1"
+        }
+      ]
+    },
+    {
+      "name": "a target that is not pinned places nothing",
+      "pins": [
+        {
+          "kind": "item",
+          "key": "chat-1"
+        }
+      ],
+      "place": {
+        "pin": {
+          "kind": "item",
+          "key": "PROJ-1"
+        },
+        "target": {
+          "kind": "project",
+          "path": "/work/visor"
+        },
+        "place": "after"
+      },
+      "result": null
+    },
+    {
+      "name": "a pin placed beside itself places nothing",
+      "pins": [
+        {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        {
+          "kind": "item",
+          "key": "PROJ-1"
+        }
+      ],
+      "place": {
+        "pin": {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        "target": {
+          "kind": "item",
+          "key": "chat-1"
+        },
+        "place": "after"
+      },
+      "result": null
+    }
+  ]
+}

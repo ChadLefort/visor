@@ -37,7 +37,7 @@ Groups are `micro,endpoints,frame,bundle,visor,backend,server,loads,shift,stream
 
 ## Metrics
 
-Every metric is lower-is-better except Lighthouse scores. Pages are `/chat`, `/development/$key` (TEST-436), `/calendar`, `/settings`, and `/code`. Check load and environment warnings before blaming code for timing or heap spikes.
+Every metric is lower-is-better except Lighthouse scores. Pages are `/chat`, `/work/$key` (TEST-436), `/calendar`, `/settings`, and `/code`. Check load and environment warnings before blaming code for timing or heap spikes.
 
 | Metric                                                                                                                                                                                                                                       | Measures, and what makes it worse                                                                                            |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -94,7 +94,7 @@ Lighthouse and `load` measure only first loads. The `interactions` group ([`inte
 
 ## Lighthouse
 
-`bun run bench --only lighthouse` runs [Lighthouse](https://github.com/GoogleChrome/lighthouse)'s Node API on the production demo, in a private headless Chrome on the demo's clock ([`lighthouse.ts`](../../apps/app/src/build/bench/lighthouse.ts)). It audits `/chat`, `/development/$key` (TEST-436), `/todos` and `/settings` at Lighthouse's `desktop` settings and a `phone` run, with the performance, accessibility and best-practices categories. A run takes about 8 minutes, so it runs only on its own.
+`bun run bench --only lighthouse` runs [Lighthouse](https://github.com/GoogleChrome/lighthouse)'s Node API on the production demo, in a private headless Chrome on the demo's clock ([`lighthouse.ts`](../../apps/app/src/build/bench/lighthouse.ts)). It audits `/chat`, `/work/$key` (TEST-436), `/todos` and `/settings` at Lighthouse's `desktop` settings and a `phone` run, with the performance, accessibility and best-practices categories. A run takes about 8 minutes, so it runs only on its own.
 
 - Each value is the median of 3 Lighthouse runs. Timings use Lighthouse's simulated throttling. The phone run keeps Lighthouse's phone screen but swaps its slow 4G and 4x CPU slowdown for Wi-Fi round trips (5 ms, 100 Mbps) and a 2x slowdown, since phones reach Visor over home Wi-Fi; its numbers don't compare with public mobile scores. `tti` is Lighthouse's Time to Interactive, `tbt` its Total Blocking Time and `cls` its Cumulative Layout Shift.
 - The demo trusts loopback requests, so Lighthouse audits the signed-in app. A run fails when Lighthouse lands outside the page it opened, reports a runtime error, or gives no score.

@@ -13,3 +13,15 @@
   cursor: default;
   user-select: none;
 }
+
+.conversation-list [role='row'][data-landing='before'] {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+
+.conversation-list [role='row'][data-landing='after'] {
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+.conversation-list [role='row'][data-dragging] {
+  opacity: 0.5;
+}

@@ -100,7 +100,7 @@ it('filters real palette categories and opens the current match without activati
   await waitForElement('[data-key="ticket:PI-42"][data-focused]');
   await user.keyboard('{Enter}');
   await waitForElement('.command-palette-overlay', false);
-  expect(output()).toBe('/development/PI-42');
+  expect(output()).toBe('/work/PI-42');
 
   await open();
   await chooseCategory('projects');
@@ -116,14 +116,14 @@ it('filters real palette categories and opens the current match without activati
   await waitForElement('[data-key="project:/workspace/pi"][data-focused]');
   await user.click(element('.command-palette-open'));
   await waitForElement('.command-palette-overlay', false);
-  expect(output()).toBe('/projects?project=%2Fworkspace%2Fpi');
+  expect(output()).toBe('/work?project=%2Fworkspace%2Fpi');
 
   await open();
-  await user.keyboard('Development');
-  await waitForElement('[data-key="view-conversation"]');
-  await user.click(element('[data-key="view-conversation"]'));
+  await user.keyboard('Work');
+  await waitForElement('[data-key="view-work"]');
+  await user.click(element('[data-key="view-work"]'));
   await waitForElement('.command-palette-overlay', false);
-  expect(output()).toBe('/development');
+  expect(output()).toBe('/work');
 });
 
 it('searches Jira and GitHub from their chips and from All, and opens what they find', async () => {

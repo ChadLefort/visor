@@ -1,5 +1,7 @@
 import type { Ticket } from '../chats/ticket';
+import { orderedSections } from '../sections/section-order';
 import type { LocalTask } from '../tasks/local-tasks';
+import { conversationsOf } from './dashboard';
 import type { Dashboard } from './dashboard';
 
 export const task: LocalTask = {
@@ -35,3 +37,14 @@ export const dashboard: Dashboard = {
   doneTodos: 0,
   capabilities: { chrome: false },
 };
+
+export const withSections = (data: Dashboard): Dashboard => ({
+  ...data,
+  sections:
+    data.sections ??
+    orderedSections(
+      conversationsOf(data),
+      (data.projects ?? []).map(({ path }) => path),
+      {},
+    ),
+});

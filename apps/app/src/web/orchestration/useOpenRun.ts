@@ -1,3 +1,4 @@
+import { conversationPage } from '@visor/shared/navigation/web-shell';
 import type { Run } from '@visor/shared/workflow/orchestration';
 
 import { switchInstance } from '~/web/instances/useInstances';
@@ -23,8 +24,7 @@ export const useOpenRun = () => {
     if (!linked(instance.url)) return;
 
     // Runs started before instances named their page fall back to the staged route.
-    const path =
-      instance.path ?? (instance.key && `/development/${encodeURIComponent(instance.key)}`);
+    const path = instance.path ?? (instance.key && conversationPage('work', instance.key));
 
     if (path) {
       void elsewhere.open(instance.name, () => switchInstance(instance.url, path, instance.name));

@@ -23,7 +23,7 @@ const openProjects = async (
 ) => {
   const backend = await open(query);
 
-  await navigate(page, 'Projects', '/projects');
+  await navigate(page, 'Work', '/work');
 
   return backend;
 };
@@ -31,9 +31,9 @@ const openProjects = async (
 test('drags a project group onto another to take its place', async ({ page, openSidebar }) => {
   const backend = await openProjects(page, openSidebar, '?working');
 
-  await expect.poll(() => order(page)).toEqual(['bookshop', 'scripts', 'project']);
+  await expect.poll(() => order(page)).toEqual(['bookshop', 'scripts']);
   await group(page, 'scripts').locator('.project-row').dragTo(group(page, 'bookshop'));
-  await expect.poll(() => order(page)).toEqual(['scripts', 'bookshop', 'project']);
+  await expect.poll(() => order(page)).toEqual(['scripts', 'bookshop']);
   expect(backend.projectMoves).toEqual([
     { path: '/fixture/scripts', target: '/fixture/bookshop', place: 'before' },
   ]);
@@ -47,10 +47,10 @@ test('Alt+Up and Alt+Down move the focused group, and Enter and Vim keys still w
 
   await toggle(page, 'bookshop').focus();
   await page.keyboard.press('Alt+ArrowDown');
-  await expect.poll(() => order(page)).toEqual(['scripts', 'bookshop', 'project']);
+  await expect.poll(() => order(page)).toEqual(['scripts', 'bookshop']);
   await expect(toggle(page, 'bookshop')).toBeFocused();
   await page.keyboard.press('Alt+ArrowUp');
-  await expect.poll(() => order(page)).toEqual(['bookshop', 'scripts', 'project']);
+  await expect.poll(() => order(page)).toEqual(['bookshop', 'scripts']);
   await expect(toggle(page, 'bookshop')).toBeFocused();
   expect(backend.projectMoves.map(({ place }) => place)).toEqual(['after', 'before']);
 
@@ -67,7 +67,7 @@ test('a refused move puts the group back and says so', async ({ page, openSideba
   await page.getByRole('button', { name: 'More actions for bookshop', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Move down' }).click();
   await expect(page.getByText("Couldn't move bookshop")).toBeVisible();
-  await expect.poll(() => order(page)).toEqual(['bookshop', 'scripts', 'project']);
+  await expect.poll(() => order(page)).toEqual(['bookshop', 'scripts']);
 });
 
 test('a pinned project stays ahead of the rest', async ({ page, openSidebar }) => {
@@ -75,13 +75,7 @@ test('a pinned project stays ahead of the rest', async ({ page, openSidebar }) =
   const pinned = 'pinned-quilting-pattern-library';
   const first = 'marmalade-orchard-inventory-reconciliation-service-with-a-very-long-name';
 
-  const shown = [
-    pinned,
-    first,
-    'kettle-and-teapot-catalogue',
-    'lantern-archive-sweeper',
-    'project',
-  ];
+  const shown = [pinned, first, 'kettle-and-teapot-catalogue', 'lantern-archive-sweeper'];
 
   await expect.poll(() => order(page)).toEqual(shown);
   await toggle(page, first).focus();

@@ -43,7 +43,7 @@ export const startLabel = (
 };
 
 export const conversationPath = (key: string) =>
-  `${key.startsWith('chat-') ? '/chat' : '/development'}/${encodeURIComponent(key)}`;
+  `${key.startsWith('chat-') ? '/chat' : '/work'}/${encodeURIComponent(key)}`;
 
 export const todoInstanceChoices = <T extends Choice>(choices: readonly T[]) =>
   choices.map((choice) => ({ ...choice, ...choice.todo }));

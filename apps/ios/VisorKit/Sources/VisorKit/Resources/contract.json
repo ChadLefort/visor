@@ -5904,7 +5904,7 @@
     "profilePhoto": "/api/profile/photo",
     "session": "/api/session"
   },
-  "serverApiLevel": 4,
+  "serverApiLevel": 5,
   "loopbackHosts": [
     "localhost",
     "127.0.0.1",
@@ -6546,19 +6546,13 @@
     "views": [
       {
         "id": "chat",
-        "note": "Conversations without a ticket",
+        "note": "Conversations without a project",
         "locked": true,
         "phone": false
       },
       {
-        "id": "projects",
-        "note": "Chats in a repository",
-        "locked": false,
-        "phone": false
-      },
-      {
-        "id": "conversation",
-        "note": "Tickets and their runs",
+        "id": "work",
+        "note": "Tickets and chats in your projects",
         "locked": true,
         "phone": false
       },
@@ -6629,12 +6623,11 @@
       "chat",
       "bot",
       "divider",
-      "conversation",
+      "work",
       "todos",
       "calendar",
       "jira",
       "divider",
-      "projects",
       "code",
       "github",
       "divider",
@@ -7443,6 +7436,11 @@
       "match": "linked"
     }
   ],
+  "sections": {
+    "chats": "chats",
+    "unsorted": "unsorted",
+    "projectPrefix": "project:"
+  },
   "council": {
     "headings": {
       "worker": "Workers",

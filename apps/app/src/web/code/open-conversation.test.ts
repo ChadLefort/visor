@@ -24,7 +24,7 @@ const opened = (repository?: string) => {
 };
 
 it('opens a project chat under Projects and a plain chat in Chat', () => {
-  expect(opened('/repo')).toEqual({ to: '/projects/$key', params: { key: chat.key } });
+  expect(opened('/repo')).toEqual({ to: '/work/$key', params: { key: chat.key } });
   expect(opened()).toEqual({ to: '/chat/$key', params: { key: chat.key } });
 });
 
@@ -36,7 +36,7 @@ it('opens a ticket in Development', () => {
   openConversation(navigate, client, generalTicket.key);
 
   expect(navigate.mock.calls[0]?.[0]).toEqual({
-    to: '/development/$key',
+    to: '/work/$key',
     params: { key: generalTicket.key },
   });
 });

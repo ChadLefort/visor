@@ -115,7 +115,7 @@ export const NOTICE_PATH = /^\/(?![/\\])[^\s\\]*$/;
 export const isNoticePath = (path: string) => NOTICE_PATH.test(path) && !isRexNoticePath(path);
 
 export const notificationUrl = (target: NotificationTarget) =>
-  conversationPage('conversation', target.ticket);
+  conversationPage('work', target.ticket);
 
 export const newNotices = (seen: Set<string>, notices: TaskNotice[]) => {
   const fresh = notices.filter((item) => !seen.has(item.id));

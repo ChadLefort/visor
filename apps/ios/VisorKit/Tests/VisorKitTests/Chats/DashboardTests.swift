@@ -9,6 +9,25 @@ import Testing
   #expect(dashboard.conversation("TEST-428")?.status == .approval)
 }
 
+@Test func sectionsComeInTheServersOrderAndNameTheirProjects() throws {
+  let captured = String(decoding: try fixture("dashboard.json"), as: UTF8.self)
+  let pins = #""pins":[]"#
+  let sections = #"""
+    "pins":[],"sections":[{"id":"chats","keys":["chat-b","chat-a"]},{"id":"unsorted","keys":[]},\#
+    {"id":"project:/work/visor","keys":["TEST-2","chat-c"]},{"id":"project:/work/clones/api","keys":["TEST-1"]}]
+    """#
+
+  #expect(captured.contains(pins))
+
+  let dashboard = try JSONDecoder().decode(
+    Dashboard.self, from: Data(captured.replacingOccurrences(of: pins, with: sections).utf8))
+
+  #expect(dashboard.section(Dashboard.Section.chats) == ["chat-b", "chat-a"])
+  #expect(dashboard.section(Dashboard.Section.unsorted).isEmpty)
+  #expect(dashboard.projectSections.map(\.path) == ["/work/visor", "/work/clones/api"])
+  #expect(dashboard.projectSections.first?.keys == ["TEST-2", "chat-c"])
+}
+
 @Test func messagesTakeSidesOnlyWhenVisorSaysSo() throws {
   let captured = String(decoding: try fixture("dashboard.json"), as: UTF8.self)
   let appearance = #""appearance":{"theme":"one-dark","custom":[]}"#

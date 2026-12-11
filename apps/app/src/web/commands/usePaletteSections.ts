@@ -37,16 +37,13 @@ type ItemSectionsOptions = {
   select: (key: string) => void;
   startNew: (project: string) => void;
   recent: boolean;
-  inProjects: boolean;
 };
 
 const itemSections = (
   dashboard: Dashboard | undefined,
-  { select, startNew, recent, inProjects }: ItemSectionsOptions,
+  { select, startNew, recent }: ItemSectionsOptions,
 ): [Section, Section, Section] => {
-  const chats = (dashboard?.chats ?? [])
-    .filter((chat) => inProjects || !chat.repository)
-    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const chats = (dashboard?.chats ?? []).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   return [
     {
@@ -77,7 +74,7 @@ const itemSections = (
       id: 'projects',
       title: 'Projects',
       category: 'projects',
-      entries: (inProjects ? (dashboard?.projects ?? []) : []).map((project) => ({
+      entries: (dashboard?.projects ?? []).map((project) => ({
         id: `project:${project.path}`,
         // Picking one starts a chat there, so it says so rather than reading like a page to open.
         label: `New chat in ${project.name}`,
@@ -120,14 +117,7 @@ export const usePaletteSections = (category: PaletteCategory, query: string) => 
   const { shown } = useViews();
   const services = { jira: shown(viewById('jira')), github: shown(viewById('github')) };
 
-  const inProjects = shown(viewById('projects'));
-
-  const [chats, tickets, projects] = itemSections(dashboard, {
-    select,
-    startNew,
-    recent,
-    inProjects,
-  });
+  const [chats, tickets, projects] = itemSections(dashboard, { select, startNew, recent });
 
   const search = useSearchSections(category, query, services);
   const archived = archivedSections(useArchivedMatches({ q: query }).data ?? [], select);

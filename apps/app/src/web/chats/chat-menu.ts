@@ -11,6 +11,7 @@ export const chatMenu = (
     actions.pin,
     actions.snoozeItem,
     actions.archiveItem,
+    ...actions.move,
     onRename && { id: 'rename', label: 'Rename', icon: Pencil, onAction: onRename },
   ],
   [

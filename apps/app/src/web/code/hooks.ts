@@ -11,7 +11,7 @@ import { useStore } from 'zustand';
 import { useConversationRow } from '~/web/archive/archive';
 import { useDashboard } from '~/web/data/dashboard';
 import type { DashboardSearch } from '~/web/router/search';
-import { useDashboardView, useSelectedTicket } from '~/web/router/workspace-state';
+import { useDashboardView, useSelectedTicket, workLanding } from '~/web/router/workspace-state';
 
 // Where the owner was before Code, so closing it goes back there rather than to the last file.
 let outsideCode: string | undefined;
@@ -102,7 +102,7 @@ export const useCodeDirectory = (enabled = true) => {
   const directories = useQuery({ ...codeDirectoriesOptions, enabled });
   const remembered = useStore(workspace, (state) => state.folder);
 
-  const shown = key ?? (view === 'conversation' ? dashboard?.tickets[0]?.key : undefined);
+  const shown = key ?? workLanding(dashboard, view, search.project).key;
 
   const item = useConversationRow(dashboard, shown);
 

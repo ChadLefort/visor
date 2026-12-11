@@ -14,7 +14,7 @@ import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
-import { chatView } from '~/web/router/workspace-state';
+import { itemView } from '~/web/router/workspace-state';
 import { useTicketAction } from '~/web/runs/ticket-actions';
 import {
   attentionPlace,
@@ -65,7 +65,7 @@ const TicketRow: FC<{ item: Ticket; dashboard: Dashboard }> = ({ item, dashboard
 
   return (
     <li>
-      <ConversationLink item={item} view={chatView(dashboard, item.key)}>
+      <ConversationLink item={item} view={itemView(dashboard, item.key)}>
         <ItemText item={item} />
       </ConversationLink>
       {item.status === 'approval' && (

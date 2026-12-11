@@ -31,7 +31,7 @@ test('a page without a conversation leaves focus, so the next chat opens unfocus
 });
 
 test('a view that opens its newest item keeps focus', async ({ page, openFixture }) => {
-  await open(page, openFixture, '/development?zen=true');
+  await open(page, openFixture, '/work?zen=true');
   await expect(page.getByRole('button', { name: 'Exit focus conversation' })).toBeVisible();
   await expect(page.locator('.app-shell')).toHaveClass(/zen-mode/);
 });

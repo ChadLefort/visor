@@ -76,17 +76,17 @@ test('opens the project editor and preserves edits through a failed save and ret
   const state = await open(page, openFixture);
 
   await openEditor(page, 'Site');
-  await expect(route(page)).toHaveText('/projects/edit');
+  await expect(route(page)).toHaveText('/work/edit');
   await enterName(page, 'Website');
   await choice(page, 'blue').click();
   await choice(page, 'globe').click();
   await button(page, 'Save').click();
   await expect(page.getByText('Could not save project')).toBeVisible();
-  await expect(route(page)).toHaveText('/projects/edit');
+  await expect(route(page)).toHaveText('/work/edit');
   expect(state.saves).toEqual([]);
   state.fail = false;
   await button(page, 'Save').click();
-  await expect(route(page)).toHaveText('/projects');
+  await expect(route(page)).toHaveText('/work');
   expect(state.saves).toEqual([
     { path: '/repos/site', name: 'Website', color: 'blue', icon: 'globe' },
   ]);
@@ -105,7 +105,7 @@ test('cancels project edits without saving or changing the displayed identity', 
   await enterName(page, 'Discarded name');
   await button(page, 'Cancel').focus();
   await page.keyboard.press('Enter');
-  await expect(route(page)).toHaveText('/projects');
+  await expect(route(page)).toHaveText('/work');
   expect(state.saves).toEqual([]);
   await expect(page.locator('.project-name').first()).toHaveText('Site');
 });
@@ -131,7 +131,7 @@ test('selects labelled appearance choices and saves the stable project path with
   ).toHaveCSS('visibility', 'visible');
   await button(page, 'Save').focus();
   await page.keyboard.press(' ');
-  await expect(route(page)).toHaveText('/projects');
+  await expect(route(page)).toHaveText('/work');
   expect(state.saves).toEqual([{ path: '/repos/site', name: 'Site', color: 'blue', icon: 'code' }]);
 });
 
@@ -191,6 +191,6 @@ test('fits narrow screens with a secondary expandable path and reachable form ac
   expect(await fitsWidth(page)).toBe(true);
   state.fail = false;
   await button(page, 'Save').click();
-  await expect(route(page)).toHaveText('/projects');
+  await expect(route(page)).toHaveText('/work');
   expect(state.saves).toEqual([{ path, name: 'Customer website', color: 'blue', icon: 'globe' }]);
 });

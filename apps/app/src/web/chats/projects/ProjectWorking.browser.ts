@@ -40,9 +40,7 @@ test.beforeEach(async ({ page, openFixture }) => {
   await openFixture(new URL('../../shell/SidebarRoutes.fixture.tsx', import.meta.url), {
     search: QUERY,
   });
-  await expect(page.locator('output')).toHaveText('/development');
-  await page.locator('.desktop-ticket-sidebar .workspace-nav[aria-label="Projects"]').click();
-  await expect(page.locator('output')).toHaveText('/projects');
+  await expect(page.locator('output')).toHaveText('/work');
   await expect(banner(page, 'bookshop')).toBeVisible();
 
   for (const name of ['bookshop', 'scripts']) {
@@ -132,12 +130,10 @@ test('opening a project drops its count for its rows, and folding it again count
 }) => {
   const row = banner(page, 'bookshop');
   const toggle = row.getByRole('button', { name: 'bookshop', exact: true });
-  const group = page.locator('.desktop-ticket-sidebar .project-group[aria-label="bookshop"]');
 
   await row.locator('.project-name').click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(row.locator('.project-working')).toHaveCount(0);
-  await expect(group.getByRole('row').filter({ hasText: 'Fix the conflicts' })).toBeVisible();
 
   await row.locator('.project-name').click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -216,42 +212,24 @@ test('Working rows carry their project’s icon and tint, with the selected outl
   expect(selected).not.toBe(blue);
 });
 
-test('a running open chat skips peeking under a folded project, uses a spinner badge, and drops its duplicate outline when open', async ({
+test('a folded project spins its badge, and its running chats stay in Working alone', async ({
   page,
 }) => {
   const sidebar = page.locator('.desktop-ticket-sidebar');
   const working = sidebar.getByRole('grid', { name: 'Working' });
-  const workingToggle = sidebar.getByRole('button', { name: /^Working/ });
   const group = sidebar.locator('.project-group[aria-label="bookshop"]');
   const row = banner(page, 'bookshop');
   const workingRow = working.getByRole('row').filter({ hasText: 'Fix the conflicts' });
-  const projectRow = group.getByRole('row').filter({ hasText: 'Fix the conflicts' });
 
   await expect(row.locator('.project-working .spin')).toBeVisible();
   await expect(row.locator('.project-working .working-pet')).toHaveCount(0);
 
   await workingRow.click();
   await expect(workingRow).toHaveClass(/selected/);
-  await expect(projectRow).toHaveCount(0);
-
-  await workingToggle.click();
-  await expect(projectRow).toBeVisible();
-
-  await workingToggle.click();
-  await expect(projectRow).toHaveCount(0);
-
   await row.locator('.project-name').click();
-  await expect(projectRow).toBeVisible();
-  await page.mouse.move(1200, 880);
-
-  const borderOf = (target: Locator) =>
-    target.evaluate((element) => getComputedStyle(element).borderTopColor);
-
-  expect(await borderOf(workingRow)).not.toBe('rgba(0, 0, 0, 0)');
-  expect(await borderOf(projectRow)).toBe('rgba(0, 0, 0, 0)');
-
-  await projectRow.click();
-  await page.mouse.move(1200, 880);
-  expect(await borderOf(workingRow)).not.toBe('rgba(0, 0, 0, 0)');
-  expect(await borderOf(projectRow)).toBe('rgba(0, 0, 0, 0)');
+  await expect(row.getByRole('button', { name: 'bookshop', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(group.getByRole('row')).toHaveCount(0);
 });

@@ -139,7 +139,7 @@ const visit = (page: Page, href: string, selector: string) =>
     await settled(page, href, 30_000, 250);
   });
 
-const ROWS = 'a[href^="/development/"], a[href^="/chat/"]';
+const ROWS = 'a[href^="/work/"], a[href^="/chat/"]';
 
 const opening: Interaction = {
   name: 'opening a conversation from the list',
@@ -217,7 +217,7 @@ const PALETTE = '[aria-label="Search Visor"]';
 const palette: Interaction = {
   name: 'opening the command palette',
   start: async () => ({
-    path: '/development/TEST-436',
+    path: '/work/TEST-436',
     round: async (page) => {
       const samples = await timed(page, 'Opening the palette', async () => {
         await page.keyboard.press('ControlOrMeta+p');

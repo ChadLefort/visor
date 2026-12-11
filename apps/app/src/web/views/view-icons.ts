@@ -6,7 +6,6 @@ import {
   FolderCode,
   FolderGit2,
   Gauge,
-  LayoutDashboard,
   ListTodo,
   MessagesSquare,
   Server,
@@ -14,8 +13,7 @@ import {
 
 export const VIEW_ICONS = {
   chat: MessagesSquare,
-  projects: FolderGit2,
-  conversation: LayoutDashboard,
+  work: FolderGit2,
   todos: ListTodo,
   calendar: CalendarDays,
   code: FolderCode,

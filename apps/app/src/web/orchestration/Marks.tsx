@@ -35,7 +35,7 @@ export const RunOfLink: FC<{ runOf: NonNullable<Ticket['runOf']> }> = ({ runOf }
     }
 
     // One started before instances named their page falls back to the staged route.
-    const path = instance.path ?? conversationPage('conversation', runOf.key);
+    const path = instance.path ?? conversationPage('work', runOf.key);
 
     void elsewhere.open(instance.name, () => switchInstance(instance.url, path, instance.name));
   };

@@ -74,7 +74,7 @@ it('starts from a baseline, then notifies once for each new need and finished ch
     {
       title: 'PROJ-2 · Blocked',
       body: 'Which branch?',
-      path: '/development/PROJ-2',
+      path: '/work/PROJ-2',
       tag: 'PROJ-2:blocked:implement:0',
     },
     { title: 'Chat chat-a', body: 'Replied', path: '/chat/chat-a', tag: 'chat-a' },

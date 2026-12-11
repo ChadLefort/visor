@@ -39,8 +39,8 @@ it.each([
 
 it('reads the view from the first path segment', () => {
   expect(viewFromPath('/github/example/site/pull/4')).toBe('github');
-  expect(viewFromPath('/development/PROJ-1')).toBe('conversation');
+  expect(viewFromPath('/work/PROJ-1')).toBe('work');
   expect(viewFromPath('/chat')).toBe('chat');
   expect(viewFromPath('/calendar')).toBe('calendar');
-  expect(viewFromPath('/settings')).toBe('conversation');
+  expect(viewFromPath('/settings')).toBe('work');
 });

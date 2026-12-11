@@ -1,3 +1,5 @@
+import { PinPlaceSchema, placePin } from '@visor/shared/home/pin-places';
+import type { PinPlace } from '@visor/shared/home/pin-places';
 import { PinInputSchema, samePin } from '@visor/shared/home/pins';
 import type { Pin, PinInput } from '@visor/shared/home/pins';
 import { parseRequest, RequestError } from '@visor/shared/responses';
@@ -33,12 +35,15 @@ export const parsePinInput = (input: unknown) =>
     'Provide a chat, ticket or project and whether it is pinned.',
   );
 
+export const parsePinPlace = (input: unknown) =>
+  parseRequest(PinPlaceSchema, input, 'Provide what to pin and the pin it goes next to.');
+
+const gone = () => new RequestError('stale', 'That chat, ticket or project is gone.');
+
 export const setPin = async (options: PinOptions, { pin, pinned }: PinInput) => {
   const pinnable = await options.pinnable();
 
-  if (pinned && !present(pin, pinnable)) {
-    throw new RequestError('stale', 'That chat, ticket or project is gone.');
-  }
+  if (pinned && !present(pin, pinnable)) throw gone();
 
   await pinsDoc.write(options, (doc) => {
     const already = doc.pins.some((existing) => samePin(existing, pin));
@@ -46,6 +51,22 @@ export const setPin = async (options: PinOptions, { pin, pinned }: PinInput) => 
     if (pinned && !already) doc.pins = [...doc.pins, pin];
 
     if (!pinned) doc.pins = doc.pins.filter((existing) => !samePin(existing, pin));
+  });
+
+  return livePins(await readPins(options), pinnable);
+};
+
+export const pinAt = async (options: PinOptions, place: PinPlace) => {
+  const pinnable = await options.pinnable();
+
+  if (!present(place.pin, pinnable) || !present(place.target, pinnable)) throw gone();
+
+  await pinsDoc.write(options, (doc) => {
+    const next = placePin(livePins(doc.pins, pinnable), place);
+
+    if (!next) throw new RequestError('invalid-request', 'Place it next to another pin.');
+
+    doc.pins = next;
   });
 
   return livePins(await readPins(options), pinnable);

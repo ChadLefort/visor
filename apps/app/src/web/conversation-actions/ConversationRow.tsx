@@ -8,6 +8,7 @@ import { GridListItem } from 'react-aria-components';
 import { currentRow, useRowPress } from '~/web/conversation-list/row';
 import { RunRows, RunsPill } from '~/web/orchestration/RunFold';
 import { useRunFold } from '~/web/orchestration/useRunFold';
+import { useRowDrag } from '~/web/sections/row-drag';
 
 import { ConversationRowDialogs } from './ConversationRowDialogs';
 import { useConversationRowActions } from './useConversationRowActions';
@@ -45,6 +46,7 @@ export const ConversationRow: FC<ConversationRowProps> = ({
   const openMenu = useContextMenu();
   const press = useRowPress(ticket.key, onSelect);
   const fold = useRunFold(ticket);
+  const render = useRowDrag(ticket.key);
   const end = fold.count ? <RunsPill fold={fold}>{trailing}</RunsPill> : trailing;
 
   return (
@@ -55,6 +57,7 @@ export const ConversationRow: FC<ConversationRowProps> = ({
         ref={currentRow(selected)}
         className={['ticket-item', className, selected && 'selected'].filter(Boolean).join(' ')}
         style={style}
+        render={render}
         data-details={details || undefined}
         {...{ [VIM.item]: true }}
         data-context-menu

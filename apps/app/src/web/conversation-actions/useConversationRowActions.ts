@@ -1,12 +1,14 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { useState } from 'react';
+import { use, useState } from 'react';
 
 import { archiveMenuItem, useArchiveConversations } from '~/web/archive/archive';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { usePrefetchSnapshot } from '~/web/data/snapshots';
 import { snoozeMenuItem, useSnoozeConversation } from '~/web/notifications/snooze';
+import { moveMenuItems } from '~/web/order/order-drag';
 import { isPinned, pinMenuItem, useSetPin } from '~/web/pins/hooks';
 import { useDashboardView } from '~/web/router/workspace-state';
+import { RowOrderContext } from '~/web/sections/row-order';
 
 import { taskForRemoval } from './row-removal';
 
@@ -18,6 +20,7 @@ export const useConversationRowActions = (ticket: Ticket, selected: boolean) => 
   const setPin = useSetPin();
   const snooze = useSnoozeConversation();
   const archive = useArchiveConversations();
+  const order = use(RowOrderContext);
   const pin = { kind: 'item', key: ticket.key } as const;
 
   // Removing a local task also removes its run, so it cannot silently start over.
@@ -37,6 +40,7 @@ export const useConversationRowActions = (ticket: Ticket, selected: boolean) => 
     pin: pinMenuItem(Boolean(row?.pinned), pin, setPin.mutate),
     snoozeItem: snoozeMenuItem(ticket, snooze.mutate, () => setSnoozing(true), snooze.isPending),
     archiveItem: archiveMenuItem(ticket, archive.mutate, archive.isPending),
+    move: moveMenuItems(order?.step(ticket.key)),
     onRemoved: () => {
       if (selected) setView(view);
     },

@@ -278,8 +278,8 @@ it('signs a browser tab in to the remote conversation and shows it inside the ta
 it('preserves the requested local conversation when returning from a phone frame', async () => {
   const stub = stubWindow(true);
 
-  expect(await switchInstance(tower, '/development/PROJ-123')).toBe(true);
-  expect(stub.location.assign).toHaveBeenCalledWith('/development/PROJ-123');
+  expect(await switchInstance(tower, '/work/PROJ-123')).toBe(true);
+  expect(stub.location.assign).toHaveBeenCalledWith('/work/PROJ-123');
 });
 
 it('reads only switch requests', () => {

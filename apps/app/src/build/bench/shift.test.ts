@@ -113,6 +113,6 @@ it('finds paths with keys the demo made up, or none when it has nothing', () => 
   expect(pagePath(chat, { chats: [{ key: 'chat-1' }] })).toBe('/chat/chat-1');
   expect(pagePath(chat, { chats: [] })).toBeUndefined();
   expect(pagePath(project, { chats: [], projects: [{ path: '/a b' }] })).toBe(
-    '/projects/edit?project=%2Fa%20b',
+    '/work/edit?project=%2Fa%20b',
   );
 });

@@ -16,14 +16,14 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { dashboard, generalTicket, withSections } from '@visor/shared/home/dashboard.fixture';
 
 import { boardIssuesOptions, JIRA_ASSIGNED_KEY } from '~/web/jira/queries';
 import { seedAgentNeeds } from '~/web/tickets/needs-seed.fixture';
 
 import { Sidebar } from './Sidebar';
 
-const data = {
+const data = withSections({
   ...dashboard,
   appearance: {
     theme: 'one-dark',
@@ -70,7 +70,7 @@ const data = {
       status: 'waiting' as const,
     },
   ],
-};
+});
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -105,11 +105,11 @@ const jira = createRoute({
   component: () => <p id="jira-detail">Assigned Jira detail</p>,
 });
 
-const development = createRoute({ getParentRoute: () => root, path: '/development' });
+const work = createRoute({ getParentRoute: () => root, path: '/work' });
 const jiraBoard = createRoute({ getParentRoute: () => root, path: '/jira' });
 
 const router = createRouter({
-  routeTree: root.addChildren([index, jira, jiraBoard, development]),
+  routeTree: root.addChildren([index, jira, jiraBoard, work]),
   history: createMemoryHistory({ initialEntries: ['/'] }),
 });
 

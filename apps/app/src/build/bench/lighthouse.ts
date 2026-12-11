@@ -21,7 +21,7 @@ import { ownCleanup } from './process';
 
 const LIGHTHOUSE_PAGES = {
   '/chat': '/chat',
-  '/development/$key': '/development/TEST-436',
+  '/work/$key': '/work/TEST-436',
   '/todos': '/todos',
   '/settings': '/settings',
 };

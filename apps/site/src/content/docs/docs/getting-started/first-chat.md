@@ -19,7 +19,7 @@ You can type while Visor is working; sending a message queues it to steer the ne
 
 General chats have no repository. To work on code:
 
-1. Open **Projects** (⌘2), click **Add a project** and select a repository directory.
+1. Open **Work** (⌘3), click **Add a project** and select a repository directory.
 2. Start a project chat and choose **In the directory** (edits your checkout) or **New worktree** (isolates changes).
 3. Ask for a change. Toggle the Git panel with ⌘G, the desktop terminal with ⌘T and the code editor from the rail.
 
@@ -31,7 +31,7 @@ Type `@` to mention a file, model, subagent or linked instance, or `!` in an emp
 
 Tickets and project todos follow [the stages](/docs/getting-started/how-visor-works/#the-stages) instead of a free chat:
 
-1. Add a todo under **Todos** and link a project with **+ Link**, or open a Jira ticket in **Development** (⌘3) if [Jira is connected](/docs/connect/jira/).
+1. Add a todo under **Todos** and link a project with **+ Link**, or open a Jira ticket in **Work** (⌘3) if [Jira is connected](/docs/connect/jira/).
 2. Click **Start in `<project>`** on the todo, or **Start** on a ticket (choosing **Host** or **Dev container** for its worktree).
 3. Research starts. Manual mode pauses for approval after each stage; Auto continues until it needs you.
 4. Reply in the conversation whenever a stage blocks.

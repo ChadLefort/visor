@@ -11,7 +11,7 @@ import {
 import type { AnyRootRoute, AnyRoute } from '@tanstack/react-router';
 import { act, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { dashboard as dashboardFixture } from '@visor/shared/home/dashboard.fixture';
+import { dashboard as dashboardFixture, withSections } from '@visor/shared/home/dashboard.fixture';
 import {
   renderComponent,
   restoreAfterTest,
@@ -100,7 +100,7 @@ export const renderWebComponent = async (
 
   if (timeZone) setTestTimeZone(timeZone);
 
-  if (dashboard) queryClient.setQueryData(DASHBOARD_KEY, dashboard);
+  if (dashboard) queryClient.setQueryData(DASHBOARD_KEY, withSections(dashboard));
 
   fetchedEventSource();
 

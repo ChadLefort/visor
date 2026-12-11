@@ -2388,7 +2388,7 @@ it('clears a notice everywhere once what it asked for is handled', async () => {
   await push.fire();
   show({ tickets: [staged('approval', 'plan')] });
   await push.fire();
-  expect(desktop.shown).toEqual(['/development/PROJ-7']);
+  expect(desktop.shown).toEqual(['/work/PROJ-7']);
 
   show({ tickets: [staged('running', 'implement')] });
   await push.fire();

@@ -60,8 +60,8 @@ In the iPhone app, tap an attached photo to mark it up full screen before sendin
 
 The **Where** chip above a new chat's composer sets its working directory:
 
-- **In a project.** Pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or an existing worktree showing branch, last activity, linked Jira ticket, and open PR. Chats in existing worktrees stay under the project in the sidebar.
-- **Outside projects.** Pick **No directory**, a recent directory, or **Choose directory...**, which opens a native directory dialog in the desktop app or path autocomplete in a browser. The chat works there without adding it as a project, and non-Git directories edit directly without worktree options.
+- **In a project.** Pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or an existing worktree showing branch, last activity, linked Jira ticket, and open PR. Chats in existing worktrees stay in the project's section in [Work](/docs/using/sidebar-and-needs-you/#chats-and-work).
+- **Outside projects.** Pick **No directory**, a recent directory, or **Choose directory...**, which opens a native directory dialog in the desktop app or path autocomplete in a browser. The chat works there without adding it as a project, and non-Git directories edit directly without worktree options. A chat with **No directory** lists under Chats, and one in a chosen directory under Work.
 
 On the iPhone, a new chat in a project shows a **Where** chip beside the project's chip. Tap it to pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or one of the project's existing worktrees, listed with its branch, when it was last used and its Jira ticket. Picking an existing worktree links its ticket.
 

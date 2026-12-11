@@ -32,7 +32,7 @@ if (container) {
   viewport.content = 'width=device-width, initial-scale=1';
   document.head.append(viewport);
 
-  const at = new URLSearchParams(location.search).get('at') ?? '/development';
+  const at = new URLSearchParams(location.search).get('at') ?? '/work';
   const root = createRootRoute();
 
   const workspace = createRoute({
@@ -43,13 +43,11 @@ if (container) {
   });
 
   const pages = [
-    '/development',
-    '/development/$key',
+    '/work',
+    '/work/$key',
     '/chat',
     '/chat/$key',
-    '/projects',
-    '/projects/edit',
-    '/projects/$key',
+    '/work/edit',
     '/calendar',
     '/usage',
   ].map((path) => createRoute({ getParentRoute: () => workspace, path }));

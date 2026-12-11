@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { PinPlace } from '@visor/shared/home/pin-places';
 import { samePin } from '@visor/shared/home/pins';
 import type { Pin } from '@visor/shared/home/pins';
 import { call } from '@visor/ui/api';
@@ -13,6 +14,8 @@ import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
 const api = hc<PinsApp>('/api');
 
 const writePin = (input: { pin: Pin; pinned: boolean }) => call(api.pins.$post({ json: input }));
+
+export const writePinPlace = (place: PinPlace) => call(api.pins.place.$post({ json: place }));
 
 export const useSetPin = () => {
   const client = useQueryClient();

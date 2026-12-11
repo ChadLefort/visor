@@ -165,7 +165,7 @@ it('keeps contextual counts and project navigation while a search narrows the li
   if (!project) throw new Error('The project chat is missing.');
 
   await sidebar.user.click(project);
-  await waitFor(() => expect(sidebar.path()).toBe('/projects/chat-project'));
+  await waitFor(() => expect(sidebar.path()).toBe('/work/chat-project'));
 });
 
 it('opens a blocked chat from the shared group', async () => {

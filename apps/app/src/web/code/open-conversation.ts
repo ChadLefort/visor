@@ -5,12 +5,12 @@ import { ITEM_PATHS } from '@visor/shared/navigation/web-shell';
 
 import { cachedConversation } from '~/web/archive/archive';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { chatView } from '~/web/router/workspace-state';
+import { itemView } from '~/web/router/workspace-state';
 
 type Navigate = ReturnType<typeof useNavigate>;
 
 export const openConversation = (navigate: Navigate, client: QueryClient, key: string) => {
-  const view = chatView(
+  const view = itemView(
     client.getQueryData<Dashboard>(DASHBOARD_KEY),
     key,
     undefined,

@@ -11,11 +11,10 @@ import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { layout, setFold } from '~/web/preferences/layout';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { TicketsPanel } from './SidebarTickets';
+import { JiraCandidates } from './SidebarTickets';
 
 afterEach(() => {
   setFold('assignedCollapsed', false);
-  setFold('ticketsCollapsed', false);
 });
 
 const LiveTickets = () => {
@@ -29,7 +28,7 @@ const LiveTickets = () => {
 
   if (!data) return null;
 
-  return <TicketsPanel dashboard={data} excluded={new Set()} selected="" onSelect={() => {}} />;
+  return <JiraCandidates dashboard={data} onSelect={() => {}} />;
 };
 
 const renderPanel = async (
@@ -45,9 +44,9 @@ const renderPanel = async (
   await renderWebComponent(<LiveTickets />, {
     queryClient,
     dashboard: initial,
-    route: '/development',
+    route: '/work',
     routes: (root) => [
-      createRoute({ getParentRoute: () => root, path: '/development', component: () => null }),
+      createRoute({ getParentRoute: () => root, path: '/work', component: () => null }),
       createRoute({ getParentRoute: () => root, path: '/jira/$key', component: () => null }),
     ],
     handleRequest: async (request) => {

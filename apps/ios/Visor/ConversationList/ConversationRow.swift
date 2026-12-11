@@ -4,6 +4,13 @@ import VisorKit
 struct ConversationRow: View {
   static let inset: CGFloat = 46
 
+  static func when(_ date: Date) -> String {
+    DayTime.text(
+      date,
+      otherwise: date.timeIntervalSinceNow < 6 * 86_400
+        ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
+  }
+
   let item: Ticket
   var trailing: String?
   var icon: String?

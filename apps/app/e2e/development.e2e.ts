@@ -11,14 +11,15 @@ const STAGES = [
   'Babysit',
 ];
 
-test('a finished ticket opens from Development with every stage done', async ({ page }) => {
-  await visit(page, '/development');
+test('a finished ticket opens from Work with every stage done', async ({ page }) => {
+  await visit(page, '/work');
   await page
-    .getByRole('grid', { name: 'Tickets' })
+    .getByRole('complementary', { name: 'Development navigation' })
     .getByRole('row', { name: /TEST-429/ })
+    .first()
     .click();
 
-  await expect(page).toHaveURL(/\/development\/TEST-429$/);
+  await expect(page).toHaveURL(/\/work\/TEST-429$/);
   await expect(
     page.getByRole('heading', { name: 'Update the footer year', level: 1 }),
   ).toBeVisible();
@@ -31,8 +32,17 @@ test('a finished ticket opens from Development with every stage done', async ({ 
   );
 });
 
+test('a run link saved before Development and Projects became Work still opens the ticket', async ({
+  page,
+}) => {
+  for (const saved of ['/development/TEST-429', '/projects/TEST-429']) {
+    await visit(page, saved);
+    await expect(page).toHaveURL(/\/work\/TEST-429$/);
+  }
+});
+
 test('a manual ticket waits at each stage until the owner starts it', async ({ page }) => {
-  await visit(page, '/development/TEST-436');
+  await visit(page, '/work/TEST-436');
 
   const stages = page.getByRole('region', { name: 'Development lifecycle' }).getByRole('listitem');
 

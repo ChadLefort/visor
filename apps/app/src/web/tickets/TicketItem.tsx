@@ -59,6 +59,7 @@ export const TicketItem = ({
           pin: actions.pin,
           snooze: actions.snoozeItem,
           archive: actions.archiveItem,
+          move: actions.move,
           onRemove: () => actions.setRemoving(true),
         })
       }

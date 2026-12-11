@@ -5,7 +5,7 @@ import type { ITEM_PATHS } from '@visor/shared/navigation/web-shell';
 import { todayEvents } from '@visor/shared/needs-you/needs-you-calendar';
 
 import { useArchivedLookup } from '~/web/archive/archive';
-import { chatView } from '~/web/router/workspace-state';
+import { itemView } from '~/web/router/workspace-state';
 import { browserTimeZone } from '~/web/shared/time-zone';
 import { useNow } from '~/web/shared/useNow';
 import { useViewsOff } from '~/web/views/useViews';
@@ -42,7 +42,7 @@ const finishedCrons = (
       const chat = chats.get(key);
 
       return chat && chat.status !== 'running'
-        ? [{ cron, chat, at: run.at, view: chatView(dashboard, chat.key, undefined, chat) }]
+        ? [{ cron, chat, at: run.at, view: itemView(dashboard, chat.key, undefined, chat) }]
         : [];
     })
     .sort((a, b) => b.at.localeCompare(a.at));

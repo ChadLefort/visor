@@ -90,15 +90,15 @@ test.describe('on a phone', () => {
     await capturePart(linkPicker(page), 'phone-chat-link-picker.png');
   });
 
-  test('a ticket in Development', async ({ page }) => {
-    await visit(page, '/development/TEST-428');
+  test('a ticket in Work', async ({ page }) => {
+    await visit(page, '/work/TEST-428');
 
     await expect(page.getByRole('button', { name: 'Start Publish' })).toBeVisible();
     await capture(page, 'phone-development-ticket.png');
   });
 
   test("a ticket's details", async ({ page }) => {
-    await visit(page, '/development/TEST-428');
+    await visit(page, '/work/TEST-428');
     await page.getByRole('button', { name: 'Open run details' }).tap();
 
     await expect(page.getByText('Ticket details', { exact: true })).toBeVisible();
@@ -166,8 +166,8 @@ test.describe('on a phone', () => {
     await capture(page, 'phone-code-file.png');
   });
 
-  test('Projects', async ({ page }) => {
-    await visit(page, '/projects');
+  test('Work', async ({ page }) => {
+    await visit(page, '/work');
 
     await expect(page.getByRole('button', { name: 'Add a project' })).toBeVisible();
     await capture(page, 'phone-projects.png');

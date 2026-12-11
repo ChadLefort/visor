@@ -13,7 +13,7 @@ import {
 import { screen, within } from '@testing-library/react';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { dashboard, generalTicket, withSections } from '@visor/shared/home/dashboard.fixture';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -33,10 +33,12 @@ import { useSidebarLayout } from './useSidebarLayout';
 
 const renderSidebar = async (
   entry: string,
-  data?: Dashboard,
+  given?: Dashboard,
   client = new QueryClient(),
   { answered = true } = {},
 ) => {
+  const data = given && withSections(given);
+
   if (data) client.setQueryData(DASHBOARD_KEY, data);
 
   // Needs you as the server would list it, since a static render can't wait for its read.
@@ -105,7 +107,7 @@ it("counts the todos due today on the rail's Todos button", async () => {
     todos: [todo(1, Date.now() - day), todo(2, Date.now()), todo(3), todo(4, Date.now() + 3 * day)],
   });
   expect(button('Todos, 2 due today').textContent).toBe('2Todos');
-  expect(button('Development')).toBeTruthy();
+  expect(button('Work')).toBeTruthy();
 
   await renderSidebar('/', { ...dashboard, todos: [todo(3)] });
   expect(button('Todos').textContent).toBe('Todos');
@@ -401,7 +403,7 @@ it('partitions attention, working, snoozed and pins without losing an unseen com
   expect(groups.priority.snoozed.map((row) => row.key)).toEqual(['sleeping-chat']);
   expect(groups.pins).toEqual([{ kind: 'item', key: 'pinned-idle' }]);
 
-  for (const path of ['/development', '/chat', '/projects', '/code']) {
+  for (const path of ['/work', '/chat', '/code']) {
     await renderSidebar(path, data);
 
     for (const key of ['needs-owner', 'worker', 'finished-chat', 'sleeping-chat', 'pinned-idle']) {
@@ -418,16 +420,20 @@ it('partitions attention, working, snoozed and pins without losing an unseen com
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   }
 
-  await renderSidebar('/development', { ...data, pins: [], tickets: data.tickets.slice(0, 2) });
+  await renderSidebar('/work', { ...data, pins: [] });
+  expect(within(screen.getByRole('grid', { name: 'Unsorted' })).getAllByRole('row')).toHaveLength(
+    1,
+  );
+  expect(rowsReading('pinned-idle')).toBe(1);
 
-  expect(shows('No other tickets.')).toBe(true);
-  expect(shows('No tickets yet.')).toBe(false);
+  await renderSidebar('/work', { ...data, pins: [], tickets: data.tickets.slice(0, 2) });
+  expect(list('Unsorted')).toBeNull();
 });
 
 it('holds the lists back until Needs you has answered, so no chat moves up out of them', async () => {
   const data = groupedSidebarDashboard();
 
-  for (const path of ['/development', '/chat']) {
+  for (const path of ['/work', '/chat']) {
     await renderSidebar(path, data, new QueryClient(), { answered: false });
 
     for (const key of ['needs-owner', 'finished-chat', 'recent-chat']) {

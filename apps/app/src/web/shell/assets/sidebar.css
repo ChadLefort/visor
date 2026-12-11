@@ -436,6 +436,7 @@
 .sidebar .jira-candidates-heading {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   margin: 0 0 var(--space-2);
   padding: 0;
   color: var(--muted);
@@ -444,6 +445,11 @@
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: normal;
+}
+
+.sidebar .jira-candidates-heading > h2 {
+  margin: 0;
+  font: inherit;
 }
 
 .ticket-item.jira-candidate {

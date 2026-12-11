@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { withSections } from '@visor/shared/home/dashboard.fixture';
 
 import { visibleConversations } from '~/web/chats/search/global-chat-search';
 import { sidebarItems } from '~/web/tickets/filters';
@@ -115,14 +116,14 @@ test("a run here folds under its orchestrator's row from another instance, once 
 test("a run keeps its own row in a view that doesn't show its orchestrator's", () => {
   const orchestrator = chat('loader', { lane: 'split' });
   const run = chat('tests', { kind: 'coding', runOf, status: 'stopped' });
-  const items = { ...dashboard([orchestrator]), tickets: [run] };
+  const items = withSections({ ...dashboard([orchestrator]), tickets: [run] });
 
-  expect(sidebarItems(items, 'conversation').excluded.has('tests')).toBe(false);
+  expect(sidebarItems(items, 'work').excluded.has('tests')).toBe(false);
   expect(sidebarItems(items, 'chat').excluded.has('tests')).toBe(true);
 
   const working = { ...items, chats: [{ ...orchestrator, status: 'running' as const }] };
 
-  expect(sidebarItems(working, 'conversation').excluded.has('tests')).toBe(true);
+  expect(sidebarItems(working, 'work').excluded.has('tests')).toBe(true);
 });
 
 test("a search filtered to tickets keeps a chat's staged run, under its orchestrator", () => {
@@ -172,7 +173,7 @@ test('a split from another instance goes in the project its run here works in, a
   expect(projectSplits([split], [{ ...run, archivedAt: '2026-11-13T00:00:00.000Z' }])).toEqual([]);
   expect(projectSplits([{ ...split, runs: [] }], [run])).toEqual([]);
 
-  const { excluded } = sidebarItems(dashboard([run, loose]), 'projects', [split]);
+  const { excluded } = sidebarItems(dashboard([run, loose]), 'work', [split]);
 
   expect(excluded.has('chat-run')).toBe(true);
   expect(excluded.has('chat-loose')).toBe(false);

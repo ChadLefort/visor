@@ -73,7 +73,7 @@ export const useStartNewChat = () => {
 
   return (project?: string, link?: string, prompt?: string) => {
     void navigate({
-      to: project ? '/projects' : '/chat',
+      to: project ? '/work' : '/chat',
       search: (previous: DashboardSearch) => ({ ...previous, project, link, prompt }),
     });
   };
@@ -85,7 +85,7 @@ export const useEditProject = () => {
   const navigate = useNavigate();
 
   return (path: string) => {
-    void navigate({ to: '/projects/edit', search: { project: path } });
+    void navigate({ to: '/work/edit', search: { project: path } });
   };
 };
 

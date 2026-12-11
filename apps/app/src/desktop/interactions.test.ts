@@ -54,7 +54,7 @@ const notification = {
   id: 'PROJ-123:approval:Implement:2',
   title: 'Approval required',
   body: 'Review this stage.',
-  target: { path: '/development/PROJ-123' },
+  target: { path: '/work/PROJ-123' },
 };
 
 test('macOS permission actions and status checks stay on the trusted local page', async () => {
@@ -187,14 +187,12 @@ test('notification clicks open their page once, and the window clears the ones s
   f.send('notify', {
     ...notification,
     id: 'PROJ-124:blocked',
-    target: { path: '/development/PROJ-124' },
+    target: { path: '/work/PROJ-124' },
   });
   f.host.clickNotification('PROJ-124:blocked');
   f.host.clickNotification('PROJ-124:blocked');
   expect(f.activations()).toBe(1);
-  expect(f.scripts.at(-1)).toContain(
-    '"target":{"path":"/development/PROJ-124","id":"PROJ-124:blocked"}',
-  );
+  expect(f.scripts.at(-1)).toContain('"target":{"path":"/work/PROJ-124","id":"PROJ-124:blocked"}');
 
   f.send('dismiss', 'unrelated');
   f.send('dismiss', notification.id);
@@ -384,8 +382,8 @@ test('the host opens only listed instances', () => {
   ]);
   host.receive({ token, kind: 'switch', payload: { url: tower, page: '/chat/chat-1' } });
   expect(opened.at(-1)).toBe(`${tower}/chat/chat-1`);
-  host.receive({ token, kind: 'switch', payload: { url: tower, page: '/projects/chat-2' } });
-  expect(opened.at(-1)).toBe(`${tower}/projects/chat-2`);
+  host.receive({ token, kind: 'switch', payload: { url: tower, page: '/work/chat-2' } });
+  expect(opened.at(-1)).toBe(`${tower}/work/chat-2`);
   host.receive({ token, kind: 'switch', payload: { url: tower, page: '//evil.example.com' } });
   expect(opened.at(-1)).toBe(`${tower}/`);
   host.receive({
@@ -550,7 +548,7 @@ test('a notification clicked while another instance is shown comes home to its p
   host.receive({ token, kind: 'switch', payload: tower });
   host.clickNotification(notification.id);
 
-  expect(opened).toEqual([`${tower}/`, `${origin}/development/PROJ-123`]);
+  expect(opened).toEqual([`${tower}/`, `${origin}/work/PROJ-123`]);
   expect(scripts).toEqual([]);
 });
 
@@ -645,11 +643,11 @@ test("any listed instance's page sets the Go menu's views, only to views Visor h
     adapter: { setMenuViews: (views) => set.push(views) },
   });
 
-  host.receive({ token, kind: 'menu-views', payload: ['chat', 'conversation'] });
+  host.receive({ token, kind: 'menu-views', payload: ['chat', 'work'] });
   host.receive({ token: tokens.switching, kind: 'menu-views', payload: ['chat'] });
   host.receive({ token, kind: 'menu-views', payload: ['chat', 'elsewhere'] });
   host.receive({ token: 'forged', kind: 'menu-views', payload: ['chat'] });
-  expect(set).toEqual([['chat', 'conversation'], ['chat']]);
+  expect(set).toEqual([['chat', 'work'], ['chat']]);
 });
 
 test("any listed instance's page learns the window's look, and only this Mac's page changes it", () => {

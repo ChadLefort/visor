@@ -9,7 +9,7 @@ import {
   readablePalette,
 } from '@visor/shared/appearance/themes';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { dashboard, generalTicket, withSections } from '@visor/shared/home/dashboard.fixture';
 import { PROJECT_COLORS } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/projects/projects';
 
@@ -46,27 +46,16 @@ const banner = (name: string) => {
   return row;
 };
 
-type RenderOptions = {
-  selected?: string;
-  excluded?: ReadonlySet<string>;
-  shownAbove?: ReadonlySet<string>;
-};
+type RenderOptions = { selected?: string; excluded?: ReadonlySet<string> };
 
-const renderProjects = (
-  chats: Ticket[],
-  { selected = '', excluded, shownAbove }: RenderOptions = {},
-) =>
-  renderWebComponent(
-    <ProjectList
-      projects={[site, plain]}
-      chats={chats}
-      selected={selected}
-      excluded={excluded}
-      shownAbove={shownAbove}
-      onSelect={() => {}}
-    />,
-    { dashboard: { ...dashboard, projects: [site, plain], chats } },
+const renderProjects = (chats: Ticket[], { selected = '', excluded }: RenderOptions = {}) => {
+  const data = withSections({ ...dashboard, projects: [site, plain], chats });
+
+  return renderWebComponent(
+    <ProjectList dashboard={data} selected={selected} excluded={excluded} onSelect={() => {}} />,
+    { dashboard: data },
   );
+};
 
 it("lists an open project's running chats under it, with no count on its banner", async () => {
   await renderProjects([chat('a', site.path), chat('b', site.path, false)]);
@@ -93,46 +82,14 @@ it("counts a folded project's running chats on its banner, those Working lists a
   expect(row.querySelector('.project-working .working-pet')).toBeNull();
 });
 
-it('skips peeking the open chat under a folded project when Working shows it above', async () => {
-  const chats = [chat('a', site.path), chat('b', site.path, false)];
-
+it('peeks the open row under a folded project', async () => {
   act(() => setProjectFolded(site.path, true));
+  await renderProjects([chat('a', site.path), chat('b', site.path, false)], { selected: 'b' });
 
-  const first = await renderProjects(chats, { selected: 'a', shownAbove: new Set(['a']) });
+  const group = within(screen.getByRole('region', { name: 'site' }));
 
-  expect(within(screen.getByRole('region', { name: 'site' })).queryByText('Chat a')).toBeNull();
-  first.unmount();
-
-  const second = await renderProjects(chats, { selected: 'a' });
-
-  expect(within(screen.getByRole('region', { name: 'site' })).getByText('Chat a')).toBeDefined();
-  second.unmount();
-
-  await renderProjects(chats, { selected: 'b', shownAbove: new Set(['a']) });
-  expect(within(screen.getByRole('region', { name: 'site' })).getByText('Chat b')).toBeDefined();
-});
-
-it('softens the open chat under an expanded project when Working shows it above', async () => {
-  const chats = [chat('a', site.path)];
-
-  const first = await renderProjects(chats, { selected: 'a', shownAbove: new Set(['a']) });
-
-  const duplicate = within(screen.getByRole('region', { name: 'site' })).getByRole('row', {
-    name: 'Chat a',
-  });
-
-  expect(duplicate.classList.contains('selected')).toBe(true);
-  expect(duplicate.classList.contains('chat-item-also-above')).toBe(true);
-  first.unmount();
-
-  await renderProjects(chats, { selected: 'a' });
-
-  const solo = within(screen.getByRole('region', { name: 'site' })).getByRole('row', {
-    name: 'Chat a',
-  });
-
-  expect(solo.classList.contains('selected')).toBe(true);
-  expect(solo.classList.contains('chat-item-also-above')).toBe(false);
+  expect(group.getByText('Chat b')).toBeDefined();
+  expect(group.queryByText('Chat a')).toBeNull();
 });
 
 it('says one chat in the singular', async () => {

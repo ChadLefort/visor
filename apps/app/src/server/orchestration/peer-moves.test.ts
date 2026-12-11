@@ -205,12 +205,12 @@ test('a run here moves to Mac with its branch, and a new run there carries it on
   await eventually(async () => (await itemOf(mac, next?.instance?.key ?? '')).item);
   expect(git(there, 'rev-parse', 'PROJ-1-api')).toBe(head);
 
-  expect(next?.instance?.path).toBe(`/development/${next?.instance?.key}`);
+  expect(next?.instance?.path).toBe(`/work/${next?.instance?.key}`);
 
   const moved = await mac.conversations.snapshot(next?.instance?.key ?? '');
 
   expect((await itemOf(mac, next?.instance?.key ?? '')).item?.runOf?.instance?.path).toBe(
-    '/development/PROJ-1',
+    '/work/PROJ-1',
   );
 
   expect(moved.messages[0]?.text).toContain('Carry on from the branch `PROJ-1-api`');

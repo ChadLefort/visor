@@ -15,7 +15,7 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
     URL,
   });
 
-  const kept = ['/', '/chat/local-1', '/chat/remote-2?diff=branch', '/development/PROJ-12'];
+  const kept = ['/', '/chat/local-1', '/chat/remote-2?diff=branch', '/work/PROJ-12'];
 
   const refused = [
     ...appPages.filter(({ kept }) => !kept).map(({ page }) => page),

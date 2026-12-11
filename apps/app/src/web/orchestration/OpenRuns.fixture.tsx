@@ -81,7 +81,7 @@ const orchestrator: Ticket = {
         url: 'https://tower.example.test',
         name: 'Tower',
         key: 'chat-9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d',
-        path: '/projects/chat-9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d',
+        path: '/work/chat-9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d',
       },
     },
   ],
@@ -127,7 +127,7 @@ const snapshotOf = (item: Ticket, split?: ConversationSnapshot['split']): Conver
 });
 
 if (container) {
-  const at = params.get('at') ?? '/projects';
+  const at = params.get('at') ?? '/work';
 
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false, refetchOnWindowFocus: false } },
@@ -161,15 +161,9 @@ if (container) {
     validateSearch: DashboardSearchSchema,
   });
 
-  const pages = [
-    '/',
-    '/development',
-    '/development/$key',
-    '/chat',
-    '/chat/$key',
-    '/projects',
-    '/projects/$key',
-  ].map((path) => createRoute({ getParentRoute: () => workspace, path }));
+  const pages = ['/', '/work', '/work/$key', '/chat', '/chat/$key'].map((path) =>
+    createRoute({ getParentRoute: () => workspace, path }),
+  );
 
   const router = createRouter({
     routeTree: root.addChildren([workspace.addChildren(pages)]),

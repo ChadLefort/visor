@@ -25,7 +25,7 @@ test('steps through sidebar rows with Vim keys without picking them, and opens o
 }) => {
   await openSidebar('?vim');
   await row(page, 'Approve implementation').click();
-  await expect(page.locator('output')).toHaveText('/development/local-approval');
+  await expect(page.locator('output')).toHaveText('/work/local-approval');
   await page.keyboard.press('j');
   await expect(focusedSummary(page)).toHaveText('Resolve blocker');
   await page.keyboard.press('Shift+G');
@@ -39,5 +39,5 @@ test('steps through sidebar rows with Vim keys without picking them, and opens o
   await expect(focusedSummary(page)).toHaveText('Waiting for direction');
   await expect(picked(page)).toHaveCount(0);
   await page.keyboard.press('Enter');
-  await expect(page.locator('output')).toHaveText('/development/local-waiting');
+  await expect(page.locator('output')).toHaveText('/work/local-waiting');
 });

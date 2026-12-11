@@ -73,17 +73,17 @@ it('tells the server a notification was opened or dismissed, so it clears on the
 it('opens a notification ticket in an existing app window and rejects external targets', async () => {
   const { dispatch, openWindow, setWindows } = notificationWorker();
 
-  await dispatch('/development/PROJ-123');
-  expect(openWindow).toHaveBeenCalledWith(`${origin}/development/PROJ-123`);
+  await dispatch('/work/PROJ-123');
+  expect(openWindow).toHaveBeenCalledWith(`${origin}/work/PROJ-123`);
 
   const client = {
-    url: `${origin}/development/PROJ-9`,
+    url: `${origin}/work/PROJ-9`,
     postMessage: mock(() => {}),
     focus: mock(() => Promise.resolve()),
   };
 
   setWindows([client]);
-  await dispatch('/development/PROJ-123');
+  await dispatch('/work/PROJ-123');
   expect(client.postMessage).toHaveBeenCalledWith({
     type: 'visor-open-ticket',
     ticket: 'PROJ-123',
@@ -118,7 +118,7 @@ it('opens any other page a notice points to through the app, or a new window', a
   expect(openWindow).toHaveBeenCalledWith(`${origin}${event}`);
 
   const app = {
-    url: `${origin}/development/PROJ-9`,
+    url: `${origin}/work/PROJ-9`,
     postMessage: mock(() => {}),
     focus: mock(() => Promise.resolve()),
   };
@@ -149,7 +149,7 @@ it("opens another instance's page inside the app, which opens first if it isn't 
   ] as never);
 
   const app = {
-    url: `${origin}/development/PROJ-9`,
+    url: `${origin}/work/PROJ-9`,
     postMessage: mock(() => {}),
     focus: mock(() => Promise.resolve()),
   };
@@ -185,7 +185,7 @@ it('shows each push as a notification that links where the notice points', async
       json: () => ({
         title: 'PROJ-1 · Blocked',
         body: 'Which branch?',
-        url: '/development/PROJ-1',
+        url: '/work/PROJ-1',
         tag: 'PROJ-1:blocked',
       }),
     },
@@ -199,23 +199,6 @@ it('shows each push as a notification that links where the notice points', async
     body: 'Which branch?',
     tag: 'PROJ-1:blocked',
     icon: '/pwa/notification-icon.png',
-    data: { url: '/development/PROJ-1' },
-  });
-});
-
-it('opens a project URL as a page, not as a ticket', async () => {
-  const { dispatch, setWindows } = notificationWorker();
-
-  const app = {
-    url: `${origin}/development/PROJ-9`,
-    postMessage: mock(() => {}),
-    focus: mock(() => Promise.resolve()),
-  };
-
-  setWindows([app]);
-  await dispatch('/projects/chat-1');
-  expect(app.postMessage).toHaveBeenCalledWith({
-    type: 'visor-open-page',
-    path: '/projects/chat-1',
+    data: { url: '/work/PROJ-1' },
   });
 });

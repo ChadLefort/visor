@@ -110,13 +110,13 @@ test('recovers a cold PWA launch with safe saved-instance links and the original
   await expect(page.locator('body')).toContainText('Not reachable from this device');
   await expect(instancesList.locator('a')).not.toHaveAttribute('href');
 
-  await page.goto(`${home}/development/TASK-1?view=diff`);
-  await expect(retry).toHaveAttribute('href', '/development/TASK-1?view=diff');
+  await page.goto(`${home}/work/TASK-1?view=diff`);
+  await expect(retry).toHaveAttribute('href', '/work/TASK-1?view=diff');
   state.offline = false;
   await retry.click();
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
   expect(await page.evaluate(() => location.pathname + location.search)).toBe(
-    '/development/TASK-1?view=diff',
+    '/work/TASK-1?view=diff',
   );
 
   await save(page, '{bad-json');

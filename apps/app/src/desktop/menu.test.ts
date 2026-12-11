@@ -32,8 +32,7 @@ test('pages get ⌘1 to ⌘9 and instances ⌥⌘, after Back and Forward', () =
     'Back',
     'Forward',
     'Chat',
-    'Projects',
-    'Development',
+    'Work',
     'Todos',
     'Calendar',
     'Code',
@@ -113,7 +112,7 @@ test("the owner's keys replace the menus' shortcuts, and an empty one turns a sh
 });
 
 test('the Go menu lists only the views the page offers, with their keys', () => {
-  const go = desktopMenu(INSTANCES, {}, ['chat', 'conversation', 'calendar']).find(
+  const go = desktopMenu(INSTANCES, {}, ['chat', 'work', 'calendar']).find(
     (item) => 'label' in item && item.label === 'Go',
   );
 
@@ -122,7 +121,7 @@ test('the Go menu lists only the views the page offers, with their keys', () => 
 
   expect(pages).toEqual([
     { label: 'Chat', action: 'go:/chat', accelerator: 'Command+1' },
-    { label: 'Development', action: 'go:/development', accelerator: 'Command+3' },
+    { label: 'Work', action: 'go:/work', accelerator: 'Command+3' },
     { label: 'Calendar', action: 'go:/calendar' },
   ]);
   expect(z.validate(MenuViewsSchema, ['chat', 'calendar'])).toBe(true);

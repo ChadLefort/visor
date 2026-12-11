@@ -63,8 +63,8 @@ test("a pull request's checks", async ({ page }) => {
   await capture(page, 'one-dark-pull-checks.png');
 });
 
-test('Projects', async ({ page }) => {
-  await visit(page, '/projects');
+test('Work', async ({ page }) => {
+  await visit(page, '/work');
   await page.getByRole('button', { name: '3 chats' }).click();
 
   await expect(

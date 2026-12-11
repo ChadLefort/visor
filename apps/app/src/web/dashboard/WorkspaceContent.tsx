@@ -1,12 +1,13 @@
 import { useMatch } from '@tanstack/react-router';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import { projectSection } from '@visor/shared/sections/sections';
 import { Empty } from '@visor/ui/feedback/ui';
 import { lazy, Suspense } from 'react';
 
 import { useChatProject } from '~/web/chats/hooks';
 import { ProjectEditSkeleton } from '~/web/chats/projects/ProjectEditSkeleton';
 import { RunSkeleton } from '~/web/conversation/ConversationSkeleton';
-import { chatsWithoutRuns } from '~/web/orchestration/fold';
+import { isChatKey } from '~/web/router/workspace-state';
 import { ActiveRun, NewChat } from '~/web/views/preload';
 
 import type { WorkspaceState } from './useWorkspace';
@@ -24,10 +25,12 @@ type WorkspaceContentProps = { workspace: WorkspaceState };
 const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
   const { dashboard, view, select } = workspace;
   const projectPath = useChatProject();
-  const editing = Boolean(useMatch({ from: '/_workspace/projects/edit', shouldThrow: false }));
+  const editing = Boolean(useMatch({ from: '/_workspace/work/edit', shouldThrow: false }));
   const registered = dashboard.data?.projects?.find((item) => item.path === projectPath);
+
   // The sidebar also groups chats by a repository that isn't a project, like a ticket's.
-  const grouped = dashboard.data?.chats?.some((chat) => chat.repository === projectPath);
+  const grouped =
+    projectPath && dashboard.data?.sections?.some(({ id }) => id === projectSection(projectPath));
 
   const project =
     registered ??
@@ -49,11 +52,11 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
 
   if (view === 'chat') return <NewChat key="chat" onCreated={select} />;
 
-  if (view === 'projects' && project) {
+  if (view === 'work' && project) {
     return <NewChat key={project.path} project={project} onCreated={select} />;
   }
 
-  if (view === 'projects' && projectPath && dashboard.isPending) {
+  if (view === 'work' && projectPath && dashboard.isPending) {
     return (
       <NewChat
         key={projectPath}
@@ -63,29 +66,17 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
     );
   }
 
-  if (view === 'projects') {
-    return (
-      <ProjectsHome
-        projects={dashboard.data?.projects}
-        chats={chatsWithoutRuns(dashboard.data)}
-        onSelect={select}
-      />
-    );
-  }
-
-  return (
-    <Empty title="Choose a task">
-      Refresh assigned tickets beside Tickets, then select Start. Or start a todo from Todos.
-    </Empty>
-  );
+  return dashboard.data && <ProjectsHome dashboard={dashboard.data} onSelect={select} />;
 };
 
 const WorkspaceLoading = ({ workspace: { view, selected, zen } }: WorkspaceContentProps) => {
   if (selected) {
-    return <RunSkeleton label={`Opening ${selected}`} chat={view !== 'conversation'} zen={zen} />;
+    return (
+      <RunSkeleton label={`Opening ${selected}`} chat={isChatKey(undefined, selected)} zen={zen} />
+    );
   }
 
-  if (view === 'conversation') {
+  if (view === 'work') {
     return <RunSkeleton label="Opening the newest ticket" chat={false} zen={zen} />;
   }
 
@@ -100,7 +91,7 @@ export const WorkspaceContent = ({ workspace }: WorkspaceContentProps) => {
     return <NewChat key="chat" onCreated={select} />;
   }
 
-  if (dashboard.isPending && (selected || view !== 'projects')) {
+  if (dashboard.isPending && (selected || view !== 'work' || !projectPath)) {
     return <WorkspaceLoading workspace={workspace} />;
   }
 

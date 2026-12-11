@@ -27,7 +27,7 @@ it('picks the actions that fit what the conversation needs', () => {
   const notice = {
     title: 'PROJ-7',
     body: 'Add phone pushes',
-    path: '/development/PROJ-7',
+    path: '/work/PROJ-7',
     tag: 't',
   };
 
@@ -46,7 +46,7 @@ it('gives a conversation’s alert for a waiting run no actions, but a category 
     runsWaiting: [{ key: 'PROJ-7-a', summary: 'Part A', kind: 'approval' }],
   });
 
-  const notice = { title: 'PROJ-7', body: 'Part A waits', path: '/development/PROJ-7', tag: 't' };
+  const notice = { title: 'PROJ-7', body: 'Part A waits', path: '/work/PROJ-7', tag: 't' };
 
   expect(alertMessage(notice, waiting).content.category).toBe('VISOR_NOTICE');
 });
@@ -57,7 +57,7 @@ it('finds the conversation a notice opens, a ticket or a chat, and none for a re
     chats: [ticket({ key: 'chat 1', kind: 'chat' })],
   } as Pick<Dashboard, 'tickets' | 'chats'> as Dashboard;
 
-  expect(noticeConversation(dashboard, '/development/PROJ-7')?.key).toBe('PROJ-7');
+  expect(noticeConversation(dashboard, '/work/PROJ-7')?.key).toBe('PROJ-7');
   expect(noticeConversation(dashboard, '/chat/chat%201')?.key).toBe('chat 1');
   expect(noticeConversation(dashboard, '/calendar')).toBeUndefined();
 });
@@ -135,7 +135,7 @@ it('names the stage an approval asks for, and no stage on any other notice', () 
   const notice = {
     title: 'Add phone pushes',
     body: 'Plan is ready',
-    path: '/development/PROJ-7',
+    path: '/work/PROJ-7',
     tag: 'a',
   };
 
@@ -159,7 +159,7 @@ it('seals an alert for one phone, good for a day, and addresses it with that pho
   const now = Date.parse('2026-11-27T12:00:00Z');
 
   const alert = alertMessage(
-    { title: 'Add phone pushes', body: 'Plan is ready', path: '/development/PROJ-7', tag: 'a' },
+    { title: 'Add phone pushes', body: 'Plan is ready', path: '/work/PROJ-7', tag: 'a' },
     ticket({ status: 'approval', stage: 'plan' }),
   );
 
@@ -184,7 +184,7 @@ it('seals an alert for one phone, good for a day, and addresses it with that pho
     category: 'VISOR_APPROVAL',
     key: 'PROJ-7',
     stage: 'plan',
-    path: '/development/PROJ-7',
+    path: '/work/PROJ-7',
     id: 'a',
     exp: now / 1000 + 24 * 60 * 60,
   });

@@ -228,7 +228,7 @@ const Fixture = () => {
 const root = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
 
 const routes = [
-  '/development',
+  '/work',
   '/github',
   '/github/$owner/$repo/pull/$number',
   '/chat',

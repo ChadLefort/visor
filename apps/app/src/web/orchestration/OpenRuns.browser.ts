@@ -10,14 +10,14 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 const FIXTURE = new URL('./OpenRuns.fixture.tsx', import.meta.url);
 
 const CHAT = 'chat-5b0d6f1e-2c3a-4d8e-9f10-1a2b3c4d5e6f';
-const STAGED_RUN = '/development/task-6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090';
-const CHAT_RUN = '/projects/chat-6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090';
+const STAGED_RUN = '/work/task-6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090';
+const CHAT_RUN = '/work/chat-6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090';
 
 const SPLITS = {
-  chat: { orchestrator: `/projects/${CHAT}`, run: STAGED_RUN },
-  staged: { orchestrator: `/development/${CHAT}`, run: CHAT_RUN },
-  ticket: { orchestrator: '/development/TEST-512', run: STAGED_RUN },
-  'ticket-chat': { orchestrator: '/development/TEST-512', run: CHAT_RUN },
+  chat: { orchestrator: `/work/${CHAT}`, run: STAGED_RUN },
+  staged: { orchestrator: `/work/${CHAT}`, run: CHAT_RUN },
+  ticket: { orchestrator: '/work/TEST-512', run: STAGED_RUN },
+  'ticket-chat': { orchestrator: '/work/TEST-512', run: CHAT_RUN },
 } as const;
 
 type Split = keyof typeof SPLITS;

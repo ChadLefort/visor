@@ -67,7 +67,7 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
     dashboard.data?.chats?.find((chat) => chat.key === selected)?.repository ?? projectPath;
 
   const project =
-    view === 'projects'
+    view === 'work'
       ? dashboard.data?.projects?.find((item) => item.path === repository)
       : undefined;
 
@@ -95,7 +95,7 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
           view={view}
           project={project}
           projects={dashboard.data?.projects ?? []}
-          pendingPath={view === 'projects' && dashboard.isPending ? projectPath : undefined}
+          pendingPath={view === 'work' && dashboard.isPending ? projectPath : undefined}
         />
       </div>
       <div className="desktop-development-overview">

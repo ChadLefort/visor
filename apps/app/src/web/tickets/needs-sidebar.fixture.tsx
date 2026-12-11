@@ -72,8 +72,8 @@ const Workspace = () => {
 };
 
 const routes = (root: AnyRootRoute) =>
-  ['/development', '/development/$key', '/chat', '/chat/$key', '/projects/$key', '/calendar'].map(
-    (path) => createRoute({ getParentRoute: () => root, path, component: () => null }),
+  ['/work', '/work/$key', '/chat', '/chat/$key', '/calendar'].map((path) =>
+    createRoute({ getParentRoute: () => root, path, component: () => null }),
   );
 
 export const renderNeedsSidebar = async (options: Options = {}) => {
@@ -164,7 +164,7 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
     </ContextMenuProvider>,
     {
       queryClient,
-      route: '/development',
+      route: '/work',
       validateSearch: DashboardSearchSchema,
       routes,
       handleRequest,

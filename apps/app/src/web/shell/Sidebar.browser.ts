@@ -80,7 +80,7 @@ for (const width of [1280, 390]) {
     const rail = sidebarRoot(page).getByRole('navigation', { name: 'Workspace views' });
 
     await expect(rail.getByRole('button', { name: 'Todos, 1 due today' })).toBeVisible();
-    await expect(rail.getByRole('button', { name: 'Development' })).toBeVisible();
+    await expect(rail.getByRole('button', { name: 'Work' })).toBeVisible();
     expect(await dueBadge(page)).toEqual({ text: '1', corner: true });
     expect(await railCenters(page)).toEqual({ centers: [expect.any(Number)], overflow: 0 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -90,7 +90,7 @@ for (const width of [1280, 390]) {
   });
 }
 
-test('with Vim, j steps from Development to Todos, which says its count and opens', async ({
+test('with Vim, j steps from Work to Todos, which says its count and opens', async ({
   page,
   openSidebar,
 }) => {
@@ -98,7 +98,7 @@ test('with Vim, j steps from Development to Todos, which says its count and open
 
   const rail = sidebarRoot(page).getByRole('navigation', { name: 'Workspace views' });
 
-  await rail.getByRole('button', { name: 'Development' }).focus();
+  await rail.getByRole('button', { name: 'Work' }).focus();
   await page.keyboard.press('j');
   await expect(rail.getByRole('button', { name: 'Todos, 1 due today' })).toBeFocused();
   await page.keyboard.press('Enter');

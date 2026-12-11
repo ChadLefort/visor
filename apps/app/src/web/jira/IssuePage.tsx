@@ -69,7 +69,7 @@ const StartTicket: FC<{ issue: JiraIssueDetail }> = ({ issue }) => {
       />
       <Button className="button button-primary" onPress={start.start} isDisabled={start.pending}>
         <Play size={16} />
-        {start.pending ? 'Starting…' : 'Start in Development'}
+        {start.pending ? 'Starting…' : 'Start in Work'}
       </Button>
     </>
   );

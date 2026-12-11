@@ -92,7 +92,7 @@ const renderIssue = async (
   return view;
 };
 
-test('shows Start in Development immediately after assigning and moving without waiting for candidates or refetch', async () => {
+test('shows Start in Work immediately after assigning and moving without waiting for candidates or refetch', async () => {
   const holdRefetch = Promise.withResolvers<Response>();
 
   const { user } = await renderIssue(baseIssue, {
@@ -126,19 +126,17 @@ test('shows Start in Development immediately after assigning and moving without 
   });
 
   try {
-    expect(screen.queryByRole('button', { name: 'Start in Development' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start in Work' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Assignee: Unassigned. Change assignee' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Assign to me' }));
     await screen.findByRole('button', { name: 'Assignee: Chell. Change assignee' });
-    expect(screen.queryByRole('button', { name: 'Start in Development' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start in Work' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Status: To Do. Change status' }));
     await user.click(await screen.findByRole('menuitem', { name: /In Progress/ }));
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Start in Development' })).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start in Work' })).toBeTruthy());
   } finally {
     holdRefetch.resolve(
       Response.json({
@@ -158,17 +156,17 @@ const buildingIssue: JiraIssueDetail = {
   assignee: { accountId: 'demo-chell', name: 'Chell' },
 };
 
-test('hides Start in Development when the issue is marked started (including archived)', async () => {
+test('hides Start in Work when the issue is marked started (including archived)', async () => {
   await renderIssue({ ...buildingIssue, started: true });
-  expect(screen.queryByRole('button', { name: 'Start in Development' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Start in Work' })).toBeNull();
 });
 
-test('hides Start in Development when the issue is already open on the dashboard', async () => {
+test('hides Start in Work when the issue is already open on the dashboard', async () => {
   await renderIssue(buildingIssue, {
     boardData: {
       ...dashboard,
       tickets: [{ ...generalTicket, key: buildingIssue.key, source: 'jira', kind: 'coding' }],
     },
   });
-  expect(screen.queryByRole('button', { name: 'Start in Development' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Start in Work' })).toBeNull();
 });

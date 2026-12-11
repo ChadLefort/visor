@@ -14,7 +14,7 @@ By default, each cron tick starts a new chat in its configured project if one is
 
 Scheduled ticks skip if the continued chat is still busy; **Run now** queues behind it without shifting the schedule. Crons support one-off dates, selected days and times, monthly days, or minute and hour intervals, using the creation time zone with daylight saving support.
 
-Clean runs [archive automatically](/docs/using/sidebar-and-needs-you/#archive) so they stay out of Needs you and Recent. Continued chats re-archive after each clean run and reopen when they need you. Enable **Keep finished runs visible** in the cron editor to keep them in the sidebar.
+Clean runs [archive automatically](/docs/using/sidebar-and-needs-you/#archive) so they stay out of Needs you and the Chats and Work lists. Continued chats re-archive after each clean run and reopen when they need you. Enable **Keep finished runs visible** in the cron editor to keep them in the sidebar.
 
 Pi Durable manages schedules across restarts. Missed ticks start late if within one hour or half the interval; otherwise they record as missed. On startup, Visor restarts crons and the heartbeat if repeated crashes previously terminated their schedule.
 

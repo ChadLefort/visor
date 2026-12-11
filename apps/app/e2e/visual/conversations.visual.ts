@@ -26,7 +26,7 @@ const openLoginChat = async (page: Page) => {
 const messages = (page: Page) => page.getByRole('region', { name: 'Conversation messages' });
 
 const openTicket = async (page: Page, key: string, stage: RegExp) => {
-  await visit(page, `/development/${key}`);
+  await visit(page, `/work/${key}`);
   await expect(
     page
       .getByRole('region', { name: 'Development lifecycle' })
@@ -69,8 +69,8 @@ inEachTheme((shot) => {
   });
 });
 
-test('a ticket in Development', async ({ page }) => {
-  await visit(page, '/development/TEST-428');
+test('a ticket in Work', async ({ page }) => {
+  await visit(page, '/work/TEST-428');
 
   await expect(page.getByRole('button', { name: 'Start Publish' })).toBeVisible();
   await capture(page, 'one-dark-development-ticket.png');

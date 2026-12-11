@@ -1,76 +1,34 @@
-import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Project } from '@visor/shared/projects/projects';
-import { Bone, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
-import { persistedStore } from '@visor/ui/state/persisted';
+import { projectSection } from '@visor/shared/sections/sections';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Plus } from 'lucide-react';
-import { useEffect } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, Disclosure, DisclosurePanel } from 'react-aria-components';
-import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { foldedRuns } from '~/web/orchestration/fold';
 import { layout, setProjectOpen } from '~/web/preferences/layout';
+import { SectionItem } from '~/web/sections/SectionItem';
+import { sectionItems } from '~/web/sections/sections';
 
-import { ChatItem } from '../ChatItem';
 import { useStartNewChat } from '../hooks';
 import { AddProject } from './AddProject';
 import { projectStyle } from './project-style';
 import { ProjectIcon } from './ProjectIcon';
 import '../assets/chat.css';
 
-const chatCount = (count: number) => (count === 1 ? '1 chat' : `${count} chats`);
+const itemCount = (count: number) => (count === 1 ? '1 conversation' : `${count} conversations`);
 
-type ProjectsHomeProps = {
-  projects?: Project[];
-  chats: Ticket[];
+type ProjectsHomeProps = { dashboard: Dashboard; onSelect: (key: string) => void };
+
+type ProjectCardProps = {
+  project: Project;
+  dashboard: Dashboard;
+  folded: ReadonlySet<string>;
   onSelect: (key: string) => void;
 };
-
-const shownCount = persistedStore<{ count: number }>({
-  key: 'visor:projects:count',
-  defaults: { count: 1 },
-  schema: z.object({ count: z.optional(z.int().check(z.nonnegative())) }),
-});
-
-const MOST_BONES = 12;
-
-const useRememberedCount = (projects?: Project[]) => {
-  const count = useStore(shownCount, (state) => state.count);
-  const listed = projects?.length;
-
-  // The store lives outside React, so the count it keeps follows the list as it loads.
-  useEffect(() => {
-    if (listed !== undefined && listed !== shownCount.getState().count) {
-      shownCount.setState({ count: listed });
-    }
-  }, [listed]);
-
-  return Math.min(count, MOST_BONES);
-};
-
-const ProjectCardSkeleton: FC<{ index: number }> = ({ index }) => (
-  <li className="project-card" style={wave(index)}>
-    <div className="project-card-row">
-      <Bone width={18} height={18} className="bone-icon" />
-      <div>
-        <strong>
-          <Bone width={index % 2 ? 110 : 150} />
-        </strong>
-        <span className="project-card-toggle">
-          <Bone width={60} />
-        </span>
-      </div>
-      <span className="button button-quiet">
-        <Bone width={16} height={16} className="bone-icon" />
-        <Bone width="4.5em" />
-      </span>
-    </div>
-  </li>
-);
-
-type ProjectCardProps = { project: Project; chats: Ticket[]; onSelect: (key: string) => void };
 
 type ProjectRowProps = { project: Project; count: ReactNode; onStart: () => void };
 
@@ -88,17 +46,18 @@ const ProjectRow: FC<ProjectRowProps> = ({ project, count, onStart }) => (
   </div>
 );
 
-const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
+const ProjectCard: FC<ProjectCardProps> = ({ project, dashboard, folded, onSelect }) => {
   const startNew = useStartNewChat();
   const open = useStore(layout, (state) => Object.hasOwn(state.openProjects, project.path));
   const colored = Boolean(project.color && project.color !== 'default') || undefined;
+  const items = sectionItems(dashboard, projectSection(project.path), folded);
 
-  if (!chats.length) {
+  if (!items.length) {
     return (
       <li className="project-card" style={projectStyle(project)} data-colored={colored}>
         <ProjectRow
           project={project}
-          count={<span>{chatCount(0)}</span>}
+          count={<span>{itemCount(0)}</span>}
           onStart={() => startNew(project.path)}
         />
       </li>
@@ -117,7 +76,7 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
           count={
             <Button slot="trigger" className="project-card-toggle">
               <ChevronRight size={14} aria-hidden="true" />
-              {chatCount(chats.length)}
+              {itemCount(items.length)}
             </Button>
           }
           onStart={() => startNew(project.path)}
@@ -125,11 +84,11 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
         <DisclosurePanel>
           <ConversationList
             className="project-card-chats"
-            aria-label={`${project.name} chats`}
+            aria-label={`${project.name} chats and tickets`}
             selected=""
           >
-            {chats.map((chat) => (
-              <ChatItem key={chat.key} chat={chat} selected={false} onSelect={onSelect} />
+            {items.map((item) => (
+              <SectionItem key={item.key} item={item} selected="" onSelect={onSelect} />
             ))}
           </ConversationList>
         </DisclosurePanel>
@@ -138,8 +97,9 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
   );
 };
 
-export const ProjectsHome: FC<ProjectsHomeProps> = ({ projects, chats, onSelect }) => {
-  const bones = useRememberedCount(projects);
+export const ProjectsHome: FC<ProjectsHomeProps> = ({ dashboard, onSelect }) => {
+  const projects = dashboard.projects ?? [];
+  const folded = foldedRuns(dashboard);
 
   return (
     <section className="projects-home" aria-labelledby="projects-title">
@@ -150,22 +110,18 @@ export const ProjectsHome: FC<ProjectsHomeProps> = ({ projects, chats, onSelect 
           worktree.
         </p>
       </div>
-      <ul
-        className="project-cards"
-        {...(projects ? { [VIM.list]: 'controls' } : skeleton('Loading projects'))}
-      >
-        {!projects &&
-          range(bones).map((index) => <ProjectCardSkeleton key={index} index={index} />)}
-        {projects?.map((project) => (
+      <ul className="project-cards" {...{ [VIM.list]: 'controls' }}>
+        {projects.map((project) => (
           <ProjectCard
             key={project.path}
             project={project}
-            chats={chats.filter((chat) => chat.repository === project.path)}
+            dashboard={dashboard}
+            folded={folded}
             onSelect={onSelect}
           />
         ))}
       </ul>
-      <AddProject projects={projects ?? []} label="Add a project" className="button button-quiet" />
+      <AddProject projects={projects} label="Add a project" className="button button-quiet" />
     </section>
   );
 };

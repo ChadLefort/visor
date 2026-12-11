@@ -149,7 +149,7 @@ it('a linked view opens as the address says, and the last one comes back without
   expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search todos' }).value).toBe(
     'loop',
   );
-  await act(() => page.router.navigate({ to: '/development' }));
+  await act(() => page.router.navigate({ to: '/work' }));
   await act(() => page.router.navigate({ to: '/todos' }));
   await waitFor(() => expect(titles()).toEqual(['Fix the login loop']));
   expect(searchOf(page)).toEqual({

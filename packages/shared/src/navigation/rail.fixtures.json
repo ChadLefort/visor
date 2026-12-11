@@ -6,14 +6,14 @@
     "jira": true,
     "groups": [
       ["chat", "bot"],
-      ["conversation", "todos", "calendar", "jira"],
-      ["projects", "code", "github"],
+      ["work", "todos", "calendar", "jira"],
+      ["code", "github"],
       ["servers", "usage"]
     ],
     "phone": [
       ["chat", "bot"],
-      ["conversation", "todos", "calendar", "jira"],
-      ["projects", "code", "terminal", "sites", "github"],
+      ["work", "todos", "calendar", "jira"],
+      ["code", "terminal", "sites", "github"],
       ["servers", "usage"]
     ]
   },
@@ -22,16 +22,11 @@
     "off": [],
     "gh": false,
     "jira": false,
-    "groups": [
-      ["chat", "bot"],
-      ["conversation", "todos", "calendar"],
-      ["projects", "code"],
-      ["servers", "usage"]
-    ],
+    "groups": [["chat", "bot"], ["work", "todos", "calendar"], ["code"], ["servers", "usage"]],
     "phone": [
       ["chat", "bot"],
-      ["conversation", "todos", "calendar"],
-      ["projects", "code", "terminal", "sites"],
+      ["work", "todos", "calendar"],
+      ["code", "terminal", "sites"],
       ["servers", "usage"]
     ]
   },
@@ -41,22 +36,9 @@
     "off": ["bot", "usage", "jira"],
     "gh": true,
     "jira": true,
-    "groups": [
-      ["chat", "projects", "conversation", "todos", "calendar", "code", "github"],
-      ["servers"]
-    ],
+    "groups": [["chat", "work", "todos", "calendar", "code", "github"], ["servers"]],
     "phone": [
-      [
-        "chat",
-        "projects",
-        "conversation",
-        "todos",
-        "calendar",
-        "code",
-        "terminal",
-        "sites",
-        "github"
-      ],
+      ["chat", "work", "todos", "calendar", "code", "terminal", "sites", "github"],
       ["servers"]
     ]
   },
@@ -68,41 +50,21 @@
     "jira": true,
     "groups": [
       ["servers", "usage"],
-      ["todos", "calendar", "code", "github", "jira", "bot", "chat", "projects", "conversation"]
+      ["todos", "calendar", "code", "github", "jira", "bot", "chat", "work"]
     ],
     "phone": [
       ["servers", "usage"],
-      [
-        "todos",
-        "calendar",
-        "code",
-        "terminal",
-        "sites",
-        "github",
-        "jira",
-        "bot",
-        "chat",
-        "projects",
-        "conversation"
-      ]
+      ["todos", "calendar", "code", "terminal", "sites", "github", "jira", "bot", "chat", "work"]
     ]
   },
   {
-    "name": "Chats and Development stay on",
-    "order": ["chat", "divider", "conversation", "divider", "calendar"],
-    "off": ["chat", "conversation", "calendar"],
+    "name": "Chats and Work stay on",
+    "order": ["chat", "divider", "work", "divider", "calendar"],
+    "off": ["chat", "work", "calendar"],
     "gh": false,
     "jira": false,
-    "groups": [
-      ["chat", "projects"],
-      ["conversation", "todos"],
-      ["code", "bot", "servers", "usage"]
-    ],
-    "phone": [
-      ["chat", "projects"],
-      ["conversation", "todos"],
-      ["code", "terminal", "sites", "bot", "servers", "usage"]
-    ]
+    "groups": [["chat"], ["work", "todos"], ["code", "bot", "servers", "usage"]],
+    "phone": [["chat"], ["work", "todos"], ["code", "terminal", "sites", "bot", "servers", "usage"]]
   },
   {
     "name": "a view the owner never placed lands after the one before it in the menu",
@@ -111,12 +73,12 @@
     "gh": true,
     "jira": true,
     "groups": [
-      ["chat", "projects", "conversation", "todos", "calendar"],
+      ["chat", "work", "todos", "calendar"],
       ["code", "github", "jira", "bot", "servers"],
       ["usage"]
     ],
     "phone": [
-      ["chat", "projects", "conversation", "todos", "calendar"],
+      ["chat", "work", "todos", "calendar"],
       ["code", "terminal", "sites", "github", "jira", "bot", "servers"],
       ["usage"]
     ]

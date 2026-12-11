@@ -5,7 +5,7 @@ description: Filter pull requests and runs, review and merge, read the Jira boar
 
 ## Addresses and saved filters
 
-Each view has its own route, `/chat`, `/projects`, `/development`, `/todos`, `/calendar`, `/code`, `/github`, `/jira`, `/servers`, `/bot`, `/usage`, and `/settings`, followed by an ID like `/development/PROJ-123`.
+Each view has its own route, `/chat`, `/work`, `/todos`, `/calendar`, `/code`, `/github`, `/jira`, `/servers`, `/bot`, `/usage`, and `/settings`, followed by an ID like `/work/PROJ-123`.
 
 URL search parameters keep layout choices, including collapsed sidebars and terminals, plus filters on GitHub, Jira, and Crons like `?show=ready` or multi-value lists.
 

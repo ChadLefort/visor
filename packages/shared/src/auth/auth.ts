@@ -41,7 +41,7 @@ export const OwnerSchema = z.object({ id: z.string(), username: z.string(), name
  * when the app comes to need something an older server doesn't send: an app built against a level
  * asks the owner to update a server below it, rather than failing to read what that server says.
  */
-export const SERVER_API_LEVEL = 4;
+export const SERVER_API_LEVEL = 5;
 
 export const SessionSchema = z.object({
   authenticated: z.boolean(),

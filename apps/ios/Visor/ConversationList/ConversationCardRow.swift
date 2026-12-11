@@ -9,6 +9,7 @@ struct ConversationCardRow<Label: View>: View {
   let item: Ticket
   let list: ConversationList
   @Binding var picked: Set<String>
+  var places: RowPlaces?
   @ViewBuilder let label: Label
 
   var body: some View {
@@ -31,7 +32,8 @@ struct ConversationCardRow<Label: View>: View {
     } else {
       NavigationLink(value: Route.conversation(item.key)) { label }
         .buttonStyle(CardRowStyle())
-        .conversationMenu(item, swipes: list)
+        .conversationMenu(item, swipes: list, steps: places?.steps(item.key) ?? [])
+        .rowReorderable(item, places)
     }
   }
 }

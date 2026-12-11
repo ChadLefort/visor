@@ -38,7 +38,7 @@ Settings, Appearance holds the theme, sidebar size, working pets and message sid
 Settings, Sidebar lets you reorder the rail and toggle features without restarting.
 
 - **Toggles and order.** Feature switches apply immediately. Drag rows (or press Alt+Up / Alt+Down, which Settings, Keyboard can change) to reorder, and add or remove dividers to group them. Order and dividers wait for **Save changes**. **Reset to default** restores the original groups as a draft and re-enables every feature immediately.
-- **Hidden features.** Development and Chats stay on. Turning off another feature removes it from the rail, command palette, Mac Go menu, Needs you and Settings, Keyboard. Direct links to disabled pages explain that the feature is off.
+- **Hidden features.** Chats and Work stay on. Turning off another feature removes it from the rail, command palette, Mac Go menu, Needs you and Settings, Keyboard. Direct links to disabled pages explain that the feature is off.
 - **Background behavior.** Turning Calendar or Todos off stops their reminders and Needs you rows across devices. Turning Bot off hides its pages and cron list, while its crons, heartbeat and connectors keep running.
 
 GitHub requires the `gh` CLI and Jira requires a Jira token; without them, those views stay hidden. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/).

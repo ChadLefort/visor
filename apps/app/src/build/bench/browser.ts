@@ -315,7 +315,7 @@ const SECONDARY_PAGES = [
   '/bot/connectors',
   '/servers',
   '/usage',
-  '/projects',
+  '/work',
 ] as const;
 
 const trackEventStreams = async (session: CDPSession) => {

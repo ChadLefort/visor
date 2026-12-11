@@ -102,7 +102,7 @@ export const startRemote = async (
     action: 'start',
     ...reference(item.key, run),
     summary: item.summary.slice(0, MAX_ORIGIN_SUMMARY),
-    path: itemPage(item),
+    path: itemPage({ ...item, repository: item.sourceRepo ?? item.repository }),
     title: run.title,
     brief: run.brief ?? run.title,
     ...(model ? { model } : {}),

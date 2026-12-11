@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { assignedEmptyText, boardStatuses, orList } from '@visor/shared/jira/jira-panel';
@@ -16,7 +17,6 @@ import { updateDashboard } from '~/web/data/update-dashboard';
 import { JIRA_ASSIGNED_KEY } from '~/web/jira/queries';
 import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
 import { useStartJira } from '~/web/jira/useStartJira';
-import { emptyListText } from '~/web/pins/hooks';
 import { layout, setFold } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { WorkspaceRuntimeChoice } from '~/web/runs/WorkspaceRuntimeChoice';
@@ -26,9 +26,8 @@ import { TicketItem } from './TicketItem';
 
 const ASSIGNED_FRESH_MS = 60_000;
 
-const useSidebarTickets = (dashboard: Dashboard, excluded: ReadonlySet<string>) => {
+const useAssigned = (dashboard: Dashboard) => {
   const client = useQueryClient();
-  const tickets = dashboard.tickets.filter((ticket) => !excluded.has(ticket.key));
   const autoRefresh = Boolean(dashboard.jira.panel);
 
   const assigned = useQuery({
@@ -56,8 +55,6 @@ const useSidebarTickets = (dashboard: Dashboard, excluded: ReadonlySet<string>) 
     (candidate) => !admitted.has(candidate.key),
   );
 
-  const groupedTickets = dashboard.tickets.length - tickets.length;
-
   const read =
     assigned.isSuccess || (!dashboard.jira.error && dashboard.jira.candidates !== undefined);
 
@@ -74,67 +71,36 @@ const useSidebarTickets = (dashboard: Dashboard, excluded: ReadonlySet<string>) 
     }
   };
 
-  return { tickets, assigned, candidates, read, groupedTickets, refresh };
+  return { assigned, candidates, read, refresh };
 };
 
-type SidebarTickets = ReturnType<typeof useSidebarTickets>;
+type Assigned = ReturnType<typeof useAssigned>;
 
-type TicketHeadingProps = {
-  total: number;
-  assigned: SidebarTickets['assigned'];
-  onRefresh: () => void;
-  collapsed: boolean;
-  listId: string;
-  onToggle: () => void;
-};
+type RefreshAssignedProps = { assigned: Assigned['assigned']; onRefresh: () => void };
 
-const TicketHeading = ({
-  total,
-  assigned,
-  onRefresh,
-  collapsed,
-  listId,
-  onToggle,
-}: TicketHeadingProps) => (
-  <div className="ticket-heading" data-list-heading>
-    <SectionToggle
-      label="Tickets"
-      count={total}
-      collapsed={collapsed}
-      controls={listId}
-      onToggle={onToggle}
-    />
-    <div className="ticket-heading-actions" data-list-actions>
-      <TooltipTrigger>
-        <Button
-          className="sidebar-toggle ticket-refresh"
-          aria-label={
-            assigned.isFetching ? 'Refreshing assigned tickets' : 'Refresh assigned tickets'
-          }
-          aria-busy={assigned.isFetching}
-          onPress={onRefresh}
-          isDisabled={assigned.isFetching}
-        >
-          <RefreshCw size={17} className={assigned.isFetching ? 'spin' : undefined} />
-        </Button>
-        <Tooltip placement="bottom">Refresh assigned tickets</Tooltip>
-      </TooltipTrigger>
-    </div>
-  </div>
+const RefreshAssigned = ({ assigned, onRefresh }: RefreshAssignedProps) => (
+  <TooltipTrigger>
+    <Button
+      className="sidebar-toggle ticket-refresh"
+      aria-label={assigned.isFetching ? 'Refreshing assigned tickets' : 'Refresh assigned tickets'}
+      aria-busy={assigned.isFetching}
+      onPress={onRefresh}
+      isDisabled={assigned.isFetching}
+    >
+      <RefreshCw size={17} className={assigned.isFetching ? 'spin' : undefined} />
+    </Button>
+    <Tooltip placement="bottom">Refresh assigned tickets</Tooltip>
+  </TooltipTrigger>
 );
 
-type JiraCandidatesProps = Pick<SidebarTickets, 'assigned' | 'candidates' | 'read'> & {
+type JiraCandidatesProps = {
+  dashboard: Dashboard;
   onSelect: (key: string) => void;
   onNavigate?: () => void;
 };
 
-const JiraCandidates = ({
-  assigned,
-  candidates,
-  read,
-  onSelect,
-  onNavigate,
-}: JiraCandidatesProps) => {
+export const JiraCandidates = ({ dashboard, onSelect, onNavigate }: JiraCandidatesProps) => {
+  const { assigned, candidates, read, refresh } = useAssigned(dashboard);
   const { collapsed, listId, onToggle } = useSectionFold('assignedCollapsed');
   // Intake reads the default board's building lanes, whichever board this device has open.
   const board = useDefaultJiraBoard();
@@ -142,15 +108,25 @@ const JiraCandidates = ({
 
   return (
     <section className="jira-candidates" aria-label={`Assigned Jira tickets in ${building}`}>
-      <h2 className="jira-candidates-heading">
-        <SectionToggle
-          label="Assigned"
-          count={read || candidates.length > 0 ? candidates.length : undefined}
-          collapsed={collapsed}
-          controls={listId}
-          onToggle={onToggle}
-        />
-      </h2>
+      <div className="jira-candidates-heading">
+        <h2>
+          <SectionToggle
+            label="Assigned"
+            count={read || candidates.length > 0 ? candidates.length : undefined}
+            collapsed={collapsed}
+            controls={listId}
+            onToggle={onToggle}
+          />
+        </h2>
+        <div className="ticket-heading-actions">
+          <RefreshAssigned
+            assigned={assigned}
+            onRefresh={() => {
+              void refresh();
+            }}
+          />
+        </div>
+      </div>
       <div id={listId} hidden={collapsed}>
         {assigned.error && (
           <p className="jira-candidate-error" role="alert">
@@ -176,49 +152,30 @@ const JiraCandidates = ({
   );
 };
 
-type TicketsPanelProps = {
-  dashboard: Dashboard;
-  excluded: ReadonlySet<string>;
+type UnsortedTicketsProps = {
+  tickets: Ticket[];
   selected: string;
   onSelect: (key: string) => void;
-  onNavigate?: () => void;
 };
 
-export const TicketsPanel = ({
-  dashboard,
-  excluded,
-  selected,
-  onSelect,
-  onNavigate,
-}: TicketsPanelProps) => {
-  const { tickets, assigned, candidates, read, groupedTickets, refresh } = useSidebarTickets(
-    dashboard,
-    excluded,
-  );
+export const UnsortedTickets = ({ tickets, selected, onSelect }: UnsortedTicketsProps) => {
+  const { collapsed, listId, onToggle } = useSectionFold('unsortedCollapsed');
 
-  const { collapsed, listId, onToggle } = useSectionFold('ticketsCollapsed');
+  if (!tickets.length) return null;
 
   return (
     <>
-      <TicketHeading
-        total={tickets.length}
-        assigned={assigned}
-        onRefresh={() => {
-          void refresh();
-        }}
-        collapsed={collapsed}
-        listId={listId}
-        onToggle={onToggle}
-      />
+      <div className="ticket-heading" data-list-heading>
+        <SectionToggle
+          label="Unsorted"
+          count={tickets.length}
+          collapsed={collapsed}
+          controls={listId}
+          onToggle={onToggle}
+        />
+      </div>
       <div id={listId} className="ticket-section" hidden={collapsed}>
-        <ConversationList
-          className="ticket-list"
-          aria-label="Tickets"
-          selected={selected}
-          renderEmptyState={() => (
-            <p className="sidebar-empty">{emptyListText('tickets', groupedTickets)}</p>
-          )}
-        >
+        <ConversationList className="ticket-list" aria-label="Unsorted" selected={selected}>
           {tickets.map((ticket) => (
             <TicketItem
               key={ticket.key}
@@ -229,13 +186,6 @@ export const TicketsPanel = ({
           ))}
         </ConversationList>
       </div>
-      <JiraCandidates
-        assigned={assigned}
-        candidates={candidates}
-        read={read}
-        onSelect={onSelect}
-        onNavigate={onNavigate}
-      />
     </>
   );
 };

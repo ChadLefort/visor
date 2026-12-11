@@ -11,6 +11,7 @@ import { HomeAssistantStatusSchema } from '../integrations/home-assistant';
 import { ModelAvailabilitySchema } from '../models/model-availability';
 import { NeedDismissalSchema } from '../needs-you/needs-you-dismissals';
 import { ProjectSchema, RefusedProjectSchema } from '../projects/projects';
+import { SectionSchema } from '../sections/sections';
 import type { SettingsValues } from '../settings/settings';
 import { DictationStateSchema } from '../speech/dictation';
 import { VoiceIdSchema } from '../speech/speech';
@@ -37,6 +38,7 @@ export const DashboardSchema = z.object({
   projects: z.optional(z.array(ProjectSchema)),
   refusedProjects: z.optional(z.array(RefusedProjectSchema)),
   pins: z.optional(z.array(PinSchema)),
+  sections: z.optional(z.array(SectionSchema)),
   clearedNotices: z.optional(z.array(z.string())),
   needDismissals: z.optional(z.array(NeedDismissalSchema)),
   keybindings: z.optional(UncheckedSchema),

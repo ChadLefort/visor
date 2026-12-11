@@ -169,6 +169,7 @@ import { compileSandboxRules } from '~/server/sandbox/rules';
 import { findSandbox, withBlocked } from '~/server/sandbox/shell';
 import { prepareShellExecution } from '~/server/sandbox/tools';
 import { createProfileScripts } from '~/server/scripts/runtime';
+import { createSectionContext } from '~/server/sections/sections';
 import type { ReadSettings } from '~/server/settings/repository';
 import { createSettingsFeature } from '~/server/settings/runtime';
 import { createCapabilitiesReader } from '~/server/setup/capabilities';
@@ -1590,6 +1591,7 @@ const createApplicationActions = (
     },
     crons: core.crons,
     pins: createPinContext(core.late, projects.readProjects),
+    sections: createSectionContext(core.late, parts.dashboardConversations),
     notices: createNoticeContext(core.late, parts.dashboardConversations, parts.dismissals),
     close: () => {
       stopJiraSync();

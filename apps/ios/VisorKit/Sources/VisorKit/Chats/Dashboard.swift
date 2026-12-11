@@ -47,7 +47,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let todos: [OwnerTodo]?
   public let home: Home?
   public let sidebar: Sidebar?
-  public let pins: [Pin]?
+  public var pins: [Pin]?
+  public var sections: [Section]?
   public let localTasks: [LocalTask]?
   public let scripts: Scripts?
 
@@ -56,10 +57,12 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let names: [String]
   }
 
-  public struct Pin: Decodable, Sendable, Hashable {
+  public struct Pin: Codable, Sendable, Hashable {
     public let kind: String
     public let key: String?
     public let path: String?
+
+    static func item(_ key: String) -> Self { Self(kind: "item", key: key, path: nil) }
   }
 
   public func pinned(_ key: String) -> Bool { pinnedKeys.contains(key) }
@@ -127,6 +130,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     jira = nil
     sidebar = nil
     pins = nil
+    sections = nil
     localTasks = nil
     scripts = nil
   }

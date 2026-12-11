@@ -22,7 +22,7 @@ export const renderSidebar = async (
     {
       dashboard: null,
       queryClient: sidebarRoutesClient(new URLSearchParams(query)),
-      route: '/development',
+      route: '/work',
       routes: (root) => sidebarRoutesTree(root),
       handleRequest: backend.handleRequest,
       desktop,

@@ -12,6 +12,12 @@ final class PerformanceTests: DemoTestCase {
   private struct BenchChat {
     var title = ""
     var lastReply = ""
+    var list = BenchList.work
+  }
+
+  private enum BenchList: String {
+    case chats = "Chats"
+    case work = "Work"
   }
 
   private var longChat = BenchChat()
@@ -34,7 +40,7 @@ final class PerformanceTests: DemoTestCase {
       throw XCTSkip("It runs from bun run bench --only ios, whose demo has the chats it opens.")
     }
 
-    longChat = BenchChat(title: title, lastReply: reply)
+    longChat = BenchChat(title: title, lastReply: reply, list: .chats)
     heavyChat = BenchChat(title: heavyTitle, lastReply: heavyReply)
     studyChat = BenchChat(title: studyTitle, lastReply: studyReply)
     ticketChat = BenchChat(title: ticketTitle, lastReply: ticketReply)
@@ -60,9 +66,9 @@ final class PerformanceTests: DemoTestCase {
     app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", start)).firstMatch
   }
 
-  private func openChats() {
-    visit("visor://chats")
-    XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 15))
+  private func openList(of chat: BenchChat) {
+    visit("visor://\(chat.list.rawValue.lowercased())")
+    XCTAssertTrue(app.navigationBars[chat.list.rawValue].waitForExistence(timeout: 15))
   }
 
   private func row(of chat: BenchChat) -> XCUIElement {
@@ -82,7 +88,7 @@ final class PerformanceTests: DemoTestCase {
       reply(startingWith: chat.lastReply).waitForExistence(timeout: 15), "\(chat.title) didn't show its latest turn")
   }
 
-  private func backToChats() {
+  private func backToList() {
     app.navigationBars.buttons.firstMatch.tap()
   }
 
@@ -109,7 +115,7 @@ final class PerformanceTests: DemoTestCase {
   private func measureOpening(_ chat: BenchChat) {
     let latest = reply(startingWith: chat.lastReply)
 
-    openChats()
+    openList(of: chat)
 
     measure(metrics: [XCTClockMetric(), XCTHitchMetric(application: app)], options: timed) {
       let chatRow = row(of: chat)
@@ -118,12 +124,12 @@ final class PerformanceTests: DemoTestCase {
       chatRow.tap()
       XCTAssertTrue(latest.waitForExistence(timeout: 15), "\(chat.title) didn't show its latest turn")
       stopMeasuring()
-      backToChats()
+      backToList()
     }
   }
 
   private func measureScrolling(_ chat: BenchChat) {
-    openChats()
+    openList(of: chat)
     open(chat)
 
     measure(
@@ -134,7 +140,7 @@ final class PerformanceTests: DemoTestCase {
       for _ in 0..<6 { app.swipeDown(velocity: .fast) }
 
       stopMeasuring()
-      backToChats()
+      backToList()
       open(chat)
     }
   }
@@ -156,7 +162,7 @@ final class PerformanceTests: DemoTestCase {
     let composer = app.buttons["composer-field"]
     var pass = 0
 
-    openChats()
+    openList(of: chat)
     row(of: chat).tap()
     XCTAssertTrue(composer.waitForExistence(timeout: 15))
 
@@ -214,7 +220,7 @@ final class PerformanceTests: DemoTestCase {
     let stop = app.buttons["Stop"].firstMatch
     let composer = app.buttons["composer-field"]
 
-    openChats()
+    openList(of: longChat)
     row(of: longChat).tap()
     XCTAssertTrue(composer.waitForExistence(timeout: 15))
 
@@ -238,7 +244,7 @@ final class PerformanceTests: DemoTestCase {
     let working = app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS 'Working'")).firstMatch
     let composer = app.buttons["composer-field"]
 
-    openChats()
+    openList(of: longChat)
     row(of: longChat).tap()
     XCTAssertTrue(composer.waitForExistence(timeout: 15))
 
@@ -254,7 +260,7 @@ final class PerformanceTests: DemoTestCase {
 
       XCTAssertTrue(working.waitForNonExistence(timeout: 60), "The reply didn't finish")
       stopMeasuring()
-      backToChats()
+      backToList()
       row(of: longChat).tap()
       XCTAssertTrue(composer.waitForExistence(timeout: 15))
     }

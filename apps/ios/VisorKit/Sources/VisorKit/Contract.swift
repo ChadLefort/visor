@@ -76,6 +76,7 @@ struct Contract: Decodable, Sendable {
   let workspaceRuntimes: [String]
   let ticketKinds: [String: TicketKindRules]
   let chatFilters: [ChatFilter]
+  let sections: SectionIds
   let council: CouncilWords
   let memory: MemoryWords.Words
   let workflowModes: [String]

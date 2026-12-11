@@ -1,24 +1,14 @@
 import { expect, test } from 'bun:test';
 
-import { projectGroups, projectTone } from './project-groups';
+import * as z from 'zod/mini';
+
+import { projectTone, repositoryName } from './project-groups';
 import cases from './project-groups.fixtures.json';
-import type { ProjectColor } from './projects';
+import { ProjectColorSchema } from './projects';
 
-test.each(cases)('shared fixture: $name', ({ projects, chats, elsewhere, groups, general }) => {
-  const result = projectGroups(
-    projects.map((project) => ({ ...project, color: project.color as ProjectColor | undefined })),
-    chats,
-    elsewhere,
-  );
+test.each(cases)('shared fixture: $name', ({ path, repositoryName: name, tone, ...project }) => {
+  const color = 'color' in project ? project.color : undefined;
 
-  expect(
-    result.groups.map(({ project, known, chats: grouped }) => ({
-      path: project.path,
-      name: project.name,
-      known,
-      tone: projectTone(project.color),
-      keys: grouped.map((chat) => chat.key),
-    })),
-  ).toEqual(groups);
-  expect(result.general.map((chat) => chat.key)).toEqual(general);
+  expect(repositoryName(path)).toBe(name);
+  expect(projectTone(z.optional(ProjectColorSchema).parse(color))).toBe(tone);
 });

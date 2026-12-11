@@ -1,0 +1,235 @@
+{
+  "moves": [
+    {
+      "name": "an item moves before another",
+      "groups": [["/a", "/b", "/c"]],
+      "item": "/c",
+      "target": "/a",
+      "place": "before",
+      "result": [["/c", "/a", "/b"]]
+    },
+    {
+      "name": "an item moves after another",
+      "groups": [["/a", "/b", "/c"]],
+      "item": "/a",
+      "target": "/b",
+      "place": "after",
+      "result": [["/b", "/a", "/c"]]
+    },
+    {
+      "name": "a row moves within its section and the other sections keep their order",
+      "groups": [
+        ["chat-3", "chat-1"],
+        ["PROJ-2", "chat-2", "PROJ-1"]
+      ],
+      "item": "PROJ-1",
+      "target": "PROJ-2",
+      "place": "before",
+      "result": [
+        ["chat-3", "chat-1"],
+        ["PROJ-1", "PROJ-2", "chat-2"]
+      ]
+    },
+    {
+      "name": "a row moving into another section is refused",
+      "groups": [
+        ["chat-3", "chat-1"],
+        ["PROJ-2", "chat-2"]
+      ],
+      "item": "chat-1",
+      "target": "PROJ-2",
+      "place": "after",
+      "result": null
+    },
+    {
+      "name": "a move goes by its target, so rows a client leaves out keep their place",
+      "groups": [["a", "working", "b"]],
+      "item": "b",
+      "target": "a",
+      "place": "before",
+      "result": [["b", "a", "working"]]
+    },
+    {
+      "name": "an item onto itself is refused",
+      "groups": [["/a", "/b"]],
+      "item": "/a",
+      "target": "/a",
+      "place": "after",
+      "result": null
+    },
+    {
+      "name": "an item that is gone is refused",
+      "groups": [["/a", "/b"]],
+      "item": "/gone",
+      "target": "/a",
+      "place": "before",
+      "result": null
+    },
+    {
+      "name": "a target that is gone is refused",
+      "groups": [["/a", "/b"]],
+      "item": "/a",
+      "target": "/gone",
+      "place": "after",
+      "result": null
+    }
+  ],
+  "drops": [
+    {
+      "name": "dropped on one below, it lands after it",
+      "groups": [["/a", "/b", "/c"]],
+      "item": "/a",
+      "target": "/c",
+      "placement": {
+        "target": "/c",
+        "place": "after"
+      }
+    },
+    {
+      "name": "dropped on one above, it lands before it",
+      "groups": [["/a", "/b", "/c"]],
+      "item": "/c",
+      "target": "/b",
+      "placement": {
+        "target": "/b",
+        "place": "before"
+      }
+    },
+    {
+      "name": "dropped in another group, it does not land",
+      "groups": [["chat-1"], ["PROJ-1", "chat-2"]],
+      "item": "chat-2",
+      "target": "chat-1",
+      "placement": null
+    }
+  ],
+  "steps": [
+    {
+      "name": "up passes the item above",
+      "groups": [["/a", "/b", "/c"]],
+      "item": "/b",
+      "step": -1,
+      "placement": {
+        "target": "/a",
+        "place": "before"
+      }
+    },
+    {
+      "name": "down passes the item below",
+      "groups": [["/a", "/b", "/c"]],
+      "item": "/b",
+      "step": 1,
+      "placement": {
+        "target": "/c",
+        "place": "after"
+      }
+    },
+    {
+      "name": "the first item has nothing above",
+      "groups": [["/a", "/b"]],
+      "item": "/a",
+      "step": -1,
+      "placement": null
+    },
+    {
+      "name": "the last pinned project has nothing below on its side",
+      "groups": [["/p"], ["/a"]],
+      "item": "/p",
+      "step": 1,
+      "placement": null
+    },
+    {
+      "name": "the first row of a section has nothing above, though another section ends there",
+      "groups": [["chat-1"], ["PROJ-1", "chat-2"]],
+      "item": "PROJ-1",
+      "step": -1,
+      "placement": null
+    }
+  ],
+  "rowDrops": [
+    {
+      "name": "a section row dropped on a pin is pinned before it",
+      "pinned": ["a", "b"],
+      "sections": [["c", "d"], ["e"]],
+      "item": "d",
+      "target": "b",
+      "placement": {
+        "target": "b",
+        "place": "before"
+      }
+    },
+    {
+      "name": "a section row dropped on the Pinned heading is pinned first",
+      "pinned": ["a", "b"],
+      "sections": [["c", "d"], ["e"]],
+      "item": "e",
+      "target": null,
+      "placement": {
+        "target": "a",
+        "place": "before"
+      }
+    },
+    {
+      "name": "a section row dropped on the heading with nothing pinned has no pin to land beside",
+      "pinned": [],
+      "sections": [["c", "d"], ["e"]],
+      "item": "c",
+      "target": null,
+      "placement": null
+    },
+    {
+      "name": "a pin dropped on a pin below lands after it",
+      "pinned": ["a", "b"],
+      "sections": [["c", "d"], ["e"]],
+      "item": "a",
+      "target": "b",
+      "placement": {
+        "target": "b",
+        "place": "after"
+      }
+    },
+    {
+      "name": "a pin dropped on the heading stays put",
+      "pinned": ["a", "b"],
+      "sections": [["c", "d"], ["e"]],
+      "item": "b",
+      "target": null,
+      "placement": null
+    },
+    {
+      "name": "a pin dropped on a section row stays put",
+      "pinned": ["a", "b"],
+      "sections": [["c", "d"], ["e"]],
+      "item": "a",
+      "target": "c",
+      "placement": null
+    },
+    {
+      "name": "a section row dropped in its own section lands beside the row",
+      "pinned": ["a", "b"],
+      "sections": [["c", "d"], ["e"]],
+      "item": "c",
+      "target": "d",
+      "placement": {
+        "target": "d",
+        "place": "after"
+      }
+    },
+    {
+      "name": "a section row dropped in another section stays put",
+      "pinned": ["a", "b"],
+      "sections": [["c", "d"], ["e"]],
+      "item": "c",
+      "target": "e",
+      "placement": null
+    },
+    {
+      "name": "a pinned row its section lists too moves as a pin",
+      "pinned": ["a"],
+      "sections": [["a", "c"]],
+      "item": "a",
+      "target": "c",
+      "placement": null
+    }
+  ]
+}

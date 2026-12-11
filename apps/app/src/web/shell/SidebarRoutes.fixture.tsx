@@ -153,12 +153,10 @@ export const sidebarRoutesTree = (root: AnyRootRoute, focus = false) => {
 
   const routes = [
     '/',
-    '/development',
-    '/development/$key',
+    '/work',
+    '/work/$key',
     '/chat',
     '/chat/$key',
-    '/projects',
-    '/projects/$key',
     '/jira',
     '/jira/$key',
     '/todos',
@@ -214,7 +212,7 @@ if (container) {
 
   const router = createRouter({
     routeTree: root.addChildren(sidebarRoutesTree(root, params.has('focus'))),
-    history: createMemoryHistory({ initialEntries: ['/development'] }),
+    history: createMemoryHistory({ initialEntries: ['/work'] }),
   });
 
   createRoot(container).render(

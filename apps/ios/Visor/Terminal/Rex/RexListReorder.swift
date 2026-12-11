@@ -2,23 +2,6 @@ import Observation
 import SwiftUI
 import VisorKit
 
-nonisolated struct RexOrderDrag: Transferable, Hashable {
-  let id: String
-
-  static var transferRepresentation: some TransferRepresentation {
-    ProxyRepresentation(exporting: { "reorder \($0.id)" }, importing: parse)
-  }
-
-  private static func parse(_ text: String) throws -> RexOrderDrag {
-    let parts = text.split(separator: " ").map(String.init)
-
-    guard parts.count == 2, parts[0] == "reorder", parts[1].hasPrefix("session:") || parts[1].hasPrefix("window:")
-    else { throw CocoaError(.coderReadCorrupt) }
-
-    return RexOrderDrag(id: parts[1])
-  }
-}
-
 @Observable
 final class RexReorder {
   var dragging: String?
@@ -108,70 +91,13 @@ private struct RexReorderable: ViewModifier {
   @Environment(AppModel.self) private var app
   let place: RexReorderPlace
   let lifts: Bool
-  @State private var height: CGFloat = 0
-  @State private var edge: VerticalEdge?
 
   func body(content: Content) -> some View {
-    lifted(content)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.height
-      } action: {
-        height = $0
+    content.reorderable(place.id, name: place.name, dragging: Bindable(app.rexReorder).dragging, lifts: lifts) {
+      held, below in
+      RexOrder.place(place.order, held, beside: place.id, after: below).map { order in
+        ReorderLanding(edge: below ? .bottom : .top) { place.move(held, order) }
       }
-      .overlay(alignment: edge == .bottom ? .bottom : .top) {
-        if edge != nil {
-          Capsule().fill(Palette.accent).frame(height: 3).padding(.horizontal, 12).allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
-      }
-      .dropDestination(for: RexOrderDrag.self) { items, dropping in
-        edge = nil
-
-        guard let id = items.first?.id, let order = landing(id, at: dropping.location.y) else { return }
-
-        place.move(id, order)
-      }
-      .onDropSessionUpdated { dropping in
-        switch dropping.phase {
-        case .entering, .active:
-          let below = dropping.location.y > height / 2
-          let now = app.rexReorder.dragging.flatMap { landing($0, at: dropping.location.y) }.map { _ in
-            below ? VerticalEdge.bottom : .top
-          }
-
-          if now != edge { edge = now }
-        default: edge = nil
-        }
-      }
-  }
-
-  @ViewBuilder
-  private func lifted(_ content: Content) -> some View {
-    if lifts {
-      content
-        .draggable(RexOrderDrag(id: place.id)) {
-          Text(place.name)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.text)
-            .lineLimit(1)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Palette.panelLight, in: .capsule)
-            .overlay { Capsule().strokeBorder(Palette.accent, lineWidth: 1.5) }
-            .contentShape(.dragPreview, .capsule)
-        }
-        .onDragSessionUpdated { dragging in
-          switch dragging.phase {
-          case .initial, .active: if app.rexReorder.dragging != place.id { app.rexReorder.dragging = place.id }
-          default: app.rexReorder.dragging = nil
-          }
-        }
-    } else {
-      content
     }
-  }
-
-  private func landing(_ id: String, at y: CGFloat) -> [String]? {
-    RexOrder.place(place.order, id, beside: place.id, after: y > height / 2)
   }
 }

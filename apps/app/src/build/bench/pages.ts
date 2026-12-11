@@ -2,9 +2,9 @@ import { measured } from './metrics';
 
 export const PAGES = {
   '/chat': { url: '/chat', routes: ['_workspace.tsx', '_workspace.chat.index.tsx'] },
-  '/development/$key': {
-    url: '/development/TEST-436',
-    routes: ['_workspace.tsx', '_workspace.development.$key.tsx'],
+  '/work/$key': {
+    url: '/work/TEST-436',
+    routes: ['_workspace.tsx', '_workspace.work.$key.tsx'],
   },
   '/calendar': { url: '/calendar', routes: ['_workspace.tsx', '_workspace.calendar.tsx'] },
   // Desktop visits the index before redirecting to the first section.

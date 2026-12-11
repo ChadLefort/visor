@@ -41,10 +41,10 @@ if (mode === 'dirty') {
 
 const initialEntries =
   mode === 'no-fallback'
-    ? ['/development', `/code?folder=${encodeURIComponent(ORPHAN)}&file=src%2Fgone.ts`]
+    ? ['/work', `/code?folder=${encodeURIComponent(ORPHAN)}&file=src%2Fgone.ts`]
     : mode === 'dirty'
-      ? ['/development', `/code?folder=${encodeURIComponent(WORKTREE)}&file=src%2Fnotes.ts`]
-      : ['/development', '/code'];
+      ? ['/work', `/code?folder=${encodeURIComponent(WORKTREE)}&file=src%2Fnotes.ts`]
+      : ['/work', '/code'];
 
 const history = createMemoryHistory({ initialEntries });
 const root = createRootRoute();
@@ -60,12 +60,12 @@ const workspaceRoute = createRoute({
   ),
 });
 
-const developmentRoute = createRoute({
+const workRoute = createRoute({
   getParentRoute: () => workspaceRoute,
-  path: '/development',
+  path: '/work',
   component: () => (
     <section>
-      <h1>Development</h1>
+      <h1>Work</h1>
       <button type="button" onClick={() => void router.navigate({ to: '/code' })}>
         Open Code
       </button>
@@ -80,7 +80,7 @@ const codeRoute = WorkspaceCodeRoute.update({
 } as never);
 
 const router = createRouter({
-  routeTree: root.addChildren([workspaceRoute.addChildren([developmentRoute, codeRoute])]),
+  routeTree: root.addChildren([workspaceRoute.addChildren([workRoute, codeRoute])]),
   history,
 });
 
@@ -94,7 +94,7 @@ Object.assign(window, {
     historyLength: history.length,
   }),
   goBack: () => history.back(),
-  openDevelopment: () => router.navigate({ to: '/development' }),
+  openWork: () => router.navigate({ to: '/work' }),
   refetchTrees: () => client.refetchQueries({ queryKey: codeKeys.tree(WORKTREE) }),
 });
 

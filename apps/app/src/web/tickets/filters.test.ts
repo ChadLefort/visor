@@ -68,7 +68,7 @@ it('keeps an archived chat the dashboard has while it runs out of every list, an
   expect(pins).toEqual([{ kind: 'project', path: '/projects/chamber' }]);
 });
 
-it('leaves chats that need you or run in Projects too, and keeps them out of the other views', () => {
+it('keeps chats that need you, run, wait snoozed or are pinned out of the lists in every view', () => {
   const chat = (key: string, status: Ticket['status'], updatedAt: string): Ticket => ({
     key,
     source: 'local',
@@ -103,17 +103,19 @@ it('leaves chats that need you or run in Projects too, and keeps them out of the
     capabilities: { chrome: false },
   };
 
-  const projects = sidebarItems(dashboard, 'projects');
+  const work = sidebarItems(dashboard, 'work');
 
-  expect(projects.priority.working.map(({ key }) => key)).toEqual(['chat-running']);
-  expect(projects.priority.waiting.map(({ key }) => key)).toEqual(['chat-blocked']);
-  expect([...projects.excluded].toSorted()).toEqual(['chat-pinned', 'chat-snoozed']);
-  expect([...sidebarItems(dashboard, 'chat').excluded].toSorted()).toEqual([
-    'chat-blocked',
-    'chat-pinned',
-    'chat-running',
-    'chat-snoozed',
-  ]);
+  expect(work.priority.working.map(({ key }) => key)).toEqual(['chat-running']);
+  expect(work.priority.waiting.map(({ key }) => key)).toEqual(['chat-blocked']);
+
+  for (const view of ['chat', 'work'] as const) {
+    expect([...sidebarItems(dashboard, view).excluded].toSorted()).toEqual([
+      'chat-blocked',
+      'chat-pinned',
+      'chat-running',
+      'chat-snoozed',
+    ]);
+  }
 });
 
 it('keeps a reply that reached the owner on Home Assistant or Discord out of Needs you and in the chat list', () => {

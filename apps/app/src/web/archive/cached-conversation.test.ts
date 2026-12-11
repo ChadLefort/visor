@@ -5,7 +5,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { chatView } from '~/web/router/workspace-state';
+import { itemView } from '~/web/router/workspace-state';
 
 import { ARCHIVED_KEY, cachedConversation } from './archive';
 
@@ -29,8 +29,8 @@ it('finds an archived project chat picked from search or a look-up, so it opens 
 
   for (const chat of [found, linked]) {
     expect(cachedConversation(client, chat.key)).toEqual(chat);
-    expect(chatView(dashboard, chat.key, undefined, cachedConversation(client, chat.key))).toBe(
-      'projects',
+    expect(itemView(dashboard, chat.key, undefined, cachedConversation(client, chat.key))).toBe(
+      'work',
     );
   }
 

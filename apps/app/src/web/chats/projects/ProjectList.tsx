@@ -1,7 +1,9 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
-import { projectGroups } from '@visor/shared/projects/project-groups';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
+import { projectSection, sectionProject } from '@visor/shared/sections/sections';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
@@ -9,26 +11,29 @@ import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { StatusGlyph } from '@visor/ui/feedback/ui';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { ArrowDown, ArrowUp, ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
-import type { FC, HTMLAttributes } from 'react';
+import type { FC, HTMLAttributes, KeyboardEvent } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { useDashboardPart } from '~/web/data/dashboard';
 import type { ProjectSplit } from '~/web/orchestration/fold';
-import { isPinned, pinMenuItem, pinnedKeys, useSetPin } from '~/web/pins/hooks';
+import { moveMenuItems, useMoveKeys, useOrderDrag } from '~/web/order/order-drag';
+import type { Step } from '~/web/order/order-drag';
+import { isPinned, pinMenuItem, useSetPin } from '~/web/pins/hooks';
 import { layout, setProjectFolded } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { SectionItem } from '~/web/sections/SectionItem';
+import { sectionItems } from '~/web/sections/sections';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 import { linkedRowKey } from '~/web/tickets/attention';
 import { LinkedRow } from '~/web/tickets/LinkedRow';
 
-import { ChatItem } from '../ChatItem';
 import { useEditProject, useStartNewChat } from '../hooks';
 import { AddProject } from './AddProject';
-import { useMoveKeys, useProjectDrag, useProjectOrder } from './project-order';
+import { PROJECT_TYPE, useProjectOrder } from './project-order';
 import type { ProjectOrder } from './project-order';
 import { projectStyle } from './project-style';
 import { ProjectIcon } from './ProjectIcon';
@@ -36,12 +41,10 @@ import { RemoveProject } from './RemoveProject';
 import '../assets/chat.css';
 
 type ProjectListProps = {
-  projects: Project[];
-  chats: Ticket[];
+  dashboard: Dashboard;
   selected: string;
   activeProject?: string;
   excluded?: ReadonlySet<string>;
-  shownAbove?: ReadonlySet<string>;
   splits?: ProjectSplit<RemoteItem>[];
   onSelect: (key: string) => void;
 };
@@ -53,26 +56,16 @@ type ProjectRowProps = {
   fold?: { collapsed: boolean; controls: string; onToggle: () => void };
   working?: number;
   drag?: HTMLAttributes<HTMLElement>;
-  order?: ProjectOrder;
+  move?: Step;
 };
 
-type ProjectMenuProps = Pick<ProjectRowProps, 'project' | 'onNew' | 'onRemove' | 'order'>;
-
-const moveItems = (path: string, order?: ProjectOrder): ContextMenuItem[] => {
-  const up = order?.step(path, -1);
-  const down = order?.step(path, 1);
-
-  return [
-    ...(up ? [{ id: 'up', label: 'Move up', icon: ArrowUp, onAction: up }] : []),
-    ...(down ? [{ id: 'down', label: 'Move down', icon: ArrowDown, onAction: down }] : []),
-  ];
-};
+type ProjectMenuProps = Pick<ProjectRowProps, 'project' | 'onNew' | 'onRemove' | 'move'>;
 
 const useProjectMenu = ({
   project,
   onNew,
   onRemove,
-  order,
+  move,
 }: ProjectMenuProps): ContextMenuItem[][] => {
   const setPin = useSetPin();
   const edit = useEditProject();
@@ -87,7 +80,7 @@ const useProjectMenu = ({
       newChat,
       { id: 'edit', label: 'Edit project', icon: Pencil, onAction: () => edit(project.path) },
       pinMenuItem(pinned, pin, setPin.mutate),
-      ...moveItems(project.path, order),
+      ...moveMenuItems(move),
     ],
     [
       {
@@ -190,7 +183,7 @@ export const ProjectRow: FC<ProjectRowProps> = ({
   fold,
   working = 0,
   drag,
-  order,
+  move,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -221,7 +214,7 @@ export const ProjectRow: FC<ProjectRowProps> = ({
           project={project}
           onNew={onNew}
           onRemove={onRemove}
-          order={order}
+          move={move}
           onOpenChange={setMenuOpen}
         />
       )}
@@ -229,21 +222,20 @@ export const ProjectRow: FC<ProjectRowProps> = ({
   );
 };
 
-type ProjectGroupProps = Omit<ProjectRowProps, 'fold'> & {
-  chats: Ticket[];
+type ProjectGroupProps = Omit<ProjectRowProps, 'fold' | 'move'> & {
+  order?: ProjectOrder;
+  items: Ticket[];
   splits: RemoteItem[];
   selected: string;
-  shownAbove?: ReadonlySet<string>;
   active: boolean;
   onSelect: (key: string) => void;
 };
 
 const ProjectGroup: FC<ProjectGroupProps> = ({
   project,
-  chats,
+  items,
   splits,
   selected,
-  shownAbove,
   active,
   onSelect,
   onNew,
@@ -252,15 +244,21 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
   order,
 }) => {
   const openMenu = useContextMenu();
-  const menu = useProjectMenu({ project, onNew, onRemove, order });
-  const { ref, dragProps, dropProps, isDragging, landing } = useProjectDrag(project.path, order);
+  const move: Step | undefined = order && ((by) => order.step(project.path, by));
+  const menu = useProjectMenu({ project, onNew, onRemove, move });
+
+  const { ref, dragProps, dropProps, isDragging, landing } = useOrderDrag(
+    PROJECT_TYPE,
+    project.path,
+    order,
+  );
+
   const collapsed = useStore(layout, (state) => Object.hasOwn(state.foldedProjects, project.path));
   const chatsId = useId();
-  const peek = !shownAbove?.has(selected);
-  const shown = collapsed ? chats.filter((chat) => peek && chat.key === selected) : chats;
+  const shown = collapsed ? items.filter((item) => item.key === selected) : items;
 
   const shownSplits = collapsed
-    ? splits.filter((row) => peek && row.runs?.some((run) => run.instance?.key === selected))
+    ? splits.filter((row) => row.runs?.some((run) => run.instance?.key === selected))
     : splits;
 
   return (
@@ -282,7 +280,7 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
         onRemove={onRemove}
         working={collapsed ? working : 0}
         drag={dragProps}
-        order={order}
+        move={move}
         fold={{
           collapsed,
           controls: chatsId,
@@ -295,21 +293,15 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
       <ConversationList
         id={chatsId}
         className="project-chats"
-        aria-label={`${project.name} chats`}
+        aria-label={`${project.name} chats and tickets`}
         selected={selected}
         unselectable={shownSplits.map(linkedRowKey)}
       >
         {shownSplits.map((row) => (
           <LinkedRow key={linkedRowKey(row)} item={row} onSelect={onSelect} />
         ))}
-        {shown.map((chat) => (
-          <ChatItem
-            key={chat.key}
-            chat={chat}
-            selected={selected === chat.key}
-            alsoAbove={selected === chat.key && Boolean(shownAbove?.has(chat.key))}
-            onSelect={onSelect}
-          />
+        {shown.map((item) => (
+          <SectionItem key={item.key} item={item} selected={selected} onSelect={onSelect} />
         ))}
       </ConversationList>
     </section>
@@ -339,33 +331,55 @@ const ProjectsHeading: FC<ProjectsHeadingProps> = ({ projects, collapsed, listId
 );
 
 const useProjectGroups = (
-  projects: Project[],
-  chats: Ticket[],
-  excluded?: ReadonlySet<string>,
-  splits: ProjectSplit<RemoteItem>[] = [],
+  dashboard: Dashboard,
+  excluded: ReadonlySet<string> | undefined,
+  splits: ProjectSplit<RemoteItem>[],
 ) => {
-  const pins = useDashboardPart((dashboard) => dashboard.pins).data ?? [];
-  const order = useProjectOrder(projects, pins);
+  const order = useProjectOrder(dashboard.projects ?? [], dashboard.pins ?? []);
+  const known = new Set(order.projects.map(({ path }) => path));
 
-  const pinned = pinnedKeys(pins);
+  const others = (dashboard.sections ?? []).flatMap(({ id }) => {
+    const path = sectionProject(id);
+
+    return path && !known.has(path) ? [{ path, name: repositoryName(path) }] : [];
+  });
+
+  const groups = [...order.projects, ...others].map((project) => {
+    const id = projectSection(project.path);
+
+    return {
+      project,
+      known: known.has(project.path),
+      items: sectionItems(dashboard, id, excluded),
+      working: sectionItems(dashboard, id).filter((item) => item.status === 'running').length,
+      splits: splits.flatMap(({ row, repository }) => (repository === project.path ? [row] : [])),
+    };
+  });
 
   return {
     order,
-    ...projectGroups(
-      order.projects,
-      chats.filter((chat) => chat.repository && !pinned.has(chat.key) && !excluded?.has(chat.key)),
-      splits.map((split) => split.repository),
-    ),
+    groups: groups.filter((group) => group.known || group.items.length || group.splits.length),
+  };
+};
+
+const useProjectKeys = (order: ProjectOrder) => {
+  const moveKeys = useMoveKeys(order.projects.map(({ path }) => path).join('\n'));
+
+  return (event: KeyboardEvent<HTMLElement>) => {
+    const header =
+      event.target instanceof HTMLElement ? event.target.closest('.project-row') : null;
+
+    const path = header?.closest('[data-project]')?.getAttribute('data-project');
+
+    if (path) moveKeys(event, (by) => order.step(path, by));
   };
 };
 
 export const ProjectList: FC<ProjectListProps> = ({
-  projects,
-  chats,
+  dashboard,
   selected,
   activeProject,
   excluded,
-  shownAbove,
   splits = [],
   onSelect,
 }) => {
@@ -373,13 +387,13 @@ export const ProjectList: FC<ProjectListProps> = ({
   const [removing, setRemoving] = useState<Project>();
   const { collapsed, listId, onToggle } = useSectionFold('projectsCollapsed');
 
-  const { order, groups } = useProjectGroups(projects, chats, excluded, splits);
-  const moveByKeys = useMoveKeys(order);
+  const { order, groups } = useProjectGroups(dashboard, excluded, splits);
+  const moveByKeys = useProjectKeys(order);
 
   return (
     <>
       <ProjectsHeading
-        projects={projects}
+        projects={dashboard.projects ?? []}
         collapsed={collapsed}
         listId={listId}
         onToggle={onToggle}
@@ -391,22 +405,14 @@ export const ProjectList: FC<ProjectListProps> = ({
           onKeyDownCapture={moveByKeys}
           {...{ [VIM.list]: true }}
         >
-          {groups.map(({ project, known, chats: grouped }) => (
+          {groups.map(({ project, known, items, working, splits: shownSplits }) => (
             <ProjectGroup
               key={project.path}
               project={project}
-              chats={grouped}
-              splits={splits.flatMap(({ row, repository }) =>
-                repository === project.path ? [row] : [],
-              )}
-              // Counted from every chat, since Pinned lists its own apart.
-              working={
-                chats.filter(
-                  (chat) => chat.status === 'running' && chat.repository === project.path,
-                ).length
-              }
+              items={items}
+              splits={shownSplits}
+              working={working}
               selected={selected}
-              shownAbove={shownAbove}
               active={activeProject === project.path}
               onSelect={onSelect}
               onNew={startNew}

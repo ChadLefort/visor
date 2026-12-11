@@ -113,7 +113,7 @@ it('starts a side chat with the conversation it was asked from as its background
   expect(asked).toEqual([PARENT]);
   expect(chats[0]).not.toHaveProperty('sideOf');
   expect(context).toStartWith(
-    `The owner asked this in passing from the conversation "Fix the flaky deploy" (${PARENT}, /chat/${PARENT}).`,
+    `The owner asked this in passing from the conversation "Fix the flaky deploy" (${PARENT}, /work/${PARENT}).`,
   );
   expect(context).toContain('It works in /project-a.');
   expect(context).toContain('Owner: The deploy keeps failing on Tower.\n\nVisor: It retries');

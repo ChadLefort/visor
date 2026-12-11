@@ -1,3 +1,20 @@
 .pinned-list .project-row {
   padding-left: 12px;
 }
+
+.ticket-heading[data-landing='after'] {
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+.pinned-drop-slot {
+  position: relative;
+  height: 0;
+}
+
+.pinned-drop-slot > .ticket-heading {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-active);
+}

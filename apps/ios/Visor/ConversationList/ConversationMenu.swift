@@ -2,8 +2,8 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  func conversationMenu(_ item: Ticket, swipes: ConversationList? = nil) -> some View {
-    modifier(ConversationMenu(item: item, swipes: swipes))
+  func conversationMenu(_ item: Ticket, swipes: ConversationList? = nil, steps: [RowStep] = []) -> some View {
+    modifier(ConversationMenu(item: item, swipes: swipes, steps: steps))
   }
 }
 
@@ -42,6 +42,7 @@ private struct ConversationMenu: ViewModifier {
   @Environment(AppModel.self) private var app
   let item: Ticket
   let swipes: ConversationList?
+  let steps: [RowStep]
   @State private var prompt: ConversationPrompt?
   @State private var choosing: ConversationAction?
 
@@ -73,8 +74,11 @@ private struct ConversationMenu: ViewModifier {
         content
       }
     }
+    .accessibilityActions {
+      ForEach(steps) { Button($0.label, action: $0.run) }
+    }
     .contextMenu {
-      ConversationActionItems(item: item) { prompt = $0 }
+      ConversationActionItems(item: item, steps: steps) { prompt = $0 }
     } preview: {
       ConversationPreview(item: item)
     }
@@ -98,12 +102,19 @@ struct ConversationActionsMenu: View {
 private struct ConversationActionItems: View {
   @Environment(AppModel.self) private var app
   let item: Ticket
+  var steps: [RowStep] = []
   let ask: (ConversationPrompt) -> Void
 
   var body: some View {
-    ForEach(Array(app.actions(for: item).enumerated()), id: \.offset) { _, section in
+    ForEach(Array(app.actions(for: item).enumerated()), id: \.offset) { index, section in
       Section {
         ForEach(section) { ConversationActionButton(action: $0, ask: ask) }
+      }
+
+      if index == 0 && !steps.isEmpty {
+        Section {
+          ForEach(steps) { Button($0.label, systemImage: $0.symbol, action: $0.run) }
+        }
       }
     }
   }

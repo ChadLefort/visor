@@ -1,4 +1,6 @@
 import { DashboardSchema } from '@visor/shared/home/dashboard';
+import { viewById } from '@visor/shared/navigation/views';
+import { conversationPage, itemPage } from '@visor/shared/navigation/web-shell';
 import type { Page } from 'playwright';
 import * as z from 'zod/mini';
 
@@ -50,11 +52,13 @@ const openChat = async (page: Page, { origin }: Demo, summary: string) => {
 
   if (!chat) throw new Error(`No chat "${summary}" to open.`);
 
-  await page.goto(`/chat/${chat.key}`);
+  await page.goto(itemPage(chat));
   await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 };
 
 const TAKES = 'Chamber cards: three takes';
+
+const TICKET = conversationPage('work', 'TEST-436');
 
 const openPhone = async (page: Page) => {
   await page.getByRole('button', { name: 'Open device' }).click();
@@ -216,14 +220,14 @@ export const SITE_SHOTS: Shot[] = [
     name: 'site-linked-device',
     demo: 'site',
     file: media('linked-device'),
-    path: () => '/development/TEST-436',
+    path: () => TICKET,
     prepare: openPhone,
   },
   {
     name: 'site-btw',
     demo: 'site',
     file: media('btw'),
-    path: () => '/development/TEST-436',
+    path: () => TICKET,
     prepare: async (page) => {
       await page
         .getByRole('region', { name: 'Conversation', exact: true })
@@ -308,7 +312,7 @@ export const SITE_SHOTS: Shot[] = [
     name: 'site-iphone',
     demo: 'site',
     file: media('iphone'),
-    path: () => '/projects',
+    path: () => viewById('work').path,
     prepare: async (page) => {
       await page.getByRole('button', { name: 'New chat' }).first().click();
       await visible(page, 'In the directory');
@@ -348,7 +352,7 @@ export const SITE_SHOTS: Shot[] = [
     name: `site-theme-${theme}`,
     demo: 'site',
     file: media(`theme-${theme}`),
-    path: () => '/development/TEST-436',
+    path: () => TICKET,
     prepare: async (page) => {
       await applyTheme(page, theme);
       await hideDetails(page);

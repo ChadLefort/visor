@@ -12,7 +12,7 @@ import { ProjectIcon } from '../projects/ProjectIcon';
 import type { useGlobalChatSearch } from './useGlobalChatSearch';
 import '../assets/global-chat-search.css';
 
-const UNPROJECTED_LABELS = { chat: 'Chat', coding: 'Development', general: 'Development' };
+const UNPROJECTED_LABELS = { chat: 'Chat', coding: 'Work', general: 'Work' };
 
 type GlobalChatResultsProps = {
   search: ReturnType<typeof useGlobalChatSearch>;

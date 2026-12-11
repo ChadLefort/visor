@@ -199,7 +199,7 @@ test("a sidebar never seen here draws no Working, and remembers the lists once t
   try {
     await visit(page, openFixture, { at: '/chat', query: 'working', held: dashboard.promise });
     await expect(page.locator('.sidebar-route-content [aria-busy="true"]')).toBeAttached();
-    await expect(page.locator('.sidebar-route-content .ticket-heading')).toHaveText(['Recent']);
+    await expect(page.locator('.sidebar-route-content .ticket-heading')).toHaveText(['Chats']);
     dashboard.resolve();
     await settled(page);
     await expect(page.locator('.sidebar-route-content .ticket-heading-toggle').first()).toHaveText(
@@ -218,8 +218,8 @@ for (const width of [1280, 390]) {
     const dashboard = gate();
 
     try {
-      await seen(page, openFixture, { at: '/development', width });
-      await visit(page, openFixture, { at: '/development', held: dashboard.promise, width });
+      await seen(page, openFixture, { at: '/work', width });
+      await visit(page, openFixture, { at: '/work', held: dashboard.promise, width });
       await expect(
         page.locator('.main-content > .active-run [data-conversation-skeleton]'),
       ).toBeVisible();
@@ -250,10 +250,10 @@ for (const width of [1280, 390]) {
 const PROJECT = '/fixture/bookshop';
 
 for (const page of [
-  { name: 'new chat', at: `/projects?project=${encodeURIComponent(PROJECT)}`, ready: '.new-chat' },
+  { name: 'new chat', at: `/work?project=${encodeURIComponent(PROJECT)}`, ready: '.new-chat' },
   {
     name: 'edit page',
-    at: `/projects/edit?project=${encodeURIComponent(PROJECT)}`,
+    at: `/work/edit?project=${encodeURIComponent(PROJECT)}`,
     ready: '.project-edit',
   },
 ]) {

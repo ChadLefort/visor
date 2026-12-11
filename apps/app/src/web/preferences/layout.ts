@@ -6,7 +6,7 @@ import { useStore } from 'zustand';
 const FOLDS = {
   sidebarCollapsed: z.boolean(),
   detailsHidden: z.boolean(),
-  ticketsCollapsed: z.boolean(),
+  unsortedCollapsed: z.boolean(),
   pinnedCollapsed: z.boolean(),
   assignedCollapsed: z.boolean(),
   chatsCollapsed: z.boolean(),
@@ -43,7 +43,7 @@ export const layout = persistedStore<Layout>({
   defaults: {
     sidebarCollapsed: false,
     detailsHidden: false,
-    ticketsCollapsed: false,
+    unsortedCollapsed: false,
     pinnedCollapsed: false,
     assignedCollapsed: false,
     chatsCollapsed: false,

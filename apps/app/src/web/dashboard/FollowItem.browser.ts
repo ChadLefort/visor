@@ -38,11 +38,11 @@ const runStayed = (page: Page) =>
     return run.isConnected && !left && document.querySelector('.active-run') === run;
   });
 
-test('a chat that takes on stages stays open at its staged address, with its runs card', async ({
+test('a chat that takes on stages in a project stays open under Work, with its runs card', async ({
   page,
   openFixture,
 }) => {
-  await open(page, openFixture, '/projects/chat-split');
+  await open(page, openFixture, '/chat/chat-split');
 
   const card = page.getByRole('region', { name: 'Start runs from this chat' });
 
@@ -55,7 +55,7 @@ test('a chat that takes on stages stays open at its staged address, with its run
   await watchRun(page);
   await page.evaluate('window.changeKind()');
 
-  await expect.poll(async () => (await where(page)).path).toBe('/development/chat-split');
+  await expect.poll(async () => (await where(page)).path).toBe('/work/chat-split');
   expect((await where(page)).entries).toBe(before.entries);
   expect(await runStayed(page)).toBe(true);
   await expect(page.getByText('Here is a split into two conversations.')).toBeVisible();
@@ -64,18 +64,18 @@ test('a chat that takes on stages stays open at its staged address, with its run
   await expect(page.locator('.composer .cm-content')).toBeFocused();
 });
 
-test('staged work continued as a chat stays open at its project address', async ({
+test('staged work continued as a chat outside a project stays open under Chats', async ({
   page,
   openFixture,
 }) => {
-  await open(page, openFixture, '/development/chat-split');
+  await open(page, openFixture, '/work/chat-split');
 
   const before = await where(page);
 
   await watchRun(page);
   await page.evaluate('window.changeKind()');
 
-  await expect.poll(async () => (await where(page)).path).toBe('/projects/chat-split');
+  await expect.poll(async () => (await where(page)).path).toBe('/chat/chat-split');
   expect((await where(page)).entries).toBe(before.entries);
   expect(await runStayed(page)).toBe(true);
   await expect(page.getByText('Here is a split into two conversations.')).toBeVisible();

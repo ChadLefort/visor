@@ -67,7 +67,7 @@ export const CronSidebarFixture = ({ data }: { data: Dashboard }) => {
 };
 
 export const cronSidebarRoutes = (root: AnyRootRoute) =>
-  ['/bot', '/chat/$key', '/projects/$key', '/development/$key'].map((path) =>
+  ['/bot', '/chat/$key', '/work/$key'].map((path) =>
     createRoute({ getParentRoute: () => root, path, component: () => null }),
   );
 

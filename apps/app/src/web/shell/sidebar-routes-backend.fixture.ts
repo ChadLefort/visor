@@ -1,7 +1,14 @@
+import { withSections } from '@visor/shared/home/dashboard.fixture';
+import { PinPlaceSchema, placePin } from '@visor/shared/home/pin-places';
+import type { PinPlace } from '@visor/shared/home/pin-places';
+import { PinInputSchema, samePin } from '@visor/shared/home/pins';
+import type { PinInput } from '@visor/shared/home/pins';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import { moveProject, MoveProjectSchema } from '@visor/shared/projects/project-order';
 import type { ProjectMove } from '@visor/shared/projects/project-order';
+import { moveRow, MoveRowSchema } from '@visor/shared/sections/section-order';
+import type { RowMove } from '@visor/shared/sections/section-order';
 
 import { archivedBackend } from '~/web/archive/archived-backend.fixture';
 import { deliverySettingsFixture, settingsFixture } from '~/web/settings/fixtures.test-utils';
@@ -18,13 +25,14 @@ import {
 
 const TITLE = /^\/api\/tickets\/([^/]+)\/title$/;
 
-const renamedDashboard = (titles: ReadonlyMap<string, string>) => ({
-  ...sidebarRouteDashboard,
-  chats: sidebarRouteDashboard.chats?.map((chat) => ({
-    ...chat,
-    summary: titles.get(chat.key) ?? chat.summary,
-  })),
-});
+const renamedDashboard = (titles: ReadonlyMap<string, string>) =>
+  withSections({
+    ...sidebarRouteDashboard,
+    chats: sidebarRouteDashboard.chats?.map((chat) => ({
+      ...chat,
+      summary: titles.get(chat.key) ?? chat.summary,
+    })),
+  });
 
 type Held = {
   held?: Promise<void>;
@@ -70,6 +78,46 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     return Response.json({ ok: true });
   };
 
+  const rowMoves: RowMove[] = [];
+  const pinPlaces: PinPlace[] = [];
+  const pinWrites: PinInput[] = [];
+
+  const refused = () => Response.json({ error: "Couldn't save the order." }, { status: 500 });
+
+  const moveRows = async (request: Request) => {
+    const move = MoveRowSchema.parse(await request.json());
+
+    rowMoves.push(move);
+
+    if (params.has('moveFails')) return refused();
+
+    data.sections = data.sections && moveRow(data.sections, move);
+
+    return Response.json({ ok: true });
+  };
+
+  const placePins = async (request: Request) => {
+    const place = PinPlaceSchema.parse(await request.json());
+
+    pinPlaces.push(place);
+
+    if (params.has('moveFails')) return refused();
+
+    data.pins = placePin(data.pins ?? [], place) ?? data.pins;
+
+    return Response.json(data.pins);
+  };
+
+  const writePins = async (request: Request) => {
+    const input = PinInputSchema.parse(await request.json());
+    const rest = (data.pins ?? []).filter((pin) => !samePin(pin, input.pin));
+
+    pinWrites.push(input);
+    data.pins = input.pinned ? [...rest, input.pin] : rest;
+
+    return Response.json(data.pins);
+  };
+
   const handleRequest = async (request: Request) => {
     const path = new URL(request.url).pathname;
     const state = params.get('codeState');
@@ -96,6 +144,12 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     }
 
     if (request.method === 'POST' && path === '/api/projects/move') return moveProjects(request);
+
+    if (request.method === 'POST' && path === '/api/sections/move') return moveRows(request);
+
+    if (request.method === 'POST' && path === '/api/pins/place') return placePins(request);
+
+    if (request.method === 'POST' && path === '/api/pins') return writePins(request);
 
     const archive = archived.handle(request);
 
@@ -167,5 +221,8 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     dismissals: () => dismissals,
     dismissalRequests,
     projectMoves,
+    rowMoves,
+    pinPlaces,
+    pinWrites,
   };
 };

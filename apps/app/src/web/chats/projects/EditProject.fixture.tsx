@@ -33,9 +33,7 @@ const Fixture = () => {
   return (
     <>
       <output hidden>{pathname}</output>
-      {pathname === '/projects' && (
-        <ProjectList projects={[project]} chats={[]} selected="" onSelect={() => {}} />
-      )}
+      {pathname === '/work' && <ProjectList dashboard={data} selected="" onSelect={() => {}} />}
       <Outlet />
     </>
   );
@@ -52,16 +50,16 @@ const root = createRootRoute({ validateSearch: DashboardSearchSchema, component:
 
 const home = createRoute({
   getParentRoute: () => root,
-  path: '/projects',
+  path: '/work',
   component: () => <p>Project home</p>,
 });
 
-const edit = createRoute({ getParentRoute: () => root, path: '/projects/edit', component: Editor });
+const edit = createRoute({ getParentRoute: () => root, path: '/work/edit', component: Editor });
 const client = new QueryClient();
 
 const router = createRouter({
   routeTree: root.addChildren([home, edit]),
-  history: createMemoryHistory({ initialEntries: ['/projects'] }),
+  history: createMemoryHistory({ initialEntries: ['/work'] }),
 });
 
 await router.load();

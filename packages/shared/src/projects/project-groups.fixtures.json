@@ -1,175 +1,28 @@
 [
   {
-    "name": "chats go to their project, projects keep the order they come in, then directories that are not projects",
-    "projects": [
-      {
-        "path": "/work/notes",
-        "name": "Notes",
-        "color": "default"
-      },
-      {
-        "path": "/work/visor",
-        "name": "Visor",
-        "color": "teal"
-      },
-      {
-        "path": "/work/site",
-        "name": "Site"
-      }
-    ],
-    "elsewhere": [],
-    "chats": [
-      {
-        "key": "a",
-        "repository": "/work/visor"
-      },
-      {
-        "key": "b"
-      },
-      {
-        "key": "c",
-        "repository": "/work/clones/api/"
-      },
-      {
-        "key": "d",
-        "repository": "/work/visor"
-      },
-      {
-        "key": "e"
-      }
-    ],
-    "groups": [
-      {
-        "path": "/work/notes",
-        "name": "Notes",
-        "known": true,
-        "tone": "muted",
-        "keys": []
-      },
-      {
-        "path": "/work/visor",
-        "name": "Visor",
-        "known": true,
-        "tone": "teal",
-        "keys": ["a", "d"]
-      },
-      {
-        "path": "/work/site",
-        "name": "Site",
-        "known": true,
-        "tone": "muted",
-        "keys": []
-      },
-      {
-        "path": "/work/clones/api/",
-        "name": "api",
-        "known": false,
-        "tone": "muted",
-        "keys": ["c"]
-      }
-    ],
-    "general": ["b", "e"]
+    "name": "a project with no color is muted",
+    "path": "/work/site",
+    "repositoryName": "site",
+    "tone": "muted"
   },
   {
-    "name": "another Visor's directory gets a group even with no chats here",
-    "projects": [],
-    "elsewhere": ["/srv/tools"],
-    "chats": [
-      {
-        "key": "a"
-      }
-    ],
-    "groups": [
-      {
-        "path": "/srv/tools",
-        "name": "tools",
-        "known": false,
-        "tone": "muted",
-        "keys": []
-      }
-    ],
-    "general": ["a"]
+    "name": "the default color is muted",
+    "path": "/work/notes",
+    "color": "default",
+    "repositoryName": "notes",
+    "tone": "muted"
   },
   {
-    "name": "projects keep the order they come in, and directories keep the order they are first seen",
-    "projects": [
-      {
-        "path": "/work/c",
-        "name": "C"
-      },
-      {
-        "path": "/work/a",
-        "name": "A"
-      },
-      {
-        "path": "/work/b",
-        "name": "B",
-        "color": "blue"
-      }
-    ],
-    "elsewhere": ["/srv/zebra", "/srv/apple"],
-    "chats": [
-      {
-        "key": "z",
-        "repository": "/srv/zebra"
-      },
-      {
-        "key": "y",
-        "repository": "/srv/mango"
-      },
-      {
-        "key": "x",
-        "repository": "/work/b"
-      },
-      {
-        "key": "w",
-        "repository": "/srv/zebra"
-      }
-    ],
-    "groups": [
-      {
-        "path": "/work/c",
-        "name": "C",
-        "known": true,
-        "tone": "muted",
-        "keys": []
-      },
-      {
-        "path": "/work/a",
-        "name": "A",
-        "known": true,
-        "tone": "muted",
-        "keys": []
-      },
-      {
-        "path": "/work/b",
-        "name": "B",
-        "known": true,
-        "tone": "blue",
-        "keys": ["x"]
-      },
-      {
-        "path": "/srv/zebra",
-        "name": "zebra",
-        "known": false,
-        "tone": "muted",
-        "keys": ["z", "w"]
-      },
-      {
-        "path": "/srv/mango",
-        "name": "mango",
-        "known": false,
-        "tone": "muted",
-        "keys": ["y"]
-      },
-      {
-        "path": "/srv/apple",
-        "name": "apple",
-        "known": false,
-        "tone": "muted",
-        "keys": []
-      }
-    ],
-    "general": []
+    "name": "a chosen color is its tone",
+    "path": "/work/visor",
+    "color": "teal",
+    "repositoryName": "visor",
+    "tone": "teal"
+  },
+  {
+    "name": "a directory is named for its last folder, past a trailing slash",
+    "path": "/work/clones/api/",
+    "repositoryName": "api",
+    "tone": "muted"
   }
 ]

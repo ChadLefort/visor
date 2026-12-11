@@ -1,27 +1,46 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Pin } from '@visor/shared/home/pins';
 import type { Project } from '@visor/shared/projects/projects';
-import { useState } from 'react';
+import { use, useRef, useState } from 'react';
 import type { FC } from 'react';
-import { GridListItem } from 'react-aria-components';
+import { GridListItem, useDrop } from 'react-aria-components';
 
 import { ChatItem } from '~/web/chats/ChatItem';
 import { useStartNewChat } from '~/web/chats/hooks';
 import { ProjectRow } from '~/web/chats/projects/ProjectList';
 import { RemoveProject } from '~/web/chats/projects/RemoveProject';
 import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { droppedText } from '~/web/order/order-drag';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { useRowDrag } from '~/web/sections/row-drag';
+import { pinKey, ROW_TYPE, RowOrderContext } from '~/web/sections/row-order';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 import { TicketItem } from '~/web/tickets/TicketItem';
 
 import './assets/pins.css';
 
-// A pinned project sits among the pinned chats and tickets, but only they can be picked.
-const projectPinKey = (path: string) => `project:${path}`;
-
 type PinnedListProps = { dashboard: Dashboard; selected: string; onSelect: (key: string) => void };
 
 type PinnedItemProps = PinnedListProps & { pin: Pin; onRemoveProject: (project: Project) => void };
+
+type PinnedProjectProps = { project: Project; onRemove: (project: Project) => void };
+
+const PinnedProject: FC<PinnedProjectProps> = ({ project, onRemove }) => {
+  const startNew = useStartNewChat();
+  const order = use(RowOrderContext);
+  const key = pinKey({ kind: 'project', path: project.path });
+
+  return (
+    <GridListItem
+      id={key}
+      textValue={project.name}
+      className="pinned-project"
+      render={useRowDrag(key)}
+    >
+      <ProjectRow project={project} onNew={startNew} onRemove={onRemove} move={order?.step(key)} />
+    </GridListItem>
+  );
+};
 
 const PinnedItem: FC<PinnedItemProps> = ({
   pin,
@@ -30,22 +49,10 @@ const PinnedItem: FC<PinnedItemProps> = ({
   onSelect,
   onRemoveProject,
 }) => {
-  const startNew = useStartNewChat();
-
   if (pin.kind === 'project') {
     const project = dashboard.projects?.find((item) => item.path === pin.path);
 
-    return (
-      project && (
-        <GridListItem
-          id={projectPinKey(project.path)}
-          textValue={project.name}
-          className="pinned-project"
-        >
-          <ProjectRow project={project} onNew={startNew} onRemove={onRemoveProject} />
-        </GridListItem>
-      )
-    );
+    return project && <PinnedProject project={project} onRemove={onRemoveProject} />;
   }
 
   const chat = dashboard.chats?.find((item) => item.key === pin.key);
@@ -59,37 +66,72 @@ const PinnedItem: FC<PinnedItemProps> = ({
   );
 };
 
+type PinnedHeadingProps = ReturnType<typeof useSectionFold> & { count: number };
+
+const PinnedHeading: FC<PinnedHeadingProps> = ({ count, collapsed, listId, onToggle }) => {
+  const order = use(RowOrderContext);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const { dropProps, isDropTarget } = useDrop({
+    ref,
+    isDisabled: !order?.pinning,
+    getDropOperation: (types) => (types.has(ROW_TYPE) ? 'move' : 'cancel'),
+    onDrop: ({ items }) => {
+      void droppedText(items, ROW_TYPE).then((id) => {
+        if (id !== undefined) order?.pinFirst(id);
+      });
+    },
+  });
+
+  return (
+    <div
+      {...dropProps}
+      ref={ref}
+      className="ticket-heading"
+      data-list-heading
+      data-landing={isDropTarget ? 'after' : undefined}
+    >
+      <SectionToggle
+        label="Pinned"
+        count={count}
+        collapsed={collapsed}
+        controls={listId}
+        onToggle={onToggle}
+      />
+    </div>
+  );
+};
+
 export const PinnedList: FC<PinnedListProps> = ({ dashboard, selected, onSelect }) => {
   const [removing, setRemoving] = useState<Project>();
   const pins = dashboard.pins ?? [];
-  const { collapsed, listId, onToggle } = useSectionFold('pinnedCollapsed');
+  const fold = useSectionFold('pinnedCollapsed');
+  const pinning = use(RowOrderContext)?.pinning ?? false;
 
-  if (!pins.length) return null;
+  if (!pins.length) {
+    return (
+      pinning && (
+        <div className="pinned-drop-slot">
+          <PinnedHeading {...fold} count={0} />
+        </div>
+      )
+    );
+  }
 
   return (
     <>
-      <div className="ticket-heading" data-list-heading>
-        <SectionToggle
-          label="Pinned"
-          count={pins.length}
-          collapsed={collapsed}
-          controls={listId}
-          onToggle={onToggle}
-        />
-      </div>
+      <PinnedHeading {...fold} count={pins.length} />
       <ConversationList
-        id={listId}
+        id={fold.listId}
         className="ticket-list pinned-list"
         aria-label="Pinned"
-        hidden={collapsed}
+        hidden={fold.collapsed}
         selected={selected}
-        unselectable={pins.flatMap((pin) =>
-          pin.kind === 'project' ? projectPinKey(pin.path) : [],
-        )}
+        unselectable={pins.flatMap((pin) => (pin.kind === 'project' ? pinKey(pin) : []))}
       >
         {pins.map((pin) => (
           <PinnedItem
-            key={pin.kind === 'project' ? projectPinKey(pin.path) : pin.key}
+            key={pinKey(pin)}
             pin={pin}
             dashboard={dashboard}
             selected={selected}

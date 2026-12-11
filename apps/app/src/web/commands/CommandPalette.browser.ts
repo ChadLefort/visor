@@ -85,10 +85,10 @@ test('keeps configured shortcuts and Vim result navigation, and opens the key gu
 
 test('opens a result row clicked with the mouse', async ({ page }) => {
   await open(page);
-  await page.keyboard.insertText('Projects');
-  await row(page, 'view-projects').click();
+  await page.keyboard.insertText('Work');
+  await row(page, 'view-work').click();
   await expect(overlay(page)).toHaveCount(0);
-  await expect(page.locator('output')).toHaveText('/projects');
+  await expect(page.locator('output')).toHaveText('/work');
 });
 
 test.describe('in a narrow viewport', () => {

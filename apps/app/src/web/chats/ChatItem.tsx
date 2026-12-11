@@ -22,7 +22,6 @@ import './assets/chat-item.css';
 type ChatItemProps = {
   chat: Ticket;
   selected: boolean;
-  alsoAbove?: boolean;
   onSelect: (key: string) => void;
   lead?: ReactNode;
   trailing?: ReactNode;
@@ -63,7 +62,6 @@ const linkedDetail = (chat: Ticket): ReactNode => {
 export const ChatItem: FC<ChatItemProps> = ({
   chat,
   selected,
-  alsoAbove,
   onSelect,
   lead,
   trailing,
@@ -81,11 +79,7 @@ export const ChatItem: FC<ChatItemProps> = ({
       textValue={[chat.summary, project && `in ${project.name}`, runOfLabel(chat)]
         .filter(Boolean)
         .join(', ')}
-      className={[
-        'chat-item',
-        project?.color && project.color !== 'default' && 'chat-item-tinted',
-        alsoAbove && 'chat-item-also-above',
-      ]
+      className={['chat-item', project?.color && project.color !== 'default' && 'chat-item-tinted']
         .filter(Boolean)
         .join(' ')}
       style={project && projectStyle(project)}

@@ -252,8 +252,8 @@ test('the crons header and cards are panes, and j steps through the cards’ con
   await focusInside(page, '.bot-panel-heading');
 });
 
-test('the projects page steps through its project cards', async ({ page, openFixture }) => {
-  await openPage(page, openFixture, '/projects');
+test('the Work home steps through its project cards', async ({ page, openFixture }) => {
+  await openPage(page, openFixture, '/work');
   await expect(page.locator('.project-card button').first()).toBeAttached();
   await focusOn(page, '#topbar-button');
   await ctrl(page, 'j');
@@ -270,7 +270,7 @@ test('the projects page steps through its project cards', async ({ page, openFix
 });
 
 test('without tabs, H and L go back and forward', async ({ page, openFixture }) => {
-  await openPage(page, openFixture, '/projects');
+  await openPage(page, openFixture, '/work');
   await expect(page.locator('.project-card button').first()).toBeAttached();
   await page.evaluate(() => {
     location.hash = 'first';

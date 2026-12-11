@@ -85,8 +85,8 @@ const renderApp = async (path: string, ticket?: Ticket, sidebar?: Dashboard['sid
   });
 
   const views = [
-    createRoute({ getParentRoute: () => workspace, path: '/development', loader: preloadRun }),
-    createRoute({ getParentRoute: () => workspace, path: '/development/$key', loader: preloadRun }),
+    createRoute({ getParentRoute: () => workspace, path: '/work', loader: preloadRun }),
+    createRoute({ getParentRoute: () => workspace, path: '/work/$key', loader: preloadRun }),
   ];
 
   const router = createRouter({
@@ -121,27 +121,20 @@ const insideDiv = (html: string, marker: string) => {
 };
 
 it('selects conversation and focus views', async () => {
-  const conversation = await renderApp('/development');
+  const conversation = await renderApp('/work');
 
   expect(conversation).toContain('class="main-content"');
   expect(conversation).not.toContain('app-shell zen-mode');
 
-  const focus = await renderApp('/development?zen=true');
+  for (const path of ['/work?zen=true', '/chat?zen=true']) {
+    expect(await renderApp(path)).not.toContain('app-shell zen-mode');
+  }
 
-  expect(focus).toContain('app-shell zen-mode');
-  expect(focus).toContain('aria-label="Exit focus conversation"');
-  expect(focus).toContain('aria-label="Tickets"');
-  expect(focus).not.toContain('class="conversation-panel"');
-
-  const home = await renderApp('/chat?zen=true');
-
-  expect(home).not.toContain('app-shell zen-mode');
-
-  const unknown = await renderApp('/development/MISSING-1?zen=true');
+  const unknown = await renderApp('/work/MISSING-1?zen=true');
 
   expect(unknown).toContain('Opening MISSING-1');
   expect(unknown).toContain('aria-label="Exit focus conversation"');
-  expect(unknown).toContain('aria-label="Tickets"');
+  expect(unknown).toContain('aria-label="Projects"');
 });
 
 it('orders conversation tools before details and focus, with More last in normal and focus views', async () => {
@@ -161,7 +154,7 @@ it('orders conversation tools before details and focus, with More last in normal
       };
 
       for (const zen of [false, true]) {
-        const html = await renderApp(`/development/${ticket.key}?zen=${zen}`, ticket);
+        const html = await renderApp(`/work/${ticket.key}?zen=${zen}`, ticket);
 
         const toolbar = insideDiv(html, 'aria-label="Conversation controls"');
 

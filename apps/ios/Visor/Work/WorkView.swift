@@ -8,6 +8,10 @@ struct WorkView: View {
   @State private var picked: Set<String> = []
   @State private var assigned = Resource<[Dashboard.JiraState.Candidate]>()
   @State private var boards = Resource<JiraBoards>()
+  @State private var moves = ProjectMoves()
+  @State private var rows = RowMoves()
+  @State private var editing: Project?
+  private var folds = Folds()
 
   enum Filter: String, CaseIterable {
     case open = "Open"
@@ -17,38 +21,52 @@ struct WorkView: View {
   }
 
   var body: some View {
-    let waiting = Set(app.live.needs.rows.compactMap(\.conversation))
-    let tickets = (app.dashboard?.tickets ?? []).filter { !$0.isArchived && matches($0, waiting) }
-    let stages = Dictionary(grouping: tickets, by: \.stageName)
-    let order = stageOrder(tickets)
+    let board = app.dashboard.map(self.board)
 
     CardList {
-      if app.dashboard == nil {
-        ForEach(0..<2, id: \.self) { stage in
-          Text(stage == 0 ? "Building" : "Review").ghost(stage * 3).font(.subheadline.weight(.semibold)).cardHeader()
+      if let board {
+        let places = RowPlaces(
+          pinned: board.pinned.map(\.key),
+          sections: ([board.unsorted] + board.projects.map(\.rows)).map { $0.map(\.key) },
+          moves: rows, app: app)
 
-          SwipeCard(inset: ConversationRow.inset) {
-            ForEach(GhostSamples.tickets.indices.filter { $0 / 3 == stage }, id: \.self) { index in
-              row(GhostSamples.tickets[index]).ghostRow(index, label: "Loading the board").cardRowSurface()
+        if !board.pinned.isEmpty || places.pinning {
+          FoldingSection(
+            title: "Pinned", symbol: "pin", key: Folds.pinned, items: board.pinned, pinning: places, folds: folds
+          ) {
+            row($0, places: places)
+          }
+        }
+
+        if !board.unsorted.isEmpty {
+          FoldingSection(
+            title: "Unsorted", symbol: "tray", key: Self.unsortedKey, items: board.unsorted, folds: folds
+          ) {
+            row($0, places: places)
+          }
+        }
+
+        ForEach(board.projects) { section in
+          ProjectHeader(
+            project: section.project, known: section.known, count: section.rows.count, groups: board.order,
+            moves: moves, folds: folds, edit: { editing = section.project }
+          )
+          .cardHeader()
+
+          if !folds.contains(section.project.path) && !section.rows.isEmpty {
+            SwipeCard(color: section.project.rowBackground, inset: ConversationRow.inset) {
+              ForEach(section.rows) { row($0, places: places) }
             }
           }
         }
-      }
+      } else {
+        ForEach(0..<2, id: \.self) { part in
+          Text(part == 0 ? "Unsorted" : "Project").ghost(part * 3).font(.subheadline.weight(.semibold)).cardHeader()
 
-      ForEach(order, id: \.self) { stage in
-        let tickets = (stages[stage] ?? []).sorted { Self.first($0, $1, waiting) }
-
-        HStack {
-          Text(stage)
-          Text("\(tickets.count)").font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
-        }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(Palette.muted)
-        .cardHeader()
-
-        SwipeCard(inset: ConversationRow.inset) {
-          ForEach(tickets) { ticket in
-            ConversationCardRow(item: ticket, list: .work, picked: $picked) { row(ticket) }
+          SwipeCard(inset: ConversationRow.inset) {
+            ForEach(GhostSamples.tickets.indices.filter { $0 / 3 == part }, id: \.self) { index in
+              label(GhostSamples.tickets[index]).ghostRow(index, label: "Loading work").cardRowSurface()
+            }
           }
         }
       }
@@ -57,6 +75,12 @@ struct WorkView: View {
         AssignedTickets(
           candidates: app.dashboard?.jira?.candidates ?? [], assigned: assigned,
           empty: boards.value?.defaultBoard?.assignedEmpty)
+      }
+
+      if let board, !board.snoozed.isEmpty {
+        FoldingSection(title: "Snoozed", symbol: "alarm", key: Folds.snoozed, items: board.snoozed, folds: folds) {
+          row($0, trailing: $0.snoozed.map(ConversationRow.when), icon: "alarm")
+        }
       }
     }
     .pageTitle("Work")
@@ -74,15 +98,49 @@ struct WorkView: View {
     }
     .task(id: app.dashboard?.jira?.panel) { await loadAssigned() }
     .overlay {
-      if tickets.isEmpty, app.dashboard != nil, !showsAssigned {
+      if board?.isEmpty == true, !showsAssigned {
         ContentUnavailableView(
-          "No tickets", systemImage: "square.grid.2x2", description: Text("Tickets Visor works on show here by stage."))
+          "No work", systemImage: Place.work.symbol,
+          description: Text("Tickets and chats in your projects show here."))
       }
     }
-    .conversationSelection(.work, shown: tickets, picked: $picked)
+    .overlay {
+      if let held = moves.held, let project = app.dashboard?.projects?.first(where: { $0.path == held.id }) {
+        HeldHeaderPreview(held: held) {
+          HStack(spacing: 8) {
+            ProjectIcon(project: project)
+            Text(project.name).font(.body.weight(.medium)).foregroundStyle(Palette.text)
+          }
+        }
+      }
+    }
+    .sheet(item: $editing) { ProjectSheet(project: $0) }
+    .onChange(of: app.dashboard?.projects) { moves.settle() }
+    .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
+    .conversationSelection(.work, shown: board.map(shown) ?? [], picked: $picked)
   }
 
+  private static let unsortedKey = "unsorted"
+
   private var showsAssigned: Bool { filter == .open && app.dashboard?.jira?.panel == true }
+
+  private func board(_ dashboard: Dashboard) -> WorkBoard {
+    let waiting = Set(app.live.needs.rows.compactMap(\.conversation))
+
+    return WorkBoard(
+      rows.shown(dashboard), keeping: { matches($0, waiting) }, order: moves.order(dashboard.projects ?? []),
+      narrowed: filter != .open)
+  }
+
+  private func shown(_ board: WorkBoard) -> [Ticket] {
+    let pinned = folds.contains(Folds.pinned) ? [] : board.pinned
+    let unsorted = folds.contains(Self.unsortedKey) ? [] : board.unsorted
+
+    let projects = board.projects.filter { !folds.contains($0.project.path) }.flatMap(\.rows)
+    let snoozed = folds.contains(Folds.snoozed) ? [] : board.snoozed
+
+    return pinned + unsorted + projects + snoozed
+  }
 
   private func loadAssigned() async {
     guard app.dashboard?.jira?.panel == true else { return }
@@ -93,40 +151,32 @@ struct WorkView: View {
     await board
   }
 
-  private func row(_ ticket: Ticket) -> some View {
+  private func row(
+    _ item: Ticket, places: RowPlaces? = nil, trailing: String? = nil, icon: String? = nil
+  )
+    -> some View
+  {
+    ConversationCardRow(item: item, list: .work, picked: $picked, places: places) {
+      label(item, trailing: trailing, icon: icon)
+    }
+  }
+
+  private func label(_ item: Ticket, trailing: String? = nil, icon: String? = nil) -> some View {
     VStack(alignment: .leading, spacing: 3) {
-      ConversationRow(item: ticket)
-      Text(ticket.statusLine).font(.caption).foregroundStyle(Palette.dim).padding(.leading, 30)
+      ConversationRow(item: item, trailing: trailing, icon: icon)
+
+      if !item.isChat {
+        Text(item.statusLine).font(.caption).foregroundStyle(Palette.dim).padding(.leading, 30)
+      }
     }
   }
 
-  private func matches(_ ticket: Ticket, _ waiting: Set<String>) -> Bool {
+  private func matches(_ item: Ticket, _ waiting: Set<String>) -> Bool {
     switch filter {
-    case .open: ticket.status != .completed
-    case .needsYou: waiting.contains(ticket.key)
-    case .working: ticket.status == .running
-    case .done: ticket.status == .completed
+    case .open: item.status != .completed
+    case .needsYou: waiting.contains(item.key)
+    case .working: item.status == .running
+    case .done: item.status == .completed
     }
-  }
-
-  private func stageOrder(_ tickets: [Ticket]) -> [String] {
-    var seen: [String] = []
-
-    for ticket in tickets.sorted(by: { ($0.stageIndex ?? 0) < ($1.stageIndex ?? 0) })
-    where !seen.contains(ticket.stageName) {
-      seen.append(ticket.stageName)
-    }
-
-    return seen
-  }
-
-  private static func first(_ a: Ticket, _ b: Ticket, _ waiting: Set<String>) -> Bool {
-    let rank = { (ticket: Ticket) -> Int in
-      if waiting.contains(ticket.key) { return 0 }
-
-      return ticket.status == .running ? 1 : 2
-    }
-
-    return rank(a) == rank(b) ? a.updated > b.updated : rank(a) < rank(b)
   }
 }

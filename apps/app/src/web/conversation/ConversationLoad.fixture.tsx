@@ -220,14 +220,14 @@ const workspace = createRoute({
   validateSearch: DashboardSearchSchema,
 });
 
-const routes = ['/development/$key', '/chat/$key'].map((path) =>
+const routes = ['/work/$key', '/chat/$key'].map((path) =>
   createRoute({ getParentRoute: () => workspace, path }),
 );
 
 const router = createRouter({
   routeTree: root.addChildren([workspace.addChildren(routes)]),
   history: createMemoryHistory({
-    initialEntries: [chat ? `/chat/${ticket.key}` : `/development/${ticket.key}`],
+    initialEntries: [chat ? `/chat/${ticket.key}` : `/work/${ticket.key}`],
   }),
 });
 

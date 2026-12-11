@@ -9,7 +9,7 @@ import { useState } from 'react';
 
 import { ArchivedList } from '~/web/archive/ArchivedList';
 import { useAutoArchive } from '~/web/archive/useAutoArchive';
-import { ChatSidebarList } from '~/web/chats/ChatSidebarList';
+import { ChatList } from '~/web/chats/ChatList';
 import { GlobalChatResults } from '~/web/chats/search/GlobalChatResults';
 import { GlobalChatSearch } from '~/web/chats/search/GlobalChatSearch';
 import { useGlobalChatSearch } from '~/web/chats/search/useGlobalChatSearch';
@@ -20,23 +20,24 @@ import { JiraSidebarList } from '~/web/jira/JiraSidebarList';
 import { linkedRows } from '~/web/orchestration/fold';
 import { PinnedList } from '~/web/pins/PinnedList';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { RowOrderContext, useRowOrder } from '~/web/sections/row-order';
+import { sectionItems } from '~/web/sections/sections';
 import { SidebarSearchSlot } from '~/web/shared/sidebar-search-slot';
 import { sidebarItems } from '~/web/tickets/filters';
 import { useLinkedItems, useLinkedSplits } from '~/web/tickets/linked-items';
 import { itemNeed, useNeeds } from '~/web/tickets/needs-you';
 import { PriorityList } from '~/web/tickets/PriorityList';
-import { TicketsPanel } from '~/web/tickets/SidebarTickets';
 import { SnoozedList } from '~/web/tickets/SnoozedList';
 import { useViews } from '~/web/views/useViews';
 import { usePaneJump } from '~/web/vim/usePaneJump';
+import { WorkList } from '~/web/work/WorkList';
 
 import { useListsShape, useNeedsShape, useRememberLists, useRememberNeeds } from './sidebar-shape';
 import { SidebarListSkeleton } from './SidebarListSkeleton';
 
 const LIST_HEADINGS: Partial<Record<ViewId, string>> = {
-  chat: 'Recent',
-  projects: 'Projects',
-  conversation: 'Tickets',
+  chat: 'Chats',
+  work: 'Projects',
 };
 
 type SidebarListsProps = {
@@ -182,7 +183,7 @@ export const ListsSkeleton = ({ view }: { view: ViewId }) => {
 };
 
 const SidebarLists = ({
-  dashboard,
+  dashboard: read,
   view,
   selected,
   onSelect,
@@ -191,7 +192,8 @@ const SidebarLists = ({
   attentionKeys,
 }: SidebarListsProps) => {
   const archivedFold = useSectionFold('archivedCollapsed');
-  const workingFold = useSectionFold('workingCollapsed');
+  const rows = useRowOrder(read);
+  const { dashboard } = rows;
   const splits = useLinkedSplits(dashboard?.chats ?? []);
 
   if (!dashboard) return <ListsSkeleton view={view} />;
@@ -204,35 +206,32 @@ const SidebarLists = ({
   );
 
   const workingItems = [...priority.working, ...remote.working];
-
-  const shownAbove = workingFold.collapsed
-    ? undefined
-    : new Set(workingItems.map((item) => item.key));
+  const chats = sectionItems(dashboard, 'chats', excluded);
 
   return (
     <>
       <PriorityList working={workingItems.map(itemNeed)} selected={selected} onSelect={onSelect} />
-      <PinnedList dashboard={{ ...dashboard, pins }} selected={selected} onSelect={onSelect} />
-      {(view === 'chat' || view === 'projects') && (
-        <ChatSidebarList
-          view={view}
-          dashboard={dashboard}
-          excluded={excluded}
-          shownAbove={shownAbove}
-          splits={splits}
-          selected={selected}
-          onSelect={onSelect}
-        />
-      )}
-      {view === 'conversation' && (
-        <TicketsPanel
-          dashboard={dashboard}
-          excluded={excluded}
-          onNavigate={onNavigate}
-          selected={selected}
-          onSelect={onSelect}
-        />
-      )}
+      <RowOrderContext value={rows.order(pins, excluded)}>
+        <PinnedList dashboard={{ ...dashboard, pins }} selected={selected} onSelect={onSelect} />
+        {view === 'chat' && (
+          <ChatList
+            chats={chats}
+            hidden={sectionItems(dashboard, 'chats').length - chats.length}
+            selected={selected}
+            onSelect={onSelect}
+          />
+        )}
+        {view === 'work' && (
+          <WorkList
+            dashboard={dashboard}
+            excluded={excluded}
+            splits={splits}
+            selected={selected}
+            onSelect={onSelect}
+            onNavigate={onNavigate}
+          />
+        )}
+      </RowOrderContext>
       <SnoozedList items={priority.snoozed} selected={selected} onSelect={onSelect} />
       <ArchivedList
         count={dashboard.archivedCount}

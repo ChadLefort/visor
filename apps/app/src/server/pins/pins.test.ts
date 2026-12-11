@@ -5,7 +5,9 @@ import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
+import { mountRoutes } from '~/lib/http/routes.fixture';
 import { parsePinInput, setPin } from '~/server/pins/pins';
+import { createPinRoutes } from '~/server/pins/route';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -81,4 +83,50 @@ test("a pin needs something that's there and a clear choice", async () => {
   expect(() => parsePinInput({ pin: { kind: 'item' }, pinned: true })).toThrow('Provide');
   expect(() => parsePinInput({ pin: { kind: 'item', key: 'PROJ-1' } })).toThrow('Provide');
   expect(await setPin(app.pins, { pin: { kind: 'item', key: 'gone' }, pinned: false })).toEqual([]);
+});
+
+test('a chat, ticket or project is pinned next to a pin, and a pin moves among the others', async () => {
+  const app = await openApp();
+  const chat = await app.chats.createChat({ content: 'A chat.', mode: 'folder' }, OWNER);
+  const routes = mountRoutes('/api', createPinRoutes(app.pins));
+
+  const place = (body: object) =>
+    routes.request('/api/pins/place', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'A ticket', description: '' });
+  await setPin(app.pins, { pin: { kind: 'item', key: chat.key }, pinned: true });
+
+  const pinned = await place({
+    pin: { kind: 'item', key: 'PROJ-1' },
+    target: { kind: 'item', key: chat.key },
+    place: 'before',
+  });
+
+  expect(await pinned.json()).toEqual([
+    { kind: 'item', key: 'PROJ-1' },
+    { kind: 'item', key: chat.key },
+  ]);
+
+  await place({
+    pin: { kind: 'item', key: 'PROJ-1' },
+    target: { kind: 'item', key: chat.key },
+    place: 'after',
+  });
+
+  expect((await app.dashboard()).pins).toEqual([
+    { kind: 'item', key: chat.key },
+    { kind: 'item', key: 'PROJ-1' },
+  ]);
+
+  const beside = { kind: 'item', key: 'PROJ-1' };
+
+  expect(
+    (await place({ pin: { kind: 'item', key: 'gone' }, target: beside, place: 'after' })).status,
+  ).toBe(409);
+  expect((await place({ pin: beside, target: beside, place: 'after' })).status).toBe(400);
+  expect((await place({ pin: beside, place: 'after' })).status).toBe(400);
 });

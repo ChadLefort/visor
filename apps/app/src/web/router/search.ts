@@ -25,5 +25,5 @@ export const viewPath = (view: ViewId) => viewById(view).path;
 export const viewFromPath = (pathname: string): ViewId => {
   const segment = `/${pathname.split('/')[1] ?? ''}`;
 
-  return VIEWS.find(({ path }) => path === segment)?.id ?? 'conversation';
+  return VIEWS.find(({ path }) => path === segment)?.id ?? 'work';
 };

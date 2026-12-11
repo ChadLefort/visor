@@ -7,6 +7,7 @@ import { withCompletionView } from '@visor/shared/home/completion-views';
 import { settingsDashboardParts } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
+import { orderedSections } from '@visor/shared/sections/section-order';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
@@ -42,6 +43,7 @@ import type { CommitCounts } from '~/server/runtime/commits';
 import type { Config } from '~/server/runtime/config';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { Scripts } from '~/server/scripts/scripts';
+import { readSectionOrder } from '~/server/sections/sections';
 import type { ReadSettings, SettingsRepository } from '~/server/settings/repository';
 import { speechReadiness } from '~/server/speech/actions';
 import type { Speech } from '~/server/speech/speech';
@@ -73,9 +75,10 @@ type DashboardSources = {
 const readDashboardPreferences = async (core: DashboardSources) => {
   const store = core.late;
 
-  const [settings, pins, notices, keys, appearance] = await Promise.all([
+  const [settings, pins, sectionOrder, notices, keys, appearance] = await Promise.all([
     core.readSettings(),
     readPins(store),
+    readSectionOrder(store),
     readNoticeState(store),
     readKeybindingPreferences(store),
     core.settings.appearance.read(),
@@ -84,6 +87,7 @@ const readDashboardPreferences = async (core: DashboardSources) => {
   return {
     settings,
     pins,
+    sectionOrder,
     ...notices,
     keybindings: keys.keybindings,
     ...(keys.vim === undefined ? {} : { vim: keys.vim }),
@@ -233,7 +237,7 @@ const readDashboard = async (
 
   const [
     { board, items: tickets, archived },
-    { settings, pins, completionViews, ...preferences },
+    { settings, pins, sectionOrder, completionViews, ...preferences },
     [projectList, refusedProjects],
     localTasks,
     { todos, doneTodos },
@@ -274,6 +278,11 @@ const readDashboard = async (
     projects: projectList,
     refusedProjects,
     pins: livePins(pins, { keys, projects: projectList.map((project) => project.path) }),
+    sections: orderedSections(
+      items,
+      projectList.map((project) => project.path),
+      sectionOrder,
+    ),
     ...preferences,
     localTasks,
     todos,

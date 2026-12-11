@@ -1,6 +1,6 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { viewById } from '@visor/shared/navigation/views';
-import { carriesItem, SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
+import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { useCommands } from '@visor/ui/commands/registry';
 import { RotateCcw, RotateCw } from 'lucide-react';
@@ -21,7 +21,9 @@ import {
   useOpenView,
   useSelectedTicket,
   useTerminalLayout,
+  useWorkspaceSearch,
   useZenMode,
+  workLanding,
 } from '~/web/router/workspace-state';
 import { useRerunSetup } from '~/web/settings/rerun-setup';
 import { useSettings } from '~/web/settings/useSettings';
@@ -121,12 +123,11 @@ export const useWorkspace = () => {
       ? requestedKey
       : '';
 
-  const chatView = carriesItem(view) && view !== 'conversation';
-
-  const selected = chatView ? chatKey : (requestedKey ?? dashboard.data?.tickets[0]?.key ?? '');
+  const landing = workLanding(dashboard.data, view, useWorkspaceSearch().project);
+  const selected = view === 'chat' ? chatKey : (requestedKey ?? landing.key ?? '');
   const panel = Boolean(viewById(view).panel);
 
-  const [focus, setZen] = useZenMode(requestedKey);
+  const [focus, setZen] = useZenMode(requestedKey ?? landing.key, landing.pending);
 
   const zen = focus && !panel;
 

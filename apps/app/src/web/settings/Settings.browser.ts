@@ -260,7 +260,7 @@ const reorderRail = async (page: Page) => {
   await expect
     .poll(() => rows(page))
     .toBe(
-      'chat bot divider-0 conversation todos calendar jira divider-1 projects code github divider-2 servers usage',
+      'chat bot divider-0 work todos calendar jira divider-1 code github divider-2 servers usage',
     );
 
   await drag(page, 'usage', 'bot');

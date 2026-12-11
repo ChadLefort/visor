@@ -9,7 +9,7 @@ import {
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import { dashboard, withSections } from '@visor/shared/home/dashboard.fixture';
 import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
@@ -36,15 +36,16 @@ const chat: Ticket = {
   key: 'chat-split',
   kind: 'chat',
   summary: 'Rework the chamber loader',
-  repository: PROJECT,
 };
 
-const staged: Ticket = { ...chat, kind: 'coding' };
+const staged: Ticket = { ...chat, kind: 'coding', repository: PROJECT };
 
 const listing = (item: Ticket): Dashboard =>
-  item.kind === 'chat'
-    ? { ...dashboard, chats: [item] }
-    : { ...dashboard, tickets: [item], chats: [] };
+  withSections(
+    item.kind === 'chat'
+      ? { ...dashboard, chats: [item] }
+      : { ...dashboard, tickets: [item], chats: [] },
+  );
 
 const snapshotOf = (item: Ticket): ConversationSnapshot => ({
   ...base,
@@ -72,8 +73,8 @@ const FollowItem = () => (
 );
 
 if (container) {
-  const at = new URLSearchParams(location.search).get('at') ?? `/projects/${chat.key}`;
-  const first = at.startsWith('/development') ? staged : chat;
+  const at = new URLSearchParams(location.search).get('at') ?? `/chat/${chat.key}`;
+  const first = at.startsWith('/work') ? staged : chat;
 
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false, refetchOnWindowFocus: false } },
@@ -101,14 +102,9 @@ if (container) {
     validateSearch: DashboardSearchSchema,
   });
 
-  const pages = [
-    '/development',
-    '/development/$key',
-    '/chat',
-    '/chat/$key',
-    '/projects',
-    '/projects/$key',
-  ].map((path) => createRoute({ getParentRoute: () => workspace, path }));
+  const pages = ['/work', '/work/$key', '/chat', '/chat/$key'].map((path) =>
+    createRoute({ getParentRoute: () => workspace, path }),
+  );
 
   const history = createMemoryHistory({ initialEntries: [at] });
 

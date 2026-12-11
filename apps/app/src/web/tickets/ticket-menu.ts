@@ -21,6 +21,7 @@ type TicketMenu = {
   pin?: ContextMenuItem;
   snooze?: ContextMenuItem;
   archive?: ContextMenuItem;
+  move?: ContextMenuItem[];
   onRemove?: () => void;
 };
 
@@ -44,6 +45,7 @@ export const ticketMenuSections = ({
   pin,
   snooze,
   archive,
+  move = [],
   onRemove,
 }: TicketMenu): ContextMenuSections => {
   const pulls = ticketPulls(ticket);
@@ -55,6 +57,7 @@ export const ticketMenuSections = ({
       pin,
       snooze,
       archive,
+      ...move,
     ],
     [
       jira && {

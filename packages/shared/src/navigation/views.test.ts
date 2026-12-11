@@ -24,9 +24,9 @@ test('the default rail places every view', () => {
 });
 
 test('the owner’s order puts views where they said, and ones it never listed after their neighbour', () => {
-  const order = railOrder(['usage', DIVIDER, 'chat', 'chat', 'conversation']);
+  const order = railOrder(['usage', DIVIDER, 'chat', 'chat', 'todos']);
 
-  expect(order.slice(0, 5)).toEqual(['usage', DIVIDER, 'chat', 'projects', 'conversation']);
+  expect(order.slice(0, 5)).toEqual(['usage', DIVIDER, 'chat', 'work', 'todos']);
   expect(order.filter((entry) => entry !== DIVIDER)).toHaveLength(VIEWS.length);
 });
 
@@ -37,9 +37,9 @@ test('the web leaves out the places only the iPhone app has', () => {
   expect(railOrder()).not.toContain('terminal');
 });
 
-test('Development and Chats stay on, and GitHub and Jira need what they read', () => {
+test('Work and Chats stay on, and GitHub and Jira need what they read', () => {
   expect(viewOn('chat', ['chat'])).toBe(true);
-  expect(viewOn('conversation', ['conversation'])).toBe(true);
+  expect(viewOn('work', ['work'])).toBe(true);
   expect(viewOn('calendar', ['calendar'])).toBe(false);
 
   const github = VIEWS.find(({ id }) => id === 'github');
@@ -56,8 +56,7 @@ test('the palette goes to every offered view but Chat, which New chat opens', ()
   const shown = (view: View) => viewShown(view, { off: ['todos'], gh: false, jira: true });
 
   expect(paletteViews(shown).map(({ id }) => id)).toEqual([
-    'projects',
-    'conversation',
+    'work',
     'calendar',
     'code',
     'jira',

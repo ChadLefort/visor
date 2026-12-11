@@ -94,6 +94,7 @@ import { createRepositoryRoutes } from '~/server/repositories/route';
 import { createRexRoutes } from '~/server/rex/route';
 import type { Application } from '~/server/runtime/application.ts';
 import type { Config } from '~/server/runtime/config.ts';
+import { createSectionRoutes } from '~/server/sections/route';
 import { createSettingsRoutes } from '~/server/settings/route';
 import { createCapabilityRoutes, createSetupRoutes } from '~/server/setup/route';
 import { sharingClient } from '~/server/sharing/client-header';
@@ -246,6 +247,7 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication, authRoute
     .route('/', createSubagentFileRoutes(app.subagentFiles))
     .route('/', createCouncilFileRoutes(app.councilFiles))
     .route('/', createPinRoutes(app.pins))
+    .route('/', createSectionRoutes(app.sections))
     .route('/', createArchiveRoutes(app.context, app.archived))
     .route('/', createAppearanceRoutes(app.settings.appearance))
     .route('/', createKeybindingRoutes(app.context))

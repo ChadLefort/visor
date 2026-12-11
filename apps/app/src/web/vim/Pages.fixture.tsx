@@ -80,14 +80,16 @@ const routes = [
   createRoute({ getParentRoute: () => workspace, path: '/bot/', component: CronsView }),
   createRoute({
     getParentRoute: () => workspace,
-    path: '/projects',
+    path: '/work',
     component: () => (
       <ProjectsHome
-        projects={[
-          { path: '/work/site', name: 'Site' },
-          { path: '/work/app', name: 'App' },
-        ]}
-        chats={[]}
+        dashboard={{
+          ...dashboard,
+          projects: [
+            { path: '/work/site', name: 'Site' },
+            { path: '/work/app', name: 'App' },
+          ],
+        }}
         onSelect={() => undefined}
       />
     ),

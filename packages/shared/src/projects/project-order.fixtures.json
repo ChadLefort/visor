@@ -34,6 +34,17 @@
       "result": ["/q", "/p", "/a"]
     },
     {
+      "name": "pinned projects go first once the rest move",
+      "order": ["/a", "/p", "/b"],
+      "pinned": ["/p"],
+      "move": {
+        "path": "/b",
+        "target": "/a",
+        "place": "before"
+      },
+      "result": ["/p", "/b", "/a"]
+    },
+    {
       "name": "a move across pins is refused",
       "order": ["/p", "/a", "/b"],
       "pinned": ["/p"],
@@ -65,64 +76,6 @@
         "place": "before"
       },
       "result": null
-    }
-  ],
-  "drops": [
-    {
-      "name": "dropped on one below, it lands after it",
-      "order": ["/a", "/b", "/c"],
-      "path": "/a",
-      "target": "/c",
-      "place": "after"
-    },
-    {
-      "name": "dropped on one above, it lands before it",
-      "order": ["/a", "/b", "/c"],
-      "path": "/c",
-      "target": "/b",
-      "place": "before"
-    }
-  ],
-  "steps": [
-    {
-      "name": "up passes the project above",
-      "order": ["/a", "/b", "/c"],
-      "pinned": [],
-      "path": "/b",
-      "step": -1,
-      "move": {
-        "path": "/b",
-        "target": "/a",
-        "place": "before"
-      }
-    },
-    {
-      "name": "down passes the project below",
-      "order": ["/a", "/b", "/c"],
-      "pinned": [],
-      "path": "/b",
-      "step": 1,
-      "move": {
-        "path": "/b",
-        "target": "/c",
-        "place": "after"
-      }
-    },
-    {
-      "name": "the first project has nothing above",
-      "order": ["/a", "/b"],
-      "pinned": [],
-      "path": "/a",
-      "step": -1,
-      "move": null
-    },
-    {
-      "name": "the last pinned project has nothing below on its side",
-      "order": ["/p", "/a"],
-      "pinned": ["/p"],
-      "path": "/p",
-      "step": 1,
-      "move": null
     }
   ]
 }

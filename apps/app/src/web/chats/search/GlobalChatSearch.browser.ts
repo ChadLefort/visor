@@ -270,7 +270,7 @@ test('switches to Jira-only search and status filters without broadening queries
   await page.keyboard.insertText('proj-2');
   await expect(jiraRows(page)).toHaveText(['PROJ-2']);
   await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Filter my Jira tickets');
-  await page.locator('[aria-label="Development"]').click();
+  await page.locator('[aria-label="Work"]').click();
   await expect(page.locator('.global-chat-results')).toBeAttached();
   await expect(searchInput(page)).toHaveValue('Idle ticket');
   await page.locator('[aria-label="Jira"]').click();
@@ -346,7 +346,7 @@ test('opens assigned Jira details without starting work, leaving Start as a sepa
   await page.locator('.jira-candidate-link').first().click();
   await expect(page.locator('#jira-detail')).toBeAttached();
   expect(starts).toBe(0);
-  await page.locator('[aria-label="Development"]').click();
+  await page.locator('[aria-label="Work"]').click();
   await expect(page.locator('.jira-candidate-link').first()).toBeAttached();
   expect(
     await page

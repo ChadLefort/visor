@@ -169,8 +169,8 @@ const PAGES: PageDefinition[] = [
     { rows: same('.home-card') },
   ),
   workspace('chat', firstChat, CONVERSATION),
-  workspace('ticket', '/development/TEST-436', CONVERSATION),
-  workspace('development', '/development', {
+  workspace('ticket', '/work/TEST-436', CONVERSATION),
+  workspace('work', '/work', {
     ...CONVERSATION,
     main: 'main.main-content > :first-child',
   }),
@@ -246,24 +246,13 @@ const PAGES: PageDefinition[] = [
     jobs: '.job-list',
     ...nth('job', '.job-card', 2),
   }),
-  workspace(
-    'projects',
-    '/projects',
-    {
-      intro: '.projects-home-intro',
-      cards: '.project-cards',
-      ...nth('card', '.project-card', 2),
-      'add project': '.projects-home > :last-child',
-    },
-    { rows: same('.project-card') },
-  ),
-  workspace('project', project('/projects'), {
+  workspace('project', project('/work'), {
     greeting: '.new-chat-splash h1',
     intro: '.new-chat-intro',
     composer: '.composer',
     main: 'main.main-content > :first-child',
   }),
-  workspace('project edit', project('/projects/edit'), {
+  workspace('project edit', project('/work/edit'), {
     heading: '.project-edit-heading',
     // oxlint-disable-next-line visor/comments -- React Aria's Select leaves an empty template beside it
     ...nth('block', '.project-edit form > :not(template)', 5),
@@ -366,7 +355,7 @@ const BUDGETS: Record<string, Record<Visit, Sized>> = {
   'new chat': { first: [0.015, 0.015, 0.081], return: [0.015, 0.015, 0.015] },
   chat: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   ticket: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  development: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  work: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'jira board': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'jira search': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'jira issue': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
@@ -377,7 +366,6 @@ const BUDGETS: Record<string, Record<Visit, Sized>> = {
   'github deploy': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'github pull request': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'github actions run': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  projects: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   project: { first: [0.015, 0.015, 0.186], return: [0.015, 0.015, 0.015] },
   'project edit': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   code: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },

@@ -28,13 +28,13 @@ if (container) {
 
   const page = createRoute({
     getParentRoute: () => root,
-    path: '/projects',
+    path: '/work',
     component: () => <WorkspaceLoading label="Connecting to Visor" />,
   });
 
   const router = createRouter({
     routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: ['/projects'] }),
+    history: createMemoryHistory({ initialEntries: ['/work'] }),
   });
 
   createRoot(container).render(

@@ -192,7 +192,7 @@ const workspace = createRoute({
 });
 
 const route = createRoute({ getParentRoute: () => workspace, path: '/chat' });
-const projects = createRoute({ getParentRoute: () => workspace, path: '/projects' });
+const projects = createRoute({ getParentRoute: () => workspace, path: '/work' });
 
 const search = new URLSearchParams();
 
@@ -205,7 +205,7 @@ if (params.has('link')) search.set('link', params.get('link') ?? '');
 const router = createRouter({
   routeTree: root.addChildren([workspace.addChildren([route, projects])]),
   history: createMemoryHistory({
-    initialEntries: [`${params.has('in-project') ? '/projects' : '/chat'}?${search}`],
+    initialEntries: [`${params.has('in-project') ? '/work' : '/chat'}?${search}`],
   }),
 });
 

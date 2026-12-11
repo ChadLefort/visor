@@ -7,7 +7,7 @@ import { MAX_ORIGIN_SUMMARY } from '@visor/shared/link/link';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link/link';
 import { parseModelReference } from '@visor/shared/models/model-options';
 import type { ModelChoice } from '@visor/shared/models/model-options';
-import { conversationPage } from '@visor/shared/navigation/web-shell';
+import { itemPage } from '@visor/shared/navigation/web-shell';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
@@ -99,7 +99,7 @@ export const repositoryOf = async (directory?: string) => {
 export const originOf = (item: StoredItem) => ({
   key: item.key,
   summary: item.summary.slice(0, MAX_ORIGIN_SUMMARY),
-  path: conversationPage(isChat(item) ? 'chat' : 'conversation', item.key),
+  path: itemPage({ ...item, repository: item.sourceRepo ?? item.repository }),
 });
 
 const unknownChat = (chats: readonly { name: string; key: string; summary: string }[]) =>

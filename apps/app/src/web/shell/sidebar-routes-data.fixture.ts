@@ -2,7 +2,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import type { GithubPull, GithubPulls } from '@visor/shared/github/github';
 import { withStanding } from '@visor/shared/github/github-stage';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { dashboard, generalTicket, withSections } from '@visor/shared/home/dashboard.fixture';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import { LinkedItemSchema } from '@visor/shared/link/link';
 import type { LinkedNow } from '@visor/shared/link/link';
@@ -235,6 +235,37 @@ const sidebarWorkingProjects: Required<Pick<Dashboard, 'projects' | 'chats'>> = 
   ],
 };
 
+const orderedChat = (key: string, summary: string, day: number, repository?: string): Ticket => ({
+  ...generalTicket,
+  kind: 'chat',
+  key,
+  summary,
+  status: 'waiting',
+  createdAt: `2026-02-0${day}T00:00:00.000Z`,
+  ...(repository ? { repository } : {}),
+});
+
+const sidebarOrdered: Required<Pick<Dashboard, 'projects' | 'chats' | 'tickets'>> = {
+  projects: [{ path: '/fixture/bookshop', name: 'bookshop', color: 'blue', icon: 'code' }],
+  chats: [
+    orderedChat('chat-garden', 'Plan the garden', 4),
+    orderedChat('chat-newsletter', 'Draft the newsletter', 3),
+    orderedChat('chat-receipts', 'Sort the receipts', 2),
+    orderedChat('chat-dentist', 'Book the dentist', 1),
+    orderedChat('chat-shelves', 'Measure the shelves', 2, '/fixture/bookshop'),
+  ],
+  tickets: [
+    {
+      ...generalTicket,
+      key: 'local-catalogue',
+      summary: 'Catalogue the returns',
+      status: 'stopped',
+      repository: '/fixture/bookshop',
+      createdAt: '2026-02-01T00:00:00.000Z',
+    },
+  ],
+};
+
 const crowdedChat = (fields: Pick<Ticket, 'key' | 'summary'> & Partial<Ticket>): Ticket => ({
   ...generalTicket,
   kind: 'chat',
@@ -325,10 +356,17 @@ export const sidebarRoutesData = (params: URLSearchParams) => {
 
   const working = params.has('working') ? sidebarWorkingProjects.chats : [];
   const crowded = params.has('crowded');
+  const ordered = params.has('ordered');
 
-  return {
+  return withSections({
     ...sidebarRouteDashboard,
-    tickets: empty ? [] : [...(crowded ? [sidebarCrowdedTicket] : []), ...tickets],
+    tickets: empty
+      ? []
+      : [
+          ...(crowded ? [sidebarCrowdedTicket] : []),
+          ...tickets,
+          ...(ordered ? sidebarOrdered.tickets : []),
+        ],
     chats: empty
       ? []
       : [
@@ -336,10 +374,23 @@ export const sidebarRoutesData = (params: URLSearchParams) => {
           ...working,
           ...(crowded ? sidebarCrowded.chats : []),
           ...(params.has('runs') ? orchestratorChats : []),
+          ...(ordered ? sidebarOrdered.chats : []),
         ],
     archivedCount: empty ? 0 : sidebarArchived(params).length,
     ...(params.has('working') ? { projects: sidebarWorkingProjects.projects } : {}),
     ...(crowded ? { projects: sidebarCrowded.projects, pins: sidebarCrowded.pins } : {}),
+    ...(ordered ? { projects: sidebarOrdered.projects } : {}),
+    ...(params.has('pinnedReceipts')
+      ? { pins: [{ kind: 'item', key: 'chat-receipts' } as const] }
+      : {}),
+    ...(params.has('pinnedBookshop')
+      ? {
+          pins: [
+            { kind: 'item', key: 'chat-receipts' } as const,
+            { kind: 'project', path: '/fixture/bookshop' } as const,
+          ],
+        }
+      : {}),
     ...(params.has('calendar') ? sidebarCalendar(Date.now()) : {}),
-  };
+  });
 };

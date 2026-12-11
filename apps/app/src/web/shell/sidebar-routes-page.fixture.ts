@@ -21,7 +21,7 @@ export const test = base.extend<{
       await openFixture(new URL('./SidebarRoutes.fixture.tsx', import.meta.url), {
         search: query,
       });
-      await expect(page.locator('output')).toHaveText('/development');
+      await expect(page.locator('output')).toHaveText('/work');
 
       return backend;
     });

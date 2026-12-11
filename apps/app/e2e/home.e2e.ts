@@ -15,5 +15,5 @@ test('Home greets the owner and opens what needs them', async ({ page }) => {
 
   await needs.getByRole('link', { name: /Fix the login redirect loop/ }).click();
 
-  await expect(page).toHaveURL(/\/development\/TEST-428$/);
+  await expect(page).toHaveURL(/\/work\/TEST-428$/);
 });
