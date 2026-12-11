@@ -99,7 +99,7 @@ export const readIdle = async (tx: Tx, id: ConversationId) => {
 
 const TAIL_SCAN = 16;
 
-const readMessages = async (tx: Tx, id: ConversationId) => {
+export const readMessages = async (tx: Tx, id: ConversationId) => {
   const tail = await tx.scanEntries({ conversationId: id, order: 'descending' }, TAIL_SCAN);
   const recent = snapshotMessages(tail.items);
 
@@ -180,7 +180,10 @@ const withCompletion = async (
     return { ...ticket, question, ...(waiting ? { status: 'waiting' as const } : {}) };
   }
 
-  const question = ownerQuestion(messages ?? (await readMessages(tx, id))) ?? split.proposal;
+  const question =
+    ownerQuestion(messages ?? (await readMessages(tx, id)), item.dismissedReplies) ??
+    split.proposal;
+
   const proposed = split.proposal ? { splitProposed: true as const } : {};
   const asked = question ? { ...ticket, question, ...proposed } : ticket;
 

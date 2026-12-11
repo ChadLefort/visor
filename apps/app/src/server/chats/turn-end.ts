@@ -15,12 +15,12 @@ export const pendingQuestion = (messages: readonly Message[]) => {
 };
 
 // Like the buttons under the answer, any message after them, a subagent's report too, ends the offer.
-const offeredReplies = (messages: Message[]) => {
-  const offer = suggestedReplies(messages);
+const offeredReplies = (messages: Message[], dismissed?: string) => {
+  const offer = suggestedReplies(messages, dismissed);
 
   // A call without a question lists the replies instead.
   return offer && (offer.question ?? `Suggested replies: ${offer.replies.join(' · ')}`);
 };
 
-export const ownerQuestion = (messages: Message[]) =>
-  pendingQuestion(messages)?.question ?? offeredReplies(messages);
+export const ownerQuestion = (messages: Message[], dismissed?: string) =>
+  pendingQuestion(messages)?.question ?? offeredReplies(messages, dismissed);

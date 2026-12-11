@@ -57,6 +57,7 @@ const offer = (id: string, replies: string[], question?: string, waiting = false
 
 type FixtureProps = {
   withoutQuestion?: boolean;
+  dismissed?: string;
   kept?: boolean;
   long?: boolean;
   waiting?: boolean;
@@ -69,9 +70,19 @@ const earlier = (long = false): Message[] =>
     text: `Earlier message ${index + 1}`,
   }));
 
-const initial = ({ withoutQuestion, long, waiting }: FixtureProps): ConversationSnapshot => ({
+const initial = ({
+  withoutQuestion,
+  dismissed,
+  long,
+  waiting,
+}: FixtureProps): ConversationSnapshot => ({
   ...base,
-  ticket: { ...base.ticket, kind: 'chat', status: 'waiting' },
+  ticket: {
+    ...base.ticket,
+    kind: 'chat',
+    status: 'waiting',
+    ...(dismissed ? { dismissedReplies: dismissed } : {}),
+  },
   messages: [
     ...earlier(long),
     { id: 'ask', role: 'user', text: 'The login redirect is broken.' },
@@ -127,10 +138,21 @@ const keptTurn = (): ConversationSnapshot => ({
 
 export const suggestedRepliesBackend = (hold = false) => {
   const sent: string[] = [];
+  const dismissed: string[] = [];
   const held: (() => void)[] = [];
 
   const handleRequest = async (request: Request) => {
-    if (request.method !== 'POST' || !new URL(request.url).pathname.endsWith('/messages')) {
+    const { pathname } = new URL(request.url);
+
+    if (request.method === 'POST' && pathname.endsWith('/replies/dismiss')) {
+      const { offer } = (await request.json()) as { offer: string };
+
+      dismissed.push(offer);
+
+      return Response.json({ ...base.ticket, dismissedReplies: offer });
+    }
+
+    if (request.method !== 'POST' || !pathname.endsWith('/messages')) {
       return Response.json({ error: 'Unexpected fixture request.' }, { status: 404 });
     }
 
@@ -150,7 +172,7 @@ export const suggestedRepliesBackend = (hold = false) => {
     return Response.json({ ok: true });
   };
 
-  return { sent, handleRequest, release: () => held.shift()?.() };
+  return { sent, dismissed, handleRequest, release: () => held.shift()?.() };
 };
 
 export const SuggestedRepliesFixture = ({ kept = false, ...variant }: FixtureProps) => {

@@ -71,3 +71,24 @@ test('the owner is asked by an open question or suggested replies', () => {
   expect(ownerQuestion(offer('a', true))).toBeUndefined();
   expect(ownerQuestion([{ id: '1', role: 'assistant', text: 'Done.' }])).toBeUndefined();
 });
+
+test('dismissed suggested replies ask nothing, but an older dismissal or a question still do', () => {
+  const offer = (id: string): Message => ({
+    id,
+    role: 'tool',
+    text: '',
+    toolName: 'ask',
+    toolPhase: 'call',
+    toolArguments: JSON.stringify({
+      question: 'Merge it?',
+      waiting: false,
+      options: [{ label: 'Yes' }],
+    }),
+  });
+
+  expect(ownerQuestion([offer('a')], 'a')).toBeUndefined();
+  expect(
+    ownerQuestion([offer('a'), { id: '3', role: 'user', text: 'More' }, offer('b')], 'a'),
+  ).toBe('Merge it?');
+  expect(ownerQuestion([asked], asked.id)).toBe('Which one?');
+});

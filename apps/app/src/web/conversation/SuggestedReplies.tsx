@@ -1,7 +1,9 @@
-import type { TicketStatus } from '@visor/shared/chats/ticket';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import type { SuggestedReplies as Suggestions } from '@visor/shared/composer/suggested-replies';
+import { call } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Reply, X } from 'lucide-react';
@@ -9,20 +11,45 @@ import type * as React from 'react';
 import { useId, useState } from 'react';
 import { Button, Toolbar } from 'react-aria-components';
 
+import { conversation, keyed } from '~/web/data/conversations';
+import { snapshotKey } from '~/web/data/query-keys';
+import { isStale, showInSnapshot } from '~/web/data/snapshots';
+
 import type { useComposerDraft } from './composer/useComposerDraft';
 import './assets/suggested-replies.css';
 
 type Draft = ReturnType<typeof useComposerDraft>;
 
-type ReplyChipsProps = { suggestions: Suggestions; draft: Draft };
+const useDismissReplies = (key: string) => {
+  const client = useQueryClient();
 
-const ReplyChips: React.FC<ReplyChipsProps> = ({ suggestions, draft: { send, authenticated } }) => {
+  return useMutation({
+    mutationFn: (offer: string) =>
+      call(conversation.replies.dismiss.$post({ ...keyed(key), json: { offer } })),
+    onSuccess: (ticket) => showInSnapshot(client, key, { ticket }),
+    onError: (error) => {
+      if (isStale(error)) void client.invalidateQueries({ queryKey: snapshotKey(key) });
+    },
+  });
+};
+
+type ReplyChipsProps = { ticketKey: string; suggestions: Suggestions; draft: Draft };
+
+const ReplyChips: React.FC<ReplyChipsProps> = ({
+  ticketKey,
+  suggestions,
+  draft: { send, authenticated },
+}) => {
   // One id for the set, so a retried pick is delivered once.
   const [requestId] = useState(() => crypto.randomUUID());
-  const [dismissed, setDismissed] = useState(false);
+  const dismiss = useDismissReplies(ticketKey);
   const heading = useId();
 
-  if (dismissed || !authenticated || (send.variables?.requestId === requestId && !send.isError)) {
+  if (
+    !authenticated ||
+    (dismiss.variables === suggestions.id && !dismiss.isError) ||
+    (send.variables?.requestId === requestId && !send.isError)
+  ) {
     return null;
   }
 
@@ -34,7 +61,7 @@ const ReplyChips: React.FC<ReplyChipsProps> = ({ suggestions, draft: { send, aut
       <IconButton
         label="Dismiss suggested replies"
         className="suggested-replies-dismiss"
-        onPress={() => setDismissed(true)}
+        onPress={() => dismiss.mutate(suggestions.id)}
       >
         <X size={14} aria-hidden="true" />
       </IconButton>
@@ -66,14 +93,14 @@ const ReplyChips: React.FC<ReplyChipsProps> = ({ suggestions, draft: { send, aut
 
 type SuggestedRepliesProps = {
   activity: Message[];
-  status: TicketStatus;
+  ticket: Pick<Ticket, 'key' | 'status' | 'dismissedReplies'>;
   asking: boolean;
   draft: Draft;
 };
 
 export const SuggestedReplies: React.FC<SuggestedRepliesProps> = ({
   activity,
-  status,
+  ticket,
   asking,
   draft,
 }) => {
@@ -81,13 +108,18 @@ export const SuggestedReplies: React.FC<SuggestedRepliesProps> = ({
     // A message going out takes the box's text with it, so they wait for what it starts.
     asking ||
     draft.shellMode ||
-    status === 'running' ||
+    ticket.status === 'running' ||
     draft.content.trim() ||
     draft.send.isPending
       ? undefined
-      : suggestedReplies(activity);
+      : suggestedReplies(activity, ticket.dismissedReplies);
 
   return suggestions ? (
-    <ReplyChips key={suggestions.id} suggestions={suggestions} draft={draft} />
+    <ReplyChips
+      key={suggestions.id}
+      ticketKey={ticket.key}
+      suggestions={suggestions}
+      draft={draft}
+    />
   ) : null;
 };

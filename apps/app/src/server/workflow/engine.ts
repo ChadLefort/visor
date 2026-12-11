@@ -22,6 +22,7 @@ import {
   withSendNote,
 } from '@visor/shared/composer/send-notes';
 import type { SendNote } from '@visor/shared/composer/send-notes';
+import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import { parseRequest, RequestError } from '@visor/shared/responses';
@@ -38,7 +39,7 @@ import { isArchived } from '~/server/archive/archive';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { STAGED_TOOLS } from '~/server/chats/scope';
 import type { ChatScopes } from '~/server/chats/scope';
-import { readTicket } from '~/server/conversations/tickets';
+import { readMessages, readTicket } from '~/server/conversations/tickets';
 import { CouncilDoc } from '~/server/council/documents';
 import { removeRunWorktrees } from '~/server/council/worktrees';
 import { configureModel } from '~/server/models/agent-model';
@@ -1200,6 +1201,23 @@ const codeComment = async (options: EngineOptions, key: string, change: CommentC
   }, options.context);
 };
 
+const dismissReplies = async (options: EngineOptions, key: string, offer: string) => {
+  const conversation = await conversationFor(options, key);
+  const workflowOf = await options.workflows();
+
+  return conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    if (suggestedReplies(await readMessages(tx, conversation.id))?.id !== offer) {
+      throw new RequestError('stale', 'Those suggested replies are gone.');
+    }
+
+    item.dismissedReplies = offer;
+
+    return readTicket(tx, conversation.id, workflowOf);
+  }, options.context);
+};
+
 const rename = async (options: EngineOptions, key: string, title: string) => {
   const conversation = await conversationFor(options, key);
   const workflowOf = await options.workflows();
@@ -1308,6 +1326,7 @@ export const createEngine = (options: EngineOptions) => {
     link: (key: string, links: ItemLinks) => link(options, key, links),
     rename: (key: string, title: string) => rename(options, key, title),
     codeComment: (key: string, change: CommentChange) => codeComment(options, key, change),
+    dismissReplies: (key: string, offer: string) => dismissReplies(options, key, offer),
     conversationFor: (key: string) => conversationFor(options, key),
   };
 };

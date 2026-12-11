@@ -23,7 +23,9 @@ const replies = () =>
 
 const card = () => screen.getByRole('toolbar', { name: 'Suggested replies' });
 
-const open = async (fixture: { withoutQuestion?: boolean; kept?: boolean } = {}) => {
+const open = async (
+  fixture: { withoutQuestion?: boolean; kept?: boolean; dismissed?: string } = {},
+) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false } },
   });
@@ -92,7 +94,7 @@ it('moves to the next reply with the arrow key, and Enter sends the one in focus
   await waitFor(() => expect(backend.sent).toEqual(['Open the pull request']));
 });
 
-it('dismisses the offer from its corner without sending anything', async () => {
+it('dismisses the offer from its corner for every device, without sending anything', async () => {
   const { user, backend } = await open();
 
   expect(replies()).toEqual(['Add a test first', 'Open the pull request', 'Stop here']);
@@ -101,7 +103,17 @@ it('dismisses the offer from its corner without sending anything', async () => {
   await waitFor(() =>
     expect(screen.queryByRole('toolbar', { name: 'Suggested replies' })).toBeNull(),
   );
+  await waitFor(() => expect(backend.dismissed).toEqual(['latest-offer']));
   expect(backend.sent).toEqual([]);
+});
+
+it('shows no replies another device dismissed, but an older dismissal leaves the latest', async () => {
+  const { unmount } = await open({ dismissed: 'latest-offer' });
+
+  expect(screen.queryByRole('toolbar', { name: 'Suggested replies' })).toBeNull();
+  unmount();
+  await open({ dismissed: 'first-offer' });
+  expect(replies()).toEqual(['Add a test first', 'Open the pull request', 'Stop here']);
 });
 
 it('keeps replies offered before the answer for under it, once the turn ends', async () => {

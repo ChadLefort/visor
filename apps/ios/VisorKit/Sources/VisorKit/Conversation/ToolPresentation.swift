@@ -208,11 +208,12 @@ extension Message {
       command: nil)
   }
 
-  public static func suggestedReplies(_ messages: [Message]) -> SuggestedReplies? {
+  public static func suggestedReplies(_ messages: [Message], dismissed: String? = nil) -> SuggestedReplies? {
     guard
       let (asked, input) = lastCall(
         in: messages, matching: { ToolCatalog.waits($0) != nil }, until: { $0.role == .user }),
       ToolCatalog.waits(asked) == false,
+      asked.id != dismissed,
       let offered = input["options"]?.array?.compactMap({ $0["label"] })
     else { return nil }
 

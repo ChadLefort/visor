@@ -16,6 +16,7 @@ import { HandOffRetrySchema } from '@visor/shared/chats/hand-offs';
 import { agentToken, mentionInstances, sentWith } from '@visor/shared/composer/mentions';
 import type { MentionAgentDefinition } from '@visor/shared/composer/mentions';
 import { agentMentionNote } from '@visor/shared/composer/send-notes';
+import { DismissRepliesSchema } from '@visor/shared/composer/suggested-replies';
 import { DiffScopeSchema } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import {
@@ -413,6 +414,14 @@ const createWorkflowRoutes = (app: Conversations) =>
     })
     .post(`${TICKET}/code-comment`, parsedBody(parseCommentChange), async (c) =>
       c.json(await app.conversations.codeComment(c.req.param('key'), c.req.valid('json'))),
+    )
+    .post(
+      `${TICKET}/replies/dismiss`,
+      jsonBody(DismissRepliesSchema, { message: 'Send the suggested replies you are dismissing.' }),
+      async (c) =>
+        c.json(
+          await app.conversations.dismissReplies(c.req.param('key'), c.req.valid('json').offer),
+        ),
     )
     .post(
       `${TICKET}/permission`,

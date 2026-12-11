@@ -77,7 +77,7 @@ struct Composer: View {
       card
     } else {
       if let offer = model.suggestedReplies, model.answering != offer.id {
-        ReplyChips(offer: offer) { model.answer($0, to: offer.id) }
+        ReplyChips(offer: offer, dismiss: { model.dismissReplies(offer.id) }) { model.answer($0, to: offer.id) }
           .id(offer.id)
           .transition(.opacity)
       }

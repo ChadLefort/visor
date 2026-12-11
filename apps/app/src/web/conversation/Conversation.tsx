@@ -661,7 +661,7 @@ const ConversationBottom = ({
       {council?.proposal && <CouncilCard ticketKey={ticket.key} proposal={council.proposal} />}
       <SuggestedReplies
         activity={activity}
-        status={ticket.status}
+        ticket={ticket}
         asking={Boolean(question)}
         draft={draft}
       />

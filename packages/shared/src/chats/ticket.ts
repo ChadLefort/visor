@@ -214,6 +214,7 @@ export const TicketSchema = z.object({
   unseenCompletion: z.optional(z.literal(true)),
   /** What the agent ended its turn asking the owner, until they answer; viewing doesn't clear it. */
   question: z.optional(z.string()),
+  dismissedReplies: z.optional(z.string()),
   /** Presentation only: left out of Now until this time or a new blocker/approval. */
   snoozedUntil: z.optional(z.string().check(z.refine(isDateString))),
   /** Presentation only: put away until the owner or something that needs them brings it back. */

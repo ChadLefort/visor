@@ -6,8 +6,10 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 
+import { mountRoutes } from '~/lib/http/routes.fixture';
 import { readTicketStates } from '~/server/conversations/tickets';
 import {
   clearNotices,
@@ -26,6 +28,7 @@ import {
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import { createTicketRoutes } from '~/server/workflow/route';
 
 const context = BACKGROUND_CONTEXT;
 const later = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
@@ -465,6 +468,40 @@ test('a chat that ends asking the owner needs them until they answer, not until 
   const offered = await fixture.settle(chat.key);
 
   expect(offered.question).toBe('Suggested replies: Merge it · Hold');
+  await markCompletionViewed(fixture.app.context, {
+    key: chat.key,
+    completion: offered.completion.id,
+  });
+
+  const { messages } = await fixture.app.conversations.snapshot(chat.key);
+  const offer = suggestedReplies(messages)?.id ?? '';
+
+  const routes = mountRoutes(
+    '/api',
+    createTicketRoutes(fixture.app, () => new Response()),
+  );
+
+  const dismiss = (id: string) =>
+    routes.request(`/api/tickets/${chat.key}/replies/dismiss`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ offer: id }),
+    });
+
+  expect((await dismiss('an-older-offer')).status).toBe(409);
+  expect((await fixture.app.dashboard()).chats?.[0]?.question).toBe(offered.question);
+
+  const dismissed = await dismiss(offer);
+
+  expect(dismissed.status).toBe(200);
+  expect(((await dismissed.json()) as Ticket).dismissedReplies).toBe(offer);
+  expect((await dismiss(offer)).status).toBe(200);
+
+  const cleared = (await fixture.app.dashboard()).chats?.[0];
+
+  expect(cleared?.question).toBeUndefined();
+  expect(cleared?.dismissedReplies).toBe(offer);
+  expect(priorityItems(await fixture.app.dashboard()).waiting).toEqual([]);
   await fixture.app.conversations.message(chat.key, 'Hold', 'followUp', 'hold');
   expect((await fixture.settle(chat.key)).question).toBeUndefined();
 });

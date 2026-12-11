@@ -318,6 +318,10 @@ extension VisorClient {
     try await send(Self.conversationPath(key, "permission"), Answer(id: id, optionId: option))
   }
 
+  public func dismissReplies(_ offer: String, in key: String) async throws {
+    try await send(Self.conversationPath(key, "replies/dismiss"), ["offer": offer])
+  }
+
   public func rename(_ key: String, to title: String) async throws {
     try await send(Self.conversationPath(key, "title"), ["title": title])
   }

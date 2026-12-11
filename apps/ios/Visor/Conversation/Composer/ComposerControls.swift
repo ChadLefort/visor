@@ -333,55 +333,53 @@ extension View {
 
 struct ReplyChips: View {
   let offer: SuggestedReplies
+  let dismiss: () -> Void
   let pick: (String) -> Void
-  @State private var dismissed = false
 
   var body: some View {
-    if !dismissed {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Image(systemName: "arrowshape.turn.up.left").font(.subheadline).foregroundStyle(Palette.accent)
-          Text(offer.question ?? "Suggested replies")
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.text)
-            .frame(maxWidth: .infinity, alignment: .leading)
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Image(systemName: "arrowshape.turn.up.left").font(.subheadline).foregroundStyle(Palette.accent)
+        Text(offer.question ?? "Suggested replies")
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(Palette.text)
+          .frame(maxWidth: .infinity, alignment: .leading)
 
-          Button("Dismiss suggested replies", systemImage: "xmark") {
-            withAnimation(.snappy) { dismissed = true }
-          }
-          .labelStyle(.iconOnly)
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(Palette.dim)
-          .frame(width: 44, height: 44)
-          .contentShape(.rect)
-          .padding(.vertical, -14)
-          .padding(.trailing, -10)
+        Button("Dismiss suggested replies", systemImage: "xmark") {
+          withAnimation(.snappy) { dismiss() }
         }
+        .labelStyle(.iconOnly)
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(Palette.dim)
+        .frame(width: 44, height: 44)
+        .contentShape(.rect)
+        .padding(.vertical, -14)
+        .padding(.trailing, -10)
+      }
 
-        WrappingRow(spacing: 6) {
-          ForEach(offer.replies, id: \.self) { reply in
-            Button {
-              pick(reply)
-            } label: {
-              Text(reply)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Palette.text)
-                .multilineTextAlignment(.leading)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(Palette.panelDark, in: .rect(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
+      WrappingRow(spacing: 6) {
+        ForEach(offer.replies, id: \.self) { reply in
+          Button {
+            pick(reply)
+          } label: {
+            Text(reply)
+              .font(.subheadline.weight(.medium))
+              .foregroundStyle(Palette.text)
+              .multilineTextAlignment(.leading)
+              .padding(.horizontal, 12)
+              .frame(minHeight: 44)
+              .background(Palette.panelDark, in: .rect(cornerRadius: 10))
+              .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
+              .contentShape(.rect)
           }
+          .buttonStyle(.plain)
         }
       }
-      .padding(12)
-      .panel(radius: 18)
-      .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.border))
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel("Suggested replies")
     }
+    .padding(12)
+    .panel(radius: 18)
+    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.border))
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Suggested replies")
   }
 }

@@ -118,7 +118,7 @@ Replies delivered directly to [Home Assistant](/docs/using/voice/#home-assistant
 
 ### Answer what Visor asked
 
-Conversations ending in a question or suggested replies show as **Asked you** in Needs you until you send a message. Viewing alone does not clear them, though suggested replies also clear on any subsequent message like a subagent report. Notifications display the question or options. Linked rows must be opened on their owning instance to clear viewed state.
+Conversations ending in a question or suggested replies show as **Asked you** in Needs you until you send a message. Viewing alone does not clear them, though suggested replies also clear on any later message, like a subagent report. Press the X on the suggested replies card to put them away without answering. The chat leaves Needs you and the replies disappear on every device, and the next replies Visor suggests show as usual. A question Visor is waiting on has no X. Notifications display the question or options. Open linked rows on their owning instance to clear viewed state.
 
 ### Chats on other instances
 

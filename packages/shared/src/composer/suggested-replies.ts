@@ -41,6 +41,10 @@ const parse = (text: string | undefined): unknown => {
 
 export type SuggestedReplies = { id: string; replies: string[]; question?: string };
 
+export const DismissRepliesSchema = z.strictObject({
+  offer: z.string().check(z.minLength(1), z.maxLength(200)),
+});
+
 const callIds = (messages: readonly Message[], phase: 'call' | 'result', failed: boolean) =>
   new Set(
     messages.flatMap((message) =>
@@ -53,7 +57,10 @@ const callIds = (messages: readonly Message[], phase: 'call' | 'result', failed:
     ),
   );
 
-export const suggestedReplies = (messages: readonly Message[]): SuggestedReplies | undefined => {
+export const suggestedReplies = (
+  messages: readonly Message[],
+  dismissed?: string,
+): SuggestedReplies | undefined => {
   const called = callIds(messages, 'call', false);
   const refused = callIds(messages, 'result', true);
 
@@ -70,7 +77,9 @@ export const suggestedReplies = (messages: readonly Message[]): SuggestedReplies
       : !refused.has(item.toolCallId);
   });
 
-  if (message?.role !== 'tool' || askMode(message) !== 'replies') return undefined;
+  if (message?.role !== 'tool' || askMode(message) !== 'replies' || message.id === dismissed) {
+    return undefined;
+  }
 
   const offer = readSuggestedReplies(parse(message.toolArguments));
 

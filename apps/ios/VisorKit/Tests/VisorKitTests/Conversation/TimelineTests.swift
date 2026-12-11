@@ -53,6 +53,13 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
   #expect(Message.openQuestion([offer, asked])?.question == "Which?")
 }
 
+@Test func putsAwayOnlyTheOfferTheOwnerDismissed() {
+  let offer = call("b", "ask", args: #"{"waiting":false,"options":[{"label":"Yes"},{"label":"No"}]}"#)
+
+  #expect(Message.suggestedReplies([offer], dismissed: offer.id) == nil)
+  #expect(Message.suggestedReplies([offer], dismissed: "an-older-offer")?.replies == ["Yes", "No"])
+}
+
 @Test func aQuestionShowsOnItsOwnAndFinishesWithItsResult() {
   let items = Timeline.items(
     [call("a", "read"), result("a", "read"), call("q", "ask"), result("q", "ask", "Asked.")],

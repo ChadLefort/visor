@@ -39,7 +39,8 @@ final class ConversationModel {
   var working: Bool { snapshot.map { $0.responding || $0.ticket.status == .running } ?? false }
   var question: Question? { Message.openQuestion(snapshot?.messages ?? []) }
   var suggestedReplies: SuggestedReplies? {
-    working || question != nil ? nil : Message.suggestedReplies(snapshot?.messages ?? [])
+    working || question != nil
+      ? nil : Message.suggestedReplies(snapshot?.messages ?? [], dismissed: ticket?.dismissedReplies)
   }
   var permission: PermissionRequest? { snapshot?.permission }
   private(set) var answering: String?
@@ -226,6 +227,10 @@ final class ConversationModel {
 
   func answer(_ text: String, to id: String) {
     sendAnswer(id: id, what: "Couldn't send") { [key] in try await $0.sendMessage(text, to: key) }
+  }
+
+  func dismissReplies(_ id: String) {
+    sendAnswer(id: id, what: "Couldn't dismiss") { [key] in try await $0.dismissReplies(id, in: key) }
   }
 
   func answerPermission(_ option: String?, to request: PermissionRequest) {

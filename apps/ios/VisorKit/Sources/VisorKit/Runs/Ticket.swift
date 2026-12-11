@@ -147,6 +147,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let failure: Failure?
   public let unseenCompletion: Bool?
   public let question: String?
+  public let dismissedReplies: String?
   public let snoozedUntil: String?
   public let archivedAt: String?
   public let blocker: String?
